@@ -1,1 +1,200 @@
-export { createScenes } from '../stubs/scene.js';
+import * as THREE from 'three';
+import { WORLD_LAYER } from '../render/layers.js';
+import { easing } from '../util/easing.js';
+import { clamp, lerp } from '../util/math.js';
+import { desk } from './defs/desk.js';
+import { createSceneLook, SCENE_LOOK } from './sceneLook.glsl.js';
+
+/**
+ * The theatre: builds a scene from its definition, cuts between scenes with a fade, and turns the
+ * camera for scripted looks (ARCHITECTURE §10). Fades and looks run on game time, in update(dt).
+ */
+
+const DEFS = [desk];
+const UP = new THREE.Vector3(0, 1, 0);
+const RIGHT = new THREE.Vector3(1, 0, 0);
+const ease = easing('cubicInOut');
+
+function definition(id) {
+  const def = DEFS.find((d) => d.id === id);
+  if (!def) throw new Error(`scenes: no scene "${id}"`);
+  return def;
+}
+
+function dispose(group) {
+  group.removeFromParent();
+  group.traverse((node) => {
+    node.geometry?.dispose();
+    for (const material of [node.material ?? []].flat()) {
+      material.map?.dispose();
+      material.dispose();
+    }
+    if (node.isLight) node.dispose();
+  });
+}
+
+/**
+ * Where hands and things can be over the table: supportAt and raycastSupport.
+ * The hand's "walls" are the upright sides of `bounds`, a little in front of the painted ones: the
+ * aim climbs without a jump at the edge of the table and no hand goes into the scenery.
+ */
+function createSupport(bounds) {
+  const { minX, maxX, minZ, maxZ } = bounds;
+  const hit = new THREE.Vector3();
+  const table = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const back = new THREE.Plane(new THREE.Vector3(0, 0, 1), -minZ);
+  const sides = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -minX), new THREE.Plane(new THREE.Vector3(-1, 0, 0), maxX)];
+  const inside = (x, z) => x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+  // From inside, a side is hit only by a ray that goes toward it.
+  const reaches = (ray, plane) => ray.direction.dot(plane.normal) < 0 && ray.intersectPlane(plane, hit);
+
+  return {
+    supportAt: (x, z) => (inside(x, z) ? 0 : null),
+    raycastSupport(ray, target = new THREE.Vector3()) {
+      if (reaches(ray, table)) {
+        if (inside(hit.x, hit.z)) return target.copy(hit);
+        // Pointing below the front edge: the hand slides along that edge.
+        if (hit.z > maxZ) return target.set(clamp(hit.x, minX, maxX), 0, maxZ);
+      }
+      if (reaches(ray, back) && hit.y >= 0 && hit.x >= minX && hit.x <= maxX) return target.copy(hit);
+      for (const side of sides) if (reaches(ray, side) && hit.y >= 0 && hit.z >= minZ) return target.copy(hit);
+      return null;
+    },
+  };
+}
+
+export function createScenes(game) {
+  const { camera, world, pipeline, events } = game;
+  const params = { ...SCENE_LOOK };
+  const look = createSceneLook(params);
+
+  const facing = new THREE.Quaternion(); // the definition's own camera direction
+  const turn = new THREE.Quaternion();
+  const angles = { yaw: 0, pitch: 0 }; // degrees away from it; + is left and up
+  let turning = null; // { from, to, time, duration, resolve }
+  let cut = null; // { id, fade, time, swapped, resolve }
+
+  function applyAngles() {
+    camera.quaternion.setFromAxisAngle(UP, THREE.MathUtils.degToRad(angles.yaw)).multiply(facing);
+    camera.quaternion.multiply(turn.setFromAxisAngle(RIGHT, THREE.MathUtils.degToRad(angles.pitch)));
+    camera.updateMatrixWorld();
+  }
+
+  function endTurn() {
+    turning?.resolve();
+    turning = null;
+  }
+
+  /** Which layout the window asks for, and a view wide enough for it. */
+  const isNarrow = (def) => !!def.narrow && camera.aspect < def.narrow.aspect;
+  function fit(def) {
+    const { fov, minHalfWidth = 0 } = def.camera;
+    const wanted = Math.max(fov, 2 * THREE.MathUtils.radToDeg(Math.atan(minHalfWidth / camera.aspect)));
+    if (Math.abs(camera.fov - wanted) < 1e-3) return;
+    camera.fov = wanted;
+    camera.updateProjectionMatrix();
+  }
+
+  /** Swap the set now. */
+  function enter(id) {
+    const def = definition(id);
+    if (scenes.current) dispose(scenes.current.group);
+    const group = def.build({ game });
+    group.traverse((node) => node.layers.set(WORLD_LAYER));
+    world.add(group);
+    world.background = new THREE.Color(def.background ?? '#000000');
+
+    fit(def);
+    camera.position.fromArray(def.camera.position);
+    camera.lookAt(...def.camera.target);
+    facing.copy(camera.quaternion);
+    endTurn();
+    Object.assign(angles, { yaw: 0, pitch: 0 });
+    applyAngles();
+
+    scenes.current = { id, def, group, bounds: def.bounds, ...createSupport(def.bounds),
+      // Read when used: the window can change.
+      get spawns() {
+        return isNarrow(def) ? def.narrow.spawns : def.spawns;
+      },
+      get rest() {
+        return (isNarrow(def) && def.narrow.rest) || def.rest;
+      },
+    };
+    game.handLook.setLight(def.handLight);
+    events.emit('scene', { id });
+  }
+
+  function updateTurn(dt) {
+    turning.time += dt;
+    const u = clamp(turning.time / turning.duration);
+    for (const axis of ['yaw', 'pitch']) angles[axis] = lerp(turning.from[axis], turning.to[axis], ease(u));
+    applyAngles();
+    if (u === 1) endTurn();
+  }
+
+  function updateCut(dt) {
+    cut.time += dt;
+    if (!cut.swapped) {
+      const u = clamp(cut.from + cut.time / cut.fade);
+      pipeline.setFade(u);
+      cut.level = u;
+      if (u < 1) return;
+      cut.swapped = true;
+      cut.time = 0;
+      enter(cut.id);
+      return; // one step fully dark: a long build never shows
+    }
+    cut.level = 1 - clamp(cut.time / cut.fade);
+    pipeline.setFade(cut.level);
+    if (cut.level > 0) return;
+    const { resolve } = cut;
+    cut = null;
+    resolve();
+  }
+
+  const scenes = {
+    current: null,
+    params,
+    chunk: look.chunk,
+    list: () => DEFS.map((def) => def.id),
+
+    /** Fade out, swap, fade in (each `fade` seconds). A newer cut replaces an unfinished one, whose promise resolves. */
+    async goTo(id, { fade = 0.4 } = {}) {
+      definition(id); // an unknown id rejects before anything moves
+      const from = cut?.level ?? 0;
+      cut?.resolve();
+      cut = null;
+      if (!(fade > 0)) {
+        enter(id);
+        pipeline.setFade(0);
+        return;
+      }
+      await new Promise((resolve) => {
+        cut = { id, fade, time: 0, from, level: from, swapped: false, resolve };
+      });
+    },
+
+    /** A name of the scene's `looks`, or { yaw, pitch } in degrees (+ left, + up; 0 = the front). */
+    async look(nameOrAngles, { duration = 0.6 } = {}) {
+      const { looks } = scenes.current.def;
+      const to = typeof nameOrAngles === 'string' ? looks[nameOrAngles] : nameOrAngles;
+      if (!to) throw new Error(`scenes: no look "${nameOrAngles}" in "${scenes.current.id}"`);
+      endTurn();
+      await new Promise((resolve) => {
+        turning = { from: { ...angles }, to: { yaw: 0, pitch: 0, ...to }, time: 0, duration: Math.max(duration, 1e-6), resolve };
+        if (!(duration > 0)) updateTurn(1);
+      });
+    },
+
+    update(dt) {
+      look.sync();
+      fit(scenes.current.def);
+      if (turning) updateTurn(dt);
+      if (cut) updateCut(dt);
+    },
+  };
+
+  enter(DEFS[0].id);
+  return scenes;
+}

@@ -1,0 +1,196 @@
+import * as THREE from 'three';
+import { PALETTE } from '../../palette.js';
+import { pixelTexture, worldMaterial } from '../../util/pixelTexture.js';
+import { bar, box, folds, group, panel, place, prism, speckle } from '../parts.js';
+
+/** The quiet things around Toma's desk: scenery only, all of it outside the play area. */
+
+/** Its own light only: a bulb, a window. */
+const glowing = (emissive) => worldMaterial({ color: '#000000', emissive });
+
+/** A desk lamp in the left corner, its shade leaning toward the middle of the table. */
+export function desklamp(backZ) {
+  const teal = '#3f8f86';
+  const shade = group(
+    'shade',
+    prism([2.2, 6, 7.5], teal, { sides: 8, open: true }),
+    prism([1.6, 2.2, 2], '#2f6d68', { at: [0, 7.5, 0], sides: 8 }),
+    place(new THREE.Mesh(new THREE.CircleGeometry(5.4, 8), glowing('#ffe9a8')), [0, 0.6, 0], [90, 0, 0]),
+  );
+  shade.children[0].material.side = THREE.DoubleSide;
+  return place(
+    group(
+      'lamp',
+      prism([4, 4.8, 1.8], '#2f6d68', { sides: 8 }),
+      bar([0, 1.5, 0], [-3, 10, -1], 1.3, PALETTE.metal),
+      bar([-3, 10, -1], [3, 17.5, 1], 1.3, PALETTE.metal),
+      place(shade, [6.5, 11.5, 2.5], [-14, 0, 28]),
+    ),
+    [-36, 0, backZ + 7],
+  );
+}
+
+/** A lying stack of books, turned a little. */
+export function books(backZ) {
+  const pages = '#d9cdb0';
+  const lying = (y, [w, h, d], cover, turn, x = 0) =>
+    place(group('book', box([w, h, d], cover), box([w - 1, h - 1, 0.6], pages, { at: [0, 0, d / 2] })), [x, y + h / 2, 0], [0, turn, 0]);
+  return place(
+    group('books', lying(0, [15, 3, 8], '#8c3f4b', 3), lying(3, [13, 2.6, 8], '#3f6b8f', -6, 0.5), lying(5.6, [11, 3, 7.5], '#c08a3a', 5, -1)),
+    [-17.5, 0, backZ + 7.5],
+  );
+}
+
+export function pencilMug(backZ) {
+  return place(
+    group(
+      'pencils',
+      prism([2.8, 2.5, 6.5], '#c4c9cf', { sides: 7 }),
+      bar([-0.8, 5, 0], [-2.8, 13, 0], 1, '#d8b13c'),
+      bar([0.6, 5, 0.5], [1.2, 14.5, 0], 1, '#b7484f'),
+      bar([1.2, 5, 0], [4, 12, 0.5], 1, '#4f87b8'),
+    ),
+    [-4.5, 0, backZ + 5],
+  );
+}
+
+/** A small cassette player with its headphones on top: company for somebody who stays in. */
+export function tapePlayer(backZ) {
+  const front = pixelTexture({
+    size: [14, 8],
+    draw(put) {
+      put(0, 0, '#5b6472', 14, 8);
+      put(1, 1, '#39404c', 4, 4);
+      put(9, 1, '#39404c', 4, 4);
+      put(6, 1, '#d98a4a', 2, 3);
+      put(1, 6, '#aeb6c0', 9, 1);
+      put(11, 6, '#c9484a', 2, 1);
+    },
+  });
+  const band = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.7, 4, 8, Math.PI), worldMaterial({ color: '#26222f' }));
+  return place(
+    group(
+      'tape-player',
+      box([14, 8, 5], front, { at: [0, 4, 0] }),
+      place(band, [0.5, 8.6, -0.4], [-24, 12, 0]),
+      box([2.4, 3.4, 2.8], '#b7484f', { at: [-4.2, 9.4, 0.8] }),
+      box([2.4, 3.4, 2.8], '#b7484f', { at: [5, 9.4, -0.6] }),
+    ),
+    [20.5, 0, backZ + 6.5],
+    [0, -8, 0],
+  );
+}
+
+export function cactus(backZ) {
+  const green = speckle('#4f8f56', [['#3b7247', 18, 1, 3], ['#8fbf7a', 8]], { size: [12, 12], seed: 5 });
+  return place(
+    group(
+      'cactus',
+      prism([4, 3, 6], '#b5613f', { sides: 7 }),
+      prism([4.4, 4.4, 1.4], '#c47550', { at: [0, 5, 0], sides: 7 }),
+      prism([2.2, 2.8, 9], green, { at: [0, 6, 0], sides: 6 }),
+      prism([0.6, 2.2, 1.4], green, { at: [0, 15, 0], sides: 6 }),
+      prism([1, 1.2, 4], green, { at: [2.4, 9, 0], turn: [0, 0, -50], sides: 5 }),
+      box([1.6, 1.4, 1.6], '#e68aa0', { at: [0.4, 16.8, 0.4] }),
+    ),
+    [36, 0, backZ + 7],
+  );
+}
+
+/** Drawn curtains over the window: a thin gap of cold light is all that comes in. */
+export function curtains(backZ) {
+  const cloth = () => folds({ width: 23, height: 62, count: 5, depth: 2.4, flare: 1.04 }, speckle('#4d7f83', [['#437277', 14, 1, 6], ['#5a8f91', 6, 1, 3]], { seed: 6 }));
+  const glass = glowing('#a9d2ee');
+  return place(
+    group(
+      'window',
+      panel([44, 56], glass, { at: [0, 44, 0.4] }),
+      box([50, 2.6, 3.4], '#b9b2bd', { at: [0, 15, 1.6] }),
+      place(cloth(), [-13, 74, 4]),
+      place(cloth(), [13, 74, 4], [0, 0, -0.8]),
+      bar([-29, 75, 5.2], [29, 75, 5.2], 1.4, PALETTE.woodDark),
+    ),
+    [3, 0, backZ],
+  );
+}
+
+/** On the left wall (its frame: x = side × distance from the back corner, z into the room). */
+export function shelf(side) {
+  const at = (u) => side * u;
+  const spines = [
+    [3, 15, '#8c3f4b'], [2.6, 13, '#c08a3a'], [3.4, 16, '#3f6b8f'], [2.4, 12, '#5d8a58'],
+    [3, 15, '#7a5a92'], [2.8, 14, '#b9b2bd'], [3.2, 16, '#a4513a'],
+  ];
+  const things = [];
+  let u = 24;
+  for (const [w, h, color] of spines) {
+    things.push(box([w, h, 7], color, { at: [at(u + w / 2), 23 + h / 2, 4.2] }));
+    u += w + 0.15;
+  }
+  const label = pixelTexture({
+    size: [16, 10],
+    draw(put) {
+      put(0, 0, '#b08b60', 16, 10);
+      put(0, 3, '#8f6e4a', 16, 1);
+      put(6, 5, '#e0d6bd', 4, 3);
+    },
+  });
+  return group(
+    'shelf',
+    box([64, 2, 9], speckle('#8a6040', [[PALETTE.woodDark, 8, 6, 1]], { size: [32, 6], seed: 9 }), { at: [at(52), 22, 4.5] }),
+    box([2, 6, 6], PALETTE.woodDark, { at: [at(28), 18, 3] }),
+    box([2, 6, 6], PALETTE.woodDark, { at: [at(76), 18, 3] }),
+    ...things,
+    box([3, 14, 7], '#4f87b8', { at: [at(u + 3.6), 29.6, 4.2], turn: [0, 0, side * 16] }),
+    box([16, 10, 8], label, { at: [at(62), 28, 4.6] }),
+    box([12, 7, 7], '#6b7a5a', { at: [at(63), 36.5, 4.4], turn: [0, side * 9, 0] }),
+    prism([3.4, 2.4, 5], '#cfc6b4', { at: [at(77), 23, 4.4], sides: 7 }),
+    prism([0.4, 3.2, 7], '#5d8a58', { at: [at(77), 27, 4.4], sides: 5 }),
+  );
+}
+
+/** On the right wall: pinned scraps of coloured paper, nothing written on them. */
+export function corkboard() {
+  const cork = speckle('#a87c50', [['#96693f', 26, 2, 1], ['#bb9164', 14]], { size: [24, 20], seed: 12 });
+  const scrap = (u, y, [w, h], color, tilt) => [
+    panel([w, h], color, { at: [u, y, 1.4], turn: [0, 0, tilt] }),
+    box([1.2, 1.2, 1], '#c9484a', { at: [u, y + h / 2 - 1.2, 1.8] }),
+  ];
+  const landscape = pixelTexture({
+    size: [10, 8],
+    draw(put) {
+      put(0, 0, '#31406e', 10, 8);
+      put(6, 1, '#f0e3b0', 2, 2);
+      put(0, 5, '#3f7a5c', 10, 3);
+      put(2, 4, '#3f7a5c', 3, 1);
+    },
+  });
+  return group(
+    'corkboard',
+    box([40, 30, 1], PALETTE.woodDark, { at: [32, 28, 0.5] }),
+    panel([37, 27], cork, { at: [32, 28, 1.1], cm: 1.5 }),
+    ...scrap(20, 33, [8, 9], '#e8dfc6', 4),
+    ...scrap(31, 24, [8, 8], '#e9c95a', -5),
+    panel([13, 10.4], landscape, { at: [42, 32, 1.4], turn: [0, 0, 2], cm: 1.3 }),
+    ...scrap(20, 21, [7, 6], '#d88a9a', -3),
+    ...scrap(43, 21, [9, 7], '#9cc3cf', 5),
+  );
+}
+
+/** On the right wall, past the end of the desk: the bedroom door, shut. Its foot is on the floor. */
+export function door(floorY) {
+  const paint = '#8fa3a8';
+  const inset = '#6f858c';
+  const [u, w, h] = [109, 74, 200];
+  return place(
+    group(
+      'door',
+      box([w + 10, h + 5, 1.4], '#4a3f58', { at: [0, h / 2 + 2.5, 0.7] }),
+      box([w, h, 1.6], paint, { at: [0, h / 2, 1.4] }),
+      ...[-16.5, 16.5].flatMap((x) => [box([23, 66, 0.6], inset, { at: [x, 48, 2.3] }), box([23, 72, 0.6], inset, { at: [x, 154, 2.3] })]),
+      box([5, 13, 0.8], '#a98a45', { at: [-31.5, 99, 2.6] }),
+      prism([2.2, 2.6, 5], '#e0bd62', { at: [-31.5, 101, 2.8], turn: [90, 0, 0], sides: 7 }),
+    ),
+    [u, floorY, 0],
+  );
+}
