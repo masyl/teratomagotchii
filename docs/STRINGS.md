@@ -1,0 +1,64 @@
+# Strings table (English and French)
+
+The source for `src/i18n/strings.js` (see [ARCHITECTURE.md](ARCHITECTURE.md) §11). The foundation
+copies this table as is; package `hud` owns the file afterwards. `{name}` is a placeholder.
+
+| Key | English | Français |
+| --- | --- | --- |
+| `title` | Tera Tōma Gotchii | Tera Tōma Gotchii |
+| `mode.label` | Hands | Mains |
+| `mode.left` | Left hand | Main gauche |
+| `mode.right` | Right hand | Main droite |
+| `mode.both` | Both hands | Deux mains |
+| `mode.forced` | Locked while you hold {name} | Verrouillé tant que tu tiens {name} |
+| `vision.label` | Vision | Vision |
+| `vision.toma` | Toma's eyes | Les yeux de Toma |
+| `vision.full` | Full colour | Pleine couleur |
+| `vision.protan` | Weak red | Rouge affaibli |
+| `vision.deutan` | Weak green | Vert affaibli |
+| `vision.tritan` | Weak blue | Bleu affaibli |
+| `vision.mono` | Grey | Gris |
+| `lang.label` | Language | Langue |
+| `lang.en` | English | English |
+| `lang.fr` | Français | Français |
+| `object.gotchii` | Gotchii | Gotchii |
+| `object.sponge` | Sponge | Éponge |
+| `object.basin` | Basin of water | Bassine d'eau |
+| `object.towel` | Towel | Serviette |
+| `object.brush` | Brush | Brosse |
+| `object.spoon` | Spoon | Cuillère |
+| `object.bowl` | Bowl of mush | Bol de purée |
+| `care.hunger` | Hunger | Faim |
+| `care.dirt` | Dirt | Saleté |
+| `care.tangle` | Tangles | Nœuds |
+| `care.fatigue` | Fatigue | Fatigue |
+| `care.wet` | Wet | Mouillé |
+| `care.grossness` | Grossness | Répugnance |
+| `gotchii.awake` | Awake | Éveillé |
+| `gotchii.asleep` | Asleep, inside-out | Endormi, retourné |
+| `action.flip` | Turn inside-out | Retourner à l'envers |
+| `action.unflip` | Turn right side out | Remettre à l'endroit |
+| `action.drop` | Put down | Déposer |
+| `action.use` | Use | Utiliser |
+| `hand.left` | Left | Gauche |
+| `hand.right` | Right | Droite |
+| `source.player` | Player | Joueur |
+| `source.idle` | At rest | Au repos |
+| `source.script` | Script | Script |
+| `debug.title` | Debug | Débogage |
+| `debug.controls` | Controls | Commandes |
+| `debug.source` | Driven by | Pilotée par |
+| `debug.holding` | Holding | Tient |
+| `debug.nothing` | nothing | rien |
+| `debug.pixel.hand` | Hand pixel size | Taille des pixels des mains |
+| `debug.pixel.scene` | Scene pixel factor | Facteur de pixels du décor |
+| `debug.gotchii` | Gotchii | Gotchii |
+| `debug.speed` | Time speed | Vitesse du temps |
+| `debug.skip` | Skip ahead | Avancer le temps |
+| `debug.skip.1m` | +1 min | +1 min |
+| `debug.skip.5m` | +5 min | +5 min |
+| `debug.reset` | Reset | Réinitialiser |
+| `debug.look` | Look | Regarder |
+| `debug.look.front` | Front | Devant |
+| `debug.look.left` | Left | À gauche |
+| `debug.look.right` | Right | À droite |

@@ -1,0 +1,108 @@
+# Tera Tōma Gotchii: design intent
+
+This file is the source of truth for what the owner asked. Parts 1 and 2 are his words, copied
+verbatim (spelling included). Part 3 lists the decisions made for the prototype that he has not
+confirmed. How the prototype is built is in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## 1. The owner's request (verbatim)
+
+Let's create a prototype for a game.
+
+Name: Tera Tōma Gotchii (aka teratomagotchii)
+
+Cast:
+* Toma – The protagonist: A shy recluse young adult dealing with isolation. He has undiscolsed handicaps and difformities. (gender unknown, probably fluid or asex)
+* Gotchii – His pet teratoma.
+
+Story:
+* The game begins after Toma (you) had an operation to remove a life treatening Teratoma.
+* During the operation, the doctors are surprised to realise that the Teratoma seems to be complex enough to stay alive once removed.
+* Toma, suffering from loneliness, decides to keep him and bring him home as a pet, that he calls Gotchi
+* The doctors inform him that they cannot tell for how long his Teratoma will live (back story: which is what his mother was told during his birth, because he had congenital malformations himself)
+* It is unclear how sentient Gotchi is ... and it will remain ambiguous.
+* Gochii becomes Toma's salvation in a life that has always been difficult and in a world that is often cruel.
+
+Gameplay Concept:
+* Casual Episodic Mini Games
+* 3D bu PIxelated low-res stylized rendering
+* Control with a pair of hands seen in front of you (including forearms), but the rest fades out.
+* First person view point and we never see ourselves
+* Mostly stationnary. Player movements are few and are scripted (look around, behing, on the sides). The player do not move around the level by himself.
+* The central object of interest is the Terratoma Gochi, usually right in front of us.
+* The scene in front is treated as a sort of 3 wall theater scene, depicting various places in Tomas bedroom.
+* The scene changes according to which mini-game is played.
+* Moving from place to place is actually a cut/fade-in-and-out
+* You control the pair of hands to manipulate the elements present in the scene to interact with Gotchii
+* The game plays as sequences of guided mini-games, sometimes chained one after the other with specific items to use with Gotchii.
+* The state of Gotchii and Toma is usually changed by playing the mini-game.
+* As the parallel to tamagotchi's, in this game you have to care about the states of the pet and yourself to progress. Neglecting one impacts the other negativelly.
+* Other cas member are implied but never seen. You interact through indirect means: messages, letters, voice/naration, narative, photos, paperwork, etc.
+
+Themes:
+* Grossness, weird, awkward, disgust, mild body horrors
+* Funny, Humour, Absurd, Surreal.
+* Schnizophrenia, mental health, Growth, medical care
+* Mutual Care, Co-dependence, Nursing, Birth, Young parenthood
+
+For the prototype, recuperate the 3d "Hands" project that we have already built for Helping Hands.
+But dont bother keeping both projects in sync. It's a strong base, but TeraTomaGotchii will take the concept elsewhere.
+
+I like the look and style of the hands in White Knuckle: https://store.steampowered.com/app/3195790/White_Knuckle/
+But I would make the rest of the scene much more low res. Unsure about the exact rendering method for the scene. A mix of a simple 3d scene, with low-colors pixelated objects would be nice.
+
+Make the default rendering color deficient could imply that Toma has color blindness issues. His actual world would be color, but he sees it toned down. Changing his vision could be a strong gaming element)
+
+Use the same 3d rendering engine as used in my Infinite Side Quest (but no code from the game)
+
+## 2. The owner's answers (verbatim)
+
+Q: Which first mini-game should the prototype show?
+A: "Sandbox (because we don't have all the mechanic constraints decided) but put enough usable objects for washing, care, feeding, brushing. No story elements yet, we need to pin down the visual style and manipulaton gameplay first. Botchii has blotched of hair."
+
+Q: How should the player control the pair of hands?
+A: "Switching how hands are controlled will be a gameplay element. Even with hands having a mind of their own (Toma had an emispherectomy and has a split brain). The initial implement should have left dominant, right dominant, or both at same time. Grabbing objects might force one mode or another, and some objects could support both one hand and both hand grabbing."
+
+Q: How gross should Gotchii look in this first version?
+A: "Mostly Cute but gradually gets grosser if not cared for. I would like him to be reversible like a Popple. He can rest/sleep when he is flipped outside in."
+
+Q: Which language for the game's text?
+A: "Both, switchable" (English and French).
+
+## 3. Decisions he has not confirmed (all provisional)
+
+Everything below was chosen to get a working sandbox. Each is easy to change and none is the
+owner's word.
+
+1. **Spelling in code.** The request writes the pet's name several ways. Code and text use
+   `Gotchii` (identifier `gotchii`), `Toma`, and the title "Tera Tōma Gotchii".
+2. **Engine.** three.js (Infinite Side Quests' default engine; Hands already uses it). No code and
+   no file of that game was read.
+3. **The one scene** is Toma's desk top: a table against the back wall, two side walls, a lamp.
+4. **Pixel sizes.** A hand pixel is 3 CSS px and a scene pixel is 9 CSS px (3 × coarser). Both are
+   live-tunable in the debug HUD.
+5. **Hand look.** Near-white fill, three dithered tones, a one-pixel dark outline, a slight tint
+   from the scene's light, forearms that dissolve in a dither toward the bottom of the screen.
+6. **Control modes.** Left dominant: the pointer drives the left hand and the right hand rests.
+   Right dominant: the mirror. Both: one pointer drives both hands, one on each side of it; the
+   wheel (or a two-finger pinch) changes the gap between them. Keys 1, 2, 3 and Tab.
+7. **What a press does.** Holding is a toggle: a press on an object picks it up and it stays in
+   the hand; a press on a free spot (or Q) puts it down. A press on Gotchii with an empty hand: a
+   short press pokes, a press that moves strokes, a long still press squishes.
+8. **Forced modes.** A two-hand object picked up in a one-hand mode switches the game to Both while
+   it is held, then back. Gotchii is lifted with two hands only. A hand that holds something keeps
+   it when the mode changes.
+9. **Flipping Gotchii inside-out**: while he is held in two hands, the action key (F or Space) or
+   the on-screen action button. Inside-out he is a smooth ball that breathes slowly and recovers
+   rest; hunger, dirt and tangles then rise at a quarter of their speed.
+10. **Care states** (four, 0 = fine, 1 = worst): hunger, dirt, tangle, fatigue, with their rates in
+    one data file. "Grossness" is derived from them and drives the look. Toma has no meters yet.
+11. **Gotchii's look**: a lumpy pink blob with two unequal eyes, a small mouth, one tooth and three
+    blotches of hair. Neglect adds grime, bumps, a sallow tint, matted hair, drool and droopy lids.
+12. **Objects**: sponge and basin of water (washing), towel (care), bowl of mush and spoon
+    (feeding), brush (brushing). One hand: sponge, spoon, brush. Two hands: basin. Either: towel,
+    bowl.
+13. **Toma's default vision** is a toned-down, red-green-weak view. The other modes are full
+    colour, protan, deutan, tritan and monochrome. Key V.
+14. **No physics engine**: held things follow the hand, released things fall straight down onto the
+    table.
+15. **No sound** in this version.
