@@ -1,0 +1,217 @@
+/* Control methods in Edit pose (src/ui/ControlPanel.js, ShapeControls.js, TipsTool.js). */
+
+/* The digits' joint sliders, as one block (they were the editor body's own children). */
+.bb-joint-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bb-control {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bb-control-row {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.bb-control-desc {
+  margin: -2px 0 0;
+}
+
+.bb-control-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+
+.bb-control-body[hidden],
+.bb-joint-values[hidden],
+.bb-approx[hidden] {
+  display: none;
+}
+
+.bb-control-help {
+  margin: 0;
+}
+
+.bb-control-group {
+  margin: 4px 0 -4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.bb-shape {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bb-shape:disabled .bb-field {
+  opacity: 0.45;
+}
+
+.bb-shape-more {
+  margin-top: 4px;
+}
+
+.bb-shape-finger {
+  gap: 6px;
+}
+
+.bb-shape-finger + .bb-shape-finger {
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+/* "This finger has detail Shape does not describe." */
+.bb-approx {
+  display: inline-block;
+  margin-left: 5px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--polish);
+  cursor: help;
+}
+
+.bb-tips-keys .bb-seg-btn {
+  min-height: 32px;
+  font-size: 12px;
+}
+
+.bb-tips-keys .bb-seg-btn:focus-visible {
+  background: var(--polish);
+  color: var(--ink);
+}
+
+/* Tips: the hotspot marker's dot would hide the fingertip handle under it (TipsTool puts
+   .bb-tips-hotspot on the stage): the dot steps aside, its crosshair frames the handle. */
+.bb-tips-hotspot .bb-hotspot circle {
+  opacity: 0;
+}
+
+.bb-control-readout {
+  min-height: 1.3em;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ── Blend (src/ui/BlendPad.js) ── */
+
+.bb-blend-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.bb-blend-corner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bb-blend-corner .bb-select {
+  min-width: 0;
+  padding-right: 24px;
+  background-position: right 7px center;
+  font-size: 12px;
+}
+
+.bb-blend-thumb .bb-thumb {
+  width: 34px;
+  height: 34px;
+}
+
+.bb-blend-pad {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--glove);
+  background-image: radial-gradient(circle, var(--line-strong) 1px, transparent 1.5px);
+  background-size: 10% 17.78%;
+  background-position: center;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The pad's centre: an equal mix of the four. */
+.bb-blend-cross {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  background: linear-gradient(var(--line-strong), var(--line-strong)) center / 2px 100% no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 2px no-repeat;
+  pointer-events: none;
+}
+
+.bb-blend-puck {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  background: var(--glove);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--glove);
+  cursor: grab;
+}
+
+.bb-blend-puck:hover,
+.bb-blend-puck--active {
+  background: var(--polish);
+}
+
+.bb-blend-puck--active {
+  cursor: grabbing;
+}
+
+.bb-panel .bb-blend-puck:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--glove), 0 0 0 5px var(--cobalt);
+}
+
+.bb-blend-mask .bb-seg-btn {
+  min-height: 30px;
+  font-size: 11px;
+}
+
+.bb-blend--off .bb-blend-pad,
+.bb-blend--off .bb-blend-mask {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .bb-control-row {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+
+  .bb-tips-keys .bb-seg-btn {
+    min-height: 44px;
+  }
+}

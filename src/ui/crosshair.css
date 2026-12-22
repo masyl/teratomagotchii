@@ -1,0 +1,92 @@
+/* The cursor point between your two hands in two-handed mode (Crosshair.js): a polish dot with an
+   ink ring and a fine ink crosshair, like the stage's hotspot marker, over both hands. */
+
+.bb-crosshair {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2147483010;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.bb-crosshair[hidden] {
+  display: none;
+}
+
+/* Centred on the element's origin, which is the pointer: the dot's centre is exactly under it. */
+.bb-crosshair-mark,
+.bb-crosshair-burst {
+  position: absolute;
+  display: block;
+  overflow: visible;
+}
+
+.bb-crosshair-mark {
+  left: -13px;
+  top: -13px;
+}
+
+/* A click: four short ink lines flick out between the arms as both hands tap in (a Web Animation;
+   shown still for a moment without animation). */
+.bb-crosshair-burst {
+  left: -20px;
+  top: -20px;
+  opacity: 0;
+}
+
+.bb-crosshair.is-tap-still .bb-crosshair-burst {
+  opacity: 1;
+}
+
+/* A small hint over the crosshair (a double tap of Ctrl with no AI hand to trade with). */
+.bb-crosshair-hint {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2147483010;
+  padding: 3px 9px 4px;
+  background: var(--ink, #16141c);
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px #ffffff;
+  color: #ffffff;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+}
+
+.bb-crosshair-hint[hidden] {
+  display: none;
+}
+
+.bb-crosshair-hint.is-shown {
+  opacity: 1;
+}
+
+/* For screen readers: always rendered, never seen. */
+.bb-crosshair-live {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-crosshair-hint {
+    transition: none;
+  }
+}

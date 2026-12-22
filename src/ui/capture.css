@@ -1,0 +1,265 @@
+/* The Capture section (CapturePanel.js): camera preview, capture, "Mine". */
+
+.bb-capture-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.bb-capture-note strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.bb-capture-privacy {
+  padding: 8px 10px;
+  background: var(--desk);
+  border-radius: 6px;
+}
+
+/* The preview: the video and its landmarks, mirrored (selfie), zoomed toward the hand. */
+.bb-capture-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+
+.bb-capture-frame[hidden],
+.bb-capture-progress[hidden],
+.bb-capture-controls[hidden],
+.bb-capture .bb-btn[hidden],
+.bb-mine-list[hidden],
+.bb-capture-status:empty {
+  display: none;
+}
+
+.bb-capture-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bb-capture-media {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+.bb-capture-video,
+.bb-capture-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  transform: scaleX(-1);
+}
+
+.bb-capture-chip {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px 2px 6px;
+  background: var(--glove);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.bb-capture-chip::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: var(--polish);
+  border-radius: 50%;
+}
+
+/* 3-2-1 over the preview. */
+.bb-capture-count {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 96px;
+  line-height: 1;
+  color: var(--glove);
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+
+.bb-capture-count--on {
+  display: flex;
+}
+
+.bb-capture-count--pop {
+  animation: bb-capture-pop 1s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes bb-capture-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  18% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.94);
+    opacity: 0.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-capture-count--pop {
+    animation: none;
+  }
+}
+
+.bb-capture-status {
+  margin: -4px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.bb-capture-progress {
+  width: 100%;
+  height: 8px;
+  margin-top: -6px;
+  accent-color: var(--polish);
+}
+
+.bb-capture-hands {
+  flex: 1;
+}
+
+/* ── Mine ── */
+
+.bb-capture-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--line);
+}
+
+.bb-capture-save {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bb-capture-name {
+  flex: 1 1 120px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 10px;
+  background: var(--glove);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.bb-capture-name:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+.bb-capture-save .bb-btn {
+  flex-shrink: 0;
+}
+
+/* A pose of Mine: the name on its own row (it renames), then Save and Save as new. */
+.bb-capture-save--mine .bb-capture-name {
+  flex-basis: 100%;
+}
+
+.bb-capture-save--mine .bb-btn--ink {
+  flex: 1;
+}
+
+/* "Show capture": back to the unsaved capture after another pose was chosen. */
+.bb-capture-back {
+  align-self: flex-start;
+}
+
+.bb-capture-save .bb-btn:disabled,
+.bb-capture .bb-actions .bb-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.bb-mine-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bb-mine-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bb-mine-show {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 10px;
+  overflow: hidden;
+  background: var(--glove);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bb-mine-show:hover,
+.bb-mine-btn:hover {
+  background: var(--desk);
+}
+
+.bb-mine-btn {
+  min-height: 32px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .bb-capture-name {
+    font-size: 16px;
+  }
+}

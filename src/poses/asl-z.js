@@ -1,0 +1,33 @@
+/** ASL letter Z — the index handshape (palm to the viewer) tracing a Z in the air (src/emotes/asl-z.js). */
+export default {
+  id: 'asl-z',
+  label: 'ASL Z',
+  glyph: '',
+  pack: 'asl-alphabet',
+  tags: ['letter', 'fingerspelling', 'moving', 'calm', 'asl', 'asl-alphabet'],
+  description: 'ASL fingerspelling Z: the index traces a Z in the air; seen from the front it is drawn mirrored.',
+  hotspot: 'index_tip',
+  facing: 'palm',
+  brief: 'ASL Z: the "1" handshape (index straight up, middle, ring and pinky curled, the thumb across them), palm toward the viewer; the index tip then traces a Z in the signer\'s space, so the viewer sees it mirrored.',
+  review: { status: 'unreviewed', note: "The trace's size and speed are drafts: it starts at the signer's upper left and reads mirrored from the front." },
+  motion: 'asl-z',
+  // The Index up handshape and facing (the palm-forward "1"); the emote's `set` repeats this root.
+  root: [20, 178, 2],
+  joints: {
+    index_mcp: [0, 0, 0],
+    middle_mcp: [90, -10, 0],
+    middle_pip: [95, 0, 0],
+    middle_dip: [12, 0, 0],
+    ring_cmc: [8, 0, 0],
+    ring_mcp: [90, 10, 0],
+    ring_pip: [101, 0, 0],
+    ring_dip: [16, 0, 0],
+    pinky_cmc: [12, 0, 0],
+    pinky_mcp: [95, 20, 0],
+    pinky_pip: [95, 0, 0],
+    pinky_dip: [12, 0, 0],
+    thumb_cmc: [45, -56, -65],
+    thumb_mcp: [20, 0, -30],
+    thumb_ip: [50, 0, 0],
+  },
+};

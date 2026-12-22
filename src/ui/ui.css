@@ -1,0 +1,1225 @@
+/* Control panel, hotspot overlay and editor — Bye Bye identity: ink lines on white, desk page. */
+
+.bb-panel {
+  --pad: 20px;
+  /* Containing block for .bb-sr text, so it stays inside the panel's scroller. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.bb-panel *,
+.bb-panel *::before,
+.bb-panel *::after {
+  box-sizing: border-box;
+}
+
+.bb-panel :focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+/* ── header ─────────────────────────────────────────────────────────────── */
+
+.bb-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px var(--pad) 16px;
+}
+
+.bb-mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  background: var(--cobalt);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+
+.bb-mark svg {
+  display: block;
+  width: 30px;
+  height: auto;
+  transform: rotate(-8deg);
+}
+
+.bb-eyebrow,
+.bb-label,
+.bb-hint,
+.bb-field-label,
+.bb-readout dt {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bb-title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+/* ── sections ───────────────────────────────────────────────────────────── */
+
+.bb-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px var(--pad) 18px;
+  border-top: 2px solid var(--ink);
+}
+
+.bb-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bb-label {
+  color: var(--ink);
+}
+
+/* A section's heading collapses it to its head (dom.js section(), panelState.js). */
+.bb-sec-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.bb-sec-toggle[aria-expanded='true'] .bb-chevron {
+  transform: rotate(90deg);
+}
+
+.bb-sec--closed > :not(.bb-sec-head) {
+  display: none !important;
+}
+
+/* The header's Reset: settings back to their defaults (a second click, inked, confirms). */
+.bb-reset {
+  margin-left: auto;
+  align-self: center;
+  flex-shrink: 0;
+}
+
+.bb-hint {
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.bb-hint--below {
+  margin-top: -2px;
+}
+
+.bb-mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* Text for screen readers only (e.g. the finger in each editor joint's name). */
+.bb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── buttons ────────────────────────────────────────────────────────────── */
+
+.bb-btn,
+.bb-seg-btn,
+.bb-pose,
+.bb-swatch {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bb-btn {
+  min-height: 38px;
+  padding: 0 14px;
+  background: var(--glove);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.bb-btn:hover {
+  background: var(--desk);
+}
+
+.bb-btn:active {
+  transform: translateY(1px);
+}
+
+.bb-btn--ink {
+  background: var(--ink);
+  color: var(--glove);
+}
+
+.bb-btn--ink:hover {
+  background: #2b2833;
+}
+
+/* ── pose grid ──────────────────────────────────────────────────────────── */
+
+.bb-poses {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bb-pose {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 70px;
+  padding: 12px 2px 8px;
+  background: var(--glove);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  transition: background-color 120ms, color 120ms;
+}
+
+.bb-pose:hover {
+  background: var(--desk);
+}
+
+.bb-pose:active {
+  transform: translateY(1px);
+}
+
+.bb-pose[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--glove);
+}
+
+.bb-pose-label {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.bb-key {
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.bb-pose[aria-pressed='true'] .bb-key {
+  color: #b9bccb;
+}
+
+/* ── readout ────────────────────────────────────────────────────────────── */
+
+.bb-now {
+  gap: 8px;
+}
+
+.bb-pose-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.bb-readout {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  row-gap: 4px;
+  margin: 2px 0 0;
+}
+
+.bb-readout dt {
+  padding-top: 3px;
+}
+
+.bb-readout dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+}
+
+.bb-dot {
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+  background: var(--polish);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+/* ── view ───────────────────────────────────────────────────────────────── */
+
+.bb-view-row {
+  display: flex;
+  gap: 8px;
+}
+
+.bb-seg {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.bb-seg-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 4px;
+  background: var(--glove);
+  border: 0;
+  border-left: 2px solid var(--ink);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.bb-seg-btn:first-child {
+  border-left: 0;
+}
+
+.bb-seg-btn:hover {
+  background: var(--desk);
+}
+
+.bb-seg-btn[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--glove);
+}
+
+.bb-seg-btn:focus-visible {
+  outline-offset: -5px;
+  outline-color: var(--cobalt);
+}
+
+/* ── fields ─────────────────────────────────────────────────────────────── */
+
+.bb-field {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.bb-field--stack {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 2px;
+}
+
+/* A number field with its unit after it (zoom %). */
+.bb-unit-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bb-unit-field .bb-number {
+  width: 52px;
+}
+
+.bb-unit {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.bb-value {
+  min-width: 44px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: right;
+}
+
+.bb-range {
+  --lo: 0%;
+  --hi: 50%;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+/* Ink from zero to the value (--lo/--hi from paintRange), the rest of the track ≥ 3:1 on white. */
+.bb-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--line-strong) var(--lo),
+    var(--ink) var(--lo),
+    var(--ink) var(--hi),
+    var(--line-strong) var(--hi)
+  );
+}
+
+/* Same track in Firefox (its own selector: a list with a -webkit- one would be dropped). */
+.bb-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--line-strong) var(--lo),
+    var(--ink) var(--lo),
+    var(--ink) var(--hi),
+    var(--line-strong) var(--hi)
+  );
+}
+
+/* Firefox's progress always fills from the minimum; the track above draws the fill instead. */
+.bb-range::-moz-range-progress {
+  background: transparent;
+}
+
+.bb-range::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  background: var(--glove);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.bb-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--glove);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.bb-range:focus-visible {
+  outline: none;
+}
+
+.bb-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--cobalt);
+}
+
+.bb-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--cobalt);
+}
+
+.bb-range:active::-webkit-slider-thumb {
+  background: var(--polish);
+}
+
+.bb-range:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* A slider that does nothing right now (Transition while transitions are off): label and value dim too. */
+.bb-field--off .bb-field-label,
+.bb-field--off .bb-value {
+  opacity: 0.55;
+}
+
+/* ── swatches ───────────────────────────────────────────────────────────── */
+
+.bb-swatches {
+  display: flex;
+  gap: 8px;
+}
+
+.bb-swatch {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 3px 10px 3px 6px;
+  background: var(--glove);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+
+.bb-swatch:hover {
+  background: var(--desk);
+}
+
+.bb-swatch-chip {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+
+.bb-swatch-name {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.bb-swatch[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--glove);
+}
+
+.bb-swatch[aria-pressed='true'] .bb-swatch-chip {
+  border-color: var(--glove);
+}
+
+/* ── toggles ────────────────────────────────────────────────────────────── */
+
+.bb-toggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin-top: 2px;
+}
+
+.bb-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 26px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bb-toggle--wide {
+  grid-column: 1 / -1;
+}
+
+.bb-switch-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.bb-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 20px;
+  background: var(--glove);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  transition: background-color 140ms;
+}
+
+.bb-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  background: var(--ink);
+  border-radius: 50%;
+  transition: transform 160ms cubic-bezier(0.3, 1.4, 0.5, 1), background-color 140ms;
+}
+
+.bb-switch-input:checked + .bb-switch {
+  background: var(--ink);
+}
+
+.bb-switch-input:checked + .bb-switch::after {
+  background: var(--glove);
+  transform: translateX(14px);
+}
+
+.bb-switch-input:focus-visible + .bb-switch {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+.bb-toggle:hover .bb-switch {
+  box-shadow: 0 0 0 3px var(--desk);
+}
+
+/* ── editor ─────────────────────────────────────────────────────────────── */
+
+.bb-editor {
+  gap: 0;
+  padding-bottom: 16px;
+}
+
+.bb-editor-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 0;
+  padding: 4px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.bb-editor-summary::-webkit-details-marker,
+.bb-digit > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bb-chevron {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  align-self: center;
+  transition: transform 140ms;
+}
+
+.bb-chevron svg {
+  display: block;
+}
+
+.bb-editor[open] > summary .bb-chevron,
+.bb-digit[open] > summary .bb-chevron {
+  transform: rotate(90deg);
+}
+
+.bb-editor-pose {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.bb-badge {
+  margin-left: auto;
+  padding: 1px 7px;
+  background: var(--polish);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bb-badge[hidden] {
+  display: none;
+}
+
+.bb-editor-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+}
+
+.bb-field--select {
+  grid-template-columns: 88px minmax(0, 1fr);
+}
+
+.bb-select {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 30px 0 10px;
+  background: var(--glove)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2316141C' stroke-width='2'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.bb-joint {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bb-joint > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.bb-joint--facing {
+  padding: 10px 12px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+
+.bb-joint--facing > legend {
+  float: none;
+  width: auto;
+  margin: 0 0 0 -5px;
+  padding: 0 5px;
+}
+
+.bb-digit {
+  border-top: 2px solid var(--line);
+}
+
+.bb-digit > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.bb-digit > summary .bb-hint {
+  margin-left: auto;
+}
+
+.bb-digit-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 0 14px;
+}
+
+.bb-digit-body > .bb-joint + .bb-joint {
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.bb-axis {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) 58px;
+  align-items: center;
+  gap: 8px;
+}
+
+.bb-axis-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.bb-number {
+  width: 100%;
+  min-height: 28px;
+  padding: 0 4px 0 7px;
+  background: var(--glove);
+  border: 2px solid var(--line-strong);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.bb-number:hover {
+  border-color: var(--muted);
+}
+
+.bb-number:focus-visible {
+  border-color: var(--ink);
+  outline-offset: 1px;
+}
+
+.bb-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.bb-actions .bb-btn--ink {
+  flex: 1;
+}
+
+.bb-editor-status {
+  min-height: 1.2em;
+  margin: -4px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.bb-json {
+  width: 100%;
+  padding: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ink);
+  resize: vertical;
+}
+
+/* ── hotspot overlay (on the stage) ─────────────────────────────────────── */
+
+.bb-hotspot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.bb-hotspot[hidden] {
+  display: none;
+}
+
+.bb-hotspot svg {
+  display: block;
+  overflow: visible;
+}
+
+/* ── small views (frames over the canvas rects drawn by src/render/ViewTiles.js) ── */
+
+.bb-tiles[hidden] {
+  display: none;
+}
+
+.bb-tile {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bb-tile-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 6px 3px 5px;
+  background: var(--glove);
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  border-bottom-right-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: background-color 120ms, color 120ms;
+}
+
+.bb-tile:hover {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.bb-tile:hover .bb-tile-label,
+.bb-tile:focus-visible .bb-tile-label {
+  background: var(--ink);
+  color: var(--glove);
+}
+
+.bb-tile:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+/* Smaller tiles get a smaller chip, the smallest none: heights 19 / 16 / 13 px, as ViewTiles'
+   tileLabel() frames the hand below them. */
+.bb-tiles[data-label='m'] .bb-tile-label {
+  padding: 1px 4px 2px 3px;
+  font-size: 9px;
+  line-height: 11px;
+}
+
+.bb-tiles[data-label='s'] .bb-tile-label {
+  padding: 1px 3px 1px 2px;
+  border-bottom-right-radius: 4px;
+  font-size: 8px;
+  line-height: 9px;
+  letter-spacing: 0.04em;
+}
+
+.bb-tiles[data-label='none'] .bb-tile-label {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-tile-label {
+    transition: none;
+  }
+}
+
+/* ── pose details (top-right of the main view, src/ui/DetailsOverlay.js) ── */
+
+/* Sizes come from the script: --bb-details-name, --bb-details-across (free width right of the
+   small views), --bb-details-column (the column under the name), --bb-details-inset. Block flow,
+   not flex: the column's lines shorten beside .bb-details-shape, a float the script shapes like
+   the hand's right edge, so the text wraps around the hand. */
+.bb-details {
+  --details-fg: var(--ink);
+  --details-muted: var(--muted);
+  position: absolute;
+  top: var(--bb-details-inset, 16px);
+  right: var(--bb-details-inset, 16px);
+  z-index: 1;
+  width: var(--bb-details-across, 60%);
+  color: var(--details-fg);
+  text-align: right;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bb-details *,
+.bb-details *::before,
+.bb-details *::after {
+  box-sizing: border-box;
+}
+
+/* White type on the cobalt background (ink on cobalt is under 4.5:1). */
+.bb-details[data-bg='cobalt'] {
+  --details-fg: var(--glove);
+  --details-muted: rgba(255, 255, 255, 0.86);
+}
+
+.bb-details[hidden],
+.bb-details [hidden] {
+  display: none;
+}
+
+.bb-details-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--bb-details-name, 64px);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+/* The hidden copy the script measures the name with (its font size set inline). */
+.bb-details-measure {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: max-content;
+  max-width: none;
+  visibility: hidden;
+}
+
+/* The column under the name (stroke, tags, description), right-aligned. */
+.bb-details-meta {
+  width: var(--bb-details-column, 240px);
+  max-width: 100%;
+  margin: 6px 0 0 auto;
+}
+
+/* The hand's reach at the column's top-left (size and shape-outside set by the script). */
+.bb-details-shape {
+  float: left;
+}
+
+.bb-details-stroke {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.bb-details-stroke > span {
+  white-space: nowrap;
+}
+
+.bb-details-key,
+.bb-details-device {
+  color: var(--details-muted);
+}
+
+.bb-details-key {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Chips are set in lines (5 px apart), so each row takes the width the hand leaves it. */
+.bb-details-tags {
+  margin: 3px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0;
+  line-height: 0;
+}
+
+.bb-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  margin: 5px 0 0 5px;
+  padding: 0 7px;
+  vertical-align: top;
+  background: var(--glove);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* 'rude' / 'sensitive' (docs/TAGS.md): inked, listed first. */
+.bb-chip--flag {
+  background: var(--ink);
+  color: var(--glove);
+}
+
+.bb-details-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* 8 px under the stroke line or the tags (block flow: margins, not gaps). */
+.bb-details-meta > .bb-details-desc {
+  margin-top: 8px;
+}
+
+/* No room clear of the hand (zoomed far in): the name and stroke line, small, on a plate. */
+.bb-details[data-fit='over'] {
+  --details-fg: var(--ink);
+  --details-muted: var(--muted);
+  width: auto;
+  max-width: var(--bb-details-across, 60%);
+  padding: 5px 9px 6px;
+  background: var(--glove);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+
+.bb-details[data-fit='over'] .bb-details-meta {
+  width: auto;
+  margin-top: 4px;
+}
+
+.bb-details[data-fit='over'] .bb-details-tags,
+.bb-details[data-fit='over'] .bb-details-desc {
+  display: none;
+}
+
+
+/* ── bone tooltip (src/ui/BoneTool.js) ──────────────────────────────────── */
+
+.bb-bone-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 9px 6px;
+  background: var(--glove);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.bb-bone-tip[hidden] {
+  display: none;
+}
+
+.bb-bone-tip-name {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.bb-bone-tip-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+/* The editor's sliders of the joint selected on the bones. */
+.bb-joint--selected > legend::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  vertical-align: 0;
+  background: var(--polish);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+/* The hand cursor (src/render/HandCursor.js) replaces the system cursor over the whole page while it
+   shows (the class is on <html>): every control, text field and slider included. */
+.bb-hand-cursor,
+.bb-hand-cursor * {
+  cursor: none !important;
+}
+
+/* ── phone ──────────────────────────────────────────────────────────────── */
+
+@media (max-width: 760px) {
+  .bb-panel {
+    --pad: 16px;
+  }
+
+  .bb-head {
+    gap: 12px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .bb-mark {
+    width: 40px;
+    height: 40px;
+  }
+
+  .bb-mark svg {
+    width: 23px;
+  }
+
+  .bb-eyebrow {
+    font-size: 10px;
+  }
+
+  .bb-title {
+    font-size: 24px;
+  }
+
+  .bb-sec {
+    padding-top: 14px;
+    padding-bottom: 16px;
+  }
+
+  .bb-pose {
+    min-height: 66px;
+  }
+
+  .bb-btn,
+  .bb-seg-btn {
+    min-height: 44px;
+  }
+
+  .bb-swatch {
+    min-height: 40px;
+  }
+
+  .bb-field:not(.bb-field--stack) {
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+  }
+
+  .bb-field--select {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+
+  .bb-toggle {
+    min-height: 34px;
+  }
+}
+
+/* Phones and tablets (any width, either orientation): iOS zooms in on a focused field whose text
+   is under 16px and never zooms back out, so text fields and selects get 16px here. */
+@media (max-width: 760px), (pointer: coarse) {
+  .bb-number,
+  .bb-select,
+  .bb-json {
+    font-size: 16px;
+  }
+
+  /* Room for '-123.4' at 16px; no spin buttons (keys and the slider step instead). */
+  .bb-axis {
+    grid-template-columns: 50px minmax(0, 1fr) 78px;
+  }
+
+  .bb-number {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  .bb-number::-webkit-inner-spin-button,
+  .bb-number::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-panel *,
+  .bb-panel *::before,
+  .bb-panel *::after {
+    transition: none !important;
+  }
+}

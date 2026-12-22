@@ -1,0 +1,32 @@
+{
+  "name": "teratomagotchii",
+  "version": "0.1.0",
+  "description": "3D hand rig rendered as white SVG-style icons with thick ink outlines",
+  "scripts": {
+    "dev": "vite --port 5210",
+    "build": "vite build",
+    "preview": "vite preview",
+    "precompress": "node server/precompress.mjs dist",
+    "serve": "node server/server.mjs",
+    "check": "npm run check:rig && npm run check:thumbs && npm run check:control && npm run check:capture",
+    "smoke:serve": "node scripts/serve-smoke.mjs",
+    "test:deploy": "node deploy/test/hands-deploy.test.mjs && node deploy/test/hands-release.test.mjs",
+    "deploy": "scripts/deploy.sh",
+    "shot": "node scripts/shot.mjs",
+    "check:rig": "node scripts/rig-selftest.mjs",
+    "check:control": "node scripts/control-selftest.mjs",
+    "thumbs": "node scripts/thumbs.mjs",
+    "check:thumbs": "node scripts/check-thumbs.mjs",
+    "check:capture": "node scripts/capture-selftest.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.1.1",
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.64.1",
+    "vite": "^8.3.5"
+  },
+  "private": true
+}

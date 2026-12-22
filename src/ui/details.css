@@ -1,0 +1,16 @@
+/* The details overlay's review line (src/ui/DetailsOverlay.js): a sign entry's review status, set
+   like the stroke line (its key muted and uppercase, .bb-details-key). The rest of the overlay's
+   style is in ui.css. */
+
+.bb-details-review {
+  margin: 6px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+/* No room clear of the hand: the plate keeps the name and the stroke line only. */
+.bb-details[data-fit='over'] .bb-details-review {
+  display: none;
+}
