@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /** Package `scene` with every other package stubbed: contract checks, then shots/scene-*.png (ARCHITECTURE §10). */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';

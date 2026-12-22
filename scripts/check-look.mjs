@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /** Hand look: shots under shots/look-*.png, and forearms that never reach the edge of the screen. */
 import { launch } from './lib/harness.mjs';
 

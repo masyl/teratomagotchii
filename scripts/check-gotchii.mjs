@@ -1,7 +1,7 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Checks package `gotchii` alone (every other package is its stub) and saves shots/gotchii-*.png.
- *   node scripts/check-gotchii.mjs [--logic]      --logic: no portraits
+ *   bun scripts/check-gotchii.mjs [--logic]      --logic: no portraits
  */
 import { CARE } from '../src/gotchii/careConfig.js';
 import { launch } from './lib/harness.mjs';

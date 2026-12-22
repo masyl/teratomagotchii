@@ -3,13 +3,13 @@
   "version": "0.1.0",
   "description": "Tera Tōma Gotchii: sandbox prototype",
   "scripts": {
-    "dev": "vite --port 5210",
-    "build": "vite build",
-    "preview": "vite preview",
-    "check": "npm run check:rig && npm run check:control",
-    "check:rig": "node scripts/rig-selftest.mjs",
-    "check:control": "node scripts/control-selftest.mjs",
-    "smoke": "node scripts/smoke.mjs",
+    "dev": "bun --bun vite --port 5210",
+    "build": "bun --bun vite build",
+    "preview": "bun --bun vite preview",
+    "check": "bun run check:rig && bun run check:control",
+    "check:rig": "bun scripts/rig-selftest.mjs",
+    "check:control": "bun scripts/control-selftest.mjs",
+    "smoke": "bun scripts/smoke.mjs",
     "publish:site": "scripts/publish.sh"
   },
   "type": "module",
@@ -20,5 +20,6 @@
     "playwright-core": "^1.64.1",
     "vite": "^8.3.5"
   },
-  "private": true
+  "private": true,
+  "packageManager": "bun@1.5.0"
 }

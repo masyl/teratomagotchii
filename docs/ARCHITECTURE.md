@@ -17,16 +17,16 @@ narration, no guided mini-game, no win or lose.
 - **World**: simple low-poly geometry with low-colour pixel textures, drawn about three times
   coarser than the hands, posterised and dithered.
 - **Vision**: the world is authored in full colour and shown colour-deficient by default (§11).
-- Vanilla JS modules, Vite, three.js 0.186. No framework, no physics engine, no asset files.
+- Vanilla JS modules, Vite, three.js 0.186. Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included; npm and Node are not used. No framework, no physics engine, no asset files.
 
 ## 2. Run and verify
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Vite on port 5210 (the owner's preview; agents do not start it) |
-| `npm run build` | production build to `dist/` |
-| `npm run check` | node self-tests of the kept rig and finger maths (`scripts/rig-selftest.mjs`, `scripts/control-selftest.mjs`) |
-| `npm run smoke -- [options]` | headless load on its own Vite server and free port, console-error check, screenshot under `shots/` |
+| `bun run dev` | Vite on port 5210 (the owner's preview; agents do not start it) |
+| `bun run build` | production build to `dist/` |
+| `bun run check` | self-tests without a browser of the kept rig and finger maths (`scripts/rig-selftest.mjs`, `scripts/control-selftest.mjs`) |
+| `bun run smoke [options]` | headless load on its own Vite server and free port, console-error check, screenshot under `shots/` |
 
 `scripts/smoke.mjs` options: `--only a,b` (load these packages for real and stub all others),
 `--stub a,b` (stub these), `--query "k=v&k=v"`, `--size 1280x800`, `--eval "<js>"` (repeatable; the

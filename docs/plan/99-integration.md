@@ -1,6 +1,6 @@
 # Integration
 
-Run with every package real (no only/stub): `npm run check`, `npm run build`, `npm run smoke` and each scripts/check-*.mjs; then check end to end through window.__game, on screenshots at 1280x800 and 390x844, and fix what the seams reveal.
+Run with every package real (no only/stub): `bun run check`, `bun run build`, `bun run smoke` and each scripts/check-*.mjs; then check end to end through window.__game, on screenshots at 1280x800 and 390x844, and fix what the seams reveal.
 1. Loading: game.loaded is 'real' for all seven keys, no '[ttg] package ... failed', no console error or warning from shaders (the composite compiles with the three real chunks together: uniform name clashes, GLSL helper redefinitions).
 2. Look: hands at 3 CSS px, world at 9 CSS px; hands brighter than the world, outline and dither visible, tint follows the desk's handLight, forearms dissolve at every hand position and in both modes; left hand correctly mirrored and lit; a hand behind Gotchii is hidden, fingers in front of a held object show; vision applies to world and hands; pixel sizes change live from the debug panel.
 3. Real pairings that no package could test alone: sponge (one hand) in left and right mode; basin (two hands) picked in a one-hand mode forces Both and releases it; towel and bowl with one hand and with two; refuse when the other hand is busy; an object kept across a mode change; hold offsets and grasp look right for each of the six objects with the real hand poses; depthBias readable.

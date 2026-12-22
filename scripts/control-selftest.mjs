@@ -1,8 +1,8 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
- * Control methods self-test in plain node (no browser):
+ * Control methods self-test in plain Bun (no browser):
  *
- *   node scripts/control-selftest.mjs        (npm run check:control)
+ *   bun scripts/control-selftest.mjs        (bun run check:control)
  *
  * Tips (src/control/ik.js):
  * - Reachable targets: tips generated from random in-limit variables (the DIP coupled as the

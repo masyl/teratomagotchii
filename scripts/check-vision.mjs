@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /** Checks of package vision (ARCHITECTURE §11), with the hud real and all else stubs. → shots/vision-<mode>.png */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';

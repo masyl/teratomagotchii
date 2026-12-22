@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /** Checks of package hud (ARCHITECTURE §11), with vision real and all else stubs. → shots/hud-*.png */
 import assert from 'node:assert/strict';
 import { STRINGS } from '../src/i18n/strings.js';

@@ -1,12 +1,12 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Headless load of the game with a console-error check and a screenshot (ARCHITECTURE §2):
  *
- *   npm run smoke                                  every package real → shots/smoke.png
- *   npm run smoke -- --only gotchii,objects        these real, all others stubs
- *   npm run smoke -- --stub hud                    these stubs
- *   npm run smoke -- --query "lang=fr&hand=4" --size 390x844 --shot phone
- *   npm run smoke -- --eval "game.debug.click('sponge'); return game.state().controls"
+ *   bun run smoke                                  every package real → shots/smoke.png
+ *   bun run smoke --only gotchii,objects        these real, all others stubs
+ *   bun run smoke --stub hud                    these stubs
+ *   bun run smoke --query "lang=fr&hand=4" --size 390x844 --shot phone
+ *   bun run smoke --eval "game.debug.click('sponge'); return game.state().controls"
  *
  * --eval (repeatable) is the body of `async (game) => { … }`: its value is printed as JSON; a throw
  * or `false` fails the run. Exit code 1 on any page error, console error or failed eval.

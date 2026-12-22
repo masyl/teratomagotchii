@@ -1,8 +1,8 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
- * Rig self-test in plain node (no browser):
+ * Rig self-test in plain Bun (no browser):
  *
- *   node scripts/rig-selftest.mjs
+ *   bun scripts/rig-selftest.mjs
  *
  * - Joint angles: anglesToQuaternion → quaternionToAngles returns the same [flex, spread, twist]
  *   for every joint across its JOINT_LIMITS (grid + random samples, flex past 90 included). At

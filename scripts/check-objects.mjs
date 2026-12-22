@@ -1,9 +1,9 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * The care objects against the stub Gotchii and stub controls: pick up, drop, dip, use, reset, and
- * the shots objects-*.png. `node scripts/check-objects.mjs`
+ * the shots objects-*.png. `bun scripts/check-objects.mjs`
  *
- * `node scripts/check-objects.mjs --controls` instead plays every tool with the pointer alone, as a
+ * `bun scripts/check-objects.mjs --controls` instead plays every tool with the pointer alone, as a
  * player does, on the real controls (still the stub Gotchii): shots objects-play-*.png.
  */
 import assert from 'node:assert/strict';

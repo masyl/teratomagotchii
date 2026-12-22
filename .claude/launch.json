@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "teratomagotchii", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5210 }
+    { "name": "teratomagotchii", "runtimeExecutable": "bun", "runtimeArgs": ["run", "dev"], "port": 5210 }
   ]
 }
