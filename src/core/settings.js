@@ -2,13 +2,19 @@ import { CONFIG } from '../config.js';
 
 const STORAGE_KEY = 'ttg:settings';
 
+/**
+ * A phone-sized screen (its short side under 600 CSS px): the world's pixels would be huge there, so
+ * the scene defaults to the hands' own pixel size (factor 1). The debug panel and `scene=` still change it.
+ */
+const PHONE = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 600;
+
 /** The settings that persist, with their defaults. */
 const DEFAULTS = {
   lang: 'en',
   vision: 'toma',
   mode: 'right',
   pixelHand: CONFIG.pixel.hand,
-  pixelScene: CONFIG.pixel.sceneFactor,
+  pixelScene: PHONE ? 1 : CONFIG.pixel.sceneFactor,
 };
 
 function readStored() {

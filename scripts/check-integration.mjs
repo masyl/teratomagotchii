@@ -82,7 +82,9 @@ async function suite(h, size, phone) {
   await check(`2 pixel sizes${tag}`, async () => {
     const s = await g((game) => game.pipeline.sizes);
     assert.deepEqual(s.hand, size.map((v) => Math.floor(v / 3)));
-    assert.deepEqual(s.scene, s.hand.map((v) => Math.ceil(v / 3)));
+    // A phone-sized screen gives the world the hands' pixel size (factor 1); a wide one, a third.
+    const factor = Math.min(...size) < 600 ? 1 : 3;
+    assert.deepEqual(s.scene, s.hand.map((v) => Math.ceil(v / factor)));
   });
 
   await check(`7 everything in view and in reach of each hand${tag}`, async () => {

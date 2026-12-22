@@ -165,7 +165,8 @@ pass 2  HANDS_LAYER → tHands (RGBA half-float, own depth buffer, cleared to 0)
 pass 3  composite to the canvas at handRes: scene look → hands over it → vision → fade
 ```
 
-Defaults: `pixel.hand = 3` CSS px, `pixel.sceneFactor = 3` (a scene pixel is 9 CSS px). Device pixel
+Defaults: `pixel.hand = 3` CSS px, `pixel.sceneFactor = 3` (a scene pixel is 9 CSS px); on a phone-sized
+screen (short side under 600 CSS px) the factor defaults to 1, so the world has the hands' pixel size. Device pixel
 ratio is ignored. Both passes use the same camera and the same frame, so depths are comparable.
 `sceneRes` is rounded up, so the scene pass widens the view (a view offset, only during that pass) to
 keep every scene texel exactly `sceneFactor` hand pixels, counted from the bottom left.
