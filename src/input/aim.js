@@ -1,0 +1,75 @@
+import * as THREE from 'three';
+
+/** From what an intent points with (a ray or a point) to places in the scene (ARCHITECTURE §7.4). */
+
+/** An explicit point is on a thing when it is this close to its pick sphere, cm. */
+const NEAR = 1.5;
+/** A press stays on a thing until the ray passes its centre at this many radii. */
+const LEAVE = 1.35;
+const LONGEST_LIFT = 30;
+
+export function createAim(game) {
+  const { interactables, camera } = game;
+  const center = new THREE.Vector3();
+  const near = new THREE.Vector3();
+  const isFree = (it) => it.heldBy.length === 0;
+
+  /** The camera's ray through a world point. */
+  const rayTo = (point, ray = new THREE.Ray()) => {
+    camera.updateMatrixWorld();
+    ray.origin.setFromMatrixPosition(camera.matrixWorld);
+    ray.direction.subVectors(point, ray.origin).normalize();
+    return ray;
+  };
+
+  /** Where a hand lands on `it` along `ray`; null once the ray has clearly left it. */
+  function surface(it, ray, target = new THREE.Vector3()) {
+    it.pickCenter(center);
+    ray.closestPointToPoint(center, near);
+    const miss = near.distanceTo(center);
+    if (miss > it.pickRadius * LEAVE) return null;
+    if (miss < it.pickRadius) {
+      const own = it.surfacePoint?.(ray, target);
+      if (own) return own === target ? target : target.copy(own);
+      return ray.intersectSphere(new THREE.Sphere(center, it.pickRadius), target) ?? target.copy(near);
+    }
+    return target.copy(near).sub(center).setLength(it.pickRadius).add(center);
+  }
+
+  return {
+    rayTo,
+    surface,
+    /**
+     * What `intent` points at: { it, point, ray, exact }, or null where there is nothing. Held things are
+     * looked through, except those `also(it)` names.
+     */
+    resolve(intent, also = () => false) {
+      const counts = (it) => isFree(it) || also(it);
+      if (intent.point) {
+        const point = Array.isArray(intent.point) ? new THREE.Vector3(...intent.point) : intent.point.clone();
+        let it = null;
+        let best = Infinity;
+        for (const thing of interactables.list()) {
+          const d = thing.pickCenter(center).distanceTo(point) - thing.pickRadius;
+          if (counts(thing) && d < NEAR && d < best) [it, best] = [thing, d];
+        }
+        return { it, point, ray: rayTo(point), exact: true };
+      }
+      if (!intent.ray) return null;
+      const hit = interactables.pick(intent.ray, counts);
+      const point = hit ? surface(hit.it, intent.ray) : game.scenes.current.raycastSupport(intent.ray, new THREE.Vector3());
+      return point && { it: hit?.it ?? null, point, ray: intent.ray, exact: false };
+    },
+    /** `point`, or the thing in front of it as the player sees it: hands go around, not through. */
+    unblocked(point) {
+      const ray = rayTo(point);
+      const hit = interactables.pick(ray, isFree);
+      return hit && hit.distance < ray.origin.distanceTo(point) ? hit.point : point;
+    },
+    /** Back along the ray from `point` until `height` above it: still under the pointer. */
+    lifted(point, ray, height, target = new THREE.Vector3()) {
+      const back = Math.min(LONGEST_LIFT, height / Math.max(0.3, -ray.direction.y));
+      return target.copy(point).addScaledVector(ray.direction, -back);
+    },
+  };
+}

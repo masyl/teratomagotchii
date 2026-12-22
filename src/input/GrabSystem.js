@@ -1,0 +1,523 @@
+import * as THREE from 'three';
+import { clamp, lerp } from '../util/math.js';
+import { GAME_POSES } from './gamePoses.js';
+import { SIDES, grabReason } from './modes.js';
+
+/**
+ * From intents to hands (ARCHITECTURE §7.4): the verb table, the grab rules, and each hand's aim,
+ * pose and facing. The hands of one driver (the same pointer) form a group and act together.
+ *
+ * Gotchii can be both touched and taken in two hands. One rule tells them apart: with one hand, a
+ * press always touches; with both hands free and driven together, a tap lifts and a longer or moving
+ * press touches with both.
+ */
+
+/** A thing in the hand is carried this far above the table, cm. */
+const CARRY = 6;
+/** The palm of a carrying hand stays this high, cm: its wrist hangs lower and would sink in the table. */
+const PALM_ABOVE = 7;
+/** Room around a thing between two open palms, cm. */
+const CLEARANCE = 2.5;
+/** A press that moved this far on the skin strokes, cm; one still for this long presses, s. */
+const STROKE_AFTER = 1.5;
+const PRESS_AFTER = 0.35;
+/** A finger's tap that puts down: shorter than, moved less than. */
+const TAP_TIME = 0.3;
+const TAP_MOVE = 2;
+/** A hand takes or puts down on arrival, or after this long, s. */
+const ARRIVE_AFTER = 0.15;
+const ARRIVED = 2;
+/** A poking finger stays on the skin this long, s. */
+const POKE_TIME = 0.14;
+/** How deep each contact goes, cm. */
+const SINK = { poke: 0.8, stroke: 0.4, press: 1.6, tool: 0.6 };
+const PALM_DOWN = GAME_POSES.flat.root[0];
+
+/** Fingers level over the table, rising toward the wall: the wrist never sinks in the wood. Pitch at y = 0 and at HIGH. */
+const PITCH = [-98, -60];
+const HIGH = 15;
+
+const signOf = (side) => (side === 'left' ? -1 : 1);
+/** Whether the tool of `hold` takes something from `it` (ARCHITECTURE §9.2: the sponge from the basin). */
+const dipsIn = (hold, it) => hold.it.def?.takes?.from === it.id;
+
+export class GrabSystem {
+  constructor(game, { modes, holds, aim }) {
+    Object.assign(this, { game, modes, holds, aim });
+    /** Pointers that were down last frame. */
+    this.down = new Set();
+    /** Presses in progress, by the driver's key. */
+    this.presses = new Map();
+    /** Hands busy with a short move of their own: take, place, poke. */
+    this.tasks = [];
+    this.hovered = { left: null, right: null };
+    this.wander = 0;
+    this.facings = { left: [0, 0, 0], right: [0, 0, 0] };
+  }
+
+  // ── The frame ──────────────────────────────────────────────────────────────────────────────
+
+  update(dt, intents, kinds) {
+    this.dt = dt;
+    this.wander += dt;
+    this.intents = intents;
+    this.kinds = kinds;
+    this.hovering = { left: null, right: null };
+    const groups = this.groups();
+    this.handOver(groups);
+    this.runTasks(dt);
+
+    const down = new Set();
+    this.driven = new Set();
+    for (const group of groups) {
+      if (group.intent.press) for (const id of group.keys) down.add(id);
+      this.drive(group);
+    }
+    for (const [key, press] of this.presses) if (!press.seen) this.presses.delete(key);
+    for (const press of this.presses.values()) press.seen = false;
+    this.down = down;
+
+    for (const side of SIDES) {
+      if (intents[side].action) this.act(this.holds.of(side));
+      if (!intents[side].active && !this.busy(side)) this.rest(side);
+      this.hover(side, this.hovering[side]);
+    }
+  }
+
+  /** Active hands, together when the same pointer drives them. */
+  groups() {
+    const groups = [];
+    for (const side of SIDES) {
+      const intent = this.intents[side];
+      if (!intent.active) continue;
+      const keys = intent.pointers ?? [`${this.kinds[side]}:${side}`];
+      const same = groups.find((g) => g.key === keys[0]);
+      if (same) same.sides.push(side);
+      else groups.push({ key: keys[0], keys, sides: [side], intent });
+    }
+    return groups;
+  }
+
+  /** Something held in two hands that one could hold stays with the hand still driven. */
+  handOver(groups) {
+    const hold = this.holds.of('left');
+    if (!this.holds.pair() || hold.it.grab.hands !== 'either' || this.busy('left')) return;
+    const active = SIDES.filter((side) => this.intents[side].active);
+    if (active.length === 1) this.narrow(hold, active[0]);
+    else if (groups.length === 2 && this.kinds.left !== this.kinds.right) this.narrow(hold, active.find((side) => this.kinds[side] === 'player') ?? active[0]);
+  }
+
+  narrow(hold, side) {
+    this.holds.narrow(hold, side);
+    if (!hold.it.grab.forceMode) this.modes.force(null, grabReason(hold.it));
+    this.game.events.emit('grab', { id: hold.it.id, sides: [side] });
+  }
+
+  drive(group) {
+    const { intent, key, keys, sides } = group;
+    // A bowl in the other hand can still be dipped in.
+    const spot = this.aim.resolve(intent, (it) => sides.some((side) => {
+      const hold = this.holds.of(side);
+      return hold && dipsIn(hold, it) && !it.heldBy.some((s) => sides.includes(s));
+    }));
+    const pressed = intent.press && !keys.some((id) => this.down.has(id));
+    const pair = this.holds.pair() ? this.holds.of('left') : null;
+
+    if (pressed) this.press(group, spot, pair);
+    const press = this.presses.get(key);
+    if (press) {
+      press.seen = intent.press;
+      press.sides = press.sides.filter((side) => sides.includes(side));
+      if (intent.press) this.continuePress(press, spot);
+      else this.endPress(press, spot);
+    }
+    if (!spot) return; // nowhere to go: the hands keep their aim
+
+    const held = this.holds.pair() ? this.holds.of('left') : null;
+    if (held) {
+      if (this.driven.has(held)) return;
+      this.driven.add(held);
+      held.goal = intent.spread;
+      if (!this.busy('left')) this.carryPair(held, spot, intent.press ? this.presses.get(key) : null);
+      return;
+    }
+    this.moveHands(group, spot, intent.press ? this.presses.get(key) : null);
+  }
+
+  // ── Presses ────────────────────────────────────────────────────────────────────────────────
+
+  /** A new press of `group` at `spot`. */
+  press({ key, sides, intent }, spot, pair) {
+    const start = (kind, more) => this.presses.set(key, { key, kind, t: 0, start: spot?.point.clone(), seen: true, sides, it: null, ...more });
+    if (sides.some((side) => this.busy(side))) return;
+    const it = spot?.it ?? null;
+    const holding = pair ? [pair] : this.holds.all().filter((hold) => hold.sides.some((side) => sides.includes(side)));
+    const free = sides.filter((side) => !this.holds.of(side));
+
+    if (!it) {
+      if (holding.length && intent.coarse) start('tap', { holding });
+      else if (holding.length) this.place(holding, spot);
+      return;
+    }
+    if (pair) {
+      if (pair.it.def?.use && it.touch) start('tool', { it });
+      return;
+    }
+    // A tool in the hand works on Gotchii, or dips in the thing it takes from; it takes nothing then.
+    if (!free.length || (holding.length && (it.touch || holding.some((hold) => dipsIn(hold, it))))) {
+      start('tool', { it });
+      return;
+    }
+    if (it.touch) {
+      start('touch', { it, sides: [...free], lifts: free.length === 2 && !!it.grab, verb: null, points: {} });
+      return;
+    }
+    if (it.grab) this.take(it, free, spot, sides);
+  }
+
+  continuePress(press, spot) {
+    press.t += this.dt;
+    if (press.start && spot) press.moved = Math.max(press.moved ?? 0, press.start.distanceTo(spot.point));
+    if (press.kind !== 'touch' || !press.sides.length || !spot) return;
+    this.touch(press, spot);
+  }
+
+  endPress(press, spot) {
+    this.presses.delete(press.key);
+    const { it, kind, sides } = press;
+    if (kind === 'tap' && press.t < TAP_TIME && (press.moved ?? 0) < TAP_MOVE) this.place(press.holding.filter((hold) => this.holds.all().includes(hold)), spot);
+    if (kind !== 'touch' || press.verb || !sides.length) return;
+    if (press.lifts && sides.length === 2) this.take(it, sides, spot, sides);
+    else if (it.touch.poke) {
+      const side = this.nearer(sides, spot?.point ?? press.start);
+      const contact = press.points[side] ?? this.contact(it, spot?.ray ?? this.aim.rayTo(press.start));
+      if (!contact) return;
+      it.onPoke?.({ side, point: contact.point.clone() });
+      this.emitTouch(it, 'poke', side);
+      this.tasks.push({ kind: 'poke', it, sides: [side], t: 0, contact });
+    }
+  }
+
+  /** One frame of a hand, or two, on the skin. */
+  touch(press, spot) {
+    const { it, sides, points } = press;
+    const base = this.aim.surface(it, spot.ray);
+    if (!base) return;
+    for (const side of sides) {
+      const shift = sides.length === 2 ? signOf(side) * it.pickRadius * 0.6 : 0;
+      const goal = this.contact(it, shift ? this.aim.rayTo(base.clone().setX(base.x + shift)) : spot.ray);
+      if (!goal) continue;
+      const now = (points[side] ??= { point: goal.point.clone(), from: goal.point.clone(), delta: new THREE.Vector3(), normal: goal.normal });
+      // The point trails the pointer exactly as the hand does.
+      const before = now.point.clone();
+      now.point.lerp(goal.point, 1 - Math.exp(-this.game.config.hand.follow * this.dt));
+      now.delta.subVectors(now.point, before);
+      now.normal = goal.normal;
+      now.goal = goal.point;
+    }
+    const reached = sides.map((side) => points[side]).filter(Boolean);
+    const moved = Math.max(0, ...reached.map((p) => p.from.distanceTo(p.point)));
+    let verb = press.verb;
+    if (moved > STROKE_AFTER && it.touch.stroke) verb = 'stroke';
+    else if (!verb && press.t > PRESS_AFTER && it.touch.press) verb = 'press';
+    if (verb !== press.verb) {
+      press.verb = verb;
+      for (const side of sides) this.emitTouch(it, verb, side);
+    }
+    if (!verb || this.dt === 0) return;
+    for (const side of sides) {
+      const p = points[side];
+      if (!p) continue;
+      if (verb === 'press') it.onPress?.({ side, point: p.point.clone(), dt: this.dt });
+      else it.onStroke?.({ side, point: p.point.clone(), delta: p.delta.clone(), speed: p.delta.length() / this.dt, dt: this.dt });
+    }
+  }
+
+  emitTouch(it, verb, side) {
+    this.game.events.emit('touch', { id: it.id, verb, side });
+  }
+
+  /** Where `ray` lands on `it`: { point, normal } (normal: away from its middle). */
+  contact(it, ray) {
+    const point = this.aim.surface(it, ray);
+    return point && { point, normal: point.clone().sub(it.pickCenter(new THREE.Vector3())).normalize() };
+  }
+
+  // ── Taking and putting down ────────────────────────────────────────────────────────────────
+
+  busy(side) {
+    return this.tasks.some((task) => task.sides.includes(side));
+  }
+
+  /** The hands that would take `it` for a group with these free hands, or null when one is not free. */
+  takers(it, free, sides, point) {
+    const { hands } = it.grab;
+    if (hands === 'one' || (hands === 'either' && free.length < 2)) return [this.nearer(free, point, it)];
+    const other = SIDES.find((side) => !free.includes(side));
+    if (!other) return [...SIDES];
+    // The hand that does not press must be free too, and not up to something of its own.
+    const theirs = !sides.includes(other) && this.intents[other].active && this.kinds[other] !== this.kinds[free[0]];
+    return this.holds.of(other) || this.busy(other) || theirs ? null : [...SIDES];
+  }
+
+  /** The closest of `sides` to `point`; a hand already over `it` keeps the turn. */
+  nearer(sides, point, it = null) {
+    const far = (side) => this.game.hands[side].wrist.distanceTo(point) - (it && this.hovered[side] === it ? 3 : 0);
+    return [...sides].sort((a, b) => far(a) - far(b))[0];
+  }
+
+  take(it, free, spot, sides) {
+    const takers = this.takers(it, free, sides, spot?.point ?? it.pickCenter(new THREE.Vector3()));
+    if (!takers) this.game.events.emit('refuse', { id: it.id, side: free[0], why: 'busy' });
+    else this.tasks.push({ kind: 'take', it, sides: takers, t: 0 });
+  }
+
+  /** Lower `holding` at `spot` and let go there. */
+  place(holding, spot) {
+    for (const hold of holding) {
+      if (!spot) {
+        this.release(hold);
+        continue;
+      }
+      const apart = holding.length === 2 ? (signOf(hold.sides[0]) * this.game.config.hand.gap) / 2 : 0;
+      const point = spot.point.clone();
+      point.x += apart;
+      this.tasks.push({ kind: 'place', hold, sides: [...hold.sides], t: 0, point: this.aim.lifted(point, spot.ray, hold.it.pickRadius * 0.5) });
+    }
+  }
+
+  runTasks(dt) {
+    for (const task of [...this.tasks]) {
+      task.t += dt;
+      const done = this[`${task.kind}Task`](task);
+      if (done) this.tasks.splice(this.tasks.indexOf(task), 1);
+    }
+  }
+
+  takeTask({ it, sides, t }) {
+    if (it.heldBy.length || sides.some((side) => this.holds.of(side))) return true;
+    const center = it.pickCenter(new THREE.Vector3());
+    let far = 0;
+    for (const side of sides) {
+      const goal = center.clone();
+      if (sides.length === 2) goal.x += (signOf(side) * (it.grab.width ?? it.pickRadius * 2)) / 2;
+      if (sides.length === 2) this.set(side, goal, 'cup');
+      else this.set(side, goal, 'reach', { facing: this.level(side, 'reach', goal.y) });
+      this.hovering[side] = it;
+      far = Math.max(far, this.game.hands[side].markerWorld(sides.length === 2 ? 'palm_center' : 'pinch', new THREE.Vector3()).distanceTo(goal));
+    }
+    if (far > ARRIVED && t < ARRIVE_AFTER) return false;
+    for (const side of sides) this.hover(side, null);
+    this.grab(it, sides);
+    return true;
+  }
+
+  placeTask({ hold, sides, t, point }) {
+    if (!this.holds.all().includes(hold)) return true;
+    if (sides.length === 2) this.aimPair(hold, point);
+    else this.aimHeld(hold, point, false);
+    if (hold.it.object3D.position.distanceTo(point) > ARRIVED && t < ARRIVE_AFTER) return false;
+    this.release(hold);
+    return true;
+  }
+
+  pokeTask({ sides: [side], t, contact }) {
+    this.land(side, contact, 'poke');
+    return t > POKE_TIME;
+  }
+
+  grab(it, sides) {
+    const hold = this.holds.take(it, sides);
+    const mode = it.grab.forceMode ?? (sides.length === 2 && it.grab.hands === 'two' ? 'both' : null);
+    if (mode) this.modes.force(mode, grabReason(it));
+    this.poseHeld(hold);
+    it.onGrab?.({ sides: [...sides] });
+    this.game.events.emit('grab', { id: it.id, sides: [...sides] });
+  }
+
+  release(hold) {
+    const { it, sides } = hold;
+    const velocity = new THREE.Vector3();
+    for (const side of sides) velocity.addScaledVector(this.game.hands[side].velocity, 1 / sides.length);
+    this.holds.letGo(hold);
+    it.onRelease?.({ sides: [...sides], velocity });
+    this.game.events.emit('release', { id: it.id, sides: [...sides] });
+    this.modes.force(null, grabReason(it));
+  }
+
+  act(hold) {
+    hold?.it.onAction?.('primary', { sides: [...hold.sides] });
+  }
+
+  hover(side, it) {
+    const before = this.hovered[side];
+    if (before === it) return;
+    this.hovered[side] = it;
+    before?.onHover?.(side, false);
+    it?.onHover?.(side, true);
+  }
+
+  // ── Where the hands go ─────────────────────────────────────────────────────────────────────
+
+  /** Aim, pose (a GAME_POSES name), facing override and grasp of one hand. */
+  set(side, point, pose, { facing = null, grasp = null } = {}) {
+    const hand = this.game.hands[side];
+    hand.aim(point);
+    hand.setPose(GAME_POSES[pose]);
+    hand.setFacing(facing);
+    hand.setGrasp(grasp);
+  }
+
+  /** A hand nobody drives: on the table, its fingers drifting; or where it is, if it holds something. */
+  rest(side) {
+    if (this.holds.of(side)) return;
+    const [x, y, z] = this.game.scenes.current.rest ?? this.game.config.hand.rest;
+    this.set(side, new THREE.Vector3(x * signOf(side), y, z), 'rest', { grasp: this.life(side) });
+  }
+
+  /** A slow drift of the fingers, 0 … about 0.1, different for each hand. */
+  life(side) {
+    const t = this.wander + (side === 'left' ? 11 : 0);
+    return 0.05 + 0.03 * Math.sin(t * 1.1) + 0.02 * Math.sin(t * 2.7 + 1);
+  }
+
+  /** The hands of a group that hold nothing together. */
+  moveHands({ sides, intent }, spot, press) {
+    const { config } = this.game;
+    const { it, ray, point, exact } = spot;
+    const active = sides.filter((side) => !this.busy(side));
+    const free = sides.filter((side) => !this.holds.of(side));
+    const holding = sides.filter((side) => this.holds.of(side));
+    const gap = config.hand.gap * intent.spread;
+
+    // Which hands would take the thing under the pointer, and which one is right at the pointer.
+    const toolFirst = holding.length > 0 && it && (it.touch || holding.some((side) => dipsIn(this.holds.of(side), it)));
+    const canTouchOnly = it?.touch && free.length < 2;
+    const takers = it?.grab && free.length && !toolFirst && !canTouchOnly && !intent.press ? this.takers(it, free, sides, point) : null;
+    const lead = sides.length === 1 ? sides[0] : takers?.length === 1 ? takers[0] : holding.length === 1 ? holding[0] : null;
+
+    for (const side of active) {
+      if (press?.kind === 'touch' && press.sides.includes(side) && press.points[side]) {
+        // Past his edge the hand waits where it last was on him.
+        const { goal, normal } = press.points[side];
+        this.land(side, { point: goal, normal }, press.verb ?? (press.lifts ? 'stroke' : 'poke'));
+        continue;
+      }
+      const offset = sides.length === 1 || side === lead ? 0 : signOf(side) * gap * (lead ? 1 : 0.5);
+      const hold = this.holds.of(side);
+      if (hold) {
+        this.moveTool(hold, spot, offset, press);
+        continue;
+      }
+      const takes = takers?.includes(side);
+      if (takes) this.hovering[side] = it;
+      if (takes && takers.length === 2 && sides.length === 2) {
+        this.flank(side, it, point, intent.spread);
+        continue;
+      }
+      const goal = point.clone();
+      if (offset) {
+        goal.x += offset;
+        goal.copy(this.aim.unblocked(goal));
+      }
+      const touchesTable = intent.press && !it;
+      if (!exact) goal.addScaledVector(ray.direction, touchesTable ? -0.5 : -config.hand.hover);
+      const pose = takes ? 'reach' : 'idle';
+      this.set(side, goal, pose, { facing: this.level(side, pose, goal.y), grasp: this.life(side) });
+    }
+  }
+
+  /** One open palm on each side of a thing two hands would take. */
+  flank(side, it, point, spread) {
+    const goal = it.pickCenter(new THREE.Vector3()).lerp(point, 0.35);
+    const width = it.grab.width ?? it.pickRadius * 2;
+    goal.x += signOf(side) * (width / 2 + CLEARANCE * Math.max(1, spread));
+    this.set(side, goal, 'reach', { facing: GAME_POSES.cup.root });
+  }
+
+  /** The facing of `pose`, its pitch fitted to how high the fingers are. */
+  level(side, pose, y) {
+    const facing = this.facings[side];
+    [, facing[1], facing[2]] = GAME_POSES[pose].root;
+    facing[0] = lerp(...PITCH, clamp(y / HIGH));
+    return facing;
+  }
+
+  /** A hand on the skin, turned to face it; `verb` sets the pose and how deep. */
+  land(side, { point, normal }, verb) {
+    const goal = point.clone().addScaledVector(normal, -SINK[verb]);
+    if (verb === 'poke') {
+      this.set(side, goal, 'poke', { facing: this.level(side, 'poke', goal.y) });
+      return;
+    }
+    // Palm down on top of him, palm forward on his front, turned inward on his side.
+    const facing = this.facings[side];
+    const out = normal.x * signOf(side);
+    facing[0] = -14 + (PALM_DOWN + 6) * clamp(normal.y);
+    facing[1] = 6;
+    facing[2] = -58 * clamp(out, -0.3, 1);
+    this.set(side, goal, 'flat', { facing, grasp: verb === 'press' ? 0.12 : 0.04 });
+  }
+
+  /** What one hand holds follows the pointer; a press on something brings it into contact. */
+  moveTool(hold, { it, ray, point, exact }, offset, press) {
+    const goal = point.clone();
+    if (offset) {
+      goal.x += offset;
+      goal.copy(this.aim.unblocked(goal));
+    }
+    const on = press?.kind === 'tool' ? press.it : null;
+    const contact = on && this.aim.surface(on, ray);
+    if (on && !contact) return; // past its edge: the tool waits there
+    if (contact && !offset) {
+      goal.copy(contact);
+      const middle = on.pickCenter(new THREE.Vector3());
+      // A thing that says nothing of its surface is only a sphere around it: dip toward its middle.
+      if (on.touch) goal.addScaledVector(middle.sub(contact).normalize(), SINK.tool);
+      else if (!on.surfacePoint) goal.lerp(middle, 0.7);
+    } else if (!exact) {
+      if (it) goal.addScaledVector(ray.direction, -this.game.config.hand.hover);
+      else this.aim.lifted(goal, ray, CARRY, goal);
+    }
+    this.aimHeld(hold, goal, true, it || exact ? -Infinity : PALM_ABOVE);
+  }
+
+  aimHeld(hold, point, useTip, lowest = -Infinity) {
+    const goal = this.holds.reach(hold, useTip, new THREE.Vector3()).negate().add(point);
+    goal.y = Math.max(goal.y, lowest);
+    this.game.hands[hold.sides[0]].aim(goal);
+    this.poseHeld(hold);
+  }
+
+  carryPair(hold, { it, ray, point, exact }, press) {
+    if (press?.kind === 'tool') {
+      // A cloth between the hands: its middle on the skin, one hand on each side.
+      const contact = this.aim.surface(press.it, ray);
+      if (!contact) return;
+      const middle = press.it.pickCenter(new THREE.Vector3());
+      this.aimPair(hold, contact.addScaledVector(middle.sub(contact).normalize(), SINK.tool));
+      return;
+    }
+    const { bounds } = this.game.scenes.current;
+    const lift = hold.it.pickRadius * 0.8 + 3;
+    const goal = exact ? point.clone() : this.aim.lifted(point, ray, it ? hold.it.pickRadius : lift);
+    goal.z = Math.max(goal.z, bounds.minZ + hold.it.pickRadius);
+    this.aimPair(hold, goal);
+  }
+
+  aimPair(hold, center) {
+    const half = this.holds.width(hold) / 2;
+    for (const side of SIDES) this.game.hands[side].aim(center.clone().setX(center.x + signOf(side) * half));
+    this.poseHeld(hold);
+  }
+
+  poseHeld(hold) {
+    const pair = hold.sides.length === 2;
+    for (const side of hold.sides) {
+      const hand = this.game.hands[side];
+      hand.setPose(GAME_POSES[pair ? (hold.it.grab.pose?.two ?? 'cup') : (hold.it.grab.pose?.one ?? 'grip')]);
+      hand.setFacing(null);
+      hand.setGrasp(pair ? null : hold.grasp);
+    }
+  }
+}

@@ -62,6 +62,8 @@ export function createControls(game) {
   const one = new THREE.Vector3(1, 1, 1);
   const offset = new THREE.Vector3();
   const rotation = new THREE.Quaternion();
+  const mirrorX = new THREE.Matrix4().makeScale(-1, 1, 1);
+  const mirrorZ = new THREE.Matrix4().makeScale(1, 1, -1);
   const scale = new THREE.Vector3();
   let playerPresses = 0;
 
@@ -183,8 +185,9 @@ export function createControls(game) {
         // Holds are authored for the right hand; the left takes the mirror image.
         const m = side === 'left' ? -1 : 1;
         const { offset: at = [0, 0, 0], rotation: turn = [0, 0, 0] } = it.grab.hold?.one ?? {};
-        rotation.setFromEuler(euler.set(turn[0] * D2R, m * turn[1] * D2R, m * turn[2] * D2R));
-        hold.compose(offset.set(m * at[0], at[1], at[2]), rotation, one);
+        rotation.setFromEuler(euler.set(turn[0] * D2R, turn[1] * D2R, turn[2] * D2R));
+        hold.compose(offset.set(at[0], at[1], at[2]), rotation, one);
+        if (m < 0) hold.premultiply(mirrorX).multiply(mirrorZ); // see ARCHITECTURE §7.4
         hands[side].gripMatrix(matrix).multiply(hold).decompose(it.object3D.position, it.object3D.quaternion, scale);
         it.object3D.updateMatrixWorld(true);
         it.onHeld?.({ dt, sides: [side], squeeze: 0, spread: 1 });

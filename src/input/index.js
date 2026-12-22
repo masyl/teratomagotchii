@@ -1,1 +1,77 @@
-export { createControls } from '../stubs/controls.js';
+import { GrabSystem } from './GrabSystem.js';
+import { createAim } from './aim.js';
+import { createHolds } from './holds.js';
+import { bindKeys } from './keys.js';
+import { SIDES, createModes } from './modes.js';
+import { createSources, fullIntent } from './sources.js';
+
+/** Controls (ARCHITECTURE §7): hand sources, control modes and the grab system. */
+export function createControls(game) {
+  const modes = createModes(game);
+  const holds = createHolds(game);
+  const grabs = new GrabSystem(game, { modes, holds, aim: createAim(game) });
+  const inputs = createSources({ game, modes, pairHeld: holds.pair });
+  const { player, idle, script } = inputs;
+
+  const players = { left: player('left'), right: player('right') };
+  const resting = idle();
+  /** What setSource put on a hand, or null for the mode's default. */
+  const chosen = { left: null, right: null };
+  const sourceOf = (side) => chosen[side] ?? (['both', side].includes(modes.effective) ? players[side] : resting);
+
+  /** The things held by the hands the player drives; when those are empty, everything held. */
+  const drivenHolds = () => {
+    const mine = holds.all().filter((hold) => hold.sides.some((side) => sourceOf(side).kind === 'player'));
+    return mine.length ? mine : holds.all();
+  };
+
+  const controls = {
+    get mode() {
+      return modes.mode;
+    },
+    get effectiveMode() {
+      return modes.effective;
+    },
+    get forced() {
+      return modes.forced;
+    },
+    setMode: modes.set,
+    cycleMode: modes.cycle,
+    forceMode: modes.force,
+    sources: { player, idle, script },
+    setSource(side, source) {
+      if (!SIDES.includes(side)) throw new Error(`Unknown hand "${side}"`);
+      chosen[side] = source ?? null;
+    },
+    sourceOf: (side) => sourceOf(side).kind,
+    holding: (side) => holds.of(side)?.it ?? null,
+    drop(which) {
+      for (const hold of holds.all()) if (which === 'all' || hold.sides.includes(which)) grabs.release(hold);
+    },
+    action() {
+      for (const hold of drivenHolds()) grabs.act(hold);
+    },
+    state: () => ({
+      mode: modes.mode,
+      effectiveMode: modes.effective,
+      forced: modes.forced && { ...modes.forced },
+      sources: { left: sourceOf('left').kind, right: sourceOf('right').kind },
+      holding: { left: holds.of('left')?.it.id ?? null, right: holds.of('right')?.it.id ?? null },
+      spread: inputs.spread,
+    }),
+    update(dt) {
+      inputs.poll();
+      const kinds = {};
+      const intents = {};
+      for (const side of SIDES) {
+        const source = sourceOf(side);
+        kinds[side] = source.kind;
+        intents[side] = fullIntent(source.sample(dt, { side, game }));
+      }
+      grabs.update(dt, intents, kinds);
+    },
+    lateUpdate: (dt) => holds.update(dt),
+  };
+  bindKeys(controls, () => drivenHolds().forEach((hold) => grabs.release(hold)));
+  return controls;
+}
