@@ -11,7 +11,7 @@ export const CONFIG = {
     sceneFactor: 3,
   },
   /** The start camera (the scene definition takes over on scene entry). */
-  camera: { fov: 46, near: 1, far: 400, position: [0, 36, 44], target: [0, 6, -4] },
+  camera: { fov: 52, near: 1, far: 400, position: [0, 36, 44], target: [0, 0.6, -4] },
   /** Right elbow in camera space (+X right, +Y up, −Z forward); x is mirrored for the left. */
   elbow: [24, -32, -6],
   hand: {

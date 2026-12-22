@@ -65,8 +65,9 @@ Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right
 
 - **World units are centimetres.** +X right, +Y up, −Z away from the player. The table top is the
   plane y = 0; Gotchii's home is the origin.
-- **Camera**: one `THREE.PerspectiveCamera`, vertical fov 46°, near 1, far 400, at (0, 36, 44)
-  looking at (0, 6, −4) for the desk scene. The player never moves it; only scene code does (§10).
+- **Camera**: one `THREE.PerspectiveCamera`, vertical fov 52°, near 1, far 400, at (0, 36, 44)
+  looking at (0, 0.6, −4) for the desk scene (Gotchii a little above the middle, room below him for the
+  forearms); a narrow window widens the fov (§10). The player never moves it; only scene code does.
 - **Hand frame** (kept from Hands, `src/rig/spec.js`): units `u`, origin at the wrist centre, +Y to
   the fingertips, +X to the pinky, +Z out of the back of the hand. The rig is a right hand. One u is
   0.16 cm (`CONFIG.handScale`): the palm is 9.6 cm wide.
@@ -124,7 +125,7 @@ before the later packages exist: they read `game.scenes.current` instead.
 1. `controls.update(dt)`: sample the hand sources, decide verbs, set each hand's aim and pose.
 2. `hands.left.update(dt)`, `hands.right.update(dt)`: follow, blend the pose, skin, place the forearm.
 3. `controls.lateUpdate(dt)`: move held interactables onto the grip frames, call `onHeld`.
-4. `objects.update(dt)`, `gotchii.update(dt)`, `scenes.update(dt)`, `vision.update(dt)`, `hud.update(dt)`.
+4. `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), `scenes.update(dt)`, `vision.update(dt)`, `hud.update(dt)`.
 5. `pipeline.render()`.
 
 `time.advance(s)` runs steps 1–4 `s / step` times, then renders once (deterministic checks). Every
@@ -168,11 +169,17 @@ Defaults: `pixel.hand = 3` CSS px, `pixel.sceneFactor = 3` (a scene pixel is 9 C
 ratio is ignored. Both passes use the same camera and the same frame, so depths are comparable.
 `sceneRes` is rounded up, so the scene pass widens the view (a view offset, only during that pass) to
 keep every scene texel exactly `sceneFactor` hand pixels, counted from the bottom left.
-`world.background` is drawn in the scene pass only. Shadow maps are off.
+`world.background` is drawn in the scene pass only. Shadow maps are off;
+`src/world/shadows.js` draws a dark spot on the table under Gotchii, each object and each hand, which
+fades and grows with height.
 
 **tHands contract** (written by the hand material, §6.3): `R` light 0..1 before toning, `G`
 solidity (1 on the hand, falling to 0 along the forearm), `B` linear view depth in cm (the
-material's depth bias included), `A` 1 where a hand or forearm was drawn.
+material's depth bias included), `A` 0 where nothing was drawn, 1 on the left hand and
+forearm, 2 on the right one (a line separates the two hands where they touch). `B` also holds the
+**lift**: the heel of the hand and the forearm are drawn nearer than they are (1.8 cm at the wrist, 0.6
+more per cm toward the elbow, at most 8), so the table and what lies on it do not cut a low arm in two.
+The holes of a dissolving forearm count as covered, at the far end of the depth buffer.
 
 **Depth between the two resolutions.** The composite runs per hand pixel. It reads the scene depth
 of the scene texel under that pixel (nearest) and linearises it. A hand pixel shows only if its
@@ -283,7 +290,11 @@ plain attributes only. The forearm is a separate tapered mesh from the wrist to 
 the wrist seam. `Hand` adds `object` to `game.world` (true world coordinates for both sides, no
 mirror) and puts it on `HANDS_LAYER`; `wrist`, `elbow` are world points and `handQuaternion` is the
 rotation of `gripMatrix` (a proper rotation on both sides). Its solidity reaches 0 before the screen edge and before the near plane wherever
-the hand is. `scenes` calls `setLight` on scene entry.
+the hand is. An arm is never planned shorter than `params.fadeLeast` (13 cm): low in the view it runs
+off the screen while it dissolves, and the material ends it before the last pixels. `createForearm` in
+`forearm.js` itself takes `(side, { material, camera, params })`; a hand and its forearm share one
+`uDepthBias`. `handMaterial.js` has its own copy of the composite's `bayer4` table: keep them the same.
+`setLight` takes any part of its argument and uses only the hue of `tint`. `scenes` calls it on scene entry.
 
 ## 7. Controls (package `controls`: `src/input/`)
 
@@ -337,6 +348,9 @@ HandIntent = {
   press: false,     // the button is down
   action: false,    // one-frame pulse: primary action
   spread: 1,        // 'both' mode: gap multiplier 0.5..2
+  // Optional, given by the player's source:
+  pointers: null,   // ids of the pointers behind it: two hands naming the same first one act together
+  coarse: false,    // a finger: dragging carries, only a tap puts down
 }
 ```
 
@@ -363,6 +377,22 @@ free spot (or `Q`) puts it down.
 | same, moving more than 1.5 cm | `onStroke` every frame; pose `flat` |
 | same, still for more than 0.35 s | `onPress` every frame; pose `flat` |
 
+How the build settles what the table leaves open:
+
+- **Gotchii is both touchable and grabbable.** With one hand a press always touches him. In `both` mode
+  with both hands free, a tap lifts him, a moving press strokes and a long one presses, with both hands.
+- A press released before a verb was chosen (under 0.35 s, still) is a poke.
+- **A tool in the hand** (one hand, or a towel between two): a press on Gotchii, or on the thing it `takes`
+  from, brings its working point (`tipWorld()`, else `def.tip`) into contact and drops nothing. The
+  container may be in the other hand; other held things are looked through.
+- A thing carried in one hand over the free table keeps the palm at 7 cm or more, so the wrist clears it.
+- A hand reaches before it takes and lowers before it lets go, each within 0.15 s.
+- Held in two hands, `spread` runs from 0.5 to 1.25 and starts at 1; hard objects keep the palms at 0.94–1
+  of their width. An `'either'` thing held in two hands passes to the driven hand when the mode becomes
+  one-handed: a second `grab` event with the new `sides`, no `onGrab`.
+- `forceMode(null)` releases the game's own override; a held thing's goes with the thing.
+- A script's active hand is never taken for a two-hand grab (`refuse`, `why: 'busy'`).
+
 **Grab rules** from the interactable's `grab.hands`:
 
 - `'one'`: taken by the driven hand. In `both` mode, by the hand nearer to it.
@@ -374,8 +404,9 @@ free spot (or `Q`) puts it down.
 
 A hand that holds something keeps it across mode changes: when it stops being driven it stays where
 it is. **Held transform** (written in `lateUpdate`): one hand, `hand.gripMatrix × grab.hold.one`, where
-the hold is authored for the right hand and the left hand uses its mirror image (offset x and
-rotations y and z negated; rotation order XYZ);
+the hold is authored for the right hand (rotation order XYZ) and the left hand uses its mirror image:
+`mirrorX × hold × mirrorZ`. The second mirror is the thing's own plane z = 0, across which every tool is
+symmetric, so its working end stays the working end;
 two hands, origin at the midpoint of the two palm centres, X along the left-to-right hand axis, Y
 world up, and the hands sit `grab.width × spread` apart. `squeeze = clamp(1 − spread, 0, 1) × 2`.
 
@@ -406,6 +437,7 @@ Interactable = {
   },
   touch: null | { poke: true, stroke: true, press: true },
   heldBy: [],                      // sides; written by the grab system
+  tipWorld(target),              // optional: a tool's working point, world
   onHover(side, on), onGrab({ sides }), onRelease({ sides, velocity }),
   onHeld({ dt, sides, squeeze, spread }),          // every frame while held, after the transform is written
   onAction(name, { sides }),
@@ -423,7 +455,7 @@ its owner does (falling, settling). All callbacks are optional.
 Procedural, no asset file. A lumpy flat-shaded blob about 7 cm in radius with a pink pixel-texture
 skin, two unequal eyes, a small mouth, one tooth and **three blotches of hair** (tufts of thin
 cards or cones on fixed patches). He is mostly cute. He registers as interactable `gotchii`:
-`grab: { hands: 'two', pose: { two: 'cup' }, width: 13, forceMode: 'both' }`, `touch`: all three.
+`grab: { hands: 'two', pose: { two: 'cup' }, width: 13, forceMode: 'both', depthBias: 0.8 }`, `touch`: all three.
 
 **Soft body**: a squash-and-stretch spring that keeps volume, a wobble spring, and up to four local
 dents (poke, press, tool contact). Reactions to poke, stroke, squeeze, pick-up, landing.
@@ -455,11 +487,16 @@ gotchii.applyCare({ kind, amount, point, tool }) → applied   // kind: 'wash' |
 gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   // zone: 'skin' | 'hair' | 'mouth'
 gotchii.mouthWorld(target)        // world Vector3
 gotchii.flip(to) → boolean        // to: true | false | undefined (toggle); returns whether a flip started
-gotchii.setCare(partial)          // debug: set states (also { wet })
+gotchii.setCare(partial)          // debug: set states (also { wet }); grossness follows at once
+gotchii.reset()                   // debug: let go, right side out, clean, back at his spawn
 gotchii.neglect(seconds)          // debug: fast-forward the rise of the states
 gotchii.timeScale                 // debug: multiplier of the rise, default 1
 gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z] }
 ```
+
+`flipped` changes, and `flip` is emitted, when the turn starts; during the 1.5 s turn he counts as
+inside-out for `applyCare` and `contact`. `wet`, `grossness`, `flipped` and `asleep` are read-only.
+`timeScale` acts on the care states only. At rest his centre is at y = 6.
 
 `applyCare`: `wash` lowers `dirt` and raises `wet`; `dry` lowers `wet`; `feed` lowers `hunger`;
 `brush` lowers `tangle`. While inside-out, `feed` and `brush` apply nothing (they return 0). It
@@ -490,6 +527,11 @@ emits `care` and makes him react at `point`. This call is the only way an object
 | `spoon` | feeding | one (`pinch`) | dip in the bowl to load it; the tip at his mouth feeds one spoonful (`feed`) |
 | `bowl` | feeding | either | bowl of mush; gives `food` |
 
+The definitions carry a few more fields (`rest`, `half`, `yaw`, `level`, `opening`, `use.lasts`,
+`use.amount`, `use.reach`), described at the top of `defs.js`. An object's origin is the middle of its
+body. The spoon's flag is `loaded`; the bowl gives `food`. A wet sponge runs dry after 10 s of use, and
+the spoon stays full when he takes nothing. Tools start to work 0.25 s after they were taken.
+
 Rubbing means the tip is in contact (`gotchii.contact`) and moving faster than a threshold.
 
 ### 9.4 `game.objects`
@@ -507,17 +549,21 @@ side walls, a lamp. Definition (`src/scene/defs/desk.js`):
 
 ```js
 { id: 'desk',
-  camera: { position: [0, 36, 44], target: [0, 6, -4], fov: 46 },
+  background,                                       // colour beyond the set
+  camera: { position: [0, 36, 44], target: [0, 0.6, -4], fov: 52,
+            minHalfWidth: 0.42 },                    // the fov widens until this slope shows on each side
   handLight: { direction: [-0.4, 0.8, 0.45], tint: '#ffe9d6', ambient: 0.55 },
-  bounds: { minX: -42, maxX: 42, minZ: -30, maxZ: 18 },     // the table top, y = 0
-  spawns: { gotchii: [0, 0, -2], sponge: [-28, 0, 6], basin: [-30, 0, -14], towel: [-13, 0, 13],
-            brush: [13, 0, 13], spoon: [28, 0, 6], bowl: [30, 0, -14] },
-  looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 55, pitch: 0 }, right: { yaw: -55, pitch: 0 } },
-  build(ctx) → THREE.Group }   // geometry, pixel textures and lights
+  bounds: { minX: -38, maxX: 38, minZ: -24, maxZ: 18 },     // where a thing's middle may stand, y = 0
+  spawns: { gotchii: [0, 0, -2], sponge: [-32, 0, 1], basin: [-28, 0, -14], towel: [-13, 0, 13],
+            brush: [13, 0, 13], spoon: [32, 0, 3], bowl: [30, 0, -14] },
+  rest: [22, 3, 16],                                // the resting right hand (mirrored for the left)
+  narrow: { aspect: 0.9, spawns, rest },            // the layout of an upright screen
+  looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 55, pitch: 16 }, right: { yaw: -55, pitch: 16 } },
+  build({ game }) → THREE.Group }   // geometry, pixel textures and lights
 ```
 
 ```js
-scenes.current            // { id, def, group, bounds, spawns, supportAt(x, z) → y | null,
+scenes.current            // { id, def, group, bounds, spawns, rest, supportAt(x, z) → y | null,
                           //   raycastSupport(ray, target) → Vector3 | null }
 scenes.list()             // ids
 scenes.goTo(id, { fade = 0.4 } = {}) → Promise   // fade out (pipeline.setFade), swap, fade in; emits 'scene'
@@ -526,12 +572,15 @@ scenes.chunk              // the sceneLook look chunk
 scenes.params             // live numbers of the look (levels, dither, grain)
 ```
 
-`raycastSupport` returns the point where a ray meets the table top inside `bounds`, else the walls,
-else null (the hand then keeps its aim).
+`spawns` and `rest` follow the window's shape when they are read. `raycastSupport` returns the point where
+a ray meets the table top inside `bounds`; below the front edge, the nearest point of that edge; else the
+upright sides of `bounds` (a little in front of the painted walls); else null (the hand then keeps its
+aim). `fade` is the length of each half of a cut. Looks and fades run on game time: on a paused page they
+need `time.advance`.
 Scene lights are ordinary three.js lights inside the group; world materials come from
 `worldMaterial()` (§12), so Gotchii and the objects are lit by the scene. The **scene look** chunk
-posterises to a few levels per channel with an ordered dither on scene texels, plus a little grain
-and darkening with depth. `goTo` and `look` are the hooks for later cuts and scripted looks; the
+posterises brightness to 9 steps with an ordered dither on scene texels, then each channel to 14
+without, plus a little static grain and darkening with depth. `goTo` and `look` are the hooks for later cuts and scripted looks; the
 sandbox calls them from the debug HUD only. The package may tune the numbers of the definition;
 the ids and the spawn keys are fixed.
 
@@ -549,7 +598,7 @@ vision.modes, vision.mode, vision.set(mode), vision.cycle(), vision.chunk
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
@@ -580,6 +629,8 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/render/Pipeline.js`, `compositeShader.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
+| `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
+| `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844 |
 | `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |
 | `src/util/rng.js`, `easing.js`, `math.js` | F | `mulberry32(seed)`; easings (kept); `damp(current, target, lambda, dt)`, `clamp(v, lo = 0, hi = 1)`, `lerp(a, b, t)`, `springStep({ x, v }, target, { frequency, damping }, dt)` |
 | `src/i18n/i18n.js` | F | §11 |
@@ -588,12 +639,12 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/smoke.mjs`, `scripts/lib/harness.mjs` | F | §2 |
 | `src/rig/*`, `src/control/ik.js`, `fingerModel.js`, `blend.js`, `src/poses/*` | F (kept) | the Hands rig, finger maths and pose library; packages import, never edit |
 | `src/hands/look.js`, `handMaterial.js`, `forearm.js`, `handLook.glsl.js`, `scripts/check-look.mjs` | look | `createHandLook(game)` §6.3 |
-| `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `gamePoses.js`, `keys.js`) |
+| `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |
 | `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, body, hair, lining, soft body) |
-| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, builders, kinematics) |
-| `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `sceneLook.glsl.js`) |
+| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`) |
+| `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
-| `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `hud.css`) |
+| `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a
 back wall, two lights, the `desk` bounds and spawns, working `supportAt`/`raycastSupport`, a

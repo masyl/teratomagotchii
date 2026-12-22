@@ -87,7 +87,8 @@ owner's word.
    wheel (or a two-finger pinch) changes the gap between them. Keys 1, 2, 3 and Tab.
 7. **What a press does.** Holding is a toggle: a press on an object picks it up and it stays in
    the hand; a press on a free spot (or Q) puts it down. A press on Gotchii with an empty hand: a
-   short press pokes, a press that moves strokes, a long still press squishes.
+   short press pokes, a press that moves strokes, a long still press squishes. In Both, with two empty
+   hands, a short press lifts him instead.
 8. **Forced modes.** A two-hand object picked up in a one-hand mode switches the game to Both while
    it is held, then back. Gotchii is lifted with two hands only. A hand that holds something keeps
    it when the mode changes.
