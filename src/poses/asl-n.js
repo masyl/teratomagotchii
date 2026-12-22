@@ -1,6 +1,6 @@
 /**
  * ASL N — index and middle folded down over the thumb, ring and pinky curled, the thumb's tip
- * showing between the middle and ring fingers (docs/research/collections/sign-language.md §3a).
+ * showing between the middle and ring fingers.
  * Closest readable version on this rig: two long folded fingers over the thumb, its tip at the
  * bottom of the middle/ring gap.
  */
@@ -16,7 +16,7 @@ export default {
   brief: 'ASL N: index and middle folded down at the knuckles and middle joints, side by side, draped over the thumb that lies across the palm under them; ring and pinky curled tight; the thumb tip peeks out at the bottom between the middle and ring fingers. Palm toward the viewer, tipped back 20° and turned 5° so the two folded fingers read as two long bars beside two short ones.',
   review: {
     status: 'unreviewed',
-    note: 'Draft, not reviewed by a Deaf signer. Approximation: the thumb tip reaches the middle/ring gap only at the bottom of the folded fingers; the count of folded fingers (2) carries the letter. See sign-language.md §5 gaps 1 and 3.',
+    note: 'Draft, not reviewed by a Deaf signer. Approximation: the thumb tip reaches the middle/ring gap only at the bottom of the folded fingers; the count of folded fingers (2) carries the letter.',
   },
   root: [20, 185, 0],
   joints: {

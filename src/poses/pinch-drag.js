@@ -1,5 +1,5 @@
 /**
- * Pinch & drag 🤏 — the hand cursor while dragging (docs/ARCHITECTURE.md, "Cursor contexts").
+ * Pinch & drag 🤏 — the hand cursor while dragging.
  * Seen from the thumb side and the fingertips (camera in the hand frame ≈ radial 0.55, distal 0.8,
  * dorsal 0.1), nearly square to the loop that the thumb and index close, so the loop shows with
  * daylight inside it: the thumb is the nearest digit, rising from the heel on the left, and the

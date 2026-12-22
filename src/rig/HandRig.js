@@ -4,13 +4,11 @@ import { BONES } from './spec.js';
 import { HandSDF } from './sdf.js';
 import { polygonise } from './mesher.js';
 import { computeMarkerSkin, computeSkin, DualQuaternionSkinner } from './skinning.js';
-import { OUTLINE_LAYER } from '../config.js';
-import { prepareGlove } from '../render/gloveTexture.js';
 
 /**
  * Rest builds by resolution: the polygonised surface, its skin weights and the marker skin. Built
- * once per resolution and shared, read-only, by every HandRig at that resolution, so further rigs
- * (hand sprites: the hand cursor, a second hand) cost a few ms instead of a rebuild.
+ * once per resolution and shared, read-only, by every HandRig at that resolution, so the
+ * second hand costs a few ms instead of a rebuild.
  */
 const BUILDS = new Map();
 const _mid = new THREE.Vector3();
@@ -35,14 +33,13 @@ function restBuild(resolution, skeleton) {
 /**
  * The skinned glove: one mesh polygonised from a signed distance field of the bind pose
  * (sdf.js, mesher.js) and deformed on the CPU with dual-quaternion skinning (skinning.js).
- * Same public API as CapsuleRig.
  */
 export class HandRig {
   /**
    * @param {object} [options]
    * @param {THREE.Material} [options.material]
    * @param {number} [options.resolution] grid spacing in u (smaller = denser mesh), ~0.8–1.2: about
-   *   75k triangles at 0.8, 59k at 0.9, 48k at 1, 33k at 1.2, 21k at 1.5 (hand sprites). The rest
+   *   75k triangles at 0.8, 59k at 0.9, 48k at 1, 33k at 1.2, 21k at 1.5 (the game's hands). The rest
    *   build is cached per resolution: the second rig at one resolution reuses it.
    */
   constructor({ material, resolution = 0.9 } = {}) {
@@ -61,8 +58,7 @@ export class HandRig {
     this.markerSkin = build.markerSkin;
 
     const count = surface.positions.length / 3;
-    // Instanced (drawn once unless a muppet glove adds its shells: src/render/gloveTexture.js).
-    const geometry = new THREE.InstancedBufferGeometry();
+    const geometry = new THREE.BufferGeometry();
     this._position = new THREE.BufferAttribute(new Float32Array(surface.positions), 3);
     this._normal = new THREE.BufferAttribute(new Float32Array(surface.normals), 3);
     this._position.setUsage(THREE.DynamicDrawUsage);
@@ -78,11 +74,6 @@ export class HandRig {
 
     const mesh = new THREE.Mesh(geometry, this.material);
     mesh.name = 'glove';
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.userData.outline = true;
-    mesh.layers.enable(OUTLINE_LAYER);
-    prepareGlove(mesh, surface.positions, this.skeleton, this.object); // the rest surface and motion for the muppet looks
     this.object.add(mesh);
     this.mesh = mesh;
     this.meshes = [mesh];

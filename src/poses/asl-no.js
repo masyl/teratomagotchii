@@ -1,7 +1,7 @@
 /**
  * No (ASL NO) — index and middle together over an extended thumb, seen from the thumb side so the
  * two read as an open beak (fingers on top, thumb below, pointing screen-left). The snap shut onto
- * the thumb is the hidden emote `asl-no-snap`. A side view is a chart convention: from the front the
+ * the thumb is the `motion` `asl-no-snap`. A side view is a chart convention: from the front the
  * snap would point straight at the viewer and disappear.
  */
 export default {

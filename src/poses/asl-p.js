@@ -1,8 +1,7 @@
 /**
  * ASL P — the K handshape turned down: palm down, the index pointing forward, the middle finger
- * pointing down, the thumb's tip against the middle finger (docs/research/collections/sign-language.md
- * §3a). Seen from the thumb side, as charts draw it (Handspeak: "signer's perspective"), so the
- * forward index is not foreshortened to a dot.
+ * pointing down, the thumb's tip against the middle finger. Seen from the thumb side, as charts draw
+ * it (Handspeak: "signer's perspective"), so the forward index is not foreshortened to a dot.
  */
 export default {
   id: 'asl-p',

@@ -1,6 +1,6 @@
 /**
  * Shape: the hand's postural synergies as a few named parameters ↔ joint angles
- * (docs/research/improvements/08-control-methods.md §3.3). Pure math over a pose's joints
+ * Pure math over a pose's joints
  * ({ name: [flex, spread, twist] } in degrees); no THREE, no DOM, runs in node.
  *
  * Parameters (`ShapeParams`):
@@ -311,7 +311,7 @@ export function graspShape(p0, g, g0 = graspOf(p0)) {
 
 /**
  * Largest flex error (degrees) of the model on one finger of `joints`: f(fit(D)) against D for the
- * MCP, PIP and DIP flexes. The library check of the research doc (§1.2).
+ * MCP, PIP and DIP flexes. Checked over the library by scripts/control-selftest.mjs.
  */
 export function fingerFitError(joints, finger) {
   const p = fitShape(joints);

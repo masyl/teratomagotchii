@@ -1,5 +1,5 @@
 /**
- * Bind-pose definition of the hand rig. Everything else (skeleton, mesh, capsule fallback, poses)
+ * Bind-pose definition of the hand rig. Everything else (skeleton, mesh, poses)
  * is derived from this file.
  *
  * Units are icon-grid units (u). The reference SVG hands are drawn on a 120 × 140 u grid with a
@@ -138,7 +138,7 @@ export const JOINTS = BONES.filter((b) => b.limits).map((b) => b.name);
 /**
  * Named surface points, as { bone, offset, normal } in that bone's local frame. Poses pick one as
  * their hotspot (the "cursor point").
- *   offset: the point on the primitive surface (capsules and box of CapsuleRig), rigid on `bone`.
+ *   offset: the point on the primitive surface (the round cones and the palm box below), rigid on `bone`.
  *   normal: the outward direction the point sits along, seen from the bone axis. HandRig casts
  *           from the axis along it onto the glove (whose knuckles and palm are fuller than the
  *           primitives) and skins the point like the surface there, so it follows a cupping palm

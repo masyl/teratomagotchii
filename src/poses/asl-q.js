@@ -1,6 +1,6 @@
 /**
- * ASL Q — the G handshape turned down: index and thumb both pointing down, apart
- * (docs/research/collections/sign-language.md §3a). Back of the hand to the viewer, turned 25°,
+ * ASL Q — the G handshape turned down: index and thumb both pointing down, apart.
+ * Back of the hand to the viewer, turned 25°,
  * with the thumb swung a little wider than in G so it stands clear of the index instead of
  * hiding behind it.
  */

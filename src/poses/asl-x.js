@@ -12,7 +12,7 @@ export default {
   review: { status: 'unreviewed', note: "Palm forward, turned toward the signer's left so the hook reads in profile; charts vary on this angle." },
   // Palm forward, turned 15° toward the signer's left (pinky side forward), seen a little from below
   // and leaning 12° clockwise: the fist face shows its bars and the hook stands in profile at the
-  // top-right, curling to the right. Side-on (yaw −110, the research draft) the bars and the hook
+  // top-right, curling to the right. Side-on (yaw −110, an early draft) the bars and the hook
   // pile into one lump of ink.
   root: [-10, -165, -12],
   joints: {

@@ -4,7 +4,7 @@
  * 90° counter-clockwise so the thumb lies on top, along the index. Point right's handshape and
  * pitch: the curled fingers stack as three bars under the index, which stays in the screen plane at
  * full length, so the two read as mirror images. The hand cursor's pose over a select box when its
- * body fits on the right (src/ui/CursorSelect.js).
+ * body fits on the right.
  */
 export default {
   id: 'point-left',

@@ -1,6 +1,6 @@
 /**
  * ASL M — index, middle and ring folded down over the thumb, the pinky curled; the thumb's tip
- * should show between the ring and the pinky (docs/research/collections/sign-language.md §3a).
+ * should show between the ring and the pinky.
  * The rig's thumb is too short to reach that gap, so this is the closest readable version: three
  * long folded fingers over a hidden thumb whose tip shows under the ring finger, by the pinky.
  */
@@ -16,7 +16,7 @@ export default {
   brief: 'ASL M: index, middle and ring folded down at the knuckles and middle joints, side by side, draped over the thumb that lies across the palm under them; the pinky curled tighter and lower; the thumb tip peeks out at the bottom between the ring and the pinky. Palm toward the viewer, tipped back 20° and turned 10° so the three folded fingers read as three long bars and the pinky as a short one.',
   review: {
     status: 'unreviewed',
-    note: 'Draft, not reviewed by a Deaf signer. Approximation: the rig\'s thumb cannot reach between the ring and pinky (it stops under the ring finger), so the pinky leans in to meet its tip; the count of folded fingers (3) carries the letter. See sign-language.md §5 gaps 1 and 3.',
+    note: 'Draft, not reviewed by a Deaf signer. Approximation: the rig\'s thumb cannot reach between the ring and pinky (it stops under the ring finger), so the pinky leans in to meet its tip; the count of folded fingers (3) carries the letter.',
   },
   // Tipped back 20° (seen a little from above): the folded fingers cover the thumb's body.
   root: [20, 190, 0],

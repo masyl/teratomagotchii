@@ -1,6 +1,6 @@
 /**
- * ASL L — index up, thumb out to the side, the other fingers curled: an L for the viewer
- * (docs/research/collections/sign-language.md §3a). The same handshape as the cultural Loser L,
+ * ASL L — index up, thumb out to the side, the other fingers curled: an L for the viewer.
+ * The same handshape as the cultural Loser L,
  * kept as its own entry (sign entries never share a brand pose).
  */
 export default {

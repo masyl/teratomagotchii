@@ -1,6 +1,6 @@
 /**
  * Tips: fingertip inverse kinematics for one digit at a time
- * (docs/research/improvements/08-control-methods.md §3.2). Runs in node (three's math only).
+ * Runs in node (three's math only).
  *
  *   const chain = digitChain('index', skeleton.markers);   // or digitChain('thumb')
  *   const tip = chainTip(chain, joints);                    // hand-frame tip of a pose's joints
@@ -15,7 +15,7 @@
  * frames of HandSkeleton), box limits from JOINT_LIMITS (a clamping loop: a variable at its limit
  * that the step pushes further out is frozen for that step) and soft priors resolved in the null
  * space of the task (the natural couplings, the least change from the grab). Not CCD or FABRIK,
- * as the research doc recommends: CCD moves the distal joints first (hooks), FABRIK has no
+ * on purpose: CCD moves the distal joints first (hooks), FABRIK has no
  * coupling and needs 3D targets, while a drag in an orthographic view gives a target in the view
  * plane only (`view`: the residual drops its component along the view direction).
  *

@@ -30,8 +30,7 @@ export default {
     pinky_pip: [95, 0, 0],
     pinky_dip: [12, 0, 0],
     // Thumb rising almost straight up the front of the palm (not across it, as in S), its tip in
-    // that notch under the index. The rig's short thumb cannot pass under the index (research §5,
-    // gap 1), so the tip sits in front of the fingers rather than between them.
+    // that notch under the index. The rig's short thumb cannot pass under the index, so the tip sits in front of the fingers rather than between them.
     thumb_cmc: [42, -40, -40],
     thumb_mcp: [15, 0, 0],
     thumb_ip: [5, 0, 0],

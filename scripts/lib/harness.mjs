@@ -1,0 +1,97 @@
+/**
+ * Loads the game in headless Chrome on its own Vite server (a free port), for smoke.mjs and the
+ * packages' check-<key>.mjs scripts. Several runs can go at once. ARCHITECTURE §2.
+ */
+import { mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const READY_TIMEOUT = 30000;
+
+/**
+ * @param {object} [options]
+ * @param {string[]} [options.only] load these packages for real and stub all others (none: all real)
+ * @param {string[]} [options.stub] stub these packages
+ * @param {string} [options.query] more URL parameters, "k=v&k=v"
+ * @param {[number, number]} [options.size] CSS px
+ * @returns {Promise<{ page, errors: string[], game(fn, arg), shot(name), close() }>}
+ *   game(fn, arg): runs `fn(game, arg)` in the page (it sees nothing of the caller's scope) and
+ *   returns its JSON value. close(): always stops everything, then throws if there were errors.
+ */
+export async function launch({ only = [], stub = [], query = '', size = [1280, 800] } = {}) {
+  const cacheDir = join(tmpdir(), `ttg-vite-${process.pid}`);
+  let server;
+  let browser;
+  const stop = async () => {
+    await browser?.close();
+    await server?.close();
+    rmSync(cacheDir, { recursive: true, force: true });
+  };
+  try {
+    server = await createServer({
+      root,
+      logLevel: 'error',
+      cacheDir,
+      optimizeDeps: { noDiscovery: true, include: [] },
+      server: { port: 0, host: '127.0.0.1', strictPort: false, hmr: false },
+    });
+    await server.listen();
+    browser = await chromium.launch({
+      channel: 'chrome',
+      headless: true,
+      args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
+    });
+    const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1 });
+
+    const errors = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+      else if (msg.type() === 'warning') console.log(`[page warning] ${msg.text()}`);
+    });
+    page.on('pageerror', (err) => errors.push(err.stack || err.message));
+
+    const params = new URLSearchParams(query);
+    params.set('paused', '1');
+    if (only.length) params.set('only', only.join(','));
+    if (stub.length) params.set('stub', stub.join(','));
+    await page.goto(`${server.resolvedUrls.local[0]}?${params}`);
+    try {
+      await page.waitForFunction(() => window.__game?.ready, null, { timeout: READY_TIMEOUT });
+      await page.evaluate(
+        (ms) => Promise.race([window.__game.ready, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]),
+        READY_TIMEOUT,
+      );
+    } catch (err) {
+      throw new Error([`The game did not start: ${err.message}`, ...errors].join('\n'));
+    }
+
+    const loaded = await page.evaluate(() => window.__game.loaded);
+    for (const key of only) {
+      if (loaded[key] !== 'real') throw new Error([`Package "${key}" is ${loaded[key] ?? 'unknown'}, not real`, ...errors].join('\n'));
+    }
+
+    return {
+      page,
+      errors,
+      game: (fn, arg) => page.evaluate(({ source, arg }) => (0, eval)(`(${source})`)(window.__game, arg), { source: String(fn), arg }),
+      async shot(name) {
+        const path = join(root, 'shots', `${name}.png`);
+        mkdirSync(dirname(path), { recursive: true });
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        await page.screenshot({ path });
+        return path;
+      },
+      async close() {
+        await stop();
+        if (errors.length) throw new Error(`${errors.length} page error(s):\n${errors.join('\n')}`);
+      },
+    };
+  } catch (err) {
+    await stop();
+    throw err;
+  }
+}

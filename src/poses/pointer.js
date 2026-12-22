@@ -1,5 +1,5 @@
 /**
- * Pointer 👆 — the brand mark / classic OS hand cursor (see docs/ARCHITECTURE.md, "Poses").
+ * Pointer 👆 — the brand mark / classic OS hand cursor.
  * Facing: back of the hand to the camera. The palm is tipped 22° fingertips-toward-camera and the
  * index flexed the same 22° back at its knuckle, so the index stays parallel to the screen at full
  * length while the palm foreshortens and the curled fingers drop lower: the index rises about as

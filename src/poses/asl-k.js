@@ -1,6 +1,6 @@
 /**
  * ASL K — index up, middle angled forward and out, the thumb's tip against the middle finger in
- * the crotch of the two (docs/research/collections/sign-language.md §3a). Palm to the viewer,
+ * the crotch of the two. Palm to the viewer,
  * turned a little so the forward middle finger reads shorter than the index.
  */
 export default {

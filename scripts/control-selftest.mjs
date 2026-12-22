@@ -13,7 +13,7 @@
  * - Out of reach: a target far above a finger gives the nearest pose (the finger points at it,
  *   straight), never NaN; the target at the tip itself changes nothing.
  * - Cost: mean solve time per pointer move of a drag. These are wall-clock budgets for a developer
- *   machine; with CHECK_TIMING=report (the image build on the shared, capped VPS) they are printed,
+ *   machine; with CHECK_TIMING=report (a slow or shared machine) they are printed,
  *   not gated.
  * Shape (src/control/fingerModel.js):
  * - Round trip: f(fit(f(P))) = f(P) for random parameters (the model's own poses come back).

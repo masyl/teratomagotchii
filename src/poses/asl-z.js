@@ -1,4 +1,4 @@
-/** ASL letter Z — the index handshape (palm to the viewer) tracing a Z in the air (src/emotes/asl-z.js). */
+/** ASL letter Z — the index handshape (palm to the viewer) tracing a Z in the air. */
 export default {
   id: 'asl-z',
   label: 'ASL Z',

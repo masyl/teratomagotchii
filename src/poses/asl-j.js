@@ -1,7 +1,7 @@
 /**
  * ASL J — the I handshape (pinky up), which then traces a J with the pinky: down, then hooking
- * toward the thumb as the forearm turns the palm in (the hidden emote `asl-j`). The pose is the
- * start of the movement, palm to the viewer (docs/research/collections/sign-language.md §3a).
+ * toward the thumb as the forearm turns the palm in (the `motion` `asl-j`). The pose is the
+ * start of the movement, palm to the viewer.
  */
 export default {
   id: 'asl-j',

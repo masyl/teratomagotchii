@@ -1,6 +1,6 @@
 /**
  * Yellow (ASL YELLOW) — the Y hand (thumb and pinky out, the other three curled), palm to the
- * viewer. The twist at the wrist is the hidden emote `asl-yellow-twist`.
+ * viewer. The twist at the wrist is the `motion` `asl-yellow-twist`.
  */
 export default {
   id: 'asl-yellow',

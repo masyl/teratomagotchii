@@ -1,6 +1,6 @@
 /**
  * Blue (ASL BLUE) — the B hand (four fingers straight and together, thumb folded across the palm),
- * palm to the viewer, turned 20° as if mid-twist. The forearm twist is the hidden emote
+ * palm to the viewer, turned 20° as if mid-twist. The forearm twist is the `motion`
  * `asl-blue-twist`.
  */
 export default {

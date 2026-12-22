@@ -1,6 +1,6 @@
 /**
- * ASL O — every fingertip curved round to meet the thumb tip: the hand makes an O
- * (docs/research/collections/sign-language.md §3a). Seen from the thumb side, where the ring of
+ * ASL O — every fingertip curved round to meet the thumb tip: the hand makes an O.
+ * Seen from the thumb side, where the ring of
  * index and thumb faces the camera; from the citation view (the pinky edge) the rig's short pinky
  * and ring cannot close the ring and hide its opening.
  */

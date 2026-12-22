@@ -1,6 +1,6 @@
 /**
  * Blend: four poses on the corners of a square pad, mixed bilinearly in angle space
- * (docs/research/improvements/08-control-methods.md §3.5). JOINT_LIMITS are boxes, so any convex
+ * JOINT_LIMITS are boxes, so any convex
  * mix of in-limit poses stays in limits, and no quaternion is decoded (no fold past 90° of flex).
  * The facing, when blended, is a weighted quaternion mix decoded near the draft's own root.
  *

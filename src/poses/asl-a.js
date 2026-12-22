@@ -1,5 +1,5 @@
 /**
- * ASL A — fingerspelling, viewer's view (docs/research/collections/sign-language.md §3a): a fist
+ * ASL A — fingerspelling, viewer's view: a fist
  * with the palm to the viewer and the thumb upright along the side of the index. Turned 30° to the
  * thumb side, so the thumb shows as its own bar beside the curled fingers instead of hiding behind
  * the index (square on, it merges into the fist's edge and the letter reads as S or a plain fist).

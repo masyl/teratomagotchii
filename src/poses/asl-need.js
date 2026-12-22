@@ -1,7 +1,7 @@
 /**
  * Need (ASL NEED) — the X hand (index raised and crooked into a hook, the rest a fist), palm out,
  * tipped toward the camera and rolled clockwise as if dipping. The bend down at the wrist, twice, is
- * the hidden emote `asl-need-bend`. The hook uses Hook nine's trick (index spread and twisted) so it
+ * the `motion` `asl-need-bend`. The hook uses Hook nine's trick (index spread and twisted) so it
  * curls out past the fist's edge instead of straight at the viewer.
  */
 export default {

@@ -1,0 +1,31 @@
+import * as THREE from 'three';
+import { mulberry32 } from './rng.js';
+
+/**
+ * A small hand-plotted texture: nearest-filtered, sRGB, repeating, no mipmaps.
+ * `draw(put, rng)`: put(x, y, colour, w = 1, h = 1) fills texels with a CSS colour, (0, 0) at the top left.
+ */
+export function pixelTexture({ size: [width, height], seed = 1, draw }) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const g = canvas.getContext('2d');
+  const put = (x, y, color, w = 1, h = 1) => {
+    g.fillStyle = color;
+    g.fillRect(Math.floor(x), Math.floor(y), w, h);
+  };
+  draw(put, mulberry32(seed));
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  return texture;
+}
+
+/** The world's material: flat-shaded Lambert, lit by the scene's lights. */
+export function worldMaterial({ map = null, color = '#ffffff', emissive = '#000000' } = {}) {
+  return new THREE.MeshLambertMaterial({ map, color, emissive, flatShading: true });
+}

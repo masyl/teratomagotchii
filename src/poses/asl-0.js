@@ -1,7 +1,7 @@
 /**
  * ASL 0 — the O handshape: the fingers curve down onto the thumb tip.
  * Seen from the thumb side, tipped toward the viewer, so the index and thumb close a ring with
- * daylight in it. The research draft shows the pinky edge, but there the glove's thumb web fills
+ * daylight in it. An early draft showed the pinky edge, but there the glove's thumb web fills
  * the O (the thumb is short) and the hand reads as a mitten.
  */
 export default {

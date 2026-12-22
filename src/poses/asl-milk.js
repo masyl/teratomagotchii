@@ -3,7 +3,7 @@
  * thumb side and a little above, over the knuckles: the signer's own view of the C, so the grip
  * opens to screen-left. From the pinky side (the onlooker's view, a C opening right) the rig's
  * short thumb hides behind the palm and the grip reads as a lump. The squeeze into an S fist,
- * twice, is the hidden emote `asl-milk-squeeze`.
+ * twice, is the `motion` `asl-milk-squeeze`.
  */
 export default {
   id: 'asl-milk',

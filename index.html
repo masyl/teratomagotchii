@@ -3,112 +3,42 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Bye Bye Hands</title>
+    <title>Tera Tōma Gotchii</title>
     <link rel="icon" href="data:," />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;600&display=swap"
-    />
     <style>
-      :root {
-        --ink: #16141c;
-        --glove: #ffffff;
-        --desk: #e9ecf2;
-        --cobalt: #3d5afe;
-        --polish: #ff4f9a;
-        --muted: #565a6b;
-        --line: #c9ceda;
-        /* Edges of controls (number fields, slider tracks): 3.35:1 on white (WCAG 1.4.11). */
-        --line-strong: #878c9e;
-        --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
-        --font-body: 'Instrument Sans', system-ui, sans-serif;
-        --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-        --gutter: 16px;
-      }
       html,
       body {
         margin: 0;
         height: 100%;
-        background: var(--desk);
-        color: var(--ink);
-        font-family: var(--font-body);
-      }
-      #app {
-        box-sizing: border-box;
-        display: flex;
-        gap: var(--gutter);
-        height: 100%;
-        height: 100dvh;
-        padding: var(--gutter);
-        /* viewport-fit=cover draws under the notch, rounded corners and home indicator: keep the
-           stage and panel inside the safe area. */
-        padding: max(var(--gutter), env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
-          max(var(--gutter), env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
-      }
-      #stage {
-        position: relative;
-        flex: 1;
-        min-width: 0;
         overflow: hidden;
-        border: 2px solid var(--ink);
-        border-radius: 6px;
+        overscroll-behavior: none;
+        background: #120f16;
+        color: #f3ece6;
+        font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
       }
-      #stage canvas {
+      #view {
+        position: fixed;
+        inset: 0;
         display: block;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+        cursor: none;
         touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
       }
-      #panel {
-        width: 340px;
-        flex-shrink: 0;
-        overflow: auto;
-        overscroll-behavior: contain;
-        background: var(--glove);
-        border: 2px solid var(--ink);
-        border-radius: 6px;
-      }
-      #panel[hidden] {
-        display: none;
-      }
-      /* ui=0: the stage is the whole page (screenshots, embeds). */
-      .bb-ui-off #app {
-        padding: 0;
-        gap: 0;
-      }
-      .bb-ui-off #stage {
-        border: 0;
-        border-radius: 0;
-      }
-      @media (max-width: 760px) {
-        :root {
-          --gutter: 10px;
-        }
-        #app {
-          flex-direction: column;
-        }
-        #stage {
-          flex: 0 0 auto;
-          height: 58vh;
-          height: 58dvh;
-        }
-        #panel {
-          width: auto;
-          flex: 1;
-          min-height: 0;
-        }
-        .bb-ui-off #stage {
-          flex: 1;
-          height: auto;
-        }
+      /* The HUD layer lets the pointer through; a control inside it sets pointer-events: auto. */
+      #hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
       }
     </style>
   </head>
   <body>
-    <div id="app">
-      <main id="stage" aria-label="3D stage"></main>
-      <aside id="panel" aria-label="Pose controls"></aside>
-    </div>
+    <canvas id="view"></canvas>
+    <div id="hud"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

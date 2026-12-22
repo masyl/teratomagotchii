@@ -1,7 +1,7 @@
 /**
  * Where (ASL WHERE) — the 1 hand (index up, thumb across the curled fingers), palm to the viewer,
- * leaning 16° to screen-right as if caught at one end of its wag. The side-to-side wag is the hidden
- * emote `asl-where-wag`.
+ * leaning 16° to screen-right as if caught at one end of its wag. The side-to-side wag is the
+ * `motion` `asl-where-wag`.
  */
 export default {
   id: 'asl-where',

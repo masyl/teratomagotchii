@@ -104,7 +104,7 @@ import aslBlue from './asl-blue.js';
 import aslYellow from './asl-yellow.js';
 import aslMilk from './asl-milk.js';
 
-/** Bind pose: back of the hand to the camera, fingers fanned, thumb flat. Not listed in the UI. */
+/** Bind pose: back of the hand to the camera, fingers fanned, thumb flat. Not in POSES. */
 export const REST_POSE = {
   id: 'rest',
   label: 'Rest',
@@ -115,7 +115,7 @@ export const REST_POSE = {
   joints: {},
 };
 
-/** UI order, grouped by pack: each set lists its poses in this order. Runtime poses (registerPose) follow. */
+/** Library order, grouped by pack: each set lists its poses in this order. Runtime poses (registerPose) follow. A pose's `motion` names a movement of the original Hands project that this one does not have. */
 export const POSES = [
   peace, fist, fuckYou, stop, pointer, callMe, horns, pinched,
   wave, raisedBack, splayed, vulcan,
@@ -138,20 +138,20 @@ export const POSES = [
 ];
 
 /**
- * Tags that flag a reading to handle with care (docs/TAGS.md): 'rude' (obscene or an insult) and
+ * Tags that flag a reading to handle with care: 'rude' (obscene or an insult) and
  * 'sensitive' (offensive, political, sacred or threatening somewhere, or when turned around).
  */
 export const FLAG_TAGS = ['rude', 'sensitive'];
 
-/** Ends the sign sets' descriptions (docs/research/collections/sign-language.md §8: respectful use). */
+/** Ends the sign sets' descriptions (respectful use). */
 const SIGN_NOTE =
   'Drawn for illustration and not yet reviewed by Deaf signers: a few handshapes are not the language; learn it from Deaf teachers.';
 
 /**
- * Packs in UI order: the panel's pose sets (src/poses/sets.js, one tab each, with its count). A pose
+ * Packs in library order: the library's pose sets. A pose
  * is in its `pack`'s set and in each of its extra `sets` (fist: launch and emoji). A set with no
  * poses is not shown; a pack missing here gets a set after these, titled from its id.
- * `description`: the tab's tooltip. `order` (optional): pose ids the set lists first, in that order;
+ * `order` (optional): pose ids the set lists first, in that order;
  * its other poses follow in POSES order.
  */
 export const PACKS = [
@@ -173,9 +173,9 @@ export const PACKS = [
       'hook-nine', 'cross-ten',
     ],
   },
-  /** What the hand cursor shows on its own (src/ui/Cursor*.js): pinch & drag… */
+  /** Poses made for dragging and selecting. */
   { id: 'cursor', label: 'Cursor', description: 'What the hand cursor shows on its own' },
-  /** The user's own poses, added while the app runs (app.addPose: the hand-tracking capture). */
+  /** The user's own poses, added while the game runs (registerPose). */
   { id: 'mine', label: 'Mine', description: 'Your own poses' },
 ];
 
@@ -185,14 +185,14 @@ export function getPose(id) {
   return POSE_MAP.get(id) ?? pointer;
 }
 
-/** Ids of the poses added while the app runs (registerPose), not from a file. */
+/** Ids of the poses added while the game runs (registerPose), not from a file. */
 const RUNTIME = new Set();
 
-/** True for a pose added at runtime (it has no thumbnail file). */
+/** True for a pose added at runtime (it has no file). */
 export const isRuntimePose = (id) => RUNTIME.has(id);
 
 /**
- * Add a pose while the app runs (app.addPose: a captured pose), listed after the built-in ones, or
+ * Add a pose while the game runs, listed after the built-in ones, or
  * replace the runtime pose with its id. A built-in id throws: a file is never shadowed.
  */
 export function registerPose(pose) {

@@ -14,7 +14,7 @@ export default {
   brief: 'LSQ M: the hand bent forward over the wrist, knuckles on top, the backs of index, middle and ring hanging straight down side by side (three long bars), the pinky curled up short beside them, the thumb tucked under the fingers out of sight.',
   // Pitch −75 from palm-to-viewer bends the hand forward over the wrist: the back faces up, the
   // knuckles come toward the viewer, and the fingers bent 90° at the knuckles hang down with their
-  // backs to the viewer at nearly full length, as in the IRD photo. Yaw 180 (the research's flat
+  // backs to the viewer at nearly full length, as in the IRD photo. Yaw 180 (an early flat
   // view) keeps the bars vertical and the hand's mass hidden behind them: turned to 160–172, that
   // mass shows at the right as an ink blob or a mug handle at icon size.
   root: [-75, 180, 0],

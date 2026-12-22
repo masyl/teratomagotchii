@@ -1,7 +1,7 @@
 /**
  * Bathroom (ASL BATHROOM / TOILET) — the T hand: a fist whose thumb tip pokes up between the index
  * (curled over it) and the middle finger, palm to the viewer, seen a little from above. The shake
- * side to side is the hidden emote `asl-bathroom-shake`.
+ * side to side is the `motion` `asl-bathroom-shake`.
  */
 export default {
   id: 'asl-bathroom',

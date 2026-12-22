@@ -1,7 +1,7 @@
 /**
  * Yes (ASL YES) — an S hand (a fist, thumb across the front of the fingers), palm to the viewer,
- * tipped 10° toward the camera as if caught on the way down of its nod. The nod is the hidden emote
- * `asl-yes-nod` (src/emotes/asl-yes-nod.js), played by the pose's `motion`.
+ * tipped 10° toward the camera as if caught on the way down of its nod. The nod is the `motion`
+ * `asl-yes-nod`.
  */
 export default {
   id: 'asl-yes',

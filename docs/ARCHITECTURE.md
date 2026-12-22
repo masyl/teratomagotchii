@@ -56,6 +56,10 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `hand=<px>`, `scene=<factor>`, `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, pixel
 sizes) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `pixelHand`,
+`pixelScene` (all stored by `set`), and the session-only `hud`, `paused` (booleans), `stub`, `only`
+(lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
+`set` replaces the URL's value for the session.
 
 ## 3. Conventions
 
@@ -75,7 +79,9 @@ sizes) persist in `localStorage` under `ttg:settings`; URL parameters win and ar
   across the world YZ plane). `Hand` hides this: its API takes and returns true world coordinates.
 - **Layers** (`src/render/layers.js`): `WORLD_LAYER = 0` (room, objects, Gotchii), `HANDS_LAYER = 1`
   (hands and forearms). Everything lives in one `THREE.Scene`, `game.world`.
-- **Colours** are authored as sRGB hex strings. Shared named colours are in `src/palette.js`.
+- **Colours** are authored as sRGB hex strings. Shared named colours are in `src/palette.js`. Colour
+  uniforms of a look chunk work on display colour: make them with `displayColor(hex)` (same file); a
+  plain `new THREE.Color(hex)` is linear.
 - **Identifiers**: `gotchii`, `toma`; storage and log prefix `ttg`. Text never hard-coded: `t(key)`.
 - **Tunable numbers** live in data: `src/config.js` (shell, hands, pixels), `src/gotchii/careConfig.js`
   (care), `src/objects/defs.js` (objects), `src/scene/defs/desk.js` (scene), `src/vision/modes.js`.
@@ -108,6 +114,10 @@ sizes) persist in `localStorage` under `ttg:settings`; URL parameters win and ar
 A factory may read the fields created before it. Anything created after it is read lazily (inside
 `update` or a callback), never in the factory body. After all factories, main calls
 `pipeline.compile({ scene: scenes.chunk, hand: handLook.chunk, vision: vision.chunk })`.
+
+`debug`, `state()`, `loaded` and `ready` are installed first (so a broken boot can be read), and
+`time.frame(dt)` is the loop's own entry (main only). The `scene` event of the first scene fires
+before the later packages exist: they read `game.scenes.current` instead.
 
 **Frame order** (`dt` in seconds, clamped to 1/20; 0 while paused):
 
@@ -156,6 +166,9 @@ pass 3  composite to the canvas at handRes: scene look → hands over it → vis
 
 Defaults: `pixel.hand = 3` CSS px, `pixel.sceneFactor = 3` (a scene pixel is 9 CSS px). Device pixel
 ratio is ignored. Both passes use the same camera and the same frame, so depths are comparable.
+`sceneRes` is rounded up, so the scene pass widens the view (a view offset, only during that pass) to
+keep every scene texel exactly `sceneFactor` hand pixels, counted from the bottom left.
+`world.background` is drawn in the scene pass only. Shadow maps are off.
 
 **tHands contract** (written by the hand material, §6.3): `R` light 0..1 before toning, `G`
 solidity (1 on the hand, falling to 0 along the forearm), `B` linear view depth in cm (the
@@ -175,13 +188,17 @@ the fingers stay readable over a coarse object.
 ```glsl
 uniform sampler2D tScene, tSceneDepth, tHands;
 uniform vec2 uHandRes, uSceneRes;  uniform float uSceneFactor, uNear, uFar, uTime;
-float bayer4(vec2 p);              // 4×4 ordered-dither threshold 0..1, p in whole pixels
+float bayer4(vec2 p);              // 4×4 ordered-dither threshold, 1/32..31/32, p in whole pixels
 float luma(vec3 c);
 vec4  handTexel(vec2 handPx);      // tHands at a hand pixel, vec4(0) outside the target
-float sceneDepthAt(vec2 handPx);   // linear scene depth (cm) under a hand pixel
+float sceneDepthAt(vec2 handPx);   // linear scene depth (cm) under a hand pixel; uFar where nothing is drawn
 ```
 
-and calls three functions, each supplied by one package as a **look chunk**:
+`handPx` and `sceneTexel` are whole pixels from the bottom left (`floor(gl_FragCoord.xy)`). The shader is
+GLSL 3 (`texelFetch`, `out`). The chunk tests the hand's depth itself (`handLook` gets `sceneDepth`).
+Names already taken in the shader, besides the ones above: `sceneTexelAt`, `toDisplay`, `outColor`,
+`uFade`, `uFadeColor`; the three chunks share one shader, so prefix your own helpers (`scene…`,
+`hand…`, `vision…`). It calls three functions, each supplied by one package as a **look chunk**:
 
 ```glsl
 vec3 sceneLook(vec3 color, vec2 sceneTexel, float depth);  // package scene; color is display sRGB
@@ -213,19 +230,25 @@ world origin, `scale.x = ±1`) → `rig.object` (position, facing quaternion, un
 hand.side                      // 'left' | 'right'
 hand.aim(point)                // world Vector3: where the pose's hotspot marker goes
 hand.setPose(pose, { duration = 0.18 } = {})   // a pose object, or an id of src/poses (unknown id: throws)
-hand.setFacing(root | null)    // [pitch, yaw, roll] override of the pose's root (right-hand authoring)
-hand.setGrasp(g | null)        // 0..1 closes the fingers from the pose toward a fist (fingerModel.graspShape)
-hand.setJoints(partial | null) // joint overlay on top of pose and grasp: { index_mcp: [f, s, t], … }
+hand.setFacing(root | null)    // [pitch, yaw, roll] override of the pose's root (right-hand authoring), eased
+hand.setGrasp(g | null)        // 0 (or null): the pose as it is … 1: a fist (fingerModel.graspShape), eased
+hand.setJoints(partial | null) // these joints take these angles, whatever the pose and grasp: { index_mcp: [f, s, t], … }; not eased
 hand.snap()                    // jump to the aim and the pose now
 hand.update(dt)
 hand.markerWorld(name, target) // world position of a rig marker ('palm_center', 'pinch', 'index_tip', …)
 hand.gripMatrix(target)        // Matrix4: origin at palm_center; +Y fingertips, +Z back of the hand,
-                               // X = Y × Z (a proper rotation for both hands)
+                               // X = Y × Z (a proper rotation for both hands: X points to the pinky
+                               // on the right hand, to the thumb on the left)
 hand.wrist, hand.velocity      // Vector3 world (cm, cm/s); velocity is the aimed marker's
 hand.holding                   // interactable id or null; written by the grab system only
 hand.material                  // from handLook.createMaterial(side); has uniforms.uDepthBias
 hand.state()                   // { side, pose, grasp, aim: [x,y,z], wrist: [x,y,z], holding }
 ```
+
+`setPose` with the pose object already set does nothing, so it may be called every frame (keep the
+object, do not build a new one each time); it also throws on an unknown hotspot marker, and `setJoints`
+on an unknown joint. While a pose blends, the hotspot glides from the old marker
+to the new one. The first `update` snaps. `aim` in `state()` is the point asked for, not the smoothed one.
 
 The hand follows its aim with an exponential approach (`CONFIG.hand.follow`, 1/s). Each update:
 blend the pose (`src/hands/HandPoser.js`: slerp of facing and joints with a spring ease, then grasp,
@@ -257,21 +280,24 @@ createHandLook(game) → {
 
 The mesh has `position`, `normal` and `partId` attributes rewritten on the CPU; the material uses
 plain attributes only. The forearm is a separate tapered mesh from the wrist to the elbow that hides
-the wrist seam. Its solidity reaches 0 before the screen edge and before the near plane wherever
+the wrist seam. `Hand` adds `object` to `game.world` (true world coordinates for both sides, no
+mirror) and puts it on `HANDS_LAYER`; `wrist`, `elbow` are world points and `handQuaternion` is the
+rotation of `gripMatrix` (a proper rotation on both sides). Its solidity reaches 0 before the screen edge and before the near plane wherever
 the hand is. `scenes` calls `setLight` on scene entry.
 
 ## 7. Controls (package `controls`: `src/input/`)
 
 ### 7.1 Pointer hub (`src/core/pointer.js`, foundation)
 
-Normalises mouse, pen and touch on the canvas (the system cursor is hidden over it).
+Normalises mouse, pen and touch on the canvas (the system cursor is hidden over it). Until the first
+input the pointer stands right of the middle, so the hands do not start in front of Gotchii.
 
 ```js
 pointer.primary        // { x, y, nx, ny, down, pointerId, pointerType } (CSS px; nx, ny in −1..1, y up)
-pointer.touches        // every active pointer, same shape
+pointer.touches        // the pointers that are down now, same shape
 pointer.ray(nx, ny, target)   // world THREE.Ray through the camera
 pointer.takeWheel()    // accumulated wheel deltaY since the last call
-pointer.inject(type, { x, y, button, deltaY, pointerId })  // 'move' | 'down' | 'up' | 'wheel': synthetic input
+pointer.inject(type, { x, y, button, deltaY, pointerId, pointerType })  // 'move' | 'down' | 'up' | 'wheel': synthetic input
 ```
 
 ### 7.2 Modes
@@ -347,14 +373,18 @@ free spot (or `Q`) puts it down.
 - `grab.forceMode` (optional) forces that mode while held, whatever the hands count.
 
 A hand that holds something keeps it across mode changes: when it stops being driven it stays where
-it is. **Held transform** (written in `lateUpdate`): one hand, `hand.gripMatrix × grab.hold.one`;
+it is. **Held transform** (written in `lateUpdate`): one hand, `hand.gripMatrix × grab.hold.one`, where
+the hold is authored for the right hand and the left hand uses its mirror image (offset x and
+rotations y and z negated; rotation order XYZ);
 two hands, origin at the midpoint of the two palm centres, X along the left-to-right hand axis, Y
 world up, and the hands sit `grab.width × spread` apart. `squeeze = clamp(1 − spread, 0, 1) × 2`.
 
 ## 8. Interactables (`src/world/interactables.js`, foundation)
 
-`game.interactables`: `add(it)`, `remove(id)`, `get(id)`, `list()`, `pick(ray) → { it, point,
-distance } | null` (nearest pick sphere hit). Gotchii and every care object register one. Only the
+`game.interactables`: `add(it)` (a known id throws; `heldBy` and `pickCenter` get defaults),
+`remove(id)`, `get(id)`, `list()`, `pick(ray, filter?) → { it, point, distance } | null` (nearest pick
+sphere hit; `filter(it)` false skips one: a held thing sits under the pointer, so the grab system skips
+it). Gotchii and every care object register one. Only the
 grab system calls the callbacks.
 
 ```js
@@ -363,12 +393,13 @@ Interactable = {
   nameKey,                         // i18n key
   object3D,                        // its transform is the thing's world transform
   pickRadius,                      // cm
-  pickCenter(target),              // world Vector3
+  pickCenter(target),              // world Vector3; optional (default: object3D's world position)
   surfacePoint(ray, target),       // optional: where a hand lands on it (default: the sphere)
   grab: null | {
     hands: 'one' | 'two' | 'either',
     pose: { one: 'grip' | 'pinch', two: 'cup' },
-    hold: { one: { offset: [x, y, z], rotation: [x, y, z] } },   // cm and degrees, in the grip frame
+    hold: { one: { offset: [x, y, z], rotation: [x, y, z] } },   // cm and degrees, in the grip frame;
+                                   // authored for the right hand, mirrored for the left (§7.4)
     width,                         // cm between the palms in a two-hand hold
     forceMode: null,               // or a mode id
     depthBias: 0,                  // cm, given to the holding hands' uDepthBias
@@ -423,7 +454,7 @@ gotchii.flipped, gotchii.asleep   // asleep: inside-out and settled
 gotchii.applyCare({ kind, amount, point, tool }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush'
 gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   // zone: 'skin' | 'hair' | 'mouth'
 gotchii.mouthWorld(target)        // world Vector3
-gotchii.flip(to) → boolean        // to: true | false | undefined (toggle)
+gotchii.flip(to) → boolean        // to: true | false | undefined (toggle); returns whether a flip started
 gotchii.setCare(partial)          // debug: set states (also { wet })
 gotchii.neglect(seconds)          // debug: fast-forward the rise of the states
 gotchii.timeScale                 // debug: multiplier of the rise, default 1
@@ -495,7 +526,8 @@ scenes.chunk              // the sceneLook look chunk
 scenes.params             // live numbers of the look (levels, dither, grain)
 ```
 
-`raycastSupport` returns the point where a ray meets the table top inside `bounds`, else the walls.
+`raycastSupport` returns the point where a ray meets the table top inside `bounds`, else the walls,
+else null (the hand then keeps its aim).
 Scene lights are ordinary three.js lights inside the group; world materials come from
 `worldMaterial()` (§12), so Gotchii and the objects are lit by the scene. The **scene look** chunk
 posterises to a few levels per channel with an ordered dither on scene texels, plus a little grain
@@ -522,7 +554,8 @@ full table in both languages (French in standard Quebec French); package `hud` o
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
 
-**HUD** (`src/ui/`): DOM over the canvas, reading `game` and events only. Always visible, small: the
+**HUD** (`src/ui/`): DOM inside `#hud`, which has `pointer-events: none`: each control sets
+`pointer-events: auto` for itself. It lies over the canvas, reading `game` and events only. Always visible, small: the
 three mode buttons (locked look while forced), the vision button, the language button, and an action
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
 control mode and each hand's source and holding; vision mode; hand pixel size and scene factor;
@@ -542,13 +575,13 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `index.html` | F | canvas `#view`, `#hud` root, base CSS, no web fonts |
 | `src/main.js` | F | boot (§4), package loading with stubs, the frame loop |
 | `src/config.js` | F | `CONFIG` (handScale, handResolution, pixel, camera, elbow, hand: follow, hover, gap, rest) |
-| `src/palette.js` | F | `PALETTE`: shared named colours |
+| `src/palette.js` | F | `PALETTE`: shared named colours; `displayColor(hex)` (§3) |
 | `src/core/events.js`, `time.js`, `settings.js`, `pointer.js`, `debug.js` | F | §4, §7.1, §13 |
 | `src/render/Pipeline.js`, `compositeShader.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
-| `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, no mipmaps); `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |
-| `src/util/rng.js`, `easing.js`, `math.js` | F | `mulberry32(seed)`; easings (kept); `damp`, `clamp`, `lerp`, `springStep` |
+| `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |
+| `src/util/rng.js`, `easing.js`, `math.js` | F | `mulberry32(seed)`; easings (kept); `damp(current, target, lambda, dt)`, `clamp(v, lo = 0, hi = 1)`, `lerp(a, b, t)`, `springStep({ x, v }, target, { frequency, damping }, dt)` |
 | `src/i18n/i18n.js` | F | §11 |
 | `src/i18n/strings.js` | F, then hud | the strings table |
 | `src/stubs/<key>.js` × 7 | F | permanent stubs (§2) |
@@ -568,11 +601,12 @@ pass-through chunk); `look` (plain white material writing the tHands contract, a
 chunk that draws covered pixels white); `controls` (mode state and events, both hands following the
 pointer in an idle pose; a press grabs the picked interactable with the nearer hand, writes its
 transform from `gripMatrix × hold.one` every frame and calls `onGrab`, `onHeld`, `onRelease`; a
-press on a `touch` interactable calls `onPoke`; `F` calls `onAction('primary')`; a second press
+press on a `touch` interactable calls `onPoke`; a press on a two-hand thing emits `refuse` (`why`: `'two-hands'`, or `'busy'` when no hand is free); `F` calls `onAction('primary')`; a second press
 drops; `forceMode`, `setSource` with `script`; no two-hand hold, squeeze or stroke: checks of other
 packages call those callbacks themselves); `gotchii` (a pink sphere interactable with the full API,
-care numbers that rise, `applyCare` that changes them, callbacks that count calls); `objects` (three
-boxes: `sponge` one hand, `basin` two hands, `towel` either, that fall to the table); `vision`
+care numbers that rise, `applyCare` that changes them, contact zones (top `hair`, a low front spot `mouth`,
+else `skin`), callbacks counted in `game.gotchii.calls`); `objects` (three boxes whose callbacks are
+counted in `game.objects.calls[id]`, also `.calls` on each interactable: `sponge` one hand, `basin` two hands, `towel` either, that fall to the table); `vision`
 (identity chunk, mode state); `hud` (nothing visible).
 
 ## 13. `window.__game`: the debug and verification API

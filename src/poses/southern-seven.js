@@ -4,7 +4,7 @@
  * drafts it: C1's joints, a new root): the index hangs straight down, the thumb points left from
  * the top, the curled fingers' bars beside the index. Palm side, so it never reads as Point down
  * (the back of the hand, the thumb hanging to the right), and so the viewer sees a 7 the right way
- * round (bar on top, stroke down from its right end). The research drafts the back ("back, rolled");
+ * round (bar on top, stroke down from its right end). An early draft showed the back ("back, rolled");
  * the source gives no palm direction (en.wikipedia.org/wiki/Chinese_number_gestures).
  */
 export default {

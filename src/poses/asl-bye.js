@@ -1,6 +1,6 @@
 /**
  * Bye (ASL BYE) — an open B hand (fingers together, thumb alongside), palm to the viewer, its
- * fingers caught half folded down at the knuckles. The fold-and-open, repeated, is the hidden emote
+ * fingers caught half folded down at the knuckles. The fold-and-open, repeated, is the `motion`
  * `asl-bye-fold`; the brand's side-to-side Wave and the Bye bye emote are the other common goodbye.
  */
 export default {
