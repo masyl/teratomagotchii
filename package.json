@@ -9,7 +9,8 @@
     "check": "npm run check:rig && npm run check:control",
     "check:rig": "node scripts/rig-selftest.mjs",
     "check:control": "node scripts/control-selftest.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "publish:site": "scripts/publish.sh"
   },
   "type": "module",
   "dependencies": {
