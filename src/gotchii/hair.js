@@ -1,0 +1,130 @@
+import * as THREE from 'three';
+import { PALETTE } from '../palette.js';
+import { clamp, lerp } from '../util/math.js';
+import { mulberry32 } from '../util/rng.js';
+import { worldMaterial } from '../util/pixelTexture.js';
+import { direction, makeAnchor } from './shape.js';
+
+/** Three blotches of hair: fat bent locks that stand up when brushed and hang in clumps when tangled. */
+
+const DEG = Math.PI / 180;
+export const BLOTCHES = [
+  { dir: direction(-50, 67), angle: 23 * DEG, locks: 15, length: 2.6 },
+  { dir: direction(84, 32), angle: 18 * DEG, locks: 9, length: 2.1 },
+  { dir: direction(-54, -4), angle: 14 * DEG, locks: 6, length: 1.5 },
+];
+const CLUMP = 4; // locks that stick together when matted
+const MATTED = '#2a2417';
+const DOWN = new THREE.Vector3(0, -1, 0);
+
+export function createHair(shape) {
+  const rng = mulberry32(23);
+  const locks = [];
+  for (const blotch of BLOTCHES) {
+    const a = new THREE.Vector3().crossVectors(blotch.dir, DOWN).normalize();
+    const b = new THREE.Vector3().crossVectors(blotch.dir, a);
+    for (let i = 0; i < blotch.locks; i++) {
+      // A sunflower spread: even, never in rows.
+      const out = Math.sqrt((i + 0.5) / blotch.locks) * blotch.angle * 0.92;
+      const turn = i * 2.4;
+      const spread = new THREE.Vector3().addScaledVector(a, Math.cos(turn)).addScaledVector(b, Math.sin(turn));
+      const dir = blotch.dir.clone().multiplyScalar(Math.cos(out)).addScaledVector(spread, Math.sin(out)).normalize();
+      locks.push({
+        anchor: makeAnchor(dir),
+        spread: spread.multiplyScalar(0.25 + 0.5 * (out / blotch.angle)),
+        jitter: new THREE.Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5),
+        length: blotch.length * (0.8 + rng() * 0.45),
+        clump: `${BLOTCHES.indexOf(blotch)}:${Math.floor(i / CLUMP)}`,
+        mid: new THREE.Vector3(),
+        tip: new THREE.Vector3(),
+      });
+    }
+  }
+  const clumps = new Map();
+  for (const lock of locks) clumps.set(lock.clump, [...(clumps.get(lock.clump) ?? []), lock]);
+
+  // Each lock: a triangle at the root, a fatter triangle in the middle, a tip.
+  const VERTS = 7;
+  const position = new THREE.BufferAttribute(new Float32Array(locks.length * VERTS * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const index = [];
+  for (let l = 0; l < locks.length; l++) {
+    const o = l * VERTS;
+    for (let k = 0; k < 3; k++) {
+      const n = (k + 1) % 3;
+      index.push(o + k, o + n, o + 3 + k, o + n, o + 3 + n, o + 3 + k, o + 3 + k, o + 3 + n, o + 6);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', position);
+  geometry.setIndex(index);
+  const material = worldMaterial({ color: PALETTE.hair });
+  material.side = THREE.DoubleSide;
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+
+  const fresh = new THREE.Color(PALETTE.hair);
+  const matted = new THREE.Color(MATTED);
+  const fall = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  const along = new THREE.Vector3();
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+  const middle = new THREE.Vector3();
+
+  const ring = (offset, centre, radius) => {
+    for (let k = 0; k < 3; k++) {
+      const angle = (k / 3) * Math.PI * 2;
+      v.copy(centre).addScaledVector(e1, Math.cos(angle) * radius).addScaledVector(e2, Math.sin(angle) * radius);
+      position.setXYZ(offset + k, v.x, v.y, v.z);
+    }
+  };
+
+  return {
+    mesh,
+    /** `sway`: how far the tips trail, cm (object frame). */
+    update({ tangle, wet, sway, visible }) {
+      mesh.visible = visible;
+      if (!visible) return;
+      const droop = clamp(tangle + wet * 0.35);
+      material.color.copy(fresh).lerp(matted, clamp(tangle * 0.85 + wet * 0.3));
+      for (const { anchor, spread, jitter, length, mid, tip } of locks) {
+        const { position: root, normal } = shape.surface(anchor);
+        const reach = length * anchor.size;
+        fall.copy(DOWN).addScaledVector(normal, -DOWN.dot(normal));
+        if (fall.lengthSq() < 0.04) fall.copy(spread);
+        fall.normalize();
+        mid.copy(root)
+          .addScaledVector(normal, reach * lerp(0.52, 0.26, droop))
+          .addScaledVector(spread, reach * 0.3 * (1 - droop))
+          .addScaledVector(fall, reach * 0.42 * droop)
+          .addScaledVector(jitter, reach * lerp(0.12, 0.65, tangle))
+          .addScaledVector(sway, 0.35 * anchor.size);
+        tip.copy(root)
+          .addScaledVector(normal, reach * lerp(0.95, 0.16, droop))
+          .addScaledVector(spread, reach * 0.85 * (1 - droop))
+          .addScaledVector(fall, reach * 1.45 * droop)
+          .addScaledVector(jitter, reach * lerp(0.2, 0.5, tangle))
+          .addScaledVector(sway, anchor.size);
+      }
+      for (const members of clumps.values()) {
+        middle.set(0, 0, 0);
+        for (const { tip } of members) middle.addScaledVector(tip, 1 / members.length);
+        for (const { tip } of members) tip.lerp(middle, 0.75 * tangle);
+      }
+      locks.forEach(({ anchor, mid, tip }, l) => {
+        const o = l * VERTS;
+        along.subVectors(tip, anchor.position).normalize();
+        e1.crossVectors(along, anchor.normal);
+        if (e1.lengthSq() < 1e-3) e1.set(1, 0, 0);
+        e1.normalize();
+        e2.crossVectors(along, e1);
+        const width = lerp(0.6, 0.66, tangle) * anchor.size;
+        v.copy(anchor.position).addScaledVector(anchor.normal, -0.3 * anchor.size);
+        ring(o, middle.copy(v), width);
+        ring(o + 3, mid, width * lerp(1.05, 0.85, tangle));
+        position.setXYZ(o + 6, tip.x, tip.y, tip.z);
+      });
+      position.needsUpdate = true;
+    },
+  };
+}

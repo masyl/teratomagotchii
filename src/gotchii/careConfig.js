@@ -1,0 +1,54 @@
+/**
+ * Every number of Gotchii's care (ARCHITECTURE §9.1), in one place. ALL PROVISIONAL: chosen to get a
+ * sandbox going, none of them decided by the owner. No imports, so node scripts can read it too.
+ * States go from 0 (fine) to 1 (worst); times are seconds.
+ */
+export const CARE = {
+  /** Rise per second while he is right side out: a few minutes to full. */
+  rise: { hunger: 1 / 300, dirt: 1 / 360, tangle: 1 / 420, fatigue: 1 / 480 },
+
+  /** Inside-out he rests. */
+  insideOut: {
+    /** Speed of hunger, dirt and tangle, as a share of `rise`. */
+    riseFactor: 0.25,
+    /** Fall of fatigue per second. */
+    recovery: 1 / 60,
+    /** Seconds of the turn itself. */
+    turn: 1.5,
+    /** Seconds after the turn before he counts as asleep. */
+    settle: 1,
+  },
+
+  wet: {
+    /** `wet` gained per unit of `wash`. */
+    perWash: 1,
+    /** Drying by itself, per second. */
+    drying: 1 / 60,
+  },
+
+  grossness: {
+    /** Share of each state; the sum is 1. */
+    weights: { hunger: 0.25, dirt: 0.35, tangle: 0.2, fatigue: 0.2 },
+    /** Time constant of the smoothing. */
+    smoothing: 2,
+  },
+
+  /** What a care gesture does: the state it lowers, and how his body answers at that point. */
+  kinds: {
+    wash: { lowers: 'dirt', insideOut: true, dent: 0.7, sway: 1.5 },
+    dry: { lowers: 'wet', insideOut: true, dent: 0.7, sway: 1.5 },
+    feed: { lowers: 'hunger', insideOut: false, dent: 0.35, sway: 0, chew: 1.5 },
+    brush: { lowers: 'tangle', insideOut: false, dent: 0.35, sway: 4 },
+  },
+
+  /** How hard he answers a hand. Dents in cm, kicks in spring units per second. */
+  reactions: {
+    poke: { dent: 2.4, width: 0.08, hold: 0.09, kick: 1.5, recoil: 1.1 },
+    stroke: { dent: 0.55, width: 0.2, hold: 0.12, lean: 0.07 },
+    press: { dent: 2.9, width: 0.17, hold: 0.12, flatten: 0.14 },
+    grab: { kick: 1.8, droop: 0.07 },
+    /** Narrowest and widest he gets between two hands, as a share of his own width. */
+    squeeze: { min: 0.56, max: 1.18 },
+    landing: { perSpeed: 0.07, max: 8 },
+  },
+};

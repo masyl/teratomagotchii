@@ -1,1 +1,438 @@
-export { createGotchii } from '../stubs/gotchii.js';
+import * as THREE from 'three';
+import { clamp, damp, lerp } from '../util/math.js';
+import { mulberry32 } from '../util/rng.js';
+import { createBody } from './body.js';
+import { CARE } from './careConfig.js';
+import { BLOTCHES, createHair } from './hair.js';
+import { EYES, MOUTH, createFace } from './face.js';
+import { RADIUS, REST_HEIGHT, createShape, direction } from './shape.js';
+
+/**
+ * Gotchii, Toma's pet teratoma (ARCHITECTURE §9.1): care states, reactions, the turn inside-out and
+ * his fall. Whether he feels anything stays open: each reaction is a damped, late, slightly wrong
+ * answer of a body, and is never drawn as an emotion.
+ */
+
+const GRAVITY = 400; // cm/s²
+/** How far a tool's tip reaches into the hair before it meets the skin, cm. */
+const HAIR_DEPTH = 0.9;
+/** Radius of the mouth zone, cm. */
+const MOUTH_SIZE = 2.1;
+const STATES = Object.keys(CARE.rise);
+
+export function createGotchii(game) {
+  const { scenes, interactables, events, world } = game;
+  const rng = mulberry32(1974);
+  const between = (lo, hi) => lerp(lo, hi, rng());
+
+  const object = new THREE.Group();
+  object.name = 'gotchii';
+  const shape = createShape();
+  const body = createBody(shape, { blotches: BLOTCHES, eyes: EYES });
+  const hair = createHair(shape);
+  const face = createFace(shape);
+  object.add(body.group, hair.mesh, face.group);
+  world.add(object);
+
+  const care = { hunger: 0, dirt: 0, tangle: 0, fatigue: 0 };
+  let wet = 0;
+  let grossness = 0;
+  let flipped = false;
+  let turnTime = -1; // seconds into the turn, −1: not turning
+  let settled = 0;
+
+  let time = 0;
+  let breath = 0;
+  let speed = 0;
+  let resting = true;
+  const lastPosition = new THREE.Vector3();
+  const velocity = new THREE.Vector3();
+  const sway = new THREE.Vector3();
+  const swayGoal = new THREE.Vector3();
+  const lean = new THREE.Vector3();
+
+  // Slow or passing things, 0..1, each let go by itself.
+  let calm = 0; // stroked for a while
+  let pressing = 0;
+  let squeeze = 0;
+  let gasp = 0;
+  let chewing = 0; // seconds left
+  let spread = 1;
+  const blink = [{ at: 2.4, t: -1 }, { at: 2.5, t: -1 }];
+  let twitchAt = 9;
+  let gazeAt = 0.5;
+  const goals = EYES.map(() => direction(0, 30));
+
+  const p = new THREE.Vector3();
+  const q = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+  const upright = new THREE.Quaternion();
+  const turnBack = new THREE.Quaternion();
+  const toLocal = new THREE.Matrix4();
+  const localRay = new THREE.Ray();
+  const ball = new THREE.Sphere(new THREE.Vector3(), RADIUS);
+
+  const held = () => it.heldBy.length > 0;
+  const turning = () => turnTime >= 0;
+
+  /** A world point → the direction of his skin it is over (object frame, squash undone). */
+  function dirAt(point, target = dir) {
+    object.updateMatrixWorld();
+    shape.relax(object.worldToLocal(target.copy(point)));
+    return target.lengthSq() > 1e-6 ? target.normalize() : target.set(0, 1, 0);
+  }
+
+  const weigh = () => STATES.reduce((sum, name) => sum + care[name] * CARE.grossness.weights[name], 0);
+
+  /** What `dt` seconds do to the states: the same rule live and in the debug fast-forward. */
+  function age(dt) {
+    const { riseFactor, recovery } = CARE.insideOut;
+    for (const name of STATES) {
+      const change = !flipped ? CARE.rise[name] : name === 'fatigue' ? -recovery : CARE.rise[name] * riseFactor;
+      care[name] = clamp(care[name] + change * dt);
+    }
+  }
+  const dry = (dt) => (wet = clamp(wet - CARE.wet.drying * dt));
+
+  function startBlink(i, delay = 0) {
+    blink[i].at = time + delay;
+  }
+
+  const it = interactables.add({
+    id: 'gotchii',
+    kind: 'gotchii',
+    nameKey: 'object.gotchii',
+    object3D: object,
+    pickRadius: RADIUS,
+    pickCenter: (target) => gotchii.center(target),
+    /** Where the ray meets his squashed body. */
+    surfacePoint(ray, target = new THREE.Vector3()) {
+      object.updateMatrixWorld();
+      localRay.copy(ray).applyMatrix4(toLocal.copy(object.matrixWorld).invert());
+      // Undoing the squash is linear up to a shift, so a line stays a line.
+      q.copy(localRay.origin).add(localRay.direction);
+      shape.relax(localRay.origin);
+      shape.relax(q);
+      localRay.direction.subVectors(q, localRay.origin).normalize();
+      if (!localRay.intersectSphere(ball, target)) localRay.closestPointToPoint(ball.center, target).setLength(RADIUS);
+      return object.localToWorld(shape.deform(target));
+    },
+    grab: { hands: 'two', pose: { two: 'cup' }, width: 13, forceMode: 'both', depthBias: 0.8 },
+    touch: { poke: true, stroke: true, press: true },
+
+    onGrab() {
+      shape.tall.v += CARE.reactions.grab.kick;
+      gasp = Math.max(gasp, 0.4);
+      startBlink(0, 0.12);
+      startBlink(1, 0.2);
+    },
+    onRelease() {
+      spread = 1;
+    },
+    onHeld(hold) {
+      spread = hold.spread;
+      squeeze = hold.squeeze;
+    },
+    onAction(name) {
+      if (name === 'primary' && it.heldBy.length === 2) gotchii.flip();
+    },
+    onPoke({ point }) {
+      const { poke } = CARE.reactions;
+      dirAt(point);
+      shape.dent(dir, poke);
+      shape.leanX.v -= dir.x * poke.kick;
+      shape.leanZ.v -= dir.z * poke.kick;
+      shape.tall.v -= poke.recoil;
+      gasp = Math.max(gasp, 0.55);
+      // The nearer eye flinches, the other follows late: a reflex, or not.
+      const first = dir.x < 0 ? 0 : 1;
+      startBlink(first, 0.05);
+      startBlink(1 - first, between(0.2, 0.5));
+    },
+    onStroke({ point, delta, dt }) {
+      const { stroke } = CARE.reactions;
+      dirAt(point);
+      shape.dent(dir, stroke);
+      lean.set(dir.x, 0, dir.z).multiplyScalar(stroke.lean);
+      if (delta) swayGoal.addScaledVector(q.copy(delta).setY(0), 0.6);
+      calm = clamp(calm + dt * 0.45);
+    },
+    onPress({ point }) {
+      const { press } = CARE.reactions;
+      dirAt(point);
+      shape.dent(dir, press);
+      pressing = 1;
+    },
+  });
+
+  const gotchii = {
+    radius: RADIUS,
+    care,
+    timeScale: 1,
+    get wet() {
+      return wet;
+    },
+    get grossness() {
+      return grossness;
+    },
+    get flipped() {
+      return flipped;
+    },
+    get asleep() {
+      return flipped && !turning() && settled >= CARE.insideOut.settle;
+    },
+    center(target = new THREE.Vector3()) {
+      return target.set(0, shape.offsetY, 0).applyQuaternion(object.quaternion).add(object.position);
+    },
+    mouthWorld(target = new THREE.Vector3()) {
+      object.updateMatrixWorld();
+      return object.localToWorld(target.copy(face.mouthAnchor.position));
+    },
+
+    contact(point, radius = 0) {
+      dirAt(point);
+      const anchors = flipped ? body.anchors.lining : body.anchors.skin;
+      let nearest = anchors[0];
+      let best = -1;
+      for (const anchor of anchors) {
+        const near = anchor.dir.dot(dir);
+        if (near > best) [best, nearest] = [near, anchor];
+      }
+      const surface = object.localToWorld(nearest.position.clone());
+      const normal = nearest.normal.clone().applyQuaternion(object.quaternion);
+      const centre = gotchii.center(p);
+      const inHair = !flipped && !turning() && BLOTCHES.some((blotch) => dir.dot(blotch.dir) > Math.cos(blotch.angle));
+      const depth = surface.distanceTo(centre) + radius + (inHair ? HAIR_DEPTH : 0) - centre.distanceTo(point);
+      if (depth < 0) return null;
+      let zone = inHair ? 'hair' : 'skin';
+      if (!flipped && !turning() && dir.angleTo(MOUTH) * RADIUS < MOUTH_SIZE) zone = 'mouth';
+      return { point: surface, normal, zone, depth };
+    },
+
+    applyCare({ kind, amount, point, tool }) {
+      const rule = CARE.kinds[kind];
+      if (!rule) throw new Error(`applyCare: unknown kind "${kind}"`);
+      // Mid-turn his face and hair are partly inside, so it counts as inside-out.
+      if (!rule.insideOut && (flipped || turning())) return 0;
+      const applied = Math.min(amount, rule.lowers === 'wet' ? wet : care[rule.lowers]);
+      if (rule.lowers === 'wet') wet -= applied;
+      else care[rule.lowers] -= applied;
+      if (kind === 'wash') wet = clamp(wet + amount * CARE.wet.perWash);
+      if (point) {
+        dirAt(point);
+        shape.dent(dir, { dent: rule.dent, width: 0.12, hold: 0.12 });
+        // The skin gives under the tool, the hair shivers.
+        swayGoal.x += Math.sin(time * 23) * rule.sway * 0.12;
+        swayGoal.z += Math.cos(time * 19) * rule.sway * 0.08;
+      }
+      if (rule.chew) chewing = rule.chew;
+      events.emit('care', { kind, amount: applied, tool });
+      return applied;
+    },
+
+    flip(to = !flipped) {
+      if (to === flipped || turning()) return false;
+      flipped = to;
+      turnTime = 0;
+      settled = 0;
+      shape.toLining = to;
+      // He draws himself in first.
+      shape.tall.v -= 2.4;
+      events.emit('flip', { flipped });
+      return true;
+    },
+
+    setCare({ wet: water, ...states }) {
+      for (const [name, value] of Object.entries(states)) if (name in care) care[name] = clamp(value);
+      if (water !== undefined) wet = clamp(water);
+      grossness = weigh();
+    },
+    /** Right side out, clean and back at his place (the hands let go first). */
+    reset() {
+      if (held()) game.controls?.drop('all');
+      gotchii.setCare({ ...Object.fromEntries(STATES.map((name) => [name, 0])), wet: 0 });
+      gotchii.flip(false);
+      spawn();
+    },
+    neglect(seconds) {
+      age(seconds);
+      dry(seconds);
+      grossness = weigh();
+    },
+    state: () => ({
+      care: { ...care }, wet, grossness, flipped,
+      asleep: gotchii.asleep,
+      heldBy: [...it.heldBy],
+      position: object.position.toArray(),
+    }),
+
+    update(dt) {
+      time += dt;
+      age(dt * gotchii.timeScale);
+      dry(dt);
+      grossness = damp(grossness, weigh(), 1 / CARE.grossness.smoothing, dt);
+      move(dt);
+      turnOver(dt);
+      feel(dt);
+      draw(dt);
+    },
+  };
+
+  /** Held by two hands, falling, or sitting. */
+  function move(dt) {
+    const at = object.position;
+    const { bounds } = scenes.current;
+    if (!held()) {
+      at.x = clamp(at.x, bounds.minX + RADIUS, bounds.maxX - RADIUS);
+      at.z = clamp(at.z, bounds.minZ + RADIUS, bounds.maxZ - RADIUS);
+      object.quaternion.slerp(upright, 1 - Math.exp(-7 * dt));
+    }
+    const support = scenes.current.supportAt(at.x, at.z);
+    const rest = (support ?? 0) + REST_HEIGHT;
+    if (held()) speed = 0;
+    else if (at.y > rest + 1e-3) {
+      speed += GRAVITY * dt;
+      at.y -= speed * dt;
+      if (at.y <= rest) {
+        at.y = rest;
+        land();
+      }
+    } else at.y = Math.min(rest, damp(at.y, rest, 14, dt));
+    resting = !held() && at.y <= rest + 1e-3;
+    shape.floor = support === null ? -Infinity : support - at.y;
+    if (dt > 0) velocity.lerp(p.subVectors(at, lastPosition).divideScalar(dt), 1 - Math.exp(-20 * dt));
+    lastPosition.copy(at);
+  }
+
+  function land() {
+    const { perSpeed, max } = CARE.reactions.landing;
+    shape.tall.v -= Math.min(speed * perSpeed, max);
+    shape.leanX.v += between(-0.6, 0.6);
+    gasp = Math.max(gasp, clamp(speed / 120));
+    startBlink(0);
+    startBlink(1, 0.06);
+    speed = 0;
+  }
+
+  function turnOver(dt) {
+    if (!turning()) {
+      settled += dt;
+      return;
+    }
+    turnTime += dt;
+    const t = turnTime / CARE.insideOut.turn;
+    shape.turn = clamp(t, 1e-4, 1);
+    if (t < 1) return;
+    turnTime = -1;
+    shape.turn = 0;
+    // The last of it goes in with a pop.
+    shape.tall.v += 4;
+    gazeAt = time + 0.6;
+  }
+
+  /** Breath, twitches, lids, gaze and the springs' targets. */
+  function feel(dt) {
+    const { squeeze: grip, press, grab } = CARE.reactions;
+    if (!held()) squeeze = damp(squeeze, 0, 8, dt);
+    calm = damp(calm, 0, 0.35, dt);
+    pressing = damp(pressing, 0, 9, dt);
+    gasp = damp(gasp, 0, 4, dt);
+    chewing = Math.max(0, chewing - dt);
+    lean.multiplyScalar(Math.exp(-3 * dt));
+
+    const still = gotchii.asleep ? 1 : 0;
+    const rate = still ? 0.14 : lerp(0.34, 0.22, calm);
+    breath += dt * rate * Math.PI * 2;
+    // In quick, out slowly.
+    const wave = Math.sin(breath + 0.45 * Math.sin(breath));
+    shape.inflate = 1 + wave * (still ? 0.032 : 0.011);
+
+    if (time > twitchAt && !still && !turning()) {
+      shape.dent(direction(between(-90, 90), between(-10, 60)), { dent: -0.7, width: 0.06, hold: 0.1 });
+      shape.leanX.v += between(-1, 1) * 0.7;
+      twitchAt = time + between(7, 21);
+    }
+
+    const { goal } = shape;
+    goal.tall = 1 + (held() ? grab.droop : 0) - press.flatten * pressing + wave * (still ? 0.03 : 0.008);
+    goal.wide = held() ? clamp((spread * it.grab.width) / (2 * RADIUS), grip.min, grip.max) : 1;
+    goal.leanX = clamp(-velocity.x * 0.006, -0.3, 0.3) + lean.x;
+    goal.leanZ = clamp(-velocity.z * 0.006, -0.3, 0.3) + lean.z;
+    swayGoal.multiplyScalar(Math.exp(-7 * dt)).clampLength(0, 1.6);
+    p.set(shape.leanX.v * -0.35 + swayGoal.x, clamp(-velocity.y * 0.02, -1, 1.4), shape.leanZ.v * -0.35 + swayGoal.z);
+    sway.lerp(p, 1 - Math.exp(-14 * dt));
+    shape.grossness = grossness;
+    shape.update(dt, resting);
+
+    if (time > gazeAt) lookSomewhere();
+  }
+
+  /** Now and then, late and not very exactly, the eyes get another place to drift to. */
+  function lookSomewhere() {
+    gazeAt = time + between(0.8, 3.4);
+    const mood = rng();
+    if (mood < 0.72) {
+      const centre = gotchii.center(p);
+      let nearest = Infinity;
+      for (const hand of [game.hands.left, game.hands.right]) {
+        hand.markerWorld('palm_center', q);
+        const distance = q.distanceTo(centre);
+        if (distance >= nearest) continue;
+        nearest = distance;
+        dir.subVectors(q, centre);
+      }
+      dir.applyQuaternion(turnBack.copy(object.quaternion).invert()).normalize();
+    } else if (mood < 0.88) direction(0, 32, dir);
+    else direction(between(-60, 60), between(-5, 60), dir);
+    for (const goal of goals) goal.copy(dir).add(q.set(between(-0.22, 0.22), between(-0.18, 0.18), 0)).normalize();
+  }
+
+  /** 0..1: how shut the blink of eye `i` holds it now. */
+  function blinkOf(i, dt) {
+    const b = blink[i];
+    if (b.t < 0 && time >= b.at) b.t = 0;
+    if (b.t < 0) return 0;
+    b.t += dt;
+    const length = lerp(0.24, 0.6, care.fatigue);
+    if (b.t < length) return Math.sin((b.t / length) * Math.PI) ** 0.6;
+    b.t = -1;
+    // The two eyes do not quite agree on when.
+    if (i === 0) {
+      b.at = time + between(2.5, 6.5);
+      blink[1].at = b.at + between(0, 0.22);
+    } else b.at = Math.max(b.at, time + 8);
+    return 0;
+  }
+
+  function draw(dt) {
+    const showSkin = !flipped || turning();
+    const showLining = flipped || turning();
+    body.update({ care, wet, grossness, time, showSkin, showLining });
+    hair.update({ tangle: care.tangle, wet, sway, visible: showSkin });
+    const chew = chewing > 0 ? 0.32 + 0.32 * Math.sin(time * 13) : 0;
+    const slack = care.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));
+    face.update(dt, {
+      fatigue: care.fatigue, hunger: care.hunger,
+      lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), calm * (i ? 0.36 : 0.3))),
+      wide: clamp(squeeze * 1.1 + pressing * 0.35),
+      open: clamp(Math.max(slack, chew, gasp * 0.5, squeeze * 0.7, pressing * 0.4)),
+      goals, skinTint: body.skinTint, time, visible: showSkin,
+    });
+    object.updateMatrixWorld(true);
+  }
+
+  function spawn() {
+    const [x, y, z] = scenes.current.spawns.gotchii;
+    object.position.set(x, y + REST_HEIGHT, z);
+    object.quaternion.identity();
+    lastPosition.copy(object.position);
+    velocity.set(0, 0, 0);
+    speed = 0;
+  }
+  events.on('scene', () => {
+    if (!held()) spawn();
+  });
+  spawn();
+  gotchii.update(0);
+  return gotchii;
+}

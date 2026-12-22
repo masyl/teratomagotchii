@@ -115,6 +115,12 @@ export function createGotchii(game) {
       for (const [name, value] of Object.entries(states)) if (name in gotchii.care) gotchii.care[name] = clamp(value);
       if (wet !== undefined) gotchii.wet = clamp(wet);
     },
+    reset() {
+      if (it.heldBy.length) game.controls?.drop('all');
+      gotchii.setCare({ hunger: 0, dirt: 0, tangle: 0, fatigue: 0, wet: 0 });
+      gotchii.flip(false);
+      object.position.set(x, y + RADIUS, z);
+    },
     neglect: (seconds) => age(seconds),
     state: () => ({
       care: { ...gotchii.care },
