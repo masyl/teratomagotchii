@@ -1,1 +1,236 @@
-export { createObjects } from '../stubs/objects.js';
+import * as THREE from 'three';
+import { clamp, damp } from '../util/math.js';
+import { MOTION, OBJECT_DEFS } from './defs.js';
+import { createDrips } from './Drips.js';
+
+/**
+ * The care objects (ARCHITECTURE §9.2 to §9.4). The grab system owns a held object's transform; here
+ * is everything else: falling and settling, dipping, and using a tool on Gotchii, which only ever
+ * happens through gotchii.applyCare.
+ */
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+export function createObjects(game) {
+  const { scenes, interactables, world } = game;
+  const drips = createDrips(game);
+  let time = 0;
+
+  const _v = new THREE.Vector3();
+  const _surface = new THREE.Vector3();
+  const _mouth = new THREE.Vector3();
+  const _q = new THREE.Quaternion();
+  const _sphere = new THREE.Sphere();
+  const _plane = new THREE.Plane();
+
+  const list = OBJECT_DEFS.map(createObject);
+  const get = (id) => list.find((it) => it.id === id);
+
+  function createObject(def) {
+    const object3D = new THREE.Group();
+    object3D.name = def.id;
+    const body = def.build();
+    object3D.add(body);
+    world.add(object3D);
+    const it = {
+      id: def.id,
+      kind: 'object',
+      nameKey: def.nameKey,
+      object3D,
+      pickRadius: def.pickRadius,
+      grab: { forceMode: null, depthBias: 0, ...def.grab },
+      touch: null,
+      def,
+      flags: def.takes ? { [def.takes.flag]: false } : {},
+      body,
+      /** What is left of the flag's stuff, 0..1 (the water in the sponge). */
+      charge: 0,
+      /** World position of the working point: what a hand should bring to the target. */
+      tipWorld: (target = new THREE.Vector3()) => {
+        object3D.updateMatrixWorld(true);
+        return body.localToWorld(target.fromArray(def.tip ?? [0, 0, 0]));
+      },
+      onGrab: () => {
+        it.lastTip = null;
+        it.spread = 1;
+        it.speed = 0;
+        it.heldFor = 0;
+      },
+      onHeld: ({ spread }) => {
+        it.spread = spread;
+      },
+      onRelease: () => release(it),
+      // Own state.
+      spread: 1,
+      fall: 0,
+      yaw: 0,
+      lying: true,
+      lastTip: null,
+      speed: 0,
+      heldFor: 0,
+      offered: false,
+      dipped: false,
+      nextDrip: 0,
+    };
+    if (def.opening) it.surfacePoint = (ray, target) => openingPoint(it, ray, target);
+    return interactables.add(it);
+  }
+
+  /** A container is pointed at on the surface of its content, else on its pick sphere. */
+  function openingPoint(it, ray, target) {
+    const { y, radius } = it.def.opening;
+    it.object3D.updateMatrixWorld(true);
+    it.body.localToWorld(_surface.set(0, y, 0));
+    _plane.setFromNormalAndCoplanarPoint(UP, _surface);
+    if (ray.intersectPlane(_plane, _v) && _v.distanceTo(_surface) < radius) return target.copy(_v);
+    it.pickCenter(_sphere.center);
+    _sphere.radius = it.pickRadius;
+    return ray.intersectSphere(_sphere, target) ?? target.copy(_sphere.center);
+  }
+
+  function release(it) {
+    const { quaternion } = it.object3D;
+    quaternion.multiply(it.body.quaternion);
+    it.body.quaternion.identity();
+    // It keeps the direction it points in (or takes none, when it stood on its end).
+    _v.set(1, 0, 0).applyQuaternion(quaternion);
+    it.yaw = Math.hypot(_v.x, _v.z) > 0.3 ? Math.atan2(-_v.z, _v.x) : 0;
+    it.fall = 0;
+    it.lying = false;
+  }
+
+  /** Straight down onto the support, turning upright on the way. */
+  function drop(it, dt) {
+    const { position, quaternion } = it.object3D;
+    const { bounds, supportAt } = scenes.current;
+    const [hx, hz] = it.def.half;
+    const c = Math.abs(Math.cos(it.yaw));
+    const s = Math.abs(Math.sin(it.yaw));
+    const inX = clamp(position.x, bounds.minX + c * hx + s * hz, bounds.maxX - c * hx - s * hz);
+    const inZ = clamp(position.z, bounds.minZ + s * hx + c * hz, bounds.maxZ - s * hx - c * hz);
+    position.x = damp(position.x, inX, MOTION.settle, dt);
+    position.z = damp(position.z, inZ, MOTION.settle, dt);
+    _q.setFromAxisAngle(UP, it.yaw);
+    quaternion.slerp(_q, 1 - Math.exp(-MOTION.settle * dt));
+
+    it.fall += MOTION.gravity * dt;
+    const floor = (supportAt(inX, inZ) ?? 0) + it.def.rest;
+    position.y = Math.max(floor, position.y - it.fall * dt);
+    if (position.y > floor) return;
+    it.fall = 0;
+    if (quaternion.angleTo(_q) > 0.01 || Math.hypot(position.x - inX, position.z - inZ) > 0.02) return;
+    quaternion.copy(_q);
+    position.set(inX, floor, inZ);
+    it.lying = true;
+  }
+
+  /** Is the tip in the content of the container (or just over it)? */
+  function isDipped(tip, container) {
+    const { y, radius, slack } = container.def.opening;
+    container.object3D.updateMatrixWorld(true);
+    const p = container.body.worldToLocal(_v.copy(tip));
+    return Math.hypot(p.x, p.z) < radius && p.y < y + slack && p.y > -container.def.rest;
+  }
+
+  function dip(it, tip) {
+    const { takes } = it.def;
+    const container = get(takes.from);
+    const dipped = isDipped(tip, container);
+    if (dipped) {
+      it.flags[takes.flag] = true;
+      it.charge = 1;
+      if (!it.dipped && container.def.gives === 'wet') drips.emit(tip, { count: 5, burst: 45 });
+    }
+    it.dipped = dipped;
+  }
+
+  /** A held tool against Gotchii; `tip` moved since the last frame. */
+  function use(it, tip, dt) {
+    const { def, flags } = it;
+    const { gotchii } = game;
+    if (def.needs && !flags[def.needs]) return;
+    if (def.use.kind === 'feed') {
+      const near = tip.distanceTo(gotchii.mouthWorld(_mouth)) < def.use.reach;
+      // One offer each time it comes near: when he takes nothing (inside-out) the spoon stays full.
+      if (near && !it.offered && gotchii.applyCare({ kind: 'feed', amount: def.use.amount, point: _mouth.clone(), tool: it.id }) > 0) {
+        flags[def.needs] = false;
+        it.charge = 0;
+      }
+      it.offered = near;
+      return;
+    }
+    if (it.speed < MOTION.rubSpeed) return;
+    const contact = gotchii.contact(tip, def.tipRadius);
+    if (!contact || (def.use.zone && contact.zone !== def.use.zone)) return;
+    gotchii.applyCare({ kind: def.use.kind, amount: def.use.rate * dt, point: contact.point, tool: it.id });
+    if (!def.use.lasts) return;
+    it.charge = Math.max(0, it.charge - dt / def.use.lasts);
+    if (it.charge === 0) flags[def.needs] = false;
+  }
+
+  function handle(it, dt) {
+    const { def, body } = it;
+    // Bowl and towel stay upright in one hand, whatever the hand's turn.
+    if (def.level && it.heldBy.length === 1) body.quaternion.copy(it.object3D.quaternion).invert();
+    else body.quaternion.identity();
+    it.heldFor += dt;
+    if (!def.use || it.heldFor < MOTION.pickUp) return;
+
+    const tip = it.tipWorld();
+    const speed = it.lastTip ? tip.distanceTo(it.lastTip) / dt : 0;
+    it.lastTip = tip;
+    it.speed = damp(it.speed, speed, MOTION.rubSmoothing, dt);
+    if (def.takes) dip(it, tip);
+    use(it, tip, dt);
+
+    if (!it.flags.wet) return;
+    it.nextDrip -= dt;
+    if (it.nextDrip > 0) return;
+    it.nextDrip = MOTION.dripEvery * (2 - it.charge);
+    drips.emit(tip);
+  }
+
+  function show(it) {
+    it.body.userData.show?.({
+      flags: it.flags,
+      charge: it.charge,
+      hold: [null, 'one', 'two'][it.heldBy.length],
+      width: (it.def.grab.width ?? 0) * it.spread,
+      time,
+    });
+  }
+
+  function reset() {
+    for (const it of list) {
+      for (const side of [...it.heldBy]) game.controls?.drop(side);
+      if (it.heldBy.length) continue; // the grab system still has it
+      const [x, y, z] = scenes.current.spawns[it.id];
+      it.object3D.position.set(x, y + it.def.rest, z);
+      const yaw = THREE.MathUtils.degToRad(it.def.yaw ?? 0);
+      it.object3D.quaternion.setFromAxisAngle(UP, yaw);
+      it.body.quaternion.identity();
+      for (const flag of Object.keys(it.flags)) it.flags[flag] = false;
+      Object.assign(it, { charge: 0, fall: 0, yaw, lying: true, lastTip: null, dipped: false, offered: false });
+      show(it);
+    }
+  }
+
+  reset();
+  return {
+    list,
+    get,
+    reset,
+    state: () =>
+      list.map((it) => ({ id: it.id, position: it.object3D.position.toArray(), heldBy: [...it.heldBy], flags: { ...it.flags } })),
+    update(dt) {
+      if (dt <= 0) return;
+      time += dt;
+      for (const it of list) {
+        if (it.heldBy.length) handle(it, dt);
+        else if (!it.lying) drop(it, dt);
+        show(it);
+      }
+      drips.update(dt);
+    },
+  };
+}

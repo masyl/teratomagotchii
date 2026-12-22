@@ -1,0 +1,184 @@
+import * as THREE from 'three';
+import { buildBasin, buildBowl, buildBrush, buildSponge, buildSpoon, buildTowel } from './builders.js';
+
+/**
+ * The six care objects and every number that tunes them (ARCHITECTURE §9.2, §9.3; provisional).
+ * Units: cm, seconds, degrees. An object's origin is the middle of its body: two hands cup it there.
+ *
+ * On top of the documented format:
+ *   rest         height of the origin above the table when it lies there
+ *   half         [x, z] half sizes of the footprint, kept inside the scene's bounds
+ *   yaw          turn on the table at the start
+ *   level        one-hand hold: the body stays upright in the world, however the hand is turned
+ *   opening      containers: { y, radius, slack }, the surface of the content in the object's frame,
+ *                and how far above it a tip already counts as dipped
+ *   use.lasts    seconds of use before the flag is used up
+ *   use.reach    feeding: distance from the tip to the mouth, halfway between the controls' hover (about
+ *                2.8) and press (about 0.7)
+ */
+
+/** How objects move when no hand has them, and what counts as rubbing. */
+export const MOTION = {
+  gravity: 400,
+  /** Approach of a dropped object to upright and to the inside of the table, 1/s. */
+  settle: 14,
+  /** The tip rubs when it moves faster than this, cm/s. */
+  rubSpeed: 4,
+  /** Smoothing of the tip's speed, 1/s. */
+  rubSmoothing: 20,
+  /** A tool starts to work this long after it was taken: until then the hand still reaches it, s. */
+  pickUp: 0.25,
+  /** Seconds between two drips of a wet sponge in the hand. */
+  dripEvery: 0.14,
+};
+
+/**
+ * A one-hand hold (§7.4: grip frame of the right hand, +Y fingertips, +Z back of the hand, −X the
+ * thumb side): the object's `point` sits at `at`, its X axis along `x` and its top toward `up`.
+ */
+function holdBy({ point = [0, 0, 0], at, x, up }) {
+  const ex = new THREE.Vector3(...x).normalize();
+  const ez = new THREE.Vector3(...x).cross(new THREE.Vector3(...up)).normalize();
+  const ey = new THREE.Vector3().crossVectors(ez, ex);
+  const m = new THREE.Matrix4().makeBasis(ex, ey, ez);
+  const offset = new THREE.Vector3(...at).sub(new THREE.Vector3(...point).applyMatrix4(m));
+  const euler = new THREE.Euler().setFromRotationMatrix(m, 'XYZ');
+  return { offset: offset.toArray(), rotation: [euler.x, euler.y, euler.z].map(THREE.MathUtils.radToDeg) };
+}
+
+export const OBJECT_DEFS = [
+  {
+    id: 'sponge',
+    nameKey: 'object.sponge',
+    category: 'washing',
+    grab: {
+      hands: 'one',
+      pose: { one: 'grip' },
+      // Flat against the palm, sticking out past the thumb.
+      hold: { one: holdBy({ at: [-3, 3.5, -3.2], x: [1, 0.15, 0], up: [0, 0, 1] }) },
+      depthBias: 0.6,
+    },
+    pickRadius: 5,
+    rest: 2.2,
+    half: [4.5, 3.2],
+    build: buildSponge,
+    tip: [0, -1, 0],
+    tipRadius: 2.4,
+    needs: 'wet',
+    takes: { from: 'basin', flag: 'wet' },
+    gives: null,
+    use: { kind: 'wash', rate: 0.25, zone: null, rub: true, lasts: 10 },
+  },
+  {
+    id: 'basin',
+    nameKey: 'object.basin',
+    category: 'washing',
+    grab: { hands: 'two', pose: { two: 'cup' }, width: 18, depthBias: 0.6 },
+    pickRadius: 8,
+    rest: 3.5,
+    half: [9.5, 9.5],
+    build: buildBasin,
+    tip: null,
+    tipRadius: 0,
+    needs: null,
+    takes: null,
+    gives: 'wet',
+    opening: { y: 1.8, radius: 7.6, slack: 0.8 },
+    use: null,
+  },
+  {
+    id: 'towel',
+    nameKey: 'object.towel',
+    category: 'care',
+    grab: {
+      hands: 'either',
+      pose: { one: 'grip', two: 'cup' },
+      hold: { one: holdBy({ at: [-4, 3, -3.6], x: [1, 0, 0], up: [0, 0, 1] }) },
+      width: 16,
+      depthBias: 0.6,
+    },
+    pickRadius: 6,
+    rest: 1.8,
+    half: [5.5, 4.5],
+    level: true,
+    build: buildTowel,
+    tip: [0, 0, 0],
+    tipRadius: 2.6,
+    needs: null,
+    takes: null,
+    gives: null,
+    use: { kind: 'dry', rate: 0.35, zone: null, rub: true },
+  },
+  {
+    id: 'brush',
+    nameKey: 'object.brush',
+    category: 'brushing',
+    grab: {
+      hands: 'one',
+      pose: { one: 'grip' },
+      // By the neck, across the palm: the head past the thumb, leaning to the fingertips,
+      // the bristles away from the palm.
+      hold: { one: holdBy({ point: [2.6, -0.9, 0], at: [-1.2, 2.6, -2.4], x: [0.8, -0.6, 0], up: [0.25, 0.35, -0.9] }) },
+      depthBias: 0.6,
+    },
+    pickRadius: 5.5,
+    rest: 2,
+    half: [8.4, 3.3],
+    build: buildBrush,
+    tip: [-4, 1.6, 0],
+    tipRadius: 2.2,
+    needs: null,
+    takes: null,
+    gives: null,
+    use: { kind: 'brush', rate: 0.25, zone: 'hair', rub: true },
+  },
+  {
+    id: 'spoon',
+    nameKey: 'object.spoon',
+    category: 'feeding',
+    grab: {
+      hands: 'one',
+      pose: { one: 'pinch' },
+      // The handle between the thumb and index pads, the bowl of the spoon ahead of them.
+      hold: { one: holdBy({ point: [3, 0.2, 0], at: [-2.9, -0.2, -4.8], x: [0.8, -0.35, 0.3], up: [0.2, -0.1, 1] }) },
+      depthBias: 0.6,
+    },
+    pickRadius: 5.5,
+    rest: 1,
+    half: [7.8, 2.8],
+    yaw: -110,
+    build: buildSpoon,
+    tip: [-4.8, 0.6, 0],
+    tipRadius: 2.2,
+    needs: 'loaded',
+    takes: { from: 'bowl', flag: 'loaded' },
+    gives: null,
+    use: { kind: 'feed', amount: 0.2, zone: 'mouth', rub: false, reach: 1.8 },
+  },
+  {
+    id: 'bowl',
+    nameKey: 'object.bowl',
+    category: 'feeding',
+    grab: {
+      hands: 'either',
+      pose: { one: 'grip', two: 'cup' },
+      // By its side, clear of the palm so the mush stays in sight.
+      hold: { one: holdBy({ at: [-7.6, 4, -4.6], x: [1, 0, 0], up: [0, 0, 1] }) },
+      width: 13,
+      // None: raised, the fingers under it show through the mush.
+      depthBias: 0,
+    },
+    pickRadius: 6,
+    rest: 2.6,
+    half: [6.4, 6.4],
+    level: true,
+    build: buildBowl,
+    tip: null,
+    tipRadius: 0,
+    needs: null,
+    takes: null,
+    gives: 'food',
+    opening: { y: 1.6, radius: 4.9, slack: 0.8 },
+    use: null,
+  },
+];
