@@ -1,7 +1,7 @@
 # Strings table (English and French)
 
-The source for `src/i18n/strings.js` (see [ARCHITECTURE.md](ARCHITECTURE.md) §11). The foundation
-copies this table as is; package `hud` owns the file afterwards. `{name}` is a placeholder.
+The source for `src/i18n/strings.js` (see [ARCHITECTURE.md](ARCHITECTURE.md) §11). It lists what
+the code holds; change both together. `{name}` is a placeholder.
 
 | Key | English | Français |
 | --- | --- | --- |
@@ -11,8 +11,9 @@ copies this table as is; package `hud` owns the file afterwards. `{name}` is a p
 | `mode.right` | Right hand | Main droite |
 | `mode.both` | Both hands | Deux mains |
 | `mode.forced` | Locked while you hold {name} | Verrouillé tant que tu tiens {name} |
+| `mode.locked` | Locked | Verrouillé |
 | `vision.label` | Vision | Vision |
-| `vision.toma` | Toma's eyes | Les yeux de Toma |
+| `vision.toma` | Toma’s eyes | Les yeux de Toma |
 | `vision.full` | Full colour | Pleine couleur |
 | `vision.protan` | Weak red | Rouge affaibli |
 | `vision.deutan` | Weak green | Vert affaibli |
@@ -23,11 +24,18 @@ copies this table as is; package `hud` owns the file afterwards. `{name}` is a p
 | `lang.fr` | Français | Français |
 | `object.gotchii` | Gotchii | Gotchii |
 | `object.sponge` | Sponge | Éponge |
-| `object.basin` | Basin of water | Bassine d'eau |
+| `object.basin` | Basin of water | Bassine d’eau |
 | `object.towel` | Towel | Serviette |
 | `object.brush` | Brush | Brosse |
 | `object.spoon` | Spoon | Cuillère |
 | `object.bowl` | Bowl of mush | Bol de purée |
+| `held.gotchii` | Gotchii | Gotchii |
+| `held.sponge` | the sponge | l’éponge |
+| `held.basin` | the basin of water | la bassine d’eau |
+| `held.towel` | the towel | la serviette |
+| `held.brush` | the brush | la brosse |
+| `held.spoon` | the spoon | la cuillère |
+| `held.bowl` | the bowl of mush | le bol de purée |
 | `care.hunger` | Hunger | Faim |
 | `care.dirt` | Dirt | Saleté |
 | `care.tangle` | Tangles | Nœuds |
@@ -36,8 +44,8 @@ copies this table as is; package `hud` owns the file afterwards. `{name}` is a p
 | `care.grossness` | Grossness | Répugnance |
 | `gotchii.awake` | Awake | Éveillé |
 | `gotchii.asleep` | Asleep, inside-out | Endormi, retourné |
-| `action.flip` | Turn inside-out | Retourner à l'envers |
-| `action.unflip` | Turn right side out | Remettre à l'endroit |
+| `action.flip` | Turn inside-out | Retourner à l’envers |
+| `action.unflip` | Turn right side out | Remettre à l’endroit |
 | `action.drop` | Put down | Déposer |
 | `action.use` | Use | Utiliser |
 | `hand.left` | Left | Gauche |
@@ -62,3 +70,9 @@ copies this table as is; package `hud` owns the file afterwards. `{name}` is a p
 | `debug.look.front` | Front | Devant |
 | `debug.look.left` | Left | À gauche |
 | `debug.look.right` | Right | À droite |
+| `debug.close` | Close | Fermer |
+| `unit.percent` | {n}% | {n} % |
+| `unit.times` | ×{n} | ×{n} |
+| `unit.px` | {n} px | {n} px |
+| `text.pair` | {label}: {value} | {label} : {value} |
+| `text.key` | {label} ({key}) | {label} ({key}) |

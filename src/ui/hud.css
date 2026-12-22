@@ -1,0 +1,268 @@
+/*
+ * The HUD in the hands' own look: near-white, ink, stair-stepped corners, 3 px steps (a hand pixel).
+ * No hue of its own: the vision modes do not reach the DOM. #hud lets the pointer through; only
+ * buttons and the panel take it.
+ */
+#hud {
+  --step: 3px;
+  --ink: #1b1620;
+  --fill: #3a3244;
+  --dim: #8f8593;
+  --paper: #f7f4ef;
+  color: var(--paper);
+  font: 12px/1.25 Monaco, ui-monospace, Menlo, Consolas, monospace;
+  -webkit-font-smoothing: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#hud [hidden] {
+  display: none !important;
+}
+
+/* Controls */
+#hud button {
+  pointer-events: auto;
+  touch-action: manipulation;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 42px;
+  min-height: 42px;
+  margin: 0;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 0;
+  background: var(--fill);
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+  /* A one-step outline without its corners. */
+  box-shadow: 0 calc(-1 * var(--step)) var(--ink), 0 var(--step) var(--ink), calc(-1 * var(--step)) 0 var(--ink), var(--step) 0 var(--ink);
+}
+#hud button:active:not(:disabled) {
+  transform: translateY(var(--step));
+}
+#hud button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+}
+#hud button:disabled {
+  cursor: not-allowed;
+  color: var(--dim);
+}
+#hud button:disabled[aria-pressed='true'] {
+  background: var(--dim);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  #hud button:hover:not(:disabled, [aria-pressed='true']) {
+    background: #574c64;
+  }
+}
+#hud svg {
+  flex: none;
+}
+
+/* Always visible */
+#hud .bar {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  left: calc(12px + env(safe-area-inset-left));
+  right: calc(12px + env(safe-area-inset-right));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 9px;
+}
+#hud .group {
+  display: flex;
+  gap: var(--step);
+}
+#hud .hands {
+  position: relative;
+}
+#hud .lock {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  margin-top: 9px;
+  padding: 6px 9px;
+  background: var(--ink);
+}
+#hud .code {
+  color: var(--dim);
+}
+#hud .code.on {
+  color: var(--paper);
+  box-shadow: 0 var(--step) var(--paper);
+}
+#hud .action {
+  position: absolute;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  min-width: 132px;
+  min-height: 48px;
+  padding: 3px 18px;
+  background: var(--paper);
+  color: var(--ink);
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  #hud button.action:hover {
+    background: #fff;
+  }
+}
+
+/* Debug panel */
+#hud .panel {
+  position: absolute;
+  top: calc(72px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  width: 348px;
+  max-height: calc(100% - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  background: rgb(27 22 32 / 0.92);
+  pointer-events: auto;
+}
+#hud .panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 6px 6px 12px;
+}
+#hud .panel header button {
+  min-width: 30px;
+  min-height: 30px;
+}
+#hud .scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 0 12px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+}
+#hud h1,
+#hud h2,
+#hud p {
+  margin: 0;
+  font: inherit;
+}
+#hud section {
+  display: grid;
+  gap: 6px;
+  padding: 9px 0 12px;
+  border-top: var(--step) solid var(--fill);
+}
+#hud h2,
+#hud .side span {
+  color: #b9afc0;
+}
+#hud .panel button {
+  min-width: 0;
+  min-height: 30px;
+  padding: 3px 6px;
+}
+#hud .choices {
+  display: flex;
+  gap: var(--step);
+  padding: var(--step);
+}
+#hud .choices > button {
+  flex: 1 1 0;
+}
+#hud .choices.three {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+#hud .sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+#hud .side {
+  display: grid;
+  align-content: start;
+}
+#hud .side strong {
+  font-weight: inherit;
+}
+#hud .row {
+  display: grid;
+  grid-template-columns: 108px 1fr 42px;
+  align-items: center;
+  gap: 9px;
+}
+#hud .row .choices {
+  grid-column: 2 / -1;
+}
+#hud output {
+  text-align: right;
+}
+
+#hud input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: linear-gradient(var(--dim), var(--dim)) center / 100% var(--step) no-repeat;
+  cursor: pointer;
+}
+#hud input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: 0 0 0 var(--step) var(--ink);
+}
+#hud input[type='range']::-moz-range-thumb {
+  width: 12px;
+  height: 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: 0 0 0 var(--step) var(--ink);
+}
+#hud input[type='range']:disabled {
+  cursor: default;
+}
+#hud input[type='range']:disabled::-webkit-slider-thumb {
+  width: 6px;
+  background: var(--dim);
+}
+#hud input[type='range']:disabled::-moz-range-thumb {
+  width: 6px;
+  background: var(--dim);
+}
+
+/* Phones: icons only for the hands, the panel in the lower half so Gotchii stays in view. */
+@media (max-width: 720px) {
+  #hud .modes .label {
+    display: none;
+  }
+  #hud button {
+    padding: 3px 6px;
+  }
+  #hud .bar button {
+    gap: 6px;
+  }
+  #hud .panel {
+    top: auto;
+    bottom: env(safe-area-inset-bottom);
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: 45%;
+  }
+}

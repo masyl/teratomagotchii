@@ -1,1 +1,7 @@
-export { createHud } from '../stubs/hud.js';
+import { Hud } from './Hud.js';
+import './hud.css';
+
+/** The HUD and its debug panel (ARCHITECTURE §11): DOM inside #hud, reading `game` and its events only. */
+export function createHud(game) {
+  return new Hud(game, document.querySelector('#hud'));
+}
