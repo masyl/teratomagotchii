@@ -69,7 +69,7 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
-`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
 skin, forearms, lamp, bulb, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
@@ -307,7 +307,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `spill` | `{ id, count }`: that many pieces are about to fall out of it (§9.10) | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `stop` and `go` (a finger on its crank), `figure` (`figure`: its id, the next shadow puppet), `rabbit`, `dog`, `cat` (it talks; id `blanket`), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table), `mist`, `perk` (`plant`: the geranium is sprayed, has water again, §10.6) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `stop` and `go` (a finger on its crank), `figure` (`figure`: its id, the next shadow puppet), `rabbit`, `dog`, `cat` (it talks; id `blanket`), `stand`, `lay` (the pillow, on its edge and flat), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table), `mist`, `perk` (`plant`: the geranium is sprayed, has water again, §10.6) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -738,6 +738,7 @@ placement.find(it, { x, z, yaw }, { also, only } = {}) → { x, z, yaw } | null 
 placement.standing(it)            // its place now, or null (held)
 placement.squares()               // { grid, taken }: the id that has each square, row by row, or null
 placement.clash(it, spot, other)  // whether `it` at `spot` would share a square with `other`
+placement.reach(it, axis)         // from its middle to the edge of its squares, cm: along its x, or its z (axis 1)
 placement.crosses(it, from, to)   // whether something stands on the straight way
 placement.open(x, z)              // inside `bounds` and in the player's view
 placement.state()                 // for the checks: { cell, free, taken: { id: squares } }
@@ -780,6 +781,7 @@ slots.useful(it, host)            // whether a press with it still does somethin
   `opening`), `'side'` (on the thing), `'near'` (the table within `reach` cm of its footprint). `at` and `turn` say how it lies in the
   host's frame. `pick: { at, radius }` is its pick sphere there: small enough that the host can still be pointed at. `content: true`: it
   lies in what the host gives, so it is wet, or loaded. `says: { in, out }`: the `act` when it comes to lie there, instead of `land`, and when it is taken. With `beside: true` it is a place of the grid next to the host, turned `yaw`. With `front: true` too, it is the place right before the host, on the player's side.
+  With `around: true` it is right against the host, its long side to it: left, right or behind, whichever is nearest to the pointer and free. `first: true`: it comes before a use.
   `hands: 1 | 2`: only when it is held in so many. `through: true`: the pointer may also be on what lies over the host.
 - **A use comes first**: on the bowl an empty spoon is dipped, on a wet Gotchii the towel dries. When there is nothing left to do (a full spoon, a
   soaked sponge, a dry Gotchii) a press leaves the thing there. On the table beside the host, a press always does.
@@ -1022,6 +1024,10 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
 - **Pressed on him**: `use.above` makes the controls hold it flat on `it.crown()`, the top of him now; the pillow calls `gotchii.squash({ strength, hard, by, dt })` while it is there. He
   flattens, and springs back when it stops: `felt` `squash`, `spring`. After 2.4 s it is `hard`: flatter, and `soothe` is told of a worse mood.
 - **No squares left for it**: it goes under him, on his squares (`under` in `src/objects/index.js`).
+- **A wall**: the primary action stands it on its long edge and lays it flat again (`action.stand`, `action.lay`; refused, `busy`, while something is on it or under it). Standing it covers
+  4 x 2 squares (`it.footprint` changes), has no slots, presses nobody, and has a `fit` `around` him. `own.thing.wall()` → where it stands, or null. Right against him (`CARE.comfort.wall`)
+  `gotchii.wall` is `'left'`, `'right'`, `'behind'` or `'before'`, else null: he leans on it, settles to 0.5, `soothe` is told of the mood, and `mist`, `blow` and `shine` from that side do not reach him
+  (`comfort.shields(from)`). The ball bounces off it. Saved: `{ up }`; `pillow=up` in the address; Reset › Scene lays it flat.
 - **Nest**: the blanket over him on the pillow (`gotchii.nested`): its rim is rolled up, `rest` is 2.2.
 
 **Hot-water bottle** (`bottle`, `src/objects/bottle.js`, one or two hands): 3 x 2 squares. Three ways to warm him; the numbers are in `CARE.comfort.warmth`.
@@ -1683,6 +1689,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `gotchii.poke`, `gotchii.stroke` with `gotchii.coo`, `gotchii.press`, `gotchii.squeeze` | `felt` |
 | `gotchii.startle`, `gotchii.squash` with `pillow.press`, `gotchii.spring` | `felt`, from the blanket and the pillow; `warm` gives `gotchii.coo` |
 | `gotchii.play`, `gotchii.sulk`; `rabbit.talk` | `felt`, from the rabbit; `act` (`src/sound/bedtime.js`) |
+| `pillow.stand`, `pillow.lay` | `act`: knocked onto its edge, let fall flat |
 | `musicbox.wind`, `musicbox.note`, `musicbox.stop`, `musicbox.go` | `act`; a note comes with its pitch, and `muffled` |
 | `flashlight.on`, `flashlight.off` | `act`: its slide switch |
 | `blanket.figure`, `blanket.rabbit`, `blanket.dog`, `blanket.cat` | `act`: a shadow puppet, the next one, and what it says |

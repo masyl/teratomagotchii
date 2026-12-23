@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The pillow as a wall
+
+- Take the pillow and press the button "Stand it up": it stands on its long edge. Put it down beside or behind Gotchii and he leans on it and settles. "Lay it flat" makes it a seat again.
+- It shelters him: the mister, the hand fan and the flashlight do not reach him from its side, and the ball bounces off it.
+- It stays standing after a reload. Reset › Scene lays it flat.
+
+Known rough edges: behind him only its upper edge shows, over his hair. Where another thing lies beside him there is no room for it on that side, and it goes to the next free one. Nobody has heard the two new sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not on a real phone.
+
 ## 2026-12-23 · Shadow puppets
 
 - Cover Gotchii with the blanket, take the flashlight in one hand, switch it on, and drive the other hand to the bed in front of him. It makes a rabbit, and the rabbit's shadow is on the blanket. Click for a dog, click again for a cat.

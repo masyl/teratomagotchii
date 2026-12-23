@@ -246,6 +246,8 @@ export const STRINGS = {
     'held.scissors': 'the hair scissors',
     'action.snip': 'Snip',
     'object.crank': 'Crank of the music box',
+    'action.stand': 'Stand it up',
+    'action.lay': 'Lay it flat',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -490,5 +492,7 @@ export const STRINGS = {
     'held.scissors': 'les ciseaux à cheveux',
     'action.snip': 'Couper',
     'object.crank': 'Manivelle de la boîte à musique',
+    'action.stand': 'Mettre debout',
+    'action.lay': 'Coucher',
   },
 };

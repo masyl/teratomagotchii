@@ -58,11 +58,12 @@ export function createSlots(game) {
   }
 
   /** On the table beside `host`, on the side the pointer is on; null when that is taken. */
-  function beside(it, host, { yaw, front, aims }, spot) {
+  function beside(it, host, { yaw, front, aims, around }, spot) {
     const there = placement.standing(host);
     if (!there) return null;
     if (front) return before(it, host, spot, there);
     if (aims) return toward(it, host, spot, there);
+    if (around) return along(it, host, spot, there);
     const half = Math.abs(Math.round(yaw / 90)) % 2 ? it.footprint.half[1] : it.footprint.half[0];
     const side = Math.sign(spot.point.x - there.x) || 1;
     const wanted = { x: there.x + side * (host.footprint.half[0] + half + 1), z: there.z, yaw: yaw * D2R };
@@ -80,6 +81,26 @@ export function createSlots(game) {
     const place = placement.find(it, { x: there.x, z: there.z + deep, yaw: 0 });
     if (!place || Math.abs(place.yaw) > 0.4 || Math.abs(place.x - there.x) > BESIDE || place.z - there.z < deep - 1 || place.z - there.z > deep + BESIDE) return null;
     return { ...place, yaw: 0, beside: host.id };
+  }
+
+  /**
+   * On the table right against `host`, its long side to it and its front turned to it: on its left, its right or behind it, whichever is nearest to the
+   * pointer (behind too when that is on the upper part of it) and free; never before it, where it would hide it.
+   */
+  function along(it, host, spot, there) {
+    const [dx, dz] = [spot.point.x - there.x, spot.point.z - there.z];
+    const deep = placement.reach(host) + placement.reach(it, 1);
+    const up = spot.it === host && spot.point.y > host.pickCenter(middle).y + host.pickRadius * 0.35;
+    const sides = [
+      { x: there.x - deep, z: there.z, yaw: 90 * D2R, far: dx },
+      { x: there.x + deep, z: there.z, yaw: -90 * D2R, far: -dx },
+      { x: there.x, z: there.z - deep, yaw: 0, far: up ? -Infinity : dz },
+    ].sort((a, b) => a.far - b.far);
+    for (const wanted of sides) {
+      const place = placement.find(it, wanted);
+      if (place && Math.hypot(place.x - wanted.x, place.z - wanted.z) < BESIDE && Math.abs(place.yaw - wanted.yaw) < 0.1) return { ...place, beside: host.id };
+    }
+    return null;
   }
 
   /** On the table near `host`, on any side, pointing at it. */
@@ -140,7 +161,7 @@ export function createSlots(game) {
         const { host } = parse(fit.slot);
         const zone = host && zoneOf(host, spot, fit.reach ?? 0, fit.through);
         if (!zone || !fit.where.includes(zone)) continue;
-        if (zone !== 'near' && !leave && useful(it, host)) continue;
+        if (zone !== 'near' && !leave && !fit.first && useful(it, host)) continue;
         if (fit.beside) {
           const place = beside(it, host, fit, spot);
           if (place) return place;

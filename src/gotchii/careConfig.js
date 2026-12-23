@@ -67,6 +67,11 @@ export const CARE = {
      */
     rabbit: { near: 15, lean: 0.11, settles: 0.4, soothes: { mood: 1 / 120 }, played: { mood: 1 / 40 }, onTop: { mood: -1 / 60 }, shrugs: [3.5, 7] },
     /**
+     * The pillow stood up beside or behind him, its middle within `near` cm of his and at most `aside` along it: he leans on it and settles. Wind, spray and
+     * light from that side, within the angle of `cosine` and not from more than `above` cm over his middle, do not reach him.
+     */
+    wall: { near: 13, aside: 4.5, lean: 0.16, settles: 0.5, soothes: { mood: 1 / 120 }, above: 10, cosine: 0.72 },
+    /**
      * The music box while it plays. He settles and sways with it (`sway`: how far he leans, once each way in two bars); his lids come down as it slows, `droop` at full
      * speed and at the end. His fatigue falls by `rests` a second, awake too, and `muffled` times that, and sleepier, with the box under the pillow.
      */

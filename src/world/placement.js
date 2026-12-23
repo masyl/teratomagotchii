@@ -188,6 +188,8 @@ export function createPlacement(game) {
 
     squares,
     standing,
+    /** From the middle of a thing to the edge of its squares, cm: along its x, or its z (`axis` 1). */
+    reach: ({ footprint }, axis = 0) => (sizeOf(footprint, surfaceOf(game.scenes.current).cell, 0)[axis] * surfaceOf(game.scenes.current).cell) / 2,
     /** Whether a point of the surface is where things may be put: inside `bounds` and in view. */
     open(x, z) {
       const { bounds } = game.scenes.current;
