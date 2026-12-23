@@ -70,7 +70,7 @@ const start = await desk();
 try {
   await check('starting stores the game state only, no setting', async () => {
     await g((game) => game.store.save().then(() => null));
-    assert.deepEqual(Object.keys(await records()).sort(), ['clock', 'gotchii', 'objects', 'radio', 'scene']);
+    assert.deepEqual(Object.keys(await records()).sort(), ['clock', 'gotchii', 'objects', 'radio', 'scene', 'story']);
     assert.equal(await g(() => localStorage.getItem('ttg:settings')), null);
   });
 

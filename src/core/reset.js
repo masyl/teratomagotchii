@@ -16,6 +16,7 @@ export function createReset(game) {
       game.scenes.reset();
       game.sound.reset();
       game.clock.reset();
+      game.story.reset();
       game.store.save();
     },
   };

@@ -210,3 +210,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `scene.window` | Windowsill | Fenêtre |
 | `scene.mirror` | Mirror | Miroir |
 | `scene.floor` | Rug | Tapis |
+| `story.talk` | Think aloud | Penser tout haut |
+| `story.close` | Close | Fermer |
+| `story.go` | Go to: {place} | Aller : {place} |

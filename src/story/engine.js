@@ -26,6 +26,7 @@
  * - `true` and `false` from read() are said and denied; a number or a text is a value. A read() that throws, or
  *   that names a thing the language cannot write, is reported once and says nothing.
  * Telling
+ * - A sentence the code only reports is refused, unless the World says the same now: then it is kept, and changes nothing.
  * - The default layer is the highest story layer that counts now, not one that is off or in another language
  *   (when none counts, the highest of all). It is chosen before the new text is added.
  * - `5 more` told directly is worked out once and kept as its result. In a rule, it is worked out each time.
@@ -405,6 +406,9 @@ export function createEngine({ language = () => 'en' } = {}) {
     if (bound(fact, 'set')) return null;
     if (bound(fact, 'run')) return fact.not ? 'a command can be given, not denied' : null;
     if (!bound(fact, 'read')) return null;
+    // What the world already says may be said: `Desk is a Place.` in a story is no mistake.
+    const now = world.get(fact.s, fact.v, fact.o || '');
+    if (now ? Boolean(now.not) === Boolean(fact.not) && (fact.value === undefined || now.value === fact.value) : fact.not) return null;
     const { subject, verb, object, not } = tidy(fact);
     return `the story cannot make ${[subject, ...(not ? ['not'] : []), verbBase(verb), ...(object ? [object] : [])].join(' ')}`;
   }

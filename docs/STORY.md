@@ -88,7 +88,8 @@ the number of spaces. There is no other punctuation, no formula and no template 
 - **Physical facts belong to the code.** The code says which sentences it reports, which it lets the
   story set, and which it takes as commands (part 5). Saying a physical fact makes it so, once; from
   then on the world says how it is. Saying one the code only reports is refused, with the reason
-  (`the story cannot make Toma hold the Sponge`).
+  (`the story cannot make Toma hold the Sponge`). Saying what the world already says is fine, and
+  changes nothing.
 - **Everything else belongs to the story** and stays in the layer it was said in.
 - **What the player does is a fact for a moment**: `Toma pokes Gotchii.` is true while it happens
   and gone after the rules have seen it. Telling one makes it happen once; it is not kept.
@@ -162,7 +163,8 @@ others of the place), each place by its name (`Desk`).
 - `Gotchii is Inside Out.` `Gotchii is Asleep.` `Gotchii is Held.`
 - `Toma holds the Sponge.` `Sponge is Wet.` `Spoon is Loaded.`
 - `Toma is at the Desk.`
-- `Lamp is Lit.` `Bulb is Lit.` `Radio is On.`
+- `Lamp is Lit.` `Bulb is Lit.` `Radio is On.` (`Lamp is On.` and `Bulb is On.` are the same, so `Lamp is Off.` puts it out)
+- `Desk is a Place.` for every place; `Toma is asked to the Bed.` while a change of place is offered
 - `Clock has Hour 22.` `Clock has Period "night".`
 
 **Settable** (saying it makes it so): the six numbers of Gotchii except `Grossness`,

@@ -1726,3 +1726,54 @@ Texels in his skin follow the deformation as meant, but gain nothing over hard b
 Read for the design: ProPixelizer's page on pixel creep, the Unity thread on per-texel lighting, Godot's texel-space quantization shader,
 David Holland's article on 3D pixel art. The article "Pixelizing 3D objects" (Medium) refused the download (403) and
 was not read: the grids above were worked out from first principles.
+
+## 16. The story (`src/story/`)
+
+`game.story` puts the story language ([STORY.md](STORY.md)) over the game: the storyteller, through an agent, reads and changes the world in text, and Toma talks
+to himself. main creates it after `closeups` and before `store.restore()`, and updates it each frame just before the HUD. Without a story nothing of it shows.
+
+```js
+story.tell(text, { layer, strict })   // → { ok, accepted, refused: [{ line, column, text, why }], fresh, happened }: all of it or nothing
+story.forget(text, { layer }), story.load(text)   // the same answer
+story.ask(text), story.lines(), story.export(), story.words()   // → text in the language; lines(): the lines on offer, `Not Looking Good has Text "…".`
+story.say(name)           // Toma says that line → { ok, why, happened }
+story.layers(), story.move(name, place), story.remove(name), story.report()
+story.bind(pattern, { read, set, run })   // what a package offers, below
+story.pending()           // the id of the place he is asked to go to, or null
+story.accept()            // go there → whether there was one
+story.decline()           // stay
+story.reset()             // what happened while playing is forgotten (Session, what the rules remember, the sentences said, the prompt); the story stays
+story.engine              // the engine itself, for the checks
+```
+
+**What a package offers** is bound where it is built, or lazily: `story` exists after all packages. A pattern is one plain sentence, in which `Something` stands for any thing.
+
+```js
+game.story.bind('Kettle is Hot', { read: () => kettle.hot, set: ({ not }) => kettle.heat(!not) });
+```
+
+- `read()` → `true` or `false` (said or denied), a number or a text (the value), nothing (not known), or, with one `Something`, a list of names or of `[name, value]`.
+- `set({ subject, verb, object, not, value })` makes it so; an Error in plain English refuses the sentence, and its message is the reason given. `run` (the same) is a command: done, not kept.
+- With none of the three it is a moment. `X is Off` is `X is On` with `not`: only `is On` is bound.
+- What the game itself offers is in `bindings.js` (STORY.md part 5). Things are named after their ids (`controller-2`: `Controller Two`). Moments come from the events
+  `touch`, `grab`, `release`, `care`, `flip` and `land`, collected until the next `update`; strokes, presses and care count once, and again after 0.5 s without.
+- `Gotchii has Pace` is `gotchii.timeScale`, which is not saved with him: the story keeps it and sets it again.
+
+**Another place is offered, not entered.** `Toma is at the Bed.`, told or in a `then`, moves nobody: a button (`story-go`, "Go to: Bed") asks the player, whether the window is open or not. The
+click, or `accept()`, does `scenes.goTo`. Meanwhile the world says `Toma is asked to Bed.` A newer place replaces it; being there, a reset or a reload takes it away.
+
+**The window** (`window.js`): the last 6 sentences and a button for each line on offer. The button in the lower left corner (`story`) and the key `T` open and close it (not from a text field, an open popover or a
+close-up). Both are there only while the story has a Line. Anything said while it is closed shows for 6 s in its place. `data-ui`: `story`, `story-window`, `story-said`, `story-lines` (each button with `data-line`), `story-caption`, `story-go`.
+
+| Event | Payload |
+| --- | --- |
+| `story:say` | `{ who, text }`: somebody says something (`Toma says "…".`); a line the player picks does not emit it |
+
+- **Saved**: the record `story` in the database, version 1: the story as text, the Session as text, what the rules remember. Not what was said, nor the prompt. `reset.scene()` calls `story.reset()`.
+- **`story=example`** in the address loads `stories/example.story` at the first frame, if the saved game has no story. From then on it is the saved one.
+
+| File | What | Check |
+| --- | --- | --- |
+| `lang.js` | text to statements and back | `check-story-lang.mjs` (no browser) |
+| `engine.js` | layers, rules, bindings; nothing of the game | `check-story-engine.mjs` (no browser) |
+| `index.js`, `bindings.js`, `window.js`, `story.css`, `stories/` | the door, what the game offers, the window, the example | `check-story.mjs` (shot: `shots/story-window.png`) |

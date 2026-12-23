@@ -209,6 +209,9 @@ export const STRINGS = {
     'calendar.checkup': 'Checkup',
     'calendar.parcel': 'Parcel',
     'calendar.bath': 'His bath',
+    'story.talk': 'Think aloud',
+    'story.close': 'Close',
+    'story.go': 'Go to: {place}',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -416,5 +419,8 @@ export const STRINGS = {
     'calendar.checkup': 'Suivi',
     'calendar.parcel': 'Colis',
     'calendar.bath': 'Son bain',
+    'story.talk': 'Penser tout haut',
+    'story.close': 'Fermer',
+    'story.go': 'Aller\u00a0: {place}',
   },
 };

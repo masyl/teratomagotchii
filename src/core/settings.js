@@ -73,6 +73,8 @@ function readUrl(search) {
   if (q.get('scene')) out.scene = q.get('scene');
   // The close-up that is open at the start.
   if (q.get('closeup')) out.closeup = q.get('closeup');
+  // The story to begin with, when the saved game has none (story/index.js).
+  if (q.get('story')) out.story = q.get('story');
   return out;
 }
 

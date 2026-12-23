@@ -1,0 +1,65 @@
+/* The window of the story, in the lower left corner. The look of the buttons is the HUD's (src/ui/hud.css). */
+#hud .story {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: calc(12px + env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: 348px;
+  max-width: calc(100vw - 24px);
+}
+#hud .story-window,
+#hud .story-caption {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 12px;
+  background: rgb(27 22 32 / 0.92);
+}
+#hud .story-window {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-height: 60vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  pointer-events: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+}
+#hud .story-said,
+#hud .story-lines {
+  display: grid;
+  gap: 9px;
+}
+#hud .story-line:not(:last-child) {
+  color: #b9afc0;
+}
+#hud .story-lines:empty {
+  display: none;
+}
+#hud .story-lines {
+  padding: var(--step); /* the outline of the buttons */
+}
+#hud .story-offer {
+  justify-content: flex-start;
+  text-align: left;
+}
+#hud .story-go {
+  background: var(--paper);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  #hud button.story-go:hover {
+    background: #fff;
+  }
+}
+/* Clear of the action button, in the middle of a narrow screen. */
+@media (max-width: 860px) {
+  #hud .story-toggle {
+    margin-top: 9px;
+  }
+}

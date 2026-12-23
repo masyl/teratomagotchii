@@ -149,7 +149,7 @@ check('a set that refuses undoes the ones before it', () => {
 
 check('what the code only reports is refused, in a rule too', () => {
   const { engine } = play();
-  assert.equal(engine.tell('Toma does not hold the Sponge.').refused[0].why, 'the story cannot make Toma not hold Sponge');
+  assert.equal(engine.tell('Toma holds the Brush.').refused[0].why, 'the story cannot make Toma hold Brush');
   const answer = engine.tell('Steal when { Lamp is Lit. } then { Toma holds Spoon. }');
   assert.deepEqual([answer.ok, answer.refused[0].line, answer.refused[0].column], [false, 1, 36]);
 });
@@ -646,6 +646,18 @@ check('lines survive a story written out, and a saved game', () => {
   assert.deepEqual(c.engine.update(), []);
   c.state.lang = 'fr';
   assert.equal(c.engine.lines()[0].text, 'Oh là.');
+});
+
+check('what the world already says may be said', () => {
+  const e = createEngine();
+  e.bind('Desk is Place', { read: () => true });
+  e.bind('Toma holds Something', { read: () => [] });
+  e.update();
+  assert.equal(e.tell('Desk is a Place. Kitchen is a Place.').ok, true);
+  assert.equal(e.tell('Toma does not hold the Sponge.').ok, true);
+  const no = e.tell('Toma holds the Sponge.');
+  assert.equal(no.ok, false);
+  assert.match(no.refused[0].why, /cannot make Toma hold Sponge/);
 });
 
 check('fast enough for every frame', () => {
