@@ -493,16 +493,12 @@ async function suite(size) {
         assert(s.at && s.to > s.from + 0.3 && s.burns >= 2 && s.burns <= 5, JSON.stringify(s));
         const covered = await g((game) => {
           const before = game.gotchii.heat;
-          game.objects.unspawn('paper');
-          game.objects.spawn('blanket');
-          sill.fresh('both');
-          sill.tap('blanket');
-          sill.tap('gotchii');
+          const { guest } = game.slots; // the blanket is at the bed
+          game.slots.guest = (slot) => (slot === 'gotchii.cover' ? { id: 'blanket', def: {} } : guest(slot));
           sill.felt.length = 0;
           game.gotchii.burn({ point: game.camera.position, amount: 1, dt: 2, by: 'magnifier' });
           const out = [game.gotchii.hidden, sill.felt.includes('burn'), before > 0];
-          game.objects.unspawn('blanket');
-          game.objects.spawn('paper');
+          game.slots.guest = guest;
           return out;
         });
         assert.deepEqual(covered, [true, false, true]);
