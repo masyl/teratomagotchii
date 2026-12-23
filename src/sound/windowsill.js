@@ -56,6 +56,21 @@ export const windowEffects = ({ ping, puff, strike, bubble, squeak, impact, WOOD
     },
     'pane.drop': { gain: 1.9, build: (v, t, { pitch }) => bubble(v, t, v.random(700, 1000) * pitch, 0.1, 0.05) },
 
+    // --- The geranium: fine drops patter on its leaves; and when it stands up again, they rustle and a stem creaks ---
+    'plant.mist': {
+      gain: 4.5,
+      build(v, t, { pitch }) {
+        for (let i = 0; i < 7; i++) puff(v, t + 0.06 + 0.035 * i + v.random(0, 0.03), 'pink', v.random(0.35, 0.6), 0.002, 0.02, { from: v.random(900, 1900) * pitch, Q: 2.2 });
+      },
+    },
+    'plant.perk': {
+      gain: 1.4,
+      build(v, t, { pitch }) {
+        for (const at of [0.1, 0.32, 0.5]) puff(v, t + at, 'pink', 0.5, 0.05, 0.12, { from: 1300 * pitch, to: 2300 * pitch, Q: 1.2 });
+        [523, 659, 784].forEach((hz, i) => ping(v, t + 0.12 + 0.19 * i, hz * pitch, 0.11, 0.16, { type: 'triangle', from: 0.94, attack: 0.02 }));
+      },
+    },
+
     // --- The hand fan: a small motor, three soft blades ---
     'handfan.grab': {
       gain: 0.9,

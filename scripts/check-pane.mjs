@@ -61,7 +61,7 @@ const install = (game) => {
     /** Sprays by holding the button down while the pointer goes over the glass. */
     fog() {
       if (play.held() !== 'mister') play.tap('mister');
-      play.line([[46, 7], [80, 7], [80, 19], [46, 19], [46, 13], [80, 13]].map(([x, y]) => play.on(x, y)), 9);
+      play.line([[80, 7], [46, 7], [46, 19], [80, 19], [80, 13], [46, 13]].map(([x, y]) => play.on(x, y)), 9);
     },
     held: () => controls.holding('right')?.id ?? null,
   };
@@ -147,6 +147,8 @@ async function suite(size) {
 
     // --- Drops run down, he watches them ---
     s = await g((game) => {
+      // Whether one gathers is chance: a few more strokes beside the face, until one does.
+      for (let i = 0; i < 10 && !play.pane().state().drops; i++) play.line([play.on(74 + (i % 5), 19), play.on(74 + (i % 5), 11)]);
       let most = 0;
       for (let i = 0; i < 40; i++) {
         game.time.advance(0.1);

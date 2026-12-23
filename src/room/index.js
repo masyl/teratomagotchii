@@ -8,6 +8,7 @@ import { buildDesk } from './desk.js';
 import { buildFurniture, ceilingBulb } from './furniture.js';
 import { createGlass } from './glass.js';
 import { createPane } from './pane.js';
+import { createPlant } from './plant.js';
 import { BULB, FURNITURE, LAMP, MIRROR, ROOM, SPOTS, WALLS, WINDOW } from './plan.js';
 import { buildShell, inWall } from './shell.js';
 import { buildSill } from './sill.js';
@@ -59,7 +60,8 @@ export function createRoom(game) {
     const desk = buildDesk();
     const bed = buildBed();
     const bulb = ceilingBulb(BULB, ROOM.topY);
-    const sill = buildSill();
+    const growing = createPlant(game);
+    const sill = buildSill(growing.group);
     const pane = createPane(game);
     daylight = createDaylight();
     outside = createWeather({ struck: (bolt) => events.emit('lightning', bolt) });
@@ -79,7 +81,7 @@ export function createRoom(game) {
     root.add(buildMirrorDoor(glass.mesh));
     game.pipeline.mirrors.push(glass);
 
-    parts = { desk, bed, window: { ...sill, pane: pane.pane }, telly: { group: root.getObjectByName('small-tv') } };
+    parts = { desk, bed, window: { ...sill, pane: pane.pane, plant: growing.plant }, telly: { group: root.getObjectByName('small-tv') } };
     shine = {
       bulb(on) {
         bulb.shine(on);

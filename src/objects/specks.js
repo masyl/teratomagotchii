@@ -84,7 +84,7 @@ export function createBeads(game, { name, count, size, color, emissive, lasts })
         if (!mesh.visible) continue;
         mesh.position.copy(at);
         if (on) {
-          if (!game.objects.list.includes(on)) one.left = 0;
+          if (on.kind !== 'fixture' && !game.objects.list.includes(on)) one.left = 0;
           on.body.localToWorld(mesh.position);
         }
         // A wind dries them.
