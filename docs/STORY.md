@@ -583,11 +583,6 @@ so: a prop that does not exist, Gotchii speaking, a set that is nowhere. When th
 is taken away and the world under it is as it was. What stays is only what the play says Toma keeps:
 the journal entry, marked, and that he dreamt or imagined it.
 
-```
-The Men In The Van is a Short, is Imagined.
-Flying Over The House is a Short, is a Dream.
-```
-
 Decided by the owner: no ambiguity in the journal. What was a dream or a psychotic episode is shown
 plainly as such, "to not confuse the game state or the player looking at his log".
 
@@ -604,5 +599,14 @@ How each is shown (decided by the owner):
 So Toma keeps several journals (the day's, the mood's, the dreams'), and a journal is a thing a story
 can name: `Flying Over The House is written in the Dream Journal.`
 
-To be settled: the words (Dream; and one for the waking kind that is not "episode", which already
-names an instalment of the series); whether the player is told while the play lasts, or when it ends.
+The words (decided by the owner): a **Dream** for the sleeping kind, a **Hallucination** for the
+waking kind. No diagnosis is named: why Toma has them is left to the player, as with his other
+troubles ("I don't know if schizophrenia should be one where we would actually strongly use that
+word").
+
+```
+The Men In The Van is a Short, is a Hallucination.
+Flying Over The House is a Short, is a Dream.
+```
+
+To be settled: whether the player is told while the play lasts, or when it ends.
