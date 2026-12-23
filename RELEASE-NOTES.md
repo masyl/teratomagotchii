@@ -13,6 +13,15 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: the hand hides part of his head while it cuts. On a phone his head is small, so a single patch is hard to aim at. The sock cannot be cut: it has its hole already. Nobody has heard the sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
 
+## 2026-12-23 · The small TV and its game
+
+- On the rug by the door, touch the small TV with a free hand: it goes on. Its bluish light flickers on the rug, on Gotchii and on your hands. Touch it again to put it out.
+- With the TV on, the console runs. Put the green controller in front of Gotchii, take the grey one in both hands, and press its buttons (the button at the bottom, or F).
+- It is a tiny game for two: a ball flies between a hand, that is you, and a round thing with hair. Press when the ball reaches you. Three points win.
+- Gotchii plays with what he really hammers on his controller. Now and then he wins, and is pleased.
+
+Known rough edges: he looks at his controller or at you, not at the screen. On a phone your left hand covers part of Gotchii while you play, and the TV stands at the right edge of the picture. The game has no
+levels and keeps no record. Nobody has heard its sounds, and nobody has played it with real fingers: how hard it is was only tried by a program. Checked in a desktop Chrome at desktop and phone sizes.
 ## 2026-12-23 · The comb
 
 - A pink comb lies before the wardrobe mirror. Rub it over Gotchii's hair to give him a style: a parting, spikes, or flat. The button (or F) changes which.

@@ -164,6 +164,8 @@ export const CARE = {
     hit: { dent: 2.2, width: 0.09, hold: 0.09, perSpeed: 0.02, max: 2.2, answer: 3.4 },
     /** He mashes what lies before him: a stub of him shoots out to it, this far to one side and down, degrees, this far out, cm (`dent`). */
     mash: { aside: 13, down: -26, dent: -4.6, width: 0.02, hold: 0.09, lean: 0.9, bob: 0.7 },
+    /** The end of a game: he bobs up, or sags. */
+    cheer: { up: 5, down: 2.2 },
     /** He rolls over the table after something: once around when it is farther than `around` cm, cm/s, and never quicker than `least` s. */
     roll: { speed: 26, least: 0.7, around: 9, dizzy: 1.6 },
   },
