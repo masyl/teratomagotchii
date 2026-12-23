@@ -70,7 +70,7 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
     },
     /** One bit of a line: felt on dry paper, with its little squeak. */
     'markers.paper': {
-      gain: 0.9,
+      gain: 1.6,
       build(v, t, { strength, pitch }) {
         puff(v, t, 'pink', lerp(0.35, 0.8, strength), 0.03, 0.08, { from: 3000 * pitch, to: 2500 * pitch, Q: 1.3 });
         ping(v, t + 0.01, v.random(1500, 1900) * pitch, 0.025 * strength, 0.06, { from: 0.94 });
@@ -89,7 +89,7 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
     'paper.sheet': { gain: 0.9, build: (v, t, { pitch }) => rustle(v, t, 7, 0.9, pitch) },
     // --- The game controllers: hollow plastic. His is a little higher, and cracked. ---
     ...Object.fromEntries([['controller', 1], ['controller-2', 1.22]].flatMap(([id, own]) => [
-      [`${id}.grab`, { gain: 0.9, build: (v, t, { pitch }) => clack(v, t, 0.7, pitch * own) }],
+      [`${id}.grab`, { gain: 1.4, build: (v, t, { pitch }) => clack(v, t, 0.7, pitch * own) }],
       [`${id}.land`, { gain: 0.9, build: (v, t, { strength, pitch }) => clack(v, t, impact(strength), pitch * own * 0.85) }],
       [`${id}.press`, {
         gain: 1.6,
@@ -101,6 +101,89 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
         },
       }],
     ])),
+    // --- The instant camera and its photos ---
+    'camera.grab': { gain: 0.9, build: (v, t, { pitch }) => clack(v, t, 0.9, pitch * 0.7) },
+    'camera.land': {
+      gain: 0.9,
+      build(v, t, { strength, pitch }) {
+        clack(v, t, impact(strength) * 1.1, pitch * 0.6);
+        strike(v, t, 330 * pitch, 0.2 * impact(strength), WOOD);
+      },
+    },
+    /** The button, the blades open and shut, and the flash goes with a dull pop. */
+    'camera.shutter': {
+      gain: 1.2,
+      build(v, t, { pitch }) {
+        for (const [at, hz, loud] of [[0, 1700, 0.5], [0.03, 2900, 0.9], [0.075, 2300, 0.8]]) puff(v, t + at, 'white', loud, 0.001, 0.014, { from: hz * pitch, Q: 1.6 });
+        ping(v, t + 0.03, 820 * pitch, 0.16, 0.04);
+        puff(v, t + 0.032, 'brown', 1.1, 0.002, 0.07, { type: 'lowpass', from: 700 * pitch, to: 160 });
+        // It charges again: a whine too high to be sure of.
+        ping(v, t + 0.12, 5200 * pitch, 0.018, 0.7, { from: 0.6, attack: 0.15 });
+      },
+    },
+    /** A small motor with worn gears, the card sliding out between two rollers, and the stop. */
+    'camera.eject': {
+      gain: 1,
+      build(v, t, { pitch }) {
+        const long = 1.05;
+        for (let i = 0; i < 26; i++) {
+          const at = t + (i / 26) * long;
+          const hz = 148 * pitch * (i < 3 ? 0.8 + i * 0.07 : 1 + 0.03 * Math.sin(i * 2.1));
+          ping(v, at, hz, 0.2, 0.05, { type: 'triangle', attack: 0.012 });
+          ping(v, at, hz * 6.1, 0.035, 0.03, { type: 'triangle', attack: 0.008 });
+        }
+        for (let i = 0; i < 9; i++) puff(v, t + 0.08 + i * 0.1, 'pink', 0.3, 0.05, 0.09, { from: (2300 + 90 * i) * pitch, to: 2700 * pitch, Q: 0.9 });
+        puff(v, t + long, 'pink', 0.8, 0.001, 0.02, { from: 1500 * pitch, Q: 1.6 });
+        ping(v, t + long, 420 * pitch, 0.18, 0.05);
+      },
+    },
+    /** No film: the button, and nothing behind it. */
+    'camera.empty': {
+      gain: 1.6,
+      build(v, t, { pitch }) {
+        puff(v, t, 'white', 0.6, 0.001, 0.012, { from: 1700 * pitch, Q: 1.6 });
+        ping(v, t + 0.01, 300 * pitch, 0.14, 0.04);
+      },
+    },
+    'photo.grab': {
+      gain: 1.9,
+      build(v, t, { pitch }) {
+        puff(v, t, 'pink', 0.6, 0.004, 0.04, { from: 2400 * pitch, to: 1500 * pitch, Q: 1 });
+        ping(v, t + 0.02, 640 * pitch, 0.07, 0.04);
+      },
+    },
+    'photo.land': {
+      gain: 0.8,
+      build(v, t, { strength, pitch }) {
+        puff(v, t, 'pink', 0.7 * impact(strength), 0.002, 0.03, { from: 1500 * pitch, to: 900 * pitch, Q: 1 });
+        strike(v, t, 620 * pitch, 0.12 * impact(strength), WOOD);
+      },
+    },
+    /** A stiff card through the air, there and back. */
+    'photo.shake': {
+      gain: 0.9,
+      build(v, t, { pitch }) {
+        for (let i = 0; i < 4; i++) {
+          puff(v, t + i * 0.09, 'pink', 0.55, 0.03, 0.05, { from: (i % 2 ? 900 : 1300) * pitch, to: 700 * pitch, Q: 0.9 });
+          ping(v, t + i * 0.09 + 0.03, 260 * pitch, 0.06, 0.04, { from: 1.3 });
+        }
+      },
+    },
+    /** Torn across, and the halves let go. */
+    'photo.tear': {
+      gain: 1.5,
+      build(v, t, { pitch }) {
+        for (let i = 0; i < 12; i++) puff(v, t + i * 0.028, 'white', 0.35 + 0.03 * i, 0.002, 0.03, { from: (1500 + 160 * i) * pitch, Q: 1.3 });
+        rustle(v, t + 0.38, 2, 0.5, pitch);
+      },
+    },
+    'markers.photo': {
+      gain: 2,
+      build(v, t, { strength, pitch }) {
+        puff(v, t, 'pink', lerp(0.3, 0.7, strength), 0.03, 0.08, { from: 2100 * pitch, to: 1700 * pitch, Q: 1.6 });
+        ping(v, t + 0.01, v.random(1900, 2400) * pitch, 0.04 * strength, 0.06, { from: 0.92 });
+      },
+    },
     // --- What he thinks of it ---
     /** A marker on him: a small breath through the nose, up and down. */
     'gotchii.tickle': {

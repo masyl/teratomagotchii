@@ -531,7 +531,29 @@ Decisions taken (all provisional):
 6. **The week begins on Sunday** in both languages, as on calendars in Quebec.
 7. **Its picture** is a smiling molar with a hole in it, from the drugstore that gives it away. On a wide screen the picture is beside the page, on an upright one over it.
 
-## 24. The thermostat and the light switches, 2026-12-23
+## 24. The instant camera, 2026-12-23
+
+The words it was built from (docs/SCENES.md, parts 4 and 5; the first two are from the request for this release):
+
+> frame Gotchii with both hands, press: a flash, he blinks; a photo comes out and develops in the hand, showing him as he is right now
+
+> photos are small objects that are kept (saved, with a sensible limit) and can be put down
+
+> Take his portrait; the photo develops in the hand.
+
+> Portraits kept and stuck on the mirror: a record of how he was cared for
+
+Decisions taken (all provisional):
+
+1. **The photo develops in the camera first.** The camera takes both hands, so the photo stands in its slot, in front of the player; with the camera put down it goes in one hand and develops there. It takes 14 seconds, less when shaken.
+2. **It is what the lens sees**, 32 by 32 pixels, with everything that stands around him, lit by the flash. The hands and the camera are not in it. Toma's colour-blind eyes see it like everything else.
+3. **Twelve photos.** Then there is no film until one is thrown away, which takes two presses. The game never throws one away by itself, and no reset does.
+4. **They can be piled**, and the camera piles them by itself when the next picture is taken.
+5. **A flash is not nice**: he blinks, squints and jerks back. Mood does not exist yet. Inside-out, or under the blanket, he does not mind.
+6. **Anything can be photographed** with the button; pointing at him is what frames him.
+7. **The markers write on it**, on the white border and on the picture. It cannot be wiped.
+
+## 25. The thermostat and the light switches, 2026-12-23
 
 The owner's words (verbatim, from his request of 2026-12-22):
 

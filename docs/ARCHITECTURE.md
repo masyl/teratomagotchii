@@ -285,11 +285,11 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `refuse` | `{ id, side, why }`: `busy` (it takes a hand that is not free), `full` (no free place to put it down) | controls |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him; `speed` as given to `applyCare` | gotchii |
-| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7) | gotchii |
+| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7); `{ how: 'dazzle' }`: a flash in his eyes (§9.8) | gotchii |
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -1005,6 +1005,45 @@ which multiplies how fast fatigue falls inside-out (1.6 when covered, 2.2 in the
 
 **Not there yet: warmth, mood, health.** `gotchii.soothe({ state, amount, by })` is called with what each object would change (`soothes` per second in `CARE.comfort.by`); it changes nothing and returns 0.
 
+### 9.8 The objects of the wardrobe mirror: the instant camera and its photos
+
+Definitions in `src/objects/mirror.js`; tried on the desk (§9.5) until the place `mirror` exists. Checked by `scripts/check-camera.mjs`.
+
+| id | Category | Hands | Footprint, slots | What it does |
+| --- | --- | --- | --- | --- |
+| `camera` | play | two, forces `both` | half 5.2 × 3.6 (3 × 2 squares); offers `camera.out` | takes his picture |
+| `photo-1` … `photo-12` | play | one (`pinch`), tilted to the eye | half 3.5 × 3.76 (2 × 2 squares); sits in `camera.out`, or on another one: `photo-<n>.over` | is looked at, and drawn on |
+
+**`camera`** (`src/objects/camera.js`).
+
+- **Framing**: `use.frames`. While the player points at a thing with `touch`, the hands do not go to it: `own.frame(it, point)` says where they hold the camera, before him and above him, and it
+  looks at him. It goes a part of the way with the pointer.
+- **The picture is taken** by a press on him, or by the primary action wherever it is held. It waits until the camera is in its place, 0.7 s at most (a finger lands at once).
+- **`takePicture(game, { matrix, fov, size, hide })`** (`src/render/snapshot.js`) draws the world from the lens at 32 × 32 with the scene chunk of the composite, so it has the game's own light
+  steps and colours; no hands, no outline, no vision, and without what is in `hide`. → text of 2048 characters, 4 bits for each channel. Both renderers give the same picture.
+- **The flash** is one point light of the world (`camera-flash`), always there and dark but for a moment: a light that comes and goes would recompile the materials, and one inside the camera would take it
+  off its own pixel grid (§15). The picture is taken in its light, before he blinks.
+- **`gotchii.dazzle()`**, when he is in the lens and near: he blinks, squints for a while (`felt` `dazzle`) and `soothe` is told of a slightly worse mood. Inside-out or under a blanket: nothing.
+- Events `act`: `shutter`, `eject` (the motor), `empty`. Saved: its place. Reset › Scene: near its `desk` place; a photo in it stays in it.
+
+**Photos** (`src/objects/photo.js`). A definition with `made: 'photo'` is not one of the objects of a place, nor one to try: another thing makes it, up to as many as there are definitions (12).
+
+```js
+objects.stock('photo')                   // those that are still to be made: the film
+objects.produce('photo', { slot, own })  // the next one, in that slot
+objects.setAside(it, { x, z })           // out of its slot, onto the pile, or to the nearest free place → false: there is none
+objects.discard(id)                      // gone for good
+```
+
+- It slides out of the camera and develops in 14 s, wherever it is: first the dark parts, then the greys, then the colours. The primary action in the hand shakes it (`act` `shake`, a seventh more each time);
+  once it is developed it throws it away (`act` `tear`), when pressed again within 3 s.
+- The next picture puts the one that is still in the camera on the **pile**, or beside. A pile is slots over slots: a photo laid on another one sits in its `over`. The top one is taken first.
+- Developed, it is `drawable` (40 × 43 texels, a line is two wide): the markers write on the border and the picture. `src/objects/sheet.js` is what it shares with the paper.
+- **It is never lost by itself.** Saved: its place, the picture, how much of it has come, the marks. Both resets keep it, as it is: Reset › Scene leaves it where it lies, or near there when the desk's own
+  things need the room, or on the pile. With no room at all it is out of sight but kept in the record, and comes back at the next load or reset with room for it. It stays when the camera leaves the desk.
+- **It is where it was left**: with several places (§9.5), a photo waits in the place where it lies, also when that is not the home of the camera.
+- With `casts()` false (in a slot) a thing has no shadow of its own on the table. `def.sounds` names the sounds of a kind (`photo.grab` for all twelve).
+
 ## 10. Scenes (package `scene`: `src/scene/`)
 
 A scene is a place in the one bedroom (§10.1): a view, the things to touch there, and where things may be put. The places are listed in
@@ -1362,6 +1401,7 @@ once; one more is dropped, and so is one that could not start within 0.3 s.
 | `plate.on`, `plate.off`, `plate.button` | `closeup:use` in the plate's close-up: a light switch, a button beside the dial |
 | `plate.degree` | `temperature` while that close-up is open (a reset is silent) |
 | `closeup.open`, `closeup.close` | the events `closeup:open`, `closeup:close` |
+| `camera.shutter`, `camera.eject`, `camera.empty`, `photo.shake`, `photo.tear` | `act` of the camera and its photos (§9.8); a photo has its `grab` and `land` too, and `markers.photo` goes with `draw` |
 
 **What goes on** has no looping voice: `keep` in `foley.js` plays short sounds that run into each other (every 0.1 s for rubbing,
 0.4 s and then slower for a press or a squeeze) for as long as the events keep coming. So it stops by itself when the hand rests, the
@@ -1430,6 +1470,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-bed.mjs` | objects | the objects of the bed on Gotchii and with each other (§9.7) |
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
 | `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
+| `src/objects/mirror.js`, `camera.js`, `photo.js`, `sheet.js`, `src/render/snapshot.js`, `scripts/check-camera.mjs` | objects2 | the instant camera and its photos (§9.8); `sheet.js`: a flat thing to draw on |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
