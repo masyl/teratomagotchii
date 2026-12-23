@@ -89,7 +89,7 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
     'paper.sheet': { gain: 0.9, build: (v, t, { pitch }) => rustle(v, t, 7, 0.9, pitch) },
     // --- The game controllers: hollow plastic. His is a little higher, and cracked. ---
     ...Object.fromEntries([['controller', 1], ['controller-2', 1.22]].flatMap(([id, own]) => [
-      [`${id}.grab`, { gain: 0.9, build: (v, t, { pitch }) => clack(v, t, 0.7, pitch * own) }],
+      [`${id}.grab`, { gain: 1.4, build: (v, t, { pitch }) => clack(v, t, 0.7, pitch * own) }],
       [`${id}.land`, { gain: 0.9, build: (v, t, { strength, pitch }) => clack(v, t, impact(strength), pitch * own * 0.85) }],
       [`${id}.press`, {
         gain: 1.6,
@@ -139,7 +139,7 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
     },
     /** No film: the button, and nothing behind it. */
     'camera.empty': {
-      gain: 1.1,
+      gain: 1.6,
       build(v, t, { pitch }) {
         puff(v, t, 'white', 0.6, 0.001, 0.012, { from: 1700 * pitch, Q: 1.6 });
         ping(v, t + 0.01, 300 * pitch, 0.14, 0.04);
@@ -171,14 +171,14 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
     },
     /** Torn across, and the halves let go. */
     'photo.tear': {
-      gain: 0.9,
+      gain: 1.5,
       build(v, t, { pitch }) {
         for (let i = 0; i < 12; i++) puff(v, t + i * 0.028, 'white', 0.35 + 0.03 * i, 0.002, 0.03, { from: (1500 + 160 * i) * pitch, Q: 1.3 });
         rustle(v, t + 0.38, 2, 0.5, pitch);
       },
     },
     'markers.photo': {
-      gain: 0.9,
+      gain: 2,
       build(v, t, { strength, pitch }) {
         puff(v, t, 'pink', lerp(0.3, 0.7, strength), 0.03, 0.08, { from: 2100 * pitch, to: 1700 * pitch, Q: 1.6 });
         ping(v, t + 0.01, v.random(1900, 2400) * pitch, 0.04 * strength, 0.06, { from: 0.92 });
