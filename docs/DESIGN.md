@@ -571,3 +571,23 @@ Decisions taken (all provisional):
 5. **The thermostat** has a dial to turn and a button on each side of it, from 10 to 30 °C by whole degrees, 20 °C at the start, always in °C.
 6. **The temperature does nothing yet**: neither Gotchii nor the room feels it.
 7. **"Reset › Scene"** lights both and goes back to 20 °C.
+
+## 26. The plant mister, 2026-12-23
+
+The words it was built from (docs/SCENES.md, parts 4 and 5, and the request for this release):
+
+> A fine spray: on the plant, on him, on the glass.
+
+> A fine spray dampens him: good before combing, good when hot.
+
+> the plant mister (trigger = action; a fine spray on him, on things)
+
+Decisions taken (all provisional):
+
+1. **One pull, one puff.** The button and Space spray anywhere; a press on him sprays him, and again twice a second while it is held.
+2. **Damp, not wet**: the spray stops at a little over half of what a bath gives, and washes nothing off, neither dirt nor ink.
+3. **Damp hair combs half as fast again.** Soaking wet it does not, so the towel comes before the brush.
+4. **He does not love it in his face**: he blinks and draws back a little. It is not a fright.
+5. **It takes his heat** (the pink and the sweat of the hot-water bottle), which exists; his warmth and his mood do not yet.
+6. **It never runs out.** Filling it at the basin can come with the window and its plant.
+7. **It wets the sponge**, a little with each puff. The towel and the paper do not mind it.

@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The plant mister
+
+- A plant mister, for the windowsill to come. Try it on the desk with `?spawn=mister`, or with "Objects to try" in the debug panel (H).
+- Take it with one hand. "Spray" (or Space) gives one puff of fine spray, the way the nozzle points. Press on Gotchii and it sprays him, again and again for as long as you hold.
+- It makes him damp, a little more with each puff, and never soaking wet. In his face he blinks and draws back. It takes the heat out of him when the hot-water bottle made him too warm. It washes nothing off.
+- While he is damp the brush gets his tangles out faster. Soaking wet, or dry, it is as before.
+- On the desk and on things the spray leaves drops that dry in a few seconds. The sponge soaks them up and gets wet.
+
+Known rough edges: the drops lie on top of things and do not run; under a blanket he feels nothing of it. He would be cooler and in a slightly worse mood, but those states do not exist yet. There is no plant and no window to spray yet. It is never empty. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
 ## 2026-12-23 · Thermostat and light switches
 
 - You can look to the sides: a button in each lower corner, or the arrow keys ← and →. On the left is the window, on the right the door.

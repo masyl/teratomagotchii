@@ -218,3 +218,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `unit.celsius` | {n} °C | {n} °C |
 | `look.left` | Look to the left | Regarder à gauche |
 | `look.right` | Look to the right | Regarder à droite |
+| `object.mister` | Plant mister | Vaporisateur à plantes |
+| `held.mister` | the plant mister | le vaporisateur à plantes |
+| `action.spray` | Spray | Vaporiser |

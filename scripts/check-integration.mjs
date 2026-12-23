@@ -1813,6 +1813,37 @@ async function suite(h, size, narrow) {
     assert(s.second[0] === 'camera.out' && s.second[1] === null && s.second[2], JSON.stringify(s));
   });
 
+  await check(`70 the plant mister: sprayed with the button and pressed on him, he is damp, the drops dry${tag}`, async () => {
+    const s = await g((game) => {
+      const out = {};
+      play.fresh('right');
+      game.gotchii.setCare({ wet: 0 });
+      out.here = game.objects.spawn('mister');
+      const it = game.objects.get('mister');
+      play.tap('mister');
+      const button = document.querySelector('[data-ui="action"]');
+      out.label = button.textContent === game.i18n.t('action.spray');
+      game.debug.moveTo([12, 0, 13]);
+      game.time.advance(1);
+      button.click();
+      game.time.advance(0.1);
+      out.air = it.drops().air > 5;
+      out.focus = document.activeElement === document.body;
+      const before = game.gotchii.wet;
+      play.tap('gotchii');
+      out.damp = game.gotchii.wet > before + 0.02 && game.gotchii.wet < 0.4;
+      out.own = game.pipeline.stable.state().on.mister !== 'screen';
+      game.time.advance(12);
+      out.dry = it.drops();
+      game.controls.drop('all');
+      game.objects.unspawn('mister');
+      play.fresh('right');
+      out.errors = game.debug.errors;
+      return out;
+    });
+    assert.deepEqual(s, { here: true, label: true, air: true, focus: true, damp: true, own: true, dry: { air: 0, left: 0 }, errors: [] });
+  });
+
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {
     const read = () => g((game) => ({ on: game.sound.state().footsteps, walking: game.sound.footsteps.walking, next: game.sound.footsteps.next() }));
     await g((game) => (game.sound.reset(), game.sound.setVolume(1), game.sound.footsteps.set(false), null));

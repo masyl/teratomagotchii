@@ -217,6 +217,9 @@ export const STRINGS = {
     'unit.celsius': '{n}\u00a0°C',
     'look.left': 'Look to the left',
     'look.right': 'Look to the right',
+    'object.mister': 'Plant mister',
+    'held.mister': 'the plant mister',
+    'action.spray': 'Spray',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -432,5 +435,8 @@ export const STRINGS = {
     'unit.celsius': '{n}\u00a0°C',
     'look.left': 'Regarder à gauche',
     'look.right': 'Regarder à droite',
+    'object.mister': 'Vaporisateur à plantes',
+    'held.mister': 'le vaporisateur à plantes',
+    'action.spray': 'Vaporiser',
   },
 };
