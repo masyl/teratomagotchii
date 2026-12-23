@@ -390,6 +390,8 @@ export const BALL = {
   gives: null,
   /** A press on him brings it to him; what comes of it is in `behave`. */
   use: { kind: 'bounce', own: true },
+  /** A wind rolls it away (§9.9). */
+  light: 'rolls',
   /** It floats in the basin. */
   fits: [{ slot: 'basin.water', where: ['content'], content: true, at: [1.6, 2.6, 0.4], pick: { at: [0, 0, 0], radius: 3.4 } }],
   behave,

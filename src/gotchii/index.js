@@ -67,6 +67,8 @@ export function createGotchii(game) {
   const sway = new THREE.Vector3();
   const swayGoal = new THREE.Vector3();
   const lean = new THREE.Vector3();
+  const wind = new THREE.Vector3(); // 0..1 long, in his frame
+  const windGoal = new THREE.Vector3();
   const penAt = new THREE.Vector3();
   const penFrom = new THREE.Vector3();
 
@@ -402,6 +404,21 @@ export function createGotchii(game) {
         gasp = Math.max(gasp, 0.35);
       }
       events.emit('felt', { how: 'mist', strength: amount });
+    },
+    /** Wind from the fan along `way` (world), `amount` 0..1, for `dt`: dry, cool, his hair streams. */
+    blow({ way, amount, dt, by }) {
+      if (comfort.hidden || !(dt > 0)) return;
+      const { blow } = CARE;
+      const cools = blow.cools * (wet > CARE.wet.eases.from ? blow.damp : 1);
+      gotchii.applyCare({ kind: 'air', amount: blow.dries * amount * dt, tool: by });
+      comfort.cool(cools * amount * dt);
+      for (const [state, change] of Object.entries(blow.soothes)) gotchii.soothe({ state, amount: change * amount * dt, by });
+      windGoal.copy(way).applyQuaternion(turnBack.copy(object.quaternion).invert()).multiplyScalar(amount);
+      events.emit('felt', { how: 'blow', strength: amount });
+    },
+    /** How he streams in the wind now, 0..1. */
+    get blown() {
+      return wind.length();
     },
     /** He was spoken to: after a moment something in there answers. */
     answer() {
@@ -811,8 +828,10 @@ export function createGotchii(game) {
     const { goal } = shape;
     goal.tall = 1 - 0.07 * comfort.sulk + (held() ? grab.droop : 0) - (flat ? CARE.reactions.squash.gentle * flat : press.flatten * pressing) + wave * (still ? 0.03 : 0.008);
     goal.wide = held() ? clamp((spread * it.grab.width) / (2 * RADIUS), grip.min, grip.max) : 1;
-    goal.leanX = clamp(-velocity.x * 0.006, -0.3, 0.3) + lean.x + against.x + CARE.comfort.music.sway * comfort.lull * rocks;
-    goal.leanZ = clamp(-velocity.z * 0.006, -0.3, 0.3) + lean.z + against.z;
+    wind.lerp(windGoal, 1 - Math.exp(-6 * dt));
+    windGoal.multiplyScalar(Math.exp(-9 * dt));
+    goal.leanX = clamp(-velocity.x * 0.006, -0.3, 0.3) + lean.x + wind.x * CARE.blow.lean + against.x + CARE.comfort.music.sway * comfort.lull * rocks;
+    goal.leanZ = clamp(-velocity.z * 0.006, -0.3, 0.3) + lean.z + wind.z * CARE.blow.lean + against.z;
     swayGoal.multiplyScalar(Math.exp(-7 * dt)).clampLength(0, 1.6);
     p.set(shape.leanX.v * -0.35 + swayGoal.x, clamp(-velocity.y * 0.02, -1, 1.4), shape.leanZ.v * -0.35 + swayGoal.z);
     sway.lerp(p, 1 - Math.exp(-14 * dt));
@@ -869,12 +888,12 @@ export function createGotchii(game) {
     const showSkin = !flipped || turning();
     const showLining = flipped || turning();
     body.update({ care, wet, grossness, heat: comfort.heat, sweat: comfort.sweat, time, showSkin, showLining });
-    hair.update({ tangle: care.tangle, wet, sway, covered: comfort.top, veil: comfort.veil, visible: showSkin });
+    hair.update({ tangle: care.tangle, wet, sway, wind, time, covered: comfort.top, veil: comfort.veil, visible: showSkin });
     const chew = chewing > 0 ? 0.32 + 0.32 * Math.sin(time * 13) : 0;
     const slack = care.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));
     face.update(dt, {
       fatigue: care.fatigue, hunger: care.hunger,
-      lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), Math.max(calm, comfort.settled) * (i ? 0.36 : 0.3), comfort.sulk * (i ? 0.42 : 0.5), comfort.drowsy * (i ? 1 : 0.88), comfort.glare * (i ? 0.3 : 0.4), dazzled * (i ? 0.75 : 0.5))),
+      lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), Math.max(calm, comfort.settled) * (i ? 0.36 : 0.3), comfort.sulk * (i ? 0.42 : 0.5), comfort.drowsy * (i ? 1 : 0.88), comfort.glare * (i ? 0.3 : 0.4), dazzled * (i ? 0.75 : 0.5), clamp(-wind.z * 2) * CARE.blow.squint * (i ? 0.8 : 1))),
       wide: clamp(squeeze * 1.1 + pressing * 0.35),
       open: clamp(Math.max(slack, chew, gasp * 0.5, squeeze * 0.7, pressing * 0.4)),
       goals, skinTint: body.skinTint, time, visible: showSkin && comfort.veil < 0.6,
