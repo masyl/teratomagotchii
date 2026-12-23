@@ -354,3 +354,19 @@ Decisions taken (all provisional):
 3. **Ink is dirt**: it raises his dirt by how much of him is covered, by a half at most. Only the wet sponge takes it off, where it rubs, and he is not clean while some is left.
 4. **It stays inside-out**: turned, he hides it, and it is there when he comes back.
 5. **He squirms** and makes small sounds under the tip. Whether he likes it stays open; mood does not exist yet.
+
+## 18. The game controllers, 2026-12-23
+
+The words they were built from (docs/SCENES.md, parts 4 and 5.1):
+
+> Play the old console; a second controller is "his".
+
+> Put the second controller in front of him: he mashes it, sometimes he wins.
+
+Decisions taken (all provisional):
+
+1. **Two objects**: the player's, grey, and his, green, with bite marks and what is left of its cable.
+2. **Each takes both hands.** So his is put down in front of him first, then the player takes the other.
+3. **He has no hands**: a stub of him shoots out and hits the buttons, mostly left and right in turn. He looks at it, more or less.
+4. **He plays by himself**, in bouts, and more when the player plays too. It tires him; when he is worn out he leaves it.
+5. **Nobody wins yet**, and the buttons only click: that waits for the console and the small TV.

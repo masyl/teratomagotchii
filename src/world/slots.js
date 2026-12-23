@@ -58,9 +58,10 @@ export function createSlots(game) {
   }
 
   /** On the table beside `host`, on the side the pointer is on; null when that is taken. */
-  function beside(it, host, { yaw }, spot) {
+  function beside(it, host, { yaw, front }, spot) {
     const there = placement.standing(host);
     if (!there) return null;
+    if (front) return before(it, host, spot, there);
     const half = Math.abs(Math.round(yaw / 90)) % 2 ? it.footprint.half[1] : it.footprint.half[0];
     const side = Math.sign(spot.point.x - there.x) || 1;
     const wanted = { x: there.x + side * (host.footprint.half[0] + half + 1), z: there.z, yaw: yaw * D2R };
@@ -68,6 +69,16 @@ export function createSlots(game) {
     if (!place || Math.abs(place.yaw - wanted.yaw) > 0.4) return null;
     const near = Math.abs(place.x - there.x) - host.footprint.half[0] - half < BESIDE && Math.abs(place.z - there.z) < BESIDE + 1;
     return near && (place.x - there.x) * side > 0 ? { ...place, yaw: wanted.yaw, beside: host.id } : null;
+  }
+
+  /** On the table right before `host`, on the player's side; null when that is taken, or the pointer is on another side of it. */
+  function before(it, host, spot, there) {
+    const [dx, dz] = [spot.point.x - there.x, spot.point.z - there.z];
+    if (spot.it !== host && dz < Math.abs(dx)) return null;
+    const deep = host.footprint.half[1] + it.footprint.half[1];
+    const place = placement.find(it, { x: there.x, z: there.z + deep, yaw: 0 });
+    if (!place || Math.abs(place.yaw) > 0.4 || Math.abs(place.x - there.x) > BESIDE || place.z - there.z < deep - 1 || place.z - there.z > deep + BESIDE) return null;
+    return { ...place, yaw: 0, beside: host.id };
   }
 
   const slots = {

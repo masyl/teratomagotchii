@@ -404,6 +404,19 @@ export function createGotchii(game) {
     get ink() {
       return body.ink.total;
     },
+    /** He hits what lies before him, to his left (−1) or right (1) as the player sees it → whether he could. */
+    mash(side) {
+      if (held() || falling || roll || flipped || turning()) return false;
+      const { mash } = CARE.reactions;
+      shape.dent(direction(side * mash.aside, mash.down, dir), mash);
+      shape.leanZ.v += mash.lean;
+      shape.leanX.v += side * mash.lean * 0.6;
+      shape.tall.v -= mash.bob;
+      // He looks at it, more or less.
+      for (const goal of goals) direction(side * 8 + between(-9, 9), -24, goal);
+      gazeAt = Math.max(gazeAt, time + 0.5);
+      return true;
+    },
     /** Back at his place, as he is; what lies there makes room. */
     goHome: () => spawn(),
     neglect(seconds) {

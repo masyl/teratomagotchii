@@ -89,6 +89,8 @@ an object on the desk (ARCHITECTURE §9.5). The ids:
 | Rubber ball | `ball` | 2026-12-23 |
 | Markers | `markers` | 2026-12-23 |
 | Paper, for the markers | `paper` | 2026-12-23 |
+| Game controller | `controller` | 2026-12-23 |
+| Gotchii’s controller | `controller-2` | 2026-12-23, without the console and the TV |
 
 ## 5. Interactions
 
@@ -219,7 +221,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | Release | Adds | Brings |
 | --- | --- | --- |
 | 5.0 | The `floor` scene with **rubber ball, markers** and paper (built 2026-12-23, tried on the desk) | Play; drawing on paper and on him |
-| 5.1 | Game controller and the small TV | A two-player game inside the game |
+| 5.1 | Game controller (built 2026-12-23, tried on the desk) and the small TV | A two-player game inside the game |
 | 5.2 | The door: the footsteps stop here, the ball comes back, a note slides under | The house answers; the first indirect contact with a parent |
 | 5.3 | Photos + markers (if 4.2 is out) | Captions and drawings on his portraits |
 

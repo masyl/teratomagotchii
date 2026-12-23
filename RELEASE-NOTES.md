@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Game controllers
+
+- Two old game controllers: a grey one for you, and a green one, bitten, for Gotchii. They belong on the rug by the door; until it exists, put them on the desk with the debug panel (H), "Objects to try", or with `?spawn=controller,controller-2` in the address.
+- Each takes both hands. The button "Press the buttons" clicks them.
+- Hold his and click on Gotchii: it goes right in front of him, and he mashes it, with whatever part of him he can. Play with yours, and he plays more.
+- It tires him. When he is worn out, inside-out or in your hands he leaves it alone.
+
+Known rough edges: there is no console and no TV yet, so the buttons do nothing and nobody wins; your hands cover part of your controller, and your thumbs do not move; on a phone the towel and the brush are in the way: move them first, or his controller goes elsewhere. The new sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers.
+
 ## 2026-12-23 · Markers and paper
 
 - Four markers in a rubber band, and a few sheets of paper. Like the ball they belong on the rug by the door; until it exists, put them on the desk with the debug panel (H), "Objects to try", or with `?spawn=markers,paper` in the address.
