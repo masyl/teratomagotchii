@@ -33,11 +33,12 @@ export const bed = {
   rest: [22, 3, 16],
   narrow: {
     aspect: 0.9,
+    /** Before him there is room for a bowl. */
     spawns: {
       gotchii: [0, 0, -5.8],
       blanket: [13.3, 0, 1.8],
       pillow: [-15.2, 0, -13.4],
-      bottle: [-9.5, 0, 13.2],
+      bottle: [-13.3, 0, 13.2],
       rabbit: [19, 0, -17.2],
       musicbox: [-13.3, 0, 5.6],
       flashlight: [15.2, 0, 9.4],

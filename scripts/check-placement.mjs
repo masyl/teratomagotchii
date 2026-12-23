@@ -53,13 +53,13 @@ async function suite(size) {
     await h.game(install);
     const layout = await h.game((game) => {
       put.fresh();
-      const home = Object.entries(game.scenes.current.spawns).map(([id, [x, , z]]) => { const p = game.interactables.get(id).object3D.position; return [id, Math.hypot(p.x - x, p.z - z)]; });
+      const home = Object.entries(game.scenes.current.spawns).filter(([id]) => !game.scenes.current.seats[id]).map(([id, [x, , z]]) => { const p = game.interactables.get(id).object3D.position; return [id, Math.hypot(p.x - x, p.z - z)]; });
       const bare = game.interactables.list().filter((it) => it.kind !== 'fixture' && !it.footprint).map((it) => it.id);
-      return { faults: solid.faults(), home, bare, squares: game.placement.state() };
+      return { faults: solid.faults(), home, bare, squares: game.placement.state(), spoon: game.objects.get('spoon').slot };
     });
     assert.deepEqual([layout.faults, layout.bare], [[], []]);
     assert(layout.home.every(([, d]) => d < 0.01), JSON.stringify(layout.home));
-    for (const id of ['lamp', 'radio', 'books', 'gotchii', 'sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar']) assert(layout.squares.taken[id] > 0, `${id} has squares`);
+    for (const id of ['lamp', 'radio', 'books', 'gotchii', 'sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar']) assert(suffix && id === 'spoon' ? !layout.squares.taken[id] && layout.spoon === 'bowl.mush' : layout.squares.taken[id] > 0, `${id} has squares`);
     passed(`${tag}: the first layout: each thing at its place, on its own squares`, layout.squares);
 
     // Every thing on every other one, with a click, and on the free table.
@@ -146,7 +146,7 @@ async function suite(size) {
 
     // Resets: Gotchii on somebody's place, and somebody on his.
     const resets = await h.game((game) => {
-      const home = () => Object.entries(game.scenes.current.spawns).filter(([id, [x, , z]]) => { const p = game.interactables.get(id).object3D.position; return Math.hypot(p.x - x, p.z - z) > 0.01; }).map(([id]) => id);
+      const home = () => Object.entries(game.scenes.current.spawns).filter(([id, [x, , z]]) => { const seat = game.scenes.current.seats[id]; if (seat) return game.interactables.get(id).slot !== seat; const p = game.interactables.get(id).object3D.position; return Math.hypot(p.x - x, p.z - z) > 0.01; }).map(([id]) => id);
       const out = {};
       put.fresh();
       const [x, , z] = game.scenes.current.spawns.sponge;

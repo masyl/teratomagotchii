@@ -217,7 +217,7 @@ for (const size of [[390, 844], [844, 390]]) {
       const said = [];
       for (const place of await p.game((game) => game.scenes.list())) {
         await p.game(async (game, id) => (game.controls.setMode('right'), game.scenes.goTo(id, { fade: 0 }), game.reset.scene(), game.reset.gotchii(), game.time.advance(1.5)), place);
-        const ids = await p.game((game) => game.objects.list.filter((it) => !it.slot && !it.def.of && it.def.home === game.scenes.current.id).map((it) => it.id));
+        const ids = await p.game((game) => game.objects.list.filter((it) => (!it.slot || game.scenes.current.seats[it.id]) && !it.def.of && it.def.home === game.scenes.current.id).map((it) => it.id));
         for (const id of ids) {
           await p.game((game) => (game.controls.drop('all', { force: true }), game.reset.scene(), game.time.advance(1.5)));
           await p.tap(await p.at(id));

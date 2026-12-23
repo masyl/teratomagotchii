@@ -74,7 +74,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       await h.shot(`reach-${i + 1}${tag}`);
       for (const one of s) assert(!one.lost.length && !one.faults.length && one.held === !one.points, JSON.stringify(s));
       if (!phone) assert(s.length === load.length && s.every(({ held }) => !held), `there is room for all: ${JSON.stringify(s)}`);
-      else assert(!s[0].held, `there is room for one: ${JSON.stringify(s)}`);
+      else assert(s.length > 1 && !s[1].held, `there is room for two: ${JSON.stringify(s)}`);
       console.log(`ok  carried to the desk${tag}: ${s.map(({ id, held, points }) => `${id} ${held ? 'stays in the hands' : points}`).join(', ')}`);
     }
   } finally {

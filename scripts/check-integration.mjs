@@ -270,7 +270,7 @@ async function suite(h, size, narrow) {
         play.fresh(mode, worst);
         play.tap('spoon');
         out.bias = ['left', 'right'].map((side) => game.hands[side].material.uniforms.uDepthBias.value);
-        play.tap('bowl');
+        if (!game.objects.get('spoon').flags.loaded) play.tap('bowl'); // out of the bowl it is full already
         out.loaded = game.objects.get('spoon').flags.loaded;
         step('feed', () => play.tap(game.gotchii.mouthWorld()));
         out.empty = !game.objects.get('spoon').flags.loaded;
@@ -317,7 +317,7 @@ async function suite(h, size, narrow) {
       game.time.advance(0.6);
       game.controls.setMode('right');
       play.tap('spoon');
-      play.tap('bowl');
+      if (!game.objects.get('spoon').flags.loaded) play.tap('bowl');
       return { holding: game.state().controls.holding, loaded: game.objects.get('spoon').flags.loaded };
     });
     assert.deepEqual(s, { holding: { left: 'bowl', right: 'spoon' }, loaded: true });
@@ -430,7 +430,7 @@ async function suite(h, size, narrow) {
   await check(`13 the skin menu changes the hands and Gotchii together${tag}`, async () => {
     await g((game) => {
       play.fresh('right');
-      game.debug.moveTo('bowl'); // the hand clear of him
+      game.debug.moveTo(innerWidth < 500 ? [15.2, 3, -17.2] : 'bowl'); // the hand clear of him, its palm in the lamp's light
       game.time.advance(0.6);
     });
     let before = await skins();
@@ -1063,7 +1063,7 @@ async function suite(h, size, narrow) {
       game.controls.setMode('right');
       play.tap('lamp');
       play.tap('spoon');
-      play.tap('bowl');
+      if (!game.objects.get('spoon').flags.loaded) play.tap('bowl');
       game.debug.moveTo([6, 0, 10]);
       game.time.advance(0.8);
     });
@@ -1095,8 +1095,8 @@ async function suite(h, size, narrow) {
         return {
           gotchii: { clean: Object.values(gotchii.care).every((v) => v < 0.05), dry: gotchii.wet === 0, flipped: gotchii.flipped, home: Math.hypot(gotchii.position[0] - game.scenes.current.spawns.gotchii[0], gotchii.position[2] - game.scenes.current.spawns.gotchii[2]) < 0.01 },
           scene: {
-            home: objects.every(({ id, position }) => Math.hypot(position[0] - game.scenes.current.spawns[id][0], position[2] - game.scenes.current.spawns[id][2]) < 0.01),
-            flags: objects.some(({ flags }) => Object.values(flags).some(Boolean)),
+            home: objects.every(({ id, position, slot }) => game.scenes.current.seats[id] ? slot === game.scenes.current.seats[id] : Math.hypot(position[0] - game.scenes.current.spawns[id][0], position[2] - game.scenes.current.spawns[id][2]) < 0.01),
+            flags: objects.some(({ id, flags }) => !game.scenes.current.seats[id] && Object.values(flags).some(Boolean)),
             lamp, radio: radio.on, ambiences: sound.active, effects: sound.effects, footsteps: sound.footsteps, volume: sound.volume,
           },
           own: { lang, vision, step: pixel.step, renderer, tone: skin.tone, forearms, mode: controls.mode },
@@ -1237,6 +1237,11 @@ async function suite(h, size, narrow) {
     await g(installOverlap);
     await g(() => play.fresh('right'));
     assert.equal((await click('spoon')).right, 'spoon');
+    await g((game) => { // out of the bowl it is full: he eats it first
+      if (!game.objects.get('spoon').flags.loaded) return;
+      game.gotchii.setCare({ hunger: 0.8 });
+      play.tap(game.gotchii.mouthWorld());
+    });
     assert.deepEqual(await move('bowl'), { marked: ['bowl'], slot: null }, 'an empty spoon is dipped');
     await click('bowl');
     assert.deepEqual(await move('bowl'), { marked: ['ghost-spoon'], slot: 'bowl.mush' }, 'a full one is left there');
@@ -1261,7 +1266,7 @@ async function suite(h, size, narrow) {
     await g(installOverlap);
     assert.deepEqual([await lies(), await g(() => solid.faults())], [all, []], 'after a reload');
     await g((game) => (game.sound.footsteps.set(false), game.reset.scene()));
-    assert.deepEqual(await lies(), {}, 'after a reset');
+    assert.deepEqual(await lies(), narrow ? { spoon: 'bowl.mush' } : {}, 'after a reset');
     await g(() => play.fresh('right'));
   });
 
@@ -1294,6 +1299,11 @@ async function suite(h, size, narrow) {
     const near = await at(narrow ? [1, 0, 10] : [-2, 0, 12]);
     assert(near.right < (narrow ? 8 : 3), `over the free table the hand is about where it is aimed: ${near.right}`);
     assert.equal((await click('spoon')).right, 'spoon');
+    await g((game) => { // out of the bowl it is full: he eats it first
+      if (!game.objects.get('spoon').flags.loaded) return;
+      game.gotchii.setCare({ hunger: 0.8 });
+      play.tap(game.gotchii.mouthWorld());
+    });
     const { x, y } = await g((game) => game.debug.screenOf('bowl'));
     await h.page.mouse.move(x, y);
     await g((game) => (game.time.advance(0.6), null));
@@ -1371,8 +1381,8 @@ async function suite(h, size, narrow) {
     assert(ids.length || /None is waiting/.test(text), text);
     const wide = await h.page.locator(`${ui('debug')} .scroll`).evaluate((el) => [el.scrollWidth, el.clientWidth]);
     assert(wide[0] <= wide[1], `nothing runs past the panel: ${wide}`);
-    // No desk has room for all of them at once: ten at a time, and on an upright one, one after the other.
-    const many = narrow ? 1 : 10;
+    // No desk has room for all of them at once: ten at a time, and on an upright one two.
+    const many = narrow ? 2 : 10;
     const groups = ids.map((_, i) => ids.slice(i * many, (i + 1) * many)).filter((group) => group.length);
     const clicks = groups.flatMap((group) => [true, false].flatMap((on) => group.map((id) => [on, id])));
     for (const [on, id] of clicks) {
@@ -2512,6 +2522,45 @@ async function suite(h, size, narrow) {
       return [...out, game.debug.errors];
     });
     assert.deepEqual([named, ...s, ...after], ['Also here: Plush rabbit', 'No room here. Gone home: Plush rabbit (Bed)', false, [], '', true, []]);
+  });
+
+  await check(`109 room for what is carried: two things are put down on the desk, one on the bed; the spoon is at home in the bowl on an upright screen${tag}`, async () => {
+    const s = await g(async (game) => {
+      const bring = async (id, from, to, at) => {
+        await play.go(from);
+        game.controls.setMode('right');
+        play.tap(id);
+        const took = game.controls.holding('right')?.id;
+        await play.go(to);
+        play.tap(at, 1.5);
+        return [took, game.controls.holding('right'), !!game.objects.get(id)?.spot];
+      };
+      play.fresh('right');
+      for (const id of ['mirror', 'floor', 'bed', 'desk']) {
+        await play.go(id);
+        game.reset.scene();
+        game.time.advance(0.5);
+      }
+      const { slot, flags } = game.objects.get('spoon');
+      return [slot, flags.loaded, await bring('pillow', 'bed', 'desk', [-2, 0, 13]), await bring('camera', 'mirror', 'desk', [8, 0, 4]), !!game.objects.get('pillow')?.spot];
+    });
+    await h.shot(`integration-109${tag.replace(/\W+/g, '-')}`);
+    const bowl = await g(async (game) => {
+      const { bowl } = Object.fromEntries(game.objects.list.map((it) => [it.id, it]));
+      play.tap('bowl');
+      const took = game.controls.holding('right')?.id;
+      await play.go('bed');
+      play.tap([0, 0, 10], 1.5);
+      const out = [took, game.controls.holding('right'), !!bowl.spot];
+      game.reset.scene();
+      await play.go('desk');
+      game.reset.scene();
+      play.fresh('right');
+      return [...out, game.objects.get('spoon').slot, game.debug.errors];
+    });
+    await h.shot(`integration-109-home${tag.replace(/\W+/g, '-')}`);
+    const seat = narrow ? 'bowl.mush' : null;
+    assert.deepEqual([s, bowl], [[seat, narrow, ['pillow', null, true], ['camera', null, true], true], ['bowl', null, true, seat, []]]);
   });
 
   await check(`103 the pillow stood up beside him with the button: he leans on it; the blanket over both is a fort; Reset lays it flat${tag}`, async () => {

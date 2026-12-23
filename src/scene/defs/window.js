@@ -19,7 +19,8 @@ export const windowsill = {
   /** The glass, to fog and to draw on, and the geranium, to water. */
   fixtures: ({ part }) => [part.pane, part.plant],
   rest: [20, 3, 14],
-  narrow: { aspect: 0.9, spawns: { gotchii: [0, 0, -7.6], mister: [-11.4, 0, 7.6], handfan: [-15.2, 0, 0], magnifier: [11.4, 0, 7.6], globe: [11.4, 0, 0] }, rest: [10, 3, 20] },
+  /** On an upright screen the left is free. The mister is not at the right edge: taken there, it would be out of the picture at the next place. */
+  narrow: { aspect: 0.9, spawns: { gotchii: [0, 0, -7.6], mister: [-3.8, 0, 7.6], handfan: [-11.4, 0, -11.4], magnifier: [11.4, 0, 7.6], globe: [11.4, 0, 0] }, rest: [10, 3, 20] },
   /** To the left the bed, to the right the desk with its lamp. */
   looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 104, pitch: 4 }, right: { yaw: -112, pitch: 6 } },
 };

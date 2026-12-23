@@ -645,7 +645,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     if (places.includes('bed')) {
       await g(async (game) => {
         await carry.go('desk');
-        carry.take(innerWidth < 720 ? 'sponge' : 'bowl'); // the largest that finds room
+        carry.take('bowl'); // the largest that finds room
         await carry.go('bed');
         carry.drop();
         game.debug.moveTo([20, 0, 14]);

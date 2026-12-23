@@ -176,7 +176,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     await check(say('its pool: bright under the head, on the table and on Gotchii, falling off in steps to nothing'), async () => {
       const s = await g((game) => {
         l.hands(true);
-        const spots = { under: [2, 0, 8], gotchii: [-5, 9.5, 0], corner: [-31, 0, 14], far: [22, 0, -22] };
+        const spots = { under: [2, 0, 8], gotchii: [-5, 9.5, 0], corner: [-31, 0, 14], far: innerWidth < 500 ? [17, 0, -22] : [22, 0, -22] }; // bare table, on an upright screen between the jar and the bowl
         const read = () => Object.fromEntries(Object.entries(spots).map(([k, at]) => [k, l.at(at, 3).light]));
         l.lamp(true);
         const on = read();

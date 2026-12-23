@@ -221,10 +221,7 @@ async function suite(size) {
         const home = await g(async (game) => {
           sill.fresh('right');
           const { x, z } = sill.of('mister').spot;
-          // On a full desk there is a place only where the spoon was.
-          const { x: atX, z: atZ } = sill.of('spoon').spot;
-          sill.of('spoon').onRelease({ spot: { slot: 'bowl.mush' } });
-          game.time.advance(1);
+          const [atX, atZ] = innerWidth < 500 ? [15.2, 0] : [6, 12];
           sill.put('mister', atX, atZ);
           await game.store.save();
           return [{ x, z }, { x: sill.of('mister').spot.x, z: sill.of('mister').spot.z }];
@@ -332,7 +329,6 @@ async function suite(size) {
             for (const other of ['paper', 'ball']) game.objects[other === id ? 'spawn' : 'unspawn'](other);
             game.reset.scene();
             // Room to go to, on a phone too.
-            sill.of('spoon').onRelease({ spot: { slot: 'bowl.mush' } });
             sill.of('towel').onRelease({ spot: { slot: 'basin.edge' } });
             game.time.advance(1.5);
             sill.put(id, innerWidth < 500 ? -5.7 : 0, 11);
@@ -426,6 +422,7 @@ async function suite(size) {
       });
       await check('magnifier: on its squares, taken by the handle, its glass to the eye, the hand puts it down flat', async () => {
         const s = await g((game) => {
+          game.objects.unspawn('paper'); // on a phone there is no room in view for both (check-spare)
           sill.fresh('right');
           const out = { faults: solid.faults() };
           sill.tap('magnifier');
@@ -446,8 +443,8 @@ async function suite(size) {
       });
       await check('magnifier: every thing has its picture; the second face on him is found once, and blinks; inside-out it is the lining', async () => {
         const s = await g((game) => {
-          sill.fresh('right', { dirt: 0.7 });
           game.objects.unspawn('paper');
+          sill.fresh('right', { dirt: 0.7 });
           sill.tap('magnifier');
           const it = sill.of('magnifier');
           const out = { views: {} };
@@ -489,6 +486,7 @@ async function suite(size) {
       });
       await check('magnifier: in the sun a hot spot on him: he warms up and flinches, again and again, and under a blanket not', async () => {
         const s = await g((game) => {
+          game.objects.unspawn('paper');
           sill.fresh('right');
           sill.tap('magnifier');
           const at = sill.aim('gotchii');
@@ -515,11 +513,12 @@ async function suite(size) {
       });
       await check('magnifier: held still over the paper the spot scorches it, with smoke; at night and with the daylight out nothing', async () => {
         const s = await g((game) => {
+          // The glass in the hand first: on a phone they do not both lie in view.
+          game.objects.unspawn('paper');
           sill.fresh('right');
-          sill.of('towel').onRelease({ spot: { slot: 'basin.edge' } });
-          game.time.advance(1.5);
-          sill.put('paper', -4, 11);
           sill.tap('magnifier');
+          game.objects.spawn('paper');
+          sill.put('paper', -4, 11);
           const out = { at: sill.aim('paper', 0.5) };
           const marks = () => sill.of('paper').own.save().marks.replaceAll('.', '').length;
           out.before = marks();
@@ -545,15 +544,12 @@ async function suite(size) {
       });
       await check('magnifier: a photo is scorched too, and the mark is kept with it', async () => {
         const s = await g((game) => {
-          sill.fresh('right');
-          sill.of('towel').onRelease({ spot: { slot: 'basin.edge' } });
-          sill.of('spoon').onRelease({ spot: { slot: 'bowl.mush' } });
-          game.time.advance(1.5);
           game.objects.unspawn('paper');
+          sill.fresh('right');
           // As the camera makes one, developed.
           const photo = game.objects.produce('photo', { slot: null, own: { seen: 1 } });
-          sill.put(photo.id, 8, 10);
           sill.tap('magnifier');
+          sill.put(photo.id, 8, 10);
           const marks = () => (photo.own.save().marks ?? '').replaceAll('.', '').length;
           const out = { before: marks(), at: sill.aim(photo.id, 0.47, 0.5) };
           game.time.advance(4);

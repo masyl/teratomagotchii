@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Room on the phone
+
+- On an upright phone the desk has room for two things you bring along, the bed for one and the windowsill for one. Before, the pillow, the paper and others found no room or ended up behind Gotchii.
+- The spoon stands in the bowl at the start there, already full: take it out and feed him. A larger screen stays as it was.
+- The bowl moved to the right of the jar on the phone's desk, the baby bottle a little to the left on the bed, and the hand fan and the plant mister to other spots on the windowsill. Nothing left its place for good.
+
+Known rough edges: on the phone's desk the pillow does not fit together with the paper or the magnifying glass. The basin is too large for the bed, the windowsill and the mirror on a phone, and for the bed, the windowsill and the rug on a large screen; there the windowsill also refuses the towel, the bowl, the pillow and the paper. The hand keeps what finds no room. Checked in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · Where is it?
 
 - Left something at another place? Open the place menu (the house button): under each place stands what you left there. What is at home is not listed.

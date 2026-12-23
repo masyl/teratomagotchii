@@ -68,7 +68,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     assert(views.right.desk > 100 && !(views.right.bed > 8), JSON.stringify(views.right));
     passed(say('the looks'), { outside: views.front.outside, bed: views.left.bed, desk: views.right.desk });
 
-    await reads(h, { shot: 'sill', tag, bare: tag ? { x: [-5, 2], z: [6, 11] } : { x: [1.5, 6.5], z: [7.6, 11] }, least: 9 });
+    await reads(h, { shot: 'sill', tag, bare: tag ? { x: [-14, -9], z: [6, 11] } : { x: [1.5, 6.5], z: [7.6, 11] }, least: 9 });
     passed(say('it reads at every pixel size, night and day'));
 
     // The weather goes with the sounds, at any place and at once; the clock's hour stays under it.

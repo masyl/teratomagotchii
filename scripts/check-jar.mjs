@@ -48,11 +48,17 @@ const install = (game) => {
     fall(at) { play.hold(at); game.controls.action(); const t = play.settle(); time.advance(0.5); return t; },
     /** Where the others are. */
     others: () => game.objects.list.filter((o) => o.id !== 'jar' && !o.def.of).map((o) => [o.id, ...o.object3D.position.toArray().map((v) => +v.toFixed(2))].join()).join(' '),
+    /** He sways where he sits, by up to 0.35 cm toward the jar on the squares next to him: read over one sway. What overlaps all the time is a fault. */
+    faults() {
+      let faults = solid.faults();
+      for (let i = 0; i < 12 && faults.length && faults.every((fault) => fault.startsWith('gotchii and jar ')); i++) { time.advance(0.25); faults = solid.faults(); }
+      return faults;
+    },
     /** What is wrong with the candies: each lies on squares of its own, round about where its ball is. */
     wrong() {
       const list = play.out().filter((o) => !o.heldBy.length);
       const seen = new Set();
-      return [...solid.faults(), ...list.flatMap((o) => {
+      return [...play.faults(), ...list.flatMap((o) => {
         const key = o.spot && `${o.spot.x.toFixed(1)},${o.spot.z.toFixed(1)}`;
         const bad = !o.lying || !o.spot || seen.has(key) || Math.abs(o.object3D.position.y - o.def.rest) > 0.05;
         seen.add(key);
@@ -192,7 +198,7 @@ async function suite(size) {
       play.hold();
       game.controls.action();
       play.settle();
-      return [play.it().own.state().over, play.out().length > 3, play.count(), play.holding(), solid.faults()];
+      return [play.it().own.state().over, play.out().length > 3, play.count(), play.holding(), play.faults()];
     }));
     assert.deepEqual(s, ['left', 'both'].map(() => [true, true, 12, { left: null, right: null }, []]));
     passed(`${size}: from the left hand and from both`);

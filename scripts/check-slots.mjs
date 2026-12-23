@@ -101,8 +101,8 @@ async function suite(size) {
         const to = where === 'near' ? play.beside(host, 1.2) : host;
         if (!to) throw new Error(`no free table near ${host}`);
         play.tap(id);
-        // A dry sponge or an empty spoon is used first.
-        if (where === 'on' && play.it(id).def.takes) { play.tap(host); out.used = play.holding().right === id && Object.values(play.it(id).flags)[0]; }
+        // A dry sponge or an empty spoon is used first (on a phone the spoon comes out of the bowl full).
+        if (where === 'on' && play.it(id).def.takes && !Object.values(play.it(id).flags)[0]) { play.tap(host); out.used = play.holding().right === id && Object.values(play.it(id).flags)[0]; }
         out.free = (play.over([0, 0, 15]), play.line());
         out.landing = play.over(to);
         out.line = play.line();
@@ -163,9 +163,6 @@ async function suite(size) {
       const out = [];
       for (const side of [-1, 1]) {
         play.fresh();
-        // On a narrow table there is no room beside him before the spoon is out of the way.
-        play.tap('spoon');
-        play.tap(play.beside('bowl', 1.2));
         play.tap('brush');
         const { x, z } = play.it('gotchii').object3D.position;
         const to = [x + side * 9, 0, z + 5];
@@ -226,7 +223,7 @@ async function suite(size) {
       game.time.advance(0.5);
       out.stays = [play.it('towel').slot, play.off('towel') < 0.3];
       game.reset.scene();
-      out.reset = [game.objects.list.filter((it) => it.slot).length, game.objects.list.filter((it) => { const [x, , z] = game.scenes.current.spawns[it.id]; return Math.hypot(it.object3D.position.x - x, it.object3D.position.z - z) > 0.01; }).length, solid.faults()];
+      out.reset = [game.objects.list.filter((it) => (it.slot ?? undefined) !== game.scenes.current.seats[it.id]).length, game.objects.list.filter((it) => { if (it.slot) return false; const [x, , z] = game.scenes.current.spawns[it.id]; return Math.hypot(it.object3D.position.x - x, it.object3D.position.z - z) > 0.01; }).length, solid.faults()];
       return out;
     });
     assert.deepEqual(life, {
@@ -242,7 +239,7 @@ async function suite(size) {
       play.over([-6, 0, 12]);
       game.controls.setMode('right');
       play.tap('spoon');
-      play.tap('bowl');
+      if (!play.it('spoon').flags.loaded) play.tap('bowl'); // on a phone it comes out of the bowl full
       const loaded = play.it('spoon').flags.loaded;
       play.tap('bowl');
       const out = { loaded, slot: play.it('spoon').slot, holding: play.holding(), off: play.off('spoon') };

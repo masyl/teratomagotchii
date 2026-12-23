@@ -1073,3 +1073,13 @@ No words of the owner for this one: a fault that every report on the objects nam
 1. **The place menu answers it**: under a place stands what lies there and is not from there. What is at home is not listed, nor what is in the hands. No map, no list of everything.
 2. **A thing that goes home by itself is announced once**, in a line in the upper left corner, for six seconds, with its name and its place. What a reset of the player sends home is not: he asked for it.
 3. **Photos and notes are not listed.** They have no place of their own.
+
+## 49. Room on the phone for what is carried, 2026-12-23
+
+No words of the owner for this one: a fault that every report on the objects named. Measured first, with everything at home at 390x844: two carried things found no room on the desk at all, the basin, bowl, spoon, brush and
+pillow none on the sill, and the basin and the bowl none on the bed. Decisions taken (all provisional):
+
+1. **On an upright screen the spoon is at home in the bowl**, full. That alone gives the desk its room. On a wide screen it lies on the table as before.
+2. **Five things stand a little elsewhere in the upright layout**: the bowl changes sides with the jar, so that the spoon's handle does not cover the radio; the bottle on the bed; the fan and the mister on the sill. Gotchii stays where he was.
+3. **No footprint was made smaller**: each is about as large as the thing that is drawn.
+4. **What still does not fit is left so**: the pillow with the paper or the magnifying glass on the phone's desk, and the basin at several places. The hand keeps it.

@@ -68,9 +68,12 @@ export const desk = {
       towel: [-9.5, 0, 11.3],
       brush: [9.5, 0, 13.2],
       spoon: [15.2, 0, -0.1],
-      bowl: [15.2, 0, -17.2],
-      jar: [26.6, 0, -21],
+      bowl: [22.8, 0, -17.2],
+      jar: [11.4, 0, -21],
     },
+    /** The spoon stands in the mush at the start: the squares it would lie on (its place above, while the bowl is elsewhere) are free for what is brought here. The
+     *  bowl is far to the right so that its handle leaves the radio free to touch. */
+    seats: { spoon: 'bowl.mush' },
     rest: [10, 3, 22],
   },
   looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 55, pitch: 16 }, right: { yaw: -55, pitch: 16 } },

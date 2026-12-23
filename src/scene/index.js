@@ -191,6 +191,10 @@ export function createScenes(game) {
       get spawns() {
         return isNarrow(def) ? def.narrow.spawns : def.spawns;
       },
+      /** What sits in a slot of another thing at the start (thing → slot), while that is there. */
+      get seats() {
+        return (isNarrow(def) ? def.narrow.seats : def.seats) ?? {};
+      },
       get rest() {
         return (isNarrow(def) && def.narrow.rest) || def.rest;
       },

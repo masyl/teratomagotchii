@@ -523,7 +523,7 @@ export function createObjects(game) {
     }
     away.clear();
     const him = interactables.get('gotchii');
-    if (him?.slot || (him && free.some((it) => !homes.get(it).late && placement.clash(it, homes.get(it), him)))) game.gotchii?.goHome?.();
+    if (him?.slot || (him && free.some((it) => !homes.get(it).late && !homes.get(it).slot && placement.clash(it, homes.get(it), him)))) game.gotchii?.goHome?.();
     arrange(homes);
   }
 
@@ -538,7 +538,7 @@ export function createObjects(game) {
     if (it.def.made) return stays(it);
     if (!isListed(it)) return { x: 0, z: 10, ...it.def.desk, yaw: 0, moved: false, late: true };
     const [x, , z] = scenes.current.spawns[it.id];
-    return { x, z, yaw: THREE.MathUtils.degToRad(it.def.yaw ?? 0), moved: false };
+    return { x, z, yaw: THREE.MathUtils.degToRad(it.def.yaw ?? 0), slot: scenes.current.seats?.[it.id], moved: false };
   }
 
   /**
@@ -572,7 +572,7 @@ export function createObjects(game) {
       const first = open < 0 ? ready.indexOf(true) : open;
       const [[it, place]] = seated.splice(Math.max(0, first), 1);
       if (it.def.of && place.slot.startsWith(`${it.def.of}.`)) vanish(it); // on its way back in
-      else if (slots.open(it, place.slot)) put(it, place, { slot: place.slot }, true);
+      else if (slots.open(it, place.slot)) put(it, place, { slot: place.slot }, place.moved);
       else waiting.push([it, place]);
     }
     for (const [it, place] of waiting.sort(([, a], [, b]) => !!a.late - !!b.late)) {
@@ -607,6 +607,7 @@ export function createObjects(game) {
     it.body.quaternion.identity();
     for (const flag of Object.keys(it.flags)) it.flags[flag] = !!flags[flag];
     Object.assign(it, { spot: slot ? null : spot, slot, moved, charge, fall: 0, yaw, lying: true, falling: false, lastTip: null, dipped: false, offered: false });
+    if (!moved && it.def.takes && inContent(it)) fill(it); // it stands there from the start: the spoon is full
     it.own.lay?.(own);
     show(it);
   }

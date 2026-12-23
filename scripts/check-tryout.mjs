@@ -105,7 +105,7 @@ async function suite(size) {
     await h.game((game) => game.reset.scene());
     s = await read();
     assert.deepEqual([s.here, s.faults], [[...DESK, a, b], []]);
-    const homes = await h.game((game, ids) => Math.max(...ids.map((id) => { const [x, , z] = game.scenes.current.spawns[id]; const p = game.objects.get(id).object3D.position; return Math.hypot(p.x - x, p.z - z); })), DESK);
+    const homes = await h.game((game, ids) => Math.max(...ids.map((id) => { const seat = game.scenes.current.seats[id]; if (seat) return game.objects.get(id).slot === seat ? 0 : 99; const [x, , z] = game.scenes.current.spawns[id]; const p = game.objects.get(id).object3D.position; return Math.hypot(p.x - x, p.z - z); })), DESK);
     assert(homes < 0.01, `the desk's own things are back: ${homes}`);
     await h.game((game) => (game.reset.gotchii(), game.time.advance(1)));
     s = await read();

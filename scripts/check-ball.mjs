@@ -140,15 +140,13 @@ async function suite(size) {
       return out;
     });
     assert.deepEqual(s.faults, [], JSON.stringify(s));
-    // On an upright screen the desk's own six things leave him no free way to it: he sends it back, or strains toward it and stays.
     assert(s.rolls >= 6, `it rolls over the table, not only from thing to thing: ${JSON.stringify(s)}`);
-    assert(s.back >= 2 && (tag || s.chase >= 2) && s.bumps >= 10, `both answers: ${JSON.stringify(s)}`);
+    assert(s.back >= 2 && s.chase >= 2 && s.bumps >= 10, `both answers: ${JSON.stringify(s)}`);
     assert(Math.max(...s.times) < 9 && s.fatigue.filter(Boolean).length >= 10, JSON.stringify(s));
     passed(`rolled to him${tag}`, { back: s.back, chase: s.chase, rolls: s.rolls, moved: s.moved, longest: Math.max(...s.times) });
 
     // He on the way, for the picture.
-    // (On an upright screen the desk has hardly any room for him to go.)
-    const rolling = tag ? 0 : await g((game) => {
+    const rolling = await g((game) => {
       for (let i = 0; i < 30; i++) {
         play.fresh();
         play.tap('ball');
@@ -166,7 +164,7 @@ async function suite(size) {
       return null;
     });
     assert(rolling !== null, `he rolls: ${rolling}`);
-    if (!tag) await h.shot('ball-he-rolls');
+    await h.shot(`ball-he-rolls${tag}`);
 
     // --- He does not play: tired, inside-out, in the hands ---
     s = await g((game) => {
@@ -269,7 +267,8 @@ async function suite(size) {
       for (const [x, z] of [[-1, 0], [0, 0], [1, 1], [0, -1]]) {
         play.fresh();
         const [ball, brush] = [play.it('ball'), play.it('brush')];
-        const from = play.it('spoon').spot;
+        const from = innerWidth < 500 ? { x: 15.2, z: 3.7 } : play.it('spoon').spot; // on an upright screen it stands in the bowl
+        if (innerWidth < 500) play.it('spoon').onRelease({ spot: game.placement.find(play.it('spoon'), { ...from, yaw: Math.PI / 2 }) });
         brush.onRelease({ spot: game.placement.find(brush, { x: from.x - 9, z: from.z, yaw: 0 }) });
         game.time.advance(1.5);
         const b = brush.spot;

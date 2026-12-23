@@ -763,6 +763,7 @@ stands in a scene for good is in the scene's `surface.props` (§10). The checks 
 - Nothing is booked: `find` reads each thing's `spot`, so what is picked up frees its squares at once and what is let go has its place before it is there.
 - A thing let go beside its place slides there; when something stands between, it goes over it.
 - The places of both layouts of a scene are on whole squares and share none: then every thing always has a way home.
+- An upright screen leaves room for what is carried: two things on the desk, one on the bed and on the sill. `scripts/check-spare.mjs` lists by name what finds none; a new thing or layout may not add to it unseen.
 - Gotchii's hair may hang a little over a neighbour.
 - What sits in a slot has no squares: its host has them.
 - **The drawn grid** (setting and URL parameter `grid`, a button in the debug panel): blue free, orange taken, brown a fixed prop, dark out of
@@ -1289,12 +1290,13 @@ A scene is a place in the one bedroom (§10.1): a view, the things to touch ther
   spawns: { gotchii: [0, 0, -2], sponge: [-32.3, 0, 1.8], basin: [-28.5, 0, -15.3], towel: [-13.3, 0, 11.3],
             brush: [13.3, 0, 13.2], spoon: [30.4, 0, 3.7], bowl: [30.4, 0, -13.4], jar: [-15.2, 0, -17.2] },   // on whole squares
   rest: [22, 3, 16],                                // the resting right hand (mirrored for the left)
-  narrow: { aspect: 0.9, spawns, rest },            // the layout of an upright screen
+  seats: { spoon: 'bowl.mush' },                    // optional: what sits in a slot (§8.2) at the start; its `spawns` entry counts while the host is elsewhere
+  narrow: { aspect: 0.9, spawns, seats, rest },     // the layout of an upright screen; only this one has `seats` now
   looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 55, pitch: 16 }, right: { yaw: -55, pitch: 16 } } }
 ```
 
 ```js
-scenes.current            // { id, def, handLamp ({ name, position, target, angle, … } in the world), group (the part of the room) and what else it gives (the desk: lamp: { group, head }, radio), fixtures, bounds, spawns, rest, supportAt(x, z) → y | null,
+scenes.current            // { id, def, handLamp ({ name, position, target, angle, … } in the world), group (the part of the room) and what else it gives (the desk: lamp: { group, head }, radio), fixtures, bounds, spawns, seats, rest, supportAt(x, z) → y | null,
                           //   raycastSupport(ray, target) → Vector3 | null }
 scenes.list()             // ids
 scenes.goTo(id, { fade = 0.4 } = {}) → Promise   // fade out (pipeline.setFade), swap, fade in; what is held goes along; emits 'scene:leave' and 'scene'
@@ -1879,6 +1881,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/plant.js`, `scripts/check-plant.mjs` | objects | the geranium on the windowsill (§10.6) |
 | `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |
 | `src/objects/travel.js`, `scripts/check-carry.mjs` | objects | what the hands carry to another place, and where a thing is then (§9.4) |
+| `scripts/check-spare.mjs` | objects | the room each place has for what is carried to it, and the home slots of the upright layout (§8.1, §10) |
 | `src/ui/whereabouts.js`, `scripts/check-whereabouts.mjs` | hud | what lies at another place than its own, in the place menu, and the line when one went home (§11) |
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |
 | `src/objects/staged.js`, `src/objects/jar.js`, `src/sound/sweets.js`, `scripts/check-jar.mjs` | placement | staged physics (§8.3) and the jar of candies (§9.10) |
