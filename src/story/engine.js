@@ -1,0 +1,994 @@
+/**
+ * The story engine (docs/STORY.md parts 3, 4 and 6): layers of facts, rules, what the code offers, the door.
+ * Pure JavaScript: the game is reached only through `bind`, and stories come in and go out only as text.
+ *
+ * What was decided where the document leaves room:
+ *
+ * Facts
+ * - What nothing says is not so: `not` is true of what is denied and of what is unknown.
+ * - A condition without a value accepts any value. Text is compared exactly, capitals included.
+ * - A sentence replaces the one about the same thing, verb and thing in its layer, and keeps its place there.
+ *   `Toma is in the Kitchen` does not take away `Toma is in the Bedroom`: they are two facts.
+ * - `is On` and `is Off` are opposites for a rule and for a layer only: the higher layer wins, and in one layer
+ *   the last one said. `is not On` is Off. For any other thing they are two unrelated facts.
+ * Bindings
+ * - The most precise pattern wins (`Toma is at Desk` before `Toma is at Something`). What a binding reads is never
+ *   looked up in a layer. What can be set but not read is set and also kept, since the World cannot answer for it.
+ * - In a layer that does not count when it is told (off, or in another language), `set` and `run` are not called;
+ *   the sentence is kept (a command is not), and nothing is called when the layer counts again.
+ * - `true` and `false` from read() are said and denied; a number or a text is a value. A read() that throws, or
+ *   that names a thing the language cannot write, is reported once and says nothing.
+ * Telling
+ * - The default layer is the highest story layer that counts now, not one that is off or in another language
+ *   (when none counts, the highest of all). It is chosen before the new text is added.
+ * - `5 more` told directly is worked out once and kept as its result. In a rule, it is worked out each time.
+ * - `Something`, `Nothing` and comparisons only ask: they are refused outside a `when`, as `5 more` is inside one.
+ * - The name of a rule or of a layer is not a new word where it is defined.
+ * - When a `set` refuses, the ones already made are set back to what the World said before (what cannot be read
+ *   cannot be set back). Commands run last, and cannot be taken back.
+ * Rules
+ * - All rules of a pass are looked at before any of them acts; then again, until nothing happens.
+ * - A rule that is off, or that has reached its Limit, still follows its `when`: switched on again, it waits for
+ *   the next time it becomes true. Its memory goes by name: telling it again changes it without making it new,
+ *   forgetting it does. `load` keeps the memory of the rules that are still there.
+ * - A moment is gone after the update, so the same moment raised for the next update makes its rules happen again.
+ * - A rule that says a layer `is On`, `is Off` or `speaks` a language says it in Session: a reset undoes it, the
+ *   exported story does not change, and telling the same thing directly takes over again.
+ */
+import { nearest, parse, parseThing, sentence, serialize, thingId, verbBase, verbId } from './lang.js';
+
+const FORMAT = 1;
+const PASSES = 20;
+const KEPT = 50;
+const DEFAULT = 'Story';
+const ANY = 'something';
+const NONE = 'nothing';
+const RESERVED = new Set(['world', 'session', 'moment']);
+
+/** Facts by verb, then by the two things. An entry is { s, v, o, subject, verb, object, not, value }; o is '' for none. */
+function createIndex() {
+  const verbs = new Map();
+  const pair = (s, o) => `${s}|${o}`;
+  return {
+    get: (s, v, o) => verbs.get(v)?.get(pair(s, o)),
+    put(entry) {
+      if (!verbs.has(entry.v)) verbs.set(entry.v, new Map());
+      verbs.get(entry.v).set(pair(entry.s, entry.o), entry);
+    },
+    drop: (s, v, o) => verbs.get(v)?.delete(pair(s, o)),
+    of: (v) => verbs.get(v)?.values() ?? [],
+    all: () => [...verbs.values()].flatMap((facts) => [...facts.values()]),
+  };
+}
+
+const wild = (id) => id === ANY || id === NONE;
+const cut = (list) => list.splice(0, Math.max(0, list.length - KEPT));
+/** 0.1 more, three times, is 0.3. */
+const round = (number) => Number(number.toPrecision(12));
+
+export function createEngine({ language = () => 'en' } = {}) {
+  const bindings = new Map();
+  const aliases = new Map();
+  const listeners = new Set();
+  /** Words given by the code: id → label. */
+  const declared = { things: new Map(), verbs: new Map() };
+  /** Every word known now; remade with the layers. */
+  let known = { things: new Map(), verbs: new Map() };
+
+  /** The story layers, lowest first: { id, name, on, language, items, index }. */
+  let story = [];
+  let session = createIndex();
+  let moments = createIndex();
+  let world = createIndex();
+  /** What the layers' own state says (`Episode One is Off`), for whoever asks about them by name. */
+  let about = createIndex();
+  let counting = [];
+  let rules = [];
+  let signature = null;
+  /** Per rule: how often it happened and whether its `when` was true when last looked at. */
+  let memory = new Map();
+
+  let dirty = true;
+  let stale = true;
+  let evaluating = false;
+  const log = { happened: [], refused: [], fresh: [] };
+  const complained = new Set();
+  const writable = new Map();
+  const momentsRead = new Map();
+
+  const emit = (event) => [...listeners].forEach((fn) => fn(event));
+  const note = (list, ...entries) => {
+    list.push(...entries);
+    cut(list);
+  };
+  /** Something wrong on the side of the code: said once. */
+  const complain = (text, why) => {
+    if (complained.has(text + why)) return;
+    complained.add(text + why);
+    note(log.refused, { line: 0, column: 0, text, why });
+  };
+
+  // ─── Words ──────────────────────────────────────────────────────────────────────────────────────
+
+  const key = (label) => {
+    const id = thingId(label);
+    return aliases.get(id) ?? id;
+  };
+  const keys = (fact) => ({ s: key(fact.subject), v: verbId(fact.verb), o: fact.object ? key(fact.object) : '' });
+  const entry = (fact) => ({ ...keys(fact), ...fact, object: fact.object ?? null, not: Boolean(fact.not) });
+  const thingLabel = (id, label) => known.things.get(id) ?? label;
+  /** A fact with every word as it was first written. */
+  const tidy = (fact) => ({
+    ...fact,
+    subject: thingLabel(fact.s, fact.subject),
+    verb: known.verbs.get(fact.v) ?? fact.verb,
+    object: fact.object ? thingLabel(fact.o, fact.object) : null,
+  });
+
+  const learnThing = (words, label) => {
+    const id = key(label);
+    if (!wild(id) && !words.things.has(id)) words.things.set(id, label);
+  };
+  const learnFact = (words, fact) => {
+    learnThing(words, fact.subject);
+    if (fact.object) learnThing(words, fact.object);
+    const v = fact.v ?? verbId(fact.verb);
+    if (!words.verbs.has(v)) words.verbs.set(v, fact.verb);
+  };
+  const learnItem = (words, item) => {
+    if (item.kind === 'fact') return learnFact(words, item);
+    learnThing(words, item.name);
+    for (const fact of [...item.when, ...item.then]) learnFact(words, fact);
+  };
+  const declare = (fact) => {
+    learnFact(declared, fact);
+    learnFact(known, fact);
+  };
+
+  // The words the rules of the language themselves use.
+  for (const text of ['Something is On', 'Something is Off', 'Something has Limit', 'Something speaks']) declare(parse(text).statements[0]);
+
+  /** The one plain sentence a caller of the code gives; a mistake there is the developer's, so it throws. */
+  function one(text) {
+    const { statements, errors } = parse(text);
+    if (errors.length) throw new Error(`[story] "${text}": ${errors[0].message}`);
+    if (statements.length !== 1 || statements[0].kind !== 'fact' || statements[0].compare || statements[0].change) throw new Error(`[story] "${text}" is not one plain sentence`);
+    return statements[0];
+  }
+
+  // ─── What the code offers ───────────────────────────────────────────────────────────────────────
+
+  const slot = (s, v, o) => `${v}|${s}|${o}`;
+
+  /** The most precise binding for a fact that can do this (`read`, `set` or `run`). */
+  function bound({ s, v, o }, able) {
+    for (const subject of [s, ANY]) {
+      for (const object of o ? [o, ANY] : ['']) {
+        const binding = bindings.get(slot(subject, v, object));
+        if (binding?.[able]) return binding;
+      }
+    }
+    return null;
+  }
+
+  function bind(pattern, { read, set, run } = {}) {
+    const fact = one(pattern);
+    const ids = keys(fact);
+    if (fact.not || fact.value !== undefined || ids.s === NONE || ids.o === NONE) throw new Error(`[story] "${pattern}": a pattern has no \`not\`, no value and no \`Nothing\``);
+    if (read && ids.s === ANY && ids.o === ANY) throw new Error(`[story] "${pattern}": a pattern that is read can have \`Something\` in one place only`);
+    bindings.set(slot(ids.s, ids.v, ids.o), { ...ids, fact, read, set, run });
+    declare(fact);
+    // From now on the World says it, not what a rule once said.
+    for (const said of session.all()) if (bound(said, 'read')) session.drop(said.s, said.v, said.o);
+    dirty = stale = true;
+  }
+
+  /** Whether the language can write this name in this place (`Room 2` cannot be a second thing: 2 would be its value). */
+  function canWrite(label, second) {
+    const id = `${second}${label}`;
+    if (!writable.has(id)) writable.set(id, typeof label === 'string' && parseThing(label) !== null && !(second && /\s\d+$/.test(label)));
+    return writable.get(id);
+  }
+
+  function readBinding(binding, into) {
+    const { fact, s, o } = binding;
+    let found;
+    try {
+      found = binding.read();
+    } catch (err) {
+      return complain(sentence(fact), `the game could not say it: ${err.message}`);
+    }
+    if (found === undefined || found === null) return;
+    const put = (ids, value) => {
+      if (typeof value === 'number' ? !Number.isFinite(value) : !['string', 'boolean'].includes(typeof value)) return;
+      into.put({ s, v: binding.v, o, ...fact, ...ids, not: value === false, value: typeof value === 'boolean' ? undefined : value });
+    };
+    if (s !== ANY && o !== ANY) return put({}, found);
+    if (!Array.isArray(found)) return complain(sentence(fact), 'the game has to answer with a list of names');
+    for (const each of found) {
+      const [label, value = true] = Array.isArray(each) ? each : [each];
+      if (!canWrite(label, s !== ANY)) {
+        complain(sentence(fact), `the game speaks of "${label}", which the language cannot write as a name here`);
+        continue;
+      }
+      const id = key(label);
+      learnThing(declared, label);
+      learnThing(known, label);
+      put(s === ANY ? { s: id, subject: label } : { o: id, object: label }, value);
+    }
+  }
+
+  function readWorld() {
+    world = createIndex();
+    for (const binding of bindings.values()) if (binding.read) readBinding(binding, world);
+    stale = false;
+  }
+
+  /** What `set` and `run` are given. */
+  const given = (fact) => {
+    const { subject, verb, object, not, value } = tidy(fact);
+    return { subject, verb, object, not, value };
+  };
+
+  // ─── The pile ───────────────────────────────────────────────────────────────────────────────────
+
+  /** On, off, or not said (undefined) about a name, in one index. */
+  function switched(index, id) {
+    const on = index.get(id, 'is', 'on');
+    const off = index.get(id, 'is', 'off');
+    if (on && !on.not) return true;
+    if (off && !off.not) return false;
+    return on ? false : off ? true : undefined;
+  }
+
+  const isOn = (layer) => switched(session, layer.id) ?? layer.on;
+  function tongue(layer) {
+    const said = session.get(layer.id, 'speak', '');
+    return said ? (said.not ? null : said.value) : layer.language;
+  }
+  const counts = (layer) => {
+    const own = tongue(layer);
+    return isOn(layer) && (!own || own === language());
+  };
+
+  /** Brings the indexes, the words and the rules in force up to date with the layers. */
+  function refresh() {
+    if (dirty) {
+      known = { things: new Map(declared.things), verbs: new Map(declared.verbs) };
+      for (const layer of story) {
+        learnThing(known, layer.name);
+        layer.index = createIndex();
+        for (const item of layer.items) {
+          learnItem(known, item);
+          if (item.kind !== 'fact') continue;
+          const fact = entry(item);
+          if (!bound(fact, 'read')) layer.index.put(fact);
+        }
+      }
+      for (const fact of session.all()) learnFact(known, fact);
+    }
+    const now = story.map((layer) => `${layer.id}:${isOn(layer)}:${tongue(layer)}:${counts(layer)}`).join('|');
+    if (!dirty && now === signature) return;
+    dirty = false;
+    signature = now;
+    counting = story.filter(counts);
+    about = createIndex();
+    for (const layer of story) {
+      const state = { s: layer.id, subject: layer.name, not: false };
+      const own = tongue(layer);
+      about.put({ ...state, v: 'is', o: isOn(layer) ? 'on' : 'off', verb: 'is', object: isOn(layer) ? 'On' : 'Off' });
+      if (own) about.put({ ...state, v: 'speak', o: '', verb: 'speaks', object: null, value: own });
+    }
+    const byName = new Map();
+    for (const layer of counting) {
+      for (const item of layer.items) {
+        if (item.kind === 'rule') byName.set(key(item.name), { id: key(item.name), rule: item, when: item.when.map(entry), then: item.then.map(entry) });
+      }
+    }
+    rules = [...byName.values()];
+  }
+
+  /** The indexes from the top down. */
+  const pile = () => [moments, session, about, ...counting.map((layer) => layer.index).reverse(), world];
+
+  function resolve({ s, v, o }) {
+    for (const index of pile()) {
+      const found = index.get(s, v, o);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
+  /** Every fact that wins and passes the test, lowest layer first, but for the state of the layers. `v` narrows it to one verb. */
+  function facts(test, v) {
+    const found = new Map();
+    for (const index of pile().reverse()) {
+      if (index === about) continue;
+      for (const fact of v === undefined ? index.all() : index.of(v)) found.set(slot(fact.s, fact.v, fact.o), fact);
+    }
+    return [...found.values()].filter(test);
+  }
+
+  // ─── Asking ─────────────────────────────────────────────────────────────────────────────────────
+
+  function agrees(fact, { value, compare }) {
+    if (value === undefined) return true;
+    if (!compare) return fact.value === value || (typeof value === 'boolean' && fact.value === undefined && value);
+    if (typeof fact.value !== 'number') return false;
+    if (compare === 'more than') return fact.value > value;
+    if (compare === 'less than') return fact.value < value;
+    return compare === 'at least' ? fact.value >= value : fact.value <= value;
+  }
+
+  /** The facts said that fit a sentence with `Something` or `Nothing` in it. */
+  const fitting = (asked, not = false) =>
+    facts((fact) => fact.not === not && (wild(asked.s) || fact.s === asked.s) && (wild(asked.o) ? fact.o !== '' : fact.o === asked.o) && agrees(fact, asked), asked.v);
+
+  function holds(asked) {
+    let so;
+    if (wild(asked.s) || wild(asked.o)) {
+      const none = asked.s === NONE || asked.o === NONE;
+      so = fitting(asked).length > 0 !== none;
+    } else {
+      const fact = resolve(asked);
+      so = Boolean(fact) && !fact.not && agrees(fact, asked);
+    }
+    return so !== asked.not;
+  }
+
+  function ask(text) {
+    refresh();
+    readWorld();
+    const lines = (list) => list.map((fact) => sentence(tidy(fact))).join('\n');
+    const name = parseThing(text);
+    if (name) {
+      const id = key(name);
+      const own = ['on', 'off', ''].map((o) => about.get(id, o ? 'is' : 'speak', o)).filter(Boolean);
+      const rest = facts((fact) => fact.s === id || fact.o === id).filter((fact) => !own.some((mine) => mine.v === fact.v && mine.o === fact.o));
+      return lines([...own, ...rest]);
+    }
+    const { statements, errors } = parse(text);
+    if (errors.length) return errors.map(({ line, column, message }) => `// line ${line}, column ${column}: ${message}`).join('\n');
+    return statements
+      .map((statement) => {
+        if (statement.kind !== 'fact') return `// \`${statement.name}\`: only things and sentences can be asked about`;
+        if (statement.change) return `// \`${statement.change}\` changes a number: it cannot be asked about`;
+        const asked = entry(statement);
+        const { s, o, not } = asked;
+        if (s === NONE || o === NONE) return holds(asked) ? lines([asked]) : lines(fitting(asked, false));
+        if (s === ANY || o === ANY) return lines(fitting(asked, not));
+        const fact = resolve(asked);
+        // `Toma holds`: the second thing is left open, unless the sentence is complete without it.
+        if (!fact && !o && asked.value === undefined) {
+          const open = fitting({ ...asked, o: ANY }, not);
+          if (open.length) return lines(open);
+        }
+        if (holds(asked)) return lines([asked.value === undefined && !not ? fact : asked]);
+        return lines([not ? fact : { ...asked, not: true }]);
+      })
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  // ─── Rules ──────────────────────────────────────────────────────────────────────────────────────
+
+  const refusal = ({ line, column }, text, why) => ({ line, column, text, why });
+
+  /** Why the code cannot take this fact, or null. */
+  function objection(fact) {
+    if (bound(fact, 'set')) return null;
+    if (bound(fact, 'run')) return fact.not ? 'a command can be given, not denied' : null;
+    if (!bound(fact, 'read')) return null;
+    const { subject, verb, object, not } = tidy(fact);
+    return `the story cannot make ${[subject, ...(not ? ['not'] : []), verbBase(verb), ...(object ? [object] : [])].join(' ')}`;
+  }
+
+  /** `5 more` → the number it comes to, from what is so now. */
+  function amount(fact, now = resolve(fact)) {
+    if (!fact.change) return fact.value;
+    const from = now && !now.not && typeof now.value === 'number' ? now.value : 0;
+    return round(fact.change === 'more' ? from + fact.value : from - fact.value);
+  }
+
+  const isLayer = (id) => story.some((layer) => layer.id === id);
+  const isRule = (id) => story.some((layer) => layer.items.some((item) => item.kind === 'rule' && key(item.name) === id));
+
+  function say(fact) {
+    if (fact.v === 'is' && (isLayer(fact.s) || isRule(fact.s))) {
+      if (fact.o === 'on') session.drop(fact.s, 'is', 'off');
+      if (fact.o === 'off') session.drop(fact.s, 'is', 'on');
+    }
+    learnFact(known, fact);
+    session.put(fact);
+  }
+
+  /** One sentence of a `then`. */
+  function act(fact, rule) {
+    try {
+      const why = objection(fact);
+      if (why) throw new Error(why);
+      if (stale) readWorld();
+      const { change, compare, ...plain } = fact;
+      const result = { ...plain, value: amount(fact) };
+      const setter = bound(fact, 'set');
+      if (setter) setter.set(given(result));
+      else if (bound(fact, 'run')) return void bound(fact, 'run').run(given(result));
+      if (!setter || !bound(fact, 'read')) say(result);
+    } catch (err) {
+      note(log.refused, { ...refusal(fact, sentence(fact), err.message), rule: rule.name });
+    } finally {
+      if (bound(fact, 'set') || bound(fact, 'run')) stale = true;
+    }
+  }
+
+  function mayHappen(id) {
+    for (const index of pile()) {
+      const on = switched(index, id);
+      if (on === false) return false;
+      if (on) break;
+    }
+    const limit = resolve({ s: id, v: 'have', o: 'limit' });
+    return !(limit && !limit.not && typeof limit.value === 'number' && memory.get(id).count >= limit.value);
+  }
+
+  /** Lets the rules happen until none does. */
+  function evaluate() {
+    if (evaluating) return []; // told from inside a rule: the passes under way will see it
+    evaluating = true;
+    const names = [];
+    try {
+      for (let pass = 0; ; pass++) {
+        refresh();
+        if (stale) readWorld();
+        const due = [];
+        for (const each of rules) {
+          const now = each.when.every(holds);
+          const past = memory.get(each.id) ?? { name: each.rule.name, count: 0, was: false };
+          memory.set(each.id, past);
+          if (now && !past.was && mayHappen(each.id)) due.push(each);
+          past.was = now;
+        }
+        if (!due.length) break;
+        if (pass === PASSES) {
+          const text = due.map(({ rule }) => rule.name).join(', ');
+          complain(text, `these rules set each other off without end: stopped after ${PASSES} rounds`);
+          break;
+        }
+        for (const { id, rule, then } of due) {
+          memory.get(id).count += 1;
+          names.push(rule.name);
+          note(log.happened, rule.name);
+          for (const fact of then) act(fact, rule);
+          emit({ type: 'rule', name: rule.name });
+        }
+      }
+    } finally {
+      evaluating = false;
+    }
+    return names;
+  }
+
+  function update() {
+    stale = true;
+    const names = evaluate();
+    if (moments.all().length) {
+      moments = createIndex();
+      // What was true only for that moment can become true again at the next one.
+      for (const { id, when } of rules) {
+        const past = memory.get(id);
+        if (past?.was) past.was = when.every(holds);
+      }
+    }
+    return names;
+  }
+
+  function moment(text) {
+    if (!momentsRead.has(text)) {
+      if (momentsRead.size > 500) momentsRead.clear();
+      momentsRead.set(text, one(text));
+    }
+    const fact = entry(momentsRead.get(text));
+    if (wild(fact.s) || wild(fact.o)) throw new Error(`[story] "${text}": a moment names its things`);
+    declare(fact);
+    moments.put(fact);
+  }
+
+  // ─── The door ───────────────────────────────────────────────────────────────────────────────────
+
+  /** Whether a sentence is about a layer itself: `is On`, `is Off`, `speaks "fr"`. */
+  const isAbout = ({ v, o, value, not }) => (v === 'is' && (o === 'on' || o === 'off')) || (v === 'speak' && !o && (typeof value === 'string' || (not && value === undefined)));
+
+  /** What is wrong with the form of a sentence, in a `when` or outside one. */
+  function misplaced(fact, asking) {
+    if (asking) return fact.change ? `\`${fact.change}\` after a number changes it: compare with \`more than\` or \`less than\`` : null;
+    if (fact.compare) return `\`${fact.compare}\` only asks: it belongs in a \`when\``;
+    if (wild(fact.s) || wild(fact.o)) return `\`${wild(fact.s) ? fact.subject : fact.object}\` only asks: name the thing, or put the sentence in a \`when\``;
+    return fact.change && fact.not ? 'a change cannot be denied' : null;
+  }
+
+  /** Reads a text against a copy of the layers. Nothing of the engine changes here. */
+  function stage(text, { base, layer: wanted, bindingsApply = true }) {
+    const { statements, errors } = parse(text);
+    const lines = String(text ?? '').split('\n');
+    const refused = errors.map((error) => refusal(error, (lines[error.line - 1] ?? '').trim(), error.message));
+    const refuse = (statement, why) => refused.push(refusal(statement, statement.kind === 'fact' ? sentence(statement) : statement.name, why));
+    const layers = base.map((layer) => ({ ...layer, items: layer.items.map((item) => ({ ...item })) }));
+    const find = (id) => layers.find((layer) => layer.id === id);
+    const add = (name) => {
+      const layer = { id: key(name), name, on: true, language: null, items: [], index: createIndex() };
+      layers.push(layer);
+      return layer;
+    };
+    const badName = (name) => {
+      if (RESERVED.has(key(name))) return `\`${name}\` is a layer of the game itself: a story layer needs another name`;
+      return wild(key(name)) ? `\`${name}\` stands for other things: it cannot be a name` : null;
+    };
+
+    const groups = statements.filter((statement) => statement.kind === 'layer');
+    const flat = statements.flatMap((statement) => (statement.kind === 'layer' ? statement.statements : [statement]));
+    const layerIds = new Set([...layers.map(({ id }) => id), ...groups.map(({ name }) => key(name))]);
+    const ruleIds = new Set([...layers.flatMap(({ items }) => items), ...flat].filter(({ kind }) => kind === 'rule').map(({ name }) => key(name)));
+
+    let home = [...layers].reverse().find(counts) ?? layers.at(-1);
+    if (wanted !== undefined) {
+      const name = parseThing(wanted);
+      const why = name ? badName(name) : 'the name of a layer is a thing, written with a capital letter';
+      if (why) refused.push({ line: 0, column: 0, text: String(wanted), why });
+      else {
+        layerIds.add(key(name));
+        home = find(key(name)) ?? { name };
+      }
+    }
+    /** The layer for the sentences outside any group, made when the first of them comes. */
+    const target = () => {
+      if (!home?.items) home = find(key(home?.name ?? DEFAULT)) ?? add(home?.name ?? DEFAULT);
+      return home;
+    };
+
+    /** The words of a text that nothing used before it. */
+    function freshWords() {
+      const fresh = [];
+      const seen = new Set();
+      const meet = (kind, id, word, statement) => {
+        const words = kind === 'thing' ? known.things : known.verbs;
+        if (!id || wild(id) || words.has(id) || seen.has(kind + id) || (kind === 'thing' && (layerIds.has(id) || ruleIds.has(id)))) return;
+        seen.add(kind + id);
+        const labels = kind === 'thing' ? [...words.values(), ...aliasLabels.values()] : words.values();
+        fresh.push({ word, kind, near: nearest(word, labels), statement });
+      };
+      for (const item of flat) {
+        for (const fact of item.kind === 'rule' ? [...item.when, ...item.then] : [item]) {
+          const { s, v, o } = keys(fact);
+          meet('thing', s, fact.subject, fact);
+          meet('verb', v, fact.verb, fact);
+          meet('thing', o, fact.object, fact);
+        }
+      }
+      return fresh;
+    }
+
+    /** Walks the text: each(statement, layer) for facts and rules, layer being a function that gives it. */
+    function walk(each) {
+      for (const statement of statements) {
+        if (statement.kind !== 'layer') {
+          each(statement, target);
+          continue;
+        }
+        const why = badName(statement.name);
+        if (why) {
+          refuse(statement, why);
+          continue;
+        }
+        const layer = find(key(statement.name)) ?? add(statement.name);
+        for (const inner of statement.statements) each(inner, () => layer);
+      }
+    }
+
+    function checkRule(rule) {
+      const why = badName(rule.name);
+      if (why) refuse(rule, why);
+      for (const fact of rule.when) {
+        const wrong = misplaced(entry(fact), true);
+        if (wrong) refuse(fact, wrong);
+      }
+      for (const fact of rule.then) {
+        const ids = entry(fact);
+        const wrong = misplaced(ids, false) ?? (bindingsApply ? objection(ids) : null);
+        if (wrong) refuse(fact, wrong);
+      }
+    }
+
+    return { layers, refused, refuse, find, add, layerIds, ruleIds, freshWords, walk, checkRule };
+  }
+
+  /** Labels of the other names, for did-you-mean. */
+  const aliasLabels = new Map();
+
+  /** Forgets what is remembered of rules that are in no layer any more. */
+  function prune() {
+    for (const id of [...memory.keys()]) if (!isRule(id)) memory.delete(id);
+  }
+
+  const answer = (refused, fresh, accepted = [], happened = []) => ({
+    ok: !refused.length,
+    accepted: refused.length ? [] : accepted,
+    refused,
+    fresh: fresh.map(({ word, kind, near }) => ({ word, kind, near })),
+    happened,
+  });
+  const reject = (refused, fresh) => {
+    refused.sort((a, b) => a.line - b.line || a.column - b.column);
+    note(log.refused, ...refused);
+    return answer(refused, fresh);
+  };
+
+  /** Adds a text to a copy of `base`, layers and the state of layers and rules included, without touching the game. */
+  function compose(text, options) {
+    const { bindingsApply = true } = options;
+    const work = stage(text, options);
+    const { refuse } = work;
+    const accepted = [];
+    /** What the code has to do, in order: { fact, layer, item }. */
+    const orders = [];
+    /** Layers whose state is told: Session no longer speaks for them. */
+    const retold = [];
+    /** What is said of a layer before the layer itself is written, further down the same text. */
+    const later = [];
+
+    const put = (layer, item) => {
+      const same =
+        item.kind === 'rule'
+          ? (other) => other.kind === 'rule' && key(other.name) === key(item.name)
+          : (other) => {
+              if (other.kind !== 'fact') return false;
+              const a = keys(other);
+              const b = keys(item);
+              return a.s === b.s && a.v === b.v && a.o === b.o;
+            };
+      const at = layer.items.findIndex(same);
+      if (at < 0) layer.items.push(item);
+      else layer.items[at] = item;
+    };
+
+    work.walk((statement, where) => {
+      if (statement.kind === 'rule') {
+        const before = work.refused.length;
+        work.checkRule(statement);
+        if (work.refused.length > before) return;
+        put(where(), { ...statement });
+        accepted.push({ rule: statement });
+        return;
+      }
+      const fact = entry(statement);
+      const wrong = misplaced(fact, false);
+      if (wrong) return void refuse(statement, wrong);
+      if (work.layerIds.has(fact.s) && isAbout(fact)) {
+        const layer = work.find(fact.s);
+        retold.push({ s: fact.s, v: fact.v });
+        accepted.push({ fact });
+        const apply = (it) => {
+          if (fact.v === 'speak') it.language = fact.not ? null : fact.value;
+          else it.on = (fact.o === 'on') !== fact.not;
+        };
+        if (layer) apply(layer);
+        else later.push({ id: fact.s, name: fact.subject, apply });
+        return;
+      }
+      const why = bindingsApply ? objection(fact) : null;
+      if (why) return void refuse(statement, why);
+      const command = bindingsApply && !bound(fact, 'set') && bound(fact, 'run');
+      const layer = where();
+      const item = { ...statement };
+      accepted.push({ fact: item });
+      if (command) return void orders.push({ layer, item, command });
+      if (fact.v === 'is' && (fact.o === 'on' || fact.o === 'off') && work.ruleIds.has(fact.s)) {
+        const other = fact.o === 'on' ? 'off' : 'on';
+        layer.items = layer.items.filter((it) => !(it.kind === 'fact' && key(it.subject) === fact.s && verbId(it.verb) === 'is' && it.object && key(it.object) === other));
+      }
+      const setter = bindingsApply && bound(fact, 'set');
+      if (setter) orders.push({ layer, item, setter });
+      if (item.change && !(setter && bound(fact, 'read'))) {
+        item.value = amount(fact, below(work.layers, fact));
+        delete item.change;
+      }
+      put(layer, item);
+    });
+    for (const { id, name, apply } of later) apply(work.find(id) ?? work.add(name));
+    return { ...work, accepted, orders, retold };
+  }
+
+  /** What wins for a fact in layers that are being written. */
+  function below(layers, { s, v, o }) {
+    const over = moments.get(s, v, o) ?? session.get(s, v, o);
+    if (over) return over;
+    for (const layer of [...layers].reverse()) {
+      if (!counts(layer)) continue;
+      const found = layer.items.find((item) => {
+        if (item.kind !== 'fact') return false;
+        const ids = keys(item);
+        return ids.s === s && ids.v === v && ids.o === o;
+      });
+      if (found) return found;
+    }
+    return world.get(s, v, o);
+  }
+
+  /** Sets back what a refused text had already set. */
+  function undo(done, before) {
+    const differs = (a, b) => !b || a.not !== b.not || a.value !== b.value;
+    for (const { s, v, o, setter } of [...done].reverse()) {
+      const mine = (fact) => fact.v === v && (setter.s === ANY || fact.s === s) && (setter.o === ANY || fact.o === o);
+      const attempt = (fact) => {
+        try {
+          setter.set(given(fact));
+        } catch {
+          // It refuses the way back too: the World keeps what it has.
+        }
+        readWorld();
+      };
+      readWorld();
+      for (const fact of before.all().filter(mine)) if (differs(fact, world.get(fact.s, fact.v, fact.o))) attempt(fact);
+      for (const fact of world.all().filter(mine)) if (!fact.not && !before.get(fact.s, fact.v, fact.o)) attempt({ ...fact, not: true, value: undefined });
+    }
+  }
+
+  /** Has the game do what the text asks; returns false, with everything set back, when something is refused. */
+  function carryOut({ orders, layers, refuse, retold }) {
+    const told = (layer) => layers.includes(layer) && (retold.some((it) => it.s === layer.id && it.v === 'is') ? layer.on : isOn(layer));
+    const speaks = (layer) => (retold.some((it) => it.s === layer.id && it.v === 'speak') ? layer.language : tongue(layer));
+    const live = (layer) => told(layer) && (!speaks(layer) || speaks(layer) === language());
+    const before = world;
+    const done = [];
+    let fine = true;
+    for (const { layer, item, setter } of orders.filter((order) => order.setter)) {
+      if (item.change) {
+        const { s, v, o } = entry(item);
+        item.value = amount(entry(item), world.get(s, v, o));
+        delete item.change;
+      }
+      if (!live(layer)) continue;
+      try {
+        setter.set(given(entry(item)));
+        done.push({ ...entry(item), setter });
+      } catch (err) {
+        refuse(item, err.message);
+        fine = false;
+      }
+      readWorld();
+    }
+    for (const { layer, item, command } of fine ? orders.filter((order) => order.command) : []) {
+      if (!live(layer)) continue;
+      const fact = entry(item);
+      try {
+        command.run(given({ ...fact, value: amount(fact) }));
+      } catch (err) {
+        refuse(item, err.message);
+        fine = false;
+        break;
+      }
+    }
+    if (!fine) undo(done, before);
+    stale = true;
+    return fine;
+  }
+
+  function commit(layers, retold = []) {
+    story = layers;
+    complained.clear();
+    for (const { s, v } of retold) for (const o of v === 'speak' ? [''] : ['on', 'off']) session.drop(s, v, o);
+    dirty = true;
+    refresh();
+    prune();
+  }
+
+  const written = ({ rule, fact }) => (rule ? serialize([rule]).trim() : sentence(fact));
+
+  function receive(text, { base, layer, strict = false, type }) {
+    refresh();
+    readWorld();
+    const work = compose(text, { base, layer });
+    const fresh = work.freshWords();
+    if (strict) {
+      for (const { word, near, statement } of fresh) {
+        work.refused.push(refusal(statement, sentence(statement), `\`${word}\` is a new word${near ? `: did you mean \`${near}\`?` : ''}`));
+      }
+    }
+    if (work.refused.length || !carryOut(work)) return reject(work.refused, fresh);
+    commit(work.layers, work.retold);
+    note(log.fresh, ...answer([], fresh).fresh);
+    emit({ type });
+    return answer([], fresh, work.accepted.map(written), evaluate());
+  }
+
+  const tell = (text, { layer, strict } = {}) => receive(text, { base: story, layer, strict, type: 'told' });
+  const load = (text) => receive(text, { base: [], type: 'loaded' });
+
+  function forget(text, { layer } = {}) {
+    refresh();
+    const name = parseThing(text);
+    // A name alone is a rule's; it is looked for as a rule would be.
+    const work = stage(name ? '' : text, { base: story, layer });
+    const accepted = [];
+    const retold = [];
+    const drop = (statement, where, test, isAt) => {
+      const at = where.items?.findIndex(test) ?? -1;
+      if (at >= 0) {
+        accepted.push(written(where.items[at].kind === 'rule' ? { rule: where.items[at] } : { fact: where.items[at] }));
+        where.items.splice(at, 1);
+        return;
+      }
+      const others = work.layers.filter((it) => it.items.some(test)).map((it) => `\`${it.name}\``);
+      work.refused.push(refusal(statement, isAt, `the layer \`${where.name}\` does not say this${others.length ? `, but ${others.join(' and ')} does` : ''}`));
+    };
+    const sameRule = (wanted) => (item) => item.kind === 'rule' && key(item.name) === key(wanted);
+    const take = (statement, where) => {
+      if (statement.kind === 'rule') return drop(statement, where, sameRule(statement.name), statement.name);
+      const fact = entry(statement);
+      const own = work.find(fact.s);
+      if (own && isAbout(fact)) {
+        if (fact.v === 'speak') own.language = null;
+        else own.on = true;
+        retold.push({ s: fact.s, v: fact.v });
+        accepted.push(sentence(statement));
+        return;
+      }
+      const test = (item) => {
+        if (item.kind !== 'fact') return false;
+        const ids = keys(item);
+        return ids.s === fact.s && ids.v === fact.v && ids.o === fact.o;
+      };
+      drop(statement, where, test, sentence(statement));
+    };
+    const missing = (label) => ({ name: label ?? DEFAULT });
+    const chosen = layer === undefined ? [...work.layers].reverse().find(counts) ?? work.layers.at(-1) : work.find(key(String(layer)));
+    const home = chosen ?? missing(layer);
+    if (name) drop({ line: 1, column: 1 }, home, sameRule(name), name);
+    else {
+      for (const statement of parse(text).statements) {
+        if (statement.kind !== 'layer') take(statement, home);
+        else for (const inner of statement.statements) take(inner, work.find(key(statement.name)) ?? missing(statement.name));
+      }
+    }
+    if (work.refused.length) return reject(work.refused, []);
+    commit(work.layers, retold);
+    emit({ type: 'told' });
+    return answer([], [], accepted, evaluate());
+  }
+
+  /** The place of a story layer in the pile, by its name; it has to exist. */
+  function layerAt(name) {
+    const at = story.findIndex((layer) => layer.id === key(String(name)));
+    if (at < 0) throw new Error(`there is no story layer called \`${name}\``);
+    return at;
+  }
+
+  function move(name, place) {
+    if (!Number.isInteger(place)) throw new Error('the place of a layer is a whole number, 0 for the lowest');
+    const layers = [...story];
+    const [layer] = layers.splice(layerAt(name), 1);
+    layers.splice(Math.min(Math.max(place, 0), layers.length), 0, layer);
+    commit(layers);
+    emit({ type: 'told' });
+  }
+
+  function remove(name) {
+    const at = layerAt(name);
+    const { id } = story[at];
+    commit(story.filter((_, i) => i !== at), [{ s: id, v: 'is' }, { s: id, v: 'speak' }]);
+    emit({ type: 'told' });
+  }
+
+  function layers() {
+    refresh();
+    readWorld();
+    const own = (name, index, kind) => ({ name, on: true, language: null, sentences: index.all().length, kind });
+    return [
+      own('World', world, 'world'),
+      ...story.map((layer) => ({ name: layer.name, on: isOn(layer), language: tongue(layer), sentences: layer.items.length, kind: 'story' })),
+      own('Session', session, 'session'),
+      own('Moment', moments, 'moment'),
+    ];
+  }
+
+  function exported() {
+    const statements = story.map(({ name, items }) => ({ kind: 'layer', name, statements: items }));
+    for (const { name, on, language: own } of story) {
+      if (!on) statements.push({ kind: 'fact', subject: name, verb: 'is', object: 'Off' });
+      if (own) statements.push({ kind: 'fact', subject: name, verb: 'speaks', object: null, value: own });
+    }
+    return serialize(statements);
+  }
+
+  function words() {
+    refresh();
+    readWorld();
+    const lines = [];
+    for (const { fact, read, set, run } of bindings.values()) {
+      const can = [read && 'reported', set && 'settable', run && 'command'].filter(Boolean);
+      lines.push(`${sentence(fact)} // ${can.join(', ') || 'moment'}`);
+    }
+    for (const [id, label] of known.things) lines.push(`${label} // thing${story.some((layer) => layer.id === id) ? ', layer' : isRule(id) ? ', rule' : ''}`);
+    for (const [id, label] of aliasLabels) lines.push(`${label} // another name of ${thingLabel(aliases.get(id), aliases.get(id))}`);
+    for (const label of known.verbs.values()) lines.push(`${label} // verb`);
+    return `${lines.join('\n')}\n`;
+  }
+
+  function alias(name, thing) {
+    if (parseThing(name) === null || parseThing(thing) === null) throw new Error(`[story] "${name}" and "${thing}" have to be things`);
+    const id = thingId(name);
+    const target = key(thing);
+    if (id === target) throw new Error(`[story] "${name}" is already "${thing}"`);
+    learnThing(declared, thing);
+    aliases.set(id, target);
+    aliasLabels.set(id, name);
+    for (const [other, to] of aliases) if (to === id) aliases.set(other, target);
+    declared.things.delete(id);
+    const said = session.all();
+    session = createIndex();
+    for (const fact of said) session.put(entry(fact));
+    dirty = stale = true;
+  }
+
+  function reset() {
+    session = createIndex();
+    moments = createIndex();
+    memory = new Map();
+    complained.clear();
+    dirty = true;
+    emit({ type: 'reset' });
+  }
+
+  const save = () => ({
+    format: FORMAT,
+    story: exported(),
+    session: serialize(session.all().map((fact) => ({ ...fact, kind: 'fact' }))),
+    rules: [...memory.values()].map(({ name, count, was }) => ({ name, count, was })),
+  });
+
+  function restore(data) {
+    const unknown = (what) => new Error(`the saved story cannot be read: ${what}`);
+    if (!data || typeof data !== 'object' || data.format !== FORMAT) throw unknown('its format is not known');
+    if (typeof data.story !== 'string' || typeof data.session !== 'string' || !Array.isArray(data.rules)) throw unknown('a part is missing');
+    for (const rule of data.rules) {
+      if (typeof rule?.name !== 'string' || !Number.isInteger(rule.count) || rule.count < 0 || typeof rule.was !== 'boolean') throw unknown('a rule is not in order');
+    }
+    refresh();
+    const work = compose(data.story, { base: [], bindingsApply: false });
+    if (work.refused.length) throw unknown(work.refused[0].why);
+    const said = parse(data.session);
+    if (said.errors.length) throw unknown(said.errors[0].message);
+    if (said.statements.some((fact) => fact.kind !== 'fact' || misplaced(entry(fact), false) || fact.change)) throw unknown('its session holds more than plain sentences');
+
+    session = createIndex();
+    for (const fact of said.statements.map(entry)) if (!bound(fact, 'read')) session.put(fact);
+    moments = createIndex();
+    memory = new Map(data.rules.map(({ name, count, was }) => [key(name), { name, count, was }]));
+    commit(work.layers);
+    stale = true;
+    emit({ type: 'loaded' });
+  }
+
+  return {
+    bind,
+    alias,
+    moment,
+    update,
+    tell,
+    forget,
+    ask,
+    layers,
+    move,
+    remove,
+    export: exported,
+    load,
+    report: () => ({ happened: [...log.happened], refused: [...log.refused], fresh: [...log.fresh] }),
+    words,
+    reset,
+    save,
+    restore,
+    on(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+}

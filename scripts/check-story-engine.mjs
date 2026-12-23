@@ -1,0 +1,465 @@
+#!/usr/bin/env bun
+/** The story engine (docs/STORY.md parts 3, 4 and 6) over a small pretend world. No browser. */
+import assert from 'node:assert/strict';
+import { createEngine } from '../src/story/engine.js';
+
+let count = 0;
+function check(name, fn) {
+  try {
+    fn();
+    count += 1;
+    console.log(`ok  ${name}`);
+  } catch (err) {
+    process.exitCode = 1;
+    console.error(`FAIL  ${name}\n${err.stack}`);
+  }
+}
+
+/** An engine bound to a world small enough to be read here; `calls` is all that the story asked of it. */
+function play() {
+  const state = { lang: 'en', lit: false, hunger: 0.42, holds: [], at: 'Front', calls: [] };
+  const engine = createEngine({ language: () => state.lang });
+  const called = (kind, f) => state.calls.push([kind, f.subject, f.not ? 'not' : '', f.verb, f.object, f.value].filter((x) => x !== '' && x !== null && x !== undefined).join(' '));
+  engine.bind('Lamp is Lit', { read: () => state.lit, set: (f) => (called('set', f), (state.lit = !f.not)) });
+  engine.bind('Gotchii has Hunger', {
+    read: () => state.hunger,
+    set(f) {
+      called('set', f);
+      if (typeof f.value !== 'number' || f.value < 0 || f.value > 1) throw new Error('Hunger goes from 0 to 1');
+      state.hunger = f.value;
+    },
+  });
+  engine.bind('Toma holds Something', { read: () => state.holds });
+  engine.bind('Toma is at Something', { read: () => [state.at], set: (f) => (called('set', f), f.not || (state.at = f.object)) });
+  engine.bind('Something says', { run: (f) => called('run', f) });
+  engine.bind('Toma pokes Gotchii', {});
+  engine.alias('You', 'Toma');
+  const tell = (text, options) => {
+    const answer = engine.tell(text, options);
+    assert.deepEqual(answer.refused, [], text);
+    assert.equal(answer.ok, true);
+    return answer;
+  };
+  return { engine, state, tell };
+}
+const pile = (engine) => engine.layers().filter((l) => l.kind === 'story').map((l) => l.name);
+const RULE = 'Hungry Letter when { Gotchii has Hunger more than 0.7. Toma holds Nothing. } then { Letter is on the Desk. Narrator says "Mail." }';
+
+check('the world is read as it is now', () => {
+  const { engine, state } = play();
+  assert.equal(engine.ask('Gotchii has Hunger'), 'Gotchii has Hunger 0.42.');
+  assert.equal(engine.ask('Lamp is Lit'), 'Lamp is not Lit.');
+  Object.assign(state, { hunger: undefined, lit: true, holds: ['Spoon', ['Purse', 3]] });
+  assert.equal(engine.ask('Lamp is Lit'), 'Lamp is Lit.');
+  assert.equal(engine.ask('Toma holds Something'), 'Toma holds Spoon.\nToma holds Purse 3.');
+  assert.equal(engine.ask('Gotchii has Hunger'), 'Gotchii does not have Hunger.');
+});
+
+check('telling keeps what belongs to the story', () => {
+  const { engine, tell } = play();
+  const answer = tell('Letter is from Mother, has Text "Call me.". Toma has Money 0.');
+  assert.deepEqual(answer.accepted, ['Letter is from Mother.', 'Letter has Text "Call me.".', 'Toma has Money 0.']);
+  assert.deepEqual(pile(engine), ['Story']);
+  assert.equal(engine.ask('Toma has Money'), 'Toma has Money 0.');
+  tell('You have Money 5.');
+  assert.equal(engine.ask('Toma has Money'), 'Toma has Money 5.');
+  assert.equal(engine.layers()[1].sentences, 3);
+});
+
+check('ask in its three forms', () => {
+  const { engine, tell } = play();
+  tell('Letter is from Mother. Toma likes the Letter. Radio is Warm. Bulb is not Warm. Radio is Old.');
+  assert.equal(engine.ask('the Letter'), 'Letter is from Mother.\nToma likes Letter.');
+  assert.equal(engine.ask('Something is Warm'), 'Radio is Warm.');
+  assert.equal(engine.ask('Something is not Warm.'), 'Bulb is not Warm.');
+  assert.equal(engine.ask('Radio is Something'), 'Radio is Warm.\nRadio is Old.');
+  assert.equal(engine.ask('Toma likes'), 'Toma likes Letter.');
+  assert.equal(engine.ask('You like Letter'), 'Toma likes Letter.');
+  assert.equal(engine.ask('Radio is Warm'), 'Radio is Warm.');
+  assert.equal(engine.ask('Radio is not Warm'), 'Radio is Warm.');
+  assert.equal(engine.ask('Bulb is Warm'), 'Bulb is not Warm.');
+  assert.equal(engine.ask('Bulb is Old'), 'Bulb is not Old.');
+  assert.equal(engine.ask('Gotchii has Hunger more than 0.4'), 'Gotchii has Hunger more than 0.4.');
+  assert.equal(engine.ask('Gotchii has Hunger 0.5'), 'Gotchii does not have Hunger 0.5.');
+  assert.equal(engine.ask('Toma holds Nothing'), 'Toma holds Nothing.');
+  assert.equal(engine.ask('Toma holds Something'), '');
+  assert.equal(engine.ask('Moon'), '');
+  assert.match(engine.ask('oops'), /^\/\/ line 1, column 1: /);
+});
+
+check('a higher layer supersedes, value and denial', () => {
+  const { engine, tell } = play();
+  tell('Base { Door is Open. Door has Color "red". Wall is Old. }\nChapter { Door is not Open. Door has Color "blue". }');
+  assert.equal(engine.ask('Door'), 'Door is not Open.\nDoor has Color "blue".');
+  assert.equal(engine.ask('Something is Open'), '', 'what is superseded does not match either');
+  engine.move('Chapter', 0);
+  assert.deepEqual(pile(engine), ['Chapter', 'Base']);
+  assert.equal(engine.ask('Door has Color'), 'Door has Color "red".');
+  engine.move('Chapter', 99);
+  tell('Chapter is Off.');
+  assert.equal(engine.ask('Door is Open'), 'Door is Open.');
+  assert.deepEqual(engine.layers().map((l) => [l.name, l.on, l.kind]), [['World', true, 'world'], ['Base', true, 'story'], ['Chapter', false, 'story'], ['Session', true, 'session'], ['Moment', true, 'moment']]);
+  assert.equal(engine.ask('Chapter'), 'Chapter is Off.');
+  tell('Chapter is On.');
+  assert.equal(engine.ask('Door is Open'), 'Door is not Open.');
+  engine.remove('Chapter');
+  assert.equal(engine.ask('Door is Open'), 'Door is Open.');
+  assert.throws(() => engine.remove('Chapter'), /no story layer/);
+  assert.throws(() => engine.move('World', 1), /no story layer/);
+});
+
+check('a layer for one language', () => {
+  const { engine, state, tell } = play();
+  tell('Base { Letter has Text "Hello". Greet when { Lamp is Lit. } then { Narrator says "Hi". } }\nFrench { Letter has Text "Bonjour". Greet when { Lamp is Lit. } then { Narrator says "Salut". } }\nFrench speaks "fr".');
+  assert.equal(engine.ask('Letter'), 'Letter has Text "Hello".');
+  tell('Letter is Short.');
+  state.lang = 'fr';
+  assert.equal(engine.ask('Letter'), 'Letter has Text "Bonjour".\nLetter is Short.');
+  assert.equal(engine.layers()[1].sentences, 3, 'plain sentences went to the layer that counted');
+  assert.equal(engine.layers()[2].language, 'fr');
+  state.lit = true;
+  assert.deepEqual(engine.update(), ['Greet']);
+  assert.deepEqual(state.calls, ['run Narrator says Salut']);
+  state.lang = 'en';
+  assert.deepEqual(engine.update(), [], 'the same rule in another language does not happen again');
+});
+
+check('telling is all or nothing', () => {
+  const { engine, state } = play();
+  const before = JSON.stringify([engine.export(), engine.layers()]);
+  const answer = engine.tell('Letter is Red. Lamp is Lit.\nToma holds the Sponge. oops.\nGotchii has Hunger more than 1. Toma holds Nothing.\nNarrator does not say "x".');
+  assert.equal(answer.ok, false);
+  assert.deepEqual([answer.accepted, answer.happened], [[], []]);
+  assert.deepEqual(answer.refused.map((r) => [r.line, r.column]), [[2, 1], [2, 24], [3, 1], [3, 33], [4, 1]]);
+  assert.equal(answer.refused[0].why, 'the story cannot make Toma hold Sponge');
+  assert.equal(answer.refused[0].text, 'Toma holds Sponge.');
+  assert.deepEqual(state.calls, []);
+  assert.equal(JSON.stringify([engine.export(), engine.layers()]), before);
+  assert.equal(engine.report().refused.length, 5);
+});
+
+check('a set that refuses undoes the ones before it', () => {
+  const { engine, state } = play();
+  const answer = engine.tell('Lamp is Lit. Toma is at the Desk. Letter is Red. Gotchii has Hunger 7. Narrator says "Hi".');
+  assert.deepEqual(answer.refused.map((r) => [r.text, r.why]), [['Gotchii has Hunger 7.', 'Hunger goes from 0 to 1']]);
+  assert.deepEqual([state.lit, state.at, state.hunger], [false, 'Front', 0.42]);
+  assert(!state.calls.some((c) => c.startsWith('run')), 'no command was given');
+  assert.equal(engine.ask('Letter'), '');
+});
+
+check('what the code only reports is refused, in a rule too', () => {
+  const { engine } = play();
+  assert.equal(engine.tell('Toma does not hold the Sponge.').refused[0].why, 'the story cannot make Toma not hold Sponge');
+  const answer = engine.tell('Steal when { Lamp is Lit. } then { Toma holds Spoon. }');
+  assert.deepEqual([answer.ok, answer.refused[0].line, answer.refused[0].column], [false, 1, 36]);
+});
+
+check('set is called once, and the sentence is kept but never consulted', () => {
+  const { engine, state, tell } = play();
+  tell('Lamp is Lit. Gotchii has Hunger 0.1 more.');
+  assert.deepEqual(state.calls, ['set Lamp is Lit', 'set Gotchii has Hunger 0.52']);
+  engine.update();
+  engine.update();
+  assert.equal(state.calls.length, 2);
+  state.lit = false;
+  assert.equal(engine.ask('Lamp is Lit'), 'Lamp is not Lit.');
+  assert.match(engine.export(), /Lamp is Lit\.\n {4}Gotchii has Hunger 0\.52\./);
+  tell('Lamp is not Lit.');
+  assert.equal(state.calls.at(-1), 'set Lamp not is Lit');
+});
+
+check('a layer that does not count sets nothing', () => {
+  const { engine, state, tell } = play();
+  tell('Later { Lamp is Lit. Narrator says "Hi". }\nLater is Off.');
+  assert.deepEqual(state.calls, []);
+  assert.match(engine.export(), /Lamp is Lit/);
+});
+
+check('commands run and are not kept', () => {
+  const { engine, state, tell } = play();
+  tell('Narrator says "Hello.".');
+  assert.deepEqual(state.calls, ['run Narrator says Hello.']);
+  assert.equal(engine.export().includes('says'), false);
+});
+
+check('a rule happens at the moment its when becomes true', () => {
+  const { engine, state, tell } = play();
+  assert.deepEqual(tell(RULE).happened, []);
+  assert.deepEqual(engine.update(), []);
+  state.hunger = 0.8;
+  assert.deepEqual(engine.update(), ['Hungry Letter']);
+  assert.deepEqual(engine.update(), []);
+  assert.equal(engine.ask('Letter'), 'Letter is on Desk.');
+  assert.deepEqual(state.calls, ['run Narrator says Mail.']);
+  state.holds = ['Spoon'];
+  engine.update();
+  state.holds = [];
+  assert.deepEqual(engine.update(), ['Hungry Letter']);
+  assert.deepEqual(engine.report().happened, ['Hungry Letter', 'Hungry Letter']);
+  assert.deepEqual(tell('Cold when { Gotchii has Hunger at least 0.8. } then { Room is Cold. }').happened, ['Cold'], 'true when told');
+});
+
+check('rules follow from one another, and those that never end are stopped', () => {
+  const { engine, state, tell } = play();
+  tell('One when { Lamp is Lit. } then { Chain is Pulled. } Two when { Chain is Pulled. } then { Chain is not Pulled. Bell is Loud. }');
+  state.lit = true;
+  assert.deepEqual(engine.update(), ['One', 'Two']);
+  assert.equal(engine.ask('Bell is Loud'), 'Bell is Loud.');
+  tell('Tick when { Coin is Up. } then { Coin is not Up. } Tock when { Coin is not Up. } then { Coin is Up. }');
+  const last = engine.report().refused.at(-1);
+  assert.match(last.why, /without end/);
+  assert(engine.report().happened.length <= 50);
+});
+
+check('Limit, Off and On', () => {
+  const { engine, state, tell } = play();
+  const flick = () => {
+    state.lit = false;
+    engine.update();
+    state.lit = true;
+    return engine.update().length;
+  };
+  tell('Ding when { Lamp is Lit. } then { Bell is Loud. }\nDing has Limit 2.');
+  assert.deepEqual([flick(), flick(), flick()], [1, 1, 0]);
+  tell('Ding has Limit 9. Ding is Off.');
+  assert.equal(flick(), 0);
+  assert.deepEqual(tell('Ding is On.').happened, [], 'it waits for the next time');
+  assert.equal(flick(), 1);
+  assert.doesNotMatch(engine.export(), /Ding is Off/);
+  tell('Ding is not On.');
+  assert.equal(flick(), 0);
+  tell('Above { Ding is not Off. }');
+  assert.equal(flick(), 1);
+});
+
+check('a rule in a higher layer replaces the one of the same name', () => {
+  const { engine, state, tell } = play();
+  tell('Low { Ding when { Lamp is Lit. } then { Bell is Loud. } }\nHigh { Ding when { Lamp is Lit. } then { Bell is Soft. } }');
+  state.lit = true;
+  assert.deepEqual(engine.update(), ['Ding']);
+  assert.equal(engine.ask('Bell'), 'Bell is Soft.');
+});
+
+check('a rule can turn a layer on; a reset takes it back', () => {
+  const { engine, state, tell } = play();
+  tell('One { Door is Closed. Next when { Lamp is Lit. } then { Two is On. } }\nTwo { Door is not Closed. Open when { Two is On. } then { Bell is Loud. } }\nTwo is Off.');
+  assert.equal(engine.ask('Door is Closed'), 'Door is Closed.');
+  state.lit = true;
+  assert.deepEqual(engine.update(), ['Next', 'Open']);
+  assert.equal(engine.ask('Door is Closed'), 'Door is not Closed.');
+  assert.match(engine.export(), /Two is Off\./);
+  engine.reset();
+  assert.equal(engine.ask('Door is Closed'), 'Door is Closed.');
+  assert.deepEqual(engine.update(), ['Next', 'Open']);
+  tell('Two is Off.');
+  assert.equal(engine.ask('Door is Closed'), 'Door is Closed.', 'told directly, it takes over');
+});
+
+check('a moment lasts one update', () => {
+  const { engine, tell } = play();
+  tell('Ouch when { Toma pokes Gotchii. } then { Gotchii has Pokes 1 more. }');
+  engine.moment('Toma pokes Gotchii');
+  assert.equal(engine.ask('Toma pokes Gotchii'), 'Toma pokes Gotchii.');
+  assert.deepEqual(engine.update(), ['Ouch']);
+  assert.equal(engine.ask('Toma pokes Gotchii'), 'Toma does not poke Gotchii.');
+  assert.deepEqual(engine.update(), []);
+  engine.moment('Toma pokes Gotchii');
+  engine.update();
+  engine.moment('You poke Gotchii.');
+  assert.deepEqual(engine.update(), ['Ouch'], 'again at the very next update');
+  assert.equal(engine.ask('Gotchii has Pokes'), 'Gotchii has Pokes 3.');
+  assert.throws(() => engine.moment('Toma'), /story/);
+});
+
+check('more and less, on the story and on the world', () => {
+  const { engine, state, tell } = play();
+  tell('Toma has Money 5. Toma has Money 2 less.');
+  assert.equal(engine.ask('Toma has Money'), 'Toma has Money 3.');
+  tell('Eat when { Lamp is Lit. } then { Gotchii has Hunger 0.1 less. Gotchii has Hunger 0.2 less. Toma has Money 1 less. Toma has Debt 1 less. }');
+  state.lit = true;
+  engine.update();
+  assert.equal(state.hunger, 0.12);
+  assert.equal(engine.ask('Toma has Something'), 'Toma has Money 2.\nToma has Debt -1.');
+  assert.match(engine.export(), /Toma has Money 3\./);
+  state.lit = false;
+  engine.update();
+  state.lit = true;
+  engine.update();
+  assert.match(engine.report().refused.at(-1).why, /from 0 to 1/);
+  assert.equal(engine.report().refused.at(-1).rule, 'Eat');
+  assert.equal(engine.ask('Toma has Money'), 'Toma has Money 1.', 'the rest of the rule is still done');
+});
+
+check('conditions: comparisons, not, Something, Nothing', () => {
+  const { engine, state, tell } = play();
+  state.holds = ['Spoon'];
+  tell('Cup has Water 3. Door is not Open.');
+  const so = (when) => {
+    const { happened } = tell(`Probe when { ${when} } then { Probe is Done. }`);
+    engine.forget('Probe');
+    return happened.length === 1;
+  };
+  for (const yes of ['Cup has Water.', 'Cup has Water 3.', 'Cup has Water at least 3.', 'Cup has Water at most 3.', 'Cup has Water more than 2.', 'Cup has Water less than 4.', 'Cup does not have Water 4.', 'Door is not Open.', 'Window is not Open.', 'Toma holds Something.', 'Something holds Spoon.', 'Nothing holds Fork.', 'Something has Water more than 2.', 'Bowl does not hold Something.', 'You hold Spoon.'])
+    assert(so(yes), yes);
+  for (const no of ['Cup has Water 4.', 'Cup has Water more than 3.', 'Cup has Water less than 3.', 'Cup has Tea at least 0.', 'Cup does not have Water.', 'Door is Open.', 'Toma holds Nothing.', 'Something is Open.', 'Nothing has Water.', 'Toma does not hold Something.', 'Toma holds Spoon. Toma holds Fork.'])
+    assert(!so(no), no);
+  assert.equal(engine.tell('Probe when { Cup has Water 5 more. } then { Probe is Done. }').ok, false);
+});
+
+check('new words, and did you mean', () => {
+  const { engine, tell } = play();
+  const first = tell('Kitchen is Warm. Toma visits Kitchen. Smell when { Kitchen is Warm. } then { Toma sniffs. }');
+  assert.deepEqual(first.fresh.map((f) => [f.word, f.kind]), [['Kitchen', 'thing'], ['Warm', 'thing'], ['visits', 'verb'], ['sniffs', 'verb']]);
+  const slip = tell('Kichen is Warm. You visit Moon. Smell has Limit 1.');
+  assert.deepEqual(slip.fresh, [{ word: 'Kichen', kind: 'thing', near: 'Kitchen' }, { word: 'Moon', kind: 'thing', near: undefined }]);
+  const strict = engine.tell('Garden { Toma vists Kitchen. }', { strict: true });
+  assert.deepEqual([strict.ok, strict.refused[0].why, strict.refused[0].column], [false, '`vists` is a new word: did you mean `visits`?', 10]);
+  assert.equal(engine.tell('Peek when { Lamp is Lit. } then { Toma visits Kitchen. }', { strict: true }).ok, true, 'the name of a rule is not a new word');
+  engine.forget('Kichen is Warm.');
+  assert.equal(tell('Kichen is Warm.').fresh.length, 1, 'a forgotten word is new again');
+  assert.equal(engine.report().fresh.length, 7);
+});
+
+check('where a text goes', () => {
+  const { engine, tell } = play();
+  tell('Base { Wall is Old. }');
+  tell('Door is Old.');
+  assert.deepEqual(engine.layers()[1].sentences, 2);
+  tell('Roof is Old.', { layer: 'the Attic' });
+  tell('Base { Floor is Old. } Bed is Old.');
+  assert.deepEqual(engine.layers().slice(1, 3).map((l) => [l.name, l.sentences]), [['Base', 3], ['Attic', 2]]);
+  for (const bad of ['World { Lamp is Lit. }', 'Nothing { Lamp is Lit. }']) assert.equal(engine.tell(bad).ok, false, bad);
+  for (const layer of ['Session', 'attic', '']) assert.equal(engine.tell('Lamp is Old.', { layer }).ok, false, layer);
+});
+
+check('forgetting', () => {
+  const { engine, state, tell } = play();
+  tell(`Base { Wall is Old. ${RULE} }\nTop { Door is not Open. }\nTop is Off. Top speaks "fr".`);
+  const no = engine.forget('Door is Open.');
+  assert.deepEqual([no.ok, no.refused[0].why], [false, 'the layer `Base` does not say this, but `Top` does']);
+  assert.equal(engine.forget('Top { Door is Open. }').ok, true, 'said or denied');
+  assert.equal(engine.forget('Top is Off. Top speaks "fr".').ok, true);
+  assert.deepEqual([engine.layers()[2].on, engine.layers()[2].language], [true, null]);
+  state.hunger = 0.9;
+  assert.deepEqual(engine.update(), ['Hungry Letter']);
+  assert.equal(engine.forget('Wall is Old. Moon is Old.', { layer: 'Base' }).ok, false);
+  assert.equal(engine.ask('Wall is Old'), 'Wall is Old.', 'all or nothing');
+  assert.equal(engine.forget('Hungry Letter', { layer: 'Base' }).ok, true);
+  assert.equal(engine.export(), 'Base {\n    Wall is Old.\n}\n\nTop { }\n');
+  assert.deepEqual(tell(RULE).happened, ['Hungry Letter'], 'forgotten, then told: a new rule');
+});
+
+const STORY = `
+Base { Door is Closed. Letter has Text "Hello, 'you'". Lamp is Lit. Ding has Limit 1.
+  Ding when { Toma pokes Gotchii. } then { Toma has Money 2 more. Narrator says "Ding". } }
+Episode 2 { Door is not Closed. }
+French { Letter has Text "Bonjour". }
+Episode 2 is Off. French speaks "fr".`;
+
+check('export, then load into another game', () => {
+  const a = play();
+  a.tell(STORY);
+  const b = play();
+  assert.equal(b.engine.load(a.engine.export()).ok, true);
+  assert.equal(b.engine.export(), a.engine.export());
+  assert.deepEqual(b.engine.layers(), a.engine.layers());
+  assert.deepEqual(b.state.calls, ['set Lamp is Lit']);
+  for (const { engine } of [a, b]) {
+    for (const expected of [['Ding'], []]) {
+      engine.moment('Toma pokes Gotchii');
+      assert.deepEqual(engine.update(), expected);
+    }
+  }
+  for (const lang of ['en', 'fr']) {
+    a.state.lang = b.state.lang = lang;
+    for (const asked of ['Door', 'Letter', 'Lamp', 'Toma', 'Something is Closed', 'Toma has Money', 'Ding', 'French']) assert.equal(b.engine.ask(asked), a.engine.ask(asked), asked);
+  }
+  assert.equal(a.engine.ask('Toma has Money'), 'Toma has Money 2.');
+});
+
+check('load replaces the whole story or nothing', () => {
+  const { engine, tell } = play();
+  tell(STORY);
+  const before = engine.export();
+  assert.equal(engine.load('Other { Wall is Old. } oops').ok, false);
+  assert.equal(engine.export(), before);
+  assert.equal(engine.load('Other { Wall is Old. }').ok, true);
+  assert.deepEqual(pile(engine), ['Other']);
+  assert.equal(engine.load('').ok, true);
+  assert.deepEqual([pile(engine), engine.export()], [[], '']);
+});
+
+check('save and restore', () => {
+  const a = play();
+  a.tell(`${STORY} ${RULE}`);
+  a.state.hunger = 0.9;
+  a.engine.moment('Toma pokes Gotchii');
+  assert.deepEqual(a.engine.update(), ['Ding', 'Hungry Letter']);
+  const data = JSON.parse(JSON.stringify(a.engine.save()));
+  const b = play();
+  b.state.hunger = 0.9;
+  b.engine.restore(data);
+  assert.deepEqual(b.state.calls, [], 'nothing is set again');
+  assert.deepEqual(b.engine.save(), a.engine.save());
+  b.engine.moment('Toma pokes Gotchii');
+  assert.deepEqual(b.engine.update(), [], 'the limit is reached, and the other was already true');
+  assert.deepEqual(b.state.calls, []);
+  assert.equal(b.engine.ask('Toma has Money'), 'Toma has Money 2.');
+  assert.equal(b.engine.ask('Letter is on Desk'), 'Letter is on Desk.');
+  const kept = JSON.stringify(b.engine.save());
+  for (const bad of [null, {}, { ...data, format: 99 }, { ...data, story: 'oops' }, { ...data, session: 'X {' }, { ...data, rules: [{}] }]) assert.throws(() => b.engine.restore(bad), /cannot be read/);
+  assert.equal(JSON.stringify(b.engine.save()), kept);
+  b.engine.reset();
+  assert.equal(b.engine.ask('Toma has Money'), 'Toma does not have Money.');
+  assert.deepEqual(b.engine.update(), ['Hungry Letter'], 'after a reset it is new');
+});
+
+check('what is known and offered, and who listens', () => {
+  const { engine, tell } = play();
+  const heard = [];
+  const off = engine.on((event) => heard.push(event.name ?? event.type));
+  tell('Attic { Lamp is Old. Ding when { Lamp is Old. } then { Bell is Loud. } }');
+  engine.reset();
+  engine.load('');
+  off();
+  tell('Lamp is Old.');
+  assert.deepEqual(heard, ['told', 'Ding', 'reset', 'loaded']);
+  tell('Attic { Ding when { Lamp is Old. } then { Bell is Loud. } }');
+  const lines = engine.words().split('\n');
+  for (const line of ['Lamp is Lit. // reported, settable', 'Something says. // command', 'Toma pokes Gotchii. // moment', 'Attic // thing, layer', 'Ding // thing, rule', 'You // another name of Toma', 'holds // verb']) assert(lines.includes(line), line);
+});
+
+check('mistakes on the side of the code', () => {
+  const { engine, state } = play();
+  for (const bad of ['Lamp', 'Lamp is not Lit', 'Lamp has Size 3', 'Lamp is Lit. Lamp is Old.']) assert.throws(() => engine.bind(bad, {}), /story/, bad);
+  assert.throws(() => engine.bind('Something likes Something', { read: () => [] }), /one place/);
+  engine.bind('Radio is On', { read: () => { throw new Error('no radio'); } });
+  state.holds = ['big-spoon', 'Spoon', 'Room 2'];
+  engine.update();
+  engine.update();
+  assert.equal(engine.ask('Toma holds Something'), 'Toma holds Spoon.');
+  assert.deepEqual(engine.report().refused.map((r) => r.why).filter((why) => /no radio|cannot write/.test(why)).length, 3, 'each said once');
+});
+
+check('what can be set but not read is kept by the story', () => {
+  const { engine, tell } = play();
+  const set = [];
+  engine.bind('Gotchii has Pace', { set: (f) => set.push(f.value) });
+  tell('Gotchii has Pace 2. Gotchii has Pace 1 more. Slow when { Gotchii has Pace 3. } then { Gotchii has Pace 1 less. }');
+  assert.deepEqual(set, [2, 3, 2]);
+  assert.equal(engine.ask('Gotchii has Pace'), 'Gotchii has Pace 2.');
+});
+
+check('fast enough for every frame', () => {
+  const { engine, tell } = play();
+  for (let i = 0; i < 60; i++) engine.bind(`Thing${i} has Size`, { read: () => i });
+  tell(Array.from({ length: 60 }, (_, i) => `Rule${i} when { Thing${i} has Size more than 99. Something has Size 7. } then { Bell is Loud. }`).join('\n'));
+  engine.update();
+  const start = performance.now();
+  for (let i = 0; i < 300; i++) engine.update();
+  const each = (performance.now() - start) / 300;
+  console.log(`    ${each.toFixed(3)} ms per update, 60 bindings and 60 rules`);
+  assert(each < 3, `${each} ms`);
+});
+
+console.log(process.exitCode ? 'story engine: some checks FAILED' : `story engine: ${count} checks passed`);
