@@ -7,7 +7,7 @@ const h = await launch({ only: ['scene'] });
 const near = (a, b, eps = 1e-5) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < eps);
 
 try {
-  // The set and its support.
+  // The place and its support.
   const s = await h.game((game) => {
     const { current } = game.scenes;
     const { bounds } = current;
@@ -23,8 +23,8 @@ try {
       column: Array.from({ length: 81 }, (_, i) => cast(0, -0.95 + (i * 1.9) / 80)),
       corners: [cast(-0.98, 0.95), cast(0.98, 0.95)],
       spawns: Object.fromEntries(Object.entries(current.spawns).map(([key, at]) => [key, { at, screen: game.debug.screenOf(at), support: current.supportAt(at[0], at[2]) }])),
-      lights: current.group.getObjectsByProperty('isLight', true).length,
-      unplaced: game.scenes.current.group.getObjectsByProperty('isMesh', true).filter((m) => m.layers.mask !== 1).length,
+      lights: game.room.group.getObjectsByProperty('isLight', true).length,
+      unplaced: game.room.group.getObjectsByProperty('isMesh', true).filter((m) => m.layers.mask !== 1).length,
     };
   });
   assert.equal(s.id, 'desk');
@@ -103,14 +103,14 @@ try {
     const early = log.ended ?? false;
     game.time.advance(0.8);
     await log.done;
-    return { early, fades: log.fades, entered: log.entered, sets: game.world.children.filter((c) => c.name === 'desk').length };
+    return { early, fades: log.fades, entered: log.entered, sets: game.world.children.filter((c) => c.name === 'room').length };
   });
   assert.equal(cut.early, false);
   assert.equal(Math.max(...cut.fades), 1);
   assert.equal(cut.fades.at(-1), 0);
   assert.ok(cut.fades.some((f) => f > 0.3 && f < 0.7));
   assert.deepEqual(cut.entered, [['desk', 1]], 'the event comes once, in the dark');
-  assert.equal(cut.sets, 1, 'the old set is gone');
+  assert.equal(cut.sets, 1, 'still one room');
 
   // The live numbers reach the shader.
   await h.game((game) => {
@@ -120,7 +120,7 @@ try {
     game.scenes.params.levels = 9;
   });
 
-  // The set reads at each of the five densities.
+  // The place reads at each of the five densities.
   for (const step of [0, 1, 2, 3, 4]) {
     const { sizes, size } = await h.game((game, step) => (game.pipeline.setDensity(step), { sizes: game.pipeline.sizes, size: game.pipeline.pixel.size }), step);
     assert.deepEqual(sizes.scene, [1280, 800].map((v) => Math.floor(v / size)));

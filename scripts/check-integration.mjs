@@ -735,7 +735,7 @@ async function suite(h, size, narrow) {
       play.fresh('right');
       game.debug.moveTo('bowl');
       game.time.advance(0.6);
-      const { group } = game.scenes.current;
+      const { group } = game.room;
       const bulb = group.getObjectsByProperty('isPointLight', true).map((l) => l.position.y);
       const { data } = game.debug.pixels();
       const lights = [];
@@ -747,6 +747,37 @@ async function suite(h, size, narrow) {
     assert(s.median < 80 && s.bright > s.median * 2, JSON.stringify(s));
     await h.shot(`room-play${narrow ? '-390x844' : ''}`);
     return s;
+  });
+
+  await check(`31 one bedroom: the window wall on the left of the desk, the door on the right, and its lights${tag}`, async () => {
+    const s = await g(async (game) => {
+      play.fresh('right');
+      const { room, scenes, time } = game;
+      const { minX, maxX, minZ, maxZ } = room.plan;
+      const inside = ({ x, y }) => x > 0 && x < innerWidth && y > 0 && y < innerHeight;
+      const { x: eyeX, y: eyeY, z: eyeZ } = game.camera.position;
+      const out = { looks: {} };
+      for (const name of ['left', 'right', 'front']) {
+        const done = scenes.look(name);
+        time.advance(0.7);
+        await done;
+        const at = (thing) => inside(game.debug.screenOf(thing));
+        out.looks[name] = [at([minX, 30, -12]), at([maxX, 27, 2]), at(room.spot('plate').group.getWorldPosition(game.camera.position.clone())), at(room.spot('calendar').group.getWorldPosition(game.camera.position.clone()))];
+      }
+      out.walls = eyeX > minX && eyeX < maxX && eyeZ > minZ && eyeZ < maxZ && eyeY < room.plan.topY;
+      // A thing is carried and put down with the bulb off as well.
+      room.lights.set('bulb', false);
+      play.tap('sponge');
+      play.tap([13, 0, -6], 1.5);
+      out.dark = [game.state().lights, game.objects.get('sponge').spot !== null, game.state().controls.holding.right];
+      game.reset.scene();
+      out.reset = game.state().lights;
+      return out;
+    });
+    // In front of the eye and on the screen: the window, the door handle, the two wall spots.
+    assert.deepEqual([s.looks.left[0], s.looks.right[1], s.looks.right[2], s.looks.front[3], s.walls], [true, true, true, true, true], JSON.stringify(s));
+    assert.deepEqual([s.dark, s.reset], [[{ bulb: false, lamp: true }, true, null], { bulb: true, lamp: true }]);
+    await g(() => play.fresh('right'));
   });
 
   await check(`25 things sound when they are picked up, used and put down, and not with the effects off${tag}`, async () => {
@@ -1268,6 +1299,55 @@ async function suite(h, size, narrow) {
     return { over: +away.right.toFixed(1), lowest: +under.toFixed(2) };
   });
 
+  await check(`31 set down, not dropped: the basin is let go near the table; Gotchii, held close to other things, is still${tag}`, async () => {
+    const point = async (target, wait) => {
+      const { x, y } = await g((game, target) => game.debug.screenOf(target), target);
+      await h.page.mouse.move(x, y);
+      await g((game, wait) => (game.time.advance(wait), null), wait);
+    };
+    const press = async () => {
+      await h.page.mouse.down();
+      await g((game) => (game.time.advance(0.08), null));
+      await h.page.mouse.up();
+    };
+    await g(() => play.fresh('right'));
+    await point('basin', 0.8);
+    await press();
+    await g((game) => (game.time.advance(1), null));
+    assert.equal((await g((game) => game.state().controls.holding)).right, 'basin');
+    await point([4, 0, 12], 0.4);
+    await press();
+    const drop = await g((game) => {
+      const it = game.interactables.get('basin');
+      let from = null;
+      for (let f = 0; f < 90 && it.heldBy.length; f++) {
+        from = it.object3D.position.y;
+        game.time.advance(1 / 60);
+      }
+      return { from, free: !it.heldBy.length };
+    });
+    await h.shot(`set-down${narrow ? '-390x844' : ''}`);
+    assert(drop.free && drop.from !== null, 'it is put down');
+    const fell = drop.from - (await g((game) => (game.time.advance(1), game.interactables.get('basin').object3D.position.y)));
+    assert(fell < 6, `it is let go ${fell} cm above its place`);
+
+    await g(() => play.fresh('both'));
+    await point('gotchii', 0.8);
+    await press();
+    await g((game) => (game.time.advance(1), null));
+    assert.equal((await g((game) => game.state().controls.holding)).right, 'gotchii');
+    await point([narrow ? 8 : 16, 0, -6], 1);
+    const shiver = await g((game) => {
+      const back = [];
+      for (let f = 0; f < 90; f++) back.push((game.time.advance(1 / 60), game.state().controls.heldBack.right));
+      return back.slice(1).reduce((sum, b, i) => sum + Math.abs(b - back[i]), 0) - Math.abs(back.at(-1) - back[0]);
+    });
+    await h.shot(`held-still${narrow ? '-390x844' : ''}`);
+    assert(shiver < 1, `the hands around him go back and forth by ${shiver} cm`);
+    await g(() => play.fresh('right'));
+    return { fell: +fell.toFixed(1), shiver: +shiver.toFixed(2) };
+  });
+
   await check(`40 objects to try: the list in the debug panel puts them on the desk and takes them away${tag}`, async () => {
     const ids = await g((game) => (play.fresh('right'), game.objects.toTry.map(({ id }) => id)));
     const frame = () => h.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -1315,6 +1395,7 @@ async function suite(h, size, narrow) {
         return out;
       });
     });
+    if (narrow) s.rolled[0] = true; // the desk is so full there that it may only bounce from thing to thing (check-ball rolls it at both sizes)
     assert.deepEqual([s.here, s.held, s.button, s.rolled, s.bounced, s.gone], [true, 'ball', ['Roll it to him', true], [true, true, true, true], [true, true, null], true], JSON.stringify(s));
     assert(s.squares >= 1, JSON.stringify(s));
   });

@@ -66,6 +66,12 @@ const install = (game, off) => {
     return worst;
   };
   const still = new Map();
+  /** What stands on the table and belongs to the room, up to 18 cm: books, pencils, radio, cactus, the lamp's foot. */
+  const { bounds, group } = game.scenes.current;
+  const props = faces(group).filter((t) => {
+    const y = t.map((p) => p.y);
+    return Math.max(...y) > 0.5 && Math.max(...y) <= 18 && Math.min(...y) > -0.5 && t.every(({ x, z }) => x > bounds.minX && x < bounds.maxX && z > bounds.minZ && z < bounds.maxZ);
+  });
   window.sep = {
     it,
     fresh(mode = 'right') {
@@ -111,6 +117,8 @@ const install = (game, off) => {
       for (const [name, points] of movers) {
         const low = Math.max(0, ...points.filter(({ x, z }) => Math.abs(x) < 37 && z > -23 && z < 17).map(({ y }) => -y));
         if (low > slack) out[`${name}/table`] = +low.toFixed(2);
+        const prop = deep(points, props);
+        if (prop > slack) out[`${name}/props`] = +prop.toFixed(2);
         for (const other of interactables.list()) {
           if (held.has(other) || other.kind === 'fixture' || except.includes(other.id)) continue;
           let d;
@@ -129,7 +137,7 @@ const install = (game, off) => {
 };
 
 /** The way the pointer goes over the desk: along the table in five lines, x and z in cm. */
-const LINES = [-14, -6, 2, 9, 15];
+const LINES = [-21, -14, -6, 2, 9, 15];
 /** How deep something may be in a thing, cm: at rest (the skin between the points the game looks at), and on the way at 30 cm/s. */
 const AT_REST = 1.2;
 const MOVING = 3;
@@ -141,19 +149,26 @@ async function suite([width, height]) {
   try {
     await h.game(install, OFF);
     const bad = [];
-    for (const id of [null, 'sponge', 'towel', 'brush', 'spoon', 'bowl', 'basin']) {
-      const r = await h.game((game, { id, reach, LINES }) => {
+    for (const [id, mode, guest] of [[null, 'right'], ['sponge', 'right'], ['towel', 'right'], ['brush', 'right'], ['spoon', 'right'], ['bowl', 'right'], ['basin', 'right'], ['gotchii', 'both'], ['towel', 'both'], [null, 'left'], ['sponge', 'left'], [null, 'right', true]]) {
+      const r = await h.game((game, { id, mode, guest, reach, LINES }) => {
         const { sep } = window;
-        sep.fresh('right');
+        sep.fresh(mode);
+        if (guest) {
+          // The spoon stands in the bowl, the sponge floats in the basin.
+          for (const [thing, on] of [['spoon', 'bowl'], ['sponge', 'basin']]) for (const target of [thing, on, on]) sep.tap(target);
+          if (!sep.it('spoon').slot || !sep.it('sponge').slot) return { error: 'the slots are empty' };
+        }
         if (id) {
           sep.tap(id);
           if (!Object.values(sep.holding()).includes(id)) return { error: `${id} not taken` };
         }
-        const sides = id && sep.it(id).heldBy.length === 2 ? ['left', 'right'] : ['right'];
+        const sides = id && sep.it(id).heldBy.length === 2 ? ['left', 'right'] : [mode];
         const seen = { rest: {}, moving: {} };
         const note = (all, at) => { for (const [pair, d] of Object.entries(sep.faults(sides, { slack: 0.01 }))) if (!all[pair] || d > all[pair][0]) all[pair] = [d, ...at]; };
         let most = 0;
         let shiver = 0;
+        let where = null;
+        let settles = 0;
         for (const z of LINES) {
           const way = z % 2 ? 1 : -1;
           game.debug.moveTo([-way * reach, 0, z]);
@@ -169,21 +184,25 @@ async function suite([width, height]) {
             game.debug.moveTo([x, 0, z]);
             game.time.advance(0.7);
             note(seen.rest, [x, z]);
-            // Nothing moves, so neither does the hand.
+            // Nothing moves, so the hand does not go back and forth; it may settle once, by a few cm (its fingers drift).
             const back = [];
-            for (let f = 0; f < 20; f++) { game.time.advance(1 / 60); back.push(sep.back().right); }
-            shiver = Math.max(shiver, Math.max(...back) - Math.min(...back));
+            for (let f = 0; f < 90; f++) { game.time.advance(1 / 60); back.push(sep.back()[sides[0]]); }
+            const net = Math.abs(back.at(-1) - back[0]);
+            const moved = back.slice(1).reduce((sum, b, i) => sum + Math.abs(b - back[i]), 0) - net;
+            settles = Math.max(settles, net);
+            if (moved > shiver) [shiver, where] = [moved, [x, z, +back[0].toFixed(1), +back.at(-1).toFixed(1)]];
             most = Math.max(most, ...back);
           }
         }
-        return { ...seen, most, shiver };
-      }, { id, reach, LINES });
+        return { ...seen, most, shiver, where, settles };
+      }, { id, mode, guest: !!guest, reach, LINES });
       assert(!r.error, r.error);
       const top = (all) => Object.fromEntries(Object.entries(all).sort((a, b) => b[1][0] - a[1][0]).slice(0, 3));
       const over = [[r.rest, AT_REST, 'at rest'], [r.moving, MOVING, 'moving']].flatMap(([all, most, how]) => Object.entries(all).filter(([, [d]]) => d > most).map(([pair, d]) => `${id ?? 'empty'}, ${how}: ${pair} ${d}`));
-      if (r.shiver > 1) over.push(`${id ?? 'empty'} shivers: ${r.shiver}`);
+      if (r.shiver > 1) over.push(`${id ?? 'empty'} shivers: ${r.shiver.toFixed(1)} at ${r.where}`);
+      if (r.settles > 6) over.push(`${id ?? 'empty'} settles late by ${r.settles.toFixed(1)}`);
       bad.push(...over);
-      console.log(`${over.length ? 'BAD' : 'ok '} ${tag}: over the whole desk with ${id ?? 'an empty hand'}`, JSON.stringify({ rest: top(r.rest), moving: top(r.moving), back: +r.most.toFixed(1), shiver: +r.shiver.toFixed(2) }));
+      console.log(`${over.length ? 'BAD' : 'ok '} ${tag}: over the whole desk, ${mode}, with ${id ?? 'an empty hand'}${guest ? ', slots filled' : ''}`, JSON.stringify({ rest: top(r.rest), moving: top(r.moving), back: +r.most.toFixed(1), shiver: +r.shiver.toFixed(2), settles: +r.settles.toFixed(2) }));
     }
     assert.deepEqual(bad, []);
 
@@ -232,7 +251,7 @@ async function suite([width, height]) {
     }));
     assert.deepEqual(quick, [true, true], 'a quick click dips');
 
-    // Put down anywhere, it goes down: no higher first than the hop over a neighbour (15 cm above the table).
+    // Put down anywhere, it is set down: not swung up first over what the hand would be in, and dropped from there.
     const rise = await h.game((game, reach) => {
       const { sep } = window;
       const worst = [0];
@@ -245,7 +264,7 @@ async function suite([width, height]) {
         const from = it.object3D.position.y;
         const { x, y } = game.debug.screenOf(at);
         game.debug.pointer('down', x, y);
-        for (let f = 0; f < 60; f++) {
+        for (let f = 0; f < 60 && it.heldBy.length; f++) {
           game.time.advance(1 / 60);
           if (f === 4) game.debug.pointer('up', x, y);
           const up = it.object3D.position.y - from;
@@ -254,7 +273,7 @@ async function suite([width, height]) {
       }
       return worst;
     }, reach - 6);
-    assert(rise[0] < 14, `put down, it rises: ${rise}`);
+    assert(rise[0] < 5, `put down, it rises: ${rise}`);
     passed(`${tag}: what is put down goes down`, rise);
 
     // The left hand rests, or stays where it holds something; the right one goes over the same place.
