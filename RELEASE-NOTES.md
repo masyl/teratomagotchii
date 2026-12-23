@@ -10,6 +10,11 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The fog dries by itself after about four minutes. It is kept when you go to another place or close the game, and Reset › Scene wipes it.
 
 Known rough edges: only the lower part of the window can be fogged; the drops soon run through a drawing; the mister sprays from its place in the hand, so the fog lands a little beside the pointer; the arm covers part of what you draw. The two new sounds, the wet squeak and the drop, have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · Menus and the browser's own bars
+
+- On a phone, a long menu now stops above the browser's address bar and tool bar, and scrolls from there. Before, its last line (the volume, in the sound menu) could still be under them with the phone held sideways.
+
+Known rough edges: the browser's bars cannot be reproduced here, so this one has to be seen on a real phone. Scrolling a menu with a finger was tried in a desktop Chrome with simulated fingers.
 
 ## 2026-12-23 · The windowsill and the weather
 

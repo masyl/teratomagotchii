@@ -2680,7 +2680,7 @@ for (const size of [[1280, 800], [390, 844]]) {
 for (const size of [[1280, 800], [390, 844], [844, 390]]) {
   const p = await launch({ size, phone: size[0] < 900, query: 'mode=right&lang=fr' });
   try {
-    await check(`90 the longest menus fit, the debug panel closes, and what is held has its button (${size.join('x')})`, async () => {
+    await check(`90 the longest menus fit, the debug panel closes, what is held has its button, a tap beside a close-up closes it (${size.join('x')})`, async () => {
       await p.game((game) => game.time.advance(1));
       const fits = (name) => p.game((_, name) => ((r) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight)(document.querySelector(`[data-ui="${name}"]`).getBoundingClientRect()), name);
       for (const menu of ['sound', 'render', 'time']) {
@@ -2697,6 +2697,12 @@ for (const size of [[1280, 800], [390, 844], [844, 390]]) {
       await p.page.click(ui('action'));
       await p.game((game) => game.time.advance(0.5));
       assert.equal(await p.game((game) => game.state().controls.holding.right), null, 'the button let the jar fall');
+      // A close-up closes by a tap beside it: under it on an upright phone.
+      await p.game((game) => (game.closeups.open('plate'), game.time.advance(1)));
+      const { left, top, height } = await p.game((game) => game.closeups.opening);
+      const upright = size[0] < size[1];
+      await p.game((game, [x, y]) => (game.debug.pointer('move', x, y), game.time.advance(0.2), game.debug.pointer('down', x, y), game.time.advance(0.1), game.debug.pointer('up', x, y), game.time.advance(0.6)), upright ? [size[0] / 2, (top + height + size[1]) / 2] : [left / 2, size[1] / 2]);
+      assert.equal(await p.game((game) => game.state().closeup), null, 'a tap beside it closes the close-up');
     });
   } finally {
     await p.close();

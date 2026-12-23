@@ -51,7 +51,8 @@ await h.close();                                 // throws if h.errors.length
 self-tests (`rig`, `control`), the build, the smoke test, then every `scripts/check-*.mjs`, found by its name, so a new check joins by
 being there. `bun run check:all ball smoke` runs these only. What fails runs once more at the end, alone, since other tracks load the
 machine; the table says "pass", "pass, 2nd run" or "FAIL" (both times). The output of each is in `shots/checks/<name>.log`, of a second
-run in `<name>.2.log`. Exit code 1 when a check failed twice. A check must therefore end with an exit code other than 0 when it fails.
+run in `<name>.2.log`. Exit code 1 when a check failed twice. One that runs longer than 30 minutes (`TTG_CHECK_LIMIT=<minutes>` for another limit; what
+the harness waits for the machine does not count) is stopped with its browser, counts as failed, "FAIL, timed out", and the next one starts. A check must therefore end with an exit code other than 0 when it fails.
 The self-tests that time the finger maths take the fastest of twenty runs: what other work on the machine adds is not in it.
 
 **Package keys and stubs.** Eight packages plug into the shell: `scene`, `look`, `controls`,
@@ -1727,7 +1728,7 @@ what the bar takes (`--bar`, its height, kept by `Hud.js`).
 
 **A phone held sideways** (at most 480 px high, at least 640 wide): the bar is one row, 66 px with its margins, of icons without words (each menu says in its first line what is chosen), so that the lamp, the calendar and the
 radio show and can be touched. The sound and rendering menus have two columns, the action button stands at the lower right, beside the arrow, and the debug panel leaves that row free. Everywhere, a menu is at most as high as what is left under
-its button, and scrolls (`--from`, its top, written when it opens and when the window changes).
+its button, and scrolls (`dvh`: without the browser's own bars; `--from`, its top, written when it opens and when the window changes).
 
 ```js
 hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('place' | 'time' | 'sound' | 'skin' | 'render' | 'reset' | null), hud.refresh()
