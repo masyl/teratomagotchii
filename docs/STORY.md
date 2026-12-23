@@ -559,3 +559,35 @@ The Squirrels
     has Text "There was a whole thing with the squirrels. I never thought squirrels could be so aggressive.",
     has Memento "squirrel-photo".
 ```
+
+**What may not be real: dreams, and what Toma imagines** (the owner's idea, not yet a decision)
+
+> it has to do with the nature of reality in the game and the ambiguity as to how much of the whole
+> thing is actually real or not.
+
+> an overly active imagination, that makes him basically see things, sort of a touch of schizophrenia
+> or full blown schizophrenic episode where [...] we can actually write stories that might not leave
+> a tangible trace, but that could still provide interesting mechanic. And thus, when written down
+> or logged down in the journals, they could be marked as being a sort of dissociation with reality
+> from Toma's side. So this would allow us to write stories about aliens, about the FBI watching
+> them, about conspiracy theories
+
+> a similar mechanic would be dream episodes [...] we could have fantastic elements. With maybe a
+> hint that he's actually dreaming. Or that he is being psychotic. [...] it's a way to have creative
+> license to write stories that are maybe more off the wall, for the player. And not impact the more
+> serious or pragmatic storyline of the whole game.
+
+How the language already holds it (the session's note): the layers. A play that is a dream, or
+imagined, is played on a sheet of its own, laid over the world while it lasts. On it anything may be
+so: a prop that does not exist, Gotchii speaking, a set that is nowhere. When the play ends the sheet
+is taken away and the world under it is as it was. What stays is only what the play says Toma keeps:
+the journal entry, marked, and that he dreamt or imagined it.
+
+```
+The Men In The Van is a Short, is Imagined.
+Flying Over The House is a Short, is a Dream.
+```
+
+To be settled: the words (Dream; Imagined, or another for the waking kind); whether the player is
+told during the play, by a hint, or only finds out in the journal; whether the mark in the journal
+is shown to the player or left ambiguous.
