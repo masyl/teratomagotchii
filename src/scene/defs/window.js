@@ -12,7 +12,6 @@ export const windowsill = {
   background: '#17131f',
   /** The bulb is far, and the light of the window comes from behind him. */
   eyes: { night: 1.9, day: 0.92 },
-  handLight: { room: 0.56, dark: { tint: '#b9c0ee', room: 0.36 } },
   /** Seven rows, between the panes and the front edge of the board; to the right they end at the side of the opening. */
   bounds: { minX: -34.2, maxX: 22.8, minZ: -15.2, maxZ: 11.4 },
   surface: { cell: 3.8, x: -34.2, z: -15.2, cols: 15, rows: 7, props: SILL_PROPS },

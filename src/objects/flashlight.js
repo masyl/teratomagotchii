@@ -26,11 +26,11 @@ const CLOSE = 15;
 const SPILL = { light: 7, angle: 1.05, reach: 26, way: new THREE.Vector3(-0.1, -0.45, 1).normalize() };
 const X = new THREE.Vector3(1, 0, 0);
 
-/** How dark the room is, 0 (the bulb is lit, or it is day) to 1. */
+/** How dark the room is, 0 (the bulb is lit with a lamp, or it is day) to 1. */
 export function darkness({ room }) {
   if (!room) return 0;
-  const { bulb, lamp } = room.lights.state();
-  return 1 - clamp((bulb ? 0.8 : 0) + (lamp ? 0.4 : 0) + 1.2 * room.daylight.strength);
+  const { bulb, lamp, nightstand } = room.lights.state();
+  return 1 - clamp((bulb ? 0.8 : 0) + (lamp ? 0.4 : 0) + (nightstand ? 0.4 : 0) + 1.2 * room.daylight.strength);
 }
 
 function buildFlashlight() {

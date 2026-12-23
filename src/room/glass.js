@@ -28,12 +28,14 @@ float sceneDepthAt(vec2 px) {
 }`;
 /** Linear light, and in alpha how far away it is, cm. */
 const MAIN = /* glsl */ `uniform float uMirrorHands;
+uniform float uMirrorGain; // the look of the scene brightens the glass by this; the hands have it already
 void main() {
   vec2 px = floor(gl_FragCoord.xy);
   float depth = sceneDepthAt(px);
   vec3 c = texelFetch(tScene, ivec2(px), 0).rgb;
   vec4 h = uMirrorHands > 0.5 ? handLook(px, depth) : vec4(0.0);
   if (h.a > 0.5) {
+    h.rgb /= uMirrorGain;
     c = mix(h.rgb / 12.92, pow((h.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, h.rgb));
     depth = min(depth, 60.0);
   }
@@ -127,7 +129,7 @@ export function createGlass(game, [width, height]) {
         fragmentShader: source,
         uniforms: {
           ...own, tScene: value(null), tSceneDepth: value(null), tHands: value(null), uRes: value(new THREE.Vector2()), uFar: value(1), uTime: value(0),
-          uMirrorPlane: value(new THREE.Vector4()), uMirrorRow: value(new THREE.Vector3()), uMirrorHands: value(1),
+          uMirrorPlane: value(new THREE.Vector4()), uMirrorRow: value(new THREE.Vector3()), uMirrorHands: value(1), uMirrorGain: value(1),
         },
         depthTest: false,
         depthWrite: false,
@@ -205,6 +207,7 @@ export function createGlass(game, [width, height]) {
       u.uRes.value.set(...size);
       u.uFar.value = eye.far;
       u.uMirrorHands.value = picture ? 0 : 1;
+      u.uMirrorGain.value = game.scenes?.params?.gain ?? 1;
 
       const target = renderer.getRenderTarget();
       const alpha = renderer.getClearAlpha();

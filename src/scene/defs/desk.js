@@ -20,7 +20,6 @@ export const desk = {
   },
   /** Never seen from inside the room. */
   background: '#17131f',
-  handLight: { direction: [0.06, 0.9, 0.42] },
   /** What can be touched there besides Gotchii and the objects. The radio's touch opens its close-up (closeups/defs/radio.js). */
   fixtures: ({ fixture, room, part: { lamp, radio } }) => [
     fixture({ id: 'lamp', nameKey: 'object.lamp', part: lamp.head, ...LAMP_HEAD, outlined: lamp.group, onPoke: () => room.lights.set('lamp', !room.lights.get('lamp')) }),

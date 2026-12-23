@@ -25,6 +25,8 @@ const DEFAULTS = {
   bulb: true,
   /** Whether the daylight comes in at the window. */
   daylight: true,
+  /** Whether the lamp on the nightstand is lit. */
+  nightstand: true,
   /** Whether the small TV by the rug is on (room/telly.js). */
   telly: false,
   /** The ambiences that are on. */
@@ -59,7 +61,7 @@ function readUrl(search) {
   for (const name of ['lang', 'vision', 'mode', 'renderer']) if (q.get(name)) out[name] = q.get(name);
   if (q.get('px')) out.density = Number(q.get('px')) - 1;
   if (q.get('skin')) out.skin = q.get('skin').replace(/^(?=[0-9a-f]{6}$)/i, '#');
-  for (const name of ['forearms', 'lamp', 'effects', 'footsteps', 'grid', 'dither', 'fine', 'bulb', 'daylight', 'telly']) if (q.get(name)) out[name] = q.get(name) !== '0';
+  for (const name of ['forearms', 'lamp', 'effects', 'footsteps', 'grid', 'dither', 'fine', 'bulb', 'daylight', 'telly', 'nightstand']) if (q.get(name)) out[name] = q.get(name) !== '0';
   if (q.get('update')) out.autoUpdate = q.get('update') !== '0';
   if (q.has('sound')) out.sound = list('sound');
   if (q.has('texels')) out.texels = list('texels');

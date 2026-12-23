@@ -11,8 +11,12 @@ export const bed = {
   background: '#17131f',
   /** The bulb is twice as far as from the desk, and the eye gets used to it, less so by day. */
   eyes: { night: 1.9, day: 1.1 },
-  /** So far from the bulb the hands get less of it. */
-  handLight: { room: 0.52, dark: { tint: '#b9c0ee', room: 0.36 } },
+  /** The lamp whose light the hands have as they come near it. */
+  handLamp: 'nightstand',
+  /** The lamp on the nightstand, in the look to the right: a touch puts it on or off. */
+  fixtures: ({ fixture, room, part: { nightlamp } }) => [
+    fixture({ id: 'nightstand', nameKey: 'object.nightlamp', part: nightlamp.head, middle: [0, 0.5, 0], radius: 9, outlined: nightlamp.group, onPoke: () => room.lights.set('nightstand', !room.lights.get('nightstand')) }),
+  ],
   /** The duvet lies flat a little beyond it (room/bed.js). */
   bounds: { minX: -34.2, maxX: 34.2, minZ: -24.8, maxZ: 17 },
   surface: { cell: 3.8, x: -34.2, z: -24.8, cols: 18, rows: 11, props: [] },

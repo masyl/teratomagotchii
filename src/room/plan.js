@@ -46,6 +46,9 @@ export const BULB = [6, 88, 20];
 /** The desk lamp: `position` is the middle of its shade's opening, over the table. Its light in the room and on the hands. */
 export const LAMP = { position: [-10, 24, -6], target: [1, 0, 0], angle: 48, penumbra: 0.6, tint: '#ffd9a2' };
 
+/** The lamp on the nightstand: `position` is its bulb, in the middle of the shade. On the hands it shines from there to all sides below. */
+export const NIGHT_LAMP = { position: [-21, 0, 245], target: [-21, -9, 245], angle: 175, penumbra: 0.5, tint: '#ffc88c' };
+
 /**
  * The mirror on the leaf of the wardrobe that is folded back: the middle of the glass at the height of the trunk's top, facing the
  * desk; the width of the glass and of the leaf; from where to where the glass goes, up from there.

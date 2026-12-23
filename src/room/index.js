@@ -6,12 +6,14 @@ import { createBirdwatch } from './birdwatch.js';
 import { createDaylight, daylightAt } from './daylight.js';
 import { buildDesk } from './desk.js';
 import { buildFurniture, ceilingBulb } from './furniture.js';
+import { buildNightstand } from './nightstand.js';
+import { lightAt } from './lightAt.js';
 import { createGlass } from './glass.js';
 import { createPane } from './pane.js';
 import { createPlant } from './plant.js';
-import { BULB, FURNITURE, LAMP, MIRROR, ROOM, SPOTS, WALLS, WINDOW } from './plan.js';
+import { BULB, FURNITURE, LAMP, MIRROR, NIGHT_LAMP, ROOM, SPOTS, WALLS, WINDOW } from './plan.js';
 import { buildShell, inWall } from './shell.js';
-import { shade } from './shade.js';
+import { shade, STOPPED } from './shade.js';
 import { buildSill } from './sill.js';
 import { buildMirrorDoor } from './wardrobe.js';
 import { createTelly } from './telly.js';
@@ -32,9 +34,12 @@ const BULB_LIGHT = 13000;
 const LAMP_LIGHT = 20;
 /** Gone this far from the lamp, cm: nothing casts shadows, so its light would reach the floor through the table. */
 const LAMP_REACH = 62;
+/** The light of the lamp on the nightstand, in three's units at 1 cm, and how far it goes, cm. The furniture stops it (shade.js). */
+const NIGHT_LIGHT = 13;
+const NIGHT_REACH = 240;
 
 /** The lights that can be let in or kept out. The state of each is the setting of the same name. */
-const LIGHTS = ['bulb', 'lamp', 'daylight'];
+const LIGHTS = ['bulb', 'lamp', 'daylight', 'nightstand'];
 
 export function createRoom(game) {
   const { settings, events, world, clock } = game;
@@ -50,6 +55,7 @@ export function createRoom(game) {
   );
   let parts = null; // name → what the model gives a scene
   let shine = null; // name → (on) => shows it
+  let sources = []; // the lights that reach the hands from afar
   let daylight = null; // its lights and the view through the panes
   let outside = null; // the weather between the panes and the view
   let birdwatch = null; // Gotchii and the birds out there
@@ -62,12 +68,13 @@ export function createRoom(game) {
     const bed = buildBed();
     const bulb = ceilingBulb(BULB, ROOM.topY);
     const growing = createPlant(game);
+    const nightstand = buildNightstand();
     const sill = buildSill(growing.group);
     const pane = createPane(game);
     daylight = createDaylight();
     outside = createWeather({ struck: (bolt) => events.emit('lightning', bolt) });
     birdwatch = createBirdwatch(game, outside);
-    root.add(buildShell([daylight.view, outside.group, ...daylight.lights]), inWall('window', group('sill-wall', sill.group, pane.mesh)), buildFurniture(telly), desk.group, bed.group, bulb.group);
+    root.add(buildShell([daylight.view, outside.group, ...daylight.lights]), inWall('window', group('sill-wall', sill.group, pane.mesh)), buildFurniture(telly, nightstand), desk.group, bed.group, bulb.group);
 
     const ambient = new THREE.HemisphereLight('#aeb8ee', '#7d5c4c', AMBIENT_LIGHT);
     const over = new THREE.PointLight(BULB_COLOR, 0, 0, 2);
@@ -76,13 +83,17 @@ export function createRoom(game) {
     const pool = new THREE.SpotLight(LAMP.tint, 0, LAMP_REACH, THREE.MathUtils.degToRad(LAMP.angle), LAMP.penumbra, 0.5);
     pool.position.fromArray(LAMP.position);
     pool.target.position.fromArray(LAMP.target);
-    root.add(ambient, over, pool, pool.target);
+    const night = new THREE.PointLight(NIGHT_LAMP.tint, 0, NIGHT_REACH, STOPPED.nightstand);
+    night.name = 'nightstand-light';
+    night.position.fromArray(NIGHT_LAMP.position);
+    root.add(ambient, over, pool, pool.target, night);
+    sources = [ambient, over, night, ...daylight.lights.filter((light) => light.isPointLight || light.isHemisphereLight)];
 
     const glass = createGlass(game, [MIRROR.width, MIRROR.y[1] - MIRROR.y[0]]);
     root.add(buildMirrorDoor(glass.mesh));
     game.pipeline.mirrors.push(glass);
 
-    parts = { desk, bed, window: { ...sill, pane: pane.pane, plant: growing.plant }, telly: { group: root.getObjectByName('small-tv') } };
+    parts = { desk, bed: { ...bed, nightlamp: nightstand.lamp }, window: { ...sill, pane: pane.pane, plant: growing.plant }, telly: { group: root.getObjectByName('small-tv') } };
     shine = {
       bulb(on) {
         bulb.shine(on);
@@ -91,6 +102,10 @@ export function createRoom(game) {
       lamp(on) {
         desk.lamp.shine(on);
         pool.intensity = on ? LAMP_LIGHT : 0;
+      },
+      nightstand(on) {
+        nightstand.lamp.shine(on);
+        night.intensity = on ? NIGHT_LIGHT : 0;
       },
       daylight(on) {
         daylight.show(sky, on);
@@ -158,6 +173,11 @@ export function createRoom(game) {
       const from = root.localToWorld(new THREE.Vector3(ROOM.minX, 90, -(WINDOW.x[0] + WINDOW.x[1]) / 2)).normalize().toArray();
       return { from, color: day.color, strength: on ? day.strength : 0, clear: on ? clear : 0, sun: { color: sun.color, strength: on ? sun.strength : 0, direction: [...toSun] } };
     },
+    /**
+     * The light of the room at a point of the world, on what looks up and on what looks to `eye` (a direction): { strength (linear, a white
+     * surface), color, from }. Without the desk lamp, whose cone the hands have by themselves, and without the sun.
+     */
+    lightAt: (point, eye) => lightAt(sources, point, eye, (...way) => shade.past(...way)),
     /** What is outside: 'fair', 'rain' or 'storm', and whether the birds are there to be seen. It follows the ambient sounds. */
     get weather() {
       return { sky: weather, birds: !!outside?.birds };

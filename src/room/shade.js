@@ -19,7 +19,7 @@ const BOXES = [
 ];
 
 /** A point light is stopped by the furniture when its `decay` is one of these: a mark, too small to be seen in its light. */
-export const STOPPED = { sky: 1.001 };
+export const STOPPED = { sky: 1.001, nightstand: 0.501 };
 
 const uniforms = { uPlanOfWorld: { value: new THREE.Matrix4() }, uFurniture: { value: 1 } };
 
@@ -71,7 +71,21 @@ export function shadeOfRoom(shader) {
   shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', SHADED_LIGHTS);
 }
 
+const _at = new THREE.Vector3();
+const _to = new THREE.Vector3();
+
 export const shade = {
+  /** `pastFurniture` outside the materials: how much of a point light `far` cm away toward `way` gets to a point of the world. */
+  past({ decay }, point, way, far) {
+    if (!this.on || !Object.values(STOPPED).includes(decay)) return 1;
+    const at = _at.copy(point).applyMatrix4(uniforms.uPlanOfWorld.value).toArray();
+    const to = _to.copy(way).transformDirection(uniforms.uPlanOfWorld.value).toArray().map((v) => (Math.abs(v) < 1e-4 ? v + 1e-4 : v));
+    return BOXES.reduce((left, [low, high, soft]) => {
+      const ends = at.map((v, i) => [(low[i] - v) / to[i], (high[i] - v) / to[i]]);
+      const through = Math.min(far, ...ends.map((e) => Math.max(...e))) - Math.max(0, ...ends.map((e) => Math.min(...e)));
+      return left * (1 - THREE.MathUtils.smoothstep(through, 0, soft));
+    }, 1);
+  },
   /** For the checks: whether the furniture stops the light. */
   get on() {
     return uniforms.uFurniture.value > 0.5;

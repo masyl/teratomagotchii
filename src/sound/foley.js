@@ -110,7 +110,7 @@ export function createFoley(game, play) {
 
   // Not the `lamp` event: a reset lights the lamp too, in silence.
   events.on('touch', ({ id }) => {
-    if (id === 'lamp') say(game.scenes.lampOn ? 'lamp.on' : 'lamp.off');
+    if (id === 'lamp' || id === 'nightstand') say(game.room.lights.get(id) ? 'lamp.on' : 'lamp.off');
   });
 
   // Close-ups (ARCHITECTURE §10.2): each part that is worked on, and the panel itself.

@@ -116,22 +116,6 @@ const drawings = () => [
   box([3, 4, 0.2], '#b7696e', { at: [30, 14, 0.5], turn: [0, 0, 40] }),
 ];
 
-function nightstand() {
-  const { x: [x0, x1], z: [z0, z1], top } = FURNITURE.nightstand;
-  const [w, x, z, h] = [x1 - x0, (x0 + x1) / 2, (z0 + z1) / 2, top - floorY];
-  return group(
-    'nightstand',
-    box([w, h, z1 - z0], '#cfd3d4', { at: [x, floorY + h / 2, z] }),
-    box([w - 5, 14, 1], '#b3babd', { at: [x, top - 11, z0 - 0.4] }),
-    box([w - 5, 24, 1], '#b3babd', { at: [x, top - 33, z0 - 0.4] }),
-    box([8, 1.4, 1.4], PALETTE.metal, { at: [x, top - 8, z0 - 1.4] }),
-    prism([2.6, 5.5, 8], '#8c3f4b', { at: [x - 10, top + 12, z + 6], sides: 7 }),
-    prism([1, 4, 12], PALETTE.woodDark, { at: [x - 10, top, z + 6], sides: 6 }),
-    box([13, 6, 10], '#7fa9b5', { at: [x + 9, top + 3, z + 4], turn: [0, 14, 0] }),
-    box([4, 5, 1], '#eceaf0', { at: [x + 9, top + 7.5, z + 4], turn: [0, 14, 12] }),
-  );
-}
-
 /** Under the window. */
 function radiator() {
   const { x: [x0, x1], z: [z0, z1], top } = FURNITURE.radiator;
@@ -140,11 +124,12 @@ function radiator() {
   return group('radiator', ...ribs, box([4, 4, z1 - z0], '#b5afb9', { at: [(x0 + x1) / 2, floorY + 14, (z0 + z1) / 2] }), prism([2.2, 2.2, 5], '#5a5560', { at: [x1 - 4, floorY + 14, z0 - 3], sides: 7 }));
 }
 
-export function buildFurniture(telly) {
+/** `nightstand`: of nightstand.js. */
+export function buildFurniture(telly, nightstand) {
   return group(
     'furniture',
     inWall('desk', group('desk-wall', place(shelf(-1), [-33, 0, 0]), place(corkboard(), [34, 0, 0]), poster(), ...drawings())),
-    nightstand(),
+    nightstand.group,
     buildWardrobe(),
     buildTrunk(),
     buildCorner(telly),

@@ -14,7 +14,6 @@ export const mirror = {
   background: '#17131f',
   /** The bulb is twice as far as from the desk, and the eye gets used to it, less so by day. */
   eyes: { night: 1.9, day: 1.1 },
-  handLight: { room: 0.56, dark: { tint: '#b9c0ee', room: 0.36 } },
   /** The lid, but for its edge. On the right the bed is near. */
   bounds: { minX: -41.8, maxX: 26.6, minZ: -24.8, maxZ: 17 },
   surface: { cell: 3.8, x: -41.8, z: -24.8, cols: 18, rows: 11, props: [] },

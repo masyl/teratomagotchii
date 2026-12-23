@@ -14,7 +14,6 @@ export const floor = {
   background: '#17131f',
   /** The bulb is far overhead, and the eye gets used to it, less so by day. */
   eyes: { night: 2.3, day: 1.25 },
-  handLight: { room: 0.54, dark: { tint: '#b9c0ee', room: 0.36 } },
   /** How much of the small TV's light the hands take. */
   telly: 0.45,
   /** Touched, the small TV goes on or off; and where the ball goes under the door. */
