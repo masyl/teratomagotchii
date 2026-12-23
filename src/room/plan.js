@@ -26,8 +26,9 @@ export const FURNITURE = {
   desk: { x: [-60, 60], z: [-43, 21], top: 0 },
   bed: { x: [-124, -36], z: [60, 260], top: -20 },
   nightstand: { x: [-33, 6], z: [224, 260], top: -20 },
-  wardrobe: { x: [12, 94], z: [205, 260], top: 124 },
+  wardrobe: { x: [20, 94], z: [205, 260], top: 124 },
   rug: { x: [38, 92], z: [24, 108], top: -71.2 },
+  trunk: { x: [-27, 44], z: [155, 200], top: -46 },
   radiator: { x: [-124, -115], z: [-8, 48], top: -6 },
 };
 
@@ -43,3 +44,9 @@ export const SPOTS = {
 export const BULB = [6, 88, 20];
 /** The desk lamp: `position` is the middle of its shade's opening, over the table. Its light in the room and on the hands. */
 export const LAMP = { position: [-10, 24, -6], target: [1, 0, 0], angle: 48, penumbra: 0.6, tint: '#ffd9a2' };
+
+/**
+ * The mirror on the leaf of the wardrobe that is folded back: the middle of the glass at the height of the trunk's top, facing the
+ * desk; the width of the glass and of the leaf; from where to where the glass goes, up from there.
+ */
+export const MIRROR = { at: [1.5, FURNITURE.trunk.top, 203.3], width: 32, leaf: 37, y: [-18, 150] };

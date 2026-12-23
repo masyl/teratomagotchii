@@ -2,7 +2,7 @@ import { CAMERA, OUT } from './camera.js';
 import { photos } from './photo.js';
 
 /**
- * The objects of the wardrobe mirror (docs/SCENES.md part 4), in the format of defs.js and floor.js. Until the room has that place, the
- * player tries them on the desk (ARCHITECTURE §9.8).
+ * The objects of the wardrobe mirror (docs/SCENES.md part 4), in the format of defs.js and floor.js (ARCHITECTURE §9.8).
+ * They are at home before the mirror (§10.4).
  */
 export const MIRROR_DEFS = [CAMERA, ...photos(OUT)];

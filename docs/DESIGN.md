@@ -631,7 +631,31 @@ Decisions taken (all provisional):
 5. **The window is seen along its wall**, from the pillow; the curtain on the side of the bed was drawn farther aside for it.
 6. **The bed can be visited at any hour**, and nothing there depends on the time yet.
 
-## 28. The jar of candies, 2026-12-23
+## 28. The wardrobe mirror, 2026-12-23
+
+The words it was built from (docs/SCENES.md; the first is the owner's, from part 1, the others are the plan's, parts 3 and 5):
+
+> What could be 5 other scenes, from his bedroom, where he could interact with Gotchii ?
+
+> The open wardrobe door carries a tall mirror, half covered with stickers and photos, fogged where our face would be. It shows Gotchii and the hands, never Toma.
+
+> Dressing up, grooming, portraits, identity.
+
+> Warm bulb light, the mirror doubling Gotchii.
+
+> A photo that would include Toma: it comes out fogged where he stands.
+
+Decisions taken (all provisional):
+
+1. **The mirror really reflects**: Gotchii's back, both hands with what they hold, the desk far behind with its lamp, in the light of the hour. It is not a picture.
+2. **The fog has a shape**: a head and shoulders, not only the face. A round patch looked like a stain; this one says that somebody sits there. What is in front of him stays clear.
+3. **The open door is folded back all the way**, beside the opening, so that the glass faces us and the clothes show next to it.
+4. **An old trunk is the table**, before the mirror. The wardrobe became a little narrower to make room.
+5. **On the glass**: small invented stickers and photos along the edges, among them a family of three where a star is stuck over the smallest one's face, and an X-ray. The story of that photo is open.
+6. **The eye gets used to the dark there**: the bulb is far away, so the picture is brightened. The lights themselves are the same.
+7. **The camera lives there now**, beside him. The photos the player takes are not stuck on the mirror yet; the mirror is ready for the hat, the sock, the comb and the scissors, which are not built.
+
+## 29. The jar of candies, 2026-12-23
 
 The owner's words (verbatim, 2026-12-22):
 
