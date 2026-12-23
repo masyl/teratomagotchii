@@ -234,7 +234,7 @@ The code keeps its own names; these are the words of the language and of what an
 | **Cue** | a rule: when this, then that |
 | **Beat** | one thing a story needs to happen, shown to the player as a checkbox with a few words |
 | **Resolution** | every beat has happened. The story says so itself, as conditions on the world |
-| **Script**, **Sheet** | the text of a story; a layer: sheets laid one over the other (a page is a day of the journal) |
+| **Script**, **Layer** | the text of a story; one text laid over the others, the top one winning. Layer is kept as the technical word (the owner: "the mechanic or the technical term"); the layers of a game come from many sources, composed by the system: the world, the episodes, the shorts on offer, a dream. A page is a day of the journal |
 
 ```
 Plan The Week is a Story.
@@ -578,8 +578,8 @@ The Squirrels
 > serious or pragmatic storyline of the whole game.
 
 How the language already holds it (the session's note): the layers. A story that is a dream, or
-imagined, is played on a sheet of its own, laid over the world while it lasts. On it anything may be
-so: a prop that does not exist, Gotchii speaking, a set that is nowhere. When the story ends the sheet
+imagined, is played on a layer of its own, laid over the world while it lasts. On it anything may be
+so: a prop that does not exist, Gotchii speaking, a set that is nowhere. When the story ends the layer
 is taken away and the world under it is as it was. What stays is only what the story says Toma keeps:
 the journal entry, marked, and that he dreamt or imagined it.
 
@@ -639,7 +639,7 @@ A dream and a hallucination do not announce themselves. The player can find out:
 
 - The totem is a prop of Toma's, chosen in a story of the series, around his first hallucination.
 - Looking at it tells the truth, always: it behaves one way in the real world and another in a dream
-  or a hallucination. The code answers, from the sheet the story is on; no story can make it lie.
+  or a hallucination. The code answers, from the layer the story is on; no story can make it lie.
 - Having looked, Toma knows, and that is a fact a cue can read. A story may go another way from there.
 
 ```
