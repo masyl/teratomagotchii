@@ -83,7 +83,7 @@ an object on the desk (ARCHITECTURE §9.5). The ids:
 
 | Object | id | Built |
 | --- | --- | --- |
-| Blanket | `blanket` | no |
+| Blanket | `blanket` | 2026-12-23; its warmth and mood change nothing yet |
 | Pillow | `pillow` | no |
 | Hot-water bottle | `bottle` | no |
 

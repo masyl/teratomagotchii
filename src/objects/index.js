@@ -81,6 +81,7 @@ export function createObjects(game) {
       },
       onGrab: () => {
         it.lastTip = null;
+        it.pulledFrom = def.startles ? slots.hostOf(it) : null;
         // Taken out of the water or the mush, it comes out as it does after a dip.
         it.dipped = !!it.slot && inContent(it);
         it.slot = null;
@@ -107,6 +108,8 @@ export function createObjects(game) {
       speed: 0,
       heldFor: 0,
       offered: false,
+      /** The thing it was just taken off, while that may still startle it. */
+      pulledFrom: null,
       dipped: false,
       nextDrip: 0,
     };
@@ -312,12 +315,25 @@ export function createObjects(game) {
     if (it.charge === 0) flags[def.needs] = false;
   }
 
+  /** Far away from him within a moment: pulled off suddenly. */
+  function whisk(it) {
+    const from = it.pulledFrom;
+    const { position } = it.object3D;
+    from.pickCenter(_v);
+    if (it.heldFor > MOTION.whisk.time) it.pulledFrom = null;
+    else if (Math.hypot(position.x - _v.x, position.z - _v.z) > MOTION.whisk.reach) {
+      it.pulledFrom = null;
+      from.startle?.();
+    }
+  }
+
   function handle(it, dt) {
     const { def, body } = it;
     // Bowl and towel stay upright in one hand, whatever the hand's turn.
     if (def.level && it.heldBy.length === 1) body.quaternion.copy(it.object3D.quaternion).invert();
     else body.quaternion.identity();
     it.heldFor += dt;
+    if (it.pulledFrom) whisk(it);
     if (!def.use || it.heldFor < MOTION.pickUp) return;
 
     const tip = it.tipWorld();
@@ -342,6 +358,7 @@ export function createObjects(game) {
       lies: it.slot,
       width: (it.def.grab.width ?? 0) * it.spread,
       time,
+      swell: slots.hostOf(it)?.swell?.(),
     });
   }
 
@@ -427,11 +444,6 @@ export function createObjects(game) {
     return { spot: held || it.moved || !isHome(it) ? spot : null, ...(it.slot && { slot: it.slot }), flags: { ...it.flags }, charge: it.charge };
   }
 
-  // Turned inside-out he gives no hold to what lies over him.
-  events.on('flip', () => {
-    const him = interactables.get('gotchii');
-    for (const it of list) if (him && it.slot && slots.hostOf(it) === him) slipOff(it);
-  });
   reset();
   for (const id of game.settings.get('spawn') ?? []) if (!spawn(id)) console.warn(`[ttg] spawn: "${id}" is not an object to try here, or there is no room for it`);
   game.store.register('objects', {
@@ -472,6 +484,8 @@ export function createObjects(game) {
         if (it.heldBy.length) handle(it, dt);
         else if (!it.lying && !it.slot) drop(it, dt);
       }
+      // A slot that is shut lets its guest go: while Gotchii turns, he gives no hold to what lies over him.
+      for (const it of [...list]) if (it.slot && !slots.open(it, it.slot)) slipOff(it);
       // After their hosts, which may be on their way too.
       for (const it of list) {
         if (it.slot) sit(it, dt);

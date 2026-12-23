@@ -1284,6 +1284,21 @@ async function suite(h, size, narrow) {
     assert.deepEqual(await g((game) => game.objects.list.map(({ id }) => id)), TOOLS);
   });
 
+  await check(`41 the blanket covers him, and he is bare again when it is taken off the desk${tag}`, async () => {
+    const s = await g(async (game) => {
+      play.fresh('both');
+      const there = game.objects.spawn('blanket');
+      play.tap('blanket');
+      play.tap('gotchii');
+      game.time.advance(1);
+      const out = { there, slot: game.objects.get('blanket').slot, hidden: game.gotchii.hidden };
+      game.objects.unspawn('blanket');
+      game.time.advance(1);
+      return { ...out, after: [game.gotchii.hidden, game.objects.list.length] };
+    });
+    assert.deepEqual([s.there, s.slot, s.hidden, s.after], [true, 'gotchii.cover', true, [false, 6]], JSON.stringify(s));
+  });
+
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {
     const read = () => g((game) => ({ on: game.sound.state().footsteps, walking: game.sound.footsteps.walking, next: game.sound.footsteps.next() }));
     await g((game) => (game.sound.reset(), game.sound.setVolume(1), game.sound.footsteps.set(false), null));

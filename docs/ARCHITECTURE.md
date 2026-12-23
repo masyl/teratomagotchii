@@ -828,6 +828,23 @@ objects.unspawn(id)      // the hands let it go, what sits in it steps out, and 
 - `reset.scene()` keeps it on the desk, in its first state, on free squares near `desk` after the desk's own things. Where there is no room for it any more, it leaves the desk.
 - **When a place is built**, its scene names its objects in `spawns` and they leave this list by themselves.
 
+### 9.6 The objects of the bed
+
+`src/objects/bed.js`: definitions and bodies. Checked by `scripts/check-bed.mjs`.
+
+**Blanket** (`blanket`, one or two hands): folded on 3 x 2 squares, a bunch in one hand, spread between two. It has two places on Gotchii, never both, and never with the towel there:
+- `gotchii.top`, held in one hand (`fits.hands: 1`): around his head and back, his face free. He settles.
+- `gotchii.cover`, in two hands, or in one while he is inside-out: over all of him, from the floor up. `gotchii.hidden` is true, `applyCare` gives 0 and his voice is muffled.
+  It follows his breathing: a host may have `swell()` → its stretch now, handed to the guest's `userData.show`.
+- Both slots shut while he turns; `objects.update` lets go of whatever is in a slot that is shut.
+- **Startle.** A definition with `startles`, taken off its host and `MOTION.whisk.reach` cm away within `MOTION.whisk.time` s, calls `host.startle()`:
+  a hop, wide eyes, `felt { how: 'startle' }`.
+
+**Comfort** (`src/gotchii/comfort.js`, numbers in `CARE.comfort`), read from the slots each frame: `settled` 0..1 (slow deep breath, heavy lids, no twitch) and `rest`,
+which multiplies how fast fatigue falls inside-out (1.6 when covered).
+
+**Not there yet: warmth, mood, health.** `gotchii.soothe({ state, amount, by })` is called with what each object would change (`soothes` per second in `CARE.comfort.by`); it changes nothing and returns 0.
+
 ## 10. Scenes (package `scene`: `src/scene/`)
 
 A scene is a three-wall theatre set. One exists now, `desk`: a table top against the back wall, two
@@ -1060,6 +1077,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/input/separation.js`, `scripts/check-separation.mjs` | controls | §7.5 |
 | `scripts/check-slots.mjs` | integration | every slot: the hint, filling it, carrying the host, taking the thing out, reload, resets (§8.2); `--query "k=v"` adds URL parameters |
 | `scripts/check-placement.mjs`, `scripts/lib/overlap.mjs` | integration | every thing dropped on every other one, no room, resets, old saves, the drawn grid; overlaps measured on the meshes (§8.1) |
+| `scripts/check-bed.mjs` | objects | the objects of the bed on Gotchii and with each other (§9.6) |
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |

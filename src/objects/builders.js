@@ -7,7 +7,8 @@ import { mulberry32 } from '../util/rng.js';
  * The bodies of the six objects: chunky low-poly parts with low-colour pixel textures. At the
  * largest density a pixel is about 0.7 cm, so nothing is thinner than about 1.5 cm. Each builder returns a Group centred on
  * the object's origin; `userData.show(view)`, when there is one, draws the object's state:
- * view = { flags, charge (0..1), hold (null | 'one' | 'two'), lies (null | the slot it is in), width, time }.
+ * view = { flags, charge (0..1), hold (null | 'one' | 'two'), lies (null | the slot it is in), width, time,
+ * swell (what it lies over, as it is stretched now: { x, y, z } around 1) }.
  */
 
 const SPONGE_DARK = '#c08f2c';
@@ -28,16 +29,16 @@ const STRIPE = '#b0564c';
 const METAL_LIGHT = '#d5dbe0';
 const METAL_DARK = '#6f7885';
 
-const mesh = (geometry, material, [x, y, z] = [0, 0, 0]) => {
+export const mesh = (geometry, material, [x, y, z] = [0, 0, 0]) => {
   const m = new THREE.Mesh(geometry, material);
   m.position.set(x, y, z);
   return m;
 };
 
-const group = (...parts) => new THREE.Group().add(...parts);
+export const group = (...parts) => new THREE.Group().add(...parts);
 
 /** One colour with random texels of others: `spots` = [[colour, count, size], …]. */
-const speckled = (size, seed, base, spots) =>
+export const speckled = (size, seed, base, spots) =>
   pixelTexture({
     size,
     seed,
@@ -48,7 +49,7 @@ const speckled = (size, seed, base, spots) =>
   });
 
 /** Moves every vertex by `move(v, rng)`; vertices at the same place move together. */
-function shape(geometry, move, seed = 1) {
+export function shape(geometry, move, seed = 1) {
   const rng = mulberry32(seed);
   const { position } = geometry.attributes;
   const moved = new Map();
