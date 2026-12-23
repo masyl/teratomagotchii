@@ -21,7 +21,7 @@ const nearest = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter
 
 function readOptions(search = location.search) {
   const q = new URLSearchParams(search);
-  const grids = q.has('grids') ? q.get('grids').split(',') : ['objects'];
+  const grids = q.has('grids') ? q.get('grids').split(',') : ['objects', 'hands'];
   return {
     /** Each care object on its own grid. */
     objects: grids.includes('objects'),

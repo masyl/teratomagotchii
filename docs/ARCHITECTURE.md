@@ -56,7 +56,7 @@ named in `only` is not loaded `'real'`. Package checks always use `only`: a full
 the integration pass.
 
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
-`px=1..5` (the pixel density, counted from 1), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
+`px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `sound=rain,fan`, `volume=0.5`, `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
 skin, sound, volume) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
@@ -172,9 +172,10 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `care` | `{ kind, amount, tool }` | gotchii |
 | `flip` | `{ flipped }` | gotchii |
 | `vision` | `{ mode }` | vision |
+| `renderer` | `{ id }` | pipeline (§15) |
 
 **Keys**: `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
-`V` cycle vision, `P` cycle pixel density, `L` switch language, `H` debug panel, `Esc` close a popover (hud). No other package binds keys.
+`V` cycle vision, `P` cycle pixel density, `L` switch language, `H` debug panel, `Esc` close a popover (hud); `R` switch renderer (§15). No other package binds keys.
 
 ## 5. Render pipeline
 
@@ -684,6 +685,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/render/Pipeline.js`, `compositeShader.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
+| `src/stable/**`, `scripts/check-stable.mjs` | stable | the stable renderer and its switch §15 (`index.js` targets, passes and options, `grids.js` anchors and the held view, `shader.js` composite, `controls.js` button, key and panel) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
 | `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844 |
@@ -752,3 +754,95 @@ ragdoll, pose transitions with centring (`PoseController`, replaced by `HandPose
 editing panels and every other UI panel, hand tracking (MediaPipe), thumbnails, the capsule rig, the
 settings store, the production server, the container file, the deploy scripts and documents, the
 research notes and the headless scripts tied to all of these.
+
+## 15. The stable renderer (prototype: `src/stable/`)
+
+A second way to draw the same scene, chosen at run time, to try to remove the "screen effect" of a moving
+thing: its pixels crawling because it slides under the screen's grid. Here each care object and each hand
+has a **pixel grid of its own, anchored to it**, which moves with it by CSS pixels. The room, Gotchii, the
+drops and the contact shadows stay on the screen's grid, as in the classic renderer.
+
+**The switch.** Setting `renderer` = `'classic'` (default) or `'stable'` (persists), URL `renderer=stable`, the
+bar's grid button, the key `R`, the debug panel. `withStableRenderer(pipeline, game)` (`index.js`) wraps the
+classic `Pipeline`: `pipeline.setRenderer(id)`, `cycleRenderer()`, `rendererId`, `renderers`, and
+`pipeline.stable` = `{ options, set(name, on), state() }`. The event `renderer` `{ id }` follows a change of
+renderer or option. While the classic one is on, none of this code runs and nothing is allocated before
+the first use.
+
+**Options** (debug panel; session only):
+
+| Option | URL | What |
+| --- | --- | --- |
+| `objects` | `grids=objects,hands` (any of them, or `none`; default both) | each care object on its own grid |
+| `hands` | same | each hand and its forearm on its own grid; what a hand holds takes the hand's |
+| `hold` | `hold=0` (default on) | the held view, below |
+| `tint` | `tint=1` | debug: every grid in its own tint, with a chequer of its pixels |
+
+**How it draws.** The canvas has one pixel per CSS px (the classic one has one per game pixel).
+
+1. The room without the objects goes to the classic `sceneTarget`.
+2. Every object goes to a tile of one atlas (colour and depth), every hand with its forearm to a tile of
+   another (the `tHands` data). `Grid` (`grids.js`) gives each its camera: the player's, stepped aside so that
+   the anchor falls exactly on a corner of the tile's pixels. Light sources that have a place step aside with
+   it. Tiles are drawn from a throwaway `Scene` whose `children` are the lights and the object: nothing moves in the world.
+3. One pass at CSS resolution (`shader.js`) looks each grid up where its anchor really is, rounded to the CSS px, keeps
+   what is nearest, and runs the **unchanged** look chunks with that grid's own pixel numbers. So
+   tones, ordered dither, grain and outlines travel with the thing. The shader is the classic composite
+   with `handTexel`, `sceneDepthAt` and `main` replaced as text; it throws when they are no longer found.
+
+**Anchors.** An object: its origin. A hand: `palm_center`, the middle of its picture and the point holds hang
+on, so a turn of the hand slides its pixels least. A held object: its hand's grid (same camera, same
+pixels: fingers and object meet pixel to pixel). A two-hand hold: both hands and the thing share one grid,
+anchored halfway between the palms; it costs some crawl in the hands while they squeeze. Gotchii in two hands: the hands
+share that grid, he stays on the screen's.
+
+**The held view.** In perspective a thing that slides sideways also shows another side of itself, so a
+travelling grid alone still changes a little at every pixel (ProPixelizer's documentation says the same: creep is
+only fully solved in an orthographic view). So the camera of a grid steps to the middle of a cell of 8
+pixels and to a stepped distance (4 % apart) and stays until the anchor is 0.75 cell away: within a cell the
+picture is frozen, then it changes at once. `HOLD` in `grids.js`. Off, the change is spread over every pixel of travel.
+
+**Depth between grids.** Each picture's depth is put back to its true distance. Where two grids meet on one surface (depths
+within 1.5 cm) the comparison is made at the middle of the pixel in front, so pixels are kept or dropped whole; across
+an edge it is made per CSS px, so the thing in front cuts the one behind along its own pixels. Objects are drawn 0.4 cm nearer
+against the room (`SEAT`), or their feet would fight with the table.
+
+**Measured** (`bun scripts/check-stable.mjs`, 1280×800, 3 px): the part of a thing's pixels that changes from one
+frame to the next once its displacement is taken out; "still" = frames without a single changed pixel. The first rows move an eighth of a
+pixel per frame over 12 pixels; approach is 12 cm, turning 30°, in 96 frames.
+
+| Motion | Classic | Stable | Stable, still | Stable, worst frame |
+| --- | --- | --- | --- | --- |
+| six objects, sideways | 1.7 to 4.8 % | 0.17 to 0.37 % | 99 % | 16 to 36 % |
+| sponge, sideways, view not held | 3.07 % | 0.37 % | 88 % | 3.9 % |
+| sponge, sideways, 2 / 4 / 6 / 9 px | 2.0 / 4.0 / 5.8 / 8.7 % | 0.14 / 0.28 / 0.72 / 0.47 % | 98 to 99 % | 13 to 45 % |
+| sponge, approach | 9.3 % | 2.7 % | 88 % | 28 % |
+| sponge, turning | 2.4 % | 2.4 % | 0 % | 3.3 % |
+| hand, sideways or up | 2.7 to 3.0 % | 0.04 to 0.05 % | 99 % | 4 to 5 % |
+| hand, approach | 6.7 % | 1.8 % | 86 % | 22 % |
+| hand, turning | 3.7 % | 2.8 % | 0 % | 27 % |
+| hand and sponge, sideways | 2.9 % | 0.13 % | 99 % | 12 % |
+| hand and forearm, sideways | 3.1 % | 0.15 % | 2 % | 7 % |
+| hand and sponge carried by the pointer (6 CSS px a frame, over Gotchii) | 13.2 % | 3.7 % | 68 % | 29 % |
+| the same with the forearm | 17.9 % | 6.7 % | 0 % | 32 % |
+| the same without the forearm, view not held | 13.2 % | 4.5 % | 0 % | 15 % |
+
+With `grids=none` the stable picture is the classic one, pixel for pixel (at 4 px, one game pixel on the edge of an arm rounds
+the other way). A frame takes about 1 ms to draw in classic and 1.5 to 4 ms in stable on the owner's Mac. Sequences to look at: `shots/stable-*.png`, classic
+on top, stable below.
+
+**Known failures.**
+
+- **Turning** gains nothing: the surface slides under the grid. That is what texel-space shading is meant to cover.
+- **The held view ticks**: a third of an object's pixels can change at once when it goes to the next cell, about every fourth
+  frame of a fast carry. `hold=0` trades that for a small change at each pixel of travel.
+- **Forearms** crawl away from the wrist: the elbow stays where it is, so the arm bends and turns as the hand moves.
+- **Shadows** on the table stay on the screen's grid and crawl under a thing that no longer does.
+- **Two hands that touch** on separate grids lose the contact shading between them, and the line where they touch is the
+  nearer hand's outline.
+- **Gotchii** is not on a grid of his own; hands and tools against him meet on two grids.
+- A thing changes grid when it is taken or put down: its picture is redrawn once on the new pixels.
+
+Read for the design: ProPixelizer's page on pixel creep, the Unity thread on per-texel lighting, Godot's texel-space quantization shader,
+David Holland's article on 3D pixel art. The article "Pixelizing 3D objects" (Medium) refused the download (403) and
+was not read: the grids above were worked out from first principles.
