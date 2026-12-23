@@ -10,6 +10,12 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Gotchii comes along by himself, as before. If he sits on the pillow you carry, he gets off. What lies on him stays behind.
 
 Known rough edges: nothing tells you where a thing is that you left somewhere else. With a big thing in both hands you see little of the new place at first. The bed is full of its own things: the basin finds no room there until you take some away, and on a phone neither does the bowl. The hand then keeps it. What you begin to put down in the last moment before the dark stays in the hand. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · The rubber ball's check looks closer
+
+- Nothing changes in the game. The check of the rubber ball now also wants it to really roll over the desk when it is rolled to Gotchii, on a phone too.
+
+Known rough edges: on a phone Gotchii still never rolls after the ball, since the desk's own things leave him no free way; he sends it back, or leans toward it.
+
 ## 2026-12-23 · The magnifying glass
 
 - A magnifying glass, for the windowsill to come. Try it on the desk with `?spawn=magnifier`, or with "Objects to try" in the debug panel (H).
