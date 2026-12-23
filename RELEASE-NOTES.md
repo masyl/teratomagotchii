@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · Steadier pixels, and a rendering menu
+
+- Things that move no longer shimmer as much: each object, each hand, Gotchii and the radio is now drawn on a pixel grid of its own that moves with it. This is the new "Stable" renderer, and the game starts with it. The room looks as before.
+- A new button in the bar, between the skin and the reset, opens the Rendering menu: the renderer (Classic, as before, or Stable), the five pixel sizes, and the forearms.
+- For the Stable renderer it also has the dither on things and hands, the fine light tones, and texel shading, which is off at the start.
+- All of it shows at once, and the game remembers it. Reset never changes it. The pixel size button and the `P` key are still there.
+
+Known rough edges: with the dither off, the room keeps its own; a thing that turns or comes nearer still changes its pixels, and Gotchii turning inside-out gains nothing; shadows on the table still shimmer; an edge can now fall between two of the room's pixels. It takes about twice as long to draw a frame (about 1 to 2 thousandths of a second on a Mac); nobody has tried it on a real phone, nor in Safari or Firefox. Checked in a desktop Chrome at desktop and phone sizes.
+
 ## 2026-12-22 · Footsteps in the house
 
 - Every 3 to 7 minutes somebody walks around the house, as if it were one of his parents: muffled steps come from far away, pass by behind the wall or stop near the door for a moment, and go away again. The floor creaks now and then.

@@ -35,7 +35,8 @@ narration, no guided mini-game, no win or lose.
 `--stub a,b` (stub these), `--query "k=v&k=v"`, `--size 1280x800`, `--eval "<js>"` (repeatable; the
 body of `async (game) => { … }`, its return value is printed as JSON, a throw or a `false` fails the
 run), `--shot <name>` (writes `shots/<name>.png`, default `smoke`). It always loads with `paused=1`.
-Exit code 1 on any page error, console error, or failed eval. Package checks are scripts named
+Exit code 1 on any page error, console error, or failed eval. With every package real it then draws a frame in both renderers, with
+each thing outlined and with every switch of the rendering menu: a change that breaks the stable renderer (§15) fails here. Package checks are scripts named
 `scripts/check-<key>.mjs` built on `scripts/lib/harness.mjs`:
 
 ```js
@@ -60,17 +61,19 @@ URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (de
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `update=0|1` (auto-update),
 `sound=rain,fan`, `radio=0|1`, `station=<id>` (the desk radio), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
-skin, forearms, lamp, sound, effects, footsteps, volume, auto-update) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+skin, forearms, lamp, sound, effects, footsteps, volume, auto-update, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp` (default true), `sound` (a list of
-ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station` (what the address says of the radio, else undefined), `stub`, `only`
+ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station` (what the address says of the radio, else undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
 A check that waits for silence starts with `footsteps=0`, or a walk may come into it.
 Each `launch` of the harness has its own empty browser storage, so a check inherits nothing from another run; a check that
-wants what was saved reloads its page. A check that needs a real build and its releases gives `launch` the `url` of
+wants what was saved reloads its page. `TTG_RENDERER=classic bun scripts/check-….mjs` runs a check with that renderer as the default (reloads included, dev server only).
+A check that reads the picture uses `game.debug.pixels()` or `colorAt()` (§13), not the canvas: in the stable renderer the canvas has one pixel per CSS px.
+Those that look into the classic passes themselves (`check-look`, `check-lamp`, `check-outline`) ask for `renderer=classic`. A check that needs a real build and its releases gives `launch` the `url` of
 `serveSite()` (`scripts/lib/site.mjs`), which serves one with the live site's cache headers and builds the next one with `release()`. `fresh=1` boots without loading the game state; it counts once: the parameter
 then leaves the address, what is played from there replaces the saved state, and the next reload finds it.
 
@@ -593,6 +596,7 @@ Interactable = {
     forceMode: null,               // or a mode id
     depthBias: 0,                  // cm, given to the holding hands' uDepthBias
   },
+  ownGrid,                         // optional: whether it has a pixel grid of its own in the stable renderer (§15); by default all but fixtures
   touch: null | { poke: true, stroke: true, press: true },
   heldBy: [],                      // sides; written by the grab system
   tipWorld(target),              // optional: a tool's working point, world
@@ -890,24 +894,26 @@ and emits `lang`.
 **HUD** (`src/ui/`): DOM inside `#hud`, which has `pointer-events: none`: each control sets
 `pointer-events: auto` for itself. It lies over the canvas, reading `game` and events only. Always visible, small: the
 three mode buttons (locked look while forced), the vision button, the language button, the pixel density button (`density`: goes around the five and
-shows the size), the forearms button (`forearms`: a hand with or without its arm), the sound button (`sound`), the skin button (`skin`: shows the colour), the reset button (`reset`), and an action
+shows the size), the forearms button (`forearms`: a hand with or without its arm), the sound button (`sound`), the skin button (`skin`: shows the colour), the rendering button (`render`), the reset button (`reset`), and an action
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
-control mode and each hand's source and holding; vision mode; pixel density;
+control mode and each hand's source and holding; vision mode; pixel density; the renderer with all its options (§15);
 Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead buttons (+1 min,
 +5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons; language; the running `version` and the `auto-update` switch.
 The **notice** (`updating`) shows low in the middle, above the action button, before the game reloads itself.
 
-The names in brackets are `data-ui` attributes; the checks find each control by them. Three buttons open a
+The names in brackets are `data-ui` attributes; the checks find each control by them. Four buttons open a
 **popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press, left or right, does not reach the scene).
 No control keeps the focus, since Space and Tab are the hands' keys; the colour input holds it only while its
 picker is open, and the next key takes it away and still reaches the hands. `sound-menu`:
 one toggle per ambience (`sound-<id>`), the radio (`sound-radio`) with its station beside it (`sound-station`: the next one), the effects (`sound-effects`), the footsteps (`sound-footsteps`) and the volume (`sound-volume`). `skin-menu`: one swatch per
-preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `reset-menu`: `reset-gotchii` and
+preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `render-menu`: the renderers (`render-classic`, `render-stable`), the five pixel sizes
+(`render-density-1` … `-5`), the forearms (`render-forearms`), and what only the stable renderer has, disabled in the classic one:
+`render-dither`, `render-fine`, `render-texels` (texel shading on everything or nothing). `reset-menu`: `reset-gotchii` and
 `reset-scene`; a choice acts at once and closes it. On a narrow screen the right side of the bar takes two rows, and
 the text of a locked mode goes under them.
 
 ```js
-hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('sound' | 'skin' | 'reset' | null), hud.refresh()
+hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('sound' | 'skin' | 'render' | 'reset' | null), hud.refresh()
 ```
 
 ## 12. Module map
@@ -924,7 +930,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/render/Pipeline.js`, `compositeShader.js`, `Marks.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
-| `src/stable/**`, `scripts/check-stable.mjs`, `scripts/lib/stableLab.mjs` | stable | the stable renderer and its switch §15 (`index.js` targets, passes and options, `grids.js` anchors and the held view, `shader.js` composite, `texels.js` and `handTexels.js` texel shading, `controls.js` button, key and panel) |
+| `src/stable/**`, `scripts/check-stable.mjs`, `scripts/lib/stableLab.mjs` | stable | the stable renderer and its switch §15 (`index.js` targets, passes and options, `things.js` which things get a grid, `grids.js` anchors and the held view, `shader.js` composite, `texels.js` and `handTexels.js` texel shading) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
@@ -974,11 +980,14 @@ counted in `game.objects.calls[id]`, also `.calls` on each interactable: `sponge
 game.ready                   // Promise resolved after the first rendered frame
 game.loaded                  // { scene: 'real' | 'stub' | 'fallback', … }
 game.state()                 // one JSON snapshot: { version, loaded, lang, vision, pixel: { step, size },
+                             //   renderer: { id, dither, fine, texels: [group…] },
                              //   skin: { tone, hex }, forearms, lamp, sound: sound.state(), radio: sound.radio.state(), scene, controls: controls.state(),
                              //   hands: { left: hand.state(), right: hand.state() }, gotchii: gotchii.state(),
                              //   objects: objects.state() }
 game.time.pause(), game.time.resume(), game.time.advance(seconds)
 game.debug.screenOf(target)  // an interactable id or a world Vector3 / [x,y,z] → { x, y } in CSS px
+game.debug.pixels()          // draws, and reads the picture at the game's pixel size: { w, h, data: RGBA bytes, from the bottom left }
+game.debug.colorAt(target, r = 2) // the mean [r, g, b] of it in the (2r + 1)² pixels around a target
 game.debug.pointer(type, x, y, opts)   // pointer.inject with CSS px
 game.debug.moveTo(target)    // pointer 'move' onto screenOf(target)
 game.debug.click(target)     // move, down, advance(0.1), up, advance(0.1)
@@ -1002,21 +1011,31 @@ editing panels and every other UI panel, hand tracking (MediaPipe), thumbnails, 
 settings store, the production server, the container file, the deploy scripts and documents, the
 research notes and the headless scripts tied to all of these.
 
-## 15. The stable renderer (prototype: `src/stable/`)
+## 15. The stable renderer (`src/stable/`)
 
 A second way to draw the same scene, chosen at run time, to try to remove the "screen effect" of a moving
-thing: its pixels crawling because it slides under the screen's grid. Here each care object, each hand and Gotchii
+thing: its pixels crawling because it slides under the screen's grid. Here each thing (the care objects, Gotchii, the radio) and each hand
 has a **pixel grid of its own, anchored to it**, which moves with it by CSS pixels. The room, the
 drops and the contact shadows stay on the screen's grid, as in the classic renderer.
 
-**The switch.** Setting `renderer` = `'classic'` (default) or `'stable'` (persists), URL `renderer=stable`, the
-bar's grid button, the key `R`, the debug panel. `withStableRenderer(pipeline, game)` (`index.js`) wraps the
-classic `Pipeline`: `pipeline.setRenderer(id)`, `cycleRenderer()`, `rendererId`, `renderers`, and
-`pipeline.stable` = `{ options, set(name, on), state() }`. The event `renderer` `{ id }` follows a change of
+**The switch.** Setting `renderer` = `'stable'` (default) or `'classic'` (persists), URL `renderer=classic`, the rendering
+menu of the bar, the debug panel; no key. `withStableRenderer(pipeline, game)` (`index.js`) wraps the
+classic `Pipeline`: `pipeline.setRenderer(id)`, `rendererId`, `renderers`, and
+`pipeline.stable` = `{ options, set(name, on), texels, setTexels(on), settings(), state() }`. The event `renderer` `{ id }` follows a change of
 renderer or option. While the classic one is on, none of this code runs and nothing is allocated before
 the first use.
 
-**Options** (debug panel; session only):
+**Which things** (`things.js`), worked out in every frame from `game.interactables`, so a new object or scene needs to
+know nothing of this: every interactable gets a grid by itself, except a `fixture`, which does not move and gets one only with
+`ownGrid: true` (the radio). Drawn with the room instead, on the screen's grid as in the classic renderer: what says `ownGrid: false`, has
+a transparent or custom-shader material, sprites, lines, points or a light in it, or comes after the 25th. A thing inside another (the radio's
+dial) is part of that one. Whatever is no interactable (the room, the lamp's light, the drops) is room. `state().on` says where each thing is (`'screen'`: with the room).
+
+**When it fails** (a chunk or a material it reads as text has changed, a shader does not compile), the frame is drawn by the classic renderer, which stays
+on for the session; the console gets one error, so the smoke run and every check fail; the player's choice stays saved.
+
+**Options**. `dither`, `fine` and the texel groups are settings and persist (`settings`: `dither`, `fine`, `texels`); the others last a session. The rendering menu has
+the first two and one switch for all the texels, the debug panel has all of them:
 
 | Option | URL | What |
 | --- | --- | --- |
@@ -1025,7 +1044,7 @@ the first use.
 | `gotchii` | same | Gotchii on his own grid; in two hands, on theirs |
 | `fine` | `fine=0` (default on) | the light of a thing with its own grid is not rounded to 8 bits before the look cuts it into tones |
 | `dither` | `dither=0` (default on) | the look's dither and grain on what has a grid or texels of its own; off: hard bands. The room keeps its own |
-| `texelObjects`, `texelHands`, `texelGotchii` | `texels=objects,hands,gotchii` (default none) | texel-space shading, §15.2 |
+| `texelObjects`, `texelHands`, `texelGotchii` | `texels=objects,hands,gotchii` (default none; `texels=none` wins over a saved choice) | texel-space shading, §15.2 |
 | `texelSize` | `texel=1` … (0.5 to 8, default 2; the panel offers 1, 1.5, 2, 3) | game pixels per texel at the table |
 | `hold` | `hold=1` (default off) | the held view, below |
 | `tint` | `tint=1` | debug: every grid in its own tint, with a chequer of its pixels |
@@ -1035,12 +1054,14 @@ the first use.
 1. The room without the objects goes to the classic `sceneTarget`.
 2. Every object goes to a tile of one atlas (colour and depth), every hand with its forearm to a tile of
    another (the `tHands` data). `Grid` (`grids.js`) gives each its camera: the player's, stepped aside so that
-   the anchor falls exactly on a corner of the tile's pixels. Light sources that have a place step aside with
+   the anchor falls exactly on a corner of the tile's pixels. Light sources that have a place, and the lamp the hands know (`uLampAt`), step aside with
    it. Tiles are drawn from a throwaway `Scene` whose `children` are the lights and the object: nothing moves in the world.
-3. One pass at CSS resolution (`shader.js`) looks each grid up where its anchor really is, rounded to the CSS px, keeps
+3. The silhouette of each outlined thing (§5) goes to a tile too, seen by the camera of the grid the thing is on, so the line is one pixel of
+   that grid (the dial is lined on the radio's; the lamp on the screen's).
+4. One pass at CSS resolution (`shader.js`) looks each grid up where its anchor really is, rounded to the CSS px, keeps
    what is nearest, and runs the **unchanged** look chunks with that grid's own pixel numbers. So
    tones, ordered dither, grain and outlines travel with the thing. The shader is the classic composite
-   with `handTexel`, `sceneDepthAt` and `main` replaced as text; it throws when they are no longer found.
+   with `handTexel`, `sceneDepthAt` and `main` replaced as text (`outlined` stands for `markOutline`); it throws when they are no longer found.
 
 **Anchors.** An object: its origin. A hand: `palm_center`, the middle of its picture and the point holds hang
 on, so a turn of the hand slides its pixels least. A held object: its hand's grid (same camera, same
@@ -1072,24 +1093,26 @@ pixel per frame over 12 pixels, so eight frames per pixel of travel; approach is
 
 | Motion | Classic | Stable | Stable, still | Stable, worst frame |
 | --- | --- | --- | --- | --- |
-| sponge / spoon / bowl / brush, sideways | 3.1 / 4.8 / 3.1 / 3.9 % | 0.28 / 0.58 / 0.30 / 0.20 % | 88 % | 2.0 to 6.3 % |
-| basin / towel, sideways | 1.7 / 2.9 % | 0.30 / 0.46 % | 88 % | 2.8 / 4.0 % |
-| sponge, sideways, at 2 / 4 / 6 / 9 px | 2.0 / 4.0 / 5.8 / 8.7 % | 0.18 / 0.37 / 0.52 / 0.83 % | 88 % | 1.6 to 9 % |
-| Gotchii, sideways | 4.8 % | 0.46 % | 88 % | 4.1 % |
-| hand, sideways or up | 3.0 / 2.7 % | 0.09 % | 83 to 88 % | 1.1 % |
-| hand and sponge, sideways | 2.9 % | 0.23 % | 89 % | 2.2 % |
-| sponge / hand / Gotchii, approach | 9.2 / 6.7 / 3.9 % | 2.5 / 2.5 / 3.3 % | 0 % | 3.6 / 3.4 / 5.4 % |
-| sponge / hand / Gotchii, turning | 2.4 / 3.7 / 5.5 % | 2.0 / 2.8 / 4.6 % | 0 % | 2.8 / 4.1 / 5.3 % |
-| hand and sponge carried by the pointer, 6 CSS px a frame, over Gotchii | 13.2 % | 4.3 % | 0 % | 13 % |
-| the same with the forearm | 17.9 % | 4.9 % | 0 % | 12 % |
-| Gotchii carried in two hands: he / the hands | 28.8 / 18.9 % | 5.1 / 3.2 % | 0 % | 11 / 5.6 % |
-| `hold=1`: sponge, sideways | 3.1 % | 0.17 % | 99 % | 16 % |
-| `hold=1`: hand and sponge carried by the pointer | 13.2 % | 4.5 % | 65 % | 29 % |
+| sponge / spoon / bowl / brush, sideways | 2.7 / 4.6 / 3.3 / 3.8 % | 0.18 / 0.33 / 0.20 / 0.19 % | 88 % | 1.7 to 3.5 % |
+| basin / towel, sideways | 1.7 / 2.6 % | 0.19 / 0.34 % | 88 % | 2.1 / 3.2 % |
+| sponge, sideways, at 2 / 4 / 6 / 9 px | 1.8 / 3.4 / 5.0 / 7.8 % | 0.15 / 0.19 / 0.34 / 0.44 % | 88 % | 1.6 to 5.6 % |
+| Gotchii, sideways | 5.5 % | 0.57 % | 88 % | 4.8 % |
+| hand, sideways or up | 3.6 / 3.6 % | 0.37 / 0.31 % | 86 % | 2.8 % |
+| hand and sponge, sideways | 2.8 % | 0.20 % | 88 % | 1.8 % |
+| sponge / hand / Gotchii, approach | 11.0 / 8.6 / 5.2 % | 2.5 / 4.1 / 3.9 % | 0 % | 3.7 / 5.8 / 6.2 % |
+| sponge / hand / Gotchii, turning | 2.3 / 4.0 / 5.7 % | 1.8 / 3.3 / 4.6 % | 0 % | 2.5 / 6.7 / 5.4 % |
+| hand and sponge carried by the pointer, 6 CSS px a frame, over Gotchii | 23.6 % | 11.4 % | 0 % | 25 % |
+| the same with the forearm | 28.1 % | 11.0 % | 0 % | 23 % |
+| Gotchii carried in two hands: he / the hands | 30.6 / 26.4 % | 6.0 / 5.5 % | 0 % | 11 / 10 % |
+| `hold=1`: sponge, sideways | 2.7 % | 0.10 % | 99 % | 9 % |
+| `hold=1`: hand and sponge carried by the pointer | 23.7 % | 10.6 % | 68 % | 74 % |
+
+Part of what changes in the hands now is no crawl: the lamp's pool passes over them, and its light on a hand is dithered.
 
 The share of still frames depends on the speed: the picture changes when the anchor enters another pixel, so a thing that moves
 two pixels a frame has none. With `grids=none` the stable picture is the classic one, pixel for pixel, at every density
-(at 4 px one game pixel on the edge of a hand differs; the arms are not the cause). Drawing a frame (median, the GPU
-waited for, on the owner's Mac) takes 0.8 to 1.0 ms in classic, 1.3 to 1.7 ms in stable, 1.6 to 2.0 ms with texels on everything; Gotchii's own grid adds 0.1 ms or less.
+Drawing a frame (median, the GPU
+waited for, on the owner's Mac) takes 0.9 to 1.0 ms in classic, 1.4 to 2.1 ms in stable, 1.7 to 2.7 ms with texels on everything (two runs).
 
 **The rounded light** (`fine`). The classic scene target keeps linear light in 8 bits. Its dark values are coarse steps, and
 the look then cuts tones along those steps: extra edges that move with the light. Not rounding them (tiles are half
@@ -1114,7 +1137,7 @@ authored texture, so each surface is given its texels:
 A texel's size is set in cm from the game pixel at the table (55 cm away), not from the distance, or it would swim. While a tile is drawn the
 thing wears a clone of its materials (and a copy of its geometry); `off()` gives the game's back. The objects' tones are then done in the material, which writes alpha 0 so that the composite leaves them.
 
-**Measured**, 3 px, 30° in 48 frames (twice the step of §15.1): *pixels changed / paint changed*, % a frame. "Paint" follows 5000 points of the
+**Measured** before the lamp lit the hands (now, for the hand, classic 7.5 / 29.1, the default 6.1 / 19.9, hard bands 6.3 / 4.7; the others keep their order), 3 px, 30° in 48 frames (twice the step of §15.1): *pixels changed / paint changed*, % a frame. "Paint" follows 5000 points of the
 surface, away from edges, and counts those that show another colour: it leaves out the silhouette.
 
 | Turning | sponge | brush | bowl | hand | Gotchii |
@@ -1144,7 +1167,7 @@ Approach gives the same order. So do the five densities, for the sponge, the han
 
 ### 15.3 Gotchii
 
-"Anchored to him" can mean three points: his origin (still while he squashes on the table), his foot, or the middle of his squashed body. The same
+"Anchored to him" can mean three points: his origin (still while he squashes on the table), his foot, or the middle of his squashed body. Measured before the present lamp. The same
 recorded frames of him, in every way (pixels changed / paint changed, % a frame):
 
 | | Classic | Origin | Foot | Middle | Middle, hard bands |

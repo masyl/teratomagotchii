@@ -417,10 +417,10 @@ async function suite(h, size, narrow) {
       game.time.advance(1 / 60);
       const mean = (target, r) => game.debug.colorAt(target, r);
       const cheek = game.gotchii.center();
-      cheek.x -= 3; // the side in the lamp's light: in the shade a few dithered pixels tell close skins apart, or do not
-      cheek.y -= 2;
+      cheek.x -= 4; // up in the lamp's light: in the shade below, pink and beige are close and a few dithered pixels decide
+      cheek.y += 1;
       cheek.z += 5;
-      return { hex: game.skin.hex, lit: game.handLook.params.lit, hand: mean(game.hands.right.markerWorld('palm_center')), body: mean(cheek, 4) };
+      return { hex: game.skin.hex, lit: game.handLook.params.lit, hand: mean(game.hands.right.markerWorld('palm_center')), body: mean(cheek) };
     });
   const far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 
