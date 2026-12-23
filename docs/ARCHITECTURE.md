@@ -10,7 +10,7 @@ A sandbox to pin down the **visual style** and the **manipulation gameplay**. No
 narration, no guided mini-game, no win or lose.
 
 - First person, stationary. Toma's two hands and forearms reach into a scene of his bedroom (his
-  desk top; the bedroom is one model, §10.1). Gotchii, his pet teratoma, sits right in front. Six care objects lie around him.
+  desk top; the bedroom is one model, §10.1). Gotchii, his pet teratoma, sits right in front. Six care objects and a jar of candies stand around him.
 - **Hands**: the picked skin colour (beige by default), flat, crisp stair-stepped silhouette, one-pixel dark outline, two or three
   dithered tones, a slight tint from the scene's light (the White Knuckle look). Forearms dissolve
   before they reach the screen edge; they can be switched off, and the hands then dissolve at the wrist.
@@ -19,7 +19,7 @@ narration, no guided mini-game, no win or lose.
 - **Skin**: one colour for the player's hands and for Gotchii, who is made from him (§4).
 - **Sound**: five ambiences that can be mixed, a desk radio whose music is made up as it plays, the short sounds of what the hands do, and somebody's footsteps in the house every few minutes, all synthesised (§11).
 - **Vision**: the world is authored in full colour and shown colour-deficient by default (§11).
-- Vanilla JS modules, Vite, three.js 0.186. Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included. No framework, no physics engine, no asset files.
+- Vanilla JS modules, Vite, three.js 0.186. Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included. No framework, no physics engine (a small simulation of its own for loose pieces: §8.3), no asset files.
 
 ## 2. Run and verify
 
@@ -298,6 +298,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `scorch` | `{ id, on }`: the glass burns the thing `on`, each frame (§9.9) | objects |
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
+| `spill` | `{ id, count }`: that many pieces are about to fall out of it (§9.10) | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
 | `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9) | objects |
 | `flip` | `{ flipped }` | gotchii |
@@ -770,6 +771,7 @@ slots.useful(it, host)            // whether a press with it still does somethin
   `hands: 1 | 2`: only when it is held in so many. `through: true`: the pointer may also be on what lies over the host.
 - **A use comes first**: on the bowl an empty spoon is dipped, on a wet Gotchii the towel dries. When there is nothing left to do (a full spoon, a
   soaked sponge, a dry Gotchii) a press leaves the thing there. On the table beside the host, a press always does.
+- **Back where it was**: a thing taken out of a slot goes back there when the table has no free place for it (`GrabSystem.wayBack`).
 - A slot holds one thing. Nothing is booked: `it.slot` of the guests says who is where.
 - A guest goes where its host goes, in the hands too, and can be taken out of a host that the other hand holds. `interactables.pick` finds a
   guest before its host. A guest can be a host (the blanket on Gotchii on the pillow). A slot that is shut
@@ -778,6 +780,26 @@ slots.useful(it, host)            // whether a press with it still does somethin
 
 **The rule for every thing that is added**: it says which slots it offers and which it accepts, if any, and stays within its host's
 footprint there (half a centimetre over it at most). `scripts/check-slots.mjs` goes through them.
+
+### 8.3 Staged physics (`src/objects/staged.js`)
+
+A small simulation written for loose round pieces, no library (docs/PLACEMENT.md, part 7). An object asks for it, it runs for its own pieces only, and it is over when each of them lies on
+a place of the grid. With no pieces it does nothing.
+
+```js
+const stage = createStage(game, { radius, back })   // back(it): one that finds no place of its own goes back where it came from
+stage.add(it, { velocity, turn })                   // `turn`: a quaternion that turns as it rolls
+stage.move(it, dt, game.time.now)                   // from the piece's own.move; the first call of a frame moves them all → it moves by itself
+stage.delete(it); stage.size
+```
+
+- **Pieces** fall, bounce, roll and knock into each other, off the footprints of what stands there and off Gotchii, in steps of 1/240 s, whatever the frame rate. A low rail
+  that nobody sees keeps them on the table and in the picture. Every number is in `STAGED`.
+- **Settling**: when a piece is slow, or after 2.4 s, `placement.find` gives it a place that nobody else gets, and it rolls there. Kept from it for 1.2 s it goes over what is in the way, as any
+  thing that is put down. It gets no place that something in a hand needs to be put down.
+- **It moves nothing but its pieces, and decides nothing.** Gotchii feels at most a soft bump (`gotchii.hit` without `hard`); no care comes from it.
+- Events `land`, `bounce`, `roll` of each piece. Things with `def.of` (pieces of another thing) are heard as one patter, not each.
+- Saved in the middle: each piece as lying near where it is. A reset ends it.
 
 ## 9. Gotchii and the care objects
 
@@ -877,7 +899,7 @@ Rubbing means the tip is in contact (`gotchii.contact`) and moving faster than a
 
 ### 9.4 `game.objects`
 
-`list` (the interactables that are here, the six and what is tried, each with `.def`, `.flags`), `get(id)`, `reset()` (back to their
+`list` (the interactables that are here, the six, the jar and what is tried, each with `.def`, `.flags`), `get(id)`, `reset()` (back to their
 spawns; one that is missing for want of room is tried again), `makeRoom()` (those that lie where Gotchii now sits move to the nearest free places), `state()` (`[{ id, position: [x,y,z], heldBy, slot, flags }]`), `update(dt)`. **Kinematics,
 no physics engine**: a released object goes to its place on the grid (§8.1) and falls with gravity onto
 `scenes.current.supportAt(x, z)`, turning upright. Gotchii falls the same way, in his own package.
@@ -916,8 +938,8 @@ objects.unspawn(id)      // the hands let it go, what sits in it steps out, and 
 
 ### 9.6 The objects of the rug by the door, and objects that do something by themselves
 
-Their definitions are in `src/objects/floor.js`, one file per object. They are tried on the desk (§9.5) until the place `floor` exists. A definition can have
-`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `idle`, `cut`, `action`, `lay`, `save`, `view`, `thing`). What
+Their definitions are in `src/objects/floor.js`, one file per object. They are at home at the place `floor` (§10.5). A definition can have
+`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `idle`, `cut`, `action`, `lay`, `save`, `view`, `thing`, `gone`, `prepare`, `used`, `receive`). What
 `save()` gives is kept in the thing's saved entry as `own`; an entry without it is as at the start. With `use.own` the tool rules bring it to him, and `held(dt)`
 does the rest; `controls.working(side)` says what the thing in that hand is pressed on, or null.
 
@@ -934,7 +956,7 @@ after the last answer, then `placement.find` gives its place and it goes there. 
 them; wedged between two of them it goes to its place at once. A low rail that nobody sees keeps it on the table and in the picture.
 
 - **Let go**: put down with care it bounces a little on its place. Thrown (`toss`, §7.4) it keeps the hand's speed. The primary action rolls it to him.
-- **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`. On the upright desk its own things leave him no free way: there he only strains toward it.
+- **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`. Where other things leave him no free way he only strains toward it.
 - **On him from above, fast, or pressed on him in the hand**: `gotchii.hit` with `hard`: the indignant squeak. Pressed on him it leaves the hand, up and toward the player.
 - **In the basin** it floats: put there, or dropped in. Saved: its place and its turn. Reset › Scene: near its `desk` place, turned as at the start.
 
@@ -956,7 +978,7 @@ them; wedged between two of them it goes to its place at once. A low rail that n
   there, with the hint (`front: true`, §8.2).
 - **He mashes it** in bouts with pauses, shorter ones for 3 s after the player pressed a button of the other one: `gotchii.mash(side)` shoots a stub of him out to it, and each hit is
   `applyCare` `play`. Not when he is tired (fatigue over 0.85), inside-out, in the hands, falling or rolling, under the whole blanket, or on the pillow.
-- Nobody wins yet, and the buttons do nothing: the console and the small TV come with the rug by the door. What a game needs is there: `act` says who pressed.
+- Nobody wins yet, and the buttons do nothing: the console and the small TV beside the rug are only to look at. What a game needs is there: `act` says who pressed.
 - Saved: their places only. Reset › Scene puts his away from him again.
 
 ### 9.7 The objects of the bed
@@ -1069,7 +1091,7 @@ objects.discard(id)                      // gone for good
 
 ### 9.9 The objects of the windowsill
 
-`src/objects/window.js` lists them, one file each; they are at the place `window` (§10.5). Checked by `scripts/check-window.mjs [id]`, which tries them on the desk, with the sponge, the paper and the ball, as if that place did not exist.
+`src/objects/window.js` lists them, one file each; they are at the place `window` (§10.6). Checked by `scripts/check-window.mjs [id]`, which tries them on the desk, with the sponge, the paper and the ball, as if that place did not exist.
 
 | id | Category | Hands | Footprint, slots | What it does |
 | --- | --- | --- | --- | --- |
@@ -1123,11 +1145,25 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
   nor under a cover.
 - Saved: its place; the snow lies after a reload. Reset › Scene: home, the snow lies.
 
+### 9.10 The jar of candies
+
+`src/objects/jar.js`, sounds in `src/sound/sweets.js`, checked by `scripts/check-jar.mjs`. `jar` is round, 2 × 2 squares, taken with one hand or two, upright in the hand, and in the desk's
+`spawns`. **Its glass is opaque** (a transparent thing has no pixel grid of its own, §15): the wall is drawn from the inside only, so the side toward the player is open but for its glints.
+
+- **It spills only when the player means it**: by the primary action ("Let it fall"), or thrown (`toss`, §7.4). Put down with a press, let go of with Q, or taken out of the hand by the game (another place, a reset), it stands, however fast the hand moves. Every number is in `FALL`.
+- **The fall**: it drops, tips over its edge and lies on its side on 3 × 2 squares (its `footprint` changes), its mouth the way the hand went, or else to where there is most room. Where it cannot
+  lie it lands standing. Seven of ten of those in it fall out, eight at most, fewer when there are few free squares (event `spill`); they are the pieces of a stage (§8.3). It lies there until it is taken up.
+- **`candy-1` … `candy-12`** (`CANDIES`, `def.of: 'jar'`): real things, one square each, taken with two fingers. In the jar they are not in `objects.list`: what is in it is those that are neither out
+  nor eaten. `objects.emerge(id, at)` brings one out, `unspawn(id)` puts it back. Pieces are always at the
+  place of their thing: when the jar goes along to another place, those that lie about are in it again, and a candy in the hand is put down first. A definition with `of` belongs to no place and is not one to try.
+- **Back in**: the slot `jar.mouth`, open while the jar stands or is held. **To his mouth**: he eats it, `feed` 0.05, and it is gone until Reset › Scene.
+- Saved: whether the jar lies, who is eaten; for each candy that is out its place and turn. Reset › Scene: the jar at its place, all twelve in it.
+
 ## 10. Scenes (package `scene`: `src/scene/`)
 
 A scene is a place in the one bedroom (§10.1): a view, the things to touch there, and where things may be put. The places are listed in
-`src/scene/defs/index.js`, in the order the player goes through them; a new game starts at the first. Four exist now:
-`desk`, the desk against its wall, with a lamp whose long arm carries its head over the table and a small radio at the back, `bed` (§10.3), `window` (§10.5) and `mirror` (§10.4). Definition (`src/scene/defs/desk.js`):
+`src/scene/defs/index.js`, in the order the player goes through them; a new game starts at the first. Five exist now:
+`desk`, the desk against its wall, with a lamp whose long arm carries its head over the table and a small radio at the back, `bed` (§10.3), `window` (§10.6), `mirror` (§10.4) and `floor` (§10.5). Definition (`src/scene/defs/desk.js`):
 
 ```js
 { id: 'desk',
@@ -1145,7 +1181,7 @@ A scene is a place in the one bedroom (§10.1): a view, the things to touch ther
   surface: { cell: 3.8, x: -38, z: -43.8, cols: 20, rows: 16,   // the grid (§8.1): its corner at the back left
              props: [{ id: 'lamp', at: [-36, -36], half: [4.8, 4.8] }, …] },   // what stands there for good
   spawns: { gotchii: [0, 0, -2], sponge: [-32.3, 0, 1.8], basin: [-28.5, 0, -15.3], towel: [-13.3, 0, 11.3],
-            brush: [13.3, 0, 13.2], spoon: [30.4, 0, 3.7], bowl: [30.4, 0, -13.4] },   // on whole squares
+            brush: [13.3, 0, 13.2], spoon: [30.4, 0, 3.7], bowl: [30.4, 0, -13.4], jar: [-15.2, 0, -17.2] },   // on whole squares
   rest: [22, 3, 16],                                // the resting right hand (mirrored for the left)
   narrow: { aspect: 0.9, spawns, rest },            // the layout of an upright screen
   looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 55, pitch: 16 }, right: { yaw: -55, pitch: 16 } } }
@@ -1235,7 +1271,7 @@ room.part(name) (without a name: the whole room), room.seat({ position, yaw })  
    z −24..82  #  a           Toma sits here                 D  DOOR z −3..71, its handle at z 2
               #  d                                 +------+ D
               +------------+                       | RUG  | |
-  wall        |            |                       |      | |
+  wall        |            |                       |      |TV    small TV and console, x 75..95, z 69..105
  `window`     |    BED     |                       +------+ |  wall `door`
               | x −124..−36|  +---------+                   |
               | z 60..260  |  |  TRUNK  | x −27..44, z 155..200
@@ -1248,18 +1284,19 @@ room.part(name) (without a name: the whole room), room.seat({ position, yaw })  
 
 | Thing | Where |
 | --- | --- |
-| window | in the wall `window`: z −24..82, y 10..118, a sill 18 deep whose board goes out 16 over the radiator (`sill.js`), the place `window` (§10.5), curtains drawn aside, the one by the bed so far that it does not hide the panes from there; behind it roofs and the sky of the hour, a picture with its own light that lights nothing |
+| window | in the wall `window`: z −24..82, y 10..118, a sill 18 deep whose board goes out 16 over the radiator (`sill.js`), the place `window` (§10.6), curtains drawn aside, the one by the bed so far that it does not hide the panes from there; behind it roofs and the sky of the hour, a picture with its own light that lights nothing |
 | radiator | under the window: z −8..48, up to y −6 |
-| door | in the wall `door`: the leaf 74 × 200, its handle at y 29 toward the desk; a line of light under it |
-| rug | x 38..92, z 24..108 |
+| door | in the wall `door`: 74 wide, 200 high, its handle at y 29 toward the desk; under the leaf a gap of 7 (`DOOR.gap`) with the lit hallway behind it (§10.5) |
+| rug | x 26..74, z 24..104, its top at y −71.4: the table of the place `floor` (§10.5); a cushion lies at its far end |
+| small TV | on a crate with the game console in it, by the wall `door` next to the door: x 75..95, z 69..105, turned to who sits on the rug |
 | bed | the pillow at the wall `bed`, the foot board toward the desk, its duvet at y −20; the place `bed` (§10.3): from the pillows the window is on the left, the nightstand on the right |
 | wardrobe | its two doors face the desk; the one toward the door is shut, the other is open and folded back all the way, beside the opening, and carries the mirror (`MIRROR`) on its inside |
 | trunk | before the mirror, its flat lid at y −46: the table of the place `mirror` |
 | spot `calendar` | wall `desk`, middle (5.5, 11, −43), 12 × 16: between the pencils and the radio, in the desk's front view on every screen. There hangs the wall calendar (`src/closeups/wallCalendar.js`, §10.2) |
 | spot `plate` | wall `door`, middle (95, 28, −20), 13 × 18: beside the door, 100 over the floor. **It shows in the desk's look to the right only, not in its front view.** There hangs the thermostat with the light switches (`src/closeups/wallPlate.js`, §10.2) |
 
-Nightstand, rug and radiator are simple shapes for a far view, with nothing to touch, until their scene exists. The desk with what stands on it for good is
-built by `desk.js`, from `scene/defs/deskProps.js`; the bed by `bed.js`, wardrobe and trunk by `wardrobe.js`. **From the desk**, the front view shows its wall; the look to the left the window wall, the look to
+Nightstand and radiator are simple shapes for a far view, with nothing to touch, until their scene exists. The desk with what stands on it for good is
+built by `desk.js`, from `scene/defs/deskProps.js`; the bed by `bed.js`, wardrobe and trunk by `wardrobe.js`; the door by `door.js`, the rug with what is around it by `corner.js`. **From the desk**, the front view shows its wall; the look to the left the window wall, the look to
 the right the door wall, with the corner in between.
 
 **The room's lights.** A faint hemisphere light (`AMBIENT_LIGHT`), always there; the bare bulb, a point light at `BULB` (88 cm over the front of the table,
@@ -1393,7 +1430,7 @@ The place `mirror`: Toma sits before the open wardrobe with his back to the desk
 the nightstand and the bed on its right. At home here: the objects of `src/objects/mirror.js`. A new one needs `home: 'mirror'` and nothing else (§9.4). Checked by `scripts/check-mirror.mjs`;
 with `--cost` it only measures.
 
-**The reflection** is drawn anew in every frame in which the glass is in view, and never otherwise (`pipeline.mirrors`, §5; from the desk and the bed it is not in view).
+**The reflection** is drawn anew in every frame in which the glass is in view, and never otherwise (`pipeline.mirrors`, §5; from the desk, the bed and the rug it is not in view).
 `createGlass(game, [w, h])` → `{ mesh, on, draw(eye, { size, toma, picture }) }`; `draw` → whether it drew. With `on` false the glass keeps its last picture.
 
 - It draws the world, then the hands, from the eye's mirror image, with the glass as the near plane, only within the glass's rectangle on the screen; then a small composite puts the hands over the
@@ -1410,7 +1447,18 @@ lit by the room, so it is grey in the dark and white by day. What stands before 
 
 **The stickers and photos** (`STUCK` in `wardrobe.js`) lie on the glass, along its edges. They leave the middle free, where the fog and Gotchii are. The player's photos go over them (§9.8).
 
-### 10.5 The place on the windowsill (`src/scene/defs/window.js`, `src/room/sill.js`)
+### 10.5 The rug by the door (`src/scene/defs/floor.js`, `src/room/corner.js`, `src/room/door.js`)
+
+The place `floor`: Toma sits on the floor before the bedroom door, lower than anywhere else. The rug is the table; behind Gotchii are the bottom of the door and the light under it, the small TV
+right of it. The look to the left shows the door up to its handle, the one to the right the TV and the cushion. At home here: the objects of `src/objects/floor.js`. A new one needs `home: 'floor'`
+and nothing else (§9.4). Checked by `scripts/check-floor.mjs`.
+
+- **The gap** under the door is open: 7 high (`DOOR.gap`), as wide as the leaf, a hole in the wall `door`. Behind it are the first 34 cm (`HALL`) of the hallway. Its light does not depend on the room's
+  switches or on the hour; it is a picture with its own light and lights nothing but the boards before the door, on which its spill is painted.
+- **The TV, the console in its crate and the cushion** are part of the room (`corner.js`), seen from every place. The screen is the group `tv-screen`, the light of the console `console-light`.
+- The bulb is far overhead, so the place's `eyes` brighten the picture, as on the bed.
+
+### 10.6 The place on the windowsill (`src/scene/defs/window.js`, `src/room/sill.js`)
 
 Seen from the room, over the board to the panes and the roofs across the street. The camera is lower than at the desk, so that the sky shows.
 
@@ -1552,7 +1600,7 @@ game is paused or the tab is hidden. **His voice** gets `rough` (his `grossness`
 effect.
 
 
-`<id>` is one of the six objects or `gotchii`, each after what it is made of. A reset is silent, but for a Gotchii who then turns back. A tool that
+`<id>` is one of the six objects, `jar` or `gotchii`, each after what it is made of. A reset is silent, but for a Gotchii who then turns back. A tool that
 trembles on the surface plays each of its two at most every 0.25 s.
 
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
@@ -1611,7 +1659,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-slots.mjs` | integration | every slot: the hint, filling it, carrying the host, taking the thing out, reload, resets (§8.2); `--query "k=v"` adds URL parameters |
 | `scripts/check-placement.mjs`, `scripts/lib/overlap.mjs` | integration | every thing dropped on every other one, no room, resets, old saves, the drawn grid; overlaps measured on the meshes (§8.1) |
 | `scripts/check-bed.mjs` | objects | the objects of the bed on Gotchii and with each other, at their place (§9.7) |
-| `scripts/check-sill.mjs`, `scripts/lib/reads.mjs` | scene | the place `window` in the same way (§10.5), and the weather with the sounds (§10.1); `reads.mjs`: whether what stands in a place stands out from its surface |
+| `scripts/check-sill.mjs`, `scripts/lib/reads.mjs` | scene | the place `window` in the same way (§10.6), and the weather with the sounds (§10.1); `reads.mjs`: whether what stands in a place stands out from its surface |
 | `scripts/check-bedplace.mjs`, `scripts/lib/seen.mjs` | scene | the place `bed`: surface, layout, looks, how it reads at every pixel size by night and day, a later object (§10.3); what of the room a view meets |
 | `src/objects/window.js`, `mister.js`, `handfan.js`, `magnifier.js` with `lensView.js`, `globe.js`, `specks.js`, `src/sound/windowsill.js`, `scripts/check-window.mjs` | objects | the objects of the windowsill, their sounds and their check (§9.9); `specks.js`: spray and smoke in the air, drops on things |
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
@@ -1645,6 +1693,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |
 | `src/objects/travel.js`, `scripts/check-carry.mjs` | objects | what the hands carry to another place, and where a thing is then (§9.4) |
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |
+| `src/objects/staged.js`, `src/objects/jar.js`, `src/sound/sweets.js`, `scripts/check-jar.mjs` | placement | staged physics (§8.3) and the jar of candies (§9.10) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |
 | `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up; `wallCalendar.js` the calendar in the room, `month.js` what is on its page) |
@@ -1653,6 +1702,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/temperature.js`, `src/closeups/onWall.js`, `wallPlate.js`, `defs/plate.js`, `src/ui/sides.js`, `scripts/check-plate.mjs` | closeups | the room's temperature (§10.1), the thermostat with the light switches and its close-up (§10.2), the buttons to look aside (§11) |
 | `src/util/pixelFont.js` | closeups | `print(put, text, x, y, colour, scale)`, `textWidth(text, scale)`: capitals 5 texels high, with accents, for what is written on things |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
+| `src/room/door.js`, `corner.js`, `src/scene/defs/floor.js`, `scripts/check-floor.mjs` | places | the rug by the door (§10.5): the door with its gap, the rug, the cushion, the small TV; the place |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a

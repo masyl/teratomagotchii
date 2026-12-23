@@ -166,9 +166,8 @@ async function suite(size) {
 
     // --- The markers write on one that is stuck ---
     s = await g(async (game) => {
-      await play.go('desk');
+      await play.go('floor'); // where they live
       const away = play.on().length;
-      game.objects.spawn('markers');
       game.time.advance(0.5);
       play.tap('markers');
       const held = play.held();
@@ -200,7 +199,7 @@ async function suite(size) {
       game.debug.pointer('up', 0, 0);
       game.time.advance(0.3);
       game.controls.drop('all', { force: true });
-      game.objects.unspawn('markers');
+      game.objects.reset(); // they go home
       game.time.advance(1);
       return JSON.stringify(play.it('photo-3').own.save());
     });

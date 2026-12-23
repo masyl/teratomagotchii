@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 
-const THINGS = ['sponge', 'towel', 'brush', 'spoon', 'bowl', 'basin', 'gotchii'];
+const THINGS = ['sponge', 'towel', 'brush', 'spoon', 'bowl', 'basin', 'jar', 'gotchii'];
 const FREE = [4, 0, 14];
 const HEARD = 2e-3;
 

@@ -275,7 +275,7 @@ async function check() {
   // The table.
   await h.game((game) => game.check.fresh());
   const spawns = await positions();
-  assert.deepEqual(Object.keys(spawns), IDS);
+  assert.deepEqual(Object.keys(spawns), [...IDS, 'jar']);
   for (const id of IDS) await assertLies(id);
   await h.shot('objects-table');
   passed('six objects on their spawns');

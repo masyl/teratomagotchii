@@ -59,7 +59,7 @@ async function suite(size) {
     });
     assert.deepEqual([layout.faults, layout.bare], [[], []]);
     assert(layout.home.every(([, d]) => d < 0.01), JSON.stringify(layout.home));
-    for (const id of ['lamp', 'radio', 'books', 'gotchii', 'sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl']) assert(layout.squares.taken[id] > 0, `${id} has squares`);
+    for (const id of ['lamp', 'radio', 'books', 'gotchii', 'sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar']) assert(layout.squares.taken[id] > 0, `${id} has squares`);
     passed(`${tag}: the first layout: each thing at its place, on its own squares`, layout.squares);
 
     // Every thing on every other one, with a click, and on the free table.
@@ -80,7 +80,7 @@ async function suite(size) {
       return out;
     });
     assert.deepEqual(drops.faults, []);
-    assert.equal(drops.drops, 42);
+    assert.equal(drops.drops, 56);
     passed(`${tag}: every thing dropped on every other one ends beside it`, { drops: drops.drops });
 
     // One after the other, wherever, without putting anything back.

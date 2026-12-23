@@ -54,7 +54,7 @@ const install = (game) => {
 
 async function suite(size) {
   const tag = size[0] < 500 ? '-390x844' : '';
-  const h = await launch({ query: 'footsteps=0&mode=right', size });
+  const h = await launch({ query: 'footsteps=0&mode=right', size, places: ['desk'] });
   const g = h.game;
   try {
     await g(installOverlap);
@@ -275,7 +275,9 @@ async function suite(size) {
         const b = brush.spot;
         ball.object3D.position.set((from.x + b.x) / 2 + x, 14, (from.z + b.z) / 2 + z);
         ball.onRelease({ velocity: null, spot: game.placement.find(ball, from), thrown: true });
-        out.push(play.settle().t, solid.faults().length);
+        const { t } = play.settle();
+        game.time.advance(1); // Gotchii may still wobble from a knock
+        out.push(t, solid.faults().length);
       }
       return out;
     });

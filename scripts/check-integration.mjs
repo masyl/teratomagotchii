@@ -69,7 +69,7 @@ const install = (game) => {
   window.play = play;
 };
 
-const TOOLS = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl'];
+const TOOLS = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar'];
 const NONE = { left: null, right: null };
 /** CSS px per pixel at the five densities. */
 const STEPS = [2, 3, 4, 6, 9];
@@ -423,7 +423,7 @@ async function suite(h, size, narrow) {
       cheek.x -= 4; // up in the lamp's light: in the shade below, pink and beige are close and a few dithered pixels decide
       cheek.y += 1;
       cheek.z += 5;
-      return { hex: game.skin.hex, lit: game.handLook.params.lit, hand: mean(game.hands.right.markerWorld('palm_center')), body: mean(cheek) };
+      return { hex: game.skin.hex, lit: game.handLook.params.lit, hand: mean(game.hands.right.markerWorld('palm_center')), body: mean(cheek, 4) }; // wide: he breathes, and that moves a dithered pixel or two
     });
   const far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 
@@ -1384,6 +1384,40 @@ async function suite(h, size, narrow) {
     assert.deepEqual(await g((game) => game.objects.list.map(({ id }) => id)), TOOLS);
   });
 
+  await check(`72 the jar of candies: put down it stands; let fall, candies roll out and each lies on a free place; a reload keeps them, a reset fills it${tag}`, async () => {
+    const s = await g((game) => {
+      play.fresh('right');
+      const jar = game.objects.get('jar');
+      const [x, , z] = game.scenes.current.spawns.jar;
+      const out = { home: Math.hypot(jar.object3D.position.x - x, jar.object3D.position.z - z) };
+      play.tap('jar');
+      out.held = game.controls.holding('right')?.id;
+      play.tap([4, 0, 12], 1);
+      out.squares = [game.placement.squares().taken.filter((id) => id === 'jar').length, jar.lying, jar.spot.z > 0];
+      out.at = [jar.spot.x, jar.spot.z];
+      return game.store.save().then(() => out);
+    });
+    assert.deepEqual([s.home < 0.01, s.held, s.squares], [true, 'jar', [4, true, true]], JSON.stringify(s));
+    const candies = () => g((game) => {
+      const out = game.objects.list.filter((it) => it.def.of === 'jar');
+      const places = out.map(({ spot }) => spot && `${spot.x.toFixed(1)},${spot.z.toFixed(1)}`);
+      const { inside, over, rolling } = game.objects.get('jar').own.state();
+      return { all: inside + out.length, over, rolling, out: out.length > 3, alone: new Set(places).size === out.length && places.every(Boolean) && out.every((it) => it.lying), errors: game.debug.errors };
+    });
+    const spilled = { all: 12, over: true, rolling: 0, out: true, alone: true, errors: [] };
+    await g((game) => (play.tap('jar'), game.debug.moveTo([2, 0, 8]), game.time.advance(0.6), null));
+    await h.page.click(ui('action'));
+    await g((game) => (game.time.advance(7), game.store.save()));
+    assert.deepEqual(await candies(), spilled);
+    await h.page.reload();
+    await h.page.waitForFunction(() => window.__game?.ready);
+    await g((game) => game.ready.then(() => null));
+    await g(install);
+    assert.deepEqual(await candies(), spilled);
+    await g((game) => (game.reset.scene(), null));
+    assert.deepEqual(await candies(), { ...spilled, over: false, out: false });
+  });
+
   await check(`42 the blanket covers him, and he is bare again when he leaves it at the bed${tag}`, async () => {
     const s = await g(async (game) => {
       await play.go('bed');
@@ -1396,16 +1430,17 @@ async function suite(h, size, narrow) {
       game.time.advance(1);
       return { ...out, after: [game.gotchii.hidden, game.objects.list.length] };
     });
-    assert.deepEqual([s.slot, s.hidden, s.after], ['gotchii.cover', true, [false, 6]], JSON.stringify(s));
+    assert.deepEqual([s.slot, s.hidden, s.after], ['gotchii.cover', true, [false, TOOLS.length]], JSON.stringify(s));
   });
 
-  await check(`41 the rubber ball: rolled to him with the button, bounced on him, put down on free squares${tag}`, async () => {
+  await check(`41 the rubber ball, on the rug: rolled to him with the button, bounced on him, put down on free squares${tag}`, async () => {
     const s = await g((game) => {
       const out = {};
       const said = [];
       const off = ['felt', 'bounce', 'roll'].map((name) => game.events.on(name, (e) => said.push(e.how ?? name)));
+      play.go('floor');
       play.fresh('right');
-      out.here = game.objects.spawn('ball');
+      out.here = !!game.objects.get('ball');
       const ball = game.objects.get('ball');
       play.tap('ball');
       out.held = game.controls.holding('right')?.id;
@@ -1424,13 +1459,12 @@ async function suite(h, size, narrow) {
         off.forEach((stop) => stop?.());
         const { taken } = game.placement.squares();
         out.squares = taken.filter((id) => id === 'ball').length;
-        game.objects.unspawn('ball');
+        play.go('desk');
         play.fresh('right');
         out.gone = !game.objects.get('ball');
         return out;
       });
     });
-    if (narrow) s.rolled[0] = true; // the desk is so full there that it may only bounce from thing to thing (check-ball rolls it at both sizes)
     assert.deepEqual([s.here, s.held, s.button, s.rolled, s.bounced, s.gone], [true, 'ball', ['Roll it to him', true], [true, true, true, true], [true, true, null], true], JSON.stringify(s));
     assert(s.squares >= 1, JSON.stringify(s));
   });
@@ -1592,23 +1626,16 @@ async function suite(h, size, narrow) {
       game.time.advance(2);
       return { sat, after: [him.slot, him.object3D.position.y < 6.1, game.objects.list.length] };
     });
-    assert.deepEqual(s, { sat: ['pillow.seat', true], after: [null, true, 6] });
+    assert.deepEqual(s, { sat: ['pillow.seat', true], after: [null, true, TOOLS.length] });
   });
 
-  await check(`47 the markers: a line on the paper; a line on him is dirt, and the wet sponge takes it off${tag}`, async () => {
+  await check(`47 the markers, on the rug: a line on the paper; a line on him is dirt, and the wet sponge takes it off${tag}`, async () => {
     const s = await g((game) => {
       const out = {};
+      play.go('floor');
       play.fresh('right');
-      out.here = [game.objects.spawn('markers'), game.objects.spawn('paper')];
-      // What is in the way of the paper on an upright screen goes where it can.
-      const [paper, markers, brush, towel, spoon] = ['paper', 'markers', 'brush', 'towel', 'spoon'].map((id) => game.objects.get(id));
-      spoon.onRelease({ spot: { slot: 'bowl.mush' } });
-      towel.onRelease({ spot: { slot: 'basin.edge' } });
-      brush.spot = paper.spot = markers.spot = null;
-      paper.onRelease({ spot: game.placement.find(paper, { x: 6, z: 12 }) });
-      markers.onRelease({ spot: game.placement.find(markers, { x: 0, z: 9 }) });
-      brush.onRelease({ spot: game.placement.find(brush, { x: 14, z: -2 }) });
-      game.time.advance(1.5);
+      const paper = game.objects.get('paper');
+      out.here = [!!game.objects.get('markers'), !!paper];
       play.tap('markers');
       play.rub('paper', 1);
       out.marks = paper.own.save().marks.replace(/\./g, '').length;
@@ -1617,13 +1644,13 @@ async function suite(h, size, narrow) {
       const drawn = [game.gotchii.ink, game.gotchii.care.dirt];
       out.dirty = drawn[0] > 5 && drawn[1] > 0.005;
       game.controls.drop('right');
+      play.go('desk'); // where the water is; the ink comes along
       game.time.advance(1);
       play.tap('sponge');
       play.tap('basin');
       play.rub('gotchii', 6, 30);
       out.washed = game.gotchii.ink < drawn[0] / 2;
       out.errors = game.debug.errors;
-      for (const id of ['markers', 'paper']) game.objects.unspawn(id);
       play.fresh('right');
       out.ink = game.gotchii.ink;
       return out;
@@ -1764,22 +1791,14 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, { squints: true, focus: true, glows: true, blinks: true, own: true, after: 0, bulb: true, errors: [] });
   });
 
-  await check(`48 the game controllers: both hands, the buttons; his in front of him, and he mashes it${tag}`, async () => {
+  await check(`48 the game controllers, on the rug: both hands, the buttons; his in front of him, and he mashes it${tag}`, async () => {
     const s = await g((game) => {
       const out = {};
       const by = [];
       const off = game.events.on('act', (e) => by.push(e.by));
+      play.go('floor');
       play.fresh('right');
-      out.here = [game.objects.spawn('controller'), game.objects.spawn('controller-2')];
-      // What is in the way on an upright screen goes where it can.
-      const [mine, his, brush, towel, spoon] = ['controller', 'controller-2', 'brush', 'towel', 'spoon'].map((id) => game.objects.get(id));
-      spoon.onRelease({ spot: { slot: 'bowl.mush' } });
-      towel.onRelease({ spot: { slot: 'basin.edge' } });
-      brush.spot = mine.spot = his.spot = null;
-      brush.onRelease({ spot: game.placement.find(brush, { x: 14, z: -2 }) });
-      his.onRelease({ spot: game.placement.find(his, { x: -10, z: 13 }) });
-      mine.onRelease({ spot: game.placement.find(mine, { x: 10, z: 14 }) });
-      game.time.advance(1.5);
+      out.here = [!!game.objects.get('controller'), !!game.objects.get('controller-2')];
       play.tap('controller-2');
       out.forced = [game.controls.mode, game.controls.state().effectiveMode, game.controls.holding('left')?.id];
       play.tap('gotchii');
@@ -1793,7 +1812,7 @@ async function suite(h, size, narrow) {
       game.time.advance(1);
       out.free = game.controls.state().effectiveMode;
       off?.();
-      for (const id of ['controller', 'controller-2']) game.objects.unspawn(id);
+      play.go('desk');
       play.fresh('right');
       out.errors = game.debug.errors;
       return out;
@@ -1842,7 +1861,7 @@ async function suite(h, size, narrow) {
       out.errors = game.debug.errors;
       return out;
     });
-    assert.deepEqual([s.here, s.forced, s.what, s.slot, s.focus, s.kept, s.toTry, s.left, s.errors], [true, ['right', 'both', 'camera', true], ['shutter', 'dazzle', 'eject'], 'camera.out', true, true, false, 6, []], JSON.stringify(s));
+    assert.deepEqual([s.here, s.forced, s.what, s.slot, s.focus, s.kept, s.toTry, s.left, s.errors], [true, ['right', 'both', 'camera', true], ['shutter', 'dazzle', 'eject'], 'camera.out', true, true, false, TOOLS.length, []], JSON.stringify(s));
     assert(s.second[0] === 'camera.out' && s.second[1] === null && s.second[2], JSON.stringify(s));
   });
 
@@ -2381,6 +2400,40 @@ for (const size of [[1280, 800], [390, 844]]) {
       await p.page.keyboard.press('Shift+G');
       await p.game((game) => game.time.advance(1.5));
       assert.notEqual(await p.game((game) => game.scenes.current.id), 'mirror');
+    });
+  } finally {
+    await p.close();
+  }
+}
+
+for (const size of [[1280, 800], [390, 844]]) {
+  const tag = size[0] < 720 ? ' (390x844)' : '';
+  const p = await launch({ size, query: 'mode=right&footsteps=0' });
+  try {
+    await check(`62 the rug by the door: from the bar, he comes along, its things are there, the looks show the door and the TV, a reload stays there${tag}`, async () => {
+      const wait = (s) => p.game((game, s) => game.time.advance(s), s);
+      await p.game(install);
+      await p.game((game) => play.fresh('right', { dirt: 0.8 }));
+      await p.page.click(ui('place'));
+      await p.page.click(ui('place-floor'));
+      await wait(1.5);
+      const read = () => p.game((game) => ({ id: game.scenes.current.id, dirt: +game.gotchii.care.dirt.toFixed(1), here: game.objects.list.map((it) => it.id).sort(), errors: game.debug.errors }));
+      const there = { id: 'floor', dirt: 0.8, here: ['ball', 'controller', 'controller-2', 'markers', 'paper'], errors: [] };
+      assert.deepEqual(await read(), there);
+      const looks = [];
+      for (const side of ['left', 'right', 'right', 'left']) {
+        await p.page.click(ui(`turn-${side}`));
+        await wait(0.8);
+        looks.push(await p.game((game) => game.scenes.looking));
+      }
+      assert.deepEqual(looks, ['left', 'front', 'right', 'front']);
+      assert.equal(await p.game((game) => (play.tap('ball'), game.state().controls.holding.right)), 'ball');
+      await p.shot(`play-floor${tag ? '-390x844' : ''}`);
+      await p.game((game) => game.store.save());
+      await p.page.reload();
+      await p.page.waitForFunction(() => window.__game?.ready);
+      await p.game((game) => game.ready.then(() => null));
+      assert.deepEqual(await read(), there);
     });
   } finally {
     await p.close();

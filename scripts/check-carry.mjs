@@ -64,7 +64,7 @@ const install = (game) => {
 };
 
 let failed = 0;
-const DESK = ['basin', 'bowl', 'brush', 'sponge', 'spoon', 'towel'];
+const DESK = ['basin', 'bowl', 'brush', 'jar', 'sponge', 'spoon', 'towel'];
 const BED = ['blanket', 'bottle', 'flashlight', 'musicbox', 'pillow', 'rabbit'];
 for (const size of [[1280, 800], [390, 844]]) {
   const tag = size[0] < 720 ? '-390x844' : '';
@@ -602,6 +602,7 @@ for (const size of [[1280, 800], [390, 844]]) {
         await carry.go(to);
         const came = carry.held().includes(id) && carry.inHand(carry.held()[1] === id ? 'right' : 'left').seen;
         carry.drop();
+        game.time.advance(3); // the ball bounces, Gotchii sways
         const down = !carry.held().includes(id);
         out.faults.push(...carry.faults().map((fault) => `${id} at the ${to}: ${fault}`));
         if (!took || !came) out.faults.push(`${id} from the ${from} to the ${to}: ${took ? 'did not come' : 'not taken'}`);

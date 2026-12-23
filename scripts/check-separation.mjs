@@ -149,7 +149,7 @@ async function suite([width, height]) {
   try {
     await h.game(install, OFF);
     const bad = [];
-    for (const [id, mode, guest] of [[null, 'right'], ['sponge', 'right'], ['towel', 'right'], ['brush', 'right'], ['spoon', 'right'], ['bowl', 'right'], ['basin', 'right'], ['gotchii', 'both'], ['towel', 'both'], [null, 'left'], ['sponge', 'left'], [null, 'right', true]]) {
+    for (const [id, mode, guest] of [[null, 'right'], ['sponge', 'right'], ['towel', 'right'], ['brush', 'right'], ['spoon', 'right'], ['bowl', 'right'], ['jar', 'right'], ['basin', 'right'], ['gotchii', 'both'], ['towel', 'both'], [null, 'left'], ['sponge', 'left'], [null, 'right', true]]) {
       const r = await h.game((game, { id, mode, guest, reach, LINES }) => {
         const { sep } = window;
         sep.fresh(mode);
@@ -255,7 +255,7 @@ async function suite([width, height]) {
     const rise = await h.game((game, reach) => {
       const { sep } = window;
       const worst = [0];
-      for (const id of ['sponge', 'towel', 'brush', 'spoon', 'bowl', 'basin']) for (const at of [[4, 0, 12], [-13, 0, -4], [-reach, 0, 8], [reach, 0, -8]]) {
+      for (const id of ['sponge', 'towel', 'brush', 'spoon', 'bowl', 'basin', 'jar']) for (const at of [[4, 0, 12], [-13, 0, -4], [-reach, 0, 8], [reach, 0, -8]]) {
         sep.fresh('right');
         sep.tap(id);
         game.debug.moveTo(at);
