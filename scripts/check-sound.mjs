@@ -81,6 +81,21 @@ try {
   for (const id of IDS) await set(id, false);
   await rested();
 
+  // --- A lightning and its thunder: one event, the thunder on the audio clock a moment after; none without the storm ---
+  const strike = () => h.game((game) => (game.events.emit('lightning', { near: 1, after: 0.9 }), game.sound.thunders));
+  assert.deepEqual(await strike(), [], 'no context running');
+  await set('rain', true);
+  await settle();
+  assert.deepEqual(await strike(), [], 'rain has none');
+  await set('storm', true);
+  await settle();
+  const [[lit, heardAt], ...more] = await strike();
+  assert(Math.abs(heardAt - lit - 0.9) < 1e-9 && !more.length);
+  await set('storm', false);
+  await set('rain', false);
+  await rested();
+  console.log('a lightning brings its thunder 0.9 s later, with the storm only');
+
   // --- The buttons ---
   await ui('sound').click();
   await ui('sound-rain').click();
@@ -108,8 +123,8 @@ try {
   }
 
   // --- Offline: 40 s of each at volume 1. RMS in dB of the whole and of bands, and the true peak per ear ---
-  const measure = (ids) =>
-    h.game(async (_, ids) => {
+  const measure = (ids, thunders = [3, 19, 35]) =>
+    h.game(async (_, [ids, thunders]) => {
       const [{ AMBIENCES }, { createVoice }, { createMaster }] = await Promise.all(['ambiences', 'voice', 'engine'].map((name) => import(`/src/sound/${name}.js`)));
       const [seconds, rate] = [40, 48000];
       const ctx = new OfflineAudioContext(5, seconds * rate, rate);
@@ -131,13 +146,15 @@ try {
         const voice = createVoice(ctx, build, gain);
         voice.output.connect(master.input);
         voice.schedule(0, seconds);
+        for (const t of thunders) voice.cue('thunder', t, { near: 0.5 }); // as the lightning at the window does
       }
       const buffer = await ctx.startRendering();
       const channels = [0, 1, 2, 3, 4].map((c) => buffer.getChannelData(c));
       const rms = (data) => 10 * Math.log10(data.reduce((sum, x) => sum + x * x, 0) / data.length + 1e-12);
       const peak = Math.max(...channels.slice(0, 2).map((data) => data.reduce((max, x) => Math.max(max, Math.abs(x)), 0)));
-      return { peak, loud: rms(channels[2]), low: rms(channels[3]), high: rms(channels[4]) };
-    }, ids);
+      const lows = Array.from({ length: seconds }, (_, s) => rms(channels[3].subarray(s * rate, (s + 1) * rate)));
+      return { peak, loud: rms(channels[2]), low: rms(channels[3]), high: rms(channels[4]), lows };
+    }, [ids, thunders]);
 
   const heard = {};
   for (const id of IDS) {
@@ -150,6 +167,13 @@ try {
   assert(heard.birds.peak > 0.1, 'the birds are mostly silence: what counts is that their songs stand out');
   assert(heard.storm.loud > heard.rain.loud, 'a storm is heavier than rain');
   assert(heard.storm.low > heard.rain.low + 15, 'with thunder and wind below');
+  // The thunder comes on its cue, and never by itself.
+  const calm = await measure(['storm'], []);
+  const one = await measure(['storm'], [20]);
+  const loudest = (lows, from, to) => Math.max(...lows.slice(from, to));
+  const thunder = { none: loudest(calm.lows, 1, 40), before: loudest(one.lows, 1, 20), after: loudest(one.lows, 20, 26) };
+  console.log(`thunder on its cue: ${JSON.stringify(thunder)}`);
+  assert(thunder.after > thunder.before + 6 && thunder.after > thunder.none + 6, JSON.stringify(thunder));
   assert(heard.birds.high > heard.birds.low + 15, 'birds are high');
   assert(heard.tv.high < heard.tv.loud - 25, 'the wall muffles the TV');
   assert(heard.fan.high < heard.fan.loud - 10, 'the fan is soft');

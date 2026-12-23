@@ -89,6 +89,7 @@ const measure = (ids, seconds) =>
       const voice = createVoice(ctx, build, gain);
       voice.output.connect(master.input);
       voice.schedule(0, 3);
+      for (let t = 3; t < seconds; t += 11) voice.cue('thunder', t, { near: 1 }); // the storm's, as near as they come
       return voice;
     });
     // As the engine does: a few seconds ahead, again and again.

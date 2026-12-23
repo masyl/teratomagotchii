@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Lightning and its thunder
+
+- In a storm the thunder now belongs to the lightning: first the flash at the window, then, one to three seconds later, its thunder. The nearer it is, the sooner and the louder.
+- The first one comes a few seconds after you switch the storm on.
+
+Known rough edges: away from the window you may hear a thunder without having seen its flash. With the game in a hidden tab the rain and the wind go on, but there is no thunder until you come back. Nobody has listened to it next to the picture: the times were checked by a program, in a desktop Chrome at desktop and phone sizes.
+
 ## 2026-12-23 · Dressing and haircuts, a small repair
 
 - The rings of the scissors are smaller: they no longer reach into what lies beside them.
