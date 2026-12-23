@@ -2075,7 +2075,7 @@ for (const size of [[1280, 800], [390, 844]]) {
   const tag = size[0] < 720 ? ' (390x844)' : '';
   const p = await launch({ size, query: 'mode=right&footsteps=0' });
   try {
-    await check(`61 the wardrobe mirror: from the bar, he is in the glass with the hands, washed at the desk and as clean there, a look aside, a reload, back${tag}`, async () => {
+    await check(`61 the wardrobe mirror: from the bar, he comes along as he is and is in the glass, a reload stays there, the key goes back${tag}`, async () => {
       await p.game(install);
       await p.game((game) => (play.fresh('right', { dirt: 0.8 }), game.time.advance(0.5)));
       await p.page.click(ui('place'));
