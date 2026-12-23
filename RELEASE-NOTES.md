@@ -9,7 +9,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The debug panel (`H`) shows the version you are playing, and has a switch to turn auto-update off. The game remembers it.
 - A tab that was opened before this release must be reloaded by hand once; from then on it follows by itself.
 
-Known rough edges: it does not wait for you to finish what you are doing; the ambient sounds you had on are silent after the reload until your next click or key; where the browser keeps nothing (some private windows), the game starts anew at an update, or does not update by itself. Checked with real builds that replace one another on a local copy of the site, in a desktop Chrome at desktop and phone sizes; an open tab that updates itself across a release of the real site has only been simulated, and nobody has tried it in Safari or Firefox, or on a real phone.
+Known rough edges: it does not wait for you to finish what you are doing; the ambient sounds you had on are silent after the reload until your next click or key (nobody has listened to that); where the browser keeps nothing (some private windows), the game starts anew at an update, or does not update by itself. Checked with real builds that replace one another on a local copy of the site, in a desktop Chrome at desktop and phone sizes; an open tab that updates itself across a release of the real site has only been simulated, and nobody has tried it in Safari or Firefox, or on a real phone.
 
 ## 2026-12-22 · Reset menu
 
@@ -19,7 +19,7 @@ Known rough edges: it does not wait for you to finish what you are doing; the am
 - Each choice acts at once, without asking, and cannot be undone. Language, vision, hands, pixel size, skin colour and forearms are never changed.
 - On a phone, the text that says why the hands are locked is now under the bar.
 
-Known rough edges: things jump back to their place without any movement. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it on a real phone.
+Known rough edges: things jump back to their place without any movement; nobody has listened to the sounds stopping. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it on a real phone.
 
 ## 2026-12-22 · The game remembers where you left it
 
