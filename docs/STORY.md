@@ -497,4 +497,14 @@ He Keeps Getting Sick
     then { Nurse Practice has Weight 5. }
 ```
 
+Why it is so, in the owner's words: the weights let a player's way of playing, and his mood, shape
+what is offered to him, "in a way that another player would be [...] offered different acts".
+
+> a lot of people will share many of the same acts and stories, maybe not with the same outcome, but
+> even the more minor stories that are not part of the main shared trunk of the story will be very
+> different from one player to the other.
+
+The series is the shared trunk, the same for all though its outcomes differ; the shorts are where
+each player's game becomes his own.
+
 Open: how many are offered at once; whether the week's episode is always among them.
