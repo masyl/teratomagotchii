@@ -493,7 +493,7 @@ Decisions taken for release 0.1 (all provisional):
 3. **Every place is open from the start.**
 4. **The change is a cut through black**, not a walk through the room.
 5. **Gotchii always comes along**, as he is, and sits at the middle of the new place, also when he was in the hands.
-6. **So does what the hands hold** (part 27). Everything else stays.
+6. **So does what the hands hold** (part 28). Everything else stays.
 7. **The game remembers the place** over a reload. "Reset › Scene" does not leave it.
 
 ## 22. The objects of each place, 2026-12-23
@@ -592,7 +592,46 @@ Decisions taken (all provisional):
 6. **It never runs out.** Filling it at the basin can come with the window and its plant.
 7. **It wets the sponge**, a little with each puff. The towel and the paper do not mind it.
 
-## 27. Carrying things from place to place, 2026-12-23
+### 26.1 The hand fan
+
+The words it was built from (docs/SCENES.md, parts 4 and 5, and the request for this release):
+
+> A small battery fan: breeze, dry, cool.
+
+> Dries him without rubbing and cools him; his hair streams. Too long and he is cold.
+
+> A cool mist: the fastest way to bring a fever down
+
+> the hand fan (dries and cools; his hair streams; blows light things about)
+
+Decisions taken (all provisional):
+
+1. **A switch, not a trigger**: it runs until it is switched off, in the hand or on its foot, and stays on after a reload.
+2. **It turns by itself** to him, or to something light, near the place the player points at.
+3. **Dry in nine seconds** in the full wind. The towel is still faster.
+4. **Damp, he cools three times as fast.** That is the cool mist: first the mister, then the fan, or the mister into the wind.
+5. **Light things** are the paper, the photos and the ball. They go to a free place farther on, never off the desk. A mess, but nothing is lost.
+6. **He does not mind it**: he squints and leans. "Too long and he is cold" waits for his warmth.
+
+## 27. The bed, 2026-12-23
+
+The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES.md part 3):
+
+> What could be 5 other scenes, from his bedroom, where he could interact with Gotchii ?
+
+> **The bed.** Seen from the pillows: the duvet as the floor of the set, the headboard wall behind us is never seen, the foot of the bed and the room's far wall in front.
+
+Decisions taken (all provisional):
+
+1. **It is one bed**, the one the room had: a patchwork duvet with a few stars, a foot board, and at its foot a comic, face down, and one sock.
+2. **All the things of the bed are there from the start**, around Gotchii; the space before him stays free.
+3. **No light was added.** At night the bulb is far away and the bed is dim. The eye gets used to it: the bed is drawn brighter than its light alone would make it, the hands darker than at the
+   desk. The lamp on the nightstand does not light yet.
+4. **There is no separate night for the bed**: it is the room at night, and with its lights off when they are off.
+5. **The window is seen along its wall**, from the pillow; the curtain on the side of the bed was drawn farther aside for it.
+6. **The bed can be visited at any hour**, and nothing there depends on the time yet.
+
+## 28. Carrying things from place to place, 2026-12-23
 
 The words it was built from ([SCENES.md](SCENES.md), parts 5.3 and 6; a plan, not yet confirmed by the owner):
 

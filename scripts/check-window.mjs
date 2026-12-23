@@ -2,7 +2,7 @@
 /**
  * The objects of the windowsill, tried on the desk (ARCHITECTURE §9.9), with the player's pointer: what each does on Gotchii and with the other
  * things, what is saved, the resets, the pictures of both renderers. Every package real, at both sizes.
- * bun scripts/check-window.mjs [mister]
+ * bun scripts/check-window.mjs [mister|handfan]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -194,13 +194,13 @@ async function suite(size) {
           }
           const sponge = sill.of('sponge');
           out.sponge = [sponge.flags.wet, sponge.charge];
-          game.objects.spawn('blanket');
+          // As under the blanket, which is at the bed.
           sill.fresh('both');
-          sill.tap('blanket');
-          sill.tap('gotchii');
+          const { guest } = game.slots;
+          game.slots.guest = (slot) => (slot === 'gotchii.cover' ? { id: 'blanket', def: {} } : guest(slot));
           game.gotchii.mist({ from: game.camera.position.clone(), amount: 1, by: 'mister' });
           out.covered = [game.gotchii.hidden, game.gotchii.wet];
-          game.objects.unspawn('blanket');
+          game.slots.guest = guest;
           return out;
         });
         assert(s.heat[1] < s.heat[0], JSON.stringify(s));
@@ -241,6 +241,160 @@ async function suite(size) {
         assert.deepEqual(after, [home[0], { air: 0, left: 0 }, []]);
       });
       await sounds(['mister.grab', 'mister.land', 'mister.spray', 'gotchii.mist']);
+    }
+    if (!only || only === 'handfan') {
+      await open('spawn=handfan,paper,ball');
+      await check('handfan: on its squares, taken with one hand, switched on: it blows to the middle, on its own grid', async () => {
+        const s = await g((game) => {
+          sill.fresh('right');
+          const out = { faults: solid.faults(), before: sill.of('handfan').windAt(game.gotchii.center(), game.camera.position.clone()).length() };
+          sill.tap('handfan');
+          game.debug.moveTo([12, 0, 13]);
+          game.time.advance(1);
+          sill.act(1.5);
+          const it = sill.of('handfan');
+          const V = game.camera.position.constructor;
+          const way = new V(1, 0, 0).transformDirection(it.body.matrixWorld);
+          Object.assign(out, { held: sill.held().right, way: way.toArray().map((v) => +v.toFixed(2)), own: game.pipeline.stable.state().on.handfan, on: it.own.save(), focus: document.activeElement === document.body });
+          return out;
+        });
+        await h.shot(`handfan-held${suffix}`);
+        assert.deepEqual([s.faults, s.before, s.held, s.on, s.focus], [[], 0, 'handfan', { on: true }, true], JSON.stringify(s));
+        assert(s.way[0] < -0.5 && s.way[2] < 0 && s.own !== 'screen', JSON.stringify(s));
+        return s.way;
+      });
+      await check('handfan: on him it dries him and cools him, faster while damp; his hair streams; under a blanket nothing', async () => {
+        const s = await g((game) => {
+          const out = {};
+          sill.fresh('right', { wet: 0.8 });
+          sill.tap('handfan');
+          sill.act(0.2);
+          game.debug.moveTo('gotchii');
+          game.time.advance(1);
+          const before = game.gotchii.wet;
+          game.time.advance(3);
+          out.dries = before - game.gotchii.wet;
+          out.blown = game.gotchii.blown;
+          out.felt = sill.felt.includes('blow');
+          const V = game.camera.position.constructor;
+          const cool = (wet) => {
+            game.controls.drop('all');
+            game.gotchii.reset();
+            for (let i = 0; i < 120; i++) game.gotchii.warm({ amount: 0.8, dt: 1 / 60, point: game.camera.position }), game.time.advance(1 / 60);
+            game.gotchii.setCare({ wet });
+            const from = game.gotchii.heat;
+            for (let i = 0; i < 4; i++) game.gotchii.blow({ way: new V(-1, 0, 0), amount: 1, dt: 0.25, by: 'handfan' });
+            return +(from - game.gotchii.heat).toFixed(3);
+          };
+          out.cools = [cool(0), cool(0.3)];
+          for (const id of ['ball', 'paper']) game.objects.unspawn(id);
+          sill.fresh('both', { wet: 0.5 });
+          const { guest } = game.slots; // the blanket is at the bed
+          game.slots.guest = (slot) => (slot === 'gotchii.cover' ? { id: 'blanket', def: {} } : guest(slot));
+          const wet = game.gotchii.wet;
+          game.gotchii.blow({ way: new V(-1, 0, 0), amount: 1, dt: 1, by: 'handfan' });
+          out.covered = [game.gotchii.hidden, game.gotchii.wet - wet];
+          game.slots.guest = guest;
+          for (const id of ['paper', 'ball']) game.objects.spawn(id);
+          sill.fresh('right', { wet: 0 });
+          sill.tap('handfan');
+          sill.act(0.2);
+          game.debug.moveTo('gotchii');
+          game.time.advance(2);
+          return out;
+        });
+        await h.shot(`handfan-him${suffix}`);
+        assert(s.dries > 0.2 && s.blown > 0.5 && s.felt, JSON.stringify(s));
+        assert(s.cools[1] > 2 * s.cools[0] && s.cools[0] > 0.05, JSON.stringify(s));
+        assert.deepEqual(s.covered, [true, 0]);
+        return s;
+      });
+      await check('handfan: paper sails away before it, the ball rolls, both to free places; heavy things stay', async () => {
+        const s = await g((game) => {
+          sill.fresh('right');
+          const out = {};
+          const what = [];
+          const off = game.events.on('act', (e) => what.push(`${e.id}.${e.what}`));
+          const at = (id) => { const { x, z } = sill.of(id).spot; return { x, z }; };
+          const heavy = () => ['brush', 'bowl', 'basin', 'sponge'].map((id) => at(id));
+          const before = heavy();
+          for (const id of ['paper', 'ball']) {
+            // One at a time: on a phone there is no room for both.
+            for (const other of ['paper', 'ball']) game.objects[other === id ? 'spawn' : 'unspawn'](other);
+            game.reset.scene();
+            // Room to go to, on a phone too.
+            sill.of('spoon').onRelease({ spot: { slot: 'bowl.mush' } });
+            sill.of('towel').onRelease({ spot: { slot: 'basin.edge' } });
+            game.time.advance(1.5);
+            sill.put(id, innerWidth < 500 ? -5.7 : 0, 11);
+            const from = at(id);
+            sill.tap('handfan');
+            sill.act(0.1);
+            game.debug.moveTo(id);
+            for (let i = 0; i < 40 && sill.of(id).lying && sill.of(id).spot && sill.of(id).spot.x === from.x && sill.of(id).spot.z === from.z; i++) game.time.advance(0.1);
+            game.debug.moveTo([4, 0, 24]);
+            sill.act(3.5);
+            const to = at(id);
+            out[id] = [+(to.x - from.x).toFixed(1), +(to.z - from.z).toFixed(1)];
+            sill.fresh('right');
+          }
+          out.what = what.filter((w) => w === 'paper.flutter').length;
+          out.same = JSON.stringify(heavy()) === JSON.stringify(before);
+          out.faults = solid.faults();
+          off?.();
+          return out;
+        });
+        assert(Math.hypot(...s.paper) > 3 && Math.hypot(...s.ball) > 3 && s.what > 0 && s.same, JSON.stringify(s));
+        assert.deepEqual(s.faults, []);
+        return s;
+      });
+      await check('handfan: put down near him it stands blowing at him and goes on; the mister sprayed into its wind reaches him', async () => {
+        const s = await g((game) => {
+          const out = {};
+          game.objects.unspawn('ball');
+          game.objects.unspawn('paper');
+          game.objects.spawn('mister');
+          sill.fresh('right', { wet: 0 });
+          const fan = sill.of('handfan');
+          const him = game.interactables.get('gotchii').spot;
+          // Beside him, blowing at him.
+          const brush = sill.of('brush');
+          brush.spot = null;
+          brush.onRelease({ spot: game.placement.find(brush, { x: 16, z: 16 }) });
+          fan.spot = null;
+          const place = game.placement.find(fan, { x: him.x + 11, z: him.z + 9 });
+          fan.onRelease({ spot: { x: place.x, z: place.z, yaw: Math.atan2(place.z - him.z, him.x - place.x) } });
+          fan.onAction('primary', { sides: [] });
+          game.time.advance(2);
+          out.blown = game.gotchii.blown;
+          const V = game.camera.position.constructor;
+          const near = fan.object3D.position.clone().lerp(game.gotchii.center(), 0.3).setY(8);
+          out.carries = fan.carries(near);
+          out.away = fan.carries(new V(-20, 5, 20));
+          return out;
+        });
+        await h.shot(`handfan-desk${suffix}`);
+        assert(s.blown > 0.4 && s.carries > 0.2 && s.away === 0, JSON.stringify(s));
+        return s;
+      });
+      await check('handfan: classic; a reload keeps it running, ?handfan=0 wins; Reset › Scene switches it off', async () => {
+        await g((game) => game.store.save());
+        await open('renderer=classic');
+        const back = await g((game) => (game.time.advance(1), [sill.of('handfan').own.save().on, game.gotchii.blown > 0.4]));
+        await h.shot(`handfan-classic${suffix}`);
+        await open('handfan=0');
+        const asked = await g(() => sill.of('handfan').own.save().on);
+        await open('handfan=1');
+        const after = await g((game) => {
+          game.time.advance(1);
+          const on = sill.of('handfan').own.save().on;
+          game.reset.scene();
+          game.time.advance(1);
+          return [on, sill.of('handfan').own.save().on, game.gotchii.blown < 0.05, solid.faults(), game.debug.errors];
+        });
+        assert.deepEqual([back, asked, after], [[true, true], false, [true, false, true, [], []]]);
+      });
+      await sounds(['handfan.grab', 'handfan.land', 'handfan.on', 'handfan.off', 'handfan.hum', 'paper.flutter', 'photo.flutter']);
     }
   } finally {
     await h.close();

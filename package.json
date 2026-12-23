@@ -10,6 +10,7 @@
     "check:rig": "bun scripts/rig-selftest.mjs",
     "check:control": "bun scripts/control-selftest.mjs",
     "smoke": "bun scripts/smoke.mjs",
+    "check:all": "bun scripts/run-checks.mjs",
     "publish:site": "scripts/publish.sh"
   },
   "type": "module",

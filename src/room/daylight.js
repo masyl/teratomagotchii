@@ -67,6 +67,7 @@ export function daylightAt(hour) {
 
 /** The picture behind the panes, cm and cm per texel; the middle of it in the frame of the wall. */
 const VIEW = { size: [110, 84], cm: 2, at: [(WINDOW.x[0] + WINDOW.x[1]) / 2, (WINDOW.y[0] + WINDOW.y[1]) / 2 - 6, -WINDOW.deep - 16] };
+const BESIDE = 90;
 /** Where the eye of the desk is, in the frame of the wall: the sun shows in the picture where it stands for it. */
 const EYE = [-44, 36, 125];
 
@@ -133,7 +134,11 @@ export function createDaylight() {
   };
   paint(daylightAt(0));
   const [w, h] = VIEW.size.map((n) => n * VIEW.cm);
-  const view = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: texture }));
+  // It goes on past the end by the desk, from its beginning again: for a look along the wall, from the bed.
+  const plane = new THREE.PlaneGeometry(w + BESIDE, h).translate(BESIDE / 2, 0, 0);
+  const { uv, position } = plane.attributes;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, position.getX(i) / w + 0.5);
+  const view = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: texture }));
   view.name = 'outside';
   view.position.fromArray(VIEW.at);
 

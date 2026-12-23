@@ -79,16 +79,11 @@ Not in the 24 and worth keeping in mind for later: feather, sticker sheet, wind-
 scale (weigh him), hair dryer, phone (messages from the cast).
 
 **Trying them before their place exists.** `?spawn=<ids>` in the address, or the list "Objects to try" in the debug panel, puts
-an object on the desk (ARCHITECTURE §9.5). Once its place is built it is there by itself, and no longer on this list. The ids:
+an object on the desk (ARCHITECTURE §9.5). Once its place is built it is there by itself, and no longer on this list: so the blanket, the pillow, the hot-water bottle, the
+plush rabbit, the music box and the flashlight, which are on the bed (their warmth and mood change nothing yet). The ids:
 
 | Object | id | Built |
 | --- | --- | --- |
-| Blanket | `blanket` | 2026-12-23; its warmth and mood change nothing yet |
-| Pillow | `pillow` | 2026-12-23, with the nest; its mood changes nothing yet |
-| Hot-water bottle | `bottle` | 2026-12-23, also under the blanket; he goes pink, but warmth changes nothing yet |
-| Plush rabbit | `rabbit` | 2026-12-23; its mood changes nothing yet |
-| Music box | `musicbox` | 2026-12-23, also under the pillow; its mood changes nothing yet |
-| Flashlight | `flashlight` | 2026-12-23, with the tent and the hand's shadow; it needs a dark room: both switches beside the door off, at night. Its mood changes nothing yet, and it shows no health yet |
 | Rubber ball | `ball` | 2026-12-23 |
 | Markers | `markers` | 2026-12-23 |
 | Paper, for the markers | `paper` | 2026-12-23 |
@@ -96,6 +91,7 @@ an object on the desk (ARCHITECTURE §9.5). Once its place is built it is there 
 | Gotchii’s controller | `controller-2` | 2026-12-23, without the console and the TV |
 | Instant camera, with its photos | `camera` | 2026-12-23, without the mirror to stick them on |
 | Plant mister | `mister` | 2026-12-23, without the plant and the window; warmth and mood change nothing yet |
+| Hand fan | `handfan` | 2026-12-23, with the mister and with what is light (paper, photos, ball); its warmth changes nothing yet |
 
 ## 5. Interactions
 
@@ -188,10 +184,10 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 1.0 | The `bed` scene with **blanket, pillow, hot-water bottle** | Covering, tucking in, warmth; the nest (blanket + pillow) |
-| 1.1 (2026-12-23, on the desk) | Plush rabbit | Company and play |
-| 1.2 (2026-12-23, on the desk) | Music box | Winding with the other hand; the lullaby (a generated tune) |
-| 1.3 (2026-12-23, on the desk) | Flashlight, with a night state for the scene (lamp and bulb off) | The tent, shadows, the glow through him |
+| 1.0 (released 2026-12-23) | The `bed` scene with **blanket, pillow, hot-water bottle** | Covering, tucking in, warmth; the nest (blanket + pillow) |
+| 1.1 (released 2026-12-23) | Plush rabbit | Company and play |
+| 1.2 (released 2026-12-23) | Music box | Winding with the other hand; the lullaby (a generated tune) |
+| 1.3 (released 2026-12-23) | Flashlight, for the room at night with its lights off | The tent, shadows, the glow through him |
 
 ### Stage 2: the care corner
 
@@ -207,7 +203,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 3.0 | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | (2026-12-23, on the desk: the plant mister) Fogging the glass, cooling and drying, the plant to keep alive |
+| 3.0 | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | (2026-12-23, on the desk: the plant mister, the hand fan) Fogging the glass, cooling and drying, the plant to keep alive |
 | 3.1 | Magnifying glass | Looking closely; the sun spot on clear days |
 | 3.2 | Snow globe | Calm; shaking with two hands |
 | 3.3 | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
@@ -234,7 +230,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds |
 | --- | --- |
-| 6.1 (released 2026-12-23; it shows with the second place) | Carrying one object per hand through a cut (§5.3) |
+| 6.1 (released 2026-12-23) | Carrying one object per hand through a cut (§5.3) |
 | 6.2 | Night and day for the whole room, driven by the window (released 2026-12-23 as R.2 of [ROOM.md](ROOM.md)) |
 | 6.3 | Toma's own states, and the objects that are his (hot-water bottle, thermometer, ointment) used on himself |
 

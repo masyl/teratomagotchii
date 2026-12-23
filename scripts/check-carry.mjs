@@ -576,5 +576,75 @@ for (const size of [[1280, 800], [390, 844]]) {
     await h.close();
   }
 }
+// The game's own places, as the player has them.
+for (const size of [[1280, 800], [390, 844]]) {
+  const tag = size[0] < 720 ? '-390x844' : '';
+  const h = await launch({ size, query: 'mode=right&footsteps=0&fresh=1' });
+  const g = h.game;
+  try {
+    await g(installOverlap);
+    await g(install);
+    const places = await g((game) => game.scenes.list());
+    const s = await g(async (game, places) => {
+      const homes = {};
+      for (const place of places) {
+        await carry.go(place);
+        homes[place] = carry.here();
+      }
+      const out = { trips: [], faults: [] };
+      for (const from of places) for (const id of homes[from]) for (const to of places) {
+        if (to === from) continue;
+        await carry.go(from);
+        game.reset.scene();
+        game.time.advance(1);
+        carry.take(id, game.objects.get(id).grab.hands === 'two' ? 'both' : 'right');
+        const took = carry.held().includes(id);
+        await carry.go(to);
+        const came = carry.held().includes(id) && carry.inHand(carry.held()[1] === id ? 'right' : 'left').seen;
+        carry.drop();
+        const down = !carry.held().includes(id);
+        out.faults.push(...carry.faults().map((fault) => `${id} at the ${to}: ${fault}`));
+        if (!took || !came) out.faults.push(`${id} from the ${from} to the ${to}: ${took ? 'did not come' : 'not taken'}`);
+        out.trips.push(`${id} ${from} → ${to}${down ? '' : ' (no room)'}`);
+        game.reset.scene();
+        game.time.advance(1);
+      }
+      for (const place of places) {
+        await carry.go(place);
+        if (String(carry.here()) !== String(homes[place])) out.faults.push(`${place}: ${carry.here()}`);
+      }
+      return out;
+    }, places);
+    assert.deepEqual(s.faults, []);
+    if (places.includes('bed')) {
+      await g(async (game) => {
+        await carry.go('desk');
+        carry.take('basin');
+        await carry.go('bed');
+        carry.drop();
+        game.debug.moveTo([20, 0, 14]);
+        game.grid.set(true);
+        game.time.advance(0.5);
+      });
+      for (const renderer of ['stable', 'classic']) {
+        await g((game, r) => (game.pipeline.setRenderer(r), game.time.advance(0.05)), renderer);
+        await h.shot(`carry-grid-${renderer}${tag}`);
+      }
+      await g((game) => (game.grid.set(false), game.pipeline.setRenderer('stable')));
+      await g(async (game) => {
+        carry.take('blanket');
+        await carry.go('desk');
+        game.time.advance(0.3);
+      });
+      await h.shot(`carry-blanket-desk${tag}`);
+    }
+    console.log(`ok  ${size.join('x')} every object of every place, carried to every other one and sent home  ${s.trips.length} trips, no room: ${s.trips.filter((trip) => trip.endsWith('(no room)')).join(', ') || 'none'}`);
+  } catch (err) {
+    failed++;
+    console.log(`FAIL  ${size.join('x')} the game's own places\n      ${String(err.stack).slice(0, 1500)}`);
+  } finally {
+    await h.close();
+  }
+}
 console.log(failed ? `${failed} failed` : 'check-carry ok');
 process.exitCode = failed ? 1 : 0;

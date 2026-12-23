@@ -48,6 +48,7 @@ function buildBottle() {
   }
   const plug = (at) => mesh(new THREE.CylinderGeometry(0.8, 0.95, 1.1, 7).rotateZ(Math.PI / 2), stopper, at);
   const flat = group(mesh(skin, rubber), plug([5.6, 0, 0]));
+  flat.position.x = -0.35; // its middle, with the stopper: it stays on its squares
 
   // Under the blanket only its neck is seen: out of the lump, up a little.
   const neck = group(mesh(new THREE.CylinderGeometry(1.1, 1.35, 2.6, 7).rotateZ(Math.PI / 2), rubber), plug([1.5, 0, 0]));

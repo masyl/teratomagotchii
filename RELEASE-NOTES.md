@@ -9,7 +9,32 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - "Reset › Scene" sends it back to its own place, both where it lies and where it belongs.
 - Gotchii comes along by himself, as before. If he sits on the pillow you carry, he gets off. What lies on him stays behind.
 
-Known rough edges: this shows only once the room has a second place to go to; with the desk alone nothing changes. Nothing tells you where a thing is that you left somewhere else. With a big thing in both hands you see little of the new place at first. On a phone a full place may have no room for it: the hand then keeps it. Checked in a desktop Chrome at desktop and phone sizes, in both renderers, on places that only the checks have; not in Safari or Firefox, nor on a real phone.
+Known rough edges: nothing tells you where a thing is that you left somewhere else. With a big thing in both hands you see little of the new place at first. On a phone a full place may have no room for it: the hand then keeps it. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · All the checks together
+
+- Nothing changes in the game. For whoever works on it: `bun run check:all` runs every check one after another and prints a table.
+
+Known rough edges: it takes about twenty minutes, longer while the machine is busy.
+## 2026-12-23 · The bed
+
+- Toma's bed is the second place. The button with the little house is now in the bar, beside the time: choose "Bed" or "Desk" there, or press G. Gotchii comes along.
+- You sit at the pillow and look over the duvet to the foot of the bed, with the desk and its lamp at the other end of the room.
+- The blanket, the pillow, the hot-water bottle, the plush rabbit, the music box and the flashlight now live there, around Gotchii. They are no longer tried on the desk; if you had put one there, it is on the bed now.
+- By day the light of the window falls on the bed; at night there is only the bulb, far away. The bed is dimmer than the desk.
+- Look to the sides from there too: the window near the foot of the bed on the left, the nightstand on the right.
+
+Known rough edges: the lamp on the nightstand is not a light yet. The sun is not held back by the bed or the furniture. On a phone the objects stand close together. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
+
+## 2026-12-23 · The hand fan
+
+- A small battery fan, for the windowsill to come. Try it on the desk with `?spawn=handfan`, or with "Objects to try" in the debug panel (H).
+- Take it with one hand and switch it on: the button, or Space. It blows wherever it is, also on its foot on the desk. Put it down near Gotchii and it stands blowing at him.
+- In its wind his hair streams, he squints and leans a little, and he dries without being rubbed. It cools him when the hot-water bottle made him too warm, three times as fast when he is damp: spray him first.
+- Spray the plant mister (`?spawn=handfan,mister`) into the wind and the mist is carried to him.
+- It blows light things away: the paper and the photos sail to another place, the rubber ball rolls off. Nothing leaves the desk.
+- Its wind dries the drops on the desk faster. It stays on after a reload; "Reset › Scene" switches it off.
+
+Known rough edges: when there is no room for the paper downwind it only lifts and comes down again; the wind goes through things that stand in its way; the battery never runs out. Too long in the wind should make him cold: that state does not exist yet. There is no cut hair yet to blow about. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
 
 ## 2026-12-23 · The plant mister
 

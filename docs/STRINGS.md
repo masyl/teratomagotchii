@@ -221,3 +221,5 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.mister` | Plant mister | Vaporisateur à plantes |
 | `held.mister` | the plant mister | le vaporisateur à plantes |
 | `action.spray` | Spray | Vaporiser |
+| `object.handfan` | Hand fan | Ventilateur à main |
+| `held.handfan` | the hand fan | le ventilateur à main |

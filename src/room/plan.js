@@ -24,7 +24,7 @@ export const DOOR = { x: 34, width: 74, height: 200 };
 /** What stands on the floor: [least x, greatest x], [least z, greatest z], and its top. */
 export const FURNITURE = {
   desk: { x: [-60, 60], z: [-43, 21], top: 0 },
-  bed: { x: [-124, -36], z: [60, 260], top: -22 },
+  bed: { x: [-124, -36], z: [60, 260], top: -20 },
   nightstand: { x: [-33, 6], z: [224, 260], top: -20 },
   wardrobe: { x: [12, 94], z: [205, 260], top: 124 },
   rug: { x: [38, 92], z: [24, 108], top: -71.2 },

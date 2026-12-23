@@ -119,7 +119,10 @@ function behave(game, it) {
     const far = to.length();
     const covers = Math.asin(Math.min(1, gotchii.radius / Math.max(far, 0.1)));
     const off = way.angleTo(to);
-    const share = Math.max(0, Math.min(1, (covers + PUFF.wide - off) / (1.2 * PUFF.wide))) * Math.max(0, Math.min(1, (PUFF.reach + gotchii.radius - far) / 8));
+    const straight = Math.max(0, Math.min(1, (covers + PUFF.wide - off) / (1.2 * PUFF.wide))) * Math.max(0, Math.min(1, (PUFF.reach + gotchii.radius - far) / 8));
+    // In the wind of the fan it is carried to him.
+    const fan = game.interactables.get('handfan');
+    const share = Math.max(straight, fan?.carries(v.copy(nozzle).addScaledVector(way, 7)) ?? 0);
     if (share > 0) gotchii.mist({ from: nozzle, amount: share, by: it.id });
     const wet = new Set();
     for (let i = 0; i < PUFF.drops; i++) {

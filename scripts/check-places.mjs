@@ -178,7 +178,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     const homes = await g(async (game) => {
       const { BED_DEFS } = await import('/src/objects/bed.js');
       const { FLOOR_DEFS } = await import('/src/objects/floor.js');
-      return { bed: BED_DEFS.map((def) => def.id), floor: FLOOR_DEFS.map((def) => def.id) };
+      return { bed: BED_DEFS.map((def) => def.id), floor: FLOOR_DEFS.map((def) => def.id), window: (await import('/src/objects/window.js')).WINDOW_DEFS.map((def) => def.id) };
     });
     // The desk is changed: the brush elsewhere, a wet sponge, the towel over him.
     await g((game) => {
@@ -261,7 +261,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     await only(h, ['desk', 'bed']);
     await open('');
     s = await read(); // (the camera waits for the mirror, the mister for the window)
-    assert.deepEqual([s.here, await g((game) => game.objects.toTry.map(({ id }) => id))], [[...DESK, 'ball'], [...homes.floor, 'camera', 'mister']]);
+    assert.deepEqual([s.here, await g((game) => game.objects.toTry.map(({ id }) => id))], [[...DESK, 'ball'], [...homes.floor, 'camera', ...homes.window]]);
     await go('bed');
     s = await read();
     assert.deepEqual([[...s.here].sort(), s.faults], [[...homes.bed].sort(), []]);
