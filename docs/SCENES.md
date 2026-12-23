@@ -99,7 +99,7 @@ Toma it is noted for that later step.
 | Pillow | Sat on it he is higher and calmer. Pressed on him (gently) he flattens and springs back. | mood ↑; too hard: mood ↓ |
 | Hot-water bottle | Held against him he leans into it and goes pinker. Too long: he sweats (dirt ↑). | warmth ↑, later dirt ↑ |
 | Plush rabbit | Placed beside him he leans on it. Wiggled at him it is play; left on top of him he sulks. | mood ↑ |
-| Music box | Wound and set down, he sways; his eyes droop as it slows. | fatigue ↓ while it plays, mood ↑ |
+| Music box | Wound and set down, he sways; his eyes droop as it slows. A finger on its crank stops it, and lets it go on. | fatigue ↓ while it plays, mood ↑ |
 | Flashlight | On him: his pupils follow, he squints. Through him from behind: a pink glow and the shadow of something inside. | mood (curious), reveals health |
 | Thermometer | He has to be held still; the reading takes a few seconds and wanders if he squirms. | reveals warmth and health |
 | Stethoscope | Different sounds at different places on him; the neglected Gotchii gurgles. | reveals hunger and health |
@@ -135,7 +135,7 @@ Toma it is noted for that later step.
 | Clippers or tweezers + kidney dish (nightstand prop) | What is clipped or plucked goes in the dish, kept. A collection grows. | Waits for all three, and the place `nightstand`. |
 | Mister + window glass | Fog the pane; draw on it with a finger; Gotchii watches the drops run. | Built 2026-12-23, on the lower part of both panes. |
 | Mister + comb | Damp hair takes a style and holds it. | Built 2026-12-23. |
-| Mister + plant (window prop) | The plant grows over the days; one more living thing to keep. | The place `window` is there, with a plant that is only scenery yet. |
+| Mister + plant (window prop) | The plant grows over the days; one more living thing to keep. | Built 2026-12-23: the geranium. The avocado is scenery. |
 | Magnifying glass + sunlight | A burning spot: scorch a mark on paper, pop a bubble. Never on him for long. | Built 2026-12-23, on paper and photos. Nothing makes bubbles yet. |
 | Hand fan + mister | A cool mist: the fastest way to bring a fever down. | Built 2026-12-23. A fever waits for health as a state. |
 | Hand fan + cut hair, snow globe, paper | It blows light things about: a mess, or a game. | Paper, photos, the ball and the globe’s snow: built 2026-12-23. Cut hair: built 2026-12-23. |
@@ -193,10 +193,10 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 3.0 (released 2026-12-23) | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | Cooling and drying. The glass can be fogged and drawn on since 2026-12-23. Still to come: the plant to keep alive |
+| 3.0 (released 2026-12-23) | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | Cooling and drying. The glass can be fogged and drawn on since 2026-12-23. The geranium grows with water since 2026-12-23 |
 | 3.1 (released 2026-12-23) | Magnifying glass | Looking closely; the sun spot on clear days |
 | 3.2 (released 2026-12-23) | Snow globe | Calm; shaking with two hands |
-| 3.3 (2026-12-23: birds on the wire across the street) | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
+| 3.3 (2026-12-23: birds on the wire across the street, Gotchii watches them, a fast hand scares them; not on the sill) | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
 
 ### Stage 4: the wardrobe mirror
 

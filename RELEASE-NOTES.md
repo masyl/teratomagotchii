@@ -7,6 +7,39 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - On a phone, with the desk full, a thing you put down could end up right behind Gotchii, where no finger could take it again (the second controller, the paper, the music box). Now it goes where some part of it can still be touched, or stays in your hands, as when there is no room.
 
 Known rough edges: on a phone's desk there is less room than it seemed: the second controller, the sheet of paper and the pillow stay in your hands there while everything else is out. Something may still stand half behind him. The rubber ball, thrown, finds its own place and may still stop behind him. Checked in a desktop Chrome at phone and desktop sizes, not on a real phone.
+## 2026-12-23 · The geranium grows
+
+- On the windowsill, take the plant mister and press on the geranium: it goes on spraying as long as you hold, and drops stay on the leaves.
+- With water it grows over the days, also while the game is closed: new stems, more leaves, more flowers. After about a week with water it is full size.
+- It needs water about every two days. Without it, it hangs its leaves, goes pale and stops growing. It never dies: spray it and it stands up again.
+- The days are those of the game's clock, so setting the calendar ahead shows it too. Setting it back takes nothing away.
+- Reset › Scene, at the windowsill, brings back the small plant of the start.
+
+Known rough edges: the arm covers part of the window, and of Gotchii, while you water. On a phone the hand fan stands right before the pot. The spray fogs the glass behind the plant a little. The avocado stone still needs nothing. The two new sounds, the patter on the leaves and the plant standing up, have been heard by nobody. The days were tried by setting the clock, nobody has kept it for a real week. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · Gotchii watches the birds
+
+- On the windowsill by day, with "Birds chirping" switched on in the sound menu, Gotchii looks up at the birds on the wire: for a few seconds at one, then at other things again. When one takes off or comes back he often looks after it.
+- Sweep your hand quickly across the window, or wave it, and the birds are gone. After a while they come back.
+
+Known rough edges: the birds are behind him, so only his eyes go up to their side; he does not turn around. They still sit across the street, not on the sill outside. They leave without a sound of their own. How fast is "fast" was tried with a simulated pointer only, not with a real mouse or finger. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · Stopping the music box
+
+- Touch the crank of the music box while it plays and the tune stops. Touch it again and it goes on where it was. Winding it starts it again too. It stays stopped after a reload.
+- Two new small sounds: the crank held, and let go.
+
+Known rough edges: the crank is small, and on a phone the hand covers it while it touches it; a tap on the box itself still picks the box up. The hand that holds the box cannot stop it. Nobody has heard the new sounds yet. Not tried on a real phone.
+
+## 2026-12-23 · Lightning and its thunder
+
+- In a storm the thunder now belongs to the lightning: first the flash at the window, then, one to three seconds later, its thunder. The nearer it is, the sooner and the louder.
+- The first one comes a few seconds after you switch the storm on.
+
+Known rough edges: away from the window you may hear a thunder without having seen its flash. With the game in a hidden tab the rain and the wind go on, but there is no thunder until you come back. Nobody has listened to it next to the picture: the times were checked by a program, in a desktop Chrome at desktop and phone sizes.
+## 2026-12-23 · The ball and the pillow
+
+- When Gotchii sits on the pillow, the rubber ball no longer goes through him. It bounces off him, and rolled against the pillow he sends it back. He does not roll after it from up there.
+
+Known rough edges: the ball lives on the rug and the pillow on the bed, so one of them has to be carried over. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone.
 
 ## 2026-12-23 · Dressing and haircuts, a small repair
 

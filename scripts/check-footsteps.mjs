@@ -74,6 +74,8 @@ try {
       out.connect(ctx.destination);
       const voices = [createVoice(ctx, buildWalk(walk, () => {}), GAIN), ...AMBIENCES.filter(({ id }) => others.includes(id)).map(({ build, gain }) => createVoice(ctx, build, gain))];
       for (const voice of voices) (voice.output.connect(master.input), voice.schedule(0, seconds));
+      // The thunders of a storm, as near as they come.
+      for (let t = 3; t < seconds; t += 16) for (const voice of voices) voice.cue('thunder', t, { near: 1 });
       const buffer = await ctx.startRendering();
       const [left, right, small, high] = [0, 1, 2, 3].map((c) => buffer.getChannelData(c));
       const rms = (data, from = 0, to = seconds) => {

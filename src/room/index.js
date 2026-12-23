@@ -2,11 +2,13 @@ import * as THREE from 'three';
 import { WORLD_LAYER } from '../render/layers.js';
 import { group } from '../scene/parts.js';
 import { buildBed } from './bed.js';
+import { createBirdwatch } from './birdwatch.js';
 import { createDaylight, daylightAt } from './daylight.js';
 import { buildDesk } from './desk.js';
 import { buildFurniture, ceilingBulb } from './furniture.js';
 import { createGlass } from './glass.js';
 import { createPane } from './pane.js';
+import { createPlant } from './plant.js';
 import { BULB, FURNITURE, LAMP, MIRROR, ROOM, SPOTS, WALLS, WINDOW } from './plan.js';
 import { buildShell, inWall } from './shell.js';
 import { buildSill } from './sill.js';
@@ -49,6 +51,7 @@ export function createRoom(game) {
   let shine = null; // name → (on) => shows it
   let daylight = null; // its lights and the view through the panes
   let outside = null; // the weather between the panes and the view
+  let birdwatch = null; // Gotchii and the birds out there
   let sky = null; // the daylight of this minute (daylightAt), under the weather
   let weather = 'fair';
   let birds = false;
@@ -57,10 +60,12 @@ export function createRoom(game) {
     const desk = buildDesk();
     const bed = buildBed();
     const bulb = ceilingBulb(BULB, ROOM.topY);
-    const sill = buildSill();
+    const growing = createPlant(game);
+    const sill = buildSill(growing.group);
     const pane = createPane(game);
     daylight = createDaylight();
-    outside = createWeather();
+    outside = createWeather({ struck: (bolt) => events.emit('lightning', bolt) });
+    birdwatch = createBirdwatch(game, outside);
     root.add(buildShell([daylight.view, outside.group, ...daylight.lights]), inWall('window', group('sill-wall', sill.group, pane.mesh)), buildFurniture(telly), desk.group, bed.group, bulb.group);
 
     const ambient = new THREE.HemisphereLight('#aeb8ee', '#7d5c4c', AMBIENT_LIGHT);
@@ -76,7 +81,7 @@ export function createRoom(game) {
     root.add(buildMirrorDoor(glass.mesh));
     game.pipeline.mirrors.push(glass);
 
-    parts = { desk, bed, window: { ...sill, pane: pane.pane }, telly: { group: root.getObjectByName('small-tv') } };
+    parts = { desk, bed, window: { ...sill, pane: pane.pane, plant: growing.plant }, telly: { group: root.getObjectByName('small-tv') } };
     shine = {
       bulb(on) {
         bulb.shine(on);
@@ -156,11 +161,16 @@ export function createRoom(game) {
     get weather() {
       return { sky: weather, birds: !!outside?.birds };
     },
-    /** A lightning far away, now (a storm has them by itself). */
+    /** For the checks: where the bird is that Gotchii looks at (world), or null. */
+    get watched() {
+      return birdwatch?.watched ?? null;
+    },
+    /** A lightning far away, now (a storm has them by itself); emits 'lightning', which the thunder follows. */
     strike: () => outside?.strike(),
     /** What goes on by itself, outside and in the room, on game time → whether its light on the hands changed. */
     update(dt) {
       if (outside) daylight.flash(outside.update(dt), lights.get('daylight'));
+      birdwatch?.update(dt);
       return telly.update(dt);
     },
     /** For main: the daylight after a clock that was set without a word (a load). */

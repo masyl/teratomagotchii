@@ -230,6 +230,7 @@ export const STRINGS = {
     'held.magnifier': 'the magnifying glass',
     'object.globe': 'Snow globe',
     'object.pane': 'Window glass',
+    'object.plant': 'Geranium',
     'held.globe': 'the snow globe',
     'object.telly': 'Small TV',
     'object.hat': 'Wool hat',
@@ -244,6 +245,7 @@ export const STRINGS = {
     'object.scissors': 'Hair scissors',
     'held.scissors': 'the hair scissors',
     'action.snip': 'Snip',
+    'object.crank': 'Crank of the music box',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -472,6 +474,7 @@ export const STRINGS = {
     'held.magnifier': 'la loupe',
     'object.globe': 'Boule à neige',
     'object.pane': 'Vitre',
+    'object.plant': 'Géranium',
     'held.globe': 'la boule à neige',
     'object.telly': 'Petite télé',
     'object.hat': 'Tuque de laine',
@@ -486,5 +489,6 @@ export const STRINGS = {
     'object.scissors': 'Ciseaux à cheveux',
     'held.scissors': 'les ciseaux à cheveux',
     'action.snip': 'Couper',
+    'object.crank': 'Manivelle de la boîte à musique',
   },
 };

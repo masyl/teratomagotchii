@@ -120,20 +120,52 @@ for (const size of [[1280, 800], [390, 844]]) {
     assert(moves.rain > 150 && moves.flown > 5 && moves.sat > 20 && moves.flock === 3 && !moves.night, JSON.stringify(moves));
     passed(say('the rain falls, the birds sit and fly, and sleep at night'), moves);
 
-    // Lightning: a soft light that comes twice and goes, by itself in a storm; not into the room with the daylight kept out.
+    // Lightning: a soft light that comes twice and goes, by itself in a storm; not into the room with the daylight kept out. Each brings one thunder.
     const strike = await g((game) => {
       game.clock.setTime(22, 30);
       outside(['storm']);
-      const sky = () => game.debug.colorAt([-14, 16, -34], 3).slice(0, 3).reduce((a, b) => a + b);
-      const trace = (seconds) => { let [least, most] = [Infinity, 0]; for (let i = 0; i < seconds * 10; i++) { game.time.advance(0.1); const v = sky(); least = Math.min(least, v); most = Math.max(most, v); } return [least, most]; };
+      const bolts = [];
+      game.events.on('lightning', (bolt) => bolts.push(bolt));
+      const sky = () => game.debug.colorAt([-14, 16, -34], 12).slice(0, 3).reduce((a, b) => a + b);
+      const view = game.room.group.getObjectByName('outside').material.color;
+      const dark = sky();
+      /** How bright the view is every 1/20 s, and in which of these a lightning came. */
+      const trace = (seconds) => {
+        const [bright, came] = [[], []];
+        for (let i = 0; i < seconds * 20; i++) {
+          const before = bolts.length;
+          game.time.advance(0.05);
+          bright.push(view.r);
+          if (bolts.length > before) came.push(i);
+        }
+        const [least, most] = [Math.min(...bright), Math.max(...bright)];
+        const lit = bright.map((v, i) => [v, i]).filter(([v]) => v > least + 0.01).map(([, i]) => i);
+        return { least, most, came, dark: came.filter((i) => !lit.includes(i)), alone: lit.filter((i) => !came.some((c) => i >= c && i <= c + 15)) };
+      };
       game.room.strike();
       game.time.advance(0.05);
       const lit = sky();
-      return { lit, alone: trace(24) };
+      const first = bolts.length;
+      game.time.advance(0.8); // it is over
+      return { dark, lit, first, alone: trace(24), bolts };
     });
-    assert(strike.lit > strike.alone[0] + 12 && strike.alone[1] > strike.alone[0] + 12, JSON.stringify(strike));
+    assert(strike.first === 1 && strike.bolts.length >= 2 && strike.bolts.length <= 5, JSON.stringify(strike));
+    for (const { near, after } of strike.bolts) assert(near >= 0 && near <= 1 && after >= 0.9 && after <= 2.8, JSON.stringify(strike.bolts));
+    assert(strike.lit > strike.dark + 25 && strike.alone.most > strike.alone.least && !strike.alone.dark.length && !strike.alone.alone.length, JSON.stringify(strike));
     await g((game) => (game.room.strike(), game.time.advance(0.05)));
     await h.shot(`sill-lightning${tag}`);
+    strike.classic = await g((game) => {
+      const sky = () => game.debug.colorAt([-14, 16, -34], 12).slice(0, 3).reduce((a, b) => a + b);
+      game.pipeline.setRenderer('classic');
+      game.time.advance(0.8);
+      const dark = sky();
+      game.room.strike();
+      game.time.advance(0.05);
+      return [dark, sky()];
+    });
+    await h.shot(`sill-lightning-classic${tag}`);
+    await g((game) => (game.pipeline.setRenderer('stable'), null));
+    assert(strike.classic[1] > strike.classic[0] + 25, JSON.stringify(strike.classic));
     passed(say('lightning in a storm'), strike);
 
     for (const [name, hour] of [['dawn', 6.2], ['dusk', 18]]) {

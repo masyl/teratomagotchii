@@ -260,8 +260,8 @@ export class GrabSystem {
     if (this.seatFor(holding, spot)) return down();
     if (!it) return holding.length ? down() : plan(null);
     if (isFixture(it)) {
-      // A tool that it takes (`touch.uses`), alone in the hand, works on it.
-      if (!free.length && holding.length === 1 && it.touch.uses?.includes(holding[0].it.def?.use?.kind)) return plan('tool', { hands: [...holding[0].sides] });
+      // A tool that it takes (`touch.uses`), alone in the hand, works on it; where a finger does something, only with no hand free.
+      if ((!free.length || !(it.touch.poke || it.touch.trace)) && holding.length === 1 && it.touch.uses?.includes(holding[0].it.def?.use?.kind)) return plan('tool', { hands: [...holding[0].sides] });
       // One finger does it: the nearer free hand's. With none free, nothing happens and nothing is dropped.
       return free.length ? plan('touch', { hands: [this.nearer(free, spot.point, it)] }) : plan(null);
     }

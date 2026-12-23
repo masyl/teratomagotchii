@@ -15,8 +15,8 @@ const SKIES = {
   rain: { grey: '#93a0ae', haze: 0.72, day: 0.6, fall: 150, second: false },
   storm: { grey: '#5f6b80', haze: 0.82, day: 0.25, fall: 230, second: true },
 };
-/** Lightning far away: seconds between two, and its two pulses [from, to]. */
-const LIGHTNING = { rest: [8, 22], pulses: [[0, 0.12], [0.22, 0.7]] };
+/** Lightning far away: seconds from the start of a storm to the first, and between two; its two pulses [from, to]; and how long after it the thunder comes, the nearest and the farthest. */
+const LIGHTNING = { first: [2, 5], rest: [8, 22], pulses: [[0, 0.12], [0.22, 0.7]], thunder: [0.9, 2.8] };
 /** Everything out there moves in steps, like the few pixels it is made of. */
 const STEP = 1 / 15;
 
@@ -90,10 +90,22 @@ function bird({ at, b, c }, random) {
   const show = (frame) => (map.offset.y = 1 - (FRAMES.indexOf(frame) + 1) / FRAMES.length);
   const perch = [at, wireAt(at) + 3.4];
   let [state, time, long, side, turnAt] = ['sits', 0, random(3, 12), 1, 1];
+  let scared = false;
   mesh.visible = false;
   return {
     mesh,
+    /** 'sits', 'goes', 'away' or 'comes'. */
+    get state() {
+      return state;
+    },
+    /** Off within `late` seconds, and for longer than of its own accord. */
+    scare(late) {
+      if (state !== 'sits' || scared) return;
+      scared = true;
+      long = Math.min(long, time + late);
+    },
     sit() {
+      scared = false;
       [state, time, long] = ['sits', 0, random(3, 12)];
     },
     step(dt) {
@@ -114,7 +126,7 @@ function bird({ at, b, c }, random) {
       if (time < long) return;
       time = 0;
       if (state === 'sits') [state, long] = ['goes', 2.2];
-      else if (state === 'goes') [state, long] = ['away', random(2, 9)];
+      else if (state === 'goes') [state, long, scared] = ['away', scared ? random(10, 20) : random(2, 9), false];
       else if (state === 'away') [state, long] = ['comes', 2.2];
       else [state, long, turnAt] = ['sits', random(5, 16), 1];
       mesh.visible = state !== 'away';
@@ -123,10 +135,11 @@ function bird({ at, b, c }, random) {
 }
 
 /**
- * → { group, weather, birds, show(weather, birds, state), update(dt) → the light of a flash (0..1), strike() }. `group` is in the frame of the
- * window's wall, between the panes and the picture.
+ * → { group, flock, weather, birds, show(weather, birds, state), update(dt) → the light of a flash (0..1), strike() }. `group` is in the frame of the
+ * window's wall, between the panes and the picture. `struck({ near, after })` is told of each lightning as it comes: how near, 0..1, and in how
+ * many seconds its thunder is due. Every lightning and every thunder comes from `strike`.
  */
-export function createWeather() {
+export function createWeather({ struck: tell = () => {} } = {}) {
   const random = (a, b) => a + (b - a) * Math.random();
   const far = sheet('rain', streaks(70, [4, 4], 3), { cm: 1, z: -WINDOW.deep - 12 });
   const near = sheet('rain', streaks(34, [8, 6], 4), { cm: 1.4, z: -WINDOW.deep - 5 });
@@ -148,7 +161,7 @@ export function createWeather() {
   group.add(far, near, drops, runs, air);
 
   let clock = 0;
-  let next = 4;
+  let next = 0;
   let struck = Infinity; // seconds since the last lightning
   let sky = null;
   const slide = (mesh, cm, by) => {
@@ -158,9 +171,13 @@ export function createWeather() {
 
   const out = {
     group,
+    /** The birds: { mesh, state, scare(late) }. */
+    flock,
     weather: 'fair',
     birds: false,
     show(weather, birds, state) {
+      // The first one comes early, so that the storm is one at once.
+      if (weather === 'storm' && out.weather !== 'storm') next = random(...LIGHTNING.first);
       out.weather = weather;
       sky = SKIES[weather];
       far.visible = drops.visible = runs.visible = !!sky;
@@ -176,15 +193,18 @@ export function createWeather() {
       out.birds = seen;
       for (const { mesh } of flock) mesh.material.color.setScalar(0.35 + 0.65 * light);
     },
-    /** Lightning now. */
+    /** Lightning now, and its thunder a moment after. */
     strike() {
       struck = 0;
+      const near = Math.random();
+      const [soonest, latest] = LIGHTNING.thunder;
+      tell({ near, after: latest - (latest - soonest) * near });
     },
     update(dt) {
       struck += dt;
       if (out.weather === 'storm' && (next -= dt) < 0) {
         next = random(...LIGHTNING.rest);
-        struck = 0;
+        out.strike();
       }
       let flash = 0;
       for (const [from, to] of LIGHTNING.pulses) if (struck >= from && struck < to) flash = Math.max(flash, 1 - (struck - from) / (to - from));
