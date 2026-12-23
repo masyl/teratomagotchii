@@ -7,6 +7,13 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - On a phone, with the desk full, a thing you put down could end up right behind Gotchii, where no finger could take it again (the second controller, the paper, the music box). Now it goes where some part of it can still be touched, or stays in your hands, as when there is no room.
 
 Known rough edges: on a phone's desk there is less room than it seemed: the second controller, the sheet of paper and the pillow stay in your hands there while everything else is out. Something may still stand half behind him. The rubber ball, thrown, finds its own place and may still stop behind him. Checked in a desktop Chrome at phone and desktop sizes, not on a real phone.
+## 2026-12-23 · Shadow puppets
+
+- Cover Gotchii with the blanket, take the flashlight in one hand, switch it on, and drive the other hand to the bed in front of him. It makes a rabbit, and the rabbit's shadow is on the blanket. Click for a dog, click again for a cat.
+- They talk: hold the button, or move the hand. The ears fold, the jaw drops, there is a small voice, and he laughs under the blanket.
+
+Known rough edges: it wants the dark to look its best, with the lamps off. On a phone the hand takes a lot of the screen and the shadow is small. With both hands driven together there are no figures. The voices are whispers that nobody has heard yet. Not tried with real fingers on a phone.
+
 ## 2026-12-23 · The geranium grows
 
 - On the windowsill, take the plant mister and press on the geranium: it goes on spraying as long as you hold, and drops stay on the leaves.

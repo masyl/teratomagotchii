@@ -2293,6 +2293,36 @@ async function suite(h, size, narrow) {
     });
     assert.deepEqual(s, [null, true, false, null, true, false, false, []]);
   });
+
+  await check(`102 shadow puppets: he is covered, the light in one hand, and the other makes a rabbit, then a dog${tag}`, async () => {
+    const stage = narrow ? [2, 0, 14] : [2, 0, 15];
+    const s = await g(async (game, [stage, light]) => {
+      await play.go('bed');
+      play.fresh('both');
+      play.tap('blanket');
+      play.tap('gotchii', 2);
+      game.controls.setMode('right');
+      play.tap('flashlight');
+      document.querySelector('[data-ui="action"]').click();
+      game.debug.moveTo(light);
+      game.time.advance(1);
+      game.controls.setMode('left');
+      game.debug.moveTo(stage);
+      game.time.advance(1);
+      const blanket = game.objects.get('blanket');
+      const out = [blanket.slot, blanket.figures().figure];
+      play.tap(stage);
+      out.push(blanket.figures().figure, blanket.figures().shadow);
+      game.debug.moveTo('gotchii');
+      game.time.advance(0.6);
+      out.push(blanket.figures().figure);
+      game.reset.scene();
+      await play.go('desk');
+      play.fresh('right');
+      return [...out, game.debug.errors];
+    }, [stage, narrow ? [11, 0, 16] : [18, 0, 14]]);
+    assert.deepEqual(s, ['gotchii.cover', 'rabbit', 'dog', 'left', null, []]);
+  });
 }
 
 const h = await launch({ query: 'mode=right' });
