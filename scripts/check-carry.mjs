@@ -64,7 +64,7 @@ const install = (game) => {
 };
 
 let failed = 0;
-const DESK = ['basin', 'bowl', 'brush', 'sponge', 'spoon', 'towel'];
+const DESK = ['basin', 'bowl', 'brush', 'jar', 'sponge', 'spoon', 'towel'];
 const BED = ['blanket', 'bottle', 'flashlight', 'musicbox', 'pillow', 'rabbit'];
 for (const size of [[1280, 800], [390, 844]]) {
   const tag = size[0] < 720 ? '-390x844' : '';

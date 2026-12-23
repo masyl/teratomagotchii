@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 import { installOverlap } from './lib/overlap.mjs';
+import { withoutJar } from './lib/withoutJar.mjs';
 
 const passed = (what, note) => console.log(`ok  ${what}${note ? `  ${JSON.stringify(note)}` : ''}`);
 const install = (game) => {
@@ -64,6 +65,7 @@ async function suite(size) {
   const h = await launch({ query: 'footsteps=0&mode=right', size, places: ['desk'] });
   const g = h.game;
   try {
+    await g(withoutJar);
     await g(installOverlap);
     await g(install);
 
@@ -202,6 +204,7 @@ async function suite(size) {
     await h.page.reload();
     await h.page.waitForFunction(() => window.__game?.ready);
     await g((game) => game.ready.then(() => null));
+    await g(withoutJar);
     await g(installOverlap);
     await g(install);
     s = await g((game) => {

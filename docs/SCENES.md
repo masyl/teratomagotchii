@@ -29,7 +29,8 @@ Followed by gradual additions to each scenes."
 - Care goes both ways. Many objects are Toma's own (his heat pad, his thermometer, his pill
   organiser): using them on Gotchii is Toma nursing someone the way he has been nursed.
 - The tone stays cute first, then odd, mildly gross, and funny.
-- The six desk objects (sponge, basin, towel, brush, spoon, bowl) stay on the desk.
+- The six desk objects (sponge, basin, towel, brush, spoon, bowl) stay on the desk. The jar of candies, the owner's
+  example for staged physics (PLACEMENT.md), stands there too.
 
 ## 3. Five scenes
 

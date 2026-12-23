@@ -55,6 +55,7 @@ export const desk = {
     brush: [13.3, 0, 13.2],
     spoon: [30.4, 0, 3.7],
     bowl: [30.4, 0, -13.4],
+    jar: [-15.2, 0, -17.2],
   },
   /** Where the right hand lies when nobody drives it; x is mirrored for the left. */
   rest: [22, 3, 16],
@@ -69,6 +70,7 @@ export const desk = {
       brush: [9.5, 0, 13.2],
       spoon: [15.2, 0, -0.1],
       bowl: [15.2, 0, -17.2],
+      jar: [26.6, 0, -21],
     },
     rest: [10, 3, 22],
   },

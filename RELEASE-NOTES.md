@@ -11,6 +11,17 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: if you had tried one of these objects on the desk, it is now on the rug, as new, and a drawing on the paper is gone. There is no water on the rug: ink on Gotchii is washed off at the desk, or bring the basin and the sponge. The TV and
 the console do nothing yet, and nothing comes from under the door yet. Checked in a desktop Chrome at desktop and phone sizes, day and night, not with real fingers.
+## 2026-12-23 · A jar of candies
+
+- An open glass jar with twelve striped candies stands on the desk, at the back left beside the books; on a phone, at the back right beside the radio.
+- Pick it up and press the button "Let it fall", or throw it: it tips over, and candies tumble out, bounce, roll and knock into each other until each lies still on a free spot. This is the first real physics in the game, and it runs only for that moment.
+- Put the jar down normally and nothing spills. Let go of with Q, it stands too.
+- Pick the candies up one by one: drop them back into the jar, or give one to Gotchii. He eats it. It hardly fills him.
+- The fallen jar stays on its side, with a few candies in it, until you pick it up. Everything is kept when you come back, and Reset › Scene fills the jar again.
+- You can take the jar along to another place and let it fall there; the candies that lay about are back in it then.
+- When the table is too full for something you took out of another thing (the spoon out of the bowl), it goes back in there instead of staying stuck in your hand.
+
+Known rough edges: the glass is not see-through, the side toward you is simply open; the jar never breaks and has no lid; candies go around things and never move them; on a phone the desk is full, so some roll far, also behind the bowl, and because the jar takes its last free corner, a second object tried there (his game controller, for one) lands behind Gotchii. The sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
 ## 2026-12-23 · The magnifying glass burns from higher up
 
 - In the afternoon and morning sun the hot spot of the magnifying glass now burns from the height at which the hand holds it over the desk. Before, it was too weak there, and a photo could hardly be scorched, although the notes said so. Closer is still hotter.
