@@ -93,7 +93,19 @@ One release per line, each live as soon as it works.
 Order with the other tracks: placement P.2 and P.3, then R.1, R.2, scenes stage 0 (changing
 place, objects per scene), C.1, C.2, C.3, the bed, placement P.4.
 
-## 6. Not decided by the owner (default in force)
+## 6. Names the tracks share
+
+These are built by different tracks at the same time. Whoever builds one first keeps these names
+and writes the full contract in ARCHITECTURE.md; the others use them.
+
+| Name | What | Built by |
+| --- | --- | --- |
+| `game.clock` | The game's date and time: `now()` (a Date), `set(date)`, `setTime(hours, minutes)`, `period()` (`night`, `dawn`, `morning`, `noon`, `afternoon`, `dusk`, `evening`), event `clock`. Runs at real speed from the device clock, saved through the store, URL option `clock=<ISO date-time>` for the checks. | Close-ups track, before the calendar |
+| `game.room` | The one bedroom: its floor plan, the wall spots (`room.spot('calendar')`, `room.spot('plate')`), its lights (`room.lights.get(name)`, `room.lights.set(name, on)`, names `bulb`, `lamp`, `daylight`; event `light`), `room.temperature` (°C, saved, event `temperature`). | Room track, release R.1 (temperature: close-ups track, C.2) |
+| `game.closeups` | The close-up scenes: `register(def)`, `open(id)`, `close()`, `current`, events `closeup:open` and `closeup:close`. | Close-ups track, first release |
+| `spawn=<object ids>` | URL option and a list in the debug panel that put an object of a place not built yet on the desk, so it can be tried. | Objects track, first release |
+
+## 7. Not decided by the owner (default in force)
 
 1. Does the clock run by itself? Default: yes, at real speed, from the device's date and time.
 2. Does "Reset › Scene" touch the clock? Default: yes, back to the device's date and time, and
