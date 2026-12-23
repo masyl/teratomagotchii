@@ -9,7 +9,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - "Reset › Scene" sends it back to its own place, both where it lies and where it belongs.
 - Gotchii comes along by himself, as before. If he sits on the pillow you carry, he gets off. What lies on him stays behind.
 
-Known rough edges: nothing tells you where a thing is that you left somewhere else. With a big thing in both hands you see little of the new place at first. On a phone a full place may have no room for it: the hand then keeps it. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+Known rough edges: nothing tells you where a thing is that you left somewhere else. With a big thing in both hands you see little of the new place at first. The bed is full of its own things: the basin finds no room there until you take some away, and on a phone neither does the bowl. The hand then keeps it. What you begin to put down in the last moment before the dark stays in the hand. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
 ## 2026-12-23 · All the checks together
 
 - Nothing changes in the game. For whoever works on it: `bun run check:all` runs every check one after another and prints a table.
