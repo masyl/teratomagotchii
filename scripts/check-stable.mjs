@@ -105,7 +105,7 @@ try {
         return interactables.add({ id, kind: 'object', nameKey: 'object.sponge', object3D, pickRadius: 1, grab: null, touch: null, ...extra });
       };
       const glass = (o) => o.traverse((m) => m.isMesh && Object.assign(m.material, { transparent: true, opacity: 0.5 }));
-      const lit = (o) => o.add(world.getObjectByProperty('isPointLight', true).clone());
+      const lit = (o) => o.add(world.getObjectByName('bulb-light').clone());
       add('x-plain');
       add('x-glass', glass);
       add('x-lit', lit);
