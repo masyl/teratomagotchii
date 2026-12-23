@@ -2204,6 +2204,30 @@ async function suite(h, size, narrow) {
     });
     assert.deepEqual(s, { held: 'ball', met: true, after: ['pillow.seat', true], errors: [] });
   });
+
+  await check(`101 the music box, wound with the button, is stopped with a finger on its crank, and goes on${tag}`, async () => {
+    const s = await g(async (game) => {
+      await play.go('bed');
+      play.fresh('right');
+      play.tap('musicbox');
+      document.querySelector('[data-ui="action"]').click();
+      game.time.advance(1.5);
+      play.tap([0, 0, 14], 1.5);
+      const it = game.objects.get('musicbox');
+      const crank = () => game.interactables.get('crank').pickCenter(game.camera.position.clone()).toArray();
+      const out = [game.controls.holding('right'), !!it.playing()];
+      play.tap(crank());
+      out.push(!!it.playing(), game.controls.holding('right'));
+      play.tap(crank());
+      out.push(!!it.playing());
+      game.reset.scene();
+      out.push(!!it.playing());
+      await play.go('desk');
+      play.fresh('right');
+      return [...out, !!game.interactables.get('crank'), game.debug.errors];
+    });
+    assert.deepEqual(s, [null, true, false, null, true, false, false, []]);
+  });
 }
 
 const h = await launch({ query: 'mode=right' });

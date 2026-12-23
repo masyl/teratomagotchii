@@ -70,6 +70,23 @@ export const bedtimeEffects = ({ ping, puff, strike, rustle, squeak, squish, imp
       }
     },
   },
+  /** A finger on the crank: the spring pushes once more against the ratchet, and the comb rings out. */
+  'musicbox.stop': {
+    gain: 1.1,
+    build(v, t, { pitch }) {
+      puff(v, t, 'white', 0.4, 0.001, 0.016, { from: 2100 * pitch, Q: 1.6 });
+      puff(v, t, 'brown', 0.7, 0.003, 0.05, { type: 'lowpass', from: 420 * pitch, to: 180 });
+      for (const hz of [1320, 1760]) strike(v, t + 0.01, hz * pitch, 0.05, METAL);
+    },
+  },
+  /** Let go: it slips a tooth, and turns. */
+  'musicbox.go': {
+    gain: 1.1,
+    build(v, t, { pitch }) {
+      for (const at of [0, 0.06]) puff(v, t + at, 'white', 0.45, 0.001, 0.012, { from: 2700 * pitch, Q: 1.6 });
+      ping(v, t + 0.06, 880 * pitch, 0.08, 0.04);
+    },
+  },
   // --- The flashlight: a tin tube with two batteries in it ---
   'flashlight.grab': {
     gain: 0.9,

@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Stopping the music box
+
+- Touch the crank of the music box while it plays and the tune stops. Touch it again and it goes on where it was. Winding it starts it again too. It stays stopped after a reload.
+- Two new small sounds: the crank held, and let go.
+
+Known rough edges: the crank is small, and on a phone the hand covers it while it touches it; a tap on the box itself still picks the box up. The hand that holds the box cannot stop it. Nobody has heard the new sounds yet. Not tried on a real phone.
+
 ## 2026-12-23 · The ball and the pillow
 
 - When Gotchii sits on the pillow, the rubber ball no longer goes through him. It bounces off him, and rolled against the pillow he sends it back. He does not roll after it from up there.
