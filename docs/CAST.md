@@ -107,3 +107,41 @@ Rex Answers
     when { Toma wrote to Rex. Radio is On. Clock has Period "evening". }
     then { Rex says "…and a listener writes that his pet turned itself inside out. Kid, same." }
 ```
+
+## 6. Talking with them
+
+> In many situation, the dialogue is actually like a normal dialogue. Let's say his mom comes in and
+> she offers him [...] a batch of cookies, he can say yes, he'd like some. Or he's not hungry [...]
+> and that would affect whether the cookies show up in the room or not.
+
+> If it's a phone call, yes, that would actually use the same sort of dialogue mechanic. If it's an
+> SMS message, then it's different in a way, but it still serve as a way to exchange dialogues, just
+> not really in real time.
+
+- Toma answers the cast with lines, the same way he talks to himself: the lines on offer are his
+  possible replies, and what he picks has its effect in the world (the cookies are there, or not).
+- At the door and on the phone, it is a conversation as it happens. By messages, it is the same
+  exchange spread over time: he sends, the answer comes later.
+- Nothing is typed, here as everywhere (STORY.md, "No writing asked of the player").
+
+The language holds a conversation as it is: what a cast member says leaves a fact, and Toma's
+replies are lines that wait for it.
+
+```
+Cookies
+    when { Clock has Period "afternoon". Toma is at the Desk. }
+    then { Door is Ajar. Mom says "I made cookies. Want some?" Mom offers Cookies. }
+
+Yes Please
+    is a Line, has Text "Yes! Leave them by the door?"
+    when { Mom offers Cookies. }
+    then { Mom says "They're still warm." Cookies are at the Door. Mom does not offer Cookies. }
+
+Not Hungry
+    is a Line, has Text "I'm not hungry."
+    when { Mom offers Cookies. }
+    then { Mom says "…All right, love." Mom does not offer Cookies. }
+```
+
+To settle: whether a message exchange shows on the phone's own close-up or in Toma's window; how
+long an offer stands when he says nothing (the door closes by itself?).
