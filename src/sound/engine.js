@@ -1,4 +1,3 @@
-import { AMBIENCES } from './ambiences.js';
 import { createVoice, glide, playShot } from './voice.js';
 
 /** Events are put on the audio clock this far ahead (s), so a slow page does not delay them. */
@@ -21,7 +20,7 @@ const softCeiling = Float32Array.from({ length: 2049 }, (_, i) => {
   return Math.sign(x) * (Math.min(Math.abs(x), KNEE) + 0.28 * Math.tanh(over / 0.28));
 });
 
-/** What all ambiences go through: a gentle limiter, the ceiling, the volume. → { input, volume, output } */
+/** What everything goes through: a gentle limiter, the ceiling, the volume. → { input, volume, output } */
 export function createMaster(ctx) {
   const limiter = new DynamicsCompressorNode(ctx, { threshold: -12, knee: 8, ratio: 8, attack: 0.004, release: 0.3 });
   // The limiter raises everything by a fixed amount of its own; take that back.
@@ -97,8 +96,8 @@ export function createEngine() {
     idle = 0;
   }
 
-  function start({ id, build, gain }) {
-    const voice = createVoice(ctx, build, gain);
+  function start({ id, build, gain, fade }) {
+    const voice = createVoice(ctx, build, gain, fade);
     voice.output.connect(master.input);
     playing.set(id, voice);
   }
@@ -141,14 +140,11 @@ export function createEngine() {
       if (!ctx) return 'none';
       return ctx.state === 'running' ? 'running' : 'suspended';
     },
-    /** Play exactly these ambiences. */
-    play(ids) {
-      if (ids.length) wake();
-      for (const ambience of AMBIENCES) {
-        const on = ids.includes(ambience.id);
-        if (on && !playing.has(ambience.id)) start(ambience);
-        else if (!on && playing.has(ambience.id)) stop(ambience.id);
-      }
+    /** Play exactly these, by id: ambiences (ambiences.js) and the radio, { id, build, gain, fade }. */
+    play(wanted) {
+      if (wanted.length) wake();
+      for (const id of [...playing.keys()]) if (!wanted.some((one) => one.id === id)) stop(id);
+      for (const one of wanted) if (!playing.has(one.id)) start(one);
       if (ctx) schedule();
     },
     setVolume(v) {

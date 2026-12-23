@@ -1,7 +1,7 @@
 import { lerp } from '../util/math.js';
 import { impulse, noiseBuffer } from './buffers.js';
 
-/** Fade of an ambience in and out, s. */
+/** Fade of an ambience in and out, s; the radio has a shorter one. */
 const FADE = 0.6;
 
 /** Take `param` to `value` within `seconds`, from wherever it is, and exactly there at the end. */
@@ -77,11 +77,11 @@ export function playShot(ctx, { build, gain }, params, to, done) {
 }
 
 /**
- * One ambience while it is on: its nodes, its random events and its fade. `build(v)` wires the
+ * One ambience, or the radio, while it is on: its nodes, its random events and its fade. `build(v)` wires the
  * ambience into `v.out` with the tools above and below. Works in an OfflineAudioContext too
  * (scripts/check-sound.mjs).
  */
-export function createVoice(ctx, build, gain = 1) {
+export function createVoice(ctx, build, gain = 1, fade = FADE) {
   const output = new GainNode(ctx, { gain: 0 });
   const { v, born, sources } = createTools(ctx, gain);
   const clocks = [];
@@ -106,7 +106,7 @@ export function createVoice(ctx, build, gain = 1) {
   build(v);
   v.out.connect(output);
   output.gain.setValueAtTime(0, born);
-  output.gain.setTargetAtTime(1, born, FADE / 4);
+  output.gain.setTargetAtTime(1, born, fade / 4);
 
   return {
     output,
@@ -119,8 +119,8 @@ export function createVoice(ctx, build, gain = 1) {
     },
     /** Fade out, then let go of everything and call done(). */
     release(done) {
-      const end = ctx.state === 'running' ? ctx.currentTime + FADE : ctx.currentTime;
-      if (ctx.state === 'running') glide(output.gain, 0, ctx.currentTime, FADE);
+      const end = ctx.state === 'running' ? ctx.currentTime + fade : ctx.currentTime;
+      if (ctx.state === 'running') glide(output.gain, 0, ctx.currentTime, fade);
       const free = () => {
         for (const source of sources) {
           source.onended = null;

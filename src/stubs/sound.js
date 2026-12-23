@@ -1,13 +1,38 @@
 import { clamp } from '../util/math.js';
 
-/** Stub sound: which ambiences are on, whether there are effects and how loud, kept, stored and announced; nothing is heard. */
+/** Stub sound: which ambiences are on, the radio, whether there are effects and how loud, kept, stored and announced; nothing is heard. */
 const AMBIENCES = ['rain', 'storm', 'birds', 'tv', 'fan'];
+const STATIONS = ['jazz'];
 
 export function createSound({ settings, events }) {
   const stored = settings.get('sound');
   const volume = Number(settings.get('volume'));
   const announce = () => events.emit('sound', { active: [...sound.active], effects: sound.effects, volume: sound.volume });
+  const tell = () => events.emit('radio', radio.state());
+  const radio = {
+    stations: STATIONS,
+    on: !!settings.get('radio'),
+    station: STATIONS.includes(settings.get('station')) ? settings.get('station') : STATIONS[0],
+    set(on) {
+      if (radio.on === !!on) return;
+      radio.on = !!on;
+      tell();
+    },
+    toggle: () => radio.set(!radio.on),
+    tune(id) {
+      if (!STATIONS.includes(id) || radio.station === id) return;
+      radio.station = id;
+      tell();
+    },
+    next: () => radio.tune(STATIONS[(STATIONS.indexOf(radio.station) + 1) % STATIONS.length]),
+    reset() {
+      radio.set(false);
+      radio.tune(STATIONS[0]);
+    },
+    state: () => ({ on: radio.on, station: radio.station }),
+  };
   const sound = {
+    radio,
     ambiences: AMBIENCES,
     active: AMBIENCES.filter((id) => Array.isArray(stored) && stored.includes(id)),
     effects: !!settings.get('effects'),
@@ -33,6 +58,7 @@ export function createSound({ settings, events }) {
       announce();
     },
     reset() {
+      radio.reset();
       for (const id of [...sound.active]) sound.set(id, false);
       sound.setEffects(settings.defaultOf('effects'));
       sound.setVolume(settings.defaultOf('volume'));

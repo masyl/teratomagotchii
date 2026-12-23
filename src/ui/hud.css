@@ -163,7 +163,16 @@
   text-align: left;
 }
 #hud .menu > .apart {
-  margin-top: 9px; /* the effects are not one more ambience */
+  margin-top: 9px; /* the radio is not one more ambience */
+}
+#hud .tuner {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--step);
+}
+#hud .tuner > button:last-child {
+  flex-direction: row-reverse; /* the station, then the arrow to the next */
+  justify-content: space-between;
 }
 #hud .menu .row {
   grid-template-columns: 54px 1fr 42px;

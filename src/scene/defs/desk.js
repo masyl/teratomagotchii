@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../../palette.js';
 import { pixelTexture } from '../../util/pixelTexture.js';
 import { box, group, panel, place, speckle } from '../parts.js';
-import { books, cactus, corkboard, curtains, ceilingBulb, desklamp, door, pencilMug, shelf, tapePlayer } from './deskProps.js';
+import { books, cactus, corkboard, curtains, ceilingBulb, desklamp, door, pencilMug, radio as deskRadio, shelf } from './deskProps.js';
 
 /** Toma's desk top: a table against the back wall between two side walls that open toward the player. */
 
@@ -55,7 +55,7 @@ function tableTexture(width, depth) {
       // Shade along the back wall and under what stands on the strip.
       put(0, 0, '#3d2723', width, 2);
       put(0, 2, '#5a3b2c', width, 2);
-      for (const [x, y, w, h] of [[-42, 5, 13, 8], [-26, 4, 17, 9], [13, 5, 15, 7], [30, 5, 10, 8]]) put(x0 + x, y, '#5a3b2c', w, h);
+      for (const [x, y, w, h] of [[-42, 5, 13, 8], [-26, 4, 17, 9], [11, 5, 19, 7], [30, 5, 10, 8]]) put(x0 + x, y, '#5a3b2c', w, h);
     },
   });
 }
@@ -116,9 +116,10 @@ function build({ game }) {
   for (const side of [-1, 1]) set.add(box([2.6, height, 2.6], '#4a3f58', { at: [side * (backX - 0.4), floorY + height / 2, backZ + 0.4] }));
 
   const lamp = desklamp(backZ, desk.handLight.lamp);
+  const radio = deskRadio(backZ);
   set.add(
     table, back, floor, left, right,
-    curtains(backZ), lamp.group, ceilingBulb(BULB, topY), books(backZ), pencilMug(backZ), tapePlayer(backZ), cactus(backZ),
+    curtains(backZ), lamp.group, ceilingBulb(BULB, topY), books(backZ), pencilMug(backZ), radio.group, cactus(backZ),
   );
 
   // Light: what little the room gives back, the bulb on the ceiling, and the lamp's pool on the table.
@@ -132,6 +133,7 @@ function build({ game }) {
   set.add(ambient, bulb, pool, pool.target);
   return {
     group: set,
+    radio,
     lamp: {
       ...lamp,
       /** Everything the lamp does, lit or dark. */

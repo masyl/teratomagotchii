@@ -76,5 +76,9 @@ export function createFoley(game, play) {
   events.on('turn', ({ at }) => (at < 1 ? keep('gotchii.turn', { strength: at }, TURN) : say('gotchii.pop')));
 
   // Not the `lamp` event: a reset lights the lamp too, in silence.
-  events.on('touch', ({ id }) => id === 'lamp' && say(game.scenes.lampOn ? 'lamp.on' : 'lamp.off'));
+  events.on('touch', ({ id }) => {
+    if (id === 'lamp') say(game.scenes.lampOn ? 'lamp.on' : 'lamp.off');
+    else if (id === 'radio') say(game.sound.radio.on ? 'radio.on' : 'radio.off');
+    else if (id === 'radio-dial') say('radio.dial');
+  });
 }

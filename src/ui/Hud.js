@@ -53,7 +53,7 @@ export class Hud {
     addEventListener('keydown', () => document.activeElement?.type === 'color' && document.activeElement.blur(), true);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('keydown', (e) => this._key(e));
-    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'forearms', 'sound', 'skin']) game.events.on(name, () => this.refresh());
+    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'forearms', 'sound', 'radio', 'skin']) game.events.on(name, () => this.refresh());
     game.events.on('update', () => ((this.updating = true), this.refresh()));
     this.setDebug(game.settings.get('hud'));
   }
@@ -265,8 +265,15 @@ export class Hud {
   _sound() {
     const { sound } = this.game;
     const effects = this._button('sound-effects', { text: () => this._t('sound.effects'), pressed: () => sound.effects, onClick: () => sound.setEffects(!sound.effects) });
-    effects.classList.add('apart');
-    const on = () => [...sound.active, ...(sound.effects ? ['effects'] : [])];
+    const { radio } = sound;
+    const station = () => this._t(`radio.${radio.station}`);
+    const tuner = el(
+      'div.tuner.apart',
+      {},
+      this._button('sound-radio', { text: () => this._t('sound.radio'), pressed: () => radio.on, onClick: () => radio.toggle() }),
+      this._button('sound-station', { text: station, name: () => this._pair('radio.next', station()), onClick: () => radio.next() }, icon('next')),
+    );
+    const on = () => [...sound.active, ...(radio.on ? ['radio'] : []), ...(sound.effects ? ['effects'] : [])];
     return this._popover(
       'sound',
       {
@@ -277,6 +284,7 @@ export class Hud {
       ...sound.ambiences.map((id) =>
         this._button(`sound-${id}`, { text: () => this._t(`sound.${id}`), pressed: () => sound.isOn(id), onClick: () => sound.toggle(id) }),
       ),
+      tuner,
       effects,
       this._slider('sound-volume', 'sound.volume', { get: () => sound.volume, set: (v) => sound.setVolume(v) }),
     );

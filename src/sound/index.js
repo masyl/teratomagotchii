@@ -3,9 +3,10 @@ import { AMBIENCES } from './ambiences.js';
 import { EFFECTS } from './effects.js';
 import { createEngine } from './engine.js';
 import { createFoley } from './foley.js';
+import { createRadio } from './radio/index.js';
 
 /**
- * The sound (ARCHITECTURE §11): which ambiences are on, whether what the hands do is heard, and how
+ * The sound (ARCHITECTURE §11): which ambiences are on, the radio, whether what the hands do is heard, and how
  * loud, kept, stored and announced. The engine makes it all heard; it is only started once the player
  * has touched the page, because browsers refuse sound before that.
  */
@@ -26,7 +27,8 @@ export function createSound(game) {
   /** Make what is heard follow what is on; before the first gesture, do nothing. */
   const allowed = () => engine.state !== 'none' || navigator.userActivation?.hasBeenActive !== false;
   const apply = () => {
-    if (allowed() && (sound.active.length || engine.state !== 'none')) engine.play(sound.active);
+    const wanted = [...AMBIENCES.filter(({ id }) => sound.isOn(id)), ...sound.radio.playing()];
+    if (allowed() && (wanted.length || engine.state !== 'none')) engine.play(wanted);
   };
   const changed = (key, value) => {
     settings.set(key, value);
@@ -58,8 +60,11 @@ export function createSound(game) {
       engine.setVolume(sound.volume);
       changed('volume', sound.volume);
     },
-    /** Everything that sounds as at the start: no ambience, the effects on, the default volume. */
+    /** The radio on the desk (radio/index.js). */
+    radio: createRadio(game, () => apply()),
+    /** Everything that sounds as at the start: no ambience, the radio off, the effects on, the default volume. */
     reset() {
+      sound.radio.reset();
       for (const id of [...sound.active]) sound.set(id, false);
       sound.setEffects(settings.defaultOf('effects'));
       sound.setVolume(settings.defaultOf('volume'));
@@ -88,7 +93,7 @@ export function createSound(game) {
   engine.setEffects(sound.effects);
   createFoley(game, play);
   const onGesture = () => {
-    if (sound.active.length) apply();
+    if (sound.active.length || sound.radio.on) apply();
     if (sound.effects && allowed()) engine.wake();
   };
   // Capture: the HUD keeps some presses from going further. These stay for the whole session, since

@@ -17,7 +17,7 @@ narration, no guided mini-game, no win or lose.
 - **World**: simple low-poly geometry with low-colour pixel textures, drawn on the
   same pixel grid as the hands (five densities to choose from, §5), posterised and dithered.
 - **Skin**: one colour for the player's hands and for Gotchii, who is made from him (§4).
-- **Sound**: five ambiences that can be mixed, and the short sounds of what the hands do, all synthesised (§11).
+- **Sound**: five ambiences that can be mixed, a desk radio whose music is made up as it plays, and the short sounds of what the hands do, all synthesised (§11).
 - **Vision**: the world is authored in full colour and shown colour-deficient by default (§11).
 - Vanilla JS modules, Vite, three.js 0.186. Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included. No framework, no physics engine, no asset files.
 
@@ -59,11 +59,11 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `update=0|1` (auto-update),
-`sound=rain,fan`, `effects=0|1` (the sound effects), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+`sound=rain,fan`, `radio=0|1`, `station=<id>` (the desk radio), `effects=0|1` (the sound effects), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
 skin, forearms, lamp, sound, effects, volume, auto-update) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp` (default true), `sound` (a list of
-ambience ids, default empty), `effects` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `stub`, `only`
+ambience ids, default empty), `effects` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station` (what the address says of the radio, else undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
@@ -178,6 +178,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits | database |
 | `objects`: where each one lies and its turn, its flags (`wet`, `loaded`), what is left in the sponge | database |
 | `scene`: the id of the current scene | database |
+| `radio`: on or off, and the station | database |
 | language, vision, mode, density, skin, forearms, lamp, ambiences, effects on or off, volume, auto-update | settings (`localStorage`, §2) |
 | the hands and what they hold, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
@@ -188,7 +189,7 @@ as such, and starts from the scene's spawn, which depends on the shape of the wi
 
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn.
 - `reset.scene()`: `objects.reset()`, `scenes.reset()`, `sound.reset()`. Every object back at its place in its first state
-  (the hands let them go), the lamp lit, the view to the front, all ambiences off, the effects on, the default volume. The current scene stays, and so does Gotchii.
+  (the hands let them go), the lamp lit, the view to the front, all ambiences off, the radio off and at its first station, the effects on, the default volume. The current scene stays, and so does Gotchii.
 - Neither touches language, vision, mode, density, skin, forearms or auto-update.
 
 **The rule: what a package adds to its state joins its `reset()`**, and a new package that is part of the scene is called from
@@ -237,6 +238,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `skin` | `{ tone, hex, shades }` | skin |
 | `forearms` | `{ on }` | look |
 | `lamp` | `{ on }` | scenes |
+| `radio` | `{ on, station }` | sound |
 | `sound` | `{ active, effects, volume }` | sound |
 | `scene` | `{ id }` | scenes |
 | `mode` | `{ mode, forced, reason }` | controls |
@@ -518,7 +520,7 @@ free spot (or `Q`) puts it down.
 | hand free, press on a `touch` interactable, short and still (< 0.25 s) | `onPoke`; pose `poke` |
 | same, moving more than 1.5 cm | `onStroke` every frame; pose `flat` |
 | same, still for more than 0.35 s | `onPress` every frame; pose `flat` |
-| press on a fixture (the lamp) with a free hand | `onPoke` when the press ends, however long; pose `poke` |
+| press on a fixture (the lamp, the radio or its dial) with a free hand | `onPoke` when the press ends, however long; pose `poke` |
 | press on a fixture, no hand free | nothing; what is held stays in the hand |
 
 **Target.** `GrabSystem.decide(group, spot)` is the one place that says what a press would do: `press` carries
@@ -533,7 +535,7 @@ How the build settles what the table leaves open:
 
 - **Gotchii is both touchable and grabbable.** With one hand a press always touches him. In `both` mode
   with both hands free, a tap lifts him, a moving press strokes and a long one presses, with both hands.
-- **A fixture** (`kind: 'fixture'`, §8) is touched by one finger: in `both` mode by the nearer free hand, which
+- **A fixture** (`kind: 'fixture'`, §8: the lamp, the radio, its dial) is touched by one finger: in `both` mode by the nearer free hand, which
   alone has it as its target. No tool works on it. With a thing in one hand and both driven, the free one touches it.
 - A press released before a verb was chosen (under 0.35 s, still) is a poke.
 - **A tool in the hand** (one hand, or a towel between two): a press on Gotchii, or on the thing it `takes`
@@ -569,7 +571,7 @@ world up, and the hands sit `grab.width × spread` apart. `squeeze = clamp(1 −
 `game.interactables`: `add(it)` (a known id throws; `heldBy` and `pickCenter` get defaults),
 `remove(id)`, `get(id)`, `list()`, `pick(ray, filter?) → { it, point, distance } | null` (nearest pick
 sphere hit; `filter(it)` false skips one: a held thing sits under the pointer, so the grab system skips
-it). Gotchii, every care object and the desk lamp register one. Only the
+it). Gotchii, every care object, the desk lamp, the radio and its dial register one. Only the
 grab system calls the callbacks.
 
 ```js
@@ -700,7 +702,7 @@ collisions between objects. Gotchii falls the same way, in his own package.
 ## 10. Scenes (package `scene`: `src/scene/`)
 
 A scene is a three-wall theatre set. One exists now, `desk`: a table top against the back wall, two
-side walls, a desk lamp whose long arm carries its head over the table, and a bare bulb on the ceiling. Definition (`src/scene/defs/desk.js`):
+side walls, a desk lamp whose long arm carries its head over the table, a small radio at the back, and a bare bulb on the ceiling. Definition (`src/scene/defs/desk.js`):
 
 ```js
 { id: 'desk',
@@ -715,12 +717,12 @@ side walls, a desk lamp whose long arm carries its head over the table, and a ba
   rest: [22, 3, 16],                                // the resting right hand (mirrored for the left)
   narrow: { aspect: 0.9, spawns, rest },            // the layout of an upright screen
   looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 55, pitch: 16 }, right: { yaw: -55, pitch: 16 } },
-  build({ game }) → { group, lamp } }   // geometry, pixel textures and lights;
-                                        // lamp: { group, head, shine(on) }
+  build({ game }) → { group, lamp, radio } }   // geometry, pixel textures and lights;
+                                        // lamp: { group, head, shine(on) }; radio: { group, body, dial, show({ on, at }) }
 ```
 
 ```js
-scenes.current            // { id, def, group, lamp, bounds, spawns, rest, supportAt(x, z) → y | null,
+scenes.current            // { id, def, group, lamp, radio, fixtures, bounds, spawns, rest, supportAt(x, z) → y | null,
                           //   raycastSupport(ray, target) → Vector3 | null }
 scenes.list()             // ids
 scenes.goTo(id, { fade = 0.4 } = {}) → Promise   // fade out (pipeline.setFade), swap, fade in; emits 'scene'
@@ -750,6 +752,11 @@ calls it. The lamp is the interactable `lamp`, a fixture that `scenes` registers
 its pick sphere is the head (6 cm), its `object3D` the whole lamp (so the outline goes around all of it), and `onPoke`
 turns it on or off. The
 light ends 62 cm from the lamp, because nothing casts shadows and it would light the floor through the table.
+**The radio** (`radio` in `defs/deskProps.js`) stands against the back wall, to the right. It is two fixtures: `radio`, the whole of it, whose `onPoke`
+turns it on or off, and `radio-dial`, the plate with the scale and the tuning knob, whose `onPoke` goes to the next station. The dial's pick
+sphere stands in front of the case's, so a press finds the one it is over. The scene only shows the radio:
+its state is `game.sound.radio` (§11), which `scenes.update` reads each frame for the lit scale, the small lamp, the needle and the knob.
+All three fixtures are in `scenes.current.fixtures`, and leave with the set.
 Scene lights are ordinary three.js lights inside the group; world materials come from
 `worldMaterial()` (§12), so Gotchii and the objects are lit by the scene. The **scene look** chunk
 posterises brightness to 9 steps with an ordered dither on pixels (near black it is raised with grey, so
@@ -783,7 +790,8 @@ sound.isOn(id), sound.set(id, on), sound.toggle(id)
 sound.effects, sound.setEffects(on)
 sound.volume               // 0..1; of everything
 sound.setVolume(v)
-sound.reset()              // no ambience, the effects on, the default volume
+sound.radio                // the desk radio, below
+sound.reset()              // no ambience, the radio off, the effects on, the default volume
 sound.state()              // { context: 'none' | 'suspended' | 'running', active, effects, volume, level }
                            //   level: RMS of the master output now, 0 when silent
 sound.peak()               // for the checks, real package only: the largest sample of the output now
@@ -791,6 +799,35 @@ sound.played               // for the checks, real package only: the names of th
 ```
 
 A change persists and emits `sound`.
+
+**The radio** (`src/sound/radio/`) is part of the game's state: it is saved in the database (§4), not in the settings. Two
+URL parameters overrule what was saved until the player changes it, and are not saved.
+
+```js
+sound.radio.stations       // ids along the dial, in order: 'jazz'
+sound.radio.on, sound.radio.station
+sound.radio.set(on), sound.radio.toggle()
+sound.radio.tune(id), sound.radio.next()   // also while it is off, in silence
+sound.radio.reset()        // off, at the first station
+sound.radio.state()        // { on, station }
+sound.radio.notes          // for the checks, real package only: the latest notes put on the audio clock,
+                           //   { station, t (audio clock, s), inst, midi, long, loud, beat, piece, bpm }
+sound.radio.now(id)        // for the checks, real package only: { piece, bpm, section, bar } that a station broadcasts now
+```
+
+A change emits `radio`. What it plays is made up as it goes, in three layers:
+
+- **A station** (`station.js`, `createStation(style, seed)`) is numbers only, without audio: `notes(from, until)` gives the notes of a stretch of the
+  station's own clock. It composes one bar after the other, piece after piece. A **style** (`styles/<id>.js`) is
+  `{ id, gain, bpm: [least, most], compose(rnd) → piece, play(c) }`: `compose` draws the tempo, key, swing, chords and sections of a piece, `play` puts in
+  the notes of one bar, with the players of `players.js` (drums, bass, chords, and a lead that improvises phrases on the scale of the chord) and
+  the chords of `harmony.js` (written in C, varied each time they come back). `styles/index.js` lists the stations.
+- **The band** (`band.js`) plays a note with a few WebAudio nodes, one function per instrument.
+- **The set** (`set.js`) is the recipe of a voice (`createVoice`): the band through a cheap speaker (one channel, squeezed, a little overdriven, without lows and
+  highs, with hiss and mains hum, to the right), and the static while the dial turns. The engine plays it as it plays an ambience.
+
+The seed is another one in every game, so nothing is heard twice. **The stations go on while nobody listens**: their clock is the page's, and a station composes what
+it missed when it is tuned in again (after 10 minutes, it is found in a new piece).
 
 **Effects.** `foley.js` listens to the game's events and plays effects by name; `effects.js` holds one recipe per name,
 `{ gain, build(v, t, { strength, pitch }) }`. A new thing that sounds adds its recipe and, if no event says when, an event
@@ -808,6 +845,7 @@ once; one more is dropped, and so is one that could not start within 0.3 s.
 | `gotchii.poke`, `gotchii.stroke` with `gotchii.coo`, `gotchii.press`, `gotchii.squeeze` | `felt` |
 | `gotchii.turn`, `gotchii.pop` | `turn`: rubber that creaks higher and higher, then the end of it |
 | `lamp.on`, `lamp.off` | `touch` of the lamp (a reset that lights it is silent) |
+| `radio.on`, `radio.off`, `radio.dial` | `touch` of the radio, of its dial (from the menu it changes without a click) |
 
 **What goes on** has no looping voice: `keep` in `foley.js` plays short sounds that run into each other (every 0.1 s for rubbing,
 0.4 s and then slower for a press or a squeeze) for as long as the events keep coming. So it stops by itself when the hand rests, the
@@ -821,7 +859,7 @@ trembles on the surface plays each of its two at most every 0.25 s.
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `sound.*`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `sound.*`, `radio.<station>`, `radio.next`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
@@ -840,7 +878,7 @@ The names in brackets are `data-ui` attributes; the checks find each control by 
 **popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press, left or right, does not reach the scene).
 No control keeps the focus, since Space and Tab are the hands' keys; the colour input holds it only while its
 picker is open, and the next key takes it away and still reaches the hands. `sound-menu`:
-one toggle per ambience (`sound-<id>`), the effects (`sound-effects`) and the volume (`sound-volume`). `skin-menu`: one swatch per
+one toggle per ambience (`sound-<id>`), the radio (`sound-radio`) with its station beside it (`sound-station`: the next one), the effects (`sound-effects`) and the volume (`sound-volume`). `skin-menu`: one swatch per
 preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `reset-menu`: `reset-gotchii` and
 `reset-scene`; a choice acts at once and closes it. On a narrow screen the right side of the bar takes two rows, and
 the text of a locked mode goes under them.
@@ -867,6 +905,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
 | `scripts/check-lamp.mjs` | integration | the scene's light: the lamp, touching it, its pool, the hands under it, the faint room, and how things stand out in it, by skin, neglect, vision and density (§6.3, §10) |
+| `scripts/check-radio.mjs` | integration | the radio: the notes of each station, its sound measured offline, and the radio in the game (§10, §11) |
 | `scripts/check-store.mjs` | integration | the saved state across reloads, held things, broken records, no database (§4) |
 | `scripts/check-update.mjs` | integration | auto-update on real builds: a release, no answer, the switch, no reload loop (§4) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
@@ -885,7 +924,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`) |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
-| `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience) |
+| `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a
@@ -900,7 +939,7 @@ packages call those callbacks themselves); `gotchii` (a sphere interactable in t
 care numbers that rise, `applyCare` that changes them, contact zones (top `hair`, a low front spot `mouth`,
 else `skin`), callbacks counted in `game.gotchii.calls`); `objects` (three boxes whose callbacks are
 counted in `game.objects.calls[id]`, also `.calls` on each interactable: `sponge` one hand, `basin` two hands, `towel` either, that fall to the table); `vision`
-(identity chunk, mode state); `sound` (the full API without audio: state, settings and events; `context` `'none'`, `level` 0); `hud` (nothing visible).
+(identity chunk, mode state); `sound` (the full API without audio: state, settings and events, the radio's too, which is not saved; `context` `'none'`, `level` 0); `hud` (nothing visible).
 
 ## 13. `window.__game`: the debug and verification API
 
@@ -910,7 +949,7 @@ counted in `game.objects.calls[id]`, also `.calls` on each interactable: `sponge
 game.ready                   // Promise resolved after the first rendered frame
 game.loaded                  // { scene: 'real' | 'stub' | 'fallback', … }
 game.state()                 // one JSON snapshot: { version, loaded, lang, vision, pixel: { step, size },
-                             //   skin: { tone, hex }, forearms, lamp, sound: sound.state(), scene, controls: controls.state(),
+                             //   skin: { tone, hex }, forearms, lamp, sound: sound.state(), radio: sound.radio.state(), scene, controls: controls.state(),
                              //   hands: { left: hand.state(), right: hand.state() }, gotchii: gotchii.state(),
                              //   objects: objects.state() }
 game.time.pause(), game.time.resume(), game.time.advance(seconds)

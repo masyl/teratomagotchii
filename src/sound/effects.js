@@ -40,6 +40,12 @@ function click(v, t, pitch) {
   strike(v, t + 0.028, 1300 * pitch, 0.18, [[1, 1, 0.05], [2.3, 0.5, 0.03]]);
 }
 
+/** A click in a box: the same, lower, and the box answers. */
+function clunk(v, t, pitch) {
+  click(v, t, pitch * 0.62);
+  strike(v, t + 0.028, 240 * pitch, 0.2, [[1, 1, 0.09], [1.9, 0.5, 0.05]]);
+}
+
 /** Folds of cloth sliding over each other: `count` soft rustles over `seconds`. */
 function rustle(v, t, count, seconds, loud, pitch) {
   for (let i = 0; i < count; i++) {
@@ -339,4 +345,18 @@ export const EFFECTS = {
   // --- The desk lamp: a rocker switch in a tin shade ---
   'lamp.on': { gain: 1.6, build: (v, t, { pitch }) => click(v, t, pitch) },
   'lamp.off': { gain: 1.5, build: (v, t, { pitch }) => click(v, t, pitch * 0.82) },
+
+  // --- The radio: a big loose switch in a hollow plastic box, and a dial with a worn detent ---
+  'radio.on': { gain: 1.5, build: (v, t, { pitch }) => clunk(v, t, pitch) },
+  'radio.off': { gain: 1.5, build: (v, t, { pitch }) => clunk(v, t, pitch * 0.85) },
+  'radio.dial': {
+    gain: 1.3,
+    build(v, t, { pitch }) {
+      for (let i = 0; i < 4; i++) {
+        const at = t + i * 0.035 + v.random(0, 0.01);
+        puff(v, at, 'white', 0.9 * v.random(0.6, 1), 0.001, 0.012, { from: 2100 * pitch * v.random(0.9, 1.1), Q: 2 });
+        ping(v, at, 720 * pitch, 0.05, 0.02);
+      }
+    },
+  },
 };

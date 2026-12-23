@@ -604,7 +604,7 @@ async function suite(h, size, narrow) {
     // An open menu takes the click.
     await g(() => play.fresh('right'));
     await h.page.click(ui('sound'));
-    assert.equal((await rightClick([4, 0, 10])).mode, 'right');
+    assert.equal((await rightClick([4, 0, 17])).mode, 'right');
     assert(!(await isOpen('sound')), 'the menu closes');
     assert.equal((await rightClick([4, 0, 10])).mode, 'both');
     const menus = await g(() => window.menus);
@@ -864,6 +864,76 @@ async function suite(h, size, narrow) {
     await g((game) => (game.time.pause(), game.sound.setEffects(true)));
   });
 
+  await check(`26 the radio on the desk: a touch of its body and of its dial, the lit dial, the menu, a reload${tag}`, async () => {
+    await g(() => play.fresh('right'));
+    const heard = (yes) => h.page.waitForFunction((yes) => { const { level } = window.__game.sound.state(); return yes ? level > 3e-3 : level < 1e-5; }, yes, { timeout: 8000 });
+    /** How bright the dial's scale is on the picture, 0..255. */
+    const glow = () =>
+      g((game) => {
+        const V = game.camera.position.constructor;
+        const { x, y } = game.debug.screenOf(game.scenes.current.radio.dial.localToWorld(new V(-1.6, 2.2, 0.6)));
+        game.pipeline.render();
+        const gl = game.pipeline.renderer.getContext();
+        const [w, hi] = game.pipeline.sizes.scene;
+        const data = new Uint8Array(4);
+        gl.readPixels(Math.floor((x / innerWidth) * w), Math.floor((1 - y / innerHeight) * hi), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        return data[0];
+      });
+    const away = () => g((game) => (game.debug.moveTo([0, 0, 14]), game.time.advance(1), null));
+    for (const mode of ['left', 'right', 'both']) {
+      const s = await g((game, mode) => {
+        play.fresh(mode);
+        const out = [];
+        for (const id of ['radio', 'radio-dial', 'radio']) {
+          game.debug.moveTo(id);
+          game.time.advance(0.5);
+          const { left, right } = game.state().controls.targets;
+          play.tap(id);
+          out.push([[left, right].filter(Boolean).join(), game.state().radio.on]);
+        }
+        return { out, holding: game.state().controls.holding, touches: play.events('touch').map(({ id, verb }) => `${id} ${verb}`) };
+      }, mode);
+      assert.deepEqual(s, { out: [['radio', true], ['radio-dial', true], ['radio', false]], holding: NONE, touches: ['radio poke', 'radio-dial poke', 'radio poke'] }, mode);
+    }
+    await away();
+    const dark = await glow();
+    await g(() => play.tap('radio'));
+    await heard(true);
+    await h.shot(`radio-target${narrow ? '-390x844' : ''}`);
+    await away();
+    const lit = await glow();
+    assert(lit > 170 && dark < 110, `${dark} dark, ${lit} lit`);
+    // The set is built anew in a cut: the radio is still there, and on.
+    await g(async (game) => {
+      const cut = game.scenes.goTo('desk');
+      game.time.advance(1.2);
+      await cut;
+      game.time.advance(0.1);
+    });
+    assert.equal(await glow(), lit);
+    await h.page.click(ui('sound'));
+    assert.equal(await h.page.locator(ui('sound-radio')).getAttribute('aria-pressed'), 'true');
+    await h.page.click(ui('sound-radio'));
+    await heard(false);
+    await h.page.click(ui('sound-station'));
+    await h.page.click(ui('sound-radio'));
+    await heard(true);
+    const kept = await g((game) => game.state().radio);
+    await h.page.click(ui('sound'));
+    assert(await unfocused());
+    await g((game) => game.store.save());
+    await h.page.reload();
+    await h.page.waitForFunction(() => window.__game?.ready);
+    await g((game) => game.ready.then(() => null));
+    await g(install);
+    assert.deepEqual(await g((game) => game.state().radio), kept);
+    await h.page.mouse.click(size[0] / 2, size[1] * 0.94);
+    await heard(true);
+    await g((game) => (game.sound.radio.reset(), play.fresh('right')));
+    await heard(false);
+    return `${dark} dark, ${lit} lit`;
+  });
+
   await check(`15 density, forearms, sound and skin survive a reload${tag}`, async () => {
     await g((game) => game.sound.setVolume(0.5));
     await h.page.click(ui('density')); // 3 → 4 px
@@ -971,13 +1041,13 @@ async function suite(h, size, narrow) {
   await check(`23 the reset menu: Gotchii, or the scene with its sounds; never the player's own choices${tag}`, async () => {
     const read = () =>
       g((game) => {
-        const { gotchii, objects, lamp, sound, lang, vision, pixel, skin, forearms, controls } = game.state();
+        const { gotchii, objects, lamp, sound, radio, lang, vision, pixel, skin, forearms, controls } = game.state();
         return {
           gotchii: { clean: Object.values(gotchii.care).every((v) => v < 0.05), dry: gotchii.wet === 0, flipped: gotchii.flipped, home: Math.hypot(gotchii.position[0] - game.scenes.current.spawns.gotchii[0], gotchii.position[2] - game.scenes.current.spawns.gotchii[2]) < 0.01 },
           scene: {
             home: objects.every(({ id, position }) => Math.hypot(position[0] - game.scenes.current.spawns[id][0], position[2] - game.scenes.current.spawns[id][2]) < 0.01),
             flags: objects.some(({ flags }) => Object.values(flags).some(Boolean)),
-            lamp, ambiences: sound.active, effects: sound.effects, volume: sound.volume,
+            lamp, radio: radio.on, ambiences: sound.active, effects: sound.effects, volume: sound.volume,
           },
           own: { lang, vision, step: pixel.step, tone: skin.tone, forearms, mode: controls.mode },
           holding: controls.holding,
@@ -1003,19 +1073,20 @@ async function suite(h, size, narrow) {
         game.scenes.setLamp(false);
         game.sound.set('rain', true);
         game.sound.set('tv', true);
+        game.sound.radio.set(true);
         game.sound.setEffects(false);
         game.sound.setVolume(0.2);
       });
     const own = { lang: 'fr', vision: 'full', step: 2, tone: 'umber', forearms: false, mode: 'left' };
     const mess = {
       gotchii: { clean: false, dry: false, flipped: true, home: false },
-      scene: { home: false, flags: true, lamp: false, ambiences: ['rain', 'tv'], effects: false, volume: 0.2 },
+      scene: { home: false, flags: true, lamp: false, radio: true, ambiences: ['rain', 'tv'], effects: false, volume: 0.2 },
       own,
       holding: { left: 'sponge', right: null },
     };
     const fresh = {
       gotchii: { clean: true, dry: true, flipped: false, home: true },
-      scene: { home: true, flags: false, lamp: true, ambiences: [], effects: true, volume: 0.6 },
+      scene: { home: true, flags: false, lamp: true, radio: false, ambiences: [], effects: true, volume: 0.6 },
     };
     const again = async () => {
       await h.page.reload();
@@ -1199,18 +1270,19 @@ try {
       game.sound.setEffects(false);
       game.sound.setVolume(0.4);
     });
-    const read = () => g((game) => [game.i18n.lang, game.vision.mode, game.controls.mode, game.pipeline.pixel.size, game.handLook.forearms, game.scenes.lampOn, game.skin.tone, game.sound.active, game.sound.effects, game.sound.volume]);
+    const read = () => g((game) => [game.i18n.lang, game.vision.mode, game.controls.mode, game.pipeline.pixel.size, game.handLook.forearms, game.scenes.lampOn, game.skin.tone, game.sound.active, game.sound.effects, game.sound.volume, game.sound.radio.on]);
     const url = new URL(h.page.url());
     const open = async (query) => {
       await h.page.goto(`${url.origin}/?paused=1${query}`);
       await h.page.waitForFunction(() => window.__game?.ready);
       await g((game) => game.ready);
     };
-    const stored = ['fr', 'mono', 'left', 6, false, false, 'honey', ['fan'], false, 0.4];
+    const stored = ['fr', 'mono', 'left', 6, false, false, 'honey', ['fan'], false, 0.4, false];
     await open('');
     assert.deepEqual(await read(), stored);
-    await open('&lang=en&vision=full&mode=both&px=5&forearms=1&lamp=1&skin=a1b2c3&sound=rain,birds&effects=1&volume=0.2');
-    assert.deepEqual(await read(), ['en', 'full', 'both', 9, true, true, 'custom', ['rain', 'birds'], true, 0.2]);
+    await open('&lang=en&vision=full&mode=both&px=5&forearms=1&lamp=1&skin=a1b2c3&sound=rain,birds&effects=1&volume=0.2&radio=1');
+    await g((game) => game.store.save());
+    assert.deepEqual(await read(), ['en', 'full', 'both', 9, true, true, 'custom', ['rain', 'birds'], true, 0.2, true]);
     await open('');
     assert.deepEqual(await read(), stored);
   });

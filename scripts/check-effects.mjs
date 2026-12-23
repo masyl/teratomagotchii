@@ -378,8 +378,14 @@ try {
     assert(m.last < 1e-5, `${name} ends`);
   }
   for (const id of THINGS) {
-    const soft = await measure(`${id}.land`, { strength: 0 });
-    assert(soft.loud < all[`${id}.land`].loud * 0.75, `${id}: laid down is softer than dropped`);
+    // Each time a little different (a towel's folds most of all): the mean of three.
+    const mean = async (strength) => {
+      let sum = 0;
+      for (let i = 0; i < 3; i++) sum += (await measure(`${id}.land`, { strength })).loud / 3;
+      return sum;
+    };
+    const [soft, hard] = [await mean(0), await mean(1)];
+    assert(soft < hard * 0.75, `${id}: laid down (${db(soft)} dB) is softer than dropped (${db(hard)} dB)`);
   }
   const height = (name) => all[name].height;
   assert(height('spoon.grab') > 1.5 * height('bowl.grab') && height('bowl.grab') > 1.5 * height('basin.grab'), 'metal over enamel over a hollow basin');

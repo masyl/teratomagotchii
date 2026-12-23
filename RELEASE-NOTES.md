@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · A radio on the desk
+
+- A small, cheap, rickety radio stands at the back of the desk, where the cassette player was. Touch its body with a free hand to turn it on or off: it clicks, and its dial lights up.
+- It gets one station for now, smooth jazz: electric piano, bass, a soft beat, and a saxophone or a guitar. The music is made up while it plays, piece after piece, and never repeats.
+- It sounds like what it is: one small speaker on the right of the desk, thin, a little overdriven, with some hiss and hum.
+- The sound menu has the radio too, with its station. The volume slider is for it as well.
+- The game remembers whether you left it on. Reset › Scene turns it off.
+
+Known rough edges: nobody has heard it, neither the music nor the click; it was only measured (it starts and stops, it stays clear of distortion with every ambient sound on, no four bars come twice in an hour), so whether it is pleasant is open. Touching the dial only clicks until there are more stations. After a reload the music starts again at your first click or key, in another piece. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
 ## 2026-12-22 · Gotchii and the lamp sound too
 
 - Tools on Gotchii: the wet sponge scrubs, the towel rubs, the brush strokes through his hair, for as long as you move them on him; faster is louder. He slurps and chews a spoonful.

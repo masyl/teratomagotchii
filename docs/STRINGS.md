@@ -43,8 +43,11 @@ the code holds; change both together. `{name}` is a placeholder.
 | `sound.birds` | Birds chirping | Gazouillis d’oiseaux |
 | `sound.tv` | Muffled TV in the background | Télé étouffée en arrière-plan |
 | `sound.fan` | Soft fan noise | Bruit doux de ventilateur |
+| `sound.radio` | Radio | Radio |
 | `sound.effects` | Sound effects | Effets sonores |
 | `sound.volume` | Volume | Volume |
+| `radio.next` | Next station | Poste suivant |
+| `radio.jazz` | Smooth jazz | Smooth jazz |
 | `reset.label` | Reset | Réinitialiser |
 | `reset.gotchii` | Gotchii | Gotchii |
 | `reset.gotchii.what` | Fresh, right side out, back at his place | Tout propre, à l’endroit, de retour à sa place |
@@ -61,6 +64,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.spoon` | Spoon | Cuillère |
 | `object.bowl` | Bowl of mush | Bol de purée |
 | `object.lamp` | Desk lamp | Lampe de bureau |
+| `object.radio` | Radio | Radio |
+| `object.radio-dial` | Radio dial | Bouton des postes |
 | `held.gotchii` | Gotchii | Gotchii |
 | `held.sponge` | the sponge | l’éponge |
 | `held.basin` | the basin of water | la bassine d’eau |

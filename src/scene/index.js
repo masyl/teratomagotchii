@@ -13,8 +13,11 @@ import { createSceneLook, SCENE_LOOK } from './sceneLook.glsl.js';
 const DEFS = [desk];
 const UP = new THREE.Vector3(0, 1, 0);
 const RIGHT = new THREE.Vector3(1, 0, 0);
-/** The pick sphere around the lamp's head, cm: its middle, up the shade from the opening, and its radius. */
-const LAMP_HEAD = { middle: 2.5, radius: 6 };
+/** Pick spheres, cm. Around the lamp's head: its middle is up the shade from the opening. */
+const LAMP_HEAD = { middle: [0, 2.5, 0], radius: 6 };
+/** Around the radio's case, but for the dial, whose own sphere stands before it. */
+const RADIO_BODY = { middle: [-3, 5.5, 0], radius: 7.5 };
+const RADIO_DIAL = { middle: [0.6, 0, 2.5], radius: 4.4 };
 const ease = easing('cubicInOut');
 
 function definition(id) {
@@ -98,35 +101,45 @@ export function createScenes(game) {
     camera.updateProjectionMatrix();
   }
 
-  /** The lamp as a thing to touch: its head, where a finger lands on what it sees of the shade. */
-  function lampThing({ group, head }) {
+  /**
+   * A part of the scene as a thing to touch, on a pick sphere: `middle` in the frame of `part`. A finger lands on what
+   * it sees of `part`. `outlined` is what gets the outline.
+   */
+  function fixture({ id, nameKey, part, middle, radius, outlined = part, onPoke }) {
     const caster = new THREE.Raycaster();
     return {
-      id: 'lamp',
+      id,
       kind: 'fixture',
-      nameKey: 'object.lamp',
-      object3D: group,
-      pickRadius: LAMP_HEAD.radius,
-      pickCenter: (target) => head.localToWorld(target.set(0, LAMP_HEAD.middle, 0)),
+      nameKey,
+      object3D: outlined,
+      pickRadius: radius,
+      pickCenter: (target) => part.localToWorld(target.fromArray(middle)),
       surfacePoint(ray, target) {
         caster.ray.copy(ray);
-        const hit = caster.intersectObject(head, true)[0];
+        const hit = caster.intersectObject(part, true)[0];
         return hit ? target.copy(hit.point) : null;
       },
       grab: null,
       touch: { poke: true, stroke: false, press: false },
-      onPoke: () => scenes.setLamp(!lampOn),
+      onPoke,
     };
   }
+
+  /** What can be touched in the set. The radio's state is the sound's, which is made later (ARCHITECTURE §11). */
+  const fixturesOf = ({ lamp, radio }) => [
+    fixture({ id: 'lamp', nameKey: 'object.lamp', part: lamp.head, ...LAMP_HEAD, outlined: lamp.group, onPoke: () => scenes.setLamp(!lampOn) }),
+    fixture({ id: 'radio', nameKey: 'object.radio', part: radio.group, ...RADIO_BODY, onPoke: () => game.sound.radio.toggle() }),
+    fixture({ id: 'radio-dial', nameKey: 'object.radio-dial', part: radio.dial, ...RADIO_DIAL, onPoke: () => game.sound.radio.next() }),
+  ];
 
   /** Swap the set now. */
   function enter(id) {
     const def = definition(id);
     if (scenes.current) {
-      interactables.remove('lamp');
+      for (const { id } of scenes.current.fixtures) interactables.remove(id);
       dispose(scenes.current.group);
     }
-    const { group, lamp } = def.build({ game });
+    const { group, lamp, radio } = def.build({ game });
     group.traverse((node) => node.layers.set(WORLD_LAYER));
     world.add(group);
     group.updateMatrixWorld(true);
@@ -140,7 +153,7 @@ export function createScenes(game) {
     Object.assign(angles, { yaw: 0, pitch: 0 });
     applyAngles();
 
-    scenes.current = { id, def, group, lamp, bounds: def.bounds, ...createSupport(def.bounds),
+    scenes.current = { id, def, group, lamp, radio, fixtures: fixturesOf({ lamp, radio }), bounds: def.bounds, ...createSupport(def.bounds),
       // Read when used: the window can change.
       get spawns() {
         return isNarrow(def) ? def.narrow.spawns : def.spawns;
@@ -151,7 +164,7 @@ export function createScenes(game) {
     };
     game.handLook.setLight(def.handLight);
     lamp.shine(lampOn);
-    interactables.add(lampThing(lamp));
+    for (const it of scenes.current.fixtures) interactables.add(it);
     events.emit('scene', { id });
   }
 
@@ -238,6 +251,8 @@ export function createScenes(game) {
 
     update(dt) {
       look.sync();
+      const { stations, station, on } = game.sound.radio;
+      scenes.current.radio.show({ on, at: (stations.indexOf(station) + 0.5) / stations.length });
       fit(scenes.current.def);
       if (turning) updateTurn(dt);
       if (cut) updateCut(dt);

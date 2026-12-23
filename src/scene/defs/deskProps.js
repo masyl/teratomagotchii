@@ -91,31 +91,57 @@ export function pencilMug(backZ) {
   );
 }
 
-/** A small cassette player with its headphones on top: company for somebody who stays in. */
-export function tapePlayer(backZ) {
+/**
+ * The radio: small, cheap and rickety. It leans on a missing foot, its antenna is bent and tape holds a corner.
+ * → { group, body, dial, show({ on, at }) }: the whole of it, its case, the plate with the dial and the tuning knob, and
+ * what they show: lit or dark, and the needle at a place along the scale, 0..1.
+ */
+export function radio(backZ) {
+  const cream = '#f0daa6';
+  const dark = '#3a2b2a';
   const front = pixelTexture({
-    size: [14, 8],
+    size: [17, 10],
     draw(put) {
-      put(0, 0, '#5b6472', 14, 8);
-      put(1, 1, '#39404c', 4, 4);
-      put(9, 1, '#39404c', 4, 4);
-      put(6, 1, '#d98a4a', 2, 3);
-      put(1, 6, '#aeb6c0', 9, 1);
-      put(11, 6, '#c9484a', 2, 1);
+      put(0, 0, cream, 17, 10);
+      put(0, 9, '#a08a5e', 17, 1);
+      put(1, 1, '#5b4238', 8, 7);
+      for (let y = 2; y < 8; y += 2) put(1, y, '#2c2022', 8, 1);
+      put(3, 5, '#8b6a50', 2, 1); // a slat that came loose
+      put(1, 8, '#a5483c', 3, 1);
     },
   });
-  const band = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.7, 4, 8, Math.PI), worldMaterial({ color: '#26222f' }));
-  return place(
-    group(
-      'tape-player',
-      box([14, 8, 5], front, { at: [0, 4, 0] }),
-      place(band, [0.5, 8.6, -0.4], [-24, 12, 0]),
-      box([2.4, 3.4, 2.8], '#b7484f', { at: [-4.2, 9.4, 0.8] }),
-      box([2.4, 3.4, 2.8], '#b7484f', { at: [5, 9.4, -0.6] }),
-    ),
-    [20.5, 0, backZ + 6.5],
-    [0, -8, 0],
+  const scale = glowing('#000000');
+  const lamp = glowing('#000000');
+  const needle = box([0.7, 2.6, 0.4], '#c9302c', { at: [0, 2.2, 0.8] });
+  const knob = place(
+    group('knob', prism([1.9, 2.1, 1.5], '#e0d3b4', { sides: 7 }), box([0.7, 0.5, 1.7], '#7a3a30', { at: [0, 1.5, -0.9] })),
+    [0.9, -1.9, 0.3],
+    [90, 0, 0],
   );
+  const dial = place(
+    group('radio-dial', box([6.8, 8.2, 0.6], dark), box([5.8, 2.6, 0.5], scale, { at: [0, 2.2, 0.3] }), needle, knob, box([1, 1, 0.6], lamp, { at: [-2.3, -2.9, 0.3] })),
+    [4.6, 5.2, 2.8],
+  );
+  const body = group(
+    'radio-body',
+    box([17, 10, 5.4], front, { at: [0, 5.2, 0] }),
+    box([15, 0.8, 4], '#a08a5e', { at: [0, 10.5, 0] }),
+    box([1.6, 0.6, 3], dark, { at: [-6.5, 0, 0] }),
+    box([4.4, 2, 0.4], '#e3dcc4', { at: [-7, 9.6, 2.8], turn: [0, 0, 38] }),
+    bar([7, 10, -1.6], [10.4, 14.8, -2.4], 0.6, PALETTE.metal),
+    bar([10.4, 14.8, -2.4], [9.6, 17.6, -3], 0.5, PALETTE.metal),
+  );
+  return {
+    group: place(group('radio', body, dial), [20.5, 0, backZ + 7], [0, -8, -2]),
+    body,
+    dial,
+    show({ on, at }) {
+      scale.emissive.set(on ? '#ffbf5c' : '#40352c');
+      lamp.emissive.set(on ? '#ff6a3c' : '#3f1d1a');
+      needle.position.x = -2.2 + 4.4 * at;
+      knob.rotation.y = 2.2 - 4.4 * at;
+    },
+  };
 }
 
 export function cactus(backZ) {

@@ -26,6 +26,7 @@ const desk = () =>
     asleep: game.gotchii.asleep,
     at: game.gotchii.state().position,
     lamp: game.scenes.lampOn,
+    radio: game.state().radio,
     scene: game.scenes.current.id,
     things: Object.fromEntries(game.objects.list.map((it) => [it.id, { at: it.object3D.position.toArray(), turn: it.object3D.quaternion.toArray(), flags: { ...it.flags }, charge: it.charge }])),
   }));
@@ -69,7 +70,7 @@ const start = await desk();
 try {
   await check('starting stores the game state only, no setting', async () => {
     await g((game) => game.store.save().then(() => null));
-    assert.deepEqual(Object.keys(await records()).sort(), ['gotchii', 'objects', 'scene']);
+    assert.deepEqual(Object.keys(await records()).sort(), ['gotchii', 'objects', 'radio', 'scene']);
     assert.equal(await g(() => localStorage.getItem('ttg:settings')), null);
   });
 
@@ -89,6 +90,7 @@ try {
       Object.assign(objects.get('spoon'), { charge: 1 }).flags.loaded = true;
       gotchii.flip(true);
       scenes.setLamp(false);
+      game.sound.radio.set(true);
       game.interactables.get('gotchii').object3D.position.set(6, 6, 7);
       time.advance(4);
     });
@@ -153,9 +155,9 @@ try {
   });
 
   const broken = {
-    'no data': { gotchii: { data: null }, objects: { data: undefined }, scene: { data: 7 } },
-    'wrong numbers': { gotchii: { data: { care: { hunger: 'x' }, wet: NaN } }, objects: { data: { bowl: { spot: ['a', 1, 2], flags: {}, charge: 0 } } }, scene: { data: { id: 'attic' } } },
-    'another version': { gotchii: { version: 0 }, objects: { version: 99 }, scene: { version: 'x' } },
+    'no data': { gotchii: { data: null }, objects: { data: undefined }, scene: { data: 7 }, radio: { data: null } },
+    'wrong numbers': { gotchii: { data: { care: { hunger: 'x' }, wet: NaN } }, objects: { data: { bowl: { spot: ['a', 1, 2], flags: {}, charge: 0 } } }, scene: { data: { id: 'attic' } }, radio: { data: { on: true, station: 'polka' } } },
+    'another version': { gotchii: { version: 0 }, objects: { version: 99 }, scene: { version: 'x' }, radio: { version: 0 } },
   };
   for (const [name, change] of Object.entries(broken)) {
     await check(`broken records (${name}): a clean start`, async () => {
@@ -163,6 +165,7 @@ try {
         game.gotchii.setCare({ dirt: 0.9 });
         game.objects.get('bowl').object3D.position.set(0, 2.6, 10);
         game.scenes.setLamp(true);
+        game.sound.radio.set(true);
       });
       await plant(change);
       await reload();

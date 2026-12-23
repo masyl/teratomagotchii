@@ -52,6 +52,7 @@ export function installDebug(game, canvas) {
     forearms: game.handLook.forearms,
     lamp: game.scenes.lampOn,
     sound: game.sound.state(),
+    radio: game.sound.radio.state(),
     scene: game.scenes.current.id,
     controls: game.controls.state(),
     hands: { left: game.hands.left.state(), right: game.hands.right.state() },

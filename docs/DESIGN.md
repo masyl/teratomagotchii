@@ -189,6 +189,7 @@ Do this before your next build/release
 * Sounds for objects when you grab them from the table or put them down
 * Sounds when you use the objects with each others
 * Sounds when using objects on Gotchii
+* A cheap rigidy desk radio you can turn on or off, that plays a selection of 5 instrumental stations: smooth jazz, rock, bossa nova, funk. Create a cheap music generator for each style, should never repeat.
 
 ## 11. Decisions taken for those requests (all provisional)
 
@@ -209,3 +210,11 @@ Do this before your next build/release
    muffled when he is inside-out. It stays open whether it is a voice or air pressed out of him.
 6. **Turning inside-out** creaks like stretched rubber, higher and higher, and ends with a pop. **The lamp** clicks when it is touched, a little lower
    for off than for on.
+7. **The desk radio** takes the place of the cassette player at the back of the desk: a small cream plastic radio that leans on a missing foot, with
+   a bent antenna, tape on a corner and a broken slat. "Rigidy" is read as rickety. Touching its body turns it on or off, touching its dial
+   goes to the next station; both have the outline of any target, neither can be picked up, and a hand that holds something does not work them. It
+   can also be worked from the sound menu. It clicks when it is touched, which follows "Sound effects"; its music does not.
+8. **The music** is made up while it plays: tempo, key, chords, sections and melody are drawn anew for each piece, and no game is like another. A
+   piece lasts two to three minutes and ends; the next one starts after a breath. There is no announcer.
+9. **It stays as it was left**: on or off, and the station, are saved with the game, and "Reset › Scene" turns it off, at the first station.
+   After a reload the music starts again with the first click or key, somewhere in another piece.
