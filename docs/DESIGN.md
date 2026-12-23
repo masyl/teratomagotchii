@@ -202,7 +202,8 @@ Do this before your next build/release
    spoon in the bowl (a clink and a wet scoop, then the mush letting go). The drops that keep falling from a wet sponge in the hand are
    silent after that, so that holding it is not a constant patter. Other pairs do nothing to each other, so they make no sound.
 4. **On Gotchii.** The wet sponge scrubs with suds, the towel rubs, the brush strokes through his hair with its bristles, for as long as they move on
-   him; faster is louder. A spoonful is slurped and chewed. What does nothing makes no sound: a dry sponge, the brush on bare skin, an empty spoon.
+   him; faster is louder. A spoonful is slurped and chewed. A dry sponge, the brush on bare skin and an empty spoon make no
+   sound; the towel on a dry Gotchii and the brush in combed hair do, since they still rub.
 5. **Hands on Gotchii** are part of it. A poke gives a short squeak, stroking a soft rub with a coo now and then, a long press and a squeeze
    small strained squeaks that go on, slower after a while, until the hand lets go. His voice is lower and hoarse when he is neglected, and
    muffled when he is inside-out. It stays open whether it is a voice or air pressed out of him.

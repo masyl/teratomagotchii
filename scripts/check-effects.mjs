@@ -79,9 +79,10 @@ try {
 
   // Harder from higher, on the way the player drops things: let go with Q in the air.
   const drops = [];
-  for (const y of [1, 22]) {
+  await g((game) => game.events.on('land', ({ speed }) => (window.landed = speed)));
+  // Three of each: their level varies a little by design.
+  for (const y of [1, 1, 1, 22, 22, 22]) {
     await fresh('right');
-    await g((game) => game.events.on('land', ({ speed }) => (window.landed = speed)));
     await click('brush');
     await move([0, y, -20]);
     await heard();
@@ -92,8 +93,10 @@ try {
     assert.deepEqual(got.names, ['brush.land']);
     drops.push([await g(() => window.landed), got.max]);
   }
-  assert(drops[1][0] > drops[0][0] * 1.3 && drops[1][1] > drops[0][1], `harder is louder: ${JSON.stringify(drops)}`);
-  console.log(`ok    dropped at ${drops.map(([speed, max]) => `${speed.toFixed(0)} cm/s: ${db(max)} dB`).join(', ')}`);
+  const mean = (list) => [0, 1].map((i) => list.reduce((sum, drop) => sum + drop[i], 0) / list.length);
+  const [low, high] = [mean(drops.slice(0, 3)), mean(drops.slice(3))];
+  assert(high[0] > low[0] * 1.3 && high[1] > low[1], `harder is louder: ${JSON.stringify(drops)}`);
+  console.log(`ok    dropped at ${[low, high].map(([speed, max]) => `${speed.toFixed(0)} cm/s: ${db(max)} dB`).join(', ')}`);
 
   // Passing from two hands to one is no pick-up.
   await fresh('both');
