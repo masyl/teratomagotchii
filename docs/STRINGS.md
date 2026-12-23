@@ -233,3 +233,5 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.globe` | the snow globe | la boule à neige |
 | `object.hat` | Wool hat | Tuque de laine |
 | `held.hat` | the wool hat | la tuque de laine |
+| `object.sock` | Sock | Chaussette |
+| `held.sock` | the sock | la chaussette |

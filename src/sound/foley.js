@@ -41,7 +41,7 @@ export function createFoley(game, play) {
   const going = new Map();
 
   /** How he sounds now: rougher when he is neglected, muffled when his mouth is inside. */
-  const voice = () => ({ rough: game.gotchii?.grossness ?? 0, muffled: !!(game.gotchii?.flipped || game.gotchii?.hidden) });
+  const voice = () => ({ rough: game.gotchii?.grossness ?? 0, muffled: !!(game.gotchii?.flipped || game.gotchii?.wrapped) });
   const say = (name, params) => play(name, { ...voice(), ...params });
   /** Things of one kind sound the same (`def.sounds`). */
   const kind = (id) => game.interactables.get(id)?.def?.sounds ?? id;

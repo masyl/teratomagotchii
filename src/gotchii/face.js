@@ -89,9 +89,9 @@ export function createFace(shape, tones) {
     mouthAnchor,
     /**
      * lids: per eye, 0 as open as fatigue lets it … 1 shut; wide: 0..1 eyes bulge; open: the mouth, 0..1;
-     * hooded: something lies over his eyes; goals: per eye, the direction it drifts to (object frame).
+     * hooded: something lies over his eyes; masked: over his mouth; goals: per eye, the direction it drifts to (object frame).
      */
-    update(dt, { fatigue, hunger, lids, wide, open, hooded = false, goals, skinTint, time, visible }) {
+    update(dt, { fatigue, hunger, lids, wide, open, hooded = false, masked = false, goals, skinTint, time, visible }) {
       group.visible = visible;
       if (!visible) return;
       lidMaterial.color.copy(skinTint).multiplyScalar(0.9);
@@ -115,6 +115,7 @@ export function createFace(shape, tones) {
 
       lip.material.color.copy(tones.lip);
       const size = seat(mouth, mouthAnchor, 0.1);
+      mouth.visible = !masked;
       const height = lerp(0.42, 1.75, open);
       const width = lerp(1.35, 1.6, open);
       hole.scale.set(width, height, 0.5);
@@ -126,7 +127,7 @@ export function createFace(shape, tones) {
       tooth.rotation.z = 0.12;
 
       // Drool lengthens, thins and snaps back in slow uneven pulls.
-      const flow = clamp((hunger - 0.25) / 0.75) * size;
+      const flow = masked ? 0 : clamp((hunger - 0.25) / 0.75) * size;
       drool.visible = drop.visible = flow > 0.05;
       if (!drool.visible) return;
       const reach = flow * (34 + 9 * Math.sin(time * 0.9) + 4 * Math.sin(time * 2.3));

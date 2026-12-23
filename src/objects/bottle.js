@@ -73,7 +73,7 @@ function behave(game, it) {
     held(dt) {
       const him = game.interactables.get('gotchii');
       const { gotchii } = game;
-      const on = game.controls.working?.(it.heldBy[0]) === him && !gotchii.hidden && gotchii.contact(it.tipWorld(point), 2.4);
+      const on = game.controls.working?.(it.heldBy[0]) === him && !gotchii.wrapped && gotchii.contact(it.tipWorld(point), 2.4);
       near = damp(near, on ? 1 : 0, 8, dt);
       if (on) gotchii.warm({ amount: near, point: on.point, dt, by: it.id });
     },
@@ -107,6 +107,8 @@ export const BOTTLE = {
   fits: [
     // Under the blanket that covers him, its neck out at the corner; the pointer may be on the blanket.
     { slot: 'gotchii.under', where: ['side'], through: true, at: [6.1, 2.2, 6.1], pick: { at: [0, 0, 0], radius: 2.6 } },
+    // In the sock with him while he rests, upright against his side.
+    { slot: 'gotchii.pocket', where: ['side'], at: [8.3, 10, 0], turn: [0, 0, 90], pick: { at: [0, 5.6, 0], radius: 2.6 } },
     { slot: 'gotchii.side', beside: true, where: ['near'], reach: 5, yaw: 90 },
   ],
 };

@@ -22,8 +22,8 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
     gain: 0.9,
     build(v, t, { strength, pitch }) {
       const loud = impact(strength);
-      puff(v, t, 'brown', 1.5 * loud, 0.008, 0.1, { type: 'lowpass', from: 340 * pitch, to: 110 });
-      puff(v, t + 0.01, 'pink', 0.35 * loud, 0.01, 0.08, { from: 800 * pitch, to: 450 * pitch });
+      puff(v, t, 'brown', 2.2 * loud, 0.008, 0.1, { type: 'lowpass', from: 340 * pitch, to: 110 });
+      puff(v, t + 0.01, 'pink', 0.8 * loud, 0.01, 0.08, { from: 800 * pitch, to: 450 * pitch });
     },
   },
   /** On, with a pat. */
@@ -49,7 +49,40 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
       ping(v, t + 0.13, 210 * pitch, 0.18, 0.05, { from: 0.6 }); // it lets go of him
     },
   },
-  // --- What he does in it ---
+  // --- The sock: thinner wool, and elastic at the top ---
+  'sock.grab': { gain: 1, build: (v, t, { pitch }) => rustle(v, t, 3, 0.12, 0.7, pitch * 0.85) },
+  'sock.land': {
+    gain: 1,
+    build(v, t, { strength, pitch }) {
+      const loud = impact(strength);
+      puff(v, t, 'brown', 1.6 * loud, 0.006, 0.07, { type: 'lowpass', from: 380 * pitch, to: 140 });
+      puff(v, t + 0.01, 'pink', 1.1 * loud, 0.01, 0.07, { from: 1200 * pitch, to: 600 * pitch });
+    },
+  },
+  /** Over his head and all the way down; his eyes come out of the hole, one after the other. */
+  'sock.on': {
+    gain: 0.95,
+    build(v, t, { pitch }) {
+      puff(v, t, 'pink', 0.8, 0.12, 0.2, { from: 700 * pitch, to: 1600 * pitch, Q: 0.9 });
+      [0.3, 0.42].forEach((at, i) => ping(v, t + at, (380 + 90 * i) * pitch, 0.26, 0.05, { from: 0.5 }));
+    },
+  },
+  /** Into it, feet first if he had any. */
+  'sock.tuck': {
+    gain: 0.95,
+    build(v, t, { pitch }) {
+      puff(v, t, 'pink', 0.8, 0.14, 0.26, { from: 1200 * pitch, to: 420 * pitch, Q: 0.8 });
+      puff(v, t + 0.34, 'brown', 1.1, 0.01, 0.12, { type: 'lowpass', from: 340 * pitch, to: 110 });
+    },
+  },
+  'sock.off': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      puff(v, t, 'pink', 0.7, 0.1, 0.16, { from: 600 * pitch, to: 2100 * pitch, Q: 0.9 });
+      ping(v, t + 0.2, 300 * pitch, 0.22, 0.05, { from: 0.5 }); // the elastic
+    },
+  },
+  // --- What he does in them ---
   /** The dark comes: a breath in, and it stays in. */
   'gotchii.freeze': {
     gain: 0.9,

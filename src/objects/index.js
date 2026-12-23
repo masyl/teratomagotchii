@@ -555,8 +555,10 @@ export function createObjects(game) {
     }
     let fits = true;
     while (seated.length) {
-      // A host before what sits in it.
-      const first = seated.findIndex(([, { slot }]) => !seated.some(([host]) => slot.startsWith(`${host.id}.`)));
+      // A host before what sits in it, and what has room now before what finds it only then: the sock before the bottle in it.
+      const ready = seated.map(([, { slot }]) => !seated.some(([host]) => slot.startsWith(`${host.id}.`)));
+      const open = seated.findIndex(([it, { slot }], i) => ready[i] && slots.open(it, slot));
+      const first = open < 0 ? ready.indexOf(true) : open;
       const [[it, place]] = seated.splice(Math.max(0, first), 1);
       if (it.def.of && place.slot.startsWith(`${it.def.of}.`)) vanish(it); // on its way back in
       else if (slots.open(it, place.slot)) put(it, place, { slot: place.slot }, true);

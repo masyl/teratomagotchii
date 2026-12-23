@@ -261,7 +261,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     await only(h, ['desk', 'bed']);
     await open('');
     s = await read(); // (the camera waits for the mirror, the others for the window)
-    assert.deepEqual([s.here, await g((game) => game.objects.toTry.map(({ id }) => id))], [[...DESK, 'ball'], [...homes.floor, 'camera', 'hat', ...homes.window]]);
+    assert.deepEqual([s.here, await g((game) => game.objects.toTry.map(({ id }) => id))], [[...DESK, 'ball'], [...homes.floor, 'camera', 'hat', 'sock', ...homes.window]]);
     await go('bed');
     s = await read();
     assert.deepEqual([[...s.here].sort(), s.faults], [[...homes.bed].sort(), []]);

@@ -53,7 +53,7 @@ export function createSlots(game) {
   function useful(it, host) {
     const { def } = it;
     if (def?.takes?.from === host.id) return !(it.flags[def.takes.flag] && it.charge > FULL);
-    if (!host.touch || !def?.use || (host.kind === 'gotchii' && game.gotchii.hidden)) return false;
+    if (!host.touch || !def?.use || (host.kind === 'gotchii' && game.gotchii.wrapped)) return false;
     return def.use.kind !== 'dry' || game.gotchii.wet > WET;
   }
 
