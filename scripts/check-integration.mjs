@@ -1865,6 +1865,44 @@ async function suite(h, size, narrow) {
     assert(s.second[0] === 'camera.out' && s.second[1] === null && s.second[2], JSON.stringify(s));
   });
 
+  await check(`82 the ball goes under the door, is gone, and comes back; a reset brings it home${tag}`, async () => {
+    const s = await g(async (game) => {
+      const go = async (id) => {
+        const there = game.scenes.goTo(id, { fade: 0 });
+        game.time.advance(0.1);
+        await there;
+        game.time.advance(0.5);
+      };
+      play.fresh('right');
+      await go('floor');
+      game.reset.scene();
+      const said = [];
+      const off = game.events.on('act', ({ id, what }) => id === 'ball' && said.push(what));
+      const ball = () => game.objects.get('ball');
+      const send = () => {
+        play.tap('ball');
+        const held = game.controls.holding('right')?.id;
+        game.controls.drop('all', { force: true });
+        ball().object3D.position.set(-12, 3, -21);
+        ball().own.release({ velocity: ball().object3D.position.clone().set(0, 0, -100), thrown: true });
+        game.time.advance(2);
+        return [held, ball().slot];
+      };
+      const out = { sent: send() };
+      for (let t = 0; t < 150 && ball().slot; t += 0.5) game.time.advance(0.5);
+      game.time.advance(6);
+      Object.assign(out, { back: ball().slot, lies: ball().lying, again: send() });
+      game.reset.scene();
+      const [x, , z] = game.scenes.current.spawns.ball;
+      out.home = [ball().slot, Math.hypot(ball().spot.x - x, ball().spot.z - z) < 0.01];
+      off?.();
+      await go('desk');
+      play.fresh('right');
+      return Object.assign(out, { said, errors: game.debug.errors });
+    });
+    assert.deepEqual(s, { sent: ['ball', 'hall.ball'], back: null, lies: true, again: ['ball', 'hall.ball'], home: [null, true], said: ['under', 'back', 'under'], errors: [] }, JSON.stringify(s));
+  });
+
   await check(`80 a photo is stuck on the mirror, hangs there after a reset and a trip, and comes off again${tag}`, async () => {
     const s = await g(async (game) => {
       const go = async (id) => {

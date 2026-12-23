@@ -968,6 +968,10 @@ them; wedged between two of them it goes to its place at once. A low rail that n
 - **Let go**: put down with care it bounces a little on its place. Thrown (`toss`, §7.4) it keeps the hand's speed. The primary action rolls it to him.
 - **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`. Where other things leave him no free way he only strains toward it.
 - **On him from above, fast, or pressed on him in the hand**: `gotchii.hit` with `hard`: the indignant squeak. Pressed on him it leaves the hand, up and toward the player.
+- **Under the door** (`src/objects/doorGap.js`, checked by `scripts/check-doorgap.mjs`): at the place `floor`, a ball that reaches the edge of the rug toward the door fast enough to roll all the way, and in line with the leaf, passes the rail.
+  Higher than the gap it knocks on the leaf and comes back to the rug. Under it, it is in the slot `hall.ball` of the fixture `hall`, 46 cm behind the door, where nothing sees it or points at it; `act` `under`. After 40–75 s of the place being open
+  (6–12 s after a return or a load) `sound.footsteps.walk({ stops: true })` brings somebody to the door, and while they stand there it rolls to Gotchii; `act` `back`. With the footsteps off, or no sound yet, it comes without them. He looks to that side meanwhile.
+  Reset › Scene brings it home. Saved: its slot, and what is left to wait (`own.away`).
 - **In the basin** it floats: put there, or dropped in. Saved: its place and its turn. Reset › Scene: near its `desk` place, turned as at the start.
 
 **`markers` and `paper`** (`src/objects/markers.js`, `paper.js`; the colours are `INKS` in `src/util/inks.js`, saved by their place in that list).
@@ -1409,6 +1413,7 @@ closeups.opening            // the opening of the panel, CSS px { left, top, wid
 
 It opens by a touch of the thing in the room that `def.touch` names (the event `touch`), and closes by its close button
 (`data-ui="closeup-close"`), by a tap that begins and ends outside the panel (it does nothing in the room), by `Esc`, by a cut and by the scene's reset.
+The room left for that tap is under the panel on an upright phone (42 px, of which a centimetre of the stage still counts as the frame) and on both sides of it otherwise (`openingOf` in stage.js).
 It is not saved: after a reload the room is there.
 
 **A definition** (`defs/<id>.js`, added to `DEFS` in `index.js`):
@@ -1618,7 +1623,7 @@ by themselves, they have a switch of their own, and the switch of the effects do
 ```js
 sound.footsteps.on, sound.footsteps.set(on), sound.footsteps.toggle()
 sound.footsteps.start()    // called at every gesture: the first one draws the first wait
-sound.footsteps.walk()     // for the checks, real package only: a walk now → what drawWalk made up, or null (off, before
+sound.footsteps.walk({ stops })   // real package only (the ball asks for one, §9.6; the checks too): a walk now, with `stops` one that stands at the door → what drawWalk made up, or null (off, before
                            //   the first gesture, or while there is one)
 sound.footsteps.walking    // for the checks, real package only
 sound.footsteps.next()     // for the checks, real package only: seconds until the next walk; null while none is to come
@@ -1660,6 +1665,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `plate.degree` | `temperature` while that close-up is open (a reset is silent) |
 | `closeup.open`, `closeup.close` | the events `closeup:open`, `closeup:close` |
 | `camera.shutter`, `camera.eject`, `camera.empty`, `photo.shake`, `photo.tear`, `photo.stick`, `photo.peel` | `act` of the camera and its photos (§9.8); a photo has its `grab` and `land` too, and `markers.photo` goes with `draw` |
+| `ball.under`, `ball.back` | `act`: it rolls off in the hallway; somebody sends it back in (`src/sound/toys.js`) |
 | `mister.spray`, `gotchii.mist` | `act`: one pull of the trigger; `felt` `mist`: he splutters (`src/sound/windowsill.js`) |
 | `handfan.on`, `handfan.off`, `handfan.hum`; `paper.flutter`, `photo.flutter` | `act`; `blow`, for as long as it runs |
 | `magnifier.found`, `magnifier.sizzle`, `gotchii.burn` | `act`; `scorch`; `felt` |
@@ -1773,6 +1779,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `bed.js`, `sill.js` with `sillPlan.js`, `weather.js` with `wire.js`, `furniture.js`, `daylight.js` the daylight by the hour, `index.js` spots and lights) |
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/window.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
+| `src/objects/doorGap.js`, `scripts/check-doorgap.mjs` | objects | the ball's way under the door and back (§9.6) |
 | `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |
 | `src/objects/travel.js`, `scripts/check-carry.mjs` | objects | what the hands carry to another place, and where a thing is then (§9.4) |
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |

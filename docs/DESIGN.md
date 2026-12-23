@@ -473,7 +473,7 @@ Decisions taken for release R.2 (all provisional):
    left end of the desk at noon, on the wall behind him at dusk. A real window never has it all day; this one shows the hour.
 5. **The room's own lights stay as they were set** by day too: the bulb and the desk lamp do not follow the hour. From 21:00 to 5:00 nothing comes in from outside, and the light is
    the one the desk had before.
-6. **The weather is what is heard**: section 38.
+6. **The weather is what is heard**: section 39.
 7. **The hour changes nothing else yet**: Gotchii does not get sleepy at night.
 8. **English shows 6:10 AM, French 6 h 10.**
 9. **The date is on the wall calendar** (part 23). The bar has the period and the time; the debug panel has all of it, and whether it is the device's.
@@ -829,6 +829,7 @@ There are no words of the owner's for this; the controls were gone through with 
 1. **Held sideways, the bar shows icons without words**: neither the place nor the time of day is written there, only in their menus. In exchange the bar is one row, and the lamp, the calendar and the radio are free.
 2. **Held sideways, the action button is at the lower right**, beside the arrow, under the thumb, not in the middle of the table.
 3. **The debug panel leaves the lowest row free** on a phone. It has no button of its own there: it opens with `?hud=1` in the address, or with H on a keyboard.
+4. **A close-up leaves a strip free under it** on an upright phone, 42 px high, to tap beside it with the thumb, and takes nearly the whole width instead.
 
 ## 36. The comb, 2026-12-23
 
@@ -867,7 +868,20 @@ Decisions taken (all provisional):
 6. **Two eye holes in the hat with one cut.** Then he looks out of it instead of freezing. In the game nothing undoes it; "Reset › Scene", which is the first state by definition, brings a new hat.
 7. **The sock cannot be cut**: it has its hole already.
 
-## 38. The windowsill and the weather, 2026-12-23
+## 38. The ball and the gap under the door, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), part 5.2; a plan, not yet confirmed by the owner):
+
+> Rolled under the door it is gone. Later, footsteps, and it rolls back.
+
+Decisions taken (all provisional):
+
+1. **It has to be thrown** at the door, past Gotchii and what lies there, fast enough and low. Too slow, it stays on the rug as before; too high, it knocks on the door and comes back.
+2. **"Later" is about a minute** at the rug. Whoever leaves the place or the game finds it back soon after returning.
+3. **Nobody is seen.** Steps come to the door, stop, and the ball rolls in, to Gotchii. Without the footsteps (switched off) it still comes back.
+4. **It is never lost**: "Reset › Scene" fetches it at once.
+
+## 39. The windowsill and the weather, 2026-12-23
 
 The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES.md parts 3 and 6):
 

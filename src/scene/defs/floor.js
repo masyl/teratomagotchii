@@ -1,3 +1,4 @@
+import { doorGap } from '../../objects/doorGap.js';
 import { FURNITURE } from '../../room/plan.js';
 
 /**
@@ -16,8 +17,9 @@ export const floor = {
   handLight: { room: 0.54, dark: { tint: '#b9c0ee', room: 0.36 } },
   /** How much of the small TV's light the hands take. */
   telly: 0.45,
-  /** Touched, the small TV goes on or off. */
+  /** Touched, the small TV goes on or off; and where the ball goes under the door. */
   fixtures: ({ fixture, room }) => [
+    ...doorGap({ room }),
     fixture({
       id: 'telly', nameKey: 'object.telly', part: room.part('telly').group, middle: [-1, 20, 5], radius: 12,
       onPoke() {

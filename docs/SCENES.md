@@ -141,12 +141,12 @@ Toma it is noted for that later step.
 | Hand fan + cut hair, snow globe, paper | It blows light things about: a mess, or a game. | Paper, photos, the ball and the globe’s snow: built 2026-12-23. Cut hair: built 2026-12-23. |
 | Hat + sock | A full outfit; the photo of it is worth keeping. | Built 2026-12-23; the photo of it is an ordinary photo. |
 | Scissors + sock or hat | Cut eye holes; the costume now fits. It cannot be undone. | The hat: built 2026-12-23 (only Reset › Scene brings a whole one). The sock has its hole from the start. |
-| Scissors + gauze | Cut the gauze to length; a neat end instead of a trailing one. | Waits for both. |
+| Scissors + gauze | Cut the gauze to length; a neat end instead of a trailing one. | Waits for the gauze. |
 | Camera + mirror | A photo that would include Toma: it comes out fogged where he stands. | Built 2026-12-23. |
 | Camera + markers | Write and draw on the developed photo; stick it on the mirror. | Built 2026-12-23, both halves. |
 | Markers + gauze | Draw a face on his bandage. | Waits for the gauze. |
-| Rubber ball + door gap (floor) | Rolled under the door it is gone. Later, footsteps, and it rolls back. | Waits for the place `floor`. |
-| Controller + small TV (floor prop) | The console only runs with the TV on; its glow is the scene's second light. | Waits for the TV, and the place `floor`. |
+| Rubber ball + door gap (floor) | Rolled under the door it is gone. Later, footsteps, and it rolls back. | Built 2026-12-23. |
+| Controller + small TV (floor prop) | The console only runs with the TV on; its glow is the scene's second light. | Built 2026-12-23: the console runs only with the TV on. |
 | Sock + hand | A puppet on one hand talks to Gotchii while the other hand works: the split-brain hands as two characters. | The sock is there (2026-12-23); the puppet waits for release 4.3. |
 
 ### 5.3 Objects that travel between scenes
@@ -213,7 +213,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | --- | --- | --- |
 | 5.0 (released 2026-12-23, with the two game controllers) | The `floor` scene with **rubber ball, markers** and paper | Play; drawing on paper and on him |
 | 5.1 (released 2026-12-23) | Game controller and the small TV | A two-player game inside the game |
-| 5.2 | The door: the footsteps stop here, the ball comes back, a note slides under | The house answers; the first indirect contact with a parent |
+| 5.2 | The door: the footsteps stop here, the ball comes back (these two released 2026-12-23), a note slides under | The house answers; the first indirect contact with a parent |
 | 5.3 (built 2026-12-23, with the markers carried from the rug) | Photos + markers | Captions and drawings on his portraits |
 
 ### Stage 6: across scenes

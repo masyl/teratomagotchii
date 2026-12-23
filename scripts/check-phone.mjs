@@ -169,7 +169,7 @@ for (const size of [[390, 844], [844, 390]]) {
       assert.equal(await p.game((game) => game.hud.debugOpen), false);
     });
 
-    await check(`${tag}: the lamp, and the three close-ups: opened by a tap in the room, every part, closed by its button`, async () => {
+    await check(`${tag}: the lamp, and the three close-ups: opened by a tap in the room, every part, closed by its button and by a tap beside it`, async () => {
       await p.go('desk');
       for (const on of [false, true]) {
         await p.tap(await p.at('lamp'));
@@ -193,6 +193,11 @@ for (const size of [[390, 844], [844, 390]]) {
         }
         await p.ui('closeup-close');
         assert.equal(await open(), null, 'its button closes it');
+        await p.game((game, id) => (game.closeups.open(id), game.time.advance(1)), id);
+        // Under it on an upright phone, beside it on one held sideways: where a thumb is.
+        const { left, top, width, height } = await p.game((game) => game.closeups.opening);
+        await p.tap(upright ? { x: size[0] / 2, y: (top + height + size[1]) / 2 } : { x: (left + width + size[0]) / 2, y: size[1] / 2 });
+        assert.equal(await open(), null, 'a tap beside it closes it');
         await p.game((game) => (game.reset.scene(), game.time.advance(0.6)));
       }
     });

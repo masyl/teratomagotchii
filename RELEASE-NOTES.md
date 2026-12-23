@@ -11,6 +11,20 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Look to the sides: the bed on the left, the desk on the right.
 
 Known rough edges: the glass cannot be touched or fogged, and the plants need nothing yet. The lightning does not go with the thunder. The paper, the ball, the sponge and the brush are not on the sill: bring them in your hand. There is little room: the basin, the bowl and the pillow find none and stay in your hands, on a phone the brush and the spoon too. Gotchii does not notice the weather or the birds. On a phone the things stand close together, the fan right before the flower pot. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nobody has listened to the sounds next to the picture.
+## 2026-12-23 · The ball goes under the door
+
+- On the rug, throw the rubber ball at the door: let go of it while your hand moves fast that way. It rolls over the boards, through the light and under the door, and is gone. Gotchii looks after it.
+- About a minute later somebody comes to the door, stands there, and the ball rolls back in to Gotchii.
+- Thrown too high, it knocks on the door and comes back at once. Thrown too softly, it stays on the rug.
+- It is still out there when you go to another place or close the game, and comes back soon after you return. Reset › Scene fetches it at once.
+
+Known rough edges: the button "Roll it to him" never sends it under the door, only a throw does; Gotchii, the paper and the controllers stand in the way of many throws; with the footsteps switched off the ball comes back without any steps. The two new sounds, the ball rolling off and coming back, have been heard by nobody, nor has anybody heard whether the steps and the ball fit together. Nobody has tried the throw with a real finger. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · Room to tap beside a close-up
+
+- On an upright phone, a close-up (the radio, the calendar, the wall plate) now leaves a strip free under it: a tap there closes it. Before, the panel went almost to the lower edge, and beside the wall plate a tap did nothing. In exchange it is a little wider. On a phone with a low screen the things in it are about 5 % smaller.
+
+Known rough edges: at the left and right of the panel there is only its frame, a tap there does nothing. On a phone held sideways the words on the calendar's circled days are too small to read; the line in the corner says them when a finger is on the day. Tried with simulated fingers in a desktop Chrome, not on a real phone.
+
 ## 2026-12-23 · The hair scissors
 
 - Hair scissors with orange rings lie before the wardrobe mirror, at the back. Press them on Gotchii's hair and they snip, again and again; the button (or F) snips once. On his skin they cut nothing.
