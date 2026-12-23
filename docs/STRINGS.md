@@ -23,6 +23,13 @@ the code holds; change both together. `{name}` is a placeholder.
 | `lang.en` | English | English |
 | `lang.fr` | Français | Français |
 | `pixel.label` | Pixel size | Taille des pixels |
+| `renderer.label` | Renderer | Moteur de rendu |
+| `renderer.classic` | Classic | Classique |
+| `renderer.stable` | Stable | Stable |
+| `stable.objects` | Objects on their own grid | Objets sur leur propre grille |
+| `stable.hands` | Hands on their own grid | Mains sur leur propre grille |
+| `stable.hold` | Hold the view between steps | Garder la vue entre les pas |
+| `stable.tint` | Show the grids | Montrer les grilles |
 | `skin.label` | Skin colour | Couleur de peau |
 | `skin.beige` | Beige | Beige |
 | `skin.porcelain` | Porcelain | Porcelaine |

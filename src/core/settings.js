@@ -9,6 +9,8 @@ const DEFAULTS = {
   mode: 'right',
   /** Index into CONFIG.pixel.steps. */
   density: CONFIG.pixel.step,
+  /** 'classic' or 'stable' (src/stable). */
+  renderer: 'classic',
   /** A preset id of core/skin.js, or '#rrggbb'. */
   skin: 'beige',
   /** The ambiences that are on. */
@@ -29,7 +31,7 @@ function readUrl(search) {
   const q = new URLSearchParams(search);
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   const out = { hud: q.get('hud') === '1', paused: q.get('paused') === '1', stub: list('stub'), only: list('only') };
-  for (const name of ['lang', 'vision', 'mode']) if (q.get(name)) out[name] = q.get(name);
+  for (const name of ['lang', 'vision', 'mode', 'renderer']) if (q.get(name)) out[name] = q.get(name);
   if (q.get('px')) out.density = Number(q.get('px')) - 1;
   if (q.get('skin')) out.skin = q.get('skin').replace(/^(?=[0-9a-f]{6}$)/i, '#');
   if (q.has('sound')) out.sound = list('sound');

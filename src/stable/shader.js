@@ -1,0 +1,163 @@
+import { assembleComposite } from '../render/compositeShader.js';
+
+/**
+ * The composite of the stable renderer (ARCHITECTURE §15): one pass at CSS resolution. Every grid is looked up
+ * where its anchor is, and the look chunks run on that grid's own pixel numbers, so tones, dither, grain
+ * and outlines travel with the thing. It is the classic composite with its two lookups and its main()
+ * replaced, so the chunks and the helpers they use stay the same.
+ */
+
+const GRIDS = (objects) => /* glsl */ `
+#define OBJECTS ${objects}
+#define GRIDS ${objects + 2}
+uniform sampler2D tTiles, tTilesDepth, tHandTiles;
+uniform vec2 uCss;                 // CSS px = pixels of the canvas
+uniform vec2 uTileSize, uHandTileSize;
+uniform vec2 uGridShift[GRIDS];    // where the anchor shows, CSS px from the bottom left
+uniform vec2 uGridPitch[GRIDS];    // CSS px per pixel
+uniform vec2 uGridAnchor[GRIDS];   // the anchor's pixel in its tile
+uniform vec2 uGridTile[GRIDS];     // the tile's first texel in its atlas
+uniform float uGridFarther[GRIDS]; // cm from the held view's depths to the true ones
+uniform float uGridOn[GRIDS];
+uniform vec3 uGridTint[GRIDS];
+uniform float uGridShow;           // debug: strength of the tint
+uniform float uSeat;               // cm a thing is drawn nearer than it is, against the room it lies in
+
+const float NOTHING = 1e6;
+/** Depths closer than this at two places are one surface: whole pixels decide. Farther: an edge, which cuts. */
+const float SURFACE = 1.5;
+int gridNow = -1; // the grid of the chunk that runs; -1: the screen's
+
+vec2 gridPixel(int i, vec2 at) { return floor((at - uGridShift[i]) / uGridPitch[i]); }
+vec2 gridMiddle(int i, vec2 px) { return uGridShift[i] + (px + 0.5) * uGridPitch[i]; }
+float linearDepth(float d) { return uNear * uFar / (uFar - d * (uFar - uNear)); }
+
+/** Texel of the atlas for a pixel of grid i, x = -1 outside its tile. */
+ivec2 gridTexel(int i, vec2 px, vec2 size) {
+  vec2 t = px + uGridAnchor[i];
+  if (uGridOn[i] < 0.5 || any(lessThan(t, vec2(0.0))) || any(greaterThanEqual(t, size))) return ivec2(-1);
+  return ivec2(t + uGridTile[i]);
+}
+
+float worldDepth(vec2 at) {
+  ivec2 p = clamp(ivec2(floor(at * uRes / uCss)), ivec2(0), ivec2(uRes) - 1);
+  return linearDepth(texelFetch(tSceneDepth, p, 0).r);
+}
+
+/** True depth of object i at a pixel of its grid; NOTHING where it is not. */
+float objectDepth(int i, vec2 px) {
+  ivec2 t = gridTexel(i, px, uTileSize);
+  if (t.x < 0) return NOTHING;
+  float d = texelFetch(tTilesDepth, t, 0).r;
+  return d < 1.0 ? linearDepth(d) + uGridFarther[i] : NOTHING;
+}
+
+/** The depth to compare a pixel with: what stands at its middle, unless an edge passes between. */
+float fair(float here, float middle) { return abs(here - middle) < SURFACE ? middle : here; }
+
+/** Room and objects at a point of the screen → the nearest object there (-1: the room) and its depth. */
+int nearest(vec2 at, out float depth) {
+  int found = -1;
+  float room = worldDepth(at);
+  depth = room;
+  for (int i = 0; i < OBJECTS; i++) {
+    vec2 px = gridPixel(i, at);
+    float d = objectDepth(i, px);
+    if (d >= NOTHING) continue;
+    vec2 middle = gridMiddle(i, px);
+    if (d - uSeat > fair(room, worldDepth(middle))) continue;
+    if (found >= 0 && d > fair(depth, objectDepth(found, gridPixel(found, middle)))) continue;
+    found = i;
+    depth = d;
+  }
+  return found;
+}
+`;
+
+const HAND_TEXEL = /* glsl */ `vec4 handTexel(vec2 px) {
+  if (gridNow < OBJECTS) return vec4(0.0);
+  ivec2 t = gridTexel(gridNow, floor(px), uHandTileSize);
+  if (t.x < 0) return vec4(0.0);
+  return texelFetch(tHandTiles, t, 0);
+}`;
+
+const SCENE_DEPTH_AT = /* glsl */ `float sceneDepthAt(vec2 px) {
+  px = floor(px);
+  if (gridNow < 0) return worldDepth((px + 0.5) * uCss / uRes);
+  if (gridNow < OBJECTS) return min(objectDepth(gridNow, px), uFar);
+  float depth;
+  nearest(gridMiddle(gridNow, px), depth);
+  return depth - uGridFarther[gridNow]; // the hand's look works in the depths of its held view
+}`;
+
+const MAIN = /* glsl */ `
+/** Debug: the grid's own colour, in a chequer of its pixels. */
+vec3 gridDebug(vec3 c, int i, vec2 px) {
+  float even = mod(px.x + px.y, 2.0);
+  return mix(c, uGridTint[i] * (0.75 + 0.25 * even), uGridShow);
+}
+
+void main() {
+  vec2 at = gl_FragCoord.xy;
+  float depth;
+  int object = nearest(at, depth);
+  vec3 c;
+  if (object < 0) {
+    vec2 px = floor(at * uRes / uCss);
+    c = sceneLook(toDisplay(texelFetch(tScene, ivec2(px), 0).rgb), px, depth);
+  } else {
+    gridNow = object;
+    vec2 px = gridPixel(object, at);
+    c = toDisplay(texelFetch(tTiles, gridTexel(object, px, uTileSize), 0).rgb);
+    c = gridDebug(sceneLook(c, px, depth - uGridFarther[object]), object, px); // the held distance: its tones hold too
+  }
+
+  // Each hand over that on its own grid; where both show, the nearer one.
+  float front = NOTHING;
+  vec4 hand = vec4(0.0);
+  for (int i = OBJECTS; i < GRIDS; i++) {
+    if (uGridOn[i] < 0.5) continue;
+    gridNow = i;
+    vec2 px = gridPixel(i, at);
+    // The nearest of the pixel and its neighbours: an outline is as deep as what it surrounds.
+    vec4 h = handTexel(px);
+    float d = h.a > 0.5 ? h.b : NOTHING;
+    if (h.a < 0.5) {
+      vec4 a = handTexel(px + vec2(1.0, 0.0)), b = handTexel(px - vec2(1.0, 0.0));
+      vec4 e = handTexel(px + vec2(0.0, 1.0)), f = handTexel(px - vec2(0.0, 1.0));
+      if (a.a > 0.5) d = min(d, a.b);
+      if (b.a > 0.5) d = min(d, b.b);
+      if (e.a > 0.5) d = min(d, e.b);
+      if (f.a > 0.5) d = min(d, f.b);
+    }
+    d += uGridFarther[i];
+    if (d >= front) continue;
+    float behind;
+    nearest(gridMiddle(i, px), behind);
+    vec4 look = handLook(px, fair(depth, behind) - uGridFarther[i]);
+    if (look.a < 0.5) continue;
+    front = d;
+    hand = vec4(gridDebug(look.rgb, i, px), 1.0);
+  }
+  c = mix(c, hand.rgb, hand.a);
+  c = visionLook(c);
+  outColor = vec4(mix(c, uFadeColor, uFade), 1.0);
+}`;
+
+/** Swap one function of the classic composite for ours; a composite that no longer has it is an error. */
+function swap(source, name, body) {
+  const start = source.indexOf(name);
+  const end = source.indexOf('\n}', start);
+  if (start < 0 || end < 0) throw new Error(`stable composite: the classic one has no "${name}"`);
+  return source.slice(0, start) + body + source.slice(end + 2);
+}
+
+/** Look chunks → { fragmentShader, uniforms } for `objects` objects and two hands. */
+export function assembleStable(chunks, objects) {
+  const { fragmentShader, uniforms } = assembleComposite(chunks);
+  let source = fragmentShader.replace('out vec4 outColor;', `out vec4 outColor;\n${GRIDS(objects)}`);
+  source = swap(source, 'vec4 handTexel(vec2 px) {', HAND_TEXEL);
+  source = swap(source, 'float sceneDepthAt(vec2 px) {', SCENE_DEPTH_AT);
+  source = swap(source, 'void main() {', MAIN);
+  return { fragmentShader: source, uniforms };
+}
