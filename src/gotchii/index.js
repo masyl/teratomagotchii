@@ -354,6 +354,10 @@ export function createGotchii(game) {
     get hairLong() {
       return hair.long;
     },
+    /** How many of its locks came up beside their patch. */
+    get hairStrays() {
+      return hair.strays;
+    },
     get hairColour() {
       return tones.hair;
     },

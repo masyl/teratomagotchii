@@ -8,6 +8,12 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: on a phone's desk there is less room than it seemed: the second controller, the sheet of paper and the pillow stay in your hands there while everything else is out. Something may still stand half behind him. The rubber ball, thrown, finds its own place and may still stop behind him. Checked in a desktop Chrome at phone and desktop sizes, not on a real phone.
 
+## 2026-12-23 · Dressing and haircuts, a small repair
+
+- The rings of the scissors are smaller: they no longer reach into what lies beside them.
+- The softest of the new sounds (the hat, the sock, the comb, wiping hair off the table) are a little louder.
+
+Known rough edges: as below. Nobody has heard the sounds.
 ## 2026-12-23 · The ball rolls over paper
 
 - On the rug, the rubber ball now rolls over the sheet of paper and the box of markers, and off them. Before, it often got stuck there and rattled on the spot, with a burst of knocks and no rolling sound.
@@ -40,7 +46,7 @@ Known rough edges: the browser's bars cannot be reproduced here, so this one has
 - With the birds, by day, three of them sit on the wire across the street. They turn about, fly off and come back.
 - Look to the sides: the bed on the left, the desk on the right.
 
-Known rough edges: the glass cannot be touched or fogged, and the plants need nothing yet. The lightning does not go with the thunder. The paper, the ball, the sponge and the brush are not on the sill: bring them in your hand. There is little room: the basin, the bowl and the pillow find none and stay in your hands, on a phone the brush and the spoon too. Gotchii does not notice the weather or the birds. On a phone the things stand close together, the fan right before the flower pot. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nobody has listened to the sounds next to the picture.
+Known rough edges: the glass cannot be touched or fogged, and the plants need nothing yet. The lightning does not go with the thunder. The ball and the sponge are not on the sill: bring them in your hand. There is little room: the basin, the bowl and the pillow find none and stay in your hands; on a wide screen the towel and the paper too, on an upright phone the brush and the spoon instead. Gotchii does not notice the weather or the birds. On a phone the things stand close together, the fan right before the flower pot. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nobody has listened to the sounds next to the picture.
 ## 2026-12-23 · The ball goes under the door
 
 - On the rug, throw the rubber ball at the door: let go of it while your hand moves fast that way. It rolls over the boards, through the light and under the door, and is gone. Gotchii looks after it.
