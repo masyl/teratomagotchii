@@ -694,3 +694,76 @@ we're designing dream space or if he's looking at a ceiling". A spot declares th
 
 Marks are not built. The slots between objects are their cousins: a named place too, but one that
 belongs to an object and moves with it.
+
+## 9. The act and its beats (first version, to build)
+
+The smallest playable loop of part 8. The owner agreed on 2026-12-23 to build it ahead of the queue.
+Not in it: the schedule and its slots, the programme, the weights, the journal, autoplay, marks.
+
+### 9.1 In the language
+
+16. **A story has beats, and is resolved when all of them have happened.**
+
+    ```
+    Tuck Him In is a Story, has Text "Tuck him in", has Ending "He is asleep, warm and tucked in."
+
+    Lights Out
+        is a Beat of Tuck Him In,
+        has Text "Put the lamp out"
+        when { Lamp is Off. }
+
+    Good Night
+        is a Line,
+        has Text "Time for bed, you."
+        when { Toma is at the Bed. Tuck Him In is not Played. }
+        then { Tuck Him In is Begun. Toma says "Let's get you settled." }
+    ```
+
+- A **Beat** is a rule that is `a Beat of` a story. It has a `Text` (a few words, shown with its
+  checkbox) and a `when`; a `then` is allowed and unfolds when the beat happens. A beat can happen
+  only while its story is begun, and once: from then on `Lights Out is Done.`, whatever becomes of
+  its `when` afterwards.
+- A story **begins** when a line or a rule says `<Story> is Begun.` Only one story is on the stage
+  in an act: while one is begun, or once one is resolved, another `is Begun` does nothing, and a
+  line whose `then` begins a story is not on offer.
+- When every beat of a begun story is done, the world says `<Story> is Resolved.` (a rule may wait
+  for it: `when { Tuck Him In is Resolved. }`). A story with no beat is never resolved by itself; a
+  rule may say `<Story> is Resolved.`
+- The player ends the act. Then the story is no longer begun nor resolved, its beats are no longer
+  done, and `<Story> is Played.` stays, with `<Story> has Plays 2.` counting. A line that begins a
+  story usually asks for `<Story> is not Played.`
+- `Begun`, `Done`, `Resolved`, `Played` and `Plays` belong to the engine: a story text may read
+  them, and may say `is Begun` and `is Resolved`; the others are refused, as what the code only
+  reports.
+- A French layer gives the texts again, as for a line: `Lights Out has Text "Éteindre la lampe".`
+  `Tuck Him In has Ending "…".`
+
+### 9.2 The act
+
+An act goes through: **open** (no story begun: the lines on offer may begin one), **on stage** (a
+story is begun), **epilogue** (it is resolved; no story can begin; everything can still be
+handled), and ends when the player ends it. There is no schedule yet: an act is open again at once.
+
+Ending the act moves the game's clock to the next period of the day (`clock.periods`; after the
+night, the dawn of the next day), so the daylight follows. It is offered only in the epilogue, as a
+button; nothing ends an act by itself. While a story is on the stage the player may also give it up
+(a smaller control): the story is no longer begun, is not played, and the act is open again.
+
+### 9.3 On the screen
+
+- While a story is on the stage: its `Text` as a title and its beats under it, each with its
+  checkbox, done or not. Small, in a corner, never over Gotchii.
+- At the resolution: the story's `Ending` shown plainly as the confirmation, the beats all ticked,
+  and the button "End the act". The confirmation stays until the act is ended.
+- Same plain look as Toma's window for now (part 4b, 5).
+
+### 9.4 The door
+
+| Call | What it does |
+| --- | --- |
+| `act()` | where the act is: `{ phase: 'open' | 'stage' | 'epilogue', story, text, ending, beats: [{ name, text, done }] }` |
+| `endAct()` | ends it (refused unless in the epilogue) |
+| `giveUp()` | leaves the story on the stage unplayed (refused unless one is on the stage) |
+
+All of it is saved with the story's record and comes back after a reload. "Reset › Scene" opens the
+act anew and forgets what was played.
