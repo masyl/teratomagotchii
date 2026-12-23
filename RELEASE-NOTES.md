@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Flashlight, a correction
+
+- Taking the lit flashlight off the desk ("Objects to try"), or going to another place, takes its light away too: it stayed on the desk. "Reset › Scene" now also puts out one that the address (`flashlight=1`) lit.
+
+Known rough edges: none new.
+
 ## 2026-12-23 · Flashlight
 
 - A small tin flashlight, for the bed to come. Try it on the desk with `?spawn=flashlight`, or with "Objects to try" in the debug panel (H). It goes in one hand, and "Switch it on or off" does that.

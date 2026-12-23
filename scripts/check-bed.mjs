@@ -1064,6 +1064,16 @@ async function suite(size) {
         await open('fresh=1&spawn=flashlight&flashlight=1');
         await setup();
         assert(await g((game) => (game.time.advance(0.5), bed.light().shines > 0)), 'the address lights it');
+        const gone = await g((game) => {
+          game.objects.unspawn('flashlight');
+          game.time.advance(0.5);
+          const out = [bed.light().shines];
+          game.objects.spawn('flashlight');
+          game.reset.scene();
+          game.time.advance(0.5);
+          return [...out, bed.light().shines];
+        });
+        assert.deepEqual(gone, [0, 0], 'taken away its light goes too, and a reset puts it out');
       });
     }
   } catch (err) {
