@@ -525,5 +525,7 @@ Morning Stretch is a Short, is offered in the Morning.
 The Long Puzzle is a Short, is offered All Day.
 ```
 
-Open: whether three counts the episode or is the number of shorts beside it; whether the shorts grow
-fewer only while the episode is unplayed.
+Three is the number of shorts, beside the episode: "the shorts would always be filled with three
+options as much as possible".
+
+Open: whether the shorts grow fewer only while the episode is unplayed.
