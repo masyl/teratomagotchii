@@ -1844,6 +1844,31 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, { here: true, label: true, air: true, focus: true, damp: true, own: true, dry: { air: 0, left: 0 }, errors: [] });
   });
 
+  await check(`71 the hand fan: switched on it dries him, his hair streams, put away it is still${tag}`, async () => {
+    const s = await g((game) => {
+      const out = {};
+      play.fresh('right');
+      out.here = game.objects.spawn('handfan');
+      play.tap('handfan');
+      document.querySelector('[data-ui="action"]').click();
+      out.focus = document.activeElement === document.body;
+      game.gotchii.setCare({ wet: 0.6 });
+      game.debug.moveTo('gotchii');
+      game.time.advance(4);
+      out.dries = game.gotchii.wet < 0.4;
+      out.blown = game.gotchii.blown > 0.4;
+      out.own = game.pipeline.stable.state().on.handfan !== 'screen';
+      game.controls.drop('all');
+      game.objects.unspawn('handfan');
+      game.time.advance(1.5);
+      out.calm = game.gotchii.blown < 0.01;
+      play.fresh('right');
+      out.errors = game.debug.errors;
+      return out;
+    });
+    assert.deepEqual(s, { here: true, focus: true, dries: true, blown: true, own: true, calm: true, errors: [] });
+  });
+
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {
     const read = () => g((game) => ({ on: game.sound.state().footsteps, walking: game.sound.footsteps.walking, next: game.sound.footsteps.next() }));
     await g((game) => (game.sound.reset(), game.sound.setVolume(1), game.sound.footsteps.set(false), null));

@@ -13,6 +13,7 @@ export const BLOTCHES = [
   { dir: direction(-54, -4), angle: 14 * DEG, locks: 6, length: 1.5 },
 ];
 const CLUMP = 4; // locks that stick together when matted
+const CALM = new THREE.Vector3();
 const DOWN = new THREE.Vector3(0, -1, 0);
 
 /** `tones`: skinTones(), live. */
@@ -80,10 +81,11 @@ export function createHair(shape, tones) {
 
   return {
     mesh,
-    /** `sway`: how far the tips trail, cm (object frame); `covered` 0..1: something lies over his head; `veil`: over all of him. */
-    update({ tangle, wet, sway, covered, veil = 0, visible }) {
+    /** `sway`: how far the tips trail, cm (object frame); `wind` (0..1 long, object frame): they stream with it, and flutter; `covered` 0..1: something lies over his head; `veil`: over all of him. */
+    update({ tangle, wet, sway, wind = CALM, time = 0, covered, veil = 0, visible }) {
       mesh.visible = visible;
       if (!visible) return;
+      const blows = clamp(wind.length());
       const droop = clamp(tangle + wet * 0.35);
       material.color.copy(tones.hair).lerp(tones.matted, clamp(tangle * 0.85 + wet * 0.3));
       for (const { anchor, spread, jitter, length, top, mid, tip } of locks) {
@@ -104,6 +106,15 @@ export function createHair(shape, tones) {
           .addScaledVector(fall, reach * 1.45 * droop)
           .addScaledVector(jitter, reach * lerp(0.2, 0.5, tangle))
           .addScaledVector(sway, anchor.size);
+        if (blows < 0.02) continue;
+        // Bent over and away with the wind, the tips farther; each flutters at its own time.
+        const flutter = 1 + 0.22 * Math.sin(time * 21 + jitter.x * 40) + 0.12 * Math.sin(time * 34 + jitter.z * 40);
+        v.copy(wind).divideScalar(blows).addScaledVector(jitter, 0.35);
+        const lies = Math.max(0, -v.dot(normal));
+        v.addScaledVector(normal, lies + 0.25).normalize();
+        const pull = 0.85 * blows * (1 - 0.35 * wet);
+        mid.lerp(along.copy(root).addScaledVector(v, reach * 0.62), pull * 0.6);
+        tip.lerp(along.copy(root).addScaledVector(v, reach * 1.45 * flutter), pull);
       }
       for (const members of clumps.values()) {
         middle.set(0, 0, 0);

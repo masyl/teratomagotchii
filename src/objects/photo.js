@@ -207,5 +207,6 @@ export const photos = (out) =>
     takes: null,
     gives: null,
     use: null,
+    light: true,
     behave,
   }));

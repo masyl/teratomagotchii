@@ -60,7 +60,7 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
-`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1` (§9.7), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1` (§9.7), `handfan=0|1` (§9.9), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
 skin, forearms, lamp, bulb, daylight, temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `daylight` (default true), `temperature` (°C, default 20), `sound` (a list of
@@ -285,11 +285,12 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `refuse` | `{ id, side, why }`: `busy` (it takes a hand that is not free), `full` (no free place to put it down) | controls |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him; `speed` as given to `applyCare` | gotchii |
-| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7); `{ how: 'dazzle' }`: a flash in his eyes (§9.8); `{ how: 'mist', strength }`: a puff of spray (§9.9) | gotchii |
+| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7); `{ how: 'dazzle' }`: a flash in his eyes (§9.8); `{ how: 'mist', strength }`: a puff of spray, `{ how: 'blow', strength }`: wind, each frame (§9.9) | gotchii |
+| `blow` | `{ id, strength }`: the fan runs, each frame (§9.9) | objects |
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight), `spray` (the mister, §9.9) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind, §9.9) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -804,7 +805,7 @@ gotchii.care                      // { hunger, dirt, tangle, fatigue }, live num
 gotchii.wet, gotchii.grossness    // 0..1
 gotchii.ink                       // how much marker is on him, in triangles of his skin (§9.6)
 gotchii.flipped, gotchii.asleep   // asleep: inside-out and settled
-gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush' | 'play' | 'draw' (with colour, from: §9.6) | 'mist' (§9.9);
+gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush' | 'play' | 'draw' (with colour, from: §9.6) | 'mist' | 'air' (§9.9);
                                   // speed: the tool's, cm/s, for the `care` event
 gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   // zone: 'skin' | 'hair' | 'mouth'
 gotchii.mouthWorld(target)        // world Vector3
@@ -824,7 +825,7 @@ gotchii.state()                   // { care, wet, grossness, flipped, asleep, he
 inside-out for `applyCare` and `contact`. `wet`, `grossness`, `flipped` and `asleep` are read-only.
 `timeScale` acts on the care states only. At rest his centre is at y = 6.
 
-`applyCare`: `wash` lowers `dirt` and raises `wet`; `dry` lowers `wet`; `mist` raises it, to damp; `feed` lowers `hunger`;
+`applyCare`: `wash` lowers `dirt` and raises `wet`; `dry` lowers `wet`; `air` too; `mist` raises it, to damp; `feed` lowers `hunger`;
 `brush` lowers `tangle`. While inside-out, `feed` and `brush` apply nothing (they return 0). It
 emits `care` and makes him react at `point`. This call is the only way an object changes him. `play` raises `fatigue` (nothing
 while inside-out). **Mood does not exist yet**: the `care` event of kind `play` is where it will come in; nothing else has to change for it.
@@ -1052,6 +1053,7 @@ objects.discard(id)                      // gone for good
 | id | Category | Hands | Footprint, slots | What it does |
 | --- | --- | --- | --- | --- |
 | `mister` | care | one (`grip`) | round, half 3.7 (2 × 2 squares); no slots | a puff of fine spray: he is damp and cooler |
+| `handfan` | care | one (`grip`) | round, half 3.7 (2 × 2 squares); stands beside him, aimed at him (`gotchii.side`) | wind: he dries and cools, light things go |
 
 **What flies and what drips** (`src/objects/specks.js`) are cubes in `game.world`, not in the object, so they never take it off its own pixel grid (§15). `createSpecks`: a pool of cubes in the air,
 with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each at a place of a thing's body, so it goes along with it, or on the table; they dry, faster in a wind.
@@ -1065,6 +1067,17 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 - **Damp hair**: between `CARE.wet.eases.from` and `.to`, `brush` takes `times` as much.
 - **On things**: rays from the nozzle, past him; where one meets a thing or the table it leaves a drop, which dries in 9 s. What takes water (`takes.flag` `wet`, the sponge) gets some.
 - Saved: its place. The drops are not. Reset › Scene: home, no drops.
+- In the wind of the fan (`carries`) the puff reaches him from wherever it is sprayed into it.
+
+**Hand fan** (`handfan`, `src/objects/handfan.js`).
+
+- The primary action switches it (`act` `on`, `off`); the blades take a moment. It runs in the hand, on its foot, and in a reload. `handfan=0|1` in the address sets it until the player switches it.
+- **The wind** goes along its +X, a cone 40 cm long. `windAt(point, target)` → the speed of the air there, cm/s: the spray and the drops ask it. `carries(point)` 0..1: how much of what is let go there gets to him.
+  Nothing stops it: it goes through things. In the hand the fan turns, 0.6 rad at most, to him or to a light thing within 10 cm of the place pointed at.
+- **On him**: `gotchii.blow({ way, amount, dt, by })` each frame: `applyCare` `air` (lowers `wet`), heat, faster while damp, `felt` `blow`, `soothe` of the warmth (where "too long and he is cold" will come in).
+  He leans and squints, and `hair.update({ wind })` bends each lock over with it. `gotchii.blown` 0..1. Numbers: `CARE.blow`. Under a cover: nothing.
+- **Light things** have `light` in their definition: `true` (paper, photos) sails to a free place downwind (`placement.find`, `act` `flutter`), or with none only lifts; `'rolls'` (the ball) is thrown by it. Only what lies on the table; not what is held or in a slot.
+- Saved: `{ on }`. Reset › Scene: home, off.
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -1450,6 +1463,7 @@ once; one more is dropped, and so is one that could not start within 0.3 s.
 | `closeup.open`, `closeup.close` | the events `closeup:open`, `closeup:close` |
 | `camera.shutter`, `camera.eject`, `camera.empty`, `photo.shake`, `photo.tear` | `act` of the camera and its photos (§9.8); a photo has its `grab` and `land` too, and `markers.photo` goes with `draw` |
 | `mister.spray`, `gotchii.mist` | `act`: one pull of the trigger; `felt` `mist`: he splutters (`src/sound/windowsill.js`) |
+| `handfan.on`, `handfan.off`, `handfan.hum`; `paper.flutter`, `photo.flutter` | `act`; `blow`, for as long as it runs |
 
 **What goes on** has no looping voice: `keep` in `foley.js` plays short sounds that run into each other (every 0.1 s for rubbing,
 0.4 s and then slower for a press or a squeeze) for as long as the events keep coming. So it stops by itself when the hand rests, the
@@ -1516,7 +1530,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-slots.mjs` | integration | every slot: the hint, filling it, carrying the host, taking the thing out, reload, resets (§8.2); `--query "k=v"` adds URL parameters |
 | `scripts/check-placement.mjs`, `scripts/lib/overlap.mjs` | integration | every thing dropped on every other one, no room, resets, old saves, the drawn grid; overlaps measured on the meshes (§8.1) |
 | `scripts/check-bed.mjs` | objects | the objects of the bed on Gotchii and with each other (§9.7) |
-| `src/objects/window.js`, `mister.js`, `specks.js`, `src/sound/windowsill.js`, `scripts/check-window.mjs` | objects | the objects of the windowsill, their sounds and their check (§9.9); `specks.js`: spray and smoke in the air, drops on things |
+| `src/objects/window.js`, `mister.js`, `handfan.js`, `specks.js`, `src/sound/windowsill.js`, `scripts/check-window.mjs` | objects | the objects of the windowsill, their sounds and their check (§9.9); `specks.js`: spray and smoke in the air, drops on things |
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
 | `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
 | `src/objects/mirror.js`, `camera.js`, `photo.js`, `sheet.js`, `src/render/snapshot.js`, `scripts/check-camera.mjs` | objects2 | the instant camera and its photos (§9.8); `sheet.js`: a flat thing to draw on |

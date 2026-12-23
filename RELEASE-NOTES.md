@@ -14,6 +14,16 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 Known rough edges: if you had tried the camera on the desk, it is now at the mirror; photos you left on the desk are still there. Your photos cannot be stuck on the mirror yet, and the camera and the hands are not in a photo
 of the mirror. The wool hat, the sock, the comb and the scissors are not made yet, so there is little to do here but look and take pictures. At the largest pixel size the stickers are only patches of
 colour. While the mirror is in view the game has about twice the drawing to do; it was measured on a Mac only. Nobody has tried it on a real phone or in Safari.
+## 2026-12-23 · The hand fan
+
+- A small battery fan, for the windowsill to come. Try it on the desk with `?spawn=handfan`, or with "Objects to try" in the debug panel (H).
+- Take it with one hand and switch it on: the button, or Space. It blows wherever it is, also on its foot on the desk. Put it down near Gotchii and it stands blowing at him.
+- In its wind his hair streams, he squints and leans a little, and he dries without being rubbed. It cools him when the hot-water bottle made him too warm, three times as fast when he is damp: spray him first.
+- Spray the plant mister (`?spawn=handfan,mister`) into the wind and the mist is carried to him.
+- It blows light things away: the paper and the photos sail to another place, the rubber ball rolls off. Nothing leaves the desk.
+- Its wind dries the drops on the desk faster. It stays on after a reload; "Reset › Scene" switches it off.
+
+Known rough edges: when there is no room for the paper downwind it only lifts and comes down again; the wind goes through things that stand in its way; the battery never runs out. Too long in the wind should make him cold: that state does not exist yet. There is no cut hair yet to blow about. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
 
 ## 2026-12-23 · The plant mister
 

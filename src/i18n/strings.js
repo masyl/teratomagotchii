@@ -220,6 +220,8 @@ export const STRINGS = {
     'object.mister': 'Plant mister',
     'held.mister': 'the plant mister',
     'action.spray': 'Spray',
+    'object.handfan': 'Hand fan',
+    'held.handfan': 'the hand fan',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -438,5 +440,7 @@ export const STRINGS = {
     'object.mister': 'Vaporisateur à plantes',
     'held.mister': 'le vaporisateur à plantes',
     'action.spray': 'Vaporiser',
+    'object.handfan': 'Ventilateur à main',
+    'held.handfan': 'le ventilateur à main',
   },
 };

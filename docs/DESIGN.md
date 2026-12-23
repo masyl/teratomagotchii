@@ -592,6 +592,27 @@ Decisions taken (all provisional):
 6. **It never runs out.** Filling it at the basin can come with the window and its plant.
 7. **It wets the sponge**, a little with each puff. The towel and the paper do not mind it.
 
+### 26.1 The hand fan
+
+The words it was built from (docs/SCENES.md, parts 4 and 5, and the request for this release):
+
+> A small battery fan: breeze, dry, cool.
+
+> Dries him without rubbing and cools him; his hair streams. Too long and he is cold.
+
+> A cool mist: the fastest way to bring a fever down
+
+> the hand fan (dries and cools; his hair streams; blows light things about)
+
+Decisions taken (all provisional):
+
+1. **A switch, not a trigger**: it runs until it is switched off, in the hand or on its foot, and stays on after a reload.
+2. **It turns by itself** to him, or to something light, near the place the player points at.
+3. **Dry in nine seconds** in the full wind. The towel is still faster.
+4. **Damp, he cools three times as fast.** That is the cool mist: first the mister, then the fan, or the mister into the wind.
+5. **Light things** are the paper, the photos and the ball. They go to a free place farther on, never off the desk. A mess, but nothing is lost.
+6. **He does not mind it**: he squints and leans. "Too long and he is cold" waits for his warmth.
+
 ## 27. The wardrobe mirror, 2026-12-23
 
 The words it was built from (docs/SCENES.md; the first is the owner's, from part 1, the others are the plan's, parts 3 and 5):
