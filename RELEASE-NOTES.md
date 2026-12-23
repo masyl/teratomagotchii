@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Set down, not dropped
+
+- What you put down is set down again. Since the last release the hand first swung it up over its neighbours and let it fall from there, so it landed late and hard.
+- Gotchii no longer trembles when you carry him close to other things, and a hand that is still stays still.
+- Hands get out of the way sooner when you move quickly.
+
+Known rough edges: next to other things, an object is still let go one to three centimetres higher than it used to be; a hand behind Gotchii can shift once, by a few centimetres, after you stop. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. Things that land louder or softer were measured, not heard.
+
 ## 2026-12-23 · Hands no longer go through things
 
 - Hands, and what they hold, pass before or over what stands on the table instead of through it: the bowl, the basin, Gotchii, the books, the radio, the lamp. They stop at the table top too.
