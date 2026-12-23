@@ -49,7 +49,7 @@ export function createObjects(game) {
   /** Its own place is not built yet: then it can be tried on the desk. */
   const isHomeless = (it) => !it.def.made && !it.def.of && !scenes.list().includes(it.def.home);
   const isTried = (it) => scenes.current.id === TRIED_AT && isHomeless(it) && !isHome(it);
-  /** A piece of another thing (a candy of the jar): in that thing, or out on its own, wherever it was taken. */
+  /** A piece of another thing (a candy of the jar): in that thing, or out on its own at the same place. */
   const isPiece = (it) => !!it.def.of;
   const travel = createTravel({ scenes, slots, list, kept: () => kept, isHome, triedAt: TRIED_AT });
   for (const it of catalog) if (isHome(it)) appear(it);
@@ -192,13 +192,10 @@ export function createObjects(game) {
     return list.includes(it);
   }
 
-  /** Whether a piece is out of its thing, here or at another place. */
-  const isOutside = (id) => !!get(id) || Object.values(kept).some((things) => things[id]);
-
   /** A piece comes out of its thing at `at`, world, and moves by itself from there → it, or null. */
   function emerge(id, at) {
     const it = catalog.find((it) => it.id === id);
-    if (!it || !isPiece(it) || isOutside(id)) return null;
+    if (!it || !isPiece(it) || list.includes(it)) return null;
     appear(it);
     it.object3D.position.copy(at);
     it.object3D.quaternion.identity();
@@ -496,11 +493,11 @@ export function createObjects(game) {
       remove(it);
       waitOnDesk(it);
     }
-    // The pieces are back in their things, from everywhere.
+    // The pieces are back in their things.
     for (const it of [...list]) if (isPiece(it) && !along.has(it)) vanish(it);
-    if (!keep) for (const things of Object.values(kept)) for (const it of catalog) if (isPiece(it)) delete things[it.id];
     for (const it of list) if (!along.has(it)) it.own.prepare?.();
     const back = keep ? [] : travel.recall(catalog);
+    for (const things of Object.values(kept)) for (const it of catalog) if (back.includes(it.def.of)) delete things[it.id];
     // Those too that found no room before.
     for (const it of catalog) if (((isHome(it) && !travel.elsewhere(it)) || back.includes(it.id)) && !list.includes(it)) appear(it);
     const free = list.filter((it) => !it.heldBy.length && !along.has(it)); // else the grab system still has it
@@ -692,7 +689,6 @@ export function createObjects(game) {
     spawn,
     unspawn,
     emerge,
-    isOutside,
     stock,
     produce,
     setAside,

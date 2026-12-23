@@ -9,6 +9,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Put the jar down normally and nothing spills. Let go of with Q, it stands too.
 - Pick the candies up one by one: drop them back into the jar, or give one to Gotchii. He eats it. It hardly fills him.
 - The fallen jar stays on its side, with a few candies in it, until you pick it up. Everything is kept when you come back, and Reset › Scene fills the jar again.
+- You can take the jar along to another place and let it fall there; the candies that lay about are back in it then.
 - When the table is too full for something you took out of another thing (the spoon out of the bowl), it goes back in there instead of staying stuck in your hand.
 
 Known rough edges: the glass is not see-through, the side toward you is simply open; the jar never breaks and has no lid; candies go around things and never move them; on a phone the desk is full, so some roll far, also behind the bowl, and because the jar takes its last free corner, a second object tried there (his game controller, for one) lands behind Gotchii. The sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.

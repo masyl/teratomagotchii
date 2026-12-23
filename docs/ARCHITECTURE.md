@@ -1150,8 +1150,8 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 - **The fall**: it drops, tips over its edge and lies on its side on 3 × 2 squares (its `footprint` changes), its mouth the way the hand went, or else to where there is most room. Where it cannot
   lie it lands standing. Seven of ten of those in it fall out, eight at most, fewer when there are few free squares (event `spill`); they are the pieces of a stage (§8.3). It lies there until it is taken up.
 - **`candy-1` … `candy-12`** (`CANDIES`, `def.of: 'jar'`): real things, one square each, taken with two fingers. In the jar they are not in `objects.list`: what is in it is those that are neither out
-  nor eaten. `objects.emerge(id, at)` brings one out, `unspawn(id)` puts it back, `isOutside(id)` tells, wherever it was taken. When the jar goes along to another place, those that lie about
-  are in it again; one that the player takes along alone stays where he puts it. A definition with `of` belongs to no place and is not one to try.
+  nor eaten. `objects.emerge(id, at)` brings one out, `unspawn(id)` puts it back. Pieces are always at the
+  place of their thing: when the jar goes along to another place, those that lie about are in it again, and a candy in the hand is put down first. A definition with `of` belongs to no place and is not one to try.
 - **Back in**: the slot `jar.mouth`, open while the jar stands or is held. **To his mouth**: he eats it, `feed` 0.05, and it is gone until Reset › Scene.
 - Saved: whether the jar lies, who is eaten; for each candy that is out its place and turn. Reset › Scene: the jar at its place, all twelve in it.
 
