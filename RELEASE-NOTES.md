@@ -11,6 +11,15 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: it is one shape for all heads and does not slide when he is shaken. His hair vanishes under it and is unchanged afterwards. Warmth and mood do not exist yet, so they wait. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
 
+## 2026-12-23 · The rug by the door
+
+- There is a fourth place in the bedroom: the rug by the door. Go there with the house button in the bar, or with G. Gotchii comes along as he is.
+- You sit on the floor. Before you is the bottom of the bedroom door, with a gap under it and the light of the hallway in the gap. It is on day and night.
+- The rubber ball, the markers, the paper and the two game controllers live here now, and are no longer in "Objects to try". Look left at the door, look right at an old small TV with a game console, and a cushion.
+- At the mirror the view is a little lower, so that what lies at the front edge of the trunk is not cut off.
+
+Known rough edges: if you had tried one of these objects on the desk, it is now on the rug, as new, and a drawing on the paper is gone. There is no water on the rug: ink on Gotchii is washed off at the desk, or bring the basin and the sponge. The TV and
+the console do nothing yet, and nothing comes from under the door yet. Checked in a desktop Chrome at desktop and phone sizes, day and night, not with real fingers.
 ## 2026-12-23 · A jar of candies
 
 - An open glass jar with twelve striped candies stands on the desk, at the back left beside the books; on a phone, at the back right beside the radio.

@@ -54,7 +54,7 @@ const install = (game) => {
 
 async function suite(size) {
   const tag = size[0] < 500 ? '-390x844' : '';
-  const h = await launch({ query: 'footsteps=0&mode=right', size });
+  const h = await launch({ query: 'footsteps=0&mode=right', size, places: ['desk'] });
   const g = h.game;
   try {
     await g(installOverlap);

@@ -749,7 +749,27 @@ Decisions taken (all provisional):
 7. **Nothing on the desk is moved or knocked over by them.** A candy that rolls against Gotchii he feels as a soft bump, no more.
 8. **What was taken out of a slot** (the spoon out of the bowl) may go back there when the table is full.
 
-## 32. The wool hat, 2026-12-23
+## 32. The rug by the door, 2026-12-23
+
+The words it was built from (docs/SCENES.md; the first is the owner's, from part 1, the others are the plan's, parts 3 and 5):
+
+> What could be 5 other scenes, from his bedroom, where he could interact with Gotchii ?
+
+> Low view, sitting on the floor: the rug, the bottom of the door with its gap, a floor cushion, the old game console and its small TV at the side.
+
+> Play, and everything that comes from the house: footsteps stop here, notes slide under the door.
+
+> The bulb overhead, a line of light under the door, the TV's flicker.
+
+Decisions taken (all provisional):
+
+1. **The door was sawn short**: the gap under it is 7 cm high, more than a real door has. It must show as a line of light at the largest pixels on a phone, and a ball has to fit under it.
+2. **The hallway light is always on**, day and night, whatever the switches of the room say. Somebody out there leaves it on.
+3. **The rug moved** a little into the room, so that there are bare boards between it and the door: what comes from under the door arrives there.
+4. **The TV stands beside the door**, on a crate with the console in it, turned to Gotchii and Toma.
+5. **The eye gets used to the dark** there, as on the bed.
+
+## 33. The wool hat, 2026-12-23
 
 The words of the plan the owner approved (SCENES.md, verbatim):
 

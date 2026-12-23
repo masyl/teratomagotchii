@@ -1433,13 +1433,14 @@ async function suite(h, size, narrow) {
     assert.deepEqual([s.slot, s.hidden, s.after], ['gotchii.cover', true, [false, TOOLS.length]], JSON.stringify(s));
   });
 
-  await check(`41 the rubber ball: rolled to him with the button, bounced on him, put down on free squares${tag}`, async () => {
+  await check(`41 the rubber ball, on the rug: rolled to him with the button, bounced on him, put down on free squares${tag}`, async () => {
     const s = await g((game) => {
       const out = {};
       const said = [];
       const off = ['felt', 'bounce', 'roll'].map((name) => game.events.on(name, (e) => said.push(e.how ?? name)));
+      play.go('floor');
       play.fresh('right');
-      out.here = game.objects.spawn('ball');
+      out.here = !!game.objects.get('ball');
       const ball = game.objects.get('ball');
       play.tap('ball');
       out.held = game.controls.holding('right')?.id;
@@ -1458,13 +1459,12 @@ async function suite(h, size, narrow) {
         off.forEach((stop) => stop?.());
         const { taken } = game.placement.squares();
         out.squares = taken.filter((id) => id === 'ball').length;
-        game.objects.unspawn('ball');
+        play.go('desk');
         play.fresh('right');
         out.gone = !game.objects.get('ball');
         return out;
       });
     });
-    if (narrow) s.rolled[0] = true; // the desk is so full there that it may only bounce from thing to thing (check-ball rolls it at both sizes)
     assert.deepEqual([s.here, s.held, s.button, s.rolled, s.bounced, s.gone], [true, 'ball', ['Roll it to him', true], [true, true, true, true], [true, true, null], true], JSON.stringify(s));
     assert(s.squares >= 1, JSON.stringify(s));
   });
@@ -1629,20 +1629,13 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, { sat: ['pillow.seat', true], after: [null, true, TOOLS.length] });
   });
 
-  await check(`47 the markers: a line on the paper; a line on him is dirt, and the wet sponge takes it off${tag}`, async () => {
+  await check(`47 the markers, on the rug: a line on the paper; a line on him is dirt, and the wet sponge takes it off${tag}`, async () => {
     const s = await g((game) => {
       const out = {};
+      play.go('floor');
       play.fresh('right');
-      out.here = [game.objects.spawn('markers'), game.objects.spawn('paper')];
-      // What is in the way of the paper on an upright screen goes where it can.
-      const [paper, markers, brush, towel, spoon] = ['paper', 'markers', 'brush', 'towel', 'spoon'].map((id) => game.objects.get(id));
-      spoon.onRelease({ spot: { slot: 'bowl.mush' } });
-      towel.onRelease({ spot: { slot: 'basin.edge' } });
-      brush.spot = paper.spot = markers.spot = null;
-      paper.onRelease({ spot: game.placement.find(paper, { x: 6, z: 12 }) });
-      markers.onRelease({ spot: game.placement.find(markers, { x: 0, z: 9 }) });
-      brush.onRelease({ spot: game.placement.find(brush, { x: 14, z: -2 }) });
-      game.time.advance(1.5);
+      const paper = game.objects.get('paper');
+      out.here = [!!game.objects.get('markers'), !!paper];
       play.tap('markers');
       play.rub('paper', 1);
       out.marks = paper.own.save().marks.replace(/\./g, '').length;
@@ -1651,13 +1644,13 @@ async function suite(h, size, narrow) {
       const drawn = [game.gotchii.ink, game.gotchii.care.dirt];
       out.dirty = drawn[0] > 5 && drawn[1] > 0.005;
       game.controls.drop('right');
+      play.go('desk'); // where the water is; the ink comes along
       game.time.advance(1);
       play.tap('sponge');
       play.tap('basin');
       play.rub('gotchii', 6, 30);
       out.washed = game.gotchii.ink < drawn[0] / 2;
       out.errors = game.debug.errors;
-      for (const id of ['markers', 'paper']) game.objects.unspawn(id);
       play.fresh('right');
       out.ink = game.gotchii.ink;
       return out;
@@ -1798,22 +1791,14 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, { squints: true, focus: true, glows: true, blinks: true, own: true, after: 0, bulb: true, errors: [] });
   });
 
-  await check(`48 the game controllers: both hands, the buttons; his in front of him, and he mashes it${tag}`, async () => {
+  await check(`48 the game controllers, on the rug: both hands, the buttons; his in front of him, and he mashes it${tag}`, async () => {
     const s = await g((game) => {
       const out = {};
       const by = [];
       const off = game.events.on('act', (e) => by.push(e.by));
+      play.go('floor');
       play.fresh('right');
-      out.here = [game.objects.spawn('controller'), game.objects.spawn('controller-2')];
-      // What is in the way on an upright screen goes where it can.
-      const [mine, his, brush, towel, spoon] = ['controller', 'controller-2', 'brush', 'towel', 'spoon'].map((id) => game.objects.get(id));
-      spoon.onRelease({ spot: { slot: 'bowl.mush' } });
-      towel.onRelease({ spot: { slot: 'basin.edge' } });
-      brush.spot = mine.spot = his.spot = null;
-      brush.onRelease({ spot: game.placement.find(brush, { x: 14, z: -2 }) });
-      his.onRelease({ spot: game.placement.find(his, { x: -10, z: 13 }) });
-      mine.onRelease({ spot: game.placement.find(mine, { x: 10, z: 14 }) });
-      game.time.advance(1.5);
+      out.here = [!!game.objects.get('controller'), !!game.objects.get('controller-2')];
       play.tap('controller-2');
       out.forced = [game.controls.mode, game.controls.state().effectiveMode, game.controls.holding('left')?.id];
       play.tap('gotchii');
@@ -1827,7 +1812,7 @@ async function suite(h, size, narrow) {
       game.time.advance(1);
       out.free = game.controls.state().effectiveMode;
       off?.();
-      for (const id of ['controller', 'controller-2']) game.objects.unspawn(id);
+      play.go('desk');
       play.fresh('right');
       out.errors = game.debug.errors;
       return out;
@@ -2405,6 +2390,40 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.deepEqual(await read(), { slot: 'gotchii.eyes', blind: true, dozing: true, errors: [] });
       await p.game((game) => (game.reset.scene(), game.time.advance(1)));
       assert.deepEqual(await read(), { slot: null, blind: false, dozing: false, errors: [] });
+    });
+  } finally {
+    await p.close();
+  }
+}
+
+for (const size of [[1280, 800], [390, 844]]) {
+  const tag = size[0] < 720 ? ' (390x844)' : '';
+  const p = await launch({ size, query: 'mode=right&footsteps=0' });
+  try {
+    await check(`62 the rug by the door: from the bar, he comes along, its things are there, the looks show the door and the TV, a reload stays there${tag}`, async () => {
+      const wait = (s) => p.game((game, s) => game.time.advance(s), s);
+      await p.game(install);
+      await p.game((game) => play.fresh('right', { dirt: 0.8 }));
+      await p.page.click(ui('place'));
+      await p.page.click(ui('place-floor'));
+      await wait(1.5);
+      const read = () => p.game((game) => ({ id: game.scenes.current.id, dirt: +game.gotchii.care.dirt.toFixed(1), here: game.objects.list.map((it) => it.id).sort(), errors: game.debug.errors }));
+      const there = { id: 'floor', dirt: 0.8, here: ['ball', 'controller', 'controller-2', 'markers', 'paper'], errors: [] };
+      assert.deepEqual(await read(), there);
+      const looks = [];
+      for (const side of ['left', 'right', 'right', 'left']) {
+        await p.page.click(ui(`turn-${side}`));
+        await wait(0.8);
+        looks.push(await p.game((game) => game.scenes.looking));
+      }
+      assert.deepEqual(looks, ['left', 'front', 'right', 'front']);
+      assert.equal(await p.game((game) => (play.tap('ball'), game.state().controls.holding.right)), 'ball');
+      await p.shot(`play-floor${tag ? '-390x844' : ''}`);
+      await p.game((game) => game.store.save());
+      await p.page.reload();
+      await p.page.waitForFunction(() => window.__game?.ready);
+      await p.game((game) => game.ready.then(() => null));
+      assert.deepEqual(await read(), there);
     });
   } finally {
     await p.close();

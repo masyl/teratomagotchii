@@ -81,15 +81,10 @@ scale (weigh him), hair dryer, phone (messages from the cast).
 
 **Trying them before their place exists.** `?spawn=<ids>` in the address, or the list "Objects to try" in the debug panel, puts
 an object on the desk (ARCHITECTURE §9.5). Once its place is built it is there by itself, and no longer on this list: so the blanket, the pillow, the hot-water bottle, the
-plush rabbit, the music box and the flashlight, which are on the bed (their warmth and mood change nothing yet). The ids:
+plush rabbit, the music box and the flashlight, which are on the bed (their warmth and mood change nothing yet), the camera, which is at the mirror, and the rubber ball, the markers, the paper and the two game controllers, which are on the rug. The ids:
 
 | Object | id | Built |
 | --- | --- | --- |
-| Rubber ball | `ball` | 2026-12-23 |
-| Markers | `markers` | 2026-12-23 |
-| Paper, for the markers | `paper` | 2026-12-23 |
-| Game controller | `controller` | 2026-12-23 |
-| Gotchii’s controller | `controller-2` | 2026-12-23, without the console and the TV |
 | Plant mister | `mister` | 2026-12-23, without the plant and the window; warmth and mood change nothing yet |
 | Hand fan | `handfan` | 2026-12-23, with the mister and with what is light (paper, photos, ball); its warmth changes nothing yet |
 | Magnifying glass | `magnifier` | 2026-12-23; the hot spot needs the sun: `clock=2026-12-23T15:30`. It shows no health yet, and mood changes nothing yet |
@@ -223,10 +218,10 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 5.0 | The `floor` scene with **rubber ball, markers** and paper (built 2026-12-23, tried on the desk) | Play; drawing on paper and on him |
-| 5.1 | Game controller (built 2026-12-23, tried on the desk) and the small TV | A two-player game inside the game |
+| 5.0 (released 2026-12-23, with the two game controllers) | The `floor` scene with **rubber ball, markers** and paper | Play; drawing on paper and on him |
+| 5.1 | Game controller (on the rug since 5.0) and the small TV | A two-player game inside the game |
 | 5.2 | The door: the footsteps stop here, the ball comes back, a note slides under | The house answers; the first indirect contact with a parent |
-| 5.3 (built 2026-12-23, with the markers carried from the desk) | Photos + markers | Captions and drawings on his portraits |
+| 5.3 (built 2026-12-23, with the markers carried from the rug) | Photos + markers | Captions and drawings on his portraits |
 
 ### Stage 6: across scenes
 

@@ -83,7 +83,7 @@ const install = (game) => {
 
 async function suite(size) {
   const tag = size[0] < 500 ? '-390x844' : '';
-  const h = await launch({ query: 'footsteps=0&mode=right', size });
+  const h = await launch({ query: 'footsteps=0&mode=right', size, places: ['desk'] });
   const g = h.game;
   const park = () => g((game) => (game.debug.moveTo([0, 0, 17]), game.time.advance(1), null));
   try {
