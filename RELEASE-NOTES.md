@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The comb
+
+- A pink comb lies before the wardrobe mirror. Rub it over Gotchii's hair to give him a style: a parting, spikes, or flat. The button (or F) changes which.
+- Brush him first. In tangled hair the comb snags, and he jerks.
+- Each patch of hair is combed by itself, so he can have a parting on top and spikes at the side.
+- A style lasts about eight minutes. Spray him damp with the plant mister first and it goes faster and holds for half an hour. Water, the brush and tangles undo it; a hat or the sock leaves hat hair.
+- His style is kept when you come back another day. "Reset › Gotchii" gives him his own hair back.
+
+Known rough edges: the hand hides much of his head while it combs, so you see the style best when you take it away, or in the mirror. The patch low on his left is hard to reach. His mood does not exist yet, so he has no opinion. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
+
 ## 2026-12-23 · The sock
 
 - A big striped sock with a hole in its toe lies before the wardrobe mirror. Press with it on Gotchii: it is a costume, and his eyes come out of the hole.

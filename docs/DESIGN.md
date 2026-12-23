@@ -804,3 +804,20 @@ Decisions taken (all provisional):
 5. **Hat and sock go together** as a costume. For now a photo of it is a photo like any other.
 6. **Turning him throws it off.**
 7. **The puppet is not in this release**: it comes with 4.3, as planned.
+
+## 35. The comb, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> A fine comb: partings and styles where the brush only untangles.
+>
+> After brushing, the comb sets a style (parted, spiked, flat). Before brushing it snags.
+
+Decisions taken (all provisional):
+
+1. **The button chooses the style**, and says which it is: "Comb: parting", "Comb: spikes", "Comb: flat".
+2. **Each blotch of hair is combed by itself**, so he can have a parting on top and spikes at the side.
+3. **It snags as long as his hair is more than a little tangled.** That costs him a jerk, never harm; the brush is the way out.
+4. **A style lasts about eight minutes**, thirty when it was combed damp (the plant mister). Washing him, brushing him or neglect undoes it.
+5. **A hat leaves hat hair**: the hair under it lies flat for a while.
+6. **"Reset › Gotchii" gives him his own hair back**; "Reset › Scene" does not touch it.

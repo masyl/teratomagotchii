@@ -82,6 +82,40 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
       ping(v, t + 0.2, 300 * pitch, 0.22, 0.05, { from: 0.5 }); // the elastic
     },
   },
+  // --- The comb: hard thin plastic ---
+  'comb.grab': { gain: 0.8, build: (v, t, { pitch }) => [0, 0.03, 0.055].forEach((at, i) => ping(v, t + at, (1500 + 260 * i) * pitch, 0.22, 0.02)) },
+  'comb.land': {
+    gain: 0.8,
+    build(v, t, { strength, pitch }) {
+      const loud = impact(strength);
+      strike(v, t, 1150 * pitch, 0.3 * loud, WOOD);
+      strike(v, t + 0.045 + 0.03 * strength, 1320 * pitch, 0.18 * loud, WOOD);
+    },
+  },
+  /** A thumb down the teeth. */
+  'comb.style': {
+    gain: 0.8,
+    build(v, t, { pitch }) {
+      for (let i = 0; i < 11; i++) ping(v, t + i * 0.021, (820 + 95 * i) * pitch, 0.2, 0.016);
+    },
+  },
+  /** One stroke of it through combed hair. */
+  'gotchii.comb': {
+    gain: 0.9,
+    build(v, t, { strength, pitch }) {
+      const loud = lerp(0.4, 1, strength);
+      puff(v, t, 'white', 1.2 * loud, 0.04, 0.13, { from: 4300 * pitch, Q: 0.9 });
+      for (let i = 0; i < 9; i++) puff(v, t + i * 0.013 + v.random(0, 0.006), 'white', 2.6 * loud * v.random(0.5, 1), 0.001, 0.008, { from: v.random(4200, 6800) * pitch, Q: 3 });
+    },
+  },
+  /** It catches: the teeth slip one by one, and he says so. */
+  'gotchii.snag': {
+    gain: 0.85,
+    build(v, t, { pitch, rough, muffled }) {
+      for (let i = 0; i < 4; i++) ping(v, t + i * 0.024, (640 - 60 * i) * pitch, 0.3, 0.018);
+      squeak(v, t + 0.09, { hertz: 700 * pitch, seconds: 0.1, loud: 0.5, bend: 1.6, rough, muffled });
+    },
+  },
   // --- What he does in them ---
   /** The dark comes: a breath in, and it stays in. */
   'gotchii.freeze': {
