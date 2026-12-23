@@ -3,11 +3,12 @@ import { AMBIENCES } from './ambiences.js';
 import { EFFECTS } from './effects.js';
 import { createEngine } from './engine.js';
 import { createFoley } from './foley.js';
+import { createFootsteps } from './footsteps.js';
 import { createRadio } from './radio/index.js';
 
 /**
- * The sound (ARCHITECTURE §11): which ambiences are on, the radio, whether what the hands do is heard, and how
- * loud, kept, stored and announced. The engine makes it all heard; it is only started once the player
+ * The sound (ARCHITECTURE §11): which ambiences are on, the radio, whether what the hands do is heard, whether
+ * somebody walks around the house, and how loud, kept, stored and announced. The engine makes it all heard; it is only started once the player
  * has touched the page, because browsers refuse sound before that.
  */
 const IDS = AMBIENCES.map(({ id }) => id);
@@ -27,13 +28,13 @@ export function createSound(game) {
   /** Make what is heard follow what is on; before the first gesture, do nothing. */
   const allowed = () => engine.state !== 'none' || navigator.userActivation?.hasBeenActive !== false;
   const apply = () => {
-    const wanted = [...AMBIENCES.filter(({ id }) => sound.isOn(id)), ...sound.radio.playing()];
+    const wanted = [...AMBIENCES.filter(({ id }) => sound.isOn(id)), ...sound.radio.playing(), ...sound.footsteps.playing()];
     if (allowed() && (wanted.length || engine.state !== 'none')) engine.play(wanted);
   };
   const changed = (key, value) => {
     settings.set(key, value);
     apply();
-    events.emit('sound', { active: [...sound.active], effects: sound.effects, volume: sound.volume });
+    events.emit('sound', { active: [...sound.active], effects: sound.effects, footsteps: sound.footsteps.on, volume: sound.volume });
   };
 
   const sound = {
@@ -62,14 +63,17 @@ export function createSound(game) {
     },
     /** The radio on the desk (radio/index.js). */
     radio: createRadio(game, () => apply()),
-    /** Everything that sounds as at the start: no ambience, the radio off, the effects on, the default volume. */
+    /** Somebody who walks around the house every few minutes (footsteps.js). */
+    footsteps: createFootsteps(settings, { allowed, apply: () => apply(), changed: () => changed('footsteps', sound.footsteps.on) }),
+    /** Everything that sounds as at the start: no ambience, the radio off, the effects and the footsteps on, the default volume. */
     reset() {
       sound.radio.reset();
       for (const id of [...sound.active]) sound.set(id, false);
       sound.setEffects(settings.defaultOf('effects'));
+      sound.footsteps.set(settings.defaultOf('footsteps'));
       sound.setVolume(settings.defaultOf('volume'));
     },
-    state: () => ({ context: engine.state, active: [...sound.active], effects: sound.effects, volume: sound.volume, level: engine.level() }),
+    state: () => ({ context: engine.state, active: [...sound.active], effects: sound.effects, footsteps: sound.footsteps.on, volume: sound.volume, level: engine.level() }),
     /** For the checks: the largest sample of the master output now. */
     peak: () => engine.peak(),
     /** For the checks: the names of the latest effects that were heard, the newest last. */
@@ -93,8 +97,10 @@ export function createSound(game) {
   engine.setEffects(sound.effects);
   createFoley(game, play);
   const onGesture = () => {
-    if (sound.active.length || sound.radio.on) apply();
-    if (sound.effects && allowed()) engine.wake();
+    if (sound.active.length || sound.radio.on || sound.footsteps.walking) apply();
+    // For the footsteps too, minutes ahead: some browsers let a context start only in a gesture.
+    if ((sound.effects || (sound.footsteps.on && engine.state === 'none')) && allowed()) engine.wake();
+    sound.footsteps.start();
   };
   // Capture: the HUD keeps some presses from going further. These stay for the whole session, since
   // a phone can suspend the context at any time (a call, the lock screen).

@@ -265,7 +265,8 @@ export class Hud {
   _sound() {
     const { sound } = this.game;
     const effects = this._button('sound-effects', { text: () => this._t('sound.effects'), pressed: () => sound.effects, onClick: () => sound.setEffects(!sound.effects) });
-    const { radio } = sound;
+    const { radio, footsteps } = sound;
+    const steps = this._button('sound-footsteps', { text: () => this._t('sound.footsteps'), pressed: () => footsteps.on, onClick: () => footsteps.toggle() });
     const station = () => this._t(`radio.${radio.station}`);
     const tuner = el(
       'div.tuner.apart',
@@ -273,7 +274,7 @@ export class Hud {
       this._button('sound-radio', { text: () => this._t('sound.radio'), pressed: () => radio.on, onClick: () => radio.toggle() }),
       this._button('sound-station', { text: station, name: () => this._t('radio.next', { name: station() }), onClick: () => radio.next() }, icon('next')),
     );
-    const on = () => [...sound.active, ...(radio.on ? ['radio'] : []), ...(sound.effects ? ['effects'] : [])];
+    const on = () => [...sound.active, ...(radio.on ? ['radio'] : []), ...(sound.effects ? ['effects'] : []), ...(footsteps.on ? ['footsteps'] : [])];
     return this._popover(
       'sound',
       {
@@ -286,6 +287,7 @@ export class Hud {
       ),
       tuner,
       effects,
+      steps,
       this._slider('sound-volume', 'sound.volume', { get: () => sound.volume, set: (v) => sound.setVolume(v) }),
     );
   }

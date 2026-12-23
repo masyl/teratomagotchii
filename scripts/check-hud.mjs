@@ -124,15 +124,18 @@ await run({}, async (h, ui) => {
   assert(await ui('sound-menu').isHidden());
   await ui('sound').click();
   assert(await ui('sound-menu').isVisible());
-  assert.deepEqual(await ui('sound-menu').locator('button').allTextContents(), ['Rain', 'Storm', 'Birds chirping', 'Muffled TV in the background', 'Soft fan noise', 'Radio', 'Smooth jazz', 'Sound effects']);
+  assert.deepEqual(await ui('sound-menu').locator('button').allTextContents(), ['Rain', 'Storm', 'Birds chirping', 'Muffled TV in the background', 'Soft fan noise', 'Radio', 'Smooth jazz', 'Sound effects', 'Footsteps in the house']);
   await ui('sound-fan').click();
   await ui('sound-rain').click();
   assert.deepEqual(await h.game((game) => game.state().sound.active), ['rain', 'fan']);
   assert.equal(await ui('sound-rain').getAttribute('aria-pressed'), 'true');
-  assert.equal(await ui('sound').getAttribute('title'), 'Sound: Rain, Soft fan noise, Sound effects');
+  assert.equal(await ui('sound').getAttribute('title'), 'Sound: Rain, Soft fan noise, Sound effects, Footsteps in the house');
   assert.equal(await ui('sound-effects').getAttribute('aria-pressed'), 'true');
   await ui('sound-effects').click();
   assert.deepEqual(await h.game((game) => [game.state().sound.effects, JSON.parse(localStorage.getItem('ttg:settings')).effects, window.said.at(-1).effects]), [false, false, false]);
+  assert.equal(await ui('sound').getAttribute('title'), 'Sound: Rain, Soft fan noise, Footsteps in the house');
+  await ui('sound-footsteps').click();
+  assert.deepEqual(await h.game((game) => [game.state().sound.footsteps, JSON.parse(localStorage.getItem('ttg:settings')).footsteps, window.said.at(-1).footsteps]), [false, false, false]);
   assert.equal(await ui('sound').getAttribute('title'), 'Sound: Rain, Soft fan noise');
   await ui('sound-radio').click();
   assert.equal(await h.game((game) => game.state().radio.on), true);
@@ -144,6 +147,7 @@ await run({}, async (h, ui) => {
   await ui('sound-radio').click();
   assert.equal(await h.game((game) => game.state().radio.on), false);
   await ui('sound-effects').click();
+  await ui('sound-footsteps').click();
   await h.shot('hud-sound');
   const track = await ui('sound-volume').boundingBox();
   await h.page.mouse.click(track.x + track.width * 0.25, track.y + track.height / 2);

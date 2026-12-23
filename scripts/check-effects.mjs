@@ -11,7 +11,7 @@ const THINGS = ['sponge', 'towel', 'brush', 'spoon', 'bowl', 'basin', 'gotchii']
 const FREE = [4, 0, 14];
 const HEARD = 2e-3;
 
-const h = await launch({ query: 'px=5&mode=right' });
+const h = await launch({ query: 'px=5&mode=right&footsteps=0' });
 const g = h.game;
 const wait = (ms) => h.page.waitForTimeout(ms);
 const db = (x) => (20 * Math.log10(x + 1e-9)).toFixed(1);

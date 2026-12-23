@@ -61,7 +61,7 @@ for (const style of STYLES) {
 }
 
 // --- Through the speaker, on the audio clock, faster than it plays ---
-const h = await launch({ query: 'mode=right&lang=en' });
+const h = await launch({ query: 'mode=right&lang=en&footsteps=0' });
 const g = h.game;
 /** Each of `ids` (stations and ambiences), all at once, for so many seconds at volume 1. */
 const measure = (ids, seconds) =>
@@ -150,7 +150,7 @@ for (const size of [[1280, 800], [390, 844]]) {
   const narrow = size[0] < size[1];
   const tag = narrow ? '-390x844' : '';
   const say = (name) => `${name} (${size.join('x')}, ${narrow ? 'finger' : 'mouse'})`;
-  const p = await launch({ size, query: 'mode=right&volume=1' });
+  const p = await launch({ size, query: 'mode=right&footsteps=0&volume=1' });
   const ui = (name) => p.page.locator(`[data-ui="${name}"]`);
   const state = () => p.game((game) => game.state().radio);
   const level = () => p.game((game) => game.sound.state().level);
@@ -170,7 +170,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     await p.page.waitForTimeout(350);
   };
   const reload = async (query = '') => {
-    await p.page.goto(`${new URL(p.page.url()).origin}/?paused=1&mode=right&volume=1${query}`);
+    await p.page.goto(`${new URL(p.page.url()).origin}/?paused=1&mode=right&footsteps=0&volume=1${query}`);
     await p.page.waitForFunction(() => window.__game?.ready);
     await p.game((game) => game.ready.then(() => game.time.resume()));
   };

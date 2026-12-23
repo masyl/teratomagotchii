@@ -177,7 +177,7 @@ Do this before your next build/release
    Something in the hand when the page closes is found lying on the table.
 2. **Time away does not count.** Gotchii's states go on from where they were left; he does not get hungry while the game is closed.
 3. **Reset menu.** A button at the right end of the bar, or key R. "Gotchii": clean, fed, combed, rested, dry, right side out, back at his
-   starting place. "Scene": every object back at its place, the sponge dry and the spoon empty, the lamp lit, the ambiences off, the sound effects on and the volume at its
+   starting place. "Scene": every object back at its place, the sponge dry and the spoon empty, the lamp lit, the ambiences off, the sound effects and the footsteps on and the volume at its
    default. Each acts at once, without asking. The objects leave the hands with "Scene"; Gotchii stays where he is. The player's own choices
    (language, vision, hands, pixel size, skin, forearms) are never reset.
 4. **Auto-update.** An open game looks for a new version every 30 seconds and when its tab shows again. When there is one it saves,
@@ -190,6 +190,7 @@ Do this before your next build/release
 * Sounds when you use the objects with each others
 * Sounds when using objects on Gotchii
 * A cheap rigidy desk radio you can turn on or off, that plays a selection of 5 instrumental stations: smooth jazz, rock, bossa nova, funk. Create a cheap music generator for each style, should never repeat.
+* footstep comming in and out at random interval between 3 and 7 minutes (as if one of his parent is walking around) the house
 
 ## 11. Decisions taken for those requests (all provisional)
 
@@ -222,3 +223,11 @@ Do this before your next build/release
    within a piece, with changes, as in any song.
 9. **It stays as it was left**: on or off, and the station, are saved with the game, and "Reset › Scene" turns it off, at the first station.
    After a reload the music starts again with the first click or key, somewhere in another piece.
+10. **The footsteps.** An adult walks somewhere else in the house: steps come from far away, get louder and clearer, cross from one side to the other, and
+   fade away. Sometimes they stop near the door for a few seconds, then go on or turn back; nobody ever comes in. They are thuds
+   through walls and floor, with a creak of the boards now and then. Each walk has another way, pace and length (about a quarter to two thirds of a minute).
+   Gotchii does not react to them.
+11. **When.** 3 to 7 minutes of real time, drawn anew each time, from the start of one walk to the start of the next; the first one as long after the first
+   click, touch or key. Pausing the game does not stop them, and a reload starts the wait again.
+12. **Their switch**, "Footsteps in the house", is under "Sound effects" in the sound menu. They are on at the start, since they belong to the house; the choice is
+   remembered, and "Reset › Scene" switches them on again. The volume is for them too.

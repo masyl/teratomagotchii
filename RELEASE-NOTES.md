@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · Footsteps in the house
+
+- Every 3 to 7 minutes somebody walks around the house, as if it were one of his parents: muffled steps come from far away, pass by behind the wall or stop near the door for a moment, and go away again. The floor creaks now and then.
+- No two walks are alike: another way through the house, another pace, another length.
+- The first one comes 3 to 7 minutes after your first click, touch or key.
+- The sound menu has a new switch, "Footsteps in the house". It is on at the start, the game remembers your choice, and Reset › Scene switches it on again. The volume slider is for them too.
+
+Known rough edges: nobody has heard them; they were only measured (they come up out of silence and go back into it, they are muffled, they move from side to side, they never overlap, the waits are always between 3 and 7 minutes), so whether they sound like a person walking, and whether they are too loud or too faint, is open. A reload, also one by an update, starts the wait again. In a tab that is hidden the browser may let them come up to about a minute late. Nobody has sat through the real wait: the checks let it pass at once. On a phone the open sound menu is one row taller. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
 ## 2026-12-22 · Five stations on the radio
 
 - Touch the dial of the radio to go to the next station: smooth jazz, rock, bossa nova, funk, lo-fi hip hop, and around again. The needle and the knob turn, with a burst of static in between. The sound menu goes through them too.

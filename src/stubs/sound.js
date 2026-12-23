@@ -1,13 +1,13 @@
 import { clamp } from '../util/math.js';
 
-/** Stub sound: which ambiences are on, the radio, whether there are effects and how loud, kept, stored and announced; nothing is heard. */
+/** Stub sound: which ambiences are on, the radio, whether there are effects and footsteps, and how loud, kept, stored and announced; nothing is heard. */
 const AMBIENCES = ['rain', 'storm', 'birds', 'tv', 'fan'];
 const STATIONS = ['jazz', 'rock', 'bossa', 'funk', 'lofi'];
 
 export function createSound({ settings, events }) {
   const stored = settings.get('sound');
   const volume = Number(settings.get('volume'));
-  const announce = () => events.emit('sound', { active: [...sound.active], effects: sound.effects, volume: sound.volume });
+  const announce = () => events.emit('sound', { active: [...sound.active], effects: sound.effects, footsteps: footsteps.on, volume: sound.volume });
   const tell = () => events.emit('radio', radio.state());
   const radio = {
     stations: STATIONS,
@@ -31,8 +31,19 @@ export function createSound({ settings, events }) {
     },
     state: () => ({ on: radio.on, station: radio.station }),
   };
+  const footsteps = {
+    on: !!settings.get('footsteps'),
+    set(on) {
+      if (footsteps.on === !!on) return;
+      footsteps.on = !!on;
+      settings.set('footsteps', footsteps.on);
+      announce();
+    },
+    toggle: () => footsteps.set(!footsteps.on),
+  };
   const sound = {
     radio,
+    footsteps,
     ambiences: AMBIENCES,
     active: AMBIENCES.filter((id) => Array.isArray(stored) && stored.includes(id)),
     effects: !!settings.get('effects'),
@@ -61,9 +72,10 @@ export function createSound({ settings, events }) {
       radio.reset();
       for (const id of [...sound.active]) sound.set(id, false);
       sound.setEffects(settings.defaultOf('effects'));
+      footsteps.set(settings.defaultOf('footsteps'));
       sound.setVolume(settings.defaultOf('volume'));
     },
-    state: () => ({ context: 'none', active: [...sound.active], effects: sound.effects, volume: sound.volume, level: 0 }),
+    state: () => ({ context: 'none', active: [...sound.active], effects: sound.effects, footsteps: footsteps.on, volume: sound.volume, level: 0 }),
     update() {},
   };
   return sound;

@@ -17,7 +17,7 @@ narration, no guided mini-game, no win or lose.
 - **World**: simple low-poly geometry with low-colour pixel textures, drawn on the
   same pixel grid as the hands (five densities to choose from, §5), posterised and dithered.
 - **Skin**: one colour for the player's hands and for Gotchii, who is made from him (§4).
-- **Sound**: five ambiences that can be mixed, a desk radio whose music is made up as it plays, and the short sounds of what the hands do, all synthesised (§11).
+- **Sound**: five ambiences that can be mixed, a desk radio whose music is made up as it plays, the short sounds of what the hands do, and somebody's footsteps in the house every few minutes, all synthesised (§11).
 - **Vision**: the world is authored in full colour and shown colour-deficient by default (§11).
 - Vanilla JS modules, Vite, three.js 0.186. Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included. No framework, no physics engine, no asset files.
 
@@ -59,15 +59,16 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `update=0|1` (auto-update),
-`sound=rain,fan`, `radio=0|1`, `station=<id>` (the desk radio), `effects=0|1` (the sound effects), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
-skin, forearms, lamp, sound, effects, volume, auto-update) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+`sound=rain,fan`, `radio=0|1`, `station=<id>` (the desk radio), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+skin, forearms, lamp, sound, effects, footsteps, volume, auto-update) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp` (default true), `sound` (a list of
-ambience ids, default empty), `effects` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station` (what the address says of the radio, else undefined), `stub`, `only`
+ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station` (what the address says of the radio, else undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
+A check that waits for silence starts with `footsteps=0`, or a walk may come into it.
 Each `launch` of the harness has its own empty browser storage, so a check inherits nothing from another run; a check that
 wants what was saved reloads its page. A check that needs a real build and its releases gives `launch` the `url` of
 `serveSite()` (`scripts/lib/site.mjs`), which serves one with the live site's cache headers and builds the next one with `release()`. `fresh=1` boots without loading the game state; it counts once: the parameter
@@ -179,7 +180,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `objects`: where each one lies and its turn, its flags (`wet`, `loaded`), what is left in the sponge | database |
 | `scene`: the id of the current scene | database |
 | `radio`: on or off, and the station | database |
-| language, vision, mode, density, skin, forearms, lamp, ambiences, effects on or off, volume, auto-update | settings (`localStorage`, §2) |
+| language, vision, mode, density, skin, forearms, lamp, ambiences, effects on or off, footsteps on or off, volume, auto-update | settings (`localStorage`, §2) |
 | the hands and what they hold, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
 What is held, or falling, is saved as lying on the table under where it is. A thing that was never moved is saved
@@ -189,7 +190,7 @@ as such, and starts from the scene's spawn, which depends on the shape of the wi
 
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn.
 - `reset.scene()`: `objects.reset()`, `scenes.reset()`, `sound.reset()`. Every object back at its place in its first state
-  (the hands let them go), the lamp lit, the view to the front, all ambiences off, the radio off and at its first station, the effects on, the default volume. The current scene stays, and so does Gotchii.
+  (the hands let them go), the lamp lit, the view to the front, all ambiences off, the radio off and at its first station, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii.
 - Neither touches language, vision, mode, density, skin, forearms or auto-update.
 
 **The rule: what a package adds to its state joins its `reset()`**, and a new package that is part of the scene is called from
@@ -239,7 +240,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `forearms` | `{ on }` | look |
 | `lamp` | `{ on }` | scenes |
 | `radio` | `{ on, station }` | sound |
-| `sound` | `{ active, effects, volume }` | sound |
+| `sound` | `{ active, effects, footsteps, volume }` (footsteps: on or off) | sound |
 | `scene` | `{ id }` | scenes |
 | `mode` | `{ mode, forced, reason }` | controls |
 | `grab`, `release` | `{ id, sides }` (`sides`: `['left']`, `['right']` or both) | controls |
@@ -777,9 +778,9 @@ vision.modes, vision.mode, vision.set(mode), vision.cycle(), vision.chunk
 ```
 
 **Sound** (`src/sound/`): five ambiences, in this order: `rain`, `storm`, `birds`, `tv`, `fan`. Each is on
-or off by itself, so they mix. On top of them, the **effects**: short sounds of what the hands do, on or off together. Everything is synthesised with WebAudio; there are no audio files. The
+or off by itself, so they mix. On top of them, the **effects**: short sounds of what the hands do, on or off together; and the **footsteps** of somebody in the house, now and then. Everything is synthesised with WebAudio; there are no audio files. The
 AudioContext is created or resumed on the first user gesture (pointerdown, keydown, or pointerup, since browsers
-do not take a finger's pointerdown for a gesture) while something is on (effects count), so ambiences that were stored as on
+do not take a finger's pointerdown for a gesture) while something is on (effects and footsteps count), so ambiences that were stored as on
 start at the first gesture after a reload. It is suspended about a second after the last ambience has faded
 out; with the effects on, after 10 s of silence, so that the next one is not late. The sound runs on the audio clock: `update` does nothing, and pausing the game does not stop it.
 
@@ -791,8 +792,9 @@ sound.effects, sound.setEffects(on)
 sound.volume               // 0..1; of everything
 sound.setVolume(v)
 sound.radio                // the desk radio, below
-sound.reset()              // no ambience, the radio off, the effects on, the default volume
-sound.state()              // { context: 'none' | 'suspended' | 'running', active, effects, volume, level }
+sound.footsteps            // somebody in the house, below
+sound.reset()              // no ambience, the radio off, the effects and the footsteps on, the default volume
+sound.state()              // { context: 'none' | 'suspended' | 'running', active, effects, footsteps (on or off), volume, level }
                            //   level: RMS of the master output now, 0 when silent
 sound.peak()               // for the checks, real package only: the largest sample of the output now
 sound.played               // for the checks, real package only: the names of the last effects heard
@@ -828,6 +830,26 @@ A change emits `radio`. What it plays is made up as it goes, in three layers:
 
 The seed is another one in every game, so nothing is heard twice. **The stations go on while nobody listens**: their clock is the page's, and a station composes what
 it missed when it is tuned in again (after 10 minutes, it is found in a new piece).
+
+**The footsteps** (`src/sound/footsteps.js`): an adult walks by behind the walls, or up to the door, and away again. They are not an ambience: they come
+by themselves, they have a switch of their own, and the switch of the effects does not touch them.
+
+```js
+sound.footsteps.on, sound.footsteps.set(on), sound.footsteps.toggle()
+sound.footsteps.start()    // called at every gesture: the first one draws the first wait
+sound.footsteps.walk()     // for the checks, real package only: a walk now → what drawWalk made up, or null (off, before
+                           //   the first gesture, or while there is one)
+sound.footsteps.walking    // for the checks, real package only
+sound.footsteps.next()     // for the checks, real package only: seconds until the next walk; null while none is to come
+```
+
+- **When**: 180 to 420 s, evenly drawn (`drawDelay`), from the first gesture, or from switching them on, to the first walk, then from the start of each walk to the
+  start of the next. It is the page's clock, so a pause of the game does not count, and nothing of it is saved. A walk lasts 14 to 40 s, and there is never more than one. The
+  audio context may rest in between; a walk wakes it. Switching them off fades out the walk that is heard.
+- **A walk** (`drawWalk(rnd)`) is numbers only, without audio: a person (stride, pace, how uneven, socks or shoes), a way through the house (past the
+  door; past it with a stop; or there and back), and from it the time, loudness, dullness and side of every step, with a creak of the floor here and there.
+- **Its sound** (`buildWalk`) is the recipe of a voice (`createVoice`), all put on the clock at once: a low thud of the heel and the ball of the foot on boards, through two
+  low-pass filters that open as it comes nearer, with the echo of a hallway. It has something above 150 Hz, for small speakers. The engine plays it as it plays an ambience.
 
 **Effects.** `foley.js` listens to the game's events and plays effects by name; `effects.js` holds one recipe per name,
 `{ gain, build(v, t, { strength, pitch }) }`. A new thing that sounds adds its recipe and, if no event says when, an event
@@ -878,7 +900,7 @@ The names in brackets are `data-ui` attributes; the checks find each control by 
 **popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press, left or right, does not reach the scene).
 No control keeps the focus, since Space and Tab are the hands' keys; the colour input holds it only while its
 picker is open, and the next key takes it away and still reaches the hands. `sound-menu`:
-one toggle per ambience (`sound-<id>`), the radio (`sound-radio`) with its station beside it (`sound-station`: the next one), the effects (`sound-effects`) and the volume (`sound-volume`). `skin-menu`: one swatch per
+one toggle per ambience (`sound-<id>`), the radio (`sound-radio`) with its station beside it (`sound-station`: the next one), the effects (`sound-effects`), the footsteps (`sound-footsteps`) and the volume (`sound-volume`). `skin-menu`: one swatch per
 preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `reset-menu`: `reset-gotchii` and
 `reset-scene`; a choice acts at once and closes it. On a narrow screen the right side of the bar takes two rows, and
 the text of a locked mode goes under them.
@@ -906,6 +928,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
 | `scripts/check-lamp.mjs` | integration | the scene's light: the lamp, touching it, its pool, the hands under it, the faint room, and how things stand out in it, by skin, neglect, vision and density (§6.3, §10) |
 | `scripts/check-radio.mjs` | integration | the radio: the notes of each station, its sound measured offline, and the radio in the game (§10, §11) |
+| `scripts/check-footsteps.mjs` | sound | the footsteps: the numbers of many waits and walks, some walks measured offline, one live, the switch (§11) |
 | `scripts/check-store.mjs` | integration | the saved state across reloads, held things, broken records, no database (§4) |
 | `scripts/check-update.mjs` | integration | auto-update on real builds: a release, no answer, the switch, no reload loop (§4) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
@@ -924,7 +947,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`) |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
-| `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
+| `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a
@@ -939,7 +962,7 @@ packages call those callbacks themselves); `gotchii` (a sphere interactable in t
 care numbers that rise, `applyCare` that changes them, contact zones (top `hair`, a low front spot `mouth`,
 else `skin`), callbacks counted in `game.gotchii.calls`); `objects` (three boxes whose callbacks are
 counted in `game.objects.calls[id]`, also `.calls` on each interactable: `sponge` one hand, `basin` two hands, `towel` either, that fall to the table); `vision`
-(identity chunk, mode state); `sound` (the full API without audio: state, settings and events, the radio's too, which is not saved; `context` `'none'`, `level` 0); `hud` (nothing visible).
+(identity chunk, mode state); `sound` (the full API without audio: state, settings and events, the radio's too, which is not saved, and the footsteps' switch; `context` `'none'`, `level` 0); `hud` (nothing visible).
 
 ## 13. `window.__game`: the debug and verification API
 

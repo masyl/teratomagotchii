@@ -10,8 +10,8 @@ const IDS = ['rain', 'storm', 'birds', 'tv', 'fan'];
 /** Real time for a fade to be over and the context to follow, ms. */
 const SETTLE = 1500;
 
-// The effects have their own check (check-effects.mjs): here they are off, and stay so after the reload.
-const h = await launch({ only: ['sound', 'hud'], query: 'effects=0' });
+// The effects and the footsteps have their own checks: here they are off, and stay so after the reload.
+const h = await launch({ only: ['sound', 'hud'], query: 'effects=0&footsteps=0' });
 const ui = (name) => h.page.locator(`[data-ui="${name}"]`);
 const state = () => h.game((game) => game.sound.state());
 const set = (id, on) => h.game((game, [id, on]) => game.sound.set(id, on), [id, on]);
@@ -22,7 +22,7 @@ const db = (x) => `${(20 * Math.log10(x)).toFixed(1)} dB`;
 try {
   // --- Before any gesture ---
   assert.deepEqual(await h.game((game) => game.sound.ambiences), IDS);
-  assert.deepEqual(await state(), { context: 'none', active: [], effects: false, volume: 0.6, level: 0 });
+  assert.deepEqual(await state(), { context: 'none', active: [], effects: false, footsteps: false, volume: 0.6, level: 0 });
   // Playwright's evaluate itself counts as a gesture for Chrome, so say that there was none.
   await h.game(() => Object.defineProperty(navigator, 'userActivation', { value: { hasBeenActive: false }, configurable: true }) && null);
   await set('fan', true);
@@ -30,7 +30,7 @@ try {
   await set('fan', false);
   await h.game(() => delete navigator.userActivation);
   await h.game((game) => (game.sound.set('kazoo', true), game.sound.setVolume(NaN)));
-  assert.deepEqual(await state(), { context: 'none', active: [], effects: false, volume: 0.6, level: 0 });
+  assert.deepEqual(await state(), { context: 'none', active: [], effects: false, footsteps: false, volume: 0.6, level: 0 });
   await h.page.mouse.click(640, 400);
   assert.equal((await state()).context, 'none', 'no audio while nothing is on');
 
@@ -100,7 +100,7 @@ try {
     await h.page.waitForFunction(() => window.__game?.ready);
     await h.page.evaluate(() => window.__game.ready.then(() => {}));
     await settle();
-    assert.deepEqual(await state(), { context: 'none', active: ['rain'], effects: false, volume: 0.6, level: 0 });
+    assert.deepEqual(await state(), { context: 'none', active: ['rain'], effects: false, footsteps: false, volume: 0.6, level: 0 });
     await gesture();
     await settle();
     assert.equal((await state()).context, 'running');

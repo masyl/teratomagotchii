@@ -45,6 +45,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `sound.fan` | Soft fan noise | Bruit doux de ventilateur |
 | `sound.radio` | Radio | Radio |
 | `sound.effects` | Sound effects | Effets sonores |
+| `sound.footsteps` | Footsteps in the house | Pas dans la maison |
 | `sound.volume` | Volume | Volume |
 | `radio.next` | Next station after {name} | Poste suivant, après {name} |
 | `radio.jazz` | Smooth jazz | Smooth jazz |
