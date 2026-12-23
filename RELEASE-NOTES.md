@@ -13,6 +13,11 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The game remembers the date. "Reset › Scene" goes back to your device's.
 
 Known rough edges: the date changes nothing else in the game yet, not even the light. The hand covers the days below the one it points at. On a phone the words run over the days beside them, and at the largest pixel size the page cannot be read: the line in the corner says it. To go far, turn the pages one by one. Nobody has heard its two sounds, a felt pen and a page that turns. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · Flashlight, a correction
+
+- Taking the lit flashlight off the desk ("Objects to try"), or going to another place, takes its light away too: it stayed on the desk. "Reset › Scene" now also puts out one that the address (`flashlight=1`) lit.
+
+Known rough edges: none new.
 
 ## 2026-12-23 · Flashlight
 

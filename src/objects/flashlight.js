@@ -70,7 +70,8 @@ function behave(game, it) {
   world.add(light, light.target);
 
   let on = false;
-  // For the checks and to show someone: ?flashlight=1, until the player has it in hand.
+  // For the checks and to show someone: ?flashlight=1, until the player switches it, or a reset.
+  let started = false;
   let asked = new URLSearchParams(location.search).get('flashlight');
   let reach = BEAM.reach;
   const lens = new THREE.Vector3();
@@ -100,6 +101,7 @@ function behave(game, it) {
 
   /** Where it shines now, and what that does to him. */
   function shine(dt) {
+    started = true;
     it.object3D.updateMatrixWorld(true);
     it.body.localToWorld(lens.set(LENS, 0, 0));
     axis.copy(X).transformDirection(it.body.matrixWorld);
@@ -145,7 +147,10 @@ function behave(game, it) {
       asked = null;
       game.events.emit('act', { id: it.id, what: on ? 'on' : 'off' });
     },
+    /** Put away, or left at another place: its light goes with it. */
+    gone: () => void (light.intensity = 0),
     lay(own) {
+      if (started && !own) asked = null;
       on = !!own?.on;
       aim.identity();
       light.intensity = 0;
