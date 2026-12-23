@@ -443,7 +443,7 @@ export class GrabSystem {
       const point = spot.point.clone();
       point.x += holding.length === 2 ? (signOf(hold.sides[0]) * this.game.config.hand.gap) / 2 : 0;
       if (!it.footprint) return { hold, point }; // not a thing of the grid
-      const place = placement.find(it, { x: point.x, z: point.z, yaw: it.restYaw?.() ?? 0 }, { also }) ?? this.wayBack(hold);
+      const place = placement.find(it, { x: point.x, z: point.z, yaw: it.restYaw?.() ?? 0 }, { also, reach: true }) ?? this.wayBack(hold);
       if (place && !place.slot) also.push({ it, spot: place });
       return { hold, point, spot: place };
     });
@@ -555,7 +555,7 @@ export class GrabSystem {
     if (!spot && !force) spot = this.seatFor([hold], this.spots[sides[0]], { leave: true });
     if (!spot && it.footprint) {
       const { x, z } = it.object3D.position;
-      spot = this.game.placement.find(it, { x, z, yaw: it.restYaw?.() ?? 0 }) ?? this.wayBack(hold);
+      spot = this.game.placement.find(it, { x, z, yaw: it.restYaw?.() ?? 0 }, { reach: !force }) ?? this.wayBack(hold);
       if (!spot && !force) {
         this.refuse(it, sides, 'full');
         return false;

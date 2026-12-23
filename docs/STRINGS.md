@@ -247,6 +247,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.scissors` | the hair scissors | les ciseaux à cheveux |
 | `action.snip` | Snip | Couper |
 | `object.crank` | Crank of the music box | Manivelle de la boîte à musique |
+| `action.stand` | Stand it up | Mettre debout |
+| `action.lay` | Lay it flat | Coucher |
 | `object.door` | Door | Porte |
 | `object.note` | Note | Note |
 | `held.note` | the note | la note |

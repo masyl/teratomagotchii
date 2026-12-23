@@ -96,7 +96,7 @@ Toma it is noted for that later step.
 | Object | On Gotchii | Changes |
 | --- | --- | --- |
 | Blanket | Draped over him he settles; fully covered and inside-out he sleeps deeper. Pulled off suddenly: a startled squeak. | fatigue ↓ faster, warmth ↑, mood ↑ |
-| Pillow | Sat on it he is higher and calmer. Pressed on him (gently) he flattens and springs back. | mood ↑; too hard: mood ↓ |
+| Pillow | Sat on it he is higher and calmer. Pressed on him (gently) he flattens and springs back. Stood on its edge beside him it is a wall he leans on, and it shelters him. | mood ↑; too hard: mood ↓ |
 | Hot-water bottle | Held against him he leans into it and goes pinker. Too long: he sweats (dirt ↑). | warmth ↑, later dirt ↑ |
 | Plush rabbit | Placed beside him he leans on it. Wiggled at him it is play; left on top of him he sulks. | mood ↑ |
 | Music box | Wound and set down, he sways; his eyes droop as it slows. A finger on its crank stops it, and lets it go on. | fatigue ↓ while it plays, mood ↑ |

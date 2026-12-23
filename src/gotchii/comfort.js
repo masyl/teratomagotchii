@@ -41,6 +41,22 @@ export function createComfort(game) {
     for (const [state, rate] of Object.entries(rival ? onTop : comfort.company ? soothes : {})) soothe({ state, amount: rate * dt, by: 'rabbit' });
   }
 
+  /** The pillow, stood up right beside him or behind him: he leans on it. */
+  function walled(dt, soothe) {
+    const { near, aside, soothes } = CARE.comfort.wall;
+    const it = game.interactables.get('pillow');
+    const him = game.interactables.get('gotchii');
+    const wall = him?.spot && !him.heldBy.length ? it?.wall?.() : null;
+    comfort.wall = null;
+    if (!wall) return;
+    const [dx, dz] = [wall.x - him.spot.x, wall.z - him.spot.z];
+    const lies = Math.abs(Math.sin(wall.yaw)) < 0.5; // along x: behind or before him
+    const [far, off] = lies ? [dz, dx] : [dx, dz];
+    if (Math.abs(far) > near || Math.abs(off) > aside) return;
+    comfort.wall = { x: lies ? 0 : Math.sign(far), z: lies ? Math.sign(far) : 0, side: lies ? (far < 0 ? 'behind' : 'before') : far < 0 ? 'left' : 'right' };
+    for (const [state, rate] of Object.entries(soothes)) soothe({ state, amount: rate * dt, by: 'pillow' });
+  }
+
   /** The lullaby. */
   function listen(dt, soothe) {
     const { droop: [first, last], soothes, muffled } = CARE.comfort.music;
@@ -86,6 +102,16 @@ export function createComfort(game) {
     },
     /** Seconds that he has been too warm. */
     hot: 0,
+    /** The pillow stands against him: which way, { x, z } of length 1, and `side`; or null. */
+    wall: null,
+    /** Whether it is between him and `from` (world), a place no higher than its top. */
+    shields(from) {
+      const him = game.interactables.get('gotchii');
+      if (!comfort.wall || !him?.spot) return false;
+      const [dx, dz] = [from.x - him.spot.x, from.z - him.spot.z];
+      const { above, cosine } = CARE.comfort.wall;
+      return (dx * comfort.wall.x + dz * comfort.wall.z) / (Math.hypot(dx, dz) || 1) > cosine && from.y - him.object3D.position.y < above;
+    },
     /** The rabbit sits beside him: which way, { x, z } of length 1, or null. */
     company: null,
     /** 0..1: how much he minds what sits on his head. */
@@ -113,12 +139,13 @@ export function createComfort(game) {
       const cover = slots.guest('gotchii.cover');
       warm(dt, soothe);
       rabbit(dt, soothe);
+      walled(dt, soothe);
       listen(dt, soothe);
       gaze(dt);
       comfort.glare = damp(comfort.glare, comfort.dazzle, comfort.dazzle > comfort.glare ? 9 : 2.5, dt);
       comfort.dazzle = 0;
       const around = [slots.guest('gotchii.under') ?? slots.guest('gotchii.pocket'), cover ?? head, comfort.seated && game.interactables.get('pillow')].filter((it) => it && CARE.comfort.by[it.id]);
-      const goal = Math.max(comfort.company ? CARE.comfort.rabbit.settles : 0, comfort.music ? CARE.comfort.music.settles : 0, CARE.comfort.snow.settles * comfort.snow, ...around.map(({ id }) => CARE.comfort.by[id].settles));
+      const goal = Math.max(comfort.wall ? CARE.comfort.wall.settles : 0, comfort.company ? CARE.comfort.rabbit.settles : 0, comfort.music ? CARE.comfort.music.settles : 0, CARE.comfort.snow.settles * comfort.snow, ...around.map(({ id }) => CARE.comfort.by[id].settles));
       comfort.settled = damp(comfort.settled, goal, goal > comfort.settled ? CARE.comfort.settling : CARE.comfort.waking, dt);
       comfort.veil = damp(comfort.veil, cover && !cover.falling ? 1 : 0, 14, dt);
       comfort.top = damp(comfort.top, head ? 1 : 0, 12, dt);

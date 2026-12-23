@@ -2323,6 +2323,35 @@ async function suite(h, size, narrow) {
     }, [stage, narrow ? [11, 0, 16] : [18, 0, 14]]);
     assert.deepEqual(s, ['gotchii.cover', 'rabbit', 'dog', 'left', null, []]);
   });
+
+  await check(`103 the pillow stood up beside him with the button: he leans on it, and Reset lays it flat${tag}`, async () => {
+    await g(async (game) => {
+      play.fresh('both');
+      await play.go('bed');
+      game.reset.scene();
+      game.controls.setMode('both');
+      game.time.advance(1);
+      play.tap('pillow');
+    });
+    await h.page.click(ui('action'));
+    const s = await g((game) => {
+      game.time.advance(0.5);
+      const { x, z } = game.interactables.get('gotchii').spot;
+      play.tap([x, 0, z - 10]);
+      game.time.advance(1);
+      return [game.gotchii.wall, game.controls.state().holding.left];
+    });
+    await h.shot(`integration-103${tag.replace(/\W+/g, '-')}`);
+    const after = await g(async (game) => {
+      game.reset.scene();
+      game.time.advance(1);
+      const flat = game.gotchii.wall;
+      await play.go('desk');
+      play.fresh('right');
+      return [flat, game.debug.errors];
+    });
+    assert.deepEqual([...s, ...after], ['behind', null, null, []]);
+  });
 }
 
 const h = await launch({ query: 'mode=right' });

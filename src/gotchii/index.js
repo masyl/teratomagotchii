@@ -390,6 +390,10 @@ export function createGotchii(game) {
       events.emit('felt', { how: 'warm' });
       if (comfort.hot > warmth.bearable) care.dirt = clamp(care.dirt + warmth.sweat * dt);
     },
+    /** The side the pillow stands on right against him, 'left', 'right', 'behind' or 'before', or null. */
+    get wall() {
+      return comfort.wall?.side ?? null;
+    },
     /** The rabbit sits beside him. */
     get company() {
       return !!comfort.company;
@@ -423,7 +427,7 @@ export function createGotchii(game) {
      * he looks at it and squints; from behind it goes through him, and from close by, `close` 0..1.
      */
     shine({ from, amount, dark, close = 0, dt, by }) {
-      if (comfort.hidden) return;
+      if (comfort.hidden || comfort.shields(from)) return;
       const { through, soothes, least } = CARE.comfort.light;
       dirAt(from);
       const behind = clamp((through[0] - dir.z) / (through[0] - through[1]));
@@ -452,7 +456,7 @@ export function createGotchii(game) {
     },
     /** A puff of spray from `from` (world), `amount` 0..1 of it: he is damp and cooler. In his face he blinks and draws back. */
     mist({ from, amount, by }) {
-      if (gotchii.wrapped) return;
+      if (gotchii.wrapped || comfort.shields(from)) return;
       const { mist } = CARE;
       gotchii.applyCare({ kind: 'mist', amount: mist.wet * amount, point: gotchii.contact(from, 60)?.point, tool: by });
       comfort.cool(mist.cools * amount);
@@ -469,7 +473,7 @@ export function createGotchii(game) {
     },
     /** Wind from the fan along `way` (world), `amount` 0..1, for `dt`: dry, cool, his hair streams. */
     blow({ way, amount, dt, by }) {
-      if (gotchii.wrapped || !(dt > 0)) return;
+      if (gotchii.wrapped || !(dt > 0) || comfort.shields(q.copy(way).multiplyScalar(-20).add(object.position))) return;
       const { blow } = CARE;
       const cools = blow.cools * (wet > CARE.wet.eases.from ? blow.damp : 1);
       gotchii.applyCare({ kind: 'air', amount: blow.dries * amount * dt, tool: by });
@@ -917,7 +921,8 @@ export function createGotchii(game) {
     dress.update(dt, { soothe: gotchii.soothe, say: dressed });
     body.glow.update(dt);
     const { lean: onIt, shrugs } = CARE.comfort.rabbit;
-    against.lerp(comfort.company ? q.set(comfort.company.x, 0, comfort.company.z).multiplyScalar(onIt) : q.set(0, 0, 0), 1 - Math.exp(-1.8 * dt));
+    const leans = comfort.wall ?? comfort.company;
+    against.lerp(leans ? q.set(leans.x, 0, leans.z).multiplyScalar(comfort.wall ? CARE.comfort.wall.lean : onIt) : q.set(0, 0, 0), 1 - Math.exp(-1.8 * dt));
     if (comfort.sulk < 0.5) shrugAt = time + 1.5;
     else if (time > shrugAt) {
       // He would have it off.

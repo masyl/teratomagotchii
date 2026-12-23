@@ -23,7 +23,7 @@ export function createOutline(game) {
     if (slot) slots.matrix(it, slot, ghost.matrix);
     else ghost.matrix.makeRotationY(yaw).setPosition(x, (scenes.current.supportAt(x, z) ?? 0) + it.def.rest, z);
     ghost.updateMatrixWorld(true);
-    ghost.children[0].userData.show?.({ flags: it.flags ?? {}, charge: it.charge, hold: null, lies: slot ?? null, width: 0, time: 0 });
+    ghost.children[0].userData.show?.({ flags: it.flags ?? {}, charge: it.charge, hold: null, lies: slot ?? null, width: 0, time: 0, ...it.own?.ghost?.() });
     return ghost;
   }
 

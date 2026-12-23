@@ -942,6 +942,17 @@ The words of the plan (docs/SCENES.md parts 4 and 5.1) that had no code yet, eac
 4. **The dog has an eye**, a hole that the hand does not have.
 5. **They talk** while the button is held or the hand moves: ears fold, a jaw drops, and Toma does a whispered voice. Gotchii laughs under the blanket.
 
+### 41.4 The pillow as a wall
+
+> A seat, a wall, a gentle squash.
+
+The plan does not say what the wall is for. The reading taken:
+
+1. **The button stands the pillow on its long edge**, and lays it flat again. It goes right against Gotchii, on his left, his right or behind him, whichever is nearest to where the player points. Never before him: it would hide him. On the free duvet it can stand anywhere.
+2. **He leans on it and settles**, half as much as he can.
+3. **It shelters him on its side**: spray, wind and the beam of the flashlight from there do not reach him, and the ball comes back off it. From above, everything does.
+4. **He does not sit on it while it stands**, and it does not squash him.
+
 ## 42. Lightning and thunder, 2026-12-23
 
 No words of the owner for this one beyond "Storm" among the ambient sounds. Decisions taken (all provisional):

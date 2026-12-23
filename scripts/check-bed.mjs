@@ -39,6 +39,15 @@ function install() {
     },
     away: (seconds = 1.5) => (debug.moveTo([0, 0, 24]), time.advance(seconds)),
     held: () => controls.state().holding,
+    /** A place on the screen where the pointer finds it, or null. */
+    pointAt(id) {
+      const middle = debug.screenOf(id);
+      for (let r = 0; r < 90; r += 3) for (let a = 0; a < 12; a++) {
+        const [x, y] = [middle.x + r * Math.cos(a / 2), middle.y + r * Math.sin(a / 2)];
+        if (game.interactables.pick(game.pointer.ray((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2))?.it.id === id) return [x, y];
+      }
+      return null;
+    },
     of: (id) => objects.get(id),
     /** What fatigue does in `seconds`. */
     rests(seconds = 5) {
@@ -232,6 +241,7 @@ async function suite(size) {
     if (!only || only === 'pillow') {
       await open('fresh=1&scene=bed');
       const phone = size[0] < 500;
+      if (!phone) await sounds(['pillow.stand', 'pillow.lay']);
       await check('pillow: on its own squares, he on his', async () => {
         const s = await g((game) => {
           bed.fresh('right');
@@ -344,8 +354,136 @@ async function suite(size) {
         assert.deepEqual(s, { nested: true, faults: [] });
         assert(rest.fell === null && rest.still === 'pillow.seat' && rest.nested && Math.abs(rest.factor - 2.2) < 0.1, JSON.stringify(rest));
       });
+      await check('pillow: stood up with the button it is a wall: beside him where there is room, behind him when that is pointed at; he leans on it and settles', async () => {
+        const out = {};
+        for (const where of ['beside', 'behind']) {
+          const s = await g((game, where) => {
+            bed.fresh('both');
+            const him = game.interactables.get('gotchii');
+            bed.act = () => document.querySelector('[data-ui="action"]').click();
+            const lean = () => new (game.camera.matrixWorld.constructor)().copy(him.seat('cover', new (game.camera.matrixWorld.constructor)())).elements;
+            const before = lean();
+            bed.tap('pillow');
+            const label = document.querySelector('[data-ui="action"]').innerText;
+            bed.act();
+            game.time.advance(0.5);
+            const { x, z } = him.spot;
+            // On a phone the free side is his left.
+            const at = where === 'behind' ? [x, 0, z - 10] : [x + (innerWidth < 500 ? -9 : 9), 0, z + 1];
+            game.debug.moveTo(at);
+            game.time.advance(0.6);
+            const hint = game.controls.landing('left')?.beside;
+            const felt = bed.felt.length;
+            bed.tap(at, 1);
+            const wall = game.gotchii.wall;
+            bed.away(4);
+            const after = lean();
+            const pillow = bed.of('pillow');
+            return {
+              label, hint, wall, up: pillow.own.save().up, label2: pillow.actionKey, squashed: bed.felt.slice(felt).includes('squash'), faults: solid.faults(),
+              // Which way he leans, his up in the world, along x and z.
+              lean: [after[4] - before[4], after[6] - before[6]].map((v) => +v.toFixed(2)), found: !!bed.pointAt('pillow'),
+            };
+          }, where);
+          await h.shot(`pillow-wall-${where}${suffix}`);
+          out[where] = s;
+        }
+        const side = phone ? 'left' : 'right';
+        for (const [where, wall] of [['beside', side], ['behind', 'behind']]) {
+          const s = out[where];
+          assert.deepEqual([s.label, s.hint, s.wall, s.up, s.label2, s.squashed, s.faults, s.found], ['Stand it up', 'gotchii', wall, true, 'action.lay', false, [], true], JSON.stringify(s));
+        }
+        assert(out.beside.lean[0] * (phone ? -1 : 1) > 0.05 && out.behind.lean[1] < -0.05, JSON.stringify(out));
+        return { beside: out.beside.lean, behind: out.behind.lean };
+      });
+      await check('pillow: the wall keeps spray, wind and light away from him on its side, and only there', async () => {
+        const s = await g((game) => {
+          bed.fresh('both');
+          const him = game.interactables.get('gotchii');
+          const pillow = bed.of('pillow');
+          const V = game.camera.position.constructor;
+          const at = him.object3D.position.clone();
+          const from = (x, y, z) => at.clone().add(new V(x, y, z));
+          const wall = (yaw, x, z) => {
+            pillow.own.prepare({ up: true });
+            const spot = game.placement.find(pillow, { x: him.spot.x + x, z: him.spot.z + z, yaw });
+            pillow.object3D.position.set(spot.x, 2.5, spot.z);
+            pillow.own.lay({ up: true });
+            Object.assign(pillow, { spot, yaw: spot.yaw, slot: null, lying: true, falling: false });
+            game.time.advance(0.2);
+            return game.gotchii.wall;
+          };
+          const reached = (point) => {
+            game.gotchii.setCare({ wet: 0, fatigue: 0 });
+            game.gotchii.mist({ from: point, amount: 1, by: 'mister' });
+            return game.gotchii.wet > 0;
+          };
+          const out = { without: reached(from(0, 2, -20)), wall: wall(0, 0, -11.4) };
+          out.spray = [reached(from(0, 2, -20)), reached(from(0, 2, 20)), reached(from(20, 2, 0)), reached(from(0, 18, -14))];
+          const count = (how) => bed.felt.filter((it) => it === how).length;
+          const wind = (way) => {
+            const before = count('blow');
+            game.gotchii.blow({ way, amount: 1, dt: 1 / 60, by: 'handfan' });
+            return count('blow') > before;
+          };
+          out.wind = [wind(new V(0, 0, 1)), wind(new V(0, 0, -1))];
+          game.gotchii.shine({ from: from(0, 2, -20), amount: 1, dark: 1, dt: 1 / 60, by: 'flashlight' });
+          game.time.advance(0.1);
+          out.glow = game.gotchii.glow;
+          return out;
+        });
+        assert.deepEqual(s, { without: true, wall: 'behind', spray: [false, true, true, true], wind: [false, true], glow: 0 }, JSON.stringify(s));
+      });
+      await check('pillow: standing it takes nobody and nothing under it, and with him on it it is not stood up; a reload keeps it standing, Reset › Scene lays it down', async () => {
+        const s = await g(async (game) => {
+          bed.fresh('both');
+          bed.tap('gotchii');
+          bed.tap('pillow', 2);
+          const { x, z } = bed.of('pillow').spot;
+          bed.tap([x - 5, 2.4, z + 4.5]);
+          const why = [];
+          const off = game.events.on('refuse', ({ id, why: what }) => why.push(id, what));
+          bed.act();
+          game.time.advance(0.6);
+          const out = { held: bed.held().right, why, up: !!bed.of('pillow').own.save().up };
+          bed.fresh('both');
+          bed.tap('pillow');
+          bed.act();
+          game.time.advance(0.5);
+          out.slots = ['gotchii', 'musicbox'].map((id) => game.slots.open(game.interactables.get(id), id === 'gotchii' ? 'pillow.seat' : 'pillow.under'));
+          const him = game.interactables.get('gotchii').spot;
+          bed.tap([him.x, 0, him.z - 10], 2);
+          out.at = { ...bed.of('pillow').spot };
+          await game.store.save();
+          return out;
+        });
+        assert.deepEqual([s.held, s.why, s.up, s.slots], ['pillow', ['pillow', 'busy'], false, [false, false]], JSON.stringify(s));
+        await open('renderer=classic');
+        const again = await g((game) => (game.time.advance(1), [bed.of('pillow').spot, game.gotchii.wall, solid.faults()]));
+        await h.shot(`pillow-wall-classic${suffix}`);
+        assert.deepEqual(again, [s.at, 'behind', []]);
+        const after = await g((game) => (game.reset.scene(), game.time.advance(1), [!!bed.of('pillow').own.save().up, game.gotchii.wall, solid.faults()]));
+        assert.deepEqual(after, [false, null, []]);
+        await open('fresh=1&scene=bed&pillow=up');
+        const asked = await g((game) => {
+          game.time.advance(1);
+          const up = !!bed.of('pillow').own.save().up;
+          game.reset.scene();
+          game.time.advance(1);
+          return [up, !!bed.of('pillow').own.save().up, solid.faults()];
+        });
+        assert.deepEqual(asked, [true, false, []]);
+        await open('fresh=1&scene=bed');
+      });
       await check('pillow: a reload keeps all three together; the resets put him on the duvet', async () => {
-        await g((game) => game.store.save());
+        await g((game) => {
+          bed.fresh('both');
+          bed.tap('gotchii');
+          bed.tap('pillow', 2);
+          bed.tap('blanket');
+          bed.tap('gotchii', 2);
+          return game.store.save();
+        });
         await open('renderer=classic');
         const s = await g((game) => {
           game.time.advance(1);
