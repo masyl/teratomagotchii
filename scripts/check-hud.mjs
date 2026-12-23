@@ -104,6 +104,18 @@ await run({}, async (h, ui) => {
   }
   assert.deepEqual(seen, [4, 6, 9, 2, 3].map((n) => [n, n]));
 
+  // Forearms: on at the start, by the button and by B.
+  const arms = () => h.game((game) => [game.handLook.forearms, game.state().forearms, JSON.parse(localStorage.getItem('ttg:settings')).forearms, document.activeElement === document.body]);
+  assert.equal(await h.game((game) => game.handLook.forearms), true);
+  assert.equal(await ui('forearms').getAttribute('title'), 'Forearms: shown (B)');
+  await ui('forearms').click();
+  assert.deepEqual(await arms(), [false, false, false, true]);
+  assert.equal(await ui('forearms').getAttribute('title'), 'Forearms: hidden (B)');
+  await h.page.keyboard.press('b');
+  assert.deepEqual(await arms(), [true, true, true, true]);
+  await h.page.keyboard.press('Control+b');
+  assert.equal(await h.game((game) => game.handLook.forearms), true);
+
   // Sound: five toggles that mix, and a volume.
   await h.game((game) => {
     window.said = [];
@@ -298,7 +310,7 @@ await run({ size: [390, 844], query: 'lang=fr' }, async (h, ui) => {
   await h.game((game) => game.debug.click('sponge'));
   await h.shot('hud-mobile');
   assert.deepEqual(await overflows(h), []);
-  for (const name of ['mode-left', 'mode-right', 'mode-both', 'vision', 'lang', 'density', 'sound', 'skin', 'action']) {
+  for (const name of ['mode-left', 'mode-right', 'mode-both', 'vision', 'lang', 'density', 'forearms', 'sound', 'skin', 'action']) {
     const { width, height } = await ui(name).boundingBox();
     assert(width >= 40 && height >= 40, `${name} is a finger wide: ${width}×${height}`);
   }

@@ -11,6 +11,8 @@ const DEFAULTS = {
   density: CONFIG.pixel.step,
   /** A preset id of core/skin.js, or '#rrggbb'. */
   skin: 'beige',
+  /** Whether the arms show; without them the hands dissolve at the wrist. */
+  forearms: true,
   /** The ambiences that are on. */
   sound: [],
   volume: 0.6,
@@ -32,6 +34,7 @@ function readUrl(search) {
   for (const name of ['lang', 'vision', 'mode']) if (q.get(name)) out[name] = q.get(name);
   if (q.get('px')) out.density = Number(q.get('px')) - 1;
   if (q.get('skin')) out.skin = q.get('skin').replace(/^(?=[0-9a-f]{6}$)/i, '#');
+  if (q.get('forearms')) out.forearms = q.get('forearms') !== '0';
   if (q.has('sound')) out.sound = list('sound');
   if (q.get('volume')) out.volume = Number(q.get('volume'));
   return out;

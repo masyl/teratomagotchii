@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · Forearms on or off
+
+- A new button in the bar (or the `B` key) switches the forearms off and on. Off, there is no arm: each hand fades out to nothing at the wrist, in dithered pixels, whatever it does or holds.
+- The game starts with the forearms on, as before, and remembers your choice.
+
+Known rough edges: the switch is instant, with no transition; at the largest pixel size the fade is only a few pixels long; behind a fading wrist you see whatever is there, such as the other hand. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it on a real phone.
+
 ## 2026-12-22 · One pixel size, ambient sounds, skin colour
 
 - The hands and the world now always share the same pixel size, on every screen.

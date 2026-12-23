@@ -6,10 +6,11 @@ import { createHandMaterial } from './handMaterial.js';
 
 /**
  * The look of Toma's hands (ARCHITECTURE §6.3): flat, in the player's skin colour, crisp pixels, a thin dark outline,
- * dithered tones, a slight tint from the scene's light, forearms that dissolve.
+ * dithered tones, a slight tint from the scene's light, forearms that dissolve, or none: then the hands
+ * themselves dissolve at the wrist.
  */
 export function createHandLook(game) {
-  const { camera } = game;
+  const { camera, settings, events } = game;
 
   // Shared by both hands and both forearms.
   const material = {
@@ -19,6 +20,7 @@ export function createHandLook(game) {
     uLift: { value: new THREE.Vector3(1.8, 0.6, 8) },
     uEdgeFade: { value: new THREE.Vector2(0.01, 0.1) },
     uNearFade: { value: new THREE.Vector2(4, 10) },
+    uWristFade: { value: new THREE.Vector3(-3, 3.5, 0) },
   };
   const chunk = {
     glsl: HAND_LOOK_GLSL,
@@ -62,6 +64,13 @@ export function createHandLook(game) {
     edgeInset: 0.03,
     /** An arm is never shorter than this, cm: near the edge it leaves the screen while it dissolves. */
     fadeLeast: 13,
+    /** Without forearms, a hand seen from its heel: gone this far under the wrist on the screen, over this length, cm. */
+    heelEnd: 1.5,
+    frontLength: 4.5,
+    /** Whether the arms show; setForearms writes it. */
+    get forearms() {
+      return material.uWristFade.value.z === 0;
+    },
   };
   const number = (name, holder, key) =>
     Object.defineProperty(params, name, { enumerable: true, get: () => holder[key], set: (v) => void (holder[key] = v) });
@@ -94,20 +103,38 @@ export function createHandLook(game) {
   number('edgeEnd', material.uEdgeFade.value, 'y'); // … solid here
   number('nearStart', material.uNearFade.value, 'x'); // cm from the camera
   number('nearEnd', material.uNearFade.value, 'y');
+  number('wristStart', material.uWristFade.value, 'x'); // without forearms, cm past the wrist: solid until here …
+  number('wristEnd', material.uWristFade.value, 'y'); // … gone here
+
+  const showForearms = (on) => void (material.uWristFade.value.z = on ? 0 : 1);
+  showForearms(settings.get('forearms') !== false);
 
   // A hand and its forearm share one depth bias, or a raised one would cut the wrist with a line.
   const bias = { left: { value: 0 }, right: { value: 0 } };
-  const ofSide = (side) => ({ ...material, uDepthBias: bias[side], uSide: { value: side === 'left' ? 1 : 2 } });
+  const makeFront = () => ({ uWrist: { value: new THREE.Vector3() }, uWristDown: { value: new THREE.Vector3(0, -1, 0) }, uWristFront: { value: new THREE.Vector3(0, 1, 0) } });
+  const front = { left: makeFront(), right: makeFront() };
+  const ofSide = (side) => ({ ...material, ...front[side], uDepthBias: bias[side], uSide: { value: side === 'left' ? 1 : 2 } });
 
   return {
     chunk,
     params,
+    get forearms() {
+      return params.forearms;
+    },
+    /** Forearms, or hands that dissolve at the wrist. Persists and emits 'forearms'. */
+    setForearms(on) {
+      if (!!on === params.forearms) return;
+      showForearms(on);
+      settings.set('forearms', params.forearms);
+      events.emit('forearms', { on: params.forearms });
+    },
     createMaterial: (side) => createHandMaterial(ofSide(side)),
     createForearm: (side) =>
       createForearm(side, {
         material: createHandMaterial(ofSide(side), { forearm: true }),
         camera,
         params,
+        front: front[side],
       }),
     /** Any of: `direction` world vector to the light, `tint` '#rrggbb', `ambient` 0..1. */
     setLight({ direction, tint, ambient }) {

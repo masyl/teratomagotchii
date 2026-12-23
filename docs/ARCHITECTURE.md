@@ -13,7 +13,7 @@ narration, no guided mini-game, no win or lose.
   desk top). Gotchii, his pet teratoma, sits right in front. Six care objects lie around him.
 - **Hands**: the picked skin colour (beige by default), flat, crisp stair-stepped silhouette, one-pixel dark outline, two or three
   dithered tones, a slight tint from the scene's light (the White Knuckle look). Forearms dissolve
-  before they reach the screen edge.
+  before they reach the screen edge; they can be switched off, and the hands then dissolve at the wrist.
 - **World**: simple low-poly geometry with low-colour pixel textures, drawn on the
   same pixel grid as the hands (five densities to choose from, §5), posterised and dithered.
 - **Skin**: one colour for the player's hands and for Gotchii, who is made from him (§4).
@@ -57,10 +57,11 @@ the integration pass.
 
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
+`forearms=0|1`,
 `sound=rain,fan`, `volume=0.5`, `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
-skin, sound, volume) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+skin, forearms, sound, volume) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
-(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `sound` (a list of
+(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `sound` (a list of
 ambience ids, default empty), `volume` (0..1, default 0.6) (all stored by `set`), and the session-only `hud`, `paused` (booleans), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session.
@@ -163,6 +164,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `lang` | `{ lang }` | i18n |
 | `pixel` | `{ step, size }` | pipeline |
 | `skin` | `{ tone, hex, shades }` | skin |
+| `forearms` | `{ on }` | look |
 | `sound` | `{ active, volume }` | sound |
 | `scene` | `{ id }` | scenes |
 | `mode` | `{ mode, forced, reason }` | controls |
@@ -174,7 +176,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `vision` | `{ mode }` | vision |
 
 **Keys**: `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
-`V` cycle vision, `P` cycle pixel density, `L` switch language, `H` debug panel, `Esc` close a popover (hud). No other package binds keys.
+`V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `L` switch language, `H` debug panel, `Esc` close a popover (hud). No other package binds keys.
 
 ## 5. Render pipeline
 
@@ -198,12 +200,12 @@ two targets because the hands keep their own depth buffer and data format.
 fades and grows with height.
 
 **tHands contract** (written by the hand material, §6.3): `R` light 0..1 before toning, `G`
-solidity (1 on the hand, falling to 0 along the forearm), `B` linear view depth in cm (the
+solidity (1 on the hand, falling to 0 along the forearm, or across the wrist when the forearms are off), `B` linear view depth in cm (the
 material's depth bias included), `A` 0 where nothing was drawn, 1 on the left hand and
 forearm, 2 on the right one (a line separates the two hands where they touch). `B` also holds the
 **lift**: the heel of the hand and the forearm are drawn nearer than they are (1.8 cm at the wrist, 0.6
 more per cm toward the elbow, at most 8), so the table and what lies on it do not cut a low arm in two.
-The holes of a dissolving forearm count as covered, at the far end of the depth buffer.
+The holes of a dissolving forearm or wrist count as covered, at the far end of the depth buffer.
 
 **Depth between the two targets.** The composite reads the scene depth at each pixel and linearises
 it. A hand pixel shows only if its depth (`B`) is not behind that scene depth plus 0.4 cm. So a hand
@@ -303,6 +305,7 @@ createHandLook(game) → {
   chunk,                              // the handLook look chunk (§5)
   createMaterial(side),               // ShaderMaterial for the skinned mesh; writes tHands; uniforms.uDepthBias
   createForearm(side) → { object, update({ wrist, elbow, handQuaternion }) },
+  forearms, setForearms(on),          // whether the arms show; persists; emits 'forearms'
   setLight({ direction, tint, ambient }),   // world direction to the light, '#rrggbb', 0..1
   params,                             // live numbers (tones, thresholds, outline colour, fade range)
 }
@@ -317,8 +320,16 @@ mirror) and puts it on `HANDS_LAYER`; `wrist`, `elbow` are world points and `han
 rotation of `gripMatrix` (a proper rotation on both sides). Its solidity reaches 0 before the screen edge and before the near plane wherever
 the hand is. An arm is never planned shorter than `params.fadeLeast` (13 cm): low in the view it runs
 off the screen while it dissolves, and the material ends it before the last pixels. `createForearm` in
-`forearm.js` itself takes `(side, { material, camera, params })`; a hand and its forearm share one
-`uDepthBias`. `handMaterial.js` has its own copy of the composite's `bayer4` table: keep them the same.
+`forearm.js` itself takes `(side, { material, camera, params, front })`; a hand and its forearm share one
+`uDepthBias`. 
+**Without forearms** `createForearm` draws only a short wrist straight out of the heel, and the hand's own
+material takes part in the fade: solid until `params.wristStart` (−3 cm, inside the heel), gone at
+`params.wristEnd` (3.5 cm past the wrist). A heel turned to the eye hides what is past it, so the more the
+hand points away from the eye, the more a second fade counts: a front across the screen that ends under the wrist
+(`params.heelEnd`) and is `params.frontLength` long. It spares everything more than 11 cm from the wrist.
+The forearm's `update` writes that front to uniforms the hand and its wrist share (`uWrist`, `uWristDown`,
+`uWristFront`). The fade is in the hand, not on the screen: a hand at the edge of the screen is simply cut by it.
+`handMaterial.js` has its own copy of the composite's `bayer4` table: keep them the same.
 `setLight` takes any part of its argument and uses only the hue of `tint`. `scenes` calls it on scene entry.
 
 ## 7. Controls (package `controls`: `src/input/`)
@@ -644,7 +655,7 @@ A change persists and emits `sound`.
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `sound.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `sound.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
@@ -652,7 +663,7 @@ and emits `lang`.
 **HUD** (`src/ui/`): DOM inside `#hud`, which has `pointer-events: none`: each control sets
 `pointer-events: auto` for itself. It lies over the canvas, reading `game` and events only. Always visible, small: the
 three mode buttons (locked look while forced), the vision button, the language button, the pixel density button (`density`: goes around the five and
-shows the size), the sound button (`sound`), the skin button (`skin`: shows the colour), and an action
+shows the size), the forearms button (`forearms`: a hand with or without its arm), the sound button (`sound`), the skin button (`skin`: shows the colour), and an action
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
 control mode and each hand's source and holding; vision mode; pixel density;
 Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead buttons (+1 min,
@@ -705,8 +716,8 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a
 back wall, two lights, the `desk` bounds and spawns, working `supportAt`/`raycastSupport`, a
-pass-through chunk); `look` (plain white material writing the tHands contract, a cylinder forearm, a
-chunk that draws covered pixels white); `controls` (mode state and events, both hands following the
+pass-through chunk); `look` (plain white material writing the tHands contract, a cylinder forearm that
+`setForearms` shows or hides, a chunk that draws covered pixels white); `controls` (mode state and events, both hands following the
 pointer in an idle pose; a press grabs the picked interactable with the nearer hand, writes its
 transform from `gripMatrix × hold.one` every frame and calls `onGrab`, `onHeld`, `onRelease`; a
 press on a `touch` interactable calls `onPoke`; a press on a two-hand thing emits `refuse` (`why`: `'two-hands'`, or `'busy'` when no hand is free); `F` calls `onAction('primary')`; a second press
@@ -725,7 +736,7 @@ counted in `game.objects.calls[id]`, also `.calls` on each interactable: `sponge
 game.ready                   // Promise resolved after the first rendered frame
 game.loaded                  // { scene: 'real' | 'stub' | 'fallback', … }
 game.state()                 // one JSON snapshot: { loaded, lang, vision, pixel: { step, size },
-                             //   skin: { tone, hex }, sound: sound.state(), scene, controls: controls.state(),
+                             //   skin: { tone, hex }, forearms, sound: sound.state(), scene, controls: controls.state(),
                              //   hands: { left: hand.state(), right: hand.state() }, gotchii: gotchii.state(),
                              //   objects: objects.state() }
 game.time.pause(), game.time.resume(), game.time.advance(seconds)

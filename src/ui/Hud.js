@@ -52,7 +52,7 @@ export class Hud {
     addEventListener('keydown', () => document.activeElement?.type === 'color' && document.activeElement.blur(), true);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('keydown', (e) => this._key(e));
-    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'sound', 'skin']) game.events.on(name, () => this.refresh());
+    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'forearms', 'sound', 'skin']) game.events.on(name, () => this.refresh());
     this.setDebug(game.settings.get('hud'));
   }
 
@@ -220,7 +220,7 @@ export class Hud {
       'div.bar',
       {},
       el('div.hands', {}, modes, lock),
-      el('div.tools', {}, el('div.group', {}, vision, lang), el('div.group', {}, density, this._sound(), this._skin())),
+      el('div.tools', {}, el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin())),
     );
   }
 
@@ -235,21 +235,38 @@ export class Hud {
     return el('div.pop', {}, button, box);
   }
 
+  /** Two icons of which one shows: the first while `get()` is true. */
+  _eitherIcon(get, onName, offName) {
+    const [on, off] = [icon(onName), icon(offName)];
+    this._bind(get, (yes) => {
+      on.toggleAttribute('hidden', !yes);
+      off.toggleAttribute('hidden', yes);
+    });
+    return [on, off];
+  }
+
+  _forearms() {
+    const { handLook } = this.game;
+    const says = () => this._pair('forearms.label', this._t(handLook.forearms ? 'forearms.on' : 'forearms.off'));
+    return this._button(
+      'forearms',
+      { name: () => this._t('text.key', { label: says(), key: 'B' }), onClick: () => this._toggleForearms() },
+      ...this._eitherIcon(() => handLook.forearms, 'forearm', 'noForearm'),
+    );
+  }
+
+  _toggleForearms() {
+    const { handLook } = this.game;
+    handLook.setForearms(!handLook.forearms);
+  }
+
   _sound() {
     const { sound } = this.game;
-    const [on, off] = [icon('sound'), icon('muted')];
-    this._bind(
-      () => sound.active.length > 0,
-      (heard) => {
-        on.toggleAttribute('hidden', !heard);
-        off.toggleAttribute('hidden', heard);
-      },
-    );
     return this._popover(
       'sound',
       {
         name: () => this._pair('sound.label', sound.active.map((id) => this._t(`sound.${id}`)).join(', ') || this._t('sound.none')),
-        children: [on, off],
+        children: this._eitherIcon(() => sound.active.length > 0, 'sound', 'muted'),
       },
       this._text('h2', () => this._t('sound.label')),
       ...sound.ambiences.map((id) =>
@@ -446,6 +463,7 @@ export class Hud {
     if (e.code === 'KeyV') this.game.vision.cycle();
     else if (e.code === 'KeyL') this._nextLang();
     else if (e.code === 'KeyP') this.game.pipeline.cycleDensity();
+    else if (e.code === 'KeyB') this._toggleForearms();
     else if (e.code === 'Escape') this.setMenu(null);
     else if (e.code === 'KeyH') this.setDebug(!this.debugOpen);
   }

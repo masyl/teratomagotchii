@@ -1,7 +1,7 @@
 # Tera Tōma Gotchii: design intent
 
-This file is the source of truth for what the owner asked. Parts 1, 2 and 4 are his words,
-copied verbatim (spelling included). Parts 3 and 5 list the decisions made for the prototype that he has
+This file is the source of truth for what the owner asked. Parts 1, 2, 4 and 6 are his words,
+copied verbatim (spelling included). Parts 3, 5 and 7 list the decisions made for the prototype that he has
 not confirmed. How the prototype is built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. The owner's request (verbatim)
@@ -129,3 +129,13 @@ Clarification on the pixel size difference.
    ebony, and Gotchii's first pink) and any other colour.
 4. **One skin colour** for the hands and for Gotchii: his skin starts beige too, and his signs of neglect
    are shifts from the picked colour.
+
+## 6. The owner's next batches, 2026-12-22 (verbatim, each line added when it is built)
+
+* Add a toggle for the forearms. When off, the hand fade out to nothing.
+
+## 7. Decisions taken for those batches (all provisional)
+
+1. **Forearms.** A button in the bar, or key B. They are on at the start and the choice is remembered. The
+   switch is instant. When off, each hand dissolves in the same dither as the forearms did, from 3 cm inside its heel to
+   3.5 cm past the wrist; a hand seen from its heel dissolves toward the bottom of its outline instead.

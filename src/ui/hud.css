@@ -333,7 +333,7 @@
     align-items: flex-end;
   }
   #hud .lock {
-    max-width: calc(100vw - 210px);
+    max-width: calc(100vw - 255px);
   }
   #hud .pop {
     position: static;

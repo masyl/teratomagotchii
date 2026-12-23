@@ -459,7 +459,7 @@ async function suite(h, size, narrow) {
     const holding = { left: 'gotchii', right: 'gotchii' };
     for (const lang of ['en', 'fr']) {
       await g((game, lang) => game.i18n.setLang(lang), lang);
-      for (const name of ['density', 'sound', 'skin', 'sound-menu', 'skin-menu']) {
+      for (const name of ['density', 'forearms', 'sound', 'skin', 'sound-menu', 'skin-menu']) {
         const id = name.split('-menu')[0];
         if (name.endsWith('-menu')) await h.page.click(ui(id));
         const b = await box(name);
@@ -505,9 +505,69 @@ async function suite(h, size, narrow) {
     assert(!(await isOpen('skin')));
   });
 
-  await check(`15 density, sound and skin survive a reload${tag}`, async () => {
+  await check(`16 forearms on and off, by the button and by B${tag}`, async () => {
+    // Pixels the hands and their arms change.
+    const measure = () =>
+      g((game) => {
+        const { pipeline } = game;
+        const [w, hh] = pipeline.sizes.hand;
+        const gl = pipeline.renderer.getContext();
+        const read = () => {
+          pipeline.render();
+          const out = new Uint8Array(w * hh * 4);
+          gl.readPixels(0, 0, w, hh, gl.RGBA, gl.UNSIGNED_BYTE, out);
+          return out;
+        };
+        const show = (on) => {
+          for (const hand of Object.values(game.hands)) for (const o of [hand.mirror, hand.forearm.object]) o.visible = on;
+        };
+        const withHands = read();
+        show(false);
+        const without = read();
+        show(true);
+        pipeline.render();
+        let drawn = 0;
+        for (let i = 0; i < withHands.length; i += 4) if ([0, 1, 2].some((c) => withHands[i + c] !== without[i + c])) drawn++;
+        return drawn;
+      });
+    const palm = () => g((game) => game.debug.screenOf(game.hands.right.markerWorld('palm_center')));
+    const drawn = {};
+    for (const mode of ['left', 'right', 'both']) {
+      await g((game, mode) => (play.fresh(mode), game.debug.moveTo([0, 0, 4]), game.time.advance(1)), mode);
+      const on = await measure();
+      const at = await palm();
+      await (mode === 'both' ? h.page.keyboard.press('b') : h.page.click(ui('forearms')));
+      assert(await unfocused(), 'no focus left');
+      assert.equal(await g((game) => (game.time.advance(1 / 60), game.state().forearms)), false);
+      const off = await measure();
+      assert(off < on - 50 && off > on * 0.3, `${mode}: ${on} then ${off} pixels`);
+      const same = await palm();
+      assert(Math.hypot(at.x - same.x, at.y - same.y) < 1, 'the hand itself does not move');
+      await h.shot(`forearms-off-${mode}${narrow ? '-390x844' : ''}`);
+      await h.page.keyboard.press('b');
+      assert.equal(await g((game) => (game.time.advance(1 / 60), game.state().forearms)), true);
+      drawn[mode] = [on, off];
+    }
+    // Holding works the same without them, at every density.
+    await h.page.keyboard.press('b');
+    for (const [id, mode] of [['sponge', 'right'], ['basin', 'both'], ['gotchii', 'both']]) {
+      const held = await g((game, [id, mode]) => (play.fresh(mode), play.tap(id, 1), game.state().controls.holding.right), [id, mode]);
+      assert.equal(held, id);
+      await h.shot(`forearms-off-${id}${narrow ? '-390x844' : ''}`);
+    }
+    for (const step of [0, 1, 2, 3, 4]) {
+      await g((game, step) => (game.pipeline.setDensity(step), game.time.advance(0)), step);
+      await h.shot(`forearms-off-density-${step + 1}${narrow ? '-390x844' : ''}`);
+    }
+    await h.page.keyboard.press('b');
+    await g((game) => (game.pipeline.setDensity(1), play.fresh('right')));
+    return drawn;
+  });
+
+  await check(`15 density, forearms, sound and skin survive a reload${tag}`, async () => {
     await g((game) => game.sound.setVolume(0.5));
     await h.page.click(ui('density')); // 3 → 4 px
+    await h.page.click(ui('forearms'));
     await h.page.click(ui('sound'));
     await h.page.click(ui('sound-rain'));
     await h.page.click(ui('sound-fan'));
@@ -528,14 +588,15 @@ async function suite(h, size, narrow) {
     await g(install);
     const after = await dressed();
     assert(far(after.hand, before.hand) < 12 && far(after.body, before.body) < 12, `the hand and Gotchii: ${JSON.stringify([before, after])}`);
-    const s = await g((game) => ({ px: game.pipeline.pixel.size, same: String(game.pipeline.sizes.hand) === String(game.pipeline.sizes.scene), tone: game.skin.tone, lit: game.handLook.params.lit, sound: game.sound.state() }));
-    assert.deepEqual(s, { px: 4, same: true, tone: 'chestnut', lit: '#9a623d', sound: { context: 'none', active: ['rain', 'fan'], volume: 0.5, level: 0 } });
+    const s = await g((game) => ({ px: game.pipeline.pixel.size, same: String(game.pipeline.sizes.hand) === String(game.pipeline.sizes.scene), forearms: game.handLook.forearms, tone: game.skin.tone, lit: game.handLook.params.lit, sound: game.sound.state() }));
+    assert.deepEqual(s, { px: 4, same: true, forearms: false, tone: 'chestnut', lit: '#9a623d', sound: { context: 'none', active: ['rain', 'fan'], volume: 0.5, level: 0 } });
     await h.page.mouse.click(size[0] / 2, size[1] * 0.8);
     await h.page.waitForFunction(() => window.__game.sound.state().level > 1e-4, null, { timeout: 5000 });
     await g((game) => {
       for (const id of game.sound.active) game.sound.set(id, false);
       game.sound.setVolume(0.6);
       game.skin.set('beige');
+      game.handLook.setForearms(true);
       game.pipeline.setDensity(1);
       game.controls.setMode('right');
     });
@@ -669,22 +730,23 @@ try {
       play.fresh('left');
       game.vision.set('mono');
       game.pipeline.setDensity(3);
+      game.handLook.setForearms(false);
       game.skin.set('honey');
       game.sound.set('fan', true);
       game.sound.setVolume(0.4);
     });
-    const read = () => g((game) => [game.i18n.lang, game.vision.mode, game.controls.mode, game.pipeline.pixel.size, game.skin.tone, game.sound.active, game.sound.volume]);
+    const read = () => g((game) => [game.i18n.lang, game.vision.mode, game.controls.mode, game.pipeline.pixel.size, game.handLook.forearms, game.skin.tone, game.sound.active, game.sound.volume]);
     const url = new URL(h.page.url());
     const open = async (query) => {
       await h.page.goto(`${url.origin}/?paused=1${query}`);
       await h.page.waitForFunction(() => window.__game?.ready);
       await g((game) => game.ready);
     };
-    const stored = ['fr', 'mono', 'left', 6, 'honey', ['fan'], 0.4];
+    const stored = ['fr', 'mono', 'left', 6, false, 'honey', ['fan'], 0.4];
     await open('');
     assert.deepEqual(await read(), stored);
-    await open('&lang=en&vision=full&mode=both&px=5&skin=a1b2c3&sound=rain,birds&volume=0.2');
-    assert.deepEqual(await read(), ['en', 'full', 'both', 9, 'custom', ['rain', 'birds'], 0.2]);
+    await open('&lang=en&vision=full&mode=both&px=5&forearms=1&skin=a1b2c3&sound=rain,birds&volume=0.2');
+    assert.deepEqual(await read(), ['en', 'full', 'both', 9, true, 'custom', ['rain', 'birds'], 0.2]);
     await open('');
     assert.deepEqual(await read(), stored);
   });
