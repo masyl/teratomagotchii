@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · Things sound when you use them with each other
+
+- The sponge splashes when it goes into the basin, louder when it goes in fast; water runs off it and drips when it comes out.
+- The spoon clinks against the bowl and scoops the mush with a wet sound, and the mush lets go when it comes out.
+- They follow the "Sound effects" switch and the volume.
+
+Known rough edges: nobody has heard these sounds, they were only measured; the drops that keep falling from a wet sponge in your hand are silent; other pairs of things (the towel over the basin, the brush over the bowl) do nothing to each other and make no sound. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
 ## 2026-12-22 · Things sound when you pick them up and put them down
 
 - Each thing has its own sound when you take it and when it lands: the sponge squishes, the towel rustles, the brush taps, the spoon clinks, the bowl knocks, the basin knocks and sloshes, and Gotchii squeaks softly.

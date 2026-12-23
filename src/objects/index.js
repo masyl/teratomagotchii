@@ -52,6 +52,7 @@ export function createObjects(game) {
       },
       onGrab: () => {
         it.lastTip = null;
+        it.dipped = false;
         it.spread = 1;
         it.speed = 0;
         it.heldFor = 0;
@@ -154,6 +155,7 @@ export function createObjects(game) {
       it.charge = 1;
       if (!it.dipped && container.def.gives === 'wet') drips.emit(tip, { count: 5, burst: 45 });
     }
+    if (dipped !== it.dipped) events.emit('dip', { id: it.id, into: container.id, dipped, speed: it.speed });
     it.dipped = dipped;
   }
 

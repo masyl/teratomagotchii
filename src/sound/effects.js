@@ -47,6 +47,21 @@ function slosh(v, t, loud, pitch) {
   for (let i = 0; i < 4; i++) bubble(v, t + v.random(0.05, 0.7), v.random(350, 900) * pitch, 0.12 * loud * v.random(0.4, 1), v.random(0.04, 0.09));
 }
 
+/** Drops that fall one after the other into water, fewer and fainter over `seconds`. */
+function drops(v, t, count, seconds, loud, pitch) {
+  for (let i = 0; i < count; i++) {
+    const at = (i / count) ** 1.6 * seconds + v.random(0, 0.06);
+    bubble(v, t + at, v.random(750, 1700) * pitch, loud * lerp(1, 0.35, i / count) * v.random(0.6, 1), v.random(0.03, 0.06));
+  }
+}
+
+/** Mush pushed around: thick, wet, low. */
+function squelch(v, t, loud, pitch) {
+  puff(v, t, 'pink', loud, 0.03, 0.12, { from: 420 * pitch, to: 1100 * pitch, Q: 2.5 });
+  puff(v, t + 0.11, 'pink', 0.7 * loud, 0.03, 0.14, { from: 1000 * pitch, to: 350 * pitch, Q: 2.5 });
+  bubble(v, t + v.random(0.08, 0.16), 300 * pitch, 0.2 * loud, 0.06);
+}
+
 /** Wet flesh giving way. */
 function squish(v, t, loud, pitch) {
   puff(v, t, 'pink', loud, 0.02, 0.16, { from: 900 * pitch, to: 260 * pitch, Q: 1.6 });
@@ -91,6 +106,24 @@ export const EFFECTS = {
       puff(v, t + 0.015, 'pink', 0.8 * loud, 0.03, 0.14, { from: 600 * pitch, to: 1100 * pitch });
     },
   },
+  'sponge.dip': {
+    gain: 0.9,
+    build(v, t, { strength, pitch }) {
+      const loud = impact(strength);
+      // The slap on the water, the spray, then what falls back.
+      puff(v, t, 'brown', 1.2 * loud, 0.006, 0.1, { type: 'lowpass', from: 600 * pitch, to: 180 });
+      puff(v, t + 0.01, 'white', 0.4 * loud, 0.02, 0.22, { from: 2600 * pitch, to: 900 * pitch, Q: 0.6 });
+      slosh(v, t + 0.06, 0.7 * loud, pitch);
+      drops(v, t + 0.18, 5, 0.5, 0.14 * loud, pitch);
+    },
+  },
+  'sponge.lift': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      puff(v, t, 'pink', 0.6, 0.06, 0.25, { from: 700 * pitch, to: 1500 * pitch, Q: 1 });
+      drops(v, t + 0.08, 9, 1.1, 0.2, pitch);
+    },
+  },
   'towel.grab': { gain: 1.1, build: (v, t, { pitch }) => rustle(v, t, 5, 0.26, 1, pitch) },
   'towel.land': {
     gain: 1,
@@ -128,6 +161,23 @@ export const EFFECTS = {
         strike(v, at, 1950 * pitch * v.random(0.96, 1.04), 0.3 * loud * share, METAL);
         at += (0.05 + 0.06 * strength) * (0.4 + share);
       }
+    },
+  },
+  'spoon.dip': {
+    gain: 0.7,
+    build(v, t, { strength, pitch }) {
+      // The spoon against the bowl, then into the mush.
+      strike(v, t, 2100 * pitch, 0.18 * impact(strength), METAL);
+      strike(v, t + 0.004, 690 * pitch, 0.2 * impact(strength), ENAMEL);
+      squelch(v, t + 0.06, 1.1, pitch);
+    },
+  },
+  'spoon.lift': {
+    gain: 0.7,
+    build(v, t, { pitch }) {
+      squelch(v, t, 0.8, pitch * 1.15);
+      bubble(v, t + 0.2, 260 * pitch, 0.3, 0.07);
+      strike(v, t + v.random(0.1, 0.16), 2250 * pitch, 0.06, METAL);
     },
   },
   'bowl.grab': { gain: 0.6, build: (v, t, { pitch }) => strike(v, t, 720 * pitch, 0.28, ENAMEL) },

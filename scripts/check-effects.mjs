@@ -117,6 +117,31 @@ try {
   await click('spoon');
   one(await heard(), 'spoon.grab');
 
+  // --- One thing used with another ---
+  for (const [tool, container] of [['sponge', 'basin'], ['spoon', 'bowl']]) {
+    await fresh('right');
+    await click(tool);
+    await heard();
+    await listen();
+    await h.page.mouse.click(...(await move(container)), { delay: 500 });
+    await move(FREE);
+    const got = await heard();
+    assert.deepEqual(got.names, [`${tool}.dip`, `${tool}.lift`]);
+    assert(got.max > HEARD, `${tool} in the ${container} is heard (${got.max})`);
+    console.log(`ok    ${tool} in and out of the ${container}: level ${db(got.max)} dB, then silence`);
+    // Over something else it does nothing.
+    await listen();
+    await move('towel');
+    await wait(400);
+    assert.deepEqual((await heard()).names, []);
+  }
+  // A tool that trembles on the surface.
+  await g((game) => {
+    game.sound.played.length = 0;
+    for (let i = 0; i < 20; i++) game.events.emit('dip', { id: 'sponge', into: 'basin', dipped: i % 2 === 0, speed: 20 });
+  });
+  assert((await heard()) && (await g((game) => game.sound.played.length)) <= 2);
+
   // --- Off, volume, and a storm of effects ---
   await fresh('right');
   await g((game) => game.sound.setEffects(false));
@@ -201,6 +226,7 @@ try {
   }
   const height = (name) => all[name].height;
   assert(height('spoon.grab') > 1.5 * height('bowl.grab') && height('bowl.grab') > 1.5 * height('basin.grab'), 'metal over enamel over a hollow basin');
+  assert(height('spoon.dip') < height('spoon.grab'), 'the mush is lower than bare metal');
   assert(height('towel.grab') > 1.5 * height('sponge.grab'), 'a rustle is higher than a squish');
 } finally {
   await g(() => clearInterval(window.ear?.timer)).catch(() => {});

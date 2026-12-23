@@ -242,6 +242,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `mode` | `{ mode, forced, reason }` | controls |
 | `grab`, `release` | `{ id, sides }` (`sides`: `['left']`, `['right']` or both) | controls |
 | `land` | `{ id, speed }`: let go before, now on the table; `speed` in cm/s, 0 when Gotchii was let go right on it | objects, gotchii |
+| `dip` | `{ id, into, dipped, speed }`: the tip of the tool `id` went into the content of the container `into`, or came out of it; its speed in cm/s | objects |
 | `refuse` | `{ id, side, why }` | controls |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool }` | gotchii |
@@ -797,8 +798,11 @@ once; one more is dropped, and so is one that could not start within 0.3 s.
 | --- | --- |
 | `<id>.grab` | `grab` of something that was not held yet (not when it passes from two hands to one) |
 | `<id>.land` | `land`; louder with `speed`, from 40 cm/s (put down) to 160 (dropped from as high as a hand goes) |
+| `sponge.dip`, `sponge.lift` | `dip` in and out of the basin: a splash, louder with `speed`; then the water that runs off |
+| `spoon.dip`, `spoon.lift` | `dip` in and out of the bowl: a clink and a wet scoop; then the mush letting go |
 
-`<id>` is one of the six objects or `gotchii`, each after what it is made of. A reset is silent.
+`<id>` is one of the six objects or `gotchii`, each after what it is made of. A reset is silent. A tool that
+trembles on the surface plays each of its two at most every 0.25 s.
 
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key

@@ -779,7 +779,7 @@ async function suite(h, size, narrow) {
     return s;
   });
 
-  await check(`25 things sound when they are picked up and put down, and not with the effects off${tag}`, async () => {
+  await check(`25 things sound when they are picked up, used and put down, and not with the effects off${tag}`, async () => {
     const click = async (target) => {
       const { x, y } = await g((game, target) => game.debug.screenOf(target), target);
       await h.page.mouse.move(x, y);
@@ -798,6 +798,19 @@ async function suite(h, size, narrow) {
     await heard('spoon.grab');
     await click(free);
     await heard('spoon.land');
+    // One thing used with another: the sponge in the water and out.
+    await click('sponge');
+    await heard('sponge.grab');
+    await g((game) => (game.sound.played.length = 0));
+    await click('basin');
+    await h.page.waitForFunction(() => window.__game.sound.played.includes('sponge.dip'), null, { timeout: 4000 });
+    const away = await g((game, target) => game.debug.screenOf(target), free);
+    await h.page.mouse.move(away.x, away.y);
+    await h.page.waitForFunction(() => window.__game.sound.played.includes('sponge.lift'), null, { timeout: 4000 });
+    await h.shot(`sound-dip${narrow ? '-390x844' : ''}`);
+    await silent();
+    await h.page.keyboard.press('q'); // the spoon lies where a click would put it
+    await heard('sponge.land');
     // Off: the same again, in silence.
     await h.page.click(ui('sound'));
     await h.page.click(ui('sound-effects'));

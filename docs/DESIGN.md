@@ -187,6 +187,7 @@ Do this before your next build/release
 ## 10. The owner's sound requests, 2026-12-22 (verbatim, each line added when it is built)
 
 * Sounds for objects when you grab them from the table or put them down
+* Sounds when you use the objects with each others
 
 ## 11. Decisions taken for those requests (all provisional)
 
@@ -196,3 +197,6 @@ Do this before your next build/release
 2. **On or off.** One switch, "Sound effects", under the ambiences in the sound menu, for all of them. They are on at the start, the choice is
    remembered, and "Reset › Scene" switches them on again. The one volume is for everything. They start with the first click, touch or key,
    as the ambiences do.
+3. **Objects with each other.** Two uses exist: the sponge in the basin (a splash, then water running off and dripping when it comes out) and the
+   spoon in the bowl (a clink and a wet scoop, then the mush letting go). The drops that keep falling from a wet sponge in the hand are
+   silent after that, so that holding it is not a constant patter. Other pairs do nothing to each other, so they make no sound.
