@@ -1,4 +1,5 @@
 import { lerp } from '../util/math.js';
+import { bedtimeEffects } from './bedtime.js';
 import { toyEffects } from './toys.js';
 
 /**
@@ -458,4 +459,7 @@ export const EFFECTS = {
 
   // --- The toys of the rug by the door ---
   ...toyEffects({ ping, puff, strike, bubble, squeak, squish, impact, WOOD }),
+
+  // --- More things of the bed ---
+  ...bedtimeEffects({ ping, puff, strike, rustle, squeak, squish, impact, WOOD, METAL }),
 };

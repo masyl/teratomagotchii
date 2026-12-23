@@ -3,6 +3,7 @@ import { byCm, group, mesh, shape } from './builders.js';
 import { holdBy } from './defs.js';
 import { BOTTLE } from './bottle.js';
 import { PILLOW } from './pillow.js';
+import { RABBIT } from './rabbit.js';
 import { clamp, lerp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 
@@ -171,4 +172,5 @@ export const BED_DEFS = [
   },
   PILLOW,
   BOTTLE,
+  RABBIT,
 ];

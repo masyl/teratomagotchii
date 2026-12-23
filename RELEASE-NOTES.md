@@ -14,6 +14,15 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: the date changes nothing else in the game yet, not even the light. The hand covers the days below the one it points at. On a phone the words run over the days beside them, and at the largest pixel size the page cannot be read: the line in the corner says it. To go far, turn the pages one by one. Nobody has heard its two sounds, a felt pen and a page that turns. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
 
+## 2026-12-23 · Plush rabbit
+
+- An old plush rabbit with one ear, for the bed to come. Try it on the desk with `?spawn=rabbit`, or with "Objects to try" in the debug panel (H). It goes in one hand.
+- Put it down beside Gotchii: he leans on it and calms down.
+- Move it to and fro in front of him: his eyes follow it and he bobs after it. That is play, and it tires him a little.
+- "Make it talk" squeezes its worn squeaker. Near him, he answers.
+- Click him with the rabbit in the hand and it sits on his head. He sulks, and shrugs now and then. Take it off again and it passes.
+
+Known rough edges: mood does not exist in the game yet, so company and sulking are only seen. On a phone the rabbit in the hand hides much of his face. It shares his head with the towel and the blanket: one at a time. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
 ## 2026-12-23 · The date in the debug panel
 
 - The debug panel (H) has a new section, "Game clock": the game's date, the time of day, and whether it is your device's time or another one.

@@ -1610,6 +1610,29 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, { there: [true, true], heat: true, slot: 'gotchii.under', after: null });
   });
 
+  await check(`45 the plush rabbit: it talks to him, sits on his head where he sulks, and is taken off${tag}`, async () => {
+    const s = await g((game) => {
+      play.fresh('right');
+      const there = game.objects.spawn('rabbit');
+      const by = [];
+      const off = game.events.on('act', ({ id, what }) => by.push(`${id}.${what}`));
+      play.tap('rabbit');
+      document.querySelector('[data-ui="action"]').click();
+      off?.();
+      play.tap('gotchii');
+      game.time.advance(4);
+      const out = { there, by, focus: document.activeElement === document.body, slot: game.objects.get('rabbit').slot, sulks: game.gotchii.sulk > 0.9 };
+      play.tap('rabbit');
+      play.tap([0, 0, 14]);
+      game.time.advance(3);
+      out.after = [game.objects.get('rabbit').slot, game.gotchii.sulk < 0.1];
+      game.objects.unspawn('rabbit');
+      play.fresh('right');
+      return out;
+    });
+    assert.deepEqual(s, { there: true, by: ['rabbit.talk'], focus: true, slot: 'gotchii.top', sulks: true, after: [null, true] });
+  });
+
   await check(`48 the game controllers: both hands, the buttons; his in front of him, and he mashes it${tag}`, async () => {
     const s = await g((game) => {
       const out = {};
