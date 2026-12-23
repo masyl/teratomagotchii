@@ -463,3 +463,38 @@ above, that it should not, is not kept. The mark is still a fact a story may rea
 ```
 Got The Phone is Autoplayed.
 ```
+
+**What is on offer when an act begins** (decided by the owner)
+
+The schedule narrows, the player chooses. Of all the plays that could start, only a few are offered,
+as lines in Toma's aside:
+
+> even if the game logic would have access to a menu of maybe 30 different [plays] to make available,
+> they will not all be available. That would require some endless lists of dialogues to choose from,
+> which is not very fun.
+
+> it picks either at random or the stories can be ranked according to the current game state. [...]
+> the less consequential acts that are not bound by a lot of state mechanics should be weighted in
+> some way so that they don't have all the same potential to appear in the list.
+
+> some stories could pop up more often if Gotchii has been sick a lot in the last week.
+
+So a play has a weight, and cues may change it by the state of the game: the mood the journal shows,
+Gotchii's health of late. The schedule draws the few on offer by weight, with some chance in it.
+How it would be written (the session's sketch):
+
+```
+A Day At The Fair is a Short, has Weight 2.
+
+Cheer Him Up
+    when { Mood Journal has Gloomy Days at least 3. }
+    then { A Day At The Fair has Weight 6. }
+
+Nurse Practice is a Short, has Weight 1.
+
+He Keeps Getting Sick
+    when { Gotchii has Sick Days at least 3. }
+    then { Nurse Practice has Weight 5. }
+```
+
+Open: how many are offered at once; whether the week's episode is always among them.
