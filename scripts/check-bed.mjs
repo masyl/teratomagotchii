@@ -981,19 +981,48 @@ async function suite(size) {
           bed.tap([x + (innerWidth < 500 ? 9 : 12), 0, z - 8], 1.5);
           bed.away(2);
         };
-        /** Triangles of the blanket in the shadow of a hand. */
-        bed.shade = () => {
-          let n = 0;
-          bed.of('blanket').body.traverse((mesh) => {
-            const color = mesh.geometry?.attributes.color;
-            if (color && mesh.visible) for (let i = 0; i < color.count; i += 3) if (color.getX(i) < 0.5) n++;
-          });
-          return n;
+        /** He is covered, the flashlight is lit in the resting right hand, the left one is before him, at `stage`. */
+        bed.stage = innerWidth < 500 ? [2, 0, 14] : [2, 0, 15];
+        bed.theatre = () => {
+          bed.fresh('both');
+          for (const light of game.room.lights.names) game.room.lights.set(light, false);
+          bed.tap(bed.seen('blanket'));
+          bed.tap('gotchii', 2);
+          game.controls.setMode('right');
+          bed.tap(bed.seen('flashlight'));
+          bed.act();
+          game.debug.moveTo(innerWidth < 500 ? [11, 0, 16] : [18, 0, 14]);
+          game.time.advance(1);
+          game.controls.setMode('left');
+          game.debug.moveTo(bed.stage);
+          game.time.advance(1);
+        };
+        bed.figure = () => bed.of('blanket').figures();
+        /** The picture of the hand, from the top: how many pieces each row has, and each column (from the hand's own side to the other). */
+        bed.pieces = () => {
+          const target = bed.of('blanket').figurePicture();
+          const n = target.width;
+          const px = new Uint8Array(n * n * 4);
+          game.pipeline.renderer.readRenderTargetPixels(target, 0, 0, n, n, px);
+          const ink = (x, y) => px[((n - 1 - y) * n + x) * 4] > 128;
+          const runs = (at) => {
+            let count = 0;
+            for (let i = 0; i < n; i++) if (at(i) && !at(i - 1) && [1, 2].every((k) => at(i + k))) count++;
+            return count;
+          };
+          const rows = [];
+          const columns = [];
+          for (let k = 0; k < n; k++) {
+            rows.push(runs((x) => x >= 0 && x < n && ink(x, k)));
+            columns.push(runs((y) => y >= 0 && y < n && ink(k, y)));
+          }
+          const used = (list) => list.slice(list.findIndex((c) => c > 0), list.findLastIndex((c) => c > 0) + 1);
+          return { rows: used(rows), columns: used(columns) };
         };
       });
       if (!phone) {
         await open('fresh=1&scene=bed');
-        await sounds(['flashlight.grab', 'flashlight.land', 'flashlight.on', 'flashlight.off']);
+        await sounds(['flashlight.grab', 'flashlight.land', 'flashlight.on', 'flashlight.off', 'blanket.figure', 'blanket.rabbit', 'blanket.dog', 'blanket.cat']);
       }
       await open(`fresh=1&scene=bed&${dark}`);
       await setup();
@@ -1075,28 +1104,99 @@ async function suite(size) {
         const out = await g(() => (bed.tap(bed.seen('flashlight')), [bed.held().right, bed.of('flashlight').tents()]));
         assert.deepEqual(out, ['flashlight', false]);
       });
-      await check('flashlight: the shadow of the free hand on the blanket', async () => {
+      await check('shadow puppets: a free hand in the beam makes a rabbit, a dog and a cat, one at each click; each is a figure, and its shadow is on the blanket', async () => {
+        const out = await g(() => (bed.theatre(), bed.figure()));
+        assert.deepEqual([out.figure, out.side, out.shadow], ['rabbit', 'left', 'left'], JSON.stringify(out));
+        const seen = {};
+        for (const id of ['rabbit', 'dog', 'cat']) {
+          await h.shot(`figure-${id}${suffix}`);
+          seen[id] = await g((game) => {
+            const out = { ...bed.figure(), ...bed.pieces() };
+            bed.tap(bed.stage, 1);
+            return out;
+          });
+        }
+        const part = (list, from, to) => list.slice(Math.round(list.length * from), Math.round(list.length * to));
+        const share = (list, n) => list.filter((c) => c === n).length / list.length;
+        const { rabbit, dog, cat } = seen;
+        assert.deepEqual([rabbit.figure, dog.figure, cat.figure], ['rabbit', 'dog', 'cat']);
+        assert(share(part(rabbit.rows, 0.15, 0.35), 2) > 0.8 && share(part(rabbit.rows, 0.55, 1), 1) > 0.9, `two long ears on one head: ${rabbit.rows.join('')}`);
+        assert(share(part(dog.rows, 0, 0.2), 1) > 0.9 && part(dog.columns, 0.5, 1).filter((c) => c > 1).length > 0.12 * dog.columns.length, `one ear up, two jaws: ${dog.rows.join('')} ${dog.columns.join('')}`);
+        assert(share(part(cat.rows, 0.03, 0.12), 2) > 0.6 && share(part(cat.rows, 0.4, 1), 1) > 0.9, `two short ears on a wide head: ${cat.rows.join('')}`);
+        assert.equal(await g(() => bed.figure().figure), 'rabbit', 'round again');
+      });
+      await check('shadow puppets: it talks while the button is down and when it moves, and he laughs; beside him or without the light the hand is a hand', async () => {
         const s = await g((game) => {
-          const far = 16;
-          game.debug.moveTo([far, 0, 14]);
-          game.time.advance(1);
-          const none = bed.shade();
-          game.controls.setMode('left');
-          let best = [0];
-          for (const x of [0.4, 0.55, 0.7, 0.85, 1.1]) for (const z of [2, 4, 7, 10]) {
-            game.debug.moveTo([x * far, 0, z]);
-            game.time.advance(0.7);
-            if (bed.shade() > best[0]) best = [bed.shade(), x * far, z];
-          }
-          game.debug.moveTo([best[1] ?? 0, 0, best[2] ?? 0]);
-          game.time.advance(1);
-          return { none, best };
+          const heard = [];
+          const off = [game.events.on('act', ({ id, what }) => id === 'blanket' && heard.push(what)), game.events.on('felt', ({ how }) => how === 'play' && heard.push('laughs'))];
+          bed.tap(bed.stage, 1); // the dog
+          const { x, y } = game.debug.screenOf(bed.stage);
+          game.debug.pointer('down', x, y);
+          game.time.advance(0.8);
+          const out = { open: bed.figure().talk };
+          return { ...out, heard };
         });
-        await h.shot(`flashlight-puppet${suffix}`);
-        assert(s.none === 0 && s.best[0] > 60, JSON.stringify(s));
-        const after = await g((game) => (game.controls.drop('all'), game.time.advance(1), bed.away(1), bed.shade()));
-        assert.equal(after, 0);
-        return s;
+        await h.shot(`figure-dog-talks${suffix}`);
+        assert(s.open > 0.9, JSON.stringify(s));
+        assert.deepEqual(s.heard, ['figure', 'dog', 'laughs']);
+        const t = await g(async (game) => {
+          const { x, y } = game.debug.screenOf(bed.stage);
+          game.debug.pointer('up', x, y);
+          game.time.advance(0.6);
+          const out = { shut: bed.figure().talk < 0.05, still: bed.figure().figure };
+          let most = 0;
+          for (let i = 0; i < 60; i++) {
+            game.debug.pointer('move', x + 80 * Math.sin(i / 5), y);
+            game.time.advance(1 / 30);
+            most = Math.max(most, bed.figure().talk);
+          }
+          out.moves = most > 0.4;
+          const pose = () => game.hands.left.state().pose;
+          out.poses = [pose()];
+          game.debug.moveTo('gotchii');
+          game.time.advance(0.6);
+          out.poses.push(pose());
+          out.on = game.controls.state().targets.left;
+          game.debug.moveTo(bed.stage);
+          game.time.advance(0.6);
+          out.poses.push(pose());
+          // The hand that holds the light is not driven; the button is still its switch.
+          bed.act();
+          game.time.advance(0.6);
+          out.poses.push(pose());
+          out.dark = bed.figure();
+          bed.act();
+          game.time.advance(0.6);
+          out.poses.push(pose());
+          await game.store.save();
+          return { ...out, faults: solid.faults(), errors: game.debug.errors };
+        });
+        assert.deepEqual(t, { shut: true, still: 'dog', moves: true, poses: ['figure-dog', 'reach', 'figure-dog', 'idle', 'figure-dog'], on: t.on, dark: { figure: null, side: null, talk: 0, shadow: null }, faults: [], errors: [] }, JSON.stringify(t));
+        assert(['gotchii', 'blanket'].includes(t.on), t.on);
+      });
+      await check('shadow puppets: a reload keeps the figure, the other renderer shows it, the address and Reset › Scene choose it', async () => {
+        await open(`${dark}&renderer=classic`);
+        await setup();
+        const again = await g((game) => {
+          for (const light of game.room.lights.names) game.room.lights.set(light, false);
+          const saved = bed.of('blanket').own.save().figure;
+          bed.theatre();
+          return { saved, fresh: bed.figure().figure };
+        });
+        await h.shot(`figure-classic${suffix}`);
+        assert.deepEqual(again, { saved: 'dog', fresh: 'rabbit' }, 'theatre() begins with a reset');
+        await open(`fresh=1&scene=bed&${dark}&figure=cat`);
+        await setup();
+        const s = await g((game) => {
+          game.time.advance(0.5);
+          const out = [bed.of('blanket').own.save().figure];
+          game.reset.scene();
+          game.time.advance(1);
+          return [...out, bed.of('blanket').own.save().figure];
+        });
+        assert.deepEqual(s, ['cat', 'rabbit']);
+        await open(`fresh=1&scene=bed&${dark}`);
+        await setup();
       });
       await check('flashlight: a reload keeps it lit behind him; Reset › Scene puts it out', async () => {
         await g(async (game) => {

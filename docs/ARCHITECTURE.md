@@ -69,7 +69,7 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
-`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1` (§9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
 skin, forearms, lamp, bulb, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
@@ -221,6 +221,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `scene`: the id of the current scene | database |
 | `clock`: how far the game's time is from the device's, ms | database |
 | `radio`: on or off, where the dial stands, its volume | database |
+| `plant`: how much water the geranium has, how far it has grown, and up to which time of the game's clock (§10.6) | database |
 | language, vision, mode, density, skin, forearms, lamp, bulb, daylight, the small TV, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
 | the hands and what they hold, an open close-up, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
@@ -306,7 +307,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `spill` | `{ id, count }`: that many pieces are about to fall out of it (§9.10) | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `stop` and `go` (a finger on its crank), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `stop` and `go` (a finger on its crank), `figure` (`figure`: its id, the next shadow puppet), `rabbit`, `dog`, `cat` (it talks; id `blanket`), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table), `mist`, `perk` (`plant`: the geranium is sprayed, has water again, §10.6) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -329,7 +330,7 @@ full-screen composite. The canvas fills the window and is shown with `image-rend
 CSS size (w, h)
   res = floor(css / pixel.size)                 canvas drawing buffer = every target
 pass 0  WORLD_LAYER → tBack + tBackDepth, seen by `pipeline.backdrop.camera`; only while a close-up is open (§10.2)
-mirrors what each of `pipeline.mirrors` shows, into targets of its own (§10.4); only while one is seen
+mirrors what each of `pipeline.mirrors` shows, into targets of its own (the glass, §10.4; a hand's shadow, §9.7); only while one is seen
 pass 1  WORLD_LAYER (with a close-up open: CLOSEUP_LAYER) → tScene (RGBA8, linear) + tSceneDepth (DepthTexture)
 pass 2  HANDS_LAYER → tHands (RGBA half-float, own depth buffer, cleared to 0)
 pass 3  MARK_LAYER  → tMarks (RGBA half-float, own depth buffer, cleared to 0); only while a thing is outlined
@@ -607,6 +608,7 @@ free spot, or on a thing it has no use for, puts it down at the nearest free pla
 | same, still for more than 0.35 s | `onPress` every frame; pose `flat` |
 | press on a fixture (the lamp, the radio) with a free hand | `onPoke` when the press ends, however long; pose `poke` |
 | press on a fixture, no hand free | nothing; what is held stays in the hand |
+| one hand driven, empty, over a place where a thing says `plays` (§8) | the hand takes the pose and place it gives, and nothing else: no target, no press (`GrabSystem.play`) |
 
 **Target.** `GrabSystem.decide(group, spot)` is the one place that says what a press would do: `press` carries
 its answer out, the reaching hands and `controls.target(side)` show it, and the outline (§5) reads that. A
@@ -700,7 +702,7 @@ Interactable = {
     depthBias: 0,                  // cm, given to the holding hands' uDepthBias
   },
   ownGrid,                         // optional: whether it has a pixel grid of its own in the stable renderer (§15); by default all but fixtures
-  touch: null | { poke: true, stroke: true, press: true, trace: true, uses: ['mist'] },   // trace: a finger lands at once and draws along (onStroke), instead of poke, stroke and press; uses: the kinds of tool (`use.kind`) that work on it, for a fixture
+  touch: null | { poke: true, stroke: true, press: true, trace: true, uses: ['mist'] },   // trace: a finger lands at once and draws along (onStroke), instead of poke, stroke and press; uses: the kinds of tool (`use.kind`) that work on it, for a fixture; with neither poke nor trace, also while the other hand is free
   behind: true,                    // optional: everything else that the ray meets comes before it
   footprint: { half: [x, z], round, middle },   // what it covers when it rests (§8.1); every thing that can rest has one
   slots,                           // optional: what it offers to others, { name: { open() } } (§8.2)
@@ -711,6 +713,7 @@ Interactable = {
   restYaw(),                       // optional: the turn it would lie down with now, radians
   heldBy: [],                      // sides; written by the grab system
   travels: true,                   // optional: in a hand it goes along to another place (§10); every object does, Gotchii comes by himself
+  plays({ side, spot, pressed, down, dt }),   // optional: asked in each frame of a free hand driven alone: null, or { point, pose, joints } for that hand (§7.4; the blanket, §9.7)
   meets(ray),                      // optional, for a flat thing: whether the ray meets it at all (else its pick sphere says)
   drawable: true,                  // optional: markers draw on it
   tipWorld(target),              // optional: a tool's working point, world
@@ -731,7 +734,7 @@ Where a thing rests is a rule, not physics (docs/PLACEMENT.md). The surface of a
 (3.8 cm on the desk). A thing takes the whole squares under its footprint, and no two things share one. Nothing piles up.
 
 ```js
-placement.find(it, { x, z, yaw }, { also, only } = {}) → { x, z, yaw } | null   // the nearest free place; changes nothing
+placement.find(it, { x, z, yaw }, { also, only, reach } = {}) → { x, z, yaw } | null   // the nearest free place; changes nothing
 placement.standing(it)            // its place now, or null (held)
 placement.squares()               // { grid, taken }: the id that has each square, row by row, or null
 placement.clash(it, spot, other)  // whether `it` at `spot` would share a square with `other`
@@ -748,7 +751,8 @@ stands in a scene for good is in the scene's `surface.props` (§10). The checks 
 - `footprint.half` is `[x, z]`, half sizes in cm, in the thing's own frame. A long one lies in quarter turns, with a small lean of the
   hand's own direction as far as its squares have room. `round: true`: the same in every turn, which it keeps. `middle` is the height of its middle.
 - `find` goes outward from the asked point to the closest fit: whole squares, inside `bounds`, in view of the front, and not where one of
-  two things would hide the other from the pointer (without such a place, any free one). A long thing is turned the other way when that is
+  two things would hide the other from the pointer. Without such a place, the nearest one where the pointer still finds some part of it, and without
+  that any free one; with `reach`, none: what a hand puts down it can take again, else the table counts as full and the hand keeps it (`scripts/check-reach.mjs`). A long thing is turned the other way when that is
   nearer by more than 6 cm.
 - Nothing is booked: `find` reads each thing's `spot`, so what is picked up frees its squares at once and what is let go has its place before it is there.
 - A thing let go beside its place slides there; when something stands between, it goes over it.
@@ -1060,7 +1064,10 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
   curled up that turns, stretches now and then, and moves at 7 pictures a second. In the dark the paint is up to 13 times as bright; in a lit room hardly more than his skin.
 - **Laid down near him** (`fits.aims`, within 11 cm of his edge, any side) it points at him: that is how it gets behind him.
 - **The tent**: the slot `gotchii.tent` under his blanket, beside `gotchii.under`. `src/objects/tent.js` paints the blanket a colour per triangle: warm, with his round shadow; the spot light becomes the spill on the table before him.
-- **Shadow puppets**: with him covered and the beam from outside, the triangles that a hand (marks of its rig, as balls) hides from the glass are dark. The hand is the one that does not hold the flashlight.
+- **Shadow puppets** (`src/objects/figures.js`): with him covered and the beam from outside, a hand that does not hold the flashlight throws its shadow on the blanket. `pipeline.mirrors` draws the hand in ink
+  from before him into a picture of 96 texels, and the blanket's material (`takesShadow`) looks each point up in it: the shadow is 0.52 to 0.62 of the hand's size, kept near the middle on the lit side, and falls as if the light stood most of the way to the player's eyes.
+  A hand driven alone over the bare table before him, in the beam, makes a figure (`FIGURES`: `rabbit`, `dog`, `cat`; `it.plays`, §8). A click is the next one; it talks while the button is down or the hand moves
+  (`act` with its id), and he laughs, `felt` `play`. On him, on a thing, or in `both` mode the hand works as ever. The blanket saves `{ figure }`; `figure=rabbit|dog|cat` in the address sets it. Reset › Scene: the rabbit.
 - What it would do to his mood goes through `soothe`; what it shows of his health has its place in `glow.js`: the shape inside. Saved: `{ on }`; `flashlight=0|1` in the address sets it until the player switches it. Reset › Scene puts it out.
 
 **Comfort** (`src/gotchii/comfort.js`, numbers in `CARE.comfort`), read from the slots each frame: `settled` 0..1 (slow deep breath, heavy lids, no twitch) and `rest`,
@@ -1132,7 +1139,7 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 - **On him**: `gotchii.mist({ from, amount, by })`, `amount` = how much of the puff he takes, by the angle and the way to him. It is `applyCare` `mist` (raises `wet` to 0.55 at most), takes some of his heat,
   he blinks and draws back (`felt` `mist`), and `soothe` is told of the warmth. Numbers: `CARE.mist`. Under a cover: nothing.
 - **Damp hair**: between `CARE.wet.eases.from` and `.to`, `brush` takes `times` as much.
-- **On things**: rays from the nozzle, past him; where one meets a thing or the table it leaves a drop, which dries in 9 s. What takes water (`takes.flag` `wet`, the sponge) gets some.
+- **On things**: rays from the nozzle, past him; where one meets a thing, the geranium or the table it leaves a drop, which dries in 9 s. What takes water (`takes.flag` `wet`, the sponge) gets some.
 - Saved: its place. The drops are not. Reset › Scene: home, no drops.
 - In the wind of the fan (`carries`) the puff reaches him from wherever it is sprayed into it.
 
@@ -1396,7 +1403,7 @@ light in them, the stars, and colour and strength of the sky's light and of the 
 and the leaf with the mirror. The materials of the world work out how far the way from a point to the light goes through each of them; `soft` cm or more of that and the light is gone, so a shadow has a soft edge
 that the look cuts into its tones. It holds for the sun and for the light of the sky. The hemisphere light, the bulb and the desk lamp are not stopped, and what is not in `BOXES` (Gotchii, the
 objects, the small TV) throws no shadow. It comes with `worldMaterial()`: another material that is lit by the room takes `addShade(shader)` and `SHADED_LIGHTS` in the place of three.js's `lights_fragment_begin`, as `stable/texels.js` does;
-the fogged glass of the mirror goes without. A point light is stopped when its `decay` is one of `STOPPED`; of the spot lights, the one with a picture, which is the sun. A thing of the plan that moves or is added needs its box here.
+the fogged glass of the mirror and the blanket, which have an `onBeforeCompile` of their own, go without. A point light is stopped when its `decay` is one of `STOPPED`; of the spot lights, the one with a picture, which is the sun. A thing of the plan that moves or is added needs its box here.
 `room.shade.on = false` takes it away, for the checks: `scripts/check-shade.mjs` measures the light at points of the plan (`scripts/lib/probe.mjs`) and the time of a frame with and without it (`--cost`), which differs by 0.1 ms at most.
 
 **The weather** (`weather.js`) follows the ambient sounds: `rain`, `storm` (over the rain), `birds`, else a fair day. It has no state of its own: `refresh` reads `game.sound.active`, also on the event `sound`, so what is saved
@@ -1558,7 +1565,11 @@ Seen from the room, over the board to the panes and the roofs across the street.
 
 - **The surface is the board**, at y 10 of the plan, turned by 90°: its −Z goes out of the window. The origin stands before the pane on the side of the desk, so the post between the panes is not behind Gotchii. 15 × 7 squares; the last
   row ends 4 cm before the front edge. `room/sillPlan.js` holds the numbers that the model and the place share.
-- **What always stands there**: a geranium and the stone of an avocado in a glass, `surface.props`. They are scenery: the spray and the wind do nothing to them.
+- **What always stands there**: a geranium and the stone of an avocado in a glass, `surface.props`. The avocado is scenery; the wind moves neither.
+- **The geranium** (`src/room/plant.js`, checked by `scripts/check-plant.mjs`): the fixture `plant` of the place. It takes the pointer only while a hand holds the mister (`meets`). `mister.squeeze()` gives it its share of each puff, by the angle and the way
+  to its leaves (`plant.leaves`, `plant.mist(amount)`), and a mister held on it goes on pumping. It has `water` and `grown`, 0..1. They change with the days of `game.clock`, wherever the player is and while the game is closed: water lasts 3 days from full; while there is some, it grows, and is
+  full size after 7 such days (five stems and four flowers instead of three and one). Under a quarter of its water it hangs and fades, at none it stops growing; it never dies, and stands up when sprayed. It looks at the clock at the event `daylight` (each minute, when the clock is set, after a load); a clock set back changes nothing.
+  Numbers: `LIFE`. `act` `{ id: 'plant', what }`: `mist`, and `perk` when it has water again. Saved under `plant`; Reset › Scene at the windowsill: the first state.
 - **The glass** (`src/room/pane.js`, checked by `scripts/check-pane.mjs`): the fixture `pane` of the place, a sheet of fog in the plane of the sashes over the lower 44 cm of both panes, 0.4 cm per texel. `mister.squeeze()` gives each puff
   to `pane.spray(nozzle, way)`: where the line from the nozzle meets the glass within 26 cm there is a round of fog. A mister held on the glass (`touch.uses`) goes on pumping. A finger (`touch.trace`) wipes a line and emits
   `draw` `{ id: 'finger', on: 'pane' }`. Where the fog is thick, and under a line, drops gather, at most five; they run down, clear a trail, and emit `act` `{ id: 'pane', what: 'drop' }` at the frame. Gotchii `watch`es the lowest one that runs.
@@ -1683,6 +1694,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `gotchii.play`, `gotchii.sulk`; `rabbit.talk` | `felt`, from the rabbit; `act` (`src/sound/bedtime.js`) |
 | `musicbox.wind`, `musicbox.note`, `musicbox.stop`, `musicbox.go` | `act`; a note comes with its pitch, and `muffled` |
 | `flashlight.on`, `flashlight.off` | `act`: its slide switch |
+| `blanket.figure`, `blanket.rabbit`, `blanket.dog`, `blanket.cat` | `act`: a shadow puppet, the next one, and what it says |
 | `blanket.spread` | `grab` with two hands |
 | `gotchii.turn`, `gotchii.pop` | `turn`: rubber that creaks higher and higher, then the end of it |
 | `lamp.on`, `lamp.off` | `touch` of the lamp (a reset that lights it is silent) |
@@ -1694,6 +1706,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `camera.shutter`, `camera.eject`, `camera.empty`, `photo.shake`, `photo.tear`, `photo.stick`, `photo.peel` | `act` of the camera and its photos (§9.8); a photo has its `grab` and `land` too, and `markers.photo` goes with `draw` |
 | `ball.under`, `ball.back` | `act`: it rolls off in the hallway; somebody sends it back in (`src/sound/toys.js`) |
 | `finger.pane`, `pane.drop` | `draw` of a finger in the fog of the window: a wet squeak; `act`: a drop ends in the frame (`src/sound/windowsill.js`) |
+| `plant.mist`, `plant.perk` | `act`: spray patters on the geranium; it has water again and stands up (`src/sound/windowsill.js`) |
 | `mister.spray`, `gotchii.mist` | `act`: one pull of the trigger; `felt` `mist`: he splutters (`src/sound/windowsill.js`) |
 | `handfan.on`, `handfan.off`, `handfan.hum`; `paper.flutter`, `photo.flutter` | `act`; `blow`, for as long as it runs |
 | `magnifier.found`, `magnifier.sizzle`, `gotchii.burn` | `act`; `scorch`; `felt` |
@@ -1804,7 +1817,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/hands/look.js`, `handMaterial.js`, `forearm.js`, `handLook.glsl.js`, `scripts/check-look.mjs` | look | `createHandLook(game)` §6.3 |
 | `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |
 | `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, `skinTones.js` every skin-derived tone, body, hair, lining, soft body, `glow.js` the light through him) |
-| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js` with `tent.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
+| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js` with `tent.js` and `figures.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
 | `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `bed.js`, `sill.js` with `sillPlan.js`, `weather.js` with `wire.js`, `furniture.js`, `daylight.js` the daylight by the hour, `index.js` spots and lights) |
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/window.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
@@ -1812,6 +1825,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/birdwatch.js`, `scripts/check-birds.mjs` | room | Gotchii and the birds on the wire (§10.6) |
 | `src/room/shade.js`, `scripts/check-shade.mjs`, `scripts/lib/probe.mjs` | room | the furniture in the way of the daylight (§10.1) |
 | `src/room/pane.js`, `scripts/check-pane.mjs` | objects | the fog on the glass of the window (§10.6) |
+| `src/room/plant.js`, `scripts/check-plant.mjs` | objects | the geranium on the windowsill (§10.6) |
 | `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |
 | `src/objects/travel.js`, `scripts/check-carry.mjs` | objects | what the hands carry to another place, and where a thing is then (§9.4) |
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |

@@ -81,6 +81,8 @@ export class GrabSystem {
     /** Where a bare hand is pressed on the table in this frame, or null. */
     this.onTable = { left: null, right: null };
     this.shakes = { left: 0, right: 0 };
+    /** A hand that plays a part (`play`): its joints are let go when it does something else. */
+    this.signs = { left: false, right: false };
     this.wander = 0;
     /** How much higher than aimed a hand is kept, cm (separation.js, §7.5). */
     this.lift = () => 0;
@@ -206,6 +208,7 @@ export class GrabSystem {
     }), sides);
     for (const side of sides) this.spots[side] = spot;
     const pressed = intent.press && !keys.some((id) => this.down.has(id));
+    if (spot && this.play(group, spot, pressed)) return;
     const plan = this.decide(group, spot);
     for (const side of plan.hands) this.decided[side] = plan.it;
     for (const { hold, spot: place } of plan.places ?? []) if (place) for (const side of hold.sides) this.landings[side] = { it: hold.it, ...place };
@@ -231,6 +234,21 @@ export class GrabSystem {
       return;
     }
     this.moveHands(group, spot, intent.press ? this.presses.get(key) : null, plan.takers, finger);
+  }
+
+  /** A thing may ask a free hand to play at this place (`plays`, ARCHITECTURE §8): then it does that and nothing else. */
+  play({ key, sides, intent }, spot, pressed) {
+    const [side] = sides;
+    if (sides.length !== 1 || this.holds.of(side) || this.busy(side) || this.presses.has(key)) return false;
+    for (const it of this.game.interactables.list()) {
+      const part = it.plays?.({ side, spot, pressed, down: intent.press, dt: this.dt });
+      if (!part) continue;
+      this.set(side, part.point, part.pose);
+      this.game.hands[side].setJoints(part.joints);
+      this.signs[side] = true;
+      return true;
+    }
+    return false;
   }
 
   // ── Presses ────────────────────────────────────────────────────────────────────────────────
@@ -260,8 +278,8 @@ export class GrabSystem {
     if (this.seatFor(holding, spot)) return down();
     if (!it) return holding.length ? down() : plan(null);
     if (isFixture(it)) {
-      // A tool that it takes (`touch.uses`), alone in the hand, works on it.
-      if (!free.length && holding.length === 1 && it.touch.uses?.includes(holding[0].it.def?.use?.kind)) return plan('tool', { hands: [...holding[0].sides] });
+      // A tool that it takes (`touch.uses`), alone in the hand, works on it; where a finger does something, only with no hand free.
+      if ((!free.length || !(it.touch.poke || it.touch.trace)) && holding.length === 1 && it.touch.uses?.includes(holding[0].it.def?.use?.kind)) return plan('tool', { hands: [...holding[0].sides] });
       // One finger does it: the nearer free hand's. With none free, nothing happens and nothing is dropped.
       return free.length ? plan('touch', { hands: [this.nearer(free, spot.point, it)] }) : plan(null);
     }
@@ -424,7 +442,7 @@ export class GrabSystem {
       const point = spot.point.clone();
       point.x += holding.length === 2 ? (signOf(hold.sides[0]) * this.game.config.hand.gap) / 2 : 0;
       if (!it.footprint) return { hold, point }; // not a thing of the grid
-      const place = placement.find(it, { x: point.x, z: point.z, yaw: it.restYaw?.() ?? 0 }, { also }) ?? this.wayBack(hold);
+      const place = placement.find(it, { x: point.x, z: point.z, yaw: it.restYaw?.() ?? 0 }, { also, reach: true }) ?? this.wayBack(hold);
       if (place && !place.slot) also.push({ it, spot: place });
       return { hold, point, spot: place };
     });
@@ -536,7 +554,7 @@ export class GrabSystem {
     if (!spot && !force) spot = this.seatFor([hold], this.spots[sides[0]], { leave: true });
     if (!spot && it.footprint) {
       const { x, z } = it.object3D.position;
-      spot = this.game.placement.find(it, { x, z, yaw: it.restYaw?.() ?? 0 }) ?? this.wayBack(hold);
+      spot = this.game.placement.find(it, { x, z, yaw: it.restYaw?.() ?? 0 }, { reach: !force }) ?? this.wayBack(hold);
       if (!spot && !force) {
         this.refuse(it, sides, 'full');
         return false;
@@ -565,13 +583,19 @@ export class GrabSystem {
 
   // ── Where the hands go ─────────────────────────────────────────────────────────────────────
 
-  /** Aim, pose (a GAME_POSES name), facing override and grasp of one hand. */
+  /** Aim, pose (a GAME_POSES name, or a pose), facing override and grasp of one hand. */
   set(side, point, pose, { facing = null, grasp = null } = {}) {
     const hand = this.game.hands[side];
+    this.still(side);
     hand.aim(point);
-    hand.setPose(GAME_POSES[pose]);
+    hand.setPose(GAME_POSES[pose] ?? pose);
     hand.setFacing(facing);
     hand.setGrasp(grasp);
+  }
+
+  still(side) {
+    if (this.signs[side]) this.game.hands[side].setJoints(null);
+    this.signs[side] = false;
   }
 
   /** A hand nobody drives: on the table, its fingers drifting; or where it is, if it holds something. */
@@ -747,6 +771,7 @@ export class GrabSystem {
     const pair = hold.sides.length === 2;
     for (const side of hold.sides) {
       const hand = this.game.hands[side];
+      this.still(side);
       hand.setPose(GAME_POSES[pair ? (hold.it.grab.pose?.two ?? 'cup') : (hold.it.grab.pose?.one ?? 'grip')]);
       hand.setFacing(null);
       hand.setGrasp(pair ? null : hold.grasp);

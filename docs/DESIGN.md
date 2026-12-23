@@ -361,7 +361,7 @@ Decisions taken (all provisional):
 2. **Held right against him** it goes into him too, from any side.
 3. **What is inside** is a curled dark shape with a few small hard specks. It turns slowly and stretches now and then. What it is, is not said.
 4. **The dark** is the room's: no bulb, no lamp, no daylight. In a lit room the glow is faint. The game has no switch for the bulb on the screen yet.
-5. **Shadow puppets are only begun**: the hand's shadow on the blanket is blots with a few finger edges, not a figure one can recognise.
+5. **Shadow puppets** are figures one can recognise: part 41.3.
 6. **No real shadows**: his shadow in the tent and the hand's shadow on the blanket are painted; a hand throws none on the table, on the wall or on him.
 
 ## 15. The rubber ball, 2026-12-23
@@ -897,7 +897,7 @@ Decisions taken (all provisional):
 2. **The weather is chosen with the sounds**, in the sound menu, for the whole room: there is no other control. Rain takes the sun away, a storm most of the light, at every place. With both on it is a storm.
 3. **Three birds on a wire** across the street when they are heard, by day and not in a storm. They do not come to the sill. He watches them: part 43.
 4. **Lightning is far away and soft**, twice in half a second. Its thunder: part 42.
-5. **Two things grow there**: a red geranium in a clay pot, and the stone of an avocado on toothpicks. They need nothing and change nothing yet.
+5. **Two things grow there**: a red geranium in a clay pot, and the stone of an avocado on toothpicks. The stone needs nothing and changes nothing; the geranium needs water (part 44).
 6. **The street is not seen**, only the roofs and the upper windows: his room is high up.
 7. **The mister, the fan, the magnifying glass and the snow globe are there from the start.** The sun falls on the sill all day, so the hot spot can be found there.
 
@@ -932,6 +932,16 @@ The words of the plan (docs/SCENES.md parts 4 and 5.1) that had no code yet, eac
 1. **A finger on the crank stops it**, and the spring keeps what is left. A second touch lets it go on, and winding it does too. The box has no lid, so the crank is the only place.
 2. **The hand that holds the box cannot stop it**: that takes the other hand, or setting the box down.
 
+### 41.3 Shadow puppets
+
+> shadow puppets on the blanket with the free hand
+
+1. **Three figures**: a rabbit, a dog, a cat. The free hand takes the pose by itself in the beam; a click gives the next one. Any other hand in the beam throws the shadow it has.
+2. **It is the hand's real outline**, moving with the fingers, but it falls a little differently than light would: smaller than life, near the middle, and as if the light came from near the player's eyes. Thrown truly it is larger than he is, and a smear.
+3. **The hand stands lower than where the player points**, so that it does not hide the blanket.
+4. **The dog has an eye**, a hole that the hand does not have.
+5. **They talk** while the button is held or the hand moves: ears fold, a jaw drops, and Toma does a whispered voice. Gotchii laughs under the blanket.
+
 ## 42. Lightning and thunder, 2026-12-23
 
 No words of the owner for this one beyond "Storm" among the ambient sounds. Decisions taken (all provisional):
@@ -955,7 +965,22 @@ Decisions taken (all provisional):
 4. **They stay on the wire across the street.** The plan has them on the outer sill; that is not built.
 5. **It changes nothing in how he feels**, and there is no new sound.
 
-## 44. The furniture stands in the way of the daylight, 2026-12-23
+## 44. The geranium and the mister, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), part 5.2; a plan, not yet confirmed by the owner):
+
+> The plant grows over the days; one more living thing to keep.
+
+Decisions taken (all provisional):
+
+1. **The geranium is the plant.** The avocado stone stays scenery.
+2. **Only the plant mister waters it**, and water is all it needs: no light, no warmth, no earth.
+3. **Its days are those of the game's clock**, which goes on while the game is closed. Moving the calendar ahead ages it, moving it back does nothing.
+4. **Water every two days or so, a week to full size.** Then it has five stems and four flowers, and stays so.
+5. **It never dies.** Without water it hangs, fades and waits; a few puffs stand it up again, and nothing it grew is lost.
+6. **He does not notice it**, and it changes nothing in how he feels.
+
+## 45. The furniture stands in the way of the daylight, 2026-12-23
 
 No words of the owner for this one: a fault of the light, from the reports on the room. Decisions taken (all provisional):
 
