@@ -343,3 +343,29 @@ Scared
 
 A rule of the whole game, not of the journal alone: nothing in it asks the player to type text. It is
 also why Toma's aside offers lines to pick.
+
+**What the game is for**
+
+The owner's words, on the meaning of the game and not its mechanics:
+
+> the game is a pretext to be able to talk about health issues and live through them in a sort of a
+> mix of fun and game, but actual real reflection on what it is to go through life with disabilities.
+
+> a big part of the game are going to be silly, abstract, completely off the wall [...] But at the
+> end of the day, the game would like to promote what it is to have a healthy lifestyle when you're
+> living through disabilities.
+
+> the journal acts both as an in-game mechanic to play the game, but could also be used by the player
+> as actual journal where he puts his real mood inside it [...] it is a challenge for a lot of people
+> to keep up with the journaling, getting the motivation to do it. Linking it with the interaction
+> with Gotchii gives you the motivation. [...] you end up actually doing your daily journaling for
+> real in real life. Through the game.
+
+So the journal has two readers: the story, and the player himself. What follows from it, noted by
+the session and not yet decided by the owner:
+
+- The entries on offer must be able to hold a real mood, not only Toma's view of a play: a mood page
+  that is the same every day, beside the entries a play brings.
+- What a player writes there may be true of him. It stays on his device like the rest of the saved
+  game, and nothing sends it anywhere.
+- The story may read the journal, and must never judge it: no entry is a wrong answer.
