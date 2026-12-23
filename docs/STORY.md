@@ -369,3 +369,30 @@ the session and not yet decided by the owner:
 - What a player writes there may be true of him. It stays on his device like the rest of the saved
   game, and nothing sends it anywhere.
 - The story may read the journal, and must never judge it: no entry is a wrong answer.
+
+**The journal is a memory, not a score**
+
+> It is not really a score keeping [...] that's not where we store perks or malices or things that
+> you can boast about [...] It's just more of a log of what has happened [...] and what was the
+> outcome of the user going through each of the acts and stories. So it's more of a memory than
+> anything else, and sort of a pulse.
+
+**The days the player was away**
+
+The series is published week by week to everyone, so a player who stays away must not fall behind
+it. The owner's answer:
+
+> there is a sort of autoplay mode where if someone skips a day, 2 or 3 days, or even weeks [...] it
+> will be as if he had auto played the game. Meaning that the journals will be filled with the
+> entries that describe a day as if he would have played the game.
+
+> It will be probably sort of a lackluster, middle of the road set of events and achievements, but
+> nothing special. [...] if during the main storyline everybody is supposed to get access to a new
+> phone for Toma, well, if he goes back into his log, he will see the day where he got his new phone.
+> It allows the player to just catch up with what has happened in Toma's life.
+
+- A day that was not played is played without the player: its journal page is filled in, plainly, and
+  what the series gives everybody (the phone) is his.
+- So every play of the series needs to say what it leaves when it goes by unplayed: the plain entry,
+  and the facts that stay. Noted by the session, not decided: one entry of the play marked as the
+  plain one, which is also what the one-click journal writes.
