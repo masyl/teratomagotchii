@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
+import { serveSite } from './lib/site.mjs';
 
 const failed = [];
 let count = 0;
@@ -1125,6 +1126,53 @@ try {
   await suite(small, [390, 844], true);
 } finally {
   await small.close();
+}
+
+// A real build, served as the live site serves it, with a new release while it is played.
+const site = serveSite();
+try {
+  for (const size of [[1280, 800], [390, 844]]) {
+    const narrow = size[0] < 720;
+    const p = await launch({ url: site.url, size, query: 'mode=right&lang=fr' });
+    try {
+      await check(`24 a new release reloads the open game, on the same desk${narrow ? ' (390x844)' : ''}`, async () => {
+        await p.game(install);
+        await p.game((game) => {
+          play.fresh('right', { hunger: 0.5, dirt: 0.8, wet: 0.4 });
+          game.interactables.get('brush').object3D.position.set(-8, 2, 14);
+          game.scenes.setLamp(false);
+          play.tap('sponge');
+          play.tap('basin'); // wet, and in the hand when the release comes
+        });
+        const read = () => p.game((game) => {
+          const { version, gotchii, objects, lamp } = game.state();
+          return { version, desk: { care: Object.values(gotchii.care).map((v) => +v.toFixed(2)), lamp, things: objects.map(({ id, position, flags }) => ({ id, flags, at: id === 'sponge' ? null : position.map((v) => +v.toFixed(2)) })) } };
+        });
+        const before = await read();
+        assert(before.desk.things.find(({ id }) => id === 'sponge').flags.wet && !before.desk.lamp);
+        const next = site.release();
+        const loaded = p.page.waitForEvent('load', { timeout: 10000 });
+        await p.game((game) => void game.updater.check());
+        await p.page.waitForFunction(() => document.querySelector('[data-ui="updating"]').textContent);
+        await p.shot(`release-notice${narrow ? '-390x844' : ''}`);
+        const rect = (id) => p.page.locator(ui(id)).boundingBox();
+        const [note, action, bar] = [await rect('updating'), await rect('action'), await rect('reset')];
+        assert(note.x >= 0 && note.x + note.width <= size[0] && note.y > bar.y + bar.height && (!action || note.y + note.height <= action.y), JSON.stringify([note, action, bar]));
+        await loaded;
+        await p.page.waitForFunction(() => window.__game?.ready);
+        await p.game((game) => game.ready.then(() => null));
+        const after = await read();
+        await p.shot(`release-after${narrow ? '-390x844' : ''}`);
+        assert.equal(after.version, next);
+        assert.deepEqual(after.desk, before.desk);
+        assert.equal(await p.page.locator(ui('updating')).isVisible(), false);
+      });
+    } finally {
+      await p.close();
+    }
+  }
+} finally {
+  site.close();
 }
 console.log(failed.length ? `${failed.length} of ${count} failed` : `integration ok, ${count} checks`);
 process.exitCode = failed.length ? 1 : 0;

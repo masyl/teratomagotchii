@@ -1,5 +1,5 @@
 /**
- * Loads the game in headless Chrome on its own Vite server (a free port), for smoke.mjs and the
+ * Loads the game in headless Chrome on its own Vite server (a free port) or from a given address, for smoke.mjs and the
  * packages' check-<key>.mjs scripts. Several runs can go at once, but each headless Chrome renders
  * the game at full speed: a launch waits while the machine is over half used (a minute at most), and
  * a check script runs its browsers one after another, not side by side. ARCHITECTURE §2.
@@ -47,11 +47,12 @@ async function waitForQuietMachine() {
  * @param {string[]} [options.stub] stub these packages
  * @param {string} [options.query] more URL parameters, "k=v&k=v"
  * @param {[number, number]} [options.size] CSS px
+ * @param {string} [options.url] load the game from here (lib/site.mjs) instead of a dev server of its own
  * @returns {Promise<{ page, errors: string[], game(fn, arg), shot(name), close() }>}
  *   game(fn, arg): runs `fn(game, arg)` in the page (it sees nothing of the caller's scope) and
  *   returns its JSON value. close(): always stops everything, then throws if there were errors.
  */
-export async function launch({ only = [], stub = [], query = '', size = [1280, 800] } = {}) {
+export async function launch({ only = [], stub = [], query = '', size = [1280, 800], url } = {}) {
   const cacheDir = join(tmpdir(), `ttg-vite-${process.pid}`);
   let server;
   let browser;
@@ -62,14 +63,17 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
     rmSync(cacheDir, { recursive: true, force: true });
   };
   try {
-    server = await createServer({
-      root,
-      logLevel: 'error',
-      cacheDir,
-      optimizeDeps: { noDiscovery: true, include: [] },
-      server: { port: 0, host: '127.0.0.1', strictPort: false, hmr: false },
-    });
-    await server.listen();
+    if (!url) {
+      server = await createServer({
+        root,
+        logLevel: 'error',
+        cacheDir,
+        optimizeDeps: { noDiscovery: true, include: [] },
+        server: { port: 0, host: '127.0.0.1', strictPort: false, hmr: false },
+      });
+      await server.listen();
+      url = server.resolvedUrls.local[0];
+    }
     browser = await chromium.launch({
       channel: 'chrome',
       headless: true,
@@ -88,7 +92,7 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
     params.set('paused', '1');
     if (only.length) params.set('only', only.join(','));
     if (stub.length) params.set('stub', stub.join(','));
-    await page.goto(`${server.resolvedUrls.local[0]}?${params}`);
+    await page.goto(`${url}?${params}`);
     try {
       await page.waitForFunction(() => window.__game?.ready, null, { timeout: READY_TIMEOUT });
       await page.evaluate(

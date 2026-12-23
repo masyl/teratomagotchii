@@ -26,7 +26,8 @@ narration, no guided mini-game, no win or lose.
 | Command | What it does |
 | --- | --- |
 | `bun run dev` | Vite on port 5210 (the owner's preview; agents do not start it) |
-| `bun run build` | production build to `dist/` |
+| `bun run build` | production build to `dist/`, with its version in the bundle and in `dist/version.json` (`vite.config.js`) |
+| `bun run publish:site` | build, and upload to https://teratomagotchii.helpinghands.dev (`scripts/publish.sh`); open games then reload themselves (§4) |
 | `bun run check` | self-tests without a browser of the kept rig and finger maths (`scripts/rig-selftest.mjs`, `scripts/control-selftest.mjs`) |
 | `bun run smoke [options]` | headless load on its own Vite server and free port, console-error check, screenshot under `shots/` |
 
@@ -57,18 +58,19 @@ the integration pass.
 
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
-`forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit),
+`forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `update=0|1` (auto-update),
 `sound=rain,fan`, `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
-skin, forearms, lamp, sound, volume) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+skin, forearms, lamp, sound, volume, auto-update) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp` (default true), `sound` (a list of
-ambience ids, default empty), `volume` (0..1, default 0.6) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `stub`, `only`
+ambience ids, default empty), `volume` (0..1, default 0.6), `autoUpdate` (default true) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
 Each `launch` of the harness has its own empty browser storage, so a check inherits nothing from another run; a check that
-wants what was saved reloads its page. `fresh=1` boots without loading the game state; it counts once: the parameter
+wants what was saved reloads its page. A check that needs a real build and its releases gives `launch` the `url` of
+`serveSite()` (`scripts/lib/site.mjs`), which serves one with the live site's cache headers and builds the next one with `release()`. `fresh=1` boots without loading the game state; it counts once: the parameter
 then leaves the address, what is played from there replaces the saved state, and the next reload finds it.
 
 ## 3. Conventions
@@ -109,6 +111,7 @@ then leaves the address, what is played from there replaces the saved state, and
 | `events` | `src/core/events.js` | `on(name, fn) → off()`, `emit(name, payload)` |
 | `time` | `src/core/time.js` | `now`, `paused`, `pause()`, `resume()`, `advance(seconds, step = 1/60)` |
 | `reset` | `src/core/reset.js` | `gotchii()`, `scene()`: the player's two resets, below |
+| `updater` | `src/core/updater.js` | `version`, `on`, `set(on)`, `check()`: auto-update, below |
 | `i18n` | `src/i18n/i18n.js` | `t(key, vars)`, `lang`, `langs`, `setLang(lang)` |
 | `skin` | `src/core/skin.js` | the one skin colour, below |
 | `world`, `camera` | main | the `THREE.Scene` and the camera |
@@ -175,7 +178,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits | database |
 | `objects`: where each one lies and its turn, its flags (`wet`, `loaded`), what is left in the sponge | database |
 | `scene`: the id of the current scene | database |
-| language, vision, mode, density, skin, forearms, lamp, ambiences, volume | settings (`localStorage`, §2) |
+| language, vision, mode, density, skin, forearms, lamp, ambiences, volume, auto-update | settings (`localStorage`, §2) |
 | the hands and what they hold, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
 What is held, or falling, is saved as lying on the table under where it is. A thing that was never moved is saved
@@ -186,11 +189,30 @@ as such, and starts from the scene's spawn, which depends on the shape of the wi
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn.
 - `reset.scene()`: `objects.reset()`, `scenes.reset()`, `sound.reset()`. Every object back at its place in its first state
   (the hands let them go), the lamp lit, the view to the front, all ambiences off, the default volume. The current scene stays, and so does Gotchii.
-- Neither touches language, vision, mode, density, skin or forearms.
+- Neither touches language, vision, mode, density, skin, forearms or auto-update.
 
 **The rule: what a package adds to its state joins its `reset()`**, and a new package that is part of the scene is called from
 `reset.scene()`. That holds for everything that sounds: a later switch or source (sound effects, a radio) goes back to its default in
 `sound.reset()`, or in its own package's `reset()` called there.
+
+**Auto-update** (`src/core/updater.js`). An open game reloads itself when a new version is released.
+
+```js
+updater.version    // '<commit>-<time of the build>', a new one for every build; 'dev' on the dev server
+updater.on         // the `autoUpdate` setting; updater.set(on) stores it, and asks at once when it is switched on
+updater.check()    // ask now
+```
+
+- `vite.config.js` makes one version per build, puts it in the bundle (`__VERSION__`) and in `version.json` next to `index.html`.
+- The game asks for that file, past every cache, every 30 s (`CONFIG.update.every`) and when the tab shows again. Anything
+  but a JSON `version` text (no network, a missing file, for which the site answers with `index.html`) means nothing is known, and nothing happens.
+- Another version than the one that runs: `update` is emitted, the HUD shows "Updating…" for `CONFIG.update.notice`,
+  `store.save()`, `location.reload()`. What is in the hand is then found on the table, as after any reload.
+- A plain reload gets the new files: the site sends `index.html` with `Cache-Control: no-cache`, so the browser asks for
+  it again, and it names assets whose names change with their content. `scripts/publish.sh` puts the assets in place first,
+  then `index.html`, then `version.json`, and takes the old files away last.
+- A tab reloads once at most for a given version (noted in `sessionStorage`, `ttg:update`); where that cannot be noted, it does not reload.
+- It never acts on the dev server, so neither in the checks, except those that load a build.
 
 **Frame order** (`dt` in seconds, clamped to 1/20; 0 while paused):
 
@@ -223,6 +245,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool }` | gotchii |
 | `flip` | `{ flipped }` | gotchii |
+| `update` | `{ version }`: the page is about to reload for it | updater |
 | `vision` | `{ mode }` | vision |
 
 **Keys**: `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
@@ -765,7 +788,7 @@ A change persists and emits `sound`.
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `sound.*`, `reset.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `sound.*`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
@@ -777,7 +800,8 @@ shows the size), the forearms button (`forearms`: a hand with or without its arm
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
 control mode and each hand's source and holding; vision mode; pixel density;
 Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead buttons (+1 min,
-+5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons; language.
++5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons; language; the running `version` and the `auto-update` switch.
+The **notice** (`updating`) shows low in the middle, above the action button, before the game reloads itself.
 
 The names in brackets are `data-ui` attributes; the checks find each control by them. Three buttons open a
 **popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press, left or right, does not reach the scene).
@@ -800,9 +824,9 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | --- | --- | --- |
 | `index.html` | F | canvas `#view`, `#hud` root, base CSS, no web fonts |
 | `src/main.js` | F | boot (§4), package loading with stubs, the frame loop |
-| `src/config.js` | F | `CONFIG` (handScale, handResolution, pixel, outline, camera, elbow, hand: follow, hover, gap, rest) |
+| `src/config.js` | F | `CONFIG` (handScale, handResolution, pixel, outline, camera, elbow, hand: follow, hover, gap, rest; update) |
 | `src/palette.js` | F | `PALETTE`: shared named colours; `displayColor(hex)` (§3) |
-| `src/core/events.js`, `time.js`, `settings.js`, `store.js`, `reset.js`, `pointer.js`, `skin.js`, `debug.js` | F | §4, §7.1, §13 |
+| `src/core/events.js`, `time.js`, `settings.js`, `store.js`, `reset.js`, `updater.js`, `pointer.js`, `skin.js`, `debug.js` | F | §4, §7.1, §13 |
 | `src/render/Pipeline.js`, `compositeShader.js`, `Marks.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
@@ -811,14 +835,16 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
 | `scripts/check-lamp.mjs` | integration | the scene's light: the lamp, touching it, its pool, the hands under it, the faint room, and how things stand out in it, by skin, neglect, vision and density (§6.3, §10) |
 | `scripts/check-store.mjs` | integration | the saved state across reloads, held things, broken records, no database (§4) |
+| `scripts/check-update.mjs` | integration | auto-update on real builds: a release, no answer, the switch, no reload loop (§4) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
-| `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844 |
+| `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844; last, a build that is replaced by the next one |
 | `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |
 | `src/util/rng.js`, `easing.js`, `math.js` | F | `mulberry32(seed)`; easings (kept); `damp(current, target, lambda, dt)`, `clamp(v, lo = 0, hi = 1)`, `lerp(a, b, t)`, `springStep({ x, v }, target, { frequency, damping }, dt)` |
 | `src/i18n/i18n.js` | F | §11 |
 | `src/i18n/strings.js` | F, then hud | the strings table |
 | `src/stubs/<key>.js` × 8 | F | permanent stubs (§2) |
-| `scripts/smoke.mjs`, `scripts/lib/harness.mjs` | F | §2 |
+| `scripts/smoke.mjs`, `scripts/lib/harness.mjs`, `scripts/lib/site.mjs` | F | §2 |
+| `vite.config.js`, `scripts/publish.sh` | F | the version of a build and its release (§4) |
 | `src/rig/*`, `src/control/ik.js`, `fingerModel.js`, `blend.js`, `src/poses/*` | F (kept) | the Hands rig, finger maths and pose library; packages import, never edit |
 | `src/hands/look.js`, `handMaterial.js`, `forearm.js`, `handLook.glsl.js`, `scripts/check-look.mjs` | look | `createHandLook(game)` §6.3 |
 | `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |
@@ -850,7 +876,7 @@ counted in `game.objects.calls[id]`, also `.calls` on each interactable: `sponge
 ```js
 game.ready                   // Promise resolved after the first rendered frame
 game.loaded                  // { scene: 'real' | 'stub' | 'fallback', … }
-game.state()                 // one JSON snapshot: { loaded, lang, vision, pixel: { step, size },
+game.state()                 // one JSON snapshot: { version, loaded, lang, vision, pixel: { step, size },
                              //   skin: { tone, hex }, forearms, lamp, sound: sound.state(), scene, controls: controls.state(),
                              //   hands: { left: hand.state(), right: hand.state() }, gotchii: gotchii.state(),
                              //   objects: objects.state() }

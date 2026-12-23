@@ -28,8 +28,9 @@ export class Hud {
     this.game = game;
     this.bindings = { bar: [], panel: [] };
     this.menu = null;
+    this.updating = false;
     this.group = this.bindings.bar;
-    root.append(this._bar(), this._actionButton());
+    root.append(this._bar(), this._actionButton(), this._notice());
     this.group = this.bindings.panel;
     this.panel = this._panel();
     root.append(this.panel);
@@ -53,6 +54,7 @@ export class Hud {
     root.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('keydown', (e) => this._key(e));
     for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'forearms', 'sound', 'skin']) game.events.on(name, () => this.refresh());
+    game.events.on('update', () => ((this.updating = true), this.refresh()));
     this.setDebug(game.settings.get('hud'));
   }
 
@@ -460,8 +462,23 @@ export class Hud {
             ),
           ),
         ),
+        section(
+          'update.version',
+          el('p.version', { 'data-ui': 'version' }, game.updater.version),
+          choices(
+            this._button('auto-update', { text: t('update.auto'), pressed: () => game.updater.on, onClick: () => game.updater.set(!game.updater.on) }),
+          ),
+        ),
       ),
     );
+  }
+
+  /** Shows for the moment before the game reloads itself. */
+  _notice() {
+    const node = this._text('p.notice', () => (this.updating ? this._t('update.notice') : ''));
+    node.setAttribute('data-ui', 'updating');
+    node.setAttribute('role', 'status');
+    return node;
   }
 
   _reset() {

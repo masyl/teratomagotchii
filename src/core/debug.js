@@ -43,6 +43,7 @@ export function installDebug(game, canvas) {
   game.loaded = {};
   game.ready = promise;
   game.state = () => ({
+    version: game.updater.version,
     loaded: { ...game.loaded },
     lang: game.i18n.lang,
     vision: game.vision.mode,

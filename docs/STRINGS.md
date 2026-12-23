@@ -49,6 +49,9 @@ the code holds; change both together. `{name}` is a placeholder.
 | `reset.gotchii.what` | Fresh, right side out, back at his place | Tout propre, à l’endroit, de retour à sa place |
 | `reset.scene` | Scene | Scène |
 | `reset.scene.what` | Objects, lamp and sounds as at the start | Objets, lampe et sons comme au début |
+| `update.notice` | Updating… | Mise à jour… |
+| `update.auto` | Auto-update | Mise à jour automatique |
+| `update.version` | Version | Version |
 | `object.gotchii` | Gotchii | Gotchii |
 | `object.sponge` | Sponge | Éponge |
 | `object.basin` | Basin of water | Bassine d’eau |

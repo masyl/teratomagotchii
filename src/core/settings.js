@@ -18,6 +18,8 @@ const DEFAULTS = {
   /** The ambiences that are on. */
   sound: [],
   volume: 0.6,
+  /** Whether an open game reloads itself when a new version is released. */
+  autoUpdate: true,
 };
 
 function readStored() {
@@ -38,6 +40,7 @@ function readUrl(search) {
   if (q.get('px')) out.density = Number(q.get('px')) - 1;
   if (q.get('skin')) out.skin = q.get('skin').replace(/^(?=[0-9a-f]{6}$)/i, '#');
   for (const name of ['forearms', 'lamp']) if (q.get(name)) out[name] = q.get(name) !== '0';
+  if (q.get('update')) out.autoUpdate = q.get('update') !== '0';
   if (q.has('sound')) out.sound = list('sound');
   if (q.get('volume')) out.volume = Number(q.get('volume'));
   return out;

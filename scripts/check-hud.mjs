@@ -278,6 +278,13 @@ await run({ query: 'hud=1' }, async (h, ui) => {
   assert.equal(await h.game((game) => game.gotchii.flipped), true);
   assert.equal(await ui('flip').textContent(), STRINGS.en['action.unflip']);
   await h.game((game) => game.interactables.get('sponge').object3D.position.set(10, 2, 10));
+  // The version, and the switch of auto-update.
+  assert.equal(await ui('version').textContent(), 'dev');
+  await ui('auto-update').click();
+  assert.equal(await h.game((game) => (game.hud.refresh(), game.updater.on)), false);
+  assert.equal(await ui('auto-update').getAttribute('aria-pressed'), 'false');
+  await ui('auto-update').click();
+  assert.equal(await h.game((game) => game.updater.on && document.activeElement === document.body), true);
   await ui('debug-reset').click();
   assert.deepEqual(await h.game((game) => [...Object.values(game.gotchii.care), game.gotchii.wet]), [0, 0, 0, 0, 0]);
   assert.equal(await h.game((game) => game.interactables.get('sponge').object3D.position.x), -28);
@@ -318,7 +325,7 @@ await run({ query: 'lang=fr&hud=1' }, async (h) => {
   assert.deepEqual(await overflows(h), []);
   const fr = await texts(h);
   noRawKey(fr);
-  sees(fr, 'fr', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'pixel.label', 'sound.storm', 'reset.label', 'reset.scene', 'action.flip');
+  sees(fr, 'fr', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'pixel.label', 'sound.storm', 'reset.label', 'reset.scene', 'update.auto', 'action.flip');
   await h.game((game) => game.i18n.setLang('en'));
   const en = await texts(h);
   noRawKey(en);

@@ -180,3 +180,6 @@ Do this before your next build/release
    starting place. "Scene": every object back at its place, the sponge dry and the spoon empty, the lamp lit, the ambiences off and the volume at its
    default. Each acts at once, without asking. The objects leave the hands with "Scene"; Gotchii stays where he is. The player's own choices
    (language, vision, hands, pixel size, skin, forearms) are never reset.
+4. **Auto-update.** An open game looks for a new version every 30 seconds and when its tab shows again. When there is one it saves,
+   shows "Updating…" for about a second and reloads, without asking, even while the player holds something (it is then on the table).
+   It can be switched off in the debug panel, which also shows the version; it is on by default and "Reset" does not change it.

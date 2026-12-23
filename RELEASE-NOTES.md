@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · The game updates itself
+
+- When a new version is released, an open game notices it within about half a minute, or as soon as you come back to its tab. It saves, shows "Updating…" for a moment and reloads.
+- You land on the same desk: Gotchii, the objects and the lamp as they were. What you held is lying on the table.
+- The debug panel (`H`) shows the version you are playing, and has a switch to turn auto-update off. The game remembers it.
+- A tab that was opened before this release must be reloaded by hand once; from then on it follows by itself.
+
+Known rough edges: it does not wait for you to finish what you are doing; the ambient sounds you had on are silent after the reload until your next click or key; where the browser keeps nothing (some private windows), the game starts anew at an update, or does not update by itself. Checked with real builds that replace one another on a local copy of the site, in a desktop Chrome at desktop and phone sizes; an open tab that updates itself across a release of the real site has only been simulated, and nobody has tried it in Safari or Firefox, or on a real phone.
+
 ## 2026-12-22 · Reset menu
 
 - A new button at the right end of the bar (or the `R` key) opens the Reset menu, with two choices.
