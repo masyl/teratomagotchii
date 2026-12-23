@@ -543,10 +543,12 @@ async function suite(size) {
           const button = document.querySelector('[data-ui="action"]');
           const out = { both: { ...controls.state().holding }, button: button.innerText };
           const did = new Set();
-          for (let i = 0; i < 4; i++) {
-            dress.rub(3);
-            did.add(dress.of('sock').puppet().does);
-          }
+          const before = game.gotchii.care.tangle;
+          const off1 = game.events.on('care', () => did.add(dress.of('sock').puppet().does));
+          for (let i = 0; i < 4; i++) dress.rub(3);
+          off1();
+          out.looks = did.has('work');
+          out.combed = game.gotchii.care.tangle < before;
           dress.act(0.3);
           out.styled = button.innerText !== out.button;
           out.still = !!dress.of('sock').puppet();
@@ -554,7 +556,9 @@ async function suite(size) {
           game.time.advance(1);
           out.after = button.innerText;
           const why = [];
-          const off = game.events.on('refuse', ({ why: what }) => why.push(what));
+          const off = game.events.on('refuse', ({ id, why: what }) => why.push(id, what));
+          dress.tap('camera');
+          out.two = [why.slice(0, 2), controls.state().holding.left];
           controls.setMode('both');
           out.locked = controls.effectiveMode;
           dress.act(1); // off
@@ -567,6 +571,7 @@ async function suite(size) {
           return out;
         });
         assert.deepEqual([s.both, s.styled, s.still, s.after, s.locked], [{ left: 'comb', right: 'sock' }, true, true, 'Take the puppet off', 'left'], JSON.stringify(s));
+        assert.deepEqual([s.looks, s.combed, s.two], [true, true, [['camera', 'busy'], null]], JSON.stringify(s));
         assert(s.button !== 'Take the puppet off', JSON.stringify(s));
         assert.deepEqual(s.bare, { puppet: null, holding: 'sock', mode: 'right', forced: null, source: 'player', button: 'Put it on your hand' }, JSON.stringify(s));
         assert.deepEqual(s.dropped, [null, 'player', null, true, []], JSON.stringify(s));
