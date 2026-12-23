@@ -194,13 +194,13 @@ async function suite(size) {
           }
           const sponge = sill.of('sponge');
           out.sponge = [sponge.flags.wet, sponge.charge];
-          game.objects.spawn('blanket');
+          // As under the blanket, which is at the bed.
           sill.fresh('both');
-          sill.tap('blanket');
-          sill.tap('gotchii');
+          const { guest } = game.slots;
+          game.slots.guest = (slot) => (slot === 'gotchii.cover' ? { id: 'blanket', def: {} } : guest(slot));
           game.gotchii.mist({ from: game.camera.position.clone(), amount: 1, by: 'mister' });
           out.covered = [game.gotchii.hidden, game.gotchii.wet];
-          game.objects.unspawn('blanket');
+          game.slots.guest = guest;
           return out;
         });
         assert(s.heat[1] < s.heat[0], JSON.stringify(s));
@@ -288,14 +288,13 @@ async function suite(size) {
           };
           out.cools = [cool(0), cool(0.3)];
           for (const id of ['ball', 'paper']) game.objects.unspawn(id);
-          game.objects.spawn('blanket');
           sill.fresh('both', { wet: 0.5 });
-          sill.tap('blanket');
-          sill.tap('gotchii');
+          const { guest } = game.slots; // the blanket is at the bed
+          game.slots.guest = (slot) => (slot === 'gotchii.cover' ? { id: 'blanket', def: {} } : guest(slot));
           const wet = game.gotchii.wet;
           game.gotchii.blow({ way: new V(-1, 0, 0), amount: 1, dt: 1, by: 'handfan' });
           out.covered = [game.gotchii.hidden, game.gotchii.wet - wet];
-          game.objects.unspawn('blanket');
+          game.slots.guest = guest;
           for (const id of ['paper', 'ball']) game.objects.spawn(id);
           sill.fresh('right', { wet: 0 });
           sill.tap('handfan');

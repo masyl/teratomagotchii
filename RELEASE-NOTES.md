@@ -11,6 +11,26 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - On Gotchii the spot is too hot: he flushes and flinches. On the paper and on a photo, held still for a moment, it scorches a mark, with a wisp of smoke.
 
 Known rough edges: around noon and at night no sun reaches the middle of the desk, so there is no spot; with the right hand, the hand hides part of him while the spot is on him (the left hand shows more); a scorch on paper goes with "New sheet", on a photo it stays. What it would show of his health, and his mood after a burn, do not exist yet. Bubbles to pop do not exist yet either. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+## 2026-12-23 · Paper and markers, a little louder
+
+- Taking and putting down the paper, taking the markers, and drawing on Gotchii's skin are louder: now and then one of them could hardly be heard.
+
+Known rough edges: nobody has heard them; their levels were measured only.
+
+## 2026-12-23 · All the checks together
+
+- Nothing changes in the game. For whoever works on it: `bun run check:all` runs every check one after another and prints a table.
+
+Known rough edges: it takes about twenty minutes, longer while the machine is busy.
+## 2026-12-23 · The bed
+
+- Toma's bed is the second place. The button with the little house is now in the bar, beside the time: choose "Bed" or "Desk" there, or press G. Gotchii comes along.
+- You sit at the pillow and look over the duvet to the foot of the bed, with the desk and its lamp at the other end of the room.
+- The blanket, the pillow, the hot-water bottle, the plush rabbit, the music box and the flashlight now live there, around Gotchii. They are no longer tried on the desk; if you had put one there, it is on the bed now.
+- By day the light of the window falls on the bed; at night there is only the bulb, far away. The bed is dimmer than the desk.
+- Look to the sides from there too: the window near the foot of the bed on the left, the nightstand on the right.
+
+Known rough edges: the lamp on the nightstand is not a light yet. The sun is not held back by the bed or the furniture. On a phone the objects stand close together. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
 
 ## 2026-12-23 · The hand fan
 

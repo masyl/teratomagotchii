@@ -12,10 +12,10 @@ import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 
 /**
  * The objects of the bed (docs/SCENES.md part 4): their definitions, in the format of defs.js, and their bodies, as in builders.js.
- * Their home is the place `bed`; until the room has it, the player tries them on the desk (ARCHITECTURE §9.5, §9.7).
+ * Their home is the place `bed` (ARCHITECTURE §9.7, §10.3).
  *
  * On top of the format:
- *   desk         { x, z }: about where it goes when it is tried on the desk, cm
+ *   desk         { x, z }: about where it goes when its place names no spot for it, cm
  *   fits.hands   only when it is held in so many hands
  *   fits.through   the pointer may also be on what lies over the host
  */

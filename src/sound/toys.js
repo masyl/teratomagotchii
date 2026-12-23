@@ -42,7 +42,7 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
     },
     // --- The markers and the paper ---
     'markers.grab': {
-      gain: 0.8,
+      gain: 1.1,
       build(v, t, { pitch }) {
         for (const [at, hz] of [[0, 1500], [0.03, 1900], [0.05, 1350]]) {
           ping(v, t + at, hz * pitch, 0.09, 0.025);
@@ -78,14 +78,14 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
     },
     /** The same on skin: duller, and it drags. */
     'markers.skin': {
-      gain: 0.9,
+      gain: 1.3,
       build(v, t, { strength, pitch }) {
         puff(v, t, 'pink', lerp(0.5, 1, strength), 0.03, 0.09, { from: 1300 * pitch, to: 1000 * pitch, Q: 1.4 });
         ping(v, t + 0.01, v.random(700, 900) * pitch, 0.04 * strength, 0.07, { from: 0.9 });
       },
     },
-    'paper.grab': { gain: 0.9, build: (v, t, { pitch }) => rustle(v, t, 3, 0.7, pitch) },
-    'paper.land': { gain: 0.9, build: (v, t, { strength, pitch }) => rustle(v, t, 2, lerp(0.6, 1, strength), pitch * 0.8) },
+    'paper.grab': { gain: 1.5, build: (v, t, { pitch }) => rustle(v, t, 3, 0.7, pitch) },
+    'paper.land': { gain: 1.4, build: (v, t, { strength, pitch }) => rustle(v, t, 2, lerp(0.6, 1, strength), pitch * 0.8) },
     'paper.sheet': { gain: 0.9, build: (v, t, { pitch }) => rustle(v, t, 7, 0.9, pitch) },
     // --- The game controllers: hollow plastic. His is a little higher, and cracked. ---
     ...Object.fromEntries([['controller', 1], ['controller-2', 1.22]].flatMap(([id, own]) => [

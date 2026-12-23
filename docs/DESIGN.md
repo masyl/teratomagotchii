@@ -633,3 +633,21 @@ Decisions taken (all provisional):
 4. **The sun is the room's own**: only where it really falls through the panes, so in the morning and in the afternoon. Not from the lamp, the bulb or the flashlight.
 5. **It hurts him a little**: he flushes and jerks away every couple of seconds. Nothing stays on him.
 6. **A scorch is drawn in the darkest ink** and is kept like a line of the markers. The desk and the other things take no mark.
+
+## 27. The bed, 2026-12-23
+
+The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES.md part 3):
+
+> What could be 5 other scenes, from his bedroom, where he could interact with Gotchii ?
+
+> **The bed.** Seen from the pillows: the duvet as the floor of the set, the headboard wall behind us is never seen, the foot of the bed and the room's far wall in front.
+
+Decisions taken (all provisional):
+
+1. **It is one bed**, the one the room had: a patchwork duvet with a few stars, a foot board, and at its foot a comic, face down, and one sock.
+2. **All the things of the bed are there from the start**, around Gotchii; the space before him stays free.
+3. **No light was added.** At night the bulb is far away and the bed is dim. The eye gets used to it: the bed is drawn brighter than its light alone would make it, the hands darker than at the
+   desk. The lamp on the nightstand does not light yet.
+4. **There is no separate night for the bed**: it is the room at night, and with its lights off when they are off.
+5. **The window is seen along its wall**, from the pillow; the curtain on the side of the bed was drawn farther aside for it.
+6. **The bed can be visited at any hour**, and nothing there depends on the time yet.

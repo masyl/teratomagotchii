@@ -5,7 +5,7 @@ import { pixelTexture } from '../util/pixelTexture.js';
 import { FURNITURE, ROOM } from './plan.js';
 import { inWall } from './shell.js';
 
-/** What stands and hangs in the bedroom besides the desk. The places without a scene are simple shapes, made for a far view. */
+/** What stands and hangs in the bedroom besides the desk and the bed. The places without a scene are simple shapes, made for a far view. */
 
 const { floorY } = ROOM;
 
@@ -114,32 +114,6 @@ const drawings = () => [
   box([3, 4, 0.2], '#b7696e', { at: [30, 14, 0.5], turn: [0, 0, 40] }),
 ];
 
-function bed() {
-  const { x: [x0, x1], z: [z0, z1], top } = FURNITURE.bed;
-  const [w, long, x] = [x1 - x0, z1 - z0, (x0 + x1) / 2];
-  const wood = speckle('#7d5237', [[PALETTE.woodDark, 10, 8, 1]], { size: [32, 8], seed: 9 });
-  const duvet = pixelTexture({
-    size: [16, 16],
-    draw(put) {
-      put(0, 0, '#4f6f95', 16, 16);
-      put(0, 0, '#5f82a8', 8, 8);
-      put(8, 8, '#5f82a8', 8, 8);
-      put(3, 3, '#d9c06a', 2, 2);
-      put(11, 11, '#d9c06a', 2, 2);
-    },
-  });
-  return group(
-    'bed',
-    box([w, 22, long], wood, { at: [x, floorY + 19, z0 + long / 2], cm: 2 }),
-    box([w, 34, 4], wood, { at: [x, floorY + 25, z0 + 2], cm: 2 }), // its foot
-    box([w, 88, 4], wood, { at: [x, floorY + 44, z1 - 2], cm: 2 }), // its head
-    box([w - 4, 16, long - 10], '#c9c2cf', { at: [x, top - 9, z0 + long / 2] }),
-    box([w + 2, 12, 122], duvet, { at: [x + 1, top - 4, z0 + 68], cm: 2.5 }),
-    box([w + 2.4, 6, 16], '#d8d2dc', { at: [x + 1, top + 0.5, z0 + 134], turn: [4, 0, 0] }), // the fold
-    box([58, 11, 32], '#e0dae2', { at: [x - 4, top + 5, z1 - 25], turn: [-14, 4, 0] }),
-  );
-}
-
 function nightstand() {
   const { x: [x0, x1], z: [z0, z1], top } = FURNITURE.nightstand;
   const [w, x, z, h] = [x1 - x0, (x0 + x1) / 2, (z0 + z1) / 2, top - floorY];
@@ -207,7 +181,6 @@ export function buildFurniture() {
   return group(
     'furniture',
     inWall('desk', group('desk-wall', place(shelf(-1), [-33, 0, 0]), place(corkboard(), [34, 0, 0]), poster(), ...drawings())),
-    bed(),
     nightstand(),
     wardrobe(),
     rug(),
