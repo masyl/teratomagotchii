@@ -588,6 +588,11 @@ The Men In The Van is a Short, is Imagined.
 Flying Over The House is a Short, is a Dream.
 ```
 
-To be settled: the words (Dream; Imagined, or another for the waking kind); whether the player is
-told during the play, by a hint, or only finds out in the journal; whether the mark in the journal
-is shown to the player or left ambiguous.
+Decided by the owner: no ambiguity in the journal. What was a dream or a psychotic episode is shown
+plainly as such, "to not confuse the game state or the player looking at his log".
+
+> if in his confusion he won the lotto for $1 million, but it was psychosis, well then the game state
+> never actually changed. So I think the ambiguity is not necessary there.
+
+To be settled: the words (Dream; and one for the waking kind that is not "episode", which already
+names an instalment of the series); whether the player is told while the play lasts, or when it ends.
