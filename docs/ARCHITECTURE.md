@@ -284,6 +284,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `clock` | `{ now, period, set }`: the clock was set (`set: true`), or a new minute began | clock |
 | `light` | `{ name, on }`: a light of the room (`bulb`, `lamp`, `daylight`) was switched | room |
 | `daylight` | `room.daylight`, after it followed the clock | room |
+| `lightning` | `{ near, after }`: a lightning at the window, how near (0..1), and in how many seconds its thunder is due | room |
 | `lamp` | `{ on }`: the same for the desk lamp alone, right after its `light` | room |
 | `temperature` | `{ celsius }`: the room's temperature changed | room |
 | `telly` | `{ on }`: the small TV by the rug was switched, by a hand or a reset | room |
@@ -306,7 +307,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `spill` | `{ id, count }`: that many pieces are about to fall out of it (§9.10) | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table), `under`, `back` (the ball and the door, §9.6), `slide`, `tear` (a note), `knock` (the `door`, §10.5) | objects, room |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `stop` and `go` (a finger on its crank), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table), `under`, `back` (the ball and the door, §9.6), `slide`, `tear` (a note), `knock` (the `door`, §10.5) | objects, room |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -549,6 +550,8 @@ controls.target(side)            // what this hand would act on if the button we
 controls.landing(side)           // where what this hand holds would go if the button went down now: { it, x, z, yaw } (§8.1), with
                                  //   `slot` (and y) or `beside` when it is a place in relation to another thing (§8.2), or null
 controls.working(side)           // what the thing in this hand is pressed on now, an interactable or null
+controls.touching(side)          // where this bare hand is pressed on the table now: a point or null
+controls.over(side)              // the spot of the bare table that this hand is over: a point or null
 controls.drop(side | 'all', { force = false } = {})   // to the nearest free place; without one the hand keeps it, unless forced (a reset)
 controls.forget()                         // off with what the hands were about to do; a button that is down is no new press (a cut)
 controls.action()                // the primary action, as the F key
@@ -970,6 +973,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
 
 - **Let go**: put down with care it bounces a little on its place. Thrown (`toss`, §7.4) it keeps the hand's speed. The primary action rolls it to him.
 - **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`. Where other things leave him no free way he only strains toward it.
+  On the pillow he always sends it back, from the pillow's edge too.
 - **On him from above, fast, or pressed on him in the hand**: `gotchii.hit` with `hard`: the indignant squeak. Pressed on him it leaves the hand, up and toward the player.
 - **Under the door** (`src/objects/doorGap.js`, checked by `scripts/check-doorgap.mjs`): at the place `floor`, a ball that reaches the edge of the rug toward the door fast enough to roll all the way, and in line with the leaf, passes the rail.
   Higher than the gap it knocks on the leaf and comes back to the rug. Under it, it is in the slot `hall.ball` of the fixture `hall`, 46 cm behind the door, where nothing sees it or points at it; `act` `under`. After 40–75 s of the place being open
@@ -1044,7 +1048,9 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
 - **He listens**: `it.playing()` → `{ pace, at, bar, muffled }` or null, read by `comfort.js`; the numbers are in `CARE.comfort.music`. He sways once each way in two bars (`lull`), his lids sink as it
   slows (`drowsy`), and his fatigue falls by 1/200 a second, awake or not.
 - **Under the pillow**: the slot `pillow.under`; the pillow has a lump there. The notes go through a low-pass, his lids are heavier and he rests 1.6 times faster.
-- Saved: `{ wound, at, side }`, so it goes on after a reload. Reset › Scene lets the spring down.
+- **Stopped**: its crank is a fixture of its own, `crank` (there while the box is), that `meets` a finger only while there is spring left, and never the hands that hold the box. A poke stops the
+  tune and keeps the spring (`act` `stop`), the next lets it go on (`go`), and so does winding. The rest of the box is picked up as ever.
+- Saved: `{ wound, at, side, stopped }`, so it goes on after a reload. Reset › Scene lets the spring down.
 
 **Flashlight** (`flashlight`, `src/objects/flashlight.js`, one hand): 2 x 2 squares, round, so it can lie pointing anywhere. The primary action switches it (`act` `on`, `off`).
 - **The beam** is one spot light, `flashlight-beam`, in `game.world` (inside the object the stable renderer would drop it to the screen's grid, §15), always there and dark when it is
@@ -1207,7 +1213,7 @@ it goes along to another place with him, stays on him there, and is home again a
 - Turning him either way throws it off, and the bottle out of it. Saved: its slot. `arrange` puts the sock on before what goes in it.
 
 **Comb** (`comb`, `src/objects/comb.js`, one hand): 3 x 1 squares. `use: { kind: 'comb', zone: 'hair', rub: true }`, and `how()` gives `applyCare` its `style`. The primary action goes through
-`STYLES` (`part`, `spike`, `flat`; `act` `style`), its button names the one it combs (`action.comb.*`). Saved: the style; Reset › Scene: the parting. Numbers: `CARE.hair`.
+`STYLES` (`part`, `spike`, `flat`; `act` `style`), its button names the one it combs (`action.comb.*`); `comb=part|spike|flat` in the address sets it until the player changes it. Saved: the style; Reset › Scene: the parting. Numbers: `CARE.hair`.
 
 - **With more tangle than 0.3 it snags**: every 0.7 s of combing a tug (`felt` `snag`), he jerks and blinks, 0.012 of the tangle comes out, `soothe` is told of a worse mood; no style. So: the brush first.
 - **After that it sets the style** of the blotch under it, all of it in about 1.5 s, with `src/gotchii/hairdo.js`: per blotch `{ style, set, firm }`; `arrange` moves each lock from where it stands by itself to where the
@@ -1319,7 +1325,8 @@ room.daylight               // what comes in now: { color, strength (0..1), clea
                             //   from: world direction from the scene's origin to the window; direction: to the sun, in the plan's frame
 room.refresh()              // main only: the daylight after a load
 room.weather                // what is outside: { sky: 'fair' | 'rain' | 'storm', birds: whether they are there to be seen }
-room.strike()               // a lightning far away, now
+room.watched                // for the checks: where the bird is that Gotchii looks at (world), or null
+room.strike()               // a lightning far away, now, and its thunder if a storm is heard; emits 'lightning'
 room.temperature            // whole °C, 20 at the start. Setting it rounds, keeps it within room.temperatureRange ({ min: 10, max: 30 }), persists and emits
                             //   'temperature' when it changes; what is not a number throws
 room.telly                  // the small TV by the rug (§10.5)
@@ -1390,7 +1397,8 @@ light in them, the stars, and colour and strength of the sky's light and of the 
 **The weather** (`weather.js`) follows the ambient sounds: `rain`, `storm` (over the rain), `birds`, else a fair day. It has no state of its own: `refresh` reads `game.sound.active`, also on the event `sound`, so what is saved
 is the sound. `under(state, weather)` changes the daylight of the hour before anything shows it: a grey sky, no sun and no stars, 60 % of the sky's light in the rain, 25 % in a storm. Between the panes and
 the picture move, on game time and in steps of 1/15 s: the rain (one sheet, two in a storm), drops on the glass, and three birds that sit on the wire over the roofs (`wire.js`), turn about, fly off and come back;
-they are there by day only, and not in a storm. A storm has a lightning every 8 to 22 s, two soft pulses of the view and of the sky's light. It is not tied to the thunder, which runs on the audio clock.
+they are there by day only, and not in a storm. A storm has a lightning every 8 to 22 s, the first after 2 to 5 s: two soft pulses of the view and of the sky's light. **The thunder comes from the same call**, `strike()`, which emits
+`lightning` with the seconds until its thunder, 0.9 (near) to 2.8 (far); `sound` puts it on the audio clock at that moment, once. So the thunder follows game time: it stops with the picture when the game is paused or its tab is hidden, while rain and wind go on.
 
 The lights are always in the scene, with no strength at night: another number of lights would compile every material again. From 21 h to 5 h all of them are at 0, and the
 picture of the desk is, to the pixel, the one of the room's own lights. `daylight` is not a lamp: the wall switches do not drive it, and no control on the screen does (URL `daylight=0`).
@@ -1560,6 +1568,9 @@ Seen from the room, over the board to the panes and the roofs across the street.
   `draw` `{ id: 'finger', on: 'pane' }`. Where the fog is thick, and under a line, drops gather, at most five; they run down, clear a trail, and emit `act` `{ id: 'pane', what: 'drop' }` at the frame. Gotchii `watch`es the lowest one that runs.
   Fog dries in about 4 minutes, only while the place is open. It is saved under `pane` in ten steps (drops are not); Reset › Scene wipes it. With anything in a hand but the mister it takes no pointer (`meets`), so that a thing can be put down there.
   Its colour follows the daylight, and at night the lamps. A fixture may have `update(dt)` and `reset()`: the scene package calls them each frame and at Reset › Scene.
+- **Gotchii and the birds** (`src/room/birdwatch.js`, checked by `scripts/check-birds.mjs`): while the birds are there and this place is open, he `watch`es one for 4 to 8 s, then for 5 to 10 s what he otherwise looks at. After the first 5 s of
+  that, one that flies draws his eyes. They are behind him, so he is given a point over his head on the side of the bird. Whatever else calls `watch` each frame (an object, the drops on the glass) goes first. Not inside-out, under something, with the hat down, or sulking.
+  When a hand has gone far in a short time (`FRIGHT`: a wide sweep or waving, not a tap) all that sit fly off within half a second and stay away for 10 to 20 s. The birds are `flock` of `weather.js`: `{ mesh, state, scare(late) }`.
 - **Its objects** (§9.9) each have a spot in `spawns`. On an upright screen the mister and the fan stand on the left: they are held some 10 cm to the right of the pointer, and taken at the right edge they would be out of the picture.
 - **The board is blue-grey**, darker than the frames: the pale fan and mister, and Gotchii, stand out on it at noon.
 - **Its looks**: `left` the bed, `right` the desk with its lamp and the shelf.
@@ -1581,7 +1592,7 @@ or off by itself, so they mix. On top of them, the **effects**: short sounds of 
 AudioContext is created or resumed on the first user gesture (pointerdown, keydown, or pointerup, since browsers
 do not take a finger's pointerdown for a gesture) while something is on (effects and footsteps count), so ambiences that were stored as on
 start at the first gesture after a reload. It is suspended about a second after the last ambience has faded
-out; with the effects on, after 10 s of silence, so that the next one is not late. The sound runs on the audio clock: `update` does nothing, and pausing the game does not stop it.
+out; with the effects on, after 10 s of silence, so that the next one is not late. The sound runs on the audio clock: `update` does nothing, and pausing the game does not stop it. One thing comes from the picture: the thunder of `storm`, on the event `lightning` (§10.1), if the storm is heard then.
 
 ```js
 sound.ambiences            // the ids
@@ -1597,6 +1608,7 @@ sound.state()              // { context: 'none' | 'suspended' | 'running', activ
                            //   level: RMS of the master output now, 0 when silent
 sound.peak()               // for the checks, real package only: the largest sample of the output now
 sound.played               // for the checks, real package only: the names of the last effects heard
+sound.thunders             // for the checks, real package only: the last thunders, [when their lightning was, when they come], s on the audio clock
 ```
 
 A change persists and emits `sound`.
@@ -1673,7 +1685,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `gotchii.poke`, `gotchii.stroke` with `gotchii.coo`, `gotchii.press`, `gotchii.squeeze` | `felt` |
 | `gotchii.startle`, `gotchii.squash` with `pillow.press`, `gotchii.spring` | `felt`, from the blanket and the pillow; `warm` gives `gotchii.coo` |
 | `gotchii.play`, `gotchii.sulk`; `rabbit.talk` | `felt`, from the rabbit; `act` (`src/sound/bedtime.js`) |
-| `musicbox.wind`, `musicbox.note` | `act`; a note comes with its pitch, and `muffled` |
+| `musicbox.wind`, `musicbox.note`, `musicbox.stop`, `musicbox.go` | `act`; a note comes with its pitch, and `muffled` |
 | `flashlight.on`, `flashlight.off` | `act`: its slide switch |
 | `blanket.spread` | `grab` with two hands |
 | `gotchii.turn`, `gotchii.pop` | `turn`: rubber that creaks higher and higher, then the end of it |
@@ -1802,6 +1814,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/window.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/objects/doorGap.js`, `scripts/check-doorgap.mjs` | objects | the ball's way under the door and back (§9.6) |
+| `src/room/birdwatch.js`, `scripts/check-birds.mjs` | room | Gotchii and the birds on the wire (§10.6) |
 | `src/room/pane.js`, `scripts/check-pane.mjs` | objects | the fog on the glass of the window (§10.6) |
 | `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |
 | `src/objects/travel.js`, `scripts/check-carry.mjs` | objects | what the hands carry to another place, and where a thing is then (§9.4) |

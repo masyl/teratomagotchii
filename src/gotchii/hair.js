@@ -129,6 +129,10 @@ export function createHair(shape, tones) {
     get long() {
       return locks.reduce((sum, { long }) => sum + long, 0) / locks.length;
     },
+    /** How many locks are not where they were at the start. */
+    get strays() {
+      return locks.filter(({ strayed }) => strayed).length;
+    },
     grow(dt) {
       for (const lock of locks) lock.long = Math.min(1, lock.long + dt / CARE.scissors.grows);
     },

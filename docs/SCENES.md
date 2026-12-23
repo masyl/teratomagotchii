@@ -99,7 +99,7 @@ Toma it is noted for that later step.
 | Pillow | Sat on it he is higher and calmer. Pressed on him (gently) he flattens and springs back. | mood ↑; too hard: mood ↓ |
 | Hot-water bottle | Held against him he leans into it and goes pinker. Too long: he sweats (dirt ↑). | warmth ↑, later dirt ↑ |
 | Plush rabbit | Placed beside him he leans on it. Wiggled at him it is play; left on top of him he sulks. | mood ↑ |
-| Music box | Wound and set down, he sways; his eyes droop as it slows. | fatigue ↓ while it plays, mood ↑ |
+| Music box | Wound and set down, he sways; his eyes droop as it slows. A finger on its crank stops it, and lets it go on. | fatigue ↓ while it plays, mood ↑ |
 | Flashlight | On him: his pupils follow, he squints. Through him from behind: a pink glow and the shadow of something inside. | mood (curious), reveals health |
 | Thermometer | He has to be held still; the reading takes a few seconds and wanders if he squirms. | reveals warmth and health |
 | Stethoscope | Different sounds at different places on him; the neglected Gotchii gurgles. | reveals hunger and health |
@@ -196,7 +196,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | 3.0 (released 2026-12-23) | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | Cooling and drying. The glass can be fogged and drawn on since 2026-12-23. Still to come: the plant to keep alive |
 | 3.1 (released 2026-12-23) | Magnifying glass | Looking closely; the sun spot on clear days |
 | 3.2 (released 2026-12-23) | Snow globe | Calm; shaking with two hands |
-| 3.3 (2026-12-23: birds on the wire across the street) | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
+| 3.3 (2026-12-23: birds on the wire across the street, Gotchii watches them, a fast hand scares them; not on the sill) | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
 
 ### Stage 4: the wardrobe mirror
 

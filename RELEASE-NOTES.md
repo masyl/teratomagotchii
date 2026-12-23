@@ -11,6 +11,37 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: footsteps come every three to seven minutes, so a note takes patience, and whoever brings back the ball brings none. There are eight different notes, and they do not yet answer what you do. Gotchii does not react to who is there. On a phone Gotchii
 hides part of the gap. Nobody has heard the new sounds, and nobody has played it with real fingers. Checked in a desktop Chrome at desktop and phone sizes, in both renderers.
+## 2026-12-23 · Gotchii watches the birds
+
+- On the windowsill by day, with "Birds chirping" switched on in the sound menu, Gotchii looks up at the birds on the wire: for a few seconds at one, then at other things again. When one takes off or comes back he often looks after it.
+- Sweep your hand quickly across the window, or wave it, and the birds are gone. After a while they come back.
+
+Known rough edges: the birds are behind him, so only his eyes go up to their side; he does not turn around. They still sit across the street, not on the sill outside. They leave without a sound of their own. How fast is "fast" was tried with a simulated pointer only, not with a real mouse or finger. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · Stopping the music box
+
+- Touch the crank of the music box while it plays and the tune stops. Touch it again and it goes on where it was. Winding it starts it again too. It stays stopped after a reload.
+- Two new small sounds: the crank held, and let go.
+
+Known rough edges: the crank is small, and on a phone the hand covers it while it touches it; a tap on the box itself still picks the box up. The hand that holds the box cannot stop it. Nobody has heard the new sounds yet. Not tried on a real phone.
+
+## 2026-12-23 · Lightning and its thunder
+
+- In a storm the thunder now belongs to the lightning: first the flash at the window, then, one to three seconds later, its thunder. The nearer it is, the sooner and the louder.
+- The first one comes a few seconds after you switch the storm on.
+
+Known rough edges: away from the window you may hear a thunder without having seen its flash. With the game in a hidden tab the rain and the wind go on, but there is no thunder until you come back. Nobody has listened to it next to the picture: the times were checked by a program, in a desktop Chrome at desktop and phone sizes.
+## 2026-12-23 · The ball and the pillow
+
+- When Gotchii sits on the pillow, the rubber ball no longer goes through him. It bounces off him, and rolled against the pillow he sends it back. He does not roll after it from up there.
+
+Known rough edges: the ball lives on the rug and the pillow on the bed, so one of them has to be carried over. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone.
+
+## 2026-12-23 · Dressing and haircuts, a small repair
+
+- The rings of the scissors are smaller: they no longer reach into what lies beside them.
+- The softest of the new sounds (the hat, the sock, the comb, wiping hair off the table) are a little louder.
+
+Known rough edges: as below. Nobody has heard the sounds.
 ## 2026-12-23 · The ball rolls over paper
 
 - On the rug, the rubber ball now rolls over the sheet of paper and the box of markers, and off them. Before, it often got stuck there and rattled on the spot, with a burst of knocks and no rolling sound.
@@ -43,7 +74,7 @@ Known rough edges: the browser's bars cannot be reproduced here, so this one has
 - With the birds, by day, three of them sit on the wire across the street. They turn about, fly off and come back.
 - Look to the sides: the bed on the left, the desk on the right.
 
-Known rough edges: the glass cannot be touched or fogged, and the plants need nothing yet. The lightning does not go with the thunder. The paper, the ball, the sponge and the brush are not on the sill: bring them in your hand. There is little room: the basin, the bowl and the pillow find none and stay in your hands, on a phone the brush and the spoon too. Gotchii does not notice the weather or the birds. On a phone the things stand close together, the fan right before the flower pot. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nobody has listened to the sounds next to the picture.
+Known rough edges: the glass cannot be touched or fogged, and the plants need nothing yet. The lightning does not go with the thunder. The ball and the sponge are not on the sill: bring them in your hand. There is little room: the basin, the bowl and the pillow find none and stay in your hands; on a wide screen the towel and the paper too, on an upright phone the brush and the spoon instead. Gotchii does not notice the weather or the birds. On a phone the things stand close together, the fan right before the flower pot. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nobody has listened to the sounds next to the picture.
 ## 2026-12-23 · The ball goes under the door
 
 - On the rug, throw the rubber ball at the door: let go of it while your hand moves fast that way. It rolls over the boards, through the light and under the door, and is gone. Gotchii looks after it.
