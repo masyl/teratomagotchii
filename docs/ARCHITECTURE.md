@@ -685,6 +685,7 @@ placement.state()                 // for the checks: { cell, free, taken: { id: 
 owner keeps `spot`, and it only ever comes to rest at a place from `placement.find`: let go, loaded, reset, cut to. What
 stands in a scene for good is in the scene's `surface.props` (§10). The checks drop every thing on every other one and measure the meshes.
 
+- `footprint.bulk` (optional): the radius that counts for the clear view instead of its `pickRadius`, for a flat thing.
 - `footprint.half` is `[x, z]`, half sizes in cm, in the thing's own frame. A long one lies in quarter turns, with a small lean of the
   hand's own direction as far as its squares have room. `round: true`: the same in every turn, which it keeps. `middle` is the height of its middle.
 - `find` goes outward from the asked point to the closest fit: whole squares, inside `bounds`, in view of the front, and not where one of
@@ -760,6 +761,7 @@ gotchii.radius                    // cm
 gotchii.center(target)            // world Vector3
 gotchii.care                      // { hunger, dirt, tangle, fatigue }, live numbers
 gotchii.wet, gotchii.grossness    // 0..1
+gotchii.ink                       // how much marker is on him, in triangles of his skin (§9.6)
 gotchii.flipped, gotchii.asleep   // asleep: inside-out and settled
 gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush' | 'play' | 'draw' (with colour, from: §9.6);
                                   // speed: the tool's, cm/s, for the `care` event
@@ -919,7 +921,7 @@ them; wedged between two of them it goes to its place at once. A low rail that n
 - **In front of him** is where his lies: at most 5 cm aside, and up to 3 cm between the two. With his in the hands, a press on him or on the table before him puts it right
   there, with the hint (`front: true`, §8.2).
 - **He mashes it** in bouts with pauses, shorter ones for 3 s after the player pressed a button of the other one: `gotchii.mash(side)` shoots a stub of him out to it, and each hit is
-  `applyCare` `play`. Not when he is tired (fatigue over 0.85), inside-out, in the hands, falling or rolling.
+  `applyCare` `play`. Not when he is tired (fatigue over 0.85), inside-out, in the hands, falling or rolling, under the whole blanket, or on the pillow.
 - Nobody wins yet, and the buttons do nothing: the console and the small TV come with the rug by the door. What a game needs is there: `act` says who pressed.
 - Saved: their places only. Reset › Scene puts his away from him again.
 

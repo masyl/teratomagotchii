@@ -178,10 +178,16 @@ async function suite(size) {
           if (!game.controls.holding('left')) throw new Error('he is not lifted');
         }),
         taken: quiet(() => play.tap('controller-2')),
+        covered: quiet(() => {
+          if (!game.objects.spawn('blanket')) throw new Error('no room for the blanket');
+          play.lay('blanket', { slot: 'gotchii.cover' });
+          game.time.advance(2);
+        }),
       };
     });
-    assert.deepEqual(s, { tired: 0, flipped: 0, aside: 0, lifted: 0, taken: 0 });
-    passed(`not when tired, inside-out, lifted, nor when it is elsewhere${tag}`);
+    assert.deepEqual(s, { tired: 0, flipped: 0, aside: 0, lifted: 0, taken: 0, covered: 0 });
+    await g((game) => void game.objects.unspawn('blanket'));
+    passed(`not when tired, inside-out, lifted, covered, nor when it is elsewhere${tag}`);
 
     // --- Saved, and reset ---
     const before = await g(async (game) => {
