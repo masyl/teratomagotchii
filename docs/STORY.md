@@ -432,6 +432,9 @@ Asked for by the owner: a paid member who did not play gets, at the end of the d
 or a notification saying that the day was filled all the same, with a rough outline of it, taken
 from what was written in the journal.
 
+Decided by the owner: the message is a setting of the player's, and by default none is sent for a
+day he played. (Whether it is on or off until he chooses is not said yet.)
+
 Noted by the session, not decided by the owner:
 
 - It is the first thing that needs the game to know a player away from his device: an account, a
