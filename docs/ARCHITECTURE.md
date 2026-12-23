@@ -60,11 +60,11 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
-`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1` (§9.7), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
-skin, forearms, lamp, bulb, daylight, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1` (§9.7), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+skin, forearms, lamp, bulb, daylight, temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
-(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `daylight` (default true), `sound` (a list of
-ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station`, `dial`, `radiovolume` (what the address says of the radio, else undefined), `closeup` (an id, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `stub`, `only`
+(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `daylight` (default true), `temperature` (°C, default 20), `sound` (a list of
+ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station`, `dial`, `radiovolume` (what the address says of the radio, else undefined), `closeup` (an id, or undefined), `look` (a name, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
@@ -209,7 +209,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `scene`: the id of the current scene | database |
 | `clock`: how far the game's time is from the device's, ms | database |
 | `radio`: on or off, where the dial stands, its volume | database |
-| language, vision, mode, density, skin, forearms, lamp, bulb, daylight, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
+| language, vision, mode, density, skin, forearms, lamp, bulb, daylight, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
 | the hands and what they hold, an open close-up, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
 What is held is saved as lying at the free place nearest to where it is, what is falling as lying where it goes. What is loaded goes through
@@ -220,7 +220,7 @@ as such, and starts from the scene's spawn, which depends on the shape of the wi
 
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn; things that lie there move to the nearest free place.
 - `reset.scene()`: `closeups.reset()` (an open one closes at once), `objects.reset()`, `scenes.reset()`, `sound.reset()`, `clock.reset()`. Every object of the current place back where it was at the start in its first state (those of the other places stay as they were left)
-  (the hands let them go), the room's lights lit, the daylight let in, the device's date and time, the view to the front, all ambiences off, the radio off, at its first station and its first volume, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
+  (the hands let them go), the room's lights lit, the daylight let in, its temperature back at 20 °C, the device's date and time, the view to the front, all ambiences off, the radio off, at its first station and its first volume, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
 - Neither touches language, vision, mode, density, skin, forearms, auto-update or the drawn grid.
 
 **The rule: what a package adds to its state joins its `reset()`**, and a new package that is part of the scene is called from
@@ -273,6 +273,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `light` | `{ name, on }`: a light of the room (`bulb`, `lamp`, `daylight`) was switched | room |
 | `daylight` | `room.daylight`, after it followed the clock | room |
 | `lamp` | `{ on }`: the same for the desk lamp alone, right after its `light` | room |
+| `temperature` | `{ celsius }`: the room's temperature changed | room |
 | `radio` | `{ on, station, dial, volume }` | sound |
 | `sound` | `{ active, effects, footsteps, volume }` (footsteps: on or off) | sound |
 | `scene:leave` | `{ id, to }`: in the dark of a cut to another place, before anything there changes; the hands are empty already | scenes |
@@ -298,7 +299,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `closeup:use` | `{ id, part, how: 'press' \| 'tick', what }`: a part was pressed (`what`: what its `press` returned), or one that turns went past a notch | closeups |
 
 **Keys**: `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
-`V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `R` reset menu, `G` the next place and `Shift+G` the one before (while there are several, and not from a close-up), `L` switch language, `H` debug panel, `Esc` close a popover (hud). While a close-up is open, `Esc` closes it (an open popover goes first), `←` `→` go from part to part,
+`V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `R` reset menu, `G` the next place and `Shift+G` the one before (while there are several, and not from a close-up), `L` switch language, `H` debug panel, `←` `→` look to that side (not from a close-up), `Esc` close a popover (hud). While a close-up is open, `Esc` closes it (an open popover goes first), `←` `→` go from part to part,
 `↑` `↓` turn or press the part (or go a row up or down, on the calendar), and `F` or `Space` act on it (closeups, §10.2). No other package binds keys.
 **Right click** on the scene: cycle mode, as `Tab` (controls).
 
@@ -1076,7 +1077,8 @@ scenes.list()             // ids
 scenes.goTo(id, { fade = 0.4 } = {}) → Promise   // what is held is put down, fade out (pipeline.setFade), swap, fade in; emits 'scene:leave' and 'scene'
 scenes.next(step = 1, { fade } = {}) → Promise   // to the next place of the list; it goes around
 scenes.heading            // the id of where we are, or are on the way to while it gets dark
-scenes.look(nameOrAngles, { duration = 0.6 } = {}) → Promise   // scripted look-around: turns the camera only
+scenes.look(nameOrAngles, { duration = 0.6 } = {}) → Promise   // look-around: turns the camera only
+scenes.looking            // the name of the look we have or are turning to: 'front' at first, after a cut and a reset; null for angles
 scenes.lampOn             // room.lights.get('lamp')
 scenes.setLamp(on)        // room.lights.set('lamp', on)
 scenes.reset()            // the room's lights (`room.reset()`) and the view of this scene as at the start
@@ -1109,8 +1111,8 @@ Scene lights are ordinary three.js lights inside the group; world materials come
 `worldMaterial()` (§12), so Gotchii and the objects are lit by the scene. The **scene look** chunk
 posterises brightness to 9 steps with an ordered dither on pixels (near black it is raised with grey, so
 that a trace of hue does not become a vivid pixel), then each channel to 14
-without, plus a little static grain and darkening with depth. `look` is the hook for scripted looks; the
-sandbox calls it from the debug HUD only. The package may tune the numbers of the definition;
+without, plus a little static grain and darkening with depth. `look` turns the head: the
+player does it with the two buttons in the lower corners and `←` `→` (`src/ui/sides.js`, §11), and scripts may. The package may tune the numbers of the definition;
 the ids and the spawn keys are fixed.
 
 ### 10.1 The bedroom (`src/room/`)
@@ -1129,7 +1131,9 @@ room.lights.state()         // { bulb, lamp, daylight }
 room.daylight               // what comes in now: { color, strength (0..1), from, sun: { color, strength, direction } }. Strengths are 0 at night and when it is kept out.
                             //   from: world direction from the scene's origin to the window; direction: to the sun, in the plan's frame
 room.refresh()              // main only: the daylight after a load
-room.reset()                // the lights as at the start; called by scenes.reset(). State added to the room joins it (§4)
+room.temperature            // whole °C, 20 at the start. Setting it rounds, keeps it within room.temperatureRange ({ min: 10, max: 30 }), persists and emits
+                            //   'temperature' when it changes; what is not a number throws
+room.reset()                // the lights and the temperature as at the start; called by scenes.reset(). State added to the room joins it (§4)
 room.group                  // the whole model; in the world only with the real scene package
 room.part(name) (without a name: the whole room), room.seat({ position, yaw })   // for `scenes` only: what a scene plays on; and the room moved so that a place of
                             //   the plan is the world's origin, so that every scene has its surface at y = 0
@@ -1167,7 +1171,7 @@ room.part(name) (without a name: the whole room), room.seat({ position, yaw })  
 | bed | the pillow at the wall `bed`, the foot toward the desk, its top at y −22: from the pillows the window is on the left, the nightstand on the right |
 | wardrobe | its two doors face the desk; the one toward the door carries a tall glass, the mirror of a later scene |
 | spot `calendar` | wall `desk`, middle (5.5, 11, −43), 12 × 16: between the pencils and the radio, in the desk's front view on every screen. There hangs the wall calendar (`src/closeups/wallCalendar.js`, §10.2) |
-| spot `plate` | wall `door`, middle (95, 28, −20), 13 × 18: beside the door, 100 over the floor. **It shows in the desk's look to the right only, not in its front view** |
+| spot `plate` | wall `door`, middle (95, 28, −20), 13 × 18: beside the door, 100 over the floor. **It shows in the desk's look to the right only, not in its front view.** There hangs the thermostat with the light switches (`src/closeups/wallPlate.js`, §10.2) |
 
 Bed, nightstand, wardrobe, rug and radiator are simple shapes for a far view, with nothing to touch, until their scene exists. The desk with what stands on it for good is
 built by `desk.js`, from `scene/defs/deskProps.js`. **From the desk**, the front view shows its wall; the look to the left the window wall, the look to
@@ -1176,7 +1180,7 @@ the right the door wall, with the corner in between.
 **The room's lights.** A faint hemisphere light (`AMBIENT_LIGHT`), always there; the bare bulb, a point light at `BULB` (88 cm over the front of the table,
 on a long cord, its light falling with the square of the distance) in the colour of 3000 K, `#ffb16e`, with the modest strength of a 30 W incandescent
 bulb (some 350 lumens); and the desk lamp (§10). With the lamp dark the bulb alone keeps everything readable; with both dark, things can
-just be made out. The bulb itself is above the picture in every view of the desk. Nothing on the screen switches it yet (URL `bulb=0`). No light is added for mood: the
+just be made out. The bulb itself is above the picture in every view of the desk. The wall plate beside the door switches it and the desk lamp (§10.2). No light is added for mood: the
 corners are dark because they are far from the bulb, and the end with the bed more so. The hands get the same lights from `scenes` (`handLight`, `handLight.dark` with the bulb off).
 
 **The daylight** (`daylight.js`). `daylightAt(hour)` mixes the lines of one table, `DAY`, which holds for each hour the colours of the sky and the houses, the share of windows with a
@@ -1191,6 +1195,9 @@ light in them, the stars, and colour and strength of the sky's light and of the 
 
 The lights are always in the scene, with no strength at night: another number of lights would compile every material again. From 21 h to 5 h all of them are at 0, and the
 picture of the desk is, to the pixel, the one of the room's own lights. `daylight` is not a lamp: the wall switches do not drive it, and no control on the screen does (URL `daylight=0`).
+
+**The temperature** (`temperature.js`) is a state of the room, stored as the lights are. Nothing follows from it but what the thermostat shows. **It is the hook for Gotchii's
+warmth** (ROOM.md part 7, default 3): a package that wants to feel it reads `room.temperature` in its `update` and may listen to `temperature`; it is not connected to his `heat` (§9.7).
 
 **The rule for what is added to the room**: a new thing on a wall gets a spot in `SPOTS` (`plan.js`), one on the floor an entry in `FURNITURE`; `scripts/check-room.mjs` checks both.
 
@@ -1270,6 +1277,12 @@ a state: both show `game.clock`, are painted anew when its day or the language c
 `monthPage(date)` in `month.js` says what is on the page: six weeks from a Sunday on, always with some days of the month before and after, which are paler; a tap on one of those turns the page. `past` days get the X, `today` a
 yellow ground, and `CIRCLED` holds the days of each month with a ring and a word (texts `calendar.<name>`; none after the 28th, and at least three days apart, for the words to have room). A word is wider than its day at
 390 px, so it runs over the neighbours. The line says the day under the finger with its word, else the game's date. `clock=…&closeup=calendar` opens it on a day.
+
+**The wall plate** (`wallPlate.js`, `defs/plate.js`). The thermostat and two light switches on one plate, a fixture `plate` at `room.spot('plate')`: one has to look to the right to see it. Like the
+calendar it is hung by `hangOnWall(game, { id, root, front, size })` (`onWall.js`), which makes a flat thing at the spot `id` a fixture, touched from the desk only. In the room it already shows the temperature, and
+which switches are on; the small light in a switch glows when it is off. Its close-up has the parts `cooler`, `dial`, `warmer` (the arrow keys begin at the dial), `bulb` and `lamp`. The dial turns
+18° for a degree, once around from 10 to 30 °C, and stands between two degrees only while it is turned; the buttons go by one degree. Neither has a state: both show `room.lights` and `room.temperature`, so the lamp touched on
+the desk moves its switch. The panel keeps its own light when the room goes dark. The line says the switch under the finger, on or off, else the temperature.
 
 ## 11. Vision, sound, text and HUD (packages `vision`, `sound` and `hud`)
 
@@ -1385,6 +1398,8 @@ once; one more is dropped, and so is one that could not start within 0.3 s.
 | `lamp.on`, `lamp.off` | `touch` of the lamp (a reset that lights it is silent) |
 | `radio.on`, `radio.off`, `radio.dial`, `radio.knob` | `closeup:use` in the radio's close-up: its switch, a notch of the tuning, of the volume (from the menu it changes without a click) |
 | `calendar.day`, `calendar.page` | `closeup:use` in the calendar's close-up: a day of this month, a day of another one |
+| `plate.on`, `plate.off`, `plate.button` | `closeup:use` in the plate's close-up: a light switch, a button beside the dial |
+| `plate.degree` | `temperature` while that close-up is open (a reset is silent) |
 | `closeup.open`, `closeup.close` | the events `closeup:open`, `closeup:close` |
 | `camera.shutter`, `camera.eject`, `camera.empty`, `photo.shake`, `photo.tear` | `act` of the camera and its photos (§9.8); a photo has its `grab` and `land` too, and `markers.photo` goes with `draw` |
 
@@ -1400,7 +1415,7 @@ trembles on the surface plays each of its two at most every 0.25 s.
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `place.label`, `scene.<id>` (the names of the places), `time.*` (the periods, and the clock time: `time.hours` is 12 or 24, `time.am` and `time.pm` its form before and after noon), `sound.*`, `radio.<station>`, `radio.next`, `radio.off`, `radio.between`, `closeup.*`, `calendar.<name>` (the words on the circled days), `calendar.day`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `place.label`, `scene.<id>` (the names of the places), `time.*` (the periods, and the clock time: `time.hours` is 12 or 24, `time.am` and `time.pm` its form before and after noon), `sound.*`, `radio.<station>`, `radio.next`, `radio.off`, `radio.between`, `closeup.*`, `calendar.<name>` (the words on the circled days), `calendar.day`, `plate.*`, `look.*`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
@@ -1412,8 +1427,11 @@ shows the size), the forearms button (`forearms`: a hand with or without its arm
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
 control mode and each hand's source and holding; vision mode; pixel density; the renderer with all its options (§15);
 Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead buttons (+1 min,
-+5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons; the drawn placement grid (`grid`); the objects to try (`spawn-<id>`, §9.5); the game clock (`clock`: the date, the period with the time, and whether it is the device's time); language; the running `version` and the `auto-update` switch.
++5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons (`look-<name>`); the drawn placement grid (`grid`); the objects to try (`spawn-<id>`, §9.5); the game clock (`clock`: the date, the period with the time, and whether it is the device's time); language; the running `version` and the `auto-update` switch.
 The **notice** (`updating`) shows low in the middle, above the action button, before the game reloads itself.
+
+**Looking aside** (`src/ui/sides.js`): `turn-left` and `turn-right`, one in each lower corner, go to the next of the place's `looks` on that side (left, front, right). One is hidden when there is
+nothing further on its side, both while a close-up is open and in a place without `looks`. The look is not saved.
 
 The names in brackets are `data-ui` attributes; the checks find each control by them. Six buttons open a
 **popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press, left or right, does not reach the scene).
@@ -1483,6 +1501,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |
 | `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up; `wallCalendar.js` the calendar in the room, `month.js` what is on its page) |
 | `scripts/check-calendar.mjs` | closeups | the wall calendar and its close-up (§10.2) |
+| `src/room/temperature.js`, `src/closeups/onWall.js`, `wallPlate.js`, `defs/plate.js`, `src/ui/sides.js`, `scripts/check-plate.mjs` | closeups | the room's temperature (§10.1), the thermostat with the light switches and its close-up (§10.2), the buttons to look aside (§11) |
 | `src/util/pixelFont.js` | closeups | `print(put, text, x, y, colour, scale)`, `textWidth(text, scale)`: capitals 5 texels high, with accents, for what is written on things |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |

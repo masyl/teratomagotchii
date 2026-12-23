@@ -64,6 +64,7 @@ export function createScenes(game) {
   const facing = new THREE.Quaternion(); // the definition's own camera direction
   const turn = new THREE.Quaternion();
   const angles = { yaw: 0, pitch: 0 }; // degrees away from it; + is left and up
+  let looking = 'front'; // the look it is turned to, by name; null for angles
   let turning = null; // { from, to, time, duration, resolve }
   let cut = null; // { id, fade, time, swapped, resolve }
 
@@ -120,8 +121,15 @@ export function createScenes(game) {
   /** The lights of the room on the hands there: the bulb's direction, unless the place says another, and the desk lamp where it is. */
   const handLightOf = (def) => ({ ...HAND_LIGHT, direction: new THREE.Vector3(...inWorld(BULB)).normalize().toArray(), ...def.handLight, lamp: { ...LAMP, position: inWorld(LAMP.position), target: inWorld(LAMP.target) } });
 
+  /** How far the eye has got used to the light of the place (`eyes`): the world's brightness follows, the hands do not. */
+  function adapt() {
+    const { night = 1, day = 1 } = scenes.current.def.eyes ?? {};
+    params.gain = SCENE_LOOK.gain * lerp(night, day, room.daylight.strength);
+  }
+
   /** The hands take the light of the room, which the three lights of the world do not give them. */
   function lightHands() {
+    adapt();
     const { dark, ...lit } = scenes.current.handLight;
     const light = { ...lit, ...(!room.lights.get('bulb') && dark) };
     // The daylight takes over by its strength, less so beside the bulb.
@@ -155,6 +163,7 @@ export function createScenes(game) {
     camera.lookAt(...def.camera.target);
     facing.copy(camera.quaternion);
     endTurn();
+    looking = 'front';
     Object.assign(angles, { yaw: 0, pitch: 0 });
     applyAngles();
 
@@ -213,6 +222,7 @@ export function createScenes(game) {
     reset() {
       room.reset();
       endTurn();
+      looking = 'front';
       Object.assign(angles, { yaw: 0, pitch: 0 });
       applyAngles();
     },
@@ -247,12 +257,17 @@ export function createScenes(game) {
       });
     },
 
+    /** The name of the look we have, or are turning to; null for one that has no name. */
+    get looking() {
+      return looking;
+    },
     /** A name of the scene's `looks`, or { yaw, pitch } in degrees (+ left, + up; 0 = the front). */
     async look(nameOrAngles, { duration = 0.6 } = {}) {
       const { looks } = scenes.current.def;
       const to = typeof nameOrAngles === 'string' ? looks[nameOrAngles] : nameOrAngles;
       if (!to) throw new Error(`scenes: no look "${nameOrAngles}" in "${scenes.current.id}"`);
       endTurn();
+      looking = typeof nameOrAngles === 'string' ? nameOrAngles : null;
       await new Promise((resolve) => {
         turning = { from: { ...angles }, to: { yaw: 0, pitch: 0, ...to }, time: 0, duration: Math.max(duration, 1e-6), resolve };
         if (!(duration > 0)) updateTurn(1);

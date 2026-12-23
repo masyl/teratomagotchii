@@ -36,6 +36,8 @@ const DEFAULTS = {
   autoUpdate: true,
   /** Whether the placement grid shows (debug). */
   grid: false,
+  /** How warm the room is, °C (room/temperature.js). */
+  temperature: 20,
 };
 
 function readStored() {
@@ -46,7 +48,7 @@ function readStored() {
   }
 }
 
-/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, clock, spawn, stub, only). */
+/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, look, clock, spawn, stub, only). */
 function readUrl(search) {
   const q = new URLSearchParams(search);
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -73,6 +75,9 @@ function readUrl(search) {
   if (q.get('scene')) out.scene = q.get('scene');
   // The close-up that is open at the start.
   if (q.get('closeup')) out.closeup = q.get('closeup');
+  // The side the view is turned to at the start (a name of the scene's `looks`).
+  if (q.get('look')) out.look = q.get('look');
+  if (q.get('temperature')) out.temperature = q.get('temperature');
   return out;
 }
 

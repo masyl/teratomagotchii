@@ -88,7 +88,7 @@ an object on the desk (ARCHITECTURE §9.5). Once its place is built it is there 
 | Hot-water bottle | `bottle` | 2026-12-23, also under the blanket; he goes pink, but warmth changes nothing yet |
 | Plush rabbit | `rabbit` | 2026-12-23; its mood changes nothing yet |
 | Music box | `musicbox` | 2026-12-23, also under the pillow; its mood changes nothing yet |
-| Flashlight | `flashlight` | 2026-12-23, with the tent and the hand's shadow; it needs a dark room: `bulb=0` in the address, the lamp off, at night. Its mood changes nothing yet, and it shows no health yet |
+| Flashlight | `flashlight` | 2026-12-23, with the tent and the hand's shadow; it needs a dark room: both switches beside the door off, at night. Its mood changes nothing yet, and it shows no health yet |
 | Rubber ball | `ball` | 2026-12-23 |
 | Markers | `markers` | 2026-12-23 |
 | Paper, for the markers | `paper` | 2026-12-23 |

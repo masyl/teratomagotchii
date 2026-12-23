@@ -204,7 +204,7 @@ export function buildTrunk() {
     'trunk',
     body,
     box([w, 6, d], '#7d5237', { at: [x, top - 3.03, z] }),
-    panel([w, d], lid, { at: [x, top, z], turn: [-90, 180, 0] }),
+    panel([w, d], lid, { at: [x, top, z], turn: [-90, 0, 0] }),
     box([w + 0.2, 1, d + 0.2], '#4b3223', { at: [x, top - 6.4, z] }),
     ...[-22, 22].map((dx) => box([5, h - 1, 1], '#8d6743', { at: [x + dx, floorY + h / 2 - 0.5, z0 - 0.4] })),
     box([7, 6, 1.4], '#b08d45', { at: [x, top - 7, z0 - 0.6] }),

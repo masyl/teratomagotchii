@@ -9,8 +9,11 @@ export const mirror = {
   /** On the lid, 29.7 cm before the glass, looking away from the desk. */
   at: { position: [MIRROR.at[0], MIRROR.at[1], MIRROR.at[2] - 29.7], yaw: 180 },
   /** Less steep than at the desk: the glass shows up to the place where Toma's face would be. */
-  camera: { position: [0, 34, 48], target: [0, 13, -10], fov: 52, minHalfWidth: 0.42 },
+  camera: { position: [0, 34, 48], target: [0, 15, -10], fov: 52, minHalfWidth: 0.42 },
   background: '#17131f',
+  /** The bulb is twice as far as from the desk, and the eye gets used to it, less so by day. */
+  eyes: { night: 1.9, day: 1.1 },
+  handLight: { room: 0.56, dark: { tint: '#b9c0ee', room: 0.36 } },
   /** The lid, but for its edge. On the right the bed is near. */
   bounds: { minX: -41.8, maxX: 22.8, minZ: -24.8, maxZ: 17 },
   surface: { cell: 3.8, x: -41.8, z: -24.8, cols: 17, rows: 11, props: [] },

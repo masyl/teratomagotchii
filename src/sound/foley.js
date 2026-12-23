@@ -109,6 +109,9 @@ export function createFoley(game, play) {
     else if (how === 'tick') say(part === 'tuning' ? 'radio.dial' : 'radio.knob');
   });
   events.on('closeup:use', ({ id, what }) => id === 'calendar' && say(`calendar.${what}`));
+  // The wall plate. A degree is heard where it is set; a reset changes the temperature in silence.
+  events.on('closeup:use', ({ id, how, what }) => id === 'plate' && how === 'press' && say(['on', 'off'].includes(what) ? `plate.${what}` : 'plate.button'));
+  events.on('temperature', () => game.closeups.current?.id === 'plate' && say('plate.degree'));
   events.on('closeup:open', () => say('closeup.open'));
   events.on('closeup:close', () => say('closeup.close'));
 }

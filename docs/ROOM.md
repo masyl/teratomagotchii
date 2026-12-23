@@ -87,7 +87,7 @@ One release per line, each live as soon as it works.
 | R.1 (released 2026-12-23) | **The bedroom**: one room model with the door wall and the window wall; the desk place sits in it and its side looks show the real room. Its plan: ARCHITECTURE.md §10.1. |
 | R.2 (released 2026-12-23) | **Daylight and time**: the game clock, the light through the window by time of day, the time selector with period names and clock time. ARCHITECTURE.md §4 (the clock) and §10.1 (the daylight). The debug panel shows the clock with its date (released 2026-12-23). |
 | C.1 (released 2026-12-23) | **Close-ups and the calendar**: the calendar on the wall and its close-up. ARCHITECTURE.md §10.2. |
-| C.2 | **Thermostat and light switches**: the wall plate and its close-up; lights on and off, room temperature. |
+| C.2 (released 2026-12-23) | **Thermostat and light switches**: the wall plate and its close-up; lights on and off, room temperature; two buttons to look to the sides. ARCHITECTURE.md §10.1 and §10.2. |
 | C.3 | **The radio close-up**: power, tuning, volume. **Released 2026-12-23.** |
 
 Order with the other tracks: placement P.2 and P.3, then R.1, R.2, scenes stage 0 (changing
@@ -101,7 +101,7 @@ and writes the full contract in ARCHITECTURE.md; the others use them.
 | Name | What | Built by |
 | --- | --- | --- |
 | `game.clock` | The game's date and time: `now()` (a Date), `set(date)`, `setTime(hours, minutes)`, `period()` (`night`, `dawn`, `morning`, `noon`, `afternoon`, `dusk`, `evening`), event `clock`. Runs at real speed from the device clock, saved through the store, URL option `clock=<ISO date-time>` for the checks. | On main (room track, with R.2): `src/core/clock.js` |
-| `game.room` | The one bedroom: its floor plan, the wall spots (`room.spot('calendar')`, `room.spot('plate')`), its lights (`room.lights.get(name)`, `room.lights.set(name, on)`, names `bulb`, `lamp`, `daylight`; event `light`), `room.temperature` (°C, saved, event `temperature`). | Room track, release R.1 (temperature: close-ups track, C.2) |
+| `game.room` | The one bedroom: its floor plan, the wall spots (`room.spot('calendar')`, `room.spot('plate')`), its lights (`room.lights.get(name)`, `room.lights.set(name, on)`, names `bulb`, `lamp`, `daylight`; event `light`), `room.temperature` (°C, saved, event `temperature`). | On main: `src/room/index.js` (temperature: `src/room/temperature.js`) |
 | `game.closeups` | The close-up scenes: `register(def)`, `open(id)`, `close()`, `current`, events `closeup:open` and `closeup:close`. Released: the contract is ARCHITECTURE.md §10.2. | Close-ups track |
 | `spawn=<object ids>` | URL option and a list in the debug panel that put an object of a place not built yet on the desk, so it can be tried. | Objects track, first release |
 

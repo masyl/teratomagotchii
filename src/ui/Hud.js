@@ -1,5 +1,6 @@
 import { STRINGS } from '../i18n/strings.js';
 import { icon } from './icons.js';
+import { sideButtons } from './sides.js';
 
 const MODES = ['left', 'right', 'both'];
 const SIDES = ['left', 'right'];
@@ -31,6 +32,7 @@ export class Hud {
     this.updating = false;
     this.group = this.bindings.bar;
     root.append(this._bar(), this._actionButton(), this._notice());
+    root.append(...sideButtons(this, icon));
     this.group = this.bindings.panel;
     this.panel = this._panel();
     root.append(this.panel);
