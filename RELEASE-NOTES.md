@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · A self-test that a busy machine does not fail
+
+- Nothing changes in the game. The self-test that times the fingers failed when the workstation was busy, and stopped releases. It now takes the fastest of twenty runs; the limits are the same or lower.
+
+Known rough edges: none known.
+
 ## 2026-12-23 · Paper and markers, a little louder
 
 - Taking and putting down the paper, taking the markers, and drawing on Gotchii's skin are louder: now and then one of them could hardly be heard.

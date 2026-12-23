@@ -52,6 +52,7 @@ self-tests (`rig`, `control`), the build, the smoke test, then every `scripts/ch
 being there. `bun run check:all ball smoke` runs these only. What fails runs once more at the end, alone, since other tracks load the
 machine; the table says "pass", "pass, 2nd run" or "FAIL" (both times). The output of each is in `shots/checks/<name>.log`, of a second
 run in `<name>.2.log`. Exit code 1 when a check failed twice. A check must therefore end with an exit code other than 0 when it fails.
+The self-tests that time the finger maths take the fastest of twenty runs: what other work on the machine adds is not in it.
 
 **Package keys and stubs.** Eight packages plug into the shell: `scene`, `look`, `controls`,
 `gotchii`, `objects`, `vision`, `sound`, `hud`. Each has an entry module (§12) and a permanent minimal stub

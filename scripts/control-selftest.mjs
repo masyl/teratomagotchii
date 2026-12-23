@@ -55,6 +55,20 @@ function timing(label, ok, detail = '') {
   console.log(`${ok ? 'ok  ' : 'slow'} ${label}${detail ? `  (${detail})` : ''}  [timing reported, not checked]`);
 }
 
+/**
+ * What a piece of work itself costs, ms: its fastest run of twenty. Other tracks load this machine, and what that adds to a run
+ * says nothing about the code; it never makes a run faster.
+ */
+function cost(work) {
+  let least = Infinity;
+  for (let i = 0; i < 20; i++) {
+    const start = performance.now();
+    work();
+    least = Math.min(least, performance.now() - start);
+  }
+  return least;
+}
+
 /** Deterministic random numbers (mulberry32), so a failure reproduces. */
 function random(seed) {
   return () => {
@@ -130,7 +144,6 @@ const fmt = (v, d = 2) => v.toFixed(d);
     const dx = 8 * Math.sin(t * Math.PI);
     path.push(tip0.clone().add(new THREE.Vector3(dx, dy, 0)));
   }
-  const t0 = performance.now();
   let moves = 0;
   for (const p of path) {
     const s = solveTip(chain, start, p, { view, warm });
@@ -140,7 +153,10 @@ const fmt = (v, d = 2) => v.toFixed(d);
     worst = Math.max(worst, Math.hypot(tip1.x - p.x, tip1.y - p.y));
     if (s.joints.index_mcp[0] < -0.5 || s.joints.index_pip[0] < -0.5) hyper = true;
   }
-  const ms = (performance.now() - t0) / moves;
+  const ms = cost(() => {
+    let w = null;
+    for (const p of path) w = solveTip(chain, start, p, { view, warm: w }).x;
+  }) / path.length;
   check('tips: a warm-started front-view drag follows the pointer without hyperextending', worst < 0.5 && !hyper, `worst ${fmt(worst, 3)} u over ${moves} moves`);
   const last = solveTip(chain, start, tip0, { view, warm });
   check('tips: …and dragged back to the start, the finger is straight again', Math.abs(last.joints.index_mcp[0]) < 1 && Math.abs(last.joints.index_pip[0]) < 1, `MCP ${fmt(last.joints.index_mcp[0], 2)}°, PIP ${fmt(last.joints.index_pip[0], 2)}°`);
@@ -164,24 +180,25 @@ const fmt = (v, d = 2) => v.toFixed(d);
   }
 
   // Cost per pointer move, over many drags of every digit from a few poses.
-  const rand = random(3);
   let n = 0;
-  const startAll = performance.now();
-  for (const pose of [REST_POSE, getPose('pointer'), getPose('fist')]) {
-    const joints = jointsOf(pose);
-    for (const digit of DIGITS) {
-      const c = digitChain(digit);
-      const base = chainTip(c, joints);
-      let w = null;
-      for (let i = 0; i < 30; i++) {
-        const p = base.clone().add(new THREE.Vector3((rand() - 0.5) * 30, (rand() - 0.5) * 30, 0));
-        w = solveTip(c, joints, p, { view, warm: w }).x;
-        n++;
+  const mean = cost(() => {
+    const rand = random(3); // the same jumps at every run
+    n = 0;
+    for (const pose of [REST_POSE, getPose('pointer'), getPose('fist')]) {
+      const joints = jointsOf(pose);
+      for (const digit of DIGITS) {
+        const c = digitChain(digit);
+        const base = chainTip(c, joints);
+        let w = null;
+        for (let i = 0; i < 30; i++) {
+          const p = base.clone().add(new THREE.Vector3((rand() - 0.5) * 30, (rand() - 0.5) * 30, 0));
+          w = solveTip(c, joints, p, { view, warm: w }).x;
+          n++;
+        }
       }
     }
-  }
-  const mean = (performance.now() - startAll) / n;
-  timing('tips: a drag costs ≤ 0.1 ms of solving per pointer move', ms <= 0.1, `${fmt(ms, 3)} ms`);
+  }) / n;
+  timing('tips: a drag costs ≤ 0.05 ms of solving per pointer move', ms <= 0.05, `${fmt(ms, 3)} ms`);
   timing('tips: random jumps of every digit (some out of reach) ≤ 0.5 ms per move', mean <= 0.5, `${fmt(mean, 3)} ms over ${n} moves`);
 }
 
