@@ -15,11 +15,11 @@ export const DEFS = [
     id: 'bed',
     at: { position: [-80, -21.4, 165], yaw: 0 },
     ...view,
-    spawns: { gotchii: [0, 0, -5.8], blanket: [-15.2, 0, 5.6], pillow: [11.4, 0, 5.6] },
+    spawns: { gotchii: [0, 0, -5.8], blanket: [-17.1, 0, 5.6], pillow: [11.4, 0, 5.6] },
     looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 55, pitch: 10 }, right: { yaw: -55, pitch: 10 } },
   },
   {
-    // It faces the door: turned in the room. It gives no place to the objects of the rug.
+    // It faces the door: turned in the room. It gives no place to the objects of the rug: they find one.
     id: 'floor',
     at: { position: [65, -71.2, 66], yaw: -90 },
     ...view,
