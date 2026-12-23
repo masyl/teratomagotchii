@@ -23,6 +23,11 @@ all provisional. How it is built is in [ARCHITECTURE.md](ARCHITECTURE.md) §16.
 - Layers are a composition pattern: a package of facts for the world that rarely changes, a chapter
   laid over it, the page on top superseding the ones under it.
 - Everything is a triple, what the player does included.
+- > even the operating word like when and every aspect of the language is actually something that
+  > can be self-defined within the language. That's the whole concept of using semantic DSLs.
+
+  The words of the language itself (`when`, `then`, `is a Line`) are fixed in this version; letting a
+  story define them is where this goes next.
 
 ## 2. The rules of the language
 
@@ -55,6 +60,20 @@ all provisional. How it is built is in [ARCHITECTURE.md](ARCHITECTURE.md) §16.
 11. **A layer is a name and a group of sentences**: `Bedroom { … }`. Layers are piled in the order
     they are written; what a higher one says about the same thing, verb and thing wins.
 12. **Comments** are `// to the end of the line` and `/* between these */`.
+13. **`Off` is `not On`**, for anything: `Radio is Off.` is `Radio is not On.`
+14. **A thing is in one Place at a time.** After `Desk is a Place.` and `Floor is a Place.`,
+    `Letter is on the Floor.` takes away `Letter is on the Desk.` This holds for `is in`, `is on`
+    and `is at`, and only between Places: `Toma is in Love.` moves nobody.
+15. **A rule that is a Line happens when Toma says it.** Its `when` says while it is on offer, its
+    `Text` is what he says.
+
+    ```
+    Not Looking Good
+        is a Line,
+        has Text "Oh, you don't look so good…"
+        when { Gotchii has a Fever. Toma is at the Desk. }
+        then { Toma says "…Let's see what is wrong with you." Toma wants to go to the Nursery. }
+    ```
 
 Names and verbs do not care about upper or lower case beyond the first letter of a word, nor about
 the number of spaces. There is no other punctuation, no formula and no template code.
@@ -72,7 +91,11 @@ the number of spaces. There is no other punctuation, no formula and no template 
   (`the story cannot make Toma hold the Sponge`).
 - **Everything else belongs to the story** and stays in the layer it was said in.
 - **What the player does is a fact for a moment**: `Toma pokes Gotchii.` is true while it happens
-  and gone after the rules have seen it.
+  and gone after the rules have seen it. Telling one makes it happen once; it is not kept.
+- **Telling takes over.** What is told about a thing, verb and thing replaces what the rules had
+  changed about it while playing.
+- **A name with a number in it is written in words**: `Room Two`, not `Room 2`, which is the thing
+  `Room` with the value 2. (`Episode 2 is Off.` at the start of a sentence is still read as a name.)
 
 ## 4. Layers
 
@@ -91,6 +114,40 @@ From the bottom up:
   the texts again.
 - Sentences outside any layer are about the layers and the rules themselves.
 - `Session` is saved with the game and emptied by a reset. Story layers are saved as text.
+
+## 4b. Toma talks to himself
+
+The owner's words (2026-12-23, spoken):
+
+> the mechanic I want to focus on first is using the same dialogue mechanic as a way to control the
+> sequence of the game session, in a way where Toma is talking to himself. This is a way to reduce
+> the amount of visible user interface that the player needs to learn
+
+> He is usually alone by himself in the story [...] so he took the habit of talking to himself. And
+> he interacts with a creature that is nonverbal.
+
+> if Gotchii has a fever, the option to say this as a dialogue is available
+
+> once you pick one of these dialogues, you would probably have some sort of follow-up statement from
+> Toma that confirms what you selected, and in the same phrase also stage the rest of what's going
+> to happen
+
+Decisions taken (all provisional):
+
+1. **A line is a rule** (rule 15). The lines whose `when` holds are what Toma can say now; the list
+   is how the player learns how things are.
+2. **Saying one** is a fact for a moment, `Toma says Not Looking Good.`, then its `then` unfolds,
+   sentence by sentence.
+3. **`Toma says "…"`** in a `then` is his follow-up; it goes into the same window.
+4. **A change of place is offered, never sudden.** The owner: "this is to prevent the game to
+   suddenly change setup without the user understanding that this is what was going to happen [...]
+   it's a prompt, it's a button that would appear somewhere in the UI". When the story says
+   `Toma is at the Nursery.`, a button "Go to: Nursery" appears; the cut happens when the player
+   presses it. Until then the world says `Toma is asked to the Nursery.`
+5. **The window** is plain for now: his last sentences, and under them the lines on offer. A button in
+   the corner opens and closes it, and so does key `T`. It is not in the look of the picture yet.
+6. **Text in two languages**: a line's `Text` and what he says are in the story, so the French ones are
+   said again in a layer that `speaks "fr"`.
 
 ## 5. What the code offers (first version)
 
@@ -130,6 +187,8 @@ nothing else.
 | --- | --- |
 | `tell(text, { layer, strict })` | checks every sentence, then applies all of them or none; returns what was accepted, what was refused and why, what is new, and which rules happened |
 | `forget(text, { layer })` | takes those sentences, said or denied, or those rules out of a layer |
+| `lines()` | the lines on offer now, as sentences: `Not Looking Good has Text "…".` |
+| `say(name)` | Toma says that line; refused when it is not on offer |
 | `ask(text)` | `ask('Gotchii has Hunger')`, `ask('Toma holds Something')`, `ask('Gotchii')`: the matching facts as they are now, as text |
 | `layers()` | the pile, bottom to top: name, on or off, language, number of sentences |
 | `move(name, place)`, `remove(name)` | reorder or take away a story layer |
@@ -142,6 +201,6 @@ nothing else.
 
 - The MCP connection (the main track builds it over part 6).
 - Arranging the layers by hand inside the game.
-- Dialogue with replies, written as a screenplay.
+- Other characters answering, and dialogue written as a screenplay.
 - A thing found by a rule and used again in its `then` (`Something` does not carry over).
 - Any story: the repository holds one small example, `src/story/stories/example.story`.

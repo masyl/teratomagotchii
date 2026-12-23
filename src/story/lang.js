@@ -4,12 +4,16 @@
  *
  * A statement is one of
  *   { kind: 'fact', subject, verb, object, not, value, compare, change }   object is null and value undefined when absent
- *   { kind: 'rule', name, when: [facts], then: [facts] }
+ *   { kind: 'rule', name, when: [facts], then: [facts] }                  `when` is empty when it is not written
  *   { kind: 'layer', name, statements: [facts and rules] }
  * and each carries `line`, `column` (from 1) and `text`, the piece of source it was read from.
  *
  * `verb` is always given in the third person and never denied ("You do not hold" → verb "holds", not: true),
- * so that whoever receives a fact sees one form only.
+ * so that whoever receives a fact sees one form only. For the same reason `is Off` is given as `is On`, not: true
+ * (rule 13), and written back as `is Off`.
+ *
+ * A text that ends like a sentence (`"Come on."`) ends the one it is in when another thing follows.
+ * What is said of a rule can stand before its `when`, commas between (rule 15): it gives the facts, then the rule.
  */
 
 const COMPARATORS = ['more than', 'less than', 'at least', 'at most'];
@@ -264,6 +268,15 @@ function createReader(source, errors) {
     return words.join(' ');
   }
 
+  /** Whether `when {` or `then {` comes here, after any empty lines. */
+  function opensRule() {
+    const ahead = beyond();
+    if (peek(ahead).type !== 'word' || !['when', 'then'].includes(peek(ahead).value)) return false;
+    let brace = ahead + 1;
+    while (peek(brace).type === 'blank') brace++;
+    return peek(brace).type === '{';
+  }
+
   /** What is said of the subject, up to the comma or the end. */
   function readFact(subject, from) {
     const written = [];
@@ -274,14 +287,19 @@ function createReader(source, errors) {
       return isLower(peek()) && isLower(peek(1)) && COMPARATORS.includes(pair) ? pair : undefined;
     };
     const truth = () => ['true', 'false'].includes(peek().value) && peek().type === 'word' && isEnd(peek(1));
-    while (isLower(peek()) && !truth() && !(comparator() && peek(2).type === 'number')) written.push(next().value);
+    while (isLower(peek()) && !opensRule() && !truth() && !(comparator() && peek(2).type === 'number')) written.push(next().value);
     if (['and', 'but', 'or'].includes(written[0])) stop(start, `leave out \`${written[0]}\`: the comma is enough, and the verb comes right after it`);
     const verb = readVerb(written);
     if (!verb.label) stop(peek(), `a verb is missing after \`${subject}\`: write one in lowercase, as in \`${subject} is Happy.\``);
 
     let object = null;
-    if (isCapital(peek())) object = readThing(false);
-    else if (isDigits(peek())) stop(peek(), `${shown(peek())} cannot start a name: a thing starts with a capital letter`);
+    if (isCapital(peek())) {
+      const { line } = peek();
+      object = readThing(false);
+      // `Lamp is Lit` and, on the next line, `Wake when { … }`: the period was forgotten.
+      const last = tokens[at - 1];
+      if (last.line > line && opensRule()) stop(last, `is a period missing before ${shown(last)}? A name that comes right before \`when\` or \`then\` has to be on one line`);
+    } else if (isDigits(peek())) stop(peek(), `${shown(peek())} cannot start a name: a thing starts with a capital letter`);
 
     if ((compare = comparator())) {
       next();
@@ -300,13 +318,17 @@ function createReader(source, errors) {
     else if (truth()) value = next().value === 'true';
 
     const after = peek();
-    if (!isEnd(after)) {
+    // `Toma says "Come on." Lamp is Lit.`: the period inside the quotes ends the sentence too, as in print.
+    const closed = typeof value === 'string' && /[.!?…]$/.test(value) && isCapital(after);
+    if (!isEnd(after) && !closed && !opensRule()) {
       if (after.type === '{') stop(after, 'a brace comes only after the name of a layer, after `when` or after `then`; is a period missing before the name?');
       if (after.type === 'lost') throw { wrong: true, silent: true };
       if (isLower(after) && object) stop(after, `the sentence should have ended after \`${object}\`: put a period before the next sentence, or a comma before another verb`);
       stop(after, `the sentence should have ended before ${shown(after)}: is a period missing?`);
     }
-    return { kind: 'fact', subject, verb: verb.label, object, not: verb.not, value, compare, change, ...place(from), text: slice(from) };
+    // Rule 13: `Off` is `not On`.
+    const off = verb.id === 'is' && object?.toLowerCase() === 'off';
+    return { kind: 'fact', subject, verb: verb.label, object: off ? 'On' : object, not: verb.not !== off, value, compare, change, ...place(from), text: slice(from) };
   }
 
   /** { … }, already standing on the brace. */
@@ -325,8 +347,8 @@ function createReader(source, errors) {
     return ahead;
   };
 
+  /** From `when`, or from `then` for a rule that has no `when`. */
   function readRule(name, from) {
-    next();
     const part = (word) => {
       at += beyond();
       if (peek().type !== '{') stop(peek(), `a group in braces has to come after \`${word}\`: \`${word} { … }\``);
@@ -336,7 +358,8 @@ function createReader(source, errors) {
       if (!list.length && errors.length === wrong) fail(open, `the \`${word}\` of \`${name}\` is empty: it needs at least one sentence`);
       return list;
     };
-    const when = part('when');
+    const when = next().value === 'when' ? part('when') : null;
+    if (!when) return { kind: 'rule', name, when: [], then: part('then'), ...place(from), text: slice(from) };
     if (peek(beyond()).type === ',') at += beyond() + 1;
     at += beyond();
     if (!(peek().type === 'word' && peek().value === 'then')) stop(peek(), `the rule \`${name}\` has a \`when\` but no \`then { … }\` after it`);
@@ -360,22 +383,25 @@ function createReader(source, errors) {
       if (where !== 'top') return fail(from, `a \`${where}\` holds only sentences, not the group \`${name}\``);
       return list.push({ kind: 'layer', name, statements, ...place(from), text: slice(from) });
     }
-    if (sign.type === 'word' && sign.value === 'when') {
-      at += ahead;
+    const addRule = () => {
+      at += beyond();
       const rule = readRule(name, from);
       if (where !== 'top' && where !== 'layer') return fail(from, `a \`${where}\` holds only sentences, not the rule \`${name}\``);
       return list.push(rule);
-    }
+    };
+    if ((sign.type === 'word' && sign.value === 'when') || opensRule()) return addRule();
     if (isEnd(peek())) stop(from, `\`${name}\` alone says nothing: a verb has to follow, in lowercase`);
     if (!isLower(peek())) stop(peek(), `a verb, in lowercase, has to come between \`${name}\` and ${shown(peek())}`);
     list.push(readFact(name, from));
     while (peek().type === ',') {
       const comma = next();
+      if (opensRule()) break;
       if (isCapital(peek())) stop(peek(), `after a comma comes another verb for \`${name}\`: to speak of another thing, end the sentence with a period`);
       if (peek().type === 'number') stop(comma, 'a comma cannot be inside a number: write 0.7, with a period');
       if (!isLower(peek())) stop(peek(), `after a comma comes another verb for \`${name}\``);
       list.push(readFact(name, peek()));
     }
+    if (peek().type !== '.' && opensRule()) return addRule();
     if (peek().type === '.') next();
   }
 
@@ -466,6 +492,7 @@ function quoted(text) {
 
 /** One fact as one line, with its period. */
 export function sentence({ subject, verb, object, not, value, compare, change }) {
+  if (not && object && verbId(verb) === 'is' && thingId(object) === 'on') return sentence({ subject, verb, object: 'Off', value, compare, change });
   const words = [subject, not ? denied(verb) : verb];
   if (object) words.push(object);
   if (compare) words.push(compare);
@@ -488,7 +515,7 @@ export function serialize(statements, indent = '') {
     last = statement.kind;
     if (statement.kind === 'fact') text += `${indent}${sentence(statement)}\n`;
     else if (statement.kind === 'layer') text += `${indent}${statement.name} ${group(statement.statements, indent)}\n`;
-    else text += `${indent}${statement.name}\n${inner}when ${group(statement.when, inner)}\n${inner}then ${group(statement.then, inner)}\n`;
+    else text += `${indent}${statement.name}\n${statement.when.length ? `${inner}when ${group(statement.when, inner)}\n` : ''}${inner}then ${group(statement.then, inner)}\n`;
   }
   return text;
 }

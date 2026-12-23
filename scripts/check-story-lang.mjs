@@ -54,7 +54,7 @@ check('1  a thing is a run of capitalised words', () => {
 });
 
 check('1  a whole number belongs to a name before a verb or a brace only', () => {
-  assert.deepEqual(only('Episode 2 is Off.'), ['Episode 2', 'is', 'Off', undefined]);
+  assert.deepEqual(only('Episode 2 is Off.'), ['Episode 2', 'not is', 'On', undefined]);
   assert.equal(read('Episode 2 { Lamp is Lit. }')[0].name, 'Episode 2');
   assert.equal(read('Letter 2 when { A Lamp is Lit. } then { Letter 2 sleeps. }')[0].name, 'Letter 2');
   assert.deepEqual(only('Toma has Money 5 more.'), ['Toma', 'has', 'Money', 5]);
@@ -88,6 +88,11 @@ check('4  a period or an empty line ends the sentence, a line break does not', (
   assert.deepEqual(only('Gotchii\nholds\nSpoon'), ['Gotchii', 'holds', 'Spoon', undefined]);
   assert.deepEqual(only('Toma holds // a comment is not an empty line\n// nor this\nSpoon'), ['Toma', 'holds', 'Spoon', undefined]);
   assert.deepEqual(facts('Toma has Money 5.Gotchii has Hunger 0.5.').map((f) => f[3]), [5, 0.5]);
+});
+
+check('4  a text that ends like a sentence ends the one it is in', () => {
+  for (const end of ['.', '!', '?', '…']) assert.deepEqual(facts(`Toma says "Come on${end}" Lamp is Lit.`), [['Toma', 'says', null, `Come on${end}`], ['Lamp', 'is', 'Lit', undefined]]);
+  fails('Toma says "Come on" Lamp is Lit.', '1:21', /is a period missing/);
 });
 
 check('4  a comma keeps the subject', () => {
@@ -182,6 +187,39 @@ check('12  comments', () => {
   assert.equal(facts('// one\nLamp is Lit. /* Lamp is Old.\n\n */ Lamp /* the big one */ is Warm. // end').length, 2);
   assert.deepEqual(only('Page has Address "http://here".'), ['Page', 'has', 'Address', 'http://here']);
   fails('Lamp is Lit. /* open', '1:14', /comment is never closed/);
+});
+
+check('13  Off is not On, for anything', () => {
+  for (const text of ['Radio is Off.', 'Radio is not On.', 'the Radio is Off', "Radio isn't On."]) assert.deepEqual(only(text), ['Radio', 'not is', 'On', undefined]);
+  for (const text of ['Radio is On.', 'Radio is not Off.']) assert.deepEqual(only(text), ['Radio', 'is', 'On', undefined]);
+  assert.deepEqual(only('Off is Old.'), ['Off', 'is', 'Old', undefined]);
+  assert.deepEqual(only('Radio has Off.'), ['Radio', 'has', 'Off', undefined]);
+  assert.equal(serialize(read('Radio is not On. Radio is not Off. Lamp is not on Desk.')), 'Radio is Off.\nRadio is On.\nLamp is not on Desk.\n');
+  const [rule] = read('Hush when { Radio is Off. } then { Lamp is Off. }');
+  assert.deepEqual([...rule.when, ...rule.then].map(short), [['Radio', 'not is', 'On', undefined], ['Lamp', 'not is', 'On', undefined]]);
+});
+
+check('15  what is said of a rule can stand before its when, and a when can be left out', () => {
+  const text = `Not Looking Good
+    is a Line,
+    has Text "Oh, you don't look so good…"
+    when { Gotchii has a Fever. Toma is at the Desk. }
+    then { Toma says "…Let's see." Toma wants to go to the Nursery. }`;
+  const apart = `Not Looking Good is a Line. Not Looking Good has Text "Oh, you don't look so good…".
+    Not Looking Good when { Gotchii has a Fever. Toma is at the Desk. } then { Toma says "…Let's see.". Toma wants to go to the Nursery. }`;
+  for (const same of [text, text.replace(/\n(?= *(when|then))/g, '\n\n'), text.replace('…"\n', '…",\n'), `Episode { ${text} }`]) {
+    const all = read(same);
+    assert.deepEqual((all[0].kind === 'layer' ? all[0].statements : all).map(meaning), read(apart).map(meaning), same);
+  }
+  const all = read(text);
+  assert.equal(serialize(read(serialize(all))), serialize(all));
+  const bare = read('Shrug is a Line, has Text "Oh well." then { Toma sighs. } Lamp is Lit.');
+  assert.deepEqual([bare.length, bare[2].kind, bare[2].when, bare[2].then.length], [4, 'rule', [], 1]);
+  assert.equal(serialize([bare[2]]), 'Shrug\n    then {\n        Toma sighs.\n    }\n');
+  assert.deepEqual(read('Shrug then { Toma sighs. }')[0].when, []);
+  assert.deepEqual(only('Toma leaves then.'), ['Toma', 'leaves then', null, undefined]);
+  fails('Lamp is Lit\nWake when { Toma sleeps. } then { Lamp is Old. }', '2:1', /period missing before `Wake`/);
+  fails('Wake when { Shrug is a Line then { Lamp is Lit. } } then { Lamp is Old. }', '1:13', /holds only sentences/);
 });
 
 check('mistakes are said with their place, and the rest is still read', () => {

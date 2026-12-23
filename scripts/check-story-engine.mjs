@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-/** The story engine (docs/STORY.md parts 3, 4 and 6) over a small pretend world. No browser. */
+/** The story engine (docs/STORY.md parts 3, 4, 4b and 6) over a small pretend world. No browser. */
 import assert from 'node:assert/strict';
 import { createEngine } from '../src/story/engine.js';
 
@@ -448,6 +448,204 @@ check('what can be set but not read is kept by the story', () => {
   tell('Gotchii has Pace 2. Gotchii has Pace 1 more. Slow when { Gotchii has Pace 3. } then { Gotchii has Pace 1 less. }');
   assert.deepEqual(set, [2, 3, 2]);
   assert.equal(engine.ask('Gotchii has Pace'), 'Gotchii has Pace 2.');
+});
+
+check('Off is not On, for anything', () => {
+  const { engine, state, tell } = play();
+  let on = true;
+  const given = [];
+  engine.bind('Radio is On', { read: () => on, set: (f) => (given.push([f.object, f.not]), (on = !f.not)) });
+  assert.deepEqual(tell('Radio is Off.').accepted, ['Radio is Off.']);
+  assert.deepEqual([given, on], [[['On', true]], false]);
+  assert.equal(engine.ask('Radio is On'), 'Radio is Off.');
+  assert.equal(engine.ask('Radio is Off'), 'Radio is Off.');
+  tell('Hush when { Lamp is Lit. Radio is not Off. } then { Radio is Off. Heater is Off. }\nCold when { Heater is Off. Radio is Off. Lamp is Lit. } then { Room is Cold. }');
+  tell('Radio is On. Heater is On.');
+  state.lit = true;
+  assert.deepEqual(engine.update(), ['Hush', 'Cold']);
+  assert.deepEqual(given, [['On', true], ['On', false], ['On', true]]);
+  tell('Fan is On. Fan is Off.');
+  assert.equal(engine.ask('Fan'), 'Fan is Off.');
+  assert.match(engine.export(), /Fan is Off\./);
+});
+
+const PLACES = 'Desk is a Place. Floor is a Place. Shelf is a Place.';
+
+check('a thing is in one Place at a time', () => {
+  const { engine, tell } = play();
+  tell(`Base { ${PLACES} Letter is on the Desk. Letter is in Danger. }`);
+  tell('Letter is on the Floor.');
+  assert.equal(engine.ask('Letter'), 'Letter is in Danger.\nLetter is on Floor.', 'removed from its own layer');
+  tell('Letter is on the Table. Letter is in Love.');
+  assert.equal(engine.ask('Letter is on Floor'), 'Letter is on Floor.', 'what is no Place moves nothing');
+  tell('Chapter { Letter is at the Desk. }');
+  assert.equal(engine.export().split('Chapter {')[1], '\n    Letter is at Desk.\n    Letter is not on Floor.\n}\n', 'denied where a lower layer says it');
+  tell('Base { Letter is on the Shelf. }');
+  assert.deepEqual(['Desk', 'Floor', 'Shelf'].map((place) => engine.ask(`Something is on ${place}`) || engine.ask(`Something is at ${place}`)), ['Letter is at Desk.', '', ''], 'the higher layer still wins');
+  tell('Chapter is Off.');
+  assert.equal(engine.ask('Letter is on Shelf'), 'Letter is on Shelf.');
+  tell('Chapter is On.');
+  const other = play();
+  other.tell(engine.export());
+  assert.equal(other.engine.export(), engine.export(), 'the text is settled');
+  engine.move('Chapter', 0);
+  assert.deepEqual(['Letter is on Shelf', 'Letter is at Desk'].map(engine.ask), ['Letter is on Shelf.', 'Letter is not at Desk.']);
+});
+
+check('a rule moves a thing, telling moves it back', () => {
+  const { engine, state, tell } = play();
+  tell(`${PLACES} Letter is on the Desk. Drop when { Lamp is Lit. } then { Letter is on the Floor. } Lift when { Letter is on the Floor. Bell is Loud. } then { Letter is on the Shelf. }`);
+  state.lit = true;
+  engine.update();
+  assert.equal(engine.ask('Something is on Something'), 'Letter is on Floor.');
+  tell('Bell is Loud.');
+  assert.equal(engine.ask('Something is on Something'), 'Letter is on Shelf.');
+  assert.match(engine.export(), /Letter is on Desk\./, 'the story text is as it was');
+  tell('Letter is on the Desk.');
+  assert.equal(engine.ask('Something is on Something'), 'Letter is on Desk.');
+  tell('Toma is at the Floor.');
+  assert.equal(state.at, 'Floor');
+  assert.equal(engine.ask('Toma is at Something'), 'Toma is at Floor.', 'the world answers');
+});
+
+check('telling takes over from what the rules changed', () => {
+  const { engine, state, tell } = play();
+  tell('Toma has Money 5. Spend when { Lamp is Lit. } then { Toma has Money 2 less. Door is Open. }');
+  state.lit = true;
+  engine.update();
+  assert.equal(engine.ask('Toma has Money'), 'Toma has Money 3.');
+  tell('Toma has Money 1 more. Toma has Money 1 more.');
+  assert.equal(engine.ask('Toma has Money'), 'Toma has Money 5.', 'counted from what was so');
+  state.lit = false;
+  engine.update();
+  state.lit = true;
+  engine.update();
+  assert.equal(engine.forget('Toma has Money.').ok, true);
+  assert.equal(engine.ask('Toma has Money'), 'Toma does not have Money.');
+  assert.equal(engine.load('Door is not Open.').ok, true);
+  assert.equal(engine.ask('Door is Open'), 'Door is not Open.');
+});
+
+check('a moment that is told happens once', () => {
+  const { engine, state, tell } = play();
+  tell('Ouch when { Toma pokes Gotchii. } then { Gotchii has Pokes 1 more. }');
+  const answer = tell('You poke Gotchii.');
+  assert.deepEqual([answer.accepted, answer.happened], [['You pokes Gotchii.'], ['Ouch']]);
+  assert.doesNotMatch(engine.export(), /pokes Gotchii\.\n(?! {8})/);
+  assert.equal(engine.ask('Toma pokes Gotchii'), 'Toma does not poke Gotchii.');
+  assert.deepEqual(engine.update(), []);
+  assert.deepEqual(tell('Toma pokes Gotchii.').happened, ['Ouch'], 'and again');
+  tell('Nudge when { Lamp is Lit. } then { Toma pokes Gotchii. }');
+  state.lit = true;
+  assert.deepEqual(engine.update(), ['Nudge', 'Ouch']);
+  assert.deepEqual(engine.update(), []);
+  assert.equal(engine.ask('Gotchii has Pokes'), 'Gotchii has Pokes 3.');
+  assert.doesNotMatch(engine.save().session, /pokes/);
+  assert.match(engine.tell('Toma does not poke Gotchii.').refused[0].why, /not denied/);
+  assert.deepEqual(tell('Later { Toma pokes Gotchii. } Later is Off.').happened, []);
+});
+
+check('a command in a when is refused', () => {
+  const { engine } = play();
+  const answer = engine.tell('Echo when { Lamp is Lit. Narrator says "Hi". } then { Bell is Loud. }');
+  assert.deepEqual([answer.ok, answer.refused.length, answer.refused[0].column], [false, 1, 26]);
+  assert.match(answer.refused[0].why, /^`Something says` is a command/);
+});
+
+const LINES = `
+Fever {
+  Not Looking Good
+      is a Line,
+      has Text "Oh, you don't look so good…"
+      when { Gotchii has a Fever. Toma is at the Front. }
+      then { Toma says "Let's see." Toma wants to go to the Nursery. }
+  Off We Go is a Line, has Text "Off we go."
+      when { Toma wants to go to the Nursery. }
+      then { Toma is at the Nursery. Toma does not want to go to the Nursery. }
+  Shrug is a Line then { Toma has Shrugs 1 more. }
+  Noted when { Toma says Not Looking Good. } then { Diary is Open. }
+}`;
+
+check('lines are offered while their when holds, and happen when said', () => {
+  const { engine, state, tell } = play();
+  const names = () => engine.lines().map((l) => l.name);
+  assert.deepEqual(tell(LINES).happened, []);
+  assert.deepEqual(engine.lines(), [{ name: 'Shrug', text: '' }]);
+  assert.deepEqual(tell('Gotchii has a Fever.').happened, []);
+  assert.deepEqual(engine.lines()[0], { name: 'Not Looking Good', text: "Oh, you don't look so good…" });
+  assert.deepEqual([engine.update(), engine.update(), state.calls], [[], [], []], 'never by itself');
+  state.at = 'Desk';
+  assert.deepEqual(names(), ['Shrug']);
+  const no = engine.say('Not Looking Good');
+  assert.deepEqual([no.ok, no.happened], [false, []]);
+  assert.match(no.why, /not on offer now: it waits for `Toma is at Front\.`/);
+  state.at = 'Front';
+  const heard = [];
+  const off = engine.on((event) => heard.push([event, state.calls.length]));
+  assert.deepEqual(engine.say('Not Looking Good'), { ok: true, why: null, happened: ['Not Looking Good', 'Noted'] });
+  off();
+  assert.deepEqual(heard, [
+    [{ type: 'line', name: 'Not Looking Good', text: "Oh, you don't look so good…" }, 0],
+    [{ type: 'rule', name: 'Not Looking Good' }, 1],
+    [{ type: 'rule', name: 'Noted' }, 1],
+  ]);
+  assert.equal(engine.ask('Toma says Not Looking Good'), 'Toma does not say Not Looking Good.', 'gone after');
+  assert.deepEqual(names(), ['Not Looking Good', 'Off We Go', 'Shrug']);
+  assert.deepEqual(engine.say('off we go').happened, ['Off We Go']);
+  assert.equal(state.at, 'Nursery');
+  assert.deepEqual(names(), ['Shrug']);
+  assert.deepEqual([engine.say('Shrug').ok, engine.say('Shrug').ok], [true, true]);
+  assert.equal(engine.ask('Toma has Shrugs'), 'Toma has Shrugs 2.');
+});
+
+check('lines: Limit, Off, unknown, another speaker', () => {
+  const { engine, tell } = play();
+  tell(`${LINES} Shrug has Limit 1. Heard when { Gotchii says Shrug. } then { Diary is Open. }`);
+  assert.deepEqual(engine.say('the Shrug', { by: 'Gotchii' }).happened, ['Shrug', 'Heard']);
+  assert.deepEqual(engine.lines(), []);
+  assert.match(engine.say('Shrug').why, /reached its Limit/);
+  tell('Shrug has Limit 5. Shrug is Off.');
+  assert.deepEqual(engine.lines(), []);
+  assert.match(engine.say('Shrug').why, /is Off/);
+  tell('Shrug is On.');
+  assert.equal(engine.lines().length, 1);
+  assert.match(engine.say('Moon').why, /no line called `Moon`/);
+  assert.match(engine.say('oops').why, /no line called/);
+  assert.match(engine.say('Noted').why, /is a rule, not a Line/);
+  assert.match(engine.say('Shrug', { by: 'x' }).why, /somebody/);
+  tell('Fever is Off.');
+  assert.match(engine.say('Shrug').why, /layers that count now/);
+  assert.match(engine.tell('Bare then { Bell is Loud. }').refused[0].why, /has no `when`/);
+});
+
+check('a line is also said by telling it, or by a rule', () => {
+  const { engine, state, tell } = play();
+  tell(LINES);
+  assert.deepEqual(tell('Toma says Shrug.').happened, ['Shrug']);
+  assert.deepEqual(tell('Toma says Not Looking Good.').happened, ['Noted'], 'heard, but it was not on offer');
+  tell('Sigh when { Lamp is Lit. } then { Toma says Shrug. }');
+  state.lit = true;
+  assert.deepEqual(engine.update(), ['Sigh', 'Shrug']);
+  assert.deepEqual(engine.update(), []);
+  assert.doesNotMatch(engine.export().split('Noted')[0], /says Shrug/);
+});
+
+check('lines survive a story written out, and a saved game', () => {
+  const a = play();
+  a.tell(`${LINES} Gotchii has a Fever. Shrug has Limit 1.\nFrench { Not Looking Good has Text "Oh là." }\nFrench speaks "fr".`);
+  a.engine.say('Shrug');
+  const b = play();
+  assert.deepEqual(b.engine.load(a.engine.export()).refused, []);
+  assert.equal(b.engine.export(), a.engine.export());
+  assert.deepEqual(b.engine.lines().map((l) => l.name), ['Not Looking Good', 'Shrug'], 'a new game');
+  a.engine.say('Not Looking Good');
+  const c = play();
+  c.engine.restore(JSON.parse(JSON.stringify(a.engine.save())));
+  assert.deepEqual(c.engine.lines(), a.engine.lines());
+  assert.deepEqual(c.engine.lines().map((l) => l.name), ['Not Looking Good', 'Off We Go']);
+  assert.deepEqual(c.engine.update(), []);
+  c.state.lang = 'fr';
+  assert.equal(c.engine.lines()[0].text, 'Oh là.');
 });
 
 check('fast enough for every frame', () => {

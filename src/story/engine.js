@@ -1,5 +1,5 @@
 /**
- * The story engine (docs/STORY.md parts 3, 4 and 6): layers of facts, rules, what the code offers, the door.
+ * The story engine (docs/STORY.md parts 3, 4, 4b and 6): layers of facts, rules, what the code offers, the door.
  * Pure JavaScript: the game is reached only through `bind`, and stories come in and go out only as text.
  *
  * What was decided where the document leaves room:
@@ -8,9 +8,16 @@
  * - What nothing says is not so: `not` is true of what is denied and of what is unknown.
  * - A condition without a value accepts any value. Text is compared exactly, capitals included.
  * - A sentence replaces the one about the same thing, verb and thing in its layer, and keeps its place there.
- *   `Toma is in the Kitchen` does not take away `Toma is in the Bedroom`: they are two facts.
- * - `is On` and `is Off` are opposites for a rule and for a layer only: the higher layer wins, and in one layer
- *   the last one said. `is not On` is Off. For any other thing they are two unrelated facts.
+ * - `is Off` is the denial of `is On`, for anything: one fact, kept as `is On` denied and written `is Off`.
+ *   So `X is Off` is also true when nothing says that X is On.
+ * Places
+ * - Saying that a thing is in, on or at a Place takes away every other such sentence about it, the same Place with
+ *   another of the three verbs included. Its own layer loses them; those of lower layers are denied in its layer.
+ * - A higher story layer that puts the thing elsewhere still wins: it gets the denial of the new sentence. So the
+ *   order of telling does not matter, only the pile; `move` settles the places again.
+ * - Whether something is a Place is looked at once the whole text is read. Calling it a Place later changes nothing
+ *   that was said before.
+ * - What the World reads is left alone on both sides: saying it takes nothing away, and it is never taken away.
  * Bindings
  * - The most precise pattern wins (`Toma is at Desk` before `Toma is at Something`). What a binding reads is never
  *   looked up in a layer. What can be set but not read is set and also kept, since the World cannot answer for it.
@@ -31,9 +38,19 @@
  * - A rule that is off, or that has reached its Limit, still follows its `when`: switched on again, it waits for
  *   the next time it becomes true. Its memory goes by name: telling it again changes it without making it new,
  *   forgetting it does. `load` keeps the memory of the rules that are still there.
+ * - A rule without a `when` is refused by `tell` unless it is a Line; one that got there otherwise never happens.
  * - A moment is gone after the update, so the same moment raised for the next update makes its rules happen again.
+ * - A moment that is told, or said in a `then`, is there until the rules have come to rest, then gone. The same moment
+ *   said twice in that time is one. It cannot be denied. In a layer that does not count it does nothing.
  * - A rule that says a layer `is On`, `is Off` or `speaks` a language says it in Session: a reset undoes it, the
  *   exported story does not change, and telling the same thing directly takes over again.
+ * - Telling or forgetting a sentence takes it out of Session, even in a layer that does not count.
+ * - A command in a `when` is refused, since nothing keeps it. A saved game is restored without these checks.
+ * Lines
+ * - `X says <Name of a rule>` is a moment, wherever it comes from (`say`, `tell`, a `then`, the code). It makes the
+ *   line happen when it is on offer; when it is not, only `say` refuses, and the others are heard and nothing more.
+ * - The line acts first, alone; then the other rules are looked at. It happens once at most until they come to rest.
+ * - `line` is emitted before its `then` (what he says comes before what follows), `rule` after, as for any rule.
  */
 import { nearest, parse, parseThing, sentence, serialize, thingId, verbBase, verbId } from './lang.js';
 
@@ -43,6 +60,8 @@ const KEPT = 50;
 const DEFAULT = 'Story';
 const ANY = 'something';
 const NONE = 'nothing';
+/** The verbs of rule 14, by identity. */
+const PLACED = new Set(['is in', 'is on', 'is at']);
 const RESERVED = new Set(['world', 'session', 'moment']);
 
 /** Facts by verb, then by the two things. An entry is { s, v, o, subject, verb, object, not, value }; o is '' for none. */
@@ -91,6 +110,10 @@ export function createEngine({ language = () => 'en' } = {}) {
   let dirty = true;
   let stale = true;
   let evaluating = false;
+  /** Moments that end with the evaluation, each with the one it stood over: { fact, before }. */
+  let passing = [];
+  /** The lines said in this evaluation. */
+  let spoken = new Set();
   const log = { happened: [], refused: [], fresh: [] };
   const complained = new Set();
   const writable = new Map();
@@ -146,7 +169,8 @@ export function createEngine({ language = () => 'en' } = {}) {
   };
 
   // The words the rules of the language themselves use.
-  for (const text of ['Something is On', 'Something is Off', 'Something has Limit', 'Something speaks']) declare(parse(text).statements[0]);
+  for (const text of ['Something is On', 'Something has Limit', 'Something speaks', 'Something is Place', 'Something is Line', 'Something has Text', 'Something says']) declare(parse(text).statements[0]);
+  learnThing(declared, 'Off');
 
   /** The one plain sentence a caller of the code gives; a mistake there is the developer's, so it throws. */
   function one(text) {
@@ -169,6 +193,13 @@ export function createEngine({ language = () => 'en' } = {}) {
       }
     }
     return null;
+  }
+
+  /** What happens and is gone: a pattern of the code that cannot be read, set or run, or `X says <Name of a rule>`. */
+  function isMoment(fact, named = isRule) {
+    if (fact.v === 'say' && fact.o && named(fact.o)) return true;
+    if (bound(fact, 'read') || bound(fact, 'set') || bound(fact, 'run')) return false;
+    return [fact.s, ANY].some((s) => (fact.o ? [fact.o, ANY] : ['']).some((o) => bindings.has(slot(s, fact.v, o))));
   }
 
   function bind(pattern, { read, set, run } = {}) {
@@ -232,16 +263,10 @@ export function createEngine({ language = () => 'en' } = {}) {
 
   // ─── The pile ───────────────────────────────────────────────────────────────────────────────────
 
-  /** On, off, or not said (undefined) about a name, in one index. */
-  function switched(index, id) {
-    const on = index.get(id, 'is', 'on');
-    const off = index.get(id, 'is', 'off');
-    if (on && !on.not) return true;
-    if (off && !off.not) return false;
-    return on ? false : off ? true : undefined;
+  function isOn(layer) {
+    const said = session.get(layer.id, 'is', 'on');
+    return said ? !said.not : layer.on;
   }
-
-  const isOn = (layer) => switched(session, layer.id) ?? layer.on;
   function tongue(layer) {
     const said = session.get(layer.id, 'speak', '');
     return said ? (said.not ? null : said.value) : layer.language;
@@ -276,7 +301,7 @@ export function createEngine({ language = () => 'en' } = {}) {
     for (const layer of story) {
       const state = { s: layer.id, subject: layer.name, not: false };
       const own = tongue(layer);
-      about.put({ ...state, v: 'is', o: isOn(layer) ? 'on' : 'off', verb: 'is', object: isOn(layer) ? 'On' : 'Off' });
+      about.put({ ...state, v: 'is', o: 'on', verb: 'is', object: 'On', not: !isOn(layer) });
       if (own) about.put({ ...state, v: 'speak', o: '', verb: 'speaks', object: null, value: own });
     }
     const byName = new Map();
@@ -343,7 +368,7 @@ export function createEngine({ language = () => 'en' } = {}) {
     const name = parseThing(text);
     if (name) {
       const id = key(name);
-      const own = ['on', 'off', ''].map((o) => about.get(id, o ? 'is' : 'speak', o)).filter(Boolean);
+      const own = ['on', ''].map((o) => about.get(id, o ? 'is' : 'speak', o)).filter(Boolean);
       const rest = facts((fact) => fact.s === id || fact.o === id).filter((fact) => !own.some((mine) => mine.v === fact.v && mine.o === fact.o));
       return lines([...own, ...rest]);
     }
@@ -375,7 +400,8 @@ export function createEngine({ language = () => 'en' } = {}) {
   const refusal = ({ line, column }, text, why) => ({ line, column, text, why });
 
   /** Why the code cannot take this fact, or null. */
-  function objection(fact) {
+  function objection(fact, named) {
+    if (isMoment(fact, named)) return fact.not ? 'what happens for a moment can be said, not denied' : null;
     if (bound(fact, 'set')) return null;
     if (bound(fact, 'run')) return fact.not ? 'a command can be given, not denied' : null;
     if (!bound(fact, 'read')) return null;
@@ -390,16 +416,52 @@ export function createEngine({ language = () => 'en' } = {}) {
     return round(fact.change === 'more' ? from + fact.value : from - fact.value);
   }
 
-  const isLayer = (id) => story.some((layer) => layer.id === id);
   const isRule = (id) => story.some((layer) => layer.items.some((item) => item.kind === 'rule' && key(item.name) === id));
 
-  function say(fact) {
-    if (fact.v === 'is' && (isLayer(fact.s) || isRule(fact.s))) {
-      if (fact.o === 'on') session.drop(fact.s, 'is', 'off');
-      if (fact.o === 'off') session.drop(fact.s, 'is', 'on');
-    }
+  /** Keeps in Session what a rule said. */
+  function keep(fact) {
     learnFact(known, fact);
     session.put(fact);
+    if (!places(fact) || !isPlace(fact.o)) return;
+    for (const v of PLACED) {
+      for (const other of facts((it) => elsewhere(it, fact) && isPlace(it.o), v)) {
+        session.drop(other.s, other.v, other.o);
+        const under = resolve(other);
+        if (under && !under.not) session.put({ ...other, not: true, value: undefined });
+      }
+    }
+  }
+
+  // Rule 14: a thing is in one Place at a time.
+
+  const isPlace = (id) => holds({ s: id, v: 'is', o: 'place', not: false });
+  /** Whether this puts a thing somewhere, by the story's word. */
+  const places = (fact) => !fact.not && Boolean(fact.o) && PLACED.has(fact.v) && !bound(fact, 'read');
+  const elsewhere = (other, fact) => other.s === fact.s && places(other) && (other.v !== fact.v || other.o !== fact.o);
+
+  /** The same in layers that are being written, for a sentence of one of them. `live` tells the layers that count, `taken` what leaves Session. */
+  function settle(layers, layer, item, live, taken) {
+    const fact = entry(item);
+    if (!places(fact)) return;
+    const isTaken = (it) => taken.some(({ s, v, o }) => s === it.s && v === it.v && o === it.o);
+    const placeFor = (id, ...also) => {
+      const asked = { s: id, v: 'is', o: 'place' };
+      const said = isTaken(asked) ? undefined : session.get(id, 'is', 'place');
+      if (said) return !said.not;
+      const found = lookUp(layers, asked, (it) => live(it) || also.includes(it)) ?? world.get(id, 'is', 'place');
+      return Boolean(found) && !found.not;
+    };
+    if (!placeFor(fact.o, layer)) return;
+    const others = (it) => it.items.filter((other) => other.kind === 'fact' && elsewhere(entry(other), fact) && placeFor(key(other.object), layer, it));
+    const deny = (it, said) => {
+      if (!lookUp([it], entry(said), () => true)) it.items.push({ ...said, not: true, value: undefined });
+    };
+    const gone = others(layer);
+    layer.items = layer.items.filter((it) => !gone.includes(it));
+    const at = layers.indexOf(layer);
+    for (const lower of layers.slice(0, at)) for (const other of others(lower)) deny(layer, other);
+    for (const higher of layers.slice(at + 1)) if (others(higher).length) deny(higher, item);
+    if (live(layer)) taken.push(...session.all().filter((it) => elsewhere(it, fact) && placeFor(it.o, layer)));
   }
 
   /** One sentence of a `then`. */
@@ -410,10 +472,11 @@ export function createEngine({ language = () => 'en' } = {}) {
       if (stale) readWorld();
       const { change, compare, ...plain } = fact;
       const result = { ...plain, value: amount(fact) };
+      if (isMoment(fact)) return void raise(result);
       const setter = bound(fact, 'set');
       if (setter) setter.set(given(result));
       else if (bound(fact, 'run')) return void bound(fact, 'run').run(given(result));
-      if (!setter || !bound(fact, 'read')) say(result);
+      if (!setter || !bound(fact, 'read')) keep(result);
     } catch (err) {
       note(log.refused, { ...refusal(fact, sentence(fact), err.message), rule: rule.name });
     } finally {
@@ -421,31 +484,61 @@ export function createEngine({ language = () => 'en' } = {}) {
     }
   }
 
-  function mayHappen(id) {
-    for (const index of pile()) {
-      const on = switched(index, id);
-      if (on === false) return false;
-      if (on) break;
-    }
+  const isOff = (id) => Boolean(resolve({ s: id, v: 'is', o: 'on' })?.not);
+  function isSpent(id) {
     const limit = resolve({ s: id, v: 'have', o: 'limit' });
-    return !(limit && !limit.not && typeof limit.value === 'number' && memory.get(id).count >= limit.value);
+    return Boolean(limit) && !limit.not && typeof limit.value === 'number' && (memory.get(id)?.count ?? 0) >= limit.value;
+  }
+  const mayHappen = (id) => !isOff(id) && !isSpent(id);
+
+  const isLine = (id) => holds({ s: id, v: 'is', o: 'line', not: false });
+  const onOffer = ({ id, when }) => mayHappen(id) && when.every(holds);
+  const isSaid = (id) => [...moments.of('say')].some((fact) => fact.o === id && !fact.not);
+  function textOf(id) {
+    const text = resolve({ s: id, v: 'have', o: 'text' });
+    return text && !text.not && text.value !== undefined ? String(text.value) : '';
+  }
+
+  /** Has something happen until the rules have come to rest. */
+  function raise(fact) {
+    learnFact(known, fact);
+    passing.push({ fact, before: moments.get(fact.s, fact.v, fact.o) });
+    moments.put(fact);
+  }
+  /** What was true only for a moment that is over can become true again at the next one. */
+  function forgetWas() {
+    for (const { id, when } of rules) {
+      const past = memory.get(id);
+      if (past?.was) past.was = when.every(holds);
+    }
+  }
+  function fade() {
+    if (!passing.length) return;
+    for (const { fact, before } of passing.reverse()) {
+      if (before) moments.put(before);
+      else moments.drop(fact.s, fact.v, fact.o);
+    }
+    passing = [];
+    forgetWas();
   }
 
   /** Lets the rules happen until none does. */
   function evaluate() {
     if (evaluating) return []; // told from inside a rule: the passes under way will see it
     evaluating = true;
+    spoken = new Set();
     const names = [];
     try {
       for (let pass = 0; ; pass++) {
         refresh();
         if (stale) readWorld();
-        const due = [];
-        for (const each of rules) {
+        // What Toma says comes first, alone.
+        const due = rules.filter(({ id }) => !spoken.has(id) && isSaid(id) && isLine(id)).filter(onOffer);
+        for (const each of due.length ? [] : rules) {
           const now = each.when.every(holds);
           const past = memory.get(each.id) ?? { name: each.rule.name, count: 0, was: false };
           memory.set(each.id, past);
-          if (now && !past.was && mayHappen(each.id)) due.push(each);
+          if (now && !past.was && each.when.length && !isLine(each.id) && mayHappen(each.id)) due.push(each);
           past.was = now;
         }
         if (!due.length) break;
@@ -455,15 +548,21 @@ export function createEngine({ language = () => 'en' } = {}) {
           break;
         }
         for (const { id, rule, then } of due) {
+          if (!memory.has(id)) memory.set(id, { name: rule.name, count: 0, was: false });
           memory.get(id).count += 1;
           names.push(rule.name);
           note(log.happened, rule.name);
+          if (isLine(id)) {
+            spoken.add(id);
+            emit({ type: 'line', name: rule.name, text: textOf(id) });
+          }
           for (const fact of then) act(fact, rule);
           emit({ type: 'rule', name: rule.name });
         }
       }
     } finally {
       evaluating = false;
+      fade();
     }
     return names;
   }
@@ -473,11 +572,7 @@ export function createEngine({ language = () => 'en' } = {}) {
     const names = evaluate();
     if (moments.all().length) {
       moments = createIndex();
-      // What was true only for that moment can become true again at the next one.
-      for (const { id, when } of rules) {
-        const past = memory.get(id);
-        if (past?.was) past.was = when.every(holds);
-      }
+      forgetWas();
     }
     return names;
   }
@@ -493,10 +588,48 @@ export function createEngine({ language = () => 'en' } = {}) {
     moments.put(fact);
   }
 
+  /** The lines on offer now. */
+  function lines() {
+    refresh();
+    readWorld();
+    return rules.filter((each) => isLine(each.id) && onOffer(each)).map(({ id, rule }) => ({ name: rule.name, text: textOf(id) }));
+  }
+
+  /** Somebody, Toma unless told otherwise, says a line. */
+  function say(name, { by = 'Toma' } = {}) {
+    refresh();
+    readWorld();
+    const id = key(String(name));
+    const line = rules.find((each) => each.id === id);
+    const why = () => {
+      if (parseThing(by) === null || wild(key(by))) return `\`${by}\` is not the name of somebody who can say a line`;
+      if (!line) return `there is no line called \`${name}\`${isRule(id) ? ' in the layers that count now' : ''}`;
+      if (!isLine(id)) return `\`${line.rule.name}\` is a rule, not a Line: it happens by itself`;
+      if (isOff(id)) return `\`${line.rule.name}\` is Off`;
+      if (isSpent(id)) return `\`${line.rule.name}\` has reached its Limit`;
+      if (evaluating && (spoken.has(id) || isSaid(id))) return `\`${line.rule.name}\` is being said already`;
+      const missing = line.when.find((fact) => !holds(fact));
+      return missing ? `\`${line.rule.name}\` is not on offer now: it waits for \`${sentence(tidy(missing))}\`` : null;
+    };
+    const refused = why();
+    if (refused) {
+      note(log.refused, { line: 0, column: 0, text: `${by} says ${name}.`, why: refused });
+      return { ok: false, why: refused, happened: [] };
+    }
+    raise(entry({ kind: 'fact', subject: parseThing(by), verb: 'says', object: line.rule.name, not: false }));
+    return { ok: true, why: null, happened: evaluate() };
+  }
+
   // ─── The door ───────────────────────────────────────────────────────────────────────────────────
 
   /** Whether a sentence is about a layer itself: `is On`, `is Off`, `speaks "fr"`. */
-  const isAbout = ({ v, o, value, not }) => (v === 'is' && (o === 'on' || o === 'off')) || (v === 'speak' && !o && (typeof value === 'string' || (not && value === undefined)));
+  const isAbout = ({ v, o, value, not }) => (v === 'is' && o === 'on') || (v === 'speak' && !o && (typeof value === 'string' || (not && value === undefined)));
+
+  /** Why a `when` cannot wait for this, or null. */
+  function unheard(fact, named) {
+    if (isMoment(fact, named) || bound(fact, 'read') || bound(fact, 'set') || !bound(fact, 'run')) return null;
+    return `\`${sentence(bound(fact, 'run').fact).slice(0, -1)}\` is a command: it is done at once and nothing remembers it, so a \`when\` cannot wait for it`;
+  }
 
   /** What is wrong with the form of a sentence, in a `when` or outside one. */
   function misplaced(fact, asking) {
@@ -528,6 +661,8 @@ export function createEngine({ language = () => 'en' } = {}) {
     const flat = statements.flatMap((statement) => (statement.kind === 'layer' ? statement.statements : [statement]));
     const layerIds = new Set([...layers.map(({ id }) => id), ...groups.map(({ name }) => key(name))]);
     const ruleIds = new Set([...layers.flatMap(({ items }) => items), ...flat].filter(({ kind }) => kind === 'rule').map(({ name }) => key(name)));
+
+    const named = (id) => ruleIds.has(id);
 
     let home = [...layers].reverse().find(counts) ?? layers.at(-1);
     if (wanted !== undefined) {
@@ -588,17 +723,18 @@ export function createEngine({ language = () => 'en' } = {}) {
       const why = badName(rule.name);
       if (why) refuse(rule, why);
       for (const fact of rule.when) {
-        const wrong = misplaced(entry(fact), true);
+        const ids = entry(fact);
+        const wrong = misplaced(ids, true) ?? (bindingsApply ? unheard(ids, named) : null);
         if (wrong) refuse(fact, wrong);
       }
       for (const fact of rule.then) {
         const ids = entry(fact);
-        const wrong = misplaced(ids, false) ?? (bindingsApply ? objection(ids) : null);
+        const wrong = misplaced(ids, false) ?? (bindingsApply ? objection(ids, named) : null);
         if (wrong) refuse(fact, wrong);
       }
     }
 
-    return { layers, refused, refuse, find, add, layerIds, ruleIds, freshWords, walk, checkRule };
+    return { layers, refused, refuse, find, add, layerIds, named, freshWords, walk, checkRule };
   }
 
   /** Labels of the other names, for did-you-mean. */
@@ -624,7 +760,7 @@ export function createEngine({ language = () => 'en' } = {}) {
 
   /** Adds a text to a copy of `base`, layers and the state of layers and rules included, without touching the game. */
   function compose(text, options) {
-    const { bindingsApply = true } = options;
+    const { bindingsApply = true, base } = options;
     const work = stage(text, options);
     const { refuse } = work;
     const accepted = [];
@@ -634,6 +770,12 @@ export function createEngine({ language = () => 'en' } = {}) {
     const retold = [];
     /** What is said of a layer before the layer itself is written, further down the same text. */
     const later = [];
+    /** What Session no longer says, now that it is told. */
+    const taken = [];
+    /** The sentences kept, in order, with their layer. */
+    const kept = [];
+    /** What is told to happen once: { layer, item }. */
+    const passed = [];
 
     const put = (layer, item) => {
       const same =
@@ -664,7 +806,7 @@ export function createEngine({ language = () => 'en' } = {}) {
       if (wrong) return void refuse(statement, wrong);
       if (work.layerIds.has(fact.s) && isAbout(fact)) {
         const layer = work.find(fact.s);
-        retold.push({ s: fact.s, v: fact.v });
+        retold.push({ s: fact.s, v: fact.v, o: fact.o });
         accepted.push({ fact });
         const apply = (it) => {
           if (fact.v === 'speak') it.language = fact.not ? null : fact.value;
@@ -674,35 +816,45 @@ export function createEngine({ language = () => 'en' } = {}) {
         else later.push({ id: fact.s, name: fact.subject, apply });
         return;
       }
-      const why = bindingsApply ? objection(fact) : null;
+      const why = bindingsApply ? objection(fact, work.named) : null;
       if (why) return void refuse(statement, why);
+      const now = () => below(work.layers, fact, taken);
       const command = bindingsApply && !bound(fact, 'set') && bound(fact, 'run');
       const layer = where();
       const item = { ...statement };
       accepted.push({ fact: item });
-      if (command) return void orders.push({ layer, item, command });
-      if (fact.v === 'is' && (fact.o === 'on' || fact.o === 'off') && work.ruleIds.has(fact.s)) {
-        const other = fact.o === 'on' ? 'off' : 'on';
-        layer.items = layer.items.filter((it) => !(it.kind === 'fact' && key(it.subject) === fact.s && verbId(it.verb) === 'is' && it.object && key(it.object) === other));
+      if (isMoment(fact, work.named)) {
+        if (item.change) item.value = amount(fact, now());
+        delete item.change;
+        return void passed.push({ layer, item });
       }
+      if (command) return void orders.push({ layer, item, command });
       const setter = bindingsApply && bound(fact, 'set');
       if (setter) orders.push({ layer, item, setter });
       if (item.change && !(setter && bound(fact, 'read'))) {
-        item.value = amount(fact, below(work.layers, fact));
+        item.value = amount(fact, now());
         delete item.change;
       }
       put(layer, item);
+      taken.push(fact);
+      kept.push({ layer, item });
     });
     for (const { id, name, apply } of later) apply(work.find(id) ?? work.add(name));
-    return { ...work, accepted, orders, retold };
+    /** Whether a layer will count once this is told. */
+    const live = (layer) => {
+      const told = (v) => retold.some((it) => it.s === layer.id && it.v === v);
+      const own = told('speak') ? layer.language : tongue(layer);
+      return work.layers.includes(layer) && (told('is') ? layer.on : isOn(layer)) && (!own || own === language());
+    };
+    // A saved story is already settled.
+    if (bindingsApply) for (const { layer, item } of kept) if (layer.items.includes(item)) settle(work.layers, layer, item, live, taken);
+    return { ...work, accepted, orders, retold, taken, passed, live };
   }
 
-  /** What wins for a fact in layers that are being written. */
-  function below(layers, { s, v, o }) {
-    const over = moments.get(s, v, o) ?? session.get(s, v, o);
-    if (over) return over;
+  /** What the highest of these layers says for a fact. */
+  function lookUp(layers, { s, v, o }, among) {
     for (const layer of [...layers].reverse()) {
-      if (!counts(layer)) continue;
+      if (!among(layer)) continue;
       const found = layer.items.find((item) => {
         if (item.kind !== 'fact') return false;
         const ids = keys(item);
@@ -710,7 +862,13 @@ export function createEngine({ language = () => 'en' } = {}) {
       });
       if (found) return found;
     }
-    return world.get(s, v, o);
+    return undefined;
+  }
+
+  /** What wins for a fact in layers that are being written. */
+  function below(layers, { s, v, o }, taken) {
+    const told = taken.some((it) => it.s === s && it.v === v && it.o === o);
+    return moments.get(s, v, o) ?? (told ? undefined : session.get(s, v, o)) ?? lookUp(layers, { s, v, o }, counts) ?? world.get(s, v, o);
   }
 
   /** Sets back what a refused text had already set. */
@@ -733,10 +891,7 @@ export function createEngine({ language = () => 'en' } = {}) {
   }
 
   /** Has the game do what the text asks; returns false, with everything set back, when something is refused. */
-  function carryOut({ orders, layers, refuse, retold }) {
-    const told = (layer) => layers.includes(layer) && (retold.some((it) => it.s === layer.id && it.v === 'is') ? layer.on : isOn(layer));
-    const speaks = (layer) => (retold.some((it) => it.s === layer.id && it.v === 'speak') ? layer.language : tongue(layer));
-    const live = (layer) => told(layer) && (!speaks(layer) || speaks(layer) === language());
+  function carryOut({ orders, refuse, live }) {
     const before = world;
     const done = [];
     let fine = true;
@@ -772,10 +927,11 @@ export function createEngine({ language = () => 'en' } = {}) {
     return fine;
   }
 
-  function commit(layers, retold = []) {
+  /** Makes these the layers, and takes out of Session what they now say themselves. */
+  function commit(layers, taken = []) {
     story = layers;
     complained.clear();
-    for (const { s, v } of retold) for (const o of v === 'speak' ? [''] : ['on', 'off']) session.drop(s, v, o);
+    for (const { s, v, o } of taken) session.drop(s, v, o);
     dirty = true;
     refresh();
     prune();
@@ -788,15 +944,28 @@ export function createEngine({ language = () => 'en' } = {}) {
     readWorld();
     const work = compose(text, { base, layer });
     const fresh = work.freshWords();
+    if (type === 'told' && !work.refused.length) {
+      const told = (id) => {
+        const asked = { s: id, v: 'is', o: 'line' };
+        const said = below(work.layers, asked, work.taken) ?? lookUp(work.layers, asked, () => true);
+        return Boolean(said) && !said.not;
+      };
+      for (const { rule } of work.accepted) {
+        if (rule && !rule.when.length && !told(key(rule.name))) work.refuse(rule, `\`${rule.name}\` has no \`when\`, so nothing would make it happen: give it one, or say \`${rule.name} is a Line.\``);
+      }
+    }
     if (strict) {
       for (const { word, near, statement } of fresh) {
         work.refused.push(refusal(statement, sentence(statement), `\`${word}\` is a new word${near ? `: did you mean \`${near}\`?` : ''}`));
       }
     }
     if (work.refused.length || !carryOut(work)) return reject(work.refused, fresh);
-    commit(work.layers, work.retold);
+    // Asked before Session changes, and raised after the listeners have heard, for the rules alone.
+    const passed = work.passed.filter(({ layer: from }) => work.live(from));
+    commit(work.layers, [...work.retold, ...work.taken]);
     note(log.fresh, ...answer([], fresh).fresh);
     emit({ type });
+    for (const { item } of passed) raise(entry(item));
     return answer([], fresh, work.accepted.map(written), evaluate());
   }
 
@@ -813,6 +982,7 @@ export function createEngine({ language = () => 'en' } = {}) {
     const drop = (statement, where, test, isAt) => {
       const at = where.items?.findIndex(test) ?? -1;
       if (at >= 0) {
+        if (where.items[at].kind === 'fact') retold.push(keys(where.items[at]));
         accepted.push(written(where.items[at].kind === 'rule' ? { rule: where.items[at] } : { fact: where.items[at] }));
         where.items.splice(at, 1);
         return;
@@ -828,7 +998,7 @@ export function createEngine({ language = () => 'en' } = {}) {
       if (own && isAbout(fact)) {
         if (fact.v === 'speak') own.language = null;
         else own.on = true;
-        retold.push({ s: fact.s, v: fact.v });
+        retold.push({ s: fact.s, v: fact.v, o: fact.o });
         accepted.push(sentence(statement));
         return;
       }
@@ -864,9 +1034,11 @@ export function createEngine({ language = () => 'en' } = {}) {
 
   function move(name, place) {
     if (!Number.isInteger(place)) throw new Error('the place of a layer is a whole number, 0 for the lowest');
-    const layers = [...story];
+    const layers = story.map((layer) => ({ ...layer, items: [...layer.items] }));
     const [layer] = layers.splice(layerAt(name), 1);
     layers.splice(Math.min(Math.max(place, 0), layers.length), 0, layer);
+    // From the last sentence to the first: of two in one layer, the last one said stays.
+    for (const each of layers) for (const item of [...each.items].reverse()) if (item.kind === 'fact' && each.items.includes(item)) settle(layers, each, item, counts, []);
     commit(layers);
     emit({ type: 'told' });
   }
@@ -874,7 +1046,7 @@ export function createEngine({ language = () => 'en' } = {}) {
   function remove(name) {
     const at = layerAt(name);
     const { id } = story[at];
-    commit(story.filter((_, i) => i !== at), [{ s: id, v: 'is' }, { s: id, v: 'speak' }]);
+    commit(story.filter((_, i) => i !== at), [{ s: id, v: 'is', o: 'on' }, { s: id, v: 'speak', o: '' }]);
     emit({ type: 'told' });
   }
 
@@ -975,6 +1147,8 @@ export function createEngine({ language = () => 'en' } = {}) {
     update,
     tell,
     forget,
+    lines,
+    say,
     ask,
     layers,
     move,
