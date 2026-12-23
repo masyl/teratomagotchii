@@ -17,6 +17,9 @@ import { PAPER } from './paper.js';
  *   lay(own)        it was laid down at rest (a reset, a load): what `save()` gave, or undefined for as at the start
  *   save()          plain data, kept with the thing
  *   view()          more for the body's `show`
+ *   prepare(own)    before a place is looked for at a reset or a load: how much it covers may depend on what `save()` gave
+ *   used()          he took it (`use` of kind `feed`)
+ *   receive(guest)  a piece of it (`def.of`) is back in it
  *   thing           more fields of the interactable (§8)
  */
 export const FLOOR_DEFS = [BALL, MARKERS, PAPER, ...CONTROLLERS];

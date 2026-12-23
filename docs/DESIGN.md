@@ -263,7 +263,7 @@ The concept is in [PLACEMENT.md](PLACEMENT.md). What the build settles on top of
 3. **Long things lie straight**, along the table or toward the player, with a small lean when there is room for it.
 4. **Never out of sight.** A place where the thing would be hidden behind another one, or would hide it, or that is out of the picture on this
    screen, is passed over while there is another.
-5. **No room**: the hand keeps the thing and shakes for a moment. With the six objects of the desk this hardly ever happens.
+5. **No room**: the hand keeps the thing and shakes for a moment. With the things of the desk this hardly ever happens. What came out of a slot (the spoon out of the bowl) goes back there then.
 6. **Resets.** "Gotchii" puts him back at his place, and what lies there moves aside. "Scene" puts every object back; Gotchii stays where he is unless he sits on
    one of their places, then he goes back to his.
 7. **His hair** may hang a little over what lies beside him.
@@ -630,3 +630,21 @@ Decisions taken (all provisional):
 4. **There is no separate night for the bed**: it is the room at night, and with its lights off when they are off.
 5. **The window is seen along its wall**, from the pillow; the curtain on the side of the bed was drawn farther aside for it.
 6. **The bed can be visited at any hour**, and nothing there depends on the time yet.
+
+## 28. The jar of candies, 2026-12-23
+
+The owner's words (verbatim, 2026-12-22):
+
+> I would still like to have physics involved for many game elements (ex.: Dropping a jar of
+> candies on the table). But I dont want physics to be part of the gameplay unless its intended.
+
+Decisions taken (all provisional):
+
+1. **It stands on the desk from the start**, at the back left beside the books; on a phone, at the back right beside the radio.
+2. **An open jar**, without a lid, with twelve round striped candies of six colours that also differ in lightness.
+3. **It spills only on purpose**: with the button "Let it fall", or thrown. Put down, or let go of with Q, it always stands. That is how "unless its intended" is read here.
+4. **It does not break.** It lies on its side until it is picked up, with a few candies left in it; at most eight fall out.
+5. **The candies are things to pick up one by one**, not only for show: each ends on a square of its own, can go back into the jar, or be given to him.
+6. **He eats a candy**, and it stills very little hunger. It is not bad for him. An eaten candy comes back with "Reset › Scene".
+7. **Nothing on the desk is moved or knocked over by them.** A candy that rolls against Gotchii he feels as a soft bump, no more.
+8. **What was taken out of a slot** (the spoon out of the bowl) may go back there when the table is full.

@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 import { installOverlap } from './lib/overlap.mjs';
+import { withoutJar } from './lib/withoutJar.mjs';
 
 const only = process.argv[2];
 let failed = 0;
@@ -67,6 +68,7 @@ async function suite(size) {
     await h.page.goto(`${new URL(h.page.url()).origin}/?paused=1&footsteps=0${query.includes('vision=') ? '' : '&vision=full'}&${query}`);
     await h.page.waitForFunction(() => window.__game?.ready);
     await g((game) => game.ready.then(() => null));
+    await g(withoutJar);
     await g(installOverlap);
     await g(install);
   };
