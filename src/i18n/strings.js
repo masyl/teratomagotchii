@@ -230,6 +230,7 @@ export const STRINGS = {
     'held.magnifier': 'the magnifying glass',
     'object.globe': 'Snow globe',
     'held.globe': 'the snow globe',
+    'object.telly': 'Small TV',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -458,5 +459,6 @@ export const STRINGS = {
     'held.magnifier': 'la loupe',
     'object.globe': 'Boule à neige',
     'held.globe': 'la boule à neige',
+    'object.telly': 'Petite télé',
   },
 };

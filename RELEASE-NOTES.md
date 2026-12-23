@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The small TV and its game
+
+- On the rug by the door, touch the small TV with a free hand: it goes on. Its bluish light flickers on the rug, on Gotchii and on your hands. Touch it again to put it out.
+- With the TV on, the console runs. Put the green controller in front of Gotchii, take the grey one in both hands, and press its buttons (the button at the bottom, or F).
+- It is a tiny game for two: a ball flies between a hand, that is you, and a round thing with hair. Press when the ball reaches you. Three points win.
+- Gotchii plays with what he really hammers on his controller. Now and then he wins, and is pleased.
+
+Known rough edges: he looks at his controller or at you, not at the screen. On a phone your left hand covers part of Gotchii while you play, and the TV stands at the right edge of the picture. The game has no
+levels and keeps no record. Nobody has heard its sounds, and nobody has played it with real fingers: how hard it is was only tried by a program. Checked in a desktop Chrome at desktop and phone sizes.
+
 ## 2026-12-23 · The rug by the door
 
 - There is a fourth place in the bedroom: the rug by the door. Go there with the house button in the bar, or with G. Gotchii comes along as he is.

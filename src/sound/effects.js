@@ -1,6 +1,7 @@
 import { lerp } from '../util/math.js';
 import { bedtimeEffects } from './bedtime.js';
 import { sweetEffects } from './sweets.js';
+import { tellyEffects } from './telly.js';
 import { toyEffects } from './toys.js';
 import { windowEffects } from './windowsill.js';
 
@@ -488,4 +489,6 @@ export const EFFECTS = {
 
   // --- The jar of candies ---
   ...sweetEffects({ puff, strike, impact }),
+  // --- The small TV by the rug ---
+  ...tellyEffects({ ping, puff }),
 };

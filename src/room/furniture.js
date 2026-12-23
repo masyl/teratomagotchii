@@ -140,14 +140,14 @@ function radiator() {
   return group('radiator', ...ribs, box([4, 4, z1 - z0], '#b5afb9', { at: [(x0 + x1) / 2, floorY + 14, (z0 + z1) / 2] }), prism([2.2, 2.2, 5], '#5a5560', { at: [x1 - 4, floorY + 14, z0 - 3], sides: 7 }));
 }
 
-export function buildFurniture() {
+export function buildFurniture(telly) {
   return group(
     'furniture',
     inWall('desk', group('desk-wall', place(shelf(-1), [-33, 0, 0]), place(corkboard(), [34, 0, 0]), poster(), ...drawings())),
     nightstand(),
     buildWardrobe(),
     buildTrunk(),
-    buildCorner(),
+    buildCorner(telly),
     radiator(),
   );
 }

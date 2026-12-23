@@ -101,6 +101,7 @@ export function createFoley(game, play) {
     else if (how === 'bump' || how === 'bounce') say(`gotchii.${how}`, { strength });
     else if (how === 'roll' && speed > SLOW) keep('gotchii.roll', rubbing(speed), ROLL);
     else if (how === 'burn') say('gotchii.burn');
+    else if (how === 'cheer') say('gotchii.play', { strength });
     else if (how === 'mist') keep('gotchii.mist', { strength }, SNEEZE);
   });
   events.on('scorch', ({ id }) => keep(`${id}.sizzle`, {}, SIZZLE));

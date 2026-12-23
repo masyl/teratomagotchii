@@ -768,3 +768,20 @@ Decisions taken (all provisional):
 3. **The rug moved** a little into the room, so that there are bare boards between it and the door: what comes from under the door arrives there.
 4. **The TV stands beside the door**, on a crate with the console in it, turned to Gotchii and Toma.
 5. **The eye gets used to the dark** there, as on the bed.
+
+### The small TV and its game, 2026-12-23
+
+The words it was built from (docs/SCENES.md, parts 4, 5 and 6; a plan, not yet confirmed by the owner):
+
+> Play the old console; a second controller is "his".
+
+> The console only runs with the TV on; its glow is the scene's second light.
+
+> A two-player game inside the game
+
+Decisions taken (all provisional):
+
+1. **A ball between two players**, one button each, three points: a hand against a round thing with hair. No words on the screen, so that it needs no translation and can be read at the largest pixels.
+2. **Gotchii really plays**: what counts is when he hits his controller. He is given a little more time than the player, because he does not look at the screen. He wins now and then.
+3. **When he wins he bobs up and babbles; when he loses he sags.** Nothing else depends on it.
+4. **The TV is off at first**, and "Reset › Scene" puts it out. It keeps burning when one goes elsewhere.
