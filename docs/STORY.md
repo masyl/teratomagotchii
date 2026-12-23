@@ -427,3 +427,18 @@ Noted by the session, not decided by the owner:
   written anew for one player would need a service, and would send his journal to it.
 - A page the game filled in should show that it was: the player's true pulse is only what he wrote
   himself, and a count such as "gloomy for five days" should not count pages nobody wrote.
+
+**The day's journal, sent to a paid member**
+
+Asked for by the owner: a paid member who did not play gets, at the end of the day, a text message
+or a notification saying that the day was filled all the same, with a rough outline of it, taken
+from what was written in the journal.
+
+Noted by the session, not decided by the owner:
+
+- It is the first thing that needs the game to know a player away from his device: an account, a
+  service that knows what his day held, and his consent to be written to. None of it exists today.
+- The message has to keep to the rule above: it tells what happened and asks for nothing. No "come
+  back", no count of days away.
+- It carries what the game wrote for him, not what he wrote himself: his own pages need not leave
+  his device for it.
