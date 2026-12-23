@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · All the checks together
+
+- Nothing changes in the game. For whoever works on it: `bun run check:all` runs every check one after another and prints a table.
+
+Known rough edges: it takes about twenty minutes, longer while the machine is busy.
+
 ## 2026-12-23 · Thermostat and light switches
 
 - You can look to the sides: a button in each lower corner, or the arrow keys ← and →. On the left is the window, on the right the door.
