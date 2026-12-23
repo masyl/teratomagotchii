@@ -8,7 +8,7 @@ import { mulberry32 } from '../util/rng.js';
 
 /**
  * The plant mister (docs/SCENES.md part 4; ARCHITECTURE §9.9): each pull of the trigger is one puff of fine spray, the way its nozzle
- * points. On Gotchii it is `gotchii.mist`; on the table and on things it leaves drops that dry.
+ * points. On Gotchii it is `gotchii.mist`, on the geranium `plant.mist`; on the table and on things it leaves drops that dry.
  */
 
 const REST = 4.4;
@@ -87,7 +87,8 @@ function behave(game, it) {
   function meet(direction) {
     caster.set(nozzle, direction);
     caster.far = PUFF.reach;
-    const things = game.objects.list.filter((other) => other !== it);
+    const plant = game.interactables.get('plant');
+    const things = [...game.objects.list.filter((other) => other !== it), ...(plant ? [plant] : [])];
     const [hit] = caster.intersectObjects(things.map((other) => other.object3D), true).filter(({ object }) => {
       for (let node = object; node; node = node.parent) if (!node.visible) return false;
       return true;
@@ -106,6 +107,16 @@ function behave(game, it) {
     return game.scenes.current.supportAt(point.x, point.z) === null ? null : { point: point.setY(0.15), on: null };
   }
 
+  /** How much of the puff something round takes, 0..1, by the angle and the way to it: { straight, covers (how large it is from here, rad), to }. */
+  function reaches(center, radius) {
+    const to = center.sub(nozzle);
+    const far = to.length();
+    const covers = Math.asin(Math.min(1, radius / Math.max(far, 0.1)));
+    const off = way.angleTo(to);
+    const straight = Math.max(0, Math.min(1, (covers + PUFF.wide - off) / (1.2 * PUFF.wide))) * Math.max(0, Math.min(1, (PUFF.reach + radius - far) / 8));
+    return { straight, covers, to };
+  }
+
   function squeeze() {
     since = 0;
     due = 0;
@@ -114,13 +125,14 @@ function behave(game, it) {
     way.set(-1, 0, 0).transformDirection(it.body.matrixWorld);
     game.events.emit('act', { id: it.id, what: 'spray', by: 'player' });
     game.interactables.get('pane')?.spray(nozzle, way);
+    const plant = game.interactables.get('plant');
+    if (plant) {
+      const { center, radius } = plant.leaves(middle);
+      plant.mist(reaches(center, radius).straight);
+    }
     const { gotchii } = game;
     // How much of the puff he takes, and none of it goes on behind him.
-    const to = middle.copy(gotchii.center(middle)).sub(nozzle);
-    const far = to.length();
-    const covers = Math.asin(Math.min(1, gotchii.radius / Math.max(far, 0.1)));
-    const off = way.angleTo(to);
-    const straight = Math.max(0, Math.min(1, (covers + PUFF.wide - off) / (1.2 * PUFF.wide))) * Math.max(0, Math.min(1, (PUFF.reach + gotchii.radius - far) / 8));
+    const { straight, covers, to } = reaches(gotchii.center(middle), gotchii.radius);
     // In the wind of the fan it is carried to him.
     const fan = game.interactables.get('handfan');
     const share = Math.max(straight, fan?.carries(v.copy(nozzle).addScaledVector(way, 7)) ?? 0);
@@ -137,7 +149,7 @@ function behave(game, it) {
       if (hit.on) wet.add(hit.on);
     }
     // A sponge drinks it.
-    for (const thing of wet) if (thing.def.takes?.flag === 'wet') {
+    for (const thing of wet) if (thing.def?.takes?.flag === 'wet') {
       thing.flags.wet = true;
       thing.charge = Math.min(1, thing.charge + SOAKS);
     }
@@ -162,8 +174,8 @@ function behave(game, it) {
       it.body.quaternion.copy(back.copy(it.object3D.quaternion).invert()).multiply(turn);
       const him = game.interactables.get('gotchii');
       const works = game.controls.working?.(it.heldBy[0]) ?? null;
-      // On the glass it goes on by itself too, once it is there.
-      if (works?.id === 'pane' && since > PULL.keep && it.heldFor > PULL.keep) squeeze();
+      // On the glass and on the geranium it goes on by itself too, once it is there.
+      if (['pane', 'plant'].includes(works?.id) && since > PULL.keep && it.heldFor > PULL.keep) squeeze();
       const on = !!him && works === him;
       if (on && !pressed) due = 0.5;
       pressed = on;

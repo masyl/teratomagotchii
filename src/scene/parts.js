@@ -75,6 +75,20 @@ export function folds({ width, height, count, depth, flare = 1 }, look) {
   return new THREE.Mesh(geometry, material);
 }
 
+/** A leaf that bends down: two flat pieces, from its foot outward, along +X. `look` as for a box. */
+export function leaf(long, wide, look, bend) {
+  const geometry = new THREE.BufferGeometry();
+  const [a, b] = [long * 0.55, long];
+  const drop = Math.sin(bend) * (b - a);
+  const out = a + Math.cos(bend) * (b - a);
+  const p = [[0, 0, 0], [a, 0.25 * a, wide / 2], [a, 0.25 * a, -wide / 2], [out, 0.25 * a - drop, 0]];
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 1, 3, 2].flatMap((i) => p[i]), 3));
+  geometry.computeVertexNormals();
+  const material = materialOf(look);
+  material.side = THREE.DoubleSide;
+  return new THREE.Mesh(geometry, material);
+}
+
 export function group(name, ...children) {
   const g = new THREE.Group();
   g.name = name;

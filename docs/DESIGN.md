@@ -897,7 +897,7 @@ Decisions taken (all provisional):
 2. **The weather is chosen with the sounds**, in the sound menu, for the whole room: there is no other control. Rain takes the sun away, a storm most of the light, at every place. With both on it is a storm.
 3. **Three birds on a wire** across the street when they are heard, by day and not in a storm. They do not come to the sill, and he does not watch them yet.
 4. **Lightning is far away and soft**, twice in half a second, and does not go with the thunder.
-5. **Two things grow there**: a red geranium in a clay pot, and the stone of an avocado on toothpicks. They need nothing and change nothing yet.
+5. **Two things grow there**: a red geranium in a clay pot, and the stone of an avocado on toothpicks. The stone needs nothing and changes nothing; the geranium needs water (part 41).
 6. **The street is not seen**, only the roofs and the upper windows: his room is high up.
 7. **The mister, the fan, the magnifying glass and the snow globe are there from the start.** The sun falls on the sill all day, so the hot spot can be found there.
 
@@ -914,3 +914,18 @@ Decisions taken (all provisional):
 3. **The fog stays about four minutes**, and only dries while one is at the window. A drawing is kept when the game is closed.
 4. **Drops wipe the drawing here and there.** They come from thick fog and from drawing.
 5. **He only looks.** The fog changes nothing in how he feels.
+
+## 41. The geranium and the mister, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), part 5.2; a plan, not yet confirmed by the owner):
+
+> The plant grows over the days; one more living thing to keep.
+
+Decisions taken (all provisional):
+
+1. **The geranium is the plant.** The avocado stone stays scenery.
+2. **Only the plant mister waters it**, and water is all it needs: no light, no warmth, no earth.
+3. **Its days are those of the game's clock**, which goes on while the game is closed. Moving the calendar ahead ages it, moving it back does nothing.
+4. **Water every two days or so, a week to full size.** Then it has five stems and four flowers, and stays so.
+5. **It never dies.** Without water it hangs, fades and waits; a few puffs stand it up again, and nothing it grew is lost.
+6. **He does not notice it**, and it changes nothing in how he feels.

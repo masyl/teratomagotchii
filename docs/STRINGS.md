@@ -231,6 +231,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.magnifier` | the magnifying glass | la loupe |
 | `object.globe` | Snow globe | Boule à neige |
 | `object.pane` | Window glass | Vitre |
+| `object.plant` | Geranium | Géranium |
 | `held.globe` | the snow globe | la boule à neige |
 | `object.telly` | Small TV | Petite télé |
 | `object.hat` | Wool hat | Tuque de laine |

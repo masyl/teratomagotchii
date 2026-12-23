@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The geranium grows
+
+- On the windowsill, take the plant mister and press on the geranium: it goes on spraying as long as you hold, and drops stay on the leaves.
+- With water it grows over the days, also while the game is closed: new stems, more leaves, more flowers. After about a week with water it is full size.
+- It needs water about every two days. Without it, it hangs its leaves, goes pale and stops growing. It never dies: spray it and it stands up again.
+- The days are those of the game's clock, so setting the calendar ahead shows it too. Setting it back takes nothing away.
+- Reset › Scene, at the windowsill, brings back the small plant of the start.
+
+Known rough edges: the arm covers part of the window, and of Gotchii, while you water. On a phone the hand fan stands right before the pot. The spray fogs the glass behind the plant a little. The avocado stone still needs nothing. The two new sounds, the patter on the leaves and the plant standing up, have been heard by nobody. The days were tried by setting the clock, nobody has kept it for a real week. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · Dressing and haircuts, a small repair
 
 - The rings of the scissors are smaller: they no longer reach into what lies beside them.

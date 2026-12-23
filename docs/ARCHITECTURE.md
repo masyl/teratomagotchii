@@ -221,6 +221,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `scene`: the id of the current scene | database |
 | `clock`: how far the game's time is from the device's, ms | database |
 | `radio`: on or off, where the dial stands, its volume | database |
+| `plant`: how much water the geranium has, how far it has grown, and up to which time of the game's clock (§10.6) | database |
 | language, vision, mode, density, skin, forearms, lamp, bulb, daylight, the small TV, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
 | the hands and what they hold, an open close-up, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
@@ -305,7 +306,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `spill` | `{ id, count }`: that many pieces are about to fall out of it (§9.10) | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table), `mist`, `perk` (`plant`: the geranium is sprayed, has water again, §10.6) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -699,7 +700,7 @@ Interactable = {
     depthBias: 0,                  // cm, given to the holding hands' uDepthBias
   },
   ownGrid,                         // optional: whether it has a pixel grid of its own in the stable renderer (§15); by default all but fixtures
-  touch: null | { poke: true, stroke: true, press: true, trace: true, uses: ['mist'] },   // trace: a finger lands at once and draws along (onStroke), instead of poke, stroke and press; uses: the kinds of tool (`use.kind`) that work on it, for a fixture
+  touch: null | { poke: true, stroke: true, press: true, trace: true, uses: ['mist'] },   // trace: a finger lands at once and draws along (onStroke), instead of poke, stroke and press; uses: the kinds of tool (`use.kind`) that work on it, for a fixture; with neither poke nor trace, also while the other hand is free
   behind: true,                    // optional: everything else that the ray meets comes before it
   footprint: { half: [x, z], round, middle },   // what it covers when it rests (§8.1); every thing that can rest has one
   slots,                           // optional: what it offers to others, { name: { open() } } (§8.2)
@@ -1128,7 +1129,7 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 - **On him**: `gotchii.mist({ from, amount, by })`, `amount` = how much of the puff he takes, by the angle and the way to him. It is `applyCare` `mist` (raises `wet` to 0.55 at most), takes some of his heat,
   he blinks and draws back (`felt` `mist`), and `soothe` is told of the warmth. Numbers: `CARE.mist`. Under a cover: nothing.
 - **Damp hair**: between `CARE.wet.eases.from` and `.to`, `brush` takes `times` as much.
-- **On things**: rays from the nozzle, past him; where one meets a thing or the table it leaves a drop, which dries in 9 s. What takes water (`takes.flag` `wet`, the sponge) gets some.
+- **On things**: rays from the nozzle, past him; where one meets a thing, the geranium or the table it leaves a drop, which dries in 9 s. What takes water (`takes.flag` `wet`, the sponge) gets some.
 - Saved: its place. The drops are not. Reset › Scene: home, no drops.
 - In the wind of the fan (`carries`) the puff reaches him from wherever it is sprayed into it.
 
@@ -1544,7 +1545,11 @@ Seen from the room, over the board to the panes and the roofs across the street.
 
 - **The surface is the board**, at y 10 of the plan, turned by 90°: its −Z goes out of the window. The origin stands before the pane on the side of the desk, so the post between the panes is not behind Gotchii. 15 × 7 squares; the last
   row ends 4 cm before the front edge. `room/sillPlan.js` holds the numbers that the model and the place share.
-- **What always stands there**: a geranium and the stone of an avocado in a glass, `surface.props`. They are scenery: the spray and the wind do nothing to them.
+- **What always stands there**: a geranium and the stone of an avocado in a glass, `surface.props`. The avocado is scenery; the wind moves neither.
+- **The geranium** (`src/room/plant.js`, checked by `scripts/check-plant.mjs`): the fixture `plant` of the place. It takes the pointer only while a hand holds the mister (`meets`). `mister.squeeze()` gives it its share of each puff, by the angle and the way
+  to its leaves (`plant.leaves`, `plant.mist(amount)`), and a mister held on it goes on pumping. It has `water` and `grown`, 0..1. They change with the days of `game.clock`, wherever the player is and while the game is closed: water lasts 3 days from full; while there is some, it grows, and is
+  full size after 7 such days (five stems and four flowers instead of three and one). Under a quarter of its water it hangs and fades, at none it stops growing; it never dies, and stands up when sprayed. It looks at the clock at the event `daylight` (each minute, when the clock is set, after a load); a clock set back changes nothing.
+  Numbers: `LIFE`. `act` `{ id: 'plant', what }`: `mist`, and `perk` when it has water again. Saved under `plant`; Reset › Scene at the windowsill: the first state.
 - **The glass** (`src/room/pane.js`, checked by `scripts/check-pane.mjs`): the fixture `pane` of the place, a sheet of fog in the plane of the sashes over the lower 44 cm of both panes, 0.4 cm per texel. `mister.squeeze()` gives each puff
   to `pane.spray(nozzle, way)`: where the line from the nozzle meets the glass within 26 cm there is a round of fog. A mister held on the glass (`touch.uses`) goes on pumping. A finger (`touch.trace`) wipes a line and emits
   `draw` `{ id: 'finger', on: 'pane' }`. Where the fog is thick, and under a line, drops gather, at most five; they run down, clear a trail, and emit `act` `{ id: 'pane', what: 'drop' }` at the frame. Gotchii `watch`es the lowest one that runs.
@@ -1676,6 +1681,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `camera.shutter`, `camera.eject`, `camera.empty`, `photo.shake`, `photo.tear`, `photo.stick`, `photo.peel` | `act` of the camera and its photos (§9.8); a photo has its `grab` and `land` too, and `markers.photo` goes with `draw` |
 | `ball.under`, `ball.back` | `act`: it rolls off in the hallway; somebody sends it back in (`src/sound/toys.js`) |
 | `finger.pane`, `pane.drop` | `draw` of a finger in the fog of the window: a wet squeak; `act`: a drop ends in the frame (`src/sound/windowsill.js`) |
+| `plant.mist`, `plant.perk` | `act`: spray patters on the geranium; it has water again and stands up (`src/sound/windowsill.js`) |
 | `mister.spray`, `gotchii.mist` | `act`: one pull of the trigger; `felt` `mist`: he splutters (`src/sound/windowsill.js`) |
 | `handfan.on`, `handfan.off`, `handfan.hum`; `paper.flutter`, `photo.flutter` | `act`; `blow`, for as long as it runs |
 | `magnifier.found`, `magnifier.sizzle`, `gotchii.burn` | `act`; `scorch`; `felt` |
@@ -1791,6 +1797,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/window.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/objects/doorGap.js`, `scripts/check-doorgap.mjs` | objects | the ball's way under the door and back (§9.6) |
 | `src/room/pane.js`, `scripts/check-pane.mjs` | objects | the fog on the glass of the window (§10.6) |
+| `src/room/plant.js`, `scripts/check-plant.mjs` | objects | the geranium on the windowsill (§10.6) |
 | `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |
 | `src/objects/travel.js`, `scripts/check-carry.mjs` | objects | what the hands carry to another place, and where a thing is then (§9.4) |
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |
