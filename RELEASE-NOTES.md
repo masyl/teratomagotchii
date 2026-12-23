@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Dressing and haircuts, a small repair
+
+- The rings of the scissors are smaller: they no longer reach into what lies beside them.
+- The softest of the new sounds (the hat, the sock, the comb, wiping hair off the table) are a little louder.
+
+Known rough edges: as below. Nobody has heard the sounds.
+
 ## 2026-12-23 · The hair scissors
 
 - Hair scissors with orange rings lie before the wardrobe mirror, at the back. Press them on Gotchii's hair and they snip, again and again; the button (or F) snips once. On his skin they cut nothing.

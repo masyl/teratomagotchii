@@ -278,15 +278,17 @@ async function suite(size) {
         assert.deepEqual(s, { startle: true, closed: [false, false, false], flipped: [true, null, true, []], shut: [false, false] });
       });
 
-      await check('hat: it follows him, lifted, squeezed, pressed and shaken, and his skin never comes through', async () => {
+      await check('hat and sock: they follow him, lifted, squeezed, pressed and shaken, and his skin never comes through', async () => {
         const s = await g(async (game) => {
           const { Raycaster, Vector3 } = await import('/node_modules/three/build/three.module.js').catch(() => import('three'));
           const { gotchii } = game;
           const out = {};
-          for (const slot of ['gotchii.hat', 'gotchii.eyes']) {
+          for (const slot of ['gotchii.hat', 'gotchii.eyes', 'gotchii.sock', 'gotchii.bag']) {
             dress.fresh('both', { hunger: 1, dirt: 1, tangle: 1, fatigue: 1 });
-            dress.wear('hat', slot);
-            const it = dress.of('hat');
+            const id = slot === 'gotchii.hat' || slot === 'gotchii.eyes' ? 'hat' : 'sock';
+            if (slot === 'gotchii.bag') (gotchii.flip(true), game.time.advance(3));
+            dress.wear(id, slot);
+            const it = dress.of(id);
             let worst = -9;
             let hits = 0;
             const look = () => {
@@ -306,7 +308,8 @@ async function suite(size) {
                 caster.set(middle.clone().addScaledVector(way, 30), way.clone().negate());
                 const [wool] = caster.intersectObject(it.object3D, true).filter(({ object }) => object.visible && object.parent.visible);
                 const [skin] = caster.intersectObjects(bag, false);
-                if (wool && skin) (hits++, (worst = Math.max(worst, wool.distance - skin.distance)));
+                // Through an opening of it the ray meets the wool behind him: that is no wool over this spot.
+                if (wool && skin && wool.distance < 30) (hits++, (worst = Math.max(worst, wool.distance - skin.distance)));
               }
             };
             look();
@@ -327,7 +330,7 @@ async function suite(size) {
           }
           return out;
         });
-        assert(s['gotchii.hat held'] === 2 && s['gotchii.hat'] < 0.35 && s['gotchii.eyes'] < 0.35 && s['gotchii.hat hits'] > 300 && s['gotchii.eyes hits'] > 300, JSON.stringify(s));
+        assert(s['gotchii.hat held'] === 2 && s['gotchii.hat'] < 0.35 && s['gotchii.eyes'] < 0.35 && s['gotchii.sock'] < 0.35 && s['gotchii.bag'] < 0.35 && s['gotchii.bag held'] === 2 && s['gotchii.hat hits'] > 300 && s['gotchii.sock hits'] > 300 && s['gotchii.bag hits'] > 100 && s['gotchii.eyes hits'] > 300, JSON.stringify(s));
         return s;
       });
       await sounds(['hat.grab', 'hat.spread', 'hat.land', 'hat.on', 'hat.down', 'hat.off', 'gotchii.freeze', 'gotchii.doze']);
@@ -476,18 +479,23 @@ async function suite(size) {
     if (!only || only === 'comb') {
       await check('comb: before the brush it snags, he jerks, no style; the button goes through the styles, in both languages', async () => {
         const s = await g((game) => {
-          const { gotchii, controls } = game;
+          const { gotchii, controls, time } = game;
           dress.fresh('right', { tangle: 0.9 });
           dress.tap('comb');
           const button = () => document.querySelector('[data-ui="action"]').textContent.trim();
           const names = [button()];
           for (let i = 0; i < 3; i++) (dress.act(0.2), names.push(button()));
+          game.i18n.setLang('fr');
+          time.advance(0.1);
+          names.push(button());
+          game.i18n.setLang('en');
+          time.advance(0.1);
           dress.log.length = 0;
           dress.rub(3);
           return { held: controls.state().holding.right, names, snags: dress.log.filter((how) => how === 'snag').length, tangle: gotchii.care.tangle, hair: gotchii.hair.map(({ style }) => style) };
         });
         await h.shot(`comb-snag${suffix}`);
-        assert.deepEqual([s.held, s.names, s.hair], ['comb', ['Comb: parting', 'Comb: spikes', 'Comb: flat', 'Comb: parting'], [null, null, null]], JSON.stringify(s));
+        assert.deepEqual([s.held, s.names, s.hair], ['comb', ['Comb: parting', 'Comb: spikes', 'Comb: flat', 'Comb: parting', 'Peigne : raie'], [null, null, null]], JSON.stringify(s));
         assert(s.snags >= 3 && s.snags <= 6 && s.tangle < 0.9 && s.tangle > 0.8, JSON.stringify(s));
         const box = await h.page.locator('[data-ui="action"]').boundingBox();
         assert(box.x >= 0 && box.x + box.width <= size[0], JSON.stringify(box));
@@ -564,6 +572,19 @@ async function suite(size) {
         assert.deepEqual(t, ['spike', true, 'spike', 'action.comb.spike', 'action.comb.part', 'spike', null]);
         return s;
       });
+      await check('comb: the address says the style, until the player does', async () => {
+        await open('fresh=1&scene=mirror&comb=flat');
+        const s = await g((game) => {
+          const out = [dress.of('comb').own.how().style];
+          dress.tap('comb');
+          dress.act(0.2);
+          out.push(dress.of('comb').own.how().style);
+          game.controls.drop('all');
+          game.reset.scene();
+          return [...out, dress.of('comb').own.how().style];
+        });
+        assert.deepEqual(s, ['flat', 'part', 'part']);
+      });
       await sounds(['comb.grab', 'comb.land', 'comb.style', 'gotchii.comb', 'gotchii.snag']);
     }
     if (!only || only === 'scissors') {
@@ -606,12 +627,13 @@ async function suite(size) {
           out.half = gotchii.hairLong;
           gotchii.neglect(310);
           out.whole = gotchii.hairLong;
+          out.elsewhere = gotchii.hairStrays;
           game.store.save();
           game.reset.scene();
           out.clean = objects.tufts.count;
           return out;
         });
-        assert(s.half > after.long + 0.1 && s.half < 1 && s.whole === 1 && s.clean === 0, JSON.stringify(s));
+        assert(s.half > after.long + 0.1 && s.half < 1 && s.whole === 1 && s.elsewhere > 0 && s.clean === 0, JSON.stringify(s));
         await h.shot(`scissors-grown${suffix}`);
         return s;
       });
@@ -757,8 +779,8 @@ async function suite(size) {
           for (let i = 0; i < 6; i++) gotchii.trim({ point, by: 'scissors' });
           const short = gotchii.hairLong < 0.8;
           gotchii.reset();
-          return [short, gotchii.hairLong];
-        }), [true, 1]);
+          return [short, gotchii.hairLong, gotchii.hairStrays];
+        }), [true, 1, 0]);
       });
       await sounds(['scissors.grab', 'scissors.land', 'scissors.snip', 'hat.cut', 'tufts.sweep']);
     }
