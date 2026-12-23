@@ -2,20 +2,77 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The windowsill and the weather
+
+- The sill of the window is a place now: choose "Windowsill" with the little house in the bar, or press G. Gotchii comes along. Behind him are the roofs across the street, and the sky of the hour.
+- The plant mister, the hand fan and the magnifying glass now live there. They are no longer tried on the desk; if you had put one there, it is on the sill now. In the hand they come along anywhere. By day the sun falls on the sill, so the glass makes its hot spot there. A geranium and the stone of an avocado stand there too.
+- The weather outside is the one you hear. Switch on "Rain", "Storm" or "Birds chirping" in the sound menu: it rains behind the panes and runs down the glass, the sky goes grey, and the room gets darker, at the desk and on the bed too. In a storm there is lightning far away.
+- With the birds, by day, three of them sit on the wire across the street. They turn about, fly off and come back.
+- Look to the sides: the bed on the left, the desk on the right.
+
+Known rough edges: the glass cannot be touched or fogged, and the plants need nothing yet. The lightning does not go with the thunder. The paper, the ball, the sponge and the brush are not on the sill: bring them in your hand. Gotchii does not notice the weather or the birds. On a phone the fan stands right before the flower pot. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nobody has listened to the sounds next to the picture.
+
+## 2026-12-23 · Carrying things from place to place
+
+- What you hold comes along when you go to another place: one thing in each hand, or a big one in both, with what is in it. A lit flashlight stays lit, a wet sponge stays wet, the music box plays on.
+- Use it there, or put it down: it stays there, and is missing at its own place until you fetch it. The game remembers that.
+- "Reset › Scene" sends it back to its own place, both where it lies and where it belongs.
+- Gotchii comes along by himself, as before. If he sits on the pillow you carry, he gets off. What lies on him stays behind.
+
+Known rough edges: nothing tells you where a thing is that you left somewhere else. With a big thing in both hands you see little of the new place at first. The bed is full of its own things: the basin finds no room there until you take some away, and on a phone neither does the bowl. The hand then keeps it. What you begin to put down in the last moment before the dark stays in the hand. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
+## 2026-12-23 · The rubber ball's check looks closer
+
+- Nothing changes in the game. The check of the rubber ball now also wants it to really roll over the desk when it is rolled to Gotchii, on a phone too.
+
+Known rough edges: on a phone Gotchii still never rolls after the ball, since the desk's own things leave him no free way; he sends it back, or leans toward it.
+
+## 2026-12-23 · The magnifying glass
+
+- A magnifying glass, for the windowsill to come. Try it on the desk with `?spawn=magnifier`, or with "Objects to try" in the debug panel (H).
+- Take it with one hand and hold it over something: it shows what is too small to see. The skin has pores, and a flea when he is dirty; the hair, the mouth and his inside have their own pictures, and so do the sponge, the towel, the paper, the photos, the mush, the water and the wood of the desk.
+- Somewhere on his skin is a second, tiny face. It looks back.
+- In the sun it makes a hot bright spot, a little to the right of the glass. Try the afternoon, with the time of day in the bar at the top: the sun falls on the desk through the window.
+- On Gotchii the spot is too hot: he flushes and flinches. On the paper and on a photo, held still for a moment, it scorches a mark, with a wisp of smoke.
+
+Known rough edges: around noon and at night no sun reaches the middle of the desk, so there is no spot; with the right hand, the hand hides part of him while the spot is on him (the left hand shows more); a scorch on paper goes with "New sheet", on a photo it stays. What it would show of his health, and his mood after a burn, do not exist yet. Bubbles to pop do not exist yet either. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+
+## 2026-12-23 · Debug panel: the objects to try fit
+
+- In the debug panel (H), "Objects to try" goes on over several lines instead of running out of the panel.
+
+Known rough edges: the buttons of one line are not as wide as those of the next. Checked in a desktop Chrome at desktop and phone sizes, in English and French.
+
+## 2026-12-23 · The wardrobe mirror
+
+- There is a third place in the bedroom: the wardrobe mirror. Go there with the house button in the bar, or with G. Gotchii comes along as he is.
+- He sits on an old trunk before a tall mirror on the open wardrobe door, half covered with stickers and photos.
+- The mirror really reflects: his back, your hands and what they hold, and the desk behind you, with the lights and the time of day.
+- It never shows Toma. Where he would be, the glass is fogged.
+- The instant camera lives here now, beside Gotchii. A photo of the mirror is fogged where Toma sits.
+- Look left at the clothes, look right at the bed.
+
+Known rough edges: if you had tried the camera on the desk, it is now at the mirror; photos you left on the desk are still there. Your photos cannot be stuck on the mirror yet, and the camera and the hands are not in a photo
+of the mirror. The wool hat, the sock, the comb and the scissors are not made yet, so there is little to do here but look and take pictures. At the largest pixel size the stickers are only patches of
+colour. While the mirror is in view the game has about twice the drawing to do; it was measured on a Mac only. Nobody has tried it on a real phone or in Safari.
+
+## 2026-12-23 · A self-test that a busy machine does not fail
+
+- Nothing changes in the game. The self-test that times the fingers failed when the workstation was busy, and stopped releases. It now takes the fastest of twenty runs; the limits are the same or lower.
+
+Known rough edges: none known.
+
+## 2026-12-23 · Paper and markers, a little louder
+
+- Taking and putting down the paper, taking the markers, and drawing on Gotchii's skin are louder: now and then one of them could hardly be heard.
+
+Known rough edges: nobody has heard them; their levels were measured only.
+
 ## 2026-12-23 · All the checks together
 
 - Nothing changes in the game. For whoever works on it: `bun run check:all` runs every check one after another and prints a table.
 
 Known rough edges: it takes about twenty minutes, longer while the machine is busy.
-## 2026-12-23 · The windowsill and the weather
-
-- The sill of the window is the third place: choose "Windowsill" with the little house in the bar, or press G. Gotchii comes along. Behind him are the roofs across the street, and the sky of the hour.
-- The plant mister and the hand fan now live there. They are no longer tried on the desk; if you had put one there, it is on the sill now. A geranium and the stone of an avocado stand there too.
-- The weather outside is the one you hear. Switch on "Rain", "Storm" or "Birds chirping" in the sound menu: it rains behind the panes and runs down the glass, the sky goes grey, and the room gets darker, at the desk and on the bed too. In a storm there is lightning far away.
-- With the birds, by day, three of them sit on the wire across the street. They turn about, fly off and come back.
-- Look to the sides: the bed on the left, the desk on the right.
-
-Known rough edges: the glass cannot be touched or fogged, and the plants need nothing yet. The lightning does not go with the thunder. The fan has nothing light to blow away on the sill: the paper, the photos and the ball are still on the desk. The sponge and the brush are at the desk, so the mister cannot wet the sponge any more; Gotchii stays damp on his way to the brush. Gotchii does not notice the weather or the birds. On a phone the fan stands right before the flower pot. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nobody has listened to the sounds next to the picture.
 
 ## 2026-12-23 · The bed
 
@@ -47,6 +104,7 @@ Known rough edges: when there is no room for the paper downwind it only lifts an
 - On the desk and on things the spray leaves drops that dry in a few seconds. The sponge soaks them up and gets wet.
 
 Known rough edges: the drops lie on top of things and do not run; under a blanket he feels nothing of it. He would be cooler and in a slightly worse mood, but those states do not exist yet. There is no plant and no window to spray yet. It is never empty. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+
 ## 2026-12-23 · Thermostat and light switches
 
 - You can look to the sides: a button in each lower corner, or the arrow keys ← and →. On the left is the window, on the right the door.
@@ -63,6 +121,7 @@ Known rough edges: the temperature changes nothing yet, neither for Gotchii nor 
 - With the lamp or the bulb lit, the flashlight under the blanket no longer turns the whole blanket olive, and the hand's shadow on it is faint. In the dark both are as before.
 
 Known rough edges: the hand's shadow on the blanket is made of blots with a few finger edges, not yet a clear hand; a figure made with the fingers cannot be recognised.
+
 ## 2026-12-23 · The instant camera
 
 - Toma's instant camera, for the wardrobe mirror to come. Try it on the desk with `?spawn=camera`, or with "Objects to try" in the debug panel (H). It takes both hands.

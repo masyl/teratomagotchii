@@ -64,6 +64,7 @@ export function takePicture(game, { matrix, fov, size, hide = [] }) {
   try {
     for (const object of shown) object.visible = false;
     renderer.setClearColor(0x000000, 1);
+    for (const mirror of game.pipeline.mirrors) mirror.draw(s.camera, { size: [size, size], toma: game.camera.position, picture: true });
     renderer.setRenderTarget(s.scene);
     renderer.render(game.world, s.camera);
     renderer.setRenderTarget(s.print);

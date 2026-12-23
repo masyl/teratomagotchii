@@ -2,7 +2,7 @@
 /**
  * The objects of the windowsill, tried on the desk (ARCHITECTURE §9.9), with the player's pointer: what each does on Gotchii and with the other
  * things, what is saved, the resets, the pictures of both renderers. Every package real, at both sizes.
- * bun scripts/check-window.mjs [mister|handfan]
+ * bun scripts/check-window.mjs [mister|handfan|magnifier]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -103,7 +103,7 @@ async function suite(size) {
   });
   try {
     if (!only || only === 'mister') {
-      await open('spawn=mister');
+      await open('fresh=1&spawn=mister');
       await check('mister: on its squares, taken with one hand, its nozzle to the middle, put down again', async () => {
         await g(() => (sill.fresh('right'), null));
         await h.shot(`mister-home${suffix}`);
@@ -245,7 +245,7 @@ async function suite(size) {
       await sounds(['mister.grab', 'mister.land', 'mister.spray', 'gotchii.mist']);
     }
     if (!only || only === 'handfan') {
-      await open('spawn=handfan,paper,ball');
+      await open('fresh=1&spawn=handfan,paper,ball');
       await check('handfan: on its squares, taken with one hand, switched on: it blows to the middle, on its own grid', async () => {
         const s = await g((game) => {
           sill.fresh('right');
@@ -397,6 +397,169 @@ async function suite(size) {
         assert.deepEqual([back, asked, after], [[true, true], false, [true, false, true, [], []]]);
       });
       await sounds(['handfan.grab', 'handfan.land', 'handfan.on', 'handfan.off', 'handfan.hum', 'paper.flutter', 'photo.flutter']);
+    }
+    if (!only || only === 'magnifier') {
+      await open('fresh=1&spawn=magnifier,paper&clock=2026-12-23T15:30');
+      /** Moves the glass over the picture until the hot spot is on `id`. → where the pointer is, or null */
+      await g((game) => {
+        sill.aim = (id, least = 0.55) => {
+          // (A reset goes back to the device's time, at night.)
+          game.clock.setTime(15, 30);
+          for (let y = innerHeight * 0.38; y < innerHeight * 0.86; y += innerHeight * 0.03) {
+            for (let x = innerWidth * 0.02; x < innerWidth * 0.8; x += innerWidth * 0.035) {
+              game.debug.pointer('move', x, y);
+              game.time.advance(0.3);
+              const { heat, on } = sill.of('magnifier').shows();
+              if (heat > least && on === id) return [Math.round(x), Math.round(y)];
+            }
+          }
+          return null;
+        };
+        return null;
+      });
+      await check('magnifier: on its squares, taken by the handle, its glass to the eye, the hand puts it down flat', async () => {
+        const s = await g((game) => {
+          sill.fresh('right');
+          const out = { faults: solid.faults() };
+          sill.tap('magnifier');
+          game.debug.moveTo('gotchii');
+          game.time.advance(1);
+          const it = sill.of('magnifier');
+          const V = game.camera.position.constructor;
+          const up = new V(0, 1, 0).transformDirection(it.body.matrixWorld);
+          out.faces = +up.dot(game.camera.position.clone().sub(it.object3D.position).normalize()).toFixed(2);
+          Object.assign(out, { held: sill.held().right, own: game.pipeline.stable.state().on.magnifier, view: it.shows().view });
+          return out;
+        });
+        await h.shot(`magnifier-him${suffix}`);
+        const down = await g(() => (sill.tap([12, 0, 12]), [sill.held().right, !!sill.of('magnifier').spot, sill.of('magnifier').body.position.length(), solid.faults()]));
+        assert.deepEqual([s.faults, s.held, down], [[], 'magnifier', [null, true, 0, []]], JSON.stringify([s, down]));
+        assert(s.faces > 0.95 && s.own !== 'screen' && ['skin', 'hair', 'mouth'].includes(s.view), JSON.stringify(s));
+        return s;
+      });
+      await check('magnifier: every thing has its picture; the second face on him is found once, and blinks; inside-out it is the lining', async () => {
+        const s = await g((game) => {
+          sill.fresh('right', { dirt: 0.7 });
+          game.objects.unspawn('paper');
+          sill.tap('magnifier');
+          const it = sill.of('magnifier');
+          const out = { views: {} };
+          for (const id of ['sponge', 'towel', 'bowl', 'basin', 'brush']) {
+            game.debug.moveTo(id);
+            game.time.advance(1);
+            out.views[id] = [it.shows().view, it.shows().id];
+          }
+          const found = [];
+          const off = game.events.on('act', (e) => found.push(e.what));
+          const him = game.debug.screenOf('gotchii');
+          for (let dy = 0; dy < 170 && it.shows().view !== 'face'; dy += 12) {
+            for (let dx = -40; dx < 130 && it.shows().view !== 'face'; dx += 10) {
+              game.debug.pointer('move', him.x + dx, him.y + dy);
+              // The hand gets there, and stays.
+              game.time.advance(0.5);
+            }
+          }
+          game.time.advance(1);
+          off?.();
+          out.face = it.shows().view;
+          out.found = found.filter((what) => what === 'found').length;
+          return out;
+        });
+        await h.shot(`magnifier-face${suffix}`);
+        const inside = await g((game) => {
+          sill.inside();
+          game.debug.moveTo('gotchii');
+          game.time.advance(1);
+          const { view } = sill.of('magnifier').shows();
+          game.gotchii.flip(false);
+          game.time.advance(3);
+          game.objects.spawn('paper');
+          return view;
+        });
+        assert.deepEqual(s.views, { sponge: ['sponge', 'sponge'], towel: ['cloth', 'towel'], bowl: ['mush', 'bowl'], basin: ['water', 'basin'], brush: ['thing', 'brush'] });
+        assert(s.face === 'face' && s.found >= 1 && inside === 'lining', JSON.stringify([s, inside]));
+        return s.found;
+      });
+      await check('magnifier: in the sun a hot spot on him: he warms up and flinches, again and again, and under a blanket not', async () => {
+        const s = await g((game) => {
+          sill.fresh('right');
+          sill.tap('magnifier');
+          const at = sill.aim('gotchii');
+          sill.felt.length = 0;
+          const from = game.gotchii.heat;
+          game.time.advance(6);
+          const burns = sill.felt.filter((how) => how === 'burn').length;
+          return { at, from, to: game.gotchii.heat, burns, heat: sill.of('magnifier').shows().heat };
+        });
+        await h.shot(`magnifier-burn${suffix}`);
+        assert(s.at && s.to > s.from + 0.3 && s.burns >= 2 && s.burns <= 5, JSON.stringify(s));
+        const covered = await g((game) => {
+          const before = game.gotchii.heat;
+          const { guest } = game.slots; // the blanket is at the bed
+          game.slots.guest = (slot) => (slot === 'gotchii.cover' ? { id: 'blanket', def: {} } : guest(slot));
+          sill.felt.length = 0;
+          game.gotchii.burn({ point: game.camera.position, amount: 1, dt: 2, by: 'magnifier' });
+          const out = [game.gotchii.hidden, sill.felt.includes('burn'), before > 0];
+          game.slots.guest = guest;
+          return out;
+        });
+        assert.deepEqual(covered, [true, false, true]);
+        return s;
+      });
+      await check('magnifier: held still over the paper the spot scorches it, with smoke; at night and with the daylight out nothing', async () => {
+        const s = await g((game) => {
+          sill.fresh('right');
+          sill.of('towel').onRelease({ spot: { slot: 'basin.edge' } });
+          game.time.advance(1.5);
+          sill.put('paper', -4, 11);
+          sill.tap('magnifier');
+          const out = { at: sill.aim('paper', 0.5) };
+          const marks = () => sill.of('paper').own.save().marks.replaceAll('.', '').length;
+          out.before = marks();
+          game.time.advance(4);
+          out.after = marks();
+          out.smoke = sill.of('magnifier').shows().smoke;
+          return out;
+        });
+        await h.shot(`magnifier-scorch${suffix}`);
+        const dark = await g((game) => {
+          game.room.lights.set('daylight', false);
+          game.time.advance(0.5);
+          const out = [sill.of('magnifier').shows().heat];
+          game.room.lights.set('daylight', true);
+          game.clock.setTime(23, 0);
+          game.time.advance(0.5);
+          out.push(sill.of('magnifier').shows().heat);
+          return out;
+        });
+        assert(s.at && s.after > s.before && s.smoke > 0, JSON.stringify(s));
+        assert.deepEqual(dark, [0, 0]);
+        return s;
+      });
+      await check('magnifier: classic; a reload keeps its place, Reset › Scene takes it home', async () => {
+        await g(async (game) => {
+          game.controls.drop('all');
+          game.time.advance(1);
+          await game.store.save();
+        });
+        const left = await g(() => ({ ...sill.of('magnifier').spot }));
+        await open('renderer=classic&clock=2026-12-23T15:30');
+        const back = await g((game) => {
+          const spot = { ...sill.of('magnifier').spot };
+          sill.tap('magnifier');
+          game.debug.moveTo('sponge');
+          game.time.advance(1);
+          return spot;
+        });
+        await h.shot(`magnifier-classic${suffix}`);
+        const after = await g((game) => {
+          game.reset.scene();
+          game.time.advance(1);
+          return [sill.held().right, !!sill.of('magnifier').spot, solid.faults(), game.debug.errors];
+        });
+        assert.deepEqual([back.x, back.z, after], [left.x, left.z, [null, true, [], []]]);
+      });
+      await sounds(['magnifier.grab', 'magnifier.land', 'magnifier.found', 'magnifier.sizzle', 'gotchii.burn']);
     }
   } finally {
     await h.close();

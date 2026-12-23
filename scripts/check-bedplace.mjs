@@ -73,7 +73,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     passed(say('the looks'), { outside: views.left.outside, nightstand: views.right.nightstand });
 
     // Gotchii and each thing stand out from the duvet; the bare duvet beside him is what they are held against.
-    await reads(h, { shot: 'bedplace', tag, bare: { x: 7, z: [7.5, 13.5] }, least: 9 });
+    await reads(h, { shot: 'bedplace', tag, bare: { x: [-7, 7], z: [7.5, 13.5] }, least: 9 });
     passed(say('it reads at every pixel size, night and day'));
 
     await g((game) => {

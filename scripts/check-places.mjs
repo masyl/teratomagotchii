@@ -59,8 +59,8 @@ for (const size of [[1280, 800], [390, 844]]) {
     assert.equal(await page.locator(ui('place-menu')).isVisible(), false);
     assert.equal(await g(() => document.activeElement === document.body), true);
     await advance(h, 0.2);
-    assert.equal(await g((game) => game.state().controls.holding.right), null, 'put down before it is dark');
-    // A press during the fade takes nothing along.
+    assert.equal(await g((game) => game.state().controls.holding.right), 'sponge', 'the hand keeps it');
+    // A press during the fade: what it was about to do is off, and the hand goes on holding what it held (check-carry.mjs has the rest).
     await g((game) => {
       game.debug.moveTo('brush');
       const { x, y } = game.debug.screenOf('brush');
@@ -72,7 +72,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     await g((game) => (game.debug.pointer('up', 5, 700), game.debug.moveTo([12, 0, 8]), game.time.advance(0.5)));
     const at = await g((game) => ({ heading: game.scenes.heading, id: game.scenes.current.id, holding: game.state().controls.holding, care: game.gotchii.care, him: game.interactables.get('gotchii').object3D.position.toArray(), lamp: !!game.interactables.get('lamp'), radio: !!game.interactables.get('radio'), log: window.log, room: game.room.group.position.toArray() }));
     assert.deepEqual([at.heading, at.id, at.lamp, at.radio], ['bed', 'bed', false, false], 'what is on the desk stays there');
-    assert.deepEqual(at.holding, { left: null, right: null });
+    assert.deepEqual(at.holding, { left: null, right: 'sponge' });
     assert.deepEqual(at.log.filter(({ name }) => name !== 'release').map(({ name, id, to }) => [name, id, to]), [['scene:leave', 'desk', 'bed'], ['scene', 'bed', undefined]]);
     for (const [k, v] of Object.entries(before.care)) assert(Math.abs(at.care[k] - v) < 0.03, `${k}: ${v} → ${at.care[k]}`);
     assert(near([at.him[0], at.him[2]], [0, -5.8]), `he sits at ${at.him}`);
@@ -103,7 +103,8 @@ for (const size of [[1280, 800], [390, 844]]) {
     await advance(h, 1);
     assert.deepEqual(await heading(h), ['bed', 'bed']);
 
-    // He is taken out of the hands and comes along.
+    // He is taken out of the hands and comes along. (The sponge is put down first.)
+    await g((game) => (game.controls.drop('all'), game.time.advance(0.6)));
     const lifted = await g((game) => {
       game.controls.setMode('both');
       game.debug.moveTo('gotchii');
@@ -177,7 +178,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     const homes = await g(async (game) => {
       const { BED_DEFS } = await import('/src/objects/bed.js');
       const { FLOOR_DEFS } = await import('/src/objects/floor.js');
-      return { bed: BED_DEFS.map((def) => def.id), floor: FLOOR_DEFS.map((def) => def.id) };
+      return { bed: BED_DEFS.map((def) => def.id), floor: FLOOR_DEFS.map((def) => def.id), window: (await import('/src/objects/window.js')).WINDOW_DEFS.map((def) => def.id) };
     });
     // The desk is changed: the brush elsewhere, a wet sponge, the towel over him.
     await g((game) => {
@@ -259,8 +260,8 @@ for (const size of [[1280, 800], [390, 844]]) {
     await g((game) => game.store.save());
     await only(h, ['desk', 'bed']);
     await open('');
-    s = await read(); // (the camera waits for the mirror, the mister and the fan for the window)
-    assert.deepEqual([s.here, await g((game) => game.objects.toTry.map(({ id }) => id))], [[...DESK, 'ball'], [...homes.floor, 'camera', 'mister', 'handfan']]);
+    s = await read(); // (the camera waits for the mirror, the others for the window)
+    assert.deepEqual([s.here, await g((game) => game.objects.toTry.map(({ id }) => id))], [[...DESK, 'ball'], [...homes.floor, 'camera', ...homes.window]]);
     await go('bed');
     s = await read();
     assert.deepEqual([[...s.here].sort(), s.faults], [[...homes.bed].sort(), []]);

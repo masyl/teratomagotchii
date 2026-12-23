@@ -71,7 +71,7 @@ const PLACES = {
   bed: { eye: [-80, 20, 232], at: [-40, -20, 40] },
   window: { eye: [-60, 34, 20], at: [-125, 26, 20] },
   floor: { eye: [40, -20, 120], at: [80, -50, 20] },
-  mirror: { eye: [50, 40, 110], at: [55, 20, 205] },
+  mirror: { eye: [40, 40, 110], at: [30, 0, 205] },
   corner: { eye: [88, 140, 196], at: [-60, -40, 20] },
   door: { eye: [80, 140, -30], at: [-50, -45, 200] },
 };
@@ -100,7 +100,7 @@ for (const size of [[1280, 800], [390, 844]]) {
             }
             return out;
           };
-          const names = ['bed', 'nightstand', 'wardrobe', 'radiator', 'desk'];
+          const names = ['bed', 'nightstand', 'wardrobe', 'trunk', 'radiator', 'desk'];
           return { plan, boxes: Object.fromEntries(names.map((name) => [name, box(group.getObjectByName(name))])), far: game.camera.far, rooms: game.world.children.filter((o) => o === group).length };
         });
         const { minX, maxX, minZ, maxZ, floorY, topY, furniture } = s.plan;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 /**
- * That a place reads (ARCHITECTURE §10.3): Gotchii and each thing there stand out from the bare surface (`bare`: up to `x` cm to each side, from z to z), at
+ * That a place reads (ARCHITECTURE §10.3): Gotchii and each thing there stand out from the bare surface (`bare`: from x to x and from z to z, cm), at
  * the five pixel sizes, in both renderers and both visions, at night and at noon. `least`: the colour difference that is asked for. → shots/<shot>-*.png
  */
 export async function reads(h, { shot, tag, bare: bareAt, least: low }) {
@@ -31,7 +31,7 @@ export async function reads(h, { shot, tag, bare: bareAt, least: low }) {
       // The bare surface beside him, over whole patches.
       const bare = [];
       const V = game.camera.position.constructor;
-      for (let x = -bareAt.x; x <= bareAt.x; x += 0.7) for (let z = bareAt.z[0]; z <= bareAt.z[1]; z += 0.7) { const p = game.debug.screenOf(new V(x, 0, z).toArray()); bare.push([p.x / innerWidth, p.y / innerHeight]); }
+      for (let x = bareAt.x[0]; x <= bareAt.x[1]; x += 0.7) for (let z = bareAt.z[0]; z <= bareAt.z[1]; z += 0.7) { const p = game.debug.screenOf(new V(x, 0, z).toArray()); bare.push([p.x / innerWidth, p.y / innerHeight]); }
       const cloth = of(bare);
       const px = innerHeight / (2 * Math.tan((game.camera.fov * Math.PI) / 360));
       for (const id of ['gotchii', ...game.objects.list.map((it) => it.id)]) {

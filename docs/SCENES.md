@@ -80,7 +80,7 @@ scale (weigh him), hair dryer, phone (messages from the cast).
 
 **Trying them before their place exists.** `?spawn=<ids>` in the address, or the list "Objects to try" in the debug panel, puts
 an object on the desk (ARCHITECTURE §9.5). Once its place is built it is there by itself, and no longer on this list: so the blanket, the pillow, the hot-water bottle, the
-plush rabbit, the music box and the flashlight, which are on the bed, and the plant mister and the hand fan, on the windowsill (their warmth and mood change nothing yet). The ids:
+plush rabbit, the music box and the flashlight, which are on the bed, and the plant mister, the hand fan and the magnifying glass, on the windowsill (their warmth and mood change nothing yet). The ids:
 
 | Object | id | Built |
 | --- | --- | --- |
@@ -89,7 +89,6 @@ plush rabbit, the music box and the flashlight, which are on the bed, and the pl
 | Paper, for the markers | `paper` | 2026-12-23 |
 | Game controller | `controller` | 2026-12-23 |
 | Gotchii’s controller | `controller-2` | 2026-12-23, without the console and the TV |
-| Instant camera, with its photos | `camera` | 2026-12-23, without the mirror to stick them on |
 
 ## 5. Interactions
 
@@ -161,8 +160,8 @@ Toma it is noted for that later step.
 
 A few objects may be carried through a cut, one per hand, and used where they are not at home:
 the flashlight (any scene, once the lamp is off), the blanket (bed → floor), the camera (anywhere),
-the plush rabbit (anywhere Gotchii needs courage), the mister (window → mirror). Carrying is a
-later step: it needs `scenes.goTo` to keep what a hand holds.
+the plush rabbit (anywhere Gotchii needs courage), the mister (window → mirror). Every object can be
+carried (release 6.1), a two-handed one too; how: ARCHITECTURE §9.4.
 
 ## 6. The release track
 
@@ -174,7 +173,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | What |
 | --- | --- |
-| 0.1 (released 2026-12-23; the control shows with the second place) | **Changing place**: a way for the player to go from one scene to another (a HUD control and keys), with the cut and fade that already exist. Gotchii and his states come along. |
+| 0.1 (released 2026-12-23) | **Changing place**: a way for the player to go from one scene to another (a HUD control and keys), with the cut and fade that already exist. Gotchii and his states come along. |
 | 0.2 (released 2026-12-23) | **Objects per scene**: each scene declares its own objects and spawns; objects of other scenes are not there. |
 | 0.3 | **New states**, if the owner agrees: warmth and mood on Gotchii (health waits for the care corner), shown in the debug panel like the others. |
 
@@ -202,7 +201,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | Release | Adds | Brings |
 | --- | --- | --- |
 | 3.0 (released 2026-12-23) | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | Cooling and drying. Still to come: fogging the glass, the plant to keep alive |
-| 3.1 | Magnifying glass | Looking closely; the sun spot on clear days |
+| 3.1 (released 2026-12-23) | Magnifying glass | Looking closely; the sun spot on clear days |
 | 3.2 | Snow globe | Calm; shaking with two hands |
 | 3.3 (2026-12-23: birds on the wire across the street) | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
 
@@ -210,9 +209,9 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 4.0 | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
+| 4.0 (the place released 2026-12-23, with the instant camera; the three objects are not built yet) | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
 | 4.1 | Hair scissors | Haircuts, hair that grows back, clean-up |
-| 4.2 | Instant camera (built 2026-12-23, tried on the desk) | Portraits kept and stuck on the mirror: a record of how he was cared for |
+| 4.2 | Instant camera (released 2026-12-23, at the mirror since 4.0; a photo of the glass is fogged where Toma is. Photos cannot be stuck on the mirror yet) | Portraits kept and stuck on the mirror: a record of how he was cared for |
 | 4.3 | The sock puppet | One hand as a character (the first use of a hand with its own mind) |
 
 ### Stage 5: the rug by the door
@@ -228,7 +227,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds |
 | --- | --- |
-| 6.1 | Carrying one object per hand through a cut (§5.3) |
+| 6.1 (released 2026-12-23) | Carrying one object per hand through a cut (§5.3) |
 | 6.2 | Night and day for the whole room, driven by the window (released 2026-12-23 as R.2 of [ROOM.md](ROOM.md)) |
 | 6.3 | Toma's own states, and the objects that are his (hot-water bottle, thermometer, ointment) used on himself |
 
