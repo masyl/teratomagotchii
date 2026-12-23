@@ -12,6 +12,7 @@ const RUB = 110;
 const TURN = 95;
 const COO = 1000;
 const ROLL = 150;
+const TICKLE = 1300;
 /** Strained under a hand, or between two: often at first, then slower, as if he got used to it; over so many ms. */
 const STRAIN = { first: 420, later: 1300, over: 5000 };
 /** After a pause this long, ms, it is a new one. */
@@ -61,12 +62,17 @@ export function createFoley(game, play) {
   events.on('land', ({ id, speed }) => say(`${id}.land`, { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
   events.on('bounce', ({ id, speed }) => say(`${id}.bounce`, { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
   events.on('roll', ({ id, speed }) => keep(`${id}.roll`, rubbing(speed), ROLL));
+  events.on('draw', ({ id, on, speed }) => speed > SLOW && keep(`${id}.${on}`, rubbing(speed), RUB));
+  events.on('act', ({ id, what }) => say(`${id}.${what}`));
   events.on('dip', ({ id, dipped, speed }) => keep(`${id}.${dipped ? 'dip' : 'lift'}`, { strength: clamp(speed / SPLASH) }, AGAIN));
 
   const rubbing = (speed) => ({ strength: clamp((speed - SLOW) / (FAST - SLOW)) });
   events.on('care', ({ kind, amount, speed = FAST }) => {
     if (kind === 'feed') amount > 0 && say('gotchii.feed');
-    else if (TOOLS[kind]) keep(TOOLS[kind], rubbing(speed), RUB);
+    else if (kind === 'draw' && speed > SLOW) {
+      keep('markers.skin', rubbing(speed), RUB);
+      keep('gotchii.tickle', {}, TICKLE);
+    } else if (TOOLS[kind]) keep(TOOLS[kind], rubbing(speed), RUB);
   });
   events.on('felt', ({ how, strength, speed }) => {
     if (how === 'poke') say('gotchii.poke');

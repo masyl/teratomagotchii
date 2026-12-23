@@ -114,6 +114,7 @@ export function createObjects(game) {
     // What it does by itself (floor.js, §9.6).
     it.own = def.behave?.(game, it) ?? {};
     if (it.own.action) Object.assign(it, { onAction: (name, how) => name === 'primary' && it.own.action(how), actionKey: it.own.actionKey });
+    Object.assign(it, it.own.thing);
     if (def.opening) it.surfacePoint = (ray, target) => openingPoint(it, ray, target);
     return it;
   }

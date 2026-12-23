@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Markers and paper
+
+- Four markers in a rubber band, and a few sheets of paper. Like the ball they belong on the rug by the door; until it exists, put them on the desk with the debug panel (H), "Objects to try", or with `?spawn=markers,paper` in the address.
+- Hold the markers and press on the paper to draw. The button "Next colour" goes from blue to red, green and black. Pick up the paper for a "New sheet".
+- They draw on Gotchii too. He squirms. It is dirt: he gets dirtier, and only the wet sponge takes it off, right where you rub. He is not clean until all of it is gone.
+- The drawing, the colour and what is on him are all kept when you come back. Reset › Scene gives a blank sheet; Reset › Gotchii gives a clean Gotchii.
+
+Known rough edges: your hand covers part of what you draw; the ink on him is made of small triangles, so thin lines come out jagged; he cannot be drawn on through his hair, eyes or mouth; on a phone the desk is so full that the paper lands behind him: move the brush and the towel first. The new sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers.
+
 ## 2026-12-23 · The rubber ball
 
 - A red rubber ball, the first toy. It belongs on the rug by the door, which does not exist yet: until then, put it on the desk with the debug panel (H), "Objects to try", or with `?spawn=ball` in the address.

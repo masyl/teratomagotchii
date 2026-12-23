@@ -1319,6 +1319,43 @@ async function suite(h, size, narrow) {
     assert(s.squares >= 1, JSON.stringify(s));
   });
 
+  await check(`42 the markers: a line on the paper; a line on him is dirt, and the wet sponge takes it off${tag}`, async () => {
+    const s = await g((game) => {
+      const out = {};
+      play.fresh('right');
+      out.here = [game.objects.spawn('markers'), game.objects.spawn('paper')];
+      // What is in the way of the paper on an upright screen goes where it can.
+      const [paper, markers, brush, towel, spoon] = ['paper', 'markers', 'brush', 'towel', 'spoon'].map((id) => game.objects.get(id));
+      spoon.onRelease({ spot: { slot: 'bowl.mush' } });
+      towel.onRelease({ spot: { slot: 'basin.edge' } });
+      brush.spot = paper.spot = markers.spot = null;
+      paper.onRelease({ spot: game.placement.find(paper, { x: 6, z: 12 }) });
+      markers.onRelease({ spot: game.placement.find(markers, { x: 0, z: 9 }) });
+      brush.onRelease({ spot: game.placement.find(brush, { x: 14, z: -2 }) });
+      game.time.advance(1.5);
+      play.tap('markers');
+      play.rub('paper', 1);
+      out.marks = paper.own.save().marks.replace(/\./g, '').length;
+      play.rub('gotchii', 1.5, 20);
+      out.held = game.controls.holding('right')?.id;
+      const drawn = [game.gotchii.ink, game.gotchii.care.dirt];
+      out.dirty = drawn[0] > 5 && drawn[1] > 0.005;
+      game.controls.drop('right');
+      game.time.advance(1);
+      play.tap('sponge');
+      play.tap('basin');
+      play.rub('gotchii', 6, 30);
+      out.washed = game.gotchii.ink < drawn[0] / 2;
+      out.errors = game.debug.errors;
+      for (const id of ['markers', 'paper']) game.objects.unspawn(id);
+      play.fresh('right');
+      out.ink = game.gotchii.ink;
+      return out;
+    });
+    assert.deepEqual([s.here, s.held, s.dirty, s.washed, s.errors, s.ink], [[true, true], 'markers', true, true, [], 0], JSON.stringify(s));
+    assert(s.marks > 5, JSON.stringify(s));
+  });
+
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {
     const read = () => g((game) => ({ on: game.sound.state().footsteps, walking: game.sound.footsteps.walking, next: game.sound.footsteps.next() }));
     await g((game) => (game.sound.reset(), game.sound.setVolume(1), game.sound.footsteps.set(false), null));

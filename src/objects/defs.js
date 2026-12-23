@@ -47,7 +47,7 @@ export const MOTION = {
  * A one-hand hold (§7.4: grip frame of the right hand, +Y fingertips, +Z back of the hand, −X the
  * thumb side): the object's `point` sits at `at`, its X axis along `x` and its top toward `up`.
  */
-function holdBy({ point = [0, 0, 0], at, x, up }) {
+export function holdBy({ point = [0, 0, 0], at, x, up }) {
   const ex = new THREE.Vector3(...x).normalize();
   const ez = new THREE.Vector3(...x).cross(new THREE.Vector3(...up)).normalize();
   const ey = new THREE.Vector3().crossVectors(ez, ex);

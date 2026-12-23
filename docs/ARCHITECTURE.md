@@ -259,6 +259,8 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame | gotchii |
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
+| `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -646,6 +648,8 @@ Interactable = {
   spot,                            // { x, z, yaw }: where it rests or is on its way to; null while it is nowhere; written by its owner
   restYaw(),                       // optional: the turn it would lie down with now, radians
   heldBy: [],                      // sides; written by the grab system
+  meets(ray),                      // optional, for a flat thing: whether the ray meets it at all (else its pick sphere says)
+  drawable: true,                  // optional: markers draw on it
   tipWorld(target),              // optional: a tool's working point, world
   onHover(side, on), onGrab({ sides }), onRelease({ sides, velocity, spot, thrown }),   // spot: its place on the grid, { slot, … }, or null (forced, no room); thrown: no hand laid it there
   onHeld({ dt, sides, squeeze, spread }),          // every frame while held, after the transform is written
@@ -753,7 +757,7 @@ gotchii.center(target)            // world Vector3
 gotchii.care                      // { hunger, dirt, tangle, fatigue }, live numbers
 gotchii.wet, gotchii.grossness    // 0..1
 gotchii.flipped, gotchii.asleep   // asleep: inside-out and settled
-gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush' | 'play';
+gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush' | 'play' | 'draw' (with colour, from: §9.6);
                                   // speed: the tool's, cm/s, for the `care` event
 gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   // zone: 'skin' | 'hair' | 'mouth'
 gotchii.mouthWorld(target)        // world Vector3
@@ -839,13 +843,15 @@ objects.unspawn(id)      // the hands let it go, what sits in it steps out, and 
 ### 9.6 The objects of the rug by the door, and objects that do something by themselves
 
 Their definitions are in `src/objects/floor.js`, one file per object. They are tried on the desk (§9.5) until the place `floor` exists. A definition can have
-`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `action`, `lay`, `save`, `view`). What
+`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `action`, `lay`, `save`, `view`, `thing`). What
 `save()` gives is kept in the thing's saved entry as `own`; an entry without it is as at the start. With `use.own` the tool rules bring it to him, and `held(dt)`
 does the rest; `controls.working(side)` says what the thing in that hand is pressed on, or null.
 
 | id | Category | Hands | Footprint, slots | What it does |
 | --- | --- | --- | --- | --- |
 | `ball` | play | one | round, half 3 (2 × 2 squares); fits `basin.water` | rolls and bounces, then settles on the grid |
+| `markers` | play | one (`pinch`) | half 5.6 × 1.8 (3 × 1 squares) | four colours; draw on `paper` and on Gotchii |
+| `paper` | play | one (`pinch`), flat in the hand | half 5.6 × 5.4 (3 × 3 squares) | is drawn on |
 
 **`ball`** (`src/objects/ball.js`; every number is in `BALL_MOTION`). Not staged physics (PLACEMENT P.4): its own small motion, on the table's plane, for 4.5 s at most
 after the last answer, then `placement.find` gives its place and it goes there. Until then it holds no squares that matter: it bounces off the footprints of the others and never moves
@@ -855,6 +861,18 @@ them. A low rail that nobody sees keeps it on the table and in the picture.
 - **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`.
 - **On him from above, fast, or pressed on him in the hand**: `gotchii.hit` with `hard`: the indignant squeak. Pressed on him it leaves the hand, up and toward the player.
 - **In the basin** it floats: put there, or dropped in. Saved: its place and its turn. Reset › Scene: near its `desk` place, turned as at the start.
+
+**`markers` and `paper`** (`src/objects/markers.js`, `paper.js`; the colours are `INKS` in `src/util/inks.js`, saved by their place in that list).
+
+- A tool with `use.draws` works on Gotchii and on every thing that is `drawable`: `GrabSystem` brings its tip there, `held` draws from where the tip was to where it is.
+  A press on the paper always draws; beside it, a press puts the markers down. The primary action uncaps the next colour.
+- **Paper**: 22 × 21 texels on the top sheet, one character each (`.` or the colour). Its primary action, in the hand, is a new sheet. It is a flat thing: `meets(ray)` says
+  whether it is pointed at (§8), and `footprint.bulk` how little it hides or is hidden for the free places (§8.1).
+- **On him** (`src/gotchii/ink.js`): `applyCare({ kind: 'draw', colour, from, point })` colours the small triangles of his skin along the way. Each is worth
+  `CARE.ink.each` of dirt, together `CARE.ink.most` at most. Washing takes the ink off around the sponge and its dirt with it; dirt never goes under what the ink that is left is
+  worth, so washing elsewhere does not do it. Towel and brush do nothing to it. Inside-out he cannot be drawn on or lose any. `gotchii.ink` is how many triangles' worth there is.
+- Saved: the open colour, the drawing, and his ink (`ink` in his record, optional). Reset › Scene: a blank sheet, the first colour. Reset › Gotchii: no ink.
+- The `care` event of kind `draw` is the other place where mood will come in.
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -1089,7 +1107,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-slots.mjs` | integration | every slot: the hint, filling it, carrying the host, taking the thing out, reload, resets (§8.2); `--query "k=v"` adds URL parameters |
 | `scripts/check-placement.mjs`, `scripts/lib/overlap.mjs` | integration | every thing dropped on every other one, no room, resets, old saves, the drawn grid; overlaps measured on the meshes (§8.1) |
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
-| `src/objects/floor.js`, `ball.js`, `src/sound/toys.js`, `scripts/check-ball.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
+| `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
