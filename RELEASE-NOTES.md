@@ -11,6 +11,12 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - At night the room has only its own lights, as before.
 
 Known rough edges: from the desk you see the light, but the window itself only in the look to the left, which is still in the debug panel (H). Nothing holds back the sun once it is in: it also shines on the floor under the desk and behind things. In the close-up of the radio the light is always the same. The hands get lighter by day, but the patches of sun do not fall on them. Days have the same length all year, and it never looks rainy outside. On a phone the clock takes a third row at the top. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
+## 2026-12-23 · Blushing cheeks
+
+- When the hot-water bottle warms Gotchii, patches now grow on his cheeks. The pink alone could hardly be seen with Toma's eyes, the view the game starts in.
+
+Known rough edges: with Toma's eyes the patches are only darker, or paler on a dark skin, and could be taken for dirt.
+
 ## 2026-12-23 · The radio from close by
 
 - Touching the radio on the desk now opens a close-up: a large panel over the room with the radio in it, and your hands on it. The room stays around it, darker, and goes on.

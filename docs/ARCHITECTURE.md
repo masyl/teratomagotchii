@@ -202,7 +202,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 
 | What | Where |
 | --- | --- |
-| `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits | database |
+| `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits (on the table, or `slot`: on the pillow), `heat` (how warm his skin is, §9.7) | database |
 | `objects`: where each one lies and its turn, or the slot it is in, its flags (`wet`, `loaded`), what is left in the sponge; which ones are tried on the desk (§9.5) | database |
 | `scene`: the id of the current scene | database |
 | `clock`: how far the game's time is from the device's, ms | database |
@@ -281,7 +281,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `refuse` | `{ id, side, why }`: `busy` (it takes a hand that is not free), `full` (no free place to put it down) | controls |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him; `speed` as given to `applyCare` | gotchii |
-| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame | gotchii |
+| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame): what the objects of the bed do to him (§9.7) | gotchii |
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
@@ -739,6 +739,7 @@ slots.find(it, spot, { leave } = {}) → { slot, x, y, z, yaw } | { beside, x, z
 slots.matrix(it, 'bowl.mush', target)   // where it lies there, world
 slots.open(it, 'bowl.mush')       // it accepts it, nobody else is in it, the host's `open()` allows it
 slots.guest('bowl.mush'), slots.guests(host), slots.hostOf(it)
+slots.hosts(it), slots.stack(it)  // what it sits in, and what that sits in …; everything that goes along with it
 slots.useful(it, host)            // whether a press with it still does something there
 ```
 
@@ -747,11 +748,13 @@ slots.useful(it, host)            // whether a press with it still does somethin
   `opening`), `'side'` (on the thing), `'near'` (the table within `reach` cm of its footprint). `at` and `turn` say how it lies in the
   host's frame. `pick: { at, radius }` is its pick sphere there: small enough that the host can still be pointed at. `content: true`: it
   lies in what the host gives, so it is wet, or loaded. With `beside: true` it is a place of the grid next to the host, turned `yaw`. With `front: true` too, it is the place right before the host, on the player's side.
+  `hands: 1 | 2`: only when it is held in so many. `through: true`: the pointer may also be on what lies over the host.
 - **A use comes first**: on the bowl an empty spoon is dipped, on a wet Gotchii the towel dries. When there is nothing left to do (a full spoon, a
   soaked sponge, a dry Gotchii) a press leaves the thing there. On the table beside the host, a press always does.
 - A slot holds one thing. Nothing is booked: `it.slot` of the guests says who is where.
 - A guest goes where its host goes, in the hands too, and can be taken out of a host that the other hand holds. `interactables.pick` finds a
-  guest before its host. While he turns inside-out, Gotchii throws off what lies over him, and he takes nothing until he is back.
+  guest before its host. A guest can be a host (the blanket on Gotchii on the pillow). A slot that is shut
+  (`open()` false) lets its guest go: while he turns inside-out, Gotchii throws off what lies over him, and he takes nothing until he is back.
 - An object's builder gets `lies` (the slot, or null) in `userData.show`, for a thing that looks different there (the towel).
 
 **The rule for every thing that is added**: it says which slots it offers and which it accepts, if any, and stays within its host's
@@ -877,39 +880,6 @@ objects.unspawn(id)      // the hands let it go, what sits in it steps out, and 
 - `reset.scene()` keeps it on the desk, in its first state, on free squares near `desk` after the desk's own things. Where there is no room for it any more, it leaves the desk.
 - **When a place is built**, its scene names its objects in `spawns` and they leave this list by themselves.
 
-### 9.7 The objects of the bed
-
-`src/objects/bed.js`: definitions and bodies. Checked by `scripts/check-bed.mjs`.
-
-**Blanket** (`blanket`, one or two hands): folded on 3 x 2 squares, a bunch in one hand, spread between two. It has two places on Gotchii, never both, and never with the towel there:
-- `gotchii.top`, held in one hand (`fits.hands: 1`): around his head and back, his face free. He settles.
-- `gotchii.cover`, in two hands, or in one while he is inside-out: over all of him, from the floor up. `gotchii.hidden` is true, `applyCare` gives 0 and his voice is muffled.
-  It follows his breathing: a host may have `swell()` → its stretch now, handed to the guest's `userData.show`.
-- Both slots shut while he turns; `objects.update` lets go of whatever is in a slot that is shut.
-- **Startle.** A definition with `startles`, taken off its host and `MOTION.whisk.reach` cm away within `MOTION.whisk.time` s, calls `host.startle()`:
-  a hop, wide eyes, `felt { how: 'startle' }`.
-
-**Pillow** (`pillow`, `src/objects/pillow.js`, always both hands): 4 x 4 squares, the same as Gotchii's.
-- **He sits on it**: its slot `pillow.seat` takes Gotchii, who has `slot` and `fits` like an object. In a slot he has no `spot`. `gotchii.ride()` puts him where the seat is, called by
-  `objects.update` before what lies over him. So slots nest: `slots.hosts(it)` goes up, `slots.stack(it)` is everything that goes along. Taken away from under him, he steps off (`it.stepOff()`).
-- **Pressed on him**: `use.above` makes the controls hold it flat on `it.crown()`, the top of him now; the pillow calls `gotchii.squash({ strength, hard, by, dt })` while it is there. He
-  flattens, and springs back when it stops: `felt` `squash`, `spring`. After 2.4 s it is `hard`: flatter, and `soothe` is told of a worse mood.
-- **No squares left for it** (a phone): it goes under him, on his squares (`under` in `src/objects/index.js`).
-- **Nest**: the blanket over him on the pillow (`gotchii.nested`): its rim is rolled up, `rest` is 2.2.
-
-**Hot-water bottle** (`bottle`, `src/objects/bottle.js`, one or two hands): 3 x 2 squares. Three ways to warm him; the numbers are in `CARE.comfort.warmth`.
-- **Held against him**: `gotchii.warm({ amount, point, dt })` each frame. He leans into it and `gotchii.heat` 0..1 rises: his skin goes to the tone `flush`, most on his cheeks. After 5 s
-  too warm `gotchii.sweat` rises: beads, he leans away, and his dirt rises.
-- **Beside him** on the table (`fits` `beside`, as the brush): warm to 0.4.
-- **Under his blanket**: the slot `gotchii.under`, open while he is hidden, and `fits.through` lets the pointer be on the blanket. Only its neck shows; the blanket has a lump. Warm to 0.8,
-  never too warm. The slot shuts when the blanket goes, and it lies on the table.
-- `heat` is saved with him. It passes in 25 s, under the blanket in 4 minutes. The bottle itself never cools.
-
-**Comfort** (`src/gotchii/comfort.js`, numbers in `CARE.comfort`), read from the slots each frame: `settled` 0..1 (slow deep breath, heavy lids, no twitch) and `rest`,
-which multiplies how fast fatigue falls inside-out (1.6 when covered, 2.2 in the nest).
-
-**Not there yet: warmth, mood, health.** `gotchii.soothe({ state, amount, by })` is called with what each object would change (`soothes` per second in `CARE.comfort.by`); it changes nothing and returns 0.
-
 ### 9.6 The objects of the rug by the door, and objects that do something by themselves
 
 Their definitions are in `src/objects/floor.js`, one file per object. They are tried on the desk (§9.5) until the place `floor` exists. A definition can have
@@ -954,6 +924,40 @@ them; wedged between two of them it goes to its place at once. A low rail that n
   `applyCare` `play`. Not when he is tired (fatigue over 0.85), inside-out, in the hands, falling or rolling, under the whole blanket, or on the pillow.
 - Nobody wins yet, and the buttons do nothing: the console and the small TV come with the rug by the door. What a game needs is there: `act` says who pressed.
 - Saved: their places only. Reset › Scene puts his away from him again.
+
+### 9.7 The objects of the bed
+
+`src/objects/bed.js`: definitions and bodies. Checked by `scripts/check-bed.mjs`.
+
+**Blanket** (`blanket`, one or two hands): folded on 3 x 2 squares, a bunch in one hand, spread between two. It has two places on Gotchii, never both, and never with the towel there:
+- `gotchii.top`, held in one hand (`fits.hands: 1`): around his head and back, his face free. He settles.
+- `gotchii.cover`, in two hands, or in one while he is inside-out: over all of him, from the floor up. `gotchii.hidden` is true, `applyCare` gives 0 and his voice is muffled.
+  It follows his breathing: a host may have `swell()` → its stretch now, handed to the guest's `userData.show`.
+- Both slots shut while he turns; `objects.update` lets go of whatever is in a slot that is shut.
+- **Startle.** A definition with `startles`, taken off its host and `MOTION.whisk.reach` cm away within `MOTION.whisk.time` s, calls `host.startle()`:
+  a hop, wide eyes, `felt { how: 'startle' }`.
+
+**Pillow** (`pillow`, `src/objects/pillow.js`, always both hands): 4 x 4 squares, the same as Gotchii's.
+- **He sits on it**: its slot `pillow.seat` takes Gotchii, who has `slot` and `fits` like an object. In a slot he has no `spot`. `gotchii.ride()` puts him where the seat is, called by
+  `objects.update` before what lies over him. So slots nest: `slots.hosts(it)` goes up, `slots.stack(it)` is everything that goes along. Taken away from under him, he steps off (`it.stepOff()`).
+- **Pressed on him**: `use.above` makes the controls hold it flat on `it.crown()`, the top of him now; the pillow calls `gotchii.squash({ strength, hard, by, dt })` while it is there. He
+  flattens, and springs back when it stops: `felt` `squash`, `spring`. After 2.4 s it is `hard`: flatter, and `soothe` is told of a worse mood.
+- **No squares left for it** (a phone): it goes under him, on his squares (`under` in `src/objects/index.js`).
+- **Nest**: the blanket over him on the pillow (`gotchii.nested`): its rim is rolled up, `rest` is 2.2.
+
+**Hot-water bottle** (`bottle`, `src/objects/bottle.js`, one or two hands): 3 x 2 squares. Three ways to warm him; the numbers are in `CARE.comfort.warmth`.
+- **Held against him**: `gotchii.warm({ amount, point, dt })` each frame. He leans into it and `gotchii.heat` 0..1 rises: his skin goes to the tone `flush`, and patches of the tone `blush`,
+  of another lightness for Toma's eyes, grow on his cheeks. After 5 s
+  too warm `gotchii.sweat` rises: beads, he leans away, and his dirt rises.
+- **Beside him** on the table (`fits` `beside`, as the brush): warm to 0.4.
+- **Under his blanket**: the slot `gotchii.under`, open while he is hidden, and `fits.through` lets the pointer be on the blanket. Only its neck shows; the blanket has a lump. Warm to 0.8,
+  never too warm. The slot shuts when the blanket goes, and it lies on the table.
+- `heat` is saved with him. It passes in 25 s, under the blanket in 4 minutes. The bottle itself never cools.
+
+**Comfort** (`src/gotchii/comfort.js`, numbers in `CARE.comfort`), read from the slots each frame: `settled` 0..1 (slow deep breath, heavy lids, no twitch) and `rest`,
+which multiplies how fast fatigue falls inside-out (1.6 when covered, 2.2 in the nest).
+
+**Not there yet: warmth, mood, health.** `gotchii.soothe({ state, amount, by })` is called with what each object would change (`soothes` per second in `CARE.comfort.by`); it changes nothing and returns 0.
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -1269,6 +1273,8 @@ once; one more is dropped, and so is one that could not start within 0.3 s.
 | `gotchii.wash`, `gotchii.dry`, `gotchii.brush` | `care`, for as long as the tool rubs; louder with `speed` |
 | `gotchii.feed` | `care`, when he eats |
 | `gotchii.poke`, `gotchii.stroke` with `gotchii.coo`, `gotchii.press`, `gotchii.squeeze` | `felt` |
+| `gotchii.startle`, `gotchii.squash` with `pillow.press`, `gotchii.spring` | `felt`, from the blanket and the pillow; `warm` gives `gotchii.coo` |
+| `blanket.spread` | `grab` with two hands |
 | `gotchii.turn`, `gotchii.pop` | `turn`: rubber that creaks higher and higher, then the end of it |
 | `lamp.on`, `lamp.off` | `touch` of the lamp (a reset that lights it is silent) |
 | `radio.on`, `radio.off`, `radio.dial`, `radio.knob` | `closeup:use` in the radio's close-up: its switch, a notch of the tuning, of the volume (from the menu it changes without a click) |
@@ -1359,7 +1365,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/hands/look.js`, `handMaterial.js`, `forearm.js`, `handLook.glsl.js`, `scripts/check-look.mjs` | look | `createHandLook(game)` §6.3 |
 | `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |
 | `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, `skinTones.js` every skin-derived tone, body, hair, lining, soft body) |
-| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js` the objects of the bed) |
+| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
 | `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `furniture.js`, `daylight.js` the daylight by the hour, `index.js` spots and lights) |
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
