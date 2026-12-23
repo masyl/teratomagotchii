@@ -90,6 +90,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.lamp` | Desk lamp | Lampe de bureau |
 | `object.radio` | Radio | Radio |
 | `object.radio-dial` | Radio dial | Bouton des postes |
+| `object.blanket` | Blanket | Couverture |
+| `held.blanket` | the blanket | la couverture |
 | `object.ball` | Rubber ball | Balle de caoutchouc |
 | `object.markers` | Markers | Marqueurs |
 | `object.paper` | Paper | Papier |

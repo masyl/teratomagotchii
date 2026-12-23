@@ -292,6 +292,17 @@ Decisions taken (all provisional):
 2. **"Reset › Scene" keeps it there**, in its first state: who puts an object there to try it does not want to lose it. The debug panel takes it away.
 3. **No room**: the panel says so, and nothing on the desk moves for it.
 
+### 14.1 Blanket, 2026-12-23
+
+From SCENES.md: "Cover, tuck in, hide under, make a nest. Two hands spread it." "Draped over him he settles; fully covered and inside-out he sleeps deeper. Pulled off suddenly: a startled squeak."
+
+Decisions taken (all provisional):
+
+1. **One hand drapes it, two hands cover him.** Inside-out he has no face to leave free, so one hand covers him too.
+2. **Under it he is out of reach** of the tools; he can still be poked and carried through it.
+3. **Suddenly** = 15 cm away from him within half a second.
+4. **Fatigue** falls 1.6 times faster when he is covered and inside-out. Draped, it changes only how he behaves, because fatigue only falls inside-out.
+
 ## 15. The rubber ball, 2026-12-23
 
 The words it was built from (docs/SCENES.md, 5.1):

@@ -80,15 +80,15 @@ export function createHair(shape, tones) {
 
   return {
     mesh,
-    /** `sway`: how far the tips trail, cm (object frame); `covered` 0..1: something lies over his head. */
-    update({ tangle, wet, sway, covered, visible }) {
+    /** `sway`: how far the tips trail, cm (object frame); `covered` 0..1: something lies over his head; `veil`: over all of him. */
+    update({ tangle, wet, sway, covered, veil = 0, visible }) {
       mesh.visible = visible;
       if (!visible) return;
       const droop = clamp(tangle + wet * 0.35);
       material.color.copy(tones.hair).lerp(tones.matted, clamp(tangle * 0.85 + wet * 0.3));
       for (const { anchor, spread, jitter, length, top, mid, tip } of locks) {
         const { position: root, normal } = shape.surface(anchor);
-        const reach = length * anchor.size * (top ? 1 - 0.8 * covered : 1);
+        const reach = length * anchor.size * (top ? 1 - 0.8 * covered : 1) * (1 - 0.95 * veil);
         fall.copy(DOWN).addScaledVector(normal, -DOWN.dot(normal));
         if (fall.lengthSq() < 0.04) fall.copy(spread);
         fall.normalize();

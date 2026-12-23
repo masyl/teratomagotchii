@@ -11,6 +11,16 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: your hand covers part of what you draw; the ink on him is made of small triangles, so thin lines come out jagged; he cannot be drawn on through his hair, eyes or mouth; on a phone the desk is so full that the paper lands behind him: move the brush and the towel first. The new sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers.
 
+## 2026-12-23 · Blanket
+
+- A thick green checked blanket. Its place is the bed, which is not built yet: try it on the desk with `?spawn=blanket`, or with "Objects to try" in the debug panel (H).
+- In one hand it is a big bunch. Put on Gotchii, it goes around his head and back with his face free: he settles, his lids get heavy and he breathes slowly. He can still be fed.
+- In two hands it spreads out, and covers him completely. Inside-out he rests faster under it (one hand is enough then).
+- Pull it off him suddenly and he squeaks and hops. Take it off slowly and he does not mind.
+- Under it nothing washes, brushes or feeds him, and his voice is muffled. When he turns, it falls off him.
+- It goes along when he is carried, and a reload keeps it where it was.
+
+Known rough edges: warmth and mood do not exist in the game yet, so the blanket changes neither. Folds are fixed shapes, not moving cloth. Nobody has heard its sounds, nor the startled squeak. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
 ## 2026-12-23 · One bedroom
 
 - Toma's desk now stands in a real bedroom: four walls, a floor and a ceiling, a wall with a window and a wall with a door. The whole room is one model, and the places to come will be spots in it.
@@ -40,7 +50,7 @@ Known rough edges: it moves nothing it hits, however light; it cannot leave the 
 ## 2026-12-23 · A place to try new objects
 
 - The objects of the places to come (the bed first) can now be tried on the desk before their place is built. The debug panel (H) has a new list, "Objects to try": click one to put it on a free spot of the desk, click again to take it away. `?spawn=<name>` in the address does the same.
-- The list is still empty: the blanket, the pillow and the hot-water bottle come next, one release each.
+- At this release the list was empty: the blanket, the pillow and the hot-water bottle each come in a release of their own.
 - The desk itself is unchanged.
 
 Known rough edges: on a phone the desk has little free room; when an object does not fit, the panel says so. Checked with two stand-in objects in a desktop Chrome, at desktop and phone sizes.

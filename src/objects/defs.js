@@ -18,7 +18,7 @@ import { buildBasin, buildBowl, buildBrush, buildSponge, buildSpoon, buildTowel 
  *   fits         where it may lie in relation to others, the first that suits wins: { slot: 'host.name', where: the parts
  *                of the host that the pointer may be on ('content', 'side', 'near' within `reach` cm), at, turn: how it
  *                lies in the host's frame, content: it lies in what the host gives, pick: { at, radius } its pick sphere
- *                there }, or with `beside`: a place of the grid next to the host, turned `yaw`
+ *                there, hands: only when held in so many }, or with `beside`: a place of the grid next to the host, turned `yaw`
  *   use.lasts    seconds of use before the flag is used up
  *   use.reach    feeding: distance from the tip to the mouth, halfway between the controls' hover (about
  *                2.8) and press (about 0.7)
@@ -39,6 +39,8 @@ export const MOTION = {
   rubSmoothing: 20,
   /** A tool starts to work this long after it was taken: until then the hand still reaches it, s. */
   pickUp: 0.25,
+  /** What is taken off him and is this far from him, cm, within this time, s, was pulled off suddenly. */
+  whisk: { reach: 15, time: 0.5 },
   /** Seconds between two drips of a wet sponge in the hand. */
   dripEvery: 0.14,
 };

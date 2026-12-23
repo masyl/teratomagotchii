@@ -35,7 +35,7 @@ export function createFoley(game, play) {
   const going = new Map();
 
   /** How he sounds now: rougher when he is neglected, muffled when his mouth is inside. */
-  const voice = () => ({ rough: game.gotchii?.grossness ?? 0, muffled: !!game.gotchii?.flipped });
+  const voice = () => ({ rough: game.gotchii?.grossness ?? 0, muffled: !!(game.gotchii?.flipped || game.gotchii?.hidden) });
   const say = (name, params) => play(name, { ...voice(), ...params });
 
   /**
@@ -53,9 +53,10 @@ export function createFoley(game, play) {
   }
   const strain = (ms) => STRAIN.first + (STRAIN.later - STRAIN.first) * clamp(ms / STRAIN.over);
 
-  events.on('grab', ({ id }) => {
+  events.on('grab', ({ id, sides }) => {
     // Passing from two hands to one is a grab too, but nothing is picked up.
     if (!held.has(id)) say(`${id}.grab`);
+    if (!held.has(id) && sides.length === 2) say(`${id}.spread`);
     held.add(id);
   });
   events.on('release', ({ id }) => held.delete(id));
@@ -76,6 +77,7 @@ export function createFoley(game, play) {
   });
   events.on('felt', ({ how, strength, speed }) => {
     if (how === 'poke') say('gotchii.poke');
+    else if (how === 'startle') say('gotchii.startle');
     else if (how === 'stroke' && speed > SLOW) {
       keep('gotchii.stroke', rubbing(speed), RUB);
       keep('gotchii.coo', {}, COO);

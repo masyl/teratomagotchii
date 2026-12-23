@@ -102,6 +102,7 @@ export function createSlots(game) {
     find(it, spot, { leave = false } = {}) {
       if (!spot || it.heldBy.some((side) => spot.it?.heldBy.includes(side))) return null;
       for (const fit of it.fits ?? []) {
+        if (fit.hands && it.heldBy.length !== fit.hands) continue;
         const { host } = parse(fit.slot);
         const zone = host && zoneOf(host, spot, fit.reach ?? 0);
         if (!zone || !fit.where.includes(zone)) continue;

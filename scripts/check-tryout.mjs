@@ -3,7 +3,7 @@
  * Objects whose own place is not built yet, tried on the desk (ARCHITECTURE §9.5): `spawn=…`, the list in the debug panel, no room,
  * the saved game, both resets. Every package real, at both sizes.
  *
- * With fewer than two such objects in the game it runs with two stand-ins of its own, made of the builders of the desk's objects.
+ * It runs with two stand-ins in the place of the objects of the bed, made of the builders of the desk's objects.
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -45,19 +45,9 @@ async function suite(size) {
     await h.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   };
   try {
-    await h.game(installOverlap);
+    await h.page.route('**/src/objects/bed.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: STAND_INS }));
+    await open('&fresh=1');
     let s = await read();
-    if (!Object.keys(s.toTry).length) {
-      await h.page.keyboard.press('h');
-      assert.match(await h.page.locator(ui('debug')).innerText(), /None is waiting/);
-      await h.page.locator(ui('debug')).getByText('None is waiting').scrollIntoViewIfNeeded();
-      await h.shot(`tryout-none${suffix}`);
-    }
-    if (Object.keys(s.toTry).length < 2) {
-      await h.page.route('**/src/objects/bed.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: STAND_INS }));
-      await open('&fresh=1');
-      s = await read();
-    }
     const [a, b] = Object.keys(s.toTry);
     assert.deepEqual([s.here, s.things, Object.values(s.toTry).some(Boolean)], [DESK, 6, false], JSON.stringify(s));
     passed(`${tag}: at the start none of them is there`, Object.keys(s.toTry));

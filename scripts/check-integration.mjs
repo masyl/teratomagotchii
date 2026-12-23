@@ -1364,6 +1364,21 @@ async function suite(h, size, narrow) {
     assert.deepEqual(await g((game) => game.objects.list.map(({ id }) => id)), TOOLS);
   });
 
+  await check(`42 the blanket covers him, and he is bare again when it is taken off the desk${tag}`, async () => {
+    const s = await g(async (game) => {
+      play.fresh('both');
+      const there = game.objects.spawn('blanket');
+      play.tap('blanket');
+      play.tap('gotchii');
+      game.time.advance(1);
+      const out = { there, slot: game.objects.get('blanket').slot, hidden: game.gotchii.hidden };
+      game.objects.unspawn('blanket');
+      game.time.advance(1);
+      return { ...out, after: [game.gotchii.hidden, game.objects.list.length] };
+    });
+    assert.deepEqual([s.there, s.slot, s.hidden, s.after], [true, 'gotchii.cover', true, [false, 6]], JSON.stringify(s));
+  });
+
   await check(`41 the rubber ball: rolled to him with the button, bounced on him, put down on free squares${tag}`, async () => {
     const s = await g((game) => {
       const out = {};

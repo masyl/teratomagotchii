@@ -33,6 +33,22 @@ export const CARE = {
     smoothing: 2,
   },
 
+  /** What lies over him, or against him (comfort.js). */
+  comfort: {
+    by: {
+      /**
+       * `settles`: how calm he gets, 0..1. `soothes`: what it would do per second to states he does not have yet (docs/SCENES.md §5.1):
+       * handed to gotchii.soothe, which changes nothing.
+       */
+      blanket: { settles: 0.85, soothes: { warmth: 1 / 60, mood: 1 / 120 } },
+    },
+    /** How fast he settles, and comes out of it, 1/s. */
+    settling: 0.9,
+    waking: 1.6,
+    /** Fatigue falls this many times faster inside-out. */
+    rest: { covered: 1.6 },
+  },
+
   /** What a care gesture does: the state it lowers, and how his body answers at that point. */
   kinds: {
     wash: { lowers: 'dirt', insideOut: true, dent: 0.7, sway: 1.5 },
@@ -56,6 +72,7 @@ export const CARE = {
     grab: { kick: 1.8, droop: 0.07 },
     /** Narrowest and widest he gets between two hands, as a share of his own width. */
     squeeze: { min: 0.56, max: 1.18 },
+    startle: { kick: 6, sway: 3 },
     landing: { perSpeed: 0.07, max: 8 },
     /** Something hits him: `perSpeed` of its speed, cm/s, up to `max`; `answer`: how he jerks back at it. */
     hit: { dent: 2.2, width: 0.09, hold: 0.09, perSpeed: 0.02, max: 2.2, answer: 3.4 },
