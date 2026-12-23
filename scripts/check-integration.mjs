@@ -2036,6 +2036,20 @@ async function suite(h, size, narrow) {
       return out;
     });
     await h.shot(`sill-rain-integration${narrow ? '-390x844' : ''}`);
+    // A storm: each lightning calls for one thunder, on the audio clock, a moment after it.
+    const bolts = await g((game) => {
+      const seen = [];
+      game.events.on('lightning', ({ after }) => seen.push(after));
+      game.sound.set('storm', true);
+      window.bolts = seen;
+      return null;
+    }).then(() => h.page.waitForFunction(() => window.__game.sound.state().context === 'running', null, { timeout: 5000 })).then(() => g((game) => {
+      game.time.advance(30);
+      const thunders = game.sound.thunders.map(([lit, at]) => at - lit);
+      game.sound.set('storm', false);
+      return { flashes: window.bolts, thunders };
+    }));
+    assert(bolts.flashes.length >= 2 && bolts.flashes.length === bolts.thunders.length && bolts.flashes.every((after, i) => after > 0.8 && Math.abs(after - bolts.thunders[i]) < 1e-6), JSON.stringify(bolts));
     const back = await g(async (game) => {
       game.reset.scene();
       await play.go('desk');
@@ -2212,6 +2226,36 @@ async function suite(h, size, narrow) {
     assert(max > 5e-3, `heard: ${max}`);
     await g((game) => (game.sound.footsteps.set(false), game.sound.setVolume(0.6)));
     return { kind, seconds: +seconds.toFixed(1), level: +max.toFixed(3) };
+  });
+
+  // What the objects of SCENES.md part 4 still lacked.
+  await check(`100 the ball, brought to the bed, bounces off him on the pillow${tag}`, async () => {
+    const s = await g(async (game) => {
+      await play.go('floor');
+      play.fresh('right');
+      play.tap('ball');
+      await play.go('bed');
+      const him = game.interactables.get('gotchii');
+      const ball = game.objects.get('ball');
+      const out = { held: game.controls.holding('right')?.id };
+      game.controls.drop('all', { force: true });
+      him.sitOn('pillow.seat');
+      const { x, y, z } = him.object3D.position;
+      const said = [];
+      const off = game.events.on('felt', ({ how }) => said.push(how));
+      ball.slot = null;
+      ball.object3D.position.set(x + 3, y + 1, z + 16);
+      ball.onRelease({ velocity: ball.object3D.position.clone().set(-20, 0, -120), spot: null, thrown: true });
+      game.time.advance(5);
+      off();
+      out.met = said.some((how) => ['bump', 'bounce'].includes(how));
+      out.after = [him.slot, ball.lying];
+      game.reset.scene();
+      await play.go('desk');
+      play.fresh('right');
+      return { ...out, errors: game.debug.errors };
+    });
+    assert.deepEqual(s, { held: 'ball', met: true, after: ['pillow.seat', true], errors: [] });
   });
 }
 

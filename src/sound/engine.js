@@ -136,6 +136,14 @@ export function createEngine() {
       const asked = performance.now();
       ctx.resume().then(() => performance.now() - asked < LATE && fire()).catch(() => {});
     },
+    /** An event for the voice `id`, `after` seconds from now. → when, on the audio clock: [now, then]; null while it is not heard */
+    cue(id, name, after, params) {
+      const voice = playing.get(id);
+      if (!voice || ctx.state !== 'running') return null;
+      const now = ctx.currentTime;
+      voice.cue(name, now + after, params);
+      return [now, now + after];
+    },
     get state() {
       if (!ctx) return 'none';
       return ctx.state === 'running' ? 'running' : 'suspended';

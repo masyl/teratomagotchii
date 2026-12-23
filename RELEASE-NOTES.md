@@ -12,6 +12,18 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: the arm covers part of the window, and of Gotchii, while you water. On a phone the hand fan stands right before the pot. The spray fogs the glass behind the plant a little. The avocado stone still needs nothing. The two new sounds, the patter on the leaves and the plant standing up, have been heard by nobody. The days were tried by setting the clock, nobody has kept it for a real week. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
 
+## 2026-12-23 · Lightning and its thunder
+
+- In a storm the thunder now belongs to the lightning: first the flash at the window, then, one to three seconds later, its thunder. The nearer it is, the sooner and the louder.
+- The first one comes a few seconds after you switch the storm on.
+
+Known rough edges: away from the window you may hear a thunder without having seen its flash. With the game in a hidden tab the rain and the wind go on, but there is no thunder until you come back. Nobody has listened to it next to the picture: the times were checked by a program, in a desktop Chrome at desktop and phone sizes.
+## 2026-12-23 · The ball and the pillow
+
+- When Gotchii sits on the pillow, the rubber ball no longer goes through him. It bounces off him, and rolled against the pillow he sends it back. He does not roll after it from up there.
+
+Known rough edges: the ball lives on the rug and the pillow on the bed, so one of them has to be carried over. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone.
+
 ## 2026-12-23 · Dressing and haircuts, a small repair
 
 - The rings of the scissors are smaller: they no longer reach into what lies beside them.
