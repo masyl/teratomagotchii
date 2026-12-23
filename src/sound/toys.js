@@ -9,6 +9,13 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
     ping(v, t + 0.004, 640 * pitch, 0.1 * loud, 0.05, { from: 0.85 });
   }
 
+  /** A hollow plastic shell, and the loose buttons in it. */
+  function clack(v, t, loud, pitch) {
+    puff(v, t, 'brown', 0.9 * loud, 0.001, 0.04, { type: 'lowpass', from: 900 * pitch, to: 300 });
+    ping(v, t, 390 * pitch, 0.22 * loud, 0.05);
+    for (const at of [0.03, 0.055]) ping(v, t + at, v.random(1100, 1500) * pitch, 0.07 * loud, 0.02);
+  }
+
   /** A sheet that bends: `parts` crackles, one after the other. */
   function rustle(v, t, parts, loud, pitch) {
     for (let i = 0; i < parts; i++) puff(v, t + i * 0.045 + v.random(0, 0.02), 'pink', loud * v.random(0.5, 1), 0.008, 0.05, { from: v.random(2200, 3600) * pitch, to: 2000 * pitch, Q: 0.9 });
@@ -80,6 +87,20 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
     'paper.grab': { gain: 0.9, build: (v, t, { pitch }) => rustle(v, t, 3, 0.7, pitch) },
     'paper.land': { gain: 0.9, build: (v, t, { strength, pitch }) => rustle(v, t, 2, lerp(0.6, 1, strength), pitch * 0.8) },
     'paper.sheet': { gain: 0.9, build: (v, t, { pitch }) => rustle(v, t, 7, 0.9, pitch) },
+    // --- The game controllers: hollow plastic. His is a little higher, and cracked. ---
+    ...Object.fromEntries([['controller', 1], ['controller-2', 1.22]].flatMap(([id, own]) => [
+      [`${id}.grab`, { gain: 0.9, build: (v, t, { pitch }) => clack(v, t, 0.7, pitch * own) }],
+      [`${id}.land`, { gain: 0.9, build: (v, t, { strength, pitch }) => clack(v, t, impact(strength), pitch * own * 0.85) }],
+      [`${id}.press`, {
+        gain: 1.6,
+        build(v, t, { pitch }) {
+          // Down, and up again.
+          puff(v, t, 'pink', 0.6, 0.001, 0.014, { from: 2100 * pitch * own, Q: 1.8 });
+          ping(v, t, 540 * pitch * own, 0.12, 0.025);
+          puff(v, t + 0.07, 'pink', 0.3, 0.001, 0.012, { from: 2900 * pitch * own, Q: 1.8 });
+        },
+      }],
+    ])),
     // --- What he thinks of it ---
     /** A marker on him: a small breath through the nose, up and down. */
     'gotchii.tickle': {

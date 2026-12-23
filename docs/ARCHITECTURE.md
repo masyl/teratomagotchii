@@ -262,7 +262,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -715,7 +715,7 @@ slots.useful(it, host)            // whether a press with it still does somethin
   `{ slot: 'basin.water', where: ['content'], at, turn, pick }`. `where` names the parts the pointer may be on: `'content'` (inside
   `opening`), `'side'` (on the thing), `'near'` (the table within `reach` cm of its footprint). `at` and `turn` say how it lies in the
   host's frame. `pick: { at, radius }` is its pick sphere there: small enough that the host can still be pointed at. `content: true`: it
-  lies in what the host gives, so it is wet, or loaded. With `beside: true` it is a place of the grid next to the host, turned `yaw`.
+  lies in what the host gives, so it is wet, or loaded. With `beside: true` it is a place of the grid next to the host, turned `yaw`. With `front: true` too, it is the place right before the host, on the player's side.
 - **A use comes first**: on the bowl an empty spoon is dipped, on a wet Gotchii the towel dries. When there is nothing left to do (a full spoon, a
   soaked sponge, a dry Gotchii) a press leaves the thing there. On the table beside the host, a press always does.
 - A slot holds one thing. Nothing is booked: `it.slot` of the guests says who is where.
@@ -766,6 +766,7 @@ gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: '
 gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   // zone: 'skin' | 'hair' | 'mouth'
 gotchii.mouthWorld(target)        // world Vector3
 gotchii.hit({ point, speed, hard, answers })   // a thing hits him, cm/s; hard: from above, or fast; answers: he jerks back at it
+gotchii.mash(side) → boolean       // he hits what lies before him, to the left (−1) or right (1); false: he cannot now
 gotchii.rollTo({ x, z }) → boolean  // he rolls there, or as near as he has a clear way to; false: he stays (held, inside-out, covered, no way)
 gotchii.flip(to) → boolean        // to: true | false | undefined (toggle); returns whether a flip started
 gotchii.setCare(partial)          // debug: set states (also { wet }); grossness follows at once
@@ -880,7 +881,7 @@ which multiplies how fast fatigue falls inside-out (1.6 when covered, 2.2 in the
 ### 9.6 The objects of the rug by the door, and objects that do something by themselves
 
 Their definitions are in `src/objects/floor.js`, one file per object. They are tried on the desk (§9.5) until the place `floor` exists. A definition can have
-`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `action`, `lay`, `save`, `view`, `thing`). What
+`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `idle`, `action`, `lay`, `save`, `view`, `thing`). What
 `save()` gives is kept in the thing's saved entry as `own`; an entry without it is as at the start. With `use.own` the tool rules bring it to him, and `held(dt)`
 does the rest; `controls.working(side)` says what the thing in that hand is pressed on, or null.
 
@@ -889,6 +890,8 @@ does the rest; `controls.working(side)` says what the thing in that hand is pres
 | `ball` | play | one | round, half 3 (2 × 2 squares); fits `basin.water` | rolls and bounces, then settles on the grid |
 | `markers` | play | one (`pinch`) | half 5.6 × 1.8 (3 × 1 squares) | four colours; draw on `paper` and on Gotchii |
 | `paper` | play | one (`pinch`), flat in the hand | half 5.6 × 5.4 (3 × 3 squares) | is drawn on |
+| `controller` | play | two, forces `both` | half 5.6 × 3.5 (3 × 2 squares) | the player presses its buttons |
+| `controller-2` | play | two, forces `both` | the same; beside `gotchii.side`, with `front` | his: he mashes it when it lies in front of him |
 
 **`ball`** (`src/objects/ball.js`; every number is in `BALL_MOTION`). Not staged physics (PLACEMENT P.4): its own small motion, on the table's plane, for 4.5 s at most
 after the last answer, then `placement.find` gives its place and it goes there. Until then it holds no squares that matter: it bounces off the footprints of the others and never moves
@@ -910,6 +913,15 @@ them; wedged between two of them it goes to its place at once. A low rail that n
   worth, so washing elsewhere does not do it. Towel and brush do nothing to it. Inside-out he cannot be drawn on or lose any. `gotchii.ink` is how many triangles' worth there is.
 - Saved: the open colour, the drawing, and his ink (`ink` in his record, optional). Reset › Scene: a blank sheet, the first colour. Reset › Gotchii: no ink.
 - The `care` event of kind `draw` is the other place where mood will come in.
+
+**`controller` and `controller-2`** (`src/objects/controller.js`; every number of how he plays is in `PLAY`). One body in two colours. The primary action presses a button (event `act`).
+
+- **In front of him** is where his lies: at most 5 cm aside, and up to 3 cm between the two. With his in the hands, a press on him or on the table before him puts it right
+  there, with the hint (`front: true`, §8.2).
+- **He mashes it** in bouts with pauses, shorter ones for 3 s after the player pressed a button of the other one: `gotchii.mash(side)` shoots a stub of him out to it, and each hit is
+  `applyCare` `play`. Not when he is tired (fatigue over 0.85), inside-out, in the hands, falling or rolling.
+- Nobody wins yet, and the buttons do nothing: the console and the small TV come with the rug by the door. What a game needs is there: `act` says who pressed.
+- Saved: their places only. Reset › Scene puts his away from him again.
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -1204,7 +1216,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-placement.mjs`, `scripts/lib/overlap.mjs` | integration | every thing dropped on every other one, no room, resets, old saves, the drawn grid; overlaps measured on the meshes (§8.1) |
 | `scripts/check-bed.mjs` | objects | the objects of the bed on Gotchii and with each other (§9.7) |
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
-| `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
+| `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |

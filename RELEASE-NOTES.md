@@ -11,6 +11,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - A reload keeps it where it was, and him as warm as he was.
 
 Known rough edges: warmth does not exist in the game yet: the pink is what you see of it, and only the sweat changes something (dirt). The bottle never gets cold. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+## 2026-12-23 · Game controllers
+
+- Two old game controllers: a grey one for you, and a green one, bitten, for Gotchii. They belong on the rug by the door; until it exists, put them on the desk with the debug panel (H), "Objects to try", or with `?spawn=controller,controller-2` in the address.
+- Each takes both hands. The button "Press the buttons" clicks them.
+- Hold his and click on Gotchii: it goes right in front of him, and he mashes it, with whatever part of him he can. Play with yours, and he plays more.
+- It tires him. When he is worn out, inside-out or in your hands he leaves it alone.
+
+Known rough edges: there is no console and no TV yet, so the buttons do nothing and nobody wins; your hands cover part of your controller, and your thumbs do not move; on a phone the towel and the brush are in the way: move them first, or his controller goes elsewhere. The new sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers.
 
 ## 2026-12-23 · Pillow
 
