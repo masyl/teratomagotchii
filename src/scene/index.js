@@ -13,6 +13,8 @@ import { createSceneLook, SCENE_LOOK } from './sceneLook.glsl.js';
 const DEFS = [desk];
 const UP = new THREE.Vector3(0, 1, 0);
 const RIGHT = new THREE.Vector3(1, 0, 0);
+/** The pick sphere around the lamp's head, cm: its middle, up the shade from the opening, and its radius. */
+const LAMP_HEAD = { middle: 2.5, radius: 6 };
 const ease = easing('cubicInOut');
 
 function definition(id) {
@@ -64,7 +66,7 @@ function createSupport(bounds) {
 }
 
 export function createScenes(game) {
-  const { camera, world, pipeline, events } = game;
+  const { camera, world, pipeline, events, settings, interactables } = game;
   const params = { ...SCENE_LOOK };
   const look = createSceneLook(params);
 
@@ -72,6 +74,7 @@ export function createScenes(game) {
   const turn = new THREE.Quaternion();
   const angles = { yaw: 0, pitch: 0 }; // degrees away from it; + is left and up
   let turning = null; // { from, to, time, duration, resolve }
+  let lampOn = settings.get('lamp') !== false;
   let cut = null; // { id, fade, time, swapped, resolve }
 
   function applyAngles() {
@@ -95,13 +98,38 @@ export function createScenes(game) {
     camera.updateProjectionMatrix();
   }
 
+  /** The lamp as a thing to touch: its head, where a finger lands on what it sees of the shade. */
+  function lampThing({ group, head }) {
+    const caster = new THREE.Raycaster();
+    return {
+      id: 'lamp',
+      kind: 'fixture',
+      nameKey: 'object.lamp',
+      object3D: group,
+      pickRadius: LAMP_HEAD.radius,
+      pickCenter: (target) => head.localToWorld(target.set(0, LAMP_HEAD.middle, 0)),
+      surfacePoint(ray, target) {
+        caster.ray.copy(ray);
+        const hit = caster.intersectObject(head, true)[0];
+        return hit ? target.copy(hit.point) : null;
+      },
+      grab: null,
+      touch: { poke: true, stroke: false, press: false },
+      onPoke: () => scenes.setLamp(!lampOn),
+    };
+  }
+
   /** Swap the set now. */
   function enter(id) {
     const def = definition(id);
-    if (scenes.current) dispose(scenes.current.group);
+    if (scenes.current) {
+      interactables.remove('lamp');
+      dispose(scenes.current.group);
+    }
     const { group, lamp } = def.build({ game });
     group.traverse((node) => node.layers.set(WORLD_LAYER));
     world.add(group);
+    group.updateMatrixWorld(true);
     world.background = new THREE.Color(def.background ?? '#000000');
 
     fit(def);
@@ -122,7 +150,8 @@ export function createScenes(game) {
       },
     };
     game.handLook.setLight(def.handLight);
-    lamp.shine(true);
+    lamp.shine(lampOn);
+    interactables.add(lampThing(lamp));
     events.emit('scene', { id });
   }
 
@@ -158,6 +187,18 @@ export function createScenes(game) {
     current: null,
     params,
     chunk: look.chunk,
+    /** Whether the desk lamp is lit. */
+    get lampOn() {
+      return lampOn;
+    },
+    /** Persists and emits 'lamp'. */
+    setLamp(on) {
+      if (!!on === lampOn) return;
+      lampOn = !!on;
+      scenes.current.lamp.shine(lampOn);
+      settings.set('lamp', lampOn);
+      events.emit('lamp', { on: lampOn });
+    },
     list: () => DEFS.map((def) => def.id),
 
     /** Fade out, swap, fade in (each `fade` seconds). A newer cut replaces an unfinished one, whose promise resolves. */

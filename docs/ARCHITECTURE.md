@@ -57,11 +57,11 @@ the integration pass.
 
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
-`forearms=0|1`,
+`forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit),
 `sound=rain,fan`, `volume=0.5`, `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
-skin, forearms, sound, volume) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+skin, forearms, lamp, sound, volume) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
-(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `sound` (a list of
+(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp` (default true), `sound` (a list of
 ambience ids, default empty), `volume` (0..1, default 0.6) (all stored by `set`), and the session-only `hud`, `paused` (booleans), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session.
@@ -166,6 +166,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `pixel` | `{ step, size }` | pipeline |
 | `skin` | `{ tone, hex, shades }` | skin |
 | `forearms` | `{ on }` | look |
+| `lamp` | `{ on }` | scenes |
 | `sound` | `{ active, volume }` | sound |
 | `scene` | `{ id }` | scenes |
 | `mode` | `{ mode, forced, reason }` | controls |
@@ -199,7 +200,7 @@ The hands and the world always have the same pixel size, on every device. It is 
 ratio is ignored. All passes use the same camera and the same frame, so depths are comparable. The hands have
 their own target because they keep their own depth buffer and data format.
 `world.background` is drawn in the scene pass only. Shadow maps are off;
-`src/world/shadows.js` draws a dark spot on the table under Gotchii, each object and each hand, which
+`src/world/shadows.js` draws a dark spot on the table under Gotchii, each object and each hand (not under a fixture), which
 fades and grows with height.
 
 **tHands contract** (written by the hand material, §6.3): `R` light 0..1 before toning, `G`
@@ -442,6 +443,8 @@ free spot (or `Q`) puts it down.
 | hand free, press on a `touch` interactable, short and still (< 0.25 s) | `onPoke`; pose `poke` |
 | same, moving more than 1.5 cm | `onStroke` every frame; pose `flat` |
 | same, still for more than 0.35 s | `onPress` every frame; pose `flat` |
+| press on a fixture (the lamp) with a free hand | `onPoke` when the press ends, however long; pose `poke` |
+| press on a fixture, no hand free | nothing; what is held stays in the hand |
 
 **Target.** `GrabSystem.decide(group, spot)` is the one place that says what a press would do: `press` carries
 its answer out, the reaching hands and `controls.target(side)` show it, and the outline (§5) reads that. A
@@ -455,6 +458,8 @@ How the build settles what the table leaves open:
 
 - **Gotchii is both touchable and grabbable.** With one hand a press always touches him. In `both` mode
   with both hands free, a tap lifts him, a moving press strokes and a long one presses, with both hands.
+- **A fixture** (`kind: 'fixture'`, §8) is touched by one finger: in `both` mode by the nearer free hand, which
+  alone has it as its target. No tool works on it. With a thing in one hand and both driven, the free one touches it.
 - A press released before a verb was chosen (under 0.35 s, still) is a poke.
 - **A tool in the hand** (one hand, or a towel between two): a press on Gotchii, or on the thing it `takes`
   from, brings its working point (`tipWorld()`, else `def.tip`) into contact and drops nothing. The
@@ -489,12 +494,12 @@ world up, and the hands sit `grab.width × spread` apart. `squeeze = clamp(1 −
 `game.interactables`: `add(it)` (a known id throws; `heldBy` and `pickCenter` get defaults),
 `remove(id)`, `get(id)`, `list()`, `pick(ray, filter?) → { it, point, distance } | null` (nearest pick
 sphere hit; `filter(it)` false skips one: a held thing sits under the pointer, so the grab system skips
-it). Gotchii and every care object register one. Only the
+it). Gotchii, every care object and the desk lamp register one. Only the
 grab system calls the callbacks.
 
 ```js
 Interactable = {
-  id, kind,                        // kind: 'gotchii' | 'object'
+  id, kind,                        // kind: 'gotchii' | 'object' | 'fixture' (part of the scene, never held: no contact shadow)
   nameKey,                         // i18n key
   object3D,                        // its transform is the thing's world transform
   pickRadius,                      // cm
@@ -644,6 +649,8 @@ scenes.current            // { id, def, group, lamp, bounds, spawns, rest, suppo
 scenes.list()             // ids
 scenes.goTo(id, { fade = 0.4 } = {}) → Promise   // fade out (pipeline.setFade), swap, fade in; emits 'scene'
 scenes.look(nameOrAngles, { duration = 0.6 } = {}) → Promise   // scripted look-around: turns the camera only
+scenes.lampOn             // whether the desk lamp is lit (at the start: the `lamp` setting)
+scenes.setLamp(on)        // persists; emits 'lamp'; the state outlives a cut
 scenes.chunk              // the sceneLook look chunk
 scenes.params             // live numbers of the look (levels, dither, grain)
 ```
@@ -661,7 +668,10 @@ lamp. With the lamp dark the bulb alone keeps everything readable. The bulb and 
 they are far from the bulb and turned away from it.
 **The desk lamp** (`desklamp` in `defs/deskProps.js`, its light in `defs/desk.js`): `handLight.lamp` places the head, a
 spot light and the same cone on the hands, so the three always agree. `position` is the middle of the shade's opening.
-`lamp.shine(on)` is the one switch: the bulb, the inside and the lip of the shade, the spot and the hands. The
+`lamp.shine(on)` is the one switch: the bulb, the inside and the lip of the shade, the spot and the hands; only `scenes`
+calls it. The lamp is the interactable `lamp`, a fixture that `scenes` registers on scene entry and removes with the set:
+its pick sphere is the head (6 cm), its `object3D` the whole lamp (so the outline goes around all of it), and `onPoke`
+turns it on or off. The
 light ends 62 cm from the lamp, because nothing casts shadows and it would light the floor through the table.
 Scene lights are ordinary three.js lights inside the group; world materials come from
 `worldMaterial()` (§12), so Gotchii and the objects are lit by the scene. The **scene look** chunk
@@ -748,7 +758,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
-| `scripts/check-lamp.mjs` | integration | the scene's light: the lamp, its pool, the hands under it, the faint room, and how things stand out in it, by skin, neglect, vision and density (§6.3, §10) |
+| `scripts/check-lamp.mjs` | integration | the scene's light: the lamp, touching it, its pool, the hands under it, the faint room, and how things stand out in it, by skin, neglect, vision and density (§6.3, §10) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
 | `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844 |
 | `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |
@@ -768,8 +778,8 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a
-back wall, two lights, the `desk` bounds and spawns, working `supportAt`/`raycastSupport`, a
-pass-through chunk); `look` (plain white material writing the tHands contract, a cylinder forearm that
+back wall, two lights, the `desk` bounds and spawns, working `supportAt`/`raycastSupport`, `lampOn` and `setLamp`
+with their setting and event but no lamp, a pass-through chunk); `look` (plain white material writing the tHands contract, a cylinder forearm that
 `setForearms` shows or hides, a chunk that draws covered pixels white); `controls` (mode state and events, both hands following the
 pointer in an idle pose; a press grabs the picked interactable with the nearer hand, writes its
 transform from `gripMatrix × hold.one` every frame and calls `onGrab`, `onHeld`, `onRelease`; a
@@ -789,7 +799,7 @@ counted in `game.objects.calls[id]`, also `.calls` on each interactable: `sponge
 game.ready                   // Promise resolved after the first rendered frame
 game.loaded                  // { scene: 'real' | 'stub' | 'fallback', … }
 game.state()                 // one JSON snapshot: { loaded, lang, vision, pixel: { step, size },
-                             //   skin: { tone, hex }, forearms, sound: sound.state(), scene, controls: controls.state(),
+                             //   skin: { tone, hex }, forearms, lamp, sound: sound.state(), scene, controls: controls.state(),
                              //   hands: { left: hand.state(), right: hand.state() }, gotchii: gotchii.state(),
                              //   objects: objects.state() }
 game.time.pause(), game.time.resume(), game.time.advance(seconds)

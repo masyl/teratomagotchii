@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp } from '../util/math.js';
 
 /**
- * A soft dark spot on the support under everything that can leave it: Gotchii, the objects and the
+ * A soft dark spot on the support under everything that can leave it (not the scene's fixtures): Gotchii, the objects and the
  * hands. Shadow maps are off (ARCHITECTURE §5); this is what tells how high a carried thing is.
  */
 
@@ -33,7 +33,7 @@ export function createShadows(game) {
     spots.push({ group, material, radius, below, strength });
   }
 
-  for (const it of game.interactables.list()) add(it.pickRadius * SHARE, (target) => it.pickCenter(target).setY(target.y - it.pickRadius * 0.7));
+  for (const it of game.interactables.list()) if (it.kind !== 'fixture') add(it.pickRadius * SHARE, (target) => it.pickCenter(target).setY(target.y - it.pickRadius * 0.7));
   for (const hand of [game.hands.left, game.hands.right]) add(HAND, (target) => hand.markerWorld('palm_center', target), 0.6);
 
   return {

@@ -51,6 +51,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.brush` | Brush | Brosse |
 | `object.spoon` | Spoon | Cuillère |
 | `object.bowl` | Bowl of mush | Bol de purée |
+| `object.lamp` | Desk lamp | Lampe de bureau |
 | `held.gotchii` | Gotchii | Gotchii |
 | `held.sponge` | the sponge | l’éponge |
 | `held.basin` | the basin of water | la bassine d’eau |

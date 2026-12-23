@@ -23,6 +23,7 @@ await h.game((game) => {
       controls.drop('all');
       for (const side of ['left', 'right']) controls.setSource(side, null);
       controls.setMode(mode);
+      game.scenes.setLamp(true);
       game.objects.reset();
       game.gotchii.reset();
       debug.moveTo([4, 0, 12]);
@@ -151,6 +152,7 @@ try {
       'right sponge basin': { left: null, right: 'basin' }, 'right sponge gotchii': { left: null, right: 'gotchii' }, 'right sponge brush': NONE,
       'right bowl,spoon bowl': { left: null, right: 'bowl' }, 'both brush gotchii': { left: null, right: 'gotchii' }, 'both brush sponge': { left: 'sponge', right: null },
       'both towel gotchii': { left: 'gotchii', right: 'gotchii' }, 'both towel,brush gotchii': NONE, 'left sponge basin': NONE, 'right  basin': { left: 'basin', right: 'basin' },
+      'left  lamp': { left: 'lamp', right: null }, 'right sponge lamp': NONE, 'both brush lamp': { left: 'lamp', right: null }, 'both towel lamp': NONE, 'both gotchii lamp': NONE,
     })) assert.deepEqual(found[what], did, what);
     return { clicks, acted };
   });
@@ -186,7 +188,7 @@ try {
 
   await check('exactly one pixel, around the silhouette, never on it, at the five densities', async () => {
     const out = {};
-    for (const id of ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'gotchii']) {
+    for (const id of ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'gotchii', 'lamp']) {
       for (const step of [0, 1, 2, 3, 4]) {
         const s = await g((game, [id, step]) => {
           const { pipeline } = game;
@@ -210,8 +212,8 @@ try {
         }, [id, step]);
         const what = `${id} at density ${step + 1}: ${JSON.stringify(s)}`;
         assert.deepEqual([s.inside, s.away, s.off], [0, 0, 0], what);
-        assert(s.seen > s.marked * 0.9, what);
-        assert(s.drawn > s.rim * 0.9, what); // whole, but for a few pixels whose colour does not change
+        assert(s.seen > s.marked * (id === 'lamp' ? 0.8 : 0.9), what); // the basin stands before the foot of the lamp
+        assert(s.drawn > s.rim * (id === 'lamp' ? 0.8 : 0.9), what); // whole, but for a few pixels whose colour does not change
         if (step === 1) out[id] = [s.drawn, s.rim];
       }
     }
@@ -297,7 +299,7 @@ try {
 
   for (const [name, mode, held, target] of [
     ['sponge', 'right', {}, 'sponge'], ['gotchii', 'right', {}, 'gotchii'], ['basin', 'both', {}, 'basin'],
-    ['spoon', 'left', {}, 'spoon'], ['wash', 'right', { right: 'sponge' }, 'gotchii'], ['dip', 'right', { right: 'sponge' }, 'basin'], ['none', 'right', {}, [4, 0, 12]],
+    ['spoon', 'left', {}, 'spoon'], ['wash', 'right', { right: 'sponge' }, 'gotchii'], ['dip', 'right', { right: 'sponge' }, 'basin'], ['none', 'right', {}, [4, 0, 12]], ['lamp', 'right', {}, 'lamp'],
   ]) {
     await g((game, [mode, held, target]) => (o.fresh(mode, held), o.over(target)), [mode, held, target]);
     await h.shot(`outline-${name}`);

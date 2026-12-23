@@ -27,6 +27,7 @@ const install = (game) => {
       game.controls.drop('all');
       for (const side of ['left', 'right']) game.controls.setSource(side, null);
       game.controls.setMode(mode);
+      game.scenes.setLamp(true);
       game.objects.reset();
       game.gotchii.reset();
       game.debug.moveTo([4, 0, 12]);
@@ -723,6 +724,33 @@ async function suite(h, size, narrow) {
     return s;
   });
 
+  await check(`21 a touch on the lamp turns it off and on, with the mouse and with a finger${tag}`, async () => {
+    const { x, y } = await g((game) => (play.fresh('right'), game.debug.screenOf('lamp')));
+    const read = () =>
+      g((game) => {
+        game.time.advance(0.6);
+        const { lamp, controls } = game.state();
+        return [lamp, JSON.parse(localStorage.getItem('ttg:settings'))?.lamp ?? true, controls.targets.right, controls.holding.right];
+      });
+    await h.page.mouse.move(x, y);
+    assert.deepEqual(await read(), [true, true, 'lamp', null]);
+    for (const on of [false, true, false]) {
+      await h.page.mouse.down();
+      await g((game) => (game.time.advance(0.1), null));
+      await h.page.mouse.up();
+      assert.deepEqual(await read(), [on, on, 'lamp', null]);
+    }
+    await h.shot(`lamp-play-off${narrow ? '-390x844' : ''}`);
+    const cdp = await h.page.context().newCDPSession(h.page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await g((game) => (game.time.advance(0.1), null));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    assert.equal((await read())[0], true, 'a tap');
+    await h.page.mouse.move(x, y + 200);
+    await g(() => play.fresh('right'));
+  });
+
   await check(`20 the room is faint, under a warm bulb on the ceiling${tag}`, async () => {
     const s = await g((game) => {
       play.fresh('right');
@@ -917,22 +945,23 @@ try {
       game.vision.set('mono');
       game.pipeline.setDensity(3);
       game.handLook.setForearms(false);
+      game.scenes.setLamp(false);
       game.skin.set('honey');
       game.sound.set('fan', true);
       game.sound.setVolume(0.4);
     });
-    const read = () => g((game) => [game.i18n.lang, game.vision.mode, game.controls.mode, game.pipeline.pixel.size, game.handLook.forearms, game.skin.tone, game.sound.active, game.sound.volume]);
+    const read = () => g((game) => [game.i18n.lang, game.vision.mode, game.controls.mode, game.pipeline.pixel.size, game.handLook.forearms, game.scenes.lampOn, game.skin.tone, game.sound.active, game.sound.volume]);
     const url = new URL(h.page.url());
     const open = async (query) => {
       await h.page.goto(`${url.origin}/?paused=1${query}`);
       await h.page.waitForFunction(() => window.__game?.ready);
       await g((game) => game.ready);
     };
-    const stored = ['fr', 'mono', 'left', 6, false, 'honey', ['fan'], 0.4];
+    const stored = ['fr', 'mono', 'left', 6, false, false, 'honey', ['fan'], 0.4];
     await open('');
     assert.deepEqual(await read(), stored);
-    await open('&lang=en&vision=full&mode=both&px=5&forearms=1&skin=a1b2c3&sound=rain,birds&volume=0.2');
-    assert.deepEqual(await read(), ['en', 'full', 'both', 9, true, 'custom', ['rain', 'birds'], 0.2]);
+    await open('&lang=en&vision=full&mode=both&px=5&forearms=1&lamp=1&skin=a1b2c3&sound=rain,birds&volume=0.2');
+    assert.deepEqual(await read(), ['en', 'full', 'both', 9, true, true, 'custom', ['rain', 'birds'], 0.2]);
     await open('');
     assert.deepEqual(await read(), stored);
   });

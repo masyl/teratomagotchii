@@ -136,6 +136,7 @@ Clarification on the pixel size difference.
 * Desktop: right click changes the hand from left, right and both.
 * Add a faint 1px wide effect around the object that will be acted upon
 * Make the desk lamp taller, casting light down on the table.
+* Touching the lamp turns it on of off.
 * The room ambiant light should be faint, with an additional light from the celing above 3k arm 30watt bulb.
 
 ## 7. Decisions taken for those batches (all provisional)
@@ -158,3 +159,6 @@ Clarification on the pixel size difference.
    front of the table. It is above the picture, so only its light shows. The room around is faint and slightly cool, the
    corners go dark, and the lamp's pool is the brightest place. The hands take the bulb's hue and are darker away from the lamp;
    dark skins are darkened less, on the hands and on Gotchii, so that they stay readable.
+6. **Touching the lamp.** A click or a tap on its head, with a free hand, turns it off or on; one finger pokes the shade. It has the
+   outline of any other target, it cannot be picked up, and it does not react to a hand that holds something. The light
+   changes at once. It is lit at the start and the choice is remembered.

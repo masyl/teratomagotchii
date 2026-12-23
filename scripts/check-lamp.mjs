@@ -69,7 +69,7 @@ const install = (game) => {
       return Math.round(sum / n);
     },
     lamp(on) {
-      game.scenes.current.lamp.shine(on);
+      game.scenes.setLamp(on);
       return on;
     },
   });
@@ -102,6 +102,75 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert(s.top > 28, `${s.top} cm tall`); // it was 21
       assert(s.over && s.head[1] > 20 && s.onCanvas, JSON.stringify(s));
       return { top: Math.round(s.top), screen: s.screen.map(Math.round) };
+    });
+
+    await check(say('a touch turns it off and on: on its head and on the table; it cannot be taken'), async () => {
+      const s = await g((game) => {
+        l.hands(false);
+        const log = [];
+        for (const name of ['touch', 'grab', 'lamp']) game.events.on(name, (e) => log.push(name === 'lamp' ? `lamp ${e.on}` : `${name} ${e.id} ${e.verb ?? ''}`));
+        const look = () => {
+          game.debug.moveTo([20, 0, 14]);
+          time.advance(1);
+          const head = game.scenes.current.lamp.head;
+          return { on: game.state().lamp, bulb: l.at(head.localToWorld(new l.V(0, -1.2, 0)), 1).light, table: l.at([2, 0, 8], 3).light };
+        };
+        const { time } = game;
+        const out = { views: [look()], held: [], targets: [] };
+        for (const mode of ['right', 'left', 'both', 'right']) {
+          game.controls.setMode(mode);
+          game.debug.moveTo('lamp');
+          time.advance(0.6);
+          const { left, right } = game.state().controls.targets;
+          out.targets.push([left, right].filter(Boolean));
+          game.debug.click('lamp');
+          time.advance(0.5);
+          out.held.push(game.state().controls.holding);
+          out.views.push(look());
+        }
+        return { ...out, log };
+      });
+      assert.deepEqual(s.views.map((v) => v.on), [true, false, true, false, true]);
+      for (const { on, bulb, table } of s.views) assert(on ? bulb > 180 && table > 110 : bulb < 120 && table < 95, JSON.stringify(s.views));
+      assert(s.targets.every((t) => String(t) === 'lamp'), JSON.stringify(s.targets));
+      assert(s.held.every(({ left, right }) => !left && !right));
+      assert.deepEqual(s.log, [false, true, false, true].flatMap((on) => [`lamp ${on}`, 'touch lamp poke']));
+      return s.views.slice(0, 2);
+    });
+
+    await check(say('it hides nothing from the pointer, has no dark spot under it, and outlives a cut'), async () => {
+      const s = await g(async (game) => {
+        const { time } = game;
+        const pick = (id) => {
+          const { x, y } = game.debug.screenOf(id);
+          return game.interactables.pick(game.pointer.ray((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2))?.it.id;
+        };
+        const ids = game.interactables.list().map((it) => it.id);
+        const out = { ids: ids.length, wrong: ids.filter((id) => pick(id) !== id) };
+        out.spots = game.world.children.filter((o) => o.name === 'shadow').length;
+        // A tool in the hand: no effect, and it is not dropped.
+        game.controls.setMode('right');
+        game.debug.click('sponge');
+        time.advance(0.5);
+        game.debug.click('lamp');
+        time.advance(0.5);
+        out.tool = [game.state().lamp, game.state().controls.holding.right];
+        game.controls.drop('all');
+        game.objects.reset();
+        l.lamp(false);
+        const cut = game.scenes.goTo('desk');
+        time.advance(1.2);
+        await cut;
+        game.debug.moveTo([20, 0, 14]);
+        time.advance(1);
+        out.dark = [game.state().lamp, l.at([2, 0, 8], 3).light, game.interactables.list().length];
+        game.debug.click('lamp');
+        time.advance(0.5);
+        out.lit = game.state().lamp;
+        return out;
+      });
+      assert.deepEqual([s.wrong, s.ids, s.spots, s.tool, s.lit], [[], 8, 9, [true, 'sponge'], true], JSON.stringify(s));
+      assert(s.dark[0] === false && s.dark[1] < 95 && s.dark[2] === 8, JSON.stringify(s));
     });
 
     await check(say('its pool: bright under the head, on the table and on Gotchii, falling off in steps to nothing'), async () => {
@@ -242,6 +311,10 @@ for (const size of [[1280, 800], [390, 844]]) {
       await g((game, vision) => (game.vision.set(vision), game.debug.moveTo([20, 0, 14]), game.time.advance(1)), vision);
       await h.shot(`lamp-${vision}${tag}`);
     }
+    await g((game) => (l.lamp(false), game.debug.moveTo('lamp'), game.time.advance(1), null));
+    await h.shot(`lamp-off${tag}`);
+    await g((game) => (l.lamp(true), game.time.advance(1), null));
+    await h.shot(`lamp-touch${tag}`);
     for (const step of [0, 2, 3, 4]) {
       await g((game, step) => (game.pipeline.setDensity(step), game.time.advance(0)), step);
       await h.shot(`lamp-density-${step + 1}${tag}`);

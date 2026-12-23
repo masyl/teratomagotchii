@@ -40,6 +40,8 @@ const HIGH = 15;
 const signOf = (side) => (side === 'left' ? -1 : 1);
 /** Whether the tool of `hold` takes something from `it` (ARCHITECTURE §9.2: the sponge from the basin). */
 const dipsIn = (hold, it) => hold.it.def?.takes?.from === it.id;
+/** Part of the scene, like the lamp: a free hand touches it, and no tool has a use there. */
+const isFixture = (it) => it.kind === 'fixture';
 /** Whether the thing of `hold` does something to `it` when it is brought into contact. */
 const worksOn = (hold, it) => dipsIn(hold, it) || !!(it.touch && hold.it.def?.use);
 
@@ -138,6 +140,8 @@ export class GrabSystem {
     const pressed = intent.press && !keys.some((id) => this.down.has(id));
     const plan = this.decide(group, spot);
     for (const side of plan.hands) this.decided[side] = plan.it;
+    const finger = plan.kind === 'touch' && isFixture(plan.it) ? plan.hands[0] : null;
+    if (finger) this.hovering[finger] = plan.it; // it keeps the turn while the pointer stays there
 
     if (pressed) this.press(group, spot, plan);
     const press = this.presses.get(key);
@@ -157,7 +161,7 @@ export class GrabSystem {
       if (!this.busy('left')) this.carryPair(held, spot, intent.press ? this.presses.get(key) : null);
       return;
     }
-    this.moveHands(group, spot, intent.press ? this.presses.get(key) : null, plan.takers);
+    this.moveHands(group, spot, intent.press ? this.presses.get(key) : null, plan.takers, finger);
   }
 
   // ── Presses ────────────────────────────────────────────────────────────────────────────────
@@ -177,6 +181,10 @@ export class GrabSystem {
     const plan = (kind, more) => ({ kind, it, holding, free, hands: [], takers: null, ...more });
 
     if (!it) return plan(holding.length ? 'place' : null);
+    if (isFixture(it)) {
+      // One finger does it: the nearer free hand's. With none free, nothing happens and nothing is dropped.
+      return free.length ? plan('touch', { hands: [this.nearer(free, spot.point, it)] }) : plan(null);
+    }
     if (pair) return pair.it.def?.use && it.touch ? plan('tool', { hands: [...SIDES] }) : plan(null);
     // A tool in the hand works on Gotchii, or dips in the thing it takes from; it takes nothing then.
     if (!free.length || (holding.length && (it.touch || holding.some((hold) => dipsIn(hold, it))))) {
@@ -201,7 +209,7 @@ export class GrabSystem {
       if (intent.coarse) start('tap', { holding });
       else this.place(holding, spot);
     } else if (kind === 'tool') start('tool');
-    else if (kind === 'touch') start('touch', { sides: [...free], lifts, verb: null, points: {} });
+    else if (kind === 'touch') start('touch', { sides: [...hands], lifts, verb: null, points: {} });
     else if (kind === 'take') this.take(it, takers);
     else if (kind === 'refuse') this.game.events.emit('refuse', { id: it.id, side: free[0], why: 'busy' });
   }
@@ -410,8 +418,8 @@ export class GrabSystem {
     return 0.05 + 0.03 * Math.sin(t * 1.1) + 0.02 * Math.sin(t * 2.7 + 1);
   }
 
-  /** The hands of a group that hold nothing together; `takers` would pick up the thing under the pointer. */
-  moveHands({ sides, intent }, spot, press, takers) {
+  /** The hands of a group that hold nothing together; `takers` would pick up the thing under the pointer, `finger` would poke it. */
+  moveHands({ sides, intent }, spot, press, takers, finger) {
     const { config } = this.game;
     const { it, ray, point, exact } = spot;
     const active = sides.filter((side) => !this.busy(side));
@@ -420,7 +428,7 @@ export class GrabSystem {
 
     if (intent.press) takers = null;
     // The hand right at the pointer.
-    const lead = sides.length === 1 ? sides[0] : takers?.length === 1 ? takers[0] : holding.length === 1 ? holding[0] : null;
+    const lead = sides.length === 1 ? sides[0] : (finger ?? (takers?.length === 1 ? takers[0] : holding.length === 1 ? holding[0] : null));
 
     for (const side of active) {
       if (press?.kind === 'touch' && press.sides.includes(side) && press.points[side]) {

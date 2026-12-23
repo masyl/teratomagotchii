@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · Touch the lamp
+
+- Touching the head of the desk lamp with a free hand turns it off or on. The bulb and the shade go dark, the pool on the table disappears, and only the ceiling bulb lights the room.
+- The lamp gets the same faint outline as anything else you can act on. It cannot be picked up.
+- The game remembers whether you left it on.
+
+Known rough edges: only the head reacts, not the arm or the foot, although the outline goes around the whole lamp; a hand that holds something does not switch it; the light changes when you let go of the click, at once and without a sound. Checked in a desktop Chrome with a simulated mouse and finger; nobody has tried it on a real phone.
+
 ## 2026-12-22 · A faint room under a warm bulb
 
 - The room's own light is now faint. A bare warm bulb (3000 K, 30 W) hangs from the ceiling over the front of the table and lights the room from above.
