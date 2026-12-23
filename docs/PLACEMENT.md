@@ -74,6 +74,8 @@ Some pairs have named **slots**. When the hand is near one, the slot wins over t
 | Brush | beside Gotchii |
 
 - A slot holds one object and counts as occupied while filled.
+- Where the held thing is also a tool there, using it comes first: a press leaves it in the slot once there is nothing left
+  to do (the spoon is full, the sponge is soaked, Gotchii is dry), or at any time from the table beside the host.
 - An object declares the slots it offers and the slots it accepts, so each new object of the scene
   track (docs/SCENES.md) brings its own.
 - Stacking exists only through slots. There is no free piling.
@@ -124,7 +126,7 @@ One release per line, each live as soon as it works.
 | Release | What |
 | --- | --- |
 | P.1 | **Released.** The grid, footprints and guided placement on the desk. Nothing piles up. |
-| P.2 | Slots between objects, with the hint outline. |
+| P.2 | **Released.** Slots between objects, with the hint outline. |
 | P.3 | Separation: hands and carried objects no longer pass through things. |
 | P.4 | Staged physics, with one first object to prove it (the jar of candies). |
 

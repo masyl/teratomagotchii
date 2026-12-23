@@ -17,6 +17,7 @@ import { createGrid } from './world/grid.js';
 import { createOutline } from './world/outline.js';
 import { createPlacement } from './world/placement.js';
 import { createShadows } from './world/shadows.js';
+import { createSlots } from './world/slots.js';
 
 /** Boot, package loading with stubs, and the frame loop (ARCHITECTURE §2, §4). */
 
@@ -120,6 +121,7 @@ game.pipeline = new Pipeline({ canvas, ...game });
 game.pointer = createPointer({ canvas, ...game });
 game.interactables = createInteractables();
 game.placement = createPlacement(game);
+game.slots = createSlots(game);
 game.grid = createGrid(game);
 
 boot(game, canvas).then(

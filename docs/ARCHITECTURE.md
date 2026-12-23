@@ -120,6 +120,7 @@ then leaves the address, what is played from there replaces the saved state, and
 | `pointer` | `src/core/pointer.js` | §7.1 |
 | `interactables` | `src/world/interactables.js` | §8 |
 | `placement` | `src/world/placement.js` | where things rest: the grid, §8.1 |
+| `slots` | `src/world/slots.js` | places in relation to another thing, §8.2 |
 | `grid` | `src/world/grid.js` | the grid drawn, for debugging: `on`, `set(on)` (persists), `update()`, §8.1 |
 | `handLook` | package `look` | §6.3 |
 | `hands` | `src/hands/Hand.js` | `{ left, right }`, §6.1 |
@@ -179,14 +180,14 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | What | Where |
 | --- | --- |
 | `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits | database |
-| `objects`: where each one lies and its turn, its flags (`wet`, `loaded`), what is left in the sponge | database |
+| `objects`: where each one lies and its turn, or the slot it is in, its flags (`wet`, `loaded`), what is left in the sponge | database |
 | `scene`: the id of the current scene | database |
 | `radio`: on or off, and the station | database |
 | language, vision, mode, density, skin, forearms, lamp, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
 | the hands and what they hold, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
 What is held is saved as lying at the free place nearest to where it is, what is falling as lying where it goes. What is loaded goes through
-placement (§8.1), so a save in which things lie on each other is sorted out. A thing that was never moved is saved
+placement (§8.1), so a save in which things lie on each other is sorted out; a slot that is unknown, shut or taken means the nearest free place. A thing that was never moved is saved
 as such, and starts from the scene's spawn, which depends on the shape of the window.
 
 **Resets** (`src/core/reset.js`; the HUD's Reset menu, §11). Each acts at once and saves.
@@ -346,6 +347,10 @@ one is ignored; emits `pixel`, persists), `cycleDensity()` (goes around),
 `sizes` (`{ css, hand, scene }` as `[w, h]`; `hand` and `scene` are always equal), `setFade(amount, color = '#000000')`,
 `marked` (the outlined things' `object3D`s, written by `src/world/outline.js` only).
 
+**The hint** is the same line, around the place where what a hand holds would end up, when that is not the free table: a slot, or
+the place beside a thing (§8.2). `outline.js` keeps a second body of each thing that needs one (`def.build()`, on no layer, so
+only this pass draws it) and puts it there, as it will look. A hand has a target or a hint, never both.
+
 ## 6. Hands
 
 ### 6.1 `Hand` (`src/hands/Hand.js`, foundation)
@@ -477,7 +482,8 @@ controls.sourceOf(side)          // 'player' | 'idle' | 'script'
 controls.sources                 // { player(side), idle(side), script(fn) } factories
 controls.holding(side)           // interactable or null
 controls.target(side)            // what this hand would act on if the button went down now, or is acting on (§7.4): interactable or null
-controls.landing(side)           // where what this hand holds would go if the button went down now: { it, x, z, yaw } (§8.1) or null
+controls.landing(side)           // where what this hand holds would go if the button went down now: { it, x, z, yaw } (§8.1), with
+                                 //   `slot` (and y) or `beside` when it is a place in relation to another thing (§8.2), or null
 controls.drop(side | 'all', { force = false } = {})   // to the nearest free place; without one the hand keeps it, unless forced (a reset)
 controls.action()                // the primary action, as the F key
 controls.state()                 // { mode, effectiveMode, forced, sources: { left, right }, holding: { left, right },
@@ -522,7 +528,8 @@ free spot, or on a thing it has no use for, puts it down at the nearest free pla
 | over a grabbable, hand free | pose `reach`; `onHover` |
 | press on a grabbable, hand free | grab (rules below); pose from its `grab.pose`; event `grab` |
 | holding, press on the free table, or on a thing that it has no use for (not a fixture) | the hand goes over the nearest free place and lets go there; `onRelease`; event `release` |
-| the same, no free place | the hand keeps it and shakes; event `refuse`, `why: 'full'` |
+| holding, press on or beside a thing with a slot for it, when there is nothing left to do with it there (§8.2) | it goes in the slot; `onRelease`; event `release` |
+| holding, press on the free table, no free place | the hand keeps it and shakes; event `refuse`, `why: 'full'` |
 | holding, `F`/`Space`/`controls.action()` | `onAction('primary', ctx)` on the held thing |
 | hand free, press on a `touch` interactable, short and still (< 0.25 s) | `onPoke`; pose `poke` |
 | same, moving more than 1.5 cm | `onStroke` every frame; pose `flat` |
@@ -551,6 +558,8 @@ How the build settles what the table leaves open:
 - A thing carried in one hand over the free table keeps the palm at 7 cm or more, so the wrist clears it.
 - A hand reaches before it takes, within 0.15 s, and goes over the place and lowers before it lets go, within 0.45 s.
 - A hand that refuses shakes for 0.45 s.
+- While a hand points at a slot with what it holds, it waits a little to its own side of it and before it, so the hint shows.
+- `Q` leaves the thing in the slot it points at, also where a press would still use it.
 - Held in two hands, `spread` runs from 0.5 to 1.25 and starts at 1; hard objects keep the palms at 0.94–1
   of their width. An `'either'` thing held in two hands passes to the driven hand when the mode becomes
   one-handed: a second `grab` event with the new `sides`, no `onGrab`.
@@ -601,11 +610,15 @@ Interactable = {
   },
   touch: null | { poke: true, stroke: true, press: true },
   footprint: { half: [x, z], round, middle },   // what it covers when it rests (§8.1); every thing that can rest has one
+  slots,                           // optional: what it offers to others, { name: { open() } } (§8.2)
+  seat(name, target),              // with `slots`: the frame they are in, a world Matrix4
+  fits,                            // optional: the slots it accepts (§8.2)
+  slot,                            // the slot it is in, or on its way to, 'host.name', or null; written by its owner
   spot,                            // { x, z, yaw }: where it rests or is on its way to; null while it is nowhere; written by its owner
   restYaw(),                       // optional: the turn it would lie down with now, radians
   heldBy: [],                      // sides; written by the grab system
   tipWorld(target),              // optional: a tool's working point, world
-  onHover(side, on), onGrab({ sides }), onRelease({ sides, velocity, spot }),   // spot: its place on the grid, or null (forced, no room)
+  onHover(side, on), onGrab({ sides }), onRelease({ sides, velocity, spot }),   // spot: its place on the grid, { slot, … }, or null (forced, no room)
   onHeld({ dt, sides, squeeze, spread }),          // every frame while held, after the transform is written
   onAction(name, { sides }),
   onPoke({ side, point }), onStroke({ side, point, delta, speed, dt }), onPress({ side, point, dt }),
@@ -643,8 +656,37 @@ stands in a scene for good is in the scene's `surface.props` (§10). The checks 
 - A thing let go beside its place slides there; when something stands between, it goes over it.
 - The places of both layouts of a scene are on whole squares and share none: then every thing always has a way home.
 - Gotchii's hair may hang a little over a neighbour.
+- What sits in a slot has no squares: its host has them.
 - **The drawn grid** (setting and URL parameter `grid`, a button in the debug panel): blue free, orange taken, brown a fixed prop, dark out of
-  bounds or view, white where the held thing would go, a dark line around each footprint.
+  bounds or view, white where the held thing would go, a dark line around each footprint, a small dark diamond at each open slot.
+
+### 8.2 Slots (`src/world/slots.js`)
+
+A place in relation to another thing: the spoon in the bowl, the sponge in the basin's water or on its rim, the towel over the basin's
+edge or over Gotchii, the brush beside him. The only way one thing rests on another. Near one, the slot wins over the grid.
+
+```js
+slots.find(it, spot, { leave } = {}) → { slot, x, y, z, yaw } | { beside, x, z, yaw } | null   // for what the pointer is on; null: the grid decides
+slots.matrix(it, 'bowl.mush', target)   // where it lies there, world
+slots.open(it, 'bowl.mush')       // it accepts it, nobody else is in it, the host's `open()` allows it
+slots.guest('bowl.mush'), slots.guests(host), slots.hostOf(it)
+slots.useful(it, host)            // whether a press with it still does something there
+```
+
+- **The host offers** `slots: { name: {} }`; **the guest accepts** `fits`, the first that suits wins:
+  `{ slot: 'basin.water', where: ['content'], at, turn, pick }`. `where` names the parts the pointer may be on: `'content'` (inside
+  `opening`), `'side'` (on the thing), `'near'` (the table within `reach` cm of its footprint). `at` and `turn` say how it lies in the
+  host's frame. `pick: { at, radius }` is its pick sphere there: small enough that the host can still be pointed at. `content: true`: it
+  lies in what the host gives, so it is wet, or loaded. With `beside: true` it is a place of the grid next to the host, turned `yaw`.
+- **A use comes first**: on the bowl an empty spoon is dipped, on a wet Gotchii the towel dries. When there is nothing left to do (a full spoon, a
+  soaked sponge, a dry Gotchii) a press leaves the thing there. On the table beside the host, a press always does.
+- A slot holds one thing. Nothing is booked: `it.slot` of the guests says who is where.
+- A guest goes where its host goes, in the hands too, and can be taken out of a host that the other hand holds. `interactables.pick` finds a
+  guest before its host. While he turns inside-out, Gotchii throws off what lies over him, and he takes nothing until he is back.
+- An object's builder gets `lies` (the slot, or null) in `userData.show`, for a thing that looks different there (the towel).
+
+**The rule for every thing that is added**: it says which slots it offers and which it accepts, if any, and stays within its host's
+footprint there (half a centimetre over it at most). `scripts/check-slots.mjs` goes through them.
 
 ## 9. Gotchii and the care objects
 
@@ -709,6 +751,7 @@ emits `care` and makes him react at `point`. This call is the only way an object
   grab: { hands: 'one', pose: { one: 'grip' }, hold: { one: { offset, rotation } } },
   pickRadius: 4,
   footprint: { half: [4.8, 3.4] },       // §8.1
+  slots: { … }, fits: [ … ],             // §8.2
   build(ctx) → Object3D,                 // procedural low-poly mesh + pixel texture
   tip: [x, y, z], tipRadius: 2,          // the working point, in the object's frame
   needs: 'wet',                          // flag that must be set for `use` to work, or null
@@ -738,7 +781,7 @@ Rubbing means the tip is in contact (`gotchii.contact`) and moving faster than a
 ### 9.4 `game.objects`
 
 `list` (the six interactables, each with `.def`, `.flags`), `get(id)`, `reset()` (back to their
-spawns), `makeRoom()` (those that lie where Gotchii now sits move to the nearest free places), `state()` (`[{ id, position: [x,y,z], heldBy, flags }]`), `update(dt)`. **Kinematics,
+spawns), `makeRoom()` (those that lie where Gotchii now sits move to the nearest free places), `state()` (`[{ id, position: [x,y,z], heldBy, slot, flags }]`), `update(dt)`. **Kinematics,
 no physics engine**: a released object goes to its place on the grid (§8.1) and falls with gravity onto
 `scenes.current.supportAt(x, z)`, turning upright. Gotchii falls the same way, in his own package.
 
@@ -967,7 +1010,8 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/render/Pipeline.js`, `compositeShader.js`, `Marks.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
-| `src/world/placement.js`, `src/world/grid.js` | F | §8.1 |
+| `src/world/placement.js`, `src/world/grid.js`, `src/world/slots.js` | F | §8.1, §8.2 |
+| `scripts/check-slots.mjs` | integration | every slot: the hint, filling it, carrying the host, taking the thing out, reload, resets (§8.2); `--query "k=v"` adds URL parameters |
 | `scripts/check-placement.mjs`, `scripts/lib/overlap.mjs` | integration | every thing dropped on every other one, no room, resets, old saves, the drawn grid; overlaps measured on the meshes (§8.1) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |

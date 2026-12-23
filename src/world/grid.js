@@ -2,12 +2,14 @@ import * as THREE from 'three';
 
 /**
  * The placement grid made visible, for debugging only (ARCHITECTURE §8.1): each square by who has it, the footprint of
- * each thing as a line, and where what is held would go. The colours differ in lightness too, for the colour-weak views.
+ * each thing as a line, the open slots as small diamonds, and where what is held would go. The colours differ in lightness too, for the colour-weak views.
  */
 
 const COLORS = { free: '#5c8cff', taken: '#ff9a2e', fixed: '#54421f', closed: '#1d2030', next: '#ffffff' };
 const HEIGHT = 0.1;
 const GAP = 0.25;
+/** The small diamond that marks a slot, at its height. */
+const SLOT = { half: [1.2, 1.2] };
 
 export function createGrid(game) {
   const group = new THREE.Group();
@@ -63,7 +65,11 @@ export function createGrid(game) {
       }
       const prints = game.interactables.list().flatMap((it) => {
         const spot = placement.standing(it);
-        return spot ? [corners(it.footprint, spot)] : [];
+        const marks = (it.fits ?? []).filter((fit) => !fit.beside && game.slots.open(it, fit.slot)).map((fit) => {
+          const [x, y, z] = game.slots.matrix(it, fit.slot).elements.slice(12);
+          return { y, at: corners(SLOT, { x, z, yaw: Math.PI / 4 }) };
+        });
+        return spot ? [{ y: HEIGHT + 0.05, at: corners(it.footprint, spot) }, ...marks] : marks;
       });
       const now = JSON.stringify([kinds, prints]);
       if (now === drawn) return;
@@ -80,7 +86,7 @@ export function createGrid(game) {
         }
       });
       draw(tiles.geometry, points, tints);
-      draw(lines.geometry, prints.flatMap((print) => print.flatMap(([x, z], i) => [x, HEIGHT + 0.05, z, print[(i + 1) % 4][0], HEIGHT + 0.05, print[(i + 1) % 4][1]])));
+      draw(lines.geometry, prints.flatMap(({ y, at }) => at.flatMap(([x, z], i) => [x, y, z, at[(i + 1) % 4][0], y, at[(i + 1) % 4][1]])));
     },
   };
 }

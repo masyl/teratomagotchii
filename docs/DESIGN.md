@@ -267,3 +267,10 @@ The concept is in [PLACEMENT.md](PLACEMENT.md). What the build settles on top of
 6. **Resets.** "Gotchii" puts him back at his place, and what lies there moves aside. "Scene" puts every object back; Gotchii stays where he is unless he sits on
    one of their places, then he goes back to his.
 7. **His hair** may hang a little over what lies beside him.
+8. **A use comes before a place** (slots, P.2). The same click can mean "use it there" and "leave it there". It uses the thing as long as that does something; a full
+   spoon, a soaked sponge, or the towel on a dry Gotchii stays there. Beside the bowl or the basin, on the table, a click always leaves it. `Q` always does.
+9. **The hint of a use** stays the line around the thing that is used on (the bowl, Gotchii); the line around the held thing's own shape is kept for the places
+   where it will stay. Both at once would be hard to read.
+10. **What lies in something joins it**: a sponge left in the water is soaked, a spoon left in the mush comes out full, and both go along when the basin or the bowl is carried.
+11. **The towel over Gotchii** changes nothing for him; it leaves his face free and slips off when he turns inside-out.
+12. **The brush beside him** lies on the table, handle to the player, when there is room on that side.

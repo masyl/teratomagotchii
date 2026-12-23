@@ -12,7 +12,7 @@ import { createDrips } from './Drips.js';
 const UP = new THREE.Vector3(0, 1, 0);
 
 export function createObjects(game) {
-  const { scenes, interactables, world, events, placement } = game;
+  const { scenes, interactables, world, events, placement, slots } = game;
   const drips = createDrips(game);
   let time = 0;
 
@@ -20,6 +20,9 @@ export function createObjects(game) {
   const _surface = new THREE.Vector3();
   const _mouth = new THREE.Vector3();
   const _q = new THREE.Quaternion();
+  const _m = new THREE.Matrix4();
+  const _seat = new THREE.Vector3();
+  const _one = new THREE.Vector3();
   const _sphere = new THREE.Sphere();
   const _plane = new THREE.Plane();
 
@@ -37,12 +40,27 @@ export function createObjects(game) {
       kind: 'object',
       nameKey: def.nameKey,
       object3D,
-      pickRadius: def.pickRadius,
+      /** In a slot it is found by the part that sticks out, so its host can still be pointed at. */
+      get pickRadius() {
+        return slots.fitOf(it, it.slot)?.pick.radius ?? def.pickRadius;
+      },
+      pickCenter(target) {
+        const pick = slots.fitOf(it, it.slot)?.pick;
+        if (!pick) return object3D.getWorldPosition(target);
+        object3D.updateMatrixWorld(true);
+        return object3D.localToWorld(target.fromArray(pick.at));
+      },
       grab: { forceMode: null, depthBias: 0, ...def.grab },
       touch: null,
       footprint: { middle: def.rest, ...def.footprint },
       /** Where it lies, or is on its way to: { x, z, yaw }; null when it is nowhere on the grid. */
       spot: null,
+      /** The slot of another thing it sits in, or is on its way to ('bowl.mush'), instead of a spot (§8.2). */
+      slot: null,
+      slots: def.slots,
+      /** Where its slots are: its body, which stays upright in a hand. */
+      seat: (name, target) => (object3D.updateMatrixWorld(true), target.copy(body.matrixWorld)),
+      fits: def.fits,
       /** The turn it would lie down with. */
       restYaw: () => pointing(it),
       def,
@@ -57,7 +75,9 @@ export function createObjects(game) {
       },
       onGrab: () => {
         it.lastTip = null;
-        it.dipped = false;
+        // Taken out of the water or the mush, it comes out as it does after a dip.
+        it.dipped = !!it.slot && inContent(it);
+        it.slot = null;
         it.spread = 1;
         it.speed = 0;
         it.heldFor = 0;
@@ -112,13 +132,73 @@ export function createObjects(game) {
     it.yaw = pointing(it);
     it.object3D.quaternion.multiply(it.body.quaternion);
     it.body.quaternion.identity();
+    it.falling = true;
+    it.lying = false;
+    it.fall = 0;
+    it.moved = true;
+    if (spot?.slot) {
+      Object.assign(it, { slot: spot.slot, spot: null });
+      return;
+    }
+    if (spot) spot = { x: spot.x, z: spot.z, yaw: spot.yaw };
     it.spot = spot ?? placement.find(it, { x: position.x, z: position.z, yaw: it.yaw });
     if (it.spot) it.yaw = it.spot.yaw;
-    it.moved = true;
     it.hops = !!it.spot && placement.crosses(it, position, it.spot);
+  }
+
+  /** Whether the slot it is in is the content of the container that it takes from. */
+  const inContent = (it) => !!slots.fitOf(it, it.slot)?.content;
+
+  /** Into its slot: over it first, then down. From then on it goes where its host goes. */
+  function sit(it, dt) {
+    const { position, quaternion } = it.object3D;
+    slots.matrix(it, it.slot, _m).decompose(_seat, _q, _one);
+    if (!it.lying) {
+      const ease = 1 - Math.exp(-MOTION.settle * dt);
+      position.x += (_seat.x - position.x) * ease;
+      position.z += (_seat.z - position.z) * ease;
+      quaternion.slerp(_q, ease);
+      if (Math.hypot(position.x - _seat.x, position.z - _seat.z) > 1) {
+        position.y = Math.max(position.y, damp(position.y, _seat.y + MOTION.over, MOTION.settle * 2, dt));
+        return;
+      }
+      it.fall += MOTION.gravity * dt;
+      position.y = Math.max(_seat.y, position.y - it.fall * dt);
+      if (position.y > _seat.y) return;
+      if (it.falling) arrive(it);
+      if (quaternion.angleTo(_q) > 0.02 || Math.hypot(position.x - _seat.x, position.z - _seat.z) > 0.05) return;
+      it.lying = true;
+    }
+    position.copy(_seat);
+    quaternion.copy(_q);
+    it.object3D.updateMatrixWorld(true);
+  }
+
+  /** It is in its slot: what lies in the water is wet, what stands in the mush is loaded. */
+  function arrive(it) {
+    const { id, fall: speed } = it;
+    it.falling = false;
     it.fall = 0;
-    it.lying = false;
-    it.falling = true;
+    if (!inContent(it)) {
+      events.emit('land', { id, speed });
+      return;
+    }
+    fill(it);
+    if (!it.dipped) events.emit('dip', { id, into: it.def.takes.from, dipped: true, speed });
+    it.dipped = true;
+  }
+
+  function fill(it) {
+    it.flags[it.def.takes.flag] = true;
+    it.charge = 1;
+  }
+
+  /** Out of its slot, onto the table: over the thing it sat on. */
+  function slipOff(it) {
+    it.slot = null;
+    release(it, null);
+    it.hops = true;
+    if (!it.spot) reset(); // no room at all
   }
 
   /** Down onto its place, turning upright on the way; over what stands between, not through it. */
@@ -161,8 +241,7 @@ export function createObjects(game) {
     const container = get(takes.from);
     const dipped = isDipped(tip, container);
     if (dipped) {
-      it.flags[takes.flag] = true;
-      it.charge = 1;
+      fill(it);
       if (!it.dipped && container.def.gives === 'wet') drips.emit(tip, { count: 5, burst: 45 });
     }
     if (dipped !== it.dipped) events.emit('dip', { id: it.id, into: container.id, dipped, speed: it.speed });
@@ -220,6 +299,7 @@ export function createObjects(game) {
       flags: it.flags,
       charge: it.charge,
       hold: [null, 'one', 'two'][it.heldBy.length],
+      lies: it.slot,
       width: (it.def.grab.width ?? 0) * it.spread,
       time,
     });
@@ -242,20 +322,30 @@ export function createObjects(game) {
   }
 
   /**
-   * Lay things down at rest, each at the place it asks for (`places`: thing → { x, z, yaw, moved, flags, charge }), or
-   * the nearest free one: first those that get what they ask for, then the largest. → false when one found no room.
+   * Lay things down at rest, each at the place it asks for (`places`: thing → { x, z, yaw, slot, moved, flags, charge }), or
+   * the nearest free one: first those that get what they ask for, then the largest, last what sits in another thing. → false
+   * when one found no room.
    */
   function arrange(places) {
-    for (const it of places.keys()) it.spot = null;
+    for (const it of places.keys()) it.spot = it.slot = null;
     const area = (it) => it.footprint.half[0] * it.footprint.half[1];
     const waiting = [];
+    const seated = [];
     const put = (it, place, spot, moved) => lay(it, { ...place, spot, moved });
     for (const [it, place] of [...places].sort(([a], [b]) => area(b) - area(a))) {
+      if (place.slot) {
+        seated.push([it, place]);
+        continue;
+      }
       const spot = placement.find(it, place);
       if (spot && Math.hypot(spot.x - place.x, spot.z - place.z) < 0.01) put(it, place, spot, place.moved);
       else waiting.push([it, place]);
     }
     let fits = true;
+    for (const [it, place] of seated) {
+      if (slots.open(it, place.slot)) put(it, place, { slot: place.slot }, true);
+      else waiting.push([it, place]);
+    }
     for (const [it, place] of waiting) {
       const spot = placement.find(it, place);
       if (spot) put(it, place, spot, true);
@@ -266,12 +356,15 @@ export function createObjects(game) {
 
   /** Put it there now, at rest, with these flags. */
   function lay(it, { spot, moved, flags = {}, charge = 0 }) {
-    const { x, z, yaw } = spot;
-    it.object3D.position.set(x, (scenes.current.supportAt(x, z) ?? 0) + it.def.rest, z);
-    it.object3D.quaternion.setFromAxisAngle(UP, yaw);
+    const { slot = null, x, z, yaw = 0 } = spot;
+    if (slot) slots.matrix(it, slot, _m).decompose(it.object3D.position, it.object3D.quaternion, _one);
+    else {
+      it.object3D.position.set(x, (scenes.current.supportAt(x, z) ?? 0) + it.def.rest, z);
+      it.object3D.quaternion.setFromAxisAngle(UP, yaw);
+    }
     it.body.quaternion.identity();
     for (const flag of Object.keys(it.flags)) it.flags[flag] = !!flags[flag];
-    Object.assign(it, { spot, moved, charge, fall: 0, yaw, lying: true, falling: false, lastTip: null, dipped: false, offered: false });
+    Object.assign(it, { spot: slot ? null : spot, slot, moved, charge, fall: 0, yaw, lying: true, falling: false, lastTip: null, dipped: false, offered: false });
     show(it);
   }
 
@@ -288,10 +381,15 @@ export function createObjects(game) {
     const { x, z } = it.object3D.position;
     const held = it.heldBy.length > 0;
     const spot = held || !it.spot ? [x, z, pointing(it)] : [it.spot.x, it.spot.z, it.spot.yaw];
-    // Never moved: its place may be another one on another screen.
-    return { spot: held || it.moved ? spot : null, flags: { ...it.flags }, charge: it.charge };
+    // Never moved: its place may be another one on another screen. In a slot: that, and where it is, should the slot be gone.
+    return { spot: held || it.moved ? spot : null, ...(it.slot && { slot: it.slot }), flags: { ...it.flags }, charge: it.charge };
   }
 
+  // Turned inside-out he gives no hold to what lies over him.
+  events.on('flip', () => {
+    const him = interactables.get('gotchii');
+    for (const it of list) if (him && it.slot && slots.hostOf(it) === him) slipOff(it);
+  });
   reset();
   game.store.register('objects', {
     version: 1,
@@ -299,12 +397,12 @@ export function createObjects(game) {
     load(data) {
       const known = list.filter((it) => data[it.id]);
       for (const { id } of known) {
-        const { spot, flags, charge } = data[id];
-        if (![charge, ...(spot ?? [0, 0, 0])].every(Number.isFinite) || !flags) throw new Error(`"${id}" makes no sense`);
+        const { spot, slot = '', flags, charge } = data[id];
+        if (typeof slot !== 'string' || ![charge, ...(spot ?? [0, 0, 0])].every(Number.isFinite) || !flags) throw new Error(`"${id}" makes no sense`);
       }
       const places = new Map(list.map((it) => {
-        const { spot, flags, charge } = data[it.id] ?? {};
-        const place = spot ? { x: spot[0], z: spot[1], yaw: spot[2], moved: true } : home(it);
+        const { spot, slot, flags, charge } = data[it.id] ?? {};
+        const place = spot ? { x: spot[0], z: spot[1], yaw: spot[2], slot, moved: true } : home(it);
         return [it, { ...place, flags, charge: clamp(charge ?? 0) }];
       }));
       if (!arrange(places)) reset();
@@ -316,13 +414,17 @@ export function createObjects(game) {
     reset,
     makeRoom,
     state: () =>
-      list.map((it) => ({ id: it.id, position: it.object3D.position.toArray(), heldBy: [...it.heldBy], flags: { ...it.flags } })),
+      list.map((it) => ({ id: it.id, position: it.object3D.position.toArray(), heldBy: [...it.heldBy], slot: it.slot, flags: { ...it.flags } })),
     update(dt) {
       if (dt <= 0) return;
       time += dt;
       for (const it of list) {
         if (it.heldBy.length) handle(it, dt);
-        else if (!it.lying) drop(it, dt);
+        else if (!it.lying && !it.slot) drop(it, dt);
+      }
+      // After their hosts, which may be on their way too.
+      for (const it of list) {
+        if (it.slot) sit(it, dt);
         show(it);
       }
       drips.update(dt);

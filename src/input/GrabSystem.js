@@ -27,6 +27,10 @@ const TAP_MOVE = 2;
 /** A hand takes or puts down on arrival, or after this long, s. */
 const ARRIVE_AFTER = 0.15;
 const ARRIVED = 2;
+/** Over a slot the hand lets go this far above where the thing will lie, cm. */
+const ABOVE_SLOT = 2;
+/** While it only points at one, it waits this far to the hand's own side, above and before it, so that neither the thing nor the arm covers the hint, cm. */
+const BEFORE_SLOT = [7, 3, 9];
 /** Longest way to a free place that is not under the pointer, s, and how near counts as over it, cm. */
 const GUIDE_TIME = 0.45;
 const GUIDED = 1;
@@ -64,6 +68,8 @@ export class GrabSystem {
     this.targets = { left: null, right: null };
     /** Where what each hand holds would go if it were put down now: { it, x, z, yaw } or null. */
     this.landings = { left: null, right: null };
+    /** What each driven hand points at. */
+    this.spots = { left: null, right: null };
     this.shakes = { left: 0, right: 0 };
     this.wander = 0;
     this.facings = { left: [0, 0, 0], right: [0, 0, 0] };
@@ -80,6 +86,7 @@ export class GrabSystem {
     /** The thing a new press would make each hand act on. */
     this.decided = { left: null, right: null };
     this.landings = { left: null, right: null };
+    this.spots = { left: null, right: null };
     const groups = this.groups();
     this.handOver(groups);
     this.runTasks(dt);
@@ -157,7 +164,8 @@ export class GrabSystem {
     const spot = this.aim.resolve(intent, (it) => sides.some((side) => {
       const hold = this.holds.of(side);
       return hold && dipsIn(hold, it) && !it.heldBy.some((s) => sides.includes(s));
-    }));
+    }), sides);
+    for (const side of sides) this.spots[side] = spot;
     const pressed = intent.press && !keys.some((id) => this.down.has(id));
     const plan = this.decide(group, spot);
     for (const side of plan.hands) this.decided[side] = plan.it;
@@ -209,6 +217,8 @@ export class GrabSystem {
       return plan(places.every((place) => place.spot !== null) ? 'place' : 'full', { places });
     };
 
+    // A slot of the thing it is on or near takes it, unless a press still does something there (ARCHITECTURE §8.2).
+    if (this.seatFor(holding, spot)) return down();
     if (!it) return holding.length ? down() : plan(null);
     if (isFixture(it)) {
       // One finger does it: the nearer free hand's. With none free, nothing happens and nothing is dropped.
@@ -342,9 +352,16 @@ export class GrabSystem {
     this.tasks.push({ kind: 'take', it, sides, t: 0 });
   }
 
-  /** Where each of `holding` goes when it is put down at `spot`: the nearest free place, or null when there is no room. */
+  /** The place of the one held thing in relation to what `spot` is on or near, or null. Two things at once go side by side. */
+  seatFor(holding, spot, options) {
+    return holding.length === 1 && spot ? this.game.slots.find(holding[0].it, spot, options) : null;
+  }
+
+  /** Where each of `holding` goes when it is put down at `spot`: a slot, else the nearest free place, or null when there is no room. */
   placesFor(holding, spot) {
     const { placement } = this.game;
+    const seat = this.seatFor(holding, spot);
+    if (seat) return [{ hold: holding[0], point: spot.point.clone(), spot: seat }];
     const also = [];
     return holding.map((hold) => {
       const { it } = hold;
@@ -360,7 +377,7 @@ export class GrabSystem {
   /** Lower what is held over its place and let go there. */
   place(places, { ray }) {
     for (const { hold, point, spot } of places) {
-      const height = hold.it.pickRadius * 0.5;
+      const height = spot?.slot ? spot.y + ABOVE_SLOT : hold.it.pickRadius * 0.5;
       const over = spot ? new THREE.Vector3(spot.x, height, spot.z) : this.aim.lifted(point, ray, height);
       this.tasks.push({ kind: 'place', hold, sides: [...hold.sides], t: 0, point: over, spot });
     }
@@ -405,6 +422,13 @@ export class GrabSystem {
   placeTask({ hold, sides, t, point, spot }) {
     if (!this.holds.all().includes(hold)) return true;
     const { position } = hold.it.object3D;
+    if (spot?.slot) {
+      if (!this.game.slots.open(hold.it, spot.slot)) {
+        this.release(hold); // taken or shut meanwhile
+        return true;
+      }
+      point.setFromMatrixPosition(this.game.slots.matrix(hold.it, spot.slot)).y += ABOVE_SLOT; // it may move, in the other hand
+    }
     const goal = point.clone();
     const beside = Math.hypot(position.x - point.x, position.z - point.z);
     if (spot && beside > GUIDED * 3) goal.y = Math.max(goal.y, position.y); // across first, then down
@@ -430,11 +454,12 @@ export class GrabSystem {
   }
 
   /**
-   * Let go. Without a `spot` it goes to the free place nearest to where it is; when there is none the hand keeps it and
+   * Let go. Without a `spot` it goes to the slot it is over, else to the free place nearest to where it is; when there is none the hand keeps it and
    * says so, unless `force`: then whoever forces it lays it down. → whether it let go.
    */
   release(hold, { spot, force = false } = {}) {
     const { it, sides } = hold;
+    if (!spot && !force) spot = this.seatFor([hold], this.spots[sides[0]], { leave: true });
     if (!spot && it.footprint) {
       const { x, z } = it.object3D.position;
       spot = this.game.placement.find(it, { x, z, yaw: it.restYaw?.() ?? 0 });
@@ -579,11 +604,20 @@ export class GrabSystem {
       // A thing that says nothing of its surface is only a sphere around it: dip toward its middle.
       if (on.touch) goal.addScaledVector(middle.sub(contact).normalize(), SINK.tool);
       else if (!on.surfacePoint) goal.lerp(middle, 0.7);
+    } else if (this.landings[hold.sides[0]]?.slot) {
+      this.beforeSlot(goal, this.landings[hold.sides[0]], signOf(hold.sides[0]));
     } else if (!exact) {
       if (it) goal.addScaledVector(ray.direction, -this.game.config.hand.hover);
       else this.aim.lifted(goal, ray, CARRY, goal);
     }
     this.aimHeld(hold, goal, true, it || exact ? -Infinity : PALM_ABOVE);
+  }
+
+  /** `goal`, moved to wait before the slot; it still follows the pointer a little. */
+  beforeSlot(goal, { x, y, z }, side) {
+    const [aside, above, before] = BEFORE_SLOT;
+    goal.set(lerp(goal.x, x, 0.5) + side * aside, y + above, Math.max(goal.z, lerp(goal.z, z, 0.5) + before));
+    return goal;
   }
 
   aimHeld(hold, point, useTip, lowest = -Infinity) {
@@ -604,7 +638,9 @@ export class GrabSystem {
     }
     const { bounds } = this.game.scenes.current;
     const lift = hold.it.pickRadius * 0.8 + 3;
-    const goal = exact ? point.clone() : this.aim.lifted(point, ray, it ? hold.it.pickRadius : lift);
+    const seat = this.landings.left?.slot ? this.landings.left : null;
+    const goal = exact || seat ? point.clone() : this.aim.lifted(point, ray, it ? hold.it.pickRadius : lift);
+    if (seat) this.beforeSlot(goal, seat, 0);
     goal.z = Math.max(goal.z, bounds.minZ + hold.it.pickRadius);
     this.aimPair(hold, goal);
   }

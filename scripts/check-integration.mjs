@@ -1177,6 +1177,51 @@ async function suite(h, size, narrow) {
     return went;
   });
 
+  await check(`29 slots: a hint where the thing will lie, a click leaves it there, it goes along, a reload keeps it${tag}`, async () => {
+    const move = async (target) => {
+      const { x, y } = await g((game, target) => game.debug.screenOf(target), target);
+      await h.page.mouse.move(x, y);
+      return g((game) => (game.time.advance(0.6), { marked: game.pipeline.marked.map((o) => o.name), slot: game.controls.landing('right')?.slot ?? null }));
+    };
+    const click = async (target) => {
+      await move(target);
+      await h.page.mouse.down();
+      await g((game) => (game.time.advance(0.12), null));
+      await h.page.mouse.up();
+      return g((game) => (game.time.advance(1), game.state().controls.holding));
+    };
+    const lies = () => g((game) => Object.fromEntries(game.state().objects.filter((o) => o.slot).map((o) => [o.id, o.slot])));
+    await g(installOverlap);
+    await g(() => play.fresh('right'));
+    assert.equal((await click('spoon')).right, 'spoon');
+    assert.deepEqual(await move('bowl'), { marked: ['bowl'], slot: null }, 'an empty spoon is dipped');
+    await click('bowl');
+    assert.deepEqual(await move('bowl'), { marked: ['ghost-spoon'], slot: 'bowl.mush' }, 'a full one is left there');
+    await h.shot(`slots-hint${narrow ? '-390x844' : ''}`);
+    assert.deepEqual(await click('bowl'), NONE);
+    await click('sponge');
+    await click('basin');
+    await click('basin');
+    await click('towel');
+    assert.deepEqual(await move([4, 0, 14]), { marked: [], slot: null }, 'the free table has no hint');
+    assert.deepEqual(await move('gotchii'), { marked: ['ghost-towel'], slot: 'gotchii.top' });
+    await click('gotchii');
+    const all = { spoon: 'bowl.mush', sponge: 'basin.water', towel: 'gotchii.top' };
+    assert.deepEqual([await lies(), await g(() => solid.faults())], [all, []]);
+    await move([4, 0, 14]);
+    await h.shot(`slots${narrow ? '-390x844' : ''}`);
+    await g((game) => game.store.save());
+    await h.page.reload();
+    await h.page.waitForFunction(() => window.__game?.ready);
+    await g((game) => game.ready.then(() => null));
+    await g(install);
+    await g(installOverlap);
+    assert.deepEqual([await lies(), await g(() => solid.faults())], [all, []], 'after a reload');
+    await g((game) => (game.sound.footsteps.set(false), game.reset.scene()));
+    assert.deepEqual(await lies(), {}, 'after a reset');
+    await g(() => play.fresh('right'));
+  });
+
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {
     const read = () => g((game) => ({ on: game.sound.state().footsteps, walking: game.sound.footsteps.walking, next: game.sound.footsteps.next() }));
     await g((game) => (game.sound.reset(), game.sound.setVolume(1), game.sound.footsteps.set(false), null));
@@ -1280,7 +1325,8 @@ try {
           play.tap(target, 1.5);
           game.controls.drop('all');
           game.time.advance(1.5);
-          out.rests.push([id, ...game.objects.get(id).object3D.position.toArray()]);
+          // (In a corner that is the basin's or the bowl's, the sponge may go to its rim.)
+          if (!game.objects.get(id).slot) out.rests.push([id, ...game.objects.get(id).object3D.position.toArray()]);
         }
       }
       play.fresh('right');
