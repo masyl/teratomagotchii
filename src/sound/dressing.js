@@ -19,7 +19,7 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
     },
   },
   'hat.land': {
-    gain: 0.9,
+    gain: 1.2,
     build(v, t, { strength, pitch }) {
       const loud = impact(strength);
       puff(v, t, 'brown', 2.2 * loud, 0.008, 0.1, { type: 'lowpass', from: 340 * pitch, to: 110 });
@@ -52,7 +52,7 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
   // --- The sock: thinner wool, and elastic at the top ---
   'sock.grab': { gain: 1, build: (v, t, { pitch }) => rustle(v, t, 3, 0.12, 0.7, pitch * 0.85) },
   'sock.land': {
-    gain: 1,
+    gain: 1.4,
     build(v, t, { strength, pitch }) {
       const loud = impact(strength);
       puff(v, t, 'brown', 1.6 * loud, 0.006, 0.07, { type: 'lowpass', from: 380 * pitch, to: 140 });
