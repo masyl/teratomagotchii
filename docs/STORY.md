@@ -442,3 +442,15 @@ Noted by the session, not decided by the owner:
   back", no count of days away.
 - It carries what the game wrote for him, not what he wrote himself: his own pages need not leave
   his device for it.
+
+**Backfilled pages are marked** (decided by the owner)
+
+A page or an entry the game filled in is marked as such in the data, and shows it: the journal has a
+visual vocabulary of its own that tells the player "this was backfilled". In the language the mark is
+a fact like another, so a story can tell the two apart:
+
+```
+Got The Phone is Backfilled.
+```
+
+Still open: whether a story or the schedule, reading the player's mood, counts backfilled pages.
