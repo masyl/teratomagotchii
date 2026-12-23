@@ -769,6 +769,23 @@ Decisions taken (all provisional):
 4. **The TV stands beside the door**, on a crate with the console in it, turned to Gotchii and Toma.
 5. **The eye gets used to the dark** there, as on the bed.
 
+### The small TV and its game, 2026-12-23
+
+The words it was built from (docs/SCENES.md, parts 4, 5 and 6; a plan, not yet confirmed by the owner):
+
+> Play the old console; a second controller is "his".
+
+> The console only runs with the TV on; its glow is the scene's second light.
+
+> A two-player game inside the game
+
+Decisions taken (all provisional):
+
+1. **A ball between two players**, one button each, three points: a hand against a round thing with hair. No words on the screen, so that it needs no translation and can be read at the largest pixels.
+2. **Gotchii really plays**: what counts is when he hits his controller. He is given a little more time than the player, because he does not look at the screen. He wins now and then.
+3. **When he wins he bobs up and babbles; when he loses he sags.** Nothing else depends on it.
+4. **The TV is off at first**, and "Reset › Scene" puts it out. It keeps burning when one goes elsewhere.
+
 ## 33. The wool hat, 2026-12-23
 
 The words of the plan the owner approved (SCENES.md, verbatim):
@@ -813,3 +830,40 @@ There are no words of the owner's for this; the controls were gone through with 
 2. **Held sideways, the action button is at the lower right**, beside the arrow, under the thumb, not in the middle of the table.
 3. **The debug panel leaves the lowest row free** on a phone. It has no button of its own there: it opens with `?hud=1` in the address, or with H on a keyboard.
 4. **A close-up leaves a strip free under it** on an upright phone, 42 px high, to tap beside it with the thumb, and takes nearly the whole width instead.
+
+## 36. The comb, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> A fine comb: partings and styles where the brush only untangles.
+>
+> After brushing, the comb sets a style (parted, spiked, flat). Before brushing it snags.
+
+Decisions taken (all provisional):
+
+1. **The button chooses the style**, and says which it is: "Comb: parting", "Comb: spikes", "Comb: flat".
+2. **Each blotch of hair is combed by itself**, so he can have a parting on top and spikes at the side.
+3. **It snags as long as his hair is more than a little tangled.** That costs him a jerk, never harm; the brush is the way out.
+4. **A style lasts about eight minutes**, thirty when it was combed damp (the plant mister). Washing him, brushing him or neglect undoes it.
+5. **A hat leaves hat hair**: the hair under it lies flat for a while.
+6. **"Reset › Gotchii" gives him his own hair back**; "Reset › Scene" does not touch it.
+
+## 37. The hair scissors, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> Cut his hair blotches. It grows back, slowly, not always where it was.
+>
+> Trim a blotch of hair. Cut hair falls on him and around (dirt ↑) and has to be cleaned up.
+>
+> Cut eye holes; the costume now fits. It cannot be undone.
+
+Decisions taken (all provisional):
+
+1. **They cut hair, and wool, and nothing else.** On his skin they snip in the air: he cannot be hurt.
+2. **Each snip takes about half of the length** where they are, so a haircut has a shape and can go wrong.
+3. **Ten minutes to grow back.** About a third of the locks cut to the skin comes up a little beside its patch, and stays there until "Reset › Gotchii".
+4. **Cleaning up**: wipe the table with a bare hand, or go over it with the sponge, the towel or the brush. What falls on him is ordinary dirt, for the sponge. Hair left lying near him makes him dirtier.
+5. **Short hair tangles slower.** That is the reward.
+6. **Two eye holes in the hat with one cut.** Then he looks out of it instead of freezing. In the game nothing undoes it; "Reset › Scene", which is the first state by definition, brings a new hat.
+7. **The sock cannot be cut**: it has its hole already.

@@ -120,6 +120,9 @@ function behave(game, it) {
       const far = Math.hypot(x - to.x, z - to.z);
       if (far < best) [best, found] = [far, other];
     }
+    // Cut hair on the table, where that is nearer.
+    const tuft = game.objects.tufts?.near(to, best);
+    if (tuft) return v.copy(tuft);
     return found && (found.id === 'gotchii' ? game.gotchii.center(v) : v.copy(found.object3D.position));
   }
 

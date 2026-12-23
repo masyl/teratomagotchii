@@ -8,6 +8,35 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: at the left and right of the panel there is only its frame, a tap there does nothing. On a phone held sideways the words on the calendar's circled days are too small to read; the line in the corner says them when a finger is on the day. Tried with simulated fingers in a desktop Chrome, not on a real phone.
 
+## 2026-12-23 · The hair scissors
+
+- Hair scissors with orange rings lie before the wardrobe mirror, at the back. Press them on Gotchii's hair and they snip, again and again; the button (or F) snips once. On his skin they cut nothing.
+- Cut hair falls on him, which is dirt, and on the table around him. Wipe it off the table with a bare hand held down, or go over it with the sponge, the towel or the brush. The hand fan blows it away. Hair left lying near him makes him dirtier.
+- Short hair tangles much slower.
+- It grows back in about ten minutes, and some of it comes up beside where it was.
+- Press the scissors on the wool hat: two holes for his eyes. Pull it down over his face then, and he looks out. Only "Reset › Scene" brings a whole hat.
+- The haircut and the hair on the table are still there when you come back another day.
+
+Known rough edges: the hand hides part of his head while it cuts. On a phone his head is small, so a single patch is hard to aim at. The sock cannot be cut: it has its hole already. Nobody has heard the sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
+
+## 2026-12-23 · The small TV and its game
+
+- On the rug by the door, touch the small TV with a free hand: it goes on. Its bluish light flickers on the rug, on Gotchii and on your hands. Touch it again to put it out.
+- With the TV on, the console runs. Put the green controller in front of Gotchii, take the grey one in both hands, and press its buttons (the button at the bottom, or F).
+- It is a tiny game for two: a ball flies between a hand, that is you, and a round thing with hair. Press when the ball reaches you. Three points win.
+- Gotchii plays with what he really hammers on his controller. Now and then he wins, and is pleased.
+
+Known rough edges: he looks at his controller or at you, not at the screen. On a phone your left hand covers part of Gotchii while you play, and the TV stands at the right edge of the picture. The game has no
+levels and keeps no record. Nobody has heard its sounds, and nobody has played it with real fingers: how hard it is was only tried by a program. Checked in a desktop Chrome at desktop and phone sizes.
+## 2026-12-23 · The comb
+
+- A pink comb lies before the wardrobe mirror. Rub it over Gotchii's hair to give him a style: a parting, spikes, or flat. The button (or F) changes which.
+- Brush him first. In tangled hair the comb snags, and he jerks.
+- Each patch of hair is combed by itself, so he can have a parting on top and spikes at the side.
+- A style lasts about eight minutes. Spray him damp with the plant mister first and it goes faster and holds for half an hour. Water, the brush and tangles undo it; a hat or the sock leaves hat hair.
+- His style is kept when you come back another day. "Reset › Gotchii" gives him his own hair back.
+
+Known rough edges: the hand hides much of his head while it combs, so you see the style best when you take it away, or in the mirror. The patch low on his left is hard to reach. His mood does not exist yet, so he has no opinion. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
 ## 2026-12-23 · The phone held sideways
 
 - With the phone on its side, the sound and rendering menus ran off the bottom of the screen: the volume, the radio and four switches could not be reached. All menus fit now, and one that is still too long scrolls.

@@ -19,7 +19,7 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
     },
   },
   'hat.land': {
-    gain: 0.9,
+    gain: 1.2,
     build(v, t, { strength, pitch }) {
       const loud = impact(strength);
       puff(v, t, 'brown', 2.2 * loud, 0.008, 0.1, { type: 'lowpass', from: 340 * pitch, to: 110 });
@@ -52,7 +52,7 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
   // --- The sock: thinner wool, and elastic at the top ---
   'sock.grab': { gain: 1, build: (v, t, { pitch }) => rustle(v, t, 3, 0.12, 0.7, pitch * 0.85) },
   'sock.land': {
-    gain: 1,
+    gain: 1.4,
     build(v, t, { strength, pitch }) {
       const loud = impact(strength);
       puff(v, t, 'brown', 1.6 * loud, 0.006, 0.07, { type: 'lowpass', from: 380 * pitch, to: 140 });
@@ -82,6 +82,74 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
       ping(v, t + 0.2, 300 * pitch, 0.22, 0.05, { from: 0.5 }); // the elastic
     },
   },
+  // --- The comb: hard thin plastic ---
+  'comb.grab': { gain: 0.8, build: (v, t, { pitch }) => [0, 0.03, 0.055].forEach((at, i) => ping(v, t + at, (1500 + 260 * i) * pitch, 0.22, 0.02)) },
+  'comb.land': {
+    gain: 0.8,
+    build(v, t, { strength, pitch }) {
+      const loud = impact(strength);
+      strike(v, t, 1150 * pitch, 0.3 * loud, WOOD);
+      strike(v, t + 0.045 + 0.03 * strength, 1320 * pitch, 0.18 * loud, WOOD);
+    },
+  },
+  /** A thumb down the teeth. */
+  'comb.style': {
+    gain: 0.8,
+    build(v, t, { pitch }) {
+      for (let i = 0; i < 11; i++) ping(v, t + i * 0.021, (820 + 95 * i) * pitch, 0.2, 0.016);
+    },
+  },
+  /** One stroke of it through combed hair. */
+  'gotchii.comb': {
+    gain: 0.9,
+    build(v, t, { strength, pitch }) {
+      const loud = lerp(0.4, 1, strength);
+      puff(v, t, 'white', 1.2 * loud, 0.04, 0.13, { from: 4300 * pitch, Q: 0.9 });
+      for (let i = 0; i < 9; i++) puff(v, t + i * 0.013 + v.random(0, 0.006), 'white', 2.6 * loud * v.random(0.5, 1), 0.001, 0.008, { from: v.random(4200, 6800) * pitch, Q: 3 });
+    },
+  },
+  /** It catches: the teeth slip one by one, and he says so. */
+  'gotchii.snag': {
+    gain: 0.85,
+    build(v, t, { pitch, rough, muffled }) {
+      for (let i = 0; i < 4; i++) ping(v, t + i * 0.024, (640 - 60 * i) * pitch, 0.3, 0.018);
+      squeak(v, t + 0.09, { hertz: 700 * pitch, seconds: 0.1, loud: 0.5, bend: 1.6, rough, muffled });
+    },
+  },
+  // --- The scissors ---
+  'scissors.grab': {
+    gain: 0.8,
+    build(v, t, { pitch }) {
+      strike(v, t, 2100 * pitch, 0.2, METAL);
+      strike(v, t + 0.05, 1500 * pitch, 0.14, WOOD);
+    },
+  },
+  'scissors.land': {
+    gain: 0.8,
+    build(v, t, { strength, pitch }) {
+      const loud = impact(strength);
+      strike(v, t, 1700 * pitch, 0.22 * loud, METAL);
+      strike(v, t + 0.04, 900 * pitch, 0.25 * loud, WOOD);
+    },
+  },
+  /** Two blades along each other, and shut. */
+  'scissors.snip': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      puff(v, t, 'white', 0.8, 0.05, 0.03, { from: 3200 * pitch, to: 6200 * pitch, Q: 2 });
+      strike(v, t + 0.075, 3100 * pitch, 0.16, METAL);
+      puff(v, t + 0.075, 'white', 0.8, 0.001, 0.02, { from: 4800 * pitch, Q: 1.2 });
+    },
+  },
+  /** Through thick wool. */
+  'hat.cut': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      for (const at of [0, 0.16]) puff(v, t + at, 'pink', 1.3, 0.05, 0.05, { from: 900 * pitch, to: 2400 * pitch, Q: 1.4 });
+    },
+  },
+  /** Wiped off the table. */
+  'tufts.sweep': { gain: 1, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.9, 0.05, 0.1, { from: 1500 * pitch, to: 2600 * pitch, Q: 0.8 }) },
   // --- What he does in them ---
   /** The dark comes: a breath in, and it stays in. */
   'gotchii.freeze': {

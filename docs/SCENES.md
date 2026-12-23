@@ -69,8 +69,8 @@ Grab: one hand (1), two hands (2), either (1/2). "Forces" names the hand mode it
 | 16 | Snow globe | window | 1/2 (shake) | Shake and watch; a tiny house like theirs. |
 | 17 | Wool hat (released 2026-12-23) | mirror | 1/2 | A toque. Two hands put it on him properly. |
 | 18 | Sock (released 2026-12-23) | mirror | 1 | A sleeping bag, a costume, or a puppet on the other hand. |
-| 19 | Comb | mirror | 1 | A fine comb: partings and styles where the brush only untangles. |
-| 20 | Hair scissors | mirror | 1 | Cut his hair blotches. It grows back, slowly, not always where it was. |
+| 19 | Comb (released 2026-12-23) | mirror | 1 | A fine comb: partings and styles where the brush only untangles. |
+| 20 | Hair scissors (released 2026-12-23) | mirror | 1 | Cut his hair blotches. It grows back, slowly, not always where it was. |
 | 21 | Instant camera | mirror | 2 (forces both) | Take his portrait; the photo develops in the hand. |
 | 22 | Markers | floor | 1 | Draw on paper, on the photos, on him. |
 | 23 | Rubber ball | floor | 1 | Roll, bounce, fetch (he does not fetch; he may roll after it). |
@@ -141,13 +141,13 @@ Toma it is noted for that later step.
 | Tweezers + magnifying glass | Seeing the thing makes plucking exact; without it, misses hurt. | Waits for the tweezers. |
 | Clippers or tweezers + kidney dish (nightstand prop) | What is clipped or plucked goes in the dish, kept. A collection grows. | Waits for all three, and the place `nightstand`. |
 | Mister + window glass | Fog the pane; draw on it with a finger; Gotchii watches the drops run. | Waits for the place `window`. |
-| Mister + comb | Damp hair takes a style and holds it. | Waits for the comb. Damp hair is ready: the brush works faster on it. |
+| Mister + comb | Damp hair takes a style and holds it. | Built 2026-12-23. |
 | Mister + plant (window prop) | The plant grows over the days; one more living thing to keep. | Waits for the plant, and the place `window`. |
 | Magnifying glass + sunlight | A burning spot: scorch a mark on paper, pop a bubble. Never on him for long. | Built 2026-12-23, on paper and photos. Nothing makes bubbles yet. |
 | Hand fan + mister | A cool mist: the fastest way to bring a fever down. | Built 2026-12-23. A fever waits for health as a state. |
-| Hand fan + cut hair, snow globe, paper | It blows light things about: a mess, or a game. | Paper, photos, the ball and the globe’s snow: built 2026-12-23. Cut hair waits for the scissors. |
+| Hand fan + cut hair, snow globe, paper | It blows light things about: a mess, or a game. | Paper, photos, the ball and the globe’s snow: built 2026-12-23. Cut hair: built 2026-12-23. |
 | Hat + sock | A full outfit; the photo of it is worth keeping. | Built 2026-12-23; the photo of it is an ordinary photo. |
-| Scissors + sock or hat | Cut eye holes; the costume now fits. It cannot be undone. | Waits for the scissors. |
+| Scissors + sock or hat | Cut eye holes; the costume now fits. It cannot be undone. | The hat: built 2026-12-23 (only Reset › Scene brings a whole one). The sock has its hole from the start. |
 | Scissors + gauze | Cut the gauze to length; a neat end instead of a trailing one. | Waits for both. |
 | Camera + mirror | A photo that would include Toma: it comes out fogged where he stands. | Built 2026-12-23. |
 | Camera + markers | Write and draw on the developed photo; stick it on the mirror. | Built 2026-12-23, both halves. |
@@ -209,8 +209,8 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 4.0 (the place released 2026-12-23, with the instant camera, the wool hat and the sock; the comb is not built yet) | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
-| 4.1 | Hair scissors | Haircuts, hair that grows back, clean-up |
+| 4.0 (the place released 2026-12-23, with the instant camera, the wool hat, the sock and the comb) | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
+| 4.1 (released 2026-12-23) | Hair scissors | Haircuts, hair that grows back, clean-up |
 | 4.2 | Instant camera (released 2026-12-23, at the mirror since 4.0; a photo of the glass is fogged where Toma is. Photos can be stuck on the mirror since 2026-12-23) | Portraits kept and stuck on the mirror: a record of how he was cared for |
 | 4.3 | The sock puppet | One hand as a character (the first use of a hand with its own mind) |
 
@@ -219,7 +219,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | Release | Adds | Brings |
 | --- | --- | --- |
 | 5.0 (released 2026-12-23, with the two game controllers) | The `floor` scene with **rubber ball, markers** and paper | Play; drawing on paper and on him |
-| 5.1 | Game controller (on the rug since 5.0) and the small TV | A two-player game inside the game |
+| 5.1 (released 2026-12-23) | Game controller and the small TV | A two-player game inside the game |
 | 5.2 | The door: the footsteps stop here, the ball comes back, a note slides under | The house answers; the first indirect contact with a parent |
 | 5.3 (built 2026-12-23, with the markers carried from the rug) | Photos + markers | Captions and drawings on his portraits |
 

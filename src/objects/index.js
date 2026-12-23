@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp } from '../util/math.js';
 import { BED_DEFS } from './bed.js';
 import { MOTION, OBJECT_DEFS } from './defs.js';
+import { createTufts } from './tufts.js';
 import { createDrips } from './Drips.js';
 import { FLOOR_DEFS } from './floor.js';
 import { CANDIES, JAR } from './jar.js';
@@ -22,6 +23,7 @@ const TRIED_AT = 'desk';
 export function createObjects(game) {
   const { scenes, interactables, world, events, placement, slots } = game;
   const drips = createDrips(game);
+  const tufts = createTufts(game);
   let time = 0;
 
   const _v = new THREE.Vector3();
@@ -429,7 +431,7 @@ export function createObjects(game) {
     if (it.speed < MOTION.rubSpeed) return;
     const contact = gotchii.contact(tip, def.tipRadius);
     if (!contact || (def.use.zone && contact.zone !== def.use.zone)) return;
-    gotchii.applyCare({ kind: def.use.kind, amount: def.use.rate * dt, point: contact.point, tool: it.id, speed: it.speed });
+    gotchii.applyCare({ kind: def.use.kind, amount: def.use.rate * dt, point: contact.point, tool: it.id, speed: it.speed, ...it.own.how?.() });
     if (!def.use.lasts) return;
     it.charge = Math.max(0, it.charge - dt / def.use.lasts);
     if (it.charge === 0) flags[def.needs] = false;
@@ -691,7 +693,12 @@ export function createObjects(game) {
   return {
     list,
     get,
-    reset,
+    reset() {
+      reset();
+      tufts.reset();
+    },
+    /** Cut hair on the table (tufts.js). */
+    tufts,
     makeRoom,
     spawn,
     unspawn,
@@ -723,6 +730,7 @@ export function createObjects(game) {
         show(it);
       }
       drips.update(dt);
+      tufts.update(dt);
     },
   };
 }

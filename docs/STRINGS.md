@@ -231,7 +231,16 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.magnifier` | the magnifying glass | la loupe |
 | `object.globe` | Snow globe | Boule à neige |
 | `held.globe` | the snow globe | la boule à neige |
+| `object.telly` | Small TV | Petite télé |
 | `object.hat` | Wool hat | Tuque de laine |
 | `held.hat` | the wool hat | la tuque de laine |
 | `object.sock` | Sock | Chaussette |
 | `held.sock` | the sock | la chaussette |
+| `object.comb` | Comb | Peigne |
+| `held.comb` | the comb | le peigne |
+| `action.comb.part` | Comb: parting | Peigne : raie |
+| `action.comb.spike` | Comb: spikes | Peigne : en pics |
+| `action.comb.flat` | Comb: flat | Peigne : à plat |
+| `object.scissors` | Hair scissors | Ciseaux à cheveux |
+| `held.scissors` | the hair scissors | les ciseaux à cheveux |
+| `action.snip` | Snip | Couper |
