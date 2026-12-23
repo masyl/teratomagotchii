@@ -71,6 +71,8 @@ export const CARE = {
      * speed and at the end. His fatigue falls by `rests` a second, awake too, and `muffled` times that, and sleepier, with the box under the pillow.
      */
     music: { settles: 0.55, sway: 0.075, droop: [0.22, 0.8], rests: 1 / 200, muffled: 1.6, soothes: { mood: 1 / 90 } },
+    /** The snow globe while it snows in it and he sees it: he settles, and is a little less tired, per second. */
+    snow: { settles: 0.6, rests: 1 / 300, soothes: { mood: 1 / 60 } },
     /**
      * The flashlight. It goes through him where it comes from behind: from none to all of it between these two places of it to him (1: before
      * him, −1: behind him). `least`: how much of a light in his face he minds in a lit room.

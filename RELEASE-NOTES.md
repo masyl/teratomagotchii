@@ -7,10 +7,27 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - There is a fourth place in the bedroom: the rug by the door. Go there with the house button in the bar, or with G. Gotchii comes along as he is.
 - You sit on the floor. Before you is the bottom of the bedroom door, with a gap under it and the light of the hallway in the gap. It is on day and night.
 - The rubber ball, the markers, the paper and the two game controllers live here now, and are no longer in "Objects to try". Look left at the door, look right at an old small TV with a game console, and a cushion.
+- At the mirror the view is a little lower, so that what lies at the front edge of the trunk is not cut off.
 
-Known rough edges: if you had tried one of these objects on the desk, it is now on the rug, as new, and a drawing on the paper is gone. There is no water on the rug: ink on Gotchii is washed off at the desk. The TV and
+Known rough edges: if you had tried one of these objects on the desk, it is now on the rug, as new, and a drawing on the paper is gone. There is no water on the rug: ink on Gotchii is washed off at the desk, or bring the basin and the sponge. The TV and
 the console do nothing yet, and nothing comes from under the door yet. Checked in a desktop Chrome at desktop and phone sizes, day and night, not with real fingers.
 
+## 2026-12-23 · The snow globe
+
+- A snow globe, for the windowsill to come: a tiny house like theirs, with a light on. Try it on the desk with `?spawn=globe`, or with "Objects to try" in the debug panel (H).
+- Take it with one hand or with both, and move it quickly to and fro: it snows in it. With both hands it is a storm. The snow comes down for about seven seconds, then it lies.
+- When it snows near Gotchii he watches it, his lids come down, he breathes slowly, and he gets a little less tired.
+- The hand fan stirs the snow a little. Through the magnifying glass there is somebody at the window of the house.
+
+Known rough edges: held in one hand, the fingertips reach a little into the glass and hide part of the snow; put it down, or use both hands, to see all of it. The snow does not slide when the globe is tilted. On a phone the desk is crowded: a second thing to try can end up behind Gotchii, where it is hard to find. His mood does not exist yet, so that part waits. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+## 2026-12-23 · Carrying things from place to place
+
+- What you hold comes along when you go to another place: one thing in each hand, or a big one in both, with what is in it. A lit flashlight stays lit, a wet sponge stays wet, the music box plays on.
+- Use it there, or put it down: it stays there, and is missing at its own place until you fetch it. The game remembers that.
+- "Reset › Scene" sends it back to its own place, both where it lies and where it belongs.
+- Gotchii comes along by himself, as before. If he sits on the pillow you carry, he gets off. What lies on him stays behind.
+
+Known rough edges: nothing tells you where a thing is that you left somewhere else. With a big thing in both hands you see little of the new place at first. The bed is full of its own things: the basin finds no room there until you take some away, and on a phone neither does the bowl. The hand then keeps it. What you begin to put down in the last moment before the dark stays in the hand. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
 ## 2026-12-23 · The rubber ball's check looks closer
 
 - Nothing changes in the game. The check of the rubber ball now also wants it to really roll over the desk when it is rolled to Gotchii, on a phone too.

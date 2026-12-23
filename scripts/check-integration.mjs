@@ -1609,6 +1609,7 @@ async function suite(h, size, narrow) {
       out.held = game.controls.holding('right')?.id;
       const drawn = [game.gotchii.ink, game.gotchii.care.dirt];
       out.dirty = drawn[0] > 5 && drawn[1] > 0.005;
+      game.controls.drop('right');
       play.go('desk'); // where the water is; the ink comes along
       game.time.advance(1);
       play.tap('sponge');
@@ -1922,6 +1923,36 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, { here: true, sponge: 'sponge', him: 'gotchii', own: true, night: 0, sun: true, errors: [] });
   });
 
+  await check(`73 the snow globe: shaken in both hands it snows; put down near him he watches and rests, then the snow lies${tag}`, async () => {
+    const s = await g((game) => {
+      const out = {};
+      play.fresh('both');
+      out.here = game.objects.spawn('globe');
+      const it = game.objects.get('globe');
+      out.lies = it.snows().falling;
+      play.tap('globe');
+      out.held = Object.values(game.controls.state().holding).every((id) => id === 'globe');
+      const { x, y } = game.debug.screenOf([0, 6, 10]);
+      for (let i = 0; i < 10; i++) {
+        game.debug.pointer('move', x + (i % 2 ? 1 : -1) * Math.min(90, innerWidth * 0.16), y);
+        game.time.advance(0.14);
+      }
+      out.storm = it.snows().falling > 0.8;
+      game.controls.drop('all');
+      game.time.advance(3);
+      out.watches = game.gotchii.snow > 0.6;
+      game.time.advance(17);
+      out.after = it.snows().falling;
+      out.over = game.gotchii.snow < 0.1;
+      game.objects.unspawn('globe');
+      game.reset.scene();
+      play.fresh('right');
+      out.errors = game.debug.errors;
+      return out;
+    });
+    assert.deepEqual(s, { here: true, lies: 0, held: true, storm: true, watches: true, after: 0, over: true, errors: [] });
+  });
+
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {
     const read = () => g((game) => ({ on: game.sound.state().footsteps, walking: game.sound.footsteps.walking, next: game.sound.footsteps.next() }));
     await g((game) => (game.sound.reset(), game.sound.setVolume(1), game.sound.footsteps.set(false), null));
@@ -2134,7 +2165,7 @@ for (const size of [[1280, 800], [390, 844]]) {
   const p = await launch({ size, places: true, query: 'mode=right&footsteps=0' });
   const wait = (s) => p.game((game, s) => game.time.advance(s), s);
   try {
-    await check(`60 changing place: from the bar, what is held is put down, Gotchii comes along as he is, a reload stays there, the key goes on; each place has its own objects${tag}`, async () => {
+    await check(`60 changing place: from the bar, what is held goes along, Gotchii comes along as he is, a reload stays there, the key goes on; each place has its own objects${tag}`, async () => {
       await p.game(install);
       const before = await p.game((game) => {
         play.fresh('right', { hunger: 0.5, dirt: 0.8, wet: 0.4 });
@@ -2147,12 +2178,15 @@ for (const size of [[1280, 800], [390, 844]]) {
       await p.page.click(ui('place-bed'));
       await wait(1.2);
       const there = await read();
-      assert.deepEqual([there.id, there.holding], ['bed', NONE]);
+      assert.deepEqual([there.id, there.holding], ['bed', { left: null, right: 'sponge' }]);
       for (const [k, v] of Object.entries(before.care)) assert(Math.abs(there.care[k] - v) < 0.05, `${k}: ${v} → ${there.care[k]}`);
       assert(there.him.x > size[0] * 0.3 && there.him.x < size[0] * 0.7 && there.him.y > 100 && there.him.y < size[1] - 100, JSON.stringify(there.him));
+      // It goes on being used there, and is left at home again.
+      assert(await p.game((game) => (game.gotchii.setCare({ wet: 0.6 }), Object.assign(game.objects.get('sponge'), { charge: 1 }).flags.wet = true, play.rub('gotchii', 0.6), play.events('care').some(({ kind, amount }) => kind === 'wash' && amount > 0))));
+      await p.game((game) => (game.controls.drop('all'), game.time.advance(1), game.gotchii.setCare({ dirt: 0.8 }), game.reset.scene(), game.time.advance(1)));
       // He can be touched there.
       assert(await p.game((game) => (play.tap('gotchii'), play.events('touch').some(({ id }) => id === 'gotchii'))));
-      // The things of the desk stayed there; one of the bed is taken, and put down by the next cut.
+      // The things of the desk stayed there; one of the bed is taken.
       const own = await p.game((game) => {
         const here = game.objects.list.map((it) => it.id);
         play.tap('bottle');
@@ -2165,6 +2199,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       await p.game((game) => game.ready.then(() => null));
       assert.equal((await read()).id, 'bed');
       await p.game(install);
+      // (What was in the hand lies there after the reload.)
       for (const id of ['floor', 'desk']) {
         await p.page.keyboard.press('g');
         await wait(1.2);
@@ -2173,6 +2208,39 @@ for (const size of [[1280, 800], [390, 844]]) {
       }
       assert.deepEqual(await p.game((game) => (play.tap('sponge'), [game.objects.list.map((it) => it.id), game.state().controls.holding.right])), [TOOLS, 'sponge']);
       await p.shot(`places-play${tag ? '-390x844' : ''}`);
+    });
+    await check(`61 a thing carried to another place by the keys, left there, kept over a reload, and sent home by the reset${tag}`, async () => {
+      const go = async () => (await p.page.keyboard.press('g'), await wait(1.2));
+      const read = () => p.game((game) => ({ id: game.scenes.current.id, holding: game.state().controls.holding.right, brush: game.objects.get('brush')?.spot ?? null, faults: solid.faults() }));
+      await p.game(installOverlap);
+      await p.game((game) => (play.fresh('right'), play.tap('brush')));
+      await go();
+      let s = await read();
+      assert.deepEqual([s.id, s.holding, s.faults], ['bed', 'brush', []]);
+      await p.page.keyboard.press('q');
+      await wait(1);
+      s = await read();
+      assert.deepEqual([s.holding, !!s.brush, s.faults], [null, true, []]);
+      const { brush } = s;
+      await p.game((game) => game.store.save());
+      await p.page.reload();
+      await p.page.waitForFunction(() => window.__game?.ready);
+      await p.game((game) => game.ready.then(() => null));
+      await p.game(install);
+      await p.game(installOverlap);
+      assert.deepEqual((await read()).brush, brush);
+      await go();
+      await go();
+      s = await read();
+      assert.deepEqual([s.id, s.brush], ['desk', null]);
+      await p.page.click(ui('reset'));
+      await p.page.click(ui('reset-scene'));
+      await wait(1);
+      s = await read();
+      assert(s.brush, 'the reset of its home fetches it');
+      assert.deepEqual(s.faults, []);
+      await go();
+      assert.equal((await read()).brush, null);
     });
   } finally {
     await p.close();

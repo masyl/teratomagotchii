@@ -255,6 +255,12 @@ function behave(game, it) {
       since = heat = 0;
       seen = view = null;
     },
+    cut() {
+      smoke.clear();
+      spot.visible = false;
+      since = heat = 0;
+      seen = view = null;
+    },
     gone() {
       smoke.clear();
       spot.visible = false;

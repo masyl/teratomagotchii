@@ -51,6 +51,11 @@ export function createComfort(game) {
     comfort.drowsy = damp(comfort.drowsy, heavy, heavy > comfort.drowsy ? 0.9 : 0.25, dt);
     if (music) for (const [state, rate] of Object.entries(soothes)) soothe({ state, amount: rate * (music.muffled ? muffled : 1) * dt, by: 'musicbox' });
   }
+  /** The snow in the globe: `snowing`, as much of it as he sees in this frame. */
+  function gaze(dt) {
+    comfort.snow = damp(comfort.snow, comfort.snowing, comfort.snowing > comfort.snow ? 1.2 : 0.8, dt);
+    comfort.snowing = 0;
+  }
   const comfort = {
     /** 0..1, slow: he breathes slowly, his lids are heavy, he does not twitch. */
     settled: 0,
@@ -88,6 +93,9 @@ export function createComfort(game) {
     /** What the music box plays now, or null; 0..1: how far he is in it; 0..1: how low his lids hang from it. */
     music: null,
     lull: 0,
+    /** 0..1: how much snow comes down in the globe before him, now and as it is on his mind. */
+    snowing: 0,
+    snow: 0,
     drowsy: 0,
     /** The light in his face in this frame, and how much he squints from it, 0..1. */
     dazzle: 0,
@@ -95,7 +103,7 @@ export function createComfort(game) {
     /** Fatigue that goes by itself, awake or not, per second. */
     get lulls() {
       const { rests, muffled } = CARE.comfort.music;
-      return comfort.music ? rests * (comfort.music.muffled ? muffled : 1) : 0;
+      return (comfort.music ? rests * (comfort.music.muffled ? muffled : 1) : 0) + CARE.comfort.snow.rests * comfort.snow;
     },
     /** The bottle is held against him in this frame, `amount` 0..1 of it. */
     held: 0,
@@ -106,10 +114,11 @@ export function createComfort(game) {
       warm(dt, soothe);
       rabbit(dt, soothe);
       listen(dt, soothe);
+      gaze(dt);
       comfort.glare = damp(comfort.glare, comfort.dazzle, comfort.dazzle > comfort.glare ? 9 : 2.5, dt);
       comfort.dazzle = 0;
       const around = [slots.guest('gotchii.under'), cover ?? head, comfort.seated && game.interactables.get('pillow')].filter((it) => it && CARE.comfort.by[it.id]);
-      const goal = Math.max(comfort.company ? CARE.comfort.rabbit.settles : 0, comfort.music ? CARE.comfort.music.settles : 0, ...around.map(({ id }) => CARE.comfort.by[id].settles));
+      const goal = Math.max(comfort.company ? CARE.comfort.rabbit.settles : 0, comfort.music ? CARE.comfort.music.settles : 0, CARE.comfort.snow.settles * comfort.snow, ...around.map(({ id }) => CARE.comfort.by[id].settles));
       comfort.settled = damp(comfort.settled, goal, goal > comfort.settled ? CARE.comfort.settling : CARE.comfort.waking, dt);
       comfort.veil = damp(comfort.veil, cover && !cover.falling ? 1 : 0, 14, dt);
       comfort.top = damp(comfort.top, head ? 1 : 0, 12, dt);

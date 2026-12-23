@@ -92,6 +92,7 @@ plush rabbit, the music box and the flashlight, which are on the bed (their warm
 | Plant mister | `mister` | 2026-12-23, without the plant and the window; warmth and mood change nothing yet |
 | Hand fan | `handfan` | 2026-12-23, with the mister and with what is light (paper, photos, ball); its warmth changes nothing yet |
 | Magnifying glass | `magnifier` | 2026-12-23; the hot spot needs the sun: `clock=2026-12-23T15:30`. It shows no health yet, and mood changes nothing yet |
+| Snow globe | `globe` | 2026-12-23; mood changes nothing yet |
 
 ## 5. Interactions
 
@@ -163,8 +164,8 @@ Toma it is noted for that later step.
 
 A few objects may be carried through a cut, one per hand, and used where they are not at home:
 the flashlight (any scene, once the lamp is off), the blanket (bed → floor), the camera (anywhere),
-the plush rabbit (anywhere Gotchii needs courage), the mister (window → mirror). Carrying is a
-later step: it needs `scenes.goTo` to keep what a hand holds.
+the plush rabbit (anywhere Gotchii needs courage), the mister (window → mirror). Every object can be
+carried (release 6.1), a two-handed one too; how: ARCHITECTURE §9.4.
 
 ## 6. The release track
 
@@ -205,7 +206,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | --- | --- | --- |
 | 3.0 | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | (2026-12-23, on the desk: the plant mister, the hand fan) Fogging the glass, cooling and drying, the plant to keep alive |
 | 3.1 (2026-12-23, on the desk) | Magnifying glass | Looking closely; the sun spot on clear days |
-| 3.2 | Snow globe | Calm; shaking with two hands |
+| 3.2 (2026-12-23, on the desk) | Snow globe | Calm; shaking with two hands |
 | 3.3 | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
 
 ### Stage 4: the wardrobe mirror
@@ -230,7 +231,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds |
 | --- | --- |
-| 6.1 | Carrying one object per hand through a cut (§5.3) |
+| 6.1 (released 2026-12-23) | Carrying one object per hand through a cut (§5.3) |
 | 6.2 | Night and day for the whole room, driven by the window (released 2026-12-23 as R.2 of [ROOM.md](ROOM.md)) |
 | 6.3 | Toma's own states, and the objects that are his (hot-water bottle, thermometer, ointment) used on himself |
 

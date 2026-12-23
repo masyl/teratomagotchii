@@ -130,5 +130,48 @@ export const windowEffects = ({ ping, puff, strike, bubble, squeak, impact, WOOD
         puff(v, t + 0.12, 'pink', 0.5, 0.01, 0.12, { from: 1500 * pitch, to: 600 * pitch, Q: 0.8 });
       },
     },
+
+    // --- The snow globe: thick glass full of water, on a wooden foot ---
+    'globe.grab': {
+      gain: 0.9,
+      build(v, t, { pitch }) {
+        ping(v, t, 940 * pitch, 0.16, 0.09);
+        bubble(v, t + 0.06, 360 * pitch, 0.14, 0.09);
+      },
+    },
+    'globe.spread': {
+      gain: 0.9,
+      build(v, t, { pitch }) {
+        ping(v, t, 860 * pitch, 0.14, 0.08);
+        ping(v, t + 0.05, 1010 * pitch, 0.12, 0.08);
+      },
+    },
+    'globe.land': {
+      gain: 0.9,
+      build(v, t, { strength, pitch }) {
+        const loud = impact(strength);
+        strike(v, t, 210 * pitch, 0.6 * loud, WOOD);
+        ping(v, t, 920 * pitch, 0.14 * loud, 0.12);
+        bubble(v, t + 0.08, 320 * pitch, 0.1 * loud, 0.08);
+      },
+    },
+    /** Water thrown from side to side, and what swims in it against the glass. */
+    'globe.shake': {
+      gain: 0.9,
+      build(v, t, { pitch }) {
+        puff(v, t, 'pink', 0.7, 0.03, 0.14, { from: 480 * pitch, to: 1100 * pitch, Q: 1.1 });
+        bubble(v, t + 0.05, v.random(300, 460) * pitch, 0.14, 0.07);
+        for (let i = 0; i < 4; i++) ping(v, t + v.random(0, 0.14), v.random(2600, 4200), 0.05, 0.03);
+      },
+    },
+    /** One note now and then while the snow comes down, as from very far away. */
+    'globe.chime': {
+      gain: 0.9,
+      build(v, t) {
+        const hertz = 1046.5 * 2 ** ([0, 2, 4, 7, 9, 12][Math.floor(v.random(0, 5.99))] / 12);
+        ping(v, t, hertz, 0.11, 0.9, { attack: 0.01 });
+        ping(v, t, hertz * 2.76, 0.025, 0.3);
+      },
+    },
   };
 };

@@ -437,6 +437,17 @@ export function createGotchii(game) {
       startBlink(1, 0.06);
       events.emit('felt', { how: 'burn' });
     },
+    /** Something quiet to look at, at `point`, `amount` 0..1 of it: he follows it and settles. Not inside-out, nor under something. */
+    marvel({ point, amount, dt, by }) {
+      if (comfort.hidden || flipped || turning()) return;
+      gotchii.watch(point);
+      comfort.snowing = Math.max(comfort.snowing, amount);
+      for (const [state, rate] of Object.entries(CARE.comfort.snow.soothes)) gotchii.soothe({ state, amount: rate * amount * dt, by });
+    },
+    /** How much the snow in the globe is on his mind, 0..1. */
+    get snow() {
+      return comfort.snow;
+    },
     /** How he streams in the wind now, 0..1. */
     get blown() {
       return wind.length();

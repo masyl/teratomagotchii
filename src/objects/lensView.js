@@ -125,6 +125,20 @@ const VIEWS = {
     if (crumb < 0.35 && px < 3 && py < 2) return px + py ? '#c98f4a' : '#f0c67c';
     return at(Math.floor(x / 4), y, 2) < 0.25 ? '#b06a3c' : '#96542f';
   },
+  /** The window of the tiny house, and who is at it. They wave. */
+  globe({ x, y, u, v, time }) {
+    const flakes = at(u, (v - Math.floor(time * 4)) % 97, 8) < 0.07;
+    if (flakes) return '#ffffff';
+    if (u < 3 || u > 11 || v < 3 || v > 11) return u === 2 || u === 12 || v === 2 || v === 12 ? '#6e4030' : at(x, y, 2) < 0.2 ? '#b0744f' : '#c98a64';
+    const row = ['.......', '..###..', '.#o#o#.', '.#####.', '..#m#..', '.#####.'][v - 5];
+    const c = row?.[u - 4];
+    if (c === 'o') return '#1c1418';
+    if (c === 'm') return '#7c2c3c';
+    if (c === '#') return '#d99b7c';
+    const [hx, hy] = [Math.floor(time * 3) % 2 ? 11 : 10, 6];
+    if (u === hx && (v === hy || v === hy + 1)) return '#d99b7c';
+    return '#ffd77c';
+  },
   /** Scratches and dust, whatever it is made of. */
   thing({ x, y, colours: [base, dark, light] }) {
     if ((x + 3 * y) % 17 === 0 || (4 * x - y) % 23 === 0) return light;
@@ -135,7 +149,7 @@ const VIEWS = {
 };
 
 /** Which picture belongs to an object, by its id. */
-export const VIEW_OF = { sponge: 'sponge', towel: 'cloth', blanket: 'cloth', pillow: 'cloth', rabbit: 'cloth', paper: 'paper', bowl: 'mush', spoon: 'mush', basin: 'water' };
+export const VIEW_OF = { sponge: 'sponge', towel: 'cloth', blanket: 'cloth', pillow: 'cloth', rabbit: 'cloth', paper: 'paper', bowl: 'mush', spoon: 'mush', basin: 'water', globe: 'globe' };
 export const PLAIN = {
   brush: ['#7d559c', '#5b3b78', '#b48ad0'], ball: ['#c8473f', '#a9342f', '#e88a7c'], bottle: ['#b4504a', '#8a3a38', '#dc8278'], markers: INKS, mister: ['#7fae86', '#5c8a66', '#b9d8b4'],
   handfan: ['#d98c78', '#c2745f', '#f0bca8'], camera: ['#4a4650', '#34303a', '#8a8694'],
