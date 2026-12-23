@@ -337,7 +337,7 @@ export function createObjects(game) {
     const pile = pileFor(it);
     if (pile) it.slot = pile;
     else if (it.def.made) putAway(it, { x: it.object3D.position.x, z: it.object3D.position.z, own: it.own.save?.() });
-    else if (isListed(it)) reset(); // no room at all
+    else if (isListed(it)) reset({ keep: true }); // no room at all
     else sendHome(it);
   }
 
@@ -464,7 +464,7 @@ export function createObjects(game) {
 
   /**
    * Everything of this place back where it was at the start, from wherever it was carried to, and what was carried here back to its own
-   * place; Gotchii goes back to his too when he sits on one of them. `keep`: what the hands hold stays there, and what is elsewhere too.
+   * place; Gotchii goes back to his too when he sits on one of them. `keep`, when things find no room: what the hands hold stays there, and what is elsewhere too.
    */
   function reset({ keep = false } = {}) {
     if (!keep) for (const it of list) for (const side of [...it.heldBy]) game.controls?.drop(side, { force: true });
@@ -573,7 +573,7 @@ export function createObjects(game) {
     const him = interactables.get('gotchii');
     const places = new Map();
     for (const it of list) if (placement.clash(it, placement.standing(it), him)) places.set(it, { ...it.spot, moved: true, flags: { ...it.flags }, charge: it.charge, own: it.own.save?.() });
-    if (places.size && !arrange(places)) reset();
+    if (places.size && !arrange(places)) reset({ keep: true });
   }
 
   /** What is kept of it: a thing in the hand is kept as lying near where it is, one in the air where it goes. */

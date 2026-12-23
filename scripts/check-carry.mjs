@@ -395,6 +395,97 @@ for (const size of [[1280, 800], [390, 844]]) {
       return { left: s.left, refused: s.refused };
     });
 
+    await check('a full desk: the hand keeps what finds no room, and takes it back; Gotchii reset among them: nothing is lost or doubled', async () => {
+      await open('&fresh=1&scene=bed');
+      const s = await g(async (game, [bed, desk]) => {
+        const out = { left: [], full: null, faults: [] };
+        const floor = [];
+        const fetch = async (from, id) => {
+          await carry.go(from);
+          carry.take(id);
+          await carry.go('desk');
+          carry.drop();
+          if (id === 'ball') game.time.advance(4); // it bounces
+          if (carry.held().includes(id)) out.full = id;
+          else out.left.push(id);
+          out.faults.push(...carry.faults());
+        };
+        for (const id of bed) if (!out.full) await fetch('bed', id);
+        await carry.go('floor');
+        floor.push(...carry.here());
+        for (const id of ['paper', 'controller', 'controller-2', 'ball', 'markers']) if (!out.full) await fetch('floor', id);
+        out.kept = carry.held();
+        await carry.go('desk');
+        // He sits down in the middle: those that lie there move.
+        game.reset.gotchii();
+        game.time.advance(3);
+        out.held = carry.held();
+        out.after = carry.faults();
+        const at = {};
+        for (const place of ['desk', 'bed', 'floor']) {
+          await carry.go(place);
+          for (const id of carry.here()) if (!carry.held().includes(id)) (at[id] ??= []).push(place);
+        }
+        const all = [...bed, ...desk, ...floor];
+        out.wrong = all.filter((id) => (at[id]?.length ?? 0) + (carry.held().includes(id) ? 1 : 0) !== 1);
+        return out;
+      }, [BED, DESK]);
+      assert.deepEqual([s.faults, s.after, s.wrong], [[], [], []], JSON.stringify(s));
+      if (tag) assert(s.full, 'the desk of a phone was never full');
+      if (s.full) assert(s.kept.includes(s.full) && s.held.includes(s.full), JSON.stringify(s));
+      return { left: s.left, full: s.full };
+    });
+
+    await check('to a place with another view and narrower bounds: at the palm from the first frame, and the jump is no rubbing, no wiggle, no startle', async () => {
+      // As the wardrobe mirror will have it.
+      const other = "import { DEFS as all } from '/scripts/lib/places.js'; export const DEFS = all.map((def) => (def.id === 'floor' ? { ...def, camera: { ...def.camera, position: [0, 34, 48], target: [0, 15, -10] }, bounds: { minX: -26.6, maxX: 15.2, minZ: -24.8, maxZ: 5.6 }, spawns: { gotchii: [-3.8, 0, -9.6] } } : def));";
+      const route = (route) => route.fulfill({ contentType: 'text/javascript', body: other });
+      await h.page.route('**/src/scene/defs/index.js*', route);
+      try {
+        await open('&fresh=1&scene=bed');
+        const s = await g(async (game) => {
+          const out = [];
+          const felt = [];
+          for (const name of ['care', 'felt', 'touch']) game.events.on(name, (p) => felt.push([name, p.kind ?? p.how ?? p.verb]));
+          for (const [place, id] of [['bed', 'rabbit'], ['bed', 'blanket'], ['desk', 'sponge'], ['desk', 'brush']]) {
+            await carry.go(place);
+            if (id === 'blanket') {
+              carry.of(id).onRelease({ sides: ['right'], spot: { slot: 'gotchii.top' } });
+              game.time.advance(1.5);
+            }
+            game.gotchii.setCare({ dirt: 0.8, tangle: 0.8, fatigue: 0.95 }); // too tired to lean over his controller
+            carry.take(id);
+            if (id !== 'blanket') game.debug.moveTo([4, 0, 6]);
+            if (id === 'sponge') Object.assign(carry.of(id), { charge: 1 }).flags.wet = true;
+            if (id !== 'blanket') game.time.advance(0.6);
+            const there = game.scenes.goTo('floor', { fade: 0 });
+            felt.length = 0;
+            let away = 0;
+            const ways = [];
+            for (let i = 0; i < 20; i++) {
+              game.time.advance(1 / 60);
+              ways.push(carry.inHand('right').away);
+            }
+            away = Math.max(...ways) - Math.min(...ways);
+            await there;
+            const events = [...felt];
+            carry.drop();
+            const { bounds } = game.scenes.current;
+            const kept = carry.held().includes(id); // no room left there
+            const { x, z } = carry.of(id).spot ?? { x: 0, z: 0 };
+            out.push({ id, away: +away.toFixed(2), first: +ways[0].toFixed(1), events, kept, inside: kept || x > bounds.minX && x < bounds.maxX && z > bounds.minZ && z < bounds.maxZ, faults: carry.faults() });
+          }
+          return out;
+        });
+        for (const one of s) assert(one.away < 6 && one.first < 14 && one.inside && !one.events.length && !one.faults.length, JSON.stringify(one));
+        await shots('other-view');
+        assert(s.some(({ kept }) => !kept));
+        return s.map(({ id, first, away, kept }) => [id, first, away, kept]);
+      } finally {
+        await h.page.unroute('**/src/scene/defs/index.js*', route);
+      }
+    });
+
     await check('no room for the things of a place, because of one that was left there: that one goes home', async () => {
       await open('&fresh=1&scene=bed');
       const s = await g(async (game) => {

@@ -881,7 +881,7 @@ the middle), after the others, and is missing when there is none. So a new objec
   gets off the pillow). It is never let go: no `grab`, no `release`, it stays in `objects.list`, keeps its flags and goes on with what it does by itself. `own.cut()` tells it that it is elsewhere at once.
 - **A thing is in one place only.** Put down at another place than its own it stays there, on that place's grid (§8.1), and its saved entry says `carried: true`; until it is fetched it is not at home. Carried home it is an object of
   the place again. An entry of a place that is not the thing's own, without `carried`, is from when it was tried on the desk and counts for nothing once its place is built.
-- **`reset()` sends it home**, from either side: at the place where it lies or is held, and at its own. It is then as at the start. Where a place has no room for it any more it goes home by itself.
+- **`reset()` sends it home**, from either side: at the place where it lies or is held, and at its own. It is then as at the start. Where a place has no room for its things any more, what was carried there goes home by itself; the hands keep what they hold then, and what is at other places stays there.
 - One that is only tried (§9.5) has the desk for its home. What another thing makes (`def.made`: photos) has none and stays where it is. A piece of another thing (`def.of`) does not go along: it is put down first, and
   those that lie about are in that thing again when it is carried away.
 - A rule that needs a thing of another place does nothing while that is not there (a sponge without the basin).
