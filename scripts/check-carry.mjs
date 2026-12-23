@@ -616,6 +616,33 @@ for (const size of [[1280, 800], [390, 844]]) {
       return out;
     }, places);
     assert.deepEqual(s.faults, []);
+    const tools = await g(async (game, places) => {
+      const wrong = [];
+      const trips = [];
+      for (const { id } of game.objects.toTry) {
+        await carry.go('desk');
+        game.reset.scene();
+        if (!game.objects.spawn(id)) { trips.push(`${id} (no room on the desk)`); continue; }
+        game.time.advance(1);
+        carry.take(id);
+        if (id !== 'magnifier') carry.of(id).own.action?.({ phase: 'press' });
+        game.time.advance(0.5);
+        for (const to of [...places.slice(1), 'desk']) {
+          await carry.go(to);
+          game.time.advance(0.5);
+          if (!carry.held().includes(id)) wrong.push(`${id} did not come to the ${to}`);
+          trips.push(`${id} → ${to}`);
+        }
+        carry.drop();
+        wrong.push(...carry.faults());
+        game.objects.unspawn(id);
+      }
+      game.reset.scene();
+      game.time.advance(1);
+      return { wrong, trips };
+    }, places);
+    assert.deepEqual(tools.wrong, []);
+    s.trips.push(...tools.trips);
     if (places.includes('bed')) {
       await g(async (game) => {
         await carry.go('desk');

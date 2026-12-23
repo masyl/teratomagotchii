@@ -10,6 +10,39 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Gotchii comes along by himself, as before. If he sits on the pillow you carry, he gets off. What lies on him stays behind.
 
 Known rough edges: nothing tells you where a thing is that you left somewhere else. With a big thing in both hands you see little of the new place at first. The bed is full of its own things: the basin finds no room there until you take some away, and on a phone neither does the bowl. The hand then keeps it. What you begin to put down in the last moment before the dark stays in the hand. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · The magnifying glass
+
+- A magnifying glass, for the windowsill to come. Try it on the desk with `?spawn=magnifier`, or with "Objects to try" in the debug panel (H).
+- Take it with one hand and hold it over something: it shows what is too small to see. The skin has pores, and a flea when he is dirty; the hair, the mouth and his inside have their own pictures, and so do the sponge, the towel, the paper, the photos, the mush, the water and the wood of the desk.
+- Somewhere on his skin is a second, tiny face. It looks back.
+- In the sun it makes a hot bright spot, a little to the right of the glass. Try the afternoon, with the time of day in the bar at the top: the sun falls on the desk through the window.
+- On Gotchii the spot is too hot: he flushes and flinches. On the paper and on a photo, held still for a moment, it scorches a mark, with a wisp of smoke.
+
+Known rough edges: around noon and at night no sun reaches the middle of the desk, so there is no spot; with the right hand, the hand hides part of him while the spot is on him (the left hand shows more); a scorch on paper goes with "New sheet", on a photo it stays. What it would show of his health, and his mood after a burn, do not exist yet. Bubbles to pop do not exist yet either. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+## 2026-12-23 · Debug panel: the objects to try fit
+
+- In the debug panel (H), "Objects to try" goes on over several lines instead of running out of the panel.
+
+Known rough edges: the buttons of one line are not as wide as those of the next. Checked in a desktop Chrome at desktop and phone sizes, in English and French.
+
+## 2026-12-23 · The wardrobe mirror
+
+- There is a third place in the bedroom: the wardrobe mirror. Go there with the house button in the bar, or with G. Gotchii comes along as he is.
+- He sits on an old trunk before a tall mirror on the open wardrobe door, half covered with stickers and photos.
+- The mirror really reflects: his back, your hands and what they hold, and the desk behind you, with the lights and the time of day.
+- It never shows Toma. Where he would be, the glass is fogged.
+- The instant camera lives here now, beside Gotchii. A photo of the mirror is fogged where Toma sits.
+- Look left at the clothes, look right at the bed.
+
+Known rough edges: if you had tried the camera on the desk, it is now at the mirror; photos you left on the desk are still there. Your photos cannot be stuck on the mirror yet, and the camera and the hands are not in a photo
+of the mirror. The wool hat, the sock, the comb and the scissors are not made yet, so there is little to do here but look and take pictures. At the largest pixel size the stickers are only patches of
+colour. While the mirror is in view the game has about twice the drawing to do; it was measured on a Mac only. Nobody has tried it on a real phone or in Safari.
+## 2026-12-23 · A self-test that a busy machine does not fail
+
+- Nothing changes in the game. The self-test that times the fingers failed when the workstation was busy, and stopped releases. It now takes the fastest of twenty runs; the limits are the same or lower.
+
+Known rough edges: none known.
+
 ## 2026-12-23 · Paper and markers, a little louder
 
 - Taking and putting down the paper, taking the markers, and drawing on Gotchii's skin are louder: now and then one of them could hardly be heard.

@@ -89,9 +89,9 @@ plush rabbit, the music box and the flashlight, which are on the bed (their warm
 | Paper, for the markers | `paper` | 2026-12-23 |
 | Game controller | `controller` | 2026-12-23 |
 | Gotchii’s controller | `controller-2` | 2026-12-23, without the console and the TV |
-| Instant camera, with its photos | `camera` | 2026-12-23, without the mirror to stick them on |
 | Plant mister | `mister` | 2026-12-23, without the plant and the window; warmth and mood change nothing yet |
 | Hand fan | `handfan` | 2026-12-23, with the mister and with what is light (paper, photos, ball); its warmth changes nothing yet |
+| Magnifying glass | `magnifier` | 2026-12-23; the hot spot needs the sun: `clock=2026-12-23T15:30`. It shows no health yet, and mood changes nothing yet |
 
 ## 5. Interactions
 
@@ -176,7 +176,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | What |
 | --- | --- |
-| 0.1 (released 2026-12-23; the control shows with the second place) | **Changing place**: a way for the player to go from one scene to another (a HUD control and keys), with the cut and fade that already exist. Gotchii and his states come along. |
+| 0.1 (released 2026-12-23) | **Changing place**: a way for the player to go from one scene to another (a HUD control and keys), with the cut and fade that already exist. Gotchii and his states come along. |
 | 0.2 (released 2026-12-23) | **Objects per scene**: each scene declares its own objects and spawns; objects of other scenes are not there. |
 | 0.3 | **New states**, if the owner agrees: warmth and mood on Gotchii (health waits for the care corner), shown in the debug panel like the others. |
 
@@ -204,7 +204,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | Release | Adds | Brings |
 | --- | --- | --- |
 | 3.0 | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | (2026-12-23, on the desk: the plant mister, the hand fan) Fogging the glass, cooling and drying, the plant to keep alive |
-| 3.1 | Magnifying glass | Looking closely; the sun spot on clear days |
+| 3.1 (2026-12-23, on the desk) | Magnifying glass | Looking closely; the sun spot on clear days |
 | 3.2 | Snow globe | Calm; shaking with two hands |
 | 3.3 | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
 
@@ -212,9 +212,9 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 4.0 | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
+| 4.0 (the place released 2026-12-23, with the instant camera; the three objects are not built yet) | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
 | 4.1 | Hair scissors | Haircuts, hair that grows back, clean-up |
-| 4.2 | Instant camera (built 2026-12-23, tried on the desk) | Portraits kept and stuck on the mirror: a record of how he was cared for |
+| 4.2 | Instant camera (released 2026-12-23, at the mirror since 4.0; a photo of the glass is fogged where Toma is. Photos cannot be stuck on the mirror yet) | Portraits kept and stuck on the mirror: a record of how he was cared for |
 | 4.3 | The sock puppet | One hand as a character (the first use of a hand with its own mind) |
 
 ### Stage 5: the rug by the door
