@@ -4,7 +4,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 ## 2026-12-23 · The wardrobe mirror
 
-- There is a second place in the bedroom: the wardrobe mirror. Go there with the house button in the bar, or with G. Gotchii comes along as he is.
+- There is a third place in the bedroom: the wardrobe mirror. Go there with the house button in the bar, or with G. Gotchii comes along as he is.
 - He sits on an old trunk before a tall mirror on the open wardrobe door, half covered with stickers and photos.
 - The mirror really reflects: his back, your hands and what they hold, and the desk behind you, with the lights and the time of day.
 - It never shows Toma. Where he would be, the glass is fogged.
@@ -14,6 +14,21 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 Known rough edges: if you had tried the camera on the desk, it is now at the mirror; photos you left on the desk are still there. Your photos cannot be stuck on the mirror yet, and the camera and the hands are not in a photo
 of the mirror. The wool hat, the sock, the comb and the scissors are not made yet, so there is little to do here but look and take pictures. At the largest pixel size the stickers are only patches of
 colour. While the mirror is in view the game has about twice the drawing to do; it was measured on a Mac only. Nobody has tried it on a real phone or in Safari.
+## 2026-12-23 · All the checks together
+
+- Nothing changes in the game. For whoever works on it: `bun run check:all` runs every check one after another and prints a table.
+
+Known rough edges: it takes about twenty minutes, longer while the machine is busy.
+## 2026-12-23 · The bed
+
+- Toma's bed is the second place. The button with the little house is now in the bar, beside the time: choose "Bed" or "Desk" there, or press G. Gotchii comes along.
+- You sit at the pillow and look over the duvet to the foot of the bed, with the desk and its lamp at the other end of the room.
+- The blanket, the pillow, the hot-water bottle, the plush rabbit, the music box and the flashlight now live there, around Gotchii. They are no longer tried on the desk; if you had put one there, it is on the bed now.
+- By day the light of the window falls on the bed; at night there is only the bulb, far away. The bed is dimmer than the desk.
+- Look to the sides from there too: the window near the foot of the bed on the left, the nightstand on the right.
+
+Known rough edges: the lamp on the nightstand is not a light yet. The sun is not held back by the bed or the furniture. On a phone the objects stand close together. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
+
 ## 2026-12-23 · The hand fan
 
 - A small battery fan, for the windowsill to come. Try it on the desk with `?spawn=handfan`, or with "Objects to try" in the debug panel (H).

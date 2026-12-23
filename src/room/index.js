@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { WORLD_LAYER } from '../render/layers.js';
 import { group } from '../scene/parts.js';
+import { buildBed } from './bed.js';
 import { createDaylight, daylightAt } from './daylight.js';
 import { buildDesk } from './desk.js';
 import { buildFurniture, ceilingBulb } from './furniture.js';
@@ -46,9 +47,10 @@ export function createRoom(game) {
 
   function build() {
     const desk = buildDesk();
+    const bed = buildBed();
     const bulb = ceilingBulb(BULB, ROOM.topY);
     daylight = createDaylight();
-    root.add(buildShell([daylight.view, ...daylight.lights]), buildFurniture(), desk.group, bulb.group);
+    root.add(buildShell([daylight.view, ...daylight.lights]), buildFurniture(), desk.group, bed.group, bulb.group);
 
     const ambient = new THREE.HemisphereLight('#aeb8ee', '#7d5c4c', AMBIENT_LIGHT);
     const over = new THREE.PointLight(BULB_COLOR, 0, 0, 2);
@@ -63,7 +65,7 @@ export function createRoom(game) {
     root.add(buildMirrorDoor(glass.mesh));
     game.pipeline.mirrors.push(glass);
 
-    parts = { desk };
+    parts = { desk, bed };
     shine = {
       bulb(on) {
         bulb.shine(on);
