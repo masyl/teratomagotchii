@@ -89,6 +89,9 @@ export function createComfort(game) {
     music: null,
     lull: 0,
     drowsy: 0,
+    /** The light in his face in this frame, and how much he squints from it, 0..1. */
+    dazzle: 0,
+    glare: 0,
     /** Fatigue that goes by itself, awake or not, per second. */
     get lulls() {
       const { rests, muffled } = CARE.comfort.music;
@@ -103,6 +106,8 @@ export function createComfort(game) {
       warm(dt, soothe);
       rabbit(dt, soothe);
       listen(dt, soothe);
+      comfort.glare = damp(comfort.glare, comfort.dazzle, comfort.dazzle > comfort.glare ? 9 : 2.5, dt);
+      comfort.dazzle = 0;
       const around = [slots.guest('gotchii.under'), cover ?? head, comfort.seated && game.interactables.get('pillow')].filter((it) => it && CARE.comfort.by[it.id]);
       const goal = Math.max(comfort.company ? CARE.comfort.rabbit.settles : 0, comfort.music ? CARE.comfort.music.settles : 0, ...around.map(({ id }) => CARE.comfort.by[id].settles));
       comfort.settled = damp(comfort.settled, goal, goal > comfort.settled ? CARE.comfort.settling : CARE.comfort.waking, dt);

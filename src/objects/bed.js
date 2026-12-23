@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { byCm, group, mesh, shape } from './builders.js';
 import { holdBy } from './defs.js';
 import { BOTTLE } from './bottle.js';
+import { FLASHLIGHT, darkness } from './flashlight.js';
 import { MUSICBOX } from './musicbox.js';
 import { PILLOW } from './pillow.js';
 import { RABBIT } from './rabbit.js';
+import { createTent, screenGeometry, shadowOf } from './tent.js';
 import { clamp, lerp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 
@@ -108,8 +110,11 @@ export function buildBlanket() {
 
   // Over his head and back like a cape, his face free; and over all of him.
   const cape = mesh(shape(byCm(new THREE.BoxGeometry(25, 0.8, 19, 14, 1, 11).translate(0, 0, -4)), overBall(8, -11.6, 0.035), 9), wool);
-  const cover = mesh(coverGeometry(COVER), wool);
-  const nested = mesh(coverGeometry(NEST), wool);
+  const screen = wool.clone();
+  screen.vertexColors = true;
+  const cover = mesh(screenGeometry(coverGeometry(COVER)), screen);
+  const nested = mesh(screenGeometry(coverGeometry(NEST)), screen);
+  const tents = [createTent(cover), createTent(nested)];
 
   // On the pillow its ends are rolled up around him: a nest.
   const rim = mesh(shape(byCm(new THREE.TorusGeometry(6.6, 1.5, 6, 22).rotateX(Math.PI / 2)), (v, rng) => {
@@ -121,7 +126,7 @@ export function buildBlanket() {
   const lump = mesh(shape(byCm(new THREE.IcosahedronGeometry(1, 2).scale(3.5, 2.9, 3.5)), (v, rng) => v.multiplyScalar(0.94 + rng() * 0.1), 13), wool, [4.3, 1.6, 4.3]);
 
   const body = group(folded, bunched, spread, cape, cover, nested, rim, lump);
-  body.userData.show = ({ hold, lies, width, swell, nest, bulge }) => {
+  body.userData.show = ({ hold, lies, width, swell, nest, bulge, light }) => {
     folded.visible = !hold && !lies;
     bunched.visible = hold === 'one';
     spread.visible = hold === 'two';
@@ -131,10 +136,25 @@ export function buildBlanket() {
     nested.visible = rim.visible = covers && !!nest;
     sheet.scale.x = Math.max(6, width);
     lump.visible = covers && !!bulge;
+    if (covers) tents[nest ? 1 : 0](light);
     // It breathes with him.
     if (covers && swell) for (const part of [cover, nested]) part.scale.set(clamp(swell.x, 0.92, 1.12), lerp(1, swell.y, 0.9), clamp(swell.z, 0.92, 1.12));
   };
   return body;
+}
+
+/** What the flashlight does to the blanket that covers him now (tent.js). */
+function lightOn(game) {
+  const torch = game.interactables.get('flashlight');
+  const beam = torch?.beam?.() ?? null;
+  // A hand in the beam: the free one, or either when it lies on the table.
+  const hand = beam && game.gotchii?.hidden ? ['left', 'right'].find((side) => !torch.heldBy.includes(side) && crosses(beam, game.hands[side])) : null;
+  return { tent: torch?.tents?.() ? 1 : 0, dark: darkness(game), beam, marks: hand ? shadowOf(game.hands[hand]) : null };
+}
+const _palm = new THREE.Vector3();
+function crosses({ from, axis, angle }, hand) {
+  hand.markerWorld('palm_center', _palm).sub(from);
+  return _palm.angleTo(axis) < angle + Math.atan2(7, _palm.length());
 }
 
 export const BED_DEFS = [
@@ -156,7 +176,7 @@ export const BED_DEFS = [
     footprint: { half: [5.7, 3.8] },
     level: true,
     build: buildBlanket,
-    behave: (game) => ({ view: () => ({ nest: game.gotchii?.nested, bulge: !!game.slots.guest('gotchii.under') }) }),
+    behave: (game) => ({ view: () => ({ nest: game.gotchii?.nested, bulge: !!game.slots.guest('gotchii.under'), light: lightOn(game) }) }),
     tip: null,
     tipRadius: 0,
     needs: null,
@@ -175,4 +195,5 @@ export const BED_DEFS = [
   BOTTLE,
   RABBIT,
   MUSICBOX,
+  FLASHLIGHT,
 ];

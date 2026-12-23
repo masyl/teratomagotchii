@@ -13,6 +13,17 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The game remembers the date. "Reset › Scene" goes back to your device's.
 
 Known rough edges: the date changes nothing else in the game yet, not even the light. The hand covers the days below the one it points at. On a phone the words run over the days beside them, and at the largest pixel size the page cannot be read: the line in the corner says it. To go far, turn the pages one by one. Nobody has heard its two sounds, a felt pen and a page that turns. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · Flashlight
+
+- A small tin flashlight, for the bed to come. Try it on the desk with `?spawn=flashlight`, or with "Objects to try" in the debug panel (H). It goes in one hand, and "Switch it on or off" does that.
+- It is made for the dark. Add `bulb=0` to the address (`?spawn=flashlight,blanket&bulb=0`), click the desk lamp to put it out, and set the time to night.
+- Shine it at Gotchii: his eyes follow it and he squints.
+- Put it down behind him: it points at him by itself, and the light goes through. He glows pink, and there is the shadow of something inside. Held very close, it does so from any side. It works inside-out too.
+- Under his blanket it makes a lit tent. Click the blanket with the flashlight in the hand; take it out by its tail.
+- Shine it on the blanket from outside and hold the other hand in the beam: its shadow falls on the blanket.
+- A reload keeps it lit. "Reset › Scene" puts it out, and lights the room again.
+
+Known rough edges: there is no button for the ceiling bulb yet, so the dark needs the address. The hands are not lit by the beam. The hand's shadow is coarse, and falls only on the blanket over him. On a phone there is little room behind him: the bowl has to move first. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
 ## 2026-12-23 · Each place has its own objects
 
 - Every object now belongs to one place of the bedroom and is only there. When Gotchii goes somewhere else, the things stay as they were left, a wet sponge wet and a moved brush where you put it, also after a reload.

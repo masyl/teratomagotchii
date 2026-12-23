@@ -351,6 +351,18 @@ Decisions taken (all provisional):
 4. **Fatigue** falls while it plays, awake too: a full spring takes off about 0.2 net of what he gains meanwhile.
 5. **It does not put him to sleep**: he still sleeps only inside-out.
 
+### 14.6 Flashlight, 2026-12-23
+
+From SCENES.md: "A beam in the dark: shadows, peeking inside him." "On him: his pupils follow, he squints. Through him from behind: a pink glow and the shadow of something inside." With the blanket: "A lit tent; shadow puppets on the blanket with the free hand."
+
+Decisions taken (all provisional):
+
+1. **It aims by itself**: in the hand it turns to him when he is near, and laid down beside or behind him it points at him. Behind him is where the light goes through.
+2. **Held right against him** it goes into him too, from any side.
+3. **What is inside** is a curled dark shape with a few small hard specks. It turns slowly and stretches now and then. What it is, is not said.
+4. **The dark** is the room's: no bulb, no lamp, no daylight. In a lit room the glow is faint. The game has no switch for the bulb on the screen yet.
+5. **No real shadows**: his shadow in the tent and the hand's shadow on the blanket are painted; a hand throws none on the table, on the wall or on him.
+
 ## 15. The rubber ball, 2026-12-23
 
 The words it was built from (docs/SCENES.md, 5.1):

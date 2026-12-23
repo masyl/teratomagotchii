@@ -1656,6 +1656,36 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, { there: true, winds: 'script', back: 'idle', heard: true, down: true, listens: true });
   });
 
+  await check(`49 the flashlight in the dark: he squints at it, it goes through him from behind, a reset lights the room${tag}`, async () => {
+    const s = await g((game) => {
+      play.fresh('right');
+      const there = game.objects.spawn('flashlight');
+      for (const name of game.room.lights.names) game.room.lights.set(name, false);
+      const it = game.objects.get('flashlight');
+      play.tap('flashlight');
+      document.querySelector('[data-ui="action"]').click();
+      game.debug.moveTo([-8, 0, 13]);
+      game.time.advance(1.5);
+      const out = { there, squints: game.gotchii.glare > 0.7, focus: document.activeElement === document.body };
+      game.controls.drop('all');
+      // Behind him.
+      const { x, z } = game.interactables.get('gotchii').spot;
+      const at = { x: x + 7.6, z: z - 11.4 };
+      it.spot = null;
+      it.onRelease({ spot: { ...at, yaw: Math.atan2(at.z - z, x - at.x) } });
+      game.time.advance(2);
+      Object.assign(out, { glows: game.gotchii.glow > 0.8, blinks: game.gotchii.glare < 0.1, own: game.pipeline.stable.state().on.flashlight !== 'screen' });
+      play.fresh('right');
+      game.reset.scene();
+      game.time.advance(1);
+      Object.assign(out, { after: game.gotchii.glow, bulb: game.room.lights.get('bulb'), errors: game.debug.errors });
+      game.objects.unspawn('flashlight');
+      play.fresh('right');
+      return out;
+    });
+    assert.deepEqual(s, { there: true, squints: true, focus: true, glows: true, blinks: true, own: true, after: 0, bulb: true, errors: [] });
+  });
+
   await check(`48 the game controllers: both hands, the buttons; his in front of him, and he mashes it${tag}`, async () => {
     const s = await g((game) => {
       const out = {};

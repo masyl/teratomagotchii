@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../palette.js';
 import { clamp, lerp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
+import { createGlow } from './glow.js';
 import { createInk } from './ink.js';
 import { BUMPS, PUCKER, RADIUS, bell, direction, makeAnchor } from './shape.js';
 
@@ -128,6 +129,8 @@ export function createBody(shape, { blotches, eyes, tones }) {
     map: speckled(PALETTE.lining, between(PALETTE.lining, '#ffffff', 0.12), between(PALETTE.lining, PALETTE.liningDark, 0.4), 5, 8, 5),
   });
   const ink = createInk(skin.faces);
+  const glow = createGlow();
+  const front = direction(0, 25);
   const group = new THREE.Group();
   group.add(skin.mesh, lining.mesh);
 
@@ -168,7 +171,7 @@ export function createBody(shape, { blotches, eyes, tones }) {
 
   function paint({ dirt, fatigue }, wet, grossness, heat) {
     const knot = !shape.turning || !shape.toLining || shape.turn > 0.8 ? 1 : 0;
-    const key = [knot, dirt, fatigue, wet, grossness, heat].map((v) => Math.round(v * 40)).concat(ink.version).join();
+    const key = [knot, dirt, fatigue, wet, grossness, heat].map((v) => Math.round(v * 40)).concat(ink.version, glow.version).join();
     if (key === painted) return;
     painted = key;
     headMaterial.color.copy(tones.head);
@@ -184,6 +187,7 @@ export function createBody(shape, { blotches, eyes, tones }) {
       if (dirt > 0.04 && field > line) c.lerp(field > line + 0.09 ? tones.grime : tones.grimeEdge, 0.85);
       for (const { dir: centre, angle } of blotches) if (dir.dot(centre) > Math.cos(angle)) c.lerp(tones.hair, 0.72);
       ink.over(face, c);
+      glow.over(dir, c);
       c.multiplyScalar(damp / PLAIN);
     });
     lining.paint((dir, c) => {
@@ -194,6 +198,7 @@ export function createBody(shape, { blotches, eyes, tones }) {
         if (Math.cos(around * 7) > lerp(0.1, 0.97, (near - 0.17) / 0.58)) c.copy(liningTone.pleat);
       }
       if (dirt > 0.04 && grimeField(dir) > line + 0.06) c.lerp(liningTone.grime, 0.6);
+      glow.over(dir, c);
       c.multiplyScalar(damp);
     });
   }
@@ -202,13 +207,15 @@ export function createBody(shape, { blotches, eyes, tones }) {
     group,
     /** What the markers left on his skin (ink.js). */
     ink,
+    /** The light that goes through him (glow.js). */
+    glow,
     repaint: () => void (painted = ''),
     anchors: { skin: skin.anchors, lining: lining.anchors },
     /** The skin's plain colour now, for the lids. */
     skinTint,
     update({ care, wet, grossness, heat = 0, sweat = 0, time, showSkin, showLining }) {
       paint(care, wet, grossness, heat);
-      plainSkin(care.dirt, grossness, heat);
+      glow.over(front, plainSkin(care.dirt, grossness, heat));
       skin.mesh.visible = showSkin;
       lining.mesh.visible = showLining;
       if (showSkin) skin.update();
