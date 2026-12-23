@@ -950,7 +950,7 @@ them; wedged between two of them it goes to its place at once. A low rail that n
 
 ### 9.7 The objects of the bed
 
-`src/objects/bed.js`: definitions and bodies. Checked by `scripts/check-bed.mjs`.
+`src/objects/bed.js`: definitions and bodies. Their home is the place `bed` (§10.3). Checked there by `scripts/check-bed.mjs`.
 
 **Blanket** (`blanket`, one or two hands): folded on 3 x 2 squares, a bunch in one hand, spread between two. It has two places on Gotchii, never both, and never with the towel there:
 - `gotchii.top`, held in one hand (`fits.hands: 1`): around his head and back, his face free. He settles.
@@ -965,7 +965,7 @@ them; wedged between two of them it goes to its place at once. A low rail that n
   `objects.update` before what lies over him. So slots nest: `slots.hosts(it)` goes up, `slots.stack(it)` is everything that goes along. Taken away from under him, he steps off (`it.stepOff()`).
 - **Pressed on him**: `use.above` makes the controls hold it flat on `it.crown()`, the top of him now; the pillow calls `gotchii.squash({ strength, hard, by, dt })` while it is there. He
   flattens, and springs back when it stops: `felt` `squash`, `spring`. After 2.4 s it is `hard`: flatter, and `soothe` is told of a worse mood.
-- **No squares left for it** (a phone): it goes under him, on his squares (`under` in `src/objects/index.js`).
+- **No squares left for it**: it goes under him, on his squares (`under` in `src/objects/index.js`).
 - **Nest**: the blanket over him on the pillow (`gotchii.nested`): its rim is rolled up, `rest` is 2.2.
 
 **Hot-water bottle** (`bottle`, `src/objects/bottle.js`, one or two hands): 3 x 2 squares. Three ways to warm him; the numbers are in `CARE.comfort.warmth`.
@@ -1088,8 +1088,8 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 ## 10. Scenes (package `scene`: `src/scene/`)
 
 A scene is a place in the one bedroom (§10.1): a view, the things to touch there, and where things may be put. The places are listed in
-`src/scene/defs/index.js`, in the order the player goes through them; a new game starts at the first. One exists now,
-`desk`: the desk against its wall, with a lamp whose long arm carries its head over the table and a small radio at the back. Definition (`src/scene/defs/desk.js`):
+`src/scene/defs/index.js`, in the order the player goes through them; a new game starts at the first. Two exist now:
+`desk`, the desk against its wall, with a lamp whose long arm carries its head over the table and a small radio at the back, and `bed` (§10.3). Definition (`src/scene/defs/desk.js`):
 
 ```js
 { id: 'desk',
@@ -1100,6 +1100,8 @@ A scene is a place in the one bedroom (§10.1): a view, the things to touch ther
             minHalfWidth: 0.42 },                    // the fov widens until this slope shows on each side
   handLight: { direction: [0.06, 0.9, 0.42] },      // optional, any part of HAND_LIGHT (scene/index.js): tint, ambient, room, and `dark`, what replaces them with
                                                     //   the bulb off; without a direction, the bulb's. The desk lamp and the daylight are added by themselves (§10.1)
+  eyes: { night: 1, day: 1 },                       // optional: how much brighter the world is drawn there than at the desk, without and with full daylight:
+                                                    //   the eye gets used to a place far from the lights (`params.gain`). The hands are not touched by it
   fixtures: ({ fixture, part, room, game }) => […], // optional: what can be touched there for good
   bounds: { minX: -38, maxX: 38, minZ: -24.8, maxZ: 17 },   // where things may be put, whole; y = 0
   surface: { cell: 3.8, x: -38, z: -43.8, cols: 20, rows: 16,   // the grid (§8.1): its corner at the back left
@@ -1205,17 +1207,17 @@ room.part(name) (without a name: the whole room), room.seat({ position, yaw })  
 
 | Thing | Where |
 | --- | --- |
-| window | in the wall `window`: z −24..82, y 10..118, a sill 18 deep, curtains drawn aside; behind it roofs and the sky of the hour, a picture with its own light that lights nothing |
+| window | in the wall `window`: z −24..82, y 10..118, a sill 18 deep, curtains drawn aside, the one by the bed so far that it does not hide the panes from there; behind it roofs and the sky of the hour, a picture with its own light that lights nothing |
 | radiator | under the window: z −8..48, up to y −6 |
 | door | in the wall `door`: the leaf 74 × 200, its handle at y 29 toward the desk; a line of light under it |
 | rug | x 38..92, z 24..108 |
-| bed | the pillow at the wall `bed`, the foot toward the desk, its top at y −22: from the pillows the window is on the left, the nightstand on the right |
+| bed | the pillow at the wall `bed`, the foot board toward the desk, its duvet at y −20; the place `bed` (§10.3): from the pillows the window is on the left, the nightstand on the right |
 | wardrobe | its two doors face the desk; the one toward the door carries a tall glass, the mirror of a later scene |
 | spot `calendar` | wall `desk`, middle (5.5, 11, −43), 12 × 16: between the pencils and the radio, in the desk's front view on every screen. There hangs the wall calendar (`src/closeups/wallCalendar.js`, §10.2) |
 | spot `plate` | wall `door`, middle (95, 28, −20), 13 × 18: beside the door, 100 over the floor. **It shows in the desk's look to the right only, not in its front view.** There hangs the thermostat with the light switches (`src/closeups/wallPlate.js`, §10.2) |
 
-Bed, nightstand, wardrobe, rug and radiator are simple shapes for a far view, with nothing to touch, until their scene exists. The desk with what stands on it for good is
-built by `desk.js`, from `scene/defs/deskProps.js`. **From the desk**, the front view shows its wall; the look to the left the window wall, the look to
+Nightstand, wardrobe, rug and radiator are simple shapes for a far view, with nothing to touch, until their scene exists. The desk with what stands on it for good is
+built by `desk.js`, from `scene/defs/deskProps.js`; the bed by `bed.js`. **From the desk**, the front view shows its wall; the look to the left the window wall, the look to
 the right the door wall, with the corner in between.
 
 **The room's lights.** A faint hemisphere light (`AMBIENT_LIGHT`), always there; the bare bulb, a point light at `BULB` (88 cm over the front of the table,
@@ -1324,6 +1326,19 @@ calendar it is hung by `hangOnWall(game, { id, root, front, size })` (`onWall.js
 which switches are on; the small light in a switch glows when it is off. Its close-up has the parts `cooler`, `dial`, `warmer` (the arrow keys begin at the dial), `bulb` and `lamp`. The dial turns
 18° for a degree, once around from 10 to 30 °C, and stands between two degrees only while it is turned; the buttons go by one degree. Neither has a state: both show `room.lights` and `room.temperature`, so the lamp touched on
 the desk moves its switch. The panel keeps its own light when the room goes dark. The line says the switch under the finger, on or off, else the temperature.
+
+### 10.3 The place on the bed (`src/scene/defs/bed.js`, `src/room/bed.js`)
+
+Seen from the pillow, over the foot board to the desk at the other end of the room. The camera is the desk's, over another surface.
+
+- **The surface is the duvet**, at y −20 of the plan, the origin at (−80, −20, 170). It lies flat over `bounds` and a little more, and is rumpled beyond; its upper end is folded back under the
+  eye. Nothing of the room stands in `bounds`, so `surface.props` is empty: 18 × 11 squares.
+- **Its objects** (§9.7) each have a spot in `spawns`, on both layouts. The squares before Gotchii stay free, for what is laid down, and for objects that come later with `home: 'bed'`:
+  these need no change here (§9.4). They come to lie before him; give them a spot when they are to lie elsewhere.
+- **Its looks**: `left` the window, seen along its wall, with the desk; `right` the nightstand beside the pillow. The player turns with the buttons in the lower corners (§11).
+- **Light**: the room's own (§10.1), nothing added. The bulb is more than twice as far as from the desk, so `eyes` draws the world 1.9 times brighter at night and 1.1 by full day, and `handLight` dims
+  the hands. Night with the bulb and the lamp off is the dark bedroom; there is no other night state.
+- There is nothing to touch for good (`fixtures`): the lamp on the nightstand is a shape until that place exists.
 
 ## 11. Vision, sound, text and HUD (packages `vision`, `sound` and `hud`)
 
@@ -1510,7 +1525,8 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/input/separation.js`, `scripts/check-separation.mjs` | controls | §7.5 |
 | `scripts/check-slots.mjs` | integration | every slot: the hint, filling it, carrying the host, taking the thing out, reload, resets (§8.2); `--query "k=v"` adds URL parameters |
 | `scripts/check-placement.mjs`, `scripts/lib/overlap.mjs` | integration | every thing dropped on every other one, no room, resets, old saves, the drawn grid; overlaps measured on the meshes (§8.1) |
-| `scripts/check-bed.mjs` | objects | the objects of the bed on Gotchii and with each other (§9.7) |
+| `scripts/check-bed.mjs` | objects | the objects of the bed on Gotchii and with each other, at their place (§9.7) |
+| `scripts/check-bedplace.mjs`, `scripts/lib/seen.mjs` | scene | the place `bed`: surface, layout, looks, how it reads at every pixel size by night and day, a later object (§10.3); what of the room a view meets |
 | `src/objects/window.js`, `mister.js`, `handfan.js`, `specks.js`, `src/sound/windowsill.js`, `scripts/check-window.mjs` | objects | the objects of the windowsill, their sounds and their check (§9.9); `specks.js`: spray and smoke in the air, drops on things |
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
 | `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
@@ -1537,9 +1553,9 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |
 | `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, `skinTones.js` every skin-derived tone, body, hair, lining, soft body, `glow.js` the light through him) |
 | `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js` with `tent.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
-| `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `furniture.js`, `daylight.js` the daylight by the hour, `index.js` spots and lights) |
+| `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `bed.js`, `furniture.js`, `daylight.js` the daylight by the hour, `index.js` spots and lights) |
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
-| `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
+| `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |

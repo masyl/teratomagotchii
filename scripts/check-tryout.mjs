@@ -15,7 +15,7 @@ const ui = (name) => `[data-ui="${name}"]`;
 const STAND_INS = `
 import { buildSponge, buildTowel } from './builders.js';
 const thing = (id, build, desk) => ({
-  id, nameKey: 'object.towel', category: 'comfort', home: 'bed', desk, build,
+  id, nameKey: 'object.towel', category: 'comfort', home: 'attic', desk, build,
   grab: { hands: 'one', pose: { one: 'grip' }, hold: { one: { offset: [-3, 3, -4], rotation: [90, 0, 0] } } },
   pickRadius: 5, rest: 2.2, footprint: { half: [5.6, 3.6] }, tip: null, tipRadius: 0, needs: null, takes: null, gives: null, use: null,
 });

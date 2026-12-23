@@ -179,14 +179,17 @@ async function suite(size) {
         }),
         taken: quiet(() => play.tap('controller-2')),
         covered: quiet(() => {
-          if (!game.objects.spawn('blanket')) throw new Error('no room for the blanket');
-          play.lay('blanket', { slot: 'gotchii.cover' });
+          // As under the blanket, which is at the bed.
+          const { guest } = game.slots;
+          game.slots.guest = (slot) => (slot === 'gotchii.cover' ? { id: 'blanket', def: {} } : guest(slot));
+          window.bare = () => void (game.slots.guest = guest);
+          if (!game.gotchii.hidden) throw new Error('he is not covered');
           game.time.advance(2);
         }),
       };
     });
     assert.deepEqual(s, { tired: 0, flipped: 0, aside: 0, lifted: 0, taken: 0, covered: 0 });
-    await g((game) => void game.objects.unspawn('blanket'));
+    await g(() => window.bare());
     passed(`not when tired, inside-out, lifted, covered, nor when it is elsewhere${tag}`);
 
     // --- Saved, and reset ---
