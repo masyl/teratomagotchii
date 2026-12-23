@@ -148,6 +148,104 @@ async function suite(size) {
         assert.deepEqual([s.slot, s.hidden], ['gotchii.top', false], JSON.stringify(s));
         assert(s.fed < 0, JSON.stringify(s));
       });
+      await sounds(['blanket.tuck', 'blanket.loose']);
+      await check('blanket: around him, a hand low on each side tucks it in under his chin: he settles and drowses, his mouth is free; lifted, it comes loose', async () => {
+        const s = await g((game) => {
+          bed.fresh('right');
+          bed.tap('blanket');
+          bed.tap('gotchii', 1.5);
+          const blanket = bed.of('blanket');
+          const acts = [];
+          const off = game.events.on('act', ({ id, what, side }) => id === 'blanket' && acts.push(side ?? what));
+          bed.pat = (side, up = -2) => {
+            const { x, y, z } = game.gotchii.center();
+            bed.tap([x + side * 5, y + up, z + 4]);
+          };
+          const out = { start: [game.gotchii.tucked, blanket.own.save().tucked] };
+          bed.pat(0); // in the middle: no
+          out.middle = blanket.own.save().tucked;
+          bed.pat(-1);
+          bed.away(1);
+          out.one = [game.gotchii.tucked, blanket.own.save().tucked];
+          bed.pat(1);
+          bed.pat(1); // again: nothing more
+          bed.away(4);
+          out.both = [game.gotchii.tucked, blanket.own.save().tucked, blanket.slot, solid.faults()];
+          out.felt = bed.felt.filter((how) => how === 'tucked').length;
+          out.drowsy = game.gotchii.drowsy > 0.3;
+          out.rests = bed.rests(10) < 0;
+          // The upper edge is under his mouth.
+          const [mouth, edge] = [game.gotchii.mouthWorld().y, []];
+          blanket.object3D.updateMatrixWorld(true);
+          blanket.object3D.traverseVisible((o) => {
+            const at = o.geometry?.attributes.position;
+            for (let k = 0; at && k < at.count; k++) {
+              const v = game.camera.position.clone().fromBufferAttribute(at, k).applyMatrix4(o.matrixWorld);
+              if (Math.abs(v.x - game.gotchii.mouthWorld().x) < 2 && v.z > game.gotchii.center().z + 5 && v.y < mouth + 2) edge.push(v.y);
+            }
+          });
+          out.under = +(mouth - Math.max(...edge)).toFixed(1);
+          game.gotchii.setCare({ hunger: 0.8 });
+          game.gotchii.applyCare({ kind: 'feed', amount: 1 });
+          out.fed = game.gotchii.care.hunger < 0.8;
+          out.acts = [...acts];
+          off();
+          return out;
+        });
+        await h.shot(`blanket-tucked${suffix}`);
+        const loose = await g((game) => {
+          game.controls.setMode('both');
+          game.time.advance(0.5);
+          const { x, y, z } = game.gotchii.center();
+          const acts = [];
+          const off = game.events.on('act', ({ id, what }) => id === 'blanket' && acts.push(what));
+          bed.tap([x, y - 4, z + 5]);
+          const out = { held: bed.held().right, acts, tucked: game.gotchii.tucked, on: bed.of('blanket').slot };
+          game.time.advance(0.5);
+          off();
+          return out;
+        });
+        assert.deepEqual([s.start, s.middle, s.one, s.both, s.felt, s.acts], [[false, undefined], undefined, [false, [true, false]], [true, [true, true], 'gotchii.top', []], 1, ['left', 'right']], JSON.stringify(s));
+        assert(s.drowsy && s.rests && s.fed && s.under > 0.6 && s.under < 3, JSON.stringify(s));
+        assert.deepEqual(loose, { held: 'gotchii', acts: ['loose'], tucked: false, on: 'gotchii.top' }, JSON.stringify(loose));
+        return { under: s.under };
+      });
+      await check('blanket: tucked in on the pillow, kept by a reload, gone when it is taken and with a reset', async () => {
+        const s = await g(async (game) => {
+          bed.fresh('both');
+          bed.tap('gotchii');
+          bed.tap('pillow', 2);
+          game.controls.setMode('right');
+          game.time.advance(0.5);
+          bed.tap('blanket');
+          bed.tap('gotchii', 1.5);
+          bed.pat(-1);
+          bed.pat(1);
+          bed.away(2);
+          await game.store.save();
+          return [game.gotchii.tucked, solid.faults()];
+        });
+        await open('renderer=classic');
+        const kept = await g((game) => (game.time.advance(1), [game.gotchii.tucked, game.interactables.get('gotchii').slot, solid.faults()]));
+        await h.shot(`blanket-tucked-classic${suffix}`);
+        const gone = await g((game) => {
+          bed.tap('blanket');
+          const out = [bed.held().right ?? bed.held().left, game.gotchii.tucked, bed.of('blanket').own.save().tucked ?? null];
+          game.reset.scene();
+          game.time.advance(1);
+          return [...out, bed.of('blanket').own.save().tucked ?? null, solid.faults()];
+        });
+        await open('fresh=1&scene=bed&tucked=1');
+        const asked = await g((game) => {
+          game.time.advance(0.5);
+          game.controls.setMode('right');
+          bed.tap('blanket');
+          bed.tap('gotchii', 1.5);
+          return game.gotchii.tucked;
+        });
+        await open('fresh=1&scene=bed');
+        assert.deepEqual([s, kept, gone, asked], [[true, []], [true, 'pillow.seat', []], ['blanket', false, null, null, []], true]);
+      });
       await check('blanket: with two hands over all of him; inside-out he rests faster under it', async () => {
         const s = await g((game) => {
           bed.fresh('both');

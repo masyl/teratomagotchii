@@ -5,6 +5,13 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 ## 2026-12-23 · A check for the footsteps at the door
 
 - Nothing changes in the game. A new check has the heard footsteps, not only the silent ones, stop behind the door with the feet in the light, at desktop and phone sizes. Nobody has listened to them yet.
+## 2026-12-23 · Tucking Gotchii in
+
+- With one hand, put the blanket around Gotchii's head. Then touch him low on his left side, and low on his right: each touch tucks that end in, up to the chin. His face stays out.
+- Tucked in, he snuggles down, his eyelids grow heavy and he slowly gets less tired. He can still be fed.
+- Lift him and it comes loose. A reload keeps him tucked in.
+
+Known rough edges: use the left or the right hand mode; with both hands a click lifts him instead. In the classic renderer small patches of the dark checks turn navy blue at night. Nobody has heard the two new sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not on a real phone.
 
 ## 2026-12-23 · The fort
 

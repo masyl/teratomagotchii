@@ -122,6 +122,15 @@ export const bedtimeEffects = ({ ping, puff, strike, rustle, squeak, squish, imp
     },
   },
   // --- Shadow puppets on the blanket: Toma does the voices, in a whisper ---
+  /** An end of it pushed in under him, and out again when he is lifted. */
+  'blanket.tuck': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      rustle(v, t, 5, 0.22, 0.9, pitch * 0.6);
+      puff(v, t + 0.2, 'brown', 1.1, 0.02, 0.12, { type: 'lowpass', from: 320 * pitch, to: 120 });
+    },
+  },
+  'blanket.loose': { gain: 0.9, build: (v, t, { pitch }) => rustle(v, t, 4, 0.2, 0.9, pitch * 0.7) },
   'blanket.figure': {
     gain: 0.8,
     build(v, t, { pitch }) {

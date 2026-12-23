@@ -2355,6 +2355,36 @@ async function suite(h, size, narrow) {
     assert.deepEqual([s.night, s.errors], [[0, 0, 0], []]);
   });
 
+  await check(`105 tucked in: the blanket around him, a touch on each side; Reset takes it off${tag}`, async () => {
+    await g(async (game) => {
+      play.fresh('right');
+      await play.go('bed');
+      game.reset.scene();
+      game.controls.setMode('right');
+      game.time.advance(1);
+      play.tap('blanket');
+      play.tap('gotchii');
+      game.time.advance(1.5);
+      for (const side of [-1, 1]) {
+        const { x, y, z } = game.gotchii.center();
+        play.tap([x + side * 5, y - 2, z + 4]);
+      }
+      game.debug.moveTo([0, 0, 24]);
+      game.time.advance(2);
+    });
+    await h.shot(`integration-105${tag.replace(/\W+/g, '-')}`);
+    const s = await g(async (game) => {
+      const out = [game.gotchii.tucked];
+      game.reset.scene();
+      game.time.advance(1);
+      out.push(game.gotchii.tucked, game.objects.get('blanket').slot ?? null);
+      await play.go('desk');
+      play.fresh('right');
+      return [...out, game.debug.errors];
+    });
+    assert.deepEqual(s, [true, false, null, []]);
+  });
+
   await check(`103 the pillow stood up beside him with the button: he leans on it; the blanket over both is a fort; Reset lays it flat${tag}`, async () => {
     await g(async (game) => {
       play.fresh('both');

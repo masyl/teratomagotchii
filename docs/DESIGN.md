@@ -962,6 +962,15 @@ The plan does not say what the wall is for. The reading taken:
 3. **It is closed all around.** The light and the shadow puppets work on it as on the blanket alone.
 4. **To take it apart**, the blanket comes first. The pillow under it cannot be pulled out.
 
+### 41.6 Tucked in
+
+> Cover, tuck in, hide under, make a nest. Two hands spread it.
+
+1. **It takes the blanket around him and a free hand**: a touch low on his left side tucks that end in, one on the right the other. The blanket closes under his chin, his face stays out.
+2. **With both in, he is at his most settled** while awake: he snuggles once, his lids drop, and he gets a little less tired by himself. He does not fall asleep of it.
+3. **He can still be fed.**
+4. **Lifting him undoes it**, and so does taking the blanket.
+
 ## 42. Lightning and thunder, 2026-12-23
 
 No words of the owner for this one beyond "Storm" among the ambient sounds. Decisions taken (all provisional):
