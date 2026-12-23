@@ -88,7 +88,8 @@ try {
     }
     return out;
   });
-  for (const kind of ['wash', 'feed', 'brush']) check(`${kind} lowers its state`, near(applied[kind].returned, 0.4) && near(applied[kind].fell, 0.4), applied[kind]);
+  // The wash left him damp: the brush takes more (§9.9).
+  for (const [kind, by] of [['wash', 0.4], ['feed', 0.4], ['brush', 0.4 * CARE.wet.eases.times]]) check(`${kind} lowers its state`, near(applied[kind].returned, by) && near(applied[kind].fell, by), applied[kind]);
   check('wash wets, dry dries', applied.wetAfterWash > 0.3 && near(applied.dry.fell, 0.3), applied);
   check('unknown kind throws', applied.unknownThrows);
   check('care events', (await h.game(() => window.__events.filter((e) => e.name === 'care').map((e) => e.kind).join())) === 'wash,feed,brush,dry');

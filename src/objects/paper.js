@@ -98,5 +98,7 @@ export const PAPER = {
   takes: null,
   gives: null,
   use: null,
+  /** A wind takes it along (§9.9). */
+  light: true,
   behave,
 };

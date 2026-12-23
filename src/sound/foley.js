@@ -14,6 +14,8 @@ const COO = 1000;
 const ROLL = 150;
 const TICKLE = 1300;
 const PLAY = 700;
+const SNEEZE = 1500;
+const HUM = 190;
 /** Strained under a hand, or between two: often at first, then slower, as if he got used to it; over so many ms. */
 const STRAIN = { first: 420, later: 1300, over: 5000 };
 /** After a pause this long, ms, it is a new one. */
@@ -94,7 +96,9 @@ export function createFoley(game, play) {
     else if (how === 'squeeze' && strength > TIGHT) keep('gotchii.squeeze', { strength }, strain);
     else if (how === 'bump' || how === 'bounce') say(`gotchii.${how}`, { strength });
     else if (how === 'roll' && speed > SLOW) keep('gotchii.roll', rubbing(speed), ROLL);
+    else if (how === 'mist') keep('gotchii.mist', { strength }, SNEEZE);
   });
+  events.on('blow', ({ id, strength }) => keep(`${id}.hum`, { strength }, HUM));
   events.on('turn', ({ at }) => (at < 1 ? keep('gotchii.turn', { strength: at }, TURN) : say('gotchii.pop')));
 
   // Not the `lamp` event: a reset lights the lamp too, in silence.

@@ -24,6 +24,8 @@ export const CARE = {
     perWash: 1,
     /** Drying by itself, per second. */
     drying: 1 / 60,
+    /** Damp, between these two, his hair comes undone this many times faster under the brush. */
+    eases: { from: 0.04, to: 0.6, times: 1.5 },
   },
 
   grossness: {
@@ -88,10 +90,22 @@ export const CARE = {
     play: { raises: 'fatigue', insideOut: false, dent: 0, sway: 0 },
     /** A marker: how much dirt comes of it is in `ink`. */
     draw: { raises: 'dirt', insideOut: false, dent: 0.25, sway: 1.6 },
+    /** A fine spray: it never gets him wetter than damp, and washes nothing off. */
+    air: { lowers: 'wet', insideOut: true, dent: 0, sway: 0 },
+    mist: { raises: 'wet', most: 0.55, insideOut: true, dent: 0.3, sway: 1 },
   },
 
   /** Marker on his skin: the dirt of each inked triangle, and the most that all of it makes. No washing brings his dirt under it. */
   ink: { each: 0.0016, most: 0.5 },
+
+  /** One puff of the plant mister, all of it on him: how wet it makes him, how much of his heat it takes, how he jerks back from it in his face. */
+  mist: { wet: 0.1, cools: 0.14, kick: 1.1, soothes: { warmth: -0.05 } },
+
+  /**
+   * The wind of the hand fan, all of it on him, per second: how much it dries him, how much of his heat it takes, and how many times that while he is
+   * damp; how far he leans with it, how much he squints. Too much of it will make him cold, once he has a warmth.
+   */
+  blow: { dries: 1 / 9, cools: 1 / 9, damp: 3, lean: 0.1, squint: 0.55, soothes: { warmth: -1 / 40 } },
 
   /** How hard he answers a hand. Dents in cm, kicks in spring units per second. */
   reactions: {
