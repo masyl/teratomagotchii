@@ -654,4 +654,11 @@ The Men Leave
     when { Toma knows it is not Real. }
 ```
 
-To be settled: what knowing allows (to end the play at once, or only to play it differently).
+What knowing allows (decided by the owner):
+
+- It is the player's choice: to leave the dream or the hallucination, or to stay in it.
+- The story writer may vary the play by whether the player knows. Going to see the totem can change
+  what happens in a dream or a hallucination; in a real play it changes nothing, it only answers.
+
+Both are within what the language already does: leaving is a line the play offers once
+`Toma knows it is not Real`, and so is every other turn the play takes from there.
