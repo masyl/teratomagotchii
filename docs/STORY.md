@@ -609,4 +609,20 @@ The Men In The Van is a Short, is a Hallucination.
 Flying Over The House is a Short, is a Dream.
 ```
 
-To be settled: whether the player is told while the play lasts, or when it ends.
+A third kind, added by the owner: a **Daydream**, the obvious one. It is for acts that are nothing
+like the usual game:
+
+> you are transported [...] on a cloud in the sky, or for some reason your first session of the day
+> is in a state where everything is underwater for no reason. That would be just a sort of a daydream
+> where [...] the character actually mentions in his journal that he spent the afternoon [...]
+> daydreaming of being a scuba diver.
+
+```
+The Deep is a Short, is a Daydream.
+```
+
+A daydream is plain from its first moment, and may take the whole act and its set (the desk under
+water). In the journal it is an ordinary entry, in Toma's usual hand, that says he daydreamed.
+
+To be settled: for a dream and a hallucination, whether the player is told while the play lasts, or
+when it ends.
