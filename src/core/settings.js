@@ -28,11 +28,12 @@ function readStored() {
   }
 }
 
-/** URL parameters → overrides of the settings above plus session-only values (hud, paused, stub, only). */
+/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, stub, only). */
 function readUrl(search) {
   const q = new URLSearchParams(search);
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-  const out = { hud: q.get('hud') === '1', paused: q.get('paused') === '1', stub: list('stub'), only: list('only') };
+  const flag = (name) => q.get(name) === '1';
+  const out = { hud: flag('hud'), paused: flag('paused'), fresh: flag('fresh'), stub: list('stub'), only: list('only') };
   for (const name of ['lang', 'vision', 'mode']) if (q.get(name)) out[name] = q.get(name);
   if (q.get('px')) out.density = Number(q.get('px')) - 1;
   if (q.get('skin')) out.skin = q.get('skin').replace(/^(?=[0-9a-f]{6}$)/i, '#');

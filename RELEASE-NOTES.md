@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · The game remembers where you left it
+
+- Close or reload the page and you come back to the same desk: Gotchii in the state you left him (hungry, dirty, wet, asleep inside-out), where you put him, and every object where it lies, with the sponge still wet and the spoon still full.
+- What you hold when the page closes is lying on the table when you come back.
+- It is kept in your browser, on that device only.
+- Time away does not count: Gotchii goes on from where you left him. This is a provisional choice.
+
+Known rough edges: with the game open in two tabs, the one that saves last wins; in a private window nothing may be kept; things moved on a wide window can be out of view if you come back on a narrow one. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
 ## 2026-12-22 · Touch the lamp
 
 - Touching the head of the desk lamp with a free hand turns it off or on. The bulb and the shade go dark, the pool on the table disappears, and only the ceiling bulb lights the room.

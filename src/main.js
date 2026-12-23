@@ -5,6 +5,7 @@ import { createEvents } from './core/events.js';
 import { createPointer } from './core/pointer.js';
 import { createSettings } from './core/settings.js';
 import { createSkin } from './core/skin.js';
+import { createStore } from './core/store.js';
 import { createTime } from './core/time.js';
 import { Hand } from './hands/Hand.js';
 import { createI18n } from './i18n/i18n.js';
@@ -76,6 +77,7 @@ async function boot(game, canvas) {
   game.sound = await build(game, 'sound');
   game.hud = await build(game, 'hud');
   game.pipeline.compile({ scene: game.scenes.chunk, hand: game.handLook.chunk, vision: game.vision.chunk });
+  await game.store.restore();
   new ResizeObserver(() => game.pipeline.resize()).observe(canvas);
 }
 
@@ -100,6 +102,7 @@ const game = { config: CONFIG, settings: createSettings() };
 window.__game = game;
 const ready = installDebug(game, canvas);
 
+game.store = createStore(game);
 game.events = createEvents();
 game.time = createTime({ step, render: () => game.pipeline.render() });
 game.i18n = createI18n(game);

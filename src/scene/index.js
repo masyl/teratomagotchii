@@ -66,7 +66,7 @@ function createSupport(bounds) {
 }
 
 export function createScenes(game) {
-  const { camera, world, pipeline, events, settings, interactables } = game;
+  const { camera, world, pipeline, events, settings, interactables, store } = game;
   const params = { ...SCENE_LOOK };
   const look = createSceneLook(params);
 
@@ -238,5 +238,13 @@ export function createScenes(game) {
   };
 
   enter(DEFS[0].id);
+  // The lamp is a setting: it is stored there.
+  store.register('scene', {
+    version: 1,
+    save: () => ({ id: scenes.current.id }),
+    load({ id }) {
+      if (id !== scenes.current.id) enter(definition(id).id);
+    },
+  });
   return scenes;
 }

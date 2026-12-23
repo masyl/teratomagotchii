@@ -1,7 +1,7 @@
 # Tera Tōma Gotchii: design intent
 
-This file is the source of truth for what the owner asked. Parts 1, 2, 4 and 6 are his words,
-copied verbatim (spelling included). Parts 3, 5 and 7 list the decisions made for the prototype that he has
+This file is the source of truth for what the owner asked. Parts 1, 2, 4, 6 and 8 are his words,
+copied verbatim (spelling included). Parts 3, 5, 7 and 9 list the decisions made for the prototype that he has
 not confirmed. How the prototype is built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. The owner's request (verbatim)
@@ -162,3 +162,17 @@ Clarification on the pixel size difference.
 6. **Touching the lamp.** A click or a tap on its head, with a free hand, turns it off or on; one finger pokes the shade. It has the
    outline of any other target, it cannot be picked up, and it does not react to a hand that holds something. The light
    changes at once. It is lit at the start and the choice is remembered.
+
+## 8. The owner's request of 2026-12-22, evening (verbatim)
+
+Add in browser persistence for the game state, using the browser db.
+Add a "Reset" menu with choices for [Gotchii] and [Scene] (including the sounds)
+And put the game in "auto-update" mode to reload the game when a new version is built/released.
+Do this before your next build/release
+
+## 9. Decisions taken for that request (all provisional)
+
+1. **What is remembered.** Gotchii's states, whether he is wet, inside-out and asleep, and where he sits; where each object
+   lies, and whether the sponge is wet and the spoon full. The lamp and the player's choices were already remembered.
+   Something in the hand when the page closes is found lying on the table.
+2. **Time away does not count.** Gotchii's states go on from where they were left; he does not get hungry while the game is closed.

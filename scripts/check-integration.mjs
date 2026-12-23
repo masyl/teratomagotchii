@@ -815,6 +815,62 @@ async function suite(h, size, narrow) {
       game.controls.setMode('right');
     });
   });
+
+  await check(`22 a reload brings the player back to the same desk${tag}`, async () => {
+    const read = () =>
+      g((game) => {
+        const { gotchii, objects, lamp } = game.state();
+        const place = (at) => at.map((v) => +v.toFixed(2));
+        return {
+          lamp,
+          gotchii: { care: Object.values(gotchii.care).map((v) => +v.toFixed(3)), flipped: gotchii.flipped, asleep: gotchii.asleep, at: place(gotchii.position) },
+          things: objects.map(({ id, position, flags, heldBy }) => ({ id, at: place(position), flags, heldBy })),
+        };
+      });
+    // Played by hand: a wet sponge put down elsewhere, Gotchii asleep, the lamp off, the full spoon still in the hand.
+    await g((game) => {
+      const putDown = (target) => {
+        game.debug.moveTo(target);
+        game.time.advance(0.6);
+        game.controls.drop('all');
+        game.time.advance(1);
+      };
+      play.fresh('right', { hunger: 0.4, dirt: 0.5, tangle: 0.2, fatigue: 0.7 });
+      play.tap('sponge');
+      play.tap('basin');
+      putDown([-9, 0, 3]);
+      game.controls.setMode('both');
+      play.tap('gotchii', 1);
+      game.controls.action();
+      game.time.advance(3);
+      putDown([3, 0, -4]);
+      game.controls.setMode('right');
+      play.tap('lamp');
+      play.tap('spoon');
+      play.tap('bowl');
+      game.debug.moveTo([6, 0, 10]);
+      game.time.advance(0.8);
+    });
+    const before = await read();
+    const shot = (name) => h.shot(`reload-${name}${narrow ? '-390x844' : ''}`);
+    await shot('before');
+    assert(before.gotchii.asleep && !before.lamp && before.things.find(({ id }) => id === 'sponge').flags.wet, JSON.stringify(before));
+    const spoon = before.things.find(({ id }) => id === 'spoon');
+    assert.deepEqual([spoon.heldBy, spoon.flags], [['right'], { loaded: true }]);
+    await h.page.reload();
+    await h.page.waitForFunction(() => window.__game?.ready);
+    await g((game) => game.ready.then(() => null));
+    await g(install);
+    const after = await read();
+    const lying = after.things.find(({ id }) => id === 'spoon');
+    await shot('after');
+    assert.deepEqual([lying.heldBy, lying.flags, lying.at[1]], [[], { loaded: true }, 1], 'the spoon lies on the table, still full');
+    const rest = (s) => ({ ...s, things: s.things.filter(({ id }) => id !== 'spoon') });
+    assert.deepEqual(rest(after), rest(before));
+    // And things can be picked up again.
+    assert.equal(await g((game) => (play.tap('basin'), game.state().controls.holding.right)), 'basin');
+    await g(() => play.fresh('right'));
+  });
 }
 
 const h = await launch({ query: 'mode=right' });

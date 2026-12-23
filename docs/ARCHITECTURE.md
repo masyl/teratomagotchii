@@ -58,13 +58,18 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit),
-`sound=rain,fan`, `volume=0.5`, `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+`sound=rain,fan`, `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
 skin, forearms, lamp, sound, volume) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp` (default true), `sound` (a list of
-ambience ids, default empty), `volume` (0..1, default 0.6) (all stored by `set`), and the session-only `hud`, `paused` (booleans), `stub`, `only`
+ambience ids, default empty), `volume` (0..1, default 0.6) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session.
+The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
+
+Each `launch` of the harness has its own empty browser storage, so a check inherits nothing from another run; a check that
+wants what was saved reloads its page. `fresh=1` boots without loading the game state; it counts once: the parameter
+then leaves the address, what is played from there replaces the saved state, and the next reload finds it.
 
 ## 3. Conventions
 
@@ -100,6 +105,7 @@ ambience ids, default empty), `volume` (0..1, default 0.6) (all stored by `set`)
 | Field | Module | What |
 | --- | --- | --- |
 | `config`, `settings` | `src/config.js`, `src/core/settings.js` | constants; `settings.get(key)`, `settings.set(key, value)` |
+| `store` | `src/core/store.js` | the saved game state, below |
 | `events` | `src/core/events.js` | `on(name, fn) → off()`, `emit(name, payload)` |
 | `time` | `src/core/time.js` | `now`, `paused`, `pause()`, `resume()`, `advance(seconds, step = 1/60)` |
 | `i18n` | `src/i18n/i18n.js` | `t(key, vars)`, `lang`, `langs`, `setLang(lang)` |
@@ -143,6 +149,36 @@ of the hands (§6.3) and everything of Gotchii that is skin (`src/gotchii/skinTo
 cute to gross start from the picked base and blend it toward stain colours, with a second set for dark skins,
 where dirt shows as a pale crust. On him alone, a dark base is lifted, because the scene's light
 leaves him darker than the hands. No skin or hand colour is in `src/palette.js`.
+
+**Saved state** (`src/core/store.js`). What the player changed in the game is kept in IndexedDB (database `ttg`, table
+`state`, one record `{ key, version, data }` per part) and is back before the first frame after a reload.
+
+```js
+store.register(key, { version, save(), load(data) })
+              // save() → plain data; it runs while the player plays, so it changes nothing in the game
+              // load(data): throws on what it does not know, before it changes anything; then sets the state at once, without events or animation
+store.save()  // write what changed now; resolves once it is in the database
+store.restore()   // main only: after all factories, before the first frame; loads in the order of registration
+```
+
+**The rule: a package that owns game state registers it**, at the end of its factory. A change of the shape of the data
+takes a new `version`. A record of another version, or one that `load` refuses, is ignored: that part starts as new, with a
+console warning. So does the whole game without a database (a private window, or one that does not answer within 3 s).
+Stubs register nothing.
+
+It is written once a second when something changed, and when the page is hidden or left. Time away does not count: everything
+goes on from where it was left. With two tabs open, the last one to write wins.
+
+| What | Where |
+| --- | --- |
+| `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits | database |
+| `objects`: where each one lies and its turn, its flags (`wet`, `loaded`), what is left in the sponge | database |
+| `scene`: the id of the current scene | database |
+| language, vision, mode, density, skin, forearms, lamp, ambiences, volume | settings (`localStorage`, §2) |
+| the hands and what they hold, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
+
+What is held, or falling, is saved as lying on the table under where it is. A thing that was never moved is saved
+as such, and starts from the scene's spawn, which depends on the shape of the window.
 
 **Frame order** (`dt` in seconds, clamped to 1/20; 0 while paused):
 
@@ -751,7 +787,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/main.js` | F | boot (§4), package loading with stubs, the frame loop |
 | `src/config.js` | F | `CONFIG` (handScale, handResolution, pixel, outline, camera, elbow, hand: follow, hover, gap, rest) |
 | `src/palette.js` | F | `PALETTE`: shared named colours; `displayColor(hex)` (§3) |
-| `src/core/events.js`, `time.js`, `settings.js`, `pointer.js`, `skin.js`, `debug.js` | F | §4, §7.1, §13 |
+| `src/core/events.js`, `time.js`, `settings.js`, `store.js`, `pointer.js`, `skin.js`, `debug.js` | F | §4, §7.1, §13 |
 | `src/render/Pipeline.js`, `compositeShader.js`, `Marks.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
@@ -759,6 +795,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
 | `scripts/check-lamp.mjs` | integration | the scene's light: the lamp, touching it, its pool, the hands under it, the faint room, and how things stand out in it, by skin, neglect, vision and density (§6.3, §10) |
+| `scripts/check-store.mjs` | integration | the saved state across reloads, held things, broken records, no database (§4) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
 | `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844 |
 | `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |

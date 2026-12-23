@@ -435,10 +435,35 @@ export function createGotchii(game) {
     velocity.set(0, 0, 0);
     speed = 0;
   }
+  /** At rest on the table at (x, z), or as near as he can be. */
+  function sit(x, z) {
+    const { bounds, supportAt } = scenes.current;
+    const [inX, inZ] = [clamp(x, bounds.minX + RADIUS, bounds.maxX - RADIUS), clamp(z, bounds.minZ + RADIUS, bounds.maxZ - RADIUS)];
+    object.position.set(inX, (supportAt(inX, inZ) ?? 0) + REST_HEIGHT, inZ);
+    lastPosition.copy(object.position);
+  }
   events.on('scene', () => {
     if (!held()) spawn();
   });
   spawn();
+  game.store.register('gotchii', {
+    version: 1,
+    save() {
+      const { x, z } = object.position;
+      const home = scenes.current.spawns.gotchii;
+      // Never moved: his place may be another one on another screen.
+      const spot = Math.hypot(x - home[0], z - home[2]) < 0.01 ? null : [x, z];
+      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot };
+    },
+    load(data) {
+      const states = Object.fromEntries(STATES.map((name) => [name, data.care[name]]));
+      if (![...Object.values(states), data.wet, ...(data.spot ?? [0, 0])].every(Number.isFinite)) throw new Error('not numbers');
+      gotchii.setCare({ ...states, wet: data.wet });
+      flipped = !!data.flipped;
+      settled = data.asleep ? CARE.insideOut.settle : 0;
+      if (data.spot) sit(...data.spot);
+    },
+  });
   gotchii.update(0);
   return gotchii;
 }
