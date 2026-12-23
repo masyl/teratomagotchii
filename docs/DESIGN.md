@@ -278,3 +278,4 @@ The concept is in [PLACEMENT.md](PLACEMENT.md). What the build settles on top of
 14. **The resting hand makes room**: while the other hand works in front of it, it draws back toward the player.
 15. **A hand that works tilts up** around the point of contact: the spoon goes into the bowl over its rim, and the hand is no longer in the table.
 16. **Forearms** are left out: they may still pass over or through a thing. So is hair, which is soft.
+17. **Set down, not dropped.** While it puts a thing down, a hand turns up a little and lifts it 2 cm at most, never aside, even if it then touches a neighbour for an instant.
