@@ -172,6 +172,26 @@ async function suite(size) {
     assert(Math.abs(s.heard - 8.5) < 0.4 && s.silent < 2, JSON.stringify(s));
     passed(`it comes when somebody stands at the door${tag}`, s);
 
+    // --- Sent back in, it hits him from behind: he never knocks it out again, however he plays ---
+    s = await g((game) => {
+      const out = [];
+      for (let i = 0; i < 8; i++) {
+        play.fresh();
+        play.send([-12, 3, -21], [0, 0, -100]);
+        play.settle();
+        const { walk } = game.sound.footsteps;
+        game.sound.footsteps.walk = () => null;
+        for (let t = 0; play.out() && t < 100; t += 0.1) game.time.advance(0.1);
+        game.sound.footsteps.walk = walk;
+        play.settle();
+        game.time.advance(3);
+        out.push([play.out(), play.log.filter((e) => e.name === 'felt').length > 0, play.at()[2] > -25]);
+      }
+      return out;
+    });
+    assert(s.every(([out, , inside]) => !out && inside) && s.filter(([, met]) => met).length >= 3, JSON.stringify(s));
+    passed(`he never knocks it out again${tag}`, s.length);
+
     // --- Out there over a trip and a reload; the reset brings it home ---
     s = await g(async (game) => {
       const go = async (id) => {

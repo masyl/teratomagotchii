@@ -58,6 +58,8 @@ export function createWayOut(game, it, { radius, roll, back }) {
   let called = false;
   let stares = 0;
   let under = false;
+  /** It has just come back: Gotchii does not knock it out again before a hand has had it. */
+  let returned = false;
 
   const way = {
     get out() {
@@ -66,13 +68,13 @@ export function createWayOut(game, it, { radius, roll, back }) {
     /** The boards out there are a little lower than the rug. */
     floor: () => gap()?.floor ?? 0,
     stop() {
-      out = called = under = false;
+      out = called = under = returned = false;
       stares = 0;
     },
     /** At the edge of the rug: does it go on, fast and straight enough to get under the door? */
     leaves(position, speed) {
       const g = gap();
-      if (!g || speed.z >= 0) return false;
+      if (!g || returned || speed.z >= 0) return false;
       const flat = Math.hypot(speed.x, speed.z);
       const far = (position.z - g.z + PAST) * (flat / -speed.z);
       const x = position.x + (speed.x / -speed.z) * (position.z - g.z);
@@ -139,7 +141,7 @@ export function createWayOut(game, it, { radius, roll, back }) {
       // At him, or nearly.
       velocity.set((him?.x ?? 0) + between([-7, 7]) - x, 0, (him?.z ?? 0) - from.z).setLength(between(SENT));
       Object.assign(it, { slot: null, spot, lying: false, falling: false });
-      out = true;
+      out = returned = true;
       game.events.emit('act', { id: it.id, what: 'back' });
       back(from, velocity);
     },

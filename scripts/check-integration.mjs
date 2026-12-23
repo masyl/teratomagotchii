@@ -1889,16 +1889,18 @@ async function suite(h, size, narrow) {
         return [held, ball().slot];
       };
       const out = { sent: send() };
-      game.time.advance(90);
+      for (let t = 0; t < 150 && ball().slot; t += 0.5) game.time.advance(0.5);
+      game.time.advance(6);
       Object.assign(out, { back: ball().slot, lies: ball().lying, again: send() });
       game.reset.scene();
-      out.home = [ball().slot, +(ball().spot.x - game.scenes.current.spawns.ball[0]).toFixed(2), +(ball().spot.z - game.scenes.current.spawns.ball[2]).toFixed(2)];
+      const [x, , z] = game.scenes.current.spawns.ball;
+      out.home = [ball().slot, Math.hypot(ball().spot.x - x, ball().spot.z - z) < 0.01];
       off?.();
       await go('desk');
       play.fresh('right');
       return Object.assign(out, { said, errors: game.debug.errors });
     });
-    assert.deepEqual(s, { sent: ['ball', 'hall.ball'], back: null, lies: true, again: ['ball', 'hall.ball'], home: [null, 0, 0], said: ['under', 'back', 'under'], errors: [] }, JSON.stringify(s));
+    assert.deepEqual(s, { sent: ['ball', 'hall.ball'], back: null, lies: true, again: ['ball', 'hall.ball'], home: [null, true], said: ['under', 'back', 'under'], errors: [] }, JSON.stringify(s));
   });
 
   await check(`80 a photo is stuck on the mirror, hangs there after a reset and a trip, and comes off again${tag}`, async () => {
