@@ -10,6 +10,19 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The hand fan stirs the snow a little. Through the magnifying glass there is somebody at the window of the house.
 
 Known rough edges: held in one hand, the fingertips reach a little into the glass and hide part of the snow; put it down, or use both hands, to see all of it. The snow does not slide when the globe is tilted. On a phone the desk is crowded: a second thing to try can end up behind Gotchii, where it is hard to find. His mood does not exist yet, so that part waits. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+## 2026-12-23 · Carrying things from place to place
+
+- What you hold comes along when you go to another place: one thing in each hand, or a big one in both, with what is in it. A lit flashlight stays lit, a wet sponge stays wet, the music box plays on.
+- Use it there, or put it down: it stays there, and is missing at its own place until you fetch it. The game remembers that.
+- "Reset › Scene" sends it back to its own place, both where it lies and where it belongs.
+- Gotchii comes along by himself, as before. If he sits on the pillow you carry, he gets off. What lies on him stays behind.
+
+Known rough edges: nothing tells you where a thing is that you left somewhere else. With a big thing in both hands you see little of the new place at first. The bed is full of its own things: the basin finds no room there until you take some away, and on a phone neither does the bowl. The hand then keeps it. What you begin to put down in the last moment before the dark stays in the hand. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · The rubber ball's check looks closer
+
+- Nothing changes in the game. The check of the rubber ball now also wants it to really roll over the desk when it is rolled to Gotchii, on a phone too.
+
+Known rough edges: on a phone Gotchii still never rolls after the ball, since the desk's own things leave him no free way; he sends it back, or leans toward it.
 
 ## 2026-12-23 · The magnifying glass
 

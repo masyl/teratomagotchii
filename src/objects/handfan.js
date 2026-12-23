@@ -214,6 +214,10 @@ function behave(game, it) {
       asked = null;
       game.events.emit('act', { id: it.id, what: on ? 'on' : 'off' });
     },
+    cut() {
+      gusts.clear();
+      pushed.clear();
+    },
     gone() {
       pace = 0;
       gusts.clear();

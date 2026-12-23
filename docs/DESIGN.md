@@ -493,7 +493,7 @@ Decisions taken for release 0.1 (all provisional):
 3. **Every place is open from the start.**
 4. **The change is a cut through black**, not a walk through the room.
 5. **Gotchii always comes along**, as he is, and sits at the middle of the new place, also when he was in the hands.
-6. **Nothing else does**: what the hands hold is put down first. Carrying a thing along is a later release (6.1 of SCENES.md).
+6. **So does what the hands hold** (part 29). Everything else stays.
 7. **The game remembers the place** over a reload. "Reset › Scene" does not leave it.
 
 ## 22. The objects of each place, 2026-12-23
@@ -696,3 +696,21 @@ Decisions taken (all provisional):
 5. **On the glass**: small invented stickers and photos along the edges, among them a family of three where a star is stuck over the smallest one's face, and an X-ray. The story of that photo is open.
 6. **The eye gets used to the dark there**: the bulb is far away, so the picture is brightened. The lights themselves are the same.
 7. **The camera lives there now**, beside him. The photos the player takes are not stuck on the mirror yet; the mirror is ready for the hat, the sock, the comb and the scissors, which are not built.
+
+## 29. Carrying things from place to place, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), parts 5.3 and 6; a plan, not yet confirmed by the owner):
+
+> A few objects may be carried through a cut, one per hand, and used where they are not at home: the flashlight (any scene, once the lamp is off), the blanket (bed → floor), the camera (anywhere), the plush rabbit (anywhere Gotchii needs courage), the mister (window → mirror).
+
+> Carrying one object per hand through a cut
+
+Decisions taken (all provisional):
+
+1. **Everything can be carried**, not only the five of the plan. A rule for a few would have to be explained; this one is what one expects of a hand.
+2. **Two-handed things too** (the basin, the pillow, the camera), with what is in them: a sponge in the water, a photo in the camera.
+3. **Gotchii comes by himself, as before**: out of the hands, at the middle of the place. On the pillow in the hands he gets off, and the pillow comes. What lies on him stays behind.
+4. **What is put down at another place stays there** and is missing at home until it is fetched. The game remembers it.
+5. **"Reset › Scene" sends it home**, whether one is where it lies or where it belongs, also when it is in the hand. A photo has no home and stays.
+6. **A place that has no room left for it** (another screen, for instance) sends it home by itself; nothing is ever lost.
+7. **Nothing in the bar says so**: the thing is simply still in the hand.

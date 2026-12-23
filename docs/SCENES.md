@@ -164,8 +164,8 @@ Toma it is noted for that later step.
 
 A few objects may be carried through a cut, one per hand, and used where they are not at home:
 the flashlight (any scene, once the lamp is off), the blanket (bed → floor), the camera (anywhere),
-the plush rabbit (anywhere Gotchii needs courage), the mister (window → mirror). Carrying is a
-later step: it needs `scenes.goTo` to keep what a hand holds.
+the plush rabbit (anywhere Gotchii needs courage), the mister (window → mirror). Every object can be
+carried (release 6.1), a two-handed one too; how: ARCHITECTURE §9.4.
 
 ## 6. The release track
 
@@ -231,7 +231,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds |
 | --- | --- |
-| 6.1 | Carrying one object per hand through a cut (§5.3) |
+| 6.1 (released 2026-12-23) | Carrying one object per hand through a cut (§5.3) |
 | 6.2 | Night and day for the whole room, driven by the window (released 2026-12-23 as R.2 of [ROOM.md](ROOM.md)) |
 | 6.3 | Toma's own states, and the objects that are his (hot-water bottle, thermometer, ointment) used on himself |
 

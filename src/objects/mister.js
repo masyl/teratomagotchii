@@ -181,6 +181,11 @@ function behave(game, it) {
       spray.clear();
       beads.clear();
     },
+    /** The drops stay behind, and are dry when it is back. */
+    cut() {
+      spray.clear();
+      beads.clear();
+    },
     gone() {
       spray.clear();
       beads.clear();

@@ -213,7 +213,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | What | Where |
 | --- | --- |
 | `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits (on the table, or `slot`: on the pillow), `heat` (how warm his skin is, §9.7) | database |
-| `objects`: where each one of the current place lies and its turn, or the slot it is in, its flags (`wet`, `loaded`), what is left in the sponge; which ones are tried on the desk (§9.5); `at`, that place, and `elsewhere`, the same for the things of the other places, by place (§9.4) | database |
+| `objects`: where each one of the current place lies and its turn, or the slot it is in, its flags (`wet`, `loaded`), what is left in the sponge; which ones are tried on the desk (§9.5); `at`, that place, and `elsewhere`, the same for the things of the other places, by place; `carried` on one that lies at a place that is not its own (§9.4) | database |
 | `scene`: the id of the current scene | database |
 | `clock`: how far the game's time is from the device's, ms | database |
 | `radio`: on or off, where the dial stands, its volume | database |
@@ -227,7 +227,7 @@ as such, and starts from the scene's spawn, which depends on the shape of the wi
 **Resets** (`src/core/reset.js`; the HUD's Reset menu, §11). Each acts at once and saves.
 
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn; things that lie there move to the nearest free place.
-- `reset.scene()`: `closeups.reset()` (an open one closes at once), `objects.reset()`, `scenes.reset()`, `sound.reset()`, `clock.reset()`. Every object of the current place back where it was at the start in its first state (those of the other places stay as they were left)
+- `reset.scene()`: `closeups.reset()` (an open one closes at once), `objects.reset()`, `scenes.reset()`, `sound.reset()`, `clock.reset()`. Every object of the current place back where it was at the start in its first state, also one that was carried to another place; what was carried here goes home (§9.4). Those of the other places stay as they were left
   (the hands let them go), the room's lights lit, the daylight let in, its temperature back at 20 °C, the device's date and time, the view to the front, all ambiences off, the radio off, at its first station and its first volume, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
 - Neither touches language, vision, mode, density, skin, forearms, auto-update or the drawn grid.
 
@@ -284,7 +284,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `temperature` | `{ celsius }`: the room's temperature changed | room |
 | `radio` | `{ on, station, dial, volume }` | sound |
 | `sound` | `{ active, effects, footsteps, volume }` (footsteps: on or off) | sound |
-| `scene:leave` | `{ id, to }`: in the dark of a cut to another place, before anything there changes; the hands are empty already | scenes |
+| `scene:leave` | `{ id, to }`: in the dark of a cut to another place, before anything there changes; the hands hold only what goes along (§10) | scenes |
 | `scene` | `{ id }`: the place is shown from here on (also after a cut to the same one) | scenes |
 | `mode` | `{ mode, forced, reason }` | controls |
 | `grab`, `release` | `{ id, sides }` (`sides`: `['left']`, `['right']` or both) | controls |
@@ -700,6 +700,7 @@ Interactable = {
   spot,                            // { x, z, yaw }: where it rests or is on its way to; null while it is nowhere; written by its owner
   restYaw(),                       // optional: the turn it would lie down with now, radians
   heldBy: [],                      // sides; written by the grab system
+  travels: true,                   // optional: in a hand it goes along to another place (§10); every object does, Gotchii comes by himself
   meets(ray),                      // optional, for a flat thing: whether the ray meets it at all (else its pick sphere says)
   drawable: true,                  // optional: markers draw on it
   tipWorld(target),              // optional: a tool's working point, world
@@ -885,8 +886,15 @@ no physics engine**: a released object goes to its place on the grid (§8.1) and
 `game.interactables` nor the world. `spawns` says where each lies at the start; one that belongs here without being named there goes to the free squares nearest to its `desk: { x, z }` (without one: before
 the middle), after the others, and is missing when there is none. So a new object with the right `home` is at its place without a change of the scene.
 
-- On `scene:leave` what the things of the place are like is kept (as it is saved, §4) and they are taken away; on `scene` those of the new place appear as they were left, or as at the start. No time passes for them meanwhile.
-- Gotchii goes along, and nothing else: what is on him or under his blanket stays, lying where he sat. He sits down first, and the things find room around him.
+- On `scene:leave` what the things of the place are like is kept (as it is saved, §4) and they are taken away, but for what the hands hold; on `scene` those of the new place appear as they were left, or as at the start. No time passes for them meanwhile.
+- Gotchii goes along: what is on him or under his blanket stays, lying where he sat. He sits down first, and the things find room around him.
+- **What the hands hold goes along** (`src/objects/travel.js`), one thing in each hand or one in both, with what sits in its slots (the sponge in the basin, the photo in the camera; Gotchii
+  gets off the pillow). It is never let go: no `grab`, no `release`, it stays in `objects.list`, keeps its flags and goes on with what it does by itself. `own.cut()` tells it that it is elsewhere at once.
+- **A thing is in one place only.** Put down at another place than its own it stays there, on that place's grid (§8.1), and its saved entry says `carried: true`; until it is fetched it is not at home. Carried home it is an object of
+  the place again. An entry of a place that is not the thing's own, without `carried`, is from when it was tried on the desk and counts for nothing once its place is built.
+- **`reset()` sends it home**, from either side: at the place where it lies or is held, and at its own. It is then as at the start. Where a place has no room for its things any more, what was carried there goes home by itself; the hands keep what they hold then, and what is at other places stays there.
+- One that is only tried (§9.5) has the desk for its home. What another thing makes (`def.made`: photos) has none and stays where it is. A piece of another thing (`def.of`) does not go along: it is put down first, and
+  those that lie about are in that thing again when it is carried away.
 - A rule that needs a thing of another place does nothing while that is not there (a sponge without the basin).
 
 ### 9.5 Objects whose place is not built yet
@@ -895,8 +903,8 @@ An object whose `home` is no scene yet
 (`scenes.list()`) can be tried on the desk: `spawn=<ids>` in the address, or the list "Objects to try" in the debug panel (`spawn-<id>`). The list wraps inside the panel (`.choices.many` in `hud.css`), however long it is.
 
 ```js
-objects.toTry            // [{ id, nameKey, here }]: those that can be tried, and whether each is on the desk (known at every place)
-objects.spawn(id)        // puts it on the free squares nearest to its `desk: { x, z }` → whether it is there (false: no room, or not one of these). From another place it waits there
+objects.toTry            // [{ id, nameKey, here }]: those that can be tried, and whether each is on the desk, or was carried from there (known at every place)
+objects.spawn(id)        // puts it on the free squares nearest to its `desk: { x, z }`, unless it is out already → whether it is out (false: no room, or not one of these). From another place it waits there
 objects.unspawn(id)      // the hands let it go, what sits in it steps out, and it is gone
 ```
 
@@ -909,7 +917,7 @@ objects.unspawn(id)      // the hands let it go, what sits in it steps out, and 
 ### 9.6 The objects of the rug by the door, and objects that do something by themselves
 
 Their definitions are in `src/objects/floor.js`, one file per object. They are tried on the desk (§9.5) until the place `floor` exists. A definition can have
-`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `idle`, `action`, `lay`, `save`, `view`, `thing`). What
+`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `idle`, `cut`, `action`, `lay`, `save`, `view`, `thing`). What
 `save()` gives is kept in the thing's saved entry as `own`; an entry without it is as at the start. With `use.own` the tool rules bring it to him, and `held(dt)`
 does the rest; `controls.working(side)` says what the thing in that hand is pressed on, or null.
 
@@ -926,7 +934,7 @@ after the last answer, then `placement.find` gives its place and it goes there. 
 them; wedged between two of them it goes to its place at once. A low rail that nobody sees keeps it on the table and in the picture.
 
 - **Let go**: put down with care it bounces a little on its place. Thrown (`toss`, §7.4) it keeps the hand's speed. The primary action rolls it to him.
-- **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`.
+- **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`. On the upright desk its own things leave him no free way: there he only strains toward it.
 - **On him from above, fast, or pressed on him in the hand**: `gotchii.hit` with `hard`: the indignant squeak. Pressed on him it leaves the hand, up and toward the player.
 - **In the basin** it floats: put there, or dropped in. Saved: its place and its turn. Reset › Scene: near its `desk` place, turned as at the start.
 
@@ -1143,7 +1151,7 @@ A scene is a place in the one bedroom (§10.1): a view, the things to touch ther
 scenes.current            // { id, def, handLight, group (the part of the room) and what else it gives (the desk: lamp: { group, head }, radio), fixtures, bounds, spawns, rest, supportAt(x, z) → y | null,
                           //   raycastSupport(ray, target) → Vector3 | null }
 scenes.list()             // ids
-scenes.goTo(id, { fade = 0.4 } = {}) → Promise   // what is held is put down, fade out (pipeline.setFade), swap, fade in; emits 'scene:leave' and 'scene'
+scenes.goTo(id, { fade = 0.4 } = {}) → Promise   // fade out (pipeline.setFade), swap, fade in; what is held goes along; emits 'scene:leave' and 'scene'
 scenes.next(step = 1, { fade } = {}) → Promise   // to the next place of the list; it goes around
 scenes.heading            // the id of where we are, or are on the way to while it gets dark
 scenes.look(nameOrAngles, { duration = 0.6 } = {}) → Promise   // look-around: turns the camera only
@@ -1158,8 +1166,8 @@ scenes.params             // live numbers of the look (levels, dither, grain)
 **A new place** is a file with its definition, its line in `defs/index.js` and its name `scene.<id>` in the strings (those of docs/SCENES.md are there). The control in the bar (§11), the key, the cut, the
 saved place and `scene=<id>` follow from the list. World coordinates in a definition are the place's own: `at` says where its origin is in the plan, and the surface is y = 0.
 
-**Changing place.** `goTo` another place first puts down what the hands hold; in the dark, `controls.forget()` drops whatever they were about to do, and what is still held is let go. Gotchii comes along as he is (his care, wet,
-inside-out, ink), at the new place's spawn, out of the hands that held him. The objects stay (§9.4). The hands appear there instead of flying. An open close-up closes. A cut to the same place keeps what is held.
+**Changing place.** The hands keep what they hold (§9.4), in the mode it asks for, and put down only what does not travel (`travels`, §8): Gotchii. While it gets dark they can still put a thing down, which then stays; in the dark, `controls.forget()` drops whatever they were about to do. Gotchii comes along as he is (his care, wet,
+inside-out, ink), at the new place's spawn, out of the hands that held him. The other objects stay (§9.4). The hands appear there instead of flying. An open close-up closes. A cut to the same place keeps what is held.
 
 `spawns` and `rest` follow the window's shape when they are read. `raycastSupport` returns the point where
 a ray meets the table top inside `bounds`; below the front edge, the nearest point of that edge; else the
@@ -1609,6 +1617,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `bed.js`, `furniture.js`, `daylight.js` the daylight by the hour, `index.js` spots and lights) |
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
+| `src/objects/travel.js`, `scripts/check-carry.mjs` | objects | what the hands carry to another place, and where a thing is then (§9.4) |
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |
