@@ -2,6 +2,11 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Loose ends of the objects
+
+- Nothing new to play with. The address takes `musicbox=stopped`, for the checks.
+- Put right before anything met it: when the game itself locks the hands to one mode for a reason, it can let go of that lock again.
+
 ## 2026-12-23 · The bedside lamp
 
 - The lamp on the nightstand gives light. In bed, look to the right and touch it: it goes on or off with a click. At night the bed is no longer so dark.

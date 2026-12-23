@@ -127,6 +127,9 @@ function behave(game, it) {
   let side = -1;
   /** A finger stopped the crank: the spring waits. */
   let stopped = false;
+  // For the checks and to show someone: ?musicbox=stopped, wound and stopped, until it is touched, or a reset.
+  let asked = new URLSearchParams(location.search).get('musicbox') === 'stopped';
+  let started = false;
   const point = new THREE.Vector3();
   const middle = new THREE.Sphere(new THREE.Vector3(), TOUCH.around);
 
@@ -206,13 +209,23 @@ function behave(game, it) {
     at %= tune.length * 1000;
   }
 
+  function begin() {
+    started = true;
+    if (!asked) return;
+    asked = false;
+    wound = Math.max(wound, 0.6);
+    stopped = true;
+  }
+
   return {
     held(dt) {
+      begin();
       side = it.heldBy[0] === 'left' ? 1 : -1;
       if (turning > 0) wind(dt);
       else play(dt);
     },
     idle(dt) {
+      begin();
       if (helper) stopWinding();
       play(dt);
     },
@@ -242,6 +255,7 @@ function behave(game, it) {
     },
     lay(own) {
       stopWinding();
+      if (started) asked = false;
       wound = Number.isFinite(own?.wound) ? clamp(own.wound) : 0;
       at = Number.isFinite(own?.at) ? own.at : 0;
       side = own?.side === 1 ? 1 : -1;

@@ -69,7 +69,7 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `nightstand=0|1` (the lamp beside the bed), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
-`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `tucked=1` (the blanket is tucked in as soon as it is around him, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `musicbox=stopped` (wound, its crank stopped, §9.7), `tucked=1` (the blanket is tucked in as soon as it is around him, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
 skin, forearms, lamp, bulb, nightstand, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `nightstand`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
@@ -555,7 +555,7 @@ controls.touching(side)          // where this bare hand is pressed on the table
 controls.over(side)              // the spot of the bare table that this hand is over: a point or null
 controls.drop(side | 'all', { force = false } = {})   // to the nearest free place; without one the hand keeps it, unless forced (a reset)
 controls.forget()                         // off with what the hands were about to do; a button that is down is no new press (a cut)
-controls.action()                // the primary action, as the F key
+controls.action()                // the primary action, as the F key: of what the player's hands hold; if that has none, of what a script's hand holds. The HUD's action button names the same thing
 controls.state()                 // { mode, effectiveMode, forced, sources: { left, right }, holding: { left, right },
                                  //   targets: { left, right } (ids or null), spread }
 ```
@@ -964,7 +964,7 @@ objects.unspawn(id)      // the hands let it go, what sits in it steps out, and 
 ### 9.6 The objects of the rug by the door, and objects that do something by themselves
 
 Their definitions are in `src/objects/floor.js`, one file per object. They are at home at the place `floor` (§10.5). A definition can have
-`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `idle`, `cut`, `action`, `lay`, `save`, `view`, `thing`, `gone`, `prepare`, `used`, `how`, `receive`). What
+`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `idle`, `cut`, `action`, `lay`, `save`, `view`, `thing`, `gone`, `prepare`, `used`, `how`, `receive`, and `ghost()`: what its outline at the landing shows on top of the usual). What
 `save()` gives is kept in the thing's saved entry as `own`; an entry without it is as at the start. With `use.own` the tool rules bring it to him, and `held(dt)`
 does the rest; `controls.working(side)` says what the thing in that hand is pressed on, or null.
 
@@ -1037,6 +1037,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
   `gotchii.wall` is `'left'`, `'right'`, `'behind'` or `'before'`, else null: he leans on it, settles to 0.5, `soothe` is told of the mood, and `mist`, `blow` and `shine` from that side do not reach him
   (`comfort.shields(from)`). The ball bounces off it. Saved: `{ up }`; `pillow=up` in the address; Reset › Scene lays it flat.
 - **Nest**: the blanket over him on the pillow (`gotchii.nested`): its rim is rolled up, `rest` is 2.2.
+- **For others**: `gotchii.walled` is the same side whether he is covered or not, `gotchii.seated` that he is at rest in his slot, `gotchii.snuggle()` the small move and the `felt` `tucked` of the tucking in.
 - **Fort**: the blanket over him while the pillow stands against him (`gotchii.fort`: where from him, `{ x, z, lies }`, or null): it is over both, `rest` is 2.2, and the pillow cannot be pointed at (`meets`).
   `src/objects/fort.js` makes its shape, the convex hull of the two, once for each way the pillow can stand; it is a screen for the flashlight like the plain cover. Derived from the two, so nothing more is saved.
 
@@ -1068,7 +1069,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
 - **Under the pillow**: the slot `pillow.under`; the pillow has a lump there. The notes go through a low-pass, his lids are heavier and he rests 1.6 times faster.
 - **Stopped**: its crank is a fixture of its own, `crank` (there while the box is), that `meets` a finger only while there is spring left, and never the hands that hold the box. A poke stops the
   tune and keeps the spring (`act` `stop`), the next lets it go on (`go`), and so does winding. The rest of the box is picked up as ever.
-- Saved: `{ wound, at, side, stopped }`, so it goes on after a reload. Reset › Scene lets the spring down.
+- Saved: `{ wound, at, side, stopped }` (`musicbox=stopped` in the address), so it goes on after a reload. Reset › Scene lets the spring down.
 
 **Flashlight** (`flashlight`, `src/objects/flashlight.js`, one hand): 2 x 2 squares, round, so it can lie pointing anywhere. The primary action switches it (`act` `on`, `off`).
 - **The beam** is one spot light, `flashlight-beam`, in `game.world` (inside the object the stable renderer would drop it to the screen's grid, §15), always there and dark when it is

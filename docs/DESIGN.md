@@ -986,6 +986,7 @@ The plan does not say what the wall is for. The reading taken:
 5. **Its face**: two buttons that do not match, and the hole in the toe for a nose.
 6. **Under the blanket, inside-out, asleep or with the hat over his eyes**, Gotchii does not see it, and it stays quiet.
 7. **With the hands in "both"**, the puppet still has a hand of its own; the mode comes back when it is off.
+8. **It is not saved**, like everything in a hand: after a reload the sock lies on the trunk. So it has no parameter in the address either.
 
 ## 42. Lightning and thunder, 2026-12-23
 

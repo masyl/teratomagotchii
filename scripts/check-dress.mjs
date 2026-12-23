@@ -615,6 +615,25 @@ async function suite(size) {
         assert.deepEqual([s.there, s.quiet, s.reset], [['right', 'left'], [true, 0], [null, 'player', null]], JSON.stringify(s));
         assert.deepEqual(worn, ['gotchii.sock', null, []]);
       });
+      await check('puppet: after a reload it is a sock again, on the trunk, and both hands are the player\'s', async () => {
+        await open('fresh=1&scene=mirror');
+        const on = await g(async (game) => {
+          dress.fresh('right');
+          dress.tap('sock');
+          game.controls.action();
+          game.time.advance(1);
+          const out = !!dress.of('sock').puppet();
+          await game.store.save();
+          return out;
+        });
+        await open('');
+        const s = await g((game) => {
+          game.time.advance(1);
+          const { forced, holding } = game.controls.state();
+          return [dress.of('sock').puppet(), forced, holding, !!dress.of('sock').spot, solid.faults(), game.debug.errors];
+        });
+        assert.deepEqual([on, ...s], [true, null, null, { left: null, right: null }, true, [], []]);
+      });
       await check('puppet: the classic renderer', async () => {
         await open('fresh=1&scene=mirror&renderer=classic');
         await g((game) => {

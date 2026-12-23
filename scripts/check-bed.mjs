@@ -1172,6 +1172,17 @@ async function suite(size) {
           return [...out, bed.wound(), !!bed.of('musicbox').own.save().stopped];
         });
         assert.deepEqual(after, [0, true, null, 0, false]);
+        await open('fresh=1&scene=bed&musicbox=stopped');
+        await setup();
+        const asked = await g((game) => {
+          game.time.advance(1);
+          const now = () => [bed.wound() > 0.3, !!bed.of('musicbox').own.save().stopped, !!bed.of('musicbox').playing()];
+          const out = [now()];
+          game.reset.scene();
+          game.time.advance(1);
+          return [...out, now()];
+        });
+        assert.deepEqual(asked, [[true, true, false], [false, false, false]]);
       });
       await check('music box: the same tune each time, by rule: in F, both voices in their range, the question comes back, home at the end', async () => {
         const tune = await g(async () => (await import('/src/objects/musicbox.js')).makeTune());
