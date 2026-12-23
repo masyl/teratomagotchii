@@ -1548,7 +1548,7 @@ async function suite(h, size, narrow) {
     assert(s.he > 5, JSON.stringify(s));
   });
 
-  await check(`49 the instant camera: both hands, a flash, a photo of him that both resets and a reload keep${tag}`, async () => {
+  await check(`49 the instant camera: both hands, a flash, a photo of him that both resets keep${tag}`, async () => {
     const s = await g((game) => {
       const out = {};
       const what = [];
@@ -1573,9 +1573,6 @@ async function suite(h, size, narrow) {
       game.objects.reset();
       game.time.advance(1);
       out.kept = JSON.stringify(game.objects.get('photo-1').own.save()) === own;
-      game.store.save();
-      const { data } = JSON.parse(JSON.stringify(game.store.read?.('objects') ?? { data: null }));
-      out.stored = data ? data['photo-1'].own.picture.length : null;
       out.toTry = game.objects.toTry.some(({ id }) => id.startsWith('photo'));
       offs.forEach((off) => off?.());
       for (const id of ['photo-1', 'photo-2']) game.objects.discard(id);

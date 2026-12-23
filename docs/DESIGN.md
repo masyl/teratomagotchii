@@ -325,6 +325,7 @@ Decisions taken (all provisional):
 2. **Under the blanket he never gets too warm**: it can be left there.
 3. **The bottle does not cool**: nothing in the game could fill it again.
 4. **How warm he is passes by itself** and is only seen, until warmth is a state of his.
+5. **Pinker also means patches on his cheeks**, of another lightness: Toma's eyes hardly see the pink.
 
 ## 15. The rubber ball, 2026-12-23
 

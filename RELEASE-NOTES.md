@@ -13,6 +13,11 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The game keeps twelve photos. Then the camera only clicks until you throw one away: "Throw it away", pressed twice. No reset throws them away, and neither does a reload.
 
 Known rough edges: he is hidden behind the photo while it stands in the camera; on a phone there is little room, so a photo may end up beside the bowl, half out of the picture (it can still be picked up); with everything on the desk of a phone a photo waits out of sight until there is room; some pictures can make the game stop for about a fifth of a second. The photos cannot be stuck on the mirror yet: it does not exist. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+## 2026-12-23 · Blushing cheeks
+
+- When the hot-water bottle warms Gotchii, patches now grow on his cheeks. The pink alone could hardly be seen with Toma's eyes, the view the game starts in.
+
+Known rough edges: with Toma's eyes the patches are only darker, or paler on a dark skin, and could be taken for dirt.
 
 ## 2026-12-23 · The radio from close by
 
