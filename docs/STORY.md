@@ -234,7 +234,7 @@ The code keeps its own names; these are the words of the language and of what an
 | **Cue** | a rule: when this, then that |
 | **Beat** | one thing a play needs to happen, shown to the player as a checkbox with a few words |
 | **Resolution** | every beat has happened. The play says so itself, as conditions on the world |
-| **Script**, **Page** | the text of a play; a layer |
+| **Script**, **Sheet** | the text of a play; a layer: sheets laid one over the other (a page is a day of the journal) |
 
 ```
 Plan The Week is a Play.
@@ -253,18 +253,17 @@ Week Is Planned
 | **Schedule** | the slots of a day and what fills them. The day's shape is the same all year |
 | **Season** | what is scheduled through the year |
 | **Series**, **Episode** | the main storyline; one instalment of it, released weekly, for every player |
-| side stories | stories outside the series, at a time of year or always, offered according to what the player has (a radio on the desk opens the stories that need it). Their name is open |
+| **Short**, **Special** | a play outside the series, always around or offered according to what the player has (a radio on the desk opens the shorts that need it); a special is a short of a time of year |
+| **Act** | the playing of one slot, from its beginning to its end: the day in five acts. Chosen by the owner "because it has a beginning and an end. And it's seen as a short moment". (The parts of a longer play would be scenes.) |
+| **Intermission** | the time with no act to play: everything can be handled, no play starts, some props are not there and the story does not move |
+| **Epilogue** | after the resolution, before the player ends the act: no other play starts; he may stay, play with what the spot holds, and write in the journal |
 
-**How a slot is played** (the name of this is open: session, performance)
+**An act, from its beginning to its end**
 
-1. It opens: the plays that can start are offered through Toma's aside.
+1. It begins: the plays that can start are offered through Toma's aside.
 2. One play takes the stage. Its beats show.
-3. It is resolved: a clear confirmation. No other play can start. The player may stay and play with
-   what the spot holds.
-4. The player leaves, by an act of his own; time moves to the next slot.
-
-With no slot to play, everything can still be handled, but no play starts, some props are not there
-and the story does not move.
+3. It is resolved: a clear confirmation, then the epilogue.
+4. The player ends the act, by an act of his own; time moves to the next slot.
 
 **What Toma owns, and the room it takes**
 
@@ -301,5 +300,46 @@ So his things have to be in his room to be of use, and going out, to the doctor 
 and stressful event. Other sets, the rest of the house included, are possible and not central:
 everything revolves around the bedroom.
 
-Open: the words for the playing of a slot, for a side story, for staying on after the resolution and
-for the time with no slot.
+**The journal**
+
+The owner's words:
+
+> he can enter the information. If he wants to look back, he can flip the pages and see what else
+> he has done before that. As sort of a log of what has happened in the game.
+
+> the interaction would not be actually him writing down things, but rather having choices or
+> options given to him as to how he interprets and how he sees what happens.
+
+> it could simply have an option to just do it quickly because it's not something the player really
+> cares about that much. So he just goes in, clicks, and it does it automatically.
+
+> The journal would be part of the accumulated game state. [...] a later story could use what is in
+> the journals to decide how to spin the story.
+
+> the scheduling could try to schedule a upbeat, fun story, something to uplift his mood and not cue
+> a dramatic story.
+
+- Toma keeps journals, as people with health troubles do (a mood journal, a health journal). Writing in
+  them is optional, always open, and bound to the day: a page a day, and the earlier pages to leaf through.
+- An entry is chosen, not typed: the play that was resolved offers a few ways to put it, each saying how
+  the player lived it. Small drawings can be added. One click fills the page for who does not care to.
+- What is written is remembered. An entry is a rule like a line, written instead of said, and what its
+  `then` says stays: a later play can begin or end another way for it, and the schedule can choose by it
+  (five gloomy days: something light, not a drama).
+
+```
+Scared
+    is an Entry,
+    has Text "I thought I was going to lose him."
+    when { Cure The Fever is Resolved. }
+    then { Toma feels Scared of Cure The Fever. }
+```
+
+**No writing asked of the player**
+
+> if the game requires a lot of writing, it would be counterproductive if we want to reach a crowd or
+> an audience that is living through constraints or disabilities that prevent them from writing a lot
+> of text.
+
+A rule of the whole game, not of the journal alone: nothing in it asks the player to type text. It is
+also why Toma's aside offers lines to pick.
