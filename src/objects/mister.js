@@ -113,6 +113,7 @@ function behave(game, it) {
     it.body.localToWorld(nozzle.fromArray(NOZZLE));
     way.set(-1, 0, 0).transformDirection(it.body.matrixWorld);
     game.events.emit('act', { id: it.id, what: 'spray', by: 'player' });
+    game.interactables.get('pane')?.spray(nozzle, way);
     const { gotchii } = game;
     // How much of the puff he takes, and none of it goes on behind him.
     const to = middle.copy(gotchii.center(middle)).sub(nozzle);
@@ -160,7 +161,10 @@ function behave(game, it) {
       turn.setFromEuler(euler.set(0, left ? Math.PI - YAW : YAW, DOWN, 'YXZ'));
       it.body.quaternion.copy(back.copy(it.object3D.quaternion).invert()).multiply(turn);
       const him = game.interactables.get('gotchii');
-      const on = !!him && game.controls.working?.(it.heldBy[0]) === him;
+      const works = game.controls.working?.(it.heldBy[0]) ?? null;
+      // On the glass it goes on by itself too, once it is there.
+      if (works?.id === 'pane' && since > PULL.keep && it.heldFor > PULL.keep) squeeze();
+      const on = !!him && works === him;
       if (on && !pressed) due = 0.5;
       pressed = on;
       due = Math.max(0, due - dt);

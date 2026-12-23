@@ -12,6 +12,14 @@ Known rough edges: nobody has heard it. Checked in a desktop Chrome at desktop a
 
 - Nothing changed in the game. When all checks are run in a row, one that hangs is now stopped after 30 minutes and counted as failed, and the others still run.
 
+## 2026-12-23 · Fog on the window
+
+- On the windowsill, take the plant mister and press on the window: it goes on spraying as long as you hold, and the glass fogs up.
+- Put the mister down and draw in the fog with your finger.
+- Where the fog is thick, and under what you drew, drops gather and run down. Gotchii watches them.
+- The fog dries by itself after about four minutes. It is kept when you go to another place or close the game, and Reset › Scene wipes it.
+
+Known rough edges: only the lower part of the window can be fogged; the drops soon run through a drawing; the mister sprays from its place in the hand, so the fog lands a little beside the pointer; the arm covers part of what you draw. The two new sounds, the wet squeak and the drop, have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
 ## 2026-12-23 · Menus and the browser's own bars
 
 - On a phone, a long menu now stops above the browser's address bar and tool bar, and scrolls from there. Before, its last line (the volume, in the sound menu) could still be under them with the phone held sideways.

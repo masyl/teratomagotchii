@@ -1947,6 +1947,40 @@ async function suite(h, size, narrow) {
     assert(s.said.includes('stick') && s.said.includes('peel'), JSON.stringify(s));
   });
 
+  await check(`81 the mister fogs the window, a finger draws in the fog, and a reset wipes it${tag}`, async () => {
+    const s = await g(async (game) => {
+      const go = async (id) => {
+        const there = game.scenes.goTo(id, { fade: 0 });
+        game.time.advance(0.1);
+        await there;
+        game.time.advance(0.5);
+      };
+      play.fresh('right');
+      await go('window');
+      const pane = () => game.interactables.get('pane');
+      const glass = pane().point(62, 14);
+      const out = { dry: pane().state().fogged, drawn: 0 };
+      const off = game.events.on('draw', ({ on }) => on === 'pane' && out.drawn++);
+      play.tap('mister');
+      play.tap(glass, 0.6);
+      out.held = game.controls.holding('right')?.id;
+      out.fogged = pane().state().fogged;
+      out.there = pane().foggedAt(glass);
+      play.tap([innerWidth < 500 ? 6 : 10, 0, 8], 1.5);
+      play.tap(glass, 0.6);
+      Object.assign(out, { after: pane().foggedAt(glass), hands: game.controls.holding('right') });
+      off?.();
+      game.reset.scene();
+      out.reset = pane().state().fogged;
+      await go('desk');
+      play.fresh('right');
+      out.errors = game.debug.errors;
+      return out;
+    });
+    assert(s.fogged > 0 && s.drawn > 0, JSON.stringify(s));
+    assert.deepEqual([s.dry, s.held, s.there, s.after, s.hands, s.reset, s.errors], [0, 'mister', true, false, null, 0, []], JSON.stringify(s));
+  });
+
   await check(`74 the windowsill: from the bar, its objects and the plant, the rain outside with its sound and gone with it${tag}`, async () => {
     await g(installOverlap);
     await g(() => play.fresh('right'));

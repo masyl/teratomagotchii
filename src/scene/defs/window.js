@@ -17,6 +17,8 @@ export const windowsill = {
   bounds: { minX: -34.2, maxX: 22.8, minZ: -15.2, maxZ: 11.4 },
   surface: { cell: 3.8, x: -34.2, z: -15.2, cols: 15, rows: 7, props: SILL_PROPS },
   spawns: { gotchii: [0, 0, 0], mister: [19, 0, 0], handfan: [-30.4, 0, -3.8], magnifier: [-19, 0, 0], globe: [11.4, 0, 7.6] },
+  /** The glass, to fog and to draw on. */
+  fixtures: ({ part }) => [part.pane],
   rest: [20, 3, 14],
   narrow: { aspect: 0.9, spawns: { gotchii: [0, 0, -7.6], mister: [-11.4, 0, 7.6], handfan: [-15.2, 0, 0], magnifier: [11.4, 0, 7.6], globe: [11.4, 0, 0] }, rest: [10, 3, 20] },
   /** To the left the bed, to the right the desk with its lamp. */
