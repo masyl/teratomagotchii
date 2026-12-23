@@ -156,15 +156,15 @@ export function createSeparation(game, { holds, grabs }) {
   const tilted = { left: 0, right: 0 };
   /** Height fields of things: id → { key, field, x, y, z }. */
   const fields = new Map();
-  let set = null; // of the set of the scene: { group, field }
+  let set = null; // of the set of the scene: { id, group, field }
 
   const shown = (it) => meshesOf(it.object3D).map((mesh) => mesh.geometry.id).join();
 
   function setField() {
-    const { group, bounds } = game.scenes.current;
-    if (set?.group !== group) {
+    const { id, group, bounds } = game.scenes.current;
+    if (set?.group !== group || set.id !== id) {
       const meshes = group ? meshesOf(group) : [];
-      set = { group, field: heightField(meshes, { min: { x: bounds.minX, z: bounds.minZ }, max: { x: bounds.maxX, z: bounds.maxZ } }, HIGHEST) };
+      set = { id, group, field: heightField(meshes, { min: { x: bounds.minX, z: bounds.minZ }, max: { x: bounds.maxX, z: bounds.maxZ } }, HIGHEST) };
     }
     return set.field;
   }

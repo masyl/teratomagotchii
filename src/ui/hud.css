@@ -450,3 +450,10 @@
     margin-top: 9px;
   }
 }
+
+/* The place: beside the time. */
+@media (max-width: 360px) {
+  #hud [data-ui='place'] .label {
+    display: none; /* its icon says enough where there is no room */
+  }
+}

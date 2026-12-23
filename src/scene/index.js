@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { easing } from '../util/easing.js';
 import { clamp, lerp } from '../util/math.js';
-import { desk } from './defs/desk.js';
+import { BULB, LAMP } from '../room/plan.js';
+import { DEFS } from './defs/index.js';
 import { createSceneLook, SCENE_LOOK } from './sceneLook.glsl.js';
 
 /**
@@ -9,14 +10,11 @@ import { createSceneLook, SCENE_LOOK } from './sceneLook.glsl.js';
  * with a fade, and turns the camera for scripted looks (ARCHITECTURE §10). Fades and looks run on game time, in update(dt).
  */
 
-const DEFS = [desk];
 const UP = new THREE.Vector3(0, 1, 0);
 const RIGHT = new THREE.Vector3(1, 0, 0);
-/** Pick spheres, cm. Around the lamp's head: its middle is up the shade from the opening. */
-const LAMP_HEAD = { middle: [0, 2.5, 0], radius: 6 };
-/** Around the radio's case. */
-const RADIO_BODY = { middle: [0, 5.5, 0], radius: 9 };
 const ease = easing('cubicInOut');
+/** The bulb's light on the hands, and what replaces it with the bulb off. A place changes what it wants (`handLight`). */
+const HAND_LIGHT = { tint: '#ffb16e', ambient: 0.45, room: 0.66, dark: { tint: '#b9c0ee', room: 0.42 } };
 /** Brightness of the hands at full day. */
 const HAND_BY_DAY = 0.95;
 const _tint = new THREE.Color();
@@ -116,15 +114,15 @@ export function createScenes(game) {
     };
   }
 
-  /** What can be touched there. The radio's state is the sound's, which is made later (ARCHITECTURE §11). */
-  const fixturesOf = ({ lamp, radio }) => [
-    fixture({ id: 'lamp', nameKey: 'object.lamp', part: lamp.head, ...LAMP_HEAD, outlined: lamp.group, onPoke: () => scenes.setLamp(!scenes.lampOn) }),
-    fixture({ id: 'radio', nameKey: 'object.radio', part: radio.group, ...RADIO_BODY, ownGrid: true }), // its touch opens its close-up (closeups/defs/radio.js)
-  ];
+  /** A point of the room's plan, from the place we are at. */
+  const inWorld = (point) => room.group.localToWorld(new THREE.Vector3(...point)).toArray();
+
+  /** The lights of the room on the hands there: the bulb's direction, unless the place says another, and the desk lamp where it is. */
+  const handLightOf = (def) => ({ ...HAND_LIGHT, direction: new THREE.Vector3(...inWorld(BULB)).normalize().toArray(), ...def.handLight, lamp: { ...LAMP, position: inWorld(LAMP.position), target: inWorld(LAMP.target) } });
 
   /** The hands take the light of the room, which the three lights of the world do not give them. */
   function lightHands() {
-    const { dark, ...lit } = scenes.current.def.handLight;
+    const { dark, ...lit } = scenes.current.handLight;
     const light = { ...lit, ...(!room.lights.get('bulb') && dark) };
     // The daylight takes over by its strength, less so beside the bulb.
     const { color, strength, from } = room.daylight;
@@ -135,11 +133,20 @@ export function createScenes(game) {
     game.handLook.setLight({ ...light, lamp: { ...light.lamp, strength: room.lights.get('lamp') ? 1 : 0 } });
   }
 
+  /** The hands let go of everything and of what they were about to do; whoever has things there puts them away. */
+  function leave(to) {
+    game.controls?.drop('all', { force: true });
+    game.controls?.forget?.();
+    events.emit('scene:leave', { id: scenes.current.id, to });
+    for (const side of ['left', 'right']) game.hands[side].cut?.(); // no flight from where they were
+  }
+
   /** Go there now. */
   function enter(id) {
     const def = definition(id);
+    if (scenes.current && scenes.current.id !== id) leave(id);
     for (const { id } of scenes.current?.fixtures ?? []) interactables.remove(id);
-    const { group, lamp, radio } = room.part(def.part);
+    const part = room.part(def.part);
     room.seat(def.at);
     world.background = new THREE.Color(def.background ?? '#000000');
 
@@ -151,7 +158,7 @@ export function createScenes(game) {
     Object.assign(angles, { yaw: 0, pitch: 0 });
     applyAngles();
 
-    scenes.current = { id, def, group, lamp, radio, fixtures: fixturesOf({ lamp, radio }), bounds: def.bounds, ...createSupport(def.bounds),
+    scenes.current = { id, def, ...part, handLight: handLightOf(def), fixtures: def.fixtures?.({ game, room, part, fixture }) ?? [], bounds: def.bounds, ...createSupport(def.bounds),
       // Read when used: the window can change.
       get spawns() {
         return isNarrow(def) ? def.narrow.spawns : def.spawns;
@@ -210,10 +217,23 @@ export function createScenes(game) {
       applyAngles();
     },
     list: () => DEFS.map((def) => def.id),
+    /** Where we are, or are on the way to. */
+    get heading() {
+      return cut && !cut.swapped ? cut.id : scenes.current.id;
+    },
+    /** To the next place of the list, or the one `step` further; it goes around. */
+    next(step = 1, options) {
+      const at = DEFS.findIndex((def) => def.id === scenes.heading) + step;
+      return scenes.goTo(DEFS[((at % DEFS.length) + DEFS.length) % DEFS.length].id, options);
+    },
 
-    /** Fade out, swap, fade in (each `fade` seconds). A newer cut replaces an unfinished one, whose promise resolves. */
+    /**
+     * Fade out, swap, fade in (each `fade` seconds). A newer cut replaces an unfinished one, whose promise resolves. What is held is
+     * put down first, unless the cut stays at the same place.
+     */
     async goTo(id, { fade = 0.4 } = {}) {
       definition(id); // an unknown id rejects before anything moves
+      if (id !== scenes.current.id) game.controls?.drop('all'); // (what finds no room is let go in the dark)
       const from = cut?.level ?? 0;
       cut?.resolve();
       cut = null;
@@ -242,14 +262,18 @@ export function createScenes(game) {
     update(dt) {
       look.sync();
       const { on, dial } = game.sound.radio;
-      scenes.current.radio.show({ on, at: dial });
+      room.part('desk').radio.show({ on, at: dial }); // it can be seen from elsewhere
       fit(scenes.current.def);
       if (turning) updateTurn(dt);
       if (cut) updateCut(dt);
     },
   };
 
-  enter(DEFS[0].id);
+  /** The place the address asks for, before the saved one. */
+  const asked = game.settings.get('scene');
+  if (asked && !scenes.list().includes(asked)) console.warn(`[ttg] scene: no place "${asked}"`);
+  const first = scenes.list().includes(asked) ? asked : null;
+  enter(first ?? DEFS[0].id);
   events.on('light', lightHands);
   events.on('daylight', lightHands);
   // The lights are settings: they are stored there.
@@ -257,7 +281,7 @@ export function createScenes(game) {
     version: 1,
     save: () => ({ id: scenes.current.id }),
     load({ id }) {
-      if (id !== scenes.current.id) enter(definition(id).id);
+      if (!first && id !== scenes.current.id) enter(definition(id).id);
     },
   });
   return scenes;

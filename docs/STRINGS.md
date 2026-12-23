@@ -183,3 +183,10 @@ the code holds; change both together. `{name}` is a placeholder.
 | `time.device` | This device’s time | Heure de l’appareil |
 | `debug.clock` | Game clock | Horloge du jeu |
 | `debug.clock.set` | Set to another time | Réglée à une autre heure |
+| `place.label` | Place | Endroit |
+| `scene.desk` | Desk | Bureau |
+| `scene.bed` | Bed | Lit |
+| `scene.nightstand` | Care corner | Coin des soins |
+| `scene.window` | Windowsill | Fenêtre |
+| `scene.mirror` | Mirror | Miroir |
+| `scene.floor` | Rug | Tapis |

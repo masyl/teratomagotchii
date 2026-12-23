@@ -60,6 +60,10 @@ export function createControls(game) {
     drop(which, { force = false } = {}) {
       for (const hold of holds.all()) if (which === 'all' || hold.sides.includes(which)) grabs.release(hold, { force });
     },
+    /** Whatever the hands were about to do is off, and a button that is down is no new press (a cut to another place). */
+    forget() {
+      if (grabs.intents) grabs.stand(grabs.intents, grabs.kinds);
+    },
     action() {
       if (game.closeups?.current) return game.closeups.act();
       for (const hold of drivenHolds()) grabs.act(hold);
