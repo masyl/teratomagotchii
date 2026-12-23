@@ -294,17 +294,19 @@ async function suite(size) {
     await h.shot(`mirror-toma${tag}`);
     s = await g(async (game) => {
       const out = { mirror: m.mirror.draw(game.camera) };
-      await m.go('desk');
-      out.desk = m.mirror.draw(game.camera);
-      for (const name of ['left', 'right']) {
-        await game.scenes.look(name, { duration: 0 });
-        out[name] = m.mirror.draw(game.camera);
+      for (const id of ['bed', 'desk']) {
+        await m.go(id);
+        out[id] = [];
+        for (const name of ['front', 'left', 'right']) {
+          await game.scenes.look(name, { duration: 0 });
+          out[id].push(m.mirror.draw(game.camera));
+        }
       }
       out.here = game.objects.list.some((o) => o.id === 'camera');
       return out;
     });
-    assert.deepEqual(s, { mirror: true, desk: false, left: false, right: false, here: false });
-    passed(`kept over a reload; at the desk the glass is not drawn${tag}`);
+    assert.deepEqual(s, { mirror: true, bed: [false, false, false], desk: [false, false, false], here: false });
+    passed(`kept over a reload; at the desk and on the bed the glass is not drawn${tag}`);
   } finally {
     await h.close();
   }
