@@ -249,7 +249,7 @@ Week Is Planned
 
 | Word | What it is |
 | --- | --- |
-| **Slot** | one of the moments of the day (five for now). Each opens at its hour and they pile up: late in the day, all are waiting. They are played in order, and the game's time, with its daylight, is the slot's, not the device's |
+| **Slot** | a word of scheduling and of editing content only, never shown to the player, who knows only the acts (the morning act): "Slot was always an internal or content editing abstraction, not something for the user". One of the moments of the day (five for now). Each opens at its hour and they pile up: late in the day, all are waiting. They are played in order, and the game's time, with its daylight, is the slot's, not the device's |
 | **Schedule** | the slots of a day and what fills them. The day's shape is the same all year |
 | **Season** | what is scheduled through the year |
 | **Series**, **Episode** | the main storyline; one instalment of it, released weekly, for every player |
