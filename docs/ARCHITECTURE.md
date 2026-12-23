@@ -1343,6 +1343,7 @@ room.strike()               // a lightning far away, now, and its thunder if a s
 room.temperature            // whole °C, 20 at the start. Setting it rounds, keeps it within room.temperatureRange ({ min: 10, max: 30 }), persists and emits
                             //   'temperature' when it changes; what is not a number throws
 room.telly                  // the small TV by the rug (§10.5)
+room.shade.on               // for the checks: whether the furniture stops the daylight
 room.update(dt)             // for `scenes`: what goes on by itself, outside and in the room → whether its light on the hands changed
 room.reset()                // the lights, the temperature and the small TV as at the start; called by scenes.reset(). State added to the room joins it (§4)
 room.group                  // the whole model; in the world only with the real scene package
@@ -1403,8 +1404,15 @@ light in them, the stars, and colour and strength of the sky's light and of the 
 - **The light of the sky**: a point light just behind the panes, so the wall around the window and its frames stay dark against it, and a hemisphere light for what the room throws back.
 - **The sun**: a spot light 40 m away, in the direction of the hour, with the panes as its picture (`SpotLight.map`). three.js looks that picture up through `light.shadow.matrix`, also without shadow maps;
   `daylight.js` writes that matrix itself, so that the picture lies on the plane of the panes. So the sun falls exactly where a straight line through the glass goes, on Gotchii and the objects
-  too, in both renderers. Nothing after the panes stops it: it lights the floor under the desk as well. The picture has to cover every line through the room, or the sun would shine past it.
+  too, in both renderers. After the panes the furniture stops it (below). The picture has to cover every line through the room, or the sun would shine past it.
 - **The hands**: `scenes` mixes `room.daylight` into `handLight` (tint, direction, brightness up to `HAND_BY_DAY`). They get no patches of sun.
+
+**The furniture stands in the way of the daylight** (`shade.js`), without shadow maps. `BOXES` holds six boxes made from the plan: the space under the desk with its drawers, the bed, the trunk, the nightstand, the wardrobe
+and the leaf with the mirror. The materials of the world work out how far the way from a point to the light goes through each of them; `soft` cm or more of that and the light is gone, so a shadow has a soft edge
+that the look cuts into its tones. It holds for the sun and for the light of the sky. The hemisphere light, the bulb and the desk lamp are not stopped, and what is not in `BOXES` (Gotchii, the
+objects, the small TV) throws no shadow. It comes with `worldMaterial()`: another material that is lit by the room takes `addShade(shader)` and `SHADED_LIGHTS` in the place of three.js's `lights_fragment_begin`, as `stable/texels.js` does;
+the fogged glass of the mirror and the blanket, which have an `onBeforeCompile` of their own, go without. A point light is stopped when its `decay` is one of `STOPPED`; of the spot lights, the one with a picture, which is the sun. A thing of the plan that moves or is added needs its box here.
+`room.shade.on = false` takes it away, for the checks: `scripts/check-shade.mjs` measures the light at points of the plan (`scripts/lib/probe.mjs`) and the time of a frame with and without it (`--cost`), which differs by 0.1 ms at most.
 
 **The weather** (`weather.js`) follows the ambient sounds: `rain`, `storm` (over the rain), `birds`, else a fair day. It has no state of its own: `refresh` reads `game.sound.active`, also on the event `sound`, so what is saved
 is the sound. `under(state, weather)` changes the daylight of the hour before anything shows it: a grey sky, no sun and no stars, 60 % of the sky's light in the rain, 25 % in a storm. Between the panes and
@@ -1789,6 +1797,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-placement.mjs`, `scripts/lib/overlap.mjs` | integration | every thing dropped on every other one, no room, resets, old saves, the drawn grid; overlaps measured on the meshes (§8.1) |
 | `scripts/check-bed.mjs` | objects | the objects of the bed on Gotchii and with each other, at their place (§9.7) |
 | `scripts/check-sill.mjs`, `scripts/lib/reads.mjs` | scene | the place `window` in the same way (§10.6), and the weather with the sounds (§10.1); `reads.mjs`: whether what stands in a place stands out from its surface |
+| `scripts/check-shade.mjs`, `scripts/lib/probe.mjs` | room | the daylight stopped by the furniture and what it costs (§10.1); the light that falls at a point of the plan |
 | `scripts/check-bedplace.mjs`, `scripts/lib/seen.mjs` | scene | the place `bed`: surface, layout, looks, how it reads at every pixel size by night and day, a later object (§10.3); what of the room a view meets |
 | `src/objects/window.js`, `mister.js`, `handfan.js`, `magnifier.js` with `lensView.js`, `globe.js`, `specks.js`, `src/sound/windowsill.js`, `scripts/check-window.mjs` | objects | the objects of the windowsill, their sounds and their check (§9.9); `specks.js`: spray and smoke in the air, drops on things |
 | `scripts/check-phone.mjs` | hud | everything a finger does, on a phone upright and sideways; the controls at eight sizes (§2) |
@@ -1823,6 +1832,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/window.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/objects/doorGap.js`, `scripts/check-doorgap.mjs` | objects | the ball's way under the door and back (§9.6) |
 | `src/room/birdwatch.js`, `scripts/check-birds.mjs` | room | Gotchii and the birds on the wire (§10.6) |
+| `src/room/shade.js`, `scripts/check-shade.mjs`, `scripts/lib/probe.mjs` | room | the furniture in the way of the daylight (§10.1) |
 | `src/room/pane.js`, `scripts/check-pane.mjs` | objects | the fog on the glass of the window (§10.6) |
 | `src/room/plant.js`, `scripts/check-plant.mjs` | objects | the geranium on the windowsill (§10.6) |
 | `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |

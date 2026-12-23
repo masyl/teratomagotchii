@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { pixelTexture, repaint } from '../util/pixelTexture.js';
 import { clamp, lerp } from '../util/math.js';
 import { WINDOW } from './plan.js';
+import { STOPPED } from './shade.js';
 import { wireAt } from './wire.js';
 
 /**
@@ -169,7 +170,8 @@ export function createDaylight() {
   sun.shadow.updateMatrices = () => {};
   sun.name = 'sun';
   // The sky: from behind the panes, so that the wall around the window and the frames stay dark against it.
-  const day = new THREE.PointLight('#ffffff', 0, 0, 1);
+  const day = new THREE.PointLight('#ffffff', 0, 0, STOPPED.sky);
+  day.name = 'sky-light';
   day.position.set(VIEW.at[0], VIEW.at[1] + 6, -WINDOW.deep - 8);
   const bounce = new THREE.HemisphereLight('#ffffff', '#ffffff', 0);
 

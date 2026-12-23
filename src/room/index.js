@@ -11,6 +11,7 @@ import { createPane } from './pane.js';
 import { createPlant } from './plant.js';
 import { BULB, FURNITURE, LAMP, MIRROR, ROOM, SPOTS, WALLS, WINDOW } from './plan.js';
 import { buildShell, inWall } from './shell.js';
+import { shade } from './shade.js';
 import { buildSill } from './sill.js';
 import { buildMirrorDoor } from './wardrobe.js';
 import { createTelly } from './telly.js';
@@ -187,8 +188,11 @@ export function createRoom(game) {
       const place = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(yaw)).setPosition(...position);
       place.invert().decompose(root.position, root.quaternion, root.scale);
       root.updateMatrixWorld(true);
+      shade.place(root);
       daylight?.place();
     },
+    /** The furniture in the way of the daylight (shade.js). */
+    shade,
     /** The lights, the temperature and the small TV as at the start. */
     reset() {
       for (const name of LIGHTS) lights.set(name, settings.defaultOf(name));

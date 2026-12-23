@@ -85,7 +85,7 @@ One release per line, each live as soon as it works.
 | Release | What |
 | --- | --- |
 | R.1 (released 2026-12-23) | **The bedroom**: one room model with the door wall and the window wall; the desk place sits in it and its side looks show the real room. Its plan: ARCHITECTURE.md §10.1. |
-| R.2 (released 2026-12-23) | **Daylight and time**: the game clock, the light through the window by time of day, the time selector with period names and clock time. ARCHITECTURE.md §4 (the clock) and §10.1 (the daylight). The debug panel shows the clock with its date (released 2026-12-23). |
+| R.2 (released 2026-12-23) | **Daylight and time**: the game clock, the light through the window by time of day, the time selector with period names and clock time. ARCHITECTURE.md §4 (the clock) and §10.1 (the daylight). The debug panel shows the clock with its date (released 2026-12-23). The furniture stands in the way of the daylight (released 2026-12-23). |
 | C.1 (released 2026-12-23) | **Close-ups and the calendar**: the calendar on the wall and its close-up. ARCHITECTURE.md §10.2. |
 | C.2 (released 2026-12-23) | **Thermostat and light switches**: the wall plate and its close-up; lights on and off, room temperature; two buttons to look to the sides. ARCHITECTURE.md §10.1 and §10.2. |
 | C.3 | **The radio close-up**: power, tuning, volume. **Released 2026-12-23.** |

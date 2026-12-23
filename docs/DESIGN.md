@@ -999,3 +999,11 @@ Decisions taken (all provisional):
 4. **Water every two days or so, a week to full size.** Then it has five stems and four flowers, and stays so.
 5. **It never dies.** Without water it hangs, fades and waits; a few puffs stand it up again, and nothing it grew is lost.
 6. **He does not notice it**, and it changes nothing in how he feels.
+
+## 45. The furniture stands in the way of the daylight, 2026-12-23
+
+No words of the owner for this one: a fault of the light, from the reports on the room. Decisions taken (all provisional):
+
+1. **Only the big furniture**: the desk, the bed, the trunk, the nightstand and the wardrobe with its open door. Gotchii, the hands and the objects throw no shadow; they keep the soft dark spot under them.
+2. **Only the daylight.** The bulb and the desk lamp shine as before, so nothing changes at night.
+3. **Under the desk it is dim, not black**: what the room throws back is still there.
