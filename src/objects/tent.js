@@ -94,8 +94,8 @@ export function createTent(mesh) {
     }
     faces.forEach(({ middle, within }, f) => {
       c.setRGB(1, 1, 1);
-      if (tent) c.lerp(GLOW, 0.9 * tent).multiplyScalar(1 + tent * within * (0.6 + 28 * dark * dark));
-      if (parts.some((part) => between(from, middle, part))) c.multiplyScalar(0.16);
+      if (tent) c.lerp(GLOW, tent * (0.12 + 0.78 * dark)).multiplyScalar(1 + tent * within * (0.6 + 28 * dark * dark));
+      if (parts.some((part) => between(from, middle, part))) c.multiplyScalar(0.75 - 0.59 * dark);
       for (let k = 0; k < 3; k++) c.toArray(color.array, (f * 3 + k) * 3);
     });
     color.needsUpdate = true;

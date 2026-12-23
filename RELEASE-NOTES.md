@@ -13,6 +13,11 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: the temperature changes nothing yet, neither for Gotchii nor in the room. The panel itself stays lit when the room is dark. The hand covers part of the dial while it turns it. On a phone the number cannot be read from the desk, and at the largest pixel size not even from close by: the line in the corner says it. The hand that reaches for the plate is far from its other end: its arm fades out in the air. Nobody has heard the new clicks. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
 
+## 2026-12-23 · Flashlight, the tent in a lit room
+
+- With the lamp or the bulb lit, the flashlight under the blanket no longer turns the whole blanket olive, and the hand's shadow on it is faint. In the dark both are as before.
+
+Known rough edges: the hand's shadow on the blanket is made of blots with a few finger edges, not yet a clear hand; a figure made with the fingers cannot be recognised.
 ## 2026-12-23 · The instant camera
 
 - Toma's instant camera, for the wardrobe mirror to come. Try it on the desk with `?spawn=camera`, or with "Objects to try" in the debug panel (H). It takes both hands.
