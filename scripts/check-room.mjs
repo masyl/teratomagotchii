@@ -151,7 +151,10 @@ for (const size of [[1280, 800], [390, 844]]) {
             for (let x = -0.45; x < 0.5; x += 0.15) for (let y = -0.45; y < 0.5; y += 0.15) {
               const { x: sx, y: sy } = game.debug.screenOf(at(x, y));
               const hit = r.cast(meshes, game.pointer.ray((sx / innerWidth) * 2 - 1, 1 - (sy / innerHeight) * 2));
-              free.push(hit.object.parent.name === `wall-${wall}`);
+              // Its own: what hangs there.
+              let own = false;
+              hit.object.traverseAncestors((node) => (own ||= node === group));
+              free.push(own || hit.object.parent.name === `wall-${wall}`);
             }
             out[name] = {
               at: at(0, 0).toArray(), into: at(0, 0, 1).sub(at(0, 0)).toArray().map(Math.round), free: free.filter(Boolean).length / free.length,

@@ -145,6 +145,7 @@ export function createObjects(game) {
     list.splice(list.indexOf(it), 1);
     interactables.remove(it.id);
     it.object3D.removeFromParent();
+    it.own.gone?.();
   }
 
   /** The hands let it go, what sits in it steps out, and it is gone. */

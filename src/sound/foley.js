@@ -108,6 +108,7 @@ export function createFoley(game, play) {
     if (part === 'power') say(game.sound.radio.on ? 'radio.on' : 'radio.off');
     else if (how === 'tick') say(part === 'tuning' ? 'radio.dial' : 'radio.knob');
   });
+  events.on('closeup:use', ({ id, what }) => id === 'calendar' && say(`calendar.${what}`));
   events.on('closeup:open', () => say('closeup.open'));
   events.on('closeup:close', () => say('closeup.close'));
 }

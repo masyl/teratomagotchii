@@ -187,6 +187,8 @@ function behave(game, it) {
       asked = -1;
       glow = light.intensity = busy = motor = 0;
     },
+    /** Put away, or left at another place: its flash goes with it. */
+    gone: () => void (glow = light.intensity = 0),
   };
 }
 

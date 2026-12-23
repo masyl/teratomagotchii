@@ -14,6 +14,24 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: he is hidden behind the photo while it stands in the camera; on a phone there is little room, so a photo may end up beside the bowl, half out of the picture (it can still be picked up); with everything on the desk of a phone a photo waits out of sight until there is room; some pictures can make the game stop for about a fifth of a second. The photos cannot be stuck on the mirror yet: it does not exist. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
 
+## 2026-12-23 · Wall calendar
+
+- A calendar hangs on the wall over the desk, between the pencils and the radio. Touch it to see it from close by.
+- It shows the month of the game's date. The days before that date have an X, the day itself is yellow, and a few days are circled with a word or two.
+- Tap a day with a finger: the game's date becomes that day, and the X's follow. The time of day does not change.
+- The paler days at the start and the end belong to the month before and after: tap one to turn the page.
+- With the keys: the arrows go from day to day and from week to week, Space sets the date.
+- The line in the corner says the day under your finger, with what is written on it. The page is in English or in French.
+- The game remembers the date. "Reset › Scene" goes back to your device's.
+
+Known rough edges: the date changes nothing else in the game yet, not even the light. The hand covers the days below the one it points at. On a phone the words run over the days beside them, and at the largest pixel size the page cannot be read: the line in the corner says it. To go far, turn the pages one by one. Nobody has heard its two sounds, a felt pen and a page that turns. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
+## 2026-12-23 · Flashlight, a correction
+
+- Taking the lit flashlight off the desk ("Objects to try"), or going to another place, takes its light away too: it stayed on the desk. "Reset › Scene" now also puts out one that the address (`flashlight=1`) lit.
+
+Known rough edges: none new.
+
 ## 2026-12-23 · Flashlight
 
 - A small tin flashlight, for the bed to come. Try it on the desk with `?spawn=flashlight`, or with "Objects to try" in the debug panel (H). It goes in one hand, and "Switch it on or off" does that.

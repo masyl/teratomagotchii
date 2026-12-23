@@ -393,12 +393,16 @@ try {
       await there;
       game.time.advance(1);
     };
+    // Away in the middle of a flash: the light goes with the camera.
+    const flash = game.world.getObjectByName('camera-flash');
+    game.objects.spawn('camera');
+    flash.intensity = 5;
     await go('bed');
-    const out = { away: play.photos(), film: game.objects.stock('photo').length };
+    const out = { away: play.photos(), film: game.objects.stock('photo').length, dark: flash.intensity };
     await go('desk');
     return { ...out, back: play.photos(), slot: play.it('photo-2').slot, same: play.photos().map(play.picture).every((p, i) => p === kept[i]), errors: game.debug.errors };
   });
-  assert.deepEqual(s, { away: [], film: 10, back: ['photo-1', 'photo-2'], slot: 'camera.out', same: true, errors: [] });
+  assert.deepEqual(s, { away: [], film: 10, dark: 0, back: ['photo-1', 'photo-2'], slot: 'camera.out', same: true, errors: [] });
   passed('they wait where they were left');
 } finally {
   await h.close();

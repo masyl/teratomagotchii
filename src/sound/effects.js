@@ -436,6 +436,23 @@ export const EFFECTS = {
     },
   },
 
+  // --- The wall calendar: a felt pen that crosses a day off, and a page of thick paper that is turned ---
+  'calendar.day': {
+    gain: 3.6,
+    build(v, t, { pitch }) {
+      for (const [at, from, to] of [[0, 1900, 2700], [0.13, 2600, 1800]]) puff(v, t + at, 'pink', 0.8, 0.02, 0.06, { from: from * pitch, to: to * pitch, Q: 2.2 });
+      puff(v, t, 'brown', 0.8, 0.003, 0.03, { type: 'lowpass', from: 420 * pitch, to: 200 });
+    },
+  },
+  'calendar.page': {
+    gain: 1.2,
+    build(v, t, { pitch }) {
+      puff(v, t, 'pink', 0.7, 0.1, 0.16, { from: 1300 * pitch, to: 3400 * pitch, Q: 0.9 });
+      puff(v, t + 0.24, 'white', 0.5, 0.004, 0.07, { from: 1700 * pitch, to: 700 * pitch, Q: 0.9 });
+      puff(v, t + 0.24, 'brown', 1, 0.004, 0.05, { type: 'lowpass', from: 500 * pitch, to: 180 });
+    },
+  },
+
   // --- A close-up comes up or goes: a wooden box that slides over a table ---
   'closeup.open': { gain: 1, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.6, 0.12, 0.16, { from: 420 * pitch, to: 900 * pitch, Q: 0.8 }) },
   'closeup.close': { gain: 1.9, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.6, 0.05, 0.16, { from: 800 * pitch, to: 380 * pitch, Q: 0.8 }) },
