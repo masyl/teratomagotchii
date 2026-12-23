@@ -260,6 +260,8 @@ export class GrabSystem {
     if (this.seatFor(holding, spot)) return down();
     if (!it) return holding.length ? down() : plan(null);
     if (isFixture(it)) {
+      // A tool that it takes (`touch.uses`), alone in the hand, works on it.
+      if (!free.length && holding.length === 1 && it.touch.uses?.includes(holding[0].it.def?.use?.kind)) return plan('tool', { hands: [...holding[0].sides] });
       // One finger does it: the nearer free hand's. With none free, nothing happens and nothing is dropped.
       return free.length ? plan('touch', { hands: [this.nearer(free, spot.point, it)] }) : plan(null);
     }
@@ -345,7 +347,8 @@ export class GrabSystem {
     const reached = sides.map((side) => points[side]).filter(Boolean);
     const moved = Math.max(0, ...reached.map((p) => p.from.distanceTo(p.point)));
     let verb = press.verb;
-    if (moved > STROKE_AFTER && it.touch.stroke) verb = 'stroke';
+    if (it.touch.trace && reached.length) verb = 'trace';
+    else if (moved > STROKE_AFTER && it.touch.stroke) verb = 'stroke';
     else if (!verb && press.t > PRESS_AFTER && it.touch.press) verb = 'press';
     if (verb !== press.verb) {
       press.verb = verb;
@@ -650,6 +653,7 @@ export class GrabSystem {
 
   /** A hand on the skin, turned to face it; `verb` sets the pose and how deep. */
   land(side, { point, normal }, verb) {
+    if (verb === 'trace') verb = 'poke'; // a fingertip that stays on it
     const goal = point.clone().addScaledVector(normal, -SINK[verb]);
     if (verb === 'poke') {
       this.set(side, goal, 'poke', { facing: this.level(side, 'poke', goal.y) });

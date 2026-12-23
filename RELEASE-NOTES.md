@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Fog on the window
+
+- On the windowsill, take the plant mister and press on the window: it goes on spraying as long as you hold, and the glass fogs up.
+- Put the mister down and draw in the fog with your finger.
+- Where the fog is thick, and under what you drew, drops gather and run down. Gotchii watches them.
+- The fog dries by itself after about four minutes. It is kept when you go to another place or close the game, and Reset › Scene wipes it.
+
+Known rough edges: only the lower part of the window can be fogged; the drops soon run through a drawing; the mister sprays from its place in the hand, so the fog lands a little beside the pointer; the arm covers part of what you draw. The two new sounds, the wet squeak and the drop, have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · The windowsill and the weather
 
 - The sill of the window is a place now: choose "Windowsill" with the little house in the bar, or press G. Gotchii comes along. Behind him are the roofs across the street, and the sky of the hour.

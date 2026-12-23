@@ -900,3 +900,17 @@ Decisions taken (all provisional):
 5. **Two things grow there**: a red geranium in a clay pot, and the stone of an avocado on toothpicks. They need nothing and change nothing yet.
 6. **The street is not seen**, only the roofs and the upper windows: his room is high up.
 7. **The mister, the fan, the magnifying glass and the snow globe are there from the start.** The sun falls on the sill all day, so the hot spot can be found there.
+
+## 40. Fog on the window, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), part 5.2; a plan, not yet confirmed by the owner):
+
+> Fog the pane; draw on it with a finger; Gotchii watches the drops run.
+
+Decisions taken (all provisional):
+
+1. **Only the plant mister fogs it**, not breath, rain or cold.
+2. **An empty hand draws**; the finger has one width. With another thing in the hand a press puts it down as before.
+3. **The fog stays about four minutes**, and only dries while one is at the window. A drawing is kept when the game is closed.
+4. **Drops wipe the drawing here and there.** They come from thick fog and from drawing.
+5. **He only looks.** The fog changes nothing in how he feels.

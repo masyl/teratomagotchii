@@ -237,6 +237,7 @@ export function createScenes(game) {
     /** The room's lights and the view as at the start. */
     reset() {
       room.reset();
+      for (const it of scenes.current.fixtures) it.reset?.();
       endTurn();
       looking = 'front';
       Object.assign(angles, { yaw: 0, pitch: 0 });
@@ -298,6 +299,7 @@ export function createScenes(game) {
       if (room.update(dt) && scenes.current.def.telly) lightHands();
       if (turning) updateTurn(dt);
       if (cut) updateCut(dt);
+      for (const it of scenes.current.fixtures) it.update?.(dt);
     },
   };
 

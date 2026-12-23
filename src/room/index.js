@@ -6,6 +6,7 @@ import { createDaylight, daylightAt } from './daylight.js';
 import { buildDesk } from './desk.js';
 import { buildFurniture, ceilingBulb } from './furniture.js';
 import { createGlass } from './glass.js';
+import { createPane } from './pane.js';
 import { BULB, FURNITURE, LAMP, MIRROR, ROOM, SPOTS, WALLS, WINDOW } from './plan.js';
 import { buildShell, inWall } from './shell.js';
 import { buildSill } from './sill.js';
@@ -57,9 +58,10 @@ export function createRoom(game) {
     const bed = buildBed();
     const bulb = ceilingBulb(BULB, ROOM.topY);
     const sill = buildSill();
+    const pane = createPane(game);
     daylight = createDaylight();
     outside = createWeather();
-    root.add(buildShell([daylight.view, outside.group, ...daylight.lights]), inWall('window', group('sill-wall', sill.group)), buildFurniture(telly), desk.group, bed.group, bulb.group);
+    root.add(buildShell([daylight.view, outside.group, ...daylight.lights]), inWall('window', group('sill-wall', sill.group, pane.mesh)), buildFurniture(telly), desk.group, bed.group, bulb.group);
 
     const ambient = new THREE.HemisphereLight('#aeb8ee', '#7d5c4c', AMBIENT_LIGHT);
     const over = new THREE.PointLight(BULB_COLOR, 0, 0, 2);
@@ -74,7 +76,7 @@ export function createRoom(game) {
     root.add(buildMirrorDoor(glass.mesh));
     game.pipeline.mirrors.push(glass);
 
-    parts = { desk, bed, window: sill, telly: { group: root.getObjectByName('small-tv') } };
+    parts = { desk, bed, window: { ...sill, pane: pane.pane }, telly: { group: root.getObjectByName('small-tv') } };
     shine = {
       bulb(on) {
         bulb.shine(on);
