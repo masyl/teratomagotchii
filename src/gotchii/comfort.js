@@ -119,6 +119,11 @@ export function createComfort(game) {
     setHeat(heat) {
       Object.assign(comfort, { heat, hot: 0, sweat: 0, held: 0 });
     },
+    /** Something cool on his skin takes this much of his heat. */
+    cool(amount) {
+      comfort.heat = Math.max(0, comfort.heat - amount);
+      comfort.hot = 0;
+    },
     /** As if it had always been so (a reload). */
     wake() {
       comfort.settled = 0;

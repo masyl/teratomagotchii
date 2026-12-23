@@ -1,6 +1,7 @@
 import { lerp } from '../util/math.js';
 import { bedtimeEffects } from './bedtime.js';
 import { toyEffects } from './toys.js';
+import { windowEffects } from './windowsill.js';
 
 /**
  * The short sounds of things (ARCHITECTURE §11), by name: `build(v, t, { strength, pitch })` with the
@@ -462,4 +463,25 @@ export const EFFECTS = {
 
   // --- More things of the bed ---
   ...bedtimeEffects({ ping, puff, strike, rustle, squeak, squish, impact, WOOD, METAL }),
+
+  // --- The plate beside the door: big wall switches in a hollow wall, a dial with a notch for each degree, a soft button ---
+  'plate.on': { gain: 1.7, build: (v, t, { pitch }) => clunk(v, t, pitch * 1.25) },
+  'plate.off': { gain: 1.7, build: (v, t, { pitch }) => clunk(v, t, pitch * 1.05) },
+  'plate.degree': {
+    gain: 3,
+    build(v, t, { pitch }) {
+      puff(v, t, 'white', 0.8, 0.001, 0.014, { from: 1500 * pitch, Q: 1.8 });
+      ping(v, t, 480 * pitch, 0.06, 0.03);
+    },
+  },
+  'plate.button': {
+    gain: 2,
+    build(v, t, { pitch }) {
+      puff(v, t, 'pink', 0.8, 0.002, 0.03, { from: 700 * pitch, Q: 1.1 });
+      ping(v, t, 260 * pitch, 0.12, 0.04);
+    },
+  },
+
+  // --- The things of the windowsill ---
+  ...windowEffects({ ping, puff, strike, bubble, squeak, impact, WOOD, METAL }),
 };

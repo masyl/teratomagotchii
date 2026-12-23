@@ -8,8 +8,30 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - You sit at the pillow and look over the duvet to the foot of the bed, with the desk and its lamp at the other end of the room.
 - The blanket, the pillow, the hot-water bottle, the plush rabbit, the music box and the flashlight now live there, around Gotchii. They are no longer tried on the desk; if you had put one there, it is on the bed now.
 - By day the light of the window falls on the bed; at night there is only the bulb, far away. The bed is dimmer than the desk.
+- Look to the sides from there too: the window near the foot of the bed on the left, the nightstand on the right.
 
-Known rough edges: the window and the nightstand are beside you, but looking aside is still only in the debug panel (H). The lamp on the nightstand is not a light yet. The sun is not held back by the bed or the furniture. On a phone the objects stand close together. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
+Known rough edges: the lamp on the nightstand is not a light yet. The sun is not held back by the bed or the furniture. On a phone the objects stand close together. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
+
+## 2026-12-23 · The plant mister
+
+- A plant mister, for the windowsill to come. Try it on the desk with `?spawn=mister`, or with "Objects to try" in the debug panel (H).
+- Take it with one hand. "Spray" (or Space) gives one puff of fine spray, the way the nozzle points. Press on Gotchii and it sprays him, again and again for as long as you hold.
+- It makes him damp, a little more with each puff, and never soaking wet. In his face he blinks and draws back. It takes the heat out of him when the hot-water bottle made him too warm. It washes nothing off.
+- While he is damp the brush gets his tangles out faster. Soaking wet, or dry, it is as before.
+- On the desk and on things the spray leaves drops that dry in a few seconds. The sponge soaks them up and gets wet.
+
+Known rough edges: the drops lie on top of things and do not run; under a blanket he feels nothing of it. He would be cooler and in a slightly worse mood, but those states do not exist yet. There is no plant and no window to spray yet. It is never empty. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+## 2026-12-23 · Thermostat and light switches
+
+- You can look to the sides: a button in each lower corner, or the arrow keys ← and →. On the left is the window, on the right the door.
+- Beside the door hangs a plate with the thermostat and the light switches. Touch it to see it from close by.
+- Flip a switch with a finger: one for the bulb on the ceiling, one for the desk lamp. The room goes dark, or lights up, behind the panel. A switch that is off glows a little. Touching the desk lamp itself still works.
+- Turn the dial, or tap − and +, to set the temperature of the room, from 10 to 30 °C. It shows on the thermostat, also from the desk.
+- With the keys, in the close-up: ← → go from part to part, ↑ ↓ turn the dial, Space presses.
+- The game remembers the lights and the temperature. "Reset › Scene" lights the room and goes back to 20 °C.
+
+Known rough edges: the temperature changes nothing yet, neither for Gotchii nor in the room. The panel itself stays lit when the room is dark. The hand covers part of the dial while it turns it. On a phone the number cannot be read from the desk, and at the largest pixel size not even from close by: the line in the corner says it. The hand that reaches for the plate is far from its other end: its arm fades out in the air. Nobody has heard the new clicks. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · Flashlight, the tent in a lit room
 
 - With the lamp or the bulb lit, the flashlight under the blanket no longer turns the whole blanket olive, and the hand's shadow on it is faint. In the dark both are as before.

@@ -554,7 +554,45 @@ Decisions taken (all provisional):
 6. **Anything can be photographed** with the button; pointing at him is what frames him.
 7. **The markers write on it**, on the white border and on the picture. It cannot be wiped.
 
-## 25. The bed, 2026-12-23
+## 25. The thermostat and the light switches, 2026-12-23
+
+The owner's words (verbatim, from his request of 2026-12-22):
+
+> A similar implementation of the object closeup scene for the thermostat and light switches combo
+> make a lot of sense to flip the room lights on/off and change the room temperatur
+
+Decisions taken (all provisional):
+
+1. **One old plate beside the door** holds both. It is not in view from the desk: one looks to the right.
+2. **Looking to the sides is now for the player**, with a button in each lower corner and the keys ← and →. Until now only the debug panel did it, and the plate could not have been reached. It follows
+   his "Player movements are few and are scripted (look around, behing, on the sides)": three fixed views, no free camera.
+3. **Two switches**: the bulb on the ceiling and the desk lamp, each with its sign over it. Touching the lamp itself still works. The daylight has no switch.
+4. **A switch that is off glows** a little, to be found in the dark.
+5. **The thermostat** has a dial to turn and a button on each side of it, from 10 to 30 °C by whole degrees, 20 °C at the start, always in °C.
+6. **The temperature does nothing yet**: neither Gotchii nor the room feels it.
+7. **"Reset › Scene"** lights both and goes back to 20 °C.
+
+## 26. The plant mister, 2026-12-23
+
+The words it was built from (docs/SCENES.md, parts 4 and 5, and the request for this release):
+
+> A fine spray: on the plant, on him, on the glass.
+
+> A fine spray dampens him: good before combing, good when hot.
+
+> the plant mister (trigger = action; a fine spray on him, on things)
+
+Decisions taken (all provisional):
+
+1. **One pull, one puff.** The button and Space spray anywhere; a press on him sprays him, and again twice a second while it is held.
+2. **Damp, not wet**: the spray stops at a little over half of what a bath gives, and washes nothing off, neither dirt nor ink.
+3. **Damp hair combs half as fast again.** Soaking wet it does not, so the towel comes before the brush.
+4. **He does not love it in his face**: he blinks and draws back a little. It is not a fright.
+5. **It takes his heat** (the pink and the sweat of the hot-water bottle), which exists; his warmth and his mood do not yet.
+6. **It never runs out.** Filling it at the basin can come with the window and its plant.
+7. **It wets the sponge**, a little with each puff. The towel and the paper do not mind it.
+
+## 27. The bed, 2026-12-23
 
 The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES.md part 3):
 
@@ -565,7 +603,7 @@ The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES
 Decisions taken (all provisional):
 
 1. **It is one bed**, the one the room had: a patchwork duvet with a few stars, a foot board, and at its foot a comic, face down, and one sock.
-2. **All its things of the bed are there from the start**, around Gotchii; the space before him stays free.
+2. **All the things of the bed are there from the start**, around Gotchii; the space before him stays free.
 3. **No light was added.** At night the bulb is far away and the bed is dim. The eye gets used to it: the bed is drawn brighter than its light alone would make it, the hands darker than at the
    desk. The lamp on the nightstand does not light yet.
 4. **There is no separate night for the bed**: it is the room at night, and with its lights off when they are off.

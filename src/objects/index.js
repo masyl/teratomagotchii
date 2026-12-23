@@ -5,6 +5,7 @@ import { MOTION, OBJECT_DEFS } from './defs.js';
 import { createDrips } from './Drips.js';
 import { FLOOR_DEFS } from './floor.js';
 import { MIRROR_DEFS } from './mirror.js';
+import { WINDOW_DEFS } from './window.js';
 
 /**
  * The care objects (ARCHITECTURE §9.2 to §9.4). The grab system owns a held object's transform; here
@@ -32,7 +33,7 @@ export function createObjects(game) {
   const _plane = new THREE.Plane();
 
   /** Every object there is, and those that are here: each place has its own. One whose place is not built yet is here only when it is tried on the desk (§9.5). */
-  const catalog = [...OBJECT_DEFS, ...BED_DEFS, ...FLOOR_DEFS, ...MIRROR_DEFS].map(createObject);
+  const catalog = [...OBJECT_DEFS, ...BED_DEFS, ...FLOOR_DEFS, ...MIRROR_DEFS, ...WINDOW_DEFS].map(createObject);
   const list = [];
   /** Things that another one made (`def.made`: photos) and that found no room: thing → its saved entry. Tried again at the next load or reset. */
   const away = new Map();

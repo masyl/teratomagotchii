@@ -1534,6 +1534,49 @@ async function suite(h, size, narrow) {
     await g(() => play.fresh('right'));
   });
 
+  await check(`66 the wall plate: a look to the right by its button, a switch and the thermostat; Gotchii's lamp-lit desk goes dark, a reload keeps it, Reset › Scene lights it${tag}`, async () => {
+    const read = () => g((game) => { const { lights, temperature, closeup } = game.state(); return { ...lights, temperature, closeup, looking: game.scenes.looking }; });
+    const tap = async (id) => {
+      const { x, y } = await g((game, id) => game.debug.screenOf(game.closeups.current ? game.closeups.at(id) : id), id);
+      await h.page.mouse.move(x, y);
+      await g((game) => void game.time.advance(0.5));
+      await h.page.mouse.down();
+      await g((game) => void game.time.advance(0.1));
+      await h.page.mouse.up();
+      await g((game) => void game.time.advance(0.8));
+    };
+    await g(() => play.fresh('right'));
+    await h.page.click(ui('turn-right'));
+    await g((game) => void game.time.advance(1));
+    await tap('plate');
+    const opened = await read();
+    for (const id of ['bulb', 'lamp', 'warmer', 'warmer']) await tap(id);
+    const set = await read();
+    await h.shot(`plate-integration${narrow ? '-390x844' : ''}`);
+    await h.page.click(ui('closeup-close'));
+    await g((game) => void game.time.advance(0.5));
+    await h.page.click(ui('turn-left'));
+    await g((game) => (game.time.advance(1), game.store.save()));
+    await h.shot(`plate-integration-dark${narrow ? '-390x844' : ''}`);
+    await h.page.reload();
+    await h.page.waitForFunction(() => window.__game?.ready);
+    await g((game) => game.ready.then(() => null));
+    await g(install);
+    const kept = await read();
+    await h.page.click(ui('reset'));
+    await h.page.click(ui('reset-scene'));
+    const reset = await read();
+    const lit = { bulb: true, lamp: true, daylight: true };
+    const dark = { bulb: false, lamp: false, daylight: true };
+    assert.deepEqual([opened, set, kept, reset], [
+      { ...lit, temperature: 20, closeup: 'plate', looking: 'right' },
+      { ...dark, temperature: 22, closeup: 'plate', looking: 'right' },
+      { ...dark, temperature: 22, closeup: null, looking: 'front' },
+      { ...lit, temperature: 20, closeup: null, looking: 'front' },
+    ]);
+    await g(() => play.fresh('right'));
+  });
+
   await check(`43 he sits on the pillow, and on the table again when he goes back to the desk${tag}`, async () => {
     const s = await g(async (game) => {
       await play.go('bed');
@@ -1793,6 +1836,37 @@ async function suite(h, size, narrow) {
     });
     assert.deepEqual([s.here, s.forced, s.what, s.slot, s.focus, s.kept, s.toTry, s.left, s.errors], [true, ['right', 'both', 'camera', true], ['shutter', 'dazzle', 'eject'], 'camera.out', true, true, false, 6, []], JSON.stringify(s));
     assert(s.second[0] === 'camera.out' && s.second[1] === null && s.second[2], JSON.stringify(s));
+  });
+
+  await check(`70 the plant mister: sprayed with the button and pressed on him, he is damp, the drops dry${tag}`, async () => {
+    const s = await g((game) => {
+      const out = {};
+      play.fresh('right');
+      game.gotchii.setCare({ wet: 0 });
+      out.here = game.objects.spawn('mister');
+      const it = game.objects.get('mister');
+      play.tap('mister');
+      const button = document.querySelector('[data-ui="action"]');
+      out.label = button.textContent === game.i18n.t('action.spray');
+      game.debug.moveTo([12, 0, 13]);
+      game.time.advance(1);
+      button.click();
+      game.time.advance(0.1);
+      out.air = it.drops().air > 5;
+      out.focus = document.activeElement === document.body;
+      const before = game.gotchii.wet;
+      play.tap('gotchii');
+      out.damp = game.gotchii.wet > before + 0.02 && game.gotchii.wet < 0.4;
+      out.own = game.pipeline.stable.state().on.mister !== 'screen';
+      game.time.advance(12);
+      out.dry = it.drops();
+      game.controls.drop('all');
+      game.objects.unspawn('mister');
+      play.fresh('right');
+      out.errors = game.debug.errors;
+      return out;
+    });
+    assert.deepEqual(s, { here: true, label: true, air: true, focus: true, damp: true, own: true, dry: { air: 0, left: 0 }, errors: [] });
   });
 
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {
