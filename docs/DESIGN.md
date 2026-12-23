@@ -339,6 +339,18 @@ Decisions taken (all provisional):
 4. **Rival** goes no further: he is not jealous of a rabbit that is stroked or carried away.
 5. **His sulk is a posture**: lower, lids half shut, eyes elsewhere. No drawn emotion.
 
+### 14.5 Music box, 2026-12-23
+
+From SCENES.md: "A wind-up lullaby; it runs down." "Wound and set down, he sways; his eyes droop as it slows." With the pillow: "Under the pillow the tune is muffled: quieter, sleepier." The table says "1, the other hand winds it".
+
+Decisions taken (all provisional):
+
+1. **Winding** is the action button: the free hand comes, turns the crank twice and goes back. Three times and the spring is full. It must be empty.
+2. **It plays as soon as it is wound**, in the hand too, and cannot be stopped before the spring is down, about 75 s from full.
+3. **One tune**, made up by rule: no known lullaby, always the same one, because it is on its drum.
+4. **Fatigue** falls while it plays, awake too: a full spring takes off about 0.2 net of what he gains meanwhile.
+5. **It does not put him to sleep**: he still sleeps only inside-out.
+
 ## 15. The rubber ball, 2026-12-23
 
 The words it was built from (docs/SCENES.md, 5.1):

@@ -285,7 +285,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }` | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -550,6 +550,8 @@ HandIntent = {
   // Optional, given by the player's source:
   pointers: null,   // ids of the pointers behind it: two hands naming the same first one act together
   coarse: false,    // a finger: dragging carries, only a tap puts down
+  // Optional, for a script:
+  on: null,         // the interactable it works on with its fingers at `point`, also one that the other hand holds: nothing else is looked at
 }
 ```
 
@@ -963,6 +965,16 @@ them; wedged between two of them it goes to its place at once. A low rail that n
   every 3.5 to 7 s he shrugs, `felt { how: 'sulk' }`.
 - Under the blanket and inside-out he answers nothing. Saved: its place only.
 
+**Music box** (`musicbox`, `src/objects/musicbox.js`, one hand, upright): 3 x 2 squares with its crank.
+- **Winding**: the primary action gives the free hand a script source (§7.3) for 1.2 s; it turns the crank twice, which is 0.34 of the spring. Pressed again meanwhile it goes on. When that
+  hand holds something: `refuse`, `why: 'busy'`. The crank is on the side of the free hand. Let go, laid down or reset, the script ends (`stopWinding`).
+- **The tune**: `makeTune(seed)`, 48 steps in F made up by rule, the same one always. It runs on the game's time in `held` and `idle`, so a pause stops it: each note is an `act`
+  `{ what: 'note', midi, loud, muffled }`. A full spring lasts about 75 s; from 0.35 left on it slows, to 0.28 of its speed, and stops.
+- **He listens**: `it.playing()` → `{ pace, at, bar, muffled }` or null, read by `comfort.js`; the numbers are in `CARE.comfort.music`. He sways once each way in two bars (`lull`), his lids sink as it
+  slows (`drowsy`), and his fatigue falls by 1/200 a second, awake or not.
+- **Under the pillow**: the slot `pillow.under`; the pillow has a lump there. The notes go through a low-pass, his lids are heavier and he rests 1.6 times faster.
+- Saved: `{ wound, at, side }`, so it goes on after a reload. Reset › Scene lets the spring down.
+
 **Comfort** (`src/gotchii/comfort.js`, numbers in `CARE.comfort`), read from the slots each frame: `settled` 0..1 (slow deep breath, heavy lids, no twitch) and `rest`,
 which multiplies how fast fatigue falls inside-out (1.6 when covered, 2.2 in the nest).
 
@@ -1284,6 +1296,7 @@ once; one more is dropped, and so is one that could not start within 0.3 s.
 | `gotchii.poke`, `gotchii.stroke` with `gotchii.coo`, `gotchii.press`, `gotchii.squeeze` | `felt` |
 | `gotchii.startle`, `gotchii.squash` with `pillow.press`, `gotchii.spring` | `felt`, from the blanket and the pillow; `warm` gives `gotchii.coo` |
 | `gotchii.play`, `gotchii.sulk`; `rabbit.talk` | `felt`, from the rabbit; `act` (`src/sound/bedtime.js`) |
+| `musicbox.wind`, `musicbox.note` | `act`; a note comes with its pitch, and `muffled` |
 | `blanket.spread` | `grab` with two hands |
 | `gotchii.turn`, `gotchii.pop` | `turn`: rubber that creaks higher and higher, then the end of it |
 | `lamp.on`, `lamp.off` | `touch` of the lamp (a reset that lights it is silent) |
@@ -1375,7 +1388,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/hands/look.js`, `handMaterial.js`, `forearm.js`, `handLook.glsl.js`, `scripts/check-look.mjs` | look | `createHandLook(game)` §6.3 |
 | `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |
 | `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, `skinTones.js` every skin-derived tone, body, hair, lining, soft body) |
-| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js`, `rabbit.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
+| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
 | `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `furniture.js`, `daylight.js` the daylight by the hour, `index.js` spots and lights) |
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |

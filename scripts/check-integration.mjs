@@ -1594,6 +1594,29 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, { there: true, by: ['rabbit.talk'], focus: true, slot: 'gotchii.top', sulks: true, after: [null, true] });
   });
 
+  await check(`46 the music box: the other hand winds it, it plays set down, and he listens${tag}`, async () => {
+    const s = await g((game) => {
+      play.fresh('right');
+      const there = game.objects.spawn('musicbox');
+      const by = { wind: 0, note: 0 };
+      const off = game.events.on('act', ({ what }) => by[what]++);
+      play.tap('musicbox');
+      document.querySelector('[data-ui="action"]').click();
+      game.time.advance(0.7);
+      const out = { there, winds: game.controls.sourceOf('left') };
+      game.time.advance(1);
+      out.back = game.controls.sourceOf('left');
+      play.tap([0, 0, 14]);
+      game.time.advance(4);
+      Object.assign(out, { heard: by.wind > 8 && by.note > 8, down: !!game.objects.get('musicbox').spot, listens: game.gotchii.lull > 0.8 });
+      off?.();
+      game.objects.unspawn('musicbox');
+      play.fresh('right');
+      return out;
+    });
+    assert.deepEqual(s, { there: true, winds: 'script', back: 'idle', heard: true, down: true, listens: true });
+  });
+
   await check(`48 the game controllers: both hands, the buttons; his in front of him, and he mashes it${tag}`, async () => {
     const s = await g((game) => {
       const out = {};

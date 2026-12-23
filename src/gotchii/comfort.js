@@ -40,6 +40,17 @@ export function createComfort(game) {
     }
     for (const [state, rate] of Object.entries(rival ? onTop : comfort.company ? soothes : {})) soothe({ state, amount: rate * dt, by: 'rabbit' });
   }
+
+  /** The lullaby. */
+  function listen(dt, soothe) {
+    const { droop: [first, last], soothes, muffled } = CARE.comfort.music;
+    const music = (comfort.music = game.interactables.get('musicbox')?.playing?.() ?? null);
+    comfort.lull = damp(comfort.lull, music ? 1 : 0, music ? 1.2 : 0.8, dt);
+    // Heavier as it slows, and they stay so for a while after the last note.
+    const heavy = music ? Math.min(0.85, (first + (last - first) * (1 - music.pace)) * (music.muffled ? 1.25 : 1)) : 0;
+    comfort.drowsy = damp(comfort.drowsy, heavy, heavy > comfort.drowsy ? 0.9 : 0.25, dt);
+    if (music) for (const [state, rate] of Object.entries(soothes)) soothe({ state, amount: rate * (music.muffled ? muffled : 1) * dt, by: 'musicbox' });
+  }
   const comfort = {
     /** 0..1, slow: he breathes slowly, his lids are heavy, he does not twitch. */
     settled: 0,
@@ -74,6 +85,15 @@ export function createComfort(game) {
     company: null,
     /** 0..1: how much he minds what sits on his head. */
     sulk: 0,
+    /** What the music box plays now, or null; 0..1: how far he is in it; 0..1: how low his lids hang from it. */
+    music: null,
+    lull: 0,
+    drowsy: 0,
+    /** Fatigue that goes by itself, awake or not, per second. */
+    get lulls() {
+      const { rests, muffled } = CARE.comfort.music;
+      return comfort.music ? rests * (comfort.music.muffled ? muffled : 1) : 0;
+    },
     /** The bottle is held against him in this frame, `amount` 0..1 of it. */
     held: 0,
     /** `soothe`: what would change his warmth and mood. */
@@ -82,8 +102,9 @@ export function createComfort(game) {
       const cover = slots.guest('gotchii.cover');
       warm(dt, soothe);
       rabbit(dt, soothe);
+      listen(dt, soothe);
       const around = [slots.guest('gotchii.under'), cover ?? head, comfort.seated && game.interactables.get('pillow')].filter((it) => it && CARE.comfort.by[it.id]);
-      const goal = Math.max(comfort.company ? CARE.comfort.rabbit.settles : 0, ...around.map(({ id }) => CARE.comfort.by[id].settles));
+      const goal = Math.max(comfort.company ? CARE.comfort.rabbit.settles : 0, comfort.music ? CARE.comfort.music.settles : 0, ...around.map(({ id }) => CARE.comfort.by[id].settles));
       comfort.settled = damp(comfort.settled, goal, goal > comfort.settled ? CARE.comfort.settling : CARE.comfort.waking, dt);
       comfort.veil = damp(comfort.veil, cover && !cover.falling ? 1 : 0, 14, dt);
       comfort.top = damp(comfort.top, head ? 1 : 0, 12, dt);

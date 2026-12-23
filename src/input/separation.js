@@ -259,6 +259,12 @@ export function createSeparation(game, { holds, grabs }) {
       }
     }
     for (const side of sides) add(holds.of(side)?.it);
+    // One hand works on what the other one holds: they may be close to each other.
+    const works = ['left', 'right'].map((side) => grabs.intents?.[side]?.on).filter(Boolean);
+    for (const it of works) if (sides.some((side) => grabs.intents[side].on === it) || it.heldBy.some((side) => sides.includes(side))) {
+      add(it);
+      tight = together = true;
+    }
     return { things, tight, together, contact, container, placing };
   }
 

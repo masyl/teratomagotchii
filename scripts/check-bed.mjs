@@ -2,7 +2,7 @@
 /**
  * The objects of the bed, tried on the desk (ARCHITECTURE §9.7), with the player's pointer: what each does on Gotchii and with the other
  * things, what is saved, the resets, the pictures of both renderers. Every package real, at both sizes.
- * bun scripts/check-bed.mjs [blanket|pillow|bottle|rabbit]
+ * bun scripts/check-bed.mjs [blanket|pillow|bottle|rabbit|musicbox]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -682,6 +682,202 @@ async function suite(size) {
         await h.shot(`rabbit-classic${suffix}`);
         const reset = await g((game) => (game.reset.scene(), game.time.advance(1), [bed.of('rabbit').slot, !!bed.of('rabbit').spot, solid.faults()]));
         assert.deepEqual([s, back, reset], [{ both: null, turned: [null, true, []] }, ['gotchii.top', true], [null, true, []]]);
+      });
+    }
+    if (!only || only === 'musicbox') {
+      const phone = size[0] < 500;
+      if (!phone) {
+        await open('fresh=1&spawn=musicbox');
+        await sounds(['musicbox.grab', 'musicbox.land', 'musicbox.wind', 'musicbox.note']);
+      }
+      await open('fresh=1&spawn=musicbox');
+      const setup = () => g(() => {
+        const game = window.__game;
+        bed.notes = [];
+        bed.clicks = 0;
+        game.events.on('act', ({ id, what, ...more }) => {
+          if (id === 'musicbox' && what === 'note') bed.notes.push(more);
+          if (id === 'musicbox' && what === 'wind') bed.clicks++;
+        });
+        bed.act = () => document.querySelector('[data-ui="action"]').click();
+        /** In the right hand, wound by `times` presses. */
+        bed.wind = (times) => {
+          bed.tap('musicbox');
+          game.debug.moveTo([7, 0, 12]);
+          game.time.advance(0.6);
+          for (let i = 0; i < times; i++) {
+            bed.act();
+            game.time.advance(1.3);
+          }
+        };
+        bed.wound = () => bed.of('musicbox').own.save().wound;
+      });
+      await setup();
+      await check('music box: the other hand comes and winds it, on its crank, and goes away again; then it plays', async () => {
+        const s = await g((game) => {
+          bed.fresh('right');
+          const out = { faults: solid.faults(), silent: bed.of('musicbox').playing() };
+          bed.tap('musicbox');
+          game.debug.moveTo([7, 0, 12]);
+          game.time.advance(0.6);
+          out.label = document.querySelector('[data-ui="action"]').innerText;
+          bed.act();
+          game.time.advance(0.75);
+          const V = game.camera.position.constructor;
+          const it = bed.of('musicbox');
+          const middle = it.body.localToWorld(new V(-5.2, 0, 0));
+          out.off = game.hands.left.markerWorld('pinch', new V()).distanceTo(middle);
+          out.script = game.controls.sourceOf('left');
+          out.focus = document.activeElement === document.body;
+          return out;
+        });
+        await h.shot(`musicbox-wind${suffix}`);
+        const after = await g((game) => {
+          game.time.advance(0.6);
+          const out = [game.controls.sourceOf('left'), bed.held(), +bed.wound().toFixed(2), bed.clicks];
+          bed.notes.length = 0;
+          game.time.advance(4);
+          return [...out, bed.notes.length, game.pipeline.stable?.state().on.musicbox !== 'screen'];
+        });
+        assert.deepEqual([s.faults, s.silent, s.script, s.focus], [[], null, 'script', true], JSON.stringify(s));
+        assert(s.off < 5, `the hand is on the crank: ${s.off}`);
+        assert.deepEqual([after[0], after[1], after[5]], ['idle', { left: null, right: 'musicbox' }, true], JSON.stringify(after));
+        assert(after[2] > 0.3 && after[3] >= 12 && after[4] >= 8, JSON.stringify(after));
+        return { off: +s.off.toFixed(1), wound: after[2], clicks: after[3], notes: after[4] };
+      });
+      await check('music box: the other hand is full: it shakes, nothing is wound; dropped while it is wound, the hand lets go of it', async () => {
+        const s = await g((game) => {
+          bed.fresh('left');
+          bed.tap('spoon');
+          game.controls.setMode('right');
+          bed.tap('musicbox');
+          const why = [];
+          const off = game.events.on('refuse', (e) => why.push([e.side, e.why]));
+          bed.act();
+          game.time.advance(1.5);
+          const out = { held: bed.held(), why, wound: bed.wound() };
+          bed.fresh('right');
+          bed.tap('musicbox');
+          game.debug.moveTo([0, 0, 14]);
+          game.time.advance(0.5);
+          bed.act();
+          game.time.advance(0.5);
+          game.controls.drop('all');
+          game.time.advance(1);
+          out.after = [game.controls.sourceOf('left'), bed.held().right, solid.faults()];
+          off?.();
+          return out;
+        });
+        assert.deepEqual(s, { held: { left: 'spoon', right: 'musicbox' }, why: [['left', 'busy']], wound: 0, after: ['idle', null, []] });
+      });
+      await check('music box: set down it plays one tune, slower and slower, and stops; he sways, his lids sink, he rests', async () => {
+        const s = await g((game) => {
+          bed.fresh('right', { fatigue: 0.6 });
+          bed.wind(3);
+          bed.tap([0, 0, 14]);
+          const out = { wound: bed.wound(), rates: [], lids: [] };
+          const { gotchii } = game;
+          let [least, most] = [0, 0];
+          let t = 0;
+          const before = gotchii.care.fatigue;
+          for (; t < 240 && bed.of('musicbox').playing(); t += 5) {
+            bed.notes.length = 0;
+            for (let i = 0; i < 25; i++) {
+              game.time.advance(0.2);
+              const m = game.interactables.get('gotchii').seat('cover', new (game.camera.matrixWorld.constructor)()).elements;
+              [least, most] = [Math.min(least, m[4] / m[5]), Math.max(most, m[4] / m[5])];
+            }
+            out.rates.push(bed.notes.length);
+            out.lids.push(+gotchii.drowsy.toFixed(2));
+          }
+          Object.assign(out, { seconds: t, sway: [least, most], fatigue: gotchii.care.fatigue - before, lull: gotchii.lull });
+          bed.notes.length = 0;
+          game.time.advance(5);
+          out.over = [bed.notes.length, bed.of('musicbox').playing()];
+          return out;
+        });
+        assert(s.wound > 0.95 && s.seconds > 50 && s.seconds < 120, JSON.stringify(s));
+        assert(s.rates[0] > 2 * s.rates.at(-2) && Math.max(...s.lids) > s.lids[1] + 0.3, JSON.stringify(s));
+        assert(s.sway[0] < -0.04 && s.sway[1] > 0.04 && s.fatigue < -0.1, JSON.stringify(s));
+        assert.deepEqual(s.over, [0, null]);
+        return s;
+      });
+      await g((game) => {
+        bed.fresh('right');
+        bed.wind(1);
+        bed.tap([0, 0, 14]);
+        bed.away(27);
+      });
+      await h.shot(`musicbox-plays${suffix}`);
+      await check('music box: the same tune each time, by rule: in F, both voices in their range, the question comes back, home at the end', async () => {
+        const tune = await g(async () => (await import('/src/objects/musicbox.js')).makeTune());
+        const highs = tune.map(({ high }) => high).filter((n) => n !== null);
+        assert.equal(tune.length, 48);
+        assert(highs.every((n) => n >= 74 && n <= 91 && [5, 7, 9, 10, 0, 2, 4].includes(n % 12)), highs.join());
+        assert.deepEqual(tune.slice(24, 36).map(({ high }) => high), tune.slice(0, 12).map(({ high }) => high));
+        assert.equal(highs.at(-1), 77);
+        return highs.join(' ');
+      });
+      await check('music box: under the pillow it is muffled, sleepier, and goes along; it is taken out by its corner', async () => {
+        await g((game) => (game.objects.spawn('pillow'), game.time.advance(1)));
+        const s = await g((game) => {
+          bed.fresh('right');
+          bed.wind(3);
+          const pillow = bed.of('pillow').object3D.position;
+          const at = innerWidth < 500 ? [pillow.x - 4.4, 1.5, pillow.z + 5.2] : 'pillow';
+          game.debug.moveTo(at);
+          game.time.advance(0.6);
+          const out = { hint: game.controls.landing('right')?.slot };
+          bed.tap(at, 1.5);
+          bed.away(3);
+          bed.notes.length = 0;
+          game.time.advance(3);
+          Object.assign(out, { slot: bed.of('musicbox').slot, muffled: bed.notes.length > 3 && bed.notes.every((n) => n.muffled), lulls: game.gotchii.lull > 0.9, faults: solid.faults() });
+          return out;
+        });
+        await h.shot(`musicbox-pillow${suffix}`);
+        const out = await g((game) => {
+          const it = bed.of('musicbox');
+          game.controls.setMode('both');
+          const pillow = bed.of('pillow').object3D.position;
+          bed.tap([pillow.x + 5, 2, pillow.z + 5]);
+          game.debug.moveTo([-3, 0, 6]);
+          game.time.advance(0.6);
+          const carried = [bed.held().left, it.slot];
+          bed.tap([-5, 0, 10], 2);
+          game.controls.setMode('right');
+          // Where it can be pointed at: another thing may stand before a part of it.
+          const seen = (id) => {
+            const middle = game.debug.screenOf(id);
+            for (let r = 0; r < 70; r += 3) for (let a = 0; a < 12; a++) {
+              const [x, y] = [middle.x + r * Math.cos(a / 2), middle.y + r * Math.sin(a / 2)];
+              const hit = game.interactables.pick(game.pointer.ray((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2));
+              if (hit?.it.id === id) return hit.point.toArray();
+            }
+            throw new Error(`${id} cannot be pointed at`);
+          };
+          bed.tap(seen('musicbox'));
+          const mine = bed.held().right;
+          bed.tap([0, 0, 15]);
+          return { carried, mine, slot: it.slot, faults: solid.faults() };
+        });
+        assert.deepEqual(s, { hint: 'pillow.under', slot: 'pillow.under', muffled: true, lulls: true, faults: [] }, JSON.stringify(s));
+        assert.deepEqual(out, { carried: ['pillow', 'pillow.under'], mine: 'musicbox', slot: null, faults: [] }, JSON.stringify(out));
+      });
+      await check('music box: a reload keeps it wound, under the pillow; Reset › Scene lets its spring down', async () => {
+        await g(async (game) => {
+          bed.fresh('right');
+          bed.wind(2);
+          const pillow = bed.of('pillow').object3D.position;
+          bed.tap(innerWidth < 500 ? [pillow.x - 4.4, 1.5, pillow.z + 5.2] : 'pillow', 1.5);
+          await game.store.save();
+        });
+        await open('renderer=classic');
+        await setup();
+        const s = await g((game) => (game.time.advance(3), [bed.of('musicbox').slot, bed.wound() > 0.4, bed.notes.length > 3]));
+        await h.shot(`musicbox-classic${suffix}`);
+        const after = await g((game) => (game.reset.scene(), game.time.advance(1), [bed.of('musicbox').slot, bed.wound(), bed.of('musicbox').playing(), solid.faults()]));
+        assert.deepEqual([s, after], [['pillow.under', true, true], [null, 0, null, []]]);
       });
     }
   } catch (err) {

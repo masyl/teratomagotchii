@@ -2,6 +2,17 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Music box
+
+- A small music box, for the bed to come. Try it on the desk with `?spawn=musicbox`, or with "Objects to try" in the debug panel (H).
+- Take it in one hand and press "Wind it": the other hand comes and turns the crank. Three times and it is full. That hand must be empty.
+- It plays a lullaby of its own, made up by the game, for a little over a minute; toward the end it slows down, and stops.
+- While it plays, Gotchii sways with it and gets less tired. His eyes droop as it slows.
+- With the pillow there too (`?spawn=musicbox,pillow`), click the pillow with the box in the hand: it slips under. The tune is muffled, and makes him sleepier. Take it out by the corner that shows.
+- A reload keeps it as wound as it was. "Reset › Scene" lets the spring down.
+
+Known rough edges: it cannot be stopped before it has run down. On a slow computer the notes can come a little unevenly. Nobody has heard the tune or the other sounds: they were only computed and measured. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+
 ## 2026-12-23 · Plush rabbit
 
 - An old plush rabbit with one ear, for the bed to come. Try it on the desk with `?spawn=rabbit`, or with "Objects to try" in the debug panel (H). It goes in one hand.

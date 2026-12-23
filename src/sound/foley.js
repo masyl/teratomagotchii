@@ -65,7 +65,7 @@ export function createFoley(game, play) {
   events.on('bounce', ({ id, speed }) => say(`${id}.bounce`, { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
   events.on('roll', ({ id, speed }) => keep(`${id}.roll`, rubbing(speed), ROLL));
   events.on('draw', ({ id, on, speed }) => speed > SLOW && keep(`${id}.${on}`, rubbing(speed), RUB));
-  events.on('act', ({ id, what }) => say(`${id}.${what}`));
+  events.on('act', ({ id, what, midi, loud, muffled }) => (what === 'note' ? play(`${id}.note`, { pitch: 2 ** ((midi - 69) / 12), strength: loud, muffled }) : say(`${id}.${what}`)));
   events.on('dip', ({ id, dipped, speed }) => keep(`${id}.${dipped ? 'dip' : 'lift'}`, { strength: clamp(speed / SPLASH) }, AGAIN));
 
   const rubbing = (speed) => ({ strength: clamp((speed - SLOW) / (FAST - SLOW)) });

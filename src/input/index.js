@@ -54,6 +54,8 @@ export function createControls(game) {
     working: (side) => grabs.workOf(side),
     /** Where what this hand holds would go if it were put down now: { it, x, z, yaw } or null. */
     landing: (side) => grabs.landings[side],
+    /** The hands `sides` shake: they cannot do that with `it` now (`why`, as in the event `refuse`). */
+    refuse: (it, sides, why) => grabs.refuse(it, sides, why),
     /** Put down near where it is. Without room for it the hand keeps it; `force`: it lets go all the same (a reset, which lays it down). */
     drop(which, { force = false } = {}) {
       for (const hold of holds.all()) if (which === 'all' || hold.sides.includes(which)) grabs.release(hold, { force });

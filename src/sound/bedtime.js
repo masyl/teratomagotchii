@@ -1,7 +1,7 @@
 import { lerp } from '../util/math.js';
 
 /** The effects of the objects of the bed that came after the bottle (docs/SCENES.md part 4), made with the tools of effects.js, in the same format. */
-export const bedtimeEffects = ({ ping, puff, rustle, squeak, squish, impact }) => ({
+export const bedtimeEffects = ({ ping, puff, strike, rustle, squeak, squish, impact, WOOD, METAL }) => ({
   // --- The plush rabbit: cloth over old crumbs of foam ---
   'rabbit.grab': {
     gain: 0.9,
@@ -27,6 +27,47 @@ export const bedtimeEffects = ({ ping, puff, rustle, squeak, squish, impact }) =
         puff(v, t + at, 'pink', 0.5, 0.012, ring, { from: hz * 1.8 * pitch, Q: 1.6 });
       }
       puff(v, t + 0.42, 'pink', 0.4, 0.03, 0.14, { from: 1500 * pitch, to: 700 * pitch, Q: 1 });
+    },
+  },
+  // --- The music box: a small wooden box with a spring and a steel comb in it ---
+  'musicbox.grab': {
+    gain: 0.8,
+    build(v, t, { pitch }) {
+      strike(v, t, 520 * pitch, 0.22, WOOD);
+      // The comb hums.
+      strike(v, t + 0.02, 1570 * pitch, 0.04, METAL);
+    },
+  },
+  'musicbox.land': {
+    gain: 0.9,
+    build(v, t, { strength, pitch }) {
+      const loud = impact(strength);
+      strike(v, t, 430 * pitch, 0.4 * loud, WOOD);
+      puff(v, t, 'brown', 0.9 * loud, 0.002, 0.06, { type: 'lowpass', from: 420, to: 160 });
+      for (const hz of [1240, 1680, 2090]) strike(v, t + v.random(0.01, 0.05), hz * pitch, 0.035 * loud, METAL);
+    },
+  },
+  /** One tooth of the ratchet. */
+  'musicbox.wind': {
+    gain: 1.5,
+    build(v, t, { pitch }) {
+      puff(v, t, 'white', 0.55, 0.001, 0.012, { from: 2700 * pitch, Q: 1.6 });
+      ping(v, t, 880 * pitch, 0.09, 0.03);
+      puff(v, t, 'brown', 0.5, 0.004, 0.05, { from: 300 * pitch, Q: 1.2 });
+    },
+  },
+  /** One tooth of the comb, plucked by a pin; `pitch` 1 is 440 Hz. Under a pillow only the low part of it gets out. */
+  'musicbox.note': {
+    gain: 0.75,
+    build(v, t, { strength, pitch, muffled }) {
+      const hertz = 440 * pitch;
+      const out = muffled ? v.filter('lowpass', 620, 0.6) : v.gain(1);
+      out.connect(v.out);
+      const loud = 0.3 * strength * (muffled ? 0.6 : 1);
+      for (const [ratio, share, ring] of [[1, 1, 0.75], [2.01, 0.16, 0.4], [6.1, 0.12, 0.07]]) {
+        if (hertz * ratio > 12000) continue;
+        v.chain(v.osc('sine', hertz * ratio, t, t + 0.002 + ring * 1.6), v.pluck(t, loud * share, 0.002, ring), out);
+      }
     },
   },
   // --- What he thinks of it ---
