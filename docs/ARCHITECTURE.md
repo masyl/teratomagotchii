@@ -306,7 +306,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `spill` | `{ id, count }`: that many pieces are about to fall out of it (§9.10) | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `stop` and `go` (a finger on its crank), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -1047,7 +1047,9 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
 - **He listens**: `it.playing()` → `{ pace, at, bar, muffled }` or null, read by `comfort.js`; the numbers are in `CARE.comfort.music`. He sways once each way in two bars (`lull`), his lids sink as it
   slows (`drowsy`), and his fatigue falls by 1/200 a second, awake or not.
 - **Under the pillow**: the slot `pillow.under`; the pillow has a lump there. The notes go through a low-pass, his lids are heavier and he rests 1.6 times faster.
-- Saved: `{ wound, at, side }`, so it goes on after a reload. Reset › Scene lets the spring down.
+- **Stopped**: its crank is a fixture of its own, `crank` (there while the box is), that `meets` a finger only while there is spring left, and never the hands that hold the box. A poke stops the
+  tune and keeps the spring (`act` `stop`), the next lets it go on (`go`), and so does winding. The rest of the box is picked up as ever.
+- Saved: `{ wound, at, side, stopped }`, so it goes on after a reload. Reset › Scene lets the spring down.
 
 **Flashlight** (`flashlight`, `src/objects/flashlight.js`, one hand): 2 x 2 squares, round, so it can lie pointing anywhere. The primary action switches it (`act` `on`, `off`).
 - **The beam** is one spot light, `flashlight-beam`, in `game.world` (inside the object the stable renderer would drop it to the screen's grid, §15), always there and dark when it is
@@ -1671,7 +1673,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `gotchii.poke`, `gotchii.stroke` with `gotchii.coo`, `gotchii.press`, `gotchii.squeeze` | `felt` |
 | `gotchii.startle`, `gotchii.squash` with `pillow.press`, `gotchii.spring` | `felt`, from the blanket and the pillow; `warm` gives `gotchii.coo` |
 | `gotchii.play`, `gotchii.sulk`; `rabbit.talk` | `felt`, from the rabbit; `act` (`src/sound/bedtime.js`) |
-| `musicbox.wind`, `musicbox.note` | `act`; a note comes with its pitch, and `muffled` |
+| `musicbox.wind`, `musicbox.note`, `musicbox.stop`, `musicbox.go` | `act`; a note comes with its pitch, and `muffled` |
 | `flashlight.on`, `flashlight.off` | `act`: its slide switch |
 | `blanket.spread` | `grab` with two hands |
 | `gotchii.turn`, `gotchii.pop` | `turn`: rubber that creaks higher and higher, then the end of it |

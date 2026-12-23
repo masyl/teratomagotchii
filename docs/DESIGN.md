@@ -925,6 +925,13 @@ The words of the plan (docs/SCENES.md parts 4 and 5.1) that had no code yet, eac
 
 1. **On the pillow he always sends it back**: he does not get off his seat for a ball.
 
+### 41.2 The music box can be stopped
+
+> the music box cannot be stopped early (let a touch on its lid or crank stop it, smallest reading)
+
+1. **A finger on the crank stops it**, and the spring keeps what is left. A second touch lets it go on, and winding it does too. The box has no lid, so the crank is the only place.
+2. **The hand that holds the box cannot stop it**: that takes the other hand, or setting the box down.
+
 ## 42. Lightning and thunder, 2026-12-23
 
 No words of the owner for this one beyond "Storm" among the ambient sounds. Decisions taken (all provisional):

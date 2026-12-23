@@ -99,7 +99,7 @@ Toma it is noted for that later step.
 | Pillow | Sat on it he is higher and calmer. Pressed on him (gently) he flattens and springs back. | mood ↑; too hard: mood ↓ |
 | Hot-water bottle | Held against him he leans into it and goes pinker. Too long: he sweats (dirt ↑). | warmth ↑, later dirt ↑ |
 | Plush rabbit | Placed beside him he leans on it. Wiggled at him it is play; left on top of him he sulks. | mood ↑ |
-| Music box | Wound and set down, he sways; his eyes droop as it slows. | fatigue ↓ while it plays, mood ↑ |
+| Music box | Wound and set down, he sways; his eyes droop as it slows. A finger on its crank stops it, and lets it go on. | fatigue ↓ while it plays, mood ↑ |
 | Flashlight | On him: his pupils follow, he squints. Through him from behind: a pink glow and the shadow of something inside. | mood (curious), reveals health |
 | Thermometer | He has to be held still; the reading takes a few seconds and wanders if he squirms. | reveals warmth and health |
 | Stethoscope | Different sounds at different places on him; the neglected Gotchii gurgles. | reveals hunger and health |
