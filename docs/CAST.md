@@ -36,7 +36,37 @@ is built unless it says so. (Kept in a file of its own while part 9 of STORY.md 
 - So a story costs its text and nothing else, and translating it is translating text.
 - Each cast member has a voice of their own to be told apart by (how high, how fast, how rough).
 
-## 3. In the language (the session's sketch)
+## 3. A cast member costs little, and may pass
+
+> This also lowers the barrier of having temporary cast members created for story purposes and then
+> discarding them. The cost of having a new character is just essentially storylines and a few
+> images. And then we can move on.
+
+A cast member is text, a voice and a few pictures. One may be made for a single story and never
+come back.
+
+## 4. They come through his things
+
+> like 99% of the time [...] through the typical means used by somebody who is stuck in his bedroom
+> almost all of the time [...] his computer, his phone, messages, [...] receiving letters. It could
+> be through a CB. It could be through a radio, listening to radio hosts [...] you have your
+> favorite podcast that you listen to. Well, that person becomes a character in the story.
+
+> Even if the dialogue is not really interactive, you still can hear them. [...] some stories where
+> you send a message to the podcast host, and in the next podcast episode, there's a mention of what
+> you said. So that indirection means that a lot of the other cast members manifest themselves
+> through the objects that he has access to, such as the radio, his phone
+
+- The cast is met through props: the phone, the computer, letters, a CB, the radio, a podcast.
+  The door (part 1) is the rare case.
+- So a prop is also a channel: owning the radio is what lets its host into the story, which is the
+  same idea as a short that needs the radio to be offered (STORY.md part 8).
+- Some are only heard (a radio host). Some answer, later and indirectly: what Toma sends comes back
+  in the next broadcast, the next letter.
+- A reply that comes later is a thing the language already does: sending leaves a fact, and a rule
+  of a later day reads it.
+
+## 5. In the language (the session's sketch)
 
 `<Anyone> says "text".` exists already (STORY.md part 5). What is to add is who they are and how
 they sound, and the few indirect ways they act:
@@ -47,4 +77,19 @@ Mom is of the Cast, has Voice "low and warm".
 Supper
     when { Clock has Period "dusk". Toma is at the Desk. }
     then { Door is Ajar. Mom says "Supper is outside your door, love." Tray is at the Door. }
+```
+
+A cast member heard through a prop, and an answer that comes back another day:
+
+```
+Rex is of the Cast, has Voice "fast and bright", speaks through the Radio.
+
+Write To Rex
+    is a Line, has Text "I'm going to tell Rex about you."
+    when { Radio is On. Toma has a Phone. }
+    then { Toma wrote to Rex. }
+
+Rex Answers
+    when { Toma wrote to Rex. Radio is On. Clock has Period "evening". }
+    then { Rex says "…and a listener writes that his pet turned itself inside out. Kid, same." }
 ```
