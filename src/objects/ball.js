@@ -22,6 +22,9 @@ const BALL_MOTION = {
   still: 26,
   /** How fast it loses speed as it rolls. */
   roll: 30,
+  /** Nothing carries it: on top of a thing, a sheet of paper as well, it rolls off this way, cm/s²; a bounce there sends it off at `offTop`. */
+  runOff: 90,
+  offTop: 14,
   /** Let go with the hand moving faster than this, it is thrown; never faster than `fastest`. */
   throwFrom: 25,
   fastest: 150,
@@ -96,6 +99,8 @@ function behave(game, it) {
   let since = 0;
   let settling = false;
   let landed = false;
+  /** It rolls on top of a thing, not on the table. */
+  let onTop = false;
   /** He was hit hard a moment ago: not again for each step that they touch. */
   let quiet = 0;
   /** He will roll after it when it has come to rest. */
@@ -121,7 +126,7 @@ function behave(game, it) {
   function begin() {
     moving = true;
     settling = false;
-    landed = false;
+    landed = onTop = false;
     time = since = 0;
     got.copy(position);
     wanted = false;
@@ -264,6 +269,27 @@ function behave(game, it) {
     }
   }
 
+  /** On a surface it slows down, and turns as it goes; in the air it keeps the speed and the turn it had. */
+  function rolls(dt) {
+    const flat = Math.hypot(velocity.x, velocity.z);
+    if (!settling && flat > 0) {
+      const left = Math.max(0, flat - M.roll * dt) / flat;
+      velocity.x *= left;
+      velocity.z *= left;
+    }
+    spin.set(velocity.z / R, 0, -velocity.x / R);
+  }
+
+  /** On top of `other`, `depth` in it: it bounces, or rolls there, and off it either way. */
+  function meetTop(other, depth, dt) {
+    const soft = -velocity.dot(normal) <= M.still;
+    const speed = bounceOff(depth, soft ? 0 : M.off);
+    onTop = soft;
+    if (soft) rolls(dt);
+    else knock(other.id, speed);
+    velocity.addScaledVector(from.set(position.x - other.spot.x || 1, 0, position.z - other.spot.z).normalize(), soft ? M.runOff * dt : M.offTop);
+  }
+
   /** The place where it will lie. */
   function choose() {
     settling = true;
@@ -283,6 +309,7 @@ function behave(game, it) {
     }
     position.addScaledVector(velocity, dt);
     quiet -= dt;
+    onTop = false;
     if (!settling) {
       for (const other of game.interactables.list()) {
         if (other === it || other.kind === 'fixture' || other.heldBy.length || other.slot) continue;
@@ -291,9 +318,8 @@ function behave(game, it) {
         else {
           const depth = against(other);
           if (depth === null) continue;
-          knock(other.id, bounceOff(depth, M.off));
-          // Nothing carries it: from the top of a thing it runs off.
-          if (normal.y > 0.8) velocity.addScaledVector(from.set(position.x - other.spot.x || 1, 0, position.z - other.spot.z).normalize(), 14);
+          if (normal.y > 0.8) meetTop(other, depth, dt);
+          else knock(other.id, bounceOff(depth, M.off));
         }
       }
       stayIn();
@@ -316,14 +342,7 @@ function behave(game, it) {
       landed = true;
       it.falling = false;
       velocity.y = speed > M.still && !way.out ? speed * M.bounce : 0;
-      const flat = Math.hypot(velocity.x, velocity.z);
-      if (!settling && flat > 0) {
-        const left = Math.max(0, flat - M.roll * dt) / flat;
-        velocity.x *= left;
-        velocity.z *= left;
-      }
-      // On the table it turns as it goes; in the air it keeps the turn it had.
-      spin.set(velocity.z / R, 0, -velocity.x / R);
+      rolls(dt);
     }
     const fast = spin.length();
     if (fast > 1e-4) turn.premultiply(_q.setFromAxisAngle(from.copy(spin).divideScalar(fast), fast * dt)).normalize();
@@ -344,7 +363,7 @@ function behave(game, it) {
       since = 0;
     }
     const flat = Math.hypot(velocity.x, velocity.z);
-    if (flat > 6 && resting()) game.events.emit('roll', { id: it.id, speed: flat });
+    if (flat > 6 && (resting() || onTop)) game.events.emit('roll', { id: it.id, speed: flat });
     if (!settling && !way.out && ((resting() && velocity.y === 0 && flat < M.slow) || since > M.patience || time > M.longest)) choose();
     if (!moving) return false;
     if (settling && it.spot && resting() && velocity.y === 0 && Math.hypot(it.spot.x - position.x, it.spot.z - position.z) < 0.03) {

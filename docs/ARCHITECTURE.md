@@ -51,7 +51,8 @@ await h.close();                                 // throws if h.errors.length
 self-tests (`rig`, `control`), the build, the smoke test, then every `scripts/check-*.mjs`, found by its name, so a new check joins by
 being there. `bun run check:all ball smoke` runs these only. What fails runs once more at the end, alone, since other tracks load the
 machine; the table says "pass", "pass, 2nd run" or "FAIL" (both times). The output of each is in `shots/checks/<name>.log`, of a second
-run in `<name>.2.log`. Exit code 1 when a check failed twice. A check must therefore end with an exit code other than 0 when it fails.
+run in `<name>.2.log`. Exit code 1 when a check failed twice. One that runs longer than 30 minutes (`TTG_CHECK_LIMIT=<minutes>` for another limit; what
+the harness waits for the machine does not count) is stopped with its browser, counts as failed, "FAIL, timed out", and the next one starts. A check must therefore end with an exit code other than 0 when it fails.
 The self-tests that time the finger maths take the fastest of twenty runs: what other work on the machine adds is not in it.
 
 **Package keys and stubs.** Eight packages plug into the shell: `scene`, `look`, `controls`,
@@ -698,7 +699,8 @@ Interactable = {
     depthBias: 0,                  // cm, given to the holding hands' uDepthBias
   },
   ownGrid,                         // optional: whether it has a pixel grid of its own in the stable renderer (§15); by default all but fixtures
-  touch: null | { poke: true, stroke: true, press: true },
+  touch: null | { poke: true, stroke: true, press: true, trace: true, uses: ['mist'] },   // trace: a finger lands at once and draws along (onStroke), instead of poke, stroke and press; uses: the kinds of tool (`use.kind`) that work on it, for a fixture
+  behind: true,                    // optional: everything else that the ray meets comes before it
   footprint: { half: [x, z], round, middle },   // what it covers when it rests (§8.1); every thing that can rest has one
   slots,                           // optional: what it offers to others, { name: { open() } } (§8.2)
   seat(name, target),              // with `slots`: the frame they are in, a world Matrix4
@@ -965,7 +967,7 @@ does the rest; `controls.working(side)` says what the thing in that hand is pres
 
 **`ball`** (`src/objects/ball.js`; every number is in `BALL_MOTION`). Not staged physics (PLACEMENT P.4): its own small motion, on the table's plane, for 4.5 s at most
 after the last answer, then `placement.find` gives its place and it goes there. Until then it holds no squares that matter: it bounces off the footprints of the others and never moves
-them; wedged between two of them it goes to its place at once. A low rail that nobody sees keeps it on the table and in the picture.
+them; wedged between two of them it goes to its place at once. Nothing carries it: on top of a thing, a sheet of paper as well, it rolls (event `roll`, as on the table) and off its edge. A low rail that nobody sees keeps it on the table and in the picture.
 
 - **Let go**: put down with care it bounces a little on its place. Thrown (`toss`, §7.4) it keeps the hand's speed. The primary action rolls it to him.
 - **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`. Where other things leave him no free way he only strains toward it.
@@ -1543,6 +1545,11 @@ Seen from the room, over the board to the panes and the roofs across the street.
 - **The surface is the board**, at y 10 of the plan, turned by 90°: its −Z goes out of the window. The origin stands before the pane on the side of the desk, so the post between the panes is not behind Gotchii. 15 × 7 squares; the last
   row ends 4 cm before the front edge. `room/sillPlan.js` holds the numbers that the model and the place share.
 - **What always stands there**: a geranium and the stone of an avocado in a glass, `surface.props`. They are scenery: the spray and the wind do nothing to them.
+- **The glass** (`src/room/pane.js`, checked by `scripts/check-pane.mjs`): the fixture `pane` of the place, a sheet of fog in the plane of the sashes over the lower 44 cm of both panes, 0.4 cm per texel. `mister.squeeze()` gives each puff
+  to `pane.spray(nozzle, way)`: where the line from the nozzle meets the glass within 26 cm there is a round of fog. A mister held on the glass (`touch.uses`) goes on pumping. A finger (`touch.trace`) wipes a line and emits
+  `draw` `{ id: 'finger', on: 'pane' }`. Where the fog is thick, and under a line, drops gather, at most five; they run down, clear a trail, and emit `act` `{ id: 'pane', what: 'drop' }` at the frame. Gotchii `watch`es the lowest one that runs.
+  Fog dries in about 4 minutes, only while the place is open. It is saved under `pane` in ten steps (drops are not); Reset › Scene wipes it. With anything in a hand but the mister it takes no pointer (`meets`), so that a thing can be put down there.
+  Its colour follows the daylight, and at night the lamps. A fixture may have `update(dt)` and `reset()`: the scene package calls them each frame and at Reset › Scene.
 - **Its objects** (§9.9) each have a spot in `spawns`. On an upright screen the mister and the fan stand on the left: they are held some 10 cm to the right of the pointer, and taken at the right edge they would be out of the picture.
 - **The board is blue-grey**, darker than the frames: the pale fan and mister, and Gotchii, stand out on it at noon.
 - **Its looks**: `left` the bed, `right` the desk with its lamp and the shelf.
@@ -1668,6 +1675,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `closeup.open`, `closeup.close` | the events `closeup:open`, `closeup:close` |
 | `camera.shutter`, `camera.eject`, `camera.empty`, `photo.shake`, `photo.tear`, `photo.stick`, `photo.peel` | `act` of the camera and its photos (§9.8); a photo has its `grab` and `land` too, and `markers.photo` goes with `draw` |
 | `ball.under`, `ball.back` | `act`: it rolls off in the hallway; somebody sends it back in (`src/sound/toys.js`) |
+| `finger.pane`, `pane.drop` | `draw` of a finger in the fog of the window: a wet squeak; `act`: a drop ends in the frame (`src/sound/windowsill.js`) |
 | `mister.spray`, `gotchii.mist` | `act`: one pull of the trigger; `felt` `mist`: he splutters (`src/sound/windowsill.js`) |
 | `handfan.on`, `handfan.off`, `handfan.hum`; `paper.flutter`, `photo.flutter` | `act`; `blow`, for as long as it runs |
 | `magnifier.found`, `magnifier.sizzle`, `gotchii.burn` | `act`; `scorch`; `felt` |
@@ -1782,6 +1790,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/window.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/objects/doorGap.js`, `scripts/check-doorgap.mjs` | objects | the ball's way under the door and back (§9.6) |
+| `src/room/pane.js`, `scripts/check-pane.mjs` | objects | the fog on the glass of the window (§10.6) |
 | `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |
 | `src/objects/travel.js`, `scripts/check-carry.mjs` | objects | what the hands carry to another place, and where a thing is then (§9.4) |
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |

@@ -330,6 +330,44 @@ async function suite(size) {
   }
 }
 
+/** On the rug lie flat things. Over one of them the ball rolls as it does over the rug, and says so; it does not rattle on it. */
+async function overPaper(size) {
+  const tag = size[0] < 500 ? '-390x844' : '';
+  const h = await launch({ query: 'footsteps=0&mode=right&scene=floor', size });
+  try {
+    await h.game(installOverlap);
+    await h.game(install);
+    const s = await h.game((game) => {
+      const out = [];
+      const V = game.camera.position.constructor;
+      for (const id of ['paper', 'markers']) for (const [vx, vz] of [[0, 0], [30, 0], [-30, 0], [0, 30], [20, 20]]) {
+        play.fresh();
+        const ball = play.it('ball');
+        const { x, z } = play.it(id).spot;
+        ball.object3D.position.set(x, 12, z);
+        ball.onRelease({ velocity: new V(vx, 0, vz), spot: null, thrown: true });
+        const { t } = play.settle();
+        out.push({ id, vx, vz, t, rolls: play.seen('roll'), knocks: play.log.filter((e) => e.name === 'bounce' && e.on === id && e.id === 'ball').length, faults: solid.faults() });
+      }
+      return out;
+    });
+    for (const one of s) assert(one.rolls > 5 && one.knocks <= 6 && one.t < 9 && !one.faults.length, JSON.stringify(s));
+    await h.game((game) => {
+      play.fresh();
+      const { x, z } = play.it('paper').spot;
+      play.it('ball').object3D.position.set(x, 6, z);
+      play.it('ball').onRelease({ velocity: null, spot: null, thrown: true });
+      game.time.advance(0.5);
+    });
+    await h.shot(`ball-over-paper${tag}`);
+    passed(`over a flat thing${tag}`, s.map(({ rolls, knocks }) => [rolls, knocks]));
+  } finally {
+    await h.close();
+  }
+}
+
 await suite([1280, 800]);
 await suite([390, 844]);
+await overPaper([1280, 800]);
+await overPaper([390, 844]);
 console.log('check-ball ok');

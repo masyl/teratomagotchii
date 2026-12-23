@@ -133,7 +133,7 @@ Toma it is noted for that later step.
 | Ointment + gauze | Cream, then wrap: the proper dressing, the best healing. | Waits for both. |
 | Tweezers + magnifying glass | Seeing the thing makes plucking exact; without it, misses hurt. | Waits for the tweezers. |
 | Clippers or tweezers + kidney dish (nightstand prop) | What is clipped or plucked goes in the dish, kept. A collection grows. | Waits for all three, and the place `nightstand`. |
-| Mister + window glass | Fog the pane; draw on it with a finger; Gotchii watches the drops run. | The place `window` is there; the glass cannot be fogged yet. |
+| Mister + window glass | Fog the pane; draw on it with a finger; Gotchii watches the drops run. | Built 2026-12-23, on the lower part of both panes. |
 | Mister + comb | Damp hair takes a style and holds it. | Built 2026-12-23. |
 | Mister + plant (window prop) | The plant grows over the days; one more living thing to keep. | The place `window` is there, with a plant that is only scenery yet. |
 | Magnifying glass + sunlight | A burning spot: scorch a mark on paper, pop a bubble. Never on him for long. | Built 2026-12-23, on paper and photos. Nothing makes bubbles yet. |
@@ -193,7 +193,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 3.0 (released 2026-12-23) | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | Cooling and drying. Still to come: fogging the glass, the plant to keep alive |
+| 3.0 (released 2026-12-23) | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | Cooling and drying. The glass can be fogged and drawn on since 2026-12-23. Still to come: the plant to keep alive |
 | 3.1 (released 2026-12-23) | Magnifying glass | Looking closely; the sun spot on clear days |
 | 3.2 (released 2026-12-23) | Snow globe | Calm; shaking with two hands |
 | 3.3 (2026-12-23: birds on the wire across the street) | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
