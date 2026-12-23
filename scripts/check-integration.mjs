@@ -1220,6 +1220,54 @@ async function suite(h, size, narrow) {
     await g(() => play.fresh('right'));
   });
 
+  await check(`30 nothing is gone through: over the bowl, into it, over the other hand; then it is put down as before${tag}`, async () => {
+    const at = async (target, wait = 0.8) => {
+      const { x, y } = await g((game, target) => game.debug.screenOf(target), target);
+      await h.page.mouse.move(x, y);
+      return g((game, wait) => (game.time.advance(wait), game.state().controls.heldBack), wait);
+    };
+    const click = async (target) => {
+      await at(target);
+      await h.page.mouse.down();
+      await g((game) => (game.time.advance(0.15), null));
+      await h.page.mouse.up();
+      return g((game) => (game.time.advance(1), game.state().controls.holding));
+    };
+    /** The lowest point of a hand over the table, cm. */
+    const low = (side) => g((game, side) => {
+      const { mesh } = game.hands[side].rig;
+      const p = mesh.geometry.attributes.position;
+      const v = game.camera.position.clone();
+      let low = Infinity;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld);
+        if (Math.abs(v.x) < 37 && v.z < 16) low = Math.min(low, v.y);
+      }
+      return low;
+    }, side);
+    await g(() => play.fresh('right'));
+    const near = await at(narrow ? [1, 0, 10] : [-2, 0, 12]);
+    assert(near.right < (narrow ? 8 : 3), `over the free table the hand is about where it is aimed: ${near.right}`);
+    assert.equal((await click('spoon')).right, 'spoon');
+    const { x, y } = await g((game) => game.debug.screenOf('bowl'));
+    await h.page.mouse.move(x, y);
+    await g((game) => (game.time.advance(0.6), null));
+    await h.page.mouse.down();
+    const dipped = await g((game) => (game.time.advance(0.5), [game.objects.get('spoon').flags.loaded, game.state().controls.heldBack.right]));
+    assert(dipped[0] && dipped[1] < 0.1, `the spoon reaches the mush: ${dipped}`);
+    const under = await low('right');
+    assert(under > -1, `the hand that dips is not in the table: ${under}`);
+    await h.shot(`separation-dip${narrow ? '-390x844' : ''}`);
+    await h.page.mouse.up();
+    const away = await at('towel');
+    await h.shot(`separation-over${narrow ? '-390x844' : ''}`);
+    assert(away.right > 1, `it passes over the towel: ${away.right}`);
+    assert.deepEqual(await click([4, 0, 10]), NONE);
+    assert((await g((game) => game.objects.get('spoon').object3D.position.y)) < 2, 'it lies on the table');
+    await g(() => play.fresh('right'));
+    return { over: +away.right.toFixed(1), lowest: +under.toFixed(2) };
+  });
+
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {
     const read = () => g((game) => ({ on: game.sound.state().footsteps, walking: game.sound.footsteps.walking, next: game.sound.footsteps.next() }));
     await g((game) => (game.sound.reset(), game.sound.setVolume(1), game.sound.footsteps.set(false), null));

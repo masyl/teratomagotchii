@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Hands no longer go through things
+
+- Hands, and what they hold, pass before or over what stands on the table instead of through it: the bowl, the basin, Gotchii, the books, the radio, the lamp. They stop at the table top too.
+- The hand stays under your pointer; it comes a little nearer to you to get over a thing. Nothing on the table is ever pushed.
+- What is meant to touch still does: a hand on Gotchii, a tool on him, the sponge in the water. The spoon now goes into the bowl over its rim, with the hand above it.
+- A very short click with a tool now always works; sometimes it did nothing.
+- The hand you are not using draws back when the other one works in front of it, and a hand goes over or beside what the other one holds.
+
+Known rough edges: forearms can still pass through things, and so can hair; the hand that dips the sponge still cuts a little into the basin's rim; for an instant a quick movement can still cut into an edge by a centimetre or two; over tall things, or over something the other hand carries, the hand comes close and looks large, or waits beside it, away from the pointer. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; nobody has tried it in Safari or Firefox, or on a real phone. Nothing changed for the sound, which nobody has heard.
+
 ## 2026-12-23 · Steadier pixels, and a rendering menu
 
 - Things that move no longer shimmer as much: each object, each hand, Gotchii and the radio is now drawn on a pixel grid of its own that moves with it. This is the new "Stable" renderer, and the game starts with it. The room looks as before.
@@ -20,7 +30,7 @@ Known rough edges: with the dither off, the room keeps its own; a thing that tur
 - Gotchii throws the towel off when he turns inside-out.
 - The game remembers it all; Reset › Scene puts everything back on the table. The grid in the debug panel shows the open places as small diamonds.
 
-Known rough edges: two quick clicks on the basin with the sponge leave it there, one click takes it back; on a phone the outline is small and there is often no room for the brush beside Gotchii; the towel over him has no effect on him; when things are put into the bowl or the basin they use the sounds of a dip, which nobody has heard; while they move, hands and held things still pass through what stands there. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+Known rough edges: two quick clicks on the basin with the sponge leave it there, one click takes it back; on a phone the outline is small and there is often no room for the brush beside Gotchii; the towel over him has no effect on him; when things are put into the bowl or the basin they use the sounds of a dip, which nobody has heard. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
 
 ## 2026-12-22 · Things find a free place
 
@@ -32,7 +42,7 @@ Known rough edges: two quick clicks on the basin with the sponge leave it there,
 - A saved game in which things lay on each other is sorted out when it loads. Reset › Gotchii moves aside what lies at his place.
 - The debug panel (H) has a new button, "Show the grid".
 
-Known rough edges: things lie straight now, in quarter turns with a slight lean, so the table looks tidier than before; on a phone there is little free table, so a thing often goes back to where it came from or to the one free spot; Gotchii's hair may hang over a neighbour; while they move, hands and held things still pass through what stands there. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+Known rough edges: things lie straight now, in quarter turns with a slight lean, so the table looks tidier than before; on a phone there is little free table, so a thing often goes back to where it came from or to the one free spot; Gotchii's hair may hang over a neighbour. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
 
 ## 2026-12-22 · Footsteps in the house
 

@@ -195,7 +195,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     await check(say('a hand under the lamp is lit by it, one beside the pool is not'), async () => {
       const s = await g((game) => {
         const out = {};
-        for (const [name, point] of [['under', [0, 6, 4]], ['beside', [31, 5, -10]]]) {
+        for (const [name, point] of [['under', [0, 14, 2]], ['beside', [31, 5, -10]]]) {
           for (const side of ['left', 'right']) game.controls.setSource(side, game.controls.sources.script(() => ({ active: true, point: side === 'right' ? new l.V(...point) : new l.V(-300, 0, 0) })));
           game.time.advance(1.5);
           const back = game.hands.right.markerWorld('palm_center', new l.V());

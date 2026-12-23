@@ -274,3 +274,7 @@ The concept is in [PLACEMENT.md](PLACEMENT.md). What the build settles on top of
 10. **What lies in something joins it**: a sponge left in the water is soaked, a spoon left in the mush comes out full, and both go along when the basin or the bowl is carried.
 11. **The towel over Gotchii** changes nothing for him; it leaves his face free and slips off when he turns inside-out.
 12. **The brush beside him** lies on the table, handle to the player, when there is room on that side.
+13. **Hands pass before or over things** (separation, P.3), never through them, and never push anything. The hand stays under the pointer, so it looks a little larger there, as if lifted.
+14. **The resting hand makes room**: while the other hand works in front of it, it draws back toward the player.
+15. **A hand that works tilts up** around the point of contact: the spoon goes into the bowl over its rim, and the hand is no longer in the table.
+16. **Forearms** are left out: they may still pass over or through a thing. So is hair, which is soft.

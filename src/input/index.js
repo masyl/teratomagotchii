@@ -3,6 +3,7 @@ import { createAim } from './aim.js';
 import { createHolds } from './holds.js';
 import { bindKeys } from './keys.js';
 import { SIDES, createModes } from './modes.js';
+import { createSeparation } from './separation.js';
 import { createSources, fullIntent } from './sources.js';
 
 /** Controls (ARCHITECTURE §7): hand sources, control modes and the grab system. */
@@ -10,6 +11,8 @@ export function createControls(game) {
   const modes = createModes(game);
   const holds = createHolds(game);
   const grabs = new GrabSystem(game, { modes, holds, aim: createAim(game) });
+  const separation = createSeparation(game, { holds, grabs });
+  grabs.lift = separation.lift;
   const inputs = createSources({ game, modes, pairHeld: holds.pair });
   const { player, idle, script } = inputs;
 
@@ -63,6 +66,7 @@ export function createControls(game) {
       sources: { left: sourceOf('left').kind, right: sourceOf('right').kind },
       holding: { left: holds.of('left')?.it.id ?? null, right: holds.of('right')?.it.id ?? null },
       targets: { left: grabs.targets.left?.id ?? null, right: grabs.targets.right?.id ?? null },
+      heldBack: separation.state(),
       spread: inputs.spread,
     }),
     update(dt) {
@@ -76,7 +80,10 @@ export function createControls(game) {
       }
       grabs.update(dt, intents, kinds);
     },
-    lateUpdate: (dt) => holds.update(dt),
+    lateUpdate(dt) {
+      separation.update(dt);
+      holds.update(dt);
+    },
   };
   game.events.on('rightclick', () => controls.cycleMode());
   bindKeys(controls, () => drivenHolds().forEach((hold) => grabs.release(hold)));

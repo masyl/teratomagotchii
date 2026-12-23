@@ -374,6 +374,7 @@ hand.setJoints(partial | null) // these joints take these angles, whatever the p
 hand.snap()                    // jump to the aim and the pose now
 hand.update(dt)
 hand.markerWorld(name, target) // world position of a rig marker ('palm_center', 'pinch', 'index_tip', …)
+hand.nudge(way), hand.tilt(pivot, quaternion)   // move or turn the whole hand for this frame only, after `update` (§7.5)
 hand.gripMatrix(target)        // Matrix4: origin at palm_center; +Y fingertips, +Z back of the hand,
                                // X = Y × Z (a proper rotation for both hands: X points to the pinky
                                // on the right hand, to the thumb on the left)
@@ -562,6 +563,7 @@ How the build settles what the table leaves open:
 - A thing carried in one hand over the free table keeps the palm at 7 cm or more, so the wrist clears it.
 - A hand reaches before it takes, within 0.15 s, and goes over the place and lowers before it lets go, within 0.45 s.
 - A hand that refuses shakes for 0.45 s.
+- A click with a tool, however short, keeps the tool on its target until 0.12 s after it began, so that it arrives.
 - While a hand points at a slot with what it holds, it waits a little to its own side of it and before it, so the hint shows.
 - `Q` leaves the thing in the slot it points at, also where a press would still use it.
 - Held in two hands, `spread` runs from 0.5 to 1.25 and starts at 1; hard objects keep the palms at 0.94–1
@@ -586,6 +588,24 @@ the hold is authored for the right hand (rotation order XYZ) and the left hand u
 symmetric, so its working end stays the working end;
 two hands, origin at the midpoint of the two palm centres, X along the left-to-right hand axis, Y
 world up, and the hands sit `grab.width × spread` apart. `squeeze = clamp(1 − spread, 0, 1) × 2`.
+
+### 7.5 Hands go through nothing (`src/input/separation.js`)
+
+In `controls.lateUpdate`, after the hands followed their aims and before what they hold is put in them. It moves the whole hand for this frame
+(`hand.nudge(way)`, `hand.tilt(pivot, quaternion)`, §6.1); aims, targets and landings know nothing of it, so no verb depends on it.
+
+- **Out of the way.** A hand that would be in something slides back along the line to the eye until every point of it and of what it holds is free: it stays under
+  the pointer and passes before or above the thing. Its middle stays 27 cm from the eye; what is missing then it goes aside, to its own side.
+- **What stands there** is a height field per thing, 1 cm squares, made from its visible meshes and made again when it turns or looks different, with slopes around it so that a
+  hand is led over an edge. The set is one field too, up to 18 cm above the table inside `bounds`. Gotchii and the lamp's head are balls. **A new thing or a new prop declares nothing.**
+  Not in it: hair, forearms, walls.
+- **On purpose.** Exempt: what the hand holds; the thing of its press or short move, with its host and guests; the slot's host while it puts something there. While one hand works on
+  something it does not slide: it turns up around the point of contact, up to 69°, so that the tip stays on it and the hand leaves the table. In a container only what is within 5.5 cm of the tip goes in, as far as a turn worth its while allows (not for the hand around the wide sponge).
+- **Putting down**, it gives way straight up, and `placeTask` allows for that (`grabs.lift`). The lamp's head does not count then.
+- **Two hands.** The driven one passes over the other and what that holds. A hand that rests draws back toward the player, off the table if need be, while the other works before it (`GrabSystem.rest`).
+- `controls.state().heldBack` `{ left, right }`: how far each hand is from its aim, cm. It takes 0.1 to 0.4 ms a frame on the owner's Mac.
+- `scripts/check-separation.mjs` measures the vertices of the hands and of the held thing against the meshes: at most 1.2 cm deep at rest, 3 cm on the way at 30 cm/s, no shiver, and every tool reaches
+  what it works on. `--off` shows what it finds without all this.
 
 ## 8. Interactables (`src/world/interactables.js`, foundation)
 
@@ -1019,6 +1039,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/world/interactables.js` | F | §8 |
 | `src/stable/**`, `scripts/check-stable.mjs`, `scripts/lib/stableLab.mjs` | stable | the stable renderer and its switch §15 (`index.js` targets, passes and options, `things.js` which things get a grid, `grids.js` anchors and the held view, `shader.js` composite, `texels.js` and `handTexels.js` texel shading) |
 | `src/world/placement.js`, `src/world/grid.js`, `src/world/slots.js` | F | §8.1, §8.2 |
+| `src/input/separation.js`, `scripts/check-separation.mjs` | controls | §7.5 |
 | `scripts/check-slots.mjs` | integration | every slot: the hint, filling it, carrying the host, taking the thing out, reload, resets (§8.2); `--query "k=v"` adds URL parameters |
 | `scripts/check-placement.mjs`, `scripts/lib/overlap.mjs` | integration | every thing dropped on every other one, no room, resets, old saves, the drawn grid; overlaps measured on the meshes (§8.1) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |

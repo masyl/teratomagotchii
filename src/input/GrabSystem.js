@@ -36,8 +36,12 @@ const GUIDE_TIME = 0.45;
 const GUIDED = 1;
 /** A hand that refuses shakes: for this long, s, this far, cm, this fast, rad/s. */
 const SHAKE = { time: 0.45, reach: 1.6, speed: 40 };
+/** How near across the table the other hand is when a resting one makes room for it, from … to fully, and how far behind its fingers that is, cm. */
+const ROOM = { far: 22, near: 13, behind: 28 };
 /** A poking finger stays on the skin this long, s. */
 const POKE_TIME = 0.14;
+/** However short the click, a tool stays on what it works on until this long after it began, s. */
+const USE_TIME = 0.12;
 /** How deep each contact goes, cm. */
 const SINK = { poke: 0.8, stroke: 0.4, press: 1.6, tool: 0.6 };
 const PALM_DOWN = GAME_POSES.flat.root[0];
@@ -61,7 +65,7 @@ export class GrabSystem {
     this.down = new Set();
     /** Presses in progress, by the driver's key. */
     this.presses = new Map();
-    /** Hands busy with a short move of their own: take, place, poke. */
+    /** Hands busy with a short move of their own: take, place, poke, use. */
     this.tasks = [];
     this.hovered = { left: null, right: null };
     /** What each hand would act on if the button went down now, or is acting on (ARCHITECTURE §7.4). */
@@ -72,6 +76,8 @@ export class GrabSystem {
     this.spots = { left: null, right: null };
     this.shakes = { left: 0, right: 0 };
     this.wander = 0;
+    /** How much higher than aimed a hand is kept, cm (separation.js, §7.5). */
+    this.lift = () => 0;
     this.facings = { left: [0, 0, 0], right: [0, 0, 0] };
   }
 
@@ -243,7 +249,7 @@ export class GrabSystem {
   }
 
   /** A new press of `group` at `spot`: carry out the plan. */
-  press({ key, sides, intent }, spot, { kind, it, free, hands, takers, lifts, places }) {
+  press({ key, sides, intent }, spot, { kind, it, holding, free, hands, takers, lifts, places }) {
     const start = (kind, more) => this.presses.set(key, { key, kind, t: 0, start: spot?.point.clone(), seen: true, sides, it, hands, ...more });
     if (sides.some((side) => this.busy(side))) return;
     if (kind === 'place') {
@@ -251,7 +257,7 @@ export class GrabSystem {
       else this.place(places, spot);
     } else if (kind === 'full') {
       for (const { hold } of places.filter((place) => !place.spot)) this.refuse(hold.it, hold.sides, 'full');
-    } else if (kind === 'tool') start('tool');
+    } else if (kind === 'tool') start('tool', { holding });
     else if (kind === 'touch') start('touch', { sides: [...hands], lifts, verb: null, points: {} });
     else if (kind === 'take') this.take(it, takers);
     else if (kind === 'refuse') this.refuse(it, free, 'busy');
@@ -268,6 +274,10 @@ export class GrabSystem {
     this.presses.delete(press.key);
     const { it, kind, sides } = press;
     if (kind === 'tap' && press.t < TAP_TIME && (press.moved ?? 0) < TAP_MOVE) this.putDown(press.sides, spot);
+    if (kind === 'tool' && press.t < USE_TIME && spot && sides.length) {
+      const [hold, other] = press.holding;
+      if (hold && !other) this.tasks.push({ kind: 'use', it, hold, sides: [...hold.sides], t: press.t, spot, press });
+    }
     if (kind !== 'touch' || press.verb || !sides.length) return;
     if (press.lifts && sides.length === 2) this.take(it, this.takers(it, sides, sides, spot?.point ?? it.pickCenter(new THREE.Vector3())));
     else if (it.touch.poke) {
@@ -434,9 +444,18 @@ export class GrabSystem {
     if (spot && beside > GUIDED * 3) goal.y = Math.max(goal.y, position.y); // across first, then down
     if (sides.length === 2) this.aimPair(hold, goal);
     else this.aimHeld(hold, goal, false);
-    if (spot ? (beside > GUIDED || position.y - point.y > ARRIVED) && t < GUIDE_TIME : position.distanceTo(point) > ARRIVED && t < ARRIVE_AFTER) return false;
+    const above = position.y - point.y - this.lift(sides[0]);
+    if (spot ? (beside > GUIDED || above > ARRIVED) && t < GUIDE_TIME : Math.hypot(beside, above) > ARRIVED && t < ARRIVE_AFTER) return false;
     this.release(hold, { spot, force: true });
     return true;
+  }
+
+  /** The rest of a click that was too short for the tool to arrive. */
+  useTask({ hold, t, spot, press }) {
+    if (!this.holds.all().includes(hold)) return true;
+    if (hold.sides.length === 2) this.carryPair(hold, spot, press);
+    else this.moveTool(hold, spot, 0, press);
+    return t > USE_TIME;
   }
 
   pokeTask({ sides: [side], t, contact }) {
@@ -504,7 +523,11 @@ export class GrabSystem {
   rest(side) {
     if (this.holds.of(side)) return;
     const [x, y, z] = this.game.scenes.current.rest ?? this.game.config.hand.rest;
-    this.set(side, new THREE.Vector3(x * signOf(side), y, z), 'rest', { grasp: this.life(side) });
+    const goal = new THREE.Vector3(x * signOf(side), y, z);
+    // It draws back toward the player, off the table if need be, while the other hand works before it.
+    const other = this.spots[side === 'left' ? 'right' : 'left']?.point;
+    if (other) goal.z = lerp(goal.z, Math.max(goal.z, other.z + ROOM.behind), 1 - THREE.MathUtils.smoothstep(Math.abs(other.x - goal.x), ROOM.near, ROOM.far));
+    this.set(side, goal, 'rest', { grasp: this.life(side) });
   }
 
   /** A slow drift of the fingers, 0 … about 0.1, different for each hand. */

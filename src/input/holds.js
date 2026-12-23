@@ -140,9 +140,18 @@ export function createHolds(game) {
       // In the thing's own frame, which does not depend on where it has settled so far.
       if (useTip && it.tipWorld) it.object3D.worldToLocal(it.tipWorld(target));
       else if (useTip && it.def?.tip) target.fromArray(it.def.tip);
-      hands[hold.sides[0]].gripMatrix(grip).setPosition(0, 0, 0);
+      const hand = hands[hold.sides[0]];
+      // As the hand is aimed, before it was turned out of the way (separation.js).
+      hand.gripMatrix(grip).premultiply(matrix.makeRotationFromQuaternion(quaternion.copy(hand.tilted).invert())).setPosition(0, 0, 0);
       holdMatrix(it, hold.sides[0], local);
       return target.applyMatrix4(local).applyMatrix4(grip);
+    },
+
+    /** Where the hands put the thing now, on its way into the grip included; world. */
+    matrix(hold, target) {
+      place(hold);
+      position.addScaledVector(hold.offset, 1 - hold.settled);
+      return target.compose(position, hold.turn.clone().slerp(new THREE.Quaternion(), hold.settled).multiply(quaternion), ONE);
     },
 
     /** Step 3 of the frame: write the transforms, then tell the things. */

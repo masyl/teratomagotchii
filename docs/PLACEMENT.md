@@ -92,8 +92,8 @@ Some pairs have named **slots**. When the hand is near one, the slot wins over t
 
 **Separation (always on)**
 - Resting objects cannot overlap: the grid forbids it.
-- Hands and carried objects each get a simple invisible shape (a ball or a capsule). A moving one
-  that enters another is pushed out by the shortest way.
+- A hand and what it carries are kept out of what stands there: they slide back toward the player's eye, so they stay under
+  the pointer, and pass before or above it. The shapes come from the objects themselves.
 - Hands stop at the table top and slide around objects and each other.
 - Hands do not shove resting objects by accident.
 - Intended contacts are exempt: a hand on what it holds, a tool on Gotchii, the spoon in the bowl.
@@ -127,7 +127,7 @@ One release per line, each live as soon as it works.
 | --- | --- |
 | P.1 | **Released.** The grid, footprints and guided placement on the desk. Nothing piles up. |
 | P.2 | **Released.** Slots between objects, with the hint outline. |
-| P.3 | Separation: hands and carried objects no longer pass through things. |
+| P.3 | **Released.** Separation: hands and carried objects no longer pass through things. |
 | P.4 | Staged physics, with one first object to prove it (the jar of candies). |
 
 P.1 to P.3 are best done before the scene track adds its objects, so each new object is built with

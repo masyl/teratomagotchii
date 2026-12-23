@@ -35,6 +35,8 @@ export class Hand {
     this.velocity = new THREE.Vector3();
     /** World cm, added to where the aim puts the hand, at once (written by the grab system). */
     this.offset = new THREE.Vector3();
+    /** How far this frame's `tilt` turned it, world. */
+    this.tilted = new THREE.Quaternion();
     this.config = game.config;
     this.camera = game.camera;
     this._sign = side === 'left' ? -1 : 1;
@@ -109,6 +111,7 @@ export class Hand {
     const { object } = this.rig;
     this._poser.update(dt);
     object.quaternion.copy(this._poser.facing);
+    this.tilted.identity();
     object.position.set(0, 0, 0);
     this.rig.update();
     _spot.set(0, 0, 0);
@@ -116,7 +119,38 @@ export class Hand {
     object.position.subVectors(this._aim, _spot).add(this.offset);
     object.position.x *= this._sign; // world → the mirrored group's frame
     object.updateMatrixWorld(true);
+    this._arm();
+  }
 
+  /** Move the whole hand by `way`, world, for this frame. */
+  nudge(way) {
+    const { object } = this.rig;
+    object.position.x += way.x * this._sign;
+    object.position.y += way.y;
+    object.position.z += way.z;
+    object.updateMatrixWorld(true);
+    this._arm();
+  }
+
+  /** Turn the whole hand around `pivot`, both world, for this frame. */
+  tilt(pivot, quaternion) {
+    const { object } = this.rig;
+    const s = this._sign;
+    _spot.setFromMatrixPosition(object.matrixWorld).sub(pivot).applyQuaternion(quaternion).add(pivot);
+    object.position.set(_spot.x * s, _spot.y, _spot.z);
+    this.tilted.copy(quaternion);
+    object.quaternion.premultiply(_quaternion.set(quaternion.x, quaternion.y * s, quaternion.z * s, quaternion.w)); // seen in the mirror
+    object.updateMatrixWorld(true);
+    this._arm();
+  }
+
+  /** The point its pose puts where it was aimed, as it follows. */
+  get at() {
+    return this._aim;
+  }
+
+  _arm() {
+    const { object } = this.rig;
     this.wrist.setFromMatrixPosition(object.matrixWorld);
     this.camera.updateMatrixWorld();
     const [x, y, z] = this.config.elbow;
