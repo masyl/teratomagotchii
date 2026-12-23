@@ -60,7 +60,12 @@ export const CARE = {
     brush: { lowers: 'tangle', insideOut: false, dent: 0.35, sway: 4 },
     /** Play costs him: it raises a state. */
     play: { raises: 'fatigue', insideOut: false, dent: 0, sway: 0 },
+    /** A marker: how much dirt comes of it is in `ink`. */
+    draw: { raises: 'dirt', insideOut: false, dent: 0.25, sway: 1.6 },
   },
+
+  /** Marker on his skin: the dirt of each inked triangle, and the most that all of it makes. No washing brings his dirt under it. */
+  ink: { each: 0.0016, most: 0.5 },
 
   /** How hard he answers a hand. Dents in cm, kicks in spring units per second. */
   reactions: {

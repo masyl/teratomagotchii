@@ -87,6 +87,8 @@ an object on the desk (ARCHITECTURE §9.5). The ids:
 | Pillow | `pillow` | 2026-12-23, with the nest; its mood changes nothing yet |
 | Hot-water bottle | `bottle` | no |
 | Rubber ball | `ball` | 2026-12-23 |
+| Markers | `markers` | 2026-12-23 |
+| Paper, for the markers | `paper` | 2026-12-23 |
 
 ## 5. Interactions
 
@@ -216,7 +218,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 5.0 | The `floor` scene with **rubber ball** (built 2026-12-23, tried on the desk), **markers** and paper | Play; drawing on paper and on him |
+| 5.0 | The `floor` scene with **rubber ball, markers** and paper (built 2026-12-23, tried on the desk) | Play; drawing on paper and on him |
 | 5.1 | Game controller and the small TV | A two-player game inside the game |
 | 5.2 | The door: the footsteps stop here, the ball comes back, a note slides under | The house answers; the first indirect contact with a parent |
 | 5.3 | Photos + markers (if 4.2 is out) | Captions and drawings on his portraits |

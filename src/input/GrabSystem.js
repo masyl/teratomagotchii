@@ -55,8 +55,10 @@ const signOf = (side) => (side === 'left' ? -1 : 1);
 const dipsIn = (hold, it) => hold.it.def?.takes?.from === it.id;
 /** Part of the scene, like the lamp: a free hand touches it, and no tool has a use there. */
 const isFixture = (it) => it.kind === 'fixture';
+/** A pen in the hand, on a thing that can be drawn on. */
+const drawsOn = (hold, it) => !!(it.drawable && hold.it.def?.use?.draws);
 /** Whether the thing of `hold` does something to `it` when it is brought into contact. */
-const worksOn = (hold, it) => dipsIn(hold, it) || !!(it.touch && hold.it.def?.use);
+const worksOn = (hold, it) => dipsIn(hold, it) || drawsOn(hold, it) || !!(it.touch && hold.it.def?.use);
 
 export class GrabSystem {
   constructor(game, { modes, holds, aim }) {

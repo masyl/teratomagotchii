@@ -67,6 +67,8 @@ export function createGotchii(game) {
   const sway = new THREE.Vector3();
   const swayGoal = new THREE.Vector3();
   const lean = new THREE.Vector3();
+  const penAt = new THREE.Vector3();
+  const penFrom = new THREE.Vector3();
 
   // Slow or passing things, 0..1, each let go by itself.
   let calm = 0; // stroked for a while
@@ -110,6 +112,9 @@ export function createGotchii(game) {
     shape.relax(object.worldToLocal(target.copy(point)));
     return target.lengthSq() > 1e-6 ? target.normalize() : target.set(0, 1, 0);
   }
+
+  /** The part of his dirt that is ink. */
+  const inkDirt = () => Math.min(CARE.ink.most, body.ink.total * CARE.ink.each);
 
   const weigh = () => STATES.reduce((sum, name) => sum + care[name] * CARE.grossness.weights[name], 0);
 
@@ -330,14 +335,22 @@ export function createGotchii(game) {
       return { point: surface, normal, zone, depth };
     },
 
-    applyCare({ kind, amount, point, tool, speed }) {
+    applyCare({ kind, amount, point, tool, speed, colour, from }) {
       const rule = CARE.kinds[kind];
       if (!rule) throw new Error(`applyCare: unknown kind "${kind}"`);
       // Nothing reaches him through what covers him.
       if (comfort.hidden) return 0;
       // Mid-turn his face and hair are partly inside, so it counts as inside-out.
       if (!rule.insideOut && (flipped || turning())) return 0;
-      const applied = Math.min(amount, rule.raises ? 1 - care[rule.raises] : rule.lowers === 'wet' ? wet : care[rule.lowers]);
+      if (kind === 'draw') amount = body.ink.draw(from ? dirAt(from, penFrom) : null, dirAt(point, penAt), colour) * CARE.ink.each;
+      const inked = inkDirt();
+      if (kind === 'wash' && point && !flipped && !turning()) {
+        // Where he is rubbed the ink goes first, and its dirt with it.
+        body.ink.wash(dirAt(point), amount);
+        amount += inked - inkDirt();
+      }
+      const room = { ...care, wet, dirt: Math.max(0, care.dirt - inkDirt()) };
+      const applied = Math.min(amount, rule.raises ? 1 - care[rule.raises] : room[rule.lowers]);
       if (rule.raises) care[rule.raises] += applied;
       else if (rule.lowers === 'wet') wet -= applied;
       else care[rule.lowers] -= applied;
@@ -383,6 +396,7 @@ export function createGotchii(game) {
     reset() {
       if (held()) game.controls?.drop('all', { force: true });
       gotchii.setCare({ ...Object.fromEntries(STATES.map((name) => [name, 0])), wet: 0 });
+      body.ink.clear();
       // In the middle of turning inside-out he cannot turn back: he is right side out at once.
       if (!gotchii.flip(false) && flipped) {
         flipped = false;
@@ -436,6 +450,10 @@ export function createGotchii(game) {
       moved = true;
       hops = false;
       return true;
+    },
+    /** How much marker is on him, in triangles of his skin. */
+    get ink() {
+      return body.ink.total;
     },
     /** Back at his place, as he is; what lies there makes room. */
     goHome: () => spawn(),
@@ -731,12 +749,13 @@ export function createGotchii(game) {
       // Never moved: his place may be another one on another screen.
       const { x, z } = held() || it.slot ? object.position : it.spot;
       const spot = held() || it.slot || moved ? [x, z] : null;
-      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot, ...(it.slot && { slot: it.slot }) };
+      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot, ...(it.slot && { slot: it.slot }), ...(body.ink.total && { ink: body.ink.save() }) };
     },
     load(data) {
       const states = Object.fromEntries(STATES.map((name) => [name, data.care[name]]));
       if (![...Object.values(states), data.wet, ...(data.spot ?? [0, 0])].every(Number.isFinite)) throw new Error('not numbers');
       gotchii.setCare({ ...states, wet: data.wet });
+      body.ink.load(data.ink);
       flipped = !!data.flipped;
       settled = data.asleep ? CARE.insideOut.settle : 0;
       if (!data.spot) return spawn();

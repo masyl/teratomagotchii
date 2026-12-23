@@ -260,6 +260,25 @@ async function suite(size) {
     assert.deepEqual(s, []);
     passed(`dropped on every thing${tag}`);
 
+    // Wedged between two things that stand close: it does not hang there.
+    s = await g((game) => {
+      const out = [];
+      for (const [x, z] of [[-1, 0], [0, 0], [1, 1], [0, -1]]) {
+        play.fresh();
+        const [ball, brush] = [play.it('ball'), play.it('brush')];
+        const from = play.it('spoon').spot;
+        brush.onRelease({ spot: game.placement.find(brush, { x: from.x - 9, z: from.z, yaw: 0 }) });
+        game.time.advance(1.5);
+        const b = brush.spot;
+        ball.object3D.position.set((from.x + b.x) / 2 + x, 14, (from.z + b.z) / 2 + z);
+        ball.onRelease({ velocity: null, spot: game.placement.find(ball, from), thrown: true });
+        out.push(play.settle().t, solid.faults().length);
+      }
+      return out;
+    });
+    assert(s.every((v, i) => (i % 2 ? v === 0 : v < 3)), JSON.stringify(s));
+    passed(`wedged between two things${tag}`, s);
+
     // --- Saved, also in the middle of a roll; then the reset ---
     s = await g(async (game) => {
       play.fresh();

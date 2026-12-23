@@ -350,3 +350,19 @@ Decisions taken for release R.1 (all provisional):
 6. **Two free places on the walls**: for the calendar, low over the desk between the pencils and the radio; for the thermostat and the light switches, beside the door on the side
    of its handle.
 7. **The bulb can be switched**, but nothing on the screen does it yet; "Reset › Scene" lights it.
+
+## 17. The markers, 2026-12-23
+
+The words they were built from (docs/SCENES.md, parts 4 and 5.1):
+
+> Draw on paper, on the photos, on him.
+
+> Draw on him: it is funny, and it is dirt that must be washed off.
+
+Decisions taken (all provisional):
+
+1. **Four markers in a rubber band**, one object: blue, red, green, black. The action button opens the next one.
+2. **Paper is an object of its own**, a few sheets; the photos come with the camera. In the hand, its button takes a new sheet. The old drawing is gone.
+3. **Ink is dirt**: it raises his dirt by how much of him is covered, by a half at most. Only the wet sponge takes it off, where it rubs, and he is not clean while some is left.
+4. **It stays inside-out**: turned, he hides it, and it is there when he comes back.
+5. **He squirms** and makes small sounds under the tip. Whether he likes it stays open; mood does not exist yet.

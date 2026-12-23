@@ -34,6 +34,9 @@ const BALL_MOTION = {
   settle: 5,
   /** It never goes on for longer than this. */
   longest: 4.5,
+  /** Wedged between two things, it stays within `wedge` cm for `patience` s: then it looks for its place too. */
+  wedge: 1.2,
+  patience: 0.4,
   /** It hits him, rather than rolls against him, from this speed on. */
   hard: 105,
   /** From this far up on him (the height of its normal) it falls on him. */
@@ -87,6 +90,9 @@ function behave(game, it) {
 
   let moving = false;
   let time = 0;
+  /** Where it was when it last got anywhere, and how long ago. */
+  const got = new THREE.Vector3();
+  let since = 0;
   let settling = false;
   let landed = false;
   /** He was hit hard a moment ago: not again for each step that they touch. */
@@ -103,7 +109,8 @@ function behave(game, it) {
     moving = true;
     settling = false;
     landed = false;
-    time = 0;
+    time = since = 0;
+    got.copy(position);
     wanted = false;
   }
 
@@ -307,9 +314,14 @@ function behave(game, it) {
     const steps = Math.max(1, Math.ceil(Math.max(velocity.length(), 60) * dt));
     for (let i = 0; i < steps && moving; i++) step(dt / steps);
     if (!moving) return !it.slot;
+    since += dt;
+    if (position.distanceTo(got) > M.wedge) {
+      got.copy(position);
+      since = 0;
+    }
     const flat = Math.hypot(velocity.x, velocity.z);
     if (flat > 6 && resting()) game.events.emit('roll', { id: it.id, speed: flat });
-    if (!settling && ((resting() && velocity.y === 0 && flat < M.slow) || time > M.longest)) choose();
+    if (!settling && ((resting() && velocity.y === 0 && flat < M.slow) || since > M.patience || time > M.longest)) choose();
     if (!moving) return false;
     if (settling && it.spot && resting() && velocity.y === 0 && Math.hypot(it.spot.x - position.x, it.spot.z - position.z) < 0.03) {
       position.set(it.spot.x, table() + R, it.spot.z);
