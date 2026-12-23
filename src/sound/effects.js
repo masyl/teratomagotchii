@@ -349,14 +349,22 @@ export const EFFECTS = {
   // --- The radio: a big loose switch in a hollow plastic box, and a dial with a worn detent ---
   'radio.on': { gain: 1.5, build: (v, t, { pitch }) => clunk(v, t, pitch) },
   'radio.off': { gain: 1.5, build: (v, t, { pitch }) => clunk(v, t, pitch * 0.85) },
+  /** One notch of the tuning knob. */
   'radio.dial': {
-    gain: 1.3,
+    gain: 3,
     build(v, t, { pitch }) {
-      for (let i = 0; i < 4; i++) {
-        const at = t + i * 0.035 + v.random(0, 0.01);
-        puff(v, at, 'white', 0.9 * v.random(0.6, 1), 0.001, 0.012, { from: 2100 * pitch * v.random(0.9, 1.1), Q: 2 });
-        ping(v, at, 720 * pitch, 0.05, 0.02);
-      }
+      puff(v, t, 'white', 0.8 * v.random(0.6, 1), 0.001, 0.012, { from: 2100 * pitch, Q: 2 });
+      ping(v, t, 720 * pitch, 0.05, 0.02);
     },
   },
+  'radio.knob': {
+    gain: 4,
+    build(v, t, { pitch }) {
+      puff(v, t, 'pink', 0.7, 0.002, 0.02, { from: 1100 * pitch, Q: 1.2 });
+    },
+  },
+
+  // --- A close-up comes up or goes: a wooden box that slides over a table ---
+  'closeup.open': { gain: 1, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.6, 0.12, 0.16, { from: 420 * pitch, to: 900 * pitch, Q: 0.8 }) },
+  'closeup.close': { gain: 0.9, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.6, 0.05, 0.16, { from: 800 * pitch, to: 380 * pitch, Q: 0.8 }) },
 };

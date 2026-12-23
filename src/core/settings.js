@@ -42,7 +42,7 @@ function readStored() {
   }
 }
 
-/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, spawn, stub, only). */
+/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, spawn, stub, only). */
 function readUrl(search) {
   const q = new URLSearchParams(search);
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -61,6 +61,10 @@ function readUrl(search) {
   if (q.get('station')) out.station = q.get('station');
   // Objects to try on the desk before their own place is built (objects/index.js).
   if (q.has('spawn')) out.spawn = list('spawn');
+  if (q.get('dial')) out.dial = Number(q.get('dial'));
+  if (q.get('radiovolume')) out.radiovolume = Number(q.get('radiovolume'));
+  // The close-up that is open at the start.
+  if (q.get('closeup')) out.closeup = q.get('closeup');
   return out;
 }
 

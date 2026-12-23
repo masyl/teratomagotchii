@@ -156,7 +156,7 @@ void main() {
   vec3 c;
   if (object < 0) {
     vec2 px = floor(at * uRes / uCss);
-    c = sceneLook(toDisplay(texelFetch(tScene, ivec2(px), 0).rgb), px, depth);
+    c = worldLook(px, depth);
   } else {
     gridNow = object;
     ditherNow = uThingDither;

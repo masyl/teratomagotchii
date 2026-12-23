@@ -89,7 +89,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.bowl` | Bowl of mush | Bol de purée |
 | `object.lamp` | Desk lamp | Lampe de bureau |
 | `object.radio` | Radio | Radio |
-| `object.radio-dial` | Radio dial | Bouton des postes |
 | `held.gotchii` | Gotchii | Gotchii |
 | `held.sponge` | the sponge | l’éponge |
 | `held.basin` | the basin of water | la bassine d’eau |
@@ -140,3 +139,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `unit.px` | {n} px | {n} px |
 | `text.pair` | {label}: {value} | {label} : {value} |
 | `text.key` | {label} ({key}) | {label} ({key}) |
+| `closeup.close` | Close | Fermer |
+| `radio.off` | Off | Éteinte |
+| `radio.between` | Between two stations | Entre deux postes |

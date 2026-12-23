@@ -834,36 +834,49 @@ async function suite(h, size, narrow) {
     await g((game) => (game.time.pause(), game.sound.setEffects(true)));
   });
 
-  await check(`26 the radio on the desk: a touch of its body and of its dial, the lit dial, the menu, a reload${tag}`, async () => {
+  await check(`26 the radio on the desk: its close-up from open to closed in every mode, the lit dial, the menu, a reload${tag}`, async () => {
     await g(() => play.fresh('right'));
     const heard = (yes) => h.page.waitForFunction((yes) => { const { level } = window.__game.sound.state(); return yes ? level > 3e-3 : level < 1e-5; }, yes, { timeout: 8000 });
-    /** How bright the dial's scale is on the picture, 0..255. */
+    /** How bright the dial’s scale is on the picture, away from the needle at the first stations, 0..255. */
     const glow = () =>
       g((game) => {
         const V = game.camera.position.constructor;
-        return game.debug.colorAt(game.scenes.current.radio.dial.localToWorld(new V(-1.6, 2.2, 0.6)), 0)[0];
+        return game.debug.colorAt(game.scenes.current.radio.dial.localToWorld(new V(0, 2.2, 0.6)), 0)[0];
       });
     const away = () => g((game) => (game.debug.moveTo([0, 0, 14]), game.time.advance(1), null));
     for (const mode of ['left', 'right', 'both']) {
       const s = await g((game, mode) => {
         play.fresh(mode);
         const out = [];
-        for (const id of ['radio', 'radio-dial', 'radio']) {
-          game.debug.moveTo(id);
+        const act = (at) => {
+          game.debug.moveTo(at);
           game.time.advance(0.5);
           const { left, right } = game.state().controls.targets;
-          play.tap(id);
-          out.push([[left, right].filter(Boolean).join(), game.state().radio.on]);
-        }
+          play.tap(at);
+          game.time.advance(0.4);
+          out.push([[left, right].filter(Boolean).join(), game.state().closeup, game.state().radio.on]);
+        };
+        act('radio');
+        act(game.closeups.at('power'));
+        act(game.closeups.at('power'));
+        game.closeups.close();
+        game.time.advance(0.5);
+        out.push(game.state().closeup);
         return { out, holding: game.state().controls.holding, touches: play.events('touch').map(({ id, verb }) => `${id} ${verb}`) };
       }, mode);
-      assert.deepEqual(s, { out: [['radio', true], ['radio-dial', true], ['radio', false]], holding: NONE, touches: ['radio poke', 'radio-dial poke', 'radio poke'] }, mode);
+      assert.deepEqual(s, { out: [['radio', 'radio', false], ['power', 'radio', true], ['power', 'radio', false], null], holding: NONE, touches: ['radio poke'] }, mode);
     }
     await away();
     const dark = await glow();
-    await g(() => play.tap('radio'));
+    await g((game) => {
+      play.tap('radio');
+      game.time.advance(0.5);
+      play.tap(game.closeups.at('power'));
+    });
     await heard(true);
-    await h.shot(`radio-target${narrow ? '-390x844' : ''}`);
+    await h.shot(`closeup-integration${narrow ? '-390x844' : ''}`);
+    await h.page.click(ui('closeup-close'));
+    await g((game) => void game.time.advance(0.5));
     await away();
     const lit = await glow();
     assert(lit > 170 && dark < 110, `${dark} dark, ${lit} lit`);
@@ -882,12 +895,12 @@ async function suite(h, size, narrow) {
     await h.page.click(ui('sound-station'));
     await h.page.click(ui('sound-radio'));
     await heard(true);
-    // Around the dial by touch, back to where it was; each station is another band.
+    // Around the dial, back to where it was; each station is another band.
     const kept = await g((game) => game.state().radio);
     await h.page.click(ui('sound'));
     const around = [];
     for (let i = 0; i < 5; i++) {
-      await g(() => play.tap('radio-dial'));
+      await g((game) => void (game.sound.radio.next(), game.time.advance(0.1)));
       const { station } = await g((game) => game.state().radio);
       await h.page.waitForFunction((id) => window.__game.sound.radio.notes.at(-1).station === id, station, { timeout: 5000 });
       around.push(station);

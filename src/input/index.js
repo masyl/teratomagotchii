@@ -57,6 +57,7 @@ export function createControls(game) {
       for (const hold of holds.all()) if (which === 'all' || hold.sides.includes(which)) grabs.release(hold, { force });
     },
     action() {
+      if (game.closeups?.current) return game.closeups.act();
       for (const hold of drivenHolds()) grabs.act(hold);
     },
     state: () => ({
@@ -78,10 +79,14 @@ export function createControls(game) {
         kinds[side] = source.kind;
         intents[side] = fullIntent(source.sample(dt, { side, game }));
       }
-      grabs.update(dt, intents, kinds);
+      if (game.closeups?.current) {
+        // The hands are in there (ARCHITECTURE §10.1), and hold nothing.
+        grabs.stand(intents, kinds);
+        Object.assign(grabs.targets, game.closeups.drive(dt, grabs.groups()));
+      } else grabs.update(dt, intents, kinds);
     },
     lateUpdate(dt) {
-      separation.update(dt);
+      if (!game.closeups?.current) separation.update(dt);
       holds.update(dt);
     },
   };

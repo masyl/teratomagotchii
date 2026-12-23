@@ -78,7 +78,14 @@ export function createFoley(game, play) {
   // Not the `lamp` event: a reset lights the lamp too, in silence.
   events.on('touch', ({ id }) => {
     if (id === 'lamp') say(game.scenes.lampOn ? 'lamp.on' : 'lamp.off');
-    else if (id === 'radio') say(game.sound.radio.on ? 'radio.on' : 'radio.off');
-    else if (id === 'radio-dial') say('radio.dial');
   });
+
+  // Close-ups (ARCHITECTURE §10.1): each part that is worked on, and the panel itself.
+  events.on('closeup:use', ({ id, part, how }) => {
+    if (id !== 'radio') return;
+    if (part === 'power') say(game.sound.radio.on ? 'radio.on' : 'radio.off');
+    else if (how === 'tick') say(part === 'tuning' ? 'radio.dial' : 'radio.knob');
+  });
+  events.on('closeup:open', () => say('closeup.open'));
+  events.on('closeup:close', () => say('closeup.close'));
 }

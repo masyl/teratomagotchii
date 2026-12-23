@@ -11,6 +11,7 @@ export function createReset(game) {
     },
     /** The objects, the scene and everything that sounds, as at the start; the hands let the objects go. */
     scene() {
+      game.closeups.reset();
       game.objects.reset();
       game.scenes.reset();
       game.sound.reset();

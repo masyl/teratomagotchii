@@ -134,6 +134,7 @@ try {
           }
           game.debug.pointer('up', x, y);
           game.time.advance(0.3);
+          game.closeups.close({ now: true }); // the radio's touch opens one
           for (const e of o.log) if (e.name !== 'refuse') for (const side of e.sides ?? [e.side]) did[side] = e.id;
           results.push({ id: it.id, named, again, did, during, refused: o.log.some((e) => e.name === 'refuse') });
         }
