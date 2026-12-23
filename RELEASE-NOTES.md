@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The magnifying glass burns from higher up
+
+- In the afternoon and morning sun the hot spot of the magnifying glass now burns from the height at which the hand holds it over the desk. Before, it was too weak there, and a photo could hardly be scorched, although the notes said so. Closer is still hotter.
+
+Known rough edges: held high, the glass throws the spot far to the right, up to about 20 cm (the notes below said "a little"), so a small thing at the left edge of the desk cannot be reached, above all on a phone; there the photo has to lie near the middle. Nobody has tried it with real fingers.
+
+
 ## 2026-12-23 · The snow globe
 
 - A snow globe, for the windowsill to come: a tiny house like theirs, with a light on. Try it on the desk with `?spawn=globe`, or with "Objects to try" in the debug panel (H).

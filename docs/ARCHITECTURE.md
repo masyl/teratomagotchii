@@ -1102,10 +1102,10 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 
 - In the hand the glass turns to the player's eye and stands above the fingers: the body turns about the grip, `body.position` too, and `release` takes the thing out of the hand from there.
 - **What it shows**: what lies behind the glass, seen from the camera (`interactables.pick`), nine times a second. `paintLens(put, { view, x, y, time, … })` draws one of the `VIEWS`, 15 × 15 texels that move with the place looked at:
-  `skin` (with `dirt`: a flea), `hair`, `mouth`, `lining`, `face`, `sponge`, `cloth`, `paper` (with the ink there, `own.inkAt(point)`), `photo`, `mush`, `water`, `wood`, and `thing` for the rest. A new object gets
+  `skin` (with `dirt`: a flea), `hair`, `mouth`, `lining`, `face`, `sponge`, `cloth`, `paper` (with the ink there, `own.inkAt(point)`), `photo`, `mush`, `water`, `wood`, `globe` (who lives in it), and `thing` for the rest. A new object gets
   its picture in `VIEW_OF`, or its colours in `PLAIN`. His health will add its own pictures to `skin`. The face is within `FACE.near` of a fixed direction of his skin (`act` `found`).
 - **The sun**: `inSun(game, point, way)` → 0..1, whether a straight line from there through the panes meets it, from `room.daylight.sun` and `WINDOW`. The spot lies where the ray through the middle of the glass meets the first thing,
-  brightest `SPOT.focus` cm behind it. It is a mesh of `game.world`, `sunspot`, not a light.
+  brightest `SPOT.focus` cm behind it, and still burning from as high as the hand is over the bare table (`SPOT.beyond`, `SPOT.reach`). It is a mesh of `game.world`, `sunspot`, not a light.
 - **On him**: `gotchii.burn({ point, amount, dt, by })`: his heat rises, he flinches every so often (`felt` `burn`), `soothe` of warmth and mood. Numbers: `CARE.burn`. Under a cover: nothing.
 - **On what is `drawable`**: held at one place for about a second it draws a dot in the darkest ink there, with smoke, and `scorch` each frame. Other things take no mark.
 - Saved: its place. Reset › Scene: home.
