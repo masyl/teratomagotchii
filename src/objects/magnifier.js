@@ -27,8 +27,11 @@ const RATE = 9;
 const LEANS = 0.2;
 /** The second face, on his skin (azimuth, elevation), and how near to it one has to look, rad. */
 const FACE = { at: direction(34, -13), near: 0.2 };
-/** The spot: it is smallest this far behind the glass, cm, and nothing this much before or after it; its size there and at the limit. */
-const SPOT = { focus: 7.5, depth: 11, small: 0.75, wide: 2.3 };
+/**
+ * The spot: it is smallest this far behind the glass, cm; nothing `near` before that, and slowly less beyond it, up to `reach`: the hand is
+ * up to 25 cm over the bare table, along the way of the sun, and has to be able to burn from there. Its size there and at the limit.
+ */
+const SPOT = { focus: 8, near: 11, beyond: 45, reach: 30, small: 0.75, wide: 2.3 };
 /** From this much on it burns: paper after so long at one place, s, within so many cm. */
 const BURNS = { from: 0.45, after: 0.9, still: 1.3 };
 /** A scorch is the darkest of the inks. */
@@ -158,7 +161,7 @@ function behave(game, it) {
   /** The first thing behind the glass, away from the sun: { point, normal, thing, far } or null. */
   function falls() {
     caster.set(lens, v.copy(way).negate());
-    caster.far = SPOT.focus + SPOT.depth;
+    caster.far = SPOT.reach;
     const things = game.interactables.list().filter((other) => other !== it && other.kind !== 'fixture' && !other.heldBy.length);
     const [hit] = caster.intersectObjects(things.map(({ object3D }) => object3D), true).filter(({ object }) => {
       for (let node = object; node; node = node.parent) if (!node.visible) return false;
@@ -192,9 +195,9 @@ function behave(game, it) {
     if (!sun || through < 0.08) return;
     const hit = falls();
     if (!hit) return;
-    const sharp = clamp(1 - Math.abs(hit.far - SPOT.focus) / SPOT.depth);
+    const sharp = clamp(1 - (hit.far < SPOT.focus ? (SPOT.focus - hit.far) / SPOT.near : (hit.far - SPOT.focus) / SPOT.beyond));
     if (!sharp) return;
-    heat = sun * sharp * Math.min(1, 0.45 + through);
+    heat = sun * sharp * Math.min(1, 0.55 + through);
     on = hit.thing?.id ?? 'table';
     spot.visible = true;
     spot.position.copy(hit.point).addScaledVector(hit.normal, 0.14);

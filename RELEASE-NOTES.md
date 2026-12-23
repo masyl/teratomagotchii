@@ -13,6 +13,12 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - When the table is too full for something you took out of another thing (the spoon out of the bowl), it goes back in there instead of staying stuck in your hand.
 
 Known rough edges: the glass is not see-through, the side toward you is simply open; the jar never breaks and has no lid; candies go around things and never move them; on a phone the desk is full, so some roll far, also behind the bowl, and because the jar takes its last free corner, a second object tried there (his game controller, for one) lands behind Gotchii. The sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · The magnifying glass burns from higher up
+
+- In the afternoon and morning sun the hot spot of the magnifying glass now burns from the height at which the hand holds it over the desk. Before, it was too weak there, and a photo could hardly be scorched, although the notes said so. Closer is still hotter.
+
+Known rough edges: held high, the glass throws the spot far to the right, up to about 20 cm (the notes below said "a little"), so a small thing at the left edge of the desk cannot be reached, above all on a phone; there the photo has to lie near the middle. Nobody has tried it with real fingers.
+
 ## 2026-12-23 · Photos on the mirror
 
 - Stick your photos on the wardrobe mirror. Take one in the hand, point at the edge of the glass and press: it hangs there. There are seven places, down both sides; it goes to the nearest free one.
