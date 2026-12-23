@@ -1,12 +1,13 @@
 /**
  * Loads the game in headless Chrome on its own Vite server (a free port) or from a given address, for smoke.mjs and the
- * packages' check-<key>.mjs scripts. Several runs can go at once, but each headless Chrome renders
- * the game at full speed: a launch waits while the machine is over half used (a minute at most), and
- * a check script runs its browsers one after another, not side by side. ARCHITECTURE §2.
+ * packages' check-<key>.mjs scripts. Several tracks run checks at once: a launch waits while the
+ * machine is over 80 % CPU or under 12 % free memory (ten minutes at most), and a check script runs
+ * its browsers one after another, not side by side. ARCHITECTURE §2.
  *
  * TTG_RENDERER=classic (or stable) in the environment makes that the game's default renderer for the whole run, reloads included;
  * a renderer in the address still wins.
  */
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -16,8 +17,9 @@ import { createServer } from 'vite';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const READY_TIMEOUT = 30000;
-const BUSY = 0.5;
-const BUSY_WAIT = 60000;
+const BUSY = 0.8;
+const LOW_MEMORY = 12;
+const BUSY_WAIT = 600000;
 
 /** The share of all cores in use, measured over 300 ms. */
 async function cpuUse() {
@@ -28,19 +30,31 @@ async function cpuUse() {
   return b.all > a.all ? 1 - (b.idle - a.idle) / (b.all - a.all) : 0;
 }
 
+/** The system's free memory in percent (macOS memory_pressure), or 100 when it cannot be read. */
+function memoryFree() {
+  try {
+    const m = /free percentage:\s*(\d+)%/.exec(execFileSync('memory_pressure', { encoding: 'utf8', timeout: 5000 }));
+    return m ? Number(m[1]) : 100;
+  } catch {
+    return 100;
+  }
+}
+
 /**
- * Holds a launch back while the machine is over half used, so a burst of checks does not pile onto
- * a busy workstation. Never longer than a minute: a check always runs in the end.
+ * Several tracks run their checks on this workstation at once. A launch is held back while the
+ * machine is over 80 % CPU or under 12 % free memory, ten minutes at most: a check always runs in
+ * the end. The gate reads the machine, it does not count browsers.
  */
 async function waitForQuietMachine() {
   const start = Date.now();
   let said = false;
   while (Date.now() - start < BUSY_WAIT) {
     const use = await cpuUse();
-    if (use <= BUSY) return;
-    if (!said) console.log(`[harness] machine at ${Math.round(use * 100)} % CPU: waiting for it to drop under ${BUSY * 100} % (one minute at most)`);
+    const free = memoryFree();
+    if (use <= BUSY && free >= LOW_MEMORY) return;
+    if (!said) console.log(`[harness] machine at ${Math.round(use * 100)} % CPU, ${free} % memory free: waiting for under ${BUSY * 100} % CPU and over ${LOW_MEMORY} % free (ten minutes at most)`);
     said = true;
-    await new Promise((r) => setTimeout(r, 700 + (process.pid % 7) * 100));
+    await new Promise((r) => setTimeout(r, 1500 + (process.pid % 7) * 300));
   }
 }
 
