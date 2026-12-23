@@ -1415,7 +1415,7 @@ async function suite(h, size, narrow) {
     assert(s.squares >= 1, JSON.stringify(s));
   });
 
-  await check(`42 the markers: a line on the paper; a line on him is dirt, and the wet sponge takes it off${tag}`, async () => {
+  await check(`47 the markers: a line on the paper; a line on him is dirt, and the wet sponge takes it off${tag}`, async () => {
     const s = await g((game) => {
       const out = {};
       play.fresh('right');
