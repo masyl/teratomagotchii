@@ -434,6 +434,58 @@ async function suite(size) {
         });
         assert.deepEqual(s, { without: true, wall: 'behind', spray: [false, true, true, true], wind: [false, true], glow: 0 }, JSON.stringify(s));
       });
+      await check('pillow: the blanket over him and the wall is a fort: both under it, the best rest, and the pillow cannot be had until it is off', async () => {
+        const out = {};
+        for (const where of ['beside', 'behind']) {
+          const s = await g((game, where) => {
+            bed.fresh('both');
+            const him = game.interactables.get('gotchii');
+            const { x, z } = him.spot;
+            bed.tap('pillow');
+            bed.act();
+            game.time.advance(0.5);
+            bed.tap(where === 'behind' ? [x, 0, z - 10] : [x + (innerWidth < 500 ? -9 : 9), 0, z + 1], 1);
+            bed.tap('blanket');
+            bed.tap('gotchii', 2);
+            bed.away();
+            const wall = game.gotchii.wall;
+            const at = game.gotchii.fort;
+            return { wall, at: at && [Math.round(at.x), Math.round(at.z)], slot: bed.of('blanket').slot, faults: solid.faults(), found: bed.pointAt('pillow'), blanket: !!bed.pointAt('blanket') };
+          }, where);
+          await h.shot(`pillow-fort-${where}${suffix}`);
+          out[where] = s;
+          const glow = await g((game) => {
+            // Lit from within, as the plain cover is.
+            const light = (tent) => {
+              const body = bed.of('blanket').body;
+              body.userData.show({ hold: null, lies: 'gotchii.cover', width: 0, fort: game.gotchii.fort, light: { tent, dark: 1 } });
+              const over = [];
+              body.traverseVisible((o) => o.geometry?.attributes.color && over.push(o));
+              const { array } = over[0].geometry.attributes.color;
+              return [over.length, array.reduce((a, b) => a + b, 0) / array.length];
+            };
+            return [light(1), light(0)];
+          });
+          assert(glow[0][0] === 1 && glow[0][1] > 1.5 && Math.abs(glow[1][1] - 1) < 1e-6, JSON.stringify(glow));
+        }
+        const rest = await g((game) => {
+          game.gotchii.flip(true);
+          game.time.advance(3);
+          const thrown = [bed.of('blanket').slot, game.gotchii.fort];
+          const free = bed.rests();
+          bed.tap('blanket');
+          bed.tap('gotchii', 2);
+          bed.away();
+          const factor = bed.rests() / free;
+          game.gotchii.flip(false);
+          game.time.advance(3);
+          return { thrown, factor, found: !!bed.pointAt('pillow'), faults: solid.faults() };
+        });
+        const side = phone ? ['left', [-11, 0]] : ['right', [11, 0]];
+        for (const [where, [wall, at]] of [['beside', side], ['behind', ['behind', [0, -11]]]]) assert.deepEqual(out[where], { wall, at, slot: 'gotchii.cover', faults: [], found: null, blanket: true });
+        assert.deepEqual([rest.thrown, rest.found, rest.faults], [[null, null], true, []], JSON.stringify(rest));
+        assert(Math.abs(rest.factor - 2.2) < 0.1, JSON.stringify(rest));
+      });
       await check('pillow: standing it takes nobody and nothing under it, and with him on it it is not stood up; a reload keeps it standing, Reset › Scene lays it down', async () => {
         const s = await g(async (game) => {
           bed.fresh('both');
@@ -462,6 +514,19 @@ async function suite(size) {
         const again = await g((game) => (game.time.advance(1), [bed.of('pillow').spot, game.gotchii.wall, solid.faults()]));
         await h.shot(`pillow-wall-classic${suffix}`);
         assert.deepEqual(again, [s.at, 'behind', []]);
+        const fort = await g(async (game) => {
+          game.controls.setMode('both');
+          game.time.advance(1);
+          bed.tap('blanket');
+          bed.tap('gotchii', 2);
+          bed.away();
+          await game.store.save();
+          return !!game.gotchii.fort;
+        });
+        await open('renderer=classic');
+        const kept = await g((game) => (game.time.advance(1), [!!game.gotchii.fort, solid.faults()]));
+        await h.shot(`pillow-fort-classic${suffix}`);
+        assert.deepEqual([fort, ...kept], [true, true, []]);
         const after = await g((game) => (game.reset.scene(), game.time.advance(1), [!!bed.of('pillow').own.save().up, game.gotchii.wall, solid.faults()]));
         assert.deepEqual(after, [false, null, []]);
         await open('fresh=1&scene=bed&pillow=up');

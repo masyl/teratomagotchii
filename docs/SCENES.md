@@ -124,7 +124,7 @@ Toma it is noted for that later step.
 
 | Pair | What happens | Status |
 | --- | --- | --- |
-| Blanket + pillow | A fort or a nest: Gotchii inside is hidden from the room, the surest sleep. | Built 2026-12-23: the nest. |
+| Blanket + pillow | A fort or a nest: Gotchii inside is hidden from the room, the surest sleep. | Built 2026-12-23: the nest on the lying pillow, the fort with the standing one. |
 | Blanket + flashlight | A lit tent; shadow puppets on the blanket with the free hand: a rabbit, a dog, a cat. | Built 2026-12-23. |
 | Hot-water bottle + blanket or sock | The warmth lasts much longer. | Built 2026-12-23. |
 | Music box + pillow | Under the pillow the tune is muffled: quieter, sleepier. | Built 2026-12-23. |
@@ -213,7 +213,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | --- | --- | --- |
 | 5.0 (released 2026-12-23, with the two game controllers) | The `floor` scene with **rubber ball, markers** and paper | Play; drawing on paper and on him |
 | 5.1 (released 2026-12-23) | Game controller and the small TV | A two-player game inside the game |
-| 5.2 | The door: the footsteps stop here, the ball comes back (these two released 2026-12-23), a note slides under | The house answers; the first indirect contact with a parent |
+| 5.2 (released 2026-12-23) | The door: the footsteps stop here, the ball comes back, a note slides under | The house answers; the first indirect contact with a parent |
 | 5.3 (built 2026-12-23, with the markers carried from the rug) | Photos + markers | Captions and drawings on his portraits |
 
 ### Stage 6: across scenes

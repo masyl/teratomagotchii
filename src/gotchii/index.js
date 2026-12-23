@@ -325,6 +325,17 @@ export function createGotchii(game) {
     get nested() {
       return comfort.nested;
     },
+    /** Under the blanket with the pillow that stands against him: where that is from him, { x, z, lies: its length along x }, or null. */
+    get fort() {
+      return comfort.fort;
+    },
+    /** The same, whether he is covered or not. */
+    get walled() {
+      return comfort.wall?.at ?? null;
+    },
+    get seated() {
+      return comfort.seated;
+    },
     /** Where the thing he sits on is now. */
     ride() {
       if (!it.slot || !seated || held() || !game.slots.hostOf(it)) return;
@@ -921,7 +932,7 @@ export function createGotchii(game) {
     dress.update(dt, { soothe: gotchii.soothe, say: dressed });
     body.glow.update(dt);
     const { lean: onIt, shrugs } = CARE.comfort.rabbit;
-    const leans = comfort.wall ?? comfort.company;
+    const leans = comfort.fort ? null : comfort.wall ?? comfort.company; // in a fort he would lift the blanket
     against.lerp(leans ? q.set(leans.x, 0, leans.z).multiplyScalar(comfort.wall ? CARE.comfort.wall.lean : onIt) : q.set(0, 0, 0), 1 - Math.exp(-1.8 * dt));
     if (comfort.sulk < 0.5) shrugAt = time + 1.5;
     else if (time > shrugAt) {

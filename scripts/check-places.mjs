@@ -178,7 +178,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     const homes = await g(async (game) => {
       const { BED_DEFS } = await import('/src/objects/bed.js');
       const { FLOOR_DEFS } = await import('/src/objects/floor.js');
-      return { bed: BED_DEFS.map((def) => def.id), floor: FLOOR_DEFS.map((def) => def.id), window: (await import('/src/objects/window.js')).WINDOW_DEFS.map((def) => def.id) };
+      return { bed: BED_DEFS.map((def) => def.id), floor: FLOOR_DEFS.filter((def) => !def.made).map((def) => def.id), window: (await import('/src/objects/window.js')).WINDOW_DEFS.map((def) => def.id) };
     });
     // The desk is changed: the brush elsewhere, a wet sponge, the towel over him.
     await g((game) => {

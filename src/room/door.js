@@ -41,6 +41,15 @@ function hallway() {
   return group('hallway', ...boards, box([W + 30, 0.6, HALL], glowing('#6a4220'), { at: [0, -1, -HALL / 2] }), box([W + 30, 12, 1], glowing('#8a5a2c'), { at: [0, 5, -HALL - 0.5] }));
 }
 
+/** A foot of whoever stands out there, and what it keeps from the boards in here (doorstep.js moves them). */
+function foot(side) {
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(9, 25), new THREE.MeshBasicMaterial({ color: '#0d0810', transparent: true, opacity: 0.5, depthWrite: false }));
+  shade.renderOrder = 1;
+  const one = group(`door-foot-${side}`, box([7.5, 4.2, 20], glowing('#21121b'), { at: [0, 2.1, -15] }), box([6, 9, 7], glowing('#170c13'), { at: [0, 6, -21] }), place(shade, [0, 0.2, 13.5], [-90, 0, 0]));
+  one.visible = false;
+  return one;
+}
+
 export function buildDoor() {
   const paint = '#adc0c4';
   const inset = '#8aa1a8';
@@ -50,7 +59,7 @@ export function buildDoor() {
       'door',
       ...[-1, 1].map((side) => box([5, H + 5, 1.4], FRAME, { at: [side * (W / 2 + 2.5), H / 2 + 2.5, 0.7] })),
       box([W, 6.5, 1.4], FRAME, { at: [0, H + 1.75, 0.7] }),
-      box([W, leaf, 1.6], paint, { at: [0, GAP + leaf / 2, 1.4] }),
+      group('door-leaf', box([W, leaf, 1.6], paint, { at: [0, GAP + leaf / 2, 1.4] })),
       // Its lower edge: the saw went a little askew, and the light catches the bare wood.
       box([W, 0.9, 1.7], '#7d5a3c', { at: [0, GAP + 0.3, 1.45], turn: [0, 0, 0.35] }),
       ...[-16.5, 16.5].flatMap((at) => [box([23, 62, 0.6], inset, { at: [at, 50, 2.3] }), box([23, 72, 0.6], inset, { at: [at, 154, 2.3] })]),
@@ -58,6 +67,8 @@ export function buildDoor() {
       prism([2.2, 2.6, 5], '#e0bd62', { at: [-31.5, 101, 2.8], turn: [90, 0, 0], sides: 7 }),
       hallway(),
       spill(),
+      foot(0),
+      foot(1),
     ),
     [X, floorY, 0],
   );

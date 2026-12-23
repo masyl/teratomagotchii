@@ -2,6 +2,23 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The fort
+
+- Stand the pillow up beside or behind Gotchii, then lay the blanket over him with both hands: it goes over both and makes a fort. He rests in it as fast as in the nest.
+- The flashlight glows through it, and the shadow puppets work on it.
+- The blanket comes off first, then the pillow can be taken.
+
+Known rough edges: in the classic renderer small patches of the dark checks turn navy blue at night. When the pillow is stood against him while he is already covered, the blanket is over both at once, without a movement. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not on a real phone.
+
+## 2026-12-23 · Somebody at the door
+
+- On the rug, whoever walks around the house now stops behind the bedroom door: two feet darken the light in the gap.
+- The ball goes under the door more easily: with it in your hand, press on the gap. You now see who rolls it back: two feet. With the footsteps switched off they come without a sound.
+- Now and then a note slides in under the door, with a word or two. Pick it up to read it; what it says also stands over the button. Keep the notes, pile them up, or throw them away.
+- You can knock on the door with a free finger. Nobody answers.
+
+Known rough edges: footsteps come every three to seven minutes, so a note takes patience, and whoever brings back the ball brings none. There are eight different notes, and they do not yet answer what you do. Gotchii does not react to who is there. On a phone Gotchii
+hides part of the gap. Nobody has heard the new sounds, and nobody has played it with real fingers. Checked in a desktop Chrome at desktop and phone sizes, in both renderers.
 ## 2026-12-23 · Shadows of the furniture
 
 - By day the light from the window no longer shines through the furniture. It is dim under the desk and under the bed, the inside of the wardrobe is darker, and the desk throws a shadow on the door that moves with the hour.

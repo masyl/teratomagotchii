@@ -82,6 +82,8 @@ export function installOverlap(game) {
         const own = points(it.id);
         for (const id of ids()) {
           const other = game.interactables.get(id);
+          // In a fort the blanket is over the pillow too.
+          if (id === 'pillow' && it.slot === 'gotchii.cover' && game.gotchii.fort) continue;
           if (other === it || hosts.includes(other) || other.slot || other.heldBy.length) continue;
           const theirs = points(id);
           const top = Math.max(...theirs.map(({ y }) => y));

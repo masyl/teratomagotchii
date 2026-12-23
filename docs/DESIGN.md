@@ -876,9 +876,9 @@ The words it was built from ([SCENES.md](SCENES.md), part 5.2; a plan, not yet c
 
 Decisions taken (all provisional):
 
-1. **It has to be thrown** at the door, past Gotchii and what lies there, fast enough and low. Too slow, it stays on the rug as before; too high, it knocks on the door and comes back.
+1. **It has to be thrown** at the door (or pressed on the gap, the section "The door by the rug"), past Gotchii and what lies there, fast enough and low. Too slow, it stays on the rug as before; too high, it knocks on the door and comes back.
 2. **"Later" is about a minute** at the rug. Whoever leaves the place or the game finds it back soon after returning.
-3. **Nobody is seen.** Steps come to the door, stop, and the ball rolls in, to Gotchii. Without the footsteps (switched off) it still comes back.
+3. **Nobody is seen but two feet in the light.** Steps come to the door, stop, and the ball rolls in, to Gotchii. Without the footsteps (switched off) it still comes back.
 4. **It is never lost**: "Reset › Scene" fetches it at once.
 
 ## 39. The windowsill and the weather, 2026-12-23
@@ -953,6 +953,15 @@ The plan does not say what the wall is for. The reading taken:
 3. **It shelters him on its side**: spray, wind and the beam of the flashlight from there do not reach him, and the ball comes back off it. From above, everything does.
 4. **He does not sit on it while it stands**, and it does not squash him.
 
+### 41.5 The fort
+
+> A fort or a nest: Gotchii inside is hidden from the room, the surest sleep.
+
+1. **The nest** is the blanket over him on the lying pillow; **the fort** is the blanket over him and the standing pillow beside or behind him.
+2. **Both are the surest sleep**: he rests as fast in the one as in the other.
+3. **It is closed all around.** The light and the shadow puppets work on it as on the blanket alone.
+4. **To take it apart**, the blanket comes first. The pillow under it cannot be pulled out.
+
 ## 42. Lightning and thunder, 2026-12-23
 
 No words of the owner for this one beyond "Storm" among the ambient sounds. Decisions taken (all provisional):
@@ -998,3 +1007,25 @@ No words of the owner for this one: a fault of the light, from the reports on th
 1. **Only the big furniture**: the desk, the bed, the trunk, the nightstand and the wardrobe with its open door. Gotchii, the hands and the objects throw no shadow; they keep the soft dark spot under them.
 2. **Only the daylight.** The bulb and the desk lamp shine as before, so nothing changes at night.
 3. **Under the desk it is dim, not black**: what the room throws back is still there.
+
+## 46. The door by the rug, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> Other people are implied only: footsteps, a note, a tray, a voice through the door.
+>
+> Play, and everything that comes from the house: footsteps stop here, notes slide under the door.
+>
+> The door: the footsteps stop here, the ball comes back, a note slides under. The house answers; the first indirect contact with a parent.
+
+Decisions taken (all provisional):
+
+1. **Two feet in the light** are all that is ever seen of whoever it is. Which parent it is stays open.
+2. **While we sit on the rug, every walk through the house stops at the door.** From the other places it is as before.
+3. **The ball** can also be sent under the door from the hand, with a press on the gap (section 38 has the rest). With the footsteps switched off somebody comes for it all the same, without a sound: only the feet are seen.
+4. **A note comes with a little more than half of the visits**, and at most six lie about. Whoever brings back the ball brings none.
+5. **What the notes say**, eight in all: Sleep well / Dors bien, Soup at 6 / Soupe 6 h, Too loud / Trop fort, Is he ok? / Il va bien?, Kisses / Bisous, Thank you / Merci, Knock knock / Toc toc, Love you / Je t’aime. They
+   know about Gotchii, and do not say his name. They come at random: none answers what happens in the game.
+6. **We can knock, and nobody answers.** We cannot write back yet.
+7. **What a held note says stands over the button too**, because at the largest pixels its letters cannot be read.
+8. **"Reset › Scene" removes the notes**, unlike the photos: those we made ourselves.

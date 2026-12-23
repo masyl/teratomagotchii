@@ -153,7 +153,7 @@ async function suite(size) {
     assert(s.z > -25, JSON.stringify(s));
     passed(`footsteps, and it rolls back${tag}`, s);
 
-    // --- With the steps heard, it waits for them; without them it comes back too ---
+    // --- It waits until they stand at the door; when they are not heard, they come all the same ---
     s = await g((game) => {
       const run = (walk) => {
         play.fresh();
@@ -162,14 +162,14 @@ async function suite(size) {
         const before = game.sound.footsteps.walk;
         let called = null;
         let t = 0;
-        game.sound.footsteps.walk = () => ((called = t), walk);
+        game.sound.footsteps.walk = () => ((called = t), walk && game.events.emit('footsteps', { walk }), walk);
         for (; play.out() && t < 120; t += 0.1) game.time.advance(0.1);
         game.sound.footsteps.walk = before;
         return +(t - called).toFixed(1);
       };
-      return { heard: run({ steps: [{ t: 1, gain: 0.2 }, { t: 6, gain: 0.8 }, { t: 8, gain: 0.8 }, { t: 12, gain: 0.1 }] }), silent: run(null) };
+      return { heard: run({ seconds: 14, stands: [7.2, 11], steps: [{ t: 1, gain: 0.2, aside: 6 }, { t: 6, gain: 0.8, aside: 0.4 }, { t: 8, gain: 0.8, aside: 0 }, { t: 12, gain: 0.1, aside: 5 }] }), silent: run(null) };
     });
-    assert(Math.abs(s.heard - 8.5) < 0.4 && s.silent < 2, JSON.stringify(s));
+    assert(Math.abs(s.heard - 8.5) < 0.4 && s.silent > 5 && s.silent < 20, JSON.stringify(s));
     passed(`it comes when somebody stands at the door${tag}`, s);
 
     // --- Sent back in, it hits him from behind: he never knocks it out again, however he plays ---
