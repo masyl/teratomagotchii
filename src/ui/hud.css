@@ -244,6 +244,9 @@
 #hud .version {
   overflow-wrap: anywhere;
 }
+#hud .clock span {
+  display: block;
+}
 #hud .panel header {
   display: flex;
   align-items: center;

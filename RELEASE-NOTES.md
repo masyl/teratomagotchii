@@ -11,6 +11,11 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Click him with the rabbit in the hand and it sits on his head. He sulks, and shrugs now and then. Take it off again and it passes.
 
 Known rough edges: mood does not exist in the game yet, so company and sulking are only seen. On a phone the rabbit in the hand hides much of his face. It shares his head with the towel and the blanket: one at a time. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+## 2026-12-23 · The date in the debug panel
+
+- The debug panel (H) has a new section, "Game clock": the game's date, the time of day, and whether it is your device's time or another one.
+
+Known rough edges: the date is only shown there, and only the time can be changed by a player, until the wall calendar is built. Checked in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
 
 ## 2026-12-23 · Daylight
 

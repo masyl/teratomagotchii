@@ -451,3 +451,4 @@ Decisions taken for release R.2 (all provisional):
 6. **The weather is always fair**, also when the rain or the storm is heard.
 7. **The hour changes nothing else yet**: Gotchii does not get sleepy at night.
 8. **English shows 6:10 AM, French 6 h 10.**
+9. **The date is shown in the debug panel only**, with the time and whether it is the device's. The bar has the period and the time. The wall calendar is where the player will see the date.
