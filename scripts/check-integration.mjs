@@ -2254,6 +2254,37 @@ async function suite(h, size, narrow) {
     });
     assert.deepEqual(s, [null, true, false, null, true, false, false, []]);
   });
+
+  await check(`102 at noon the desk stands in the way of the daylight; at night nothing does${tag}`, async () => {
+    const s = await g(async (game) => {
+      // Its shadow on the door, or on an upright screen the floor under it.
+      await play.go(innerWidth < innerHeight ? 'desk' : 'floor');
+      play.fresh('right');
+      const { shade } = game.room;
+      const changed = (hour) => {
+        game.clock.setTime(hour);
+        game.time.advance(0.2);
+        shade.on = false;
+        const free = game.debug.pixels().data.slice();
+        shade.on = true;
+        const { data } = game.debug.pixels();
+        let [n, up] = [0, 0];
+        for (let i = 0; i < data.length; i += 4) {
+          const d = data[i] + data[i + 1] + data[i + 2] - free[i] - free[i + 1] - free[i + 2];
+          if (Math.abs(d) > 20) n++;
+          if (d > 20) up++;
+        }
+        return [n / (data.length / 4), up, n];
+      };
+      const out = { noon: changed(12), night: changed(23) };
+      game.reset.scene();
+      await play.go('desk');
+      play.fresh('right');
+      return { ...out, errors: game.debug.errors };
+    });
+    assert(s.noon[0] > 0.005 && s.noon[1] < 0.02 * s.noon[2], JSON.stringify(s)); // (A dark tone may turn to a lighter one of another hue.)
+    assert.deepEqual([s.night, s.errors], [[0, 0, 0], []]);
+  });
 }
 
 const h = await launch({ query: 'mode=right' });

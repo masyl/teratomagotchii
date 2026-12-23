@@ -1,0 +1,84 @@
+import * as THREE from 'three';
+import { FURNITURE, MIRROR, ROOM } from './plan.js';
+
+/**
+ * The furniture stands in the way of the light (ARCHITECTURE §10.1): no shadow maps, but the way from a point to the light against a few
+ * boxes of the floor plan, worked out in the materials of the world (`worldMaterial`). A light that goes `soft` cm or more through a box is gone.
+ */
+
+const { floorY } = ROOM;
+const { desk, bed, trunk, nightstand, wardrobe } = FURNITURE;
+/** [least corner, greatest corner, soft]. A little smaller than what they stand for: its own faces are not in its shade. */
+const BOXES = [
+  [[desk.x[0] + 2, floorY, desk.z[0]], [desk.x[1] - 2, -4.5, desk.z[1] - 7.5], 16],
+  [[bed.x[0], floorY, bed.z[0] + 5], [bed.x[1] - 3, bed.top - 6, bed.z[1]], 16],
+  [[trunk.x[0] + 2, floorY, trunk.z[0] + 2], [trunk.x[1] - 2, trunk.top - 2, trunk.z[1] - 2], 12],
+  [[nightstand.x[0] + 2, floorY, nightstand.z[0] + 2], [nightstand.x[1] - 2, nightstand.top - 2, nightstand.z[1]], 12],
+  [[wardrobe.x[0] + 1, floorY, wardrobe.z[0] + 2], [wardrobe.x[1], wardrobe.top - 2, wardrobe.z[1]], 24],
+  [[MIRROR.at[0] - MIRROR.leaf / 2, floorY + 6, MIRROR.at[2] + 1.9], [MIRROR.at[0] + MIRROR.leaf / 2, wardrobe.top - 3, MIRROR.at[2] + 3.1], 1], // the leaf with the mirror
+];
+
+/** A point light is stopped by the furniture when its `decay` is one of these: a mark, too small to be seen in its light. */
+export const STOPPED = { sky: 1.001 };
+
+const uniforms = { uPlanOfWorld: { value: new THREE.Matrix4() }, uFurniture: { value: 1 } };
+
+const vec = (v) => `vec3(${v.map((n) => n.toFixed(2)).join(', ')})`;
+const HEAD = /* glsl */ `
+uniform mat4 uPlanOfWorld;
+uniform float uFurniture;
+/** How much of a light that is \`far\` cm away toward \`way\` gets by a box, from \`at\`. */
+float pastBox(vec3 at, vec3 way, float far, vec3 low, vec3 high, float soft) {
+  vec3 a = (low - at) / way, b = (high - at) / way;
+  vec3 near = min(a, b), end = max(a, b);
+  float through = min(min(end.x, end.y), min(end.z, far)) - max(max(near.x, near.y), max(near.z, 0.0));
+  return 1.0 - smoothstep(0.0, soft, through);
+}
+/** The same past all of the furniture; \`at\` and \`way\` as the camera has them. */
+float pastFurniture(vec3 at, vec3 way, float far) {
+  if (uFurniture < 0.5) return 1.0;
+  mat3 turn = transpose(mat3(viewMatrix));
+  at = (uPlanOfWorld * vec4(cameraPosition + turn * at, 1.0)).xyz;
+  way = mat3(uPlanOfWorld) * (turn * way);
+  way += (1.0 - step(1e-4, abs(way))) * 1e-4;
+  return ${BOXES.map(([low, high, soft]) => `pastBox(at, way, far, ${vec(low)}, ${vec(high)}, ${soft.toFixed(1)})`).join('\n    * ')};
+}
+`;
+
+const POINT = 'getPointLightInfo( pointLight, geometryPosition, directLight );';
+const SPOT = 'getSpotLightInfo( spotLight, geometryPosition, directLight );';
+const LIT = 'if ( directLight.visible && dot( directLight.direction, geometryNormal ) > 0.0 && directLight.color != vec3( 0.0 ) )';
+const marked = Object.values(STOPPED).map((decay) => `abs( pointLight.decay - ${decay.toFixed(3)} ) < 0.0002`).join(' || ');
+
+/** three's `lights_fragment_begin` with the furniture in it. The sun is the only spot light with a picture (daylight.js). */
+export const SHADED_LIGHTS = [
+  [POINT, `${LIT} if ( ${marked} ) directLight.color *= pastFurniture( geometryPosition, directLight.direction, length( pointLight.position - geometryPosition ) );`],
+  [SPOT, `#if UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_MAPS\n${LIT} directLight.color *= pastFurniture( geometryPosition, directLight.direction, 1e4 );\n#endif`],
+].reduce((glsl, [line, more]) => {
+  if (!glsl.includes(line)) throw new Error(`room: the lights of three.js have no "${line}"`);
+  return glsl.replace(line, `${line}\n${more}`);
+}, THREE.ShaderChunk.lights_fragment_begin);
+
+/** For the shader of a material that is lit by the room: its uniforms, and what goes before its \`main\`. */
+export function addShade(shader) {
+  Object.assign(shader.uniforms, uniforms);
+  shader.fragmentShader = shader.fragmentShader.replace('void main() {', `${HEAD}\nvoid main() {`);
+}
+
+/** The \`onBeforeCompile\` of \`worldMaterial\`: one function, so they all share their programs. */
+export function shadeOfRoom(shader) {
+  addShade(shader);
+  shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', SHADED_LIGHTS);
+}
+
+export const shade = {
+  /** For the checks: whether the furniture stops the light. */
+  get on() {
+    return uniforms.uFurniture.value > 0.5;
+  },
+  set on(on) {
+    uniforms.uFurniture.value = on ? 1 : 0;
+  },
+  /** After the room moved. */
+  place: (room) => void uniforms.uPlanOfWorld.value.copy(room.matrixWorld).invert(),
+};

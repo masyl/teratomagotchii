@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { assembleComposite } from '../render/compositeShader.js';
+import { addShade, SHADED_LIGHTS } from '../room/shade.js';
 
 /**
  * Texel-space shading for the world's flat-shaded materials (ARCHITECTURE §15.2). Nothing here has an
@@ -198,8 +199,9 @@ export function createTexelMaterials(chunks, shared) {
         f = replaced(f, '#include <map_fragment>', MAP);
         if (kind !== 'plane') f = replaced(f, '#include <color_fragment>', 'diffuseColor.rgb *= vTexelColor;');
         f = replaced(f, '#include <normal_fragment_begin>', NORMAL);
-        f = replaced(f, '#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replaceAll('vViewPosition', 'texelView'));
+        f = replaced(f, '#include <lights_fragment_begin>', SHADED_LIGHTS.replaceAll('vViewPosition', 'texelView'));
         shader.fragmentShader = replacedLast(f, TONE);
+        addShade(shader);
       };
       made.push(material);
       return {

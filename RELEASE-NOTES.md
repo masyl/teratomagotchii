@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Shadows of the furniture
+
+- By day the light from the window no longer shines through the furniture. It is dim under the desk and under the bed, the inside of the wardrobe is darker, and the desk throws a shadow on the door that moves with the hour.
+
+Known rough edges: only the big furniture throws a shadow; Gotchii, your hands and the objects do not. The ceiling bulb and the desk lamp still shine through everything. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. The time to draw a picture was the same on this computer; on a slow phone it was not measured.
+
 ## 2026-12-23 · Gotchii watches the birds
 
 - On the windowsill by day, with "Birds chirping" switched on in the sound menu, Gotchii looks up at the birds on the wire: for a few seconds at one, then at other things again. When one takes off or comes back he often looks after it.

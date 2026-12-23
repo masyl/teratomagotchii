@@ -954,3 +954,11 @@ Decisions taken (all provisional):
 3. **It is a wide sweep or a waving hand that scares them**, not a tap and not reaching for something. They stay away for some 10 to 20 seconds.
 4. **They stay on the wire across the street.** The plan has them on the outer sill; that is not built.
 5. **It changes nothing in how he feels**, and there is no new sound.
+
+## 44. The furniture stands in the way of the daylight, 2026-12-23
+
+No words of the owner for this one: a fault of the light, from the reports on the room. Decisions taken (all provisional):
+
+1. **Only the big furniture**: the desk, the bed, the trunk, the nightstand and the wardrobe with its open door. Gotchii, the hands and the objects throw no shadow; they keep the soft dark spot under them.
+2. **Only the daylight.** The bulb and the desk lamp shine as before, so nothing changes at night.
+3. **Under the desk it is dim, not black**: what the room throws back is still there.
