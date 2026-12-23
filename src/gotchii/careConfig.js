@@ -41,6 +41,7 @@ export const CARE = {
        * handed to gotchii.soothe, which changes nothing.
        */
       blanket: { settles: 0.85, soothes: { warmth: 1 / 60, mood: 1 / 120 } },
+      bottle: { settles: 0.45, soothes: {} },
       pillow: { settles: 0.5, soothes: { mood: 1 / 120 } },
     },
     /** How fast he settles, and comes out of it, 1/s. */
@@ -48,6 +49,16 @@ export const CARE = {
     waking: 1.6,
     /** Fatigue falls this many times faster inside-out. */
     rest: { covered: 1.6, nest: 2.2 },
+    /**
+     * The hot-water bottle. How warm he gets and how fast, 1/s, with it held against him, under his blanket, and beside him within `near` cm;
+     * how fast he cools, bare and under the blanket. Too warm for `bearable` s, he sweats: `sweat` is what it adds to his dirt, 1/s.
+     */
+    warmth: {
+      held: { to: 1, rate: 0.35 }, under: { to: 0.8, rate: 0.12 }, beside: { to: 0.4, rate: 0.06 }, near: 13,
+      cools: 1 / 25, coolsCovered: 1 / 240,
+      hot: 0.9, bearable: 5, sweat: 1 / 90, lean: 0.22,
+      soothes: 1 / 30,
+    },
     /** The pillow pressed on him too hard, per second. */
     tooHard: { mood: -1 / 30 },
   },
@@ -81,6 +92,8 @@ export const CARE = {
     landing: { perSpeed: 0.07, max: 8 },
     /** Something hits him: `perSpeed` of its speed, cm/s, up to `max`; `answer`: how he jerks back at it. */
     hit: { dent: 2.2, width: 0.09, hold: 0.09, perSpeed: 0.02, max: 2.2, answer: 3.4 },
+    /** He mashes what lies before him: a stub of him shoots out to it, this far to one side and down, degrees, this far out, cm (`dent`). */
+    mash: { aside: 13, down: -26, dent: -4.6, width: 0.02, hold: 0.09, lean: 0.9, bob: 0.7 },
     /** He rolls over the table after something: once around when it is farther than `around` cm, cm/s, and never quicker than `least` s. */
     roll: { speed: 26, least: 0.7, around: 9, dizzy: 1.6 },
   },

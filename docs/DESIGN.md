@@ -315,6 +315,17 @@ Decisions taken (all provisional):
 4. **A wall** is not built: nothing pushes or leans on things yet.
 5. **On a phone** the pillow goes under him, since the desk has no room for both.
 
+### 14.3 Hot-water bottle, 2026-12-23
+
+From SCENES.md: "Warmth. It is Toma's own, for his pains." "Held against him he leans into it and goes pinker. Too long: he sweats (dirt ↑)." With the blanket: "The warmth lasts much longer."
+
+Decisions taken (all provisional):
+
+1. **Too long** = about 8 s held against him: 3 to be as warm as he gets, then 5. He leans away from it then.
+2. **Under the blanket he never gets too warm**: it can be left there.
+3. **The bottle does not cool**: nothing in the game could fill it again.
+4. **How warm he is passes by itself** and is only seen, until warmth is a state of his.
+
 ## 15. The rubber ball, 2026-12-23
 
 The words it was built from (docs/SCENES.md, 5.1):
@@ -345,7 +356,7 @@ Decisions taken for release R.1 (all provisional):
 2. **The window left the wall behind the desk**, since the room has one window and it is in a wall of its own. The shelf and the corkboard moved from the old
    side walls to the wall of the desk; a planet poster and two small drawings joined them. The desk now ends in the view, with drawers and side boards under it.
 3. **The view of the desk is the same**: the same eye, the same looks to the sides, the same light on the table and on Gotchii.
-4. **The curtains are open** on roofs; what is seen there and the light that comes in follow the time of day (§18).
+4. **The curtains are open** on roofs; what is seen there and the light that comes in follow the time of day (§19).
 5. **The bulb stays over the desk**, on a long cord, with its 30 W: the far end of the room, with the bed, is quite dark.
 6. **Two free places on the walls**: for the calendar, low over the desk between the pencils and the radio; for the thermostat and the light switches, beside the door on the side
    of its handle.
@@ -367,7 +378,23 @@ Decisions taken (all provisional):
 4. **It stays inside-out**: turned, he hides it, and it is there when he comes back.
 5. **He squirms** and makes small sounds under the tip. Whether he likes it stays open; mood does not exist yet.
 
-## 18. Daylight and the time of day, 2026-12-23
+## 18. The game controllers, 2026-12-23
+
+The words they were built from (docs/SCENES.md, parts 4 and 5.1):
+
+> Play the old console; a second controller is "his".
+
+> Put the second controller in front of him: he mashes it, sometimes he wins.
+
+Decisions taken (all provisional):
+
+1. **Two objects**: the player's, grey, and his, green, with bite marks and what is left of its cable.
+2. **Each takes both hands.** So his is put down in front of him first, then the player takes the other.
+3. **He has no hands**: a stub of him shoots out and hits the buttons, mostly left and right in turn. He looks at it, more or less.
+4. **He plays by himself**, in bouts, and more when the player plays too. It tires him; when he is worn out he leaves it.
+5. **Nobody wins yet**, and the buttons only click: that waits for the console and the small TV.
+
+## 19. Daylight and the time of day, 2026-12-23
 
 The owner's words (verbatim, 2026-12-22; the whole request is in [ROOM.md](ROOM.md)):
 

@@ -504,6 +504,7 @@ export function createObjects(game) {
       for (const it of [...list]) {
         if (it.heldBy.length) handle(it, dt);
         else if (!it.lying && !it.slot && !it.own.move?.(dt)) drop(it, dt);
+        if (!it.heldBy.length) it.own.idle?.(dt);
       }
       game.gotchii?.ride?.(); // before what lies over him
       // A slot that is shut lets its guest go: while Gotchii turns, he gives no hold to what lies over him.

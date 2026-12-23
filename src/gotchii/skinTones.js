@@ -18,13 +18,13 @@ const SETS = {
     sallow: { hue: '#a8994a', lightness: 0.86 },
     grime: ['#4a4124', 0.92], grimeEdge: ['#7d6834', 0.85],
     bump: ['#a02a38', 0.88], head: ['#eadf9a', 0.9], bag: ['#5f3352', 0.85],
-    lip: ['#b04a5c', 0.4], hair: PALETTE.hair, matted: '#2a2417',
+    flush: ['#d23f58', 0.62], lip: ['#b04a5c', 0.4], hair: PALETTE.hair, matted: '#2a2417',
   },
   dark: {
     sallow: { hue: '#8f8a55', lightness: 1.45 },
     grime: ['#a39a68', 0.85], grimeEdge: ['#6d6440', 0.85],
     bump: ['#b8454a', 0.85], head: ['#eadf9a', 0.9], bag: ['#86627e', 0.8],
-    lip: ['#c05a64', 0.5], hair: '#3c2521', matted: '#5a5032',
+    flush: ['#d8586a', 0.5], lip: ['#c05a64', 0.5], hair: '#3c2521', matted: '#5a5032',
   },
 };
 

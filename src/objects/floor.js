@@ -1,4 +1,5 @@
 import { BALL } from './ball.js';
+import { CONTROLLERS } from './controller.js';
 import { MARKERS } from './markers.js';
 import { PAPER } from './paper.js';
 
@@ -10,10 +11,11 @@ import { PAPER } from './paper.js';
  * On top of the format, `behave(game, it)` → what the thing does of its own, all optional:
  *   release({ velocity, spot, thrown }) → true when it moves by itself from here on; move(dt) → true while it does
  *   held(dt)        each frame in a hand, before the tool rules
+ *   idle(dt)        each frame while no hand has it
  *   action({ sides })   the primary action; actionKey: its name on the button
  *   lay(own)        it was laid down at rest (a reset, a load): what `save()` gave, or undefined for as at the start
  *   save()          plain data, kept with the thing
  *   view()          more for the body's `show`
  *   thing           more fields of the interactable (§8)
  */
-export const FLOOR_DEFS = [BALL, MARKERS, PAPER];
+export const FLOOR_DEFS = [BALL, MARKERS, PAPER, ...CONTROLLERS];

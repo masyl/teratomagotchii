@@ -11,6 +11,30 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - At night the room has only its own lights, as before.
 
 Known rough edges: from the desk you see the light, but the window itself only in the look to the left, which is still in the debug panel (H). Nothing holds back the sun once it is in: it also shines on the floor under the desk and behind things. The hands get lighter by day, but the patches of sun do not fall on them. Days have the same length all year, and it never looks rainy outside. On a phone the clock takes a third row at the top. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
+## 2026-12-23 · Hot-water bottle
+
+- Toma's own red rubber bottle, for the bed to come. Try it on the desk with `?spawn=bottle`, or with "Objects to try" in the debug panel (H). It goes in one hand or in two.
+- Hold it against Gotchii (keep the button down on him): he leans into it and goes pink. Hold it there too long and he sweats, leans away and gets dirty.
+- Laid on the table beside him it warms him a little.
+- With the blanket over him (`?spawn=bottle,blanket`), click the blanket with the bottle in the hand: it slips under, with only its neck showing. He stays warm there much longer. Pull it out by the neck.
+- A reload keeps it where it was, and him as warm as he was.
+
+Known rough edges: warmth does not exist in the game yet: the pink is what you see of it, and only the sweat changes something (dirt). The bottle never gets cold. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+## 2026-12-23 · No playing under the blanket
+
+- With the blanket over all of him, Gotchii leaves his game controller alone. Before, he reached for it through the cloth.
+
+Known rough edges: on the pillow he does not play either, even with the controller in front of him. Checked in a desktop Chrome at desktop and phone sizes.
+
+## 2026-12-23 · Game controllers
+
+- Two old game controllers: a grey one for you, and a green one, bitten, for Gotchii. They belong on the rug by the door; until it exists, put them on the desk with the debug panel (H), "Objects to try", or with `?spawn=controller,controller-2` in the address.
+- Each takes both hands. The button "Press the buttons" clicks them.
+- Hold his and click on Gotchii: it goes right in front of him, and he mashes it, with whatever part of him he can. Play with yours, and he plays more.
+- It tires him. When he is worn out, inside-out or in your hands he leaves it alone.
+
+Known rough edges: there is no console and no TV yet, so the buttons do nothing and nobody wins; your hands cover part of your controller, and your thumbs do not move; on a phone the towel and the brush are in the way: move them first, or his controller goes elsewhere. The new sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers.
+
 ## 2026-12-23 · Pillow
 
 - A flat old striped pillow, for the bed to come. Try it on the desk with `?spawn=pillow`, or with "Objects to try" in the debug panel (H). It always takes both hands.

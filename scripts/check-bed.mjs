@@ -2,7 +2,7 @@
 /**
  * The objects of the bed, tried on the desk (ARCHITECTURE §9.7), with the player's pointer: what each does on Gotchii and with the other
  * things, what is saved, the resets, the pictures of both renderers. Every package real, at both sizes.
- * bun scripts/check-bed.mjs [blanket|pillow]
+ * bun scripts/check-bed.mjs [blanket|pillow|bottle]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -354,6 +354,142 @@ async function suite(size) {
         assert.deepEqual(s, ['pillow.seat', 'gotchii.cover', []]);
         const home = phone ? 'pillow.seat' : null;
         assert.deepEqual(after, { gone: [null, true, []], sat: 'pillow.seat', gotchii: [home, []], scene: [home, true, []] });
+      });
+    }
+    if (!only || only === 'bottle') {
+      await open('fresh=1&spawn=bottle,blanket');
+      await g(() => {
+        /** Hold the button down on his side for `seconds`, with what is in the hand. */
+        bed.hold = (seconds) => {
+          const game = window.__game;
+          const { x, y, z } = game.interactables.get('gotchii').object3D.position;
+          const at = [x + 3.5, y, z];
+          game.debug.moveTo('gotchii');
+          game.time.advance(0.4);
+          const s = game.debug.screenOf(at);
+          game.debug.pointer('down', s.x, s.y);
+          game.time.advance(seconds);
+          return () => (game.debug.pointer('up', s.x, s.y), game.time.advance(0.2));
+        };
+      });
+      await check('bottle: on free squares, taken with one hand and with two', async () => {
+        const s = await g((game) => {
+          bed.fresh('right');
+          const out = [solid.faults(), game.gotchii.heat];
+          bed.tap('bottle');
+          out.push(bed.held().right);
+          bed.fresh('both');
+          bed.tap('bottle');
+          out.push(bed.held());
+          return out;
+        });
+        await h.shot(`bottle-two${suffix}`);
+        assert.deepEqual(s, [[], 0, 'bottle', { left: 'bottle', right: 'bottle' }]);
+      });
+      await check('bottle: held against him he leans into it and goes pinker; too long and he sweats, which is dirt; then it passes', async () => {
+        const s = await g((game) => {
+          bed.fresh('right');
+          const told = [];
+          const { soothe } = game.gotchii;
+          game.gotchii.soothe = (what) => (told.push(what.state), soothe(what));
+          /** How far his top is over to his side where the bottle is, per cm of height. */
+          const lean = () => {
+            const seat = game.interactables.get('gotchii').seat('cover', new (game.camera.matrixWorld.constructor)()).elements;
+            return seat[4] / seat[5];
+          };
+          const upright = lean();
+          bed.tap('bottle');
+          const stop = bed.hold(3);
+          const out = { leans: lean() - upright, heat: game.gotchii.heat, sweat: game.gotchii.sweat, dirt: game.gotchii.care.dirt };
+          game.time.advance(8);
+          Object.assign(out, { later: lean() - upright, late: game.gotchii.sweat, dirtier: game.gotchii.care.dirt - out.dirt });
+          stop();
+          game.gotchii.soothe = soothe;
+          out.told = told.includes('warmth');
+          return out;
+        });
+        await h.shot(`bottle-sweat${suffix}`);
+        const after = await g((game) => (bed.fresh('right'), [game.gotchii.heat, game.gotchii.sweat]));
+        assert(s.leans > 0.05 && s.later < -0.03, JSON.stringify(s));
+        assert(s.heat > 0.9 && s.sweat < 0.05 && s.late > 0.6 && s.dirtier > 0.04 && s.told, JSON.stringify(s));
+        assert.deepEqual(after, [0, 0]);
+        return s;
+      });
+      await check('bottle: beside him it warms him a little; under the blanket much more, and it lasts', async () => {
+        const s = await g((game) => {
+          const out = {};
+          const { gotchii } = game;
+          bed.fresh('right');
+          // Straight beside him, if there is room there.
+          const him = game.interactables.get('gotchii').spot;
+          const it = bed.of('bottle');
+          const spot = game.placement.find(it, { x: him.x + 11.4, z: him.z, yaw: Math.PI / 2 });
+          bed.tap('bottle');
+          game.controls.drop('right', { force: true });
+          it.onRelease({ spot });
+          game.time.advance(10);
+          out.beside = [Math.hypot(it.spot.x - him.x, it.spot.z - him.z) < 13, gotchii.heat];
+          bed.fresh('both');
+          bed.tap('blanket');
+          bed.tap('gotchii');
+          bed.tap('bottle');
+          game.debug.moveTo('blanket');
+          game.time.advance(0.6);
+          out.hint = game.controls.landing('left')?.slot ?? null;
+          bed.tap('blanket', 1);
+          bed.away(8);
+          out.under = [it.slot, gotchii.heat, solid.faults()];
+          return out;
+        });
+        await h.shot(`bottle-under${suffix}`);
+        const lasts = await g((game) => {
+          const { gotchii } = game;
+          const out = {};
+          bed.tap('bottle');
+          out.out = bed.held().right;
+          bed.tap([0, 0, 14]);
+          const warm = gotchii.heat;
+          game.time.advance(5);
+          out.covered = warm - gotchii.heat;
+          bed.tap('blanket');
+          bed.tap([0, 0, 14]);
+          bed.away();
+          const bare = gotchii.heat;
+          game.time.advance(5);
+          out.bare = bare - gotchii.heat;
+          return out;
+        });
+        if (s.beside[0]) assert(s.beside[1] > 0.3 && s.beside[1] <= 0.41, JSON.stringify(s));
+        assert.deepEqual([s.hint, s.under[0], s.under[2]], ['gotchii.under', 'gotchii.under', []], JSON.stringify(s));
+        assert(s.under[1] > 0.7 && s.under[1] <= 0.81, JSON.stringify(s));
+        assert(lasts.out === 'bottle' && lasts.covered >= 0 && lasts.bare > 5 * lasts.covered, JSON.stringify(lasts));
+        return { beside: s.beside[0], ...lasts };
+      });
+      await check('bottle: a reload keeps it under the blanket and him warm; the blanket taken off, it lies on the table', async () => {
+        await g(async (game) => {
+          bed.fresh('both');
+          bed.tap('blanket');
+          bed.tap('gotchii');
+          bed.tap('bottle');
+          bed.tap('blanket', 1);
+          bed.away(8);
+          await game.store.save();
+        });
+        await open('renderer=classic');
+        const s = await g((game) => (game.time.advance(1), [bed.of('bottle').slot, bed.of('blanket').slot, game.gotchii.heat > 0.6, solid.faults()]));
+        await h.shot(`bottle-classic${suffix}`);
+        const after = await g((game) => {
+          game.controls.setMode('both');
+          bed.tap('blanket');
+          game.debug.moveTo([0, 0, 14]);
+          game.time.advance(1.5);
+          const out = [bed.held().left, bed.of('bottle').slot, !!bed.of('bottle').spot, solid.faults()];
+          game.reset.scene();
+          game.reset.gotchii();
+          game.time.advance(1);
+          return [...out, solid.faults(), game.gotchii.heat];
+        });
+        assert.deepEqual([s, after], [['gotchii.under', 'gotchii.cover', true, []], ['blanket', null, true, [], [], 0]]);
       });
     }
   } catch (err) {
