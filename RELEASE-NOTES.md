@@ -10,6 +10,12 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - It is still out there when you go to another place or close the game, and comes back soon after you return. Reset › Scene fetches it at once.
 
 Known rough edges: the button "Roll it to him" never sends it under the door, only a throw does; Gotchii, the paper and the controllers stand in the way of many throws; with the footsteps switched off the ball comes back without any steps. The two new sounds, the ball rolling off and coming back, have been heard by nobody, nor has anybody heard whether the steps and the ball fit together. Nobody has tried the throw with a real finger. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · Room to tap beside a close-up
+
+- On an upright phone, a close-up (the radio, the calendar, the wall plate) now leaves a strip free under it: a tap there closes it. Before, the panel went almost to the lower edge, and beside the wall plate a tap did nothing. In exchange it is a little wider. On a phone with a low screen the things in it are about 5 % smaller.
+
+Known rough edges: at the left and right of the panel there is only its frame, a tap there does nothing. On a phone held sideways the words on the calendar's circled days are too small to read; the line in the corner says them when a finger is on the day. Tried with simulated fingers in a desktop Chrome, not on a real phone.
+
 ## 2026-12-23 · The hair scissors
 
 - Hair scissors with orange rings lie before the wardrobe mirror, at the back. Press them on Gotchii's hair and they snip, again and again; the button (or F) snips once. On his skin they cut nothing.

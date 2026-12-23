@@ -829,6 +829,7 @@ There are no words of the owner's for this; the controls were gone through with 
 1. **Held sideways, the bar shows icons without words**: neither the place nor the time of day is written there, only in their menus. In exchange the bar is one row, and the lamp, the calendar and the radio are free.
 2. **Held sideways, the action button is at the lower right**, beside the arrow, under the thumb, not in the middle of the table.
 3. **The debug panel leaves the lowest row free** on a phone. It has no button of its own there: it opens with `?hud=1` in the address, or with H on a keyboard.
+4. **A close-up leaves a strip free under it** on an upright phone, 42 px high, to tap beside it with the thumb, and takes nearly the whole width instead.
 
 ## 36. The comb, 2026-12-23
 
