@@ -177,6 +177,24 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
         rustle(v, t + 0.38, 2, 0.5, pitch);
       },
     },
+    /** Stuck on the mirror: a dull pat on the glass, the leaf of the wardrobe behind it, and a thumb along the tape. */
+    'photo.stick': {
+      gain: 1.6,
+      build(v, t, { pitch }) {
+        puff(v, t, 'brown', 0.9, 0.002, 0.06, { type: 'lowpass', from: 620 * pitch, to: 200 });
+        ping(v, t + 0.004, 1380 * pitch, 0.07, 0.09, { from: 0.97 });
+        ping(v, t + 0.01, 176 * pitch, 0.16, 0.1);
+        puff(v, t + 0.12, 'pink', 0.5, 0.04, 0.11, { from: 1500 * pitch, to: 2600 * pitch, Q: 1.4 });
+      },
+    },
+    /** Off the glass again: the tape lets go, faster and faster. */
+    'photo.peel': {
+      gain: 1.6,
+      build(v, t, { pitch }) {
+        for (let i = 0; i < 9; i++) puff(v, t + 0.2 * Math.sqrt(i / 9), 'white', 0.22 + 0.04 * i, 0.001, 0.022, { from: (1300 + 210 * i) * pitch, Q: 1.8 });
+        ping(v, t + 0.2, 900 * pitch, 0.08, 0.03, { from: 0.7 });
+      },
+    },
     'markers.photo': {
       gain: 2,
       build(v, t, { strength, pitch }) {

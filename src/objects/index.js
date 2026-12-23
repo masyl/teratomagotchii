@@ -102,6 +102,8 @@ export function createObjects(game) {
       onGrab: () => {
         it.lastTip = null;
         it.pulledFrom = def.startles ? slots.hostOf(it) : null;
+        const { says } = slots.fitOf(it, it.slot) ?? {};
+        if (says) events.emit('act', { id: it.id, what: says.out });
         // Taken out of the water or the mush, it comes out as it does after a dip.
         it.dipped = !!it.slot && inContent(it);
         it.slot = null;
@@ -330,7 +332,9 @@ export function createObjects(game) {
     it.falling = false;
     it.fall = 0;
     if (!inContent(it)) {
-      events.emit('land', { id, speed });
+      const { says } = slots.fitOf(it, it.slot) ?? {};
+      if (says) events.emit('act', { id, what: says.in });
+      else events.emit('land', { id, speed });
       return;
     }
     if (it.def.takes) fill(it);

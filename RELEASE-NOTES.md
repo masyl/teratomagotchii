@@ -13,6 +13,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - When the table is too full for something you took out of another thing (the spoon out of the bowl), it goes back in there instead of staying stuck in your hand.
 
 Known rough edges: the glass is not see-through, the side toward you is simply open; the jar never breaks and has no lid; candies go around things and never move them; on a phone the desk is full, so some roll far, also behind the bowl, and because the jar takes its last free corner, a second object tried there (his game controller, for one) lands behind Gotchii. The sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · Photos on the mirror
+
+- Stick your photos on the wardrobe mirror. Take one in the hand, point at the edge of the glass and press: it hangs there. There are seven places, down both sides; it goes to the nearest free one.
+- Take it off again like anything else. The old stickers are still underneath.
+- With the markers in the hand (carry them there from the desk) you can write on a photo where it hangs.
+- They stay up when you go away, when you come back another day, and after "Reset › Scene".
+
+Known rough edges: you cannot choose the exact spot, and the middle of the glass takes none; with all seven places full the photo goes on the trunk. At the lowest places the arm passes through Gotchii when he sits in between. Nobody has heard the two new sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
 
 ## 2026-12-23 · The snow globe
 
