@@ -14,11 +14,11 @@ export function createComfort(game) {
     const bottle = game.interactables.get('bottle');
     const him = game.interactables.get('gotchii');
     const beside = () => bottle?.spot && !bottle.heldBy.length && him?.spot && !him.heldBy.length && Math.hypot(bottle.spot.x - him.spot.x, bottle.spot.z - him.spot.z) < warmth.near;
-    const from = comfort.held > 0.1 ? 'held' : slots.guest('gotchii.under') ? 'under' : beside() ? 'beside' : null;
+    const from = comfort.held > 0.1 ? 'held' : slots.guest('gotchii.under') || slots.guest('gotchii.pocket') ? 'under' : beside() ? 'beside' : null;
     const { to, rate } = warmth[from] ?? { to: 0, rate: 0 };
     if (comfort.heat < to) {
       comfort.heat = Math.min(to, comfort.heat + rate * dt);
-    } else comfort.heat = Math.max(to, comfort.heat - (comfort.hidden ? warmth.coolsCovered : warmth.cools) * dt);
+    } else comfort.heat = Math.max(to, comfort.heat - (comfort.hidden || slots.guest('gotchii.bag') || slots.guest('gotchii.sock') ? warmth.coolsCovered : warmth.cools) * dt);
     if (from) soothe({ state: 'warmth', amount: warmth.soothes * to * dt, by: 'bottle' });
     comfort.hot = comfort.heat > warmth.hot && from === 'held' ? comfort.hot + dt : 0;
     comfort.sweat = damp(comfort.sweat, comfort.hot > warmth.bearable ? 1 : 0, 0.8, dt);
@@ -117,7 +117,7 @@ export function createComfort(game) {
       gaze(dt);
       comfort.glare = damp(comfort.glare, comfort.dazzle, comfort.dazzle > comfort.glare ? 9 : 2.5, dt);
       comfort.dazzle = 0;
-      const around = [slots.guest('gotchii.under'), cover ?? head, comfort.seated && game.interactables.get('pillow')].filter((it) => it && CARE.comfort.by[it.id]);
+      const around = [slots.guest('gotchii.under') ?? slots.guest('gotchii.pocket'), cover ?? head, comfort.seated && game.interactables.get('pillow')].filter((it) => it && CARE.comfort.by[it.id]);
       const goal = Math.max(comfort.company ? CARE.comfort.rabbit.settles : 0, comfort.music ? CARE.comfort.music.settles : 0, CARE.comfort.snow.settles * comfort.snow, ...around.map(({ id }) => CARE.comfort.by[id].settles));
       comfort.settled = damp(comfort.settled, goal, goal > comfort.settled ? CARE.comfort.settling : CARE.comfort.waking, dt);
       comfort.veil = damp(comfort.veil, cover && !cover.falling ? 1 : 0, 14, dt);

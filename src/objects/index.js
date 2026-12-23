@@ -490,7 +490,7 @@ export function createObjects(game) {
    */
   function reset({ keep = false } = {}) {
     if (!keep) for (const it of list) for (const side of [...it.heldBy]) game.controls?.drop(side, { force: true });
-    const along = travel.along();
+    const along = travel.along({ worn: keep });
     for (const it of [...list]) {
       if (!travel.isCarried(it) || along.has(it)) continue;
       for (const guest of slots.guests(it)) if (guest.kind === 'object') guest.slot = null; // each gets its place below
@@ -555,8 +555,10 @@ export function createObjects(game) {
     }
     let fits = true;
     while (seated.length) {
-      // A host before what sits in it.
-      const first = seated.findIndex(([, { slot }]) => !seated.some(([host]) => slot.startsWith(`${host.id}.`)));
+      // A host before what sits in it, and what has room now before what finds it only then: the sock before the bottle in it.
+      const ready = seated.map(([, { slot }]) => !seated.some(([host]) => slot.startsWith(`${host.id}.`)));
+      const open = seated.findIndex(([it, { slot }], i) => ready[i] && slots.open(it, slot));
+      const first = open < 0 ? ready.indexOf(true) : open;
       const [[it, place]] = seated.splice(Math.max(0, first), 1);
       if (it.def.of && place.slot.startsWith(`${it.def.of}.`)) vanish(it); // on its way back in
       else if (slots.open(it, place.slot)) put(it, place, { slot: place.slot }, true);
@@ -639,6 +641,7 @@ export function createObjects(game) {
   }
 
   // Gotchii goes with the player, and so does what the hands hold, with what sits in it. The rest stays: what is on him or under his blanket is left where he sat.
+  // But for what he wears: it stays on him.
   let left = false;
   events.on('scene:leave', ({ id }) => {
     const him = interactables.get('gotchii');

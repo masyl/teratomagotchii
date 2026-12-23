@@ -2368,6 +2368,58 @@ for (const size of [[1280, 800], [390, 844]]) {
       await p.game((game) => game.time.advance(1.5));
       assert.notEqual(await p.game((game) => game.scenes.current.id), 'mirror');
     });
+
+    await check(`90 dressing him: the wool hat on right with two hands and in the glass, over his eyes with one, and home after a reset${tag}`, async () => {
+      await p.game(async (game) => {
+        const there = game.scenes.goTo('mirror', { fade: 0 });
+        game.time.advance(0.1);
+        await there;
+        play.fresh('both');
+        play.tap('hat');
+        play.tap('gotchii', 1.5);
+      });
+      const read = () => p.game((game) => ({ slot: game.objects.get('hat').slot, blind: game.gotchii.blind, dozing: game.gotchii.dozing, errors: game.debug.errors }));
+      assert.deepEqual(await read(), { slot: 'gotchii.hat', blind: false, dozing: false, errors: [] });
+      await p.shot(`play-hat${tag ? '-390x844' : ''}`);
+      await p.game((game) => {
+        play.fresh('right');
+        game.reset.scene();
+        play.tap('hat');
+        play.tap('gotchii', 6);
+      });
+      assert.deepEqual(await read(), { slot: 'gotchii.eyes', blind: true, dozing: true, errors: [] });
+      await p.game((game) => (game.reset.scene(), game.time.advance(1)));
+      assert.deepEqual(await read(), { slot: null, blind: false, dozing: false, errors: [] });
+    });
+
+    await check(`91 the sock: a costume his eyes look out of, with the hat on it; a sleeping bag once he is turned${tag}`, async () => {
+      const s = await p.game((game) => {
+        play.fresh('right');
+        play.tap('sock');
+        play.tap('gotchii', 1.5);
+        const out = [game.objects.get('sock').slot, game.gotchii.wrapped, game.gotchii.blind];
+        game.controls.setMode('both');
+        play.tap('hat');
+        play.tap('gotchii', 1.5);
+        return [...out, game.objects.get('hat').slot];
+      });
+      assert.deepEqual(s, ['gotchii.sock', true, false, 'gotchii.hat']);
+      await p.shot(`play-outfit${tag ? '-390x844' : ''}`);
+      const t = await p.game((game) => {
+        game.gotchii.flip(true);
+        game.time.advance(4);
+        const off = game.objects.get('sock').slot;
+        game.controls.setMode('right');
+        play.tap('sock');
+        play.tap('gotchii', 1.5);
+        const out = [off, game.objects.get('sock').slot];
+        play.fresh('right');
+        game.reset.scene();
+        game.time.advance(1);
+        return [...out, game.objects.get('sock').slot, game.debug.errors];
+      });
+      assert.deepEqual(t, [null, 'gotchii.bag', null, []]);
+    });
   } finally {
     await p.close();
   }

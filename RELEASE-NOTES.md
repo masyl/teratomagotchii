@@ -12,6 +12,25 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: held sideways, the place and the time of day are only written in their menus. The debug panel still opens only with `?hud=1` in the address or with the H key. Tried with simulated fingers in a desktop Chrome at phone sizes, not on a real phone and not in Safari; the room that a notch takes was not tried.
 
+## 2026-12-23 · The sock
+
+- A big striped sock with a hole in its toe lies before the wardrobe mirror. Press with it on Gotchii: it is a costume, and his eyes come out of the hole.
+- Turn him inside-out first and it is a sleeping bag: he rests one and a half times as fast in it.
+- The hot-water bottle goes into the sleeping bag beside him and keeps him warm. Carry it over from the bed.
+- The wool hat goes on top of the sock: a full outfit, for a photo.
+- Take it by the cuff to pull it off. While he is in it he cannot be washed, brushed or fed. Turning him throws it off; "Reset › Scene" takes it home.
+
+Known rough edges: the sock is much bigger on him than on the table. The puppet comes later. His mood and his warmth as a state do not exist yet. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
+
+## 2026-12-23 · The wool hat
+
+- A wool toque with a bobble lies before the wardrobe mirror. Take it with both hands and press on Gotchii: it goes on properly, and he sits a little taller and calmer. You see it from behind in the mirror.
+- With one hand you can only pull it down over his eyes. He freezes and holds his breath; after a few seconds he falls asleep, and he rests. Poke him and he freezes again.
+- Take it off slowly, or whisk it off and he starts.
+- He keeps it on when you go to another place, and when you come back another day. Turning him inside-out throws it off. "Reset › Scene" takes it home.
+
+Known rough edges: it is one shape for all heads and does not slide when he is shaken. His hair vanishes under it and is unchanged afterwards. Warmth and mood do not exist yet, so they wait. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
+
 ## 2026-12-23 · The rug by the door
 
 - There is a fourth place in the bedroom: the rug by the door. Go there with the house button in the bar, or with G. Gotchii comes along as he is.
