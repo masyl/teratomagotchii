@@ -71,6 +71,8 @@ export const CARE = {
      * speed and at the end. His fatigue falls by `rests` a second, awake too, and `muffled` times that, and sleepier, with the box under the pillow.
      */
     music: { settles: 0.55, sway: 0.075, droop: [0.22, 0.8], rests: 1 / 200, muffled: 1.6, soothes: { mood: 1 / 90 } },
+    /** The snow globe while it snows in it and he sees it: he settles, and is a little less tired, per second. */
+    snow: { settles: 0.6, rests: 1 / 300, soothes: { mood: 1 / 60 } },
     /**
      * The flashlight. It goes through him where it comes from behind: from none to all of it between these two places of it to him (1: before
      * him, −1: behind him). `least`: how much of a light in his face he minds in a lit room.
@@ -106,6 +108,9 @@ export const CARE = {
    * damp; how far he leans with it, how much he squints. Too much of it will make him cold, once he has a warmth.
    */
   blow: { dries: 1 / 9, cools: 1 / 9, damp: 3, lean: 0.1, squint: 0.55, soothes: { warmth: -1 / 40 } },
+
+  /** The sun through the magnifying glass, all of it on one spot of him, per second: his heat rises, and every `after` s he jerks away from it. */
+  burn: { heats: 0.4, after: 0.5, again: 1.4, kick: 4.6, soothes: { warmth: 1 / 6, mood: -1 / 12 } },
 
   /** How hard he answers a hand. Dents in cm, kicks in spring units per second. */
   reactions: {

@@ -294,6 +294,39 @@ async function suite(size) {
     assert.deepEqual(await g(() => [play.it().own.state(), play.out().map((o) => [o.id, ...play.at(o.id)].join())]), kept);
     passed(`${size}: all of that is kept over a reload`);
 
+    // --- To another place: a candy alone, then the jar ---
+    s = await g(async (game) => {
+      const go = async (id) => { const there = game.scenes.goTo(id); game.time.advance(1.5); await there; game.time.advance(0.5); };
+      const free = innerWidth < 500 ? [0, 0, 8] : [0, 0, 12];
+      const out = {};
+      play.fresh();
+      play.fall();
+      const { inside } = play.it().own.state();
+      const n = play.out().length;
+      const { id } = play.out().find((o) => { const p = game.debug.screenOf(o.id); return game.interactables.pick(game.pointer.ray((p.x / innerWidth) * 2 - 1, 1 - (p.y / innerHeight) * 2))?.it === o; });
+      play.tap(id);
+      await go('bed');
+      out.along = [play.holding().right === id, play.out().length];
+      game.controls.drop('right');
+      play.settle();
+      await go('desk');
+      out.without = [play.it().own.state().inside === inside, play.out().length === n - 1, !game.objects.get(id)];
+      play.tap('jar');
+      await go('bed');
+      out.jar = [play.holding().right, play.out().map((o) => o.id).join() === id, play.it().own.state().inside];
+      await go('desk');
+      play.tap(free);
+      out.home = [play.it().own.state().inside, play.out().length];
+      game.reset.scene();
+      out.reset = [play.it().own.state().inside, play.out().length];
+      await go('bed');
+      out.bed = play.out().length;
+      await go('desk');
+      return out;
+    });
+    assert.deepEqual(s, { along: [true, 1], without: [true, true, true], jar: ['jar', true, 11], home: [11, 0], reset: [12, 0], bed: 0 }, JSON.stringify(s));
+    passed(`${size}: a candy taken to the bed is there and nowhere else; the jar takes along what lay about; a reset brings all back`);
+
     // --- A reload and a reset in the middle of it, and Gotchii put back where candies lie ---
     for (const after of [0.2, 0.5, 1.2]) {
       await g((game, after) => {

@@ -175,7 +175,7 @@ function behaveJar(game, it) {
   const velocity = new THREE.Vector3();
   const _q = new THREE.Quaternion();
 
-  const inside = () => Array.from({ length: COUNT }, (_, i) => i).filter((i) => !sweets.eaten.has(i) && !game.objects?.get(`candy-${i + 1}`));
+  const inside = () => Array.from({ length: COUNT }, (_, i) => i).filter((i) => !sweets.eaten.has(i) && !game.objects?.isOutside(`candy-${i + 1}`));
   function setOver(on) {
     over = on;
     it.footprint = on ? LIES : STANDS;
@@ -327,7 +327,7 @@ function behaveJar(game, it) {
       lift = 0;
       setOver(!!own?.over);
       tilt = over ? RIGHT : 0;
-      sweets.eaten.clear();
+      if (!own) sweets.eaten.clear(); // else he may have had one while the jar was at another place
       for (const i of Array.isArray(own?.eaten) ? own.eaten : []) if (Number.isInteger(i)) sweets.eaten.add(i);
     },
     save: () => ({ over, eaten: [...sweets.eaten] }),

@@ -89,6 +89,7 @@ export function createGotchii(game) {
   let shrugAt = 0;
   let rocks = 0;
   let answerAt = Infinity;
+  let burning = 0; // seconds of a burning spot on him; below 0 after he jerked away
   let bobAt = 0;
   const against = new THREE.Vector3(); // leaning on what sits beside him
   let gazeAt = 0.5;
@@ -415,6 +416,37 @@ export function createGotchii(game) {
       for (const [state, change] of Object.entries(blow.soothes)) gotchii.soothe({ state, amount: change * amount * dt, by });
       windGoal.copy(way).applyQuaternion(turnBack.copy(object.quaternion).invert()).multiplyScalar(amount);
       events.emit('felt', { how: 'blow', strength: amount });
+    },
+    /** A burning spot at `point`, `amount` 0..1, for `dt`: too hot, he flinches. */
+    burn({ point, amount, dt, by }) {
+      if (comfort.hidden || !(dt > 0)) return;
+      const { burn } = CARE;
+      comfort.toast(burn.heats * amount * dt);
+      for (const [state, change] of Object.entries(burn.soothes)) gotchii.soothe({ state, amount: change * amount * dt, by });
+      burning += amount * dt;
+      if (burning < burn.after) return;
+      burning = burn.after - burn.again;
+      dirAt(point);
+      shape.dent(dir, { dent: 0.9, width: 0.09, hold: 0.25 });
+      shape.leanX.v -= dir.x * burn.kick;
+      shape.leanZ.v -= dir.z * burn.kick;
+      shape.tall.v += burn.kick * 0.5;
+      gasp = 1;
+      calm = 0;
+      startBlink(0, 0.02);
+      startBlink(1, 0.06);
+      events.emit('felt', { how: 'burn' });
+    },
+    /** Something quiet to look at, at `point`, `amount` 0..1 of it: he follows it and settles. Not inside-out, nor under something. */
+    marvel({ point, amount, dt, by }) {
+      if (comfort.hidden || flipped || turning()) return;
+      gotchii.watch(point);
+      comfort.snowing = Math.max(comfort.snowing, amount);
+      for (const [state, rate] of Object.entries(CARE.comfort.snow.soothes)) gotchii.soothe({ state, amount: rate * amount * dt, by });
+    },
+    /** How much the snow in the globe is on his mind, 0..1. */
+    get snow() {
+      return comfort.snow;
     },
     /** How he streams in the wind now, 0..1. */
     get blown() {
@@ -778,6 +810,7 @@ export function createGotchii(game) {
     dazzled = damp(dazzled, 0, CARE.reactions.dazzle.squint, dt);
     chewing = Math.max(0, chewing - dt);
     lean.multiplyScalar(Math.exp(-3 * dt));
+    burning = damp(burning, 0, 0.5, dt);
     if (pressedNow) pressing = Math.max(pressing, 0.6);
     else if (flat > 0) {
       // Let go: up again, and past it.

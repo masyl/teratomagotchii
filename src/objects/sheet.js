@@ -40,6 +40,13 @@ export function flatSheet(it, { half, texels, top, pen = 1, reach = 0.4 }) {
       target.set(THREE.MathUtils.clamp(p.x, -half[0], half[0]), top, THREE.MathUtils.clamp(p.z, -half[1], half[1]));
       return it.body.localToWorld(target);
     },
+    /** The colour drawn at a world point of it, or null. */
+    inkAt(marks, point) {
+      it.object3D.updateMatrixWorld(true);
+      const p = it.body.worldToLocal(at.copy(point));
+      const [x, y] = [Math.floor(((p.x + half[0]) / (2 * half[0])) * w), Math.floor(((p.z + half[1]) / (2 * half[1])) * h)];
+      return (inside(p) && INKS[marks[y * w + x]]) || null;
+    },
     /** `marks` with a line between two world points, or a dot; null when the pen was not on it (`near`: how near it has to be, cm). */
     line(marks, from, to, colour, near) {
       it.object3D.updateMatrixWorld(true);

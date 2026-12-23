@@ -61,6 +61,7 @@ function behave(game, it) {
       marks = next ?? marks;
       return next !== null;
     },
+    inkAt: (point) => sheet.inkAt(marks, point),
     actionKey: 'action.sheet',
     action() {
       marks = EMPTY;

@@ -493,7 +493,7 @@ Decisions taken for release 0.1 (all provisional):
 3. **Every place is open from the start.**
 4. **The change is a cut through black**, not a walk through the room.
 5. **Gotchii always comes along**, as he is, and sits at the middle of the new place, also when he was in the hands.
-6. **Nothing else does**: what the hands hold is put down first. Carrying a thing along is a later release (6.1 of SCENES.md).
+6. **So does what the hands hold** (part 29). Everything else stays.
 7. **The game remembers the place** over a reload. "Reset › Scene" does not leave it.
 
 ## 22. The objects of each place, 2026-12-23
@@ -613,6 +613,48 @@ Decisions taken (all provisional):
 5. **Light things** are the paper, the photos and the ball. They go to a free place farther on, never off the desk. A mess, but nothing is lost.
 6. **He does not mind it**: he squints and leans. "Too long and he is cold" waits for his warmth.
 
+### 26.2 The magnifying glass
+
+The words it was built from (docs/SCENES.md, parts 4 and 5, and the request for this release):
+
+> Look closely; in sunlight it makes a hot bright spot.
+
+> Shows what is too small to see: pores, a flea, a tiny second face. In the sun: too hot, he flinches.
+
+> A burning spot: scorch a mark on paper, pop a bubble. Never on him for long
+
+> the magnifying glass (shows what is too small to see; a hot bright spot in daylight if `room.lights` daylight is on main)
+
+Decisions taken (all provisional):
+
+1. **It shows drawn pictures**, one for each kind of thing, not the scene drawn larger: the game has one pixel size.
+2. **The second face** is on his right cheek as the player sees it, low down. It blinks and looks out. It does nothing else.
+3. **The flea** is there from a little dirt on; it cannot be caught yet (that is for the tweezers).
+4. **The sun is the room's own**: only where it really falls through the panes, so in the morning and in the afternoon. Not from the lamp, the bulb or the flashlight.
+5. **It hurts him a little**: he flushes and jerks away every couple of seconds. Nothing stays on him.
+6. **A scorch is drawn in the darkest ink** and is kept like a line of the markers. The desk and the other things take no mark.
+
+### 26.3 The snow globe
+
+The words it was built from (docs/SCENES.md, parts 4 and 5, and the request for this release):
+
+> Shake and watch; a tiny house like theirs.
+
+> He watches the snow fall and calms down.
+
+> It blows light things about: a mess, or a game.
+
+> the snow globe (shake with one or two hands and watch)
+
+Decisions taken (all provisional):
+
+1. **It is shaken by moving it to and fro**, there is no button. Carried calmly, the snow stays down.
+2. **Both hands make a storm**, one hand less of one; the snow falls as long after either.
+3. **He watches when it snows within reach of his eyes**, in the hand or on the table. He is not pulled out of it by the shaking.
+4. **It rests him a little**, less than the music box does, and only while it snows.
+5. **The fan stirs the snow**, though no wind gets through glass: a game. The globe is too heavy to be blown away.
+6. **Somebody lives in the house.** Only the magnifying glass shows them.
+
 ## 27. The bed, 2026-12-23
 
 The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES.md part 3):
@@ -655,7 +697,25 @@ Decisions taken (all provisional):
 6. **The eye gets used to the dark there**: the bulb is far away, so the picture is brightened. The lights themselves are the same.
 7. **The camera lives there now**, beside him. The photos the player takes are not stuck on the mirror yet; the mirror is ready for the hat, the sock, the comb and the scissors, which are not built.
 
-## 29. The jar of candies, 2026-12-23
+## 29. Carrying things from place to place, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), parts 5.3 and 6; a plan, not yet confirmed by the owner):
+
+> A few objects may be carried through a cut, one per hand, and used where they are not at home: the flashlight (any scene, once the lamp is off), the blanket (bed → floor), the camera (anywhere), the plush rabbit (anywhere Gotchii needs courage), the mister (window → mirror).
+
+> Carrying one object per hand through a cut
+
+Decisions taken (all provisional):
+
+1. **Everything can be carried**, not only the five of the plan. A rule for a few would have to be explained; this one is what one expects of a hand.
+2. **Two-handed things too** (the basin, the pillow, the camera), with what is in them: a sponge in the water, a photo in the camera.
+3. **Gotchii comes by himself, as before**: out of the hands, at the middle of the place. On the pillow in the hands he gets off, and the pillow comes. What lies on him stays behind.
+4. **What is put down at another place stays there** and is missing at home until it is fetched. The game remembers it.
+5. **"Reset › Scene" sends it home**, whether one is where it lies or where it belongs, also when it is in the hand. A photo has no home and stays.
+6. **A place that has no room left for it** (another screen, for instance) sends it home by itself; nothing is ever lost.
+7. **Nothing in the bar says so**: the thing is simply still in the hand.
+
+## 30. The jar of candies, 2026-12-23
 
 The owner's words (verbatim, 2026-12-22):
 

@@ -227,3 +227,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `action.spray` | Spray | Vaporiser |
 | `object.handfan` | Hand fan | Ventilateur à main |
 | `held.handfan` | the hand fan | le ventilateur à main |
+| `object.magnifier` | Magnifying glass | Loupe |
+| `held.magnifier` | the magnifying glass | la loupe |
+| `object.globe` | Snow globe | Boule à neige |
+| `held.globe` | the snow globe | la boule à neige |
