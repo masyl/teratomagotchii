@@ -8,6 +8,10 @@ import { clamp, lerp } from '../util/math.js';
  * the arm and is 0 before the arm's axis reaches the screen edge or the near plane, unless that would
  * leave a hand without an arm: then the material's edge fade ends it. It falls along
  * the arm as seen on the screen, so the dissolve is a straight front whatever way the arm points.
+ *
+ * With `params.forearms` false there is no arm: only a short wrist, straight out of the heel, on which
+ * the material ends the fade that starts on the hand itself. `front` tells the material where that fade
+ * ends when the heel is turned to the eye.
  */
 
 const RINGS = 22;
@@ -39,10 +43,13 @@ function section(cm, u, out) {
 
 /**
  * @param {'left'|'right'} side
- * @param {{ material: THREE.Material, camera: THREE.Camera, params: object }} options
- *   params: fadeStart, fadeEnd (cm along the arm), fadeShare (0..1), fadeLeast (cm), edgeInset (half screens), nearStart (cm)
+ * @param {{ material: THREE.Material, camera: THREE.Camera, params: object, front: object }} options
+ *   front: the uniforms uWrist, uWristDown, uWristFront of this side, written here every update
+ *   params: fadeStart, fadeEnd (cm along the arm), fadeShare (0..1), fadeLeast (cm), edgeInset (half screens), nearStart (cm);
+ *   forearms (boolean), wristEnd (cm past the wrist: where the hand is gone without a forearm),
+ *   heelEnd, frontLength (cm: the same end and the length of the fade when the heel faces the eye)
  */
-export function createForearm(side, { material, camera, params }) {
+export function createForearm(side, { material, camera, params, front }) {
   const sign = side === 'left' ? -1 : 1; // the grip frame's +X is the pinky side on the right hand only
   const count = RINGS * SIDES;
   const geometry = new THREE.BufferGeometry();
@@ -129,6 +136,17 @@ export function createForearm(side, { material, camera, params }) {
     return Infinity;
   }
 
+  /** The wrist's fade as a front on the screen: which way, how far, and how much it counts. */
+  function setFront(wrist, toElbow) {
+    const ray = _view.setFromMatrixPosition(camera.matrixWorld).sub(wrist).negate().normalize();
+    const facing = clamp(Y.dot(ray)); // 1: the hand points straight away from the eye
+    const weight = smooth(clamp((facing - 0.1) / 0.5));
+    const down = front.uWristDown.value.copy(Y).multiplyScalar(-1).addScaledVector(toElbow, 0.4 * facing);
+    down.addScaledVector(ray, -down.dot(ray)).normalize();
+    front.uWrist.value.copy(wrist);
+    front.uWristFront.value.set(lerp(params.wristEnd, params.heelEnd, weight), params.frontLength, weight);
+  }
+
   function update({ wrist, elbow, handQuaternion }) {
     X.set(sign, 0, 0).applyQuaternion(handQuaternion);
     Y.set(0, 1, 0).applyQuaternion(handQuaternion);
@@ -139,6 +157,7 @@ export function createForearm(side, { material, camera, params }) {
     toElbow.subVectors(elbow, start);
     const length = toElbow.length() || 1;
     toElbow.divideScalar(length);
+    setFront(wrist, toElbow);
     back.copy(Y).negate();
     const bend = back.angleTo(toElbow);
     if (bend > MAX_BEND) {
@@ -147,9 +166,16 @@ export function createForearm(side, { material, camera, params }) {
       back.applyQuaternion(turn);
     }
     start.addScaledVector(Y, INSIDE);
-    curve.v1.copy(start).addScaledVector(back, INSIDE + Math.min(6, length * 0.2));
-    curve.v2.copy(elbow).addScaledVector(toElbow, -length * 0.6);
-    curve.v3.copy(elbow);
+    if (params.forearms) {
+      curve.v1.copy(start).addScaledVector(back, INSIDE + Math.min(6, length * 0.2));
+      curve.v2.copy(elbow).addScaledVector(toElbow, -length * 0.6);
+      curve.v3.copy(elbow);
+    } else {
+      const stub = INSIDE + params.wristEnd;
+      curve.v1.copy(start).addScaledVector(Y, -stub / 3);
+      curve.v2.copy(start).addScaledVector(Y, (-stub * 2) / 3);
+      curve.v3.copy(start).addScaledVector(Y, -stub);
+    }
 
     for (let r = 0; r < RINGS; r++) {
       const t = r / (RINGS - 1);

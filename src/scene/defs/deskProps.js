@@ -8,25 +8,62 @@ import { bar, box, folds, group, panel, place, prism, speckle } from '../parts.j
 /** Its own light only: a bulb, a window. */
 const glowing = (emissive) => worldMaterial({ color: '#000000', emissive });
 
-/** A desk lamp in the left corner, its shade leaning toward the middle of the table. */
-export function desklamp(backZ) {
+/**
+ * The desk lamp: a foot in the back left corner and a long arm that carries the head over the table.
+ * `position`: the middle of the shade's opening; `target`: where it points (both in the set's frame, cm).
+ * → { group, head, shine(on) }: the whole lamp, its shade, and its bulb lit or dark.
+ */
+export function desklamp(backZ, { position: head, target }) {
   const teal = '#3f8f86';
+  const dark = '#2f6d68';
+  // The shade's own frame: its opening at y = 0, +Y up its axis.
+  const lit = [
+    [glowing('#fff3d0'), '#fff3d0', '#6f675c'], // the bulb
+    [glowing('#ffd487'), '#ffd487', '#4c463e'], // the white inside of the shade
+    [glowing('#ffc56e'), '#ffc56e', '#28514e'], // its lip
+  ];
+  const [bulb, inside, lip] = lit.map(([material]) => material);
   const shade = group(
     'shade',
-    prism([2.2, 6, 7.5], teal, { sides: 8, open: true }),
-    prism([1.6, 2.2, 2], '#2f6d68', { at: [0, 7.5, 0], sides: 8 }),
-    place(new THREE.Mesh(new THREE.CircleGeometry(5.4, 8), glowing('#ffe9a8')), [0, 0.6, 0], [90, 0, 0]),
+    prism([2.1, 5.6, 6.5], teal, { at: [0, 0.6, 0], open: true }),
+    prism([1.5, 2.1, 2.2], dark, { at: [0, 7.1, 0] }),
+    prism([5.6, 5.8, 0.7], lip, { open: true }),
+    place(new THREE.Mesh(new THREE.CircleGeometry(5.4, 8), inside), [0, 0.9, 0], [90, 0, 0]),
+    place(new THREE.Mesh(new THREE.IcosahedronGeometry(2.1, 1), bulb), [0, 0.2, 0]),
   );
-  shade.children[0].material.side = THREE.DoubleSide;
-  return place(
-    group(
+  for (const wall of [shade.children[0], shade.children[2]]) wall.material.side = THREE.DoubleSide;
+  const axis = new THREE.Vector3(...head).sub(new THREE.Vector3(...target)).normalize();
+  shade.position.fromArray(head);
+  shade.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
+
+  const foot = [-36, 0, backZ + 7];
+  const elbow = [-38, 30, backZ + 10];
+  const neck = new THREE.Vector3(...head).addScaledVector(axis, 9).toArray();
+  const joint = (at) => place(new THREE.Mesh(new THREE.IcosahedronGeometry(1.3, 0), worldMaterial({ color: dark })), at);
+  return {
+    group: group(
       'lamp',
-      prism([4, 4.8, 1.8], '#2f6d68', { sides: 8 }),
-      bar([0, 1.5, 0], [-3, 10, -1], 1.3, PALETTE.metal),
-      bar([-3, 10, -1], [3, 17.5, 1], 1.3, PALETTE.metal),
-      place(shade, [6.5, 11.5, 2.5], [-14, 0, 28]),
+      prism([4, 4.8, 1.8], dark, { at: foot }),
+      bar([foot[0], 1.5, foot[2]], elbow, 1.3, PALETTE.metal),
+      bar(elbow, neck, 1.3, PALETTE.metal),
+      joint(elbow),
+      joint(neck),
+      shade,
     ),
-    [-36, 0, backZ + 7],
+    head: shade,
+    shine(on) {
+      for (const [material, bright, unlit] of lit) material.emissive.set(on ? bright : unlit);
+    },
+  };
+}
+
+/** A bare bulb on a cord from the ceiling, over the player's head: seldom in view, but it lights the room. */
+export function ceilingBulb([x, y, z], ceiling) {
+  return group(
+    'ceiling-bulb',
+    bar([x, y + 4, z], [x, ceiling, z], 0.5, '#2b2530'),
+    prism([1.4, 1.4, 3], '#2b2530', { at: [x, y + 2, z], sides: 6 }),
+    place(new THREE.Mesh(new THREE.IcosahedronGeometry(2.8, 1), glowing('#ffe2b0')), [x, y, z]),
   );
 }
 
@@ -54,31 +91,57 @@ export function pencilMug(backZ) {
   );
 }
 
-/** A small cassette player with its headphones on top: company for somebody who stays in. */
-export function tapePlayer(backZ) {
+/**
+ * The radio: small, cheap and rickety. It leans on a missing foot, its antenna is bent and tape holds a corner.
+ * → { group, body, dial, show({ on, at }) }: the whole of it, its case, the plate with the dial and the tuning knob, and
+ * what they show: lit or dark, and the needle at a place along the scale, 0..1.
+ */
+export function radio(backZ) {
+  const cream = '#f0daa6';
+  const dark = '#3a2b2a';
   const front = pixelTexture({
-    size: [14, 8],
+    size: [17, 10],
     draw(put) {
-      put(0, 0, '#5b6472', 14, 8);
-      put(1, 1, '#39404c', 4, 4);
-      put(9, 1, '#39404c', 4, 4);
-      put(6, 1, '#d98a4a', 2, 3);
-      put(1, 6, '#aeb6c0', 9, 1);
-      put(11, 6, '#c9484a', 2, 1);
+      put(0, 0, cream, 17, 10);
+      put(0, 9, '#a08a5e', 17, 1);
+      put(1, 1, '#5b4238', 8, 7);
+      for (let y = 2; y < 8; y += 2) put(1, y, '#2c2022', 8, 1);
+      put(3, 5, '#8b6a50', 2, 1); // a slat that came loose
+      put(1, 8, '#a5483c', 3, 1);
     },
   });
-  const band = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.7, 4, 8, Math.PI), worldMaterial({ color: '#26222f' }));
-  return place(
-    group(
-      'tape-player',
-      box([14, 8, 5], front, { at: [0, 4, 0] }),
-      place(band, [0.5, 8.6, -0.4], [-24, 12, 0]),
-      box([2.4, 3.4, 2.8], '#b7484f', { at: [-4.2, 9.4, 0.8] }),
-      box([2.4, 3.4, 2.8], '#b7484f', { at: [5, 9.4, -0.6] }),
-    ),
-    [20.5, 0, backZ + 6.5],
-    [0, -8, 0],
+  const scale = glowing('#000000');
+  const lamp = glowing('#000000');
+  const needle = box([0.7, 2.6, 0.4], '#c9302c', { at: [0, 2.2, 0.8] });
+  const knob = place(
+    group('knob', prism([1.9, 2.1, 1.5], '#e0d3b4', { sides: 7 }), box([0.7, 0.5, 1.7], '#7a3a30', { at: [0, 1.5, -0.9] })),
+    [0.9, -1.9, 0.3],
+    [90, 0, 0],
   );
+  const dial = place(
+    group('radio-dial', box([6.8, 8.2, 0.6], dark), box([5.8, 2.6, 0.5], scale, { at: [0, 2.2, 0.3] }), needle, knob, box([1, 1, 0.6], lamp, { at: [-2.3, -2.9, 0.3] })),
+    [4.6, 5.2, 2.8],
+  );
+  const body = group(
+    'radio-body',
+    box([17, 10, 5.4], front, { at: [0, 5.2, 0] }),
+    box([15, 0.8, 4], '#a08a5e', { at: [0, 10.5, 0] }),
+    box([1.6, 0.6, 3], dark, { at: [-6.5, 0, 0] }),
+    box([4.4, 2, 0.4], '#e3dcc4', { at: [-7, 9.6, 2.8], turn: [0, 0, 38] }),
+    bar([7, 10, -1.6], [10.4, 14.8, -2.4], 0.6, PALETTE.metal),
+    bar([10.4, 14.8, -2.4], [9.6, 17.6, -3], 0.5, PALETTE.metal),
+  );
+  return {
+    group: place(group('radio', body, dial), [20.5, 0, backZ + 7], [0, -8, -2]),
+    body,
+    dial,
+    show({ on, at }) {
+      scale.emissive.set(on ? '#ffbf5c' : '#40352c');
+      lamp.emissive.set(on ? '#ff6a3c' : '#3f1d1a');
+      needle.position.x = -2.2 + 4.4 * at;
+      knob.rotation.y = 2.2 - 4.4 * at;
+    },
+  };
 }
 
 export function cactus(backZ) {

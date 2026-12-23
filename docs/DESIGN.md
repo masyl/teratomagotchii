@@ -1,7 +1,7 @@
 # Tera Tōma Gotchii: design intent
 
-This file is the source of truth for what the owner asked. Parts 1, 2 and 4 are his words,
-copied verbatim (spelling included). Parts 3 and 5 list the decisions made for the prototype that he has
+This file is the source of truth for what the owner asked. Parts 1, 2, 4, 6, 8 and 10 are his words,
+copied verbatim (spelling included). Parts 3, 5, 7, 9 and 11 list the decisions made for the prototype that he has
 not confirmed. How the prototype is built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. The owner's request (verbatim)
@@ -83,7 +83,7 @@ owner's word.
    from the scene's light, forearms that dissolve in a dither toward the bottom of the screen.
 6. **Control modes.** Left dominant: the pointer drives the left hand and the right hand rests.
    Right dominant: the mirror. Both: one pointer drives both hands, one on each side of it; the
-   wheel (or a two-finger pinch) changes the gap between them. Keys 1, 2, 3 and Tab.
+   wheel (or a two-finger pinch) changes the gap between them. Keys 1, 2, 3 and Tab, or a right click.
 7. **What a press does.** Holding is a toggle: a press on an object picks it up and it stays in
    the hand; a press on a free spot (or Q) puts it down. A press on Gotchii with an empty hand: a
    short press pokes, a press that moves strokes, a long still press squishes. In Both, with two empty
@@ -105,7 +105,7 @@ owner's word.
     colour, protan, deutan, tritan and monochrome. Key V.
 14. **No physics engine**: held things follow the hand, released things fall straight down onto the
     table.
-15. **Sound.** Ambiences only (parts 4 and 5); Gotchii and the objects make none.
+15. **Sound.** Ambiences (parts 4 and 5) and sound effects (parts 10 and 11).
 
 ## 4. The owner's clarification, 2026-12-22 (verbatim)
 
@@ -129,3 +129,105 @@ Clarification on the pixel size difference.
    ebony, and Gotchii's first pink) and any other colour.
 4. **One skin colour** for the hands and for Gotchii: his skin starts beige too, and his signs of neglect
    are shifts from the picked colour.
+
+## 6. The owner's next batches, 2026-12-22 (verbatim, each line added when it is built)
+
+* Add a toggle for the forearms. When off, the hand fade out to nothing.
+* Desktop: right click changes the hand from left, right and both.
+* Add a faint 1px wide effect around the object that will be acted upon
+* Make the desk lamp taller, casting light down on the table.
+* Touching the lamp turns it on of off.
+* The room ambiant light should be faint, with an additional light from the celing above 3k arm 30watt bulb.
+
+## 7. Decisions taken for those batches (all provisional)
+
+1. **Forearms.** A button in the bar, or key B. They are on at the start and the choice is remembered. The
+   switch is instant. When off, each hand dissolves in the same dither as the forearms did, from 3 cm inside its heel to
+   3.5 cm past the wrist; a hand seen from its heel dissolves toward the bottom of its outline instead.
+2. **Right click.** Anywhere on the scene it goes left, right, both and around, exactly as Tab: at the moment
+   the button goes down, without grabbing, touching or putting down anything, and not while a held object locks the mode.
+   On a Mac, Control and a click does the same. With a menu open, it only closes the menu, as any click.
+3. **Outline.** One pixel of the game (its size follows the density), a half-transparent warm white line around the whole
+   silhouette. "Will be acted upon" is what a click would do at that moment: the thing to grab, to touch, or to use the held
+   tool on. Where a click would do nothing there is no outline, for example the sponge held over the brush. The hands always
+   stay in front of the line. It is always on; there is no setting for it. A finger has no hover: on a touch screen the line stays on what
+   lies under the last touch.
+4. **Desk lamp.** Its foot stays in the back left corner; the arm goes 30 cm up and carries the head over the table,
+   24 cm above it, behind and to the left of Gotchii. The pool covers the middle of the table; the hands are lit as they pass
+   under it and a little darker outside it. The view is tilted up by about 3 degrees, so that the head shows below the bar.
+5. **Room light.** "3k arm 30watt bulb" is read as a warm 3000 K, 30 W incandescent bulb: a bare bulb on a cord, over the
+   front of the table. It is above the picture, so only its light shows. The room around is faint and slightly cool, the
+   corners go dark, and the lamp's pool is the brightest place. The hands take the bulb's hue and are darker away from the lamp;
+   dark skins are darkened less, on the hands and on Gotchii, so that they stay readable.
+6. **Touching the lamp.** A click or a tap on its head, with a free hand, turns it off or on; one finger pokes the shade. It has the
+   outline of any other target, it cannot be picked up, and it does not react to a hand that holds something. The light
+   changes at once. It is lit at the start and the choice is remembered.
+
+## 8. The owner's request of 2026-12-22, evening (verbatim)
+
+Add in browser persistence for the game state, using the browser db.
+Add a "Reset" menu with choices for [Gotchii] and [Scene] (including the sounds)
+And put the game in "auto-update" mode to reload the game when a new version is built/released.
+Do this before your next build/release
+
+## 9. Decisions taken for that request (all provisional)
+
+1. **What is remembered.** Gotchii's states, whether he is wet, inside-out and asleep, and where he sits; where each object
+   lies, and whether the sponge is wet and the spoon full. The lamp and the player's choices were already remembered.
+   Something in the hand when the page closes is found lying on the table.
+2. **Time away does not count.** Gotchii's states go on from where they were left; he does not get hungry while the game is closed.
+3. **Reset menu.** A button at the right end of the bar, or key R. "Gotchii": clean, fed, combed, rested, dry, right side out, back at his
+   starting place. "Scene": every object back at its place, the sponge dry and the spoon empty, the lamp lit, the ambiences off, the sound effects and the footsteps on and the volume at its
+   default. Each acts at once, without asking. The objects leave the hands with "Scene"; Gotchii stays where he is. The player's own choices
+   (language, vision, hands, pixel size, skin, forearms) are never reset.
+4. **Auto-update.** An open game looks for a new version every 30 seconds and when its tab shows again. When there is one it saves,
+   shows "Updating…" for about a second and reloads, without asking, even while the player holds something (it is then on the table).
+   It can be switched off in the debug panel, which also shows the version; it is on by default and "Reset" does not change it.
+
+## 10. The owner's sound requests, 2026-12-22 (verbatim, each line added when it is built)
+
+* Sounds for objects when you grab them from the table or put them down
+* Sounds when you use the objects with each others
+* Sounds when using objects on Gotchii
+* A cheap rigidy desk radio you can turn on or off, that plays a selection of 5 instrumental stations: smooth jazz, rock, bossa nova, funk. Create a cheap music generator for each style, should never repeat.
+* footstep comming in and out at random interval between 3 and 7 minutes (as if one of his parent is walking around) the house
+
+## 11. Decisions taken for those requests (all provisional)
+
+1. **Picked up and put down.** Each thing sounds like what it is made of: the sponge squishes, the towel rustles, the brush taps like wood, the
+   spoon clinks, the bowl knocks like enamel, the basin knocks hollow and its water sloshes, Gotchii gives a soft fleshy squeak. Putting
+   down is louder the harder it lands. No two are exactly alike.
+2. **On or off.** One switch, "Sound effects", under the ambiences in the sound menu, for all of them. They are on at the start, the choice is
+   remembered, and "Reset › Scene" switches them on again. The one volume is for everything. They start with the first click, touch or key,
+   as the ambiences do.
+3. **Objects with each other.** Two uses exist: the sponge in the basin (a splash, then water running off and dripping when it comes out) and the
+   spoon in the bowl (a clink and a wet scoop, then the mush letting go). The drops that keep falling from a wet sponge in the hand are
+   silent after that, so that holding it is not a constant patter. Other pairs do nothing to each other, so they make no sound.
+4. **On Gotchii.** The wet sponge scrubs with suds, the towel rubs, the brush strokes through his hair with its bristles, for as long as they move on
+   him; faster is louder. A spoonful is slurped and chewed. A dry sponge, the brush on bare skin and an empty spoon make no
+   sound; the towel on a dry Gotchii and the brush in combed hair do, since they still rub.
+5. **Hands on Gotchii** are part of it. A poke gives a short squeak, stroking a soft rub with a coo now and then, a long press and a squeeze
+   small strained squeaks that go on, slower after a while, until the hand lets go. His voice is lower and hoarse when he is neglected, and
+   muffled when he is inside-out. It stays open whether it is a voice or air pressed out of him.
+6. **Turning inside-out** creaks like stretched rubber, higher and higher, and ends with a pop. **The lamp** clicks when it is touched, a little lower
+   for off than for on.
+7. **The desk radio** takes the place of the cassette player at the back of the desk: a small cream plastic radio that leans on a missing foot, with
+   a bent antenna, tape on a corner and a broken slat. "Rigidy" is read as rickety. Touching its body turns it on or off, touching its dial
+   goes to the next station; both have the outline of any target, neither can be picked up, and a hand that holds something does not work them. It
+   can also be worked from the sound menu. It clicks when it is touched, which follows "Sound effects"; its music does not.
+8. **The music** is made up while it plays: tempo, key, chords, sections and melody are drawn anew for each piece, and no game is like another. A
+   piece lasts two to three minutes and ends; the next one starts after a breath. There is no announcer.
+   The five stations, in the order of the dial: smooth jazz, rock, bossa nova, funk, and lo-fi hip hop, which was added as the fifth since the list names four.
+   Between two stations there is a short burst of static with a whistle. Each goes on broadcasting while another one plays, or while the radio is
+   off: coming back finds it further on. "Never repeat" is read as: no two stretches of a few bars are the same. A riff or a run of chords does come back
+   within a piece, with changes, as in any song.
+9. **It stays as it was left**: on or off, and the station, are saved with the game, and "Reset › Scene" turns it off, at the first station.
+   After a reload the music starts again with the first click or key, somewhere in another piece.
+10. **The footsteps.** An adult walks somewhere else in the house: steps come from far away, get louder and clearer, cross from one side to the other, and
+   fade away. Sometimes they stop near the door for a few seconds, then go on or turn back; nobody ever comes in. They are thuds
+   through walls and floor, with a creak of the boards now and then. Each walk has another way, pace and length (about a quarter to two thirds of a minute).
+   Gotchii does not react to them.
+11. **When.** 3 to 7 minutes of real time, drawn anew each time, from the start of one walk to the start of the next; the first one as long after the first
+   click, touch or key. Pausing the game does not stop them, and a reload starts the wait again.
+12. **Their switch**, "Footsteps in the house", is under "Sound effects" in the sound menu. They are on at the start, since they belong to the house; the choice is
+   remembered, and "Reset › Scene" switches them on again. The volume is for them too.

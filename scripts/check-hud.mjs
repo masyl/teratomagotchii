@@ -104,6 +104,18 @@ await run({}, async (h, ui) => {
   }
   assert.deepEqual(seen, [4, 6, 9, 2, 3].map((n) => [n, n]));
 
+  // Forearms: on at the start, by the button and by B.
+  const arms = () => h.game((game) => [game.handLook.forearms, game.state().forearms, JSON.parse(localStorage.getItem('ttg:settings')).forearms, document.activeElement === document.body]);
+  assert.equal(await h.game((game) => game.handLook.forearms), true);
+  assert.equal(await ui('forearms').getAttribute('title'), 'Forearms: shown (B)');
+  await ui('forearms').click();
+  assert.deepEqual(await arms(), [false, false, false, true]);
+  assert.equal(await ui('forearms').getAttribute('title'), 'Forearms: hidden (B)');
+  await h.page.keyboard.press('b');
+  assert.deepEqual(await arms(), [true, true, true, true]);
+  await h.page.keyboard.press('Control+b');
+  assert.equal(await h.game((game) => game.handLook.forearms), true);
+
   // Sound: five toggles that mix, and a volume.
   await h.game((game) => {
     window.said = [];
@@ -112,12 +124,30 @@ await run({}, async (h, ui) => {
   assert(await ui('sound-menu').isHidden());
   await ui('sound').click();
   assert(await ui('sound-menu').isVisible());
-  assert.deepEqual(await ui('sound-menu').locator('button').allTextContents(), ['Rain', 'Storm', 'Birds chirping', 'Muffled TV in the background', 'Soft fan noise']);
+  assert.deepEqual(await ui('sound-menu').locator('button').allTextContents(), ['Rain', 'Storm', 'Birds chirping', 'Muffled TV in the background', 'Soft fan noise', 'Radio', 'Smooth jazz', 'Sound effects', 'Footsteps in the house']);
   await ui('sound-fan').click();
   await ui('sound-rain').click();
   assert.deepEqual(await h.game((game) => game.state().sound.active), ['rain', 'fan']);
   assert.equal(await ui('sound-rain').getAttribute('aria-pressed'), 'true');
-  assert.equal(await ui('sound').getAttribute('title'), 'Ambient sound: Rain, Soft fan noise');
+  assert.equal(await ui('sound').getAttribute('title'), 'Sound: Rain, Soft fan noise, Sound effects, Footsteps in the house');
+  assert.equal(await ui('sound-effects').getAttribute('aria-pressed'), 'true');
+  await ui('sound-effects').click();
+  assert.deepEqual(await h.game((game) => [game.state().sound.effects, JSON.parse(localStorage.getItem('ttg:settings')).effects, window.said.at(-1).effects]), [false, false, false]);
+  assert.equal(await ui('sound').getAttribute('title'), 'Sound: Rain, Soft fan noise, Footsteps in the house');
+  await ui('sound-footsteps').click();
+  assert.deepEqual(await h.game((game) => [game.state().sound.footsteps, JSON.parse(localStorage.getItem('ttg:settings')).footsteps, window.said.at(-1).footsteps]), [false, false, false]);
+  assert.equal(await ui('sound').getAttribute('title'), 'Sound: Rain, Soft fan noise');
+  await ui('sound-radio').click();
+  assert.equal(await h.game((game) => game.state().radio.on), true);
+  assert.equal(await ui('sound').getAttribute('title'), 'Sound: Rain, Soft fan noise, Radio');
+  for (const [id, name] of [['rock', 'Rock'], ['bossa', 'Bossa nova'], ['funk', 'Funk'], ['lofi', 'Lo-fi hip hop'], ['jazz', 'Smooth jazz']]) {
+    await ui('sound-station').click();
+    assert.deepEqual([await h.game((game) => game.state().radio), await ui('sound-station').textContent(), await ui('sound-station').getAttribute('title')], [{ on: true, station: id }, name, `Next station after ${name}`]);
+  }
+  await ui('sound-radio').click();
+  assert.equal(await h.game((game) => game.state().radio.on), false);
+  await ui('sound-effects').click();
+  await ui('sound-footsteps').click();
   await h.shot('hud-sound');
   const track = await ui('sound-volume').boundingBox();
   await h.page.mouse.click(track.x + track.width * 0.25, track.y + track.height / 2);
@@ -166,6 +196,33 @@ await run({}, async (h, ui) => {
   assert.equal(await h.game(() => window.presses), 0, 'the press that closes it does not reach the scene');
   assert(await ui('sound-menu').isHidden(), 'a press elsewhere closes it');
   await h.game((game) => (game.sound.set('rain', false), game.sound.set('fan', false)));
+
+  // Reset: by the button and by R; a choice acts, closes the menu and leaves no focus.
+  await ui('reset').click();
+  assert.deepEqual(await ui('reset-menu').locator('button').allTextContents(), ['Gotchii', 'Scene']);
+  assert.equal(await ui('reset-scene').getAttribute('title'), 'Scene: Objects, lamp and sounds as at the start');
+  await h.shot('hud-reset');
+  await h.game((game) => {
+    window.resets = [];
+    for (const id of ['gotchii', 'scene']) {
+      const run = game.reset[id];
+      game.reset[id] = () => (window.resets.push(id), run());
+    }
+    game.gotchii.setCare({ dirt: 0.5 });
+    game.scenes.setLamp(false);
+    game.sound.set('fan', true);
+  });
+  const left = () => h.game((game) => [game.gotchii.care.dirt > 0.4, game.scenes.lampOn, game.sound.active.length, game.hud.menu, document.activeElement === document.body]);
+  await ui('reset-scene').click();
+  assert.deepEqual(await left(), [true, true, 0, null, true]);
+  await h.page.keyboard.press('r');
+  assert(await ui('reset-menu').isVisible());
+  await ui('reset-gotchii').click();
+  assert.deepEqual(await left(), [false, true, 0, null, true]);
+  await h.page.keyboard.press('r');
+  await h.page.keyboard.press('r');
+  assert(await ui('reset-menu').isHidden(), 'R closes it again');
+  assert.deepEqual(await h.game(() => window.resets), ['scene', 'gotchii']);
 
   // The action button: only while something held has an action.
   assert(await ui('action').isHidden());
@@ -239,7 +296,14 @@ await run({ query: 'hud=1' }, async (h, ui) => {
   assert.equal(await h.game((game) => game.gotchii.flipped), true);
   assert.equal(await ui('flip').textContent(), STRINGS.en['action.unflip']);
   await h.game((game) => game.interactables.get('sponge').object3D.position.set(10, 2, 10));
-  await ui('reset').click();
+  // The version, and the switch of auto-update.
+  assert.equal(await ui('version').textContent(), 'dev');
+  await ui('auto-update').click();
+  assert.equal(await h.game((game) => (game.hud.refresh(), game.updater.on)), false);
+  assert.equal(await ui('auto-update').getAttribute('aria-pressed'), 'false');
+  await ui('auto-update').click();
+  assert.equal(await h.game((game) => game.updater.on && document.activeElement === document.body), true);
+  await ui('debug-reset').click();
   assert.deepEqual(await h.game((game) => [...Object.values(game.gotchii.care), game.gotchii.wet]), [0, 0, 0, 0, 0]);
   assert.equal(await h.game((game) => game.interactables.get('sponge').object3D.position.x), -28);
 
@@ -279,7 +343,7 @@ await run({ query: 'lang=fr&hud=1' }, async (h) => {
   assert.deepEqual(await overflows(h), []);
   const fr = await texts(h);
   noRawKey(fr);
-  sees(fr, 'fr', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'pixel.label', 'sound.storm', 'action.flip');
+  sees(fr, 'fr', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'pixel.label', 'sound.storm', 'reset.label', 'reset.scene', 'update.auto', 'action.flip');
   await h.game((game) => game.i18n.setLang('en'));
   const en = await texts(h);
   noRawKey(en);
@@ -298,21 +362,21 @@ await run({ size: [390, 844], query: 'lang=fr' }, async (h, ui) => {
   await h.game((game) => game.debug.click('sponge'));
   await h.shot('hud-mobile');
   assert.deepEqual(await overflows(h), []);
-  for (const name of ['mode-left', 'mode-right', 'mode-both', 'vision', 'lang', 'density', 'sound', 'skin', 'action']) {
+  for (const name of ['mode-left', 'mode-right', 'mode-both', 'vision', 'lang', 'density', 'forearms', 'sound', 'skin', 'reset', 'action']) {
     const { width, height } = await ui(name).boundingBox();
     assert(width >= 40 && height >= 40, `${name} is a finger wide: ${width}×${height}`);
   }
-  for (const id of ['sound', 'skin']) {
+  for (const id of ['sound', 'skin', 'reset']) {
     await ui(id).click();
     await h.shot(`hud-mobile-${id}`);
     assert.deepEqual(await overflows(h), []);
     const box = await ui(`${id}-menu`).boundingBox();
     assert(box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844, JSON.stringify(box));
   }
-  await ui('skin').click();
+  await ui('reset').click();
   await h.game((game) => (game.controls.drop('all'), game.controls.forceMode('both', 'grab:basin'), game.hud.setDebug(true)));
   const [lock, tool] = [await ui('forced').boundingBox(), await ui('density').boundingBox()];
-  assert(lock.x + lock.width <= tool.x, 'the lock text is clear of the second row');
+  assert(lock.y >= tool.y + tool.height, 'the lock text is clear of the second row');
   await h.shot('hud-mobile-debug');
   assert.deepEqual(await overflows(h), []);
 });

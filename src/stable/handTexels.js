@@ -162,7 +162,7 @@ float texelBayer(vec2 p) {
 }
 `;
 
-const LIGHT_LINE = 'outHand = vec4(light, solid, depth, uSide);';
+const LIGHT_LINE = 'outHand = vec4(light, solid, depth, uSide + 0.4 * glow);';
 
 /** The forearm, whose tones the composite no longer dithers either: `source` with its own dither, per pixel. */
 export const armDither = (source) =>
@@ -184,6 +184,7 @@ export function dressHand(hand, uTexelDither) {
   let fragment = replaced(original.fragmentShader, 'void main() {', `${DITHER}${HEAD}`);
   fragment = replaced(fragment, 'vec3 n = normalize(vNormal);', 'vec3 n = normalize(transpose(inverse(mat3(modelMatrix))) * texelNormal);');
   fragment = replaced(fragment, 'normalize(vToEye)', 'normalize(texelToEye)');
+  fragment = replaced(fragment, 'uLampAt - (cameraPosition - vToEye)', 'uLampAt - (cameraPosition - texelToEye)');
   fragment = replaced(fragment, LIGHT_LINE, `light += texelBayer(vec2(texelCell)) * uTexelDither;\n  ${LIGHT_LINE}`);
   const material = new THREE.ShaderMaterial({
     name: 'hand-texels',

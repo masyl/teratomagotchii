@@ -45,6 +45,8 @@ export function createControls(game) {
     },
     sourceOf: (side) => sourceOf(side).kind,
     holding: (side) => holds.of(side)?.it ?? null,
+    /** What this hand would act on if the button went down now, or is acting on: an interactable or null. */
+    target: (side) => grabs.targets[side],
     drop(which) {
       for (const hold of holds.all()) if (which === 'all' || hold.sides.includes(which)) grabs.release(hold);
     },
@@ -57,6 +59,7 @@ export function createControls(game) {
       forced: modes.forced && { ...modes.forced },
       sources: { left: sourceOf('left').kind, right: sourceOf('right').kind },
       holding: { left: holds.of('left')?.it.id ?? null, right: holds.of('right')?.it.id ?? null },
+      targets: { left: grabs.targets.left?.id ?? null, right: grabs.targets.right?.id ?? null },
       spread: inputs.spread,
     }),
     update(dt) {
@@ -72,6 +75,7 @@ export function createControls(game) {
     },
     lateUpdate: (dt) => holds.update(dt),
   };
+  game.events.on('rightclick', () => controls.cycleMode());
   bindKeys(controls, () => drivenHolds().forEach((hold) => grabs.release(hold)));
   return controls;
 }

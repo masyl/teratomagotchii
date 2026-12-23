@@ -3,15 +3,19 @@ import { CONFIG } from './config.js';
 import { installDebug } from './core/debug.js';
 import { createEvents } from './core/events.js';
 import { createPointer } from './core/pointer.js';
+import { createReset } from './core/reset.js';
 import { createSettings } from './core/settings.js';
 import { createSkin } from './core/skin.js';
+import { createStore } from './core/store.js';
 import { createTime } from './core/time.js';
+import { createUpdater } from './core/updater.js';
 import { Hand } from './hands/Hand.js';
 import { createI18n } from './i18n/i18n.js';
 import { Pipeline } from './render/Pipeline.js';
 import { withStableRenderer } from './stable/index.js';
 import { addRendererControls } from './stable/controls.js';
 import { createInteractables } from './world/interactables.js';
+import { createOutline } from './world/outline.js';
 import { createShadows } from './world/shadows.js';
 
 /** Boot, package loading with stubs, and the frame loop (ARCHITECTURE §2, §4). */
@@ -62,6 +66,7 @@ function createCamera({ fov, near, far, position, target }) {
 }
 
 let shadows;
+let outline;
 
 async function boot(game, canvas) {
   game.handLook = await build(game, 'look');
@@ -71,11 +76,13 @@ async function boot(game, canvas) {
   game.objects = await build(game, 'objects');
   shadows = createShadows(game);
   game.controls = await build(game, 'controls');
+  outline = createOutline(game);
   game.vision = await build(game, 'vision');
   game.sound = await build(game, 'sound');
   game.hud = await build(game, 'hud');
   addRendererControls(game);
   game.pipeline.compile({ scene: game.scenes.chunk, hand: game.handLook.chunk, vision: game.vision.chunk });
+  await game.store.restore();
   new ResizeObserver(() => game.pipeline.resize()).observe(canvas);
 }
 
@@ -88,6 +95,7 @@ function step(dt) {
   game.objects.update(dt);
   game.gotchii.update(dt);
   shadows.update();
+  outline.update();
   game.scenes.update(dt);
   game.vision.update(dt);
   game.sound.update(dt);
@@ -99,8 +107,11 @@ const game = { config: CONFIG, settings: createSettings() };
 window.__game = game;
 const ready = installDebug(game, canvas);
 
+game.store = createStore(game);
 game.events = createEvents();
 game.time = createTime({ step, render: () => game.pipeline.render() });
+game.reset = createReset(game);
+game.updater = createUpdater(game);
 game.i18n = createI18n(game);
 game.skin = createSkin(game);
 game.world = new THREE.Scene();

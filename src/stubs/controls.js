@@ -122,6 +122,7 @@ export function createControls(game) {
     },
     sourceOf: (side) => active[side].kind,
     holding: (side) => held[side],
+    target: () => null,
     drop(which) {
       for (const side of which === 'all' ? SIDES : [which]) {
         const it = held[side];
@@ -143,6 +144,7 @@ export function createControls(game) {
       forced: controls.forced,
       sources: { left: active.left.kind, right: active.right.kind },
       holding: { left: held.left?.id ?? null, right: held.right?.id ?? null },
+      targets: { left: null, right: null },
       spread: 1,
     }),
     update(dt) {

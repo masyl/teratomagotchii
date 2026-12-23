@@ -2,6 +2,136 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · Footsteps in the house
+
+- Every 3 to 7 minutes somebody walks around the house, as if it were one of his parents: muffled steps come from far away, pass by behind the wall or stop near the door for a moment, and go away again. The floor creaks now and then.
+- No two walks are alike: another way through the house, another pace, another length.
+- The first one comes 3 to 7 minutes after your first click, touch or key.
+- The sound menu has a new switch, "Footsteps in the house". It is on at the start, the game remembers your choice, and Reset › Scene switches it on again. The volume slider is for them too.
+
+Known rough edges: nobody has heard them; they were only measured (they come up out of silence and go back into it, they are muffled, they move from side to side, they never overlap, the waits are always between 3 and 7 minutes), so whether they sound like a person walking, and whether they are too loud or too faint, is open. A reload, also one by an update, starts the wait again. In a tab that is hidden the browser may let them come up to about a minute late. Nobody has sat through the real wait: the checks let it pass at once. On a phone the open sound menu is one row taller. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
+## 2026-12-22 · Five stations on the radio
+
+- Touch the dial of the radio to go to the next station: smooth jazz, rock, bossa nova, funk, lo-fi hip hop, and around again. The needle and the knob turn, with a burst of static in between. The sound menu goes through them too.
+- Every station has its own band and makes up its own music: tempo, key, chords, sections and solos are drawn anew for each piece, so it never repeats.
+- The stations go on while you listen to another one, or while the radio is off: come back and the tune has moved on.
+- The game remembers the station. Reset › Scene goes back to smooth jazz, off.
+
+Known rough edges: nobody has heard any of the stations. They were only measured: the five are about equally loud, their tempos fit their style, no four bars come twice in an hour, and nothing distorts with every ambient sound on. Whether each one sounds like its style, or good, is open. Riffs and chords do come back within a piece, with changes. There is no announcer. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
+## 2026-12-22 · A radio on the desk
+
+- A small, cheap, rickety radio stands at the back of the desk, where the cassette player was. Touch its body with a free hand to turn it on or off: it clicks, and its dial lights up.
+- It gets one station for now, smooth jazz: electric piano, bass, a soft beat, and a saxophone or a guitar. The music is made up while it plays, piece after piece, and never repeats.
+- It sounds like what it is: one small speaker on the right of the desk, thin, a little overdriven, with some hiss and hum.
+- The sound menu has the radio too, with its station. The volume slider is for it as well.
+- The game remembers whether you left it on. Reset › Scene turns it off.
+
+Known rough edges: nobody has heard it, neither the music nor the click; it was only measured (it starts and stops, it stays clear of distortion with every ambient sound on, no four bars come twice in an hour), so whether it is pleasant is open. Touching the dial only clicks until there are more stations. After a reload the music starts again at your first click or key, in another piece. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
+## 2026-12-22 · Gotchii and the lamp sound too
+
+- Tools on Gotchii: the wet sponge scrubs, the towel rubs, the brush strokes through his hair, for as long as you move them on him; faster is louder. He slurps and chews a spoonful.
+- Your hands on him: he squeaks when you poke him, coos now and then while you stroke him, and gives small strained squeaks while you press or squeeze him.
+- When he is neglected his voice gets lower and hoarse. Inside-out it is muffled.
+- Turning him inside-out, or back, creaks like stretched rubber and ends with a pop.
+- The desk lamp clicks when you touch it.
+- All of it follows the "Sound effects" switch and the volume.
+
+Known rough edges: nobody has heard these sounds, they were only measured, so whether they are cute, and which are too loud or too faint, is open; a squeeze that you hold keeps squeaking until you loosen it; a dry sponge, the brush on bare skin and an empty spoon make no sound because they do nothing. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
+## 2026-12-22 · Things sound when you use them with each other
+
+- The sponge splashes when it goes into the basin, louder when it goes in fast; water runs off it and drips when it comes out.
+- The spoon clinks against the bowl and scoops the mush with a wet sound, and the mush lets go when it comes out.
+- They follow the "Sound effects" switch and the volume.
+
+Known rough edges: nobody has heard these sounds, they were only measured; the drops that keep falling from a wet sponge in your hand are silent; other pairs of things (the towel over the basin, the brush over the bowl) do nothing to each other and make no sound. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
+## 2026-12-22 · Things sound when you pick them up and put them down
+
+- Each thing has its own sound when you take it and when it lands: the sponge squishes, the towel rustles, the brush taps, the spoon clinks, the bowl knocks, the basin knocks and sloshes, and Gotchii squeaks softly.
+- A thing that is dropped from high up lands louder than one that is laid down. Each time sounds a little different.
+- The sound menu has a new switch, "Sound effects". They are on at the start, the game remembers your choice, and Reset › Scene switches them on again. The volume slider is for everything that sounds.
+
+Known rough edges: nobody has heard these sounds; they were only measured (they start, they end, metal is higher than enamel, a hard landing is louder). They start at your first click, touch or key. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
+## 2026-12-22 · The game updates itself
+
+- When a new version is released, an open game notices it within about half a minute, or as soon as you come back to its tab. It saves, shows "Updating…" for a moment and reloads.
+- You land on the same desk: Gotchii, the objects and the lamp as they were. What you held is lying on the table.
+- The debug panel (`H`) shows the version you are playing, and has a switch to turn auto-update off. The game remembers it.
+- A tab that was opened before this release must be reloaded by hand once; from then on it follows by itself.
+
+Known rough edges: it does not wait for you to finish what you are doing; the ambient sounds you had on are silent after the reload until your next click or key (nobody has listened to that); where the browser keeps nothing (some private windows), the game starts anew at an update, or does not update by itself. Checked with real builds that replace one another on a local copy of the site, in a desktop Chrome at desktop and phone sizes; an open tab that updates itself across a release of the real site has only been simulated, and nobody has tried it in Safari or Firefox, or on a real phone.
+
+## 2026-12-22 · Reset menu
+
+- A new button at the right end of the bar (or the `R` key) opens the Reset menu, with two choices.
+- **Gotchii**: he is clean, fed, combed, rested, dry and right side out again, back at his starting place.
+- **Scene**: every object goes back to its place and its first state, the lamp is lit, the ambient sounds are off and the volume is back to its default.
+- Each choice acts at once, without asking, and cannot be undone. Language, vision, hands, pixel size, skin colour and forearms are never changed.
+- On a phone, the text that says why the hands are locked is now under the bar.
+
+Known rough edges: things jump back to their place without any movement; nobody has listened to the sounds stopping. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it on a real phone.
+
+## 2026-12-22 · The game remembers where you left it
+
+- Close or reload the page and you come back to the same desk: Gotchii in the state you left him (hungry, dirty, wet, asleep inside-out), where you put him, and every object where it lies, with the sponge still wet and the spoon still full.
+- What you hold when the page closes is lying on the table when you come back.
+- It is kept in your browser, on that device only.
+- Time away does not count: Gotchii goes on from where you left him. This is a provisional choice.
+
+Known rough edges: with the game open in two tabs, the one that saves last wins; in a private window nothing may be kept; things moved on a wide window can be out of view if you come back on a narrow one. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
+## 2026-12-22 · Touch the lamp
+
+- Touching the head of the desk lamp with a free hand turns it off or on. The bulb and the shade go dark, the pool on the table disappears, and only the ceiling bulb lights the room.
+- The lamp gets the same faint outline as anything else you can act on. It cannot be picked up.
+- The game remembers whether you left it on.
+
+Known rough edges: only the head reacts, not the arm or the foot, although the outline goes around the whole lamp; a hand that holds something does not switch it; the light changes when you let go of the click, at once and without a sound. Checked in a desktop Chrome with a simulated mouse and finger; nobody has tried it on a real phone.
+
+## 2026-12-22 · A faint room under a warm bulb
+
+- The room's own light is now faint. A bare warm bulb (3000 K, 30 W) hangs from the ceiling over the front of the table and lights the room from above.
+- The desk lamp's pool is now clearly the brightest place; the corners and the curtains fall into the dark.
+- The hands take the bulb's warm colour, and are darker away from the lamp.
+
+Known rough edges: the bulb itself is above the picture, so you see its light and not the bulb; in full colour everything is strongly orange; a honey hand in the lamp's light, and an umber hand with the lamp off, are close to the colour of the wood and are told apart mostly by their dark outline; on Gotchii, neighbouring skin colours (beige and sand, umber and ebony) are harder to tell apart. Checked with every skin colour, at the five pixel sizes, in Toma's vision and in full colour, in a desktop Chrome; nobody has judged it on a real phone or on a dim screen.
+
+## 2026-12-22 · A taller desk lamp
+
+- The desk lamp now stands about 33 cm tall instead of 21. Its long arm carries the head over the table, and it casts a warm pool of light down on the middle of it.
+- What stands in the pool is lit by it: Gotchii, the objects, and your hands when they pass under the lamp. Outside it, the hands are a little darker.
+- The view is tilted up by a few degrees, so that the lamp's head shows. Everything on the table sits slightly lower on the screen.
+
+Known rough edges: nothing casts a real shadow in the lamp's light; on a wide screen the top of the shade and part of the arm are above the edge of the picture; something carried high can pass through the lamp's head. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it on a real phone.
+
+## 2026-12-22 · Outline around what you will act on
+
+- A faint line, one game pixel wide, goes around the thing a click would act on: what you would pick up, Gotchii when you would touch or lift him, or what the tool in your hand would be used on (the basin for the sponge, the bowl for the spoon).
+- It follows the hand. With both hands, each hand's thing has its line. No line means a click would do nothing to what is there.
+- The hands stay in front of the line.
+
+Known rough edges: around pale things (the bowl's white rim, Gotchii's beige side) the line is hard to see; it shows from a little outside a thing, since things can be grabbed from there; on a touch screen it stays around what you touched last. With a tool in each hand and a single pointer, neither tool reaches Gotchii (as before), so he has no line then. Checked in a desktop Chrome with a simulated mouse and fingers; nobody has tried it on a real phone.
+
+## 2026-12-22 · Right click changes hands
+
+- With a mouse, a right click anywhere on the scene changes the hand you use: left, right, both, then left again, as the Tab key does. It does not grab, touch or put down anything, and the browser's menu does not open.
+- On a Mac, Control and a click does the same.
+- While you hold something that needs both hands, the mode stays locked, as before.
+
+Known rough edges: when the sound or skin menu is open, the first right click only closes it. Checked in a desktop Chrome with a simulated mouse; nobody has tried it with a real mouse or trackpad, in Safari or Firefox, or a long press on a real phone.
+
+## 2026-12-22 · Forearms on or off
+
+- A new button in the bar (or the `B` key) switches the forearms off and on. Off, there is no arm: each hand fades out to nothing at the wrist, in dithered pixels, whatever it does or holds.
+- The game starts with the forearms on, as before, and remembers your choice.
+
+Known rough edges: the switch is instant, with no transition; at the largest pixel size the fade is only a few pixels long; behind a fading wrist you see whatever is there, such as the other hand. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it on a real phone.
+
 ## 2026-12-22 · One pixel size, ambient sounds, skin colour
 
 - The hands and the world now always share the same pixel size, on every screen.

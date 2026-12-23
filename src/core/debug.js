@@ -43,12 +43,16 @@ export function installDebug(game, canvas) {
   game.loaded = {};
   game.ready = promise;
   game.state = () => ({
+    version: game.updater.version,
     loaded: { ...game.loaded },
     lang: game.i18n.lang,
     vision: game.vision.mode,
     pixel: { ...game.pipeline.pixel },
     skin: { tone: game.skin.tone, hex: game.skin.hex },
+    forearms: game.handLook.forearms,
+    lamp: game.scenes.lampOn,
     sound: game.sound.state(),
+    radio: game.sound.radio.state(),
     scene: game.scenes.current.id,
     controls: game.controls.state(),
     hands: { left: game.hands.left.state(), right: game.hands.right.state() },

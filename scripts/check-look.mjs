@@ -1,6 +1,10 @@
 #!/usr/bin/env bun
-/** Hand look: shots under shots/look-*.png, and forearms that never reach the edge of the screen. */
+/** Hand look: shots under shots/look-*.png, and forearms that never reach the edge of the screen, and hands that fade out without them. */
+import { readFileSync } from 'node:fs';
 import { launch } from './lib/harness.mjs';
+
+/** Without forearms: how solid the last pixel of a hand may be, past its wrist (0.61 is a round corner of the heel, looked at). */
+const HARDEST = 0.65;
 
 const h = await launch({ only: ['look'] });
 
@@ -151,6 +155,91 @@ try {
   });
   check(sweep.bad.length === 0, `forearms dissolve before the screen edge at ${sweep.places} places ${JSON.stringify(sweep.bad.slice(0, 5))}`);
   check(sweep.least > 500, `forearms show when the hands are mid-scene (${sweep.least} px at least)`);
+
+  // Without forearms: every game pose fades out at the wrist, wherever the hand is, at every density.
+  await place(idle);
+  const withArms = await h.shot('look-forearms-on');
+  await h.game((game) => (game.handLook.setForearms(false), game.time.advance(0)));
+  await h.shot('look-forearms-off');
+  const fade = await h.game(async (game) => {
+    const { GAME_POSES } = await import(`${location.origin}/src/input/gamePoses.js`);
+    const { pipeline, camera } = game;
+    const V = camera.position.constructor;
+    const half = (h) => { // half float → number
+      const e = (h >> 10) & 31;
+      const m = h & 1023;
+      return (h >> 15 ? -1 : 1) * (e ? 2 ** (e - 15) * (1 + m / 1024) : 2 ** -14 * (m / 1024));
+    };
+    const worst = [];
+    let walks = 0;
+    let shown = 0;
+    let armPixels = 0;
+    for (const [step, size] of pipeline.steps.entries()) {
+      pipeline.setDensity(step);
+      const [w, hh] = pipeline.sizes.hand;
+      const data = new Uint16Array(w * hh * 4);
+      for (const pose of Object.values(GAME_POSES))
+        for (const x of [-22, 4, 22])
+          for (const [y, z] of [[7, 12], [7, -14], [20, 0], [24, -20]])
+            for (const side of ['left', 'right']) {
+              const other = game.hands[side === 'left' ? 'right' : 'left'];
+              other.aim(new V(400, 0, 0));
+              other.snap();
+              const hand = game.hands[side];
+              hand.setPose(pose);
+              hand.aim(pose.id === 'rest' ? new V(side === 'left' ? -22 : 22, 3, 16) : new V(x, y, z)); // it only rests
+              hand.snap();
+              pipeline.render();
+              pipeline.renderer.readRenderTargetPixels(pipeline.handsTarget, 0, 0, w, hh, data);
+              const screen = (p) => p.clone().project(camera);
+              const down = hand.material.uniforms.uWristDown.value;
+              const a = screen(hand.wrist);
+              const b = screen(hand.wrist.clone().add(down));
+              const d = [((b.x - a.x) * w) / 2, ((b.y - a.y) * hh) / 2]; // one cm, in pixels
+              const start = [((a.x + 1) * w) / 2, ((a.y + 1) * hh) / 2];
+              const unit = Math.hypot(...d);
+              // Every pixel past the wrist, as wide as the heel, whose next pixel toward the elbow is empty:
+              // how solid is the end of the hand?
+              const g = (px, py) => {
+                if (px < 0 || py < 0 || px >= w || py >= hh) return 1; // cut by the screen: no end of the hand
+                const i = (py * w + px) * 4;
+                return half(data[i + 3]) > 0.5 ? half(data[i + 1]) : 0;
+              };
+              const [ux, uy] = [d[0] / unit, d[1] / unit];
+              let hardest = 0;
+              let ends = 0;
+              const reach = Math.ceil(6 * unit);
+              for (let py = Math.floor(start[1] - reach); py <= start[1] + reach; py++)
+                for (let px = Math.floor(start[0] - reach); px <= start[0] + reach; px++) {
+                  const [rx, ry] = [px + 0.5 - start[0], py + 0.5 - start[1]];
+                  const past = (rx * ux + ry * uy) / unit;
+                  if (past < 0.5 || Math.abs(rx * uy - ry * ux) > 4 * unit) continue;
+                  if (px < 0 || py < 0 || px >= w || py >= hh || g(px, py) === 0 || g(px + Math.round(ux), py + Math.round(uy)) > 0) continue;
+                  ends++;
+                  hardest = Math.max(hardest, g(px, py));
+                }
+              if (!ends) continue;
+              walks++;
+              worst.push([+hardest.toFixed(2), pose.id, size, side, x, y, z]);
+              for (let i = 0; i < data.length; i += 4) if (half(data[i + 3]) > 0.5 && half(data[i + 1]) > 0.99) shown++;
+            }
+    }
+    pipeline.setDensity(1);
+    // Of the arm's mesh nothing is left but the wrist.
+    for (const side of ['left', 'right']) {
+      const { position } = game.hands[side].forearm.object.geometry.attributes;
+      const p = new V();
+      for (let i = 0; i < position.count; i++) if (p.fromBufferAttribute(position, i).distanceTo(game.hands[side].wrist) > 6) armPixels++;
+    }
+    worst.sort((a, b) => b[0] - a[0]);
+    return { walks, worst: worst.slice(0, 6), middle: worst[worst.length >> 1][0], shown, armPixels };
+  });
+  check(fade.walks > 400 && fade.worst[0][0] <= HARDEST, `without forearms the hand fades to nothing, ${fade.walks} hands, the last pixels ${fade.middle} solid at the median, at most ${JSON.stringify(fade.worst)}`);
+  check(fade.shown > 0 && fade.armPixels === 0, 'the hands stay solid, no arm is left');
+  await h.game((game) => game.handLook.setForearms(true));
+  await place(idle);
+  const back = await h.shot('look-forearms-on-again');
+  check(readFileSync(withArms).equals(readFileSync(back)), 'forearms come back as they were');
 } finally {
   await h.close();
 }

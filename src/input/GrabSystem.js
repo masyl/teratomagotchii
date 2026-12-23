@@ -40,6 +40,10 @@ const HIGH = 15;
 const signOf = (side) => (side === 'left' ? -1 : 1);
 /** Whether the tool of `hold` takes something from `it` (ARCHITECTURE §9.2: the sponge from the basin). */
 const dipsIn = (hold, it) => hold.it.def?.takes?.from === it.id;
+/** Part of the scene, like the lamp: a free hand touches it, and no tool has a use there. */
+const isFixture = (it) => it.kind === 'fixture';
+/** Whether the thing of `hold` does something to `it` when it is brought into contact. */
+const worksOn = (hold, it) => dipsIn(hold, it) || !!(it.touch && hold.it.def?.use);
 
 export class GrabSystem {
   constructor(game, { modes, holds, aim }) {
@@ -51,6 +55,8 @@ export class GrabSystem {
     /** Hands busy with a short move of their own: take, place, poke. */
     this.tasks = [];
     this.hovered = { left: null, right: null };
+    /** What each hand would act on if the button went down now, or is acting on (ARCHITECTURE §7.4). */
+    this.targets = { left: null, right: null };
     this.wander = 0;
     this.facings = { left: [0, 0, 0], right: [0, 0, 0] };
   }
@@ -63,6 +69,8 @@ export class GrabSystem {
     this.intents = intents;
     this.kinds = kinds;
     this.hovering = { left: null, right: null };
+    /** The thing a new press would make each hand act on. */
+    this.decided = { left: null, right: null };
     const groups = this.groups();
     this.handOver(groups);
     this.runTasks(dt);
@@ -81,7 +89,16 @@ export class GrabSystem {
       if (intents[side].action) this.act(this.holds.of(side));
       if (!intents[side].active && !this.busy(side)) this.rest(side);
       this.hover(side, this.hovering[side]);
+      this.targets[side] = this.targetOf(side);
     }
+  }
+
+  /** What `side` is busy with, else what its press works on, else what a new press would. */
+  targetOf(side) {
+    const task = this.tasks.find(({ sides }) => sides.includes(side));
+    if (task) return task.it ?? null;
+    for (const { it, sides, hands } of this.presses.values()) if (hands?.includes(side) && sides.includes(side)) return it;
+    return this.decided[side];
   }
 
   /** Active hands, together when the same pointer drives them. */
@@ -121,9 +138,12 @@ export class GrabSystem {
       return hold && dipsIn(hold, it) && !it.heldBy.some((s) => sides.includes(s));
     }));
     const pressed = intent.press && !keys.some((id) => this.down.has(id));
-    const pair = this.holds.pair() ? this.holds.of('left') : null;
+    const plan = this.decide(group, spot);
+    for (const side of plan.hands) this.decided[side] = plan.it;
+    const finger = plan.kind === 'touch' && isFixture(plan.it) ? plan.hands[0] : null;
+    if (finger) this.hovering[finger] = plan.it; // it keeps the turn while the pointer stays there
 
-    if (pressed) this.press(group, spot, pair);
+    if (pressed) this.press(group, spot, plan);
     const press = this.presses.get(key);
     if (press) {
       press.seen = intent.press;
@@ -141,38 +161,57 @@ export class GrabSystem {
       if (!this.busy('left')) this.carryPair(held, spot, intent.press ? this.presses.get(key) : null);
       return;
     }
-    this.moveHands(group, spot, intent.press ? this.presses.get(key) : null);
+    this.moveHands(group, spot, intent.press ? this.presses.get(key) : null, plan.takers, finger);
   }
 
   // ── Presses ────────────────────────────────────────────────────────────────────────────────
 
-  /** A new press of `group` at `spot`. */
-  press({ key, sides, intent }, spot, pair) {
-    const start = (kind, more) => this.presses.set(key, { key, kind, t: 0, start: spot?.point.clone(), seen: true, sides, it: null, ...more });
-    if (sides.some((side) => this.busy(side))) return;
+  /**
+   * What a press of `group` at `spot` does. The one place that says so: `press` carries it out, the
+   * reaching hands and the outline show it.
+   *   kind    'place' | 'tool' | 'touch' | 'take' | 'refuse' | null (nothing)
+   *   hands   the sides that would act on `it`; none when the press does nothing to it
+   *   takers  the sides that would pick it up, or null
+   */
+  decide({ sides }, spot) {
     const it = spot?.it ?? null;
+    const pair = this.holds.pair() ? this.holds.of('left') : null;
     const holding = pair ? [pair] : this.holds.all().filter((hold) => hold.sides.some((side) => sides.includes(side)));
     const free = sides.filter((side) => !this.holds.of(side));
+    const plan = (kind, more) => ({ kind, it, holding, free, hands: [], takers: null, ...more });
 
-    if (!it) {
-      if (holding.length && intent.coarse) start('tap', { holding });
-      else if (holding.length) this.place(holding, spot);
-      return;
+    if (!it) return plan(holding.length ? 'place' : null);
+    if (isFixture(it)) {
+      // One finger does it: the nearer free hand's. With none free, nothing happens and nothing is dropped.
+      return free.length ? plan('touch', { hands: [this.nearer(free, spot.point, it)] }) : plan(null);
     }
-    if (pair) {
-      if (pair.it.def?.use && it.touch) start('tool', { it });
-      return;
-    }
+    if (pair) return pair.it.def?.use && it.touch ? plan('tool', { hands: [...SIDES] }) : plan(null);
     // A tool in the hand works on Gotchii, or dips in the thing it takes from; it takes nothing then.
     if (!free.length || (holding.length && (it.touch || holding.some((hold) => dipsIn(hold, it))))) {
-      start('tool', { it });
-      return;
+      // With a thing in each hand, one stays on each side of the pointer: neither comes into contact.
+      const [hold, other] = holding;
+      return plan('tool', { hands: !other && worksOn(hold, it) ? [...hold.sides] : [] });
     }
     if (it.touch) {
-      start('touch', { it, sides: [...free], lifts: free.length === 2 && !!it.grab, verb: null, points: {} });
-      return;
+      const lifts = free.length === 2 && !!it.grab;
+      return plan('touch', { hands: free, lifts, takers: lifts ? this.takers(it, free, sides, spot.point) : null });
     }
-    if (it.grab) this.take(it, free, spot, sides);
+    if (!it.grab) return plan(null);
+    const takers = this.takers(it, free, sides, spot.point);
+    return takers ? plan('take', { hands: takers, takers }) : plan('refuse');
+  }
+
+  /** A new press of `group` at `spot`: carry out the plan. */
+  press({ key, sides, intent }, spot, { kind, it, holding, free, hands, takers, lifts }) {
+    const start = (kind, more) => this.presses.set(key, { key, kind, t: 0, start: spot?.point.clone(), seen: true, sides, it, hands, ...more });
+    if (sides.some((side) => this.busy(side))) return;
+    if (kind === 'place') {
+      if (intent.coarse) start('tap', { holding });
+      else this.place(holding, spot);
+    } else if (kind === 'tool') start('tool');
+    else if (kind === 'touch') start('touch', { sides: [...hands], lifts, verb: null, points: {} });
+    else if (kind === 'take') this.take(it, takers);
+    else if (kind === 'refuse') this.game.events.emit('refuse', { id: it.id, side: free[0], why: 'busy' });
   }
 
   continuePress(press, spot) {
@@ -187,7 +226,7 @@ export class GrabSystem {
     const { it, kind, sides } = press;
     if (kind === 'tap' && press.t < TAP_TIME && (press.moved ?? 0) < TAP_MOVE) this.place(press.holding.filter((hold) => this.holds.all().includes(hold)), spot);
     if (kind !== 'touch' || press.verb || !sides.length) return;
-    if (press.lifts && sides.length === 2) this.take(it, sides, spot, sides);
+    if (press.lifts && sides.length === 2) this.take(it, this.takers(it, sides, sides, spot?.point ?? it.pickCenter(new THREE.Vector3())));
     else if (it.touch.poke) {
       const side = this.nearer(sides, spot?.point ?? press.start);
       const contact = press.points[side] ?? this.contact(it, spot?.ray ?? this.aim.rayTo(press.start));
@@ -266,10 +305,8 @@ export class GrabSystem {
     return [...sides].sort((a, b) => far(a) - far(b))[0];
   }
 
-  take(it, free, spot, sides) {
-    const takers = this.takers(it, free, sides, spot?.point ?? it.pickCenter(new THREE.Vector3()));
-    if (!takers) this.game.events.emit('refuse', { id: it.id, side: free[0], why: 'busy' });
-    else this.tasks.push({ kind: 'take', it, sides: takers, t: 0 });
+  take(it, sides) {
+    this.tasks.push({ kind: 'take', it, sides, t: 0 });
   }
 
   /** Lower `holding` at `spot` and let go there. */
@@ -381,20 +418,17 @@ export class GrabSystem {
     return 0.05 + 0.03 * Math.sin(t * 1.1) + 0.02 * Math.sin(t * 2.7 + 1);
   }
 
-  /** The hands of a group that hold nothing together. */
-  moveHands({ sides, intent }, spot, press) {
+  /** The hands of a group that hold nothing together; `takers` would pick up the thing under the pointer, `finger` would poke it. */
+  moveHands({ sides, intent }, spot, press, takers, finger) {
     const { config } = this.game;
     const { it, ray, point, exact } = spot;
     const active = sides.filter((side) => !this.busy(side));
-    const free = sides.filter((side) => !this.holds.of(side));
     const holding = sides.filter((side) => this.holds.of(side));
     const gap = config.hand.gap * intent.spread;
 
-    // Which hands would take the thing under the pointer, and which one is right at the pointer.
-    const toolFirst = holding.length > 0 && it && (it.touch || holding.some((side) => dipsIn(this.holds.of(side), it)));
-    const canTouchOnly = it?.touch && free.length < 2;
-    const takers = it?.grab && free.length && !toolFirst && !canTouchOnly && !intent.press ? this.takers(it, free, sides, point) : null;
-    const lead = sides.length === 1 ? sides[0] : takers?.length === 1 ? takers[0] : holding.length === 1 ? holding[0] : null;
+    if (intent.press) takers = null;
+    // The hand right at the pointer.
+    const lead = sides.length === 1 ? sides[0] : (finger ?? (takers?.length === 1 ? takers[0] : holding.length === 1 ? holding[0] : null));
 
     for (const side of active) {
       if (press?.kind === 'touch' && press.sides.includes(side) && press.points[side]) {

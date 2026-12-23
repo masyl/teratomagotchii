@@ -10,7 +10,7 @@ import { PALETTE } from '../palette.js';
 /** Below this lightness (display luma, 0..1) a skin takes the `dark` set. */
 const DARK_BELOW = 0.36;
 /** The scene's light leaves a dark skin darker than the same colour on the hands: up to this much more light. */
-const DARK_LIFT = 0.9;
+const DARK_LIFT = 1.5;
 
 /** `[colour, how far the skin goes to it]`; `sallow` keeps the skin's own lightness, times `lightness`. */
 const SETS = {

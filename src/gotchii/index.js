@@ -51,6 +51,7 @@ export function createGotchii(game) {
   let breath = 0;
   let speed = 0;
   let resting = true;
+  let falling = false; // let go and not down yet
   const lastPosition = new THREE.Vector3();
   const velocity = new THREE.Vector3();
   const sway = new THREE.Vector3();
@@ -134,10 +135,12 @@ export function createGotchii(game) {
     },
     onRelease() {
       spread = 1;
+      falling = true;
     },
     onHeld(hold) {
       spread = hold.spread;
       squeeze = hold.squeeze;
+      if (squeeze > 0 && hold.dt > 0) events.emit('felt', { how: 'squeeze', strength: squeeze });
     },
     onAction(name) {
       if (name === 'primary' && it.heldBy.length === 2) gotchii.flip();
@@ -154,20 +157,23 @@ export function createGotchii(game) {
       const first = dir.x < 0 ? 0 : 1;
       startBlink(first, 0.05);
       startBlink(1 - first, between(0.2, 0.5));
+      events.emit('felt', { how: 'poke' });
     },
-    onStroke({ point, delta, dt }) {
+    onStroke({ point, delta, speed, dt }) {
       const { stroke } = CARE.reactions;
       dirAt(point);
       shape.dent(dir, stroke);
       lean.set(dir.x, 0, dir.z).multiplyScalar(stroke.lean);
       if (delta) swayGoal.addScaledVector(q.copy(delta).setY(0), 0.6);
       calm = clamp(calm + dt * 0.45);
+      events.emit('felt', { how: 'stroke', speed });
     },
     onPress({ point }) {
       const { press } = CARE.reactions;
       dirAt(point);
       shape.dent(dir, press);
       pressing = 1;
+      events.emit('felt', { how: 'press' });
     },
   });
 
@@ -215,7 +221,7 @@ export function createGotchii(game) {
       return { point: surface, normal, zone, depth };
     },
 
-    applyCare({ kind, amount, point, tool }) {
+    applyCare({ kind, amount, point, tool, speed }) {
       const rule = CARE.kinds[kind];
       if (!rule) throw new Error(`applyCare: unknown kind "${kind}"`);
       // Mid-turn his face and hair are partly inside, so it counts as inside-out.
@@ -232,7 +238,7 @@ export function createGotchii(game) {
         swayGoal.z += Math.cos(time * 19) * rule.sway * 0.08;
       }
       if (rule.chew) chewing = rule.chew;
-      events.emit('care', { kind, amount: applied, tool });
+      events.emit('care', { kind, amount: applied, tool, speed });
       return applied;
     },
 
@@ -257,7 +263,13 @@ export function createGotchii(game) {
     reset() {
       if (held()) game.controls?.drop('all');
       gotchii.setCare({ ...Object.fromEntries(STATES.map((name) => [name, 0])), wet: 0 });
-      gotchii.flip(false);
+      // In the middle of turning inside-out he cannot turn back: he is right side out at once.
+      if (!gotchii.flip(false) && flipped) {
+        flipped = false;
+        turnTime = -1;
+        shape.turn = 0;
+        events.emit('flip', { flipped });
+      }
       spawn();
     },
     neglect(seconds) {
@@ -303,14 +315,23 @@ export function createGotchii(game) {
         at.y = rest;
         land();
       }
-    } else at.y = Math.min(rest, damp(at.y, rest, 14, dt));
+    } else {
+      at.y = Math.min(rest, damp(at.y, rest, 14, dt));
+      if (falling) touchDown(); // let go right on the table
+    }
     resting = !held() && at.y <= rest + 1e-3;
     shape.floor = support === null ? -Infinity : support - at.y;
     if (dt > 0) velocity.lerp(p.subVectors(at, lastPosition).divideScalar(dt), 1 - Math.exp(-20 * dt));
     lastPosition.copy(at);
   }
 
+  function touchDown() {
+    falling = false;
+    events.emit('land', { id: it.id, speed });
+  }
+
   function land() {
+    touchDown();
     const { perSpeed, max } = CARE.reactions.landing;
     shape.tall.v -= Math.min(speed * perSpeed, max);
     shape.leanX.v += between(-0.6, 0.6);
@@ -328,6 +349,7 @@ export function createGotchii(game) {
     turnTime += dt;
     const t = turnTime / CARE.insideOut.turn;
     shape.turn = clamp(t, 1e-4, 1);
+    if (dt > 0) events.emit('turn', { flipped, at: Math.min(t, 1) });
     if (t < 1) return;
     turnTime = -1;
     shape.turn = 0;
@@ -434,11 +456,37 @@ export function createGotchii(game) {
     lastPosition.copy(object.position);
     velocity.set(0, 0, 0);
     speed = 0;
+    falling = false;
+  }
+  /** At rest on the table at (x, z), or as near as he can be. */
+  function sit(x, z) {
+    const { bounds, supportAt } = scenes.current;
+    const [inX, inZ] = [clamp(x, bounds.minX + RADIUS, bounds.maxX - RADIUS), clamp(z, bounds.minZ + RADIUS, bounds.maxZ - RADIUS)];
+    object.position.set(inX, (supportAt(inX, inZ) ?? 0) + REST_HEIGHT, inZ);
+    lastPosition.copy(object.position);
   }
   events.on('scene', () => {
     if (!held()) spawn();
   });
   spawn();
+  game.store.register('gotchii', {
+    version: 1,
+    save() {
+      const { x, z } = object.position;
+      const home = scenes.current.spawns.gotchii;
+      // Never moved: his place may be another one on another screen.
+      const spot = Math.hypot(x - home[0], z - home[2]) < 0.01 ? null : [x, z];
+      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot };
+    },
+    load(data) {
+      const states = Object.fromEntries(STATES.map((name) => [name, data.care[name]]));
+      if (![...Object.values(states), data.wet, ...(data.spot ?? [0, 0])].every(Number.isFinite)) throw new Error('not numbers');
+      gotchii.setCare({ ...states, wet: data.wet });
+      flipped = !!data.flipped;
+      settled = data.asleep ? CARE.insideOut.settle : 0;
+      if (data.spot) sit(...data.spot);
+    },
+  });
   gotchii.update(0);
   return gotchii;
 }

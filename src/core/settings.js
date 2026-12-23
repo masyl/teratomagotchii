@@ -13,9 +13,19 @@ const DEFAULTS = {
   renderer: 'classic',
   /** A preset id of core/skin.js, or '#rrggbb'. */
   skin: 'beige',
+  /** Whether the arms show; without them the hands dissolve at the wrist. */
+  forearms: true,
+  /** Whether the desk lamp is lit. */
+  lamp: true,
   /** The ambiences that are on. */
   sound: [],
+  /** Whether the hands, the objects and Gotchii make sounds. */
+  effects: true,
+  /** Whether somebody walks around the house every few minutes. */
+  footsteps: true,
   volume: 0.6,
+  /** Whether an open game reloads itself when a new version is released. */
+  autoUpdate: true,
 };
 
 function readStored() {
@@ -26,16 +36,22 @@ function readStored() {
   }
 }
 
-/** URL parameters → overrides of the settings above plus session-only values (hud, paused, stub, only). */
+/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, stub, only). */
 function readUrl(search) {
   const q = new URLSearchParams(search);
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-  const out = { hud: q.get('hud') === '1', paused: q.get('paused') === '1', stub: list('stub'), only: list('only') };
+  const flag = (name) => q.get(name) === '1';
+  const out = { hud: flag('hud'), paused: flag('paused'), fresh: flag('fresh'), stub: list('stub'), only: list('only') };
   for (const name of ['lang', 'vision', 'mode', 'renderer']) if (q.get(name)) out[name] = q.get(name);
   if (q.get('px')) out.density = Number(q.get('px')) - 1;
   if (q.get('skin')) out.skin = q.get('skin').replace(/^(?=[0-9a-f]{6}$)/i, '#');
+  for (const name of ['forearms', 'lamp', 'effects', 'footsteps']) if (q.get(name)) out[name] = q.get(name) !== '0';
+  if (q.get('update')) out.autoUpdate = q.get('update') !== '0';
   if (q.has('sound')) out.sound = list('sound');
   if (q.get('volume')) out.volume = Number(q.get('volume'));
+  // Not settings, but where the saved state of the radio is overruled (sound/radio/index.js).
+  if (q.get('radio')) out.radio = q.get('radio') !== '0';
+  if (q.get('station')) out.station = q.get('station');
   return out;
 }
 
@@ -43,12 +59,14 @@ function readUrl(search) {
  * get(key): the URL's value, else the stored one, else the default. The owner of a key checks the
  * value (a URL or an old store can hold anything).
  * set(key, value): takes over from the URL's value and is stored; URL values never are.
+ * defaultOf(key): what a reset goes back to.
  */
 export function createSettings(search = location.search) {
   const url = readUrl(search);
   const stored = readStored();
   return {
     get: (key) => url[key] ?? stored[key] ?? DEFAULTS[key],
+    defaultOf: (key) => DEFAULTS[key],
     set(key, value) {
       delete url[key];
       stored[key] = value;

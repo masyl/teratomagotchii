@@ -12,7 +12,7 @@ import { createDrips } from './Drips.js';
 const UP = new THREE.Vector3(0, 1, 0);
 
 export function createObjects(game) {
-  const { scenes, interactables, world } = game;
+  const { scenes, interactables, world, events } = game;
   const drips = createDrips(game);
   let time = 0;
 
@@ -52,6 +52,7 @@ export function createObjects(game) {
       },
       onGrab: () => {
         it.lastTip = null;
+        it.dipped = false;
         it.spread = 1;
         it.speed = 0;
         it.heldFor = 0;
@@ -65,6 +66,8 @@ export function createObjects(game) {
       fall: 0,
       yaw: 0,
       lying: true,
+      /** Let go and not down yet. */
+      falling: false,
       lastTip: null,
       speed: 0,
       heldFor: 0,
@@ -88,35 +91,46 @@ export function createObjects(game) {
     return ray.intersectSphere(_sphere, target) ?? target.copy(_sphere.center);
   }
 
+  /** The turn a held thing lies down with: the direction it points in (or none, when it stands on its end). */
+  function pointing(it) {
+    _v.set(1, 0, 0).applyQuaternion(it.body.quaternion).applyQuaternion(it.object3D.quaternion);
+    return Math.hypot(_v.x, _v.z) > 0.3 ? Math.atan2(-_v.z, _v.x) : 0;
+  }
+
+  /** Where it lies when it comes down at (x, z) with that turn: all of it on the table. */
+  function spotAt(it, x, z, yaw) {
+    const { bounds, supportAt } = scenes.current;
+    const [hx, hz] = it.def.half;
+    const c = Math.abs(Math.cos(yaw));
+    const s = Math.abs(Math.sin(yaw));
+    const inX = clamp(x, bounds.minX + c * hx + s * hz, bounds.maxX - c * hx - s * hz);
+    const inZ = clamp(z, bounds.minZ + s * hx + c * hz, bounds.maxZ - s * hx - c * hz);
+    return [inX, (supportAt(inX, inZ) ?? 0) + it.def.rest, inZ];
+  }
+
   function release(it) {
-    const { quaternion } = it.object3D;
-    quaternion.multiply(it.body.quaternion);
+    it.yaw = pointing(it);
+    it.object3D.quaternion.multiply(it.body.quaternion);
     it.body.quaternion.identity();
-    // It keeps the direction it points in (or takes none, when it stood on its end).
-    _v.set(1, 0, 0).applyQuaternion(quaternion);
-    it.yaw = Math.hypot(_v.x, _v.z) > 0.3 ? Math.atan2(-_v.z, _v.x) : 0;
     it.fall = 0;
     it.lying = false;
+    it.falling = true;
   }
 
   /** Straight down onto the support, turning upright on the way. */
   function drop(it, dt) {
     const { position, quaternion } = it.object3D;
-    const { bounds, supportAt } = scenes.current;
-    const [hx, hz] = it.def.half;
-    const c = Math.abs(Math.cos(it.yaw));
-    const s = Math.abs(Math.sin(it.yaw));
-    const inX = clamp(position.x, bounds.minX + c * hx + s * hz, bounds.maxX - c * hx - s * hz);
-    const inZ = clamp(position.z, bounds.minZ + s * hx + c * hz, bounds.maxZ - s * hx - c * hz);
+    const [inX, floor, inZ] = spotAt(it, position.x, position.z, it.yaw);
     position.x = damp(position.x, inX, MOTION.settle, dt);
     position.z = damp(position.z, inZ, MOTION.settle, dt);
     _q.setFromAxisAngle(UP, it.yaw);
     quaternion.slerp(_q, 1 - Math.exp(-MOTION.settle * dt));
 
     it.fall += MOTION.gravity * dt;
-    const floor = (supportAt(inX, inZ) ?? 0) + it.def.rest;
     position.y = Math.max(floor, position.y - it.fall * dt);
     if (position.y > floor) return;
+    if (it.falling) events.emit('land', { id: it.id, speed: it.fall });
+    it.falling = false;
     it.fall = 0;
     if (quaternion.angleTo(_q) > 0.01 || Math.hypot(position.x - inX, position.z - inZ) > 0.02) return;
     quaternion.copy(_q);
@@ -141,6 +155,7 @@ export function createObjects(game) {
       it.charge = 1;
       if (!it.dipped && container.def.gives === 'wet') drips.emit(tip, { count: 5, burst: 45 });
     }
+    if (dipped !== it.dipped) events.emit('dip', { id: it.id, into: container.id, dipped, speed: it.speed });
     it.dipped = dipped;
   }
 
@@ -152,7 +167,7 @@ export function createObjects(game) {
     if (def.use.kind === 'feed') {
       const near = tip.distanceTo(gotchii.mouthWorld(_mouth)) < def.use.reach;
       // One offer each time it comes near: when he takes nothing (inside-out) the spoon stays full.
-      if (near && !it.offered && gotchii.applyCare({ kind: 'feed', amount: def.use.amount, point: _mouth.clone(), tool: it.id }) > 0) {
+      if (near && !it.offered && gotchii.applyCare({ kind: 'feed', amount: def.use.amount, point: _mouth.clone(), tool: it.id, speed: it.speed }) > 0) {
         flags[def.needs] = false;
         it.charge = 0;
       }
@@ -162,7 +177,7 @@ export function createObjects(game) {
     if (it.speed < MOTION.rubSpeed) return;
     const contact = gotchii.contact(tip, def.tipRadius);
     if (!contact || (def.use.zone && contact.zone !== def.use.zone)) return;
-    gotchii.applyCare({ kind: def.use.kind, amount: def.use.rate * dt, point: contact.point, tool: it.id });
+    gotchii.applyCare({ kind: def.use.kind, amount: def.use.rate * dt, point: contact.point, tool: it.id, speed: it.speed });
     if (!def.use.lasts) return;
     it.charge = Math.max(0, it.charge - dt / def.use.lasts);
     if (it.charge === 0) flags[def.needs] = false;
@@ -204,18 +219,54 @@ export function createObjects(game) {
     for (const it of list) {
       for (const side of [...it.heldBy]) game.controls?.drop(side);
       if (it.heldBy.length) continue; // the grab system still has it
-      const [x, y, z] = scenes.current.spawns[it.id];
-      it.object3D.position.set(x, y + it.def.rest, z);
-      const yaw = THREE.MathUtils.degToRad(it.def.yaw ?? 0);
-      it.object3D.quaternion.setFromAxisAngle(UP, yaw);
-      it.body.quaternion.identity();
-      for (const flag of Object.keys(it.flags)) it.flags[flag] = false;
-      Object.assign(it, { charge: 0, fall: 0, yaw, lying: true, lastTip: null, dipped: false, offered: false });
-      show(it);
+      const { position, yaw } = home(it);
+      lay(it, { position, yaw });
     }
   }
 
+  /** Its place at the start, on this screen. */
+  function home(it) {
+    const [x, y, z] = scenes.current.spawns[it.id];
+    return { position: [x, y + it.def.rest, z], yaw: THREE.MathUtils.degToRad(it.def.yaw ?? 0) };
+  }
+
+  /** Put it there now, at rest, with these flags. */
+  function lay(it, { position, yaw, flags = {}, charge = 0 }) {
+    it.object3D.position.fromArray(position);
+    it.object3D.quaternion.setFromAxisAngle(UP, yaw);
+    it.body.quaternion.identity();
+    for (const flag of Object.keys(it.flags)) it.flags[flag] = !!flags[flag];
+    Object.assign(it, { charge, fall: 0, yaw, lying: true, falling: false, lastTip: null, dipped: false, offered: false });
+    show(it);
+  }
+
+  /** What is kept of it: a thing in the hand or in the air is kept as lying under where it is. */
+  function saved(it) {
+    const { x, z } = it.object3D.position;
+    const yaw = it.heldBy.length ? pointing(it) : it.yaw;
+    const at = home(it);
+    // Never moved: its place may be another one on another screen.
+    const still = !it.heldBy.length && Math.hypot(x - at.position[0], z - at.position[2]) < 0.01 && Math.abs(yaw - at.yaw) < 0.01;
+    return { spot: still ? null : [x, z, yaw], flags: { ...it.flags }, charge: it.charge };
+  }
+
   reset();
+  game.store.register('objects', {
+    version: 1,
+    save: () => Object.fromEntries(list.map((it) => [it.id, saved(it)])),
+    load(data) {
+      const known = list.filter((it) => data[it.id]);
+      for (const { id } of known) {
+        const { spot, flags, charge } = data[id];
+        if (![charge, ...(spot ?? [0, 0, 0])].every(Number.isFinite) || !flags) throw new Error(`"${id}" makes no sense`);
+      }
+      for (const it of known) {
+        const { spot, flags, charge } = data[it.id];
+        const place = spot ? { position: spotAt(it, ...spot), yaw: spot[2] } : home(it);
+        lay(it, { ...place, flags, charge: clamp(charge) });
+      }
+    },
+  });
   return {
     list,
     get,

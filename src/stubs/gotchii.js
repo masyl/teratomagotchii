@@ -94,7 +94,7 @@ export function createGotchii(game) {
       const zone = surface.distanceTo(gotchii.mouthWorld()) < MOUTH_SIZE ? 'mouth' : normal.y > HAIR_FROM ? 'hair' : 'skin';
       return { point: surface, normal, zone, depth };
     },
-    applyCare({ kind, amount, tool }) {
+    applyCare({ kind, amount, tool, speed }) {
       const { care } = gotchii;
       const name = { wash: 'dirt', feed: 'hunger', brush: 'tangle' }[kind];
       if (!name && kind !== 'dry') throw new Error(`applyCare: unknown kind "${kind}"`);
@@ -103,7 +103,7 @@ export function createGotchii(game) {
       if (name) care[name] -= applied;
       else gotchii.wet -= applied;
       if (kind === 'wash') gotchii.wet = clamp(gotchii.wet + amount);
-      events.emit('care', { kind, amount: applied, tool });
+      events.emit('care', { kind, amount: applied, tool, speed });
       return applied;
     },
     flip(to = !gotchii.flipped) {

@@ -49,14 +49,18 @@ const look = () =>
     let body = null;
     game.world.getObjectByName('gotchii').traverse((o) => (body ??= o.geometry?.attributes.color));
     const painted = [0, 1, 2].map((c) => body.array.reduce((sum, v, i) => sum + (i % 3 === c ? v : 0), 0) / body.count);
-    const cheek = game.gotchii.center();
-    cheek.x += 3;
-    cheek.y -= 2;
-    cheek.z += 5;
+    // Two cheeks: in the lamp's light, and away from it, where the bulb's orange light brings the light skins close.
+    const cheek = (x, y) => {
+      const at = game.gotchii.center();
+      at.x += x;
+      at.y += y;
+      at.z += 5;
+      return mean(at);
+    };
     return {
       state: game.state().skin, painted,
       tones: [u.uHandLit, u.uHandShade, u.uHandDark].map((t) => bytes(t.value)),
-      handPixels: mean(game.hands.right.markerWorld('palm_center')), bodyPixels: mean(cheek),
+      handPixels: mean(game.hands.right.markerWorld('palm_center')), bodyPixels: [...cheek(-4.5, 1), ...cheek(3, -2)],
     };
   });
 const set = (value) => h.game((game, value) => game.skin.set(value), value);

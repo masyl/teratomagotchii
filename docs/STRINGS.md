@@ -47,14 +47,34 @@ the code holds; change both together. `{name}` is a placeholder.
 | `skin.ebony` | Ebony | Ébène |
 | `skin.pink` | Pink | Rose |
 | `skin.custom` | Your own colour | Ta propre couleur |
-| `sound.label` | Ambient sound | Ambiance sonore |
-| `sound.none` | none | aucune |
+| `forearms.label` | Forearms | Avant-bras |
+| `forearms.on` | shown | visibles |
+| `forearms.off` | hidden | cachés |
+| `sound.label` | Sound | Son |
+| `sound.none` | none | aucun |
 | `sound.rain` | Rain | Pluie |
 | `sound.storm` | Storm | Orage |
 | `sound.birds` | Birds chirping | Gazouillis d’oiseaux |
 | `sound.tv` | Muffled TV in the background | Télé étouffée en arrière-plan |
 | `sound.fan` | Soft fan noise | Bruit doux de ventilateur |
+| `sound.radio` | Radio | Radio |
+| `sound.effects` | Sound effects | Effets sonores |
+| `sound.footsteps` | Footsteps in the house | Pas dans la maison |
 | `sound.volume` | Volume | Volume |
+| `radio.next` | Next station after {name} | Poste suivant, après {name} |
+| `radio.jazz` | Smooth jazz | Smooth jazz |
+| `radio.rock` | Rock | Rock |
+| `radio.bossa` | Bossa nova | Bossa nova |
+| `radio.funk` | Funk | Funk |
+| `radio.lofi` | Lo-fi hip hop | Lo-fi hip hop |
+| `reset.label` | Reset | Réinitialiser |
+| `reset.gotchii` | Gotchii | Gotchii |
+| `reset.gotchii.what` | Fresh, right side out, back at his place | Tout propre, à l’endroit, de retour à sa place |
+| `reset.scene` | Scene | Scène |
+| `reset.scene.what` | Objects, lamp and sounds as at the start | Objets, lampe et sons comme au début |
+| `update.notice` | Updating… | Mise à jour… |
+| `update.auto` | Auto-update | Mise à jour automatique |
+| `update.version` | Version | Version |
 | `object.gotchii` | Gotchii | Gotchii |
 | `object.sponge` | Sponge | Éponge |
 | `object.basin` | Basin of water | Bassine d’eau |
@@ -62,6 +82,9 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.brush` | Brush | Brosse |
 | `object.spoon` | Spoon | Cuillère |
 | `object.bowl` | Bowl of mush | Bol de purée |
+| `object.lamp` | Desk lamp | Lampe de bureau |
+| `object.radio` | Radio | Radio |
+| `object.radio-dial` | Radio dial | Bouton des postes |
 | `held.gotchii` | Gotchii | Gotchii |
 | `held.sponge` | the sponge | l’éponge |
 | `held.basin` | the basin of water | la bassine d’eau |

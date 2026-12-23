@@ -77,8 +77,22 @@ export function createScenes(game) {
 
   game.handLook.setLight({ direction: [-0.4, 0.8, 0.45], tint: '#ffe9d6', ambient: 0.55 });
   game.events.emit('scene', { id: 'desk' });
+  let lampOn = game.settings.get('lamp') !== false;
   return {
     current,
+    /** No lamp here: only its state. */
+    get lampOn() {
+      return lampOn;
+    },
+    setLamp(on) {
+      if (!!on === lampOn) return;
+      lampOn = !!on;
+      game.settings.set('lamp', lampOn);
+      game.events.emit('lamp', { on: lampOn });
+    },
+    reset() {
+      this.setLamp(game.settings.defaultOf('lamp'));
+    },
     list: () => ['desk'],
     goTo: () => Promise.resolve(),
     look: () => Promise.resolve(),

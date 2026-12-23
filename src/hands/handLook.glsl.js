@@ -8,6 +8,8 @@ uniform vec3 uHandLit, uHandShade, uHandDark, uHandInk, uHandTint;
 uniform vec4 uHandTones;     // light below x: shade, below y: dark; z: width of the dither band; w: tint amount
 uniform vec4 uHandLines;     // depth step (cm), crease depth (cm), occlusion slack (cm), outline on/off
 uniform vec2 uHandContact;   // strength, radius (cm)
+uniform vec3 uHandLampTint;
+uniform float uHandRoom;     // brightness of the hands out of the lamp's light
 uniform float uHandPixel;    // size of a pixel at 1 cm from the camera, cm
 
 bool handShows(vec4 h, float sceneDepth) {
@@ -79,5 +81,8 @@ vec4 handLook(vec2 handPx, float sceneDepth) {
   light += (bayer4(handPx + vec2(2.0, 1.0)) - 0.5) * uHandTones.z;
   vec3 tone = light > uHandTones.x ? uHandLit : light > uHandTones.y ? uHandShade : uHandDark;
   float tint = light > uHandTones.x ? uHandTones.w : min(1.0, uHandTones.w * 1.6);
-  return vec4(tone * mix(vec3(1.0), uHandTint, tint), 1.0);
+  // The lamp's pool on the hand: four levels with an ordered dither, as on the table.
+  float pool = floor((h.a - floor(h.a)) / 0.4 * 3.0 + bayer4(handPx + vec2(1.0, 3.0))) / 3.0;
+  tone *= mix(uHandRoom, 1.0, pool);
+  return vec4(tone * mix(vec3(1.0), mix(uHandTint, uHandLampTint, pool), tint), 1.0);
 }`;

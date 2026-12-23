@@ -1,4 +1,4 @@
-/** The full-screen composite: scene look → hands over it → vision → fade (ARCHITECTURE §5). */
+/** The full-screen composite: scene look → outline → hands over it → vision → fade (ARCHITECTURE §5). */
 
 export const COMPOSITE_VERTEX = /* glsl */ `
 void main() {
@@ -9,11 +9,13 @@ const HEAD = /* glsl */ `
 precision highp float;
 precision highp sampler2D;
 
-uniform sampler2D tScene, tSceneDepth, tHands;
+uniform sampler2D tScene, tSceneDepth, tHands, tMarks;
 uniform vec2 uRes;
 uniform float uNear, uFar, uTime;
 uniform vec3 uFadeColor;
 uniform float uFade;
+uniform vec3 uMarkColor;
+uniform float uMarkStrength; // 0: nothing is marked
 
 out vec4 outColor;
 
@@ -49,10 +51,29 @@ vec3 toDisplay(vec3 c) {
 `;
 
 const MAIN = /* glsl */ `
+// tMarks at a pixel: view depth in r, which thing in a; vec4(0) outside the target.
+vec4 markTexel(vec2 px) {
+  ivec2 p = ivec2(floor(px));
+  if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, ivec2(uRes)))) return vec4(0.0);
+  return texelFetch(tMarks, p, 0);
+}
+
+// Whether this pixel is on the outline: just outside a marked thing, next to a part of it that shows,
+// and not on something clearly nearer. (The table before its foot is a little nearer.)
+bool markOutline(vec2 px, float depth) {
+  const vec2 SIDE[4] = vec2[4](vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0));
+  float own = markTexel(px).a;
+  for (int i = 0; i < 4; i++) {
+    vec4 m = markTexel(px + SIDE[i]);
+    if (m.a > 0.5 && abs(m.a - own) > 0.5 && m.r <= sceneDepthAt(px + SIDE[i]) + 0.3 && m.r <= depth + 3.0) return true;
+  }
+  return false;
+}
 void main() {
   vec2 px = floor(gl_FragCoord.xy);
   float depth = sceneDepthAt(px);
   vec3 c = sceneLook(toDisplay(texelFetch(tScene, ivec2(px), 0).rgb), px, depth);
+  if (uMarkStrength > 0.0 && markOutline(px, depth)) c = mix(c, uMarkColor, uMarkStrength);
   vec4 h = handLook(px, depth);
   c = mix(c, h.rgb, h.a);
   c = visionLook(c);

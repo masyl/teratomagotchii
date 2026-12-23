@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../../palette.js';
 import { pixelTexture } from '../../util/pixelTexture.js';
 import { box, group, panel, place, speckle } from '../parts.js';
-import { books, cactus, corkboard, curtains, desklamp, door, pencilMug, shelf, tapePlayer } from './deskProps.js';
+import { books, cactus, corkboard, curtains, ceilingBulb, desklamp, door, pencilMug, radio as deskRadio, shelf } from './deskProps.js';
 
 /** Toma's desk top: a table against the back wall between two side walls that open toward the player. */
 
@@ -17,6 +17,18 @@ const ROOM = {
   topY: 110,
   tableFront: 21,
 };
+
+/** The faint light from everywhere: a cool sky over a dim floor. */
+const AMBIENT_LIGHT = 0.4;
+/** The bare bulb that hangs from the ceiling over the front of the table: 3000 K, 30 W, about 350 lumens. */
+const BULB = [6, 88, 20];
+const BULB_COLOR = '#ffb16e';
+/** Its light in three's units at 1 cm; it falls with the square of the distance. */
+const BULB_LIGHT = 13000;
+/** The lamp's light, in three's units at 1 cm. */
+const LAMP_LIGHT = 20;
+/** Gone this far from the lamp, cm: nothing casts shadows, so its light would reach the floor through the table. */
+const LAMP_REACH = 62;
 
 /** The whole table top as one picture, 1 texel = 1 cm: planks, wear, and shade where the set stands on it. */
 function tableTexture(width, depth) {
@@ -43,7 +55,7 @@ function tableTexture(width, depth) {
       // Shade along the back wall and under what stands on the strip.
       put(0, 0, '#3d2723', width, 2);
       put(0, 2, '#5a3b2c', width, 2);
-      for (const [x, y, w, h] of [[-42, 5, 13, 8], [-26, 4, 17, 9], [13, 5, 15, 7], [30, 5, 10, 8]]) put(x0 + x, y, '#5a3b2c', w, h);
+      for (const [x, y, w, h] of [[-42, 5, 13, 8], [-26, 4, 17, 9], [11, 5, 19, 7], [30, 5, 10, 8]]) put(x0 + x, y, '#5a3b2c', w, h);
     },
   });
 }
@@ -73,7 +85,7 @@ function sideWall(side, paper, skirting) {
   return place(wall, [side * backX, 0, backZ], [0, -side * (90 - splay), 0]);
 }
 
-function build() {
+function build({ game }) {
   const { backX, backZ, floorY, topY, tableFront } = ROOM;
   const set = group('desk');
 
@@ -103,36 +115,54 @@ function build() {
   // Dark trim where the walls meet: the three faces read apart.
   for (const side of [-1, 1]) set.add(box([2.6, height, 2.6], '#4a3f58', { at: [side * (backX - 0.4), floorY + height / 2, backZ + 0.4] }));
 
+  const lamp = desklamp(backZ, desk.handLight.lamp);
+  const radio = deskRadio(backZ);
   set.add(
     table, back, floor, left, right,
-    curtains(backZ), desklamp(backZ), books(backZ), pencilMug(backZ), tapePlayer(backZ), cactus(backZ),
+    curtains(backZ), lamp.group, ceilingBulb(BULB, topY), books(backZ), pencilMug(backZ), radio.group, cactus(backZ),
   );
 
-  // Light: a dim cool room, a warm key from the hands' light direction, a pool on the middle of the
-  // table (the stage's spot), and the lamp's own glow on the corner.
-  const key = new THREE.DirectionalLight('#ffe2c4', 1.25);
-  key.position.fromArray(desk.handLight.direction).multiplyScalar(60);
-  const pool = new THREE.SpotLight('#ffd7a1', 2.1, 0, 0.62, 0.7, 0);
-  pool.position.set(-18, 56, 20);
-  pool.target.position.set(0, 0, -5);
-  const glow = new THREE.PointLight('#ffb765', 420, 0, 2);
-  glow.position.set(-28, 12, backZ + 11);
-  set.add(new THREE.HemisphereLight('#b9c0f0', '#6b4d58', 1.75), key, pool, pool.target, glow);
-  return set;
+  // Light: what little the room gives back, the bulb on the ceiling, and the lamp's pool on the table.
+  const ambient = new THREE.HemisphereLight('#aeb8ee', '#7d5c4c', AMBIENT_LIGHT);
+  const bulb = new THREE.PointLight(BULB_COLOR, BULB_LIGHT, 0, 2);
+  bulb.position.fromArray(BULB);
+  const { position, target, angle, penumbra, tint } = desk.handLight.lamp;
+  const pool = new THREE.SpotLight(tint, 0, LAMP_REACH, THREE.MathUtils.degToRad(angle), penumbra, 0.5);
+  pool.position.fromArray(position);
+  pool.target.position.fromArray(target);
+  set.add(ambient, bulb, pool, pool.target);
+  return {
+    group: set,
+    radio,
+    lamp: {
+      ...lamp,
+      /** Everything the lamp does, lit or dark. */
+      shine(on) {
+        lamp.shine(on);
+        pool.intensity = on ? LAMP_LIGHT : 0;
+        game.handLook.setLight({ lamp: { strength: on ? 1 : 0 } });
+      },
+    },
+  };
 }
 
 export const desk = {
   id: 'desk',
   camera: {
     position: [0, 36, 44],
-    target: [0, 0.6, -4],
+    /** High enough for the head of the lamp to show under the bar. */
+    target: [0, 4, -4],
     fov: 52,
     /** The least that shows on each side of the middle, as a slope: a narrow screen widens the fov for it. */
     minHalfWidth: 0.42,
   },
   /** Beyond the set: the dark side of the room. */
   background: '#17131f',
-  handLight: { direction: [-0.4, 0.8, 0.45], tint: '#ffe9d6', ambient: 0.55 },
+  handLight: {
+    direction: [0.06, 0.9, 0.42], tint: '#ffb16e', ambient: 0.45, room: 0.66,
+    /** The desk lamp: `position` is the middle of its shade's opening, over the table. */
+    lamp: { position: [-10, 24, -6], target: [1, 0, 0], angle: 48, penumbra: 0.6, tint: '#ffd9a2' },
+  },
   /** Where the middle of a thing may stand: 7 cm or more from the scenery, so nothing sinks into it. */
   bounds: { minX: -38, maxX: 38, minZ: -24, maxZ: 18 },
   spawns: {

@@ -1,0 +1,202 @@
+#!/usr/bin/env bun
+/**
+ * The game state in the browser's database (ARCHITECTURE §4), every package real: a reload brings
+ * everything back, held things lie on the table, time away does nothing, and no record, however broken,
+ * and no missing database, disturbs the start. Shots: shots/store-*.png.
+ */
+import assert from 'node:assert/strict';
+import { launch } from './lib/harness.mjs';
+
+const h = await launch({ query: 'mode=right' });
+const g = h.game;
+const TOOLS = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl'];
+
+async function check(name, fn) {
+  const note = await fn();
+  console.log(`ok  ${name}${note ? `  ${JSON.stringify(note)}` : ''}`);
+}
+
+/** What a player would find again. */
+const desk = () =>
+  g((game) => ({
+    care: { ...game.gotchii.care },
+    wet: game.gotchii.wet,
+    grossness: game.gotchii.grossness,
+    flipped: game.gotchii.flipped,
+    asleep: game.gotchii.asleep,
+    at: game.gotchii.state().position,
+    lamp: game.scenes.lampOn,
+    radio: game.state().radio,
+    scene: game.scenes.current.id,
+    things: Object.fromEntries(game.objects.list.map((it) => [it.id, { at: it.object3D.position.toArray(), turn: it.object3D.quaternion.toArray(), flags: { ...it.flags }, charge: it.charge }])),
+  }));
+/** The same, numbers within 0.001; his grossness, which trails the states by some seconds, starts caught up. */
+function same(a, b, path = '') {
+  const slack = path === '.grossness' ? 0.02 : 1e-3;
+  if (typeof a === 'number') return assert(Math.abs(a - b) <= slack, `${path}: ${a} then ${b}`);
+  if (a === null || typeof a !== 'object') return assert.equal(b, a, path);
+  assert.deepEqual(Object.keys(b), Object.keys(a), path);
+  for (const key of Object.keys(a)) same(a[key], b[key], `${path}.${key}`);
+}
+async function open(url = h.page.url()) {
+  await h.page.goto(url);
+  await h.page.waitForFunction(() => window.__game?.ready);
+  await g((game) => game.ready.then(() => null));
+}
+const reload = async () => {
+  await h.page.reload();
+  await h.page.waitForFunction(() => window.__game?.ready);
+  await g((game) => game.ready.then(() => null));
+};
+/** Read, or with `change` rewrite, the records behind the game's back. */
+const records = (change = null) =>
+  g(async (_, change) => {
+    const wait = (r) => new Promise((yes, no) => ((r.onsuccess = () => yes(r.result)), (r.onerror = () => no(r.error))));
+    const db = await wait(indexedDB.open('ttg'));
+    const table = db.transaction('state', 'readwrite').objectStore('state');
+    const list = await wait(table.getAll());
+    if (change) for (const record of list) await wait(table.put({ ...record, ...change[record.key] }));
+    db.close();
+    return Object.fromEntries(list.map((r) => [r.key, r]));
+  }, change);
+/** Put records in place of the game's, with the game unable to write over them on its way out. */
+const plant = async (change) => {
+  await g((game) => game.store.save().then(() => (IDBDatabase.prototype.transaction = new Proxy(IDBDatabase.prototype.transaction, { apply: (f, self, args) => (args[2] ? (() => { throw new Error('planted'); })() : f.apply(self, args)) }), null)));
+  return records(change);
+};
+
+const start = await desk();
+
+try {
+  await check('starting stores the game state only, no setting', async () => {
+    await g((game) => game.store.save().then(() => null));
+    assert.deepEqual(Object.keys(await records()).sort(), ['gotchii', 'objects', 'radio', 'scene']);
+    assert.equal(await g(() => localStorage.getItem('ttg:settings')), null);
+  });
+
+  let changed;
+  await check('everything changed comes back after a reload', async () => {
+    await g((game) => {
+      const { objects, gotchii, scenes, time } = game;
+      gotchii.setCare({ hunger: 0.31, dirt: 0.62, tangle: 0.43, fatigue: 0.74, wet: 0.55 });
+      const spots = { sponge: [20, 9, 3], basin: [18, 12, -12], towel: [-25, 9, 8], brush: [-12, 9, -18], spoon: [-30, 9, -4], bowl: [-14, 9, 4] };
+      for (const [i, [id, at]] of Object.entries(spots).entries()) {
+        const it = objects.get(id);
+        it.object3D.position.fromArray(at);
+        it.object3D.quaternion.setFromAxisAngle({ x: 0, y: 1, z: 0 }, 0.4 + i * 0.7);
+        it.onRelease({ sides: ['right'] });
+      }
+      Object.assign(objects.get('sponge'), { charge: 0.6 }).flags.wet = true;
+      Object.assign(objects.get('spoon'), { charge: 1 }).flags.loaded = true;
+      gotchii.flip(true);
+      scenes.setLamp(false);
+      game.sound.radio.set(true);
+      game.interactables.get('gotchii').object3D.position.set(6, 6, 7);
+      time.advance(4);
+    });
+    changed = await desk();
+    assert(changed.flipped && changed.asleep && !changed.lamp && changed.things.sponge.flags.wet && changed.things.spoon.flags.loaded, JSON.stringify(changed));
+    for (const id of TOOLS) assert(Math.hypot(...changed.things[id].at.map((v, i) => v - start.things[id].at[i])) > 3, `${id} moved`);
+    await h.shot('store-before');
+    // Straight away: what the page writes on its way out is enough.
+    await reload();
+    same(changed, await desk());
+    await h.shot('store-after');
+  });
+
+  await check('time away does not pass for him', async () => {
+    await records();
+    await new Promise((r) => setTimeout(r, 1500));
+    await reload();
+    same(changed, await desk());
+  });
+
+  await check('saved by itself within a second or so, without leaving the page', async () => {
+    await g((game) => game.gotchii.setCare({ hunger: 0.11 }));
+    await new Promise((r) => setTimeout(r, 1600));
+    assert.equal((await records()).gotchii.data.care.hunger, 0.11);
+  });
+
+  await check('a held thing is found lying on the table, and saving does not take it out of the hand', async () => {
+    const held = await g(async (game) => {
+      game.objects.reset();
+      game.gotchii.reset();
+      game.time.advance(3);
+      game.debug.click('basin');
+      game.time.advance(0.6);
+      game.debug.moveTo([12, 0, 4]);
+      game.time.advance(0.8);
+      await game.store.save();
+      game.time.advance(0.1);
+      return { holding: game.state().controls.holding, at: game.objects.get('basin').object3D.position.toArray() };
+    });
+    assert.deepEqual(held.holding, { left: 'basin', right: 'basin' });
+    await reload();
+    const s = await desk();
+    assert.deepEqual(await g((game) => [game.state().controls.holding, game.controls.forced]), [{ left: null, right: null }, null]);
+    assert(held.at[1] > 5 && Math.abs(s.things.basin.at[1] - 3.5) < 1e-6, JSON.stringify([held.at, s.things.basin.at]));
+    // Straight under the hands, but all of it on the table (its edge is at 18, half the basin is 9.5).
+    assert(Math.hypot(s.things.basin.at[0] - held.at[0], s.things.basin.at[2] - Math.min(held.at[2], 8.5)) < 1e-3, JSON.stringify([held.at, s.things.basin.at]));
+
+    // Gotchii, turned inside-out in the hands, saved in the middle of the turn.
+    await g((game) => {
+      game.objects.reset();
+      game.controls.setMode('both');
+      game.debug.click('gotchii');
+      game.time.advance(0.6);
+      game.controls.action();
+      game.time.advance(0.7);
+    });
+    await reload();
+    const he = await g((game) => (game.time.advance(1.5), game.gotchii.state()));
+    assert(he.flipped && he.asleep && he.heldBy.length === 0 && Math.abs(he.position[1] - 6) < 0.05, JSON.stringify(he));
+    await g((game) => (game.controls.setMode('right'), null));
+    await h.shot('store-held');
+  });
+
+  const broken = {
+    'no data': { gotchii: { data: null }, objects: { data: undefined }, scene: { data: 7 }, radio: { data: null } },
+    'wrong numbers': { gotchii: { data: { care: { hunger: 'x' }, wet: NaN } }, objects: { data: { bowl: { spot: ['a', 1, 2], flags: {}, charge: 0 } } }, scene: { data: { id: 'attic' } }, radio: { data: { on: true, station: 'polka' } } },
+    'another version': { gotchii: { version: 0 }, objects: { version: 99 }, scene: { version: 'x' }, radio: { version: 0 } },
+  };
+  for (const [name, change] of Object.entries(broken)) {
+    await check(`broken records (${name}): a clean start`, async () => {
+      await g((game) => {
+        game.gotchii.setCare({ dirt: 0.9 });
+        game.objects.get('bowl').object3D.position.set(0, 2.6, 10);
+        game.scenes.setLamp(true);
+        game.sound.radio.set(true);
+      });
+      await plant(change);
+      await reload();
+      same({ ...start, lamp: true }, await desk());
+      assert.deepEqual([await g((game) => [game.debug.errors, Object.values(game.loaded)]), h.errors], [[[], Array(8).fill('real')], []]);
+    });
+  }
+
+  await check('fresh=1 starts anew, once', async () => {
+    await g((game) => (game.gotchii.setCare({ dirt: 0.9 }), null));
+    const url = new URL(h.page.url());
+    url.searchParams.set('fresh', '1');
+    await open(url.href);
+    same(start, await desk());
+    assert(!h.page.url().includes('fresh') && h.page.url().includes('paused=1'), h.page.url());
+    await g((game) => (game.gotchii.setCare({ dirt: 0.4 }), null));
+    await reload();
+    assert.equal((await desk()).care.dirt, 0.4);
+  });
+
+  await check('without a database the game starts and plays', async () => {
+    await h.page.addInitScript(() => {
+      if (sessionStorage.getItem('nodb')) IDBFactory.prototype.open = () => { throw new DOMException('no', 'SecurityError'); };
+    });
+    await g(() => sessionStorage.setItem('nodb', '1'));
+    await reload();
+    same(start, await desk());
+    await g((game) => (game.time.advance(0.5), game.store.save()).then(() => null));
+    assert.deepEqual([await g((game) => game.debug.errors), h.errors], [[], []]);
+  });
+} finally {
+  await h.close();
+}
+console.log('check-store ok');

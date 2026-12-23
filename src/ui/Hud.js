@@ -28,8 +28,9 @@ export class Hud {
     this.game = game;
     this.bindings = { bar: [], panel: [] };
     this.menu = null;
+    this.updating = false;
     this.group = this.bindings.bar;
-    root.append(this._bar(), this._actionButton());
+    root.append(this._bar(), this._actionButton(), this._notice());
     this.group = this.bindings.panel;
     this.panel = this._panel();
     root.append(this.panel);
@@ -52,7 +53,8 @@ export class Hud {
     addEventListener('keydown', () => document.activeElement?.type === 'color' && document.activeElement.blur(), true);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('keydown', (e) => this._key(e));
-    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'sound', 'skin']) game.events.on(name, () => this.refresh());
+    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'forearms', 'sound', 'radio', 'skin']) game.events.on(name, () => this.refresh());
+    game.events.on('update', () => ((this.updating = true), this.refresh()));
     this.setDebug(game.settings.get('hud'));
   }
 
@@ -62,7 +64,7 @@ export class Hud {
     this.refresh();
   }
 
-  /** Open the popover 'sound' or 'skin', or null: one at a time. */
+  /** Open the popover 'sound', 'skin' or 'reset', or null: one at a time. */
   setMenu(id) {
     this.menu = id;
     this.refresh();
@@ -220,7 +222,7 @@ export class Hud {
       'div.bar',
       {},
       el('div.hands', {}, modes, lock),
-      el('div.tools', {}, el('div.group', {}, vision, lang), el('div.group', {}, density, this._sound(), this._skin())),
+      el('div.tools', {}, el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), this._resets())),
     );
   }
 
@@ -235,26 +237,57 @@ export class Hud {
     return el('div.pop', {}, button, box);
   }
 
+  /** Two icons of which one shows: the first while `get()` is true. */
+  _eitherIcon(get, onName, offName) {
+    const [on, off] = [icon(onName), icon(offName)];
+    this._bind(get, (yes) => {
+      on.toggleAttribute('hidden', !yes);
+      off.toggleAttribute('hidden', yes);
+    });
+    return [on, off];
+  }
+
+  _forearms() {
+    const { handLook } = this.game;
+    const says = () => this._pair('forearms.label', this._t(handLook.forearms ? 'forearms.on' : 'forearms.off'));
+    return this._button(
+      'forearms',
+      { name: () => this._t('text.key', { label: says(), key: 'B' }), onClick: () => this._toggleForearms() },
+      ...this._eitherIcon(() => handLook.forearms, 'forearm', 'noForearm'),
+    );
+  }
+
+  _toggleForearms() {
+    const { handLook } = this.game;
+    handLook.setForearms(!handLook.forearms);
+  }
+
   _sound() {
     const { sound } = this.game;
-    const [on, off] = [icon('sound'), icon('muted')];
-    this._bind(
-      () => sound.active.length > 0,
-      (heard) => {
-        on.toggleAttribute('hidden', !heard);
-        off.toggleAttribute('hidden', heard);
-      },
+    const effects = this._button('sound-effects', { text: () => this._t('sound.effects'), pressed: () => sound.effects, onClick: () => sound.setEffects(!sound.effects) });
+    const { radio, footsteps } = sound;
+    const steps = this._button('sound-footsteps', { text: () => this._t('sound.footsteps'), pressed: () => footsteps.on, onClick: () => footsteps.toggle() });
+    const station = () => this._t(`radio.${radio.station}`);
+    const tuner = el(
+      'div.tuner.apart',
+      {},
+      this._button('sound-radio', { text: () => this._t('sound.radio'), pressed: () => radio.on, onClick: () => radio.toggle() }),
+      this._button('sound-station', { text: station, name: () => this._t('radio.next', { name: station() }), onClick: () => radio.next() }, icon('next')),
     );
+    const on = () => [...sound.active, ...(radio.on ? ['radio'] : []), ...(sound.effects ? ['effects'] : []), ...(footsteps.on ? ['footsteps'] : [])];
     return this._popover(
       'sound',
       {
-        name: () => this._pair('sound.label', sound.active.map((id) => this._t(`sound.${id}`)).join(', ') || this._t('sound.none')),
-        children: [on, off],
+        name: () => this._pair('sound.label', on().map((id) => this._t(`sound.${id}`)).join(', ') || this._t('sound.none')),
+        children: this._eitherIcon(() => on().length > 0, 'sound', 'muted'),
       },
       this._text('h2', () => this._t('sound.label')),
       ...sound.ambiences.map((id) =>
         this._button(`sound-${id}`, { text: () => this._t(`sound.${id}`), pressed: () => sound.isOn(id), onClick: () => sound.toggle(id) }),
       ),
+      tuner,
+      effects,
+      steps,
       this._slider('sound-volume', 'sound.volume', { get: () => sound.volume, set: (v) => sound.setVolume(v) }),
     );
   }
@@ -281,6 +314,25 @@ export class Hud {
       this._text('h2', () => this._pair('skin.label', this._t(`skin.${skin.tone}`))),
       el('div.swatches', {}, ...swatches),
       el('label.own', {}, this._text('span', () => this._t('skin.custom')), custom),
+    );
+  }
+
+  _resets() {
+    const choice = (id) =>
+      this._button(`reset-${id}`, {
+        text: () => this._t(`reset.${id}`),
+        name: () => this._pair(`reset.${id}`, this._t(`reset.${id}.what`)),
+        onClick: () => {
+          this.game.reset[id]();
+          this.setMenu(null); // what changed is under it on a small screen
+        },
+      });
+    return this._popover(
+      'reset',
+      { name: () => this._t('text.key', { label: this._t('reset.label'), key: 'R' }), children: [icon('reset')] },
+      this._text('h2', () => this._t('reset.label')),
+      choice('gotchii'),
+      choice('scene'),
     );
   }
 
@@ -383,7 +435,7 @@ export class Hud {
           ),
           choices(
             this._button('flip', { text: () => this._flipLabel(), onClick: () => game.gotchii.flip() }),
-            this._button('reset', { text: t('debug.reset'), onClick: () => this._reset() }),
+            this._button('debug-reset', { text: t('debug.reset'), onClick: () => this._reset() }),
           ),
         ),
         section(
@@ -424,8 +476,23 @@ export class Hud {
             ),
           ),
         ),
+        section(
+          'update.version',
+          el('p.version', { 'data-ui': 'version' }, game.updater.version),
+          choices(
+            this._button('auto-update', { text: t('update.auto'), pressed: () => game.updater.on, onClick: () => game.updater.set(!game.updater.on) }),
+          ),
+        ),
       ),
     );
+  }
+
+  /** Shows for the moment before the game reloads itself. */
+  _notice() {
+    const node = this._text('p.notice', () => (this.updating ? this._t('update.notice') : ''));
+    node.setAttribute('data-ui', 'updating');
+    node.setAttribute('role', 'status');
+    return node;
   }
 
   _reset() {
@@ -446,6 +513,8 @@ export class Hud {
     if (e.code === 'KeyV') this.game.vision.cycle();
     else if (e.code === 'KeyL') this._nextLang();
     else if (e.code === 'KeyP') this.game.pipeline.cycleDensity();
+    else if (e.code === 'KeyB') this._toggleForearms();
+    else if (e.code === 'KeyR') this.setMenu(this.menu === 'reset' ? null : 'reset');
     else if (e.code === 'Escape') this.setMenu(null);
     else if (e.code === 'KeyH') this.setDebug(!this.debugOpen);
   }

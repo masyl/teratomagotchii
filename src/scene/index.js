@@ -13,6 +13,11 @@ import { createSceneLook, SCENE_LOOK } from './sceneLook.glsl.js';
 const DEFS = [desk];
 const UP = new THREE.Vector3(0, 1, 0);
 const RIGHT = new THREE.Vector3(1, 0, 0);
+/** Pick spheres, cm. Around the lamp's head: its middle is up the shade from the opening. */
+const LAMP_HEAD = { middle: [0, 2.5, 0], radius: 6 };
+/** Around the radio's case, but for the dial, whose own sphere stands before it. */
+const RADIO_BODY = { middle: [-3, 5.5, 0], radius: 7.5 };
+const RADIO_DIAL = { middle: [0.6, 0, 2.5], radius: 4.4 };
 const ease = easing('cubicInOut');
 
 function definition(id) {
@@ -64,7 +69,7 @@ function createSupport(bounds) {
 }
 
 export function createScenes(game) {
-  const { camera, world, pipeline, events } = game;
+  const { camera, world, pipeline, events, settings, interactables, store } = game;
   const params = { ...SCENE_LOOK };
   const look = createSceneLook(params);
 
@@ -72,6 +77,7 @@ export function createScenes(game) {
   const turn = new THREE.Quaternion();
   const angles = { yaw: 0, pitch: 0 }; // degrees away from it; + is left and up
   let turning = null; // { from, to, time, duration, resolve }
+  let lampOn = settings.get('lamp') !== false;
   let cut = null; // { id, fade, time, swapped, resolve }
 
   function applyAngles() {
@@ -95,13 +101,48 @@ export function createScenes(game) {
     camera.updateProjectionMatrix();
   }
 
+  /**
+   * A part of the scene as a thing to touch, on a pick sphere: `middle` in the frame of `part`. A finger lands on what
+   * it sees of `part`. `outlined` is what gets the outline.
+   */
+  function fixture({ id, nameKey, part, middle, radius, outlined = part, onPoke }) {
+    const caster = new THREE.Raycaster();
+    return {
+      id,
+      kind: 'fixture',
+      nameKey,
+      object3D: outlined,
+      pickRadius: radius,
+      pickCenter: (target) => part.localToWorld(target.fromArray(middle)),
+      surfacePoint(ray, target) {
+        caster.ray.copy(ray);
+        const hit = caster.intersectObject(part, true)[0];
+        return hit ? target.copy(hit.point) : null;
+      },
+      grab: null,
+      touch: { poke: true, stroke: false, press: false },
+      onPoke,
+    };
+  }
+
+  /** What can be touched in the set. The radio's state is the sound's, which is made later (ARCHITECTURE §11). */
+  const fixturesOf = ({ lamp, radio }) => [
+    fixture({ id: 'lamp', nameKey: 'object.lamp', part: lamp.head, ...LAMP_HEAD, outlined: lamp.group, onPoke: () => scenes.setLamp(!lampOn) }),
+    fixture({ id: 'radio', nameKey: 'object.radio', part: radio.group, ...RADIO_BODY, onPoke: () => game.sound.radio.toggle() }),
+    fixture({ id: 'radio-dial', nameKey: 'object.radio-dial', part: radio.dial, ...RADIO_DIAL, onPoke: () => game.sound.radio.next() }),
+  ];
+
   /** Swap the set now. */
   function enter(id) {
     const def = definition(id);
-    if (scenes.current) dispose(scenes.current.group);
-    const group = def.build({ game });
+    if (scenes.current) {
+      for (const { id } of scenes.current.fixtures) interactables.remove(id);
+      dispose(scenes.current.group);
+    }
+    const { group, lamp, radio } = def.build({ game });
     group.traverse((node) => node.layers.set(WORLD_LAYER));
     world.add(group);
+    group.updateMatrixWorld(true);
     world.background = new THREE.Color(def.background ?? '#000000');
 
     fit(def);
@@ -112,7 +153,7 @@ export function createScenes(game) {
     Object.assign(angles, { yaw: 0, pitch: 0 });
     applyAngles();
 
-    scenes.current = { id, def, group, bounds: def.bounds, ...createSupport(def.bounds),
+    scenes.current = { id, def, group, lamp, radio, fixtures: fixturesOf({ lamp, radio }), bounds: def.bounds, ...createSupport(def.bounds),
       // Read when used: the window can change.
       get spawns() {
         return isNarrow(def) ? def.narrow.spawns : def.spawns;
@@ -122,6 +163,8 @@ export function createScenes(game) {
       },
     };
     game.handLook.setLight(def.handLight);
+    lamp.shine(lampOn);
+    for (const it of scenes.current.fixtures) interactables.add(it);
     events.emit('scene', { id });
   }
 
@@ -157,6 +200,25 @@ export function createScenes(game) {
     current: null,
     params,
     chunk: look.chunk,
+    /** Whether the desk lamp is lit. */
+    get lampOn() {
+      return lampOn;
+    },
+    /** Persists and emits 'lamp'. */
+    setLamp(on) {
+      if (!!on === lampOn) return;
+      lampOn = !!on;
+      scenes.current.lamp.shine(lampOn);
+      settings.set('lamp', lampOn);
+      events.emit('lamp', { on: lampOn });
+    },
+    /** This scene as at the start: the lamp, and the view to the front. */
+    reset() {
+      scenes.setLamp(settings.defaultOf('lamp'));
+      endTurn();
+      Object.assign(angles, { yaw: 0, pitch: 0 });
+      applyAngles();
+    },
     list: () => DEFS.map((def) => def.id),
 
     /** Fade out, swap, fade in (each `fade` seconds). A newer cut replaces an unfinished one, whose promise resolves. */
@@ -189,6 +251,8 @@ export function createScenes(game) {
 
     update(dt) {
       look.sync();
+      const { stations, station, on } = game.sound.radio;
+      scenes.current.radio.show({ on, at: (stations.indexOf(station) + 0.5) / stations.length });
       fit(scenes.current.def);
       if (turning) updateTurn(dt);
       if (cut) updateCut(dt);
@@ -196,5 +260,13 @@ export function createScenes(game) {
   };
 
   enter(DEFS[0].id);
+  // The lamp is a setting: it is stored there.
+  store.register('scene', {
+    version: 1,
+    save: () => ({ id: scenes.current.id }),
+    load({ id }) {
+      if (id !== scenes.current.id) enter(definition(id).id);
+    },
+  });
   return scenes;
 }

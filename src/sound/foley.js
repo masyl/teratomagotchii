@@ -1,0 +1,84 @@
+import { clamp } from '../util/math.js';
+
+/** Landing speeds, cm/s: put down on the table with care, and dropped from as high as a hand goes. */
+const [SOFT, HARD] = [40, 160];
+/** A tool goes in with the loudest splash at this speed, cm/s. */
+const SPLASH = 90;
+/** A tool that trembles on the surface is not heard again before this, ms. */
+const AGAIN = 250;
+
+/** What goes on is short sounds that run into each other: how often a new one starts, ms. */
+const RUB = 110;
+const TURN = 95;
+const COO = 1000;
+/** Strained under a hand, or between two: often at first, then slower, as if he got used to it; over so many ms. */
+const STRAIN = { first: 420, later: 1300, over: 5000 };
+/** After a pause this long, ms, it is a new one. */
+const PAUSE = 300;
+/** Rubbing: from the faintest to the loudest, cm/s. */
+const [SLOW, FAST] = [4, 60];
+/** A squeeze between two hands is heard from here on, 0..1. */
+const TIGHT = 0.1;
+
+const TOOLS = { wash: 'gotchii.wash', dry: 'gotchii.dry', brush: 'gotchii.brush' };
+
+/**
+ * What the hands do → which effect is heard (ARCHITECTURE §11). It only listens to the game's events;
+ * `play(name, params)` ignores a name that has no effect.
+ */
+export function createFoley(game, play) {
+  const { events } = game;
+  const held = new Set();
+  /** Name → { since, seen, next }, ms: since when it goes on, its latest event, when the next sound is due. */
+  const going = new Map();
+
+  /** How he sounds now: rougher when he is neglected, muffled when his mouth is inside. */
+  const voice = () => ({ rough: game.gotchii?.grossness ?? 0, muffled: !!game.gotchii?.flipped });
+  const say = (name, params) => play(name, { ...voice(), ...params });
+
+  /**
+   * Called for as long as something goes on: plays `name` every so many ms. On the real clock, like the
+   * sound itself. When the calls stop (the hand rests, the game is paused, the tab is hidden), so does the sound.
+   */
+  function keep(name, params, every) {
+    const now = performance.now();
+    let g = going.get(name);
+    if (!g || now - g.seen > PAUSE) going.set(name, (g = { since: now, next: 0 }));
+    g.seen = now;
+    if (now < g.next) return;
+    g.next = now + (typeof every === 'function' ? every(now - g.since) : every) * (0.88 + 0.24 * Math.random());
+    say(name, params);
+  }
+  const strain = (ms) => STRAIN.first + (STRAIN.later - STRAIN.first) * clamp(ms / STRAIN.over);
+
+  events.on('grab', ({ id }) => {
+    // Passing from two hands to one is a grab too, but nothing is picked up.
+    if (!held.has(id)) say(`${id}.grab`);
+    held.add(id);
+  });
+  events.on('release', ({ id }) => held.delete(id));
+  events.on('land', ({ id, speed }) => say(`${id}.land`, { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
+  events.on('dip', ({ id, dipped, speed }) => keep(`${id}.${dipped ? 'dip' : 'lift'}`, { strength: clamp(speed / SPLASH) }, AGAIN));
+
+  const rubbing = (speed) => ({ strength: clamp((speed - SLOW) / (FAST - SLOW)) });
+  events.on('care', ({ kind, amount, speed = FAST }) => {
+    if (kind === 'feed') amount > 0 && say('gotchii.feed');
+    else keep(TOOLS[kind], rubbing(speed), RUB);
+  });
+  events.on('felt', ({ how, strength, speed }) => {
+    if (how === 'poke') say('gotchii.poke');
+    else if (how === 'stroke' && speed > SLOW) {
+      keep('gotchii.stroke', rubbing(speed), RUB);
+      keep('gotchii.coo', {}, COO);
+    } else if (how === 'press') keep('gotchii.press', {}, strain);
+    else if (how === 'squeeze' && strength > TIGHT) keep('gotchii.squeeze', { strength }, strain);
+  });
+  events.on('turn', ({ at }) => (at < 1 ? keep('gotchii.turn', { strength: at }, TURN) : say('gotchii.pop')));
+
+  // Not the `lamp` event: a reset lights the lamp too, in silence.
+  events.on('touch', ({ id }) => {
+    if (id === 'lamp') say(game.scenes.lampOn ? 'lamp.on' : 'lamp.off');
+    else if (id === 'radio') say(game.sound.radio.on ? 'radio.on' : 'radio.off');
+    else if (id === 'radio-dial') say('radio.dial');
+  });
+}
