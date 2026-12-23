@@ -99,6 +99,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.rabbit` | the plush rabbit | le lapin en peluche |
 | `object.musicbox` | Music box | Boîte à musique |
 | `held.musicbox` | the music box | la boîte à musique |
+| `object.flashlight` | Flashlight | Lampe de poche |
+| `held.flashlight` | the flashlight | la lampe de poche |
 | `object.ball` | Rubber ball | Balle de caoutchouc |
 | `object.markers` | Markers | Marqueurs |
 | `object.paper` | Paper | Papier |
@@ -138,6 +140,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `action.press` | Press the buttons | Appuyer sur les boutons |
 | `action.talk` | Make it talk | Le faire parler |
 | `action.wind` | Wind it | La remonter |
+| `action.light` | Switch it on or off | Allumer ou éteindre |
 | `action.shoot` | Take the picture | Prendre la photo |
 | `action.film` | No film left: throw a photo away | Plus de film : jette une photo |
 | `action.shake` | Shake it | La secouer |

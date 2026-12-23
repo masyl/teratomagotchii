@@ -168,10 +168,11 @@ export function createGotchii(game) {
       top: { open: () => !flipped && !turning() && !game.slots.guest('gotchii.cover') },
       cover: { open: () => !turning() && !game.slots.guest('gotchii.top') },
       under: { open: () => comfort.hidden && !turning() },
+      tent: { open: () => comfort.hidden && !turning() },
     },
     seat(name, target) {
       object.updateMatrixWorld();
-      if (name === 'cover' || name === 'under') {
+      if (['cover', 'under', 'tent'].includes(name)) {
         // From the floor under him, leaning as he leans.
         leaning.setFromEuler(tilt.set(Math.atan(shape.leanZ.x), 0, -Math.atan(shape.leanX.x)));
         return target.copy(object.matrixWorld).multiply(toFloor.makeRotationFromQuaternion(leaning)).multiply(toLocal.makeTranslation(0, -REST_HEIGHT, 0));
@@ -345,6 +346,32 @@ export function createGotchii(game) {
       dirAt(point);
       goals.forEach((goal, i) => goal.copy(dir).add(q.set(i ? 0.07 : -0.05, i ? -0.04 : 0.05, 0)).normalize());
       gazeAt = Math.max(gazeAt, time + 0.4);
+    },
+    /** How bright a light in his face is to him, and how much of one goes through him, 0..1. */
+    get glare() {
+      return comfort.glare;
+    },
+    get glow() {
+      return body.glow.amount;
+    },
+    /**
+     * A light falls on him in this frame, from `from` (world), `amount` 0..1 of it; `dark`: how dark the room is, 0..1. In his face
+     * he looks at it and squints; from behind it goes through him, and from close by, `close` 0..1.
+     */
+    shine({ from, amount, dark, close = 0, dt, by }) {
+      if (comfort.hidden) return;
+      const { through, soothes, least } = CARE.comfort.light;
+      dirAt(from);
+      const behind = clamp((through[0] - dir.z) / (through[0] - through[1]));
+      if (behind > 0 || close > 0) body.glow.shine(dir, amount * Math.max(behind, close), dark);
+      for (const [state, rate] of Object.entries(soothes)) gotchii.soothe({ state, amount: rate * amount * dt, by });
+      if (behind > 0.9 || flipped || turning()) return;
+      comfort.dazzle = amount * (1 - behind) * lerp(least, 1, dark);
+      if (comfort.glare < 0.1 && comfort.dazzle > 0.3) {
+        startBlink(0, 0.04);
+        startBlink(1, 0.12);
+      }
+      gotchii.watch(from);
     },
     /** Something is wiggled at him, `strength` 0..1: he bobs after it. `tires`: fatigue per second. Not inside-out, nor under something. */
     play({ point, strength, tires, dt, by }) {
@@ -728,6 +755,7 @@ export function createGotchii(game) {
     pressedNow = false;
 
     comfort.update(dt, gotchii.soothe);
+    body.glow.update(dt);
     const { lean: onIt, shrugs } = CARE.comfort.rabbit;
     against.lerp(comfort.company ? q.set(comfort.company.x, 0, comfort.company.z).multiplyScalar(onIt) : q.set(0, 0, 0), 1 - Math.exp(-1.8 * dt));
     if (comfort.sulk < 0.5) shrugAt = time + 1.5;
@@ -827,7 +855,7 @@ export function createGotchii(game) {
     const slack = care.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));
     face.update(dt, {
       fatigue: care.fatigue, hunger: care.hunger,
-      lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), Math.max(calm, comfort.settled) * (i ? 0.36 : 0.3), comfort.sulk * (i ? 0.42 : 0.5), comfort.drowsy * (i ? 1 : 0.88), dazzled * (i ? 0.75 : 0.5))),
+      lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), Math.max(calm, comfort.settled) * (i ? 0.36 : 0.3), comfort.sulk * (i ? 0.42 : 0.5), comfort.drowsy * (i ? 1 : 0.88), comfort.glare * (i ? 0.3 : 0.4), dazzled * (i ? 0.75 : 0.5))),
       wide: clamp(squeeze * 1.1 + pressing * 0.35),
       open: clamp(Math.max(slack, chew, gasp * 0.5, squeeze * 0.7, pressing * 0.4)),
       goals, skinTint: body.skinTint, time, visible: showSkin && comfort.veil < 0.6,

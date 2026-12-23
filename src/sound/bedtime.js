@@ -70,6 +70,40 @@ export const bedtimeEffects = ({ ping, puff, strike, rustle, squeak, squish, imp
       }
     },
   },
+  // --- The flashlight: a tin tube with two batteries in it ---
+  'flashlight.grab': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      strike(v, t, 760 * pitch, 0.16, METAL);
+      puff(v, t, 'brown', 0.6, 0.004, 0.05, { type: 'lowpass', from: 500, to: 200 });
+      strike(v, t + 0.05, 480 * pitch, 0.08, WOOD); // the batteries shift
+    },
+  },
+  'flashlight.land': {
+    gain: 0.9,
+    build(v, t, { strength, pitch }) {
+      const loud = impact(strength);
+      strike(v, t, 640 * pitch, 0.26 * loud, METAL);
+      strike(v, t + 0.06, 450 * pitch, 0.14 * loud, WOOD);
+      puff(v, t, 'brown', 0.9 * loud, 0.003, 0.07, { type: 'lowpass', from: 420, to: 150 });
+    },
+  },
+  /** Its slide switch: over the bump, and home. */
+  'flashlight.on': {
+    gain: 1.2,
+    build(v, t, { pitch }) {
+      puff(v, t, 'white', 0.25, 0.002, 0.012, { from: 1500 * pitch, Q: 1.4 });
+      puff(v, t + 0.035, 'white', 0.6, 0.001, 0.014, { from: 2600 * pitch, Q: 1.5 });
+      strike(v, t + 0.035, 1150 * pitch, 0.1, WOOD);
+    },
+  },
+  'flashlight.off': {
+    gain: 1.2,
+    build(v, t, { pitch }) {
+      puff(v, t, 'white', 0.5, 0.001, 0.014, { from: 1900 * pitch, Q: 1.5 });
+      strike(v, t, 820 * pitch, 0.1, WOOD);
+    },
+  },
   // --- What he thinks of it ---
   /** Played with: quick breaths that jump up. */
   'gotchii.play': {

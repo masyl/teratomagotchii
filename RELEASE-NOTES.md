@@ -13,6 +13,19 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The game keeps twelve photos. Then the camera only clicks until you throw one away: "Throw it away", pressed twice. No reset throws them away, and neither does a reload.
 
 Known rough edges: he is hidden behind the photo while it stands in the camera; on a phone there is little room, so a photo may end up beside the bowl, half out of the picture (it can still be picked up); with everything on the desk of a phone a photo waits out of sight until there is room; some pictures can make the game stop for about a fifth of a second. The photos cannot be stuck on the mirror yet: it does not exist. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+
+## 2026-12-23 · Flashlight
+
+- A small tin flashlight, for the bed to come. Try it on the desk with `?spawn=flashlight`, or with "Objects to try" in the debug panel (H). It goes in one hand, and "Switch it on or off" does that.
+- It is made for the dark. Add `bulb=0` to the address (`?spawn=flashlight,blanket&bulb=0`), click the desk lamp to put it out, and set the time to night.
+- Shine it at Gotchii: his eyes follow it and he squints.
+- Put it down behind him: it points at him by itself, and the light goes through. He glows pink, and there is the shadow of something inside. Held very close, it does so from any side. It works inside-out too.
+- Under his blanket it makes a lit tent. Click the blanket with the flashlight in the hand; take it out by its tail.
+- Shine it on the blanket from outside and hold the other hand in the beam: its shadow falls on the blanket.
+- A reload keeps it lit. "Reset › Scene" puts it out, and lights the room again.
+
+Known rough edges: there is no button for the ceiling bulb yet, so the dark needs the address. The hands are not lit by the beam. The hand's shadow is coarse, and falls only on the blanket over him. On a phone there is little room behind him: the bowl has to move first. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+
 ## 2026-12-23 · Each place has its own objects
 
 - Every object now belongs to one place of the bedroom and is only there. When Gotchii goes somewhere else, the things stay as they were left, a wet sponge wet and a moved brush where you put it, also after a reload.
