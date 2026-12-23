@@ -79,7 +79,7 @@ Not in the 24 and worth keeping in mind for later: feather, sticker sheet, wind-
 scale (weigh him), hair dryer, phone (messages from the cast).
 
 **Trying them before their place exists.** `?spawn=<ids>` in the address, or the list "Objects to try" in the debug panel, puts
-an object on the desk (ARCHITECTURE §9.5). The ids:
+an object on the desk (ARCHITECTURE §9.5). Once its place is built it is there by itself, and no longer on this list. The ids:
 
 | Object | id | Built |
 | --- | --- | --- |
@@ -179,7 +179,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | Release | What |
 | --- | --- |
 | 0.1 (released 2026-12-23; the control shows with the second place) | **Changing place**: a way for the player to go from one scene to another (a HUD control and keys), with the cut and fade that already exist. Gotchii and his states come along. |
-| 0.2 | **Objects per scene**: each scene declares its own objects and spawns; objects of other scenes are not there. |
+| 0.2 (released 2026-12-23) | **Objects per scene**: each scene declares its own objects and spawns; objects of other scenes are not there. |
 | 0.3 | **New states**, if the owner agrees: warmth and mood on Gotchii (health waits for the care corner), shown in the debug panel like the others. |
 
 ### Stage 1: the bed

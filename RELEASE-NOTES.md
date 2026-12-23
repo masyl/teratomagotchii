@@ -13,6 +13,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - A reload keeps it lit. "Reset › Scene" puts it out, and lights the room again.
 
 Known rough edges: there is no button for the ceiling bulb yet, so the dark needs the address. The hands are not lit by the beam. The hand's shadow is coarse, and falls only on the blanket over him. On a phone there is little room behind him: the bowl has to move first. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+## 2026-12-23 · Each place has its own objects
+
+- Every object now belongs to one place of the bedroom and is only there. When Gotchii goes somewhere else, the things stay as they were left, a wet sponge wet and a moved brush where you put it, also after a reload.
+- The towel or the blanket does not travel on Gotchii: it stays where he sat.
+- "Reset › Scene" puts back the objects of the place you are at. Those of the other places stay as you left them.
+- You see little of it yet: the desk is still the only place, with its six objects. The blanket, the pillow, the ball and the others can still be tried on the desk (`?spawn=blanket`, or "Objects to try" in the debug panel, H). As soon as their own place is there, they move to it by themselves, laid out as new.
+
+Known rough edges: nothing can be carried from one place to another yet. Tested with two makeshift places that only the checks have. Checked in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
 
 ## 2026-12-23 · Music box
 
