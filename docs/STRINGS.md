@@ -106,6 +106,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `debug.skip.1m` | +1 min | +1 min |
 | `debug.skip.5m` | +5 min | +5 min |
 | `debug.reset` | Reset | Réinitialiser |
+| `debug.placement` | Placement | Placement des objets |
+| `debug.grid` | Show the grid | Afficher la grille |
 | `debug.look` | Look | Regarder |
 | `debug.look.front` | Front | Devant |
 | `debug.look.left` | Left | À gauche |

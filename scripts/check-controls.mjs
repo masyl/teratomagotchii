@@ -266,8 +266,8 @@ try {
     });
     assert.deepEqual((await controls()).holding, { left: 'sponge', right: 'towel' });
     await h.shot('controls-hold-one-each');
-    // A press on Gotchii with something in the hand is contact, not a put-down.
-    await h.game((g) => g.debug.click('gotchii'));
+    // A press on Gotchii with a tool in the hand is contact, not a put-down.
+    await h.game((g) => (g.objects.get('towel').def.use = {}, g.debug.click('gotchii'), delete g.objects.get('towel').def.use, null));
     assert.deepEqual((await controls()).holding, { left: 'sponge', right: 'towel' });
     await h.page.keyboard.press('q'); // the driven hand's
     assert.deepEqual((await controls()).holding, { left: 'sponge', right: null });
@@ -278,6 +278,7 @@ try {
     const out = await h.game((g) => {
       const it = g.objects.get('sponge');
       it.def.tip = [3, -2, 0];
+      it.def.use = {};
       const depth = () => {
         it.object3D.updateMatrixWorld(true);
         return it.object3D.localToWorld(it.object3D.position.clone().fromArray(it.def.tip)).distanceTo(g.gotchii.center()) - g.gotchii.radius;
@@ -295,6 +296,7 @@ try {
       g.debug.pointer('up');
       g.time.advance(0.1);
       delete it.def.tip;
+      delete it.def.use;
       return { hover, contact, holding: g.state().controls.holding.right };
     });
     assert(out.hover > 2 && Math.abs(out.contact + 0.6) < 0.15 && out.holding === 'sponge', JSON.stringify(out));

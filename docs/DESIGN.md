@@ -231,3 +231,39 @@ Do this before your next build/release
    click, touch or key. Pausing the game does not stop them, and a reload starts the wait again.
 12. **Their switch**, "Footsteps in the house", is under "Sound effects" in the sound menu. They are on at the start, since they belong to the house; the choice is
    remembered, and "Reset › Scene" switches them on again. The volume is for them too.
+
+## 12. The owner's words on placement, 2026-12-22 (verbatim)
+
+> Object collisions and overlap is not really adressed at the moment.
+> And I dont want us to create a full physics simulation.
+>
+> But we need to fix:
+>
+> * Objects should not overlap and merge into each others (including hands)
+> * When taking or placing objects, they should not just pile up. Instead the game should guide
+>   object to a surface placement that makes sense or place the object in relation to the other
+>   objects that make sense.
+> * The place where an object would be "auto-placed" other than the surface could be hinted at
+>   using just a faint outline of when the object will be placed/used.
+> * as for the surface itself, I would adopt some king of invisiblle grid system when occupied grid
+>   squares are "occupied" to simplify the job of placing objects in a crowded area.
+
+> I would still like to have physics involved for many game elements (ex.: Dropping a jar of
+> candies on the table). But I dont want physics to be part of the gameplay unless its intended.
+
+> Make sure it has a debug mode button to toggle the grid visibility
+
+## 13. Decisions taken for placement (all provisional)
+
+The concept is in [PLACEMENT.md](PLACEMENT.md). What the build settles on top of it:
+
+1. **Squares of 3.8 cm**, so that a whole number of them fits the desk. Things at the start stand on whole squares; most moved by a centimetre or two for it.
+2. **A click on something that the held thing has no use for** puts it down beside that thing (it did nothing before). A tool on Gotchii,
+   the sponge on the basin and the spoon on the bowl still are uses, and nothing is dropped. The lamp and the radio still do nothing then.
+3. **Long things lie straight**, along the table or toward the player, with a small lean when there is room for it.
+4. **Never out of sight.** A place where the thing would be hidden behind another one, or would hide it, or that is out of the picture on this
+   screen, is passed over while there is another.
+5. **No room**: the hand keeps the thing and shakes for a moment. With the six objects of the desk this hardly ever happens.
+6. **Resets.** "Gotchii" puts him back at his place, and what lies there moves aside. "Scene" puts every object back; Gotchii stays where he is unless he sits on
+   one of their places, then he goes back to his.
+7. **His hair** may hang a little over what lies beside him.

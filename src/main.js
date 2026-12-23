@@ -13,7 +13,9 @@ import { Hand } from './hands/Hand.js';
 import { createI18n } from './i18n/i18n.js';
 import { Pipeline } from './render/Pipeline.js';
 import { createInteractables } from './world/interactables.js';
+import { createGrid } from './world/grid.js';
 import { createOutline } from './world/outline.js';
+import { createPlacement } from './world/placement.js';
 import { createShadows } from './world/shadows.js';
 
 /** Boot, package loading with stubs, and the frame loop (ARCHITECTURE §2, §4). */
@@ -93,6 +95,7 @@ function step(dt) {
   game.gotchii.update(dt);
   shadows.update();
   outline.update();
+  game.grid.update();
   game.scenes.update(dt);
   game.vision.update(dt);
   game.sound.update(dt);
@@ -116,6 +119,8 @@ game.camera = createCamera(CONFIG.camera);
 game.pipeline = new Pipeline({ canvas, ...game });
 game.pointer = createPointer({ canvas, ...game });
 game.interactables = createInteractables();
+game.placement = createPlacement(game);
+game.grid = createGrid(game);
 
 boot(game, canvas).then(
   () => {

@@ -123,7 +123,7 @@ One release per line, each live as soon as it works.
 
 | Release | What |
 | --- | --- |
-| P.1 | The grid, footprints and guided placement on the desk. Nothing piles up. |
+| P.1 | **Released.** The grid, footprints and guided placement on the desk. Nothing piles up. |
 | P.2 | Slots between objects, with the hint outline. |
 | P.3 | Separation: hands and carried objects no longer pass through things. |
 | P.4 | Staged physics, with one first object to prove it (the jar of candies). |
