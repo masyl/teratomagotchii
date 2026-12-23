@@ -227,7 +227,7 @@ updater.check()    // ask now
 
 1. `controls.update(dt)`: sample the hand sources, decide verbs, set each hand's aim and pose.
 2. `hands.left.update(dt)`, `hands.right.update(dt)`: follow, blend the pose, skin, place the forearm.
-3. `controls.lateUpdate(dt)`: move held interactables onto the grip frames, call `onHeld`.
+3. `controls.lateUpdate(dt)`: keep the hands out of things (§7.5), move held interactables onto the grip frames, call `onHeld`.
 4. `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), the outline's targets (`src/world/outline.js`), the drawn grid (`src/world/grid.js`), `scenes.update(dt)`, `vision.update(dt)`, `sound.update(dt)`, `hud.update(dt)`.
 5. `pipeline.render()`.
 
@@ -256,7 +256,9 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `refuse` | `{ id, side, why }`: `busy` (it takes a hand that is not free), `full` (no free place to put it down) | controls |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him; `speed` as given to `applyCare` | gotchii |
-| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once) | gotchii |
+| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame | gotchii |
+| `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
+| `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -375,6 +377,7 @@ hand.snap()                    // jump to the aim and the pose now
 hand.update(dt)
 hand.markerWorld(name, target) // world position of a rig marker ('palm_center', 'pinch', 'index_tip', …)
 hand.nudge(way), hand.tilt(pivot, quaternion)   // move or turn the whole hand for this frame only, after `update` (§7.5)
+hand.at, hand.tilted            // where the hand is before that (world), and the turn of this frame (null: none)
 hand.gripMatrix(target)        // Matrix4: origin at palm_center; +Y fingertips, +Z back of the hand,
                                // X = Y × Z (a proper rotation for both hands: X points to the pinky
                                // on the right hand, to the thumb on the left)
@@ -489,6 +492,7 @@ controls.holding(side)           // interactable or null
 controls.target(side)            // what this hand would act on if the button went down now, or is acting on (§7.4): interactable or null
 controls.landing(side)           // where what this hand holds would go if the button went down now: { it, x, z, yaw } (§8.1), with
                                  //   `slot` (and y) or `beside` when it is a place in relation to another thing (§8.2), or null
+controls.working(side)           // what the thing in this hand is pressed on now, an interactable or null
 controls.drop(side | 'all', { force = false } = {})   // to the nearest free place; without one the hand keeps it, unless forced (a reset)
 controls.action()                // the primary action, as the F key
 controls.state()                 // { mode, effectiveMode, forced, sources: { left, right }, holding: { left, right },
@@ -536,6 +540,7 @@ free spot, or on a thing it has no use for, puts it down at the nearest free pla
 | holding, press on or beside a thing with a slot for it, when there is nothing left to do with it there (§8.2) | it goes in the slot; `onRelease`; event `release` |
 | holding, press on the free table, no free place | the hand keeps it and shakes; event `refuse`, `why: 'full'` |
 | holding, `F`/`Space`/`controls.action()` | `onAction('primary', ctx)` on the held thing |
+| holding a thing with `def.toss` in one hand that moves faster than that over the table, press on the free table; or a finger that lifts at the end of such a move | it is let go at once, where it is, with the hand's speed: thrown |
 | hand free, press on a `touch` interactable, short and still (< 0.25 s) | `onPoke`; pose `poke` |
 | same, moving more than 1.5 cm | `onStroke` every frame; pose `flat` |
 | same, still for more than 0.35 s | `onPress` every frame; pose `flat` |
@@ -597,14 +602,15 @@ In `controls.lateUpdate`, after the hands followed their aims and before what th
 - **Out of the way.** A hand that would be in something slides back along the line to the eye until every point of it and of what it holds is free: it stays under
   the pointer and passes before or above the thing. Its middle stays 27 cm from the eye; what is missing then it goes aside, to its own side.
 - **What stands there** is a height field per thing, 1 cm squares, made from its visible meshes and made again when it turns or looks different, with slopes around it so that a
-  hand is led over an edge. The set is one field too, up to 18 cm above the table inside `bounds`. Gotchii and the lamp's head are balls. **A new thing or a new prop declares nothing.**
+  hand is led over an edge. The set is one field too, up to 18 cm above the table inside `bounds`, whose top is y = 0. Gotchii and the lamp's head are balls; so is Gotchii in the hands (his body wobbles, and would move them in turn). **A new thing or a new prop declares nothing.**
   Not in it: hair, forearms, walls.
 - **On purpose.** Exempt: what the hand holds; the thing of its press or short move, with its host and guests; the slot's host while it puts something there. While one hand works on
   something it does not slide: it turns up around the point of contact, up to 69°, so that the tip stays on it and the hand leaves the table. In a container only what is within 5.5 cm of the tip goes in, as far as a turn worth its while allows (not for the hand around the wide sponge).
-- **Putting down**, it gives way straight up, and `placeTask` allows for that (`grabs.lift`). The lamp's head does not count then.
+- **Putting down**, it turns up around the thing (35° at most) and gives way straight up by 2 cm at most, never aside: a thing is set down, not dropped. `placeTask` allows for the lift (`grabs.lift`). The lamp's head does not count then.
 - **Two hands.** The driven one passes over the other and what that holds. A hand that rests draws back toward the player, off the table if need be, while the other works before it (`GrabSystem.rest`).
+- **Still.** A hand slower than 1 cm/s keeps its place: its fingers drift, and may only bring it farther out.
 - `controls.state().heldBack` `{ left, right }`: how far each hand is from its aim, cm. It takes 0.1 to 0.4 ms a frame on the owner's Mac.
-- `scripts/check-separation.mjs` measures the vertices of the hands and of the held thing against the meshes: at most 1.2 cm deep at rest, 3 cm on the way at 30 cm/s, no shiver, and every tool reaches
+- `scripts/check-separation.mjs` measures the vertices of the hands and of the held thing against the meshes: at most 1.2 cm deep at rest, 3 cm on the way at 30 cm/s, the room's props included, no shiver, nothing swung up before it is put down, and every tool reaches
   what it works on. `--off` shows what it finds without all this.
 
 ## 8. Interactables (`src/world/interactables.js`, foundation)
@@ -643,9 +649,10 @@ Interactable = {
   restYaw(),                       // optional: the turn it would lie down with now, radians
   heldBy: [],                      // sides; written by the grab system
   tipWorld(target),              // optional: a tool's working point, world
-  onHover(side, on), onGrab({ sides }), onRelease({ sides, velocity, spot }),   // spot: its place on the grid, { slot, … }, or null (forced, no room)
+  onHover(side, on), onGrab({ sides }), onRelease({ sides, velocity, spot, thrown }),   // spot: its place on the grid, { slot, … }, or null (forced, no room); thrown: no hand laid it there
   onHeld({ dt, sides, squeeze, spread }),          // every frame while held, after the transform is written
-  onAction(name, { sides }),
+  onAction(name, { sides }),       // only when it has an action: the button shows for it
+  actionKey,                       // optional: the string on that button, default 'action.use'
   onPoke({ side, point }), onStroke({ side, point, delta, speed, dt }), onPress({ side, point, dt }),
 }
 ```
@@ -748,10 +755,12 @@ gotchii.center(target)            // world Vector3
 gotchii.care                      // { hunger, dirt, tangle, fatigue }, live numbers
 gotchii.wet, gotchii.grossness    // 0..1
 gotchii.flipped, gotchii.asleep   // asleep: inside-out and settled
-gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush';
+gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush' | 'play';
                                   // speed: the tool's, cm/s, for the `care` event
 gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   // zone: 'skin' | 'hair' | 'mouth'
 gotchii.mouthWorld(target)        // world Vector3
+gotchii.hit({ point, speed, hard, answers })   // a thing hits him, cm/s; hard: from above, or fast; answers: he jerks back at it
+gotchii.rollTo({ x, z }) → boolean  // he rolls there, or as near as he has a clear way to; false: he stays (held, inside-out, covered, no way)
 gotchii.flip(to) → boolean        // to: true | false | undefined (toggle); returns whether a flip started
 gotchii.setCare(partial)          // debug: set states (also { wet }); grossness follows at once
 gotchii.reset()                   // let go, right side out (at once if he was turning in), clean, dry, back at his spawn
@@ -767,7 +776,8 @@ inside-out for `applyCare` and `contact`. `wet`, `grossness`, `flipped` and `asl
 
 `applyCare`: `wash` lowers `dirt` and raises `wet`; `dry` lowers `wet`; `feed` lowers `hunger`;
 `brush` lowers `tangle`. While inside-out, `feed` and `brush` apply nothing (they return 0). It
-emits `care` and makes him react at `point`. This call is the only way an object changes him.
+emits `care` and makes him react at `point`. This call is the only way an object changes him. `play` raises `fatigue` (nothing
+while inside-out). **Mood does not exist yet**: the `care` event of kind `play` is where it will come in; nothing else has to change for it.
 
 ### 9.2 Object definition format (`src/objects/defs.js`, package `objects`)
 
@@ -828,7 +838,7 @@ objects.unspawn(id)      // the hands let it go, what sits in it steps out, and 
 - `reset.scene()` keeps it on the desk, in its first state, on free squares near `desk` after the desk's own things. Where there is no room for it any more, it leaves the desk.
 - **When a place is built**, its scene names its objects in `spawns` and they leave this list by themselves.
 
-### 9.6 The objects of the bed
+### 9.7 The objects of the bed
 
 `src/objects/bed.js`: definitions and bodies. Checked by `scripts/check-bed.mjs`.
 
@@ -844,6 +854,26 @@ objects.unspawn(id)      // the hands let it go, what sits in it steps out, and 
 which multiplies how fast fatigue falls inside-out (1.6 when covered).
 
 **Not there yet: warmth, mood, health.** `gotchii.soothe({ state, amount, by })` is called with what each object would change (`soothes` per second in `CARE.comfort.by`); it changes nothing and returns 0.
+
+### 9.6 The objects of the rug by the door, and objects that do something by themselves
+
+Their definitions are in `src/objects/floor.js`, one file per object. They are tried on the desk (§9.5) until the place `floor` exists. A definition can have
+`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `action`, `lay`, `save`, `view`). What
+`save()` gives is kept in the thing's saved entry as `own`; an entry without it is as at the start. With `use.own` the tool rules bring it to him, and `held(dt)`
+does the rest; `controls.working(side)` says what the thing in that hand is pressed on, or null.
+
+| id | Category | Hands | Footprint, slots | What it does |
+| --- | --- | --- | --- | --- |
+| `ball` | play | one | round, half 3 (2 × 2 squares); fits `basin.water` | rolls and bounces, then settles on the grid |
+
+**`ball`** (`src/objects/ball.js`; every number is in `BALL_MOTION`). Not staged physics (PLACEMENT P.4): its own small motion, on the table's plane, for 4.5 s at most
+after the last answer, then `placement.find` gives its place and it goes there. Until then it holds no squares that matter: it bounces off the footprints of the others and never moves
+them. A low rail that nobody sees keeps it on the table and in the picture.
+
+- **Let go**: put down with care it bounces a little on its place. Thrown (`toss`, §7.4) it keeps the hand's speed. The primary action rolls it to him.
+- **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`.
+- **On him from above, fast, or pressed on him in the hand**: `gotchii.hit` with `hard`: the indignant squeak. Pressed on him it leaves the hand, up and toward the player.
+- **In the basin** it floats: put there, or dropped in. Saved: its place and its turn. Reset › Scene: near its `desk` place, turned as at the start.
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -1077,8 +1107,9 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/input/separation.js`, `scripts/check-separation.mjs` | controls | §7.5 |
 | `scripts/check-slots.mjs` | integration | every slot: the hint, filling it, carrying the host, taking the thing out, reload, resets (§8.2); `--query "k=v"` adds URL parameters |
 | `scripts/check-placement.mjs`, `scripts/lib/overlap.mjs` | integration | every thing dropped on every other one, no room, resets, old saves, the drawn grid; overlaps measured on the meshes (§8.1) |
-| `scripts/check-bed.mjs` | objects | the objects of the bed on Gotchii and with each other (§9.6) |
+| `scripts/check-bed.mjs` | objects | the objects of the bed on Gotchii and with each other (§9.7) |
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
+| `src/objects/floor.js`, `ball.js`, `src/sound/toys.js`, `scripts/check-ball.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |

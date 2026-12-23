@@ -135,6 +135,12 @@ export class GrabSystem {
     return this.decided[side];
   }
 
+  /** What the tool in `side` is pressed on now, a short click's last moment included, or null. */
+  workOf(side) {
+    for (const { kind, it, hands } of this.presses.values()) if (kind === 'tool' && hands.includes(side)) return it;
+    return this.tasks.find((task) => task.kind === 'use' && task.sides.includes(side))?.it ?? null;
+  }
+
   /** Active hands, together when the same pointer drives them. */
   groups() {
     const groups = [];
@@ -253,6 +259,7 @@ export class GrabSystem {
     const start = (kind, more) => this.presses.set(key, { key, kind, t: 0, start: spot?.point.clone(), seen: true, sides, it, hands, ...more });
     if (sides.some((side) => this.busy(side))) return;
     if (kind === 'place') {
+      if (this.toss(holding)) return;
       if (intent.coarse) start('tap', { it: null });
       else this.place(places, spot);
     } else if (kind === 'full') {
@@ -273,6 +280,7 @@ export class GrabSystem {
   endPress(press, spot) {
     this.presses.delete(press.key);
     const { it, kind, sides } = press;
+    if (kind === 'tap' && this.toss(this.holds.all().filter((hold) => hold.sides.some((side) => sides.includes(side))))) return;
     if (kind === 'tap' && press.t < TAP_TIME && (press.moved ?? 0) < TAP_MOVE) this.putDown(press.sides, spot);
     if (kind === 'tool' && press.t < USE_TIME && spot && sides.length) {
       const [hold, other] = press.holding;
@@ -384,6 +392,13 @@ export class GrabSystem {
     });
   }
 
+  /** One thing that can be thrown (`def.toss`), in a hand that moves that fast across the table, is let go where it is. → whether */
+  toss([hold, other]) {
+    const { velocity } = hold ? this.game.hands[hold.sides[0]] : {};
+    if (!hold?.it.def?.toss || other || Math.hypot(velocity.x, velocity.z) < hold.it.def.toss) return false;
+    return this.release(hold, { force: true });
+  }
+
   /** Lower what is held over its place and let go there. */
   place(places, { ray }) {
     for (const { hold, point, spot } of places) {
@@ -478,6 +493,7 @@ export class GrabSystem {
    */
   release(hold, { spot, force = false } = {}) {
     const { it, sides } = hold;
+    const thrown = !spot; // no hand laid it down
     if (!spot && !force) spot = this.seatFor([hold], this.spots[sides[0]], { leave: true });
     if (!spot && it.footprint) {
       const { x, z } = it.object3D.position;
@@ -490,7 +506,7 @@ export class GrabSystem {
     const velocity = new THREE.Vector3();
     for (const side of sides) velocity.addScaledVector(this.game.hands[side].velocity, 1 / sides.length);
     this.holds.letGo(hold);
-    it.onRelease?.({ sides: [...sides], velocity, spot: spot ?? null });
+    it.onRelease?.({ sides: [...sides], velocity, spot: spot ?? null, thrown });
     this.game.events.emit('release', { id: it.id, sides: [...sides] });
     this.modes.force(null, grabReason(it));
     return true;

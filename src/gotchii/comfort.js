@@ -2,7 +2,7 @@ import { damp } from '../util/math.js';
 import { CARE } from './careConfig.js';
 
 /**
- * What lies around Gotchii and does him good (ARCHITECTURE §9.6), read from the slots in every frame: how settled he is, and how much
+ * What lies around Gotchii and does him good (ARCHITECTURE §9.7), read from the slots in every frame: how settled he is, and how much
  * faster he rests. The numbers are in careConfig.js.
  */
 export function createComfort(game) {

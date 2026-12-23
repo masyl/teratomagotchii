@@ -32,9 +32,11 @@ const SOFT = 2;
 const CAREFUL = 0.2;
 const CLOSE = 0.05;
 /** How fast a hand gives way, comes back, and goes to what it works on (the quickest click must reach it), 1/s; it follows its aim at 16. */
-const GIVE = 28;
+const GIVE = 55;
 const RETURN = 10;
 const REACH = 200;
+/** A hand slower than this is still, cm/s. */
+const STILL = 1;
 /** How many points of the skin of a hand, and of a held thing, are looked at (a thing has few corners: nearly all). */
 const SKIN = 110;
 const HELD = 160;
@@ -43,6 +45,9 @@ const TILT = 1.2;
 const TURN = 0.07;
 /** Each such step must bring it this much farther out, cm: no contortions for a thing it cannot clear. */
 const WORTH = 0.45;
+/** While it puts something down it turns less, and is lifted this far at most, cm: a thing is set down, not dropped. */
+const TILT_DOWN = 0.6;
+const LIFT_DOWN = 2;
 /** In a container only what is this near to the tip goes in: the rest stays over the rim, cm. */
 const DIPS = 5.5;
 /** Balls that stand for a hand in the way of the other one: marker, radius. */
@@ -57,6 +62,12 @@ const _side = new THREE.Vector3();
 const signOf = (side) => (side === 'left' ? -1 : 1);
 const UP = new THREE.Vector3(0, 1, 0);
 const tri = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+
+const isGotchii = (it) => it.kind === 'gotchii';
+/** What he sags and sways by in the hands, cm. */
+const WOBBLE = 1.5;
+/** Directions all around. */
+const AROUND = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => new THREE.Vector3(x, y, z).normalize()))).filter((v) => v.lengthSq() > 0);
 
 /** The visible meshes of a thing; not the hair, which is soft. */
 function meshesOf(root) {
@@ -139,6 +150,8 @@ export function createSeparation(game, { holds, grabs }) {
   const { interactables, slots, camera } = game;
   /** How each hand is held away from its aim now, world. */
   const back = { left: new THREE.Vector3(), right: new THREE.Vector3() };
+  /** Where each hand was last sent, and with what in it: kept while it is still. */
+  const sent = { left: { to: new THREE.Vector3(), it: null }, right: { to: new THREE.Vector3(), it: null } };
   /** How far each hand is turned up now, rad. */
   const tilted = { left: 0, right: 0 };
   /** Height fields of things: id → { key, field, x, y, z }. */
@@ -159,7 +172,7 @@ export function createSeparation(game, { holds, grabs }) {
   /** The field of a thing where it is now; made again when it turned or looks different. */
   function fieldOf(it) {
     const { object3D } = it;
-    if (it.touch && it.kind !== 'fixture') return dome(it.pickCenter(_v), it.pickRadius);
+    if (isGotchii(it)) return dome(it.pickCenter(_v), it.pickRadius);
     object3D.updateWorldMatrix(true, true);
     const { x, y, z } = _v.setFromMatrixPosition(object3D.matrixWorld);
     const { elements } = object3D.matrixWorld;
@@ -180,7 +193,13 @@ export function createSeparation(game, { holds, grabs }) {
 
   /** Corners of what `hold` holds, as it hangs now, where the hands put it, added to `points`. */
   function addHeld(hold, points) {
-    const { object3D } = hold.it;
+    const { object3D, pickRadius } = hold.it;
+    if (isGotchii(hold.it)) {
+      // A steady ball: his body wobbles with every move, and would move the hands in turn.
+      const middle = new THREE.Vector3().setFromMatrixPosition(holds.matrix(hold, _m));
+      for (const way of AROUND) points.push(middle.clone().addScaledVector(way, pickRadius + WOBBLE));
+      return;
+    }
     object3D.updateWorldMatrix(true, true);
     holds.matrix(hold, _m).multiply(_n.copy(object3D.matrixWorld).invert());
     const meshes = meshesOf(object3D);
@@ -191,12 +210,13 @@ export function createSeparation(game, { holds, grabs }) {
     }
   }
 
-  /** The tip of what a hand holds, else the point of the hand that is aimed, world. */
-  function workingPoint(side) {
+  /** The tip of what a hand holds (its middle while it is put down), else the point of the hand that is aimed, world. */
+  function workingPoint(side, placing) {
     const hold = holds.of(side);
     const point = new THREE.Vector3();
     if (!hold) return point.copy(game.hands[side].at);
     const { it } = hold;
+    if (placing) return point.setFromMatrixPosition(holds.matrix(hold, _m));
     if (it.tipWorld) it.object3D.worldToLocal(it.tipWorld(point));
     else if (it.def?.tip) point.fromArray(it.def.tip);
     return point.applyMatrix4(holds.matrix(hold, _m));
@@ -295,8 +315,9 @@ export function createSeparation(game, { holds, grabs }) {
     };
     const [side] = sides;
     let turn = 0;
-    if (sides.length === 1 && (contact || tilted[side] > 1e-3)) {
-      const pivot = workingPoint(side);
+    const turns = contact || placing;
+    if (sides.length === 1 && (turns || tilted[side] > 1e-3)) {
+      const pivot = workingPoint(side, placing);
       const aside = game.hands[side].markerWorld('palm_center', new THREE.Vector3()).sub(pivot).setY(0).normalize();
       const axis = aside.clone().cross(UP);
       const at = new THREE.Vector3();
@@ -304,20 +325,20 @@ export function createSeparation(game, { holds, grabs }) {
         _q.setFromAxisAngle(axis, angle);
         return points.reduce((most, point) => Math.max(most, missing(at.copy(point).sub(pivot).applyQuaternion(_q).add(pivot), direction, point.distanceTo(pivot) > DIPS)), 0);
       };
-      let least = contact ? stuck(0) : 0;
-      for (let angle = TURN; least > CLOSE && angle <= TILT; angle += TURN) {
+      let least = turns ? stuck(0) : 0;
+      for (let angle = TURN; least > CLOSE && angle <= (contact ? TILT : TILT_DOWN); angle += TURN) {
         const now = stuck(angle);
         if (now <= CLOSE || now < least - (WORTH * (angle - turn)) / TURN) [least, turn] = [now, angle];
       }
-      tilted[side] = damp(tilted[side], turn, contact ? REACH : RETURN, dt);
-      _q.setFromAxisAngle(axis, contact ? turn : tilted[side]);
+      tilted[side] = damp(tilted[side], turn, contact ? REACH : placing ? GIVE : RETURN, dt);
+      _q.setFromAxisAngle(axis, turns ? turn : tilted[side]);
       for (const point of points) point.sub(pivot).applyQuaternion(_q).add(pivot);
       if (tilted[side] > 1e-3) game.hands[side].tilt(pivot, _q.setFromAxisAngle(axis, tilted[side]));
     } else for (const side of sides) tilted[side] = 0;
 
     // The first place on the way back where every point is free. At work the contact comes first.
     const at = new THREE.Vector3();
-    const most = placing ? FARTHEST : Math.min(FARTHEST, Math.max(0, distance - EYE));
+    const most = placing ? LIFT_DOWN : Math.min(FARTHEST, Math.max(0, distance - EYE));
     const search = (along, most) => {
       let way = 0;
       for (let again = true, k = 0; again && k < 4 && !contact; k++) {
@@ -330,7 +351,7 @@ export function createSeparation(game, { holds, grabs }) {
     };
     const way = search(direction, most);
     const to = direction.clone().multiplyScalar(way);
-    if (way === most && !contact && sides.length === 1) {
+    if (way === most && !turns && sides.length === 1) {
       for (const point of points) point.add(to);
       to.x += signOf(side) * search(_side.set(signOf(side), 0, 0), ASIDE);
     }
@@ -345,7 +366,16 @@ export function createSeparation(game, { holds, grabs }) {
       const before = [];
       for (const sides of units) {
         const atRest = !active(sides[0]) && !holds.of(sides[0]) && !grabs.busy(sides[0]);
-        const { way, to, tight, contact } = clear(sides, atRest ? [] : before, dt);
+        const found = clear(sides, atRest ? [] : before, dt);
+        const { tight, contact } = found;
+        // Its fingers drift a little while it is still: that brings it no nearer.
+        const last = sent[sides[0]];
+        const it = holds.of(sides[0])?.it ?? null;
+        const still = game.hands[sides[0]].velocity.length() < STILL && !tight && last.it === it;
+        if (!still || found.way > last.to.length()) last.to.copy(found.to);
+        last.it = it;
+        const { to } = last;
+        const way = to.length();
         const was = back[sides[0]];
         const rate = contact ? REACH : way > was.length() || tight ? GIVE : RETURN;
         const now = new THREE.Vector3(...['x', 'y', 'z'].map((axis) => damp(was[axis], to[axis], rate, dt)));

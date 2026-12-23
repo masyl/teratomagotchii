@@ -1,4 +1,5 @@
 import { lerp } from '../util/math.js';
+import { toyEffects } from './toys.js';
 
 /**
  * The short sounds of things (ARCHITECTURE §11), by name: `build(v, t, { strength, pitch })` with the
@@ -380,4 +381,7 @@ export const EFFECTS = {
       }
     },
   },
+
+  // --- The toys of the rug by the door ---
+  ...toyEffects({ ping, puff, strike, bubble, squeak, squish, impact, WOOD }),
 };

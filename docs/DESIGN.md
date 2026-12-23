@@ -278,6 +278,7 @@ The concept is in [PLACEMENT.md](PLACEMENT.md). What the build settles on top of
 14. **The resting hand makes room**: while the other hand works in front of it, it draws back toward the player.
 15. **A hand that works tilts up** around the point of contact: the spoon goes into the bowl over its rim, and the hand is no longer in the table.
 16. **Forearms** are left out: they may still pass over or through a thing. So is hair, which is soft.
+17. **Set down, not dropped.** While it puts a thing down, a hand turns up a little and lifts it 2 cm at most, never aside, even if it then touches a neighbour for an instant.
 
 ## 14. Objects ahead of their places, 2026-12-23
 
@@ -301,3 +302,19 @@ Decisions taken (all provisional):
 2. **Under it he is out of reach** of the tools; he can still be poked and carried through it.
 3. **Suddenly** = 15 cm away from him within half a second.
 4. **Fatigue** falls 1.6 times faster when he is covered and inside-out. Draped, it changes only how he behaves, because fatigue only falls inside-out.
+
+## 15. The rubber ball, 2026-12-23
+
+The words it was built from (docs/SCENES.md, 5.1):
+
+> Rolled to him, he bumps it back or rolls after it. Bounced on him: an indignant squeak.
+
+Decisions taken (all provisional):
+
+1. **Three ways to let go**: a click on the table puts it down; a click while the hand moves fast throws it; the action button rolls it to him.
+2. **He chooses** by himself between sending it back and rolling after it, about half and half. Too tired, or inside-out, he only takes the bump.
+3. **Rolling after it he goes over once**, head over heels, and stops as near as he has a clear way to. Where the desk has no room he strains toward it and stays.
+4. **It never leaves the table**: a rail that nobody sees sends it back. Under the door comes with the place on the floor.
+5. **It moves nothing.** PLACEMENT.md says the ball is meant to knock things; that waits for the staged physics (P.4).
+6. **Playing tires him** a little, and does nothing else yet: mood does not exist.
+7. **It floats** in the basin, and comes out as dry as it went in.

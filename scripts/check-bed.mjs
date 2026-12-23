@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * The objects of the bed, tried on the desk (ARCHITECTURE §9.6), with the player's pointer: what each does on Gotchii and with the other
+ * The objects of the bed, tried on the desk (ARCHITECTURE §9.7), with the player's pointer: what each does on Gotchii and with the other
  * things, what is saved, the resets, the pictures of both renderers. Every package real, at both sizes.
  * bun scripts/check-bed.mjs [blanket]
  */
