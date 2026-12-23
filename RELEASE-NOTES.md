@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · No playing under the blanket
+
+- With the blanket over all of him, Gotchii leaves his game controller alone. Before, he reached for it through the cloth.
+
+Known rough edges: on the pillow he does not play either, even with the controller in front of him. Checked in a desktop Chrome at desktop and phone sizes.
+
 ## 2026-12-23 · Game controllers
 
 - Two old game controllers: a grey one for you, and a green one, bitten, for Gotchii. They belong on the rug by the door; until it exists, put them on the desk with the debug panel (H), "Objects to try", or with `?spawn=controller,controller-2` in the address.
