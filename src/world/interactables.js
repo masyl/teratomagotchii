@@ -18,7 +18,8 @@ export function createInteractables() {
     list: () => [...things.values()],
     /**
      * The nearest pick sphere the ray hits → { it, point, distance } or null. `filter(it)` false skips one. What sits in a
-     * slot of another thing (ARCHITECTURE §8.2) counts before that thing, whose sphere may be around it.
+     * slot of another thing (ARCHITECTURE §8.2) counts before that thing, whose sphere may be around it. A flat thing says with `meets(ray)` whether the ray
+     * meets it at all.
      */
     pick(ray, filter = null) {
       const hits = [];
@@ -26,7 +27,7 @@ export function createInteractables() {
         if (filter && !filter(it)) continue;
         it.pickCenter(sphere.center);
         sphere.radius = it.pickRadius;
-        if (!ray.intersectSphere(sphere, hit)) continue;
+        if (!ray.intersectSphere(sphere, hit) || (it.meets && !it.meets(ray))) continue;
         hits.push({ it, point: hit.clone(), distance: hit.distanceTo(ray.origin) });
       }
       const hosts = new Set(hits.map(({ it }) => it.slot?.split('.')[0]));

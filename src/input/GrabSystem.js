@@ -55,8 +55,10 @@ const signOf = (side) => (side === 'left' ? -1 : 1);
 const dipsIn = (hold, it) => hold.it.def?.takes?.from === it.id;
 /** Part of the scene, like the lamp: a free hand touches it, and no tool has a use there. */
 const isFixture = (it) => it.kind === 'fixture';
+/** A pen in the hand, on a thing that can be drawn on. */
+const drawsOn = (hold, it) => !!(it.drawable && hold.it.def?.use?.draws);
 /** Whether the thing of `hold` does something to `it` when it is brought into contact. */
-const worksOn = (hold, it) => dipsIn(hold, it) || !!(it.touch && hold.it.def?.use);
+const worksOn = (hold, it) => dipsIn(hold, it) || drawsOn(hold, it) || !!(it.touch && hold.it.def?.use);
 
 export class GrabSystem {
   constructor(game, { modes, holds, aim }) {
@@ -667,6 +669,12 @@ export class GrabSystem {
   }
 
   carryPair(hold, { it, ray, point, exact }, press) {
+    if (press?.kind === 'tool' && hold.it.def.use?.above) {
+      // Flat on top of it, as high as that is now.
+      const { x, z } = press.it.object3D.position;
+      this.aimPair(hold, new THREE.Vector3(x, press.it.crown() + hold.it.def.rest - SINK.tool, z));
+      return;
+    }
     if (press?.kind === 'tool') {
       // A cloth between the hands: its middle on the skin, one hand on each side.
       const contact = this.aim.surface(press.it, ray);

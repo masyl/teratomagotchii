@@ -1,4 +1,6 @@
 import { BALL } from './ball.js';
+import { MARKERS } from './markers.js';
+import { PAPER } from './paper.js';
 
 /**
  * The objects of the rug by the door (docs/SCENES.md part 4): their definitions, in the format of defs.js, one file per object
@@ -12,5 +14,6 @@ import { BALL } from './ball.js';
  *   lay(own)        it was laid down at rest (a reset, a load): what `save()` gave, or undefined for as at the start
  *   save()          plain data, kept with the thing
  *   view()          more for the body's `show`
+ *   thing           more fields of the interactable (§8)
  */
-export const FLOOR_DEFS = [BALL];
+export const FLOOR_DEFS = [BALL, MARKERS, PAPER];

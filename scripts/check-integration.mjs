@@ -1409,6 +1409,7 @@ async function suite(h, size, narrow) {
         return out;
       });
     });
+    if (narrow) s.rolled[0] = true; // the desk is so full there that it may only bounce from thing to thing (check-ball rolls it at both sizes)
     assert.deepEqual([s.here, s.held, s.button, s.rolled, s.bounced, s.gone], [true, 'ball', ['Roll it to him', true], [true, true, true, true], [true, true, null], true], JSON.stringify(s));
     assert(s.squares >= 1, JSON.stringify(s));
   });
@@ -1455,6 +1456,61 @@ async function suite(h, size, narrow) {
     assert.deepEqual([reset.period, reset.daylight, reset.isDevice], ['night', 0, true]);
     await g(() => play.fresh('right'));
     return { night: before.light, noon: noon.light };
+  });
+
+  await check(`43 he sits on the pillow, and on the table again when it is taken away${tag}`, async () => {
+    const s = await g(async (game) => {
+      play.fresh('both');
+      const him = game.interactables.get('gotchii');
+      const there = game.objects.spawn('pillow');
+      if (!him.slot) {
+        play.tap('gotchii');
+        play.tap('pillow');
+      }
+      game.time.advance(2);
+      const sat = [him.slot, him.object3D.position.y > 8];
+      game.objects.unspawn('pillow');
+      game.time.advance(2);
+      return { there, sat, after: [him.slot, him.object3D.position.y < 6.1, game.objects.list.length] };
+    });
+    assert.deepEqual(s, { there: true, sat: ['pillow.seat', true], after: [null, true, 6] });
+  });
+
+  await check(`47 the markers: a line on the paper; a line on him is dirt, and the wet sponge takes it off${tag}`, async () => {
+    const s = await g((game) => {
+      const out = {};
+      play.fresh('right');
+      out.here = [game.objects.spawn('markers'), game.objects.spawn('paper')];
+      // What is in the way of the paper on an upright screen goes where it can.
+      const [paper, markers, brush, towel, spoon] = ['paper', 'markers', 'brush', 'towel', 'spoon'].map((id) => game.objects.get(id));
+      spoon.onRelease({ spot: { slot: 'bowl.mush' } });
+      towel.onRelease({ spot: { slot: 'basin.edge' } });
+      brush.spot = paper.spot = markers.spot = null;
+      paper.onRelease({ spot: game.placement.find(paper, { x: 6, z: 12 }) });
+      markers.onRelease({ spot: game.placement.find(markers, { x: 0, z: 9 }) });
+      brush.onRelease({ spot: game.placement.find(brush, { x: 14, z: -2 }) });
+      game.time.advance(1.5);
+      play.tap('markers');
+      play.rub('paper', 1);
+      out.marks = paper.own.save().marks.replace(/\./g, '').length;
+      play.rub('gotchii', 1.5, 20);
+      out.held = game.controls.holding('right')?.id;
+      const drawn = [game.gotchii.ink, game.gotchii.care.dirt];
+      out.dirty = drawn[0] > 5 && drawn[1] > 0.005;
+      game.controls.drop('right');
+      game.time.advance(1);
+      play.tap('sponge');
+      play.tap('basin');
+      play.rub('gotchii', 6, 30);
+      out.washed = game.gotchii.ink < drawn[0] / 2;
+      out.errors = game.debug.errors;
+      for (const id of ['markers', 'paper']) game.objects.unspawn(id);
+      play.fresh('right');
+      out.ink = game.gotchii.ink;
+      return out;
+    });
+    assert.deepEqual([s.here, s.held, s.dirty, s.washed, s.errors, s.ink], [[true, true], 'markers', true, true, [], 0], JSON.stringify(s));
+    assert(s.marks > 5, JSON.stringify(s));
   });
 
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {

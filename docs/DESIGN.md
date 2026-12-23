@@ -303,6 +303,18 @@ Decisions taken (all provisional):
 3. **Suddenly** = 15 cm away from him within half a second.
 4. **Fatigue** falls 1.6 times faster when he is covered and inside-out. Draped, it changes only how he behaves, because fatigue only falls inside-out.
 
+### 14.2 Pillow, 2026-12-23
+
+From SCENES.md: "A seat, a wall, a gentle squash." "Sat on it he is higher and calmer. Pressed on him (gently) he flattens and springs back." With the blanket: "A fort or a nest: Gotchii inside is hidden from the room, the surest sleep."
+
+Decisions taken (all provisional):
+
+1. **Pointing at him with the pillow in the hands presses it on him.** To put him on it, he is lifted onto it.
+2. **Too hard** = pressed for longer than 2.4 s.
+3. **The nest** is made by covering him while he sits on the pillow. Fatigue falls 2.2 times faster there, against 1.6 under the blanket alone.
+4. **A wall** is not built: nothing pushes or leans on things yet.
+5. **On a phone** the pillow goes under him, since the desk has no room for both.
+
 ## 15. The rubber ball, 2026-12-23
 
 The words it was built from (docs/SCENES.md, 5.1):
@@ -333,13 +345,29 @@ Decisions taken for release R.1 (all provisional):
 2. **The window left the wall behind the desk**, since the room has one window and it is in a wall of its own. The shelf and the corkboard moved from the old
    side walls to the wall of the desk; a planet poster and two small drawings joined them. The desk now ends in the view, with drawers and side boards under it.
 3. **The view of the desk is the same**: the same eye, the same looks to the sides, the same light on the table and on Gotchii.
-4. **The curtains are open** on roofs; what is seen there and the light that comes in follow the time of day (§17).
+4. **The curtains are open** on roofs; what is seen there and the light that comes in follow the time of day (§18).
 5. **The bulb stays over the desk**, on a long cord, with its 30 W: the far end of the room, with the bed, is quite dark.
 6. **Two free places on the walls**: for the calendar, low over the desk between the pencils and the radio; for the thermostat and the light switches, beside the door on the side
    of its handle.
 7. **The bulb can be switched**, but nothing on the screen does it yet; "Reset › Scene" lights it.
 
-## 17. Daylight and the time of day, 2026-12-23
+## 17. The markers, 2026-12-23
+
+The words they were built from (docs/SCENES.md, parts 4 and 5.1):
+
+> Draw on paper, on the photos, on him.
+
+> Draw on him: it is funny, and it is dirt that must be washed off.
+
+Decisions taken (all provisional):
+
+1. **Four markers in a rubber band**, one object: blue, red, green, black. The action button opens the next one.
+2. **Paper is an object of its own**, a few sheets; the photos come with the camera. In the hand, its button takes a new sheet. The old drawing is gone.
+3. **Ink is dirt**: it raises his dirt by how much of him is covered, by a half at most. Only the wet sponge takes it off, where it rubs, and he is not clean while some is left.
+4. **It stays inside-out**: turned, he hides it, and it is there when he comes back.
+5. **He squirms** and makes small sounds under the tip. Whether he likes it stays open; mood does not exist yet.
+
+## 18. Daylight and the time of day, 2026-12-23
 
 The owner's words (verbatim, 2026-12-22; the whole request is in [ROOM.md](ROOM.md)):
 

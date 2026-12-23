@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../palette.js';
 import { clamp, lerp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
+import { createInk } from './ink.js';
 import { BUMPS, PUCKER, RADIUS, bell, direction, makeAnchor } from './shape.js';
 
 /** Gotchii's two bags, the outer skin and the smooth lining: low-poly balls that follow the shape. */
@@ -82,6 +83,7 @@ function createBag({ shape, lining, map }) {
   return {
     mesh,
     anchors,
+    faces,
     update() {
       for (const anchor of anchors) shape.surface(anchor);
       cornerOf.forEach((index, i) => {
@@ -95,7 +97,7 @@ function createBag({ shape, lining, map }) {
     paint(colour) {
       const c = new THREE.Color();
       faces.forEach((middle, f) => {
-        colour(middle, c.setRGB(1, 1, 1));
+        colour(middle, c.setRGB(1, 1, 1), f);
         for (let k = 0; k < 3; k++) c.toArray(paintAt, (f * 3 + k) * 3);
       });
     },
@@ -125,6 +127,7 @@ export function createBody(shape, { blotches, eyes, tones }) {
     shape, lining: true,
     map: speckled(PALETTE.lining, between(PALETTE.lining, '#ffffff', 0.12), between(PALETTE.lining, PALETTE.liningDark, 0.4), 5, 8, 5),
   });
+  const ink = createInk(skin.faces);
   const group = new THREE.Group();
   group.add(skin.mesh, lining.mesh);
 
@@ -163,20 +166,21 @@ export function createBody(shape, { blotches, eyes, tones }) {
 
   function paint({ dirt, fatigue }, wet, grossness) {
     const knot = !shape.turning || !shape.toLining || shape.turn > 0.8 ? 1 : 0;
-    const key = [knot, dirt, fatigue, wet, grossness].map((v) => Math.round(v * 40)).join();
+    const key = [knot, dirt, fatigue, wet, grossness].map((v) => Math.round(v * 40)).concat(ink.version).join();
     if (key === painted) return;
     painted = key;
     headMaterial.color.copy(tones.head);
     const damp = 1 - 0.16 * wet;
     // Grime covers the field from its highest spots down.
     const line = lerp(1.02, 0.44, dirt);
-    skin.paint((dir, c) => {
+    skin.paint((dir, c, face) => {
       c.copy(plainSkin(dirt, grossness));
       for (const bag of bags) c.lerp(tones.bag, clamp(fatigue * 1.1 * bell(dir, bag.dir, bag.width)));
       if (grossness > BUMP_FROM) for (const [centre, , width] of BUMPS) c.lerp(tones.bump, 0.75 * grossness * bell(dir, centre, width * 1.6));
       const field = grimeField(dir);
       if (dirt > 0.04 && field > line) c.lerp(field > line + 0.09 ? tones.grime : tones.grimeEdge, 0.85);
       for (const { dir: centre, angle } of blotches) if (dir.dot(centre) > Math.cos(angle)) c.lerp(tones.hair, 0.72);
+      ink.over(face, c);
       c.multiplyScalar(damp / PLAIN);
     });
     lining.paint((dir, c) => {
@@ -193,6 +197,8 @@ export function createBody(shape, { blotches, eyes, tones }) {
 
   return {
     group,
+    /** What the markers left on his skin (ink.js). */
+    ink,
     repaint: () => void (painted = ''),
     anchors: { skin: skin.anchors, lining: lining.anchors },
     /** The skin's plain colour now, for the lids. */

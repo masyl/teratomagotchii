@@ -41,12 +41,15 @@ export const CARE = {
        * handed to gotchii.soothe, which changes nothing.
        */
       blanket: { settles: 0.85, soothes: { warmth: 1 / 60, mood: 1 / 120 } },
+      pillow: { settles: 0.5, soothes: { mood: 1 / 120 } },
     },
     /** How fast he settles, and comes out of it, 1/s. */
     settling: 0.9,
     waking: 1.6,
     /** Fatigue falls this many times faster inside-out. */
-    rest: { covered: 1.6 },
+    rest: { covered: 1.6, nest: 2.2 },
+    /** The pillow pressed on him too hard, per second. */
+    tooHard: { mood: -1 / 30 },
   },
 
   /** What a care gesture does: the state it lowers, and how his body answers at that point. */
@@ -57,7 +60,12 @@ export const CARE = {
     brush: { lowers: 'tangle', insideOut: false, dent: 0.35, sway: 4 },
     /** Play costs him: it raises a state. */
     play: { raises: 'fatigue', insideOut: false, dent: 0, sway: 0 },
+    /** A marker: how much dirt comes of it is in `ink`. */
+    draw: { raises: 'dirt', insideOut: false, dent: 0.25, sway: 1.6 },
   },
+
+  /** Marker on his skin: the dirt of each inked triangle, and the most that all of it makes. No washing brings his dirt under it. */
+  ink: { each: 0.0016, most: 0.5 },
 
   /** How hard he answers a hand. Dents in cm, kicks in spring units per second. */
   reactions: {
@@ -67,6 +75,8 @@ export const CARE = {
     grab: { kick: 1.8, droop: 0.07 },
     /** Narrowest and widest he gets between two hands, as a share of his own width. */
     squeeze: { min: 0.56, max: 1.18 },
+    /** Something soft pressed on him from above: how much of his height goes, gently and too hard, and how he springs back. */
+    squash: { gentle: 0.3, hard: 0.4, spring: 5 },
     startle: { kick: 6, sway: 3 },
     landing: { perSpeed: 0.07, max: 8 },
     /** Something hits him: `perSpeed` of its speed, cm/s, up to `max`; `answer`: how he jerks back at it. */

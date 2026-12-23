@@ -178,6 +178,25 @@ export const EFFECTS = {
       rustle(v, t + 0.02, 5, 0.26, 0.8 * loud, pitch * 0.55);
     },
   },
+  // Feathers in cotton: soft and dull, and it sighs when it is pressed.
+  'pillow.grab': {
+    gain: 1.1,
+    build(v, t, { pitch }) {
+      puff(v, t, 'brown', 1.1, 0.03, 0.16, { type: 'lowpass', from: 420 * pitch, to: 160 });
+      rustle(v, t + 0.02, 4, 0.2, 0.6, pitch * 0.9);
+    },
+  },
+  'pillow.land': {
+    gain: 1.1,
+    build: (v, t, { strength, pitch }) => puff(v, t, 'brown', 1.9 * impact(strength), 0.012, 0.22, { type: 'lowpass', from: 340 * pitch, to: 80 }),
+  },
+  'pillow.press': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      puff(v, t, 'pink', 0.6, 0.12, 0.4, { from: 700 * pitch, to: 260 * pitch, Q: 0.8 });
+      rustle(v, t, 3, 0.3, 0.4, pitch * 0.8);
+    },
+  },
   'brush.grab': {
     gain: 0.5,
     build(v, t, { pitch }) {
@@ -311,6 +330,20 @@ export const EFFECTS = {
     build(v, t, { pitch, rough, muffled }) {
       squish(v, t, 0.6, pitch * 1.3);
       squeak(v, t + 0.02, { hertz: 680 * pitch, seconds: 0.09, loud: 0.55, bend: 1.45, rough, muffled });
+    },
+  },
+  'gotchii.squash': {
+    gain: 0.75,
+    build(v, t, { pitch, rough }) {
+      squish(v, t + 0.05, 0.7, pitch * 0.7);
+      squeak(v, t + 0.1, { hertz: 300 * pitch, seconds: 0.4, loud: 0.4, bend: 0.8, rough, muffled: true });
+    },
+  },
+  'gotchii.spring': {
+    gain: 0.8,
+    build(v, t, { strength, pitch, rough, muffled }) {
+      ping(v, t, 240 * pitch, 0.35 * strength, 0.12, { from: 0.6 });
+      squeak(v, t + 0.03, { hertz: 520 * pitch, seconds: 0.14, loud: lerp(0.3, 0.5, strength), bend: 1.5, rough, muffled });
     },
   },
   'gotchii.startle': {

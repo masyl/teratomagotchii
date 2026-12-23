@@ -95,7 +95,7 @@ export function createPlacement(game) {
 
   /**
    * Whether a hand could no longer point at the middle of one of two things standing there, because the other is before
-   * it: `a` and `b` are { x, y, z, r }, middle and pick radius. Each must be found by the ray to its own middle.
+   * it: `a` and `b` are { x, y, z, r }, middle and pick radius (a flat thing says how little it is in the way: `footprint.bulk`). Each must be found by the ray to its own middle.
    */
   function hides(a, b) {
     const blocked = (back, near) => {
@@ -108,7 +108,7 @@ export function createPlacement(game) {
     };
     return blocked(a, b) || blocked(b, a);
   }
-  const ballOf = (it, { x, z }) => ({ x, y: it.footprint.middle ?? 0, z, r: it.pickRadius });
+  const ballOf = (it, { x, z }) => ({ x, y: it.footprint.middle ?? 0, z, r: it.footprint.bulk ?? it.pickRadius });
 
   const placement = {
     /**
@@ -128,7 +128,11 @@ export function createPlacement(game) {
       ray.origin.fromArray((game.scenes.current.def?.camera ?? game.config.camera).position);
       const others = interactables.list().flatMap((other) => {
         const spot = other !== it && (!only || only(other)) ? standing(other) : null;
-        return spot ? [ballOf(other, spot)] : [];
+        if (spot) return [ballOf(other, spot)];
+        // Gotchii on the pillow stands on no square, and is in the way of the eye all the same.
+        if (other === it || other.kind !== 'gotchii' || !other.slot || (only && !only(other)) || game.slots.hosts(other).some((host) => host === it || host.heldBy.length)) return [];
+        other.pickCenter(front);
+        return [{ x: front.x, y: front.y, z: front.z, r: other.pickRadius }];
       });
       for (const place of also ?? []) others.push(ballOf(place.it, place.spot));
       let best = null;

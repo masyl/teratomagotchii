@@ -234,8 +234,7 @@ export function createSeparation(game, { holds, grabs }) {
     let placing = false;
     const add = (it) => {
       if (!it) return;
-      const host = slots.hostOf(it) ?? it;
-      for (const thing of [it, host, ...slots.guests(host)]) things.add(thing);
+      for (const thing of slots.stack(it)) things.add(thing);
     };
     for (const task of grabs.tasks) {
       if (!task.sides.some((side) => sides.includes(side))) continue;
@@ -252,6 +251,8 @@ export function createSeparation(game, { holds, grabs }) {
       add(press.it);
       tight = true;
       together ||= press.sides.length === 2;
+      // Flat on top of it, both hands: that is where they belong.
+      if (press.kind === 'tool' && holds.of(sides[0])?.it.def?.use?.above) contact = true;
       if (sides.length === 1 && (press.kind === 'tool' || press.points[sides[0]])) {
         contact = true;
         if (press.kind === 'tool' && press.it.def?.opening) container = press.it;
