@@ -239,6 +239,9 @@ export const STRINGS = {
     'action.comb.part': 'Comb: parting',
     'action.comb.spike': 'Comb: spikes',
     'action.comb.flat': 'Comb: flat',
+    'object.scissors': 'Hair scissors',
+    'held.scissors': 'the hair scissors',
+    'action.snip': 'Snip',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -476,5 +479,8 @@ export const STRINGS = {
     'action.comb.part': 'Peigne : raie',
     'action.comb.spike': 'Peigne : en pics',
     'action.comb.flat': 'Peigne : à plat',
+    'object.scissors': 'Ciseaux à cheveux',
+    'held.scissors': 'les ciseaux à cheveux',
+    'action.snip': 'Couper',
   },
 };

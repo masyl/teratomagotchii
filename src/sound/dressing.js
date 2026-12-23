@@ -116,6 +116,40 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
       squeak(v, t + 0.09, { hertz: 700 * pitch, seconds: 0.1, loud: 0.5, bend: 1.6, rough, muffled });
     },
   },
+  // --- The scissors ---
+  'scissors.grab': {
+    gain: 0.8,
+    build(v, t, { pitch }) {
+      strike(v, t, 2100 * pitch, 0.2, METAL);
+      strike(v, t + 0.05, 1500 * pitch, 0.14, WOOD);
+    },
+  },
+  'scissors.land': {
+    gain: 0.8,
+    build(v, t, { strength, pitch }) {
+      const loud = impact(strength);
+      strike(v, t, 1700 * pitch, 0.22 * loud, METAL);
+      strike(v, t + 0.04, 900 * pitch, 0.25 * loud, WOOD);
+    },
+  },
+  /** Two blades along each other, and shut. */
+  'scissors.snip': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      puff(v, t, 'white', 0.8, 0.05, 0.03, { from: 3200 * pitch, to: 6200 * pitch, Q: 2 });
+      strike(v, t + 0.075, 3100 * pitch, 0.16, METAL);
+      puff(v, t + 0.075, 'white', 0.8, 0.001, 0.02, { from: 4800 * pitch, Q: 1.2 });
+    },
+  },
+  /** Through thick wool. */
+  'hat.cut': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      for (const at of [0, 0.16]) puff(v, t + at, 'pink', 1.3, 0.05, 0.05, { from: 900 * pitch, to: 2400 * pitch, Q: 1.4 });
+    },
+  },
+  /** Wiped off the table. */
+  'tufts.sweep': { gain: 1, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.9, 0.05, 0.1, { from: 1500 * pitch, to: 2600 * pitch, Q: 0.8 }) },
   // --- What he does in them ---
   /** The dark comes: a breath in, and it stays in. */
   'gotchii.freeze': {

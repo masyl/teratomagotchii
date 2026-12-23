@@ -2,6 +2,17 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The hair scissors
+
+- Hair scissors with orange rings lie before the wardrobe mirror, at the back. Press them on Gotchii's hair and they snip, again and again; the button (or F) snips once. On his skin they cut nothing.
+- Cut hair falls on him, which is dirt, and on the table around him. Wipe it off the table with a bare hand held down, or go over it with the sponge, the towel or the brush. The hand fan blows it away. Hair left lying near him makes him dirtier.
+- Short hair tangles much slower.
+- It grows back in about ten minutes, and some of it comes up beside where it was.
+- Press the scissors on the wool hat: two holes for his eyes. Pull it down over his face then, and he looks out. Only "Reset › Scene" brings a whole hat.
+- The haircut and the hair on the table are still there when you come back another day.
+
+Known rough edges: the hand hides part of his head while it cuts. On a phone his head is small, so a single patch is hard to aim at. The sock cannot be cut: it has its hole already. Nobody has heard the sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
+
 ## 2026-12-23 · The comb
 
 - A pink comb lies before the wardrobe mirror. Rub it over Gotchii's hair to give him a style: a parting, spikes, or flat. The button (or F) changes which.

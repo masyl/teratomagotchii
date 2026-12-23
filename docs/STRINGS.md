@@ -240,3 +240,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `action.comb.part` | Comb: parting | Peigne : raie |
 | `action.comb.spike` | Comb: spikes | Peigne : en pics |
 | `action.comb.flat` | Comb: flat | Peigne : à plat |
+| `object.scissors` | Hair scissors | Ciseaux à cheveux |
+| `held.scissors` | the hair scissors | les ciseaux à cheveux |
+| `action.snip` | Snip | Couper |

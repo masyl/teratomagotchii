@@ -3,7 +3,8 @@ import { clamp, lerp } from '../util/math.js';
 import { mulberry32 } from '../util/rng.js';
 import { worldMaterial } from '../util/pixelTexture.js';
 import { createHairdo } from './hairdo.js';
-import { direction, makeAnchor } from './shape.js';
+import { CARE } from './careConfig.js';
+import { direction, makeAnchor, updateAnchor } from './shape.js';
 
 /** Three blotches of hair: fat bent locks that stand up when brushed and hang in clumps when tangled. */
 
@@ -32,6 +33,10 @@ export function createHair(shape, tones) {
       const dir = blotch.dir.clone().multiplyScalar(Math.cos(out)).addScaledVector(spread, Math.sin(out)).normalize();
       locks.push({
         dir,
+        /** Where it was at the start; how long it is, 0..1 of that; it has come up in another place since it was cut. */
+        first: dir.clone(),
+        long: 1,
+        strayed: false,
         anchor: makeAnchor(dir),
         spread: spread.multiplyScalar(0.25 + 0.5 * (out / blotch.angle)),
         jitter: new THREE.Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5),
@@ -86,8 +91,68 @@ export function createHair(shape, tones) {
     }
   };
 
+  /** Puts a lock on another spot of his skin. */
+  function plant(lock, dir) {
+    lock.dir.copy(dir);
+    lock.anchor.dir.copy(dir);
+    updateAnchor(lock.anchor);
+  }
+  /** One that was cut to the skin may come up a little outside its patch. */
+  function stray(lock) {
+    const { from, to } = CARE.scissors.strays;
+    const { dir: centre, angle } = BLOTCHES[lock.blotch];
+    v.copy(lock.first).addScaledVector(centre, -lock.first.dot(centre)).normalize();
+    // Up and back: never into his face.
+    if (v.z > 0) v.z *= -1;
+    v.addScaledVector(centre, -v.dot(centre)).normalize();
+    const out = angle + lerp(from, to, rng()) * DEG;
+    plant(lock, e1.copy(centre).multiplyScalar(Math.cos(out)).addScaledVector(v, Math.sin(out)).normalize());
+    lock.strayed = true;
+  }
+
   return {
     mesh,
+    /** The scissors close at `dir`: the locks there are shorter. → how much hair came off, 1: a whole patch of it */
+    trim(dir) {
+      const { reach, leaves, least, strays } = CARE.scissors;
+      let cut = 0;
+      for (const lock of locks) {
+        if (lock.dir.angleTo(dir) > reach * DEG) continue;
+        const was = lock.long;
+        lock.long = Math.max(least, was * leaves);
+        cut += (was - lock.long) / 6;
+        if (lock.long === least && was > least && !lock.strayed && rng() < strays.share) stray(lock);
+      }
+      return cut;
+    },
+    /** How long all of it is, 0..1. */
+    get long() {
+      return locks.reduce((sum, { long }) => sum + long, 0) / locks.length;
+    },
+    grow(dt) {
+      for (const lock of locks) lock.long = Math.min(1, lock.long + dt / CARE.scissors.grows);
+    },
+    /** All of it again, where it was. */
+    whole() {
+      for (const lock of locks) {
+        Object.assign(lock, { long: 1, strayed: false });
+        plant(lock, lock.first);
+      }
+    },
+    /** What is not as at the start: [which, long, x, y, z of where it is now]. */
+    save: () => locks.flatMap(({ long, strayed, dir }, i) => (long < 1 || strayed ? [[i, +long.toFixed(3), ...(strayed ? dir.toArray().map((n) => +n.toFixed(3)) : [])]] : [])),
+    load(data) {
+      this.whole();
+      if (!Array.isArray(data)) return;
+      for (const [i, long, ...at] of data) {
+        if (!locks[i] || !Number.isFinite(long)) continue;
+        locks[i].long = clamp(long, CARE.scissors.least, 1);
+        if (at.length === 3 && at.every(Number.isFinite)) {
+          plant(locks[i], v.fromArray(at).normalize());
+          locks[i].strayed = true;
+        }
+      }
+    },
     /** What the comb made of it (hairdo.js). */
     hairdo,
     /** `sway`: how far the tips trail, cm (object frame); `wind` (0..1 long, object frame): they stream with it, and flutter; `covered` 0..1: something lies over his head; `veil`: over all of him. */
@@ -99,9 +164,9 @@ export function createHair(shape, tones) {
       material.color.copy(tones.hair).lerp(tones.matted, clamp(tangle * 0.85 + wet * 0.3));
       for (const anchor of middles) shape.surface(anchor);
       for (const lock of locks) {
-        const { anchor, spread, jitter, length, top, blotch, mid, tip } = lock;
+        const { anchor, spread, jitter, length, top, blotch, mid, tip, long } = lock;
         const { position: root, normal } = shape.surface(anchor);
-        const reach = length * anchor.size * (top ? 1 - 0.8 * covered : 1) * (1 - 0.95 * veil);
+        const reach = length * long * anchor.size * (top ? 1 - 0.8 * covered : 1) * (1 - 0.95 * veil);
         fall.copy(DOWN).addScaledVector(normal, -DOWN.dot(normal));
         if (fall.lengthSq() < 0.04) fall.copy(spread);
         fall.normalize();
@@ -133,14 +198,14 @@ export function createHair(shape, tones) {
         for (const { tip } of members) middle.addScaledVector(tip, 1 / members.length);
         for (const { tip } of members) tip.lerp(middle, 0.75 * tangle);
       }
-      locks.forEach(({ anchor, mid, tip }, l) => {
+      locks.forEach(({ anchor, mid, tip, long }, l) => {
         const o = l * VERTS;
         along.subVectors(tip, anchor.position).normalize();
         e1.crossVectors(along, anchor.normal);
         if (e1.lengthSq() < 1e-3) e1.set(1, 0, 0);
         e1.normalize();
         e2.crossVectors(along, e1);
-        const width = lerp(0.6, 0.66, tangle) * anchor.size;
+        const width = lerp(0.6, 0.66, tangle) * anchor.size * (0.55 + 0.45 * long);
         v.copy(anchor.position).addScaledVector(anchor.normal, -0.3 * anchor.size);
         ring(o, middle.copy(v), width);
         ring(o + 3, mid, width * lerp(1.05, 0.85, tangle));
