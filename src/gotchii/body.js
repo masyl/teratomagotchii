@@ -163,8 +163,8 @@ export function createBody(shape, { blotches, eyes, tones }) {
   const skinTint = new THREE.Color();
   /** The skin between its stains. */
   const plainSkin = (dirt, grossness, heat) => skinTint.copy(tones.base).lerp(tones.sallow, 0.6 * dirt + 0.15 * grossness).lerp(tones.flush, 0.55 * heat);
-  /** Where warmth shows most. */
-  const cheeks = [direction(-34, 4), direction(38, 8)];
+  /** Where warmth shows most: patches of another lightness, so that Toma's eyes see them too. They grow with it. */
+  const cheeks = [direction(-36, 10), direction(42, 14)];
 
   function paint({ dirt, fatigue }, wet, grossness, heat) {
     const knot = !shape.turning || !shape.toLining || shape.turn > 0.8 ? 1 : 0;
@@ -177,7 +177,7 @@ export function createBody(shape, { blotches, eyes, tones }) {
     const line = lerp(1.02, 0.44, dirt);
     skin.paint((dir, c, face) => {
       c.copy(plainSkin(dirt, grossness, heat));
-      for (const cheek of cheeks) c.lerp(tones.flush, clamp(heat * bell(dir, cheek, 0.07)));
+      if (heat > 0.15) for (const cheek of cheeks) if (bell(dir, cheek, 0.045) > lerp(0.95, 0.4, heat)) c.lerp(tones.blush, 0.92);
       for (const bag of bags) c.lerp(tones.bag, clamp(fatigue * 1.1 * bell(dir, bag.dir, bag.width)));
       if (grossness > BUMP_FROM) for (const [centre, , width] of BUMPS) c.lerp(tones.bump, 0.75 * grossness * bell(dir, centre, width * 1.6));
       const field = grimeField(dir);

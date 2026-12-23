@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Blushing cheeks
+
+- When the hot-water bottle warms Gotchii, patches now grow on his cheeks. The pink alone could hardly be seen with Toma's eyes, the view the game starts in.
+
+Known rough edges: with Toma's eyes the patches are only darker, or paler on a dark skin, and could be taken for dirt.
+
 ## 2026-12-23 · Hot-water bottle
 
 - Toma's own red rubber bottle, for the bed to come. Try it on the desk with `?spawn=bottle`, or with "Objects to try" in the debug panel (H). It goes in one hand or in two.
