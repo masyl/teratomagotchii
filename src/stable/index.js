@@ -374,7 +374,8 @@ export function withStableRenderer(pipeline, game) {
   function renderStable() {
     // The things are looked up in every frame: a scene or a package adds and removes them when it likes.
     const { own, others } = ownThings(game.interactables.list(), world, ROOM.at(-1));
-    const objects = own.filter((it) => options[groupOf(it)]);
+    // With a close-up open the room is only its backdrop, and what stands in the close-up does not move over the screen.
+    const objects = pipeline.backdrop ? [] : own.filter((it) => options[groupOf(it)]);
     if (!parts || objects.length > parts.count) {
       drop();
       parts = make(ROOM.find((n) => n >= objects.length));
@@ -400,11 +401,8 @@ export function withStableRenderer(pipeline, game) {
 
     // The room and what has no grid of its own: as in the classic renderer.
     for (const it of objects) it.object3D.visible = false;
-    camera.layers.set(WORLD_LAYER);
-    renderer.setClearColor(0x000000, 1);
-    renderer.setRenderTarget(pipeline.sceneTarget);
     try {
-      renderer.render(world, camera);
+      pipeline._drawWorld();
     } finally {
       for (const it of objects) it.object3D.visible = true;
     }

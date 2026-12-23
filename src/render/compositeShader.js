@@ -9,13 +9,14 @@ const HEAD = /* glsl */ `
 precision highp float;
 precision highp sampler2D;
 
-uniform sampler2D tScene, tSceneDepth, tHands, tMarks;
+uniform sampler2D tScene, tSceneDepth, tHands, tMarks, tBack, tBackDepth;
 uniform vec2 uRes;
 uniform float uNear, uFar, uTime;
 uniform vec3 uFadeColor;
 uniform float uFade;
 uniform vec3 uMarkColor;
 uniform float uMarkStrength; // 0: nothing is marked
+uniform float uBack, uBackDim; // 1: a close-up is open and tBack holds the room behind it; how much of the room's light is gone
 
 out vec4 outColor;
 
@@ -69,10 +70,18 @@ bool markOutline(vec2 px, float depth) {
   }
   return false;
 }
+
+// The world at a pixel: tScene, or past an open close-up the room, dimmed.
+vec3 worldLook(vec2 px, float depth) {
+  if (uBack < 0.5 || depth < uFar * 0.99) return sceneLook(toDisplay(texelFetch(tScene, ivec2(px), 0).rgb), px, depth);
+  float far = uNear * uFar / (uFar - texelFetch(tBackDepth, ivec2(px), 0).r * (uFar - uNear));
+  return sceneLook(toDisplay(texelFetch(tBack, ivec2(px), 0).rgb), px, far) * (1.0 - uBackDim);
+}
+
 void main() {
   vec2 px = floor(gl_FragCoord.xy);
   float depth = sceneDepthAt(px);
-  vec3 c = sceneLook(toDisplay(texelFetch(tScene, ivec2(px), 0).rgb), px, depth);
+  vec3 c = worldLook(px, depth);
   if (uMarkStrength > 0.0 && markOutline(px, depth)) c = mix(c, uMarkColor, uMarkStrength);
   vec4 h = handLook(px, depth);
   c = mix(c, h.rgb, h.a);

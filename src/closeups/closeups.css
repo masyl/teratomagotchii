@@ -1,0 +1,12 @@
+/* In the upper corners of the panel; its place is written by frame.js. The rest of the look is the HUD's (src/ui/hud.css). */
+#hud .closeup-close {
+  position: absolute;
+  margin: 12px 0 0 -54px;
+}
+#hud .closeup-says {
+  position: absolute;
+  margin: 12px 0 0 12px;
+  padding: 12px;
+  background: var(--ink);
+  white-space: nowrap;
+}

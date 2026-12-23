@@ -89,7 +89,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.bowl` | Bowl of mush | Bol de purée |
 | `object.lamp` | Desk lamp | Lampe de bureau |
 | `object.radio` | Radio | Radio |
-| `object.radio-dial` | Radio dial | Bouton des postes |
 | `object.blanket` | Blanket | Couverture |
 | `held.blanket` | the blanket | la couverture |
 | `object.pillow` | Pillow | Oreiller |
@@ -160,6 +159,9 @@ the code holds; change both together. `{name}` is a placeholder.
 | `unit.px` | {n} px | {n} px |
 | `text.pair` | {label}: {value} | {label} : {value} |
 | `text.key` | {label} ({key}) | {label} ({key}) |
+| `closeup.close` | Close | Fermer |
+| `radio.off` | Off | Éteinte |
+| `radio.between` | Between two stations | Entre deux postes |
 | `time.label` | Time of day | Moment de la journée |
 | `time.now` | {period} · {time} | {period} · {time} |
 | `time.hours` | 12 | 24 |

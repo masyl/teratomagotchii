@@ -91,6 +91,8 @@ try {
       gotchii.flip(true);
       scenes.setLamp(false);
       game.sound.radio.set(true);
+      game.sound.radio.setDial(0.47);
+      game.sound.radio.setVolume(0.8);
       const him = game.interactables.get('gotchii');
       him.onRelease({ spot: game.placement.find(him, { x: 8, z: -20 }) });
       time.advance(4);
@@ -158,7 +160,7 @@ try {
 
   const broken = {
     'no data': { gotchii: { data: null }, objects: { data: undefined }, scene: { data: 7 }, radio: { data: null } },
-    'wrong numbers': { gotchii: { data: { care: { hunger: 'x' }, wet: NaN } }, objects: { data: { bowl: { spot: ['a', 1, 2], flags: {}, charge: 0 } } }, scene: { data: { id: 'attic' } }, radio: { data: { on: true, station: 'polka' } } },
+    'wrong numbers': { gotchii: { data: { care: { hunger: 'x' }, wet: NaN } }, objects: { data: { bowl: { spot: ['a', 1, 2], flags: {}, charge: 0 } } }, scene: { data: { id: 'attic' } }, radio: { data: { on: true, dial: 1.2, volume: 0.6 } } },
     'another version': { gotchii: { version: 0 }, objects: { version: 99 }, scene: { version: 'x' }, radio: { version: 0 } },
   };
   for (const [name, change] of Object.entries(broken)) {

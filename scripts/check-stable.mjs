@@ -66,7 +66,7 @@ try {
     }
 
     // --- The outline (ARCHITECTURE §5): one pixel of the thing's own grid around it, as in the classic renderer ---
-    for (const id of ['sponge', 'basin', 'gotchii', 'radio', 'radio-dial', 'lamp']) {
+    for (const id of ['sponge', 'basin', 'gotchii', 'radio', 'lamp']) {
       const o = await h.game((game, id) => {
         const { lab } = window;
         const { pipeline, hands } = game;
@@ -85,7 +85,7 @@ try {
         for (const part of parts) part.visible = true;
         return out;
       }, id);
-      const grid = { 'radio-dial': 'radio', lamp: 'screen' }[id] ?? id;
+      const grid = { lamp: 'screen' }[id] ?? id;
       check(o.on === grid && o.classic > 20 && Math.abs(o.stable / o.classic - 1) < 0.15, `outline of ${id}, on the grid ${o.on}: ${o.classic} pixels in classic, ${o.stable.toFixed(0)} in stable`);
     }
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
  * The desk radio (ARCHITECTURE §10, §11): what its stations make up, first as bare notes, an hour of each,
- * then through the real speaker offline on the audio clock; and the radio in the game, by mouse, by finger, from the menu,
- * after a reload and a reset. Nobody listens here: it measures. Shots: shots/radio-*.png.
+ * then through the real speaker offline on the audio clock; and the radio in the game, in its close-up by mouse and by finger
+ * (more of that: check-closeups.mjs), from the menu, after a reload and a reset. Nobody listens here: it measures. Shots: shots/radio-*.png.
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -152,12 +152,13 @@ for (const size of [[1280, 800], [390, 844]]) {
   const say = (name) => `${name} (${size.join('x')}, ${narrow ? 'finger' : 'mouse'})`;
   const p = await launch({ size, query: 'mode=right&footsteps=0&volume=1' });
   const ui = (name) => p.page.locator(`[data-ui="${name}"]`);
-  const state = () => p.game((game) => game.state().radio);
+  const state = () => p.game((game) => { const { on, station } = game.state().radio; return { on, station }; });
   const level = () => p.game((game) => game.sound.state().level);
   const rises = () => p.page.waitForFunction(() => window.__game.sound.state().level > 5e-3, null, { timeout: 5000 });
   const falls = () => p.page.waitForFunction(() => window.__game.sound.state().level < 1e-5, null, { timeout: 5000 });
+  /** A thing in the room, or a part of the close-up that is open. */
   const touch = async (id) => {
-    const { x, y } = await p.game((game, id) => game.debug.screenOf(id), id);
+    const { x, y } = await p.game((game, id) => game.debug.screenOf(game.closeups.current ? game.closeups.at(id) : id), id);
     const at = (type) => p.game((game, [type, x, y]) => game.debug.pointer(type, x, y, { pointerType: 'touch', pointerId: 5 }), [type, x, y]);
     if (narrow) await at('down');
     else {
@@ -177,18 +178,22 @@ for (const size of [[1280, 800], [390, 844]]) {
   try {
     await p.game((game) => game.time.resume());
 
-    await check(say('touching its body turns it on and off, and the sound follows'), async () => {
+    await check(say('a touch opens its close-up; the switch there turns it on and off, and the sound follows'), async () => {
       assert.deepEqual(await state(), { on: false, station: IDS[0] });
       await touch('radio');
+      await ui('closeup-close').waitFor();
+      assert.deepEqual([await p.game((game) => game.state().closeup), (await state()).on], ['radio', false]);
+      await touch('power');
       assert.equal((await state()).on, true);
       assert.equal(await p.game((game) => game.sound.played.at(-1)), 'radio.on');
       await rises();
       const heard = await level();
       assert(await p.game((game) => game.sound.radio.notes.length > 10));
       await p.shot(`radio-lit${tag}`);
-      await touch('radio');
+      await touch('power');
       assert.equal((await state()).on, false);
       await falls();
+      await p.game((game) => game.closeups.close({ now: true }));
       return { level: db(heard), holding: (await p.game((game) => game.state().controls.holding)).right };
     });
 
@@ -203,15 +208,16 @@ for (const size of [[1280, 800], [390, 844]]) {
     });
 
     if (IDS.length > 1) {
-      await check(say('touching its dial goes from station to station; each goes on while another one plays'), async () => {
+      await check(say('from station to station; each goes on while another one plays'), async () => {
         await touch('radio');
+        await ui('closeup-close').waitFor();
+        await touch('power');
         const before = await p.game((game, id) => game.sound.radio.now(id), IDS[0]);
         const since = Date.now();
         const seen = [];
         for (let i = 0; i < IDS.length; i++) {
-          await touch('radio-dial');
+          await p.game((game) => game.closeups.current.parts.find(({ id }) => id === 'tuning').act());
           seen.push((await state()).station);
-          assert.equal(await p.game((game) => game.sound.played.at(-1)), 'radio.dial');
           await p.page.waitForFunction((id) => window.__game.sound.radio.notes.at(-1)?.station === id, (await state()).station, { timeout: 4000 });
           await rises();
           await p.shot(`radio-${(await state()).station}${tag}`);
@@ -229,11 +235,11 @@ for (const size of [[1280, 800], [390, 844]]) {
         await rises();
         assert(await p.game((game) => game.sound.peak() < 1));
         assert.equal((await state()).station, IDS[23 % IDS.length]);
-        await touch('radio');
+        await touch('power');
         await falls();
         // Off, the dial still turns, in silence.
         await p.game((game) => game.sound.setEffects(false));
-        await touch('radio-dial');
+        await p.game((game) => (game.closeups.close({ now: true }), game.sound.radio.next()));
         assert.equal((await state()).station, IDS[24 % IDS.length]);
         assert((await level()) < 1e-5);
         await p.game((game) => (game.sound.setEffects(true), game.sound.radio.tune(game.sound.radio.stations[0])));
@@ -269,7 +275,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       const on = (await state()).on;
       await touch('radio');
       const { holding, targets } = await p.game((game) => game.state().controls);
-      assert.deepEqual([(await state()).on, holding.right, targets.right], [on, 'sponge', null]);
+      assert.deepEqual([(await state()).on, await p.game((game) => game.state().closeup), holding.right, targets.right], [on, null, 'sponge', null]);
       await p.game((game) => game.reset.scene());
       assert.deepEqual(await state(), { on: false, station: IDS[0] });
       await falls();

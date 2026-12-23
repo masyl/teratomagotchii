@@ -22,11 +22,14 @@ const drive = Float32Array.from({ length: 2049 }, (_, i) => {
  * clock()   the station's time now, s; it goes on when nobody listens
  * tuning    begin with the static of the dial
  * heard(n)  called for each note, with its time on the audio clock in `t`
+ * wire(params)  is given what the knobs move while it plays: { clear, loud }, the gains of the station and of the whole
  */
-export const radio = (station, { clock, tuning = false, heard = () => {} }) => (v) => {
+export const radio = (station, { clock, tuning = false, heard = () => {}, wire = () => {} }) => (v) => {
   const { ctx } = v;
   const set = new GainNode(ctx, { gain: 1, channelCount: 1, channelCountMode: 'explicit' });
   const box = v.filter('peaking', 1050, 0.9, 5);
+  const loud = v.gain(1);
+  const clear = v.gain(1);
   v.chain(
     set,
     v.filter('highpass', 90),
@@ -38,6 +41,7 @@ export const radio = (station, { clock, tuning = false, heard = () => {} }) => (
     v.filter('peaking', 2500, 5, 4), // something in there is loose
     v.filter('lowpass', 4600, 0.8),
     v.filter('lowpass', 6000, 0.6),
+    loud,
     v.pan(PAN),
     v.out,
   );
@@ -48,7 +52,8 @@ export const radio = (station, { clock, tuning = false, heard = () => {} }) => (
   for (const [hertz, loud] of [[120, 0.02], [180, 0.007], [240, 0.008], [360, 0.004]]) v.osc('sine', hertz).connect(v.gain(loud)).connect(air);
 
   const program = v.gain(1);
-  program.connect(set);
+  program.connect(clear).connect(set);
+  wire({ clear: clear.gain, loud: loud.gain });
   const start = ctx.currentTime + 0.02;
   if (tuning) {
     program.gain.setValueAtTime(0, start);
@@ -69,7 +74,25 @@ export const radio = (station, { clock, tuning = false, heard = () => {} }) => (
   });
 };
 
-/** Between two stations: noise that comes and goes in gusts, and the whistle of a carrier passing by. */
+/**
+ * What the dial finds between two stations, for createVoice: static in gusts, and the whistle of a carrier that falls as it comes nearer.
+ * `wire` is given { noise, loud, whistle, hertz }: the gains of the static, of the whole and of the whistle, and its pitch.
+ */
+export const between = (wire) => (v) => {
+  const loud = v.gain(1);
+  const noise = v.gain(0);
+  const whistle = v.gain(0);
+  const gusts = v.gain(0.6);
+  const band = v.filter('bandpass', 1600, 0.5);
+  v.chain(v.noise('white'), band, gusts, noise, v.filter('highpass', 380), v.filter('lowpass', 4600, 0.8), loud, v.pan(PAN), v.out);
+  const carrier = v.osc('sine', 1200);
+  v.chain(carrier, whistle, loud);
+  v.wander(band.frequency, 1000, 2600, [0.15, 0.6]);
+  v.wander(gusts.gain, 0.35, 1, [0.04, 0.16]);
+  wire({ noise: noise.gain, loud: loud.gain, whistle: whistle.gain, hertz: carrier.frequency });
+};
+
+/** On the way to a station that was chosen by its name: noise that comes and goes in gusts, and the whistle of a carrier passing by. */
 function crackle(v, to, t) {
   const end = t + STATIC.long;
   const gusts = v.gain(0);

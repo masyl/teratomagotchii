@@ -14,9 +14,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 const RIGHT = new THREE.Vector3(1, 0, 0);
 /** Pick spheres, cm. Around the lamp's head: its middle is up the shade from the opening. */
 const LAMP_HEAD = { middle: [0, 2.5, 0], radius: 6 };
-/** Around the radio's case, but for the dial, whose own sphere stands before it. */
-const RADIO_BODY = { middle: [-3, 5.5, 0], radius: 7.5 };
-const RADIO_DIAL = { middle: [0.6, 0, 2.5], radius: 4.4 };
+/** Around the radio's case. */
+const RADIO_BODY = { middle: [0, 5.5, 0], radius: 9 };
 const ease = easing('cubicInOut');
 /** Brightness of the hands at full day. */
 const HAND_BY_DAY = 0.95;
@@ -120,8 +119,7 @@ export function createScenes(game) {
   /** What can be touched there. The radio's state is the sound's, which is made later (ARCHITECTURE §11). */
   const fixturesOf = ({ lamp, radio }) => [
     fixture({ id: 'lamp', nameKey: 'object.lamp', part: lamp.head, ...LAMP_HEAD, outlined: lamp.group, onPoke: () => scenes.setLamp(!scenes.lampOn) }),
-    fixture({ id: 'radio', nameKey: 'object.radio', part: radio.group, ...RADIO_BODY, ownGrid: true, onPoke: () => game.sound.radio.toggle() }),
-    fixture({ id: 'radio-dial', nameKey: 'object.radio-dial', part: radio.dial, ...RADIO_DIAL, onPoke: () => game.sound.radio.next() }),
+    fixture({ id: 'radio', nameKey: 'object.radio', part: radio.group, ...RADIO_BODY, ownGrid: true }), // its touch opens its close-up (closeups/defs/radio.js)
   ];
 
   /** The hands take the light of the room, which the three lights of the world do not give them. */
@@ -243,8 +241,8 @@ export function createScenes(game) {
 
     update(dt) {
       look.sync();
-      const { stations, station, on } = game.sound.radio;
-      scenes.current.radio.show({ on, at: (stations.indexOf(station) + 0.5) / stations.length });
+      const { on, dial } = game.sound.radio;
+      scenes.current.radio.show({ on, at: dial });
       fit(scenes.current.def);
       if (turning) updateTurn(dt);
       if (cut) updateCut(dt);

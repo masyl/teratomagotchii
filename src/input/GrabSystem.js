@@ -118,6 +118,19 @@ export class GrabSystem {
     }
   }
 
+  /** A close-up drives the hands: nothing goes on here, and a button that is down when it closes is no new press. */
+  stand(intents, kinds) {
+    Object.assign(this, { dt: 0, intents, kinds, tasks: [] });
+    this.presses.clear();
+    this.down = new Set(this.groups().filter(({ intent }) => intent.press).flatMap(({ keys }) => keys));
+    for (const side of SIDES) {
+      this.targets[side] = this.landings[side] = this.spots[side] = null;
+      this.shakes[side] = 0;
+      this.shake(side, 0);
+      this.hover(side, null);
+    }
+  }
+
   /** The hand that refuses says so. */
   shake(side, dt) {
     const left = (this.shakes[side] = Math.max(0, this.shakes[side] - dt));
