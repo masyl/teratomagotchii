@@ -41,8 +41,8 @@ export class Pipeline {
       uNear: { value: 1 },
       uFar: { value: 1 },
       uTime: { value: 0 },
-      tBack: { value: this.backTarget.texture },
-      tBackDepth: { value: this.backTarget.depthTexture },
+      tBack: { value: null },
+      tBackDepth: { value: null },
       uBack: { value: 0 },
       uBackDim: { value: 0 },
       uFadeColor: { value: new THREE.Color(0, 0, 0) },
@@ -119,6 +119,9 @@ export class Pipeline {
     const { renderer, world, camera, backdrop } = this;
     renderer.setClearColor(0x000000, 1);
     this._uniforms.uBack.value = backdrop ? 1 : 0;
+    // Bound only when it is drawn: a depth texture that is read before its target is set up in a new size keeps the old one.
+    this._uniforms.tBack.value = backdrop ? this.backTarget.texture : null;
+    this._uniforms.tBackDepth.value = backdrop ? this.backTarget.depthTexture : null;
     if (backdrop) {
       this._uniforms.uBackDim.value = backdrop.dim;
       backdrop.camera.layers.set(WORLD_LAYER);

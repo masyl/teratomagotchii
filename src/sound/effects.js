@@ -421,7 +421,7 @@ export const EFFECTS = {
 
   // --- A close-up comes up or goes: a wooden box that slides over a table ---
   'closeup.open': { gain: 1, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.6, 0.12, 0.16, { from: 420 * pitch, to: 900 * pitch, Q: 0.8 }) },
-  'closeup.close': { gain: 0.9, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.6, 0.05, 0.16, { from: 800 * pitch, to: 380 * pitch, Q: 0.8 }) },
+  'closeup.close': { gain: 1.9, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.6, 0.05, 0.16, { from: 800 * pitch, to: 380 * pitch, Q: 0.8 }) },
 
   // --- The toys of the rug by the door ---
   ...toyEffects({ ping, puff, strike, bubble, squeak, squish, impact, WOOD }),

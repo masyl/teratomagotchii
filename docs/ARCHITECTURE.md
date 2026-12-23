@@ -1098,7 +1098,7 @@ other waits aside. A hand that nobody drives rests at the lower edge. A press wh
 
 **How it is drawn.** The panel is a real box at `STAGE` (stage.js), 10 m away from the room (z = −1000), on `CLOSEUP_LAYER`, with its own lights: a light reaches only what is
 drawn with a layer it is on. While one is open **`game.camera` is in front of the panel**, so rays, hands and forearms work there without knowing. Its place in the room is kept, and `closeups.asRoom(fn)`
-gives it back for the updates of the room's packages (§4), which may move it (a look, a cut). **Whatever reads `game.camera` outside those updates while `closeups.current` is set sees the close-up's view.**
+gives it back for the updates of the room's packages (§4), which may move it (a look, a cut), and for the reset of Gotchii. **Whatever reads `game.camera` outside those updates while `closeups.current` is set sees the close-up's view.**
 The pipeline draws the room with `backdrop.camera` (pass 0, §5) and shows it, dimmed by `backdrop.dim`, wherever the panel is not.
 
 **The radio** (`defs/radio.js`): the switch (`power`), the tuning knob (`tuning`: 1.5 turns from one end of the scale to the other; let go near a station, it slips into its place; `F`: the next station) and the

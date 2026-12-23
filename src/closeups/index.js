@@ -105,7 +105,6 @@ export function createCloseups(game) {
       open = { ...build(def), t: 0, closing: false };
       show(stageView());
       game.handLook.setCloseupLight?.({ ...DEFAULT_LIGHT.hands, ...def.light?.hands });
-      cutHands();
       behind();
       events.emit('closeup:open', { id });
       return true;
@@ -132,7 +131,13 @@ export function createCloseups(game) {
     // ── For the controls and the frame loop only ──
 
     /** The hands of one frame. → { left, right }: what each acts on */
-    drive: (dt, groups) => open.hands.drive(dt, groups, open.t === 1 && !open.closing),
+    drive(dt, groups) {
+      const targets = open.hands.drive(dt, groups, open.t === 1 && !open.closing);
+      // Here, not in `open`: a touch opens it in the middle of a frame, and the hands' next aim is still one in the room.
+      if (!open.driven) cutHands();
+      open.driven = true;
+      return targets;
+    },
     act: () => open?.hands.act(),
     update(dt) {
       if (!open) return;

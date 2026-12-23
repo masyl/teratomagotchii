@@ -59,7 +59,21 @@ for (const size of [[1280, 800], [390, 844]]) {
         for (const mode of ['left', 'right', 'both']) {
           await g((game, [renderer, mode]) => { game.pipeline.setRenderer(renderer); game.controls.setMode(mode); game.time.advance(0.3); }, [renderer, mode]);
           const before = await g((game) => [game.camera.position.toArray(), game.camera.fov]);
-          await click(...(await place('radio')));
+          // The hands are there at once: they do not fly over from the room.
+          await page.mouse.move(...(await place('radio')));
+          await wait(0.4);
+          await page.mouse.down();
+          await wait(0.05);
+          await page.mouse.up();
+          const flight = await g((game) => {
+            const out = [];
+            for (let i = 0; i < 40; i++) {
+              game.time.advance(1 / 60);
+              if (game.closeups.current) out.push(Math.max(...Object.values(game.hands).map((hand) => Math.abs(hand.state().wrist[2] + 1000))));
+            }
+            return out;
+          });
+          assert(flight.length > 5 && flight.slice(2).every((far) => far < 40), `${renderer} ${mode}: ${flight.map(Math.round)}`);
           await wait(0.3);
           assert.equal(await current(), 'radio', `${renderer} ${mode}`);
           assert.equal((await radio()).on, false, 'the touch itself switches nothing');
@@ -104,6 +118,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       await ui('closeup-close').click();
       await wait(0.5);
       assert.equal(await current(), null);
+      assert.deepEqual(await g((game) => game.sound.played.slice(-2)), ['closeup.open', 'closeup.close']);
       assert.equal(await page.evaluate(() => document.activeElement === document.body), true);
       await open();
       const before = await g((game) => { window.touched = []; game.events.on('touch', ({ id }) => window.touched.push(id)); game.events.on('grab', ({ id }) => window.touched.push(id)); return game.state().objects; });
@@ -145,6 +160,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       near((await radio()).dial, 0.2, 0.01);
       assert.equal(await ui('closeup-says').textContent(), 'Between two stations');
       assert(await g((game) => game.sound.radio.clear < 0.05));
+      assert.equal(await g((game) => game.sound.played.at(-1)), 'radio.dial');
       await h.shot(`closeup-radio-between${tag}`);
       await page.mouse.up();
       await wait(0.2);
@@ -180,6 +196,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       await drag('volume', line(0, -400));
       assert.equal((await radio()).volume, 1);
       assert.equal(await ui('closeup-says').textContent(), 'Volume: 100%');
+      assert.equal(await g((game) => game.sound.played.at(-1)), 'radio.knob');
       await h.shot(`closeup-radio-volume${tag}`);
       await page.mouse.up();
       await wait(0.2);
@@ -298,6 +315,63 @@ for (const size of [[1280, 800], [390, 844]]) {
       }
       assert.deepEqual(await g((game) => [game.debug.errors, game.pipeline.rendererId, game.closeups.current]), [[], 'stable', null]);
       await g((game) => { game.pipeline.stable.setTexels(false); game.handLook.setForearms(true); game.i18n.setLang('en'); game.pipeline.setDensity(1); game.time.advance(0.2); });
+    });
+
+    await check(say('a tool in one hand and a touch with the other; a window, a skin and a reset of Gotchii that change meanwhile'), async () => {
+      const s = await g((game) => {
+        game.controls.setMode('right');
+        game.debug.click('sponge');
+        game.time.advance(0.6);
+        game.controls.setMode('both');
+        game.time.advance(0.4);
+        const held = game.state().controls.holding.right;
+        game.debug.click('radio');
+        game.time.advance(0.6);
+        const { closeup, controls } = game.state();
+        game.controls.setMode('right');
+        return { held, closeup, holding: controls.holding };
+      });
+      assert.deepEqual(s, { held: 'sponge', closeup: 'radio', holding: { left: null, right: null } });
+      // The other shape of window, and closed there: the room's view fits it.
+      await page.setViewportSize({ width: size[1], height: size[0] });
+      await page.waitForFunction((w) => window.__game.pipeline.sizes.css[0] === w, size[1]);
+      await wait(0.3);
+      await page.keyboard.press('Escape');
+      await wait(0.5);
+      const closed = await g((game) => game.camera.fov);
+      await g(async (game) => { const cut = game.scenes.goTo('desk'); game.time.advance(1.2); await cut; game.time.advance(0.1); });
+      near(closed, await g((game) => game.camera.fov));
+      await page.setViewportSize({ width: size[0], height: size[1] });
+      await page.waitForFunction((w) => window.__game.pipeline.sizes.css[0] === w, size[0]);
+      await wait(0.3);
+      const same = await g((game) => {
+        const look = () => JSON.stringify([game.hands.right.material.uniforms, game.handLook.chunk.uniforms].flatMap((all) => Object.entries(all)).filter(([k]) => /Skin|Tone|Tint|Ink|Room|Light|Ambient|Cone/i.test(k)).map(([k, { value }]) => [k, value]));
+        const wear = (id) => (game.skin.set(id), game.time.advance(0.2), look());
+        const [beige, ebony] = [wear('beige'), wear('ebony')];
+        wear('beige');
+        const crowd = () => {
+          game.objects.reset();
+          game.objects.get('sponge').onRelease({ spot: game.placement.find(game.interactables.get('sponge'), { x: 0, z: -2 }) });
+          game.gotchii.reset();
+          game.time.advance(1);
+        };
+        const spots = () => JSON.stringify(game.objects.list.map((it) => it.object3D.position.toArray().map((v) => +v.toFixed(2))));
+        const plain = () => (crowd(), game.reset.gotchii(), game.time.advance(1.5), spots());
+        plain(); // from wherever the checks before left things
+        const without = plain();
+        crowd();
+        game.closeups.open('radio');
+        game.time.advance(0.5);
+        wear('ebony');
+        game.reset.gotchii();
+        game.closeups.close();
+        game.time.advance(1.5);
+        const out = [look() === ebony, beige !== ebony, spots() === without, plain() === without];
+        wear('beige');
+        game.reset.scene();
+        return out;
+      });
+      assert.deepEqual(same, [true, true, true, true]);
     });
 
     await check(say('the sound: loud on a station, static between two, the volume knob, silence; and all of it after a reload'), async () => {
