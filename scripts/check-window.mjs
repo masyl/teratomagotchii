@@ -694,8 +694,12 @@ async function suite(size) {
           game.controls.drop('all');
           game.time.advance(1);
           game.objects.unspawn('handfan');
+          // On the narrow desk the only free place would be behind him.
+          sill.of('towel').onRelease({ spot: { slot: 'basin.edge' } });
+          game.time.advance(1.5);
           out.lens = game.objects.spawn('magnifier');
           sill.tap('magnifier');
+          out.taken = sill.held().right;
           const at = game.debug.screenOf('globe');
           // The glass stands above the hand, to one side of it: look for the place.
           for (const [dx, dy] of [0, 40, 80, 120].flatMap((y) => [0, 30, -30, 60, -60].map((x) => [x, y]))) {
@@ -708,7 +712,7 @@ async function suite(size) {
         });
         await h.shot(`globe-lens${suffix}`);
         await g((game) => (game.controls.drop('all'), game.time.advance(1), game.objects.unspawn('magnifier'), null));
-        assert(s.fan && s.lens && s.stays && s.wind.falling > 0.1 && s.wind.stir <= 0.45 && s.view === 'globe', JSON.stringify(s));
+        assert(s.fan && s.lens && s.taken === 'magnifier' && s.stays && s.wind.falling > 0.1 && s.wind.stir <= 0.45 && s.view === 'globe', JSON.stringify(s));
         return s;
       });
       await check('globe: classic; a reload keeps its place, Reset › Scene takes it home and the snow lies', async () => {

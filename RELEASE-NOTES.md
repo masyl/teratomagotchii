@@ -9,7 +9,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - When it snows near Gotchii he watches it, his lids come down, he breathes slowly, and he gets a little less tired.
 - The hand fan stirs the snow a little. Through the magnifying glass there is somebody at the window of the house.
 
-Known rough edges: held in one hand, the fingertips reach a little into the glass and hide part of the snow; put it down, or use both hands, to see all of it. His mood does not exist yet, so that part waits. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+Known rough edges: held in one hand, the fingertips reach a little into the glass and hide part of the snow; put it down, or use both hands, to see all of it. The snow does not slide when the globe is tilted. On a phone the desk is crowded: a second thing to try can end up behind Gotchii, where it is hard to find. His mood does not exist yet, so that part waits. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
 
 ## 2026-12-23 · The magnifying glass
 
