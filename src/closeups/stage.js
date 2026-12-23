@@ -17,13 +17,15 @@ const RIM_COLOR = '#241d2b';
 /** Room around the object inside the frame, cm. */
 const AIR = 1;
 
-/** The bar over the picture, CSS px: one row, or two on a narrow window (src/ui/hud.css). */
-const BAR = { wide: 72, narrow: 120, below: 720 };
+/** The bar over the picture, CSS px: one row, two under 1240 wide, three under 768 (src/ui/hud.css). */
+const barOf = (w) => (w >= 1240 ? 72 : w >= 768 ? 120 : 168);
+/** Below this width the panel leaves less room aside. */
+const NARROW = 720;
 
 /** The opening of the frame, CSS px: about 80 % of the picture, clear of the bar, with some room left outside to tap. */
 export function openingOf([w, h]) {
-  const top = w > BAR.below ? BAR.wide : BAR.narrow;
-  const aside = Math.round(w * (w > BAR.below ? 0.05 : 0.03));
+  const top = barOf(w);
+  const aside = Math.round(w * (w > NARROW ? 0.05 : 0.03));
   const below = Math.max(18, Math.round(h * 0.03));
   return { left: aside, top, width: w - 2 * aside, height: Math.max(120, h - top - below) };
 }

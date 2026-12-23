@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
+import { createClock } from './core/clock.js';
 import { installDebug } from './core/debug.js';
 import { createEvents } from './core/events.js';
 import { createPointer } from './core/pointer.js';
@@ -88,12 +89,14 @@ async function boot(game, canvas) {
   game.pipeline.compile({ scene: game.scenes.chunk, hand: game.handLook.chunk, vision: game.vision.chunk });
   game.closeups = createCloseups(game);
   await game.store.restore();
+  game.room.refresh(); // for the time that was saved
   if (game.settings.get('closeup')) game.closeups.open(game.settings.get('closeup'));
   new ResizeObserver(() => game.pipeline.resize()).observe(canvas);
 }
 
 /** Steps 1–4 of the frame. */
 function step(dt) {
+  game.clock.update();
   game.controls.update(dt);
   game.hands.left.update(dt);
   game.hands.right.update(dt);
@@ -120,6 +123,7 @@ const ready = installDebug(game, canvas);
 
 game.store = createStore(game);
 game.events = createEvents();
+game.clock = createClock(game);
 game.time = createTime({ step, render: () => game.pipeline.render() });
 game.reset = createReset(game);
 game.updater = createUpdater(game);

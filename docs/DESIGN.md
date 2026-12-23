@@ -369,7 +369,7 @@ Decisions taken for release R.1 (all provisional):
 2. **The window left the wall behind the desk**, since the room has one window and it is in a wall of its own. The shelf and the corkboard moved from the old
    side walls to the wall of the desk; a planet poster and two small drawings joined them. The desk now ends in the view, with drawers and side boards under it.
 3. **The view of the desk is the same**: the same eye, the same looks to the sides, the same light on the table and on Gotchii.
-4. **The curtains are open** on roofs at dusk, always the same, until the daylight comes (R.2). The window gives no light yet.
+4. **The curtains are open** on roofs; what is seen there and the light that comes in follow the time of day (§20).
 5. **The bulb stays over the desk**, on a long cord, with its 30 W: the far end of the room, with the bed, is quite dark.
 6. **Two free places on the walls**: for the calendar, low over the desk between the pencils and the radio; for the thermostat and the light switches, beside the door on the side
    of its handle.
@@ -428,3 +428,26 @@ Decisions taken (all provisional):
 7. **The scale says JAZZ, ROCK, BOSSA, FUNK, LO-FI** in both languages, as printed on the thing itself. The line in the corner is translated.
 8. **On an upright screen** the radio is another, taller layout of the same parts, so that each is large enough for a finger.
 9. **Its sorry state**: tape on a corner, a crooked slat, a bent antenna, a folded paper for the missing foot.
+
+## 20. Daylight and the time of day, 2026-12-23
+
+The owner's words (verbatim, 2026-12-22; the whole request is in [ROOM.md](ROOM.md)):
+
+> Once we have a full bedroom with windows. We should have lighting from the outside, depending on
+> the time of day. Add daylight source and a time selector. In the time selector, show day period
+> names  (ex.: dawn) along with clock time
+
+Decisions taken for release R.2 (all provisional):
+
+1. **The game starts at the device's date and time** and runs at real speed. Set to another time, it keeps that distance from the device's clock, so it
+   also goes on while the game is closed. "This device's time" in the selector, or "Reset › Scene", goes back.
+2. **The periods are the same all year**: dawn from 5:00, morning from 7:00, noon from 11:00, afternoon from 14:00, dusk from 17:00, evening from 19:00, night from
+   22:00. The date changes neither them nor the light, so a December afternoon is as light as one in June.
+3. **A jump stays on the same day**, forward or back: dawn 6:10, morning 9:00, noon 12:00, afternoon 15:30, dusk 18:00, evening 20:30, night 23:00.
+4. **The sun shines straight in** from dawn to dusk, and the shape of the panes moves over the desk and the walls: on Gotchii in the morning and in the afternoon, on the
+   left end of the desk at noon, on the wall behind him at dusk. A real window never has it all day; this one shows the hour.
+5. **The room's own lights stay as they were set** by day too: the bulb and the desk lamp do not follow the hour. From 21:00 to 5:00 nothing comes in from outside, and the light is
+   the one the desk had before.
+6. **The weather is always fair**, also when the rain or the storm is heard.
+7. **The hour changes nothing else yet**: Gotchii does not get sleepy at night.
+8. **English shows 6:10 AM, French 6 h 10.**

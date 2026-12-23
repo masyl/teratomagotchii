@@ -368,7 +368,7 @@
   #hud .bar button {
     gap: 6px;
   }
-  /* Two rows on the right; the lock's text goes under them. */
+  /* Three rows on the right, the time in the last; the lock's text goes under them. */
   #hud .tools {
     flex-direction: column;
     align-items: flex-end;
@@ -379,7 +379,7 @@
     width: max-content;
   }
   #hud .lock {
-    margin-top: 60px;
+    margin-top: 111px;
   }
   #hud .pop {
     position: static;
@@ -401,4 +401,49 @@
 }
 #hud .panel .note:empty {
   display: none;
+}
+
+/* The time of day: in the bar, and its menu. */
+#hud .tools {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+#hud .time .label {
+  white-space: nowrap;
+}
+#hud .menu[data-ui='time-menu'] {
+  box-sizing: border-box;
+  width: 366px;
+}
+#hud .periods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+#hud .periods > button {
+  flex-direction: row-reverse; /* the period, then its time */
+  justify-content: space-between;
+  gap: 6px;
+  white-space: nowrap;
+}
+#hud .periods > button:last-child {
+  flex-direction: row; /* the device's own time */
+}
+#hud .menu {
+  z-index: 1; /* over the bar's next row */
+}
+#hud .periods .at {
+  opacity: 0.7;
+}
+@media (max-width: 720px) {
+  #hud .tools {
+    flex-wrap: nowrap;
+  }
+  /* A row of its own that moves nothing: the other menus open over it. */
+  #hud .tools .time {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 9px;
+  }
 }

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { WORLD_LAYER } from '../render/layers.js';
 import { group } from '../scene/parts.js';
+import { createDaylight, daylightAt } from './daylight.js';
 import { buildDesk } from './desk.js';
 import { buildFurniture, ceilingBulb } from './furniture.js';
-import { BULB, FURNITURE, LAMP, ROOM, SPOTS, WALLS } from './plan.js';
+import { BULB, FURNITURE, LAMP, ROOM, SPOTS, WALLS, WINDOW } from './plan.js';
 import { buildShell, inWall } from './shell.js';
 
 /**
@@ -21,11 +22,11 @@ const LAMP_LIGHT = 20;
 /** Gone this far from the lamp, cm: nothing casts shadows, so its light would reach the floor through the table. */
 const LAMP_REACH = 62;
 
-/** The switchable lights. The state of each is the setting of the same name. */
-const LIGHTS = ['bulb', 'lamp'];
+/** The lights that can be let in or kept out. The state of each is the setting of the same name. */
+const LIGHTS = ['bulb', 'lamp', 'daylight'];
 
 export function createRoom(game) {
-  const { settings, events, world } = game;
+  const { settings, events, world, clock } = game;
   const root = group('room');
   const spots = Object.fromEntries(
     Object.entries(SPOTS).map(([name, { wall, at, size }]) => {
@@ -36,14 +37,18 @@ export function createRoom(game) {
   );
   let parts = null; // name → what the model gives a scene
   let shine = null; // name → (on) => shows it
+  let daylight = null; // its lights and the view through the panes
+  let sky = null; // the daylight of this minute (daylightAt)
 
   function build() {
     const desk = buildDesk();
     const bulb = ceilingBulb(BULB, ROOM.topY);
-    root.add(buildShell(), buildFurniture(), desk.group, bulb.group);
+    daylight = createDaylight();
+    root.add(buildShell([daylight.view, ...daylight.lights]), buildFurniture(), desk.group, bulb.group);
 
     const ambient = new THREE.HemisphereLight('#aeb8ee', '#7d5c4c', AMBIENT_LIGHT);
     const over = new THREE.PointLight(BULB_COLOR, 0, 0, 2);
+    over.name = 'bulb-light';
     over.position.fromArray(BULB);
     const pool = new THREE.SpotLight(LAMP.tint, 0, LAMP_REACH, THREE.MathUtils.degToRad(LAMP.angle), LAMP.penumbra, 0.5);
     pool.position.fromArray(LAMP.position);
@@ -60,10 +65,19 @@ export function createRoom(game) {
         desk.lamp.shine(on);
         pool.intensity = on ? LAMP_LIGHT : 0;
       },
+      daylight: (on) => daylight.show(sky, on),
     };
+    world.add(root);
     for (const name of LIGHTS) shine[name](lights.get(name));
     root.traverse((node) => node.layers.set(WORLD_LAYER));
-    world.add(root);
+  }
+
+  /** The daylight of the clock's time. */
+  function refresh() {
+    const now = clock.now();
+    sky = daylightAt(now.getHours() + now.getMinutes() / 60);
+    shine?.daylight(lights.get('daylight'));
+    events.emit('daylight', room.daylight);
   }
 
   const known = (name, of) => {
@@ -88,10 +102,22 @@ export function createRoom(game) {
     state: () => Object.fromEntries(LIGHTS.map((name) => [name, lights.get(name)])),
   };
 
-  return {
+  const room = {
     plan: { ...ROOM, furniture: FURNITURE, walls: WALLS },
     group: root,
     lights,
+    /**
+     * What comes in at the window now: colour and strength (0 to 1, the sun a little over it) of the sky's light and of the sun's. `from`: the way to the
+     * window from the middle of the scene (world, a little raised: the ceiling throws it back); `sun.direction`: to the sun, in the plan's frame.
+     */
+    get daylight() {
+      const on = lights.get('daylight');
+      const { day, sun, toSun } = sky;
+      const from = root.localToWorld(new THREE.Vector3(ROOM.minX, 90, -(WINDOW.x[0] + WINDOW.x[1]) / 2)).normalize().toArray();
+      return { from, color: day.color, strength: on ? day.strength : 0, sun: { color: sun.color, strength: on ? sun.strength : 0, direction: [...toSun] } };
+    },
+    /** For main: the daylight after a clock that was set without a word (a load). */
+    refresh,
     /** → { name, wall, size: [w, h], group }: whatever is added to `group` hangs there. */
     spot: (name) => known(name, spots),
     /** What the model gives the scene at a place: { group, … }. Builds the room the first time. */
@@ -104,10 +130,14 @@ export function createRoom(game) {
       const place = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(yaw)).setPosition(...position);
       place.invert().decompose(root.position, root.quaternion, root.scale);
       root.updateMatrixWorld(true);
+      daylight?.place();
     },
     /** The lights as at the start. */
     reset() {
       for (const name of LIGHTS) lights.set(name, settings.defaultOf(name));
     },
   };
+  events.on('clock', refresh);
+  refresh();
+  return room;
 }
