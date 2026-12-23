@@ -1317,6 +1317,22 @@ async function suite(h, size, narrow) {
     return { fell: +fell.toFixed(1), shiver: +shiver.toFixed(2) };
   });
 
+  await check(`40 objects to try: the list in the debug panel puts them on the desk and takes them away${tag}`, async () => {
+    const ids = await g((game) => (play.fresh('right'), game.objects.toTry.map(({ id }) => id)));
+    const frame = () => h.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await h.page.keyboard.press('h');
+    await frame();
+    const text = await h.page.locator(ui('debug')).innerText();
+    assert(ids.length || /None is waiting/.test(text), text);
+    for (const on of [true, false]) for (const id of ids) {
+      await h.page.click(ui(`spawn-${id}`));
+      await frame();
+      assert.deepEqual([await g((game, id) => !!game.objects.get(id), id), await h.page.getAttribute(ui(`spawn-${id}`), 'aria-pressed')], [on, String(on)], id);
+    }
+    await h.page.keyboard.press('h');
+    assert.deepEqual(await g((game) => game.objects.list.map(({ id }) => id)), TOOLS);
+  });
+
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {
     const read = () => g((game) => ({ on: game.sound.state().footsteps, walking: game.sound.footsteps.walking, next: game.sound.footsteps.next() }));
     await g((game) => (game.sound.reset(), game.sound.setVolume(1), game.sound.footsteps.set(false), null));

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp } from '../util/math.js';
+import { BED_DEFS } from './bed.js';
 import { MOTION, OBJECT_DEFS } from './defs.js';
 import { createDrips } from './Drips.js';
 
@@ -26,15 +27,20 @@ export function createObjects(game) {
   const _sphere = new THREE.Sphere();
   const _plane = new THREE.Plane();
 
-  const list = OBJECT_DEFS.map(createObject);
+  /** Every object there is, and those that are here. One whose place is not built yet is here only when it is tried on the desk (§9.5). */
+  const catalog = [...OBJECT_DEFS, ...BED_DEFS].map(createObject);
+  const list = [];
   const get = (id) => list.find((it) => it.id === id);
+  /** The scene has a place for it, or else its own place is not built yet: then it can be tried here. */
+  const isHome = (it) => it.id in scenes.current.spawns;
+  const isTried = (it) => !isHome(it) && !scenes.list().includes(it.def.home);
+  for (const it of catalog) if (isHome(it)) appear(it);
 
   function createObject(def) {
     const object3D = new THREE.Group();
     object3D.name = def.id;
     const body = def.build();
     object3D.add(body);
-    world.add(object3D);
     const it = {
       id: def.id,
       kind: 'object',
@@ -105,7 +111,39 @@ export function createObjects(game) {
       nextDrip: 0,
     };
     if (def.opening) it.surfacePoint = (ray, target) => openingPoint(it, ray, target);
-    return interactables.add(it);
+    return it;
+  }
+
+  function appear(it) {
+    list.push(it);
+    list.sort((a, b) => catalog.indexOf(a) - catalog.indexOf(b));
+    world.add(it.object3D);
+    interactables.add(it);
+  }
+
+  /** The hands let it go, what sits in it steps out, and it is gone. */
+  function vanish(it) {
+    for (const side of [...it.heldBy]) game.controls?.drop(side, { force: true });
+    it.spot = it.slot = null;
+    list.splice(list.indexOf(it), 1);
+    interactables.remove(it.id);
+    it.object3D.removeFromParent();
+    for (const guest of list) if (guest.slot?.startsWith(`${it.id}.`)) slipOff(guest);
+  }
+
+  /** Put an object whose own place is not built yet on the desk → whether there was room for it. */
+  function spawn(id) {
+    const it = catalog.find((it) => it.id === id);
+    if (!it || !isTried(it)) return false;
+    if (list.includes(it)) return true;
+    appear(it);
+    arrange(new Map([[it, home(it)]]));
+    return list.includes(it);
+  }
+
+  function unspawn(id) {
+    const it = get(id);
+    if (it && !isHome(it)) vanish(it);
   }
 
   /** A container is pointed at on the surface of its content, else on its pick sphere. */
@@ -198,7 +236,9 @@ export function createObjects(game) {
     it.slot = null;
     release(it, null);
     it.hops = true;
-    if (!it.spot) reset(); // no room at all
+    if (it.spot) return;
+    if (isHome(it)) reset(); // no room at all
+    else vanish(it);
   }
 
   /** Down onto its place, turning upright on the way; over what stands between, not through it. */
@@ -311,20 +351,21 @@ export function createObjects(game) {
     const free = list.filter((it) => !it.heldBy.length); // else the grab system still has it
     const homes = new Map(free.map((it) => [it, home(it)]));
     const him = interactables.get('gotchii');
-    if (him && free.some((it) => placement.clash(it, homes.get(it), him))) game.gotchii?.goHome?.();
+    if (him && free.some((it) => !homes.get(it).late && placement.clash(it, homes.get(it), him))) game.gotchii?.goHome?.();
     arrange(homes);
   }
 
-  /** Its place at the start, on this screen. */
+  /** Its place at the start, on this screen. What is only tried here goes where there is room, after the others. */
   function home(it) {
+    if (!isHome(it)) return { ...it.def.desk, yaw: 0, moved: false, late: true };
     const [x, , z] = scenes.current.spawns[it.id];
     return { x, z, yaw: THREE.MathUtils.degToRad(it.def.yaw ?? 0), moved: false };
   }
 
   /**
    * Lay things down at rest, each at the place it asks for (`places`: thing → { x, z, yaw, slot, moved, flags, charge }), or
-   * the nearest free one: first those that get what they ask for, then the largest, last what sits in another thing. → false
-   * when one found no room.
+   * the nearest free one: first those that get what they ask for, then the largest, last what sits in another thing, and what
+   * is `late`. → false when one found no room; one that is only tried here leaves the desk then instead.
    */
   function arrange(places) {
     for (const it of places.keys()) it.spot = it.slot = null;
@@ -337,7 +378,7 @@ export function createObjects(game) {
         seated.push([it, place]);
         continue;
       }
-      const spot = placement.find(it, place);
+      const spot = place.late ? null : placement.find(it, place);
       if (spot && Math.hypot(spot.x - place.x, spot.z - place.z) < 0.01) put(it, place, spot, place.moved);
       else waiting.push([it, place]);
     }
@@ -346,10 +387,11 @@ export function createObjects(game) {
       if (slots.open(it, place.slot)) put(it, place, { slot: place.slot }, true);
       else waiting.push([it, place]);
     }
-    for (const [it, place] of waiting) {
+    for (const [it, place] of waiting.sort(([, a], [, b]) => !!a.late - !!b.late)) {
       const spot = placement.find(it, place);
-      if (spot) put(it, place, spot, true);
-      else fits = false;
+      if (spot) put(it, place, spot, !place.late);
+      else if (isHome(it)) fits = false;
+      else vanish(it);
     }
     return fits;
   }
@@ -382,7 +424,7 @@ export function createObjects(game) {
     const held = it.heldBy.length > 0;
     const spot = held || !it.spot ? [x, z, pointing(it)] : [it.spot.x, it.spot.z, it.spot.yaw];
     // Never moved: its place may be another one on another screen. In a slot: that, and where it is, should the slot be gone.
-    return { spot: held || it.moved ? spot : null, ...(it.slot && { slot: it.slot }), flags: { ...it.flags }, charge: it.charge };
+    return { spot: held || it.moved || !isHome(it) ? spot : null, ...(it.slot && { slot: it.slot }), flags: { ...it.flags }, charge: it.charge };
   }
 
   // Turned inside-out he gives no hold to what lies over him.
@@ -391,15 +433,17 @@ export function createObjects(game) {
     for (const it of list) if (him && it.slot && slots.hostOf(it) === him) slipOff(it);
   });
   reset();
+  for (const id of game.settings.get('spawn') ?? []) if (!spawn(id)) console.warn(`[ttg] spawn: "${id}" is not an object to try here, or there is no room for it`);
   game.store.register('objects', {
     version: 1,
     save: () => Object.fromEntries(list.map((it) => [it.id, saved(it)])),
     load(data) {
-      const known = list.filter((it) => data[it.id]);
+      const known = catalog.filter((it) => data[it.id] && (isHome(it) || isTried(it)));
       for (const { id } of known) {
         const { spot, slot = '', flags, charge } = data[id];
         if (typeof slot !== 'string' || ![charge, ...(spot ?? [0, 0, 0])].every(Number.isFinite) || !flags) throw new Error(`"${id}" makes no sense`);
       }
+      for (const it of known) if (!list.includes(it)) appear(it);
       const places = new Map(list.map((it) => {
         const { spot, slot, flags, charge } = data[it.id] ?? {};
         const place = spot ? { x: spot[0], z: spot[1], yaw: spot[2], slot, moved: true } : home(it);
@@ -413,12 +457,18 @@ export function createObjects(game) {
     get,
     reset,
     makeRoom,
+    spawn,
+    unspawn,
+    /** The objects whose own place is not built yet, and whether each is on the desk to be tried: [{ id, nameKey, here }]. */
+    get toTry() {
+      return catalog.filter(isTried).map((it) => ({ id: it.id, nameKey: it.nameKey, here: list.includes(it) }));
+    },
     state: () =>
       list.map((it) => ({ id: it.id, position: it.object3D.position.toArray(), heldBy: [...it.heldBy], slot: it.slot, flags: { ...it.flags } })),
     update(dt) {
       if (dt <= 0) return;
       time += dt;
-      for (const it of list) {
+      for (const it of [...list]) {
         if (it.heldBy.length) handle(it, dt);
         else if (!it.lying && !it.slot) drop(it, dt);
       }

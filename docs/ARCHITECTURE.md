@@ -60,11 +60,11 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `update=0|1` (auto-update),
-`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>` (the desk radio), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>` (the desk radio), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
 skin, forearms, lamp, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp` (default true), `sound` (a list of
-ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station` (what the address says of the radio, else undefined), `stub`, `only`
+ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station` (what the address says of the radio, else undefined), `spawn` (a list, or undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
@@ -183,7 +183,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | What | Where |
 | --- | --- |
 | `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits | database |
-| `objects`: where each one lies and its turn, or the slot it is in, its flags (`wet`, `loaded`), what is left in the sponge | database |
+| `objects`: where each one lies and its turn, or the slot it is in, its flags (`wet`, `loaded`), what is left in the sponge; which ones are tried on the desk (§9.5) | database |
 | `scene`: the id of the current scene | database |
 | `radio`: on or off, and the station | database |
 | language, vision, mode, density, skin, forearms, lamp, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
@@ -775,6 +775,7 @@ emits `care` and makes him react at `point`. This call is the only way an object
 
 ```js
 { id: 'sponge', nameKey: 'object.sponge', category: 'washing',
+  home: 'desk',                          // the place it belongs to (SCENES.md): 'desk', 'bed', 'window', 'mirror', 'floor'
   grab: { hands: 'one', pose: { one: 'grip' }, hold: { one: { offset, rotation } } },
   pickRadius: 4,
   footprint: { half: [4.8, 3.4] },       // §8.1
@@ -807,10 +808,27 @@ Rubbing means the tip is in contact (`gotchii.contact`) and moving faster than a
 
 ### 9.4 `game.objects`
 
-`list` (the six interactables, each with `.def`, `.flags`), `get(id)`, `reset()` (back to their
+`list` (the interactables that are here, the six and what is tried, each with `.def`, `.flags`), `get(id)`, `reset()` (back to their
 spawns), `makeRoom()` (those that lie where Gotchii now sits move to the nearest free places), `state()` (`[{ id, position: [x,y,z], heldBy, slot, flags }]`), `update(dt)`. **Kinematics,
 no physics engine**: a released object goes to its place on the grid (§8.1) and falls with gravity onto
 `scenes.current.supportAt(x, z)`, turning upright. Gotchii falls the same way, in his own package.
+
+### 9.5 Objects whose place is not built yet
+
+Every definition names its `home`. The objects of the current scene are those its `spawns` name. An object whose `home` is no scene yet
+(`scenes.list()`) can be tried on the desk: `spawn=<ids>` in the address, or the list "Objects to try" in the debug panel (`spawn-<id>`).
+
+```js
+objects.toTry            // [{ id, nameKey, here }]: those that can be tried, and whether each is on the desk
+objects.spawn(id)        // puts it on the free squares nearest to its `desk: { x, z }` → whether it is there (false: no room, or not one of these)
+objects.unspawn(id)      // the hands let it go, what sits in it steps out, and it is gone
+```
+
+- What is not here is in neither `objects.list`, `game.interactables` nor the world, and has no shadow. Its definition is in a file per place (`src/objects/bed.js`).
+- One that is here is an object like the others, kept in the same saved record (an entry more: the version stays). What the address asks for is added to what was
+  saved, and stays as if it came from the panel.
+- `reset.scene()` keeps it on the desk, in its first state, on free squares near `desk` after the desk's own things. Where there is no room for it any more, it leaves the desk.
+- **When a place is built**, its scene names its objects in `spawns` and they leave this list by themselves.
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -1007,7 +1025,7 @@ shows the size), the forearms button (`forearms`: a hand with or without its arm
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
 control mode and each hand's source and holding; vision mode; pixel density; the renderer with all its options (§15);
 Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead buttons (+1 min,
-+5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons; the drawn placement grid (`grid`); language; the running `version` and the `auto-update` switch.
++5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons; the drawn placement grid (`grid`); the objects to try (`spawn-<id>`, §9.5); language; the running `version` and the `auto-update` switch.
 The **notice** (`updating`) shows low in the middle, above the action button, before the game reloads itself.
 
 The names in brackets are `data-ui` attributes; the checks find each control by them. Four buttons open a
@@ -1044,6 +1062,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/input/separation.js`, `scripts/check-separation.mjs` | controls | §7.5 |
 | `scripts/check-slots.mjs` | integration | every slot: the hint, filling it, carrying the host, taking the thing out, reload, resets (§8.2); `--query "k=v"` adds URL parameters |
 | `scripts/check-placement.mjs`, `scripts/lib/overlap.mjs` | integration | every thing dropped on every other one, no room, resets, old saves, the drawn grid; overlaps measured on the meshes (§8.1) |
+| `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
@@ -1065,7 +1084,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/hands/look.js`, `handMaterial.js`, `forearm.js`, `handLook.glsl.js`, `scripts/check-look.mjs` | look | `createHandLook(game)` §6.3 |
 | `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |
 | `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, `skinTones.js` every skin-derived tone, body, hair, lining, soft body) |
-| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`) |
+| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js` the objects of the bed) |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |

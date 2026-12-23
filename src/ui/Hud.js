@@ -530,6 +530,7 @@ export class Hud {
           'debug.placement',
           choices(this._button('grid', { text: t('debug.grid'), pressed: () => game.grid.on, onClick: () => game.grid.set(!game.grid.on) })),
         ),
+        this._toTry(section),
         section(
           'lang.label',
           choices(
@@ -547,6 +548,23 @@ export class Hud {
         ),
       ),
     );
+  }
+
+  /** The objects whose own place is not built yet: each goes on the desk, or away again. */
+  _toTry(section) {
+    const { objects } = this.game;
+    const list = objects.toTry ?? []; // (the stub has none)
+    const here = (id) => objects.toTry.find((it) => it.id === id).here;
+    let full = false;
+    const note = this._text('p.note', () => (!list.length ? this._t('debug.spawn.none') : full ? this._t('debug.spawn.full') : ''));
+    const buttons = list.map(({ id, nameKey }) =>
+      this._button(`spawn-${id}`, {
+        text: () => this._t(nameKey),
+        pressed: () => here(id),
+        onClick: () => (here(id) ? ((full = false), objects.unspawn(id)) : (full = !objects.spawn(id))),
+      }),
+    );
+    return section('debug.spawn', el('div.choices', {}, ...buttons), note);
   }
 
   /** Shows for the moment before the game reloads itself. */

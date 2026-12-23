@@ -19,7 +19,8 @@ export function createShadows(game) {
   const point = new THREE.Vector3();
 
   const spots = [];
-  function add(radius, below, strength = 1) {
+  /** `it`: whose shadow, or none for a hand. */
+  function add(radius, below, strength = 1, it = null) {
     // Two discs: a dark middle and a lighter rim, which the scene look dithers.
     const group = new THREE.Group();
     const material = new THREE.MeshBasicMaterial({ color: '#2a1717', transparent: true, depthWrite: false });
@@ -30,15 +31,19 @@ export function createShadows(game) {
     }
     group.name = 'shadow';
     game.world.add(group);
-    spots.push({ group, material, radius, below, strength });
+    spots.push({ group, material, radius, below, strength, it });
   }
 
-  for (const it of game.interactables.list()) if (it.kind !== 'fixture') add(it.pickRadius * SHARE, (target) => it.pickCenter(target).setY(target.y - it.pickRadius * 0.7));
   for (const hand of [game.hands.left, game.hands.right]) add(HAND, (target) => hand.markerWorld('palm_center', target), 0.6);
 
   return {
     update() {
-      for (const { group, material, radius, below, strength } of spots) {
+      // Things come and go.
+      const things = game.interactables.list().filter((it) => it.kind !== 'fixture');
+      for (const it of things) if (!spots.some((spot) => spot.it === it)) add(it.pickRadius * SHARE, (target) => it.pickCenter(target).setY(target.y - it.pickRadius * 0.7), 1, it);
+      for (const { group, material, radius, below, strength, it } of spots) {
+        group.visible = false;
+        if (it && !things.includes(it)) continue;
         below(point);
         const support = game.scenes.current.supportAt(point.x, point.z);
         const height = clamp((point.y - (support ?? 0)) / GONE);

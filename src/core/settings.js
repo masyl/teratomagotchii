@@ -42,7 +42,7 @@ function readStored() {
   }
 }
 
-/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, stub, only). */
+/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, spawn, stub, only). */
 function readUrl(search) {
   const q = new URLSearchParams(search);
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -59,6 +59,8 @@ function readUrl(search) {
   // Not settings, but where the saved state of the radio is overruled (sound/radio/index.js).
   if (q.get('radio')) out.radio = q.get('radio') !== '0';
   if (q.get('station')) out.station = q.get('station');
+  // Objects to try on the desk before their own place is built (objects/index.js).
+  if (q.has('spawn')) out.spawn = list('spawn');
   return out;
 }
 

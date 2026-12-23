@@ -9,6 +9,13 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Hands get out of the way sooner when you move quickly.
 
 Known rough edges: an object is still let go one to three centimetres higher than before hands kept clear of things; a hand behind Gotchii can shift once, by a few centimetres, after you stop. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. Nobody has heard the sounds of landing.
+## 2026-12-23 · A place to try new objects
+
+- The objects of the places to come (the bed first) can now be tried on the desk before their place is built. The debug panel (H) has a new list, "Objects to try": click one to put it on a free spot of the desk, click again to take it away. `?spawn=<name>` in the address does the same.
+- The list is still empty: the blanket, the pillow and the hot-water bottle come next, one release each.
+- The desk itself is unchanged.
+
+Known rough edges: on a phone the desk has little free room; when an object does not fit, the panel says so. Checked with two stand-in objects in a desktop Chrome, at desktop and phone sizes.
 
 ## 2026-12-23 · Hands no longer go through things
 

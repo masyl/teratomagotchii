@@ -279,3 +279,15 @@ The concept is in [PLACEMENT.md](PLACEMENT.md). What the build settles on top of
 15. **A hand that works tilts up** around the point of contact: the spoon goes into the bowl over its rim, and the hand is no longer in the table.
 16. **Forearms** are left out: they may still pass over or through a thing. So is hair, which is soft.
 17. **Set down, not dropped.** While it puts a thing down, a hand turns up a little and lifts it 2 cm at most, never aside, even if it then touches a neighbour for an instant.
+
+## 14. Objects ahead of their places, 2026-12-23
+
+The owner's words (verbatim):
+
+> The rooms, objects and interactions can be parallelized with the rest of the work queue.
+
+Decisions taken (all provisional):
+
+1. **Tried on the desk.** An object whose place is not built yet can be put on the desk, from the address or from the debug panel, and taken away again. It is not there otherwise.
+2. **"Reset › Scene" keeps it there**, in its first state: who puts an object there to try it does not want to lose it. The debug panel takes it away.
+3. **No room**: the panel says so, and nothing on the desk moves for it.

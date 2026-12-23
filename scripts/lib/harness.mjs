@@ -1,7 +1,7 @@
 /**
  * Loads the game in headless Chrome on its own Vite server (a free port) or from a given address, for smoke.mjs and the
  * packages' check-<key>.mjs scripts. Several tracks run checks at once: a launch waits while the
- * machine is over 80 % CPU or under 12 % free memory (ten minutes at most), and a check script runs
+ * machine is over 80 % CPU or under 20 % free memory (80 % used) (ten minutes at most), and a check script runs
  * its browsers one after another, not side by side. ARCHITECTURE §2.
  *
  * TTG_RENDERER=classic (or stable) in the environment makes that the game's default renderer for the whole run, reloads included;
@@ -18,7 +18,7 @@ import { createServer } from 'vite';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const READY_TIMEOUT = 30000;
 const BUSY = 0.8;
-const LOW_MEMORY = 12;
+const LOW_MEMORY = 20;
 const BUSY_WAIT = 600000;
 
 /** The share of all cores in use, measured over 300 ms. */
@@ -42,7 +42,7 @@ function memoryFree() {
 
 /**
  * Several tracks run their checks on this workstation at once. A launch is held back while the
- * machine is over 80 % CPU or under 12 % free memory, ten minutes at most: a check always runs in
+ * machine is over 80 % CPU or under 20 % free memory (80 % used), ten minutes at most: a check always runs in
  * the end. The gate reads the machine, it does not count browsers.
  */
 async function waitForQuietMachine() {
