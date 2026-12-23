@@ -662,3 +662,31 @@ What knowing allows (decided by the owner):
 
 Both are within what the language already does: leaving is a line the story offers once
 `Toma knows it is not Real`, and so is every other turn the story takes from there.
+
+**Spots and marks are two things** (the owner, after looking at what is built)
+
+What the game has (docs/PLACEMENT.md, all released): every surface a thing can rest on carries an
+invisible grid of small squares; each object has a footprint; a held object is guided to the nearest
+free fit and nothing piles up. Objects also offer named slots to one another (the spoon in the bowl,
+the towel over the basin's edge). So where a thing lies on a surface is free and changes all the time.
+
+What is missing, in the owner's words:
+
+> it would probably make sense that at some point there could be named spots or marks, if we use the
+> theater term, where they place some tape and they say to the actor [...] your feet should be right
+> here. And this would allow for storytellers to have recognizable marks when they want to place
+> objects, and not have to give coordinates. [...] if a story says [...] Gotchii is at the center of
+> the bed, it would have an actual meaning
+
+- A **Spot** is a place of the set: the desk, the bed, the window (what the code calls a place).
+- A **Mark** is a named point on a spot's surface that does not move through time: the tape on the
+  stage. A story places things by marks, never by coordinates. The grid then does what it always
+  does: the thing lands on the nearest free fit to the mark.
+
+```
+Bed Center is a Mark of the Bed.
+Gotchii is at Bed Center.
+```
+
+Marks are not built. The slots between objects are their cousins: a named place too, but one that
+belongs to an object and moves with it.
