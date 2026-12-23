@@ -23,7 +23,7 @@ Followed by gradual additions to each scenes."
 
 - Toma is 15 to 18 and lives mostly in this one room. The room is his whole world: where he
   sleeps, is nursed, plays, hides, and looks out. Each scene is one of those uses.
-- Every scene is a three-wall set with Gotchii in the middle, seen from where Toma sits or lies.
+- Every scene is a place in the one bedroom ([ROOM.md](ROOM.md), plan in ARCHITECTURE.md §10.1) with Gotchii in the middle, seen from where Toma sits or lies.
   We never see Toma, only his hands.
 - Other people are implied only: footsteps, a note, a tray, a voice through the door.
 - Care goes both ways. Many objects are Toma's own (his heat pad, his thermometer, his pill

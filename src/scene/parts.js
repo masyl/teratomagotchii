@@ -27,6 +27,9 @@ function fitUV(geometry, faces, map, cm) {
 
 const materialOf = (look) => (look.isMaterial ? look : worldMaterial(typeof look === 'string' ? { color: look } : { map: look }));
 
+/** Its own light only: a bulb, a dial. */
+export const glowing = (emissive) => worldMaterial({ color: '#000000', emissive });
+
 /** `look`: a colour, a texture (spread at `cm` per texel) or a material. The origin is the centre. */
 export function box([w, h, d], look, { at = [0, 0, 0], turn = [0, 0, 0], cm = 1 } = {}) {
   const geometry = new THREE.BoxGeometry(w, h, d);
