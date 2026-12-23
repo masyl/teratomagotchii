@@ -11,6 +11,16 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - On the desk and on things the spray leaves drops that dry in a few seconds. The sponge soaks them up and gets wet.
 
 Known rough edges: the drops lie on top of things and do not run; under a blanket he feels nothing of it. He would be cooler and in a slightly worse mood, but those states do not exist yet. There is no plant and no window to spray yet. It is never empty. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+## 2026-12-23 · Thermostat and light switches
+
+- You can look to the sides: a button in each lower corner, or the arrow keys ← and →. On the left is the window, on the right the door.
+- Beside the door hangs a plate with the thermostat and the light switches. Touch it to see it from close by.
+- Flip a switch with a finger: one for the bulb on the ceiling, one for the desk lamp. The room goes dark, or lights up, behind the panel. A switch that is off glows a little. Touching the desk lamp itself still works.
+- Turn the dial, or tap − and +, to set the temperature of the room, from 10 to 30 °C. It shows on the thermostat, also from the desk.
+- With the keys, in the close-up: ← → go from part to part, ↑ ↓ turn the dial, Space presses.
+- The game remembers the lights and the temperature. "Reset › Scene" lights the room and goes back to 20 °C.
+
+Known rough edges: the temperature changes nothing yet, neither for Gotchii nor in the room. The panel itself stays lit when the room is dark. The hand covers part of the dial while it turns it. On a phone the number cannot be read from the desk, and at the largest pixel size not even from close by: the line in the corner says it. The hand that reaches for the plate is far from its other end: its arm fades out in the air. Nobody has heard the new clicks. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
 
 ## 2026-12-23 · Flashlight, the tent in a lit room
 

@@ -2,11 +2,13 @@ import * as THREE from 'three';
 import { easing } from '../util/easing.js';
 import { clamp } from '../util/math.js';
 import { calendar } from './defs/calendar.js';
+import { plate } from './defs/plate.js';
 import { radio } from './defs/radio.js';
 import { createFrame } from './frame.js';
 import { createCloseupHands } from './hands.js';
 import { DEFAULT_LIGHT, STAGE, createStage } from './stage.js';
 import { createWallCalendar } from './wallCalendar.js';
+import { createWallPlate } from './wallPlate.js';
 
 /**
  * Close-ups (ARCHITECTURE §10.2): a scene for one object, in a panel over the room, where the hands work on it in finer
@@ -14,7 +16,7 @@ import { createWallCalendar } from './wallCalendar.js';
  * drawn dimmed behind it, seen from where the camera was.
  */
 
-const DEFS = [radio, calendar];
+const DEFS = [radio, calendar, plate];
 /** The panel comes up from below, and goes back, s. */
 const SLIDE = 0.28;
 /** How much of the room's light is gone behind it. */
@@ -186,6 +188,7 @@ export function createCloseups(game) {
 
   for (const def of DEFS) closeups.register(def);
   createWallCalendar(game);
+  createWallPlate(game);
 
   // A touch of the object in the room opens the close-up that names it.
   events.on('touch', ({ id }) => {

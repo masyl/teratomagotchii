@@ -457,3 +457,15 @@
     display: none; /* its icon says enough where there is no room */
   }
 }
+
+/* Looking to the sides: in the lower corners. */
+#hud .turn {
+  position: absolute;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+}
+#hud .turn.left {
+  left: calc(12px + env(safe-area-inset-left));
+}
+#hud .turn.right {
+  right: calc(12px + env(safe-area-inset-right));
+}
