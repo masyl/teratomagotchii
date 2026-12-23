@@ -108,6 +108,10 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.controller-2` | Gotchii’s controller | Manette de Gotchii |
 | `object.camera` | Instant camera | Appareil photo instantané |
 | `object.photo` | Photo | Photo |
+| `object.jar` | Jar of candies | Pot de bonbons |
+| `held.jar` | the jar of candies | le pot de bonbons |
+| `object.candy` | Candy | Bonbon |
+| `action.fall` | Let it fall | Laisser tomber |
 | `held.gotchii` | Gotchii | Gotchii |
 | `held.sponge` | the sponge | l’éponge |
 | `held.basin` | the basin of water | la bassine d’eau |

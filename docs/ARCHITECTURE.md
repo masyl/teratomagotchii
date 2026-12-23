@@ -10,7 +10,7 @@ A sandbox to pin down the **visual style** and the **manipulation gameplay**. No
 narration, no guided mini-game, no win or lose.
 
 - First person, stationary. Toma's two hands and forearms reach into a scene of his bedroom (his
-  desk top; the bedroom is one model, §10.1). Gotchii, his pet teratoma, sits right in front. Six care objects lie around him.
+  desk top; the bedroom is one model, §10.1). Gotchii, his pet teratoma, sits right in front. Six care objects and a jar of candies stand around him.
 - **Hands**: the picked skin colour (beige by default), flat, crisp stair-stepped silhouette, one-pixel dark outline, two or three
   dithered tones, a slight tint from the scene's light (the White Knuckle look). Forearms dissolve
   before they reach the screen edge; they can be switched off, and the hands then dissolve at the wrist.
@@ -19,7 +19,7 @@ narration, no guided mini-game, no win or lose.
 - **Skin**: one colour for the player's hands and for Gotchii, who is made from him (§4).
 - **Sound**: five ambiences that can be mixed, a desk radio whose music is made up as it plays, the short sounds of what the hands do, and somebody's footsteps in the house every few minutes, all synthesised (§11).
 - **Vision**: the world is authored in full colour and shown colour-deficient by default (§11).
-- Vanilla JS modules, Vite, three.js 0.186. Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included. No framework, no physics engine, no asset files.
+- Vanilla JS modules, Vite, three.js 0.186. Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included. No framework, no physics engine (a small simulation of its own for loose pieces: §8.3), no asset files.
 
 ## 2. Run and verify
 
@@ -293,13 +293,14 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `refuse` | `{ id, side, why }`: `busy` (it takes a hand that is not free), `full` (no free place to put it down) | controls |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him; `speed` as given to `applyCare` | gotchii |
-| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7); `{ how: 'dazzle' }`: a flash in his eyes (§9.8); `{ how: 'mist', strength }`: a puff of spray, `{ how: 'blow', strength }`: wind, each frame, `{ how: 'burn' }`: the sun through a glass (§9.9) | gotchii |
+| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7); `{ how: 'dazzle' }`: a flash in his eyes (§9.8); `{ how: 'mist', strength }`: a puff of spray, `{ how: 'blow', strength }`: wind, each frame, `{ how: 'burn' }`: the sun through a glass (§9.9); `{ how: 'freeze' }`, `{ how: 'doze' }`: a hat over his eyes (§9.11) | gotchii |
 | `blow` | `{ id, strength }`: the fan runs, each frame (§9.9) | objects |
 | `scorch` | `{ id, on }`: the glass burns the thing `on`, each frame (§9.9) | objects |
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
+| `spill` | `{ id, count }`: that many pieces are about to fall out of it (§9.10) | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `off` (what he wears, §9.11) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -770,6 +771,7 @@ slots.useful(it, host)            // whether a press with it still does somethin
   `hands: 1 | 2`: only when it is held in so many. `through: true`: the pointer may also be on what lies over the host.
 - **A use comes first**: on the bowl an empty spoon is dipped, on a wet Gotchii the towel dries. When there is nothing left to do (a full spoon, a
   soaked sponge, a dry Gotchii) a press leaves the thing there. On the table beside the host, a press always does.
+- **Back where it was**: a thing taken out of a slot goes back there when the table has no free place for it (`GrabSystem.wayBack`).
 - A slot holds one thing. Nothing is booked: `it.slot` of the guests says who is where.
 - A guest goes where its host goes, in the hands too, and can be taken out of a host that the other hand holds. `interactables.pick` finds a
   guest before its host. A guest can be a host (the blanket on Gotchii on the pillow). A slot that is shut
@@ -778,6 +780,26 @@ slots.useful(it, host)            // whether a press with it still does somethin
 
 **The rule for every thing that is added**: it says which slots it offers and which it accepts, if any, and stays within its host's
 footprint there (half a centimetre over it at most). `scripts/check-slots.mjs` goes through them.
+
+### 8.3 Staged physics (`src/objects/staged.js`)
+
+A small simulation written for loose round pieces, no library (docs/PLACEMENT.md, part 7). An object asks for it, it runs for its own pieces only, and it is over when each of them lies on
+a place of the grid. With no pieces it does nothing.
+
+```js
+const stage = createStage(game, { radius, back })   // back(it): one that finds no place of its own goes back where it came from
+stage.add(it, { velocity, turn })                   // `turn`: a quaternion that turns as it rolls
+stage.move(it, dt, game.time.now)                   // from the piece's own.move; the first call of a frame moves them all → it moves by itself
+stage.delete(it); stage.size
+```
+
+- **Pieces** fall, bounce, roll and knock into each other, off the footprints of what stands there and off Gotchii, in steps of 1/240 s, whatever the frame rate. A low rail
+  that nobody sees keeps them on the table and in the picture. Every number is in `STAGED`.
+- **Settling**: when a piece is slow, or after 2.4 s, `placement.find` gives it a place that nobody else gets, and it rolls there. Kept from it for 1.2 s it goes over what is in the way, as any
+  thing that is put down. It gets no place that something in a hand needs to be put down.
+- **It moves nothing but its pieces, and decides nothing.** Gotchii feels at most a soft bump (`gotchii.hit` without `hard`); no care comes from it.
+- Events `land`, `bounce`, `roll` of each piece. Things with `def.of` (pieces of another thing) are heard as one patter, not each.
+- Saved in the middle: each piece as lying near where it is. A reset ends it.
 
 ## 9. Gotchii and the care objects
 
@@ -819,6 +841,8 @@ gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: '
                                   // speed: the tool's, cm/s, for the `care` event
 gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   // zone: 'skin' | 'hair' | 'mouth'
 gotchii.mouthWorld(target)        // world Vector3
+gotchii.surface(anchor)           // fills an anchor of shape.js with where that spot of him is now, in his frame (§9.11)
+gotchii.blind, gotchii.dozing     // a hat is over his eyes; he sleeps under it, right side out (§9.11)
 gotchii.hit({ point, speed, hard, answers })   // a thing hits him, cm/s; hard: from above, or fast; answers: he jerks back at it
 gotchii.mash(side) → boolean       // he hits what lies before him, to the left (−1) or right (1); false: he cannot now
 gotchii.rollTo({ x, z }) → boolean  // he rolls there, or as near as he has a clear way to; false: he stays (held, inside-out, covered, no way)
@@ -877,7 +901,7 @@ Rubbing means the tip is in contact (`gotchii.contact`) and moving faster than a
 
 ### 9.4 `game.objects`
 
-`list` (the interactables that are here, the six and what is tried, each with `.def`, `.flags`), `get(id)`, `reset()` (back to their
+`list` (the interactables that are here, the six, the jar and what is tried, each with `.def`, `.flags`), `get(id)`, `reset()` (back to their
 spawns; one that is missing for want of room is tried again), `makeRoom()` (those that lie where Gotchii now sits move to the nearest free places), `state()` (`[{ id, position: [x,y,z], heldBy, slot, flags }]`), `update(dt)`. **Kinematics,
 no physics engine**: a released object goes to its place on the grid (§8.1) and falls with gravity onto
 `scenes.current.supportAt(x, z)`, turning upright. Gotchii falls the same way, in his own package.
@@ -917,7 +941,7 @@ objects.unspawn(id)      // the hands let it go, what sits in it steps out, and 
 ### 9.6 The objects of the rug by the door, and objects that do something by themselves
 
 Their definitions are in `src/objects/floor.js`, one file per object. They are tried on the desk (§9.5) until the place `floor` exists. A definition can have
-`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `idle`, `cut`, `action`, `lay`, `save`, `view`, `thing`). What
+`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `idle`, `cut`, `action`, `lay`, `save`, `view`, `thing`, `gone`, `prepare`, `used`, `receive`). What
 `save()` gives is kept in the thing's saved entry as `own`; an entry without it is as at the start. With `use.own` the tool rules bring it to him, and `held(dt)`
 does the rest; `controls.working(side)` says what the thing in that hand is pressed on, or null.
 
@@ -1123,6 +1147,40 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
   nor under a cover.
 - Saved: its place; the snow lies after a reload. Reset › Scene: home, the snow lies.
 
+### 9.10 The jar of candies
+
+`src/objects/jar.js`, sounds in `src/sound/sweets.js`, checked by `scripts/check-jar.mjs`. `jar` is round, 2 × 2 squares, taken with one hand or two, upright in the hand, and in the desk's
+`spawns`. **Its glass is opaque** (a transparent thing has no pixel grid of its own, §15): the wall is drawn from the inside only, so the side toward the player is open but for its glints.
+
+- **It spills only when the player means it**: by the primary action ("Let it fall"), or thrown (`toss`, §7.4). Put down with a press, let go of with Q, or taken out of the hand by the game (another place, a reset), it stands, however fast the hand moves. Every number is in `FALL`.
+- **The fall**: it drops, tips over its edge and lies on its side on 3 × 2 squares (its `footprint` changes), its mouth the way the hand went, or else to where there is most room. Where it cannot
+  lie it lands standing. Seven of ten of those in it fall out, eight at most, fewer when there are few free squares (event `spill`); they are the pieces of a stage (§8.3). It lies there until it is taken up.
+- **`candy-1` … `candy-12`** (`CANDIES`, `def.of: 'jar'`): real things, one square each, taken with two fingers. In the jar they are not in `objects.list`: what is in it is those that are neither out
+  nor eaten. `objects.emerge(id, at)` brings one out, `unspawn(id)` puts it back. Pieces are always at the
+  place of their thing: when the jar goes along to another place, those that lie about are in it again, and a candy in the hand is put down first. A definition with `of` belongs to no place and is not one to try.
+- **Back in**: the slot `jar.mouth`, open while the jar stands or is held. **To his mouth**: he eats it, `feed` 0.05, and it is gone until Reset › Scene.
+- Saved: whether the jar lies, who is eaten; for each candy that is out its place and turn. Reset › Scene: the jar at its place, all twelve in it.
+
+### 9.11 What Gotchii wears
+
+At home before the wardrobe mirror (`home: 'mirror'`, §10.4), listed in `src/objects/mirror.js`. What is worn is a guest in a slot of his, and has `worn: true` in its definition:
+it goes along to another place with him, stays on him there, and is home again after that place's "Reset › Scene".
+
+- **Slots** `gotchii.hat`, `gotchii.eyes`: open while he is right side out and has nothing on his head or over him. Their frame is his own (`object.matrixWorld`), at the crown of him at
+  rest, so the cloth leans and rolls with him. Turning inside-out throws it off. A towel, the rabbit and the blanket find no room on it.
+- **Cloth** (`src/objects/worn.js`): `createWorn({ axis, rings, … })` is a net of anchors (`makeAnchor`, shape.js) a little out from his skin; `wear(game, it, parts)` gives the thing its `fit()`,
+  which Gotchii calls at the end of his frame: `gotchii.surface` puts every point where his skin is now, so no squash, dent or swelling comes through. Without him (the outline of
+  where it would go) it has his shape at rest.
+- **What he makes of it** is in `src/gotchii/dress.js`, its numbers in `CARE.dress`.
+
+**Wool hat** (`hat`, `src/objects/hat.js`, one hand or two): 2 x 2 squares, round, a toque with a bobble. How many hands hold it chooses the slot (`fits[].hands`):
+
+- **Two hands: `gotchii.hat`**, on right, back on his head, eyes free. He settles (0.35 of the way), sits a little taller, and `soothe` is told of warmth and mood, which do not exist yet. All care works.
+- **One hand: `gotchii.eyes`**, pulled down to his mouth; two bumps in the wool are his eyes. `gotchii.blind`: he holds his breath and does not move (`felt` `freeze`), and after 3.5 s he sleeps (`felt` `doze`,
+  `gotchii.dozing`): slow deep breath, and his fatigue falls by 1/120 a second, half of what inside-out gives. A poke, a hit or a start wakes him: he freezes again. He sees no light, flash, toy or
+  snow, and neither rolls nor plays. His mouth is free. `gotchii.asleep` stays what it is: inside-out and settled.
+- Taken off he blinks (event `act` `off`); whisked off he starts, like under the blanket. Saved: where it is and its slot. Sleep is not saved: after a reload he freezes first.
+
 ## 10. Scenes (package `scene`: `src/scene/`)
 
 A scene is a place in the one bedroom (§10.1): a view, the things to touch there, and where things may be put. The places are listed in
@@ -1145,7 +1203,7 @@ A scene is a place in the one bedroom (§10.1): a view, the things to touch ther
   surface: { cell: 3.8, x: -38, z: -43.8, cols: 20, rows: 16,   // the grid (§8.1): its corner at the back left
              props: [{ id: 'lamp', at: [-36, -36], half: [4.8, 4.8] }, …] },   // what stands there for good
   spawns: { gotchii: [0, 0, -2], sponge: [-32.3, 0, 1.8], basin: [-28.5, 0, -15.3], towel: [-13.3, 0, 11.3],
-            brush: [13.3, 0, 13.2], spoon: [30.4, 0, 3.7], bowl: [30.4, 0, -13.4] },   // on whole squares
+            brush: [13.3, 0, 13.2], spoon: [30.4, 0, 3.7], bowl: [30.4, 0, -13.4], jar: [-15.2, 0, -17.2] },   // on whole squares
   rest: [22, 3, 16],                                // the resting right hand (mirrored for the left)
   narrow: { aspect: 0.9, spawns, rest },            // the layout of an upright screen
   looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 55, pitch: 16 }, right: { yaw: -55, pitch: 16 } } }
@@ -1525,6 +1583,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `handfan.on`, `handfan.off`, `handfan.hum`; `paper.flutter`, `photo.flutter` | `act`; `blow`, for as long as it runs |
 | `magnifier.found`, `magnifier.sizzle`, `gotchii.burn` | `act`; `scorch`; `felt` |
 | `globe.shake`, `globe.chime` | `act`: while it is shaken; now and then while the snow comes down |
+| `hat.spread`, `hat.on`, `hat.down`, `hat.off`; `gotchii.freeze`, `gotchii.doze` | `grab` in two hands; `act`; `felt` (`src/sound/dressing.js`) |
 
 **What goes on** has no looping voice: `keep` in `foley.js` plays short sounds that run into each other (every 0.1 s for rubbing,
 0.4 s and then slower for a press or a squeeze) for as long as the events keep coming. So it stops by itself when the hand rests, the
@@ -1532,7 +1591,7 @@ game is paused or the tab is hidden. **His voice** gets `rough` (his `grossness`
 effect.
 
 
-`<id>` is one of the six objects or `gotchii`, each after what it is made of. A reset is silent, but for a Gotchii who then turns back. A tool that
+`<id>` is one of the six objects, `jar` or `gotchii`, each after what it is made of. A reset is silent, but for a Gotchii who then turns back. A tool that
 trembles on the surface plays each of its two at most every 0.25 s.
 
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
@@ -1596,6 +1655,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
 | `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
 | `src/objects/mirror.js`, `camera.js`, `photo.js`, `sheet.js`, `src/render/snapshot.js`, `scripts/check-camera.mjs` | objects2 | the instant camera and its photos (§9.8); `sheet.js`: a flat thing to draw on |
+| `src/objects/hat.js`, `worn.js`, `src/gotchii/dress.js`, `src/sound/dressing.js`, `scripts/check-dress.mjs` | objects | what he wears and is groomed with, before the mirror (§9.11) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
@@ -1624,6 +1684,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |
 | `src/objects/travel.js`, `scripts/check-carry.mjs` | objects | what the hands carry to another place, and where a thing is then (§9.4) |
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |
+| `src/objects/staged.js`, `src/objects/jar.js`, `src/sound/sweets.js`, `scripts/check-jar.mjs` | placement | staged physics (§8.3) and the jar of candies (§9.10) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |
 | `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up; `wallCalendar.js` the calendar in the room, `month.js` what is on its page) |

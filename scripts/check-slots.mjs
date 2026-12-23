@@ -281,7 +281,7 @@ async function suite(size) {
       await game.store.save();
     });
     const back = await reload();
-    assert.deepEqual([back.slots, back.wet, back.faults], [['basin.water', null, 'gotchii.top', null, 'bowl.mush', null], true, []], JSON.stringify(back));
+    assert.deepEqual([back.slots, back.wet, back.faults], [['basin.water', null, 'gotchii.top', null, 'bowl.mush', null, null], true, []], JSON.stringify(back));
     assert(back.off.every((d) => d < 0.3), JSON.stringify(back));
     await h.game(async (game) => {
       await game.store.save(); // from now on it writes nothing, as nothing changes
@@ -296,7 +296,7 @@ async function suite(size) {
     });
     await h.page.evaluate(() => window.addEventListener('pagehide', (e) => e.stopImmediatePropagation(), true));
     const odd = await reload();
-    assert.deepEqual([odd.slots, odd.faults], [['basin.water', null, null, null, null, null], []], JSON.stringify(odd));
+    assert.deepEqual([odd.slots, odd.faults], [['basin.water', null, null, null, null, null, null], []], JSON.stringify(odd));
     passed(`${tag}: a reload keeps them; a slot that is not there means the nearest free place`);
   } catch (err) {
     h.errors.push(err.stack);

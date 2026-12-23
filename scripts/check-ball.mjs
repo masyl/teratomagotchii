@@ -275,7 +275,9 @@ async function suite(size) {
         const b = brush.spot;
         ball.object3D.position.set((from.x + b.x) / 2 + x, 14, (from.z + b.z) / 2 + z);
         ball.onRelease({ velocity: null, spot: game.placement.find(ball, from), thrown: true });
-        out.push(play.settle().t, solid.faults().length);
+        const { t } = play.settle();
+        game.time.advance(1); // Gotchii may still wobble from a knock
+        out.push(t, solid.faults().length);
       }
       return out;
     });

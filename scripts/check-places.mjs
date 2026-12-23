@@ -152,7 +152,7 @@ for (const size of [[1280, 800], [390, 844]]) {
 }
 
 // The objects: each place has its own, and they wait there as they were left.
-const DESK = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl'];
+const DESK = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar'];
 /** The game with these places only, from the next load on. */
 const only = (h, ids) => h.page.route('**/src/scene/defs/index.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: `import { DEFS as all } from '/scripts/lib/places.js'; export const DEFS = all.filter(({ id }) => ${JSON.stringify(ids)}.includes(id));` }));
 for (const size of [[1280, 800], [390, 844]]) {

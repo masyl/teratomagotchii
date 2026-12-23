@@ -1,5 +1,6 @@
 import { lerp } from '../util/math.js';
 import { bedtimeEffects } from './bedtime.js';
+import { sweetEffects } from './sweets.js';
 import { dressingEffects } from './dressing.js';
 import { toyEffects } from './toys.js';
 import { windowEffects } from './windowsill.js';
@@ -485,6 +486,9 @@ export const EFFECTS = {
 
   // --- The things of the windowsill ---
   ...windowEffects({ ping, puff, strike, bubble, squeak, impact, WOOD, METAL }),
+
+  // --- The jar of candies ---
+  ...sweetEffects({ puff, strike, impact }),
 
   // --- What he is dressed up and groomed with ---
   ...dressingEffects({ ping, puff, strike, rustle, squeak, squish, impact, WOOD, METAL }),

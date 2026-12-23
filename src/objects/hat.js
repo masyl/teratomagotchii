@@ -7,7 +7,7 @@ import { bell, direction, makeAnchor } from '../gotchii/shape.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 
 /**
- * The wool hat (docs/SCENES.md part 4; ARCHITECTURE §9.10), a toque. Two hands put it on him properly. One hand gets hold of one side of it
+ * The wool hat (docs/SCENES.md part 4; ARCHITECTURE §9.11), a toque. Two hands put it on him properly. One hand gets hold of one side of it
  * only, and pulls it down over his eyes. What he makes of it is in src/gotchii/dress.js.
  */
 

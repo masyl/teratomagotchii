@@ -178,7 +178,7 @@ export function createGotchii(game) {
       cover: { open: () => !turning() && !dress.any && !game.slots.guest('gotchii.top') },
       under: { open: () => comfort.hidden && !turning() },
       tent: { open: () => comfort.hidden && !turning() },
-      // What he wears (§9.10): a hat, on right or over his eyes.
+      // What he wears (§9.11): a hat, on right or over his eyes.
       hat: { open: () => headBare('eyes') },
       eyes: { open: () => headBare('hat') },
     },

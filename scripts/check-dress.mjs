@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * What Gotchii wears and is groomed with, at home before the wardrobe mirror (ARCHITECTURE §9.10), with the player's pointer: what each does on
+ * What Gotchii wears and is groomed with, at home before the wardrobe mirror (ARCHITECTURE §9.11), with the player's pointer: what each does on
  * him and with the other things, what is saved, the resets, the pictures of both renderers. Every package real, at both sizes.
  * bun scripts/check-dress.mjs [hat]
  */

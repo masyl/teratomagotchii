@@ -16,7 +16,7 @@ export function createTravel({ scenes, slots, list, kept, isHome, triedAt }) {
     /** It was put down at another place than its own, and that is not here. */
     elsewhere: (it) => Object.values(kept()).some((things) => things[it.id]?.carried),
 
-    /** What the hands hold, with what sits in it, and in that; not Gotchii on the pillow, nor what lies on him. `worn`: what he wears too (`def.worn`, §9.10). */
+    /** What the hands hold, with what sits in it, and in that; not Gotchii on the pillow, nor what lies on him. `worn`: what he wears too (`def.worn`, §9.11). */
     along({ worn = true } = {}) {
       const all = list.filter((it) => (it.heldBy.length && it.travels) || (worn && it.def.worn && it.slot?.startsWith('gotchii.')));
       for (const it of all) all.push(...slots.guests(it).filter((guest) => guest.kind === 'object'));

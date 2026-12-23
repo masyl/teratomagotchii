@@ -2,7 +2,7 @@ import { damp } from '../util/math.js';
 import { CARE } from './careConfig.js';
 
 /**
- * What Gotchii wears, and what he makes of it (ARCHITECTURE §9.10), read from the slots in every frame. Worn right, a hat makes him
+ * What Gotchii wears, and what he makes of it (ARCHITECTURE §9.11), read from the slots in every frame. Worn right, a hat makes him
  * settle; pulled over his eyes he holds still, and then he sleeps. The numbers are in careConfig.js, `dress`.
  */
 export function createDress(game) {

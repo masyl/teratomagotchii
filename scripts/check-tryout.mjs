@@ -11,7 +11,7 @@ import { launch } from './lib/harness.mjs';
 import { installOverlap } from './lib/overlap.mjs';
 
 const passed = (what, note) => console.log(`ok  ${what}${note ? `  ${JSON.stringify(note)}` : ''}`);
-const DESK = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl'];
+const DESK = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar'];
 const ui = (name) => `[data-ui="${name}"]`;
 /** As many more as make a list longer than it will get. */
 const LONG = 14;
@@ -55,7 +55,7 @@ async function suite(size) {
     await open('&fresh=1');
     let s = await read();
     const [a, b] = Object.keys(s.toTry);
-    assert.deepEqual([s.here, s.things, Object.values(s.toTry).some(Boolean)], [DESK, 6, false], JSON.stringify(s));
+    assert.deepEqual([s.here, s.things, Object.values(s.toTry).some(Boolean)], [DESK, DESK.length, false], JSON.stringify(s));
     passed(`${tag}: at the start none of them is there`, Object.keys(s.toTry));
 
     // From the address.
@@ -81,7 +81,7 @@ async function suite(size) {
     await h.shot(`tryout-panel${suffix}`);
     await click(`spawn-${a}`);
     s = await read();
-    assert.deepEqual([s.here, s.things, await h.page.getAttribute(ui(`spawn-${a}`), 'aria-pressed')], [[...DESK, b], 7, 'false']);
+    assert.deepEqual([s.here, s.things, await h.page.getAttribute(ui(`spawn-${a}`), 'aria-pressed')], [[...DESK, b], DESK.length + 1, 'false']);
     await click(`spawn-${a}`);
     await h.page.keyboard.press('h');
     passed(`${tag}: the debug panel puts them there and takes them away`);
@@ -109,7 +109,7 @@ async function suite(size) {
     assert(homes < 0.01, `the desk's own things are back: ${homes}`);
     await h.game((game) => (game.reset.gotchii(), game.time.advance(1)));
     s = await read();
-    assert.deepEqual([s.here.length, s.faults], [8, []]);
+    assert.deepEqual([s.here.length, s.faults], [9, []]);
     passed(`${tag}: a reload keeps them where they were left; both resets keep them there`);
 
     // Held while it is taken away; an unknown one; no room.

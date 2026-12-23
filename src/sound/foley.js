@@ -12,6 +12,8 @@ const RUB = 110;
 const TURN = 95;
 const COO = 1000;
 const ROLL = 150;
+/** Of many pieces that fall together (`def.of`) not each is heard, but one so often. */
+const PATTER = 40;
 const TICKLE = 1300;
 const PLAY = 700;
 const SNEEZE = 1500;
@@ -57,6 +59,7 @@ export function createFoley(game, play) {
     g.next = now + (typeof every === 'function' ? every(now - g.since) : every) * (0.88 + 0.24 * Math.random());
     say(name, params);
   }
+  const knock = (id, what, params) => (game.interactables.get(id)?.def?.of ? keep(`${kind(id)}.${what}`, params, PATTER) : say(`${kind(id)}.${what}`, params));
   const strain = (ms) => STRAIN.first + (STRAIN.later - STRAIN.first) * clamp(ms / STRAIN.over);
 
   events.on('grab', ({ id, sides }) => {
@@ -66,12 +69,12 @@ export function createFoley(game, play) {
     held.add(id);
   });
   events.on('release', ({ id }) => held.delete(id));
-  events.on('land', ({ id, speed }) => say(`${kind(id)}.land`, { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
-  events.on('bounce', ({ id, speed }) => say(`${id}.bounce`, { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
-  events.on('roll', ({ id, speed }) => keep(`${id}.roll`, rubbing(speed), ROLL));
+  events.on('land', ({ id, speed }) => knock(id, 'land', { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
+  events.on('bounce', ({ id, speed }) => knock(id, 'bounce', { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
+  events.on('roll', ({ id, speed }) => keep(`${kind(id)}.roll`, rubbing(speed), ROLL));
   events.on('draw', ({ id, on, speed }) => speed > SLOW && keep(`${id}.${kind(on)}`, rubbing(speed), RUB));
   events.on('act', ({ id, what, midi, loud, muffled }) => (what === 'note' ? play(`${id}.note`, { pitch: 2 ** ((midi - 69) / 12), strength: loud, muffled }) : say(`${kind(id)}.${what}`)));
-  events.on('dip', ({ id, dipped, speed }) => keep(`${id}.${dipped ? 'dip' : 'lift'}`, { strength: clamp(speed / SPLASH) }, AGAIN));
+  events.on('dip', ({ id, dipped, speed }) => keep(`${kind(id)}.${dipped ? 'dip' : 'lift'}`, { strength: clamp(speed / SPLASH) }, AGAIN));
 
   const rubbing = (speed) => ({ strength: clamp((speed - SLOW) / (FAST - SLOW)) });
   events.on('care', ({ kind, amount, speed = FAST }) => {

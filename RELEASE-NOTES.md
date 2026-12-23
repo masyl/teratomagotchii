@@ -2,6 +2,26 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The wool hat
+
+- A wool toque with a bobble lies before the wardrobe mirror. Take it with both hands and press on Gotchii: it goes on properly, and he sits a little taller and calmer. You see it from behind in the mirror.
+- With one hand you can only pull it down over his eyes. He freezes and holds his breath; after a few seconds he falls asleep, and he rests. Poke him and he freezes again.
+- Take it off slowly, or whisk it off and he starts.
+- He keeps it on when you go to another place, and when you come back another day. Turning him inside-out throws it off. "Reset › Scene" takes it home.
+
+Known rough edges: it is one shape for all heads and does not slide when he is shaken. His hair vanishes under it and is unchanged afterwards. Warmth and mood do not exist yet, so they wait. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
+
+## 2026-12-23 · A jar of candies
+
+- An open glass jar with twelve striped candies stands on the desk, at the back left beside the books; on a phone, at the back right beside the radio.
+- Pick it up and press the button "Let it fall", or throw it: it tips over, and candies tumble out, bounce, roll and knock into each other until each lies still on a free spot. This is the first real physics in the game, and it runs only for that moment.
+- Put the jar down normally and nothing spills. Let go of with Q, it stands too.
+- Pick the candies up one by one: drop them back into the jar, or give one to Gotchii. He eats it. It hardly fills him.
+- The fallen jar stays on its side, with a few candies in it, until you pick it up. Everything is kept when you come back, and Reset › Scene fills the jar again.
+- You can take the jar along to another place and let it fall there; the candies that lay about are back in it then.
+- When the table is too full for something you took out of another thing (the spoon out of the bowl), it goes back in there instead of staying stuck in your hand.
+
+Known rough edges: the glass is not see-through, the side toward you is simply open; the jar never breaks and has no lid; candies go around things and never move them; on a phone the desk is full, so some roll far, also behind the bowl, and because the jar takes its last free corner, a second object tried there (his game controller, for one) lands behind Gotchii. The sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
 ## 2026-12-23 · The magnifying glass burns from higher up
 
 - In the afternoon and morning sun the hot spot of the magnifying glass now burns from the height at which the hand holds it over the desk. Before, it was too weak there, and a photo could hardly be scorched, although the notes said so. Closer is still hotter.

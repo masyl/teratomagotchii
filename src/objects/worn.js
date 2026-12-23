@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RADIUS, REST_HEIGHT, makeAnchor } from '../gotchii/shape.js';
 
 /**
- * Cloth that Gotchii wears (ARCHITECTURE §9.10): a net of points over his skin, each a little out from it, so it follows every squash,
+ * Cloth that Gotchii wears (ARCHITECTURE §9.11): a net of points over his skin, each a little out from it, so it follows every squash,
  * lean, dent and breath of him and never lets him through. Its origin is the crown of him at rest: the frame of the slots `hat`, `eyes`
  * and `sock`.
  */

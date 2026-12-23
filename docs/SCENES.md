@@ -29,7 +29,8 @@ Followed by gradual additions to each scenes."
 - Care goes both ways. Many objects are Toma's own (his heat pad, his thermometer, his pill
   organiser): using them on Gotchii is Toma nursing someone the way he has been nursed.
 - The tone stays cute first, then odd, mildly gross, and funny.
-- The six desk objects (sponge, basin, towel, brush, spoon, bowl) stay on the desk.
+- The six desk objects (sponge, basin, towel, brush, spoon, bowl) stay on the desk. The jar of candies, the owner's
+  example for staged physics (PLACEMENT.md), stands there too.
 
 ## 3. Five scenes
 
@@ -66,7 +67,7 @@ Grab: one hand (1), two hands (2), either (1/2). "Forces" names the hand mode it
 | 14 | Magnifying glass | window | 1 | Look closely; in sunlight it makes a hot bright spot. |
 | 15 | Hand fan | window | 1 | A small battery fan: breeze, dry, cool. |
 | 16 | Snow globe | window | 1/2 (shake) | Shake and watch; a tiny house like theirs. |
-| 17 | Wool hat | mirror | 1/2 | A toque. Two hands put it on him properly. |
+| 17 | Wool hat (released 2026-12-23) | mirror | 1/2 | A toque. Two hands put it on him properly. |
 | 18 | Sock | mirror | 1 | A sleeping bag, a costume, or a puppet on the other hand. |
 | 19 | Comb | mirror | 1 | A fine comb: partings and styles where the brush only untangles. |
 | 20 | Hair scissors | mirror | 1 | Cut his hair blotches. It grows back, slowly, not always where it was. |
@@ -150,8 +151,8 @@ Toma it is noted for that later step.
 | Magnifying glass + sunlight | A burning spot: scorch a mark on paper, pop a bubble. Never on him for long. | Built 2026-12-23, on paper and photos. Nothing makes bubbles yet. |
 | Hand fan + mister | A cool mist: the fastest way to bring a fever down. | Built 2026-12-23. A fever waits for health as a state. |
 | Hand fan + cut hair, snow globe, paper | It blows light things about: a mess, or a game. | Paper, photos, the ball and the globe’s snow: built 2026-12-23. Cut hair waits for the scissors. |
-| Hat + sock | A full outfit; the photo of it is worth keeping. | Waits for both. |
-| Scissors + sock or hat | Cut eye holes; the costume now fits. It cannot be undone. | Waits for all three. |
+| Hat + sock | A full outfit; the photo of it is worth keeping. | The hat: built 2026-12-23. Waits for the sock. |
+| Scissors + sock or hat | Cut eye holes; the costume now fits. It cannot be undone. | Waits for the scissors. |
 | Scissors + gauze | Cut the gauze to length; a neat end instead of a trailing one. | Waits for both. |
 | Camera + mirror | A photo that would include Toma: it comes out fogged where he stands. | Built 2026-12-23. |
 | Camera + markers | Write and draw on the developed photo; stick it on the mirror. | Built 2026-12-23, both halves. |
@@ -213,7 +214,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 4.0 (the place released 2026-12-23, with the instant camera; the three objects are not built yet) | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
+| 4.0 (the place released 2026-12-23, with the instant camera, and the wool hat; the sock and the comb are not built yet) | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
 | 4.1 | Hair scissors | Haircuts, hair that grows back, clean-up |
 | 4.2 | Instant camera (released 2026-12-23, at the mirror since 4.0; a photo of the glass is fogged where Toma is. Photos can be stuck on the mirror since 2026-12-23) | Portraits kept and stuck on the mirror: a record of how he was cared for |
 | 4.3 | The sock puppet | One hand as a character (the first use of a hand with its own mind) |
