@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { pixelTexture, repaint } from '../util/pixelTexture.js';
 import { clamp, lerp } from '../util/math.js';
 import { WINDOW } from './plan.js';
+import { wireAt } from './wire.js';
 
 /**
  * The daylight of the bedroom by the time of day (ARCHITECTURE §10.1): what is seen through the panes, the light of the sky
@@ -35,6 +36,9 @@ const SUN_LIGHT = 4.2;
 const SKY_LIGHT = 300;
 const BOUNCE_LIGHT = 1.5;
 
+/** What a lightning far away adds to the view, and to the light of the sky. */
+const FLASH = { view: 1, light: 0.35 };
+
 /** The sun is up from one to the other, at most this high (degrees), and goes from before the desk to behind Toma. */
 const SUN = { rise: 5.5, set: 18.6, highest: 48, from: -22, to: 38 };
 /** How far off the sun stands, cm. */
@@ -43,7 +47,7 @@ const FAR = 4000;
 const PANE = -WINDOW.deep + 3;
 
 const color = new THREE.Color();
-const mix = (a, b, t) => `#${color.set(a).convertLinearToSRGB().lerp(new THREE.Color(b).convertLinearToSRGB(), t).convertSRGBToLinear().getHexString()}`;
+export const mix = (a, b, t) => `#${color.set(a).convertLinearToSRGB().lerp(new THREE.Color(b).convertLinearToSRGB(), t).convertSRGBToLinear().getHexString()}`;
 
 /** The daylight at an hour (0..24): { sky, house, lit, stars, sun, day, toSun }; `toSun` points at the sun, in the room's frame. */
 export function daylightAt(hour) {
@@ -65,7 +69,7 @@ export function daylightAt(hour) {
   };
 }
 
-/** The picture behind the panes, cm and cm per texel; the middle of it in the frame of the wall. */
+/** The picture behind the panes, cm and cm per block of 2 x 2 texels; the middle of it in the frame of the wall. */
 const VIEW = { size: [110, 84], cm: 2, at: [(WINDOW.x[0] + WINDOW.x[1]) / 2, (WINDOW.y[0] + WINDOW.y[1]) / 2 - 6, -WINDOW.deep - 16] };
 const BESIDE = 90;
 /** Where the eye of the desk is, in the frame of the wall: the sun shows in the picture where it stands for it. */
@@ -73,7 +77,8 @@ const EYE = [-44, 36, 125];
 
 function drawView({ sky, house, lit, stars, sun, toSun }) {
   const [w, h] = VIEW.size;
-  return (put, rng) => {
+  return (fine, rng) => {
+    const put = (x, y, tone, across = 1, down = 1) => fine(Math.floor(x) * 2, Math.floor(y) * 2, tone, across * 2, down * 2);
     const rows = 9;
     for (let i = 0; i < rows; i++) {
       const u = (i / (rows - 1)) * 2;
@@ -98,10 +103,25 @@ function drawView({ sky, house, lit, stars, sun, toSun }) {
         for (let k = 0; k < half; k++) put(x + half - k, top - 6 + Math.floor(k / 1.6), tone, 2 * k + 1, 1);
         put(x, top, tone, step, h - top);
         put(x + 4, top - 7, tone, 2, 6);
-        for (const at of [4, 11]) put(x + at, top + 5, rng() < lit ? '#e8b868' : mix(tone, '#101020', 0.45), 3, 4);
+        const [dark, edge] = [mix(tone, '#101020', 0.45), mix(tone, sky[2], 0.18)];
+        for (let k = 0; k < half; k++) fine((x + half - k) * 2, (top - 6 + Math.floor(k / 1.6)) * 2, edge, 2, 1); // the light on the roof
+        for (const at of [4, 11]) {
+          const on = rng() < lit;
+          put(x + at, top + 5, on ? '#e8b868' : dark, 3, 4);
+          fine((x + at) * 2 + 3, (top + 5) * 2, on ? '#9a6a3c' : edge, 1, 8);
+          fine((x + at) * 2, (top + 5) * 2 + 3, on ? '#9a6a3c' : edge, 6, 1);
+        }
+        // The far ones have an aerial.
+        if (tone === house[1]) {
+          fine((x + step - 5) * 2, (top - 9) * 2, dark, 1, 14);
+          for (const [dy, n] of [[0, 7], [3, 5]]) fine((x + step - 5) * 2 - (n >> 1), (top - 9) * 2 + dy, dark, n, 1);
+        }
       }
     }
     put(0, 80, mix(house[0], '#101020', 0.4), w, 4);
+    // The wire from house to house, where the birds sit (weather.js).
+    const line = mix(house[0], '#101020', 0.55);
+    for (let x = 0; x < w * 2; x++) fine(x, (VIEW.at[1] - wireAt(VIEW.at[0] + x - w)) + h, line);
   };
 }
 
@@ -122,7 +142,7 @@ const mask = () =>
   });
 
 /**
- * → { view, lights, show(state | null), place(root) }. `view` and `lights` are in the frame of the window's wall. The lights are
+ * → { view, lights, show(state, on), flash(amount), place() }. `view` and `lights` are in the frame of the window's wall. The lights are
  * always there, dark at night: another number of lights would compile every material again.
  */
 export function createDaylight() {
@@ -130,7 +150,7 @@ export function createDaylight() {
   const paint = (state) => {
     const draw = drawView(state);
     if (texture) repaint(texture, { seed: 15, draw });
-    else texture = pixelTexture({ size: VIEW.size, seed: 15, draw });
+    else texture = pixelTexture({ size: VIEW.size.map((n) => n * 2), seed: 15, draw });
   };
   paint(daylightAt(0));
   const [w, h] = VIEW.size.map((n) => n * VIEW.cm);
@@ -154,20 +174,22 @@ export function createDaylight() {
   const bounce = new THREE.HemisphereLight('#ffffff', '#ffffff', 0);
 
   const local = new THREE.Matrix4();
+  let shown = [1, 0]; // how bright the view is, and the light of the sky, without lightning
   return {
     view,
     lights: [sun, sun.target, day, bounce],
     /** `on`: whether it comes into the room at all; the view shows the hour either way. */
     show(state, on) {
       paint(state);
-      view.material.color.setScalar(1 + 0.55 * state.day.strength); // by day it is brighter than anything in the room
       const [x, y, z] = [-state.toSun[2], state.toSun[1], state.toSun[0]].map((v) => v * FAR); // from the room's frame to the wall's
       sun.position.set(MASK.at[0] + x, 60 + y, PANE + z);
       sun.target.position.set(MASK.at[0], 60, PANE);
       sun.color.set(state.sun.color);
       sun.intensity = on ? state.sun.strength * SUN_LIGHT : 0;
       day.color.set(state.day.color);
-      day.intensity = on ? state.day.strength * SKY_LIGHT : 0;
+      shown = [1 + 0.55 * state.day.strength, on ? state.day.strength * SKY_LIGHT : 0]; // by day the view is brighter than anything in the room
+      day.intensity = shown[1];
+      view.material.color.setScalar(shown[0]);
       bounce.color.set(state.day.color);
       bounce.groundColor.set(mix(state.day.color, '#a07858', 0.5));
       bounce.intensity = on ? state.day.strength * BOUNCE_LIGHT : 0;
@@ -183,6 +205,11 @@ export function createDaylight() {
         0, 0, 1, -sz,
       );
       this.place();
+    },
+    /** The light of a lightning, 0 to 1. `on`: whether it comes in. */
+    flash(amount, on) {
+      view.material.color.setScalar(shown[0] + FLASH.view * amount);
+      day.intensity = shown[1] + (on ? FLASH.light * SKY_LIGHT * amount : 0);
     },
     /** After the room moved, or the sun. */
     place() {

@@ -33,7 +33,7 @@ export function installSeen(game) {
     /** `n` × `n` rays all over the picture → the named parts of the room they meet, with how many. */
     seen(n = 40) {
       game.room.group.updateMatrixWorld(true);
-      const meshes = game.room.group.getObjectsByProperty('isMesh', true);
+      const meshes = game.room.group.getObjectsByProperty('isMesh', true).filter((o) => o.visible);
       const found = {};
       for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
         for (const name of namesOf(cast(meshes, game.pointer.ray(((i + 0.5) / n) * 2 - 1, ((j + 0.5) / n) * 2 - 1)))) found[name] = (found[name] ?? 0) + 1;

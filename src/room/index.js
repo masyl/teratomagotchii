@@ -8,8 +8,10 @@ import { buildFurniture, ceilingBulb } from './furniture.js';
 import { createGlass } from './glass.js';
 import { BULB, FURNITURE, LAMP, MIRROR, ROOM, SPOTS, WALLS, WINDOW } from './plan.js';
 import { buildShell, inWall } from './shell.js';
+import { buildSill } from './sill.js';
 import { buildMirrorDoor } from './wardrobe.js';
 import { createTelly } from './telly.js';
+import { createWeather, under, weatherOf } from './weather.js';
 import { TEMPERATURE, createTemperature } from './temperature.js';
 
 /**
@@ -45,14 +47,19 @@ export function createRoom(game) {
   let parts = null; // name → what the model gives a scene
   let shine = null; // name → (on) => shows it
   let daylight = null; // its lights and the view through the panes
-  let sky = null; // the daylight of this minute (daylightAt)
+  let outside = null; // the weather between the panes and the view
+  let sky = null; // the daylight of this minute (daylightAt), under the weather
+  let weather = 'fair';
+  let birds = false;
 
   function build() {
     const desk = buildDesk();
     const bed = buildBed();
     const bulb = ceilingBulb(BULB, ROOM.topY);
+    const sill = buildSill();
     daylight = createDaylight();
-    root.add(buildShell([daylight.view, ...daylight.lights]), buildFurniture(telly), desk.group, bed.group, bulb.group);
+    outside = createWeather();
+    root.add(buildShell([daylight.view, outside.group, ...daylight.lights]), inWall('window', group('sill-wall', sill.group)), buildFurniture(telly), desk.group, bed.group, bulb.group);
 
     const ambient = new THREE.HemisphereLight('#aeb8ee', '#7d5c4c', AMBIENT_LIGHT);
     const over = new THREE.PointLight(BULB_COLOR, 0, 0, 2);
@@ -67,7 +74,7 @@ export function createRoom(game) {
     root.add(buildMirrorDoor(glass.mesh));
     game.pipeline.mirrors.push(glass);
 
-    parts = { desk, bed, telly: { group: root.getObjectByName('small-tv') } };
+    parts = { desk, bed, window: sill, telly: { group: root.getObjectByName('small-tv') } };
     shine = {
       bulb(on) {
         bulb.shine(on);
@@ -77,17 +84,22 @@ export function createRoom(game) {
         desk.lamp.shine(on);
         pool.intensity = on ? LAMP_LIGHT : 0;
       },
-      daylight: (on) => daylight.show(sky, on),
+      daylight(on) {
+        daylight.show(sky, on);
+        outside.show(weather, birds, sky);
+      },
     };
     world.add(root);
     for (const name of LIGHTS) shine[name](lights.get(name));
     root.traverse((node) => node.layers.set(WORLD_LAYER));
   }
 
-  /** The daylight of the clock's time. */
+  /** The daylight of the clock's time, under the weather that is heard. */
   function refresh() {
     const now = clock.now();
-    sky = daylightAt(now.getHours() + now.getMinutes() / 60);
+    const sounds = game.sound?.active ?? [];
+    [weather, birds] = [weatherOf(sounds), sounds.includes('birds')];
+    sky = under(daylightAt(now.getHours() + now.getMinutes() / 60), weather);
     shine?.daylight(lights.get('daylight'));
     events.emit('daylight', room.daylight);
   }
@@ -128,17 +140,26 @@ export function createRoom(game) {
     temperatureRange: TEMPERATURE,
     /** The small TV on the floor and the game in its console (telly.js). */
     telly,
-    /** What goes on in the room by itself → whether its light on the hands changed. */
-    update: (dt) => telly.update(dt),
     /**
-     * What comes in at the window now: colour and strength (0 to 1, the sun a little over it) of the sky's light and of the sun's. `from`: the way to the
+     * What comes in at the window now: colour and strength (0 to 1, the sun a little over it) of the sky's light and of the sun's; `clear`: the sky's strength at this hour without clouds. `from`: the way to the
      * window from the middle of the scene (world, a little raised: the ceiling throws it back); `sun.direction`: to the sun, in the plan's frame.
      */
     get daylight() {
       const on = lights.get('daylight');
-      const { day, sun, toSun } = sky;
+      const { day, sun, toSun, clear } = sky;
       const from = root.localToWorld(new THREE.Vector3(ROOM.minX, 90, -(WINDOW.x[0] + WINDOW.x[1]) / 2)).normalize().toArray();
-      return { from, color: day.color, strength: on ? day.strength : 0, sun: { color: sun.color, strength: on ? sun.strength : 0, direction: [...toSun] } };
+      return { from, color: day.color, strength: on ? day.strength : 0, clear: on ? clear : 0, sun: { color: sun.color, strength: on ? sun.strength : 0, direction: [...toSun] } };
+    },
+    /** What is outside: 'fair', 'rain' or 'storm', and whether the birds are there to be seen. It follows the ambient sounds. */
+    get weather() {
+      return { sky: weather, birds: !!outside?.birds };
+    },
+    /** A lightning far away, now (a storm has them by itself). */
+    strike: () => outside?.strike(),
+    /** What goes on by itself, outside and in the room, on game time → whether its light on the hands changed. */
+    update(dt) {
+      if (outside) daylight.flash(outside.update(dt), lights.get('daylight'));
+      return telly.update(dt);
     },
     /** For main: the daylight after a clock that was set without a word (a load). */
     refresh,
@@ -164,6 +185,9 @@ export function createRoom(game) {
     },
   };
   events.on('clock', refresh);
+  events.on('sound', ({ active }) => {
+    if (weatherOf(active) !== weather || active.includes('birds') !== birds) refresh();
+  });
   refresh();
   return room;
 }

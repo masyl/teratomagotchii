@@ -40,6 +40,24 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
         strike(v, t + v.random(0, 0.05), 520 * pitch, 0.05 * strength, WOOD);
       },
     },
+    /** Under the door, on the bare boards of the hallway: it rolls away, duller and duller, and meets the wall out there. */
+    'ball.under': {
+      gain: 1.1,
+      build(v, t, { pitch }) {
+        for (let i = 0; i < 7; i++) puff(v, t + i * 0.11, 'brown', 1.3 * 0.78 ** i, 0.05, 0.16, { from: (230 - i * 16) * pitch, to: (180 - i * 12) * pitch, Q: 1.2 });
+        strike(v, t + 0.86, 240 * pitch, 0.16, WOOD);
+        puff(v, t + 0.86, 'brown', 0.6, 0.004, 0.1, { type: 'lowpass', from: 300 * pitch, to: 120 });
+      },
+    },
+    /** A foot sends it back: a dull push, then it comes nearer over the boards. */
+    'ball.back': {
+      gain: 1.1,
+      build(v, t, { pitch }) {
+        puff(v, t, 'brown', 0.9, 0.005, 0.12, { type: 'lowpass', from: 420 * pitch, to: 130 });
+        ping(v, t + 0.01, 190 * pitch, 0.16, 0.08, { from: 1.3 });
+        for (let i = 0; i < 4; i++) puff(v, t + 0.1 + i * 0.1, 'brown', 0.6 + 0.2 * i, 0.05, 0.15, { from: (170 + i * 18) * pitch, to: (150 + i * 14) * pitch, Q: 1.2 });
+      },
+    },
     // --- The markers and the paper ---
     'markers.grab': {
       gain: 1.1,

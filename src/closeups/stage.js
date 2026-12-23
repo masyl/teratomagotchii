@@ -20,14 +20,16 @@ const AIR = 1;
 
 /** The bar over the picture, CSS px: one row, two under 1240 wide, three under 768, and one again on a phone held sideways (src/ui/hud.css). */
 const barOf = (w, h) => (h <= 480 && w >= 640 ? 66 : w >= 1240 ? 72 : w >= 768 ? 120 : 168);
-/** Below this width the panel leaves less room aside. */
+/** Up to this width an upright window is a phone's. */
 const NARROW = 720;
 
 /** The opening of the frame, CSS px: about 80 % of the picture, clear of the bar, with some room left outside to tap. */
 export function openingOf([w, h]) {
   const top = barOf(w, h);
-  const aside = Math.round(w * (w > NARROW ? 0.05 : 0.03));
-  const below = Math.max(18, Math.round(h * 0.03));
+  // On an upright phone the sides would be too narrow to tap: the panel is as good as full width there, and the room to tap is under it.
+  const upright = w <= NARROW && h > w;
+  const aside = Math.round(w * (upright ? 0.015 : 0.05));
+  const below = upright ? 42 : Math.max(18, Math.round(h * 0.03));
   return { left: aside, top, width: w - 2 * aside, height: Math.max(120, h - top - below) };
 }
 
