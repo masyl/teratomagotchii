@@ -530,3 +530,21 @@ Decisions taken (all provisional):
 5. **Only the date changes**: the time of day stays, and so does everything else in the game.
 6. **The week begins on Sunday** in both languages, as on calendars in Quebec.
 7. **Its picture** is a smiling molar with a hole in it, from the drugstore that gives it away. On a wide screen the picture is beside the page, on an upright one over it.
+
+## 24. The thermostat and the light switches, 2026-12-23
+
+The owner's words (verbatim, from his request of 2026-12-22):
+
+> A similar implementation of the object closeup scene for the thermostat and light switches combo
+> make a lot of sense to flip the room lights on/off and change the room temperatur
+
+Decisions taken (all provisional):
+
+1. **One old plate beside the door** holds both. It is not in view from the desk: one looks to the right.
+2. **Looking to the sides is now for the player**, with a button in each lower corner and the keys ← and →. Until now only the debug panel did it, and the plate could not have been reached. It follows
+   his "Player movements are few and are scripted (look around, behing, on the sides)": three fixed views, no free camera.
+3. **Two switches**: the bulb on the ceiling and the desk lamp, each with its sign over it. Touching the lamp itself still works. The daylight has no switch.
+4. **A switch that is off glows** a little, to be found in the dark.
+5. **The thermostat** has a dial to turn and a button on each side of it, from 10 to 30 °C by whole degrees, 20 °C at the start, always in °C.
+6. **The temperature does nothing yet**: neither Gotchii nor the room feels it.
+7. **"Reset › Scene"** lights both and goes back to 20 °C.

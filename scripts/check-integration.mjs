@@ -1530,6 +1530,49 @@ async function suite(h, size, narrow) {
     await g(() => play.fresh('right'));
   });
 
+  await check(`66 the wall plate: a look to the right by its button, a switch and the thermostat; Gotchii's lamp-lit desk goes dark, a reload keeps it, Reset › Scene lights it${tag}`, async () => {
+    const read = () => g((game) => { const { lights, temperature, closeup } = game.state(); return { ...lights, temperature, closeup, looking: game.scenes.looking }; });
+    const tap = async (id) => {
+      const { x, y } = await g((game, id) => game.debug.screenOf(game.closeups.current ? game.closeups.at(id) : id), id);
+      await h.page.mouse.move(x, y);
+      await g((game) => void game.time.advance(0.5));
+      await h.page.mouse.down();
+      await g((game) => void game.time.advance(0.1));
+      await h.page.mouse.up();
+      await g((game) => void game.time.advance(0.8));
+    };
+    await g(() => play.fresh('right'));
+    await h.page.click(ui('turn-right'));
+    await g((game) => void game.time.advance(1));
+    await tap('plate');
+    const opened = await read();
+    for (const id of ['bulb', 'lamp', 'warmer', 'warmer']) await tap(id);
+    const set = await read();
+    await h.shot(`plate-integration${narrow ? '-390x844' : ''}`);
+    await h.page.click(ui('closeup-close'));
+    await g((game) => void game.time.advance(0.5));
+    await h.page.click(ui('turn-left'));
+    await g((game) => (game.time.advance(1), game.store.save()));
+    await h.shot(`plate-integration-dark${narrow ? '-390x844' : ''}`);
+    await h.page.reload();
+    await h.page.waitForFunction(() => window.__game?.ready);
+    await g((game) => game.ready.then(() => null));
+    await g(install);
+    const kept = await read();
+    await h.page.click(ui('reset'));
+    await h.page.click(ui('reset-scene'));
+    const reset = await read();
+    const lit = { bulb: true, lamp: true, daylight: true };
+    const dark = { bulb: false, lamp: false, daylight: true };
+    assert.deepEqual([opened, set, kept, reset], [
+      { ...lit, temperature: 20, closeup: 'plate', looking: 'right' },
+      { ...dark, temperature: 22, closeup: 'plate', looking: 'right' },
+      { ...dark, temperature: 22, closeup: null, looking: 'front' },
+      { ...lit, temperature: 20, closeup: null, looking: 'front' },
+    ]);
+    await g(() => play.fresh('right'));
+  });
+
   await check(`43 he sits on the pillow, and on the table again when it is taken away${tag}`, async () => {
     const s = await g(async (game) => {
       play.fresh('both');

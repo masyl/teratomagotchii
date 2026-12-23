@@ -6,6 +6,7 @@ import { buildDesk } from './desk.js';
 import { buildFurniture, ceilingBulb } from './furniture.js';
 import { BULB, FURNITURE, LAMP, ROOM, SPOTS, WALLS, WINDOW } from './plan.js';
 import { buildShell, inWall } from './shell.js';
+import { TEMPERATURE, createTemperature } from './temperature.js';
 
 /**
  * The one bedroom (ARCHITECTURE §10.1): its model, its wall spots and its lights. Every scene is a place in it. The state
@@ -28,6 +29,7 @@ const LIGHTS = ['bulb', 'lamp', 'daylight'];
 export function createRoom(game) {
   const { settings, events, world, clock } = game;
   const root = group('room');
+  const temperature = createTemperature(game);
   const spots = Object.fromEntries(
     Object.entries(SPOTS).map(([name, { wall, at, size }]) => {
       const mount = inWall(wall, group(`spot-${name}`), at);
@@ -106,6 +108,14 @@ export function createRoom(game) {
     plan: { ...ROOM, furniture: FURNITURE, walls: WALLS },
     group: root,
     lights,
+    /** Whole °C, kept between `temperatureRange.min` and `.max`; persists; emits 'temperature' when it changes. */
+    get temperature() {
+      return temperature.get();
+    },
+    set temperature(celsius) {
+      temperature.set(celsius);
+    },
+    temperatureRange: TEMPERATURE,
     /**
      * What comes in at the window now: colour and strength (0 to 1, the sun a little over it) of the sky's light and of the sun's. `from`: the way to the
      * window from the middle of the scene (world, a little raised: the ceiling throws it back); `sun.direction`: to the sun, in the plan's frame.
@@ -132,9 +142,10 @@ export function createRoom(game) {
       root.updateMatrixWorld(true);
       daylight?.place();
     },
-    /** The lights as at the start. */
+    /** The lights and the temperature as at the start. */
     reset() {
       for (const name of LIGHTS) lights.set(name, settings.defaultOf(name));
+      temperature.reset();
     },
   };
   events.on('clock', refresh);

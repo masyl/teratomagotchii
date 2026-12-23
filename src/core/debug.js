@@ -80,6 +80,7 @@ export function installDebug(game, canvas) {
     forearms: game.handLook.forearms,
     lamp: game.scenes.lampOn,
     lights: game.room.lights.state(),
+    temperature: game.room.temperature,
     clock: { now: game.clock.now().toISOString(), period: game.clock.period(), isDevice: game.clock.isDevice },
     sound: game.sound.state(),
     radio: game.sound.radio.state(),
