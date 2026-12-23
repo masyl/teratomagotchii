@@ -64,7 +64,7 @@ export function createSound(game) {
     /** The radio on the desk (radio/index.js). */
     radio: createRadio(game, () => apply()),
     /** Somebody who walks around the house every few minutes (footsteps.js). */
-    footsteps: createFootsteps(settings, { allowed, apply: () => apply(), changed: () => changed('footsteps', sound.footsteps.on) }),
+    footsteps: createFootsteps(settings, { allowed, apply: () => apply(), changed: () => changed('footsteps', sound.footsteps.on), atDoor: () => !!game.scenes?.current?.def.doorstep, begun: (walk) => events.emit('footsteps', { walk }) }),
     /** Everything that sounds as at the start: no ambience, the radio off, the effects and the footsteps on, the default volume. */
     reset() {
       sound.radio.reset();

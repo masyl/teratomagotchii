@@ -233,7 +233,7 @@ as such, and starts from the scene's spawn, which depends on the shape of the wi
 
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn; things that lie there move to the nearest free place.
 - `reset.scene()`: `closeups.reset()` (an open one closes at once), `objects.reset()`, `scenes.reset()`, `sound.reset()`, `clock.reset()`. Every object of the current place back where it was at the start in its first state, also one that was carried to another place; what was carried here goes home (§9.4). Those of the other places stay as they were left
-  (the hands let them go), the room's lights lit, the daylight let in, its temperature back at 20 °C, the small TV off, the device's date and time, the view to the front, all ambiences off, the radio off, at its first station and its first volume, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
+  (the hands let them go), the room's lights lit, the daylight let in, its temperature back at 20 °C, the small TV off, nobody at the door and the notes gone (those of this place, §10.5), the device's date and time, the view to the front, all ambiences off, the radio off, at its first station and its first volume, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
 - Neither touches language, vision, mode, density, skin, forearms, auto-update or the drawn grid.
 
 **The rule: what a package adds to its state joins its `reset()`**, and a new package that is part of the scene is called from
@@ -289,6 +289,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `lamp` | `{ on }`: the same for the desk lamp alone, right after its `light` | room |
 | `temperature` | `{ celsius }`: the room's temperature changed | room |
 | `telly` | `{ on }`: the small TV by the rug was switched, by a hand or a reset | room |
+| `footsteps` | `{ walk }`: somebody sets out through the house and is heard; `walk` as `drawWalk` made it up (§11) | sound |
 | `radio` | `{ on, station, dial, volume }` | sound |
 | `sound` | `{ active, effects, footsteps, volume }` (footsteps: on or off) | sound |
 | `scene:leave` | `{ id, to }`: in the dark of a cut to another place, before anything there changes; the hands hold only what goes along (§10) | scenes |
@@ -966,7 +967,7 @@ does the rest; `controls.working(side)` says what the thing in that hand is pres
 
 | id | Category | Hands | Footprint, slots | What it does |
 | --- | --- | --- | --- | --- |
-| `ball` | play | one | round, half 3 (2 × 2 squares); fits `basin.water` | rolls and bounces, then settles on the grid |
+| `ball` | play | one | round, half 3 (2 × 2 squares); fits `basin.water`, and `gap.ball` (§10.5) | rolls and bounces, then settles on the grid |
 | `markers` | play | one (`pinch`) | half 5.6 × 1.8 (3 × 1 squares) | four colours; draw on `paper` and on Gotchii |
 | `paper` | play | one (`pinch`), flat in the hand | half 5.6 × 5.4 (3 × 3 squares) | is drawn on |
 | `controller` | play | two, forces `both` | half 5.6 × 3.5 (3 × 2 squares) | the player presses its buttons |
@@ -982,7 +983,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
 - **On him from above, fast, or pressed on him in the hand**: `gotchii.hit` with `hard`: the indignant squeak. Pressed on him it leaves the hand, up and toward the player.
 - **Under the door** (`src/objects/doorGap.js`, checked by `scripts/check-doorgap.mjs`): at the place `floor`, a ball that reaches the edge of the rug toward the door fast enough to roll all the way, and in line with the leaf, passes the rail.
   Higher than the gap it knocks on the leaf and comes back to the rug. Under it, it is in the slot `hall.ball` of the fixture `hall`, 46 cm behind the door, where nothing sees it or points at it; `act` `under`. After 40–75 s of the place being open
-  (6–12 s after a return or a load) `sound.footsteps.walk({ stops: true })` brings somebody to the door, and while they stand there it rolls to Gotchii; `act` `back`. With the footsteps off, or no sound yet, it comes without them. He looks to that side meanwhile.
+  (6–12 s after a return or a load) `room.doorstep.call()` brings somebody to the door (§10.5), and while they stand there it rolls to Gotchii; `act` `back`. With the footsteps off, or no sound yet, they come without a sound. He looks to that side meanwhile.
   Reset › Scene brings it home. Saved: its slot, and what is left to wait (`own.away`).
 - **In the basin** it floats: put there, or dropped in. Saved: its place and its turn. Reset › Scene: near its `desk` place, turned as at the start.
 
@@ -1111,6 +1112,7 @@ objects.stock('photo')                   // those that are still to be made: the
 objects.produce('photo', { slot, own })  // the next one, in that slot
 objects.setAside(it, { x, z })           // out of its slot, onto the pile, or to the nearest free place → false: there is none
 objects.discard(id)                      // gone for good
+                                         // `swept: true` in the definition: Reset › Scene does that to those that are here (the notes, §10.5)
 ```
 
 - It slides out of the camera and develops in 14 s, wherever it is: first the dark parts, then the greys, then the colours. The primary action in the hand shakes it (`act` `shake`, a seventh more each time);
@@ -1343,9 +1345,10 @@ room.strike()               // a lightning far away, now, and its thunder if a s
 room.temperature            // whole °C, 20 at the start. Setting it rounds, keeps it within room.temperatureRange ({ min: 10, max: 30 }), persists and emits
                             //   'temperature' when it changes; what is not a number throws
 room.telly                  // the small TV by the rug (§10.5)
+room.doorstep               // who stops behind the door, and what comes in under it (§10.5)
 room.shade.on               // for the checks: whether the furniture stops the daylight
 room.update(dt)             // for `scenes`: what goes on by itself, outside and in the room → whether its light on the hands changed
-room.reset()                // the lights, the temperature and the small TV as at the start; called by scenes.reset(). State added to the room joins it (§4)
+room.reset()                // the lights, the temperature and the small TV as at the start, nobody at the door; called by scenes.reset(). State added to the room joins it (§4)
 room.group                  // the whole model; in the world only with the real scene package
 room.part(name) (without a name: the whole room), room.seat({ position, yaw })   // for `scenes` only: what a scene plays on; and the room moved so that a place of
                             //   the plan is the world's origin, so that every scene has its surface at y = 0
@@ -1565,6 +1568,15 @@ and nothing else (§9.4). Checked by `scripts/check-floor.mjs`.
   Gotchii plays with what he really mashes, so he lets go when he pauses, and he wins about half of the games against a player who misses one ball in four. The player's button starts a
   game when his controller lies in front of him (§9.6); else the screen shows a blinking controller on his side. After 14 s without a button of the player's, or at another place, it shows its title again.
   Nothing of a game is saved. Every number is in `RULES`; checked by `scripts/check-telly.mjs`.
+- **Somebody at the door** (`src/room/doorstep.js`, `room.doorstep`; checked by `scripts/check-doorstep.mjs`). Whoever walks around the house while the player is at a place with `doorstep: true` stops right behind
+  the door, for 4 s or more; two feet (`door-foot-0`, `-1` in `door.js`) go where the steps of the walk put them, and darken the gap. This runs in game time from the numbers of the walk (`stands`, a step's `aside`).
+  With the footsteps off or the sound still shut it goes on in silence: only the feet are seen. `doorstep.call({ note })` sends somebody now → the seconds until they bend down there, or null while the last one is leaving (`note: false`: without a note); `doorstep.visit` is `{ time, stands, seconds }` or null.
+- **The ball in the hand** can be sent under the door: the fixture `gap` is found only then, up to 14 over the floor. Pressed there (its slot `gap.ball`), the ball is let go before the door, where the way is free (`gap.lane`), and rolls out as a thrown one does.
+  How it goes out, waits and comes back is in §9.6 (`doorGap.js`); whoever brings it is this `visit`, and leaves no note with it.
+- **The notes** (`src/objects/note.js`): `note-1` … `note-6`, `made: 'note'` (§9.8), 11 × 7.5 cm, one hand (`pinch`), tilted to the eye. 1.3 s after they stopped, whoever comes leaves one with a chance of 0.6 while there are some left, unless they came for the ball. It
+  slides in to the free place nearest to the door. It says one of eight things, never one that lies here already: the strings `note.1` … `note.8`, in the language of the game, in capitals of `pixelFont.js` at twice their size. Two lines of at most 21 texels of
+  that font fit; only the first may have accents. In a hand, what it says is also in the HUD (`words`, §11). The primary action, twice, throws it away; notes can be piled. Saved: its place and which text. Reset › Scene removes those that are here.
+- **The door** itself is the fixture `door`: a free finger knocks (`act` `knock`). Nobody answers.
 - The bulb is far overhead, so the place's `eyes` brighten the picture, as on the bed.
 
 ### 10.6 The place on the windowsill (`src/scene/defs/window.js`, `src/room/sill.js`)
@@ -1669,8 +1681,8 @@ by themselves, they have a switch of their own, and the switch of the effects do
 ```js
 sound.footsteps.on, sound.footsteps.set(on), sound.footsteps.toggle()
 sound.footsteps.start()    // called at every gesture: the first one draws the first wait
-sound.footsteps.walk({ stops })   // real package only (the ball asks for one, §9.6; the checks too): a walk now, with `stops` one that stands at the door → what drawWalk made up, or null (off, before
-                           //   the first gesture, or while there is one)
+sound.footsteps.walk({ stops })   // a walk now → what drawWalk made up, or null: nothing is heard (off, before the first gesture, while there is one, or the stub).
+                           //   `stops`: up to the bedroom door, nearer and for longer; by itself so at a place with `doorstep` (§10.5)
 sound.footsteps.walking    // for the checks, real package only
 sound.footsteps.next()     // for the checks, real package only: seconds until the next walk; null while none is to come
 ```
@@ -1720,6 +1732,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `handfan.on`, `handfan.off`, `handfan.hum`; `paper.flutter`, `photo.flutter` | `act`; `blow`, for as long as it runs |
 | `magnifier.found`, `magnifier.sizzle`, `gotchii.burn` | `act`; `scorch`; `felt` |
 | `telly.on`, `telly.off`, `telly.start`, `telly.hit`, `telly.back`, `telly.point`, `telly.win`, `telly.lose`, `telly.wait` | `act` of the small TV and its game (§10.5; `src/sound/telly.js`); his win gives `felt` `cheer`, heard as `gotchii.play` |
+| `door.knock`; `note.slide`, `note.tear`, `note.flutter` | `act`: the bedroom door and what goes under it (§10.5; `src/sound/doorstep.js`) |
 | `globe.shake`, `globe.chime` | `act`: while it is shaken; now and then while the snow comes down |
 | `scissors.snip`, `hat.cut`, `tufts.sweep` | `act` (`src/sound/dressing.js`) |
 | `comb.style`; `gotchii.comb`, `gotchii.snag` | `act`; `care` of kind `comb`; `felt` (`src/sound/dressing.js`) |
@@ -1752,6 +1765,7 @@ control mode and each hand's source and holding; vision mode; pixel density; the
 Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead buttons (+1 min,
 +5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons (`look-<name>`); the drawn placement grid (`grid`); the objects to try (`spawn-<id>`, §9.5); the game clock (`clock`: the date, the period with the time, and whether it is the device's time); language; the running `version` and the `auto-update` switch.
 The **notice** (`updating`) shows low in the middle, above the action button, before the game reloads itself.
+In the same spot stands what is written on a held thing (`words`, `src/ui/words.js`): a thing says so with `own.words`, a string key (the notes, §10.5). At the largest pixels the letters on it cannot be read.
 
 **Looking aside** (`src/ui/sides.js`): `turn-left` and `turn-right`, one in each lower corner, go to the next of the place's `looks` on that side (left, front, right). One is hidden when there is
 nothing further on its side, both while a close-up is open and in a place without `looks`. The look is not saved.
@@ -1847,7 +1861,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/temperature.js`, `src/closeups/onWall.js`, `wallPlate.js`, `defs/plate.js`, `src/ui/sides.js`, `scripts/check-plate.mjs` | closeups | the room's temperature (§10.1), the thermostat with the light switches and its close-up (§10.2), the buttons to look aside (§11) |
 | `src/util/pixelFont.js` | closeups | `print(put, text, x, y, colour, scale)`, `textWidth(text, scale)`: capitals 5 texels high, with accents, for what is written on things |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
-| `src/room/door.js`, `corner.js`, `telly.js`, `src/sound/telly.js`, `src/scene/defs/floor.js`, `scripts/check-floor.mjs`, `scripts/check-telly.mjs` | places | the rug by the door (§10.5): the door with its gap, the rug, the cushion, the small TV with its game and their sounds; the place |
+| `src/room/door.js`, `corner.js`, `telly.js`, `doorstep.js`, `src/objects/note.js`, `src/ui/words.js`, `src/sound/telly.js`, `src/sound/doorstep.js`, `src/scene/defs/floor.js`, `scripts/check-floor.mjs`, `scripts/check-telly.mjs`, `scripts/check-doorstep.mjs` | places | the rug by the door (§10.5): the door with its gap, the rug, the cushion, the small TV with its game and their sounds; the place |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a

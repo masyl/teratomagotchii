@@ -2887,6 +2887,49 @@ for (const size of [[1280, 800], [390, 844]]) {
       });
       assert.deepEqual(after, [true, false, []]);
     });
+
+    await check(`64 the door: the ball in the hand goes under it, somebody comes and rolls it back; a note comes, is read, kept over a reload, swept by Reset › Scene${tag}`, async () => {
+      await p.game(install);
+      const s = await p.game((game) => {
+        const { doorstep } = game.room;
+        const out = {};
+        const wait = (when, most) => {
+          for (let t = 0; t < most && !when(); t += 0.25) game.time.advance(0.25);
+          return when();
+        };
+        const ball = game.objects.get('ball');
+        play.tap('ball');
+        const low = game.room.group.getObjectByName('door').localToWorld(game.camera.position.clone().set(10, 3, 1.4)).toArray();
+        play.tap(low);
+        out.gone = wait(() => ball.slot === 'hall.ball', 5);
+        out.back = wait(() => ball.slot === null, 120) && wait(() => ball.lying && !!ball.spot, 10);
+        const note = () => game.objects.list.find(({ def }) => def.made === 'note');
+        for (let i = 0; i < 15 && !note(); i++) {
+          wait(() => !doorstep.visit, 60);
+          doorstep.call();
+          wait(() => !doorstep.visit, 60);
+        }
+        const it = note();
+        play.tap(it.id);
+        out.held = game.state().controls.holding.right === it.id;
+        game.hud.refresh();
+        out.words = document.querySelector('[data-ui="words"]').textContent === game.i18n.t(it.own.words);
+        out.focus = document.activeElement === document.body;
+        return { ...out, id: it.id, key: it.own.words };
+      });
+      assert.deepEqual([s.gone, s.back, s.held, s.words, s.focus], [true, true, true, true, true], JSON.stringify(s));
+      await p.shot(`play-door${tag ? '-390x844' : ''}`);
+      await p.game((game) => (game.controls.drop('all'), game.time.advance(1.5), game.store.save()));
+      await p.page.reload();
+      await p.page.waitForFunction(() => window.__game?.ready);
+      const after = await p.game(async (game, id) => {
+        await game.ready;
+        const out = [game.objects.get(id)?.own.words];
+        game.reset.scene();
+        return [...out, !!game.objects.get(id), game.debug.errors];
+      }, s.id);
+      assert.deepEqual(after, [s.key, false, []]);
+    });
   } finally {
     await p.close();
   }

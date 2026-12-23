@@ -499,6 +499,8 @@ export function createObjects(game) {
       remove(it);
       waitOnDesk(it);
     }
+    // What does not outlast a reset (`def.swept`).
+    if (!keep) for (const { id, def } of [...list]) if (def.swept) discard(id);
     // The pieces are back in their things.
     for (const it of [...list]) if (isPiece(it) && !along.has(it)) vanish(it);
     for (const it of list) if (!along.has(it)) it.own.prepare?.();

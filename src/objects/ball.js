@@ -10,6 +10,8 @@ import { createWayOut, IN_HALL } from './doorGap.js';
  */
 
 const R = 3;
+/** Before the gap under the bedroom door, for the ball in the hand (room/doorstep.js). */
+const GAP = 'gap.ball';
 
 /** Every number of its motion; cm, seconds. */
 const BALL_MOTION = {
@@ -54,6 +56,8 @@ const BALL_MOTION = {
   tired: 0.85,
   /** What each costs him, in fatigue. */
   tires: { back: 0.012, chase: 0.03 },
+  /** Pressed on the gap under the door it is sent off this fast. */
+  under: 75,
   /** This deep against him it is bounced on him, cm. */
   onHim: 0.3,
 };
@@ -134,9 +138,15 @@ function behave(game, it) {
 
   /** Let go: it falls where the hand is, with the hand's speed if it was moving. */
   function release({ velocity: hand, spot, thrown }) {
-    if (spot?.slot) return false;
+    if (spot?.slot && spot.slot !== GAP) return false;
     way.stop();
     begin();
+    if (spot?.slot) {
+      // Pressed on the gap: let go before the door, and sent under it.
+      it.slot = null;
+      velocity.set(0, 0, -M.under);
+      return true;
+    }
     if (thrown) it.hops = false; // it bounces off what stands there
     if (popped) {
       velocity.copy(popped);
@@ -423,7 +433,7 @@ function behave(game, it) {
     },
     save: () => ({ turn: turn.toArray().map((v) => +v.toFixed(3)), ...way.save() }),
     idle: way.idle,
-    thing: { meets: () => it.slot !== IN_HALL.slot },
+    thing: { meets: () => it.slot !== IN_HALL.slot, casts: () => it.slot !== IN_HALL.slot },
     view: () => ({ turn }),
   };
 }
@@ -456,6 +466,6 @@ export const BALL = {
   /** A wind rolls it away (§9.9). */
   light: 'rolls',
   /** It floats in the basin. */
-  fits: [{ slot: 'basin.water', where: ['content'], content: true, at: [1.6, 2.6, 0.4], pick: { at: [0, 0, 0], radius: 3.4 } }, IN_HALL],
+  fits: [{ slot: 'basin.water', where: ['content'], content: true, at: [1.6, 2.6, 0.4], pick: { at: [0, 0, 0], radius: 3.4 } }, { slot: GAP, where: ['side'], at: [0, 0, 0], pick: { at: [0, 0, 0], radius: 0 } }, IN_HALL],
   behave,
 };

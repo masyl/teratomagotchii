@@ -58,6 +58,7 @@ export function createSound({ settings, events }) {
       announce();
     },
     toggle: () => footsteps.set(!footsteps.on),
+    walk: () => null,
   };
   const sound = {
     radio,

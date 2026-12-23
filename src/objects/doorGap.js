@@ -11,10 +11,9 @@ import { mulberry32 } from '../util/rng.js';
 /** Out of sight behind the wall of the hallway, cm from the door; and where it is gone, and comes from. */
 const FAR = 46;
 const PAST = 9;
-/** It comes back after so long, s; when one is back at this place, sooner; when nobody can be heard walking, after `quiet`. */
+/** It comes back after so long, s; when one is back at this place, sooner. */
 const LATER = [40, 75];
 const SOON = [6, 12];
-const QUIET = 1.5;
 /** How fast it is sent back, cm/s. */
 const SENT = [66, 80];
 /** He looks at the gap for so long after it is gone, s. */
@@ -122,11 +121,10 @@ export function createWayOut(game, it, { radius, roll, back }) {
       wait -= dt;
       if (wait > 0) return;
       if (!called) {
-        called = true;
-        // Up to the door, where somebody stands for a moment.
-        const walk = game.sound.footsteps.walk?.({ stops: true });
-        const near = walk && Math.max(...walk.steps.map(({ gain }) => gain));
-        wait = walk ? walk.steps.findLast(({ gain }) => gain === near).t + 0.5 : QUIET;
+        // Up to the door, where somebody stands for a moment. Whoever is just leaving goes first.
+        const comes = game.room.doorstep.call({ note: false });
+        called = comes !== null;
+        wait = comes ?? 2;
         return;
       }
       called = false;

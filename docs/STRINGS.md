@@ -249,3 +249,14 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.crank` | Crank of the music box | Manivelle de la boîte à musique |
 | `action.stand` | Stand it up | Mettre debout |
 | `action.lay` | Lay it flat | Coucher |
+| `object.door` | Door | Porte |
+| `object.note` | Note | Note |
+| `held.note` | the note | la note |
+| `note.1` | Sleep well | Dors bien |
+| `note.2` | Soup at 6 | Soupe 6 h |
+| `note.3` | Too loud | Trop fort |
+| `note.4` | Is he ok? | Il va bien? |
+| `note.5` | Kisses | Bisous |
+| `note.6` | Thank you | Merci |
+| `note.7` | Knock knock | Toc toc |
+| `note.8` | Love you | Je t’aime |

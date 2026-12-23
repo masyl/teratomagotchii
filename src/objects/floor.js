@@ -1,6 +1,7 @@
 import { BALL } from './ball.js';
 import { CONTROLLERS } from './controller.js';
 import { MARKERS } from './markers.js';
+import { NOTE_DEFS } from './note.js';
 import { PAPER } from './paper.js';
 
 /**
@@ -24,4 +25,4 @@ import { PAPER } from './paper.js';
  *   receive(guest)  a piece of it (`def.of`) is back in it
  *   thing           more fields of the interactable (§8)
  */
-export const FLOOR_DEFS = [BALL, MARKERS, PAPER, ...CONTROLLERS];
+export const FLOOR_DEFS = [BALL, MARKERS, PAPER, ...CONTROLLERS, ...NOTE_DEFS];
