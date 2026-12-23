@@ -2,6 +2,22 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Dressing and haircuts, a small repair
+
+- The rings of the scissors are smaller: they no longer reach into what lies beside them.
+- The softest of the new sounds (the hat, the sock, the comb, wiping hair off the table) are a little louder.
+
+Known rough edges: as below. Nobody has heard the sounds.
+## 2026-12-23 · The ball rolls over paper
+
+- On the rug, the rubber ball now rolls over the sheet of paper and the box of markers, and off them. Before, it often got stuck there and rattled on the spot, with a burst of knocks and no rolling sound.
+
+Known rough edges: nobody has heard it. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone.
+
+## 2026-12-23 · Checks that hang
+
+- Nothing changed in the game. When all checks are run in a row, one that hangs is now stopped after 30 minutes and counted as failed, and the others still run.
+
 ## 2026-12-23 · Fog on the window
 
 - On the windowsill, take the plant mister and press on the window: it goes on spraying as long as you hold, and the glass fogs up.

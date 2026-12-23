@@ -548,6 +548,8 @@ controls.target(side)            // what this hand would act on if the button we
 controls.landing(side)           // where what this hand holds would go if the button went down now: { it, x, z, yaw } (§8.1), with
                                  //   `slot` (and y) or `beside` when it is a place in relation to another thing (§8.2), or null
 controls.working(side)           // what the thing in this hand is pressed on now, an interactable or null
+controls.touching(side)          // where this bare hand is pressed on the table now: a point or null
+controls.over(side)              // the spot of the bare table that this hand is over: a point or null
 controls.drop(side | 'all', { force = false } = {})   // to the nearest free place; without one the hand keeps it, unless forced (a reset)
 controls.forget()                         // off with what the hands were about to do; a button that is down is no new press (a cut)
 controls.action()                // the primary action, as the F key
@@ -965,7 +967,7 @@ does the rest; `controls.working(side)` says what the thing in that hand is pres
 
 **`ball`** (`src/objects/ball.js`; every number is in `BALL_MOTION`). Not staged physics (PLACEMENT P.4): its own small motion, on the table's plane, for 4.5 s at most
 after the last answer, then `placement.find` gives its place and it goes there. Until then it holds no squares that matter: it bounces off the footprints of the others and never moves
-them; wedged between two of them it goes to its place at once. A low rail that nobody sees keeps it on the table and in the picture.
+them; wedged between two of them it goes to its place at once. Nothing carries it: on top of a thing, a sheet of paper as well, it rolls (event `roll`, as on the table) and off its edge. A low rail that nobody sees keeps it on the table and in the picture.
 
 - **Let go**: put down with care it bounces a little on its place. Thrown (`toss`, §7.4) it keeps the hand's speed. The primary action rolls it to him.
 - **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`. Where other things leave him no free way he only strains toward it.
@@ -1205,7 +1207,7 @@ it goes along to another place with him, stays on him there, and is home again a
 - Turning him either way throws it off, and the bottle out of it. Saved: its slot. `arrange` puts the sock on before what goes in it.
 
 **Comb** (`comb`, `src/objects/comb.js`, one hand): 3 x 1 squares. `use: { kind: 'comb', zone: 'hair', rub: true }`, and `how()` gives `applyCare` its `style`. The primary action goes through
-`STYLES` (`part`, `spike`, `flat`; `act` `style`), its button names the one it combs (`action.comb.*`). Saved: the style; Reset › Scene: the parting. Numbers: `CARE.hair`.
+`STYLES` (`part`, `spike`, `flat`; `act` `style`), its button names the one it combs (`action.comb.*`); `comb=part|spike|flat` in the address sets it until the player changes it. Saved: the style; Reset › Scene: the parting. Numbers: `CARE.hair`.
 
 - **With more tangle than 0.3 it snags**: every 0.7 s of combing a tug (`felt` `snag`), he jerks and blinks, 0.012 of the tangle comes out, `soothe` is told of a worse mood; no style. So: the brush first.
 - **After that it sets the style** of the blotch under it, all of it in about 1.5 s, with `src/gotchii/hairdo.js`: per blotch `{ style, set, firm }`; `arrange` moves each lock from where it stands by itself to where the

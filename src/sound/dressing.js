@@ -4,7 +4,7 @@ import { lerp } from '../util/math.js';
 export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, impact, WOOD, METAL }) => ({
   // --- The wool hat: thick knitted wool ---
   'hat.grab': {
-    gain: 0.9,
+    gain: 1.3,
     build(v, t, { pitch }) {
       rustle(v, t, 3, 0.12, 0.6, pitch * 0.55);
       puff(v, t, 'brown', 0.7, 0.03, 0.1, { type: 'lowpass', from: 380 * pitch, to: 170 });
@@ -12,14 +12,14 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
   },
   /** Pulled open between two hands: the stitches creak. */
   'hat.spread': {
-    gain: 0.9,
+    gain: 1.3,
     build(v, t, { pitch }) {
       for (let i = 0; i < 6; i++) puff(v, t + i * 0.035, 'pink', 0.95, 0.004, 0.02, { from: lerp(700, 1300, i / 5) * pitch, Q: 3 });
       puff(v, t, 'pink', 0.8, 0.09, 0.14, { from: 500 * pitch, to: 850 * pitch, Q: 0.9 });
     },
   },
   'hat.land': {
-    gain: 1.2,
+    gain: 1.5,
     build(v, t, { strength, pitch }) {
       const loud = impact(strength);
       puff(v, t, 'brown', 2.2 * loud, 0.008, 0.1, { type: 'lowpass', from: 340 * pitch, to: 110 });
@@ -50,7 +50,7 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
     },
   },
   // --- The sock: thinner wool, and elastic at the top ---
-  'sock.grab': { gain: 1, build: (v, t, { pitch }) => rustle(v, t, 3, 0.12, 0.7, pitch * 0.85) },
+  'sock.grab': { gain: 1.4, build: (v, t, { pitch }) => rustle(v, t, 3, 0.12, 0.7, pitch * 0.85) },
   'sock.land': {
     gain: 1.4,
     build(v, t, { strength, pitch }) {
@@ -85,7 +85,7 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
   // --- The comb: hard thin plastic ---
   'comb.grab': { gain: 0.8, build: (v, t, { pitch }) => [0, 0.03, 0.055].forEach((at, i) => ping(v, t + at, (1500 + 260 * i) * pitch, 0.22, 0.02)) },
   'comb.land': {
-    gain: 0.8,
+    gain: 1.1,
     build(v, t, { strength, pitch }) {
       const loud = impact(strength);
       strike(v, t, 1150 * pitch, 0.3 * loud, WOOD);
@@ -101,7 +101,7 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
   },
   /** One stroke of it through combed hair. */
   'gotchii.comb': {
-    gain: 0.9,
+    gain: 1.4,
     build(v, t, { strength, pitch }) {
       const loud = lerp(0.4, 1, strength);
       puff(v, t, 'white', 1.2 * loud, 0.04, 0.13, { from: 4300 * pitch, Q: 0.9 });
@@ -149,11 +149,11 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
     },
   },
   /** Wiped off the table. */
-  'tufts.sweep': { gain: 1, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.9, 0.05, 0.1, { from: 1500 * pitch, to: 2600 * pitch, Q: 0.8 }) },
+  'tufts.sweep': { gain: 1.5, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.9, 0.05, 0.1, { from: 1500 * pitch, to: 2600 * pitch, Q: 0.8 }) },
   // --- What he does in them ---
   /** The dark comes: a breath in, and it stays in. */
   'gotchii.freeze': {
-    gain: 0.9,
+    gain: 1.4,
     build(v, t, { pitch, rough, muffled }) {
       puff(v, t, 'pink', 0.7, 0.13, 0.03, { from: 700 * pitch, to: 1500 * pitch, Q: 1.2 });
       squeak(v, t + 0.06, { hertz: 520 * pitch, seconds: 0.07, loud: 0.22, bend: 1.4, rough, muffled });

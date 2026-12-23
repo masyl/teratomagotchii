@@ -18,6 +18,8 @@ const REST = 0.45;
 const EVERY = 0.38;
 /** How far they open, radians, each half. */
 const OPEN = 0.3;
+/** As far as that on the table, 0..1: they stay on their squares. */
+const LIES = 0.08;
 
 function buildScissors() {
   const steel = worldMaterial({ color: STEEL });
@@ -36,12 +38,12 @@ function buildScissors() {
     metal.side = THREE.DoubleSide;
     const colour = side > 0 ? orange : orangeDark;
     const shank = mesh(new THREE.BoxGeometry(2.6, 0.4, 0.55).rotateY(side * 0.3), metal, [1.4, y, -side * 0.35]);
-    const ring = mesh(new THREE.TorusGeometry(1.05, 0.34, 5, 10).rotateX(Math.PI / 2).scale(1.35, 1, 1), colour, [4, y, -side * 1.1]);
+    const ring = mesh(new THREE.TorusGeometry(0.76, 0.3, 5, 10).rotateX(Math.PI / 2).scale(1.4, 1, 1), colour, [4.05, y, -side * 0.68]);
     return group(new THREE.Mesh(blade, metal), shank, ring);
   };
   const [upper, lower] = [half(1), half(-1)];
   const body = group(upper, lower, mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.6, 7), steelDark));
-  body.userData.show = ({ open = 0.25 }) => {
+  body.userData.show = ({ open = LIES }) => {
     upper.rotation.y = -OPEN * open;
     lower.rotation.y = OPEN * open;
   };
@@ -49,7 +51,7 @@ function buildScissors() {
 }
 
 function behave(game, it) {
-  let open = 0.25;
+  let open = LIES;
   /** Seconds until the next snip on what they are pressed on. */
   let due = EVERY / 2;
   const tip = new THREE.Vector3();
@@ -76,7 +78,7 @@ function behave(game, it) {
       due = EVERY;
       snip(on);
     },
-    idle: (dt) => void (open = damp(open, 0.25, 8, dt)),
+    idle: (dt) => void (open = damp(open, LIES, 8, dt)),
     actionKey: 'action.snip',
     action: () => snip(),
     view: () => ({ open }),
