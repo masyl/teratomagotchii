@@ -85,7 +85,7 @@ an object on the desk (ARCHITECTURE §9.5). The ids:
 | --- | --- | --- |
 | Blanket | `blanket` | 2026-12-23; its warmth and mood change nothing yet |
 | Pillow | `pillow` | 2026-12-23, with the nest; its mood changes nothing yet |
-| Hot-water bottle | `bottle` | no |
+| Hot-water bottle | `bottle` | 2026-12-23, also under the blanket; he goes pink, but warmth changes nothing yet |
 | Rubber ball | `ball` | 2026-12-23 |
 | Markers | `markers` | 2026-12-23 |
 | Paper, for the markers | `paper` | 2026-12-23 |

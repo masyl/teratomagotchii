@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { byCm, group, mesh, shape } from './builders.js';
 import { holdBy } from './defs.js';
+import { BOTTLE } from './bottle.js';
 import { PILLOW } from './pillow.js';
 import { clamp, lerp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
@@ -12,6 +13,7 @@ import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
  * On top of the format:
  *   desk         { x, z }: about where it goes when it is tried on the desk, cm
  *   fits.hands   only when it is held in so many hands
+ *   fits.through   the pointer may also be on what lies over the host
  */
 
 const WOOL = '#4e8079';
@@ -113,8 +115,11 @@ export function buildBlanket() {
     v.y = v.y * (1 + 0.25 * Math.sin(a * 5)) + 0.5 + 0.35 * Math.sin(a * 3) + (rng() - 0.5) * 0.3;
   }, 10), wool);
 
-  const body = group(folded, bunched, spread, cape, cover, nested, rim);
-  body.userData.show = ({ hold, lies, width, swell, nest }) => {
+  // Something under it, at its corner to the player's right.
+  const lump = mesh(shape(byCm(new THREE.IcosahedronGeometry(1, 2).scale(3.5, 2.9, 3.5)), (v, rng) => v.multiplyScalar(0.94 + rng() * 0.1), 13), wool, [4.3, 1.6, 4.3]);
+
+  const body = group(folded, bunched, spread, cape, cover, nested, rim, lump);
+  body.userData.show = ({ hold, lies, width, swell, nest, bulge }) => {
     folded.visible = !hold && !lies;
     bunched.visible = hold === 'one';
     spread.visible = hold === 'two';
@@ -123,6 +128,7 @@ export function buildBlanket() {
     cover.visible = covers && !nest;
     nested.visible = rim.visible = covers && !!nest;
     sheet.scale.x = Math.max(6, width);
+    lump.visible = covers && !!bulge;
     // It breathes with him.
     if (covers && swell) for (const part of [cover, nested]) part.scale.set(clamp(swell.x, 0.92, 1.12), lerp(1, swell.y, 0.9), clamp(swell.z, 0.92, 1.12));
   };
@@ -148,7 +154,7 @@ export const BED_DEFS = [
     footprint: { half: [5.7, 3.8] },
     level: true,
     build: buildBlanket,
-    behave: (game) => ({ view: () => ({ nest: game.gotchii?.nested }) }),
+    behave: (game) => ({ view: () => ({ nest: game.gotchii?.nested, bulge: !!game.slots.guest('gotchii.under') }) }),
     tip: null,
     tipRadius: 0,
     needs: null,
@@ -164,4 +170,5 @@ export const BED_DEFS = [
     ],
   },
   PILLOW,
+  BOTTLE,
 ];

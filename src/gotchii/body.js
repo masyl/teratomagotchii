@@ -162,11 +162,13 @@ export function createBody(shape, { blotches, eyes, tones }) {
 
   const skinTint = new THREE.Color();
   /** The skin between its stains. */
-  const plainSkin = (dirt, grossness) => skinTint.copy(tones.base).lerp(tones.sallow, 0.6 * dirt + 0.15 * grossness);
+  const plainSkin = (dirt, grossness, heat) => skinTint.copy(tones.base).lerp(tones.sallow, 0.6 * dirt + 0.15 * grossness).lerp(tones.flush, 0.55 * heat);
+  /** Where warmth shows most. */
+  const cheeks = [direction(-34, 4), direction(38, 8)];
 
-  function paint({ dirt, fatigue }, wet, grossness) {
+  function paint({ dirt, fatigue }, wet, grossness, heat) {
     const knot = !shape.turning || !shape.toLining || shape.turn > 0.8 ? 1 : 0;
-    const key = [knot, dirt, fatigue, wet, grossness].map((v) => Math.round(v * 40)).concat(ink.version).join();
+    const key = [knot, dirt, fatigue, wet, grossness, heat].map((v) => Math.round(v * 40)).concat(ink.version).join();
     if (key === painted) return;
     painted = key;
     headMaterial.color.copy(tones.head);
@@ -174,7 +176,8 @@ export function createBody(shape, { blotches, eyes, tones }) {
     // Grime covers the field from its highest spots down.
     const line = lerp(1.02, 0.44, dirt);
     skin.paint((dir, c, face) => {
-      c.copy(plainSkin(dirt, grossness));
+      c.copy(plainSkin(dirt, grossness, heat));
+      for (const cheek of cheeks) c.lerp(tones.flush, clamp(heat * bell(dir, cheek, 0.07)));
       for (const bag of bags) c.lerp(tones.bag, clamp(fatigue * 1.1 * bell(dir, bag.dir, bag.width)));
       if (grossness > BUMP_FROM) for (const [centre, , width] of BUMPS) c.lerp(tones.bump, 0.75 * grossness * bell(dir, centre, width * 1.6));
       const field = grimeField(dir);
@@ -203,9 +206,9 @@ export function createBody(shape, { blotches, eyes, tones }) {
     anchors: { skin: skin.anchors, lining: lining.anchors },
     /** The skin's plain colour now, for the lids. */
     skinTint,
-    update({ care, wet, grossness, time, showSkin, showLining }) {
-      paint(care, wet, grossness);
-      plainSkin(care.dirt, grossness);
+    update({ care, wet, grossness, heat = 0, sweat = 0, time, showSkin, showLining }) {
+      paint(care, wet, grossness, heat);
+      plainSkin(care.dirt, grossness, heat);
       skin.mesh.visible = showSkin;
       lining.mesh.visible = showLining;
       if (showSkin) skin.update();
@@ -219,7 +222,7 @@ export function createBody(shape, { blotches, eyes, tones }) {
         mesh.position.copy(anchor.position).addScaledVector(anchor.normal, -0.1 * size);
       }
       for (const bead of beads) {
-        const size = clamp((wet - bead.threshold) * 4);
+        const size = clamp((Math.max(wet, 0.7 * sweat) - bead.threshold) * 4);
         bead.mesh.visible = size > 0.05;
         if (!bead.mesh.visible) continue;
         const run = (bead.phase + time * bead.speed) % 1;

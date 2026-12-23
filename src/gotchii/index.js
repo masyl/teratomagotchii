@@ -161,10 +161,11 @@ export function createGotchii(game) {
     slots: {
       top: { open: () => !flipped && !turning() && !game.slots.guest('gotchii.cover') },
       cover: { open: () => !turning() && !game.slots.guest('gotchii.top') },
+      under: { open: () => comfort.hidden && !turning() },
     },
     seat(name, target) {
       object.updateMatrixWorld();
-      if (name === 'cover') {
+      if (name === 'cover' || name === 'under') {
         // From the floor under him, leaning as he leans.
         leaning.setFromEuler(tilt.set(Math.atan(shape.leanZ.x), 0, -Math.atan(shape.leanX.x)));
         return target.copy(object.matrixWorld).multiply(toFloor.makeRotationFromQuaternion(leaning)).multiply(toLocal.makeTranslation(0, -REST_HEIGHT, 0));
@@ -300,6 +301,24 @@ export function createGotchii(game) {
       game.slots.matrix(it, it.slot, seatMatrix).decompose(object.position, object.quaternion, p);
       object.updateMatrixWorld(true);
     },
+    /** How warm his skin is, 0..1, and how much he sweats: they pass by themselves. */
+    get heat() {
+      return comfort.heat;
+    },
+    get sweat() {
+      return comfort.sweat;
+    },
+    /** Something warm lies against him at `point`, with `amount` 0..1 of its weight: he leans into it. Too long, and he sweats, which is dirt. */
+    warm({ amount, point, dt }) {
+      const { warmth } = CARE.comfort;
+      comfort.held = amount;
+      dirAt(point);
+      shape.dent(dir, { dent: 0.6 * amount, width: 0.2, hold: 0.15 });
+      lean.set(dir.x, 0, dir.z).multiplyScalar(comfort.sweat > 0.3 ? -warmth.lean : warmth.lean * amount);
+      calm = clamp(calm + dt * 0.6 * amount);
+      events.emit('felt', { how: 'warm' });
+      if (comfort.hot > warmth.bearable) care.dirt = clamp(care.dirt + warmth.sweat * dt);
+    },
     /** Pressed down from above in this frame, `strength` 0..1; he springs back when it stops. `hard`: too long, too hard. */
     squash({ strength, hard = false, by, dt }) {
       if (!pressedNow && flat < 0.05) events.emit('felt', { how: 'squash' });
@@ -397,6 +416,7 @@ export function createGotchii(game) {
       if (held()) game.controls?.drop('all', { force: true });
       gotchii.setCare({ ...Object.fromEntries(STATES.map((name) => [name, 0])), wet: 0 });
       body.ink.clear();
+      comfort.setHeat(0);
       // In the middle of turning inside-out he cannot turn back: he is right side out at once.
       if (!gotchii.flip(false) && flipped) {
         flipped = false;
@@ -704,7 +724,7 @@ export function createGotchii(game) {
   function draw(dt) {
     const showSkin = !flipped || turning();
     const showLining = flipped || turning();
-    body.update({ care, wet, grossness, time, showSkin, showLining });
+    body.update({ care, wet, grossness, heat: comfort.heat, sweat: comfort.sweat, time, showSkin, showLining });
     hair.update({ tangle: care.tangle, wet, sway, covered: comfort.top, veil: comfort.veil, visible: showSkin });
     const chew = chewing > 0 ? 0.32 + 0.32 * Math.sin(time * 13) : 0;
     const slack = care.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));
@@ -749,13 +769,14 @@ export function createGotchii(game) {
       // Never moved: his place may be another one on another screen.
       const { x, z } = held() || it.slot ? object.position : it.spot;
       const spot = held() || it.slot || moved ? [x, z] : null;
-      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot, ...(it.slot && { slot: it.slot }), ...(body.ink.total && { ink: body.ink.save() }) };
+      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }) };
     },
     load(data) {
       const states = Object.fromEntries(STATES.map((name) => [name, data.care[name]]));
       if (![...Object.values(states), data.wet, ...(data.spot ?? [0, 0])].every(Number.isFinite)) throw new Error('not numbers');
       gotchii.setCare({ ...states, wet: data.wet });
       body.ink.load(data.ink);
+      comfort.setHeat(Number.isFinite(data.heat) ? clamp(data.heat) : 0);
       flipped = !!data.flipped;
       settled = data.asleep ? CARE.insideOut.settle : 0;
       if (!data.spot) return spawn();

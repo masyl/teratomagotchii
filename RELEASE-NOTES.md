@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Hot-water bottle
+
+- Toma's own red rubber bottle, for the bed to come. Try it on the desk with `?spawn=bottle`, or with "Objects to try" in the debug panel (H). It goes in one hand or in two.
+- Hold it against Gotchii (keep the button down on him): he leans into it and goes pink. Hold it there too long and he sweats, leans away and gets dirty.
+- Laid on the table beside him it warms him a little.
+- With the blanket over him (`?spawn=bottle,blanket`), click the blanket with the bottle in the hand: it slips under, with only its neck showing. He stays warm there much longer. Pull it out by the neck.
+- A reload keeps it where it was, and him as warm as he was.
+
+Known rough edges: warmth does not exist in the game yet: the pink is what you see of it, and only the sweat changes something (dirt). The bottle never gets cold. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+
 ## 2026-12-23 · Pillow
 
 - A flat old striped pillow, for the bed to come. Try it on the desk with `?spawn=pillow`, or with "Objects to try" in the debug panel (H). It always takes both hands.

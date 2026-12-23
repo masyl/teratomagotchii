@@ -31,8 +31,8 @@ export function createSlots(game) {
   const fitOf = (it, id) => it.fits?.find((fit) => fit.slot === id && !fit.beside);
 
   /** Where a spot of the pointer is to `host`: 'content', 'side' (on it), 'near' (on the table beside it) or null. */
-  function zoneOf(host, spot, reach) {
-    if (spot.it === host) {
+  function zoneOf(host, spot, reach, through) {
+    if (spot.it === host || (through && spot.it && slots.hosts(spot.it).includes(host))) {
       const { opening } = host.def ?? {};
       if (!opening) return 'side';
       host.object3D.updateMatrixWorld(true);
@@ -53,7 +53,7 @@ export function createSlots(game) {
   function useful(it, host) {
     const { def } = it;
     if (def?.takes?.from === host.id) return !(it.flags[def.takes.flag] && it.charge > FULL);
-    if (!host.touch || !def?.use) return false;
+    if (!host.touch || !def?.use || (host.kind === 'gotchii' && game.gotchii.hidden)) return false;
     return def.use.kind !== 'dry' || game.gotchii.wet > WET;
   }
 
@@ -116,7 +116,7 @@ export function createSlots(game) {
       for (const fit of it.fits ?? []) {
         if (fit.hands && it.heldBy.length !== fit.hands) continue;
         const { host } = parse(fit.slot);
-        const zone = host && zoneOf(host, spot, fit.reach ?? 0);
+        const zone = host && zoneOf(host, spot, fit.reach ?? 0, fit.through);
         if (!zone || !fit.where.includes(zone)) continue;
         if (zone !== 'near' && !leave && useful(it, host)) continue;
         if (fit.beside) {

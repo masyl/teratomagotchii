@@ -315,6 +315,17 @@ Decisions taken (all provisional):
 4. **A wall** is not built: nothing pushes or leans on things yet.
 5. **On a phone** the pillow goes under him, since the desk has no room for both.
 
+### 14.3 Hot-water bottle, 2026-12-23
+
+From SCENES.md: "Warmth. It is Toma's own, for his pains." "Held against him he leans into it and goes pinker. Too long: he sweats (dirt ↑)." With the blanket: "The warmth lasts much longer."
+
+Decisions taken (all provisional):
+
+1. **Too long** = about 8 s held against him: 3 to be as warm as he gets, then 5. He leans away from it then.
+2. **Under the blanket he never gets too warm**: it can be left there.
+3. **The bottle does not cool**: nothing in the game could fill it again.
+4. **How warm he is passes by itself** and is only seen, until warmth is a state of his.
+
 ## 15. The rubber ball, 2026-12-23
 
 The words it was built from (docs/SCENES.md, 5.1):

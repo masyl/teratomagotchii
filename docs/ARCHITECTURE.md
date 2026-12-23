@@ -864,6 +864,14 @@ objects.unspawn(id)      // the hands let it go, what sits in it steps out, and 
 - **No squares left for it** (a phone): it goes under him, on his squares (`under` in `src/objects/index.js`).
 - **Nest**: the blanket over him on the pillow (`gotchii.nested`): its rim is rolled up, `rest` is 2.2.
 
+**Hot-water bottle** (`bottle`, `src/objects/bottle.js`, one or two hands): 3 x 2 squares. Three ways to warm him; the numbers are in `CARE.comfort.warmth`.
+- **Held against him**: `gotchii.warm({ amount, point, dt })` each frame. He leans into it and `gotchii.heat` 0..1 rises: his skin goes to the tone `flush`, most on his cheeks. After 5 s
+  too warm `gotchii.sweat` rises: beads, he leans away, and his dirt rises.
+- **Beside him** on the table (`fits` `beside`, as the brush): warm to 0.4.
+- **Under his blanket**: the slot `gotchii.under`, open while he is hidden, and `fits.through` lets the pointer be on the blanket. Only its neck shows; the blanket has a lump. Warm to 0.8,
+  never too warm. The slot shuts when the blanket goes, and it lies on the table.
+- `heat` is saved with him. It passes in 25 s, under the blanket in 4 minutes. The bottle itself never cools.
+
 **Comfort** (`src/gotchii/comfort.js`, numbers in `CARE.comfort`), read from the slots each frame: `settled` 0..1 (slow deep breath, heavy lids, no twitch) and `rest`,
 which multiplies how fast fatigue falls inside-out (1.6 when covered, 2.2 in the nest).
 

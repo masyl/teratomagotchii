@@ -94,6 +94,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.blanket` | the blanket | la couverture |
 | `object.pillow` | Pillow | Oreiller |
 | `held.pillow` | the pillow | l’oreiller |
+| `object.bottle` | Hot-water bottle | Bouillotte |
+| `held.bottle` | the hot-water bottle | la bouillotte |
 | `object.ball` | Rubber ball | Balle de caoutchouc |
 | `object.markers` | Markers | Marqueurs |
 | `object.paper` | Paper | Papier |

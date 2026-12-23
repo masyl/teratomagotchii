@@ -1470,6 +1470,31 @@ async function suite(h, size, narrow) {
     assert(s.marks > 5, JSON.stringify(s));
   });
 
+  await check(`44 the hot-water bottle: pink where it is held against him, and it slips under his blanket${tag}`, async () => {
+    const s = await g(async (game) => {
+      play.fresh('right');
+      const there = [game.objects.spawn('bottle'), game.objects.spawn('blanket')];
+      play.tap('bottle');
+      play.rub('gotchii', 3);
+      const heat = game.gotchii.heat > 0.5;
+      play.fresh('both');
+      play.tap('blanket');
+      play.tap('gotchii');
+      game.time.advance(1);
+      play.tap('bottle');
+      play.tap('blanket');
+      game.time.advance(1);
+      const slot = game.objects.get('bottle').slot;
+      game.objects.unspawn('blanket');
+      game.time.advance(1);
+      const out = { there, heat, slot, after: game.objects.get('bottle').slot };
+      game.objects.unspawn('bottle');
+      play.fresh('right');
+      return out;
+    });
+    assert.deepEqual(s, { there: [true, true], heat: true, slot: 'gotchii.under', after: null });
+  });
+
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {
     const read = () => g((game) => ({ on: game.sound.state().footsteps, walking: game.sound.footsteps.walking, next: game.sound.footsteps.next() }));
     await g((game) => (game.sound.reset(), game.sound.setVolume(1), game.sound.footsteps.set(false), null));
