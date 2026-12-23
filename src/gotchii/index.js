@@ -270,6 +270,7 @@ export function createGotchii(game) {
     },
     onPoke({ point }) {
       const { poke } = CARE.reactions;
+      game.slots.guest('gotchii.top')?.patted?.(point);
       dress.wake();
       dirAt(point);
       shape.dent(dir, poke);
@@ -285,6 +286,7 @@ export function createGotchii(game) {
     },
     onStroke({ point, delta, speed, dt }) {
       const { stroke } = CARE.reactions;
+      game.slots.guest('gotchii.top')?.patted?.(point);
       dirAt(point);
       shape.dent(dir, stroke);
       lean.set(dir.x, 0, dir.z).multiplyScalar(stroke.lean);
@@ -294,6 +296,7 @@ export function createGotchii(game) {
     },
     onPress({ point }) {
       const { press } = CARE.reactions;
+      game.slots.guest('gotchii.top')?.patted?.(point);
       dirAt(point);
       shape.dent(dir, press);
       pressing = 1;
@@ -400,6 +403,18 @@ export function createGotchii(game) {
       calm = clamp(calm + dt * 0.6 * amount);
       events.emit('felt', { how: 'warm' });
       if (comfort.hot > warmth.bearable) care.dirt = clamp(care.dirt + warmth.sweat * dt);
+    },
+    /** Tucked in: he wriggles down into it, once, and is. */
+    snuggle() {
+      shape.tall.v -= 1.4;
+      shape.leanX.v += (rng() < 0.5 ? -1 : 1) * 0.9;
+      startBlink(0, 0.35);
+      startBlink(1, 0.5);
+      events.emit('felt', { how: 'tucked' });
+    },
+    /** Both ends of the blanket are tucked in around him. */
+    get tucked() {
+      return comfort.tucked;
     },
     /** The side the pillow stands on right against him, 'left', 'right', 'behind' or 'before', or null. */
     get wall() {

@@ -90,7 +90,7 @@ export function createFoley(game, play) {
       say('pillow.press');
       say('gotchii.squash');
     } else if (how === 'spring') say('gotchii.spring', { strength });
-    else if (how === 'warm') keep('gotchii.coo', {}, COO * 2);
+    else if (how === 'warm' || how === 'tucked') keep('gotchii.coo', {}, COO * 2);
     else if (['startle', 'sulk', 'freeze', 'doze', 'snag'].includes(how)) say(`gotchii.${how}`);
     else if (how === 'play') keep('gotchii.play', { strength }, PLAY);
     else if (how === 'stroke' && speed > SLOW) {

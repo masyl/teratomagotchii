@@ -8,6 +8,7 @@ import { PILLOW } from './pillow.js';
 import { RABBIT } from './rabbit.js';
 import { createFigures, takesShadow } from './figures.js';
 import { fortGeometry } from './fort.js';
+import { buildTuck, createTuck } from './tuck.js';
 import { createTent, screenGeometry } from './tent.js';
 import { clamp, lerp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
@@ -112,6 +113,7 @@ export function buildBlanket() {
 
   // Over his head and back like a cape, his face free; and over all of him.
   const cape = mesh(shape(byCm(new THREE.BoxGeometry(25, 0.8, 19, 14, 1, 11).translate(0, 0, -4)), overBall(8, -11.6, 0.035), 9), wool);
+  const tuck = buildTuck(wool);
   const screen = wool.clone();
   screen.vertexColors = true;
   const cover = mesh(screenGeometry(coverGeometry(COVER)), screen);
@@ -139,13 +141,14 @@ export function buildBlanket() {
   // Something under it, at its corner to the player's right.
   const lump = mesh(shape(byCm(new THREE.IcosahedronGeometry(1, 2).scale(3.5, 2.9, 3.5)), (v, rng) => v.multiplyScalar(0.94 + rng() * 0.1), 13), wool, [4.3, 1.6, 4.3]);
 
-  const body = group(folded, bunched, spread, cape, cover, nested, rim, lump);
+  const body = group(folded, bunched, spread, cape, ...tuck.parts, cover, nested, rim, lump);
   body.userData.shadow = takesShadow(screen);
-  body.userData.show = ({ hold, lies, width, swell, nest, fort, bulge, light }) => {
+  body.userData.show = ({ hold, lies, width, swell, nest, fort, tucked, bulge, light }) => {
     folded.visible = !hold && !lies;
     bunched.visible = hold === 'one';
     spread.visible = hold === 'two';
     cape.visible = !hold && lies === 'gotchii.top';
+    tuck.show(cape.visible ? tucked : null);
     const covers = !hold && lies === 'gotchii.cover';
     const pulled = covers && fort ? fortOf(fort) : null;
     for (const { over } of forts.values()) over.visible = over === pulled?.over;
@@ -163,14 +166,25 @@ export function buildBlanket() {
 
 function behaveBlanket(game, it) {
   const figures = createFigures(game, it);
+  const tuck = createTuck(game, it);
   return {
-    idle: figures.update,
-    lay: figures.lay,
-    gone: figures.gone,
-    save: figures.save,
-    thing: { plays: figures.plays, figures: figures.state, figurePicture: figures.picture },
+    idle(dt) {
+      figures.update();
+      tuck.update(dt);
+    },
+    held: () => tuck.gone(),
+    lay(own) {
+      figures.lay(own);
+      tuck.lay(own);
+    },
+    gone() {
+      figures.gone();
+      tuck.gone();
+    },
+    save: () => ({ ...figures.save(), ...tuck.save() }),
+    thing: { patted: tuck.patted, tucks: tuck.tucks, plays: figures.plays, figures: figures.state, figurePicture: figures.picture },
     ghost: () => ({ nest: game.gotchii?.seated, fort: game.gotchii?.walled }),
-    view: () => ({ nest: game.gotchii?.nested, fort: game.gotchii?.fort, bulge: !!game.slots.guest('gotchii.under'), light: { tent: game.interactables.get('flashlight')?.tents?.() ? 1 : 0, dark: darkness(game) } }),
+    view: () => ({ tucked: tuck.view(), nest: game.gotchii?.nested, fort: game.gotchii?.fort, bulge: !!game.slots.guest('gotchii.under'), light: { tent: game.interactables.get('flashlight')?.tents?.() ? 1 : 0, dark: darkness(game) } }),
   };
 }
 

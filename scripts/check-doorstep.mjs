@@ -196,6 +196,45 @@ for (const size of [[1280, 800], [390, 844]]) {
     assert(s.came > 14 && s.came < 34 && s.says === 8 && !s.twice && s.most === 6 && !s.errors.length, JSON.stringify(s));
     passed(say('a note comes with part of the visits'), s);
 
+    // --- Heard: the walks of the sound package themselves stop here, and the feet keep to them; from the desk they pass by as ever ---
+    await h.page.mouse.click(size[0] / 2, size[1] - 30); // the browser lets sound start in a gesture
+    s = await g(async (game) => {
+      const { footsteps } = game.sound;
+      const out = { here: [] };
+      door.fresh();
+      for (let i = 0; i < 6; i++) {
+        footsteps.set(false);
+        footsteps.set(true);
+        const walk = footsteps.walk();
+        const { visit } = game.room.doorstep;
+        const same = !!walk && visit?.stands === walk.stands;
+        door.until(() => game.room.doorstep.visit.time > walk.stands[0] + 1);
+        const feet = [0, 1].map((n) => game.room.group.getObjectByName(`door-foot-${n}`).visible);
+        out.here.push([walk.kind !== 'by' && walk.stands[1] - walk.stands[0] >= 4, same, footsteps.walking, ...feet].every(Boolean));
+        door.until(() => !game.room.doorstep.visit);
+      }
+      const cut = game.scenes.goTo('desk', { fade: 0 });
+      game.time.advance(0.5);
+      await cut;
+      const kinds = new Set();
+      out.by = true;
+      for (let i = 0; i < 40; i++) {
+        footsteps.set(false);
+        footsteps.set(true);
+        const walk = footsteps.walk();
+        kinds.add(walk.kind);
+        if ((walk.kind === 'by') !== (walk.stands === null)) out.by = false;
+      }
+      out.kinds = [...kinds].sort();
+      footsteps.set(false);
+      const back = game.scenes.goTo('floor', { fade: 0 });
+      game.time.advance(0.5);
+      await back;
+      return { ...out, errors: game.debug.errors };
+    });
+    assert.deepEqual(s, { here: Array(6).fill(true), by: true, kinds: ['back', 'by', 'stops'], errors: [] }, JSON.stringify(s));
+    passed(say('the footsteps that are heard stop here, with the feet; from the desk some pass by'));
+
     // --- One note: picked up, read, kept, thrown away ---
     s = await g((game) => {
       door.fresh();

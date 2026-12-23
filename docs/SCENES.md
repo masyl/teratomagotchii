@@ -174,7 +174,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 1.0 (released 2026-12-23) | The `bed` scene with **blanket, pillow, hot-water bottle** | Covering, tucking in, warmth; the nest (blanket + pillow) |
+| 1.0 (released 2026-12-23) | The `bed` scene with **blanket, pillow, hot-water bottle** | Covering, tucking in (built 2026-12-23), warmth; the nest (blanket + pillow) |
 | 1.1 (released 2026-12-23) | Plush rabbit | Company and play |
 | 1.2 (released 2026-12-23) | Music box | Winding with the other hand; the lullaby (a generated tune) |
 | 1.3 (released 2026-12-23) | Flashlight, for the room at night with its lights off | The tent, shadows, the glow through him |
