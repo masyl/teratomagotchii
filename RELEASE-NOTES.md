@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · A check for the footsteps at the door
+
+- Nothing changes in the game. A new check has the heard footsteps, not only the silent ones, stop behind the door with the feet in the light, at desktop and phone sizes. Nobody has listened to them yet.
+
 ## 2026-12-23 · The fort
 
 - Stand the pillow up beside or behind Gotchii, then lay the blanket over him with both hands: it goes over both and makes a fort. He rests in it as fast as in the nest.
