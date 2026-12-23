@@ -206,3 +206,65 @@ nothing else.
 - Other characters answering, and dialogue written as a screenplay.
 - A thing found by a rule and used again in its `then` (`Something` does not carry over).
 - Any story: the repository holds one small example, `src/story/stories/example.story`.
+
+## 8. The stage, the plays and the day (words settled with the owner, nothing built)
+
+Spoken with the owner on 2026-12-23. He asked for words from the theatre and from books for what an
+author writes, "closer to home and more relatable to non technical people", and for words from
+television programming, "of the era where we had channels and slots", for how stories are scheduled.
+The code keeps its own names; these are the words of the language and of what an author sees.
+
+**The stage**
+
+| Word | What it is | In the code today |
+| --- | --- | --- |
+| **Set** | a furnished space: the bedroom; later others, such as a doctor's office. What is in it stays as it was left: "if you go in one corner of the room momentarily to go fetch another object and you come back, where the objects are [...] is part of a consistent world state" | the one room |
+| **Set change** | going to another set: no 3D transition, and the two need not fit together | not built |
+| **Spot** | a place within a set where the camera settles and a whole play can be played: the table, the bed, under the bed, the mini fridge, the bathroom, a wall (the window, the door, the calendar). A spot is found as it was last left, except for what a story adds or takes away | a place, a scene |
+| **Mark** | where a prop or Gotchii can rest on a spot: the table top; the windowsill once the window is open | the grid, the slots |
+| **Close-up** | one prop from close by, over the spot: a moment in a play, not a place for one | a close-up |
+| **Prop**, **Cast** | the objects; Toma, Gotchii and those never seen | objects |
+
+**The plays**
+
+| Word | What it is |
+| --- | --- |
+| **Play** | a self-contained story that can take the stage |
+| **Line**, **Aside** | what Toma can say; Toma talking to himself (part 4b) |
+| **Cue** | a rule: when this, then that |
+| **Beat** | one thing a play needs to happen, shown to the player as a checkbox with a few words |
+| **Resolution** | every beat has happened. The play says so itself, as conditions on the world |
+| **Script**, **Page** | the text of a play; a layer |
+
+```
+Plan The Week is a Play.
+
+Week Is Planned
+    is a Beat of Plan The Week,
+    has Text "Plan your week"
+    when { Calendar has Days Planned at least 7. }
+```
+
+**The day and the year**
+
+| Word | What it is |
+| --- | --- |
+| **Slot** | one of the moments of the day (five for now). Each opens at its hour and they pile up: late in the day, all are waiting. They are played in order, and the game's time, with its daylight, is the slot's, not the device's |
+| **Schedule** | the slots of a day and what fills them. The day's shape is the same all year |
+| **Season** | what is scheduled through the year |
+| **Series**, **Episode** | the main storyline; one instalment of it, released weekly, for every player |
+| side stories | stories outside the series, at a time of year or always, offered according to what the player has (a radio on the desk opens the stories that need it). Their name is open |
+
+**How a slot is played** (the name of this is open: session, performance)
+
+1. It opens: the plays that can start are offered through Toma's aside.
+2. One play takes the stage. Its beats show.
+3. It is resolved: a clear confirmation. No other play can start. The player may stay and play with
+   what the spot holds.
+4. The player leaves, by an act of his own; time moves to the next slot.
+
+With no slot to play, everything can still be handled, but no play starts, some props are not there
+and the story does not move.
+
+Open: the words for the playing of a slot, for a side story, for staying on after the resolution and
+for the time with no slot; whether a play may bring props that stay afterwards.
