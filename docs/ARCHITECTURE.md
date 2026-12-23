@@ -284,6 +284,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `clock` | `{ now, period, set }`: the clock was set (`set: true`), or a new minute began | clock |
 | `light` | `{ name, on }`: a light of the room (`bulb`, `lamp`, `daylight`) was switched | room |
 | `daylight` | `room.daylight`, after it followed the clock | room |
+| `lightning` | `{ near, after }`: a lightning at the window, how near (0..1), and in how many seconds its thunder is due | room |
 | `lamp` | `{ on }`: the same for the desk lamp alone, right after its `light` | room |
 | `temperature` | `{ celsius }`: the room's temperature changed | room |
 | `telly` | `{ on }`: the small TV by the rug was switched, by a hand or a reset | room |
@@ -1322,7 +1323,7 @@ room.daylight               // what comes in now: { color, strength (0..1), clea
                             //   from: world direction from the scene's origin to the window; direction: to the sun, in the plan's frame
 room.refresh()              // main only: the daylight after a load
 room.weather                // what is outside: { sky: 'fair' | 'rain' | 'storm', birds: whether they are there to be seen }
-room.strike()               // a lightning far away, now
+room.strike()               // a lightning far away, now, and its thunder if a storm is heard; emits 'lightning'
 room.temperature            // whole °C, 20 at the start. Setting it rounds, keeps it within room.temperatureRange ({ min: 10, max: 30 }), persists and emits
                             //   'temperature' when it changes; what is not a number throws
 room.telly                  // the small TV by the rug (§10.5)
@@ -1392,7 +1393,8 @@ light in them, the stars, and colour and strength of the sky's light and of the 
 **The weather** (`weather.js`) follows the ambient sounds: `rain`, `storm` (over the rain), `birds`, else a fair day. It has no state of its own: `refresh` reads `game.sound.active`, also on the event `sound`, so what is saved
 is the sound. `under(state, weather)` changes the daylight of the hour before anything shows it: a grey sky, no sun and no stars, 60 % of the sky's light in the rain, 25 % in a storm. Between the panes and
 the picture move, on game time and in steps of 1/15 s: the rain (one sheet, two in a storm), drops on the glass, and three birds that sit on the wire over the roofs (`wire.js`), turn about, fly off and come back;
-they are there by day only, and not in a storm. A storm has a lightning every 8 to 22 s, two soft pulses of the view and of the sky's light. It is not tied to the thunder, which runs on the audio clock.
+they are there by day only, and not in a storm. A storm has a lightning every 8 to 22 s, the first after 2 to 5 s: two soft pulses of the view and of the sky's light. **The thunder comes from the same call**, `strike()`, which emits
+`lightning` with the seconds until its thunder, 0.9 (near) to 2.8 (far); `sound` puts it on the audio clock at that moment, once. So the thunder follows game time: it stops with the picture when the game is paused or its tab is hidden, while rain and wind go on.
 
 The lights are always in the scene, with no strength at night: another number of lights would compile every material again. From 21 h to 5 h all of them are at 0, and the
 picture of the desk is, to the pixel, the one of the room's own lights. `daylight` is not a lamp: the wall switches do not drive it, and no control on the screen does (URL `daylight=0`).
@@ -1574,7 +1576,7 @@ or off by itself, so they mix. On top of them, the **effects**: short sounds of 
 AudioContext is created or resumed on the first user gesture (pointerdown, keydown, or pointerup, since browsers
 do not take a finger's pointerdown for a gesture) while something is on (effects and footsteps count), so ambiences that were stored as on
 start at the first gesture after a reload. It is suspended about a second after the last ambience has faded
-out; with the effects on, after 10 s of silence, so that the next one is not late. The sound runs on the audio clock: `update` does nothing, and pausing the game does not stop it.
+out; with the effects on, after 10 s of silence, so that the next one is not late. The sound runs on the audio clock: `update` does nothing, and pausing the game does not stop it. One thing comes from the picture: the thunder of `storm`, on the event `lightning` (§10.1), if the storm is heard then.
 
 ```js
 sound.ambiences            // the ids
@@ -1590,6 +1592,7 @@ sound.state()              // { context: 'none' | 'suspended' | 'running', activ
                            //   level: RMS of the master output now, 0 when silent
 sound.peak()               // for the checks, real package only: the largest sample of the output now
 sound.played               // for the checks, real package only: the names of the last effects heard
+sound.thunders             // for the checks, real package only: the last thunders, [when their lightning was, when they come], s on the audio clock
 ```
 
 A change persists and emits `sound`.

@@ -1,6 +1,6 @@
 import { dropsBuffer } from './buffers.js';
 
-/** A storm: heavy rain, wind that rises and falls, distant thunder every 8 to 25 s. */
+/** A storm: heavy rain, wind that rises and falls, and distant thunder, each on the cue of a lightning (room/weather.js). */
 export function storm(v) {
   const sheet = v.gain(0.3);
   v.chain(v.noise('pink'), v.filter('highpass', 250), v.filter('lowpass', 5000), sheet, v.out);
@@ -19,18 +19,14 @@ export function storm(v) {
     v.wander(gust.gain, loud * 0.15, loud, [2, 6]);
   }
 
-  // The first one comes early, so that rain with wind says "storm" at once.
-  v.every(v.random(2, 5), (t) => {
-    thunder(v, t);
-    return v.random(8, 25);
-  });
+  v.on('thunder', (t, { near }) => thunder(v, t, near));
 }
 
-/** A few rolls that overlap, each fainter and darker, then a long rumble that dies away. */
-function thunder(v, t) {
+/** A few rolls that overlap, each fainter and darker, then a long rumble that dies away. `near`: 0..1, the nearer the louder. */
+function thunder(v, t, near) {
   const roar = v.gain(0);
   const dull = v.filter('lowpass', 100, 0.5);
-  const far = v.random(0.5, 1);
+  const far = 0.5 + 0.5 * near;
   dull.frequency.setValueAtTime(v.random(450, 900), t);
   dull.frequency.setTargetAtTime(130, t + 0.4, 2.2);
 

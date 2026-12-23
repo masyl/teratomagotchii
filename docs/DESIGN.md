@@ -896,7 +896,7 @@ Decisions taken (all provisional):
 1. **The sill goes out over the radiator**, for there to be room for him and for things: a blue-grey board, seen from the desk too.
 2. **The weather is chosen with the sounds**, in the sound menu, for the whole room: there is no other control. Rain takes the sun away, a storm most of the light, at every place. With both on it is a storm.
 3. **Three birds on a wire** across the street when they are heard, by day and not in a storm. They do not come to the sill, and he does not watch them yet.
-4. **Lightning is far away and soft**, twice in half a second, and does not go with the thunder.
+4. **Lightning is far away and soft**, twice in half a second. Its thunder: part 42.
 5. **Two things grow there**: a red geranium in a clay pot, and the stone of an avocado on toothpicks. They need nothing and change nothing yet.
 6. **The street is not seen**, only the roofs and the upper windows: his room is high up.
 7. **The mister, the fan, the magnifying glass and the snow globe are there from the start.** The sun falls on the sill all day, so the hot spot can be found there.
@@ -931,3 +931,12 @@ The words of the plan (docs/SCENES.md parts 4 and 5.1) that had no code yet, eac
 
 1. **A finger on the crank stops it**, and the spring keeps what is left. A second touch lets it go on, and winding it does too. The box has no lid, so the crank is the only place.
 2. **The hand that holds the box cannot stop it**: that takes the other hand, or setting the box down.
+
+## 42. Lightning and thunder, 2026-12-23
+
+No words of the owner for this one beyond "Storm" among the ambient sounds. Decisions taken (all provisional):
+
+1. **They are one event.** The flash first, the thunder one to three seconds later. No thunder without a flash, no flash without its thunder.
+2. **The nearer, the sooner and the louder.** The flash looks the same every time.
+3. **It is heard at every place**, also where the window is not in view.
+4. **The thunder stops with the picture**: with the game in a hidden tab the rain and the wind go on without it.

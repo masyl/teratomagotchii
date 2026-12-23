@@ -60,7 +60,7 @@ export function createRoom(game) {
     const sill = buildSill();
     const pane = createPane(game);
     daylight = createDaylight();
-    outside = createWeather();
+    outside = createWeather({ struck: (bolt) => events.emit('lightning', bolt) });
     root.add(buildShell([daylight.view, outside.group, ...daylight.lights]), inWall('window', group('sill-wall', sill.group, pane.mesh)), buildFurniture(telly), desk.group, bed.group, bulb.group);
 
     const ambient = new THREE.HemisphereLight('#aeb8ee', '#7d5c4c', AMBIENT_LIGHT);
@@ -156,7 +156,7 @@ export function createRoom(game) {
     get weather() {
       return { sky: weather, birds: !!outside?.birds };
     },
-    /** A lightning far away, now (a storm has them by itself). */
+    /** A lightning far away, now (a storm has them by itself); emits 'lightning', which the thunder follows. */
     strike: () => outside?.strike(),
     /** What goes on by itself, outside and in the room, on game time → whether its light on the hands changed. */
     update(dt) {
