@@ -218,7 +218,7 @@ await run({}, async (h, ui) => {
   // Reset: by the button and by R; a choice acts, closes the menu and leaves no focus.
   await ui('reset').click();
   assert.deepEqual(await ui('reset-menu').locator('button').allTextContents(), ['Gotchii', 'Scene']);
-  assert.equal(await ui('reset-scene').getAttribute('title'), 'Scene: The objects of this place, the lights and the sounds as at the start, and this device’s time');
+  assert.equal(await ui('reset-scene').getAttribute('title'), 'Scene: The objects of this place, the lights, the temperature and the sounds as at the start, and this device’s time');
   await h.shot('hud-reset');
   await h.game((game) => {
     window.resets = [];
