@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Paper and markers, a little louder
+
+- Taking and putting down the paper, taking the markers, and drawing on Gotchii's skin are louder: now and then one of them could hardly be heard.
+
+Known rough edges: nobody has heard them; their levels were measured only.
+
 ## 2026-12-23 · All the checks together
 
 - Nothing changes in the game. For whoever works on it: `bun run check:all` runs every check one after another and prints a table.

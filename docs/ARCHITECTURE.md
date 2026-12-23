@@ -1435,6 +1435,7 @@ sound.footsteps.next()     // for the checks, real package only: seconds until t
 `{ gain, build(v, t, { strength, pitch }) }`. A new thing that sounds adds its recipe and, if no event says when, an event
 of the package that knows. A name without a recipe is silent. Pitch and level are a little different each time. At most 12 sound at
 once; one more is dropped, and so is one that could not start within 0.3 s.
+At full volume the peak of an effect is over 0.04, for the faintest of ten too, and under 0.75 (`check-effects`).
 
 | Name | When |
 | --- | --- |
