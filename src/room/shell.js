@@ -113,9 +113,9 @@ function windowPlace(outside) {
     box([w, 2, 2], white, { at: [x, y0 + h * 0.68, at] }),
     box([1.6, 9, 2.4], '#a98a45', { at: [x, y0 + 42, at + 2.4] }),
     // The curtains.
-    place(cloth(127), [x0 - 4, y1 + 8, 8]),
+    place(cloth(127), [x0 - 36, y1 + 8, 8]), // far aside: it would hide the panes from the bed,
     place(cloth(127), [x1 + 5, y1 + 8, 8]),
-    bar([x0 - 18, y1 + 9, 9.5], [x1 + 18, y1 + 9, 9.5], 1.6, PALETTE.woodDark),
+    bar([x0 - 50, y1 + 9, 9.5], [x1 + 18, y1 + 9, 9.5], 1.6, PALETTE.woodDark),
   );
 }
 

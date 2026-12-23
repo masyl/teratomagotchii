@@ -120,8 +120,15 @@ export function createScenes(game) {
   /** The lights of the room on the hands there: the bulb's direction, unless the place says another, and the desk lamp where it is. */
   const handLightOf = (def) => ({ ...HAND_LIGHT, direction: new THREE.Vector3(...inWorld(BULB)).normalize().toArray(), ...def.handLight, lamp: { ...LAMP, position: inWorld(LAMP.position), target: inWorld(LAMP.target) } });
 
+  /** How far the eye has got used to the light of the place (`eyes`): the world's brightness follows, the hands do not. */
+  function adapt() {
+    const { night = 1, day = 1 } = scenes.current.def.eyes ?? {};
+    params.gain = SCENE_LOOK.gain * lerp(night, day, room.daylight.strength);
+  }
+
   /** The hands take the light of the room, which the three lights of the world do not give them. */
   function lightHands() {
+    adapt();
     const { dark, ...lit } = scenes.current.handLight;
     const light = { ...lit, ...(!room.lights.get('bulb') && dark) };
     // The daylight takes over by its strength, less so beside the bulb.

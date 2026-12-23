@@ -79,15 +79,11 @@ Not in the 24 and worth keeping in mind for later: feather, sticker sheet, wind-
 scale (weigh him), hair dryer, phone (messages from the cast).
 
 **Trying them before their place exists.** `?spawn=<ids>` in the address, or the list "Objects to try" in the debug panel, puts
-an object on the desk (ARCHITECTURE §9.5). Once its place is built it is there by itself, and no longer on this list. The ids:
+an object on the desk (ARCHITECTURE §9.5). Once its place is built it is there by itself, and no longer on this list: so the blanket, the pillow, the hot-water bottle, the
+plush rabbit and the music box, which are on the bed (their warmth and mood change nothing yet). The ids:
 
 | Object | id | Built |
 | --- | --- | --- |
-| Blanket | `blanket` | 2026-12-23; its warmth and mood change nothing yet |
-| Pillow | `pillow` | 2026-12-23, with the nest; its mood changes nothing yet |
-| Hot-water bottle | `bottle` | 2026-12-23, also under the blanket; he goes pink, but warmth changes nothing yet |
-| Plush rabbit | `rabbit` | 2026-12-23; its mood changes nothing yet |
-| Music box | `musicbox` | 2026-12-23, also under the pillow; its mood changes nothing yet |
 | Rubber ball | `ball` | 2026-12-23 |
 | Markers | `markers` | 2026-12-23 |
 | Paper, for the markers | `paper` | 2026-12-23 |
@@ -185,10 +181,10 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 1.0 | The `bed` scene with **blanket, pillow, hot-water bottle** | Covering, tucking in, warmth; the nest (blanket + pillow) |
-| 1.1 (2026-12-23, on the desk) | Plush rabbit | Company and play |
-| 1.2 (2026-12-23, on the desk) | Music box | Winding with the other hand; the lullaby (a generated tune) |
-| 1.3 | Flashlight, with a night state for the scene (lamp and bulb off) | The tent, shadows, the glow through him |
+| 1.0 (released 2026-12-23) | The `bed` scene with **blanket, pillow, hot-water bottle** | Covering, tucking in, warmth; the nest (blanket + pillow) |
+| 1.1 (released 2026-12-23) | Plush rabbit | Company and play |
+| 1.2 (released 2026-12-23) | Music box | Winding with the other hand; the lullaby (a generated tune) |
+| 1.3 | Flashlight, for the room at night with its lights off | The tent, shadows, the glow through him |
 
 ### Stage 2: the care corner
 

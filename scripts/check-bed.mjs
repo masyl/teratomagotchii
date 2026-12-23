@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * The objects of the bed, tried on the desk (ARCHITECTURE §9.7), with the player's pointer: what each does on Gotchii and with the other
+ * The objects of the bed, at their place (ARCHITECTURE §9.7), with the player's pointer: what each does on Gotchii and with the other
  * things, what is saved, the resets, the pictures of both renderers. Every package real, at both sizes.
  * bun scripts/check-bed.mjs [blanket|pillow|bottle|rabbit|musicbox]
  */
@@ -99,7 +99,7 @@ async function suite(size) {
   });
   try {
     if (!only || only === 'blanket') {
-      await open('spawn=blanket');
+      await open('scene=bed');
       await check('blanket: folded on its squares, one hand bunches it up, two spread it, it goes back folded', async () => {
         const s = await g(() => {
           bed.fresh('right');
@@ -184,19 +184,19 @@ async function suite(size) {
             game.time.advance(0.5);
             return [bed.held().right, bed.felt.filter((how) => how === 'startle').length];
           };
-          return { fast: off(4, 0.12), slow: off(20, 1.6) };
+          return { fast: off(4, 0.12), slow: off(30, 2.4) };
         });
         assert.deepEqual(s, { fast: ['blanket', 1], slow: ['blanket', 0] });
       });
-      await check('blanket: it goes along with him, falls off when he turns, and is not shared with the towel', async () => {
+      await check('blanket: it goes along with him, falls off when he turns, and is not shared with the rabbit', async () => {
         const s = await g((game) => {
           bed.fresh('right');
           bed.tap('blanket');
           bed.tap('gotchii');
           const out = {};
-          bed.tap('towel');
+          bed.tap('rabbit');
           bed.tap('gotchii');
-          out.towel = bed.of('towel').slot ?? null;
+          out.rabbit = bed.of('rabbit').slot ?? null;
           bed.fresh('right');
           bed.tap('blanket');
           bed.tap('gotchii');
@@ -205,9 +205,9 @@ async function suite(size) {
           out.turned = [bed.of('blanket').slot ?? null, !!bed.of('blanket').spot, solid.faults()];
           return out;
         });
-        assert.deepEqual(s, { towel: null, turned: [null, true, []] });
+        assert.deepEqual(s, { rabbit: null, turned: [null, true, []] });
       });
-      await check('blanket: a reload keeps it on him; Reset › Scene folds it again on the desk', async () => {
+      await check('blanket: a reload keeps it on him; Reset › Scene folds it again on the bed', async () => {
         await g(async (game) => {
           bed.fresh('both');
           bed.tap('blanket');
@@ -230,15 +230,15 @@ async function suite(size) {
       });
     }
     if (!only || only === 'pillow') {
-      await open('fresh=1&spawn=pillow');
+      await open('fresh=1&scene=bed');
       const phone = size[0] < 500;
-      await check('pillow: on its own squares, or under him where there is no room', async () => {
+      await check('pillow: on its own squares, he on his', async () => {
         const s = await g((game) => {
           bed.fresh('right');
           return [game.interactables.get('gotchii').slot, !!bed.of('pillow')?.spot, solid.faults()];
         });
         await h.shot(`pillow-start${suffix}`);
-        assert.deepEqual(s, [phone ? 'pillow.seat' : null, true, []]);
+        assert.deepEqual(s, [null, true, []]);
       });
       if (!phone) await check('pillow: it takes both hands, and goes back to free squares', async () => {
         const s = await g((game) => {
@@ -318,7 +318,6 @@ async function suite(size) {
       await check('pillow: the blanket over him there is a nest: hidden, and the best rest', async () => {
         const s = await g((game) => {
           bed.fresh('both');
-          game.objects.spawn('blanket');
           const him = game.interactables.get('gotchii');
           if (!him.slot) {
             bed.tap('gotchii');
@@ -345,7 +344,7 @@ async function suite(size) {
         assert.deepEqual(s, { nested: true, faults: [] });
         assert(rest.fell === null && rest.still === 'pillow.seat' && rest.nested && Math.abs(rest.factor - 2.2) < 0.1, JSON.stringify(rest));
       });
-      await check('pillow: a reload keeps all three together; the resets, and taking the pillow away, put him on the table', async () => {
+      await check('pillow: a reload keeps all three together; the resets put him on the duvet', async () => {
         await g((game) => game.store.save());
         await open('renderer=classic');
         const s = await g((game) => {
@@ -355,10 +354,7 @@ async function suite(size) {
         await h.shot(`pillow-classic${suffix}`);
         const after = await g((game) => {
           const him = game.interactables.get('gotchii');
-          game.objects.unspawn('pillow');
-          game.time.advance(2);
-          const out = { gone: [him.slot, !!him.spot, solid.faults()] };
-          game.objects.spawn('pillow');
+          const out = {};
           bed.fresh('both');
           bed.tap('gotchii');
           bed.tap('pillow', 2);
@@ -372,12 +368,11 @@ async function suite(size) {
           return out;
         });
         assert.deepEqual(s, ['pillow.seat', 'gotchii.cover', []]);
-        const home = phone ? 'pillow.seat' : null;
-        assert.deepEqual(after, { gone: [null, true, []], sat: 'pillow.seat', gotchii: [home, []], scene: [home, true, []] });
+        assert.deepEqual(after, { sat: 'pillow.seat', gotchii: [null, []], scene: [null, true, []] });
       });
     }
     if (!only || only === 'bottle') {
-      await open('fresh=1&spawn=bottle,blanket');
+      await open('fresh=1&scene=bed');
       await g(() => {
         /** Hold the button down on his side for `seconds`, with what is in the hand. */
         bed.hold = (seconds) => {
@@ -513,7 +508,7 @@ async function suite(size) {
       });
     }
     if (!only || only === 'rabbit') {
-      await open('fresh=1&spawn=rabbit');
+      await open('fresh=1&scene=bed');
       await g(() => {
         const game = window.__game;
         /** The pointer to and fro near him for `seconds`, nothing pressed; → how far it is from him in the middle of it. */
@@ -533,7 +528,7 @@ async function suite(size) {
         bed.beside = () => {
           const it = bed.of('rabbit');
           const him = game.interactables.get('gotchii').object3D.position;
-          for (const id of ['towel', 'brush', 'sponge', 'spoon']) if (game.interactables.get('gotchii').spot && Math.abs(bed.of(id).spot?.z - him.z) < 6 && innerWidth < 500) game.objects.get(id).onRelease({ spot: game.placement.find(bed.of(id), { x: 0, z: 14 }) });
+          for (const id of ['bottle', 'musicbox', 'blanket']) if (game.interactables.get('gotchii').spot && Math.abs(bed.of(id).spot?.z - him.z) < 6 && innerWidth < 500) game.objects.get(id).onRelease({ spot: game.placement.find(bed.of(id), { x: 0, z: 14 }) });
           const spots = [-1, 1].map((side) => game.placement.find(it, { x: him.x + side * 12.4, z: him.z })).filter(Boolean);
           return spots.sort((a, b) => Math.hypot(a.x - him.x, a.z - him.z) - Math.hypot(b.x - him.x, b.z - him.z))[0];
         };
@@ -655,7 +650,6 @@ async function suite(size) {
         const s = await g(async (game) => {
           const out = {};
           bed.fresh('right');
-          game.objects.spawn('blanket');
           bed.tap('rabbit');
           bed.tap('gotchii');
           bed.tap('blanket');
@@ -663,7 +657,6 @@ async function suite(size) {
           game.time.advance(0.5);
           out.both = game.controls.landing('right')?.slot ?? null;
           bed.fresh('right');
-          game.objects.unspawn('blanket');
           bed.tap('rabbit');
           bed.tap('gotchii');
           bed.away();
@@ -687,10 +680,10 @@ async function suite(size) {
     if (!only || only === 'musicbox') {
       const phone = size[0] < 500;
       if (!phone) {
-        await open('fresh=1&spawn=musicbox');
+        await open('fresh=1&scene=bed');
         await sounds(['musicbox.grab', 'musicbox.land', 'musicbox.wind', 'musicbox.note']);
       }
-      await open('fresh=1&spawn=musicbox');
+      await open('fresh=1&scene=bed');
       const setup = () => g(() => {
         const game = window.__game;
         bed.notes = [];
@@ -748,7 +741,7 @@ async function suite(size) {
       await check('music box: the other hand is full: it shakes, nothing is wound; dropped while it is wound, the hand lets go of it', async () => {
         const s = await g((game) => {
           bed.fresh('left');
-          bed.tap('spoon');
+          bed.tap('rabbit');
           game.controls.setMode('right');
           bed.tap('musicbox');
           const why = [];
@@ -768,7 +761,7 @@ async function suite(size) {
           off?.();
           return out;
         });
-        assert.deepEqual(s, { held: { left: 'spoon', right: 'musicbox' }, why: [['left', 'busy']], wound: 0, after: ['idle', null, []] });
+        assert.deepEqual(s, { held: { left: 'rabbit', right: 'musicbox' }, why: [['left', 'busy']], wound: 0, after: ['idle', null, []] });
       });
       await check('music box: set down it plays one tune, slower and slower, and stops; he sways, his lids sink, he rests', async () => {
         const s = await g((game) => {
@@ -819,7 +812,6 @@ async function suite(size) {
         return highs.join(' ');
       });
       await check('music box: under the pillow it is muffled, sleepier, and goes along; it is taken out by its corner', async () => {
-        await g((game) => (game.objects.spawn('pillow'), game.time.advance(1)));
         const s = await g((game) => {
           bed.fresh('right');
           bed.wind(3);
@@ -858,7 +850,7 @@ async function suite(size) {
           };
           bed.tap(seen('musicbox'));
           const mine = bed.held().right;
-          bed.tap([0, 0, 15]);
+          bed.tap(innerWidth < 500 ? [14, 0, 5] : [0, 0, 15]);
           return { carried, mine, slot: it.slot, faults: solid.faults() };
         });
         assert.deepEqual(s, { hint: 'pillow.under', slot: 'pillow.under', muffled: true, lulls: true, faults: [] }, JSON.stringify(s));
