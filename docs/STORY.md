@@ -767,3 +767,28 @@ button; nothing ends an act by itself. While a story is on the stage the player 
 
 All of it is saved with the story's record and comes back after a reload. "Reset › Scene" opens the
 act anew and forgets what was played.
+
+### 9.5 The test panel
+
+Asked for by the owner, since this is a prototype: "a more elaborate panel to control the tests and
+decide in which act we are currently playing, skip them, rollback, reset [...] so that we can do
+full proper testing". A section of its own in the debug panel, in a file of its own. It shows, and
+changes at a press:
+
+- **The act**: its phase, the story on the stage, each beat with its state. Buttons: tick or untick
+  a beat, resolve now, end the act, give up.
+- **Begin**: every story the text declares, with whether it was played and how often; a button
+  begins it whatever its line asks for.
+- **The moment of the day**: the period now, one button per period to go there (the acts to come
+  will be tied to them), and "next" to skip ahead as ending an act does.
+- **Roll back**: to how everything of the story stood when the act began (the Session, what was
+  played, the clock), and to before the last line said.
+- **Reset**: forget what was played; empty the Session; take the story away; load the example.
+- **Why not**: every line and beat with whether its `when` holds, and for one that does not, the
+  first sentence of it that is not so. This is what a storyteller needs most when a line does not
+  show.
+- **The layers**: the pile, each with a switch.
+
+What the panel does goes through the door (`game.story`), so a test and an agent can do the same:
+`act()`, `endAct()`, `giveUp()`, and for the panel `begin(story)`, `resolve()`, `tick(beat, done)`,
+`rollback('act' | 'line')`, `why(name)`.
