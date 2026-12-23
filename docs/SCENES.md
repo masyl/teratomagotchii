@@ -196,7 +196,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | 3.0 (released 2026-12-23) | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | Cooling and drying. The glass can be fogged and drawn on since 2026-12-23. Still to come: the plant to keep alive |
 | 3.1 (released 2026-12-23) | Magnifying glass | Looking closely; the sun spot on clear days |
 | 3.2 (released 2026-12-23) | Snow globe | Calm; shaking with two hands |
-| 3.3 (2026-12-23: birds on the wire across the street) | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
+| 3.3 (2026-12-23: birds on the wire across the street, Gotchii watches them, a fast hand scares them; not on the sill) | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
 
 ### Stage 4: the wardrobe mirror
 

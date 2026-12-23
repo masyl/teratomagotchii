@@ -895,7 +895,7 @@ Decisions taken (all provisional):
 
 1. **The sill goes out over the radiator**, for there to be room for him and for things: a blue-grey board, seen from the desk too.
 2. **The weather is chosen with the sounds**, in the sound menu, for the whole room: there is no other control. Rain takes the sun away, a storm most of the light, at every place. With both on it is a storm.
-3. **Three birds on a wire** across the street when they are heard, by day and not in a storm. They do not come to the sill, and he does not watch them yet.
+3. **Three birds on a wire** across the street when they are heard, by day and not in a storm. They do not come to the sill. He watches them: part 43.
 4. **Lightning is far away and soft**, twice in half a second. Its thunder: part 42.
 5. **Two things grow there**: a red geranium in a clay pot, and the stone of an avocado on toothpicks. They need nothing and change nothing yet.
 6. **The street is not seen**, only the roofs and the upper windows: his room is high up.
@@ -933,3 +933,17 @@ No words of the owner for this one beyond "Storm" among the ambient sounds. Deci
 2. **The nearer, the sooner and the louder.** The flash looks the same every time.
 3. **It is heard at every place**, also where the window is not in view.
 4. **The thunder stops with the picture**: with the game in a hidden tab the rain and the wind go on without it.
+
+## 43. Gotchii watches the birds, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), part 6, stage 3; a plan, not yet confirmed by the owner):
+
+> Gotchii watches them; they leave if a hand moves fast
+
+Decisions taken (all provisional):
+
+1. **Only his eyes go to them**, up over his head: they are behind him, and he does not turn around.
+2. **Now and then**, for some seconds at a time, a little more than half of the time. What you do near him comes first.
+3. **It is a wide sweep or a waving hand that scares them**, not a tap and not reaching for something. They stay away for some 10 to 20 seconds.
+4. **They stay on the wire across the street.** The plan has them on the outer sill; that is not built.
+5. **It changes nothing in how he feels**, and there is no new sound.
