@@ -58,7 +58,8 @@ be watched and enjoyed, and becomes part of play only where a design says so.
   aims that fits the whole footprint.
 - Letting go puts the object there with a short slide. It never lands on something else.
 - In a crowded area the search goes outward to the closest fit.
-- If nothing fits anywhere on the surface, the hand refuses to let go (the refusal that exists).
+- If nothing fits anywhere on the surface, the hand refuses to let go (the refusal that exists). A place right behind Gotchii,
+  where the thing could not be taken again, counts as none.
 - Picking up is the reverse: the nearest object under the hand's aim, as today.
 - What was taken out of a slot goes back there when the surface has no room for it.
 - Objects restored from the saved game, or put back by a reset, go through the same rules.
