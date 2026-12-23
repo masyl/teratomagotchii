@@ -88,5 +88,47 @@ export const windowEffects = ({ ping, puff, strike, bubble, squeak, impact, WOOD
     // --- What its wind lifts ---
     'paper.flutter': { gain: 1, build: (v, t, { pitch }) => flutter(v, t, pitch) },
     'photo.flutter': { gain: 1, build: (v, t, { pitch }) => flutter(v, t, pitch * 0.8) },
+
+    // --- The magnifying glass: glass in a brass ring ---
+    'magnifier.grab': {
+      gain: 0.9,
+      build(v, t, { pitch }) {
+        ping(v, t, 1650 * pitch, 0.12, 0.09);
+        ping(v, t, 2480 * pitch, 0.05, 0.05);
+        puff(v, t, 'pink', 0.4, 0.004, 0.04, { from: 1500 * pitch, Q: 1.2 });
+      },
+    },
+    'magnifier.land': {
+      gain: 0.9,
+      build(v, t, { strength, pitch }) {
+        const loud = impact(strength);
+        puff(v, t, 'brown', 0.9 * loud, 0.003, 0.05, { type: 'lowpass', from: 700 * pitch, to: 220 });
+        strike(v, t, 1180 * pitch, 0.2 * loud, METAL);
+      },
+    },
+    /** Somebody looks back: two small notes that ask. */
+    'magnifier.found': {
+      gain: 2.2,
+      build(v, t, { pitch }) {
+        squeak(v, t, { hertz: 1150 * pitch, seconds: 0.07, loud: 0.25, bend: 1.3 });
+        squeak(v, t + 0.13, { hertz: 1420 * pitch, seconds: 0.1, loud: 0.22, bend: 1.45 });
+      },
+    },
+    /** Paper under the hot spot, over and over: a hiss with crackles in it. */
+    'magnifier.sizzle': {
+      gain: 2.6,
+      build(v, t) {
+        puff(v, t, 'white', 0.3, 0.05, 0.16, { from: 4600, to: 3600, Q: 0.7 });
+        for (let i = 0; i < 3; i++) puff(v, t + v.random(0, 0.16), 'white', v.random(0.25, 0.6), 0.001, 0.008, { from: v.random(1800, 3600), Q: 2 });
+      },
+    },
+    /** Too hot. */
+    'gotchii.burn': {
+      gain: 0.9,
+      build(v, t, { pitch, rough, muffled }) {
+        squeak(v, t, { hertz: 700 * pitch, seconds: 0.13, loud: 0.5, bend: 1.9, rough, muffled });
+        puff(v, t + 0.12, 'pink', 0.5, 0.01, 0.12, { from: 1500 * pitch, to: 600 * pitch, Q: 0.8 });
+      },
+    },
   };
 };

@@ -222,6 +222,8 @@ export const STRINGS = {
     'action.spray': 'Spray',
     'object.handfan': 'Hand fan',
     'held.handfan': 'the hand fan',
+    'object.magnifier': 'Magnifying glass',
+    'held.magnifier': 'the magnifying glass',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -442,5 +444,7 @@ export const STRINGS = {
     'action.spray': 'Vaporiser',
     'object.handfan': 'Ventilateur à main',
     'held.handfan': 'le ventilateur à main',
+    'object.magnifier': 'Loupe',
+    'held.magnifier': 'la loupe',
   },
 };

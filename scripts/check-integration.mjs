@@ -1863,6 +1863,42 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, { here: true, focus: true, dries: true, blown: true, own: true, calm: true, errors: [] });
   });
 
+  await check(`72 the magnifying glass: a picture for what it is over; the hot spot of the afternoon sun, none at night${tag}`, async () => {
+    const s = await g((game) => {
+      const out = {};
+      play.fresh('right');
+      out.here = game.objects.spawn('magnifier');
+      const it = game.objects.get('magnifier');
+      play.tap('magnifier');
+      game.debug.moveTo('sponge');
+      game.time.advance(1);
+      out.sponge = it.shows().view;
+      game.debug.moveTo('gotchii');
+      game.time.advance(1);
+      out.him = it.shows().id;
+      out.own = game.pipeline.stable.state().on.magnifier !== 'screen';
+      const hottest = () => {
+        let most = 0;
+        for (let i = 0; i < 9; i++) for (const y of [0.42, 0.5, 0.6]) {
+          game.debug.pointer('move', innerWidth * (0.05 + i * 0.06), innerHeight * y);
+          game.time.advance(0.3);
+          most = Math.max(most, it.shows().heat);
+        }
+        return most;
+      };
+      out.night = hottest();
+      game.clock.setTime(15, 30);
+      out.sun = hottest() > 0.4;
+      game.controls.drop('all');
+      game.objects.unspawn('magnifier');
+      game.reset.scene();
+      play.fresh('right');
+      out.errors = game.debug.errors;
+      return out;
+    });
+    assert.deepEqual(s, { here: true, sponge: 'sponge', him: 'gotchii', own: true, night: 0, sun: true, errors: [] });
+  });
+
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {
     const read = () => g((game) => ({ on: game.sound.state().footsteps, walking: game.sound.footsteps.walking, next: game.sound.footsteps.next() }));
     await g((game) => (game.sound.reset(), game.sound.setVolume(1), game.sound.footsteps.set(false), null));

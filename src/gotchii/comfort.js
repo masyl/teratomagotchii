@@ -124,6 +124,10 @@ export function createComfort(game) {
       comfort.heat = Math.max(0, comfort.heat - amount);
       comfort.hot = 0;
     },
+    /** Something hot on his skin. */
+    toast(amount) {
+      comfort.heat = Math.min(1, comfort.heat + amount);
+    },
     /** As if it had always been so (a reload). */
     wake() {
       comfort.settled = 0;

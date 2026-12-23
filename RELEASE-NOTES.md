@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The magnifying glass
+
+- A magnifying glass, for the windowsill to come. Try it on the desk with `?spawn=magnifier`, or with "Objects to try" in the debug panel (H).
+- Take it with one hand and hold it over something: it shows what is too small to see. The skin has pores, and a flea when he is dirty; the hair, the mouth and his inside have their own pictures, and so do the sponge, the towel, the paper, the photos, the mush, the water and the wood of the desk.
+- Somewhere on his skin is a second, tiny face. It looks back.
+- In the sun it makes a hot bright spot, a little to the right of the glass. Try the afternoon, with the time of day in the bar at the top: the sun falls on the desk through the window.
+- On Gotchii the spot is too hot: he flushes and flinches. On the paper and on a photo, held still for a moment, it scorches a mark, with a wisp of smoke.
+
+Known rough edges: around noon and at night no sun reaches the middle of the desk, so there is no spot; with the right hand, the hand hides part of him while the spot is on him (the left hand shows more); a scorch on paper goes with "New sheet", on a photo it stays. What it would show of his health, and his mood after a burn, do not exist yet. Bubbles to pop do not exist yet either. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+
 ## 2026-12-23 · The hand fan
 
 - A small battery fan, for the windowsill to come. Try it on the desk with `?spawn=handfan`, or with "Objects to try" in the debug panel (H).
