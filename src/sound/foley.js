@@ -37,6 +37,8 @@ export function createFoley(game, play) {
   /** How he sounds now: rougher when he is neglected, muffled when his mouth is inside. */
   const voice = () => ({ rough: game.gotchii?.grossness ?? 0, muffled: !!(game.gotchii?.flipped || game.gotchii?.hidden) });
   const say = (name, params) => play(name, { ...voice(), ...params });
+  /** Things of one kind sound the same (`def.sounds`). */
+  const kind = (id) => game.interactables.get(id)?.def?.sounds ?? id;
 
   /**
    * Called for as long as something goes on: plays `name` every so many ms. On the real clock, like the
@@ -55,16 +57,16 @@ export function createFoley(game, play) {
 
   events.on('grab', ({ id, sides }) => {
     // Passing from two hands to one is a grab too, but nothing is picked up.
-    if (!held.has(id)) say(`${id}.grab`);
+    if (!held.has(id)) say(`${kind(id)}.grab`);
     if (!held.has(id) && sides.length === 2) say(`${id}.spread`);
     held.add(id);
   });
   events.on('release', ({ id }) => held.delete(id));
-  events.on('land', ({ id, speed }) => say(`${id}.land`, { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
+  events.on('land', ({ id, speed }) => say(`${kind(id)}.land`, { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
   events.on('bounce', ({ id, speed }) => say(`${id}.bounce`, { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
   events.on('roll', ({ id, speed }) => keep(`${id}.roll`, rubbing(speed), ROLL));
-  events.on('draw', ({ id, on, speed }) => speed > SLOW && keep(`${id}.${on}`, rubbing(speed), RUB));
-  events.on('act', ({ id, what }) => say(`${id}.${what}`));
+  events.on('draw', ({ id, on, speed }) => speed > SLOW && keep(`${id}.${kind(on)}`, rubbing(speed), RUB));
+  events.on('act', ({ id, what }) => say(`${kind(id)}.${what}`));
   events.on('dip', ({ id, dipped, speed }) => keep(`${id}.${dipped ? 'dip' : 'lift'}`, { strength: clamp(speed / SPLASH) }, AGAIN));
 
   const rubbing = (speed) => ({ strength: clamp((speed - SLOW) / (FAST - SLOW)) });

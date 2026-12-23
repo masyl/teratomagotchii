@@ -75,6 +75,7 @@ export function createGotchii(game) {
   let pressing = 0;
   let squeeze = 0;
   let gasp = 0;
+  let dazzled = 0; // by a flash
   let chewing = 0; // seconds left
   let spread = 1;
   let flat = 0; // pressed down from above
@@ -488,6 +489,20 @@ export function createGotchii(game) {
       gazeAt = Math.max(gazeAt, time + 0.5);
       return true;
     },
+    /** A flash in his eyes: he blinks, twice, and squints for a while. Inside-out or under a blanket he sees none of it → whether he did. */
+    dazzle() {
+      if (flipped || turning() || comfort.hidden) return false;
+      const { dazzle } = CARE.reactions;
+      dazzled = 1;
+      startBlink(0, 0.05);
+      startBlink(1, 0.1);
+      shape.leanZ.v -= dazzle.kick;
+      shape.tall.v -= dazzle.kick;
+      gasp = Math.max(gasp, 0.3);
+      events.emit('felt', { how: 'dazzle' });
+      gotchii.soothe({ state: 'mood', amount: dazzle.mood, by: 'camera' });
+      return true;
+    },
     /** Back at his place, as he is; what lies there makes room. */
     goHome: () => spawn(),
     neglect(seconds) {
@@ -653,6 +668,7 @@ export function createGotchii(game) {
     calm = damp(calm, 0, 0.35, dt);
     pressing = damp(pressing, 0, 9, dt);
     gasp = damp(gasp, 0, 4, dt);
+    dazzled = damp(dazzled, 0, CARE.reactions.dazzle.squint, dt);
     chewing = Math.max(0, chewing - dt);
     lean.multiplyScalar(Math.exp(-3 * dt));
     if (pressedNow) pressing = Math.max(pressing, 0.6);
@@ -743,7 +759,7 @@ export function createGotchii(game) {
     const slack = care.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));
     face.update(dt, {
       fatigue: care.fatigue, hunger: care.hunger,
-      lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), Math.max(calm, comfort.settled) * (i ? 0.36 : 0.3))),
+      lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), Math.max(calm, comfort.settled) * (i ? 0.36 : 0.3), dazzled * (i ? 0.75 : 0.5))),
       wide: clamp(squeeze * 1.1 + pressing * 0.35),
       open: clamp(Math.max(slack, chew, gasp * 0.5, squeeze * 0.7, pressing * 0.4)),
       goals, skinTint: body.skinTint, time, visible: showSkin && comfort.veil < 0.6,

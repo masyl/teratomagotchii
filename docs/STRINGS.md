@@ -100,6 +100,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.paper` | Paper | Papier |
 | `object.controller` | Game controller | Manette de jeu |
 | `object.controller-2` | Gotchii’s controller | Manette de Gotchii |
+| `object.camera` | Instant camera | Appareil photo instantané |
+| `object.photo` | Photo | Photo |
 | `held.gotchii` | Gotchii | Gotchii |
 | `held.sponge` | the sponge | l’éponge |
 | `held.basin` | the basin of water | la bassine d’eau |
@@ -112,6 +114,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.paper` | the paper | le papier |
 | `held.controller` | your game controller | ta manette de jeu |
 | `held.controller-2` | Gotchii’s controller | la manette de Gotchii |
+| `held.camera` | the instant camera | l’appareil photo instantané |
+| `held.photo` | the photo | la photo |
 | `care.hunger` | Hunger | Faim |
 | `care.dirt` | Dirt | Saleté |
 | `care.tangle` | Tangles | Nœuds |
@@ -128,6 +132,11 @@ the code holds; change both together. `{name}` is a placeholder.
 | `action.colour` | Next colour | Couleur suivante |
 | `action.sheet` | New sheet | Nouvelle feuille |
 | `action.press` | Press the buttons | Appuyer sur les boutons |
+| `action.shoot` | Take the picture | Prendre la photo |
+| `action.film` | No film left: throw a photo away | Plus de film : jette une photo |
+| `action.shake` | Shake it | La secouer |
+| `action.discard` | Throw it away | La jeter |
+| `action.discard.sure` | Really? It is gone for good | Vraiment? Elle sera perdue |
 | `hand.left` | Left | Gauche |
 | `hand.right` | Right | Droite |
 | `source.player` | Player | Joueur |

@@ -682,6 +682,12 @@ export class GrabSystem {
   }
 
   carryPair(hold, { it, ray, point, exact }, press) {
+    const shown = press?.kind === 'tool' ? press.it : it;
+    if (hold.it.def.use?.frames && shown?.touch && !isFixture(shown)) {
+      // Not on it: before it, where it says (the camera).
+      this.aimPair(hold, hold.it.own.frame(shown, point));
+      return;
+    }
     if (press?.kind === 'tool' && hold.it.def.use?.above) {
       // Flat on top of it, as high as that is now.
       const { x, z } = press.it.object3D.position;

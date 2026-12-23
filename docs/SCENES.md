@@ -91,6 +91,7 @@ an object on the desk (ARCHITECTURE §9.5). The ids:
 | Paper, for the markers | `paper` | 2026-12-23 |
 | Game controller | `controller` | 2026-12-23 |
 | Gotchii’s controller | `controller-2` | 2026-12-23, without the console and the TV |
+| Instant camera, with its photos | `camera` | 2026-12-23, without the mirror to stick them on |
 
 ## 5. Interactions
 
@@ -213,7 +214,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | --- | --- | --- |
 | 4.0 | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
 | 4.1 | Hair scissors | Haircuts, hair that grows back, clean-up |
-| 4.2 | Instant camera | Portraits kept and stuck on the mirror: a record of how he was cared for |
+| 4.2 | Instant camera (built 2026-12-23, tried on the desk) | Portraits kept and stuck on the mirror: a record of how he was cared for |
 | 4.3 | The sock puppet | One hand as a character (the first use of a hand with its own mind) |
 
 ### Stage 5: the rug by the door
