@@ -195,6 +195,21 @@ export const EFFECTS = {
     gain: 1.1,
     build: (v, t, { strength, pitch }) => puff(v, t, 'brown', 1.9 * impact(strength), 0.012, 0.22, { type: 'lowpass', from: 340 * pitch, to: 80 }),
   },
+  /** Knocked into shape on its edge, and let fall over. */
+  'pillow.stand': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      rustle(v, t, 3, 0.12, 0.7, pitch * 0.7);
+      puff(v, t + 0.08, 'brown', 1.1, 0.004, 0.09, { type: 'lowpass', from: 420 * pitch, to: 150 });
+    },
+  },
+  'pillow.lay': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      rustle(v, t, 2, 0.1, 0.5, pitch * 0.6);
+      puff(v, t + 0.12, 'brown', 1.2, 0.01, 0.14, { type: 'lowpass', from: 340 * pitch, to: 110 });
+    },
+  },
   'pillow.press': {
     gain: 0.9,
     build(v, t, { pitch }) {

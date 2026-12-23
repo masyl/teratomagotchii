@@ -2324,7 +2324,7 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, ['gotchii.cover', 'rabbit', 'dog', 'left', null, []]);
   });
 
-  await check(`103 at noon the desk stands in the way of the daylight; at night nothing does${tag}`, async () => {
+  await check(`104 at noon the desk stands in the way of the daylight; at night nothing does${tag}`, async () => {
     const s = await g(async (game) => {
       // Its shadow on the door, or on an upright screen the floor under it.
       await play.go(innerWidth < innerHeight ? 'desk' : 'floor');
@@ -2353,6 +2353,35 @@ async function suite(h, size, narrow) {
     });
     assert(s.noon[0] > 0.005 && s.noon[1] < 0.02 * s.noon[2], JSON.stringify(s)); // (A dark tone may turn to a lighter one of another hue.)
     assert.deepEqual([s.night, s.errors], [[0, 0, 0], []]);
+  });
+
+  await check(`103 the pillow stood up beside him with the button: he leans on it, and Reset lays it flat${tag}`, async () => {
+    await g(async (game) => {
+      play.fresh('both');
+      await play.go('bed');
+      game.reset.scene();
+      game.controls.setMode('both');
+      game.time.advance(1);
+      play.tap('pillow');
+    });
+    await h.page.click(ui('action'));
+    const s = await g((game) => {
+      game.time.advance(0.5);
+      const { x, z } = game.interactables.get('gotchii').spot;
+      play.tap([x, 0, z - 10]);
+      game.time.advance(1);
+      return [game.gotchii.wall, game.controls.state().holding.left];
+    });
+    await h.shot(`integration-103${tag.replace(/\W+/g, '-')}`);
+    const after = await g(async (game) => {
+      game.reset.scene();
+      game.time.advance(1);
+      const flat = game.gotchii.wall;
+      await play.go('desk');
+      play.fresh('right');
+      return [flat, game.debug.errors];
+    });
+    assert.deepEqual([...s, ...after], ['behind', null, null, []]);
   });
 }
 

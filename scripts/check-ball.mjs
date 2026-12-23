@@ -418,6 +418,25 @@ async function onThePillow(size) {
       game.time.advance(0.12);
     });
     await h.shot(`ball-on-the-pillow${tag}`);
+    // The pillow stood up behind him: the ball from there comes back off it.
+    const wall = await h.game((game) => {
+      game.reset.gotchii();
+      game.time.advance(2);
+      const [him, pillow, ball] = ['gotchii', 'pillow', 'ball'].map(play.it);
+      pillow.own.prepare({ up: true });
+      const spot = game.placement.find(pillow, { x: him.spot.x, z: him.spot.z - 11.4, yaw: 0 });
+      pillow.own.lay({ up: true });
+      pillow.object3D.position.set(spot.x, 2.5, spot.z);
+      Object.assign(pillow, { spot, yaw: 0, slot: null, lying: true, falling: false });
+      game.time.advance(0.5);
+      play.log.length = 0;
+      ball.slot = null;
+      ball.object3D.position.set(spot.x, 4, spot.z - 9);
+      ball.onRelease({ velocity: ball.object3D.position.clone().set(0, 0, 110), spot: null, thrown: true });
+      game.time.advance(0.8);
+      return { wall: game.gotchii.wall, felt: play.seen('felt', 'bump') + play.seen('felt', 'bounce'), kept: ball.object3D.position.z < spot.z };
+    });
+    assert.deepEqual(wall, { wall: 'behind', felt: 0, kept: true }, JSON.stringify(wall));
     passed(`he sits on the pillow${tag}`, s.thrown);
   } finally {
     await h.close();
