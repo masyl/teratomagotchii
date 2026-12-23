@@ -50,6 +50,8 @@ export function createControls(game) {
     holding: (side) => holds.of(side)?.it ?? null,
     /** What this hand would act on if the button went down now, or is acting on: an interactable or null. */
     target: (side) => grabs.targets[side],
+    /** What the thing in this hand is pressed on now: an interactable or null (a hand that only passes over it: null). */
+    working: (side) => grabs.workOf(side),
     /** Where what this hand holds would go if it were put down now: { it, x, z, yaw } or null. */
     landing: (side) => grabs.landings[side],
     /** Put down near where it is. Without room for it the hand keeps it; `force`: it lets go all the same (a reset, which lays it down). */

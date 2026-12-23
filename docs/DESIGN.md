@@ -290,3 +290,19 @@ Decisions taken (all provisional):
 1. **Tried on the desk.** An object whose place is not built yet can be put on the desk, from the address or from the debug panel, and taken away again. It is not there otherwise.
 2. **"Reset › Scene" keeps it there**, in its first state: who puts an object there to try it does not want to lose it. The debug panel takes it away.
 3. **No room**: the panel says so, and nothing on the desk moves for it.
+
+## 15. The rubber ball, 2026-12-23
+
+The words it was built from (docs/SCENES.md, 5.1):
+
+> Rolled to him, he bumps it back or rolls after it. Bounced on him: an indignant squeak.
+
+Decisions taken (all provisional):
+
+1. **Three ways to let go**: a click on the table puts it down; a click while the hand moves fast throws it; the action button rolls it to him.
+2. **He chooses** by himself between sending it back and rolling after it, about half and half. Too tired, or inside-out, he only takes the bump.
+3. **Rolling after it he goes over once**, head over heels, and stops as near as he has a clear way to. Where the desk has no room he strains toward it and stays.
+4. **It never leaves the table**: a rail that nobody sees sends it back. Under the door comes with the place on the floor.
+5. **It moves nothing.** PLACEMENT.md says the ball is meant to knock things; that waits for the staged physics (P.4).
+6. **Playing tires him** a little, and does nothing else yet: mood does not exist.
+7. **It floats** in the basin, and comes out as dry as it went in.

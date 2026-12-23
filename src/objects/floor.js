@@ -1,0 +1,16 @@
+import { BALL } from './ball.js';
+
+/**
+ * The objects of the rug by the door (docs/SCENES.md part 4): their definitions, in the format of defs.js, one file per object
+ * with its body and what it does by itself. Their home is the place `floor`; until the room has it, the player tries them on
+ * the desk (ARCHITECTURE §9.6).
+ *
+ * On top of the format, `behave(game, it)` → what the thing does of its own, all optional:
+ *   release({ velocity, spot, thrown }) → true when it moves by itself from here on; move(dt) → true while it does
+ *   held(dt)        each frame in a hand, before the tool rules
+ *   action({ sides })   the primary action; actionKey: its name on the button
+ *   lay(own)        it was laid down at rest (a reset, a load): what `save()` gave, or undefined for as at the start
+ *   save()          plain data, kept with the thing
+ *   view()          more for the body's `show`
+ */
+export const FLOOR_DEFS = [BALL];

@@ -3,7 +3,7 @@
  * Objects whose own place is not built yet, tried on the desk (ARCHITECTURE §9.5): `spawn=…`, the list in the debug panel, no room,
  * the saved game, both resets. Every package real, at both sizes.
  *
- * With no such object in the game it runs with two stand-ins of its own, made of the builders of the desk's objects.
+ * With fewer than two such objects in the game it runs with two stand-ins of its own, made of the builders of the desk's objects.
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -52,6 +52,8 @@ async function suite(size) {
       assert.match(await h.page.locator(ui('debug')).innerText(), /None is waiting/);
       await h.page.locator(ui('debug')).getByText('None is waiting').scrollIntoViewIfNeeded();
       await h.shot(`tryout-none${suffix}`);
+    }
+    if (Object.keys(s.toTry).length < 2) {
       await h.page.route('**/src/objects/bed.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: STAND_INS }));
       await open('&fresh=1');
       s = await read();

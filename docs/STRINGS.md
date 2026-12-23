@@ -90,6 +90,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.lamp` | Desk lamp | Lampe de bureau |
 | `object.radio` | Radio | Radio |
 | `object.radio-dial` | Radio dial | Bouton des postes |
+| `object.ball` | Rubber ball | Balle de caoutchouc |
 | `held.gotchii` | Gotchii | Gotchii |
 | `held.sponge` | the sponge | l’éponge |
 | `held.basin` | the basin of water | la bassine d’eau |
@@ -97,6 +98,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.brush` | the brush | la brosse |
 | `held.spoon` | the spoon | la cuillère |
 | `held.bowl` | the bowl of mush | le bol de purée |
+| `held.ball` | the rubber ball | la balle de caoutchouc |
 | `care.hunger` | Hunger | Faim |
 | `care.dirt` | Dirt | Saleté |
 | `care.tangle` | Tangles | Nœuds |
@@ -109,6 +111,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `action.unflip` | Turn right side out | Remettre à l’endroit |
 | `action.drop` | Put down | Déposer |
 | `action.use` | Use | Utiliser |
+| `action.roll` | Roll it to him | Faire rouler vers lui |
 | `hand.left` | Left | Gauche |
 | `hand.right` | Right | Droite |
 | `source.player` | Player | Joueur |
