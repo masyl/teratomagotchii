@@ -621,6 +621,83 @@ async function suite(h, size, narrow) {
     await g(() => play.fresh('right'));
   });
 
+  await check(`18 the thing a click would act on has a faint outline${tag}`, async () => {
+    // With the player's own mouse: over each thing, then a click on it. How many pixels the outline draws.
+    const go = async (target) => {
+      const { x, y } = await g((game, t) => game.debug.screenOf(t), target);
+      await h.page.mouse.move(x, y);
+      return g((game) => {
+        game.time.advance(0.6);
+        const { pipeline } = game;
+        const read = () => {
+          pipeline.render();
+          const gl = pipeline.renderer.getContext();
+          const [w, hh] = pipeline.sizes.hand;
+          const out = new Uint8Array(w * hh * 4);
+          gl.readPixels(0, 0, w, hh, gl.RGBA, gl.UNSIGNED_BYTE, out);
+          return out;
+        };
+        const { marked } = pipeline;
+        const lined = read();
+        pipeline.marked = [];
+        const plain = read();
+        pipeline.marked = marked;
+        pipeline.render();
+        let drawn = 0;
+        for (let i = 0; i < lined.length; i += 4) if ([0, 1, 2].some((c) => lined[i + c] !== plain[i + c])) drawn++;
+        return { ...game.state().controls.targets, drawn };
+      });
+    };
+    const click = async () => {
+      await h.page.mouse.down();
+      await g((game) => (game.time.advance(0.1), null));
+      await h.page.mouse.up();
+      return g((game) => (game.time.advance(0.6), game.state().controls.holding));
+    };
+    const lines = {};
+    const see = (name, { left, right, drawn }, want) => {
+      assert.deepEqual([left, right], want, name);
+      assert(want.some(Boolean) ? drawn > 15 : drawn === 0, `${name}: ${drawn} pixels`);
+      lines[name] = drawn;
+    };
+    const shot = (name) => h.shot(`outline-play-${name}${narrow ? '-390x844' : ''}`);
+    await g(() => play.fresh('right'));
+    // A spot of the table clear of everything, on this screen's layout.
+    const bare = await g((game) => {
+      for (let z = 17; z > -10; z--) for (let x = 0; x < 30; x++) {
+        const { x: px, y: py } = game.debug.screenOf([x, 0, z]);
+        if (px < innerWidth - 20 && !game.interactables.pick(game.pointer.ray((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2))) return [x, 0, z];
+      }
+    });
+    see('table', await go(bare), [null, null]);
+    see('sponge', await go('sponge'), [null, 'sponge']);
+    await shot('sponge');
+    assert.equal((await click()).right, 'sponge');
+    see('dip', await go('basin'), [null, 'basin']);
+    see('nothing to do', await go('towel'), [null, null]);
+    see('wash', await go('gotchii'), [null, 'gotchii']);
+    await shot('wash');
+    await g(() => play.fresh('both'));
+    see('lift', await go('gotchii'), ['gotchii', 'gotchii']);
+    await shot('lift');
+    assert.deepEqual(await click(), { left: 'gotchii', right: 'gotchii' });
+    see('held', await go(bare), [null, null]);
+    // Two fingers, one on each thing: each hand's own.
+    await g(() => play.fresh('both'));
+    const cdp = await h.page.context().newCDPSession(h.page);
+    const touchPoints = [0.2, 0.8].map((x, id) => ({ x: size[0] * x, y: size[1] * 0.93, id }));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints });
+    await g((game) => (game.time.advance(0.3), null));
+    const over = await g((game) => ['sponge', 'spoon'].map((name, id) => ({ ...game.debug.screenOf(name), id })));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: over });
+    assert.deepEqual(await g((game) => (game.time.advance(0.5), [game.state().controls.targets, game.pipeline.marked.length])), [{ left: 'sponge', right: 'spoon' }, 2]);
+    await shot('fingers');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    await g(() => play.fresh('right'));
+    return lines;
+  });
+
   await check(`15 density, forearms, sound and skin survive a reload${tag}`, async () => {
     await g((game) => game.sound.setVolume(0.5));
     await h.page.click(ui('density')); // 3 → 4 px
@@ -635,8 +712,12 @@ async function suite(h, size, narrow) {
         play.fresh('right');
         game.debug.moveTo('bowl');
         game.time.advance(0.6);
+        // Whole hands for the reading: without forearms the palm dissolves, and the drifting fingers move its holes.
+        game.handLook.setForearms(true);
       });
-      return skins();
+      const seen = await skins();
+      await g((game) => game.handLook.setForearms(false));
+      return seen;
     };
     const before = await dressed();
     await h.page.reload();

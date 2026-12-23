@@ -10,6 +10,7 @@ import { Hand } from './hands/Hand.js';
 import { createI18n } from './i18n/i18n.js';
 import { Pipeline } from './render/Pipeline.js';
 import { createInteractables } from './world/interactables.js';
+import { createOutline } from './world/outline.js';
 import { createShadows } from './world/shadows.js';
 
 /** Boot, package loading with stubs, and the frame loop (ARCHITECTURE §2, §4). */
@@ -60,6 +61,7 @@ function createCamera({ fov, near, far, position, target }) {
 }
 
 let shadows;
+let outline;
 
 async function boot(game, canvas) {
   game.handLook = await build(game, 'look');
@@ -69,6 +71,7 @@ async function boot(game, canvas) {
   game.objects = await build(game, 'objects');
   shadows = createShadows(game);
   game.controls = await build(game, 'controls');
+  outline = createOutline(game);
   game.vision = await build(game, 'vision');
   game.sound = await build(game, 'sound');
   game.hud = await build(game, 'hud');
@@ -85,6 +88,7 @@ function step(dt) {
   game.objects.update(dt);
   game.gotchii.update(dt);
   shadows.update();
+  outline.update();
   game.scenes.update(dt);
   game.vision.update(dt);
   game.sound.update(dt);

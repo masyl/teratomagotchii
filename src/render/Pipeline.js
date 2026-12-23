@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { clamp } from '../util/math.js';
 import { assembleComposite, COMPOSITE_VERTEX } from './compositeShader.js';
+import { displayColor } from '../palette.js';
 import { HANDS_LAYER, WORLD_LAYER } from './layers.js';
+import { Marks } from './Marks.js';
 
 const nearest = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, colorSpace: THREE.NoColorSpace };
 
@@ -21,11 +23,17 @@ export class Pipeline {
 
     this.sceneTarget = new THREE.WebGLRenderTarget(1, 1, { ...nearest, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(1, 1) });
     this.handsTarget = new THREE.WebGLRenderTarget(1, 1, { ...nearest, type: THREE.HalfFloatType });
+    this.marks = new Marks(nearest);
+    /** The objects of the world that get the outline now: two at most, one per hand. */
+    this.marked = [];
 
     this._uniforms = {
       tScene: { value: this.sceneTarget.texture },
       tSceneDepth: { value: this.sceneTarget.depthTexture },
       tHands: { value: this.handsTarget.texture },
+      tMarks: { value: this.marks.target.texture },
+      uMarkColor: { value: displayColor(CONFIG.outline.color) },
+      uMarkStrength: { value: 0 },
       uRes: { value: new THREE.Vector2() },
       uNear: { value: 1 },
       uFar: { value: 1 },
@@ -86,6 +94,7 @@ export class Pipeline {
     this.renderer.setSize(...res, false);
     this.handsTarget.setSize(...res);
     this.sceneTarget.setSize(...res);
+    this.marks.target.setSize(...res);
     this._uniforms.uRes.value.set(...res);
     this.camera.aspect = css[0] / css[1];
     this.camera.updateProjectionMatrix();
@@ -112,6 +121,9 @@ export class Pipeline {
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(this.handsTarget);
     renderer.render(world, camera);
+
+    if (this.marked.length) this.marks.render(renderer, world, camera, this.marked);
+    this._uniforms.uMarkStrength.value = this.marked.length ? CONFIG.outline.strength : 0;
 
     world.background = background;
     camera.layers.mask = layers;

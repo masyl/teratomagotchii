@@ -134,6 +134,7 @@ Clarification on the pixel size difference.
 
 * Add a toggle for the forearms. When off, the hand fade out to nothing.
 * Desktop: right click changes the hand from left, right and both.
+* Add a faint 1px wide effect around the object that will be acted upon
 
 ## 7. Decisions taken for those batches (all provisional)
 
@@ -143,3 +144,8 @@ Clarification on the pixel size difference.
 2. **Right click.** Anywhere on the scene it goes left, right, both and around, exactly as Tab: at the moment
    the button goes down, without grabbing, touching or putting down anything, and not while a held object locks the mode.
    On a Mac, Control and a click does the same. With a menu open, it only closes the menu, as any click.
+3. **Outline.** One pixel of the game (its size follows the density), a half-transparent warm white line around the whole
+   silhouette. "Will be acted upon" is what a click would do at that moment: the thing to grab, to touch, or to use the held
+   tool on. Where a click would do nothing there is no outline, for example the sponge held over the brush. The hands always
+   stay in front of the line. It is always on; there is no setting for it. A finger has no hover: on a touch screen the line stays on what
+   lies under the last touch.

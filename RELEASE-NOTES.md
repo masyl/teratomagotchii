@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · Outline around what you will act on
+
+- A faint line, one game pixel wide, goes around the thing a click would act on: what you would pick up, Gotchii when you would touch or lift him, or what the tool in your hand would be used on (the basin for the sponge, the bowl for the spoon).
+- It follows the hand. With both hands, each hand's thing has its line. No line means a click would do nothing to what is there.
+- The hands stay in front of the line.
+
+Known rough edges: around pale things (the bowl's white rim, Gotchii's beige side) the line is hard to see; it shows from a little outside a thing, since things can be grabbed from there; on a touch screen it stays around what you touched last. With a tool in each hand and a single pointer, neither tool reaches Gotchii (as before), so he has no line then. Checked in a desktop Chrome with a simulated mouse and fingers; nobody has tried it on a real phone.
+
 ## 2026-12-22 · Right click changes hands
 
 - With a mouse, a right click anywhere on the scene changes the hand you use: left, right, both, then left again, as the Tab key does. It does not grab, touch or put down anything, and the browser's menu does not open.

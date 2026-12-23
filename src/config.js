@@ -10,6 +10,8 @@ export const CONFIG = {
     /** Index of the default step. */
     step: 1,
   },
+  /** The one-pixel outline around what a hand would act on: display colour, and how much of it shows. */
+  outline: { color: '#fff0cf', strength: 0.5 },
   /** The start camera (the scene definition takes over on scene entry). */
   camera: { fov: 52, near: 1, far: 400, position: [0, 36, 44], target: [0, 0.6, -4] },
   /** Right elbow in camera space (+X right, +Y up, −Z forward); x is mirrored for the left. */

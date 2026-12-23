@@ -84,7 +84,7 @@ ambience ids, default empty), `volume` (0..1, default 0.6) (all stored by `set`)
 - **Left hand**: the rig hangs under a group with `scale.x = -1` placed at the world origin (mirror
   across the world YZ plane). `Hand` hides this: its API takes and returns true world coordinates.
 - **Layers** (`src/render/layers.js`): `WORLD_LAYER = 0` (room, objects, Gotchii), `HANDS_LAYER = 1`
-  (hands and forearms). Everything lives in one `THREE.Scene`, `game.world`.
+  (hands and forearms), `MARK_LAYER = 2` (what gets the outline, only while its silhouette is drawn). Everything lives in one `THREE.Scene`, `game.world`.
 - **Colours** are authored as sRGB hex strings. Shared named colours are in `src/palette.js`. Colour
   uniforms of a look chunk work on display colour: make them with `displayColor(hex)` (same file); a
   plain `new THREE.Color(hex)` is linear.
@@ -149,7 +149,7 @@ leaves him darker than the hands. No skin or hand colour is in `src/palette.js`.
 1. `controls.update(dt)`: sample the hand sources, decide verbs, set each hand's aim and pose.
 2. `hands.left.update(dt)`, `hands.right.update(dt)`: follow, blend the pose, skin, place the forearm.
 3. `controls.lateUpdate(dt)`: move held interactables onto the grip frames, call `onHeld`.
-4. `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), `scenes.update(dt)`, `vision.update(dt)`, `sound.update(dt)`, `hud.update(dt)`.
+4. `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), the outline's targets (`src/world/outline.js`), `scenes.update(dt)`, `vision.update(dt)`, `sound.update(dt)`, `hud.update(dt)`.
 5. `pipeline.render()`.
 
 `time.advance(s)` runs steps 1–4 `s / step` times, then renders once (deterministic checks). Every
@@ -182,21 +182,22 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 
 ## 5. Render pipeline
 
-`src/render/Pipeline.js` (foundation) owns the `WebGLRenderer`, two render targets and one
+`src/render/Pipeline.js` (foundation) owns the `WebGLRenderer`, three render targets and one
 full-screen composite. The canvas fills the window and is shown with `image-rendering: pixelated`.
 
 ```
 CSS size (w, h)
-  res = floor(css / pixel.size)                 canvas drawing buffer = scene target = hands target
+  res = floor(css / pixel.size)                 canvas drawing buffer = every target
 pass 1  WORLD_LAYER → tScene (RGBA8, linear) + tSceneDepth (DepthTexture)
 pass 2  HANDS_LAYER → tHands (RGBA half-float, own depth buffer, cleared to 0)
-pass 3  composite to the canvas: scene look → hands over it → vision → fade
+pass 3  MARK_LAYER  → tMarks (RGBA half-float, own depth buffer, cleared to 0); only while a thing is outlined
+pass 4  composite to the canvas: scene look → outline → hands over it → vision → fade
 ```
 
 The hands and the world always have the same pixel size, on every device. It is one of five steps:
 `CONFIG.pixel.steps = [2, 3, 4, 6, 9]` CSS px per pixel, by default step index 1 (3 px). Device pixel
-ratio is ignored. Both passes use the same camera and the same frame, so depths are comparable. They are
-two targets because the hands keep their own depth buffer and data format.
+ratio is ignored. All passes use the same camera and the same frame, so depths are comparable. The hands have
+their own target because they keep their own depth buffer and data format.
 `world.background` is drawn in the scene pass only. Shadow maps are off;
 `src/world/shadows.js` draws a dark spot on the table under Gotchii, each object and each hand, which
 fades and grows with height.
@@ -216,10 +217,20 @@ hands hides the far fingers. Hand against hand is solved by the hands target's o
 hand material has a `uDepthBias` (cm toward the camera, default 0) that the grab system may raise while
 a hand holds something, so the fingers stay readable over the object.
 
+**The outline** goes around what each hand would act on (`controls.target(side)`, §7.4): faint, one game
+pixel wide. `src/world/outline.js` puts those things' `object3D`s in `pipeline.marked` each frame (two at most).
+`src/render/Marks.js` draws each one whole, whatever hides it, with a material that writes `R` linear view
+depth in cm and `A` which thing (1 or 2; 0 nothing), keeping the `side` of the thing's own materials, so it covers exactly
+the pixels it covers in the scene. The composite then lines a pixel that is outside the thing and shares an
+edge with a pixel of it that shows. A pixel on something more than 3 cm nearer than the thing is not lined. Between two
+marked things that overlap, the nearer one's line shows. The line is a mix toward `CONFIG.outline.color` by
+`CONFIG.outline.strength`, after `sceneLook` (it is not posterised or dithered) and before the hands, which
+therefore always cover it, and the vision.
+
 **Composite shader.** The foundation's shader provides, before the chunks:
 
 ```glsl
-uniform sampler2D tScene, tSceneDepth, tHands;
+uniform sampler2D tScene, tSceneDepth, tHands, tMarks;
 uniform vec2 uRes;  uniform float uNear, uFar, uTime;
 float bayer4(vec2 p);              // 4×4 ordered-dither threshold, 1/32..31/32, p in whole pixels
 float luma(vec3 c);
@@ -230,7 +241,7 @@ float sceneDepthAt(vec2 px);       // linear scene depth (cm) at a pixel; uFar w
 `px` is in whole pixels from the bottom left, the same for the world and the hands (`floor(gl_FragCoord.xy)`). The shader is
 GLSL 3 (`texelFetch`, `out`). The chunk tests the hand's depth itself (`handLook` gets `sceneDepth`).
 Names already taken in the shader, besides the ones above: `toDisplay`, `outColor`,
-`uFade`, `uFadeColor`; the three chunks share one shader, so prefix your own helpers (`scene…`,
+`uFade`, `uFadeColor`, `uMarkColor`, `uMarkStrength`, `markTexel`, `markOutline`; the three chunks share one shader, so prefix your own helpers (`scene…`,
 `hand…`, `vision…`). It calls three functions, each supplied by one package as a **look chunk**:
 
 ```glsl
@@ -239,17 +250,18 @@ vec4 handLook(vec2 px, float sceneDepth);                  // package look; rgb 
 vec3 visionLook(vec3 color);                               // package vision
 ```
 
-`main()`: `c = sceneLook(toDisplay(scene), px, depth); h = handLook(px, depth); c = mix(c, h.rgb,
+`main()`: `c = sceneLook(toDisplay(scene), px, depth); if (markOutline(px, depth)) c = mix(c, uMarkColor, uMarkStrength); h = handLook(px, depth); c = mix(c, h.rgb,
 h.a); c = visionLook(c); c = mix(c, uFadeColor, uFade);`. A chunk is a plain object
 `{ uniforms: { uName: { value } }, glsl: '…' }`; the pipeline merges the uniform objects by
 reference, so the owner changes `.value` at any time. Uniform names are prefixed `uScene…`,
-`uHand…`, `uVision…`. The outline, the dithered tones and the forearm dissolve are all done in
+`uHand…`, `uVision…`. The hands' dark outline, the dithered tones and the forearm dissolve are all done in
 `handLook`; posterising, dithering and grain of the world in `sceneLook`.
 
 **Pipeline API**: `compile(chunks)`, `render()`, `resize()`, `steps` (the five sizes),
 `pixel` (`{ step, size }`: the index and its CSS px per pixel), `setDensity(step)` (index 0..4, an unknown
 one is ignored; emits `pixel`, persists), `cycleDensity()` (goes around),
-`sizes` (`{ css, hand, scene }` as `[w, h]`; `hand` and `scene` are always equal), `setFade(amount, color = '#000000')`.
+`sizes` (`{ css, hand, scene }` as `[w, h]`; `hand` and `scene` are always equal), `setFade(amount, color = '#000000')`,
+`marked` (the outlined things' `object3D`s, written by `src/world/outline.js` only).
 
 ## 6. Hands
 
@@ -373,9 +385,11 @@ controls.setSource(side, source | null)   // null: back to the mode's default so
 controls.sourceOf(side)          // 'player' | 'idle' | 'script'
 controls.sources                 // { player(side), idle(side), script(fn) } factories
 controls.holding(side)           // interactable or null
+controls.target(side)            // what this hand would act on if the button went down now, or is acting on (§7.4): interactable or null
 controls.drop(side | 'all')
 controls.action()                // the primary action, as the F key
-controls.state()                 // { mode, effectiveMode, forced, sources: { left, right }, holding: { left, right }, spread }
+controls.state()                 // { mode, effectiveMode, forced, sources: { left, right }, holding: { left, right },
+                                 //   targets: { left, right } (ids or null), spread }
 ```
 
 ### 7.3 Hand sources: the hook for scripts and for hands with a mind of their own
@@ -420,6 +434,14 @@ free spot (or `Q`) puts it down.
 | hand free, press on a `touch` interactable, short and still (< 0.25 s) | `onPoke`; pose `poke` |
 | same, moving more than 1.5 cm | `onStroke` every frame; pose `flat` |
 | same, still for more than 0.35 s | `onPress` every frame; pose `flat` |
+
+**Target.** `GrabSystem.decide(group, spot)` is the one place that says what a press would do: `press` carries
+its answer out, the reaching hands and `controls.target(side)` show it, and the outline (§5) reads that. A
+hand's target is the thing a press would make it take, touch, or bring its tool to. It is null when a
+press would do nothing to the thing under the pointer: a refusal, a held thing that has no use there (the sponge on
+the brush, the bowl on Gotchii), a tool in each hand of one pointer (neither reaches the middle), or the
+free table. While a press works on a thing, or a hand is on its way to take or poke it, that thing stays
+the target; once it is held, it is not. A new kind of press goes through `decide` too.
 
 How the build settles what the table leaves open:
 
@@ -697,13 +719,15 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | --- | --- | --- |
 | `index.html` | F | canvas `#view`, `#hud` root, base CSS, no web fonts |
 | `src/main.js` | F | boot (§4), package loading with stubs, the frame loop |
-| `src/config.js` | F | `CONFIG` (handScale, handResolution, pixel, camera, elbow, hand: follow, hover, gap, rest) |
+| `src/config.js` | F | `CONFIG` (handScale, handResolution, pixel, outline, camera, elbow, hand: follow, hover, gap, rest) |
 | `src/palette.js` | F | `PALETTE`: shared named colours; `displayColor(hex)` (§3) |
 | `src/core/events.js`, `time.js`, `settings.js`, `pointer.js`, `skin.js`, `debug.js` | F | §4, §7.1, §13 |
-| `src/render/Pipeline.js`, `compositeShader.js`, `layers.js` | F | §5 |
+| `src/render/Pipeline.js`, `compositeShader.js`, `Marks.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
+| `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
+| `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
 | `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844 |
 | `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |
@@ -729,7 +753,7 @@ pass-through chunk); `look` (plain white material writing the tHands contract, a
 pointer in an idle pose; a press grabs the picked interactable with the nearer hand, writes its
 transform from `gripMatrix × hold.one` every frame and calls `onGrab`, `onHeld`, `onRelease`; a
 press on a `touch` interactable calls `onPoke`; a press on a two-hand thing emits `refuse` (`why`: `'two-hands'`, or `'busy'` when no hand is free); `F` calls `onAction('primary')`; a second press
-drops; `forceMode`, `setSource` with `script`; no two-hand hold, squeeze or stroke: checks of other
+drops; `target` is always null, so nothing is outlined; `forceMode`, `setSource` with `script`; no two-hand hold, squeeze or stroke: checks of other
 packages call those callbacks themselves); `gotchii` (a sphere interactable in the skin colour with the full API,
 care numbers that rise, `applyCare` that changes them, contact zones (top `hair`, a low front spot `mouth`,
 else `skin`), callbacks counted in `game.gotchii.calls`); `objects` (three boxes whose callbacks are
