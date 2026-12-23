@@ -304,7 +304,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `spill` | `{ id, count }`: that many pieces are about to fall out of it (§9.10) | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -841,12 +841,13 @@ gotchii.care                      // { hunger, dirt, tangle, fatigue }, live num
 gotchii.wet, gotchii.grossness    // 0..1
 gotchii.ink                       // how much marker is on him, in triangles of his skin (§9.6)
 gotchii.flipped, gotchii.asleep   // asleep: inside-out and settled
-gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush' | 'play' | 'draw' (with colour, from: §9.6) | 'mist' | 'air' (§9.9) | 'comb' (with style: §9.11);
+gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush' | 'play' | 'draw' (with colour, from: §9.6) | 'mist' | 'air' (§9.9) | 'comb' (with style: §9.11) | 'cut' (only through `trim`);
                                   // speed: the tool's, cm/s, for the `care` event
 gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   // zone: 'skin' | 'hair' | 'mouth'
 gotchii.mouthWorld(target)        // world Vector3
 gotchii.surface(anchor)           // fills an anchor of shape.js with where that spot of him is now, in his frame (§9.11)
 gotchii.hair                      // the style of each blotch: [{ style: 'part' | 'spike' | 'flat' | null, set: 0..1, firm }] (§9.11)
+gotchii.trim({ point, by }) → cut // the scissors close in his hair: how much came off, 1: a whole patch (§9.11); gotchii.hairLong: 0..1 of all of it
 gotchii.wrapped                   // nothing reaches his skin: under the blanket, or in the sock; `applyCare` returns 0
 gotchii.blind, gotchii.dozing     // a hat is over his eyes; he sleeps under it, right side out (§9.11)
 gotchii.hit({ point, speed, hard, answers })   // a thing hits him, cm/s; hard: from above, or fast; answers: he jerks back at it
@@ -1206,6 +1207,19 @@ it goes along to another place with him, stays on him there, and is home again a
 - **Damp hair** (the mister; `CARE.wet.eases`) takes it 1.5 times faster, and is `firm`: it holds 30 minutes instead of 8. It goes sooner soaked (5 s), tangled again (60 s), under the brush, and
   the top of his head goes flat under a hat or the sock: hat hair, at most 0.6 of it.
 - Saved with Gotchii (`hair` in his record, only when there is a style), cleared by Reset › Gotchii.
+
+**Hair scissors** (`scissors`, `src/objects/scissors.js`, one hand): 3 x 1 squares, `use: { kind: 'cut', own: true, cuts: true }`. The primary action snips once (`act` `snip`); pressed on something they snip every
+0.38 s. Only what is hair is cut. Numbers: `CARE.scissors`.
+
+- **`gotchii.trim`**: every lock within 15 degrees gets 0.55 of its length, 0.1 at the shortest (`long` of each lock in hair.js, so a cut has a shape). Of what comes off, some falls on him (`applyCare` `cut`: dirt) and
+  the tangle in it goes; as long as his hair is short it tangles slower, down to a fifth.
+- **It grows back** in 10 minutes (`age`, so `neglect` and `timeScale` drive it). Of the locks cut to the skin a third comes up 5 to 20 degrees outside its patch, never toward his face, and stays there.
+  Saved with Gotchii (`locks`: only those that are shorter or have moved); Reset › Gotchii gives him all of it, where it was.
+- **Tufts** (`src/objects/tufts.js`, `game.objects.tufts`): each cut drops one on the table around him, 24 at most, on no square of the grid and in nobody's way. Those within 13 cm of him make him dirty
+  (`gotchii.litter`). Wiped off (`act` `sweep`) by a bare hand pressed on the table (`controls.touching(side)`), or by the sponge, the towel or the brush carried over them (`controls.over(side)`). The hand
+  fan aims at them and blows them along, over the edge too. Each place keeps its own (store `tufts`); Reset › Scene clears this one's.
+- **On the wool hat** (`cuttable`, a press like on Gotchii: `cutsUp` in GrabSystem.js): two holes (`act` `cut`, two tufts of wool). Pulled down over his eyes he then looks out of them: not `blind`, no freezing, no sleep.
+  Saved with the hat (`holed`). Only Reset › Scene brings a whole one. The sock has its hole from the start.
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -1651,6 +1665,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `magnifier.found`, `magnifier.sizzle`, `gotchii.burn` | `act`; `scorch`; `felt` |
 | `telly.on`, `telly.off`, `telly.start`, `telly.hit`, `telly.back`, `telly.point`, `telly.win`, `telly.lose`, `telly.wait` | `act` of the small TV and its game (§10.5; `src/sound/telly.js`); his win gives `felt` `cheer`, heard as `gotchii.play` |
 | `globe.shake`, `globe.chime` | `act`: while it is shaken; now and then while the snow comes down |
+| `scissors.snip`, `hat.cut`, `tufts.sweep` | `act` (`src/sound/dressing.js`) |
 | `comb.style`; `gotchii.comb`, `gotchii.snag` | `act`; `care` of kind `comb`; `felt` (`src/sound/dressing.js`) |
 | `sock.on`, `sock.tuck`, `sock.off` | `act`: over his head, into it, off (`src/sound/dressing.js`) |
 | `hat.spread`, `hat.on`, `hat.down`, `hat.off`; `gotchii.freeze`, `gotchii.doze` | `grab` in two hands; `act`; `felt` (`src/sound/dressing.js`) |
@@ -1732,7 +1747,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
 | `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
 | `src/objects/mirror.js`, `camera.js`, `photo.js`, `sheet.js`, `src/render/snapshot.js`, `scripts/check-camera.mjs` | objects2 | the instant camera and its photos (§9.8); `sheet.js`: a flat thing to draw on |
-| `src/objects/hat.js`, `sock.js`, `worn.js`, `comb.js`, `src/gotchii/dress.js`, `hairdo.js`, `src/sound/dressing.js`, `scripts/check-dress.mjs` | objects | what he wears and is groomed with, before the mirror (§9.11) |
+| `src/objects/hat.js`, `sock.js`, `worn.js`, `comb.js`, `scissors.js`, `tufts.js`, `src/gotchii/dress.js`, `hairdo.js`, `src/sound/dressing.js`, `scripts/check-dress.mjs` | objects | what he wears and is groomed with, before the mirror (§9.11) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |

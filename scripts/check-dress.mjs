@@ -2,7 +2,7 @@
 /**
  * What Gotchii wears and is groomed with, at home before the wardrobe mirror (ARCHITECTURE §9.11), with the player's pointer: what each does on
  * him and with the other things, what is saved, the resets, the pictures of both renderers. Every package real, at both sizes.
- * bun scripts/check-dress.mjs [hat|sock|comb]
+ * bun scripts/check-dress.mjs [hat|sock|comb|scissors]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -151,7 +151,7 @@ async function suite(size) {
   };
 
   try {
-    await home(['camera', 'hat', 'sock', 'comb']);
+    await home(['camera', 'hat', 'sock', 'comb', 'scissors']);
     if (!only || only === 'hat') {
       await check('hat: in two hands it goes on right: he settles, sees, eats; in one hand it was hanging', async () => {
         await g(() => (dress.fresh('right'), dress.tap('hat'), null));
@@ -565,6 +565,202 @@ async function suite(size) {
         return s;
       });
       await sounds(['comb.grab', 'comb.land', 'comb.style', 'gotchii.comb', 'gotchii.snag']);
+    }
+    if (!only || only === 'scissors') {
+      await check('scissors: pressed on his hair they snip on, it gets short, tangle goes, dirt comes, tufts lie around him; on his face and in the air they cut nothing', async () => {
+        const s = await g((game) => {
+          const { gotchii, objects } = game;
+          dress.fresh('right', { tangle: 0.6 });
+          dress.tap('scissors');
+          const out = { held: game.controls.state().holding.right, button: document.querySelector('[data-ui="action"]').textContent.trim() };
+          dress.act();
+          dress.him(1);
+          out.nothing = [dress.log.filter((what) => what === 'scissors.snip').length > 0, gotchii.hairLong, objects.tufts.count];
+          dress.rub(4);
+          Object.assign(out, { long: gotchii.hairLong, tangle: gotchii.care.tangle, dirt: gotchii.care.dirt });
+          game.time.advance(1);
+          out.tufts = objects.tufts.count;
+          return out;
+        });
+        await h.shot(`scissors-cut${suffix}`);
+        await g(() => (dress.rub(4, 1), dress.away(2), null));
+        await h.shot(`scissors-short${suffix}`);
+        await others('scissors-short');
+        assert.deepEqual([s.held, s.button, s.nothing], ['scissors', 'Snip', [true, 1, 0]], JSON.stringify(s));
+        assert(s.long < 0.7 && s.tangle < 0.45 && s.dirt > 0.04 && s.dirt < 0.4 && s.tufts >= 4, JSON.stringify(s));
+        return { long: +s.long.toFixed(2), tangle: +s.tangle.toFixed(2), dirt: +s.dirt.toFixed(2), tufts: s.tufts };
+      });
+
+      await check('scissors: kept over a reload; it grows back in ten minutes, some of it elsewhere; gone with the resets', async () => {
+        const read = () => g((game) => ({ long: +game.gotchii.hairLong.toFixed(2), tufts: game.objects.tufts.state() }));
+        const before = await read();
+        await reload();
+        const after = await read();
+        assert(Math.abs(before.long - after.long) < 0.02 && after.long < 0.7, JSON.stringify([before.long, after.long]));
+        assert.deepEqual(after.tufts, before.tufts);
+        const s = await g((game) => {
+          const { gotchii, objects } = game;
+          game.controls.drop('all');
+          const out = {};
+          gotchii.neglect(300);
+          out.half = gotchii.hairLong;
+          gotchii.neglect(310);
+          out.whole = gotchii.hairLong;
+          game.store.save();
+          game.reset.scene();
+          out.clean = objects.tufts.count;
+          return out;
+        });
+        assert(s.half > after.long + 0.1 && s.half < 1 && s.whole === 1 && s.clean === 0, JSON.stringify(s));
+        await h.shot(`scissors-grown${suffix}`);
+        return s;
+      });
+
+      await check('scissors: tufts are wiped off by a hand pressed on the table and by the brush over them; the fan blows them away; they stay at their place', async () => {
+        const s = await g(async (game) => {
+          const { objects, gotchii, debug, time, controls } = game;
+          const { tufts } = objects;
+          const go = async (id) => {
+            const there = game.scenes.goTo(id, { fade: 0 });
+            time.advance(0.1);
+            await there;
+            time.advance(0.5);
+          };
+          const out = {};
+          dress.fresh('right');
+          const fill = () => {
+            tufts.reset();
+            for (let i = 0; i < 6; i++) tufts.drop(gotchii.center().add({ x: i % 2 ? 3 : -3, y: 5, z: 4 }));
+            time.advance(1.5);
+            return tufts.count;
+          };
+          out.full = fill();
+          const dirt = gotchii.care.dirt;
+          time.advance(10);
+          out.dirties = gotchii.care.dirt - dirt > 10 / 360 + 0.005;
+          // One pass of the bare hand over each of them that shows.
+          const wipe = () => {
+            for (const [x, z] of tufts.state()) {
+              const from = debug.screenOf([x - 1, 0, z]);
+              debug.moveTo([x - 1, 0, z]);
+              time.advance(0.2);
+              debug.pointer('down', from.x, from.y);
+              time.advance(0.1);
+              const to = debug.screenOf([x + 1, 0, z]);
+              debug.pointer('move', to.x, to.y);
+              time.advance(0.1);
+              debug.pointer('up', to.x, to.y);
+              time.advance(0.1);
+            }
+          };
+          out.hovered = (debug.moveTo([tufts.state()[0][0], 0, tufts.state()[0][1]]), time.advance(0.5), tufts.count);
+          wipe();
+          out.wiped = [tufts.count < 3, dress.log.includes('tufts.sweep')];
+          controls.drop('all');
+          time.advance(1);
+          out.again = fill() > 0;
+          await go('desk');
+          out.there = tufts.count;
+          await go('mirror');
+          out.back = tufts.count > 0;
+          return out;
+        });
+        await h.shot(`scissors-wiped${suffix}`);
+        const t = await g(async (game) => {
+          const { tufts } = game.objects;
+          const go = async (id) => {
+            const there = game.scenes.goTo(id, { fade: 0 });
+            game.time.advance(0.1);
+            await there;
+            game.time.advance(0.5);
+          };
+          const drop = () => { for (let i = 0; i < 6; i++) tufts.drop(game.gotchii.center().add({ x: 0, y: 5, z: 4 })); game.time.advance(1.5); };
+          const out = {};
+          // The brush over them, at the desk.
+          await go('desk');
+          drop();
+          out.before = tufts.count;
+          dress.tap('brush', 0.8);
+          for (const [x, z] of tufts.state()) (game.debug.moveTo([x, 0, z]), game.time.advance(0.5));
+          out.brushed = tufts.count;
+          game.reset.scene();
+          game.time.advance(1);
+          tufts.reset();
+          // The fan, tried on the desk, a tuft right in its wind.
+          drop();
+          if (!game.objects.get('handfan')) game.objects.spawn('handfan');
+          game.time.advance(1);
+          const fan = dress.of('handfan');
+          if (fan) {
+            for (let i = 0; i < 3; i++) drop();
+            fan.onAction('primary', { sides: [] });
+            // In the hand, pointed at one of them, as the player does.
+            dress.tap('handfan', 0.8);
+            out.fan = game.controls.state().holding.right;
+            const one = tufts.state()[0];
+            out.windy = tufts.count;
+            game.debug.moveTo([one[0], 0, one[1]]);
+            const lay = tufts.count;
+            game.time.advance(10);
+            out.blown = [out.fan === 'handfan', tufts.count < lay || Math.hypot(tufts.state()[0][0] - one[0], tufts.state()[0][1] - one[1]) > 3];
+            game.controls.drop('all');
+            game.time.advance(1);
+          }
+          game.objects.unspawn('handfan');
+          await go('mirror');
+          return out;
+        });
+        assert.deepEqual([s.full >= 5, s.dirties, s.hovered === s.full, s.wiped, s.again, s.there, s.back], [true, true, true, [true, true], true, 0, true], JSON.stringify(s));
+        assert(t.brushed < t.before / 2 && t.blown?.every(Boolean), JSON.stringify(t));
+        return { ...t };
+      });
+
+      await check('scissors on the hat: two holes; then, pulled down, he looks out of them; kept; only the reset of the scene mends it', async () => {
+        const s = await g((game) => {
+          dress.fresh('right');
+          dress.tap('scissors');
+          game.debug.moveTo('hat');
+          game.time.advance(0.6);
+          const { x, y } = game.debug.screenOf('hat');
+          game.debug.pointer('down', x, y);
+          game.time.advance(1);
+          game.debug.pointer('up', x, y);
+          game.time.advance(1);
+          return { holed: dress.of('hat').cutOpen, held: game.controls.state().holding.right, log: dress.log.filter((what) => what === 'hat.cut').length, wool: game.objects.tufts.count };
+        });
+        await h.shot(`scissors-hat${suffix}`);
+        assert.deepEqual(s, { holed: true, held: 'scissors', log: 1, wool: 2 });
+        const t = await g((game) => {
+          game.controls.drop('all');
+          game.time.advance(1);
+          const slot = dress.wear('hat', 'gotchii.eyes');
+          dress.away(5);
+          return { slot, blind: game.gotchii.blind, dozing: game.gotchii.dozing };
+        });
+        await h.shot(`scissors-mask${suffix}`);
+        assert.deepEqual(t, { slot: 'gotchii.eyes', blind: false, dozing: false });
+        await reload();
+        const u = await g((game) => {
+          const out = [dress.of('hat').cutOpen];
+          game.reset.scene();
+          game.time.advance(1);
+          return [...out, dress.of('hat').cutOpen];
+        });
+        assert.deepEqual(u, [true, false]);
+      });
+
+      await check('scissors: Reset › Gotchii gives him all his hair', async () => {
+        assert.deepEqual(await g((game) => {
+          dress.fresh('right');
+          const { gotchii } = game;
+          const point = gotchii.center().add({ x: -2, y: 6.6, z: 1.6 });
+          for (let i = 0; i < 6; i++) gotchii.trim({ point, by: 'scissors' });
+          const short = gotchii.hairLong < 0.8;
+          gotchii.reset();
+          return [short, gotchii.hairLong];
+        }), [true, 1]);
+      });
+      await sounds(['scissors.grab', 'scissors.land', 'scissors.snip', 'hat.cut', 'tufts.sweep']);
     }
     const errors = await g((game) => game.debug.errors);
     assert.deepEqual(errors, []);

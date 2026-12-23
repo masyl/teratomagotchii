@@ -103,6 +103,8 @@ export const CARE = {
     brush: { lowers: 'tangle', insideOut: false, dent: 0.35, sway: 4 },
     /** The comb: only a little of the tangle goes; what it sets is in `hair`. */
     comb: { lowers: 'tangle', insideOut: false, dent: 0.25, sway: 2 },
+    /** Cut hair falls on him; the rest is in `scissors`. */
+    cut: { raises: 'dirt', insideOut: false, dent: 0.12, sway: 2.5 },
     /** Play costs him: it raises a state. */
     play: { raises: 'fatigue', insideOut: false, dent: 0, sway: 0 },
     /** A marker: how much dirt comes of it is in `ink`. */
@@ -121,6 +123,13 @@ export const CARE = {
     snags: 0.3, every: 0.7, tug: 0.012, kick: 0.9, snagged: { mood: -1 / 40 }, lowers: 0.04, soothes: { mood: 1 / 60 },
     sets: 0.7, holds: 480, firm: 1800, soaked: 5, tangled: 60, brush: 0.8, hat: { rate: 1 / 8, most: 0.6 },
   },
+
+  /**
+   * The hair scissors. One snip shortens the locks within `reach` degrees to `leaves` of their length, `least` at the shortest. Of what comes off (1: a patch of
+   * hair), `dirt` falls on him, `tangle` goes with it; short hair gets tangled as much slower as it is short, `slowest` at the least. It grows back in `grows` s, and
+   * of the locks cut to the skin a `share` comes up `from` … `to` degrees outside its patch. `litter`: the dirt of each tuft that lies near him, per second.
+   */
+  scissors: { reach: 15, leaves: 0.55, least: 0.1, dirt: 0.06, tangle: 0.35, slowest: 0.2, grows: 600, strays: { share: 0.3, from: 5, to: 20 }, litter: 1 / 5000 },
 
   /** Marker on his skin: the dirt of each inked triangle, and the most that all of it makes. No washing brings his dirt under it. */
   ink: { each: 0.0016, most: 0.5 },

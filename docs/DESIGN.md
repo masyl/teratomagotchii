@@ -473,7 +473,7 @@ Decisions taken for release R.2 (all provisional):
    left end of the desk at noon, on the wall behind him at dusk. A real window never has it all day; this one shows the hour.
 5. **The room's own lights stay as they were set** by day too: the bulb and the desk lamp do not follow the hour. From 21:00 to 5:00 nothing comes in from outside, and the light is
    the one the desk had before.
-6. **The weather is what is heard**: section 37.
+6. **The weather is what is heard**: section 38.
 7. **The hour changes nothing else yet**: Gotchii does not get sleepy at night.
 8. **English shows 6:10 AM, French 6 h 10.**
 9. **The date is on the wall calendar** (part 23). The bar has the period and the time; the debug panel has all of it, and whether it is the device's.
@@ -847,7 +847,27 @@ Decisions taken (all provisional):
 5. **A hat leaves hat hair**: the hair under it lies flat for a while.
 6. **"Reset › Gotchii" gives him his own hair back**; "Reset › Scene" does not touch it.
 
-## 37. The windowsill and the weather, 2026-12-23
+## 37. The hair scissors, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> Cut his hair blotches. It grows back, slowly, not always where it was.
+>
+> Trim a blotch of hair. Cut hair falls on him and around (dirt ↑) and has to be cleaned up.
+>
+> Cut eye holes; the costume now fits. It cannot be undone.
+
+Decisions taken (all provisional):
+
+1. **They cut hair, and wool, and nothing else.** On his skin they snip in the air: he cannot be hurt.
+2. **Each snip takes about half of the length** where they are, so a haircut has a shape and can go wrong.
+3. **Ten minutes to grow back.** About a third of the locks cut to the skin comes up a little beside its patch, and stays there until "Reset › Gotchii".
+4. **Cleaning up**: wipe the table with a bare hand, or go over it with the sponge, the towel or the brush. What falls on him is ordinary dirt, for the sponge. Hair left lying near him makes him dirtier.
+5. **Short hair tangles slower.** That is the reward.
+6. **Two eye holes in the hat with one cut.** Then he looks out of it instead of freezing. In the game nothing undoes it; "Reset › Scene", which is the first state by definition, brings a new hat.
+7. **The sock cannot be cut**: it has its hole already.
+
+## 38. The windowsill and the weather, 2026-12-23
 
 The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES.md parts 3 and 6):
 

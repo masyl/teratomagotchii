@@ -11,6 +11,17 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Look to the sides: the bed on the left, the desk on the right.
 
 Known rough edges: the glass cannot be touched or fogged, and the plants need nothing yet. The lightning does not go with the thunder. The paper, the ball, the sponge and the brush are not on the sill: bring them in your hand. There is little room: the basin, the bowl and the pillow find none and stay in your hands, on a phone the brush and the spoon too. Gotchii does not notice the weather or the birds. On a phone the things stand close together, the fan right before the flower pot. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nobody has listened to the sounds next to the picture.
+## 2026-12-23 · The hair scissors
+
+- Hair scissors with orange rings lie before the wardrobe mirror, at the back. Press them on Gotchii's hair and they snip, again and again; the button (or F) snips once. On his skin they cut nothing.
+- Cut hair falls on him, which is dirt, and on the table around him. Wipe it off the table with a bare hand held down, or go over it with the sponge, the towel or the brush. The hand fan blows it away. Hair left lying near him makes him dirtier.
+- Short hair tangles much slower.
+- It grows back in about ten minutes, and some of it comes up beside where it was.
+- Press the scissors on the wool hat: two holes for his eyes. Pull it down over his face then, and he looks out. Only "Reset › Scene" brings a whole hat.
+- The haircut and the hair on the table are still there when you come back another day.
+
+Known rough edges: the hand hides part of his head while it cuts. On a phone his head is small, so a single patch is hard to aim at. The sock cannot be cut: it has its hole already. Nobody has heard the sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
+
 ## 2026-12-23 · The small TV and its game
 
 - On the rug by the door, touch the small TV with a free hand: it goes on. Its bluish light flickers on the rug, on Gotchii and on your hands. Touch it again to put it out.
