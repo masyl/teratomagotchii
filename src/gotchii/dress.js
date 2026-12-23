@@ -51,7 +51,7 @@ export function createDress(game) {
     update(dt, { soothe, say }) {
       const right = worn('hat');
       const down = worn('eyes');
-      const blind = !!down;
+      const blind = !!down && !down.cutOpen; // with holes cut for his eyes he sees
       dress.hat = damp(dress.hat, right || down ? 1 : 0, 14, dt);
       dress.proud = damp(dress.proud, right ? 1 : 0, 2, dt);
       const sock = worn('sock');

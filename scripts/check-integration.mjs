@@ -2488,6 +2488,49 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.deepEqual(await p.game((game) => [game.gotchii.hair[0].style, game.debug.errors]), ['spike', []]);
       await p.game((game) => (game.controls.drop('all'), game.reset.scene(), game.gotchii.reset(), game.time.advance(1)));
     });
+
+    await check(`93 the scissors: his hair gets short, tufts lie on the table and are wiped off by hand; a reset gives it back${tag}`, async () => {
+      const s = await p.game((game) => {
+        const { gotchii, debug, time, objects, controls } = game;
+        play.fresh('right', { tangle: 0.5 });
+        play.tap('scissors');
+        const { x, y, z } = gotchii.center();
+        const at = [x - 2, y + 6.6, z + 2];
+        debug.moveTo(at);
+        time.advance(0.6);
+        const spot = debug.screenOf(at);
+        debug.pointer('down', spot.x, spot.y);
+        time.advance(3);
+        debug.pointer('up', spot.x, spot.y);
+        time.advance(1);
+        return { held: controls.holding('right')?.id, long: gotchii.hairLong, dirt: gotchii.care.dirt, tufts: objects.tufts.count };
+      });
+      assert(s.held === 'scissors' && s.long < 0.85 && s.dirt > 0.02 && s.tufts > 2, JSON.stringify(s));
+      await p.shot(`play-scissors${tag ? '-390x844' : ''}`);
+      const t = await p.game((game) => {
+        const { gotchii, debug, time, objects, controls } = game;
+        controls.drop('all');
+        time.advance(1);
+        const before = objects.tufts.count;
+        for (const [x, z] of objects.tufts.state()) {
+          const { x: px, y: py } = debug.screenOf([x, 0, z]);
+          debug.moveTo([x, 0, z]);
+          time.advance(0.2);
+          if (controls.target('right')) continue; // something stands before it
+          debug.pointer('down', px, py);
+          time.advance(0.2);
+          debug.pointer('up', px, py);
+          time.advance(0.1);
+        }
+        const wiped = objects.tufts.count;
+        game.reset.scene();
+        gotchii.reset();
+        time.advance(1);
+        return { before, wiped, left: objects.tufts.count, long: gotchii.hairLong, errors: debug.errors };
+      });
+      assert(t.wiped < t.before, JSON.stringify(t));
+      assert.deepEqual([t.left, t.long, t.errors], [0, 1, []], JSON.stringify(t));
+    });
   } finally {
     await p.close();
   }

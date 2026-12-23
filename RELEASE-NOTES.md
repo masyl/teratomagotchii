@@ -10,6 +10,17 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - It is still out there when you go to another place or close the game, and comes back soon after you return. Reset › Scene fetches it at once.
 
 Known rough edges: the button "Roll it to him" never sends it under the door, only a throw does; Gotchii, the paper and the controllers stand in the way of many throws; with the footsteps switched off the ball comes back without any steps. The two new sounds, the ball rolling off and coming back, have been heard by nobody, nor has anybody heard whether the steps and the ball fit together. Nobody has tried the throw with a real finger. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · The hair scissors
+
+- Hair scissors with orange rings lie before the wardrobe mirror, at the back. Press them on Gotchii's hair and they snip, again and again; the button (or F) snips once. On his skin they cut nothing.
+- Cut hair falls on him, which is dirt, and on the table around him. Wipe it off the table with a bare hand held down, or go over it with the sponge, the towel or the brush. The hand fan blows it away. Hair left lying near him makes him dirtier.
+- Short hair tangles much slower.
+- It grows back in about ten minutes, and some of it comes up beside where it was.
+- Press the scissors on the wool hat: two holes for his eyes. Pull it down over his face then, and he looks out. Only "Reset › Scene" brings a whole hat.
+- The haircut and the hair on the table are still there when you come back another day.
+
+Known rough edges: the hand hides part of his head while it cuts. On a phone his head is small, so a single patch is hard to aim at. The sock cannot be cut: it has its hole already. Nobody has heard the sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
+
 ## 2026-12-23 · The small TV and its game
 
 - On the rug by the door, touch the small TV with a free hand: it goes on. Its bluish light flickers on the rug, on Gotchii and on your hands. Touch it again to put it out.

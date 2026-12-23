@@ -70,7 +70,7 @@ Grab: one hand (1), two hands (2), either (1/2). "Forces" names the hand mode it
 | 17 | Wool hat (released 2026-12-23) | mirror | 1/2 | A toque. Two hands put it on him properly. |
 | 18 | Sock (released 2026-12-23) | mirror | 1 | A sleeping bag, a costume, or a puppet on the other hand. |
 | 19 | Comb (released 2026-12-23) | mirror | 1 | A fine comb: partings and styles where the brush only untangles. |
-| 20 | Hair scissors | mirror | 1 | Cut his hair blotches. It grows back, slowly, not always where it was. |
+| 20 | Hair scissors (released 2026-12-23) | mirror | 1 | Cut his hair blotches. It grows back, slowly, not always where it was. |
 | 21 | Instant camera | mirror | 2 (forces both) | Take his portrait; the photo develops in the hand. |
 | 22 | Markers | floor | 1 | Draw on paper, on the photos, on him. |
 | 23 | Rubber ball | floor | 1 | Roll, bounce, fetch (he does not fetch; he may roll after it). |
@@ -145,10 +145,10 @@ Toma it is noted for that later step.
 | Mister + plant (window prop) | The plant grows over the days; one more living thing to keep. | Waits for the plant, and the place `window`. |
 | Magnifying glass + sunlight | A burning spot: scorch a mark on paper, pop a bubble. Never on him for long. | Built 2026-12-23, on paper and photos. Nothing makes bubbles yet. |
 | Hand fan + mister | A cool mist: the fastest way to bring a fever down. | Built 2026-12-23. A fever waits for health as a state. |
-| Hand fan + cut hair, snow globe, paper | It blows light things about: a mess, or a game. | Paper, photos, the ball and the globe’s snow: built 2026-12-23. Cut hair waits for the scissors. |
+| Hand fan + cut hair, snow globe, paper | It blows light things about: a mess, or a game. | Paper, photos, the ball and the globe’s snow: built 2026-12-23. Cut hair: built 2026-12-23. |
 | Hat + sock | A full outfit; the photo of it is worth keeping. | Built 2026-12-23; the photo of it is an ordinary photo. |
-| Scissors + sock or hat | Cut eye holes; the costume now fits. It cannot be undone. | Waits for the scissors. |
-| Scissors + gauze | Cut the gauze to length; a neat end instead of a trailing one. | Waits for both. |
+| Scissors + sock or hat | Cut eye holes; the costume now fits. It cannot be undone. | The hat: built 2026-12-23 (only Reset › Scene brings a whole one). The sock has its hole from the start. |
+| Scissors + gauze | Cut the gauze to length; a neat end instead of a trailing one. | Waits for the gauze. |
 | Camera + mirror | A photo that would include Toma: it comes out fogged where he stands. | Built 2026-12-23. |
 | Camera + markers | Write and draw on the developed photo; stick it on the mirror. | Built 2026-12-23, both halves. |
 | Markers + gauze | Draw a face on his bandage. | Waits for the gauze. |
@@ -210,7 +210,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | Release | Adds | Brings |
 | --- | --- | --- |
 | 4.0 (the place released 2026-12-23, with the instant camera, the wool hat, the sock and the comb) | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
-| 4.1 | Hair scissors | Haircuts, hair that grows back, clean-up |
+| 4.1 (released 2026-12-23) | Hair scissors | Haircuts, hair that grows back, clean-up |
 | 4.2 | Instant camera (released 2026-12-23, at the mirror since 4.0; a photo of the glass is fogged where Toma is. Photos can be stuck on the mirror since 2026-12-23) | Portraits kept and stuck on the mirror: a record of how he was cared for |
 | 4.3 | The sock puppet | One hand as a character (the first use of a hand with its own mind) |
 

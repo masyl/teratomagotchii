@@ -847,7 +847,27 @@ Decisions taken (all provisional):
 5. **A hat leaves hat hair**: the hair under it lies flat for a while.
 6. **"Reset › Gotchii" gives him his own hair back**; "Reset › Scene" does not touch it.
 
-## 37. The ball and the gap under the door, 2026-12-23
+## 37. The hair scissors, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> Cut his hair blotches. It grows back, slowly, not always where it was.
+>
+> Trim a blotch of hair. Cut hair falls on him and around (dirt ↑) and has to be cleaned up.
+>
+> Cut eye holes; the costume now fits. It cannot be undone.
+
+Decisions taken (all provisional):
+
+1. **They cut hair, and wool, and nothing else.** On his skin they snip in the air: he cannot be hurt.
+2. **Each snip takes about half of the length** where they are, so a haircut has a shape and can go wrong.
+3. **Ten minutes to grow back.** About a third of the locks cut to the skin comes up a little beside its patch, and stays there until "Reset › Gotchii".
+4. **Cleaning up**: wipe the table with a bare hand, or go over it with the sponge, the towel or the brush. What falls on him is ordinary dirt, for the sponge. Hair left lying near him makes him dirtier.
+5. **Short hair tangles slower.** That is the reward.
+6. **Two eye holes in the hat with one cut.** Then he looks out of it instead of freezing. In the game nothing undoes it; "Reset › Scene", which is the first state by definition, brings a new hat.
+7. **The sock cannot be cut**: it has its hole already.
+
+## 38. The ball and the gap under the door, 2026-12-23
 
 The words it was built from ([SCENES.md](SCENES.md), part 5.2; a plan, not yet confirmed by the owner):
 

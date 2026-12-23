@@ -58,7 +58,9 @@ const isFixture = (it) => it.kind === 'fixture';
 /** A pen in the hand, on a thing that can be drawn on. */
 const drawsOn = (hold, it) => !!(it.drawable && hold.it.def?.use?.draws);
 /** Whether the thing of `hold` does something to `it` when it is brought into contact. */
-const worksOn = (hold, it) => dipsIn(hold, it) || drawsOn(hold, it) || !!(it.touch && hold.it.def?.use);
+/** The scissors, on what can be cut. */
+const cutsUp = (hold, it) => !!(it.cuttable && hold.it.def?.use?.cuts);
+const worksOn = (hold, it) => dipsIn(hold, it) || drawsOn(hold, it) || cutsUp(hold, it) || !!(it.touch && hold.it.def?.use);
 
 export class GrabSystem {
   constructor(game, { modes, holds, aim }) {
@@ -76,6 +78,8 @@ export class GrabSystem {
     this.landings = { left: null, right: null };
     /** What each driven hand points at. */
     this.spots = { left: null, right: null };
+    /** Where a bare hand is pressed on the table in this frame, or null. */
+    this.onTable = { left: null, right: null };
     this.shakes = { left: 0, right: 0 };
     this.wander = 0;
     /** How much higher than aimed a hand is kept, cm (separation.js, §7.5). */
@@ -95,6 +99,7 @@ export class GrabSystem {
     this.decided = { left: null, right: null };
     this.landings = { left: null, right: null };
     this.spots = { left: null, right: null };
+    this.onTable = { left: null, right: null };
     const groups = this.groups();
     this.handOver(groups);
     this.runTasks(dt);
@@ -124,7 +129,7 @@ export class GrabSystem {
     this.presses.clear();
     this.down = new Set(this.groups().filter(({ intent }) => intent.press).flatMap(({ keys }) => keys));
     for (const side of SIDES) {
-      this.targets[side] = this.landings[side] = this.spots[side] = null;
+      this.targets[side] = this.landings[side] = this.spots[side] = this.onTable[side] = null;
       this.shakes[side] = 0;
       this.shake(side, 0);
       this.hover(side, null);
@@ -620,6 +625,7 @@ export class GrabSystem {
         goal.copy(this.aim.unblocked(goal));
       }
       const touchesTable = intent.press && !it;
+      if (touchesTable) this.onTable[side] = goal.clone();
       if (!exact) goal.addScaledVector(ray.direction, touchesTable ? -0.5 : -config.hand.hover);
       const pose = takes ? 'reach' : 'idle';
       this.set(side, goal, pose, { facing: this.level(side, pose, goal.y), grasp: this.life(side) });
