@@ -70,6 +70,23 @@ export const bedtimeEffects = ({ ping, puff, strike, rustle, squeak, squish, imp
       }
     },
   },
+  /** A finger on the crank: the spring pushes once more against the ratchet, and the comb rings out. */
+  'musicbox.stop': {
+    gain: 1.1,
+    build(v, t, { pitch }) {
+      puff(v, t, 'white', 0.4, 0.001, 0.016, { from: 2100 * pitch, Q: 1.6 });
+      puff(v, t, 'brown', 0.7, 0.003, 0.05, { type: 'lowpass', from: 420 * pitch, to: 180 });
+      for (const hz of [1320, 1760]) strike(v, t + 0.01, hz * pitch, 0.05, METAL);
+    },
+  },
+  /** Let go: it slips a tooth, and turns. */
+  'musicbox.go': {
+    gain: 1.1,
+    build(v, t, { pitch }) {
+      for (const at of [0, 0.06]) puff(v, t + at, 'white', 0.45, 0.001, 0.012, { from: 2700 * pitch, Q: 1.6 });
+      ping(v, t + 0.06, 880 * pitch, 0.08, 0.04);
+    },
+  },
   // --- The flashlight: a tin tube with two batteries in it ---
   'flashlight.grab': {
     gain: 0.9,
@@ -102,6 +119,46 @@ export const bedtimeEffects = ({ ping, puff, strike, rustle, squeak, squish, imp
     build(v, t, { pitch }) {
       puff(v, t, 'white', 0.5, 0.001, 0.014, { from: 1900 * pitch, Q: 1.5 });
       strike(v, t, 820 * pitch, 0.1, WOOD);
+    },
+  },
+  // --- Shadow puppets on the blanket: Toma does the voices, in a whisper ---
+  /** An end of it pushed in under him, and out again when he is lifted. */
+  'blanket.tuck': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      rustle(v, t, 5, 0.22, 0.9, pitch * 0.6);
+      puff(v, t + 0.2, 'brown', 1.1, 0.02, 0.12, { type: 'lowpass', from: 320 * pitch, to: 120 });
+    },
+  },
+  'blanket.loose': { gain: 0.9, build: (v, t, { pitch }) => rustle(v, t, 4, 0.2, 0.9, pitch * 0.7) },
+  'blanket.figure': {
+    gain: 0.8,
+    build(v, t, { pitch }) {
+      rustle(v, t, 2, 0.1, 0.9, pitch);
+      puff(v, t + 0.04, 'pink', 0.8, 0.01, 0.07, { from: 700 * pitch, to: 1100 * pitch, Q: 1 });
+    },
+  },
+  'blanket.rabbit': {
+    gain: 0.8,
+    build(v, t, { pitch }) {
+      for (const at of [0, 0.08, 0.17]) puff(v, t + at, 'pink', 0.6, 0.008, 0.035, { from: 2300 * pitch, to: 3000 * pitch, Q: 1.8 });
+      ping(v, t + 0.17, 1250 * pitch, 0.08, 0.05, { type: 'triangle', from: 0.8, attack: 0.01 });
+    },
+  },
+  'blanket.dog': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      for (const [at, hz] of [[0, 250], [0.17, 225]]) {
+        ping(v, t + at, hz * pitch, 0.3, 0.07, { type: 'triangle', from: 1.5, attack: 0.008 });
+        puff(v, t + at, 'pink', 0.9, 0.006, 0.07, { from: 900 * pitch, to: 420 * pitch, Q: 1 });
+      }
+    },
+  },
+  'blanket.cat': {
+    gain: 0.8,
+    build(v, t, { pitch }) {
+      ping(v, t, 620 * pitch, 0.2, 0.22, { type: 'triangle', from: 0.72, attack: 0.05 });
+      puff(v, t, 'pink', 0.5, 0.06, 0.24, { from: 1500 * pitch, to: 800 * pitch, Q: 2 });
     },
   },
   // --- What he thinks of it ---

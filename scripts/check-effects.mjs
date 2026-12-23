@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 
-const THINGS = ['sponge', 'towel', 'brush', 'spoon', 'bowl', 'basin', 'gotchii'];
+const THINGS = ['sponge', 'towel', 'brush', 'spoon', 'bowl', 'basin', 'jar', 'gotchii'];
 const FREE = [4, 0, 14];
 const HEARD = 2e-3;
 
@@ -370,6 +370,22 @@ try {
       return { peak, loud, ends: blocks.findLastIndex((x) => x > 1e-4) / 10, height: 60 * 2 ** (sum / weight), last: blocks.at(-1) };
     }, [name, params]);
 
+  /** The lowest peak of ten: most sounds are a little different each time, and even the faintest one must be heard. */
+  const faintest = (name) =>
+    g(async (_, name) => {
+      const [{ EFFECTS }, { playShot }, { createMaster }] = await Promise.all(['effects', 'voice', 'engine'].map((file) => import(`/src/sound/${file}.js`)));
+      const peaks = [];
+      for (let i = 0; i < 10; i++) {
+        const ctx = new OfflineAudioContext(1, 48000, 48000);
+        const master = createMaster(ctx);
+        master.volume.value = 1;
+        master.output.connect(ctx.destination);
+        playShot(ctx, EFFECTS[name], { strength: 1, pitch: 1 }, master.input, () => {});
+        peaks.push((await ctx.startRendering()).getChannelData(0).reduce((max, x) => Math.max(max, Math.abs(x)), 0));
+      }
+      return Math.min(...peaks);
+    }, name);
+
   const names = await measure();
   const all = {};
   for (const name of names) {
@@ -377,6 +393,8 @@ try {
     console.log(`${name.padEnd(16)} peak ${m.peak.toFixed(2)}, loudest 0.1 s ${db(m.loud)} dB, middle ${m.height.toFixed(0)} Hz, over after ${m.ends.toFixed(1)} s`);
     assert(m.peak > 0.04 && m.peak < 0.75, `${name}: peak ${m.peak}`);
     assert(m.last < 1e-5, `${name} ends`);
+    const least = await faintest(name);
+    assert(least > 0.04, `${name}: the faintest of ten peaks at ${least}`);
   }
   for (const id of THINGS) {
     // Each time a little different (a towel's folds most of all): the mean of three.

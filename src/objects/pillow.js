@@ -5,11 +5,20 @@ import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 
 /**
  * The pillow (docs/SCENES.md part 4; ARCHITECTURE §9.7): always in both hands. Gotchii sits on it, higher and calmer, and goes
- * along with it; pressed on him from above it flattens him, and he springs back.
+ * along with it; pressed on him from above it flattens him, and he springs back. Stood up on its edge it is a wall beside him.
  */
 
 const HALF = [7.4, 6.5];
 const REST = 2.5;
+/** What it covers, lying and standing on its long edge, as in ARCHITECTURE §8.1. */
+const LIES = { half: [7.55, 6.7], middle: REST };
+const STANDS = { half: [7.55, 2.9], middle: HALF[1] };
+/** Standing, its middle is this much higher than lying, cm. */
+const TALLER = HALF[1] - REST;
+const ONTO = [
+  // Lying it has no place at him: he goes on it. Standing it goes beside or behind him, whichever way he is pointed at.
+  { slot: 'gotchii.side', beside: true, around: true, where: ['side', 'near'], reach: 9, first: true },
+];
 /** Pressed on him: this long until he is as flat as it gets gently, and from when on it is too hard, s. */
 const PRESS = { gentle: 0.7, hard: 2.4 };
 /** It is on him when its underside is this near to the top of him, cm. */
@@ -46,8 +55,12 @@ function buildPillow() {
   const sat = cushion(1);
   // Something under its front corner, to the player's left.
   const lump = mesh(shape(byCm(new THREE.IcosahedronGeometry(1, 2).scale(5, 3.6, 4.2)), (v, rng) => v.multiplyScalar(0.95 + rng() * 0.08), 15), cotton, [-2.2, 1, 2]);
-  const body = group(plump, sat, lump);
-  body.userData.show = ({ weight = 0, pressed = 0, bulge = false }) => {
+  const all = group(plump, sat, lump);
+  const body = group(all);
+  body.userData.show = ({ weight = 0, pressed = 0, bulge = false, up = 0, raised = up }) => {
+    // Up on its edge, the side he sits on forward.
+    all.rotation.x = (Math.PI / 2) * up;
+    all.position.y = TALLER * raised;
     lump.visible = bulge;
     sat.visible = weight > 0.5;
     plump.visible = !sat.visible;
@@ -66,17 +79,61 @@ function behave(game, it) {
   let pressed = 0;
   let weight = 0;
   let last = 0;
+  /** It stands on its edge; and how far it is on the way there, and up over where it would lie, 0..1. */
+  let up = false;
+  let turn = 0;
+  let raised = 0;
+  // For the checks and to show someone: ?pillow=up, until the player chooses, or a reset.
+  let asked = new URLSearchParams(location.search).get('pillow') === 'up';
+  let started = false;
+  function stand(on) {
+    up = on;
+    it.footprint = on ? STANDS : LIES;
+    it.fits = on ? ONTO : null;
+    it.actionKey = on ? 'action.lay' : 'action.stand';
+  }
   return {
+    actionKey: 'action.stand',
+    /** From lying to standing and back, in the hands. What sits on it or under it is in the way. */
+    action({ sides }) {
+      if (game.slots.guests(it).length) {
+        game.controls.refuse(it, sides, 'busy');
+        return;
+      }
+      asked = false;
+      stand(!up);
+      game.events.emit('act', { id: it.id, what: up ? 'stand' : 'lay' });
+    },
+    thing: {
+      footprint: LIES,
+      slots: { seat: { open: () => !up }, under: { open: () => !up } },
+      pickCenter: (target) => it.object3D.getWorldPosition(target).setY(it.object3D.position.y + TALLER * raised),
+      /** Under the blanket of a fort nobody finds it. */
+      meets: () => !game.gotchii?.fort,
+      /** It stands somewhere, or is about to: { x, z, yaw }, or null (src/gotchii/comfort.js). */
+      wall: () => (up && !it.heldBy.length && !it.falling ? it.spot : null),
+    },
+    ghost: () => ({ up: up ? 1 : 0 }),
+    idle: () => void (started = true),
     held(dt) {
+      started = true;
       const him = game.interactables.get('gotchii');
       const { position } = it.object3D;
-      const on = game.controls.working?.(it.heldBy[0]) === him && position.y - REST < him.crown() + NEAR && Math.hypot(position.x - him.object3D.position.x, position.z - him.object3D.position.z) < 4;
+      const on = !up && game.controls.working?.(it.heldBy[0]) === him && position.y - REST < him.crown() + NEAR && Math.hypot(position.x - him.object3D.position.x, position.z - him.object3D.position.z) < 4;
       time = on ? time + dt : 0;
       if (on) game.gotchii.squash({ strength: Math.min(1, time / PRESS.gentle), hard: time > PRESS.hard, by: it.id, dt });
       pressed = damp(pressed, on ? 1 : 0, 12, dt);
     },
     release: () => void (time = 0),
-    lay() {
+    /** Before its place is looked for: how much it covers. */
+    prepare(own) {
+      if (started && !own) asked = false;
+      stand(asked || !!own?.up);
+    },
+    save: () => ({ ...(up && { up }) }),
+    lay(own) {
+      stand(asked || !!own?.up);
+      turn = raised = up ? 1 : 0;
       weight = game.slots.guest('pillow.seat') ? 1 : 0;
       pressed = time = 0;
     },
@@ -85,9 +142,11 @@ function behave(game, it) {
       const { now } = game.time;
       const dt = Math.min(0.1, Math.max(0, now - last));
       last = now;
+      turn = damp(turn, up ? 1 : 0, 14, dt);
+      raised = damp(raised, up && !it.heldBy.length ? 1 : 0, 14, dt);
       weight = damp(weight, guest && !guest.falling ? 1 : 0, 14, dt);
       if (!it.heldBy.length) pressed = damp(pressed, 0, 12, dt);
-      return { weight, pressed, bulge: !!game.slots.guest('pillow.under') };
+      return { weight, pressed, bulge: !!game.slots.guest('pillow.under'), up: turn, raised };
     },
   };
 }
@@ -101,7 +160,7 @@ export const PILLOW = {
   grab: { hands: 'two', forceMode: 'both', pose: { two: 'cup' }, width: 16.5, depthBias: 0.6 },
   pickRadius: 7.4,
   rest: REST,
-  footprint: { half: [7.55, 6.7] },
+  footprint: LIES,
   slots: { seat: {}, under: {} },
   build: buildPillow,
   behave,

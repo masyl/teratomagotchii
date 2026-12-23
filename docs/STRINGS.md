@@ -76,7 +76,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `reset.gotchii` | Gotchii | Gotchii |
 | `reset.gotchii.what` | Fresh, right side out, back at his place | Tout propre, à l’endroit, de retour à sa place |
 | `reset.scene` | Scene | Scène |
-| `reset.scene.what` | The objects of this place, the lights and the sounds as at the start, and this device’s time | Les objets de cet endroit, les lumières et les sons comme au début, et l’heure de l’appareil |
+| `reset.scene.what` | The objects of this place, the lights, the temperature and the sounds as at the start, and this device’s time | Les objets de cet endroit, les lumières, la température et les sons comme au début, et l’heure de l’appareil |
 | `update.notice` | Updating… | Mise à jour… |
 | `update.auto` | Auto-update | Mise à jour automatique |
 | `update.version` | Version | Version |
@@ -88,6 +88,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.spoon` | Spoon | Cuillère |
 | `object.bowl` | Bowl of mush | Bol de purée |
 | `object.lamp` | Desk lamp | Lampe de bureau |
+| `object.nightlamp` | Bedside lamp | Lampe de chevet |
 | `object.radio` | Radio | Radio |
 | `object.blanket` | Blanket | Couverture |
 | `held.blanket` | the blanket | la couverture |
@@ -108,6 +109,10 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.controller-2` | Gotchii’s controller | Manette de Gotchii |
 | `object.camera` | Instant camera | Appareil photo instantané |
 | `object.photo` | Photo | Photo |
+| `object.jar` | Jar of candies | Pot de bonbons |
+| `held.jar` | the jar of candies | le pot de bonbons |
+| `object.candy` | Candy | Bonbon |
+| `action.fall` | Let it fall | Laisser tomber |
 | `held.gotchii` | Gotchii | Gotchii |
 | `held.sponge` | the sponge | l’éponge |
 | `held.basin` | the basin of water | la bassine d’eau |
@@ -210,6 +215,57 @@ the code holds; change both together. `{name}` is a placeholder.
 | `scene.window` | Windowsill | Fenêtre |
 | `scene.mirror` | Mirror | Miroir |
 | `scene.floor` | Rug | Tapis |
+| `object.plate` | Thermostat and light switches | Thermostat et interrupteurs |
+| `plate.bulb` | Ceiling light | Lumière du plafond |
+| `plate.on` | on | allumée |
+| `plate.off` | off | éteinte |
+| `plate.temperature` | Room temperature | Température de la chambre |
+| `unit.celsius` | {n} °C | {n} °C |
+| `look.left` | Look to the left | Regarder à gauche |
+| `look.right` | Look to the right | Regarder à droite |
+| `object.mister` | Plant mister | Vaporisateur à plantes |
+| `held.mister` | the plant mister | le vaporisateur à plantes |
+| `action.spray` | Spray | Vaporiser |
+| `object.handfan` | Hand fan | Ventilateur à main |
+| `held.handfan` | the hand fan | le ventilateur à main |
+| `object.magnifier` | Magnifying glass | Loupe |
+| `held.magnifier` | the magnifying glass | la loupe |
+| `object.globe` | Snow globe | Boule à neige |
+| `object.pane` | Window glass | Vitre |
+| `object.plant` | Geranium | Géranium |
+| `held.globe` | the snow globe | la boule à neige |
+| `object.telly` | Small TV | Petite télé |
+| `object.hat` | Wool hat | Tuque de laine |
+| `held.hat` | the wool hat | la tuque de laine |
+| `object.sock` | Sock | Chaussette |
+| `held.sock` | the sock | la chaussette |
+| `object.comb` | Comb | Peigne |
+| `held.comb` | the comb | le peigne |
+| `action.comb.part` | Comb: parting | Peigne : raie |
+| `action.comb.spike` | Comb: spikes | Peigne : en pics |
+| `action.comb.flat` | Comb: flat | Peigne : à plat |
+| `object.scissors` | Hair scissors | Ciseaux à cheveux |
+| `held.scissors` | the hair scissors | les ciseaux à cheveux |
+| `action.snip` | Snip | Couper |
+| `object.crank` | Crank of the music box | Manivelle de la boîte à musique |
+| `action.stand` | Stand it up | Mettre debout |
+| `action.lay` | Lay it flat | Coucher |
+| `object.door` | Door | Porte |
+| `object.note` | Note | Note |
+| `held.note` | the note | la note |
+| `note.1` | Sleep well | Dors bien |
+| `note.2` | Soup at 6 | Soupe 6 h |
+| `note.3` | Too loud | Trop fort |
+| `note.4` | Is he ok? | Il va bien? |
+| `note.5` | Kisses | Bisous |
+| `note.6` | Thank you | Merci |
+| `note.7` | Knock knock | Toc toc |
+| `note.8` | Love you | Je t’aime |
+| `action.puppet` | Put it on your hand | Enfiler sur ta main |
+| `action.unpuppet` | Take the puppet off | Enlever la marionnette |
+| `place.also` | Also here: {names} | Aussi ici : {names} |
+| `place.home` | No room here. Gone home: {names} | Pas de place ici. Retour à l’endroit habituel : {names} |
+| `place.thing` | {name} ({place}) | {name} ({place}) |
 | `story.talk` | Think aloud | Penser tout haut |
 | `story.close` | Close | Fermer |
 | `story.go` | Go to: {place} | Aller : {place} |

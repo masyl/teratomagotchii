@@ -28,7 +28,7 @@ try {
     };
   });
   assert.equal(s.id, 'desk');
-  assert.deepEqual(s.list, ['desk']);
+  assert.deepEqual(s.list, ['desk', 'bed', 'window', 'mirror', 'floor']);
   assert.equal(s.middle, 0);
   assert.deepEqual(s.outside, [null, null, null, null]);
   assert.ok(s.centre && Math.abs(s.centre[1]) < 1e-6, `screen centre: ${s.centre}`);
@@ -36,7 +36,7 @@ try {
   assert.ok(s.column.every(Boolean), 'the middle column always has a support');
   s.column.slice(1).forEach((p, i) => assert.ok(Math.hypot(...p.map((v, k) => v - s.column[i][k])) < 4, `aim jumps at step ${i}`));
   assert.ok(s.corners.every((p) => p && p[1] >= 0), `upper corners: ${JSON.stringify(s.corners)}`);
-  assert.deepEqual(Object.keys(s.spawns).sort(), ['basin', 'bowl', 'brush', 'gotchii', 'sponge', 'spoon', 'towel']);
+  assert.deepEqual(Object.keys(s.spawns).sort(), ['basin', 'bowl', 'brush', 'gotchii', 'jar', 'sponge', 'spoon', 'towel']);
   for (const [key, { screen, support }] of Object.entries(s.spawns)) {
     assert.ok(screen.x > 0 && screen.x < 1280 && screen.y > 0 && screen.y < 800, `${key} is at ${JSON.stringify(screen)}`);
     assert.equal(support, 0, `${key} stands outside the bounds`);

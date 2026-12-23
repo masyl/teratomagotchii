@@ -12,8 +12,13 @@ const RUB = 110;
 const TURN = 95;
 const COO = 1000;
 const ROLL = 150;
+/** Of many pieces that fall together (`def.of`) not each is heard, but one so often. */
+const PATTER = 40;
 const TICKLE = 1300;
 const PLAY = 700;
+const SNEEZE = 1500;
+const HUM = 190;
+const SIZZLE = 160;
 /** Strained under a hand, or between two: often at first, then slower, as if he got used to it; over so many ms. */
 const STRAIN = { first: 420, later: 1300, over: 5000 };
 /** After a pause this long, ms, it is a new one. */
@@ -23,7 +28,7 @@ const [SLOW, FAST] = [4, 60];
 /** A squeeze between two hands is heard from here on, 0..1. */
 const TIGHT = 0.1;
 
-const TOOLS = { wash: 'gotchii.wash', dry: 'gotchii.dry', brush: 'gotchii.brush' };
+const TOOLS = { wash: 'gotchii.wash', dry: 'gotchii.dry', brush: 'gotchii.brush', comb: 'gotchii.comb' };
 
 /**
  * What the hands do → which effect is heard (ARCHITECTURE §11). It only listens to the game's events;
@@ -36,7 +41,7 @@ export function createFoley(game, play) {
   const going = new Map();
 
   /** How he sounds now: rougher when he is neglected, muffled when his mouth is inside. */
-  const voice = () => ({ rough: game.gotchii?.grossness ?? 0, muffled: !!(game.gotchii?.flipped || game.gotchii?.hidden) });
+  const voice = () => ({ rough: game.gotchii?.grossness ?? 0, muffled: !!(game.gotchii?.flipped || game.gotchii?.wrapped) });
   const say = (name, params) => play(name, { ...voice(), ...params });
   /** Things of one kind sound the same (`def.sounds`). */
   const kind = (id) => game.interactables.get(id)?.def?.sounds ?? id;
@@ -54,6 +59,7 @@ export function createFoley(game, play) {
     g.next = now + (typeof every === 'function' ? every(now - g.since) : every) * (0.88 + 0.24 * Math.random());
     say(name, params);
   }
+  const knock = (id, what, params) => (game.interactables.get(id)?.def?.of ? keep(`${kind(id)}.${what}`, params, PATTER) : say(`${kind(id)}.${what}`, params));
   const strain = (ms) => STRAIN.first + (STRAIN.later - STRAIN.first) * clamp(ms / STRAIN.over);
 
   events.on('grab', ({ id, sides }) => {
@@ -63,12 +69,12 @@ export function createFoley(game, play) {
     held.add(id);
   });
   events.on('release', ({ id }) => held.delete(id));
-  events.on('land', ({ id, speed }) => say(`${kind(id)}.land`, { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
-  events.on('bounce', ({ id, speed }) => say(`${id}.bounce`, { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
-  events.on('roll', ({ id, speed }) => keep(`${id}.roll`, rubbing(speed), ROLL));
+  events.on('land', ({ id, speed }) => knock(id, 'land', { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
+  events.on('bounce', ({ id, speed }) => knock(id, 'bounce', { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
+  events.on('roll', ({ id, speed }) => keep(`${kind(id)}.roll`, rubbing(speed), ROLL));
   events.on('draw', ({ id, on, speed }) => speed > SLOW && keep(`${id}.${kind(on)}`, rubbing(speed), RUB));
   events.on('act', ({ id, what, midi, loud, muffled }) => (what === 'note' ? play(`${id}.note`, { pitch: 2 ** ((midi - 69) / 12), strength: loud, muffled }) : say(`${kind(id)}.${what}`)));
-  events.on('dip', ({ id, dipped, speed }) => keep(`${id}.${dipped ? 'dip' : 'lift'}`, { strength: clamp(speed / SPLASH) }, AGAIN));
+  events.on('dip', ({ id, dipped, speed }) => keep(`${kind(id)}.${dipped ? 'dip' : 'lift'}`, { strength: clamp(speed / SPLASH) }, AGAIN));
 
   const rubbing = (speed) => ({ strength: clamp((speed - SLOW) / (FAST - SLOW)) });
   events.on('care', ({ kind, amount, speed = FAST }) => {
@@ -84,8 +90,8 @@ export function createFoley(game, play) {
       say('pillow.press');
       say('gotchii.squash');
     } else if (how === 'spring') say('gotchii.spring', { strength });
-    else if (how === 'warm') keep('gotchii.coo', {}, COO * 2);
-    else if (how === 'startle' || how === 'sulk') say(`gotchii.${how}`);
+    else if (how === 'warm' || how === 'tucked') keep('gotchii.coo', {}, COO * 2);
+    else if (['startle', 'sulk', 'freeze', 'doze', 'snag'].includes(how)) say(`gotchii.${how}`);
     else if (how === 'play') keep('gotchii.play', { strength }, PLAY);
     else if (how === 'stroke' && speed > SLOW) {
       keep('gotchii.stroke', rubbing(speed), RUB);
@@ -94,12 +100,17 @@ export function createFoley(game, play) {
     else if (how === 'squeeze' && strength > TIGHT) keep('gotchii.squeeze', { strength }, strain);
     else if (how === 'bump' || how === 'bounce') say(`gotchii.${how}`, { strength });
     else if (how === 'roll' && speed > SLOW) keep('gotchii.roll', rubbing(speed), ROLL);
+    else if (how === 'burn') say('gotchii.burn');
+    else if (how === 'cheer') say('gotchii.play', { strength });
+    else if (how === 'mist') keep('gotchii.mist', { strength }, SNEEZE);
   });
+  events.on('scorch', ({ id }) => keep(`${id}.sizzle`, {}, SIZZLE));
+  events.on('blow', ({ id, strength }) => keep(`${id}.hum`, { strength }, HUM));
   events.on('turn', ({ at }) => (at < 1 ? keep('gotchii.turn', { strength: at }, TURN) : say('gotchii.pop')));
 
   // Not the `lamp` event: a reset lights the lamp too, in silence.
   events.on('touch', ({ id }) => {
-    if (id === 'lamp') say(game.scenes.lampOn ? 'lamp.on' : 'lamp.off');
+    if (id === 'lamp' || id === 'nightstand') say(game.room.lights.get(id) ? 'lamp.on' : 'lamp.off');
   });
 
   // Close-ups (ARCHITECTURE §10.2): each part that is worked on, and the panel itself.
@@ -109,6 +120,9 @@ export function createFoley(game, play) {
     else if (how === 'tick') say(part === 'tuning' ? 'radio.dial' : 'radio.knob');
   });
   events.on('closeup:use', ({ id, what }) => id === 'calendar' && say(`calendar.${what}`));
+  // The wall plate. A degree is heard where it is set; a reset changes the temperature in silence.
+  events.on('closeup:use', ({ id, how, what }) => id === 'plate' && how === 'press' && say(['on', 'off'].includes(what) ? `plate.${what}` : 'plate.button'));
+  events.on('temperature', () => game.closeups.current?.id === 'plate' && say('plate.degree'));
   events.on('closeup:open', () => say('closeup.open'));
   events.on('closeup:close', () => say('closeup.close'));
 }

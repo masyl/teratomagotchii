@@ -3,6 +3,7 @@ import { INKS } from '../util/inks.js';
 import { clamp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 import { isPicture, pixelsOf } from '../render/snapshot.js';
+import { isStuck, ON_GLASS } from './onGlass.js';
 import { blank, flatSheet, isMarks } from './sheet.js';
 
 /** The photos of the instant camera (ARCHITECTURE §9.8): a fixed number of them, each is on the desk once it was taken. */
@@ -129,8 +130,8 @@ function behave(game, it) {
       drawable: false,
       meets: sheet.meets,
       surfacePoint: sheet.surfacePoint,
-      /** Another photo may lie on it: a pile. Not while it is in the camera, or in a hand. */
-      slots: { over: { open: () => !it.heldBy.length && it.slot !== 'camera.out' } },
+      /** Another photo may lie on it: a pile. Not while it is in the camera, in a hand, or on the mirror. */
+      slots: { over: { open: () => !it.heldBy.length && it.slot !== 'camera.out' && !isStuck(it.slot) } },
       casts: () => !it.slot,
     },
     draw(from, to, colour, near) {
@@ -198,6 +199,7 @@ export const photos = (out) =>
     level: true,
     fits: [
       { slot: 'camera.out', where: [], ...out },
+      ...ON_GLASS,
       ...all.filter((m) => m !== n).map((m) => ({ slot: `${idOf(m)}.over`, where: ['side'], at: [0, THICK, 0], turn: [0, askew(n), 0], pick: { at: [0, 0, 0], radius: 5.2 } })),
     ],
     build: buildPhoto,
@@ -207,5 +209,6 @@ export const photos = (out) =>
     takes: null,
     gives: null,
     use: null,
+    light: true,
     behave,
   }));

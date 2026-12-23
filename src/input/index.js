@@ -52,6 +52,10 @@ export function createControls(game) {
     target: (side) => grabs.targets[side],
     /** What the thing in this hand is pressed on now: an interactable or null (a hand that only passes over it: null). */
     working: (side) => grabs.workOf(side),
+    /** Where this bare hand is pressed on the table now: a point or null. */
+    touching: (side) => grabs.onTable[side],
+    /** The spot of the bare table that this hand is over: a point or null. */
+    over: (side) => (grabs.spots[side]?.it ? null : (grabs.spots[side]?.point ?? null)),
     /** Where what this hand holds would go if it were put down now: { it, x, z, yaw } or null. */
     landing: (side) => grabs.landings[side],
     /** The hands `sides` shake: they cannot do that with `it` now (`why`, as in the event `refuse`). */
@@ -66,7 +70,9 @@ export function createControls(game) {
     },
     action() {
       if (game.closeups?.current) return game.closeups.act();
-      for (const hold of drivenHolds()) grabs.act(hold);
+      const able = drivenHolds().filter((hold) => hold.it.onAction);
+      // Nothing to do with what the player's hand has: then with what the other one has.
+      for (const hold of able.length ? able : holds.all()) grabs.act(hold);
     },
     state: () => ({
       mode: modes.mode,

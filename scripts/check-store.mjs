@@ -9,7 +9,7 @@ import { launch } from './lib/harness.mjs';
 
 const h = await launch({ query: 'mode=right' });
 const g = h.game;
-const TOOLS = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl'];
+const TOOLS = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar'];
 
 async function check(name, fn) {
   const note = await fn();
@@ -70,7 +70,7 @@ const start = await desk();
 try {
   await check('starting stores the game state only, no setting', async () => {
     await g((game) => game.store.save().then(() => null));
-    assert.deepEqual(Object.keys(await records()).sort(), ['clock', 'gotchii', 'objects', 'radio', 'scene', 'story']);
+    assert.deepEqual(Object.keys(await records()).sort(), ['clock', 'gotchii', 'objects', 'pane', 'plant', 'radio', 'scene', 'story', 'tufts']);
     assert.equal(await g(() => localStorage.getItem('ttg:settings')), null);
   });
 
@@ -79,7 +79,7 @@ try {
     await g((game) => {
       const { objects, gotchii, scenes, time } = game;
       gotchii.setCare({ hunger: 0.31, dirt: 0.62, tangle: 0.43, fatigue: 0.74, wet: 0.55 });
-      const spots = { sponge: [20, 9, 3], basin: [18, 12, -12], towel: [-25, 9, 8], brush: [-12, 9, -18], spoon: [-30, 9, -4], bowl: [-14, 9, 4] };
+      const spots = { sponge: [20, 9, 3], basin: [18, 12, -12], towel: [-25, 9, 8], brush: [-12, 9, -18], spoon: [-30, 9, -4], bowl: [-14, 9, 4], jar: [4, 9, 12] };
       for (const [i, [id, at]] of Object.entries(spots).entries()) {
         const it = objects.get(id);
         it.object3D.position.fromArray(at);

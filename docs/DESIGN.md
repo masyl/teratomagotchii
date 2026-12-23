@@ -263,7 +263,7 @@ The concept is in [PLACEMENT.md](PLACEMENT.md). What the build settles on top of
 3. **Long things lie straight**, along the table or toward the player, with a small lean when there is room for it.
 4. **Never out of sight.** A place where the thing would be hidden behind another one, or would hide it, or that is out of the picture on this
    screen, is passed over while there is another.
-5. **No room**: the hand keeps the thing and shakes for a moment. With the six objects of the desk this hardly ever happens.
+5. **No room**: the hand keeps the thing and shakes for a moment. With the things of the desk this hardly ever happens. What came out of a slot (the spoon out of the bowl) goes back there then.
 6. **Resets.** "Gotchii" puts him back at his place, and what lies there moves aside. "Scene" puts every object back; Gotchii stays where he is unless he sits on
    one of their places, then he goes back to his.
 7. **His hair** may hang a little over what lies beside him.
@@ -361,7 +361,7 @@ Decisions taken (all provisional):
 2. **Held right against him** it goes into him too, from any side.
 3. **What is inside** is a curled dark shape with a few small hard specks. It turns slowly and stretches now and then. What it is, is not said.
 4. **The dark** is the room's: no bulb, no lamp, no daylight. In a lit room the glow is faint. The game has no switch for the bulb on the screen yet.
-5. **Shadow puppets are only begun**: the hand's shadow on the blanket is blots with a few finger edges, not a figure one can recognise.
+5. **Shadow puppets** are figures one can recognise: part 41.3.
 6. **No real shadows**: his shadow in the tent and the hand's shadow on the blanket are painted; a hand throws none on the table, on the wall or on him.
 
 ## 15. The rubber ball, 2026-12-23
@@ -473,7 +473,7 @@ Decisions taken for release R.2 (all provisional):
    left end of the desk at noon, on the wall behind him at dusk. A real window never has it all day; this one shows the hour.
 5. **The room's own lights stay as they were set** by day too: the bulb and the desk lamp do not follow the hour. From 21:00 to 5:00 nothing comes in from outside, and the light is
    the one the desk had before.
-6. **The weather is always fair**, also when the rain or the storm is heard.
+6. **The weather is what is heard**: section 39.
 7. **The hour changes nothing else yet**: Gotchii does not get sleepy at night.
 8. **English shows 6:10 AM, French 6 h 10.**
 9. **The date is on the wall calendar** (part 23). The bar has the period and the time; the debug panel has all of it, and whether it is the device's.
@@ -493,7 +493,7 @@ Decisions taken for release 0.1 (all provisional):
 3. **Every place is open from the start.**
 4. **The change is a cut through black**, not a walk through the room.
 5. **Gotchii always comes along**, as he is, and sits at the middle of the new place, also when he was in the hands.
-6. **Nothing else does**: what the hands hold is put down first. Carrying a thing along is a later release (6.1 of SCENES.md).
+6. **So does what the hands hold** (part 29). Everything else stays.
 7. **The game remembers the place** over a reload. "Reset › Scene" does not leave it.
 
 ## 22. The objects of each place, 2026-12-23
@@ -553,3 +553,523 @@ Decisions taken (all provisional):
 5. **A flash is not nice**: he blinks, squints and jerks back. Mood does not exist yet. Inside-out, or under the blanket, he does not mind.
 6. **Anything can be photographed** with the button; pointing at him is what frames him.
 7. **The markers write on it**, on the white border and on the picture. It cannot be wiped.
+
+## 25. The thermostat and the light switches, 2026-12-23
+
+The owner's words (verbatim, from his request of 2026-12-22):
+
+> A similar implementation of the object closeup scene for the thermostat and light switches combo
+> make a lot of sense to flip the room lights on/off and change the room temperatur
+
+Decisions taken (all provisional):
+
+1. **One old plate beside the door** holds both. It is not in view from the desk: one looks to the right.
+2. **Looking to the sides is now for the player**, with a button in each lower corner and the keys ← and →. Until now only the debug panel did it, and the plate could not have been reached. It follows
+   his "Player movements are few and are scripted (look around, behing, on the sides)": three fixed views, no free camera.
+3. **Two switches**: the bulb on the ceiling and the desk lamp, each with its sign over it. Touching the lamp itself still works. The daylight has no switch.
+4. **A switch that is off glows** a little, to be found in the dark.
+5. **The thermostat** has a dial to turn and a button on each side of it, from 10 to 30 °C by whole degrees, 20 °C at the start, always in °C.
+6. **The temperature does nothing yet**: neither Gotchii nor the room feels it.
+7. **"Reset › Scene"** lights both and goes back to 20 °C.
+
+## 26. The plant mister, 2026-12-23
+
+The words it was built from (docs/SCENES.md, parts 4 and 5, and the request for this release):
+
+> A fine spray: on the plant, on him, on the glass.
+
+> A fine spray dampens him: good before combing, good when hot.
+
+> the plant mister (trigger = action; a fine spray on him, on things)
+
+Decisions taken (all provisional):
+
+1. **One pull, one puff.** The button and Space spray anywhere; a press on him sprays him, and again twice a second while it is held.
+2. **Damp, not wet**: the spray stops at a little over half of what a bath gives, and washes nothing off, neither dirt nor ink.
+3. **Damp hair combs half as fast again.** Soaking wet it does not, so the towel comes before the brush.
+4. **He does not love it in his face**: he blinks and draws back a little. It is not a fright.
+5. **It takes his heat** (the pink and the sweat of the hot-water bottle), which exists; his warmth and his mood do not yet.
+6. **It never runs out.** Filling it at the basin can come with the window and its plant.
+7. **It wets the sponge**, a little with each puff. The towel and the paper do not mind it.
+
+### 26.1 The hand fan
+
+The words it was built from (docs/SCENES.md, parts 4 and 5, and the request for this release):
+
+> A small battery fan: breeze, dry, cool.
+
+> Dries him without rubbing and cools him; his hair streams. Too long and he is cold.
+
+> A cool mist: the fastest way to bring a fever down
+
+> the hand fan (dries and cools; his hair streams; blows light things about)
+
+Decisions taken (all provisional):
+
+1. **A switch, not a trigger**: it runs until it is switched off, in the hand or on its foot, and stays on after a reload.
+2. **It turns by itself** to him, or to something light, near the place the player points at.
+3. **Dry in nine seconds** in the full wind. The towel is still faster.
+4. **Damp, he cools three times as fast.** That is the cool mist: first the mister, then the fan, or the mister into the wind.
+5. **Light things** are the paper, the photos and the ball. They go to a free place farther on, never off the desk. A mess, but nothing is lost.
+6. **He does not mind it**: he squints and leans. "Too long and he is cold" waits for his warmth.
+
+### 26.2 The magnifying glass
+
+The words it was built from (docs/SCENES.md, parts 4 and 5, and the request for this release):
+
+> Look closely; in sunlight it makes a hot bright spot.
+
+> Shows what is too small to see: pores, a flea, a tiny second face. In the sun: too hot, he flinches.
+
+> A burning spot: scorch a mark on paper, pop a bubble. Never on him for long
+
+> the magnifying glass (shows what is too small to see; a hot bright spot in daylight if `room.lights` daylight is on main)
+
+Decisions taken (all provisional):
+
+1. **It shows drawn pictures**, one for each kind of thing, not the scene drawn larger: the game has one pixel size.
+2. **The second face** is on his right cheek as the player sees it, low down. It blinks and looks out. It does nothing else.
+3. **The flea** is there from a little dirt on; it cannot be caught yet (that is for the tweezers).
+4. **The sun is the room's own**: only where it really falls through the panes, so in the morning and in the afternoon. Not from the lamp, the bulb or the flashlight.
+5. **It hurts him a little**: he flushes and jerks away every couple of seconds. Nothing stays on him.
+6. **A scorch is drawn in the darkest ink** and is kept like a line of the markers. The desk and the other things take no mark.
+
+### 26.3 The snow globe
+
+The words it was built from (docs/SCENES.md, parts 4 and 5, and the request for this release):
+
+> Shake and watch; a tiny house like theirs.
+
+> He watches the snow fall and calms down.
+
+> It blows light things about: a mess, or a game.
+
+> the snow globe (shake with one or two hands and watch)
+
+Decisions taken (all provisional):
+
+1. **It is shaken by moving it to and fro**, there is no button. Carried calmly, the snow stays down.
+2. **Both hands make a storm**, one hand less of one; the snow falls as long after either.
+3. **He watches when it snows within reach of his eyes**, in the hand or on the table. He is not pulled out of it by the shaking.
+4. **It rests him a little**, less than the music box does, and only while it snows.
+5. **The fan stirs the snow**, though no wind gets through glass: a game. The globe is too heavy to be blown away.
+6. **Somebody lives in the house.** Only the magnifying glass shows them.
+
+## 27. The bed, 2026-12-23
+
+The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES.md part 3):
+
+> What could be 5 other scenes, from his bedroom, where he could interact with Gotchii ?
+
+> **The bed.** Seen from the pillows: the duvet as the floor of the set, the headboard wall behind us is never seen, the foot of the bed and the room's far wall in front.
+
+Decisions taken (all provisional):
+
+1. **It is one bed**, the one the room had: a patchwork duvet with a few stars, a foot board, and at its foot a comic, face down, and one sock.
+2. **All the things of the bed are there from the start**, around Gotchii; the space before him stays free.
+3. **No light was added.** At night the bulb is far away and the bed is dim. The eye gets used to it: the bed is drawn brighter than its light alone would make it, the hands darker than at the
+   desk. The lamp on the nightstand has been a light since (part 47).
+4. **There is no separate night for the bed**: it is the room at night, and with its lights off when they are off.
+5. **The window is seen along its wall**, from the pillow; the curtain on the side of the bed was drawn farther aside for it.
+6. **The bed can be visited at any hour**, and nothing there depends on the time yet.
+
+## 28. The wardrobe mirror, 2026-12-23
+
+The words it was built from (docs/SCENES.md; the first is the owner's, from part 1, the others are the plan's, parts 3 and 5):
+
+> What could be 5 other scenes, from his bedroom, where he could interact with Gotchii ?
+
+> The open wardrobe door carries a tall mirror, half covered with stickers and photos, fogged where our face would be. It shows Gotchii and the hands, never Toma.
+
+> Dressing up, grooming, portraits, identity.
+
+> Warm bulb light, the mirror doubling Gotchii.
+
+> A photo that would include Toma: it comes out fogged where he stands.
+
+Decisions taken (all provisional):
+
+1. **The mirror really reflects**: Gotchii's back, both hands with what they hold, the desk far behind with its lamp, in the light of the hour. It is not a picture.
+2. **The fog has a shape**: a head and shoulders, not only the face. A round patch looked like a stain; this one says that somebody sits there. What is in front of him stays clear.
+3. **The open door is folded back all the way**, beside the opening, so that the glass faces us and the clothes show next to it.
+4. **An old trunk is the table**, before the mirror. The wardrobe became a little narrower to make room.
+5. **On the glass**: small invented stickers and photos along the edges, among them a family of three where a star is stuck over the smallest one's face, and an X-ray. The story of that photo is open.
+6. **The eye gets used to the dark there**: the bulb is far away, so the picture is brightened. The lights themselves are the same.
+7. **The camera lives there now**, beside him. The photos the player takes can be stuck on the mirror (part 30); the mirror is ready for the hat, the sock, the comb and the scissors, which are not built.
+
+## 29. Carrying things from place to place, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), parts 5.3 and 6; a plan, not yet confirmed by the owner):
+
+> A few objects may be carried through a cut, one per hand, and used where they are not at home: the flashlight (any scene, once the lamp is off), the blanket (bed → floor), the camera (anywhere), the plush rabbit (anywhere Gotchii needs courage), the mister (window → mirror).
+
+> Carrying one object per hand through a cut
+
+Decisions taken (all provisional):
+
+1. **Everything can be carried**, not only the five of the plan. A rule for a few would have to be explained; this one is what one expects of a hand.
+2. **Two-handed things too** (the basin, the pillow, the camera), with what is in them: a sponge in the water, a photo in the camera.
+3. **Gotchii comes by himself, as before**: out of the hands, at the middle of the place. On the pillow in the hands he gets off, and the pillow comes. What lies on him stays behind.
+4. **What is put down at another place stays there** and is missing at home until it is fetched. The game remembers it.
+5. **"Reset › Scene" sends it home**, whether one is where it lies or where it belongs, also when it is in the hand. A photo has no home and stays.
+6. **A place that has no room left for it** (another screen, for instance) sends it home by itself; nothing is ever lost.
+7. **Nothing in the bar says so**: the thing is simply still in the hand.
+
+## 30. Photos on the mirror, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), parts 5.2 and 6; a plan, not yet confirmed by the owner):
+
+> Write and draw on the developed photo; stick it on the mirror.
+
+> Portraits kept and stuck on the mirror: a record of how he was cared for
+
+Decisions taken (all provisional):
+
+1. **Seven places, along the edges of the glass.** The middle stays free for Gotchii's image and the fog. A photo goes to the nearest free place; there is no free choice of the spot.
+2. **They go over the old stickers and photos**, which are still there when one is taken off. Only the family photo is never covered.
+3. **No tape is asked for**: a photo sticks by itself, and comes off whole.
+4. **"Reset › Scene" leaves them up**, as it leaves every photo. A full mirror takes no eighth: the photo goes on the trunk.
+5. **They can be written on where they hang.**
+
+## 31. The jar of candies, 2026-12-23
+
+The owner's words (verbatim, 2026-12-22):
+
+> I would still like to have physics involved for many game elements (ex.: Dropping a jar of
+> candies on the table). But I dont want physics to be part of the gameplay unless its intended.
+
+Decisions taken (all provisional):
+
+1. **It stands on the desk from the start**, at the back left beside the books; on a phone, at the back right beside the radio.
+2. **An open jar**, without a lid, with twelve round striped candies of six colours that also differ in lightness.
+3. **It spills only on purpose**: with the button "Let it fall", or thrown. Put down, or let go of with Q, it always stands. That is how "unless its intended" is read here.
+4. **It does not break.** It lies on its side until it is picked up, with a few candies left in it; at most eight fall out.
+5. **The candies are things to pick up one by one**, not only for show: each ends on a square of its own, can go back into the jar, or be given to him.
+6. **He eats a candy**, and it stills very little hunger. It is not bad for him. An eaten candy comes back with "Reset › Scene".
+7. **Nothing on the desk is moved or knocked over by them.** A candy that rolls against Gotchii he feels as a soft bump, no more.
+8. **What was taken out of a slot** (the spoon out of the bowl) may go back there when the table is full.
+
+## 32. The rug by the door, 2026-12-23
+
+The words it was built from (docs/SCENES.md; the first is the owner's, from part 1, the others are the plan's, parts 3 and 5):
+
+> What could be 5 other scenes, from his bedroom, where he could interact with Gotchii ?
+
+> Low view, sitting on the floor: the rug, the bottom of the door with its gap, a floor cushion, the old game console and its small TV at the side.
+
+> Play, and everything that comes from the house: footsteps stop here, notes slide under the door.
+
+> The bulb overhead, a line of light under the door, the TV's flicker.
+
+Decisions taken (all provisional):
+
+1. **The door was sawn short**: the gap under it is 7 cm high, more than a real door has. It must show as a line of light at the largest pixels on a phone, and a ball has to fit under it.
+2. **The hallway light is always on**, day and night, whatever the switches of the room say. Somebody out there leaves it on.
+3. **The rug moved** a little into the room, so that there are bare boards between it and the door: what comes from under the door arrives there.
+4. **The TV stands beside the door**, on a crate with the console in it, turned to Gotchii and Toma.
+5. **The eye gets used to the dark** there, as on the bed.
+
+### The small TV and its game, 2026-12-23
+
+The words it was built from (docs/SCENES.md, parts 4, 5 and 6; a plan, not yet confirmed by the owner):
+
+> Play the old console; a second controller is "his".
+
+> The console only runs with the TV on; its glow is the scene's second light.
+
+> A two-player game inside the game
+
+Decisions taken (all provisional):
+
+1. **A ball between two players**, one button each, three points: a hand against a round thing with hair. No words on the screen, so that it needs no translation and can be read at the largest pixels.
+2. **Gotchii really plays**: what counts is when he hits his controller. He is given a little more time than the player, because he does not look at the screen. He wins now and then.
+3. **When he wins he bobs up and babbles; when he loses he sags.** Nothing else depends on it.
+4. **The TV is off at first**, and "Reset › Scene" puts it out. It keeps burning when one goes elsewhere.
+
+## 33. The wool hat, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> A toque. Two hands put it on him properly.
+>
+> On properly, he is warm and proud. Pulled down over his eyes he freezes, then falls asleep.
+
+Decisions taken (all provisional):
+
+1. **The number of hands decides, not where one points.** Two hands put it on right; one hand can only pull it down over his eyes.
+2. **Proud is a posture**: he sits a little taller and calmer. No expression says so (section 1: every reaction can also be only a reflex).
+3. **He freezes for 3.5 seconds**, breath held, then he sleeps. He rests half as fast as inside-out, so inside-out stays the better rest.
+4. **A poke wakes him**, and then he freezes again.
+5. **His mouth stays free** under it, so he can be fed blind.
+6. **He keeps it on** when we go to another place. Turning inside-out throws it off.
+7. **One size of hat, one colour**: brick red with a cream band and a bobble.
+
+## 34. The sock, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> A sleeping bag, a costume, or a puppet on the other hand.
+>
+> He fits inside: a sleeping bag for the inside-out rest, or a costume with his eyes out of the hole in the toe.
+
+Decisions taken (all provisional):
+
+1. **Which way he is turned decides**: right side out it is a costume, inside-out a sleeping bag. There is nothing to choose.
+2. **The hole is there from the start**, and large enough for both eyes. His mouth is covered: he cannot be fed or washed in it.
+3. **The sleeping bag rests him 1.5 times as fast**, a little less than the blanket.
+4. **The hot-water bottle goes in with him**, only into the sleeping bag; its cap looks out.
+5. **Hat and sock go together** as a costume. For now a photo of it is a photo like any other.
+6. **Turning him throws it off.**
+7. **The puppet** is part 41.7.
+
+## 35. The game on a phone, 2026-12-23
+
+There are no words of the owner's for this; the controls were gone through with fingers at 390 x 844 and 844 x 390. Decisions taken (all provisional):
+
+1. **Held sideways, the bar shows icons without words**: neither the place nor the time of day is written there, only in their menus. In exchange the bar is one row, and the lamp, the calendar and the radio are free.
+2. **Held sideways, the action button is at the lower right**, beside the arrow, under the thumb, not in the middle of the table.
+3. **The debug panel leaves the lowest row free** on a phone. It has no button of its own there: it opens with `?hud=1` in the address, or with H on a keyboard.
+4. **A close-up leaves a strip free under it** on an upright phone, 42 px high, to tap beside it with the thumb, and takes nearly the whole width instead.
+
+## 36. The comb, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> A fine comb: partings and styles where the brush only untangles.
+>
+> After brushing, the comb sets a style (parted, spiked, flat). Before brushing it snags.
+
+Decisions taken (all provisional):
+
+1. **The button chooses the style**, and says which it is: "Comb: parting", "Comb: spikes", "Comb: flat".
+2. **Each blotch of hair is combed by itself**, so he can have a parting on top and spikes at the side.
+3. **It snags as long as his hair is more than a little tangled.** That costs him a jerk, never harm; the brush is the way out.
+4. **A style lasts about eight minutes**, thirty when it was combed damp (the plant mister). Washing him, brushing him or neglect undoes it.
+5. **A hat leaves hat hair**: the hair under it lies flat for a while.
+6. **"Reset › Gotchii" gives him his own hair back**; "Reset › Scene" does not touch it.
+
+## 37. The hair scissors, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> Cut his hair blotches. It grows back, slowly, not always where it was.
+>
+> Trim a blotch of hair. Cut hair falls on him and around (dirt ↑) and has to be cleaned up.
+>
+> Cut eye holes; the costume now fits. It cannot be undone.
+
+Decisions taken (all provisional):
+
+1. **They cut hair, and wool, and nothing else.** On his skin they snip in the air: he cannot be hurt.
+2. **Each snip takes about half of the length** where they are, so a haircut has a shape and can go wrong.
+3. **Ten minutes to grow back.** About a third of the locks cut to the skin comes up a little beside its patch, and stays there until "Reset › Gotchii".
+4. **Cleaning up**: wipe the table with a bare hand, or go over it with the sponge, the towel or the brush. What falls on him is ordinary dirt, for the sponge. Hair left lying near him makes him dirtier.
+5. **Short hair tangles slower.** That is the reward.
+6. **Two eye holes in the hat with one cut.** Then he looks out of it instead of freezing. In the game nothing undoes it; "Reset › Scene", which is the first state by definition, brings a new hat.
+7. **The sock cannot be cut**: it has its hole already.
+
+## 38. The ball and the gap under the door, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), part 5.2; a plan, not yet confirmed by the owner):
+
+> Rolled under the door it is gone. Later, footsteps, and it rolls back.
+
+Decisions taken (all provisional):
+
+1. **It has to be thrown** at the door (or pressed on the gap, the section "The door by the rug"), past Gotchii and what lies there, fast enough and low. Too slow, it stays on the rug as before; too high, it knocks on the door and comes back.
+2. **"Later" is about a minute** at the rug. Whoever leaves the place or the game finds it back soon after returning.
+3. **Nobody is seen but two feet in the light.** Steps come to the door, stop, and the ball rolls in, to Gotchii. Without the footsteps (switched off) it still comes back.
+4. **It is never lost**: "Reset › Scene" fetches it at once.
+
+## 39. The windowsill and the weather, 2026-12-23
+
+The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES.md parts 3 and 6):
+
+> What could be 5 other scenes, from his bedroom, where he could interact with Gotchii ?
+
+> **The windowsill.** A deep sill with the window behind it; the street, the weather and the birds are outside. The ambient sounds (rain, storm, birds) belong to this view.
+
+> weather that follows the ambient sounds
+
+Decisions taken (all provisional):
+
+1. **The sill goes out over the radiator**, for there to be room for him and for things: a blue-grey board, seen from the desk too.
+2. **The weather is chosen with the sounds**, in the sound menu, for the whole room: there is no other control. Rain takes the sun away, a storm most of the light, at every place. With both on it is a storm.
+3. **Three birds on a wire** across the street when they are heard, by day and not in a storm. They do not come to the sill. He watches them: part 43.
+4. **Lightning is far away and soft**, twice in half a second. Its thunder: part 42.
+5. **Two things grow there**: a red geranium in a clay pot, and the stone of an avocado on toothpicks. The stone needs nothing and changes nothing; the geranium needs water (part 44).
+6. **The street is not seen**, only the roofs and the upper windows: his room is high up.
+7. **The mister, the fan, the magnifying glass and the snow globe are there from the start.** The sun falls on the sill all day, so the hot spot can be found there.
+
+## 40. Fog on the window, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), part 5.2; a plan, not yet confirmed by the owner):
+
+> Fog the pane; draw on it with a finger; Gotchii watches the drops run.
+
+Decisions taken (all provisional):
+
+1. **Only the plant mister fogs it**, not breath, rain or cold.
+2. **An empty hand draws**; the finger has one width. With another thing in the hand a press puts it down as before.
+3. **The fog stays about four minutes**, and only dries while one is at the window. A drawing is kept when the game is closed.
+4. **Drops wipe the drawing here and there.** They come from thick fog and from drawing.
+5. **He only looks.** The fog changes nothing in how he feels.
+
+## 41. What the objects still lacked, 2026-12-23
+
+The words of the plan (docs/SCENES.md parts 4 and 5.1) that had no code yet, each built in a release of its own. Decisions taken (all provisional):
+
+### 41.1 The ball and the pillow
+
+> Rolled to him, he bumps it back or rolls after it.
+
+1. **On the pillow he always sends it back**: he does not get off his seat for a ball.
+
+### 41.2 The music box can be stopped
+
+> the music box cannot be stopped early (let a touch on its lid or crank stop it, smallest reading)
+
+1. **A finger on the crank stops it**, and the spring keeps what is left. A second touch lets it go on, and winding it does too. The box has no lid, so the crank is the only place.
+2. **The hand that holds the box cannot stop it**: that takes the other hand, or setting the box down.
+
+### 41.3 Shadow puppets
+
+> shadow puppets on the blanket with the free hand
+
+1. **Three figures**: a rabbit, a dog, a cat. The free hand takes the pose by itself in the beam; a click gives the next one. Any other hand in the beam throws the shadow it has.
+2. **It is the hand's real outline**, moving with the fingers, but it falls a little differently than light would: smaller than life, near the middle, and as if the light came from near the player's eyes. Thrown truly it is larger than he is, and a smear.
+3. **The hand stands lower than where the player points**, so that it does not hide the blanket.
+4. **The dog has an eye**, a hole that the hand does not have.
+5. **They talk** while the button is held or the hand moves: ears fold, a jaw drops, and Toma does a whispered voice. Gotchii laughs under the blanket.
+
+### 41.4 The pillow as a wall
+
+> A seat, a wall, a gentle squash.
+
+The plan does not say what the wall is for. The reading taken:
+
+1. **The button stands the pillow on its long edge**, and lays it flat again. It goes right against Gotchii, on his left, his right or behind him, whichever is nearest to where the player points. Never before him: it would hide him. On the free duvet it can stand anywhere.
+2. **He leans on it and settles**, half as much as he can.
+3. **It shelters him on its side**: spray, wind and the beam of the flashlight from there do not reach him, and the ball comes back off it. From above, everything does.
+4. **He does not sit on it while it stands**, and it does not squash him.
+
+### 41.5 The fort
+
+> A fort or a nest: Gotchii inside is hidden from the room, the surest sleep.
+
+1. **The nest** is the blanket over him on the lying pillow; **the fort** is the blanket over him and the standing pillow beside or behind him.
+2. **Both are the surest sleep**: he rests as fast in the one as in the other.
+3. **It is closed all around.** The light and the shadow puppets work on it as on the blanket alone.
+4. **To take it apart**, the blanket comes first. The pillow under it cannot be pulled out.
+
+### 41.6 Tucked in
+
+> Cover, tuck in, hide under, make a nest. Two hands spread it.
+
+1. **It takes the blanket around him and a free hand**: a touch low on his left side tucks that end in, one on the right the other. The blanket closes under his chin, his face stays out.
+2. **With both in, he is at his most settled** while awake: he snuggles once, his lids drop, and he gets a little less tired by himself. He does not fall asleep of it.
+3. **He can still be fed.**
+4. **Lifting him undoes it**, and so does taking the blanket.
+
+### 41.7 The sock puppet
+
+> A sleeping bag, a costume, or a puppet on the other hand.
+>
+> A puppet on one hand talks to Gotchii while the other hand works: the split-brain hands as two characters.
+>
+> One hand as a character (the first use of a hand with its own mind)
+
+1. **The button puts the sock on the hand that holds it.** From then on that hand does what it wants, and the player has the other one, with everything it can do. The button takes the sock off again; so does putting it down.
+2. **Its character**: talkative and nosy, friendly to Gotchii. It says something, waits for his answer, nibbles at him, looks at the player now and then, and watches what the other hand does to him.
+3. **It does no harm and no work**: it neither takes, moves nor cares for anything. It makes room for the player's hand.
+4. **Its voice** is Toma's, high and through his teeth, without words. No text.
+5. **Its face**: two buttons that do not match, and the hole in the toe for a nose.
+6. **Under the blanket, inside-out, asleep or with the hat over his eyes**, Gotchii does not see it, and it stays quiet.
+7. **With the hands in "both"**, the puppet still has a hand of its own; the mode comes back when it is off.
+8. **It is not saved**, like everything in a hand: after a reload the sock lies on the trunk. So it has no parameter in the address either.
+
+## 42. Lightning and thunder, 2026-12-23
+
+No words of the owner for this one beyond "Storm" among the ambient sounds. Decisions taken (all provisional):
+
+1. **They are one event.** The flash first, the thunder one to three seconds later. No thunder without a flash, no flash without its thunder.
+2. **The nearer, the sooner and the louder.** The flash looks the same every time.
+3. **It is heard at every place**, also where the window is not in view.
+4. **The thunder stops with the picture**: with the game in a hidden tab the rain and the wind go on without it.
+
+## 43. Gotchii watches the birds, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), part 6, stage 3; a plan, not yet confirmed by the owner):
+
+> Gotchii watches them; they leave if a hand moves fast
+
+Decisions taken (all provisional):
+
+1. **Only his eyes go to them**, up over his head: they are behind him, and he does not turn around.
+2. **Now and then**, for some seconds at a time, a little more than half of the time. What you do near him comes first.
+3. **It is a wide sweep or a waving hand that scares them**, not a tap and not reaching for something. They stay away for some 10 to 20 seconds.
+4. **They stay on the wire across the street.** The plan has them on the outer sill; that is not built.
+5. **It changes nothing in how he feels**, and there is no new sound.
+
+## 44. The geranium and the mister, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), part 5.2; a plan, not yet confirmed by the owner):
+
+> The plant grows over the days; one more living thing to keep.
+
+Decisions taken (all provisional):
+
+1. **The geranium is the plant.** The avocado stone stays scenery.
+2. **Only the plant mister waters it**, and water is all it needs: no light, no warmth, no earth.
+3. **Its days are those of the game's clock**, which goes on while the game is closed. Moving the calendar ahead ages it, moving it back does nothing.
+4. **Water every two days or so, a week to full size.** Then it has five stems and four flowers, and stays so.
+5. **It never dies.** Without water it hangs, fades and waits; a few puffs stand it up again, and nothing it grew is lost.
+6. **He does not notice it**, and it changes nothing in how he feels.
+
+## 45. The furniture stands in the way of the daylight, 2026-12-23
+
+No words of the owner for this one: a fault of the light, from the reports on the room. Decisions taken (all provisional):
+
+1. **Only the big furniture**: the desk, the bed, the trunk, the nightstand and the wardrobe with its open door. Gotchii, the hands and the objects throw no shadow; they keep the soft dark spot under them.
+2. **Only the daylight**, and the lamp on the nightstand (part 47). The bulb and the desk lamp shine as before.
+3. **Under the desk it is dim, not black**: what the room throws back is still there.
+
+## 46. The door by the rug, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> Other people are implied only: footsteps, a note, a tray, a voice through the door.
+>
+> Play, and everything that comes from the house: footsteps stop here, notes slide under the door.
+>
+> The door: the footsteps stop here, the ball comes back, a note slides under. The house answers; the first indirect contact with a parent.
+
+Decisions taken (all provisional):
+
+1. **Two feet in the light** are all that is ever seen of whoever it is. Which parent it is stays open.
+2. **While we sit on the rug, every walk through the house stops at the door.** From the other places it is as before.
+3. **The ball** can also be sent under the door from the hand, with a press on the gap (section 38 has the rest). With the footsteps switched off somebody comes for it all the same, without a sound: only the feet are seen.
+4. **A note comes with a little more than half of the visits**, and at most six lie about. Whoever brings back the ball brings none.
+5. **What the notes say**, eight in all: Sleep well / Dors bien, Soup at 6 / Soupe 6 h, Too loud / Trop fort, Is he ok? / Il va bien?, Kisses / Bisous, Thank you / Merci, Knock knock / Toc toc, Love you / Je t’aime. They
+   know about Gotchii, and do not say his name. They come at random: none answers what happens in the game.
+6. **We can knock, and nobody answers.** We cannot write back yet.
+7. **What a held note says stands over the button too**, because at the largest pixels its letters cannot be read.
+8. **"Reset › Scene" removes the notes**, unlike the photos: those we made ourselves.
+
+## 47. The lamp on the nightstand, and the light on the hands, 2026-12-23
+
+No words of the owner for this one: two faults of the light, from the reports on the room. Decisions taken (all provisional):
+
+1. **It is lit at the start**, like the bulb and the desk lamp, and again after Reset › Scene. So the bed is a warm, readable corner at night; with all three off it is as dark as before.
+2. **It is switched where it stands**: a touch, from the bed, in the look to the right. The plate beside the door keeps its two switches.
+3. **It lights its corner only.** At the desk, the rug and the mirror nothing of it arrives.
+4. **It became a proper bedside lamp**: a cloth shade on a turned foot, a little larger than the shape it was.
+5. **The hands are as bright as what lies beside them**, at every place and hour. In a dark room they are dark, and only just light enough to tell the fingers apart.
+
+## 48. Where a thing is that was carried off, 2026-12-23
+
+No words of the owner for this one: a fault that every report on the objects named. Decisions taken (all provisional):
+
+1. **The place menu answers it**: under a place stands what lies there and is not from there. What is at home is not listed, nor what is in the hands. No map, no list of everything.
+2. **A thing that goes home by itself is announced once**, in a line in the upper left corner, for six seconds, with its name and its place. What a reset of the player sends home is not: he asked for it.
+3. **Photos and notes are not listed.** They have no place of their own.

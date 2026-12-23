@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 import { installOverlap } from './lib/overlap.mjs';
+import { withoutJar } from './lib/withoutJar.mjs';
 
 const passed = (what, note) => console.log(`ok  ${what}${note ? `  ${JSON.stringify(note)}` : ''}`);
 const install = (game) => {
@@ -61,9 +62,10 @@ const install = (game) => {
 
 async function suite(size) {
   const tag = size[0] < 500 ? '-390x844' : '';
-  const h = await launch({ query: 'footsteps=0&mode=right', size });
+  const h = await launch({ query: 'footsteps=0&mode=right', size, places: ['desk'] });
   const g = h.game;
   try {
+    await g(withoutJar);
     await g(installOverlap);
     await g(install);
 
@@ -179,14 +181,17 @@ async function suite(size) {
         }),
         taken: quiet(() => play.tap('controller-2')),
         covered: quiet(() => {
-          if (!game.objects.spawn('blanket')) throw new Error('no room for the blanket');
-          play.lay('blanket', { slot: 'gotchii.cover' });
+          // As under the blanket, which is at the bed.
+          const { guest } = game.slots;
+          game.slots.guest = (slot) => (slot === 'gotchii.cover' ? { id: 'blanket', def: {} } : guest(slot));
+          window.bare = () => void (game.slots.guest = guest);
+          if (!game.gotchii.hidden) throw new Error('he is not covered');
           game.time.advance(2);
         }),
       };
     });
     assert.deepEqual(s, { tired: 0, flipped: 0, aside: 0, lifted: 0, taken: 0, covered: 0 });
-    await g((game) => void game.objects.unspawn('blanket'));
+    await g(() => window.bare());
     passed(`not when tired, inside-out, lifted, covered, nor when it is elsewhere${tag}`);
 
     // --- Saved, and reset ---
@@ -199,6 +204,7 @@ async function suite(size) {
     await h.page.reload();
     await h.page.waitForFunction(() => window.__game?.ready);
     await g((game) => game.ready.then(() => null));
+    await g(withoutJar);
     await g(installOverlap);
     await g(install);
     s = await g((game) => {

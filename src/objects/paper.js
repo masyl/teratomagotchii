@@ -61,6 +61,7 @@ function behave(game, it) {
       marks = next ?? marks;
       return next !== null;
     },
+    inkAt: (point) => sheet.inkAt(marks, point),
     actionKey: 'action.sheet',
     action() {
       marks = EMPTY;
@@ -98,5 +99,7 @@ export const PAPER = {
   takes: null,
   gives: null,
   use: null,
+  /** A wind takes it along (§9.9). */
+  light: true,
   behave,
 };

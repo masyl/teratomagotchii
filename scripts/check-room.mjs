@@ -36,7 +36,7 @@ const install = (game) => {
     seen() {
       game.room.group.updateMatrixWorld(true);
       const found = {};
-      const meshes = game.room.group.getObjectsByProperty('isMesh', true);
+      const meshes = game.room.group.getObjectsByProperty('isMesh', true).filter((o) => o.visible);
       for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) {
         const ray = game.pointer.ray(((i + 0.5) / 24) * 2 - 1, ((j + 0.5) / 24) * 2 - 1);
         const hit = r.cast(meshes, ray);
@@ -71,7 +71,7 @@ const PLACES = {
   bed: { eye: [-80, 20, 232], at: [-40, -20, 40] },
   window: { eye: [-60, 34, 20], at: [-125, 26, 20] },
   floor: { eye: [40, -20, 120], at: [80, -50, 20] },
-  mirror: { eye: [50, 40, 110], at: [55, 20, 205] },
+  mirror: { eye: [40, 40, 110], at: [30, 0, 205] },
   corner: { eye: [88, 140, 196], at: [-60, -40, 20] },
   door: { eye: [80, 140, -30], at: [-50, -45, 200] },
 };
@@ -100,7 +100,7 @@ for (const size of [[1280, 800], [390, 844]]) {
             }
             return out;
           };
-          const names = ['bed', 'nightstand', 'wardrobe', 'radiator', 'desk'];
+          const names = ['bed', 'nightstand', 'wardrobe', 'trunk', 'radiator', 'desk'];
           return { plan, boxes: Object.fromEntries(names.map((name) => [name, box(group.getObjectByName(name))])), far: game.camera.far, rooms: game.world.children.filter((o) => o === group).length };
         });
         const { minX, maxX, minZ, maxZ, floorY, topY, furniture } = s.plan;
@@ -203,7 +203,7 @@ for (const size of [[1280, 800], [390, 844]]) {
           try { room.lights.get('sun'); } catch { unknown = true; }
           return { ...out, log, unknown, names: room.lights.names };
         });
-        assert.deepEqual(s.names, ['bulb', 'lamp', 'daylight']);
+        assert.deepEqual(s.names, ['bulb', 'lamp', 'daylight', 'nightstand']);
         assert.deepEqual(s.again, s.both);
         for (const v of [s.both, s.lampOnly, s.none, s.bulbOnly]) assert.deepEqual([v.lights, v.lamp], [v.state, v.lights.lamp]);
         assert(s.both.pool > s.bulbOnly.pool + 25 && s.lampOnly.pool > s.none.pool + 25, JSON.stringify(s));
@@ -230,7 +230,7 @@ for (const size of [[1280, 800], [390, 844]]) {
           out.reset = room.lights.state();
           return out;
         });
-        assert.deepEqual(s, { changed: 0, rooms: 1, things: 0, lights: { bulb: false, lamp: false, daylight: true }, reset: { bulb: true, lamp: true, daylight: true } });
+        assert.deepEqual(s, { changed: 0, rooms: 1, things: 0, lights: { bulb: false, lamp: false, daylight: true, nightstand: true }, reset: { bulb: true, lamp: true, daylight: true, nightstand: true } });
       });
 
       await check(say('another place: the room moves so that it becomes the origin, spots and lights with it'), async () => {
@@ -257,11 +257,11 @@ for (const size of [[1280, 800], [390, 844]]) {
           return g((game) => [game.room.lights.state(), game.room.group.getObjectByName('bulb-light').intensity > 0]);
         };
         await g((game) => game.room.lights.set('bulb', false));
-        assert.deepEqual(await open(''), [{ bulb: false, lamp: true, daylight: true }, false]);
-        assert.deepEqual(await open('&bulb=1&lamp=0'), [{ bulb: true, lamp: false, daylight: true }, true]);
+        assert.deepEqual(await open(''), [{ bulb: false, lamp: true, daylight: true, nightstand: true }, false]);
+        assert.deepEqual(await open('&bulb=1&lamp=0'), [{ bulb: true, lamp: false, daylight: true, nightstand: true }, true]);
         await open('');
         await g((game) => (game.reset.scene(), null));
-        assert.deepEqual(await open(''), [{ bulb: true, lamp: true, daylight: true }, true]);
+        assert.deepEqual(await open(''), [{ bulb: true, lamp: true, daylight: true, nightstand: true }, true]);
         await g(install);
       });
     }

@@ -22,6 +22,8 @@ const STEPS = 6; // in a bar
 /** The crank: its knob goes around this far from the shaft, this far out from the middle of the box, cm. */
 const CRANK = { reach: 1.9, out: 5.2 };
 const CLICKS = 8; // of the ratchet in a turn
+/** Where a finger finds it: the middle of the crank, whichever way it stands, and how far around, cm. */
+const TOUCH = { out: 4.6, around: 2.5 };
 
 const F = 77; // the F two octaves over the middle C's neighbour, in half tones (MIDI)
 const SCALE = [0, 2, 4, 5, 7, 9, 11];
@@ -101,6 +103,7 @@ function buildMusicBox() {
   );
 
   const body = group(box, drum, crank);
+  body.userData.crank = crank;
   body.userData.show = ({ drum: turned = 0, crank: wound = 0.6, side = -1 }) => {
     drum.rotation.x = turned;
     crank.rotation.set(wound, side < 0 ? Math.PI : 0, 0);
@@ -122,7 +125,41 @@ function behave(game, it) {
   let clicks = 0;
   /** Which side the crank is on: −1 left. */
   let side = -1;
+  /** A finger stopped the crank: the spring waits. */
+  let stopped = false;
+  // For the checks and to show someone: ?musicbox=stopped, wound and stopped, until it is touched, or a reset.
+  let asked = new URLSearchParams(location.search).get('musicbox') === 'stopped';
+  let started = false;
   const point = new THREE.Vector3();
+  const middle = new THREE.Sphere(new THREE.Vector3(), TOUCH.around);
+
+  /** The crank as a thing to touch: it stops the tune, and lets it go on. Not for the hand that holds the box. */
+  const handle = {
+    id: 'crank',
+    kind: 'fixture',
+    nameKey: 'object.crank',
+    object3D: it.body.userData.crank,
+    pickRadius: TOUCH.around,
+    pickCenter(target) {
+      it.object3D.updateMatrixWorld(true);
+      return it.body.localToWorld(target.set(side * TOUCH.out, 0, 0));
+    },
+    surfacePoint(ray, target) {
+      it.object3D.updateMatrixWorld(true);
+      return it.body.localToWorld(target.set(side * CRANK.out, CRANK.reach * Math.cos(crank), CRANK.reach * Math.sin(crank)));
+    },
+    meets(ray) {
+      if (!wound || turning > 0 || it.falling || it.heldBy.some((hand) => ['both', hand].includes(game.controls?.effectiveMode))) return false;
+      handle.pickCenter(middle.center);
+      return ray.intersectsSphere(middle);
+    },
+    grab: null,
+    touch: { poke: true, stroke: false, press: false },
+    onPoke() {
+      stopped = !stopped;
+      say(stopped ? 'stop' : 'go');
+    },
+  };
 
   const muffled = () => it.slot === 'pillow.under';
   const say = (what, more) => game.events.emit('act', { id: it.id, what, ...more });
@@ -142,6 +179,7 @@ function behave(game, it) {
 
   function wind(dt) {
     turning = Math.max(0, turning - dt);
+    stopped = false;
     // It takes the hand a moment to get there.
     if (WIND.time - turning > 0.25 || clicks) {
       const part = (dt / (WIND.time - 0.25)) * WIND.turns;
@@ -158,7 +196,7 @@ function behave(game, it) {
 
   function play(dt) {
     const pace = paceAt(wound);
-    if (!pace) return;
+    if (!pace || stopped) return;
     const before = at;
     at += pace * PACE.full * dt;
     wound = Math.max(0, wound - (pace * dt) / RUNS);
@@ -171,13 +209,23 @@ function behave(game, it) {
     at %= tune.length * 1000;
   }
 
+  function begin() {
+    started = true;
+    if (!asked) return;
+    asked = false;
+    wound = Math.max(wound, 0.6);
+    stopped = true;
+  }
+
   return {
     held(dt) {
+      begin();
       side = it.heldBy[0] === 'left' ? 1 : -1;
       if (turning > 0) wind(dt);
       else play(dt);
     },
     idle(dt) {
+      begin();
       if (helper) stopWinding();
       play(dt);
     },
@@ -185,6 +233,11 @@ function behave(game, it) {
     actionKey: 'action.wind',
     /** The other hand comes and winds it; again while it does: on it goes. */
     action({ sides }) {
+      if (stopped) {
+        stopped = false;
+        say('go');
+        if (wound > 0.985) return;
+      }
       if (wound > 0.985) return;
       if (helper) {
         turning = Math.min(turning + WIND.time - 0.25, 2 * WIND.time);
@@ -202,15 +255,21 @@ function behave(game, it) {
     },
     lay(own) {
       stopWinding();
+      if (started) asked = false;
       wound = Number.isFinite(own?.wound) ? clamp(own.wound) : 0;
       at = Number.isFinite(own?.at) ? own.at : 0;
       side = own?.side === 1 ? 1 : -1;
+      stopped = !!own?.stopped && wound > 0;
+      if (!game.interactables.get(handle.id)) game.interactables.add(handle);
     },
-    save: () => ({ wound, at, side }),
+    gone: () => void game.interactables.remove(handle.id),
+    save: () => ({ wound, at, side, ...(stopped && { stopped }) }),
     view: () => ({ drum, crank, side }),
     thing: {
+      /** Its crank comes before it. */
+      meets: (ray) => !handle.meets(ray),
       /** While it plays: { pace: 0..1, how fast, at: where in the bar, 0..1, muffled }, else null. For who listens. */
-      playing: () => (wound > 0 && turning === 0 ? { pace: paceAt(wound), at: (at % STEPS) / STEPS, bar: Math.floor(at / STEPS), muffled: muffled() } : null),
+      playing: () => (wound > 0 && turning === 0 && !stopped ? { pace: paceAt(wound), at: (at % STEPS) / STEPS, bar: Math.floor(at / STEPS), muffled: muffled() } : null),
     },
   };
 }

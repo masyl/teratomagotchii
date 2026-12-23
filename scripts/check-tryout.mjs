@@ -3,23 +3,28 @@
  * Objects whose own place is not built yet, tried on the desk (ARCHITECTURE §9.5): `spawn=…`, the list in the debug panel, no room,
  * the saved game, both resets. Every package real, at both sizes.
  *
- * It runs with two stand-ins in the place of the objects of the bed, made of the builders of the desk's objects.
+ * It runs with two stand-ins in the place of the objects of the bed, made of the builders of the desk's objects;
+ * then with a long list of them, for the panel.
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 import { installOverlap } from './lib/overlap.mjs';
 
 const passed = (what, note) => console.log(`ok  ${what}${note ? `  ${JSON.stringify(note)}` : ''}`);
-const DESK = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl'];
+const DESK = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar'];
 const ui = (name) => `[data-ui="${name}"]`;
-const STAND_INS = `
+/** As many more as make a list longer than it will get. */
+const LONG = 14;
+const standIns = (many) => `
 import { buildSponge, buildTowel } from './builders.js';
-const thing = (id, build, desk) => ({
-  id, nameKey: 'object.towel', category: 'comfort', home: 'bed', desk, build,
+const NAMES = ['camera', 'controller-2', 'bottle', 'ball', 'plate'];
+const thing = (id, build, desk, name = 'towel') => ({
+  id, nameKey: 'object.' + name, category: 'comfort', home: 'attic', desk, build,
   grab: { hands: 'one', pose: { one: 'grip' }, hold: { one: { offset: [-3, 3, -4], rotation: [90, 0, 0] } } },
   pickRadius: 5, rest: 2.2, footprint: { half: [5.6, 3.6] }, tip: null, tipRadius: 0, needs: null, takes: null, gives: null, use: null,
 });
-export const BED_DEFS = [thing('one', buildSponge, { x: 0, z: 11 }), thing('two', buildTowel, { x: 14, z: 0 })];
+export const BED_DEFS = [thing('one', buildSponge, { x: 0, z: 11 }), thing('two', buildTowel, { x: 14, z: 0 }),
+  ...Array.from({ length: ${many} }, (_, i) => thing('more-' + i, buildSponge, { x: 0, z: 0 }, NAMES[i % NAMES.length]))];
 `;
 
 async function suite(size) {
@@ -45,11 +50,12 @@ async function suite(size) {
     await h.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   };
   try {
-    await h.page.route('**/src/objects/bed.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: STAND_INS }));
+    let many = 0;
+    await h.page.route('**/src/objects/bed.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: standIns(many) }));
     await open('&fresh=1');
     let s = await read();
     const [a, b] = Object.keys(s.toTry);
-    assert.deepEqual([s.here, s.things, Object.values(s.toTry).some(Boolean)], [DESK, 6, false], JSON.stringify(s));
+    assert.deepEqual([s.here, s.things, Object.values(s.toTry).some(Boolean)], [DESK, DESK.length, false], JSON.stringify(s));
     passed(`${tag}: at the start none of them is there`, Object.keys(s.toTry));
 
     // From the address.
@@ -75,7 +81,7 @@ async function suite(size) {
     await h.shot(`tryout-panel${suffix}`);
     await click(`spawn-${a}`);
     s = await read();
-    assert.deepEqual([s.here, s.things, await h.page.getAttribute(ui(`spawn-${a}`), 'aria-pressed')], [[...DESK, b], 7, 'false']);
+    assert.deepEqual([s.here, s.things, await h.page.getAttribute(ui(`spawn-${a}`), 'aria-pressed')], [[...DESK, b], DESK.length + 1, 'false']);
     await click(`spawn-${a}`);
     await h.page.keyboard.press('h');
     passed(`${tag}: the debug panel puts them there and takes them away`);
@@ -103,7 +109,7 @@ async function suite(size) {
     assert(homes < 0.01, `the desk's own things are back: ${homes}`);
     await h.game((game) => (game.reset.gotchii(), game.time.advance(1)));
     s = await read();
-    assert.deepEqual([s.here.length, s.faults], [8, []]);
+    assert.deepEqual([s.here.length, s.faults], [9, []]);
     passed(`${tag}: a reload keeps them where they were left; both resets keep them there`);
 
     // Held while it is taken away; an unknown one; no room.
@@ -134,6 +140,31 @@ async function suite(size) {
     assert.doesNotMatch(await h.page.locator(ui('debug')).innerText(), /No room left/);
     await h.page.keyboard.press('h');
     passed(`${tag}: taken away out of the hand; an unknown name and a full desk do nothing`);
+
+    // A long list stays inside the panel, in both languages: every button whole, none over another, nothing to scroll sideways.
+    many = LONG;
+    for (const lang of ['en', 'fr']) {
+      await open(`&fresh=1&lang=${lang}&hud=1`);
+      await h.page.locator(ui('spawn-one')).scrollIntoViewIfNeeded();
+      await h.shot(`tryout-long-${lang}${suffix}`);
+      const row = await h.page.evaluate(() => {
+        const box = (el) => el.getBoundingClientRect();
+        const scroll = document.querySelector('[data-ui="debug"] .scroll');
+        const { paddingLeft, paddingRight } = getComputedStyle(scroll);
+        const [left, right] = [box(scroll).left + parseFloat(paddingLeft), box(scroll).left + scroll.clientWidth - parseFloat(paddingRight)];
+        const buttons = [...scroll.querySelectorAll('[data-ui^="spawn-"]')];
+        const boxes = buttons.map(box);
+        return {
+          count: buttons.length,
+          out: buttons.filter((el, i) => boxes[i].left < left - 0.5 || boxes[i].right > right + 0.5 || el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent),
+          over: boxes.some((a, i) => boxes.some((b, k) => k > i && a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5)),
+          sideways: scroll.scrollWidth > scroll.clientWidth,
+        };
+      });
+      assert(row.count >= LONG + 2, JSON.stringify(row));
+      assert.deepEqual([row.out, row.over, row.sideways], [[], false, false], JSON.stringify(row));
+    }
+    passed(`${tag}: a long list stays inside the panel`);
   } catch (err) {
     h.errors.push(err.stack);
   } finally {

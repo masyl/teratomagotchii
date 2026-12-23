@@ -20,7 +20,6 @@ export const desk = {
   },
   /** Never seen from inside the room. */
   background: '#17131f',
-  handLight: { direction: [0.06, 0.9, 0.42] },
   /** What can be touched there besides Gotchii and the objects. The radio's touch opens its close-up (closeups/defs/radio.js). */
   fixtures: ({ fixture, room, part: { lamp, radio } }) => [
     fixture({ id: 'lamp', nameKey: 'object.lamp', part: lamp.head, ...LAMP_HEAD, outlined: lamp.group, onPoke: () => room.lights.set('lamp', !room.lights.get('lamp')) }),
@@ -55,6 +54,7 @@ export const desk = {
     brush: [13.3, 0, 13.2],
     spoon: [30.4, 0, 3.7],
     bowl: [30.4, 0, -13.4],
+    jar: [-15.2, 0, -17.2],
   },
   /** Where the right hand lies when nobody drives it; x is mirrored for the left. */
   rest: [22, 3, 16],
@@ -69,6 +69,7 @@ export const desk = {
       brush: [9.5, 0, 13.2],
       spoon: [15.2, 0, -0.1],
       bowl: [15.2, 0, -17.2],
+      jar: [26.6, 0, -21],
     },
     rest: [10, 3, 22],
   },

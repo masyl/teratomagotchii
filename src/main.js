@@ -92,6 +92,7 @@ async function boot(game, canvas) {
   game.story = createStory(game);
   await game.store.restore();
   game.room.refresh(); // for the time that was saved
+  if (game.settings.get('look')) game.scenes.look(game.settings.get('look'), { duration: 0 }).catch((err) => console.warn(`[ttg] ${err.message}`));
   if (game.settings.get('closeup')) game.closeups.open(game.settings.get('closeup'));
   new ResizeObserver(() => game.pipeline.resize()).observe(canvas);
 }

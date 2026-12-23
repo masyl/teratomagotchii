@@ -440,7 +440,7 @@ try {
       out.push(mode());
       g.controls.drop('all');
       out.push(mode());
-      g.controls.forceMode(null);
+      g.controls.forceMode(null, 'story');
       return [...out, mode()];
     });
     assert.deepEqual(seen, [['left', 'story'], ['both', 'grab:basin'], ['left', 'story'], ['right', null]]);

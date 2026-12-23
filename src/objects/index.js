@@ -2,9 +2,13 @@ import * as THREE from 'three';
 import { clamp, damp } from '../util/math.js';
 import { BED_DEFS } from './bed.js';
 import { MOTION, OBJECT_DEFS } from './defs.js';
+import { createTufts } from './tufts.js';
 import { createDrips } from './Drips.js';
 import { FLOOR_DEFS } from './floor.js';
+import { CANDIES, JAR } from './jar.js';
 import { MIRROR_DEFS } from './mirror.js';
+import { createTravel } from './travel.js';
+import { WINDOW_DEFS } from './window.js';
 
 /**
  * The care objects (ARCHITECTURE §9.2 to §9.4). The grab system owns a held object's transform; here
@@ -19,6 +23,7 @@ const TRIED_AT = 'desk';
 export function createObjects(game) {
   const { scenes, interactables, world, events, placement, slots } = game;
   const drips = createDrips(game);
+  const tufts = createTufts(game);
   let time = 0;
 
   const _v = new THREE.Vector3();
@@ -32,7 +37,7 @@ export function createObjects(game) {
   const _plane = new THREE.Plane();
 
   /** Every object there is, and those that are here: each place has its own. One whose place is not built yet is here only when it is tried on the desk (§9.5). */
-  const catalog = [...OBJECT_DEFS, ...BED_DEFS, ...FLOOR_DEFS, ...MIRROR_DEFS].map(createObject);
+  const catalog = [...OBJECT_DEFS, JAR, ...BED_DEFS, ...FLOOR_DEFS, ...MIRROR_DEFS, ...WINDOW_DEFS, ...CANDIES].map(createObject);
   const list = [];
   /** Things that another one made (`def.made`: photos) and that found no room: thing → its saved entry. Tried again at the next load or reset. */
   const away = new Map();
@@ -42,10 +47,13 @@ export function createObjects(game) {
   /** The scene says where it goes. */
   const isListed = (it) => it.id in scenes.current.spawns;
   /** What another thing makes (`def.made`) belongs nowhere: it is where it was left. */
-  const isHome = (it) => !it.def.made && (isListed(it) || it.def.home === scenes.current.id);
+  const isHome = (it) => !it.def.made && !it.def.of && (isListed(it) || it.def.home === scenes.current.id);
   /** Its own place is not built yet: then it can be tried on the desk. */
-  const isHomeless = (it) => !it.def.made && !scenes.list().includes(it.def.home);
+  const isHomeless = (it) => !it.def.made && !it.def.of && !scenes.list().includes(it.def.home);
   const isTried = (it) => scenes.current.id === TRIED_AT && isHomeless(it) && !isHome(it);
+  /** A piece of another thing (a candy of the jar): in that thing, or out on its own at the same place. */
+  const isPiece = (it) => !!it.def.of;
+  const travel = createTravel({ scenes, slots, list, kept: () => kept, isHome, triedAt: TRIED_AT });
   for (const it of catalog) if (isHome(it)) appear(it);
 
   function createObject(def) {
@@ -69,6 +77,8 @@ export function createObjects(game) {
         return object3D.localToWorld(target.fromArray(pick.at));
       },
       grab: { forceMode: null, depthBias: 0, ...def.grab },
+      /** In a hand it goes along to another place (§10); a piece of another thing does not. */
+      travels: !def.of,
       touch: null,
       footprint: { middle: def.rest, ...def.footprint },
       /** Where it lies, or is on its way to: { x, z, yaw }; null when it is nowhere on the grid. */
@@ -94,6 +104,8 @@ export function createObjects(game) {
       onGrab: () => {
         it.lastTip = null;
         it.pulledFrom = def.startles ? slots.hostOf(it) : null;
+        const { says } = slots.fitOf(it, it.slot) ?? {};
+        if (says) events.emit('act', { id: it.id, what: says.out });
         // Taken out of the water or the mush, it comes out as it does after a dip.
         it.dipped = !!it.slot && inContent(it);
         it.slot = null;
@@ -156,26 +168,55 @@ export function createObjects(game) {
     else guest.stepOff();
   }
 
-  /** Whether one that can be tried is on the desk, seen from anywhere. */
-  const isOnDesk = (it) => (scenes.current.id === TRIED_AT ? list.includes(it) : !!kept[TRIED_AT]?.[it.id]);
+  /** Back to where it belongs, as at the start: it finds no room here. One that is only tried here is gone. */
+  function sendHome(it) {
+    tellHome(it);
+    vanish(it);
+    waitOnDesk(it);
+  }
+
+  /** It was carried here, and goes back by itself: the player is told where to. */
+  function tellHome(it) {
+    if (travel.isCarried(it)) events.emit('home', { id: it.id, nameKey: it.nameKey, to: travel.placeOf(it) });
+  }
+
+  /** One whose own place is not built yet waits on the desk, when that is not here. */
+  function waitOnDesk(it) {
+    if (isHomeless(it) && scenes.current.id !== TRIED_AT) (kept[TRIED_AT] ??= {})[it.id] ??= { spot: null, flags: {}, charge: 0 };
+  }
+
+  /** Whether one that can be tried is on the desk, or was carried from there, seen from anywhere. */
+  const isOut = (it) => list.includes(it) || travel.elsewhere(it) || !!kept[TRIED_AT]?.[it.id];
 
   /** Put an object whose own place is not built yet on the desk → whether there was room for it. From elsewhere: it is there when the player is back. */
   function spawn(id) {
     const it = catalog.find((it) => it.id === id);
+    if (it && isHomeless(it) && isOut(it)) return true;
     if (it && scenes.current.id !== TRIED_AT && isHomeless(it)) {
-      (kept[TRIED_AT] ??= {})[id] ??= { spot: null, flags: {}, charge: 0 };
+      waitOnDesk(it);
       return true;
     }
     if (!it || !isTried(it)) return false;
-    if (list.includes(it)) return true;
     appear(it);
     arrange(new Map([[it, home(it)]]));
     return list.includes(it);
   }
 
+  /** A piece comes out of its thing at `at`, world, and moves by itself from there → it, or null. */
+  function emerge(id, at) {
+    const it = catalog.find((it) => it.id === id);
+    if (!it || !isPiece(it) || list.includes(it)) return null;
+    appear(it);
+    it.object3D.position.copy(at);
+    it.object3D.quaternion.identity();
+    it.body.quaternion.identity();
+    Object.assign(it, { spot: null, slot: null, moved: true, lying: false, falling: true, hops: false, fall: 0, yaw: 0 });
+    return it;
+  }
+
   function unspawn(id) {
     if (catalog.find((it) => it.id === id)?.def.made) return;
-    if (scenes.current.id !== TRIED_AT) delete kept[TRIED_AT]?.[id];
+    for (const [place, things] of Object.entries(kept)) if (place === TRIED_AT || things[id]?.carried) delete things[id];
     const it = get(id);
     if (it && !isHome(it)) vanish(it);
   }
@@ -299,12 +340,16 @@ export function createObjects(game) {
     it.falling = false;
     it.fall = 0;
     if (!inContent(it)) {
-      events.emit('land', { id, speed });
+      const { says } = slots.fitOf(it, it.slot) ?? {};
+      if (says) events.emit('act', { id, what: says.in });
+      else events.emit('land', { id, speed });
       return;
     }
     if (it.def.takes) fill(it);
-    if (!it.dipped) events.emit('dip', { id, into: slots.hostOf(it).id, dipped: true, speed });
+    const host = slots.hostOf(it);
+    if (!it.dipped) events.emit('dip', { id, into: host.id, dipped: true, speed });
     it.dipped = true;
+    if (it.def.of === host.id) host.own.receive(it);
   }
 
   function fill(it) {
@@ -321,8 +366,8 @@ export function createObjects(game) {
     const pile = pileFor(it);
     if (pile) it.slot = pile;
     else if (it.def.made) putAway(it, { x: it.object3D.position.x, z: it.object3D.position.z, own: it.own.save?.() });
-    else if (isListed(it)) reset(); // no room at all
-    else vanish(it);
+    else if (isListed(it)) reset({ keep: true }); // no room at all
+    else sendHome(it);
   }
 
   /** Down onto its place, turning upright on the way; over what stands between, not through it. */
@@ -382,8 +427,9 @@ export function createObjects(game) {
       const near = tip.distanceTo(gotchii.mouthWorld(_mouth)) < def.use.reach;
       // One offer each time it comes near: when he takes nothing (inside-out) the spoon stays full.
       if (near && !it.offered && gotchii.applyCare({ kind: 'feed', amount: def.use.amount, point: _mouth.clone(), tool: it.id, speed: it.speed }) > 0) {
-        flags[def.needs] = false;
+        if (def.needs) flags[def.needs] = false;
         it.charge = 0;
+        it.own.used?.();
       }
       it.offered = near;
       return;
@@ -391,7 +437,7 @@ export function createObjects(game) {
     if (it.speed < MOTION.rubSpeed) return;
     const contact = gotchii.contact(tip, def.tipRadius);
     if (!contact || (def.use.zone && contact.zone !== def.use.zone)) return;
-    gotchii.applyCare({ kind: def.use.kind, amount: def.use.rate * dt, point: contact.point, tool: it.id, speed: it.speed });
+    gotchii.applyCare({ kind: def.use.kind, amount: def.use.rate * dt, point: contact.point, tool: it.id, speed: it.speed, ...it.own.how?.() });
     if (!def.use.lasts) return;
     it.charge = Math.max(0, it.charge - dt / def.use.lasts);
     if (it.charge === 0) flags[def.needs] = false;
@@ -446,11 +492,30 @@ export function createObjects(game) {
     });
   }
 
-  /** Everything of this place back where it was at the start; Gotchii goes back to his too when he sits on one of them. */
-  function reset() {
-    for (const it of list) for (const side of [...it.heldBy]) game.controls?.drop(side, { force: true });
-    for (const it of catalog) if (isHome(it) && !list.includes(it)) appear(it); // one that found no room before
-    const free = list.filter((it) => !it.heldBy.length); // else the grab system still has it
+  /**
+   * Everything of this place back where it was at the start, from wherever it was carried to, and what was carried here back to its own
+   * place; Gotchii goes back to his too when he sits on one of them. `keep`, when things find no room: what the hands hold stays there, and what is elsewhere too.
+   */
+  function reset({ keep = false } = {}) {
+    if (!keep) for (const it of list) for (const side of [...it.heldBy]) game.controls?.drop(side, { force: true });
+    const along = travel.along({ worn: keep });
+    for (const it of [...list]) {
+      if (!travel.isCarried(it) || along.has(it)) continue;
+      for (const guest of slots.guests(it)) if (guest.kind === 'object') guest.slot = null; // each gets its place below
+      if (keep) tellHome(it);
+      remove(it);
+      waitOnDesk(it);
+    }
+    // What does not outlast a reset (`def.swept`).
+    if (!keep) for (const { id, def } of [...list]) if (def.swept) discard(id);
+    // The pieces are back in their things.
+    for (const it of [...list]) if (isPiece(it) && !along.has(it)) vanish(it);
+    for (const it of list) if (!along.has(it)) it.own.prepare?.();
+    const back = keep ? [] : travel.recall(catalog);
+    for (const things of Object.values(kept)) for (const it of catalog) if (back.includes(it.def.of)) delete things[it.id];
+    // Those too that found no room before.
+    for (const it of catalog) if (((isHome(it) && !travel.elsewhere(it)) || back.includes(it.id)) && !list.includes(it)) appear(it);
+    const free = list.filter((it) => !it.heldBy.length && !along.has(it)); // else the grab system still has it
     const homes = new Map(free.map((it) => [it, home(it)]));
     for (const [it, { spot: [x, z, yaw], own }] of away) {
       appear(it);
@@ -482,7 +547,10 @@ export function createObjects(game) {
    * is `late`. → false when one found no room; one that the scene gives no place is not there then instead.
    */
   function arrange(places) {
-    for (const it of places.keys()) it.spot = it.slot = null;
+    for (const [it, { own }] of places) {
+      it.spot = it.slot = null;
+      it.own.prepare?.(own);
+    }
     const area = (it) => it.footprint.half[0] * it.footprint.half[1];
     const waiting = [];
     const seated = [];
@@ -498,10 +566,13 @@ export function createObjects(game) {
     }
     let fits = true;
     while (seated.length) {
-      // A host before what sits in it.
-      const first = seated.findIndex(([, { slot }]) => !seated.some(([host]) => slot.startsWith(`${host.id}.`)));
+      // A host before what sits in it, and what has room now before what finds it only then: the sock before the bottle in it.
+      const ready = seated.map(([, { slot }]) => !seated.some(([host]) => slot.startsWith(`${host.id}.`)));
+      const open = seated.findIndex(([it, { slot }], i) => ready[i] && slots.open(it, slot));
+      const first = open < 0 ? ready.indexOf(true) : open;
       const [[it, place]] = seated.splice(Math.max(0, first), 1);
-      if (slots.open(it, place.slot)) put(it, place, { slot: place.slot }, true);
+      if (it.def.of && place.slot.startsWith(`${it.def.of}.`)) vanish(it); // on its way back in
+      else if (slots.open(it, place.slot)) put(it, place, { slot: place.slot }, true);
       else waiting.push([it, place]);
     }
     for (const [it, place] of waiting.sort(([, a], [, b]) => !!a.late - !!b.late)) {
@@ -511,7 +582,7 @@ export function createObjects(game) {
       else if (it.def.made) putAway(it, place);
       else if (under(it, place)) continue;
       else if (isListed(it)) fits = false;
-      else vanish(it);
+      else sendHome(it);
     }
     return fits;
   }
@@ -545,7 +616,7 @@ export function createObjects(game) {
     const him = interactables.get('gotchii');
     const places = new Map();
     for (const it of list) if (placement.clash(it, placement.standing(it), him)) places.set(it, { ...it.spot, moved: true, flags: { ...it.flags }, charge: it.charge, own: it.own.save?.() });
-    if (places.size && !arrange(places)) reset();
+    if (places.size && !arrange(places)) reset({ keep: true });
   }
 
   /** What is kept of it: a thing in the hand is kept as lying near where it is, one in the air where it goes. */
@@ -554,21 +625,23 @@ export function createObjects(game) {
     const held = it.heldBy.length > 0;
     const spot = held || !it.spot ? [x, z, pointing(it)] : [it.spot.x, it.spot.z, it.spot.yaw];
     // Never moved: its place may be another one on another screen. In a slot: that, and where it is, should the slot be gone.
-    return { spot: held || it.moved || !isListed(it) ? spot : null, ...(it.slot && { slot: it.slot }), flags: { ...it.flags }, charge: it.charge, ...(it.own.save && { own: it.own.save() }) };
+    return { spot: held || it.moved || !isListed(it) ? spot : null, ...(it.slot && { slot: it.slot }), flags: { ...it.flags }, charge: it.charge, ...(it.own.save && { own: it.own.save() }), ...(travel.isCarried(it) && { carried: true }) };
   }
 
   const savedList = () => Object.fromEntries([...list.map((it) => [it.id, saved(it)]), ...[...away].map(([it, entry]) => [it.id, entry])]);
 
-  /** The things of this place as `data` says (thing id → what `saved` gave), those it does not know as at the start. */
+  /** The things of this place as `data` says (thing id → what `saved` gave), those it does not know as at the start. What the hands brought stays in them. */
   function settle(data) {
     away.clear();
-    for (const it of catalog) if ((isHome(it) || (data[it.id] && (isTried(it) || it.def.made))) && !list.includes(it)) appear(it);
-    const places = new Map(list.map((it) => {
+    const along = travel.along();
+    for (const it of [...list]) if (!along.has(it) && travel.elsewhere(it)) remove(it);
+    for (const it of catalog) if (((isHome(it) && !travel.elsewhere(it)) || (data[it.id] && (isTried(it) || it.def.made || isPiece(it) || data[it.id].carried))) && !list.includes(it)) appear(it);
+    const places = new Map(list.filter((it) => !along.has(it)).map((it) => {
       const { spot, slot, flags, charge, own } = data[it.id] ?? {};
       const place = spot ? { x: spot[0], z: spot[1], yaw: spot[2], slot, moved: true } : home(it);
       return [it, { ...place, flags, charge: clamp(charge ?? 0), own }];
     }));
-    if (!arrange(places)) reset();
+    if (!arrange(places)) reset({ keep: true });
   }
 
   /** What was kept of the place we are at. */
@@ -578,18 +651,30 @@ export function createObjects(game) {
     return data;
   }
 
-  // Gotchii goes with the player, the things stay: what is on him or under his blanket is left where he sat.
+  // Gotchii goes with the player, and so does what the hands hold, with what sits in it. The rest stays: what is on him or under his blanket is left where he sat.
+  // But for what he wears: it stays on him.
+  let left = false;
   events.on('scene:leave', ({ id }) => {
     const him = interactables.get('gotchii');
+    const along = travel.along();
     const data = savedList();
     for (const it of list) if (him && slots.hosts(it).includes(him)) delete data[it.id].slot;
+    // Its pieces that lie about are in it again.
+    for (const it of list) if (along.has(it) || [...along].some((host) => host.id === it.def.of)) delete data[it.id];
     kept[id] = data;
     away.clear();
-    for (const it of [...list]) remove(it);
+    for (const it of [...list]) if (!along.has(it)) remove(it);
+    for (const it of along) {
+      Object.assign(it, { lastTip: null, speed: 0, pulledFrom: null });
+      it.own.cut?.();
+    }
+    left = true;
   });
   // He sits there already. (After a cut to the same place nothing was put away.)
   events.on('scene', () => {
-    if (!list.length) settle(takeKept());
+    if (!left) return;
+    left = false;
+    settle(takeKept());
   });
 
   reset();
@@ -617,18 +702,26 @@ export function createObjects(game) {
   return {
     list,
     get,
-    reset,
+    reset() {
+      reset();
+      tufts.reset();
+    },
+    /** Cut hair on the table (tufts.js). */
+    tufts,
     makeRoom,
     spawn,
     unspawn,
+    emerge,
     stock,
     produce,
     setAside,
     discard,
     /** The objects whose own place is not built yet, and whether each is on the desk to be tried: [{ id, nameKey, here }]. */
     get toTry() {
-      return catalog.filter(isHomeless).map((it) => ({ id: it.id, nameKey: it.nameKey, here: isOnDesk(it) }));
+      return catalog.filter(isHomeless).map((it) => ({ id: it.id, nameKey: it.nameKey, here: isOut(it) }));
     },
+    /** What lies at a place that is not its own, wherever that is, but for what the hands hold: [{ id, nameKey, at }]. */
+    away: () => travel.away(catalog),
     state: () =>
       list.map((it) => ({ id: it.id, position: it.object3D.position.toArray(), heldBy: [...it.heldBy], slot: it.slot, flags: { ...it.flags } })),
     update(dt) {
@@ -643,11 +736,12 @@ export function createObjects(game) {
       // A slot that is shut lets its guest go: while Gotchii turns, he gives no hold to what lies over him.
       for (const it of [...list]) if (it.slot && !slots.open(it, it.slot)) slipOff(it);
       // After their hosts, which may be on their way too.
-      for (const it of list) {
+      for (const it of [...list]) {
         if (it.slot) sit(it, dt);
         show(it);
       }
       drips.update(dt);
+      tufts.update(dt);
     },
   };
 }

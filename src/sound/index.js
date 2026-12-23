@@ -64,7 +64,7 @@ export function createSound(game) {
     /** The radio on the desk (radio/index.js). */
     radio: createRadio(game, () => apply()),
     /** Somebody who walks around the house every few minutes (footsteps.js). */
-    footsteps: createFootsteps(settings, { allowed, apply: () => apply(), changed: () => changed('footsteps', sound.footsteps.on) }),
+    footsteps: createFootsteps(settings, { allowed, apply: () => apply(), changed: () => changed('footsteps', sound.footsteps.on), atDoor: () => !!game.scenes?.current?.def.doorstep, begun: (walk) => events.emit('footsteps', { walk }) }),
     /** Everything that sounds as at the start: no ambience, the radio off, the effects and the footsteps on, the default volume. */
     reset() {
       sound.radio.reset();
@@ -78,6 +78,8 @@ export function createSound(game) {
     peak: () => engine.peak(),
     /** For the checks: the names of the latest effects that were heard, the newest last. */
     played: [],
+    /** For the checks: the latest thunders, the newest last: when their lightning was, and when they come, on the audio clock. */
+    thunders: [],
     /** Nothing to do per frame: the sound runs on the audio clock. */
     update() {},
   };
@@ -92,6 +94,12 @@ export function createSound(game) {
       if (sound.played.length > KEPT) sound.played.shift();
     });
   }
+
+  // A lightning at the window: its thunder, while the storm is heard.
+  events.on('lightning', ({ near, after }) => {
+    const when = engine.cue('storm', 'thunder', after, { near });
+    if (when && sound.thunders.push(when) > KEPT) sound.thunders.shift();
+  });
 
   engine.setVolume(sound.volume);
   engine.setEffects(sound.effects);

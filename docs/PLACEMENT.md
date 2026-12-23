@@ -58,8 +58,10 @@ be watched and enjoyed, and becomes part of play only where a design says so.
   aims that fits the whole footprint.
 - Letting go puts the object there with a short slide. It never lands on something else.
 - In a crowded area the search goes outward to the closest fit.
-- If nothing fits anywhere on the surface, the hand refuses to let go (the refusal that exists).
+- If nothing fits anywhere on the surface, the hand refuses to let go (the refusal that exists). A place right behind Gotchii,
+  where the thing could not be taken again, counts as none.
 - Picking up is the reverse: the nearest object under the hand's aim, as today.
+- What was taken out of a slot goes back there when the surface has no room for it.
 - Objects restored from the saved game, or put back by a reset, go through the same rules.
 
 ## 5. Placement in relation to other objects
@@ -112,11 +114,10 @@ Some pairs have named **slots**. When the hand is near one, the slot wins over t
 
 ## 8. Not decided yet
 
-1. Which objects and moments get staged physics first. The jar of candies is the owner's example
-   and is not yet in the object list of docs/SCENES.md.
-2. Whether a library is used for the staged simulation or a small one is written. The owner asked
-   for no full physics simulation, so the default is the smallest thing that makes a jar of
-   candies look right.
+1. Which objects and moments get staged physics after the jar of candies, the owner's example,
+   which has it.
+2. Whether the staged simulation stays hand-written. The jar runs on a small one of its own, no
+   library: round pieces only. The owner asked for no full physics simulation.
 3. Whether stacking is ever allowed outside slots. Default: no.
 4. Whether hands may push resting objects on purpose (a deliberate shove). Default: no.
 
@@ -129,7 +130,7 @@ One release per line, each live as soon as it works.
 | P.1 | **Released.** The grid, footprints and guided placement on the desk. Nothing piles up. |
 | P.2 | **Released.** Slots between objects, with the hint outline. |
 | P.3 | **Released.** Separation: hands and carried objects no longer pass through things. |
-| P.4 | Staged physics, with one first object to prove it (the jar of candies). |
+| P.4 | **Released.** Staged physics, with one first object to prove it: the jar of candies. |
 
-P.1 to P.3 are live, so each new object of the scene track is built with a footprint and its slots
+P.1 to P.4 are live, so each new object of the scene track is built with a footprint and its slots
 from the start.

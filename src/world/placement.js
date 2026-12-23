@@ -108,18 +108,35 @@ export function createPlacement(game) {
     };
     return blocked(a, b) || blocked(b, a);
   }
+  /** Whether a hand could still point at some part of `a`, with `others` standing there: its middle, or a point toward its rim. */
+  function reachable(a, others) {
+    for (let i = 0; i <= 8; i++) {
+      const out = i && a.r * 0.75;
+      const [side, up] = [Math.cos((i * Math.PI) / 4) * out, Math.sin((i * Math.PI) / 4) * out];
+      ray.direction.set(a.x + side, a.y + up, a.z).sub(ray.origin).normalize();
+      const enters = ({ x, y, z, r }) => {
+        ball.center.set(x, y, z);
+        ball.radius = r;
+        return ray.intersectSphere(ball, front) ? front.distanceTo(ray.origin) : Infinity;
+      };
+      const mine = enters(a);
+      if (mine < Infinity && others.every((other) => enters(other) > mine)) return true;
+    }
+    return false;
+  }
   const ballOf = (it, { x, z }) => ({ x, y: it.footprint.middle ?? 0, z, r: it.footprint.bulk ?? it.pickRadius });
 
   const placement = {
     /**
      * The free place for `it` nearest to (x, z), with all of its footprint on free squares inside `bounds` and in the
      * player's view, neither behind another thing nor before one → { x, z, yaw }, or null when it fits nowhere. The
-     * exact place that is asked for needs no clear view (the scene's own layout), and without a clear one any will do.
-     * Nothing changes.
+     * exact place that is asked for needs no clear view (the scene's own layout). Without a clear one it is one where some part
+     * of it can still be pointed at, and without that any will do. Nothing changes.
+     *   reach  not just any: null when it could not be taken from there again (a hand lays nothing down like that)
      *   also   [{ it, spot }] places that count as taken too
      *   only   (thing) => whether it counts; fixed props always do
      */
-    find(it, { x, z, yaw = 0 }, { also, only } = {}) {
+    find(it, { x, z, yaw = 0 }, { also, only, reach = false } = {}) {
       const { footprint } = it;
       const { grid, taken } = squares({ except: it, also, only });
       const { bounds } = game.scenes.current;
@@ -136,7 +153,7 @@ export function createPlacement(game) {
       });
       for (const place of also ?? []) others.push(ballOf(place.it, place.spot));
       let best = null;
-      let hidden = null; // the best of those that are not in clear view
+      const hidden = []; // those that are not in clear view
       for (const turned of footprint.round || footprint.half[0] === footprint.half[1] ? [0] : [0, 1]) {
         const quarter = footprint.round ? 0 : asked + turned;
         const [w, d] = sizeOf(footprint, cell, Math.abs(quarter));
@@ -155,11 +172,14 @@ export function createPlacement(game) {
             if (!free) continue;
             const place = { far, x: cx, z: cz, quarter, turned };
             if (far < 0.01 || !others.some((other) => hides(ballOf(it, place), other))) best = place;
-            else if (!hidden || far < hidden.far) hidden = place;
+            else hidden.push(place);
           }
         }
       }
-      best ??= hidden;
+      if (!best) {
+        hidden.sort((a, b) => a.far - b.far);
+        best = hidden.find((place) => reachable(ballOf(it, place), others)) ?? (reach ? null : hidden[0]);
+      }
       if (!best) return null;
       const own = footprint.round ? yaw : best.quarter * QUARTER + (best.turned ? 0 : lean(footprint, cell, yaw - asked * QUARTER));
       return { x: best.x, z: best.z, yaw: own };
@@ -188,6 +208,8 @@ export function createPlacement(game) {
 
     squares,
     standing,
+    /** From the middle of a thing to the edge of its squares, cm: along its x, or its z (`axis` 1). */
+    reach: ({ footprint }, axis = 0) => (sizeOf(footprint, surfaceOf(game.scenes.current).cell, 0)[axis] * surfaceOf(game.scenes.current).cell) / 2,
     /** Whether a point of the surface is where things may be put: inside `bounds` and in view. */
     open(x, z) {
       const { bounds } = game.scenes.current;

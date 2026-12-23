@@ -1,11 +1,12 @@
 #!/usr/bin/env bun
 /**
- * The instant camera and its photos (ARCHITECTURE §9.8), every package real, at both sizes: both hands, he is framed, the flash and his
+ * The instant camera and its photos (ARCHITECTURE §9.8), tried on a desk that is the only place (at home it is in check-mirror.mjs), every package real, at both sizes: both hands, he is framed, the flash and his
  * blink, a photo that shows him as he is, how it develops, written on, thrown away, piled, and never lost.
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 import { installOverlap } from './lib/overlap.mjs';
+import { withoutJar } from './lib/withoutJar.mjs';
 
 const passed = (what, note) => console.log(`ok  ${what}${note ? `  ${JSON.stringify(note)}` : ''}`);
 const install = async (game) => {
@@ -82,9 +83,10 @@ const install = async (game) => {
 
 async function suite(size) {
   const tag = size[0] < 500 ? '-390x844' : '';
-  const h = await launch({ query: 'footsteps=0&mode=right', size });
+  const h = await launch({ query: 'footsteps=0&mode=right', size, places: ['desk'] });
   const g = h.game;
   try {
+    await g(withoutJar);
     await g(installOverlap);
     await g(install);
 
@@ -254,6 +256,8 @@ async function suite(size) {
       await h.page.reload();
       await h.page.waitForFunction(() => window.__game?.ready);
       await g((game) => game.ready.then(() => null));
+      await g(withoutJar);
+      if (size[0] < 500) await g((game) => game.store.restore()); // as it was kept, without the jar in between
       await g(installOverlap);
       await g(install);
     };

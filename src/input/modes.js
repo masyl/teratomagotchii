@@ -32,6 +32,8 @@ export function createModes({ settings, events }) {
     force(next, reason = null) {
       if (next && !MODES.includes(next)) throw new Error(`Unknown mode "${next}"`);
       const value = next ? { mode: next, reason } : null;
+      // A thing lets go of its own override only: the other hand may hold one that has its own.
+      if (!value && reason?.startsWith(GRAB) && byGrab?.reason !== reason) return;
       const before = modes.forced;
       if (reason?.startsWith(GRAB)) byGrab = value;
       else byGame = value;

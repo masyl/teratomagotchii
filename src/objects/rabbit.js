@@ -136,6 +136,12 @@ function behave(game, it) {
       if (away() < SEES) game.gotchii.answer();
     },
     idle: () => void (talks = 0),
+    /** At another place at once is no wiggle. */
+    cut() {
+      fresh = true;
+      goes.set(0, 0, 0);
+      pace = 0;
+    },
     release() {
       fresh = true;
       goes.set(0, 0, 0);

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../palette.js';
 import { bar, box, folds, group, panel, place, prism, speckle } from '../scene/parts.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
+import { buildDoor } from './door.js';
 import { DOOR, FURNITURE, ROOM, WALLS, WINDOW } from './plan.js';
 
 /** Four walls, a floor and a ceiling; the window with what is behind it, and the door (ARCHITECTURE §10.1). */
@@ -48,7 +49,7 @@ function wall(name, paper, skirting, { hole, gap } = {}, ...on) {
   const { from, to } = WALLS[name];
   const material = worldMaterial({ map: paper });
   const pieces = hole
-    ? [[from, hole.x[0], floorY, topY], [hole.x[1], to, floorY, topY], [...hole.x, floorY, hole.y[0]], [...hole.x, hole.y[1], topY]]
+    ? [[from, hole.x[0], floorY, topY], [hole.x[1], to, floorY, topY], [...hole.x, floorY, hole.y[0]], [...hole.x, hole.y[1], topY]].filter(([, , low, high]) => high > low)
     : [[from, to, floorY, topY]];
   const boards = gap ? [[from, gap[0]], [gap[1], to]] : [[from, to]];
   return inWall(name, group(
@@ -91,13 +92,13 @@ function floor() {
   return mesh;
 }
 
-/** The window: a deep sill, two sashes, the curtains drawn aside. In the frame of its wall. */
+/** The window: two sashes over a sill (sill.js), the curtains drawn aside. In the frame of its wall. */
 function windowPlace(outside) {
   const { x: [x0, x1], y: [y0, y1], deep } = WINDOW;
   const [w, h, x, y] = [x1 - x0, y1 - y0, (x0 + x1) / 2, (y0 + y1) / 2];
   const white = '#e2dbe2';
   const reveal = '#a8a0b4';
-  const cloth = (height) => folds({ width: 24, height, count: 5, depth: 3, flare: 1.05 }, speckle('#4d7f83', [['#437277', 14, 1, 6], ['#5a8f91', 6, 1, 3]], { seed: 6 }));
+  const cloth = (width, count) => folds({ width, height: 127, count, depth: 3, flare: 1.05 }, speckle('#4d7f83', [['#437277', 14, 1, 6], ['#5a8f91', 6, 1, 3]], { seed: 6 }));
   const at = -deep + 3;
   return group(
     'window',
@@ -106,35 +107,15 @@ function windowPlace(outside) {
     box([2, h, deep], reveal, { at: [x0 - 1, y, -deep / 2] }),
     box([2, h, deep], reveal, { at: [x1 + 1, y, -deep / 2] }),
     box([w, 2, deep], reveal, { at: [x, y1 + 1, -deep / 2] }),
-    box([w + 10, 3, deep + 7], white, { at: [x, y0 - 1.5, 3.5 - deep / 2] }),
     // The sashes.
     ...[x0 + 2, x - 2.2, x + 2.2, x1 - 2].map((at0) => box([4, h, 3], white, { at: [at0, y, at] })),
     ...[y0 + 2, y1 - 2].map((level) => box([w, 4, 3], white, { at: [x, level, at] })),
     box([w, 2, 2], white, { at: [x, y0 + h * 0.68, at] }),
     box([1.6, 9, 2.4], '#a98a45', { at: [x, y0 + 42, at + 2.4] }),
     // The curtains.
-    place(cloth(127), [x0 - 4, y1 + 8, 8]),
-    place(cloth(127), [x1 + 5, y1 + 8, 8]),
-    bar([x0 - 18, y1 + 9, 9.5], [x1 + 18, y1 + 9, 9.5], 1.6, PALETTE.woodDark),
-  );
-}
-
-/** The bedroom door, shut, with the light of the hallway in the gap under it. In the frame of its wall. */
-function door() {
-  const paint = '#adc0c4';
-  const inset = '#8aa1a8';
-  const { x, width: w, height: h } = DOOR;
-  return place(
-    group(
-      'door',
-      box([w + 10, h + 5, 1.4], TRIM, { at: [0, h / 2 + 2.5, 0.7] }),
-      box([w, h - 1.5, 1.6], paint, { at: [0, h / 2 + 0.75, 1.4] }),
-      box([w, 1.5, 0.4], worldMaterial({ color: '#000000', emissive: '#c98a4a' }), { at: [0, 0.75, 1.5] }),
-      ...[-16.5, 16.5].flatMap((at) => [box([23, 66, 0.6], inset, { at: [at, 48, 2.3] }), box([23, 72, 0.6], inset, { at: [at, 154, 2.3] })]),
-      box([5, 13, 0.8], '#a98a45', { at: [-31.5, 99, 2.6] }),
-      prism([2.2, 2.6, 5], '#e0bd62', { at: [-31.5, 101, 2.8], turn: [90, 0, 0], sides: 7 }),
-    ),
-    [x, floorY, 0],
+    place(cloth(24, 5), [x0 - 36, y1 + 8, 8]), // far aside: it would hide the panes from the bed,
+    place(cloth(14, 3), [x1 + 11, y1 + 8, 8]), // beside the sill
+    bar([x0 - 50, y1 + 9, 9.5], [x1 + 18, y1 + 9, 9.5], 1.6, PALETTE.woodDark),
   );
 }
 
@@ -153,7 +134,7 @@ export function buildShell(outside) {
     ceiling,
     wall('desk', wallpaper('#8f8cb0', '#7b779d', '#b3abc9', 1), '#3f3a55'),
     wall('window', wallpaper('#7f7ab0', '#6d689b', '#9f99c6', 2), '#3f3a55', { hole: WINDOW }, windowPlace(outside)),
-    wall('door', wallpaper('#a08bab', '#8c7898', '#bda9c4', 3), '#443c57', { gap: [DOOR.x - half, DOOR.x + half] }, door()),
+    wall('door', wallpaper('#a08bab', '#8c7898', '#bda9c4', 3), '#443c57', { gap: [DOOR.x - half, DOOR.x + half], hole: { x: [DOOR.x - DOOR.width / 2, DOOR.x + DOOR.width / 2], y: [floorY, floorY + DOOR.gap] } }, buildDoor()),
     wall('bed', wallpaper('#8a83ae', '#77709b', '#aba3c6', 4), '#3f3a55'),
     // Dark trim where the walls meet: they read apart.
     ...[[minX, minZ], [maxX, minZ], [minX, maxZ], [maxX, maxZ]].map(([x, z]) => box([2.6, height, 2.6], TRIM, { at: [x - Math.sign(x) * 0.4, floorY + height / 2, z + (z < 0 ? 0.4 : -0.4)] })),

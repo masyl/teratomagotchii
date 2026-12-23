@@ -6,16 +6,19 @@ import { FLASHLIGHT, darkness } from './flashlight.js';
 import { MUSICBOX } from './musicbox.js';
 import { PILLOW } from './pillow.js';
 import { RABBIT } from './rabbit.js';
-import { createTent, screenGeometry, shadowOf } from './tent.js';
+import { createFigures, takesShadow } from './figures.js';
+import { fortGeometry } from './fort.js';
+import { buildTuck, createTuck } from './tuck.js';
+import { createTent, screenGeometry } from './tent.js';
 import { clamp, lerp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 
 /**
  * The objects of the bed (docs/SCENES.md part 4): their definitions, in the format of defs.js, and their bodies, as in builders.js.
- * Their home is the place `bed`; until the room has it, the player tries them on the desk (ARCHITECTURE §9.5, §9.7).
+ * Their home is the place `bed` (ARCHITECTURE §9.7, §10.3).
  *
  * On top of the format:
- *   desk         { x, z }: about where it goes when it is tried on the desk, cm
+ *   desk         { x, z }: about where it goes when its place names no spot for it, cm
  *   fits.hands   only when it is held in so many hands
  *   fits.through   the pointer may also be on what lies over the host
  */
@@ -110,11 +113,24 @@ export function buildBlanket() {
 
   // Over his head and back like a cape, his face free; and over all of him.
   const cape = mesh(shape(byCm(new THREE.BoxGeometry(25, 0.8, 19, 14, 1, 11).translate(0, 0, -4)), overBall(8, -11.6, 0.035), 9), wool);
+  const tuck = buildTuck(wool);
   const screen = wool.clone();
   screen.vertexColors = true;
   const cover = mesh(screenGeometry(coverGeometry(COVER)), screen);
   const nested = mesh(screenGeometry(coverGeometry(NEST)), screen);
   const tents = [createTent(cover), createTent(nested)];
+  /** Over him and the pillow that stands against him: one for each way it can stand there, made when first needed. */
+  const forts = new Map();
+  function fortOf(wall) {
+    const key = [wall.x, wall.z].map((v) => v.toFixed(1)).join();
+    if (!forts.has(key)) {
+      const over = mesh(screenGeometry(fortGeometry(COVER, wall)), screen);
+      over.visible = false;
+      body.add(over);
+      forts.set(key, { over, tent: createTent(over) });
+    }
+    return forts.get(key);
+  }
 
   // On the pillow its ends are rolled up around him: a nest.
   const rim = mesh(shape(byCm(new THREE.TorusGeometry(6.6, 1.5, 6, 22).rotateX(Math.PI / 2)), (v, rng) => {
@@ -125,36 +141,51 @@ export function buildBlanket() {
   // Something under it, at its corner to the player's right.
   const lump = mesh(shape(byCm(new THREE.IcosahedronGeometry(1, 2).scale(3.5, 2.9, 3.5)), (v, rng) => v.multiplyScalar(0.94 + rng() * 0.1), 13), wool, [4.3, 1.6, 4.3]);
 
-  const body = group(folded, bunched, spread, cape, cover, nested, rim, lump);
-  body.userData.show = ({ hold, lies, width, swell, nest, bulge, light }) => {
+  const body = group(folded, bunched, spread, cape, ...tuck.parts, cover, nested, rim, lump);
+  body.userData.shadow = takesShadow(screen);
+  body.userData.show = ({ hold, lies, width, swell, nest, fort, tucked, bulge, light }) => {
     folded.visible = !hold && !lies;
     bunched.visible = hold === 'one';
     spread.visible = hold === 'two';
     cape.visible = !hold && lies === 'gotchii.top';
+    tuck.show(cape.visible ? tucked : null);
     const covers = !hold && lies === 'gotchii.cover';
-    cover.visible = covers && !nest;
+    const pulled = covers && fort ? fortOf(fort) : null;
+    for (const { over } of forts.values()) over.visible = over === pulled?.over;
+    cover.visible = covers && !nest && !pulled;
     nested.visible = rim.visible = covers && !!nest;
     sheet.scale.x = Math.max(6, width);
     lump.visible = covers && !!bulge;
-    if (covers) tents[nest ? 1 : 0](light);
-    // It breathes with him.
+    if (covers) (pulled?.tent ?? tents[nest ? 1 : 0])(light);
+    // It breathes with him; pulled tight over the pillow, hardly.
+    if (pulled && swell) pulled.over.scale.setScalar(lerp(1, clamp(swell.y, 0.92, 1.12), 0.15));
     if (covers && swell) for (const part of [cover, nested]) part.scale.set(clamp(swell.x, 0.92, 1.12), lerp(1, swell.y, 0.9), clamp(swell.z, 0.92, 1.12));
   };
   return body;
 }
 
-/** What the flashlight does to the blanket that covers him now (tent.js). */
-function lightOn(game) {
-  const torch = game.interactables.get('flashlight');
-  const beam = torch?.beam?.() ?? null;
-  // A hand in the beam: the free one, or either when it lies on the table.
-  const hand = beam && game.gotchii?.hidden ? ['left', 'right'].find((side) => !torch.heldBy.includes(side) && crosses(beam, game.hands[side])) : null;
-  return { tent: torch?.tents?.() ? 1 : 0, dark: darkness(game), beam, marks: hand ? shadowOf(game.hands[hand]) : null };
-}
-const _palm = new THREE.Vector3();
-function crosses({ from, axis, angle }, hand) {
-  hand.markerWorld('palm_center', _palm).sub(from);
-  return _palm.angleTo(axis) < angle + Math.atan2(7, _palm.length());
+function behaveBlanket(game, it) {
+  const figures = createFigures(game, it);
+  const tuck = createTuck(game, it);
+  return {
+    idle(dt) {
+      figures.update();
+      tuck.update(dt);
+    },
+    held: () => tuck.gone(),
+    lay(own) {
+      figures.lay(own);
+      tuck.lay(own);
+    },
+    gone() {
+      figures.gone();
+      tuck.gone();
+    },
+    save: () => ({ ...figures.save(), ...tuck.save() }),
+    thing: { patted: tuck.patted, tucks: tuck.tucks, plays: figures.plays, figures: figures.state, figurePicture: figures.picture },
+    ghost: () => ({ nest: game.gotchii?.seated, fort: game.gotchii?.walled }),
+    view: () => ({ tucked: tuck.view(), nest: game.gotchii?.nested, fort: game.gotchii?.fort, bulge: !!game.slots.guest('gotchii.under'), light: { tent: game.interactables.get('flashlight')?.tents?.() ? 1 : 0, dark: darkness(game) } }),
+  };
 }
 
 export const BED_DEFS = [
@@ -176,7 +207,7 @@ export const BED_DEFS = [
     footprint: { half: [5.7, 3.8] },
     level: true,
     build: buildBlanket,
-    behave: (game) => ({ view: () => ({ nest: game.gotchii?.nested, bulge: !!game.slots.guest('gotchii.under'), light: lightOn(game) }) }),
+    behave: behaveBlanket,
     tip: null,
     tipRadius: 0,
     needs: null,

@@ -25,6 +25,10 @@ const DEFAULTS = {
   bulb: true,
   /** Whether the daylight comes in at the window. */
   daylight: true,
+  /** Whether the lamp on the nightstand is lit. */
+  nightstand: true,
+  /** Whether the small TV by the rug is on (room/telly.js). */
+  telly: false,
   /** The ambiences that are on. */
   sound: [],
   /** Whether the hands, the objects and Gotchii make sounds. */
@@ -36,6 +40,8 @@ const DEFAULTS = {
   autoUpdate: true,
   /** Whether the placement grid shows (debug). */
   grid: false,
+  /** How warm the room is, °C (room/temperature.js). */
+  temperature: 20,
 };
 
 function readStored() {
@@ -46,7 +52,7 @@ function readStored() {
   }
 }
 
-/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, clock, spawn, stub, only). */
+/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, look, clock, spawn, stub, only). */
 function readUrl(search) {
   const q = new URLSearchParams(search);
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -55,7 +61,7 @@ function readUrl(search) {
   for (const name of ['lang', 'vision', 'mode', 'renderer']) if (q.get(name)) out[name] = q.get(name);
   if (q.get('px')) out.density = Number(q.get('px')) - 1;
   if (q.get('skin')) out.skin = q.get('skin').replace(/^(?=[0-9a-f]{6}$)/i, '#');
-  for (const name of ['forearms', 'lamp', 'effects', 'footsteps', 'grid', 'dither', 'fine', 'bulb', 'daylight']) if (q.get(name)) out[name] = q.get(name) !== '0';
+  for (const name of ['forearms', 'lamp', 'effects', 'footsteps', 'grid', 'dither', 'fine', 'bulb', 'daylight', 'telly', 'nightstand']) if (q.get(name)) out[name] = q.get(name) !== '0';
   if (q.get('update')) out.autoUpdate = q.get('update') !== '0';
   if (q.has('sound')) out.sound = list('sound');
   if (q.has('texels')) out.texels = list('texels');
@@ -73,6 +79,9 @@ function readUrl(search) {
   if (q.get('scene')) out.scene = q.get('scene');
   // The close-up that is open at the start.
   if (q.get('closeup')) out.closeup = q.get('closeup');
+  // The side the view is turned to at the start (a name of the scene's `looks`).
+  if (q.get('look')) out.look = q.get('look');
+  if (q.get('temperature')) out.temperature = q.get('temperature');
   // The story to begin with, when the saved game has none (story/index.js).
   if (q.get('story')) out.story = q.get('story');
   return out;

@@ -40,9 +40,27 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
         strike(v, t + v.random(0, 0.05), 520 * pitch, 0.05 * strength, WOOD);
       },
     },
+    /** Under the door, on the bare boards of the hallway: it rolls away, duller and duller, and meets the wall out there. */
+    'ball.under': {
+      gain: 1.1,
+      build(v, t, { pitch }) {
+        for (let i = 0; i < 7; i++) puff(v, t + i * 0.11, 'brown', 1.3 * 0.78 ** i, 0.05, 0.16, { from: (230 - i * 16) * pitch, to: (180 - i * 12) * pitch, Q: 1.2 });
+        strike(v, t + 0.86, 240 * pitch, 0.16, WOOD);
+        puff(v, t + 0.86, 'brown', 0.6, 0.004, 0.1, { type: 'lowpass', from: 300 * pitch, to: 120 });
+      },
+    },
+    /** A foot sends it back: a dull push, then it comes nearer over the boards. */
+    'ball.back': {
+      gain: 1.1,
+      build(v, t, { pitch }) {
+        puff(v, t, 'brown', 0.9, 0.005, 0.12, { type: 'lowpass', from: 420 * pitch, to: 130 });
+        ping(v, t + 0.01, 190 * pitch, 0.16, 0.08, { from: 1.3 });
+        for (let i = 0; i < 4; i++) puff(v, t + 0.1 + i * 0.1, 'brown', 0.6 + 0.2 * i, 0.05, 0.15, { from: (170 + i * 18) * pitch, to: (150 + i * 14) * pitch, Q: 1.2 });
+      },
+    },
     // --- The markers and the paper ---
     'markers.grab': {
-      gain: 0.8,
+      gain: 1.1,
       build(v, t, { pitch }) {
         for (const [at, hz] of [[0, 1500], [0.03, 1900], [0.05, 1350]]) {
           ping(v, t + at, hz * pitch, 0.09, 0.025);
@@ -78,14 +96,14 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
     },
     /** The same on skin: duller, and it drags. */
     'markers.skin': {
-      gain: 0.9,
+      gain: 1.3,
       build(v, t, { strength, pitch }) {
         puff(v, t, 'pink', lerp(0.5, 1, strength), 0.03, 0.09, { from: 1300 * pitch, to: 1000 * pitch, Q: 1.4 });
         ping(v, t + 0.01, v.random(700, 900) * pitch, 0.04 * strength, 0.07, { from: 0.9 });
       },
     },
-    'paper.grab': { gain: 0.9, build: (v, t, { pitch }) => rustle(v, t, 3, 0.7, pitch) },
-    'paper.land': { gain: 0.9, build: (v, t, { strength, pitch }) => rustle(v, t, 2, lerp(0.6, 1, strength), pitch * 0.8) },
+    'paper.grab': { gain: 1.5, build: (v, t, { pitch }) => rustle(v, t, 3, 0.7, pitch) },
+    'paper.land': { gain: 1.4, build: (v, t, { strength, pitch }) => rustle(v, t, 2, lerp(0.6, 1, strength), pitch * 0.8) },
     'paper.sheet': { gain: 0.9, build: (v, t, { pitch }) => rustle(v, t, 7, 0.9, pitch) },
     // --- The game controllers: hollow plastic. His is a little higher, and cracked. ---
     ...Object.fromEntries([['controller', 1], ['controller-2', 1.22]].flatMap(([id, own]) => [
@@ -175,6 +193,24 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
       build(v, t, { pitch }) {
         for (let i = 0; i < 12; i++) puff(v, t + i * 0.028, 'white', 0.35 + 0.03 * i, 0.002, 0.03, { from: (1500 + 160 * i) * pitch, Q: 1.3 });
         rustle(v, t + 0.38, 2, 0.5, pitch);
+      },
+    },
+    /** Stuck on the mirror: a dull pat on the glass, the leaf of the wardrobe behind it, and a thumb along the tape. */
+    'photo.stick': {
+      gain: 1.6,
+      build(v, t, { pitch }) {
+        puff(v, t, 'brown', 0.9, 0.002, 0.06, { type: 'lowpass', from: 620 * pitch, to: 200 });
+        ping(v, t + 0.004, 1380 * pitch, 0.07, 0.09, { from: 0.97 });
+        ping(v, t + 0.01, 176 * pitch, 0.16, 0.1);
+        puff(v, t + 0.12, 'pink', 0.5, 0.04, 0.11, { from: 1500 * pitch, to: 2600 * pitch, Q: 1.4 });
+      },
+    },
+    /** Off the glass again: the tape lets go, faster and faster. */
+    'photo.peel': {
+      gain: 1.6,
+      build(v, t, { pitch }) {
+        for (let i = 0; i < 9; i++) puff(v, t + 0.2 * Math.sqrt(i / 9), 'white', 0.22 + 0.04 * i, 0.001, 0.022, { from: (1300 + 210 * i) * pitch, Q: 1.8 });
+        ping(v, t + 0.2, 900 * pitch, 0.08, 0.03, { from: 0.7 });
       },
     },
     'markers.photo': {

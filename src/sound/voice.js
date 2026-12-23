@@ -85,9 +85,12 @@ export function createVoice(ctx, build, gain = 1, fade = FADE) {
   const output = new GainNode(ctx, { gain: 0 });
   const { v, born, sources } = createTools(ctx, gain);
   const clocks = [];
+  const cues = {};
   Object.assign(v, {
     /** Call play(t) `after` seconds from the start, then again after the number of seconds it returns. */
     every: (after, play) => clocks.push({ at: born + after, play }),
+    /** play(t, params) whenever its owner cues `name`. */
+    on: (name, play) => (cues[name] = play),
     /** Let a parameter drift between lo and hi, with a new aim every so many seconds. */
     wander(param, lo, hi, [shortest, longest]) {
       param.value = v.random(lo, hi);
@@ -117,6 +120,8 @@ export function createVoice(ctx, build, gain = 1, fade = FADE) {
         while (clock.at < until) clock.at += clock.play(clock.at);
       }
     },
+    /** Something that comes when somebody says so, at `t`: an event the ambience waits for (`v.on`). */
+    cue: (name, t, params) => cues[name]?.(t, params),
     /** Fade out, then let go of everything and call done(). */
     release(done) {
       const end = ctx.state === 'running' ? ctx.currentTime + fade : ctx.currentTime;

@@ -54,7 +54,7 @@ const install = (game) => {
 
 async function suite(size) {
   const tag = size[0] < 500 ? '-390x844' : '';
-  const h = await launch({ query: 'footsteps=0&mode=right', size });
+  const h = await launch({ query: 'footsteps=0&mode=right', size, places: ['desk'] });
   const g = h.game;
   try {
     await g(installOverlap);
@@ -113,7 +113,7 @@ async function suite(size) {
 
     // --- Rolled to him: he sends it back, or rolls after it ---
     s = await g((game) => {
-      const out = { back: 0, chase: 0, moved: [], times: [], faults: [], fatigue: [], high: 0 };
+      const out = { back: 0, chase: 0, rolls: 0, moved: [], times: [], faults: [], fatigue: [], high: 0 };
       for (let i = 0; i < 12; i++) {
         play.fresh();
         const was = play.at('gotchii');
@@ -131,6 +131,7 @@ async function suite(size) {
         if (played.length) out[far > 1 ? 'chase' : 'back']++;
         if (far > 1) out.moved.push([+far.toFixed(1), play.at(), now]);
         out.times.push(t);
+        out.rolls += play.seen('roll') > 0;
         out.high = Math.max(out.high, high);
         out.faults.push(...solid.faults());
         out.fatigue.push(played.reduce((sum, { amount }) => sum + amount, 0) > 0.01);
@@ -139,9 +140,11 @@ async function suite(size) {
       return out;
     });
     assert.deepEqual(s.faults, [], JSON.stringify(s));
+    // On an upright screen the desk's own six things leave him no free way to it: he sends it back, or strains toward it and stays.
+    assert(s.rolls >= 6, `it rolls over the table, not only from thing to thing: ${JSON.stringify(s)}`);
     assert(s.back >= 2 && (tag || s.chase >= 2) && s.bumps >= 10, `both answers: ${JSON.stringify(s)}`);
     assert(Math.max(...s.times) < 9 && s.fatigue.filter(Boolean).length >= 10, JSON.stringify(s));
-    passed(`rolled to him${tag}`, { back: s.back, chase: s.chase, moved: s.moved, longest: Math.max(...s.times) });
+    passed(`rolled to him${tag}`, { back: s.back, chase: s.chase, rolls: s.rolls, moved: s.moved, longest: Math.max(...s.times) });
 
     // He on the way, for the picture.
     // (On an upright screen the desk has hardly any room for him to go.)
@@ -272,7 +275,9 @@ async function suite(size) {
         const b = brush.spot;
         ball.object3D.position.set((from.x + b.x) / 2 + x, 14, (from.z + b.z) / 2 + z);
         ball.onRelease({ velocity: null, spot: game.placement.find(ball, from), thrown: true });
-        out.push(play.settle().t, solid.faults().length);
+        const { t } = play.settle();
+        game.time.advance(1); // Gotchii may still wobble from a knock
+        out.push(t, solid.faults().length);
       }
       return out;
     });
@@ -325,6 +330,128 @@ async function suite(size) {
   }
 }
 
+/** On the rug lie flat things. Over one of them the ball rolls as it does over the rug, and says so; it does not rattle on it. */
+async function overPaper(size) {
+  const tag = size[0] < 500 ? '-390x844' : '';
+  const h = await launch({ query: 'footsteps=0&mode=right&scene=floor', size });
+  try {
+    await h.game(installOverlap);
+    await h.game(install);
+    const s = await h.game((game) => {
+      const out = [];
+      const V = game.camera.position.constructor;
+      for (const id of ['paper', 'markers']) for (const [vx, vz] of [[0, 0], [30, 0], [-30, 0], [0, 30], [20, 20]]) {
+        play.fresh();
+        const ball = play.it('ball');
+        const { x, z } = play.it(id).spot;
+        ball.object3D.position.set(x, 12, z);
+        ball.onRelease({ velocity: new V(vx, 0, vz), spot: null, thrown: true });
+        const { t } = play.settle();
+        out.push({ id, vx, vz, t, rolls: play.seen('roll'), knocks: play.log.filter((e) => e.name === 'bounce' && e.on === id && e.id === 'ball').length, faults: solid.faults() });
+      }
+      return out;
+    });
+    for (const one of s) assert(one.rolls > 5 && one.knocks <= 6 && one.t < 9 && !one.faults.length, JSON.stringify(s));
+    await h.game((game) => {
+      play.fresh();
+      const { x, z } = play.it('paper').spot;
+      play.it('ball').object3D.position.set(x, 6, z);
+      play.it('ball').onRelease({ velocity: null, spot: null, thrown: true });
+      game.time.advance(0.5);
+    });
+    await h.shot(`ball-over-paper${tag}`);
+    passed(`over a flat thing${tag}`, s.map(({ rolls, knocks }) => [rolls, knocks]));
+  } finally {
+    await h.close();
+  }
+}
+
+/** On the bed he sits on the pillow: the ball, brought there, goes through neither of them, and he sends it back. */
+async function onThePillow(size) {
+  const tag = size[0] < 500 ? '-390x844' : '';
+  const h = await launch({ query: 'footsteps=0&mode=right&scene=floor', size });
+  try {
+    await h.game(installOverlap);
+    await h.game(install);
+    const s = await h.game(async (game) => {
+      const V = game.camera.position.constructor;
+      play.tap('ball');
+      const there = game.scenes.goTo('bed', { fade: 0 });
+      game.time.advance(0.2);
+      await there;
+      const brought = play.holding();
+      const [him, pillow, ball] = ['gotchii', 'pillow', 'ball'].map(play.it);
+      game.controls.drop('all', { force: true });
+      him.sitOn('pillow.seat');
+      game.time.advance(1);
+      const out = { brought, sat: him.slot, thrown: [] };
+      const middle = new V();
+      for (const [x, y, z, speed] of [[-24, 3, -4, 120], [24, 6, 4, 130], [4, 9, 15, 120], [-14, 16, 8, 90], [0, 26, 0, 0]]) {
+        him.pickCenter(middle);
+        const { spot } = pillow;
+        game.gotchii.setCare({ fatigue: 0 });
+        play.log.length = 0;
+        ball.slot = null;
+        ball.object3D.position.set(spot.x + x, y, spot.z + z);
+        const way = new V(-x, 0, -z).setLength(speed || 1);
+        ball.onRelease({ velocity: speed ? way : null, spot: null, thrown: true });
+        let near = Infinity;
+        let t = 0;
+        for (; t < 9 && !ball.lying; t += 1 / 60) {
+          game.time.advance(1 / 60);
+          if (ball.falling || t < 3) near = Math.min(near, ball.object3D.position.distanceTo(him.pickCenter(middle)));
+        }
+        game.time.advance(1);
+        out.thrown.push({ t: +t.toFixed(1), near: +near.toFixed(1), felt: play.seen('felt', 'bump') + play.seen('felt', 'bounce'), still: him.slot, faults: solid.faults() });
+      }
+      return out;
+    });
+    assert.deepEqual([s.brought, s.sat], ['ball', 'pillow.seat'], JSON.stringify(s));
+    for (const one of s.thrown) assert(one.near > 9 && one.t < 9 && one.still === 'pillow.seat' && !one.faults.length, JSON.stringify(s));
+    // On a phone other things may stand in the way of one of them.
+    assert(s.thrown.filter(({ felt }) => felt > 0).length >= (tag ? 4 : 5), JSON.stringify(s));
+    await h.game((game) => {
+      const [him, ball] = ['gotchii', 'ball'].map(play.it);
+      const { x, y, z } = him.object3D.position;
+      ball.object3D.position.set(x + 13, y + 3, z + 6);
+      ball.onRelease({ velocity: ball.object3D.position.clone().set(-90, 0, -40), spot: null, thrown: true });
+      game.time.advance(0.12);
+    });
+    await h.shot(`ball-on-the-pillow${tag}`);
+    // The pillow stood up behind him: the ball from there comes back off it.
+    const wall = await h.game((game) => {
+      game.reset.gotchii();
+      game.time.advance(2);
+      const [him, pillow, ball] = ['gotchii', 'pillow', 'ball'].map(play.it);
+      pillow.own.prepare({ up: true });
+      const spot = game.placement.find(pillow, { x: him.spot.x, z: him.spot.z - 11.4, yaw: 0 });
+      pillow.own.lay({ up: true });
+      pillow.object3D.position.set(spot.x, 2.5, spot.z);
+      Object.assign(pillow, { spot, yaw: 0, slot: null, lying: true, falling: false });
+      game.time.advance(0.5);
+      play.log.length = 0;
+      ball.slot = null;
+      ball.object3D.position.set(spot.x, 4, spot.z - 9);
+      ball.onRelease({ velocity: ball.object3D.position.clone().set(0, 0, 110), spot: null, thrown: true });
+      game.time.advance(0.8);
+      return { wall: game.gotchii.wall, felt: play.seen('felt', 'bump') + play.seen('felt', 'bounce'), kept: ball.object3D.position.z < spot.z };
+    });
+    assert.deepEqual(wall, { wall: 'behind', felt: 0, kept: true }, JSON.stringify(wall));
+    passed(`he sits on the pillow${tag}`, s.thrown);
+  } finally {
+    await h.close();
+  }
+}
+
+if (process.argv[2] === 'pillow') {
+  await onThePillow([1280, 800]);
+  await onThePillow([390, 844]);
+  process.exit(0);
+}
 await suite([1280, 800]);
 await suite([390, 844]);
+await overPaper([1280, 800]);
+await overPaper([390, 844]);
+await onThePillow([1280, 800]);
+await onThePillow([390, 844]);
 console.log('check-ball ok');

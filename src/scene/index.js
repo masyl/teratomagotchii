@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { easing } from '../util/easing.js';
 import { clamp, lerp } from '../util/math.js';
-import { BULB, LAMP } from '../room/plan.js';
+import { LAMP, NIGHT_LAMP } from '../room/plan.js';
 import { DEFS } from './defs/index.js';
 import { createSceneLook, SCENE_LOOK } from './sceneLook.glsl.js';
 
@@ -13,12 +13,17 @@ import { createSceneLook, SCENE_LOOK } from './sceneLook.glsl.js';
 const UP = new THREE.Vector3(0, 1, 0);
 const RIGHT = new THREE.Vector3(1, 0, 0);
 const ease = easing('cubicInOut');
-/** The bulb's light on the hands, and what replaces it with the bulb off. A place changes what it wants (`handLight`). */
-const HAND_LIGHT = { tint: '#ffb16e', ambient: 0.45, room: 0.66, dark: { tint: '#b9c0ee', room: 0.42 } };
-/** Brightness of the hands at full day. */
-const HAND_BY_DAY = 0.95;
+/**
+ * The light of the room on the hands: they are as bright as a white thing at `at` (in the place, cm) is drawn there, within `least`
+ * (or the fingers run together) and `most`.
+ */
+const HAND_LIGHT = { ambient: 0.45, at: [8, 9, 6], least: 0.3, most: 0.95 };
+/** The lamps that shine on the hands from near by, by the name of the room's light each one is. */
+const HAND_LAMPS = { lamp: LAMP, nightstand: NIGHT_LAMP };
 const _tint = new THREE.Color();
 const _other = new THREE.Color();
+const _at = new THREE.Vector3();
+const _eye = new THREE.Vector3();
 
 function definition(id) {
   const def = DEFS.find((d) => d.id === id);
@@ -64,6 +69,7 @@ export function createScenes(game) {
   const facing = new THREE.Quaternion(); // the definition's own camera direction
   const turn = new THREE.Quaternion();
   const angles = { yaw: 0, pitch: 0 }; // degrees away from it; + is left and up
+  let looking = 'front'; // the look it is turned to, by name; null for angles
   let turning = null; // { from, to, time, duration, resolve }
   let cut = null; // { id, fade, time, swapped, resolve }
 
@@ -117,25 +123,46 @@ export function createScenes(game) {
   /** A point of the room's plan, from the place we are at. */
   const inWorld = (point) => room.group.localToWorld(new THREE.Vector3(...point)).toArray();
 
-  /** The lights of the room on the hands there: the bulb's direction, unless the place says another, and the desk lamp where it is. */
-  const handLightOf = (def) => ({ ...HAND_LIGHT, direction: new THREE.Vector3(...inWorld(BULB)).normalize().toArray(), ...def.handLight, lamp: { ...LAMP, position: inWorld(LAMP.position), target: inWorld(LAMP.target) } });
+  /** The lamp that the hands come near to at a place, where it is. */
+  const handLampOf = ({ handLamp = 'lamp' }) => ({ ...HAND_LAMPS[handLamp], name: handLamp, position: inWorld(HAND_LAMPS[handLamp].position), target: inWorld(HAND_LAMPS[handLamp].target) });
+
+  /** How far the eye has got used to the light of the place (`eyes`): the world's brightness follows the hour, the hands do not, and clouds stay dark. */
+  function adapt() {
+    const { night = 1, day = 1 } = scenes.current.def.eyes ?? {};
+    const used = lerp(night, day, room.daylight.clear);
+    params.gain = SCENE_LOOK.gain * used;
+    room.telly.see(1 / used);
+  }
 
   /** The hands take the light of the room, which the three lights of the world do not give them. */
   function lightHands() {
-    const { dark, ...lit } = scenes.current.handLight;
-    const light = { ...lit, ...(!room.lights.get('bulb') && dark) };
-    // The daylight takes over by its strength, less so beside the bulb.
-    const { color, strength, from } = room.daylight;
-    const share = strength * (room.lights.get('bulb') ? 0.6 : 0.9);
-    light.room = lerp(light.room, HAND_BY_DAY, strength);
-    light.tint = `#${_tint.set(light.tint).lerp(_other.set(color), share).getHexString()}`;
-    light.direction = light.direction.map((v, i) => lerp(v, from[i], share));
-    game.handLook.setLight({ ...light, lamp: { ...light.lamp, strength: room.lights.get('lamp') ? 1 : 0 } });
+    adapt();
+    const { ambient, at, least, most } = HAND_LIGHT;
+    _at.fromArray(at);
+    const { strength, color, from } = room.lightAt(_at, _eye.copy(camera.position).sub(_at).normalize());
+    const shown = strength ** (1 / 2.2) * params.gain;
+    _tint.copy(color).multiplyScalar(1 / Math.max(color.r, color.g, color.b, 1e-6));
+    const light = { ambient, room: clamp(shown, least, most), tint: `#${_tint.getHexString()}`, direction: from.toArray() };
+    // The small TV beside the rug.
+    const glow = (scenes.current.def.telly ?? 0) * room.telly.level;
+    if (glow) {
+      light.room = lerp(light.room, 1, glow * 0.4);
+      light.tint = `#${_tint.set(light.tint).lerp(_other.copy(room.telly.light.color), glow).getHexString()}`;
+    }
+    game.handLook.setLight({ ...light, lamp: { ...scenes.current.handLamp, strength: room.lights.get(scenes.current.handLamp.name) ? 1 : 0 } });
   }
 
-  /** The hands let go of everything and of what they were about to do; whoever has things there puts them away. */
+  /** What does not go along in a hand (`travels`, ARCHITECTURE §8) is put down: Gotchii, who comes by himself. */
+  function empty(options) {
+    for (const side of ['left', 'right']) {
+      const it = game.controls?.holding(side);
+      if (it && !it.travels) game.controls.drop(side, options);
+    }
+  }
+
+  /** The hands keep what goes along, and are off what they were about to do; whoever has things there puts the others away. */
   function leave(to) {
-    game.controls?.drop('all', { force: true });
+    empty({ force: true });
     game.controls?.forget?.();
     events.emit('scene:leave', { id: scenes.current.id, to });
     for (const side of ['left', 'right']) game.hands[side].cut?.(); // no flight from where they were
@@ -155,10 +182,11 @@ export function createScenes(game) {
     camera.lookAt(...def.camera.target);
     facing.copy(camera.quaternion);
     endTurn();
+    looking = 'front';
     Object.assign(angles, { yaw: 0, pitch: 0 });
     applyAngles();
 
-    scenes.current = { id, def, ...part, handLight: handLightOf(def), fixtures: def.fixtures?.({ game, room, part, fixture }) ?? [], bounds: def.bounds, ...createSupport(def.bounds),
+    scenes.current = { id, def, ...part, handLamp: handLampOf(def), fixtures: def.fixtures?.({ game, room, part, fixture }) ?? [], bounds: def.bounds, ...createSupport(def.bounds),
       // Read when used: the window can change.
       get spawns() {
         return isNarrow(def) ? def.narrow.spawns : def.spawns;
@@ -212,7 +240,9 @@ export function createScenes(game) {
     /** The room's lights and the view as at the start. */
     reset() {
       room.reset();
+      for (const it of scenes.current.fixtures) it.reset?.();
       endTurn();
+      looking = 'front';
       Object.assign(angles, { yaw: 0, pitch: 0 });
       applyAngles();
     },
@@ -228,12 +258,12 @@ export function createScenes(game) {
     },
 
     /**
-     * Fade out, swap, fade in (each `fade` seconds). A newer cut replaces an unfinished one, whose promise resolves. What is held is
-     * put down first, unless the cut stays at the same place.
+     * Fade out, swap, fade in (each `fade` seconds). A newer cut replaces an unfinished one, whose promise resolves. What the
+     * hands hold goes along; Gotchii is put down first, unless the cut stays at the same place.
      */
     async goTo(id, { fade = 0.4 } = {}) {
       definition(id); // an unknown id rejects before anything moves
-      if (id !== scenes.current.id) game.controls?.drop('all'); // (what finds no room is let go in the dark)
+      if (id !== scenes.current.id) empty(); // (without room he is let go in the dark)
       const from = cut?.level ?? 0;
       cut?.resolve();
       cut = null;
@@ -247,12 +277,17 @@ export function createScenes(game) {
       });
     },
 
+    /** The name of the look we have, or are turning to; null for one that has no name. */
+    get looking() {
+      return looking;
+    },
     /** A name of the scene's `looks`, or { yaw, pitch } in degrees (+ left, + up; 0 = the front). */
     async look(nameOrAngles, { duration = 0.6 } = {}) {
       const { looks } = scenes.current.def;
       const to = typeof nameOrAngles === 'string' ? looks[nameOrAngles] : nameOrAngles;
       if (!to) throw new Error(`scenes: no look "${nameOrAngles}" in "${scenes.current.id}"`);
       endTurn();
+      looking = typeof nameOrAngles === 'string' ? nameOrAngles : null;
       await new Promise((resolve) => {
         turning = { from: { ...angles }, to: { yaw: 0, pitch: 0, ...to }, time: 0, duration: Math.max(duration, 1e-6), resolve };
         if (!(duration > 0)) updateTurn(1);
@@ -264,8 +299,10 @@ export function createScenes(game) {
       const { on, dial } = game.sound.radio;
       room.part('desk').radio.show({ on, at: dial }); // it can be seen from elsewhere
       fit(scenes.current.def);
+      if (room.update(dt) && scenes.current.def.telly) lightHands();
       if (turning) updateTurn(dt);
       if (cut) updateCut(dt);
+      for (const it of scenes.current.fixtures) it.update?.(dt);
     },
   };
 

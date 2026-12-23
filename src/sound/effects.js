@@ -1,6 +1,11 @@
 import { lerp } from '../util/math.js';
 import { bedtimeEffects } from './bedtime.js';
+import { sweetEffects } from './sweets.js';
+import { doorstepEffects } from './doorstep.js';
+import { tellyEffects } from './telly.js';
+import { dressingEffects } from './dressing.js';
 import { toyEffects } from './toys.js';
+import { windowEffects } from './windowsill.js';
 
 /**
  * The short sounds of things (ARCHITECTURE §11), by name: `build(v, t, { strength, pitch })` with the
@@ -190,6 +195,21 @@ export const EFFECTS = {
   'pillow.land': {
     gain: 1.1,
     build: (v, t, { strength, pitch }) => puff(v, t, 'brown', 1.9 * impact(strength), 0.012, 0.22, { type: 'lowpass', from: 340 * pitch, to: 80 }),
+  },
+  /** Knocked into shape on its edge, and let fall over. */
+  'pillow.stand': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      rustle(v, t, 3, 0.12, 0.7, pitch * 0.7);
+      puff(v, t + 0.08, 'brown', 1.1, 0.004, 0.09, { type: 'lowpass', from: 420 * pitch, to: 150 });
+    },
+  },
+  'pillow.lay': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      rustle(v, t, 2, 0.1, 0.5, pitch * 0.6);
+      puff(v, t + 0.12, 'brown', 1.2, 0.01, 0.14, { type: 'lowpass', from: 340 * pitch, to: 110 });
+    },
   },
   'pillow.press': {
     gain: 0.9,
@@ -462,4 +482,35 @@ export const EFFECTS = {
 
   // --- More things of the bed ---
   ...bedtimeEffects({ ping, puff, strike, rustle, squeak, squish, impact, WOOD, METAL }),
+
+  // --- The plate beside the door: big wall switches in a hollow wall, a dial with a notch for each degree, a soft button ---
+  'plate.on': { gain: 1.7, build: (v, t, { pitch }) => clunk(v, t, pitch * 1.25) },
+  'plate.off': { gain: 1.7, build: (v, t, { pitch }) => clunk(v, t, pitch * 1.05) },
+  'plate.degree': {
+    gain: 3,
+    build(v, t, { pitch }) {
+      puff(v, t, 'white', 0.8, 0.001, 0.014, { from: 1500 * pitch, Q: 1.8 });
+      ping(v, t, 480 * pitch, 0.06, 0.03);
+    },
+  },
+  'plate.button': {
+    gain: 2,
+    build(v, t, { pitch }) {
+      puff(v, t, 'pink', 0.8, 0.002, 0.03, { from: 700 * pitch, Q: 1.1 });
+      ping(v, t, 260 * pitch, 0.12, 0.04);
+    },
+  },
+
+  // --- The things of the windowsill ---
+  ...windowEffects({ ping, puff, strike, bubble, squeak, impact, WOOD, METAL }),
+
+  // --- The jar of candies ---
+  ...sweetEffects({ puff, strike, impact }),
+  // --- The small TV by the rug ---
+  ...tellyEffects({ ping, puff }),
+  // --- The bedroom door ---
+  ...doorstepEffects({ ping, puff, strike, impact, WOOD }),
+
+  // --- What he is dressed up and groomed with ---
+  ...dressingEffects({ ping, puff, strike, rustle, squeak, squish, impact, WOOD, METAL }),
 };

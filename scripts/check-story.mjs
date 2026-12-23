@@ -66,7 +66,7 @@ await run({}, async ({ h, g, ui, tell, ask, advance, reload }) => {
     assert.equal(await ask('Sponge is Wet'), 'Sponge is Wet.');
     assert.equal(await ask('Spoon is Loaded'), 'Spoon is not Loaded.');
     assert.equal(await ask('Toma is at Something'), 'Toma is at Desk.');
-    assert.equal(await ask('Something is a Place'), 'Desk is Place.');
+    assert((await ask('Something is a Place')).split('\n').includes('Desk is Place.'));
     assert.equal(await ask('Toma holds Something'), '');
   });
 
