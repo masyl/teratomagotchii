@@ -14,6 +14,12 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 Known rough edges: if you had tried the camera on the desk, it is now at the mirror; photos you left on the desk are still there. Your photos cannot be stuck on the mirror yet, and the camera and the hands are not in a photo
 of the mirror. The wool hat, the sock, the comb and the scissors are not made yet, so there is little to do here but look and take pictures. At the largest pixel size the stickers are only patches of
 colour. While the mirror is in view the game has about twice the drawing to do; it was measured on a Mac only. Nobody has tried it on a real phone or in Safari.
+## 2026-12-23 · Paper and markers, a little louder
+
+- Taking and putting down the paper, taking the markers, and drawing on Gotchii's skin are louder: now and then one of them could hardly be heard.
+
+Known rough edges: nobody has heard them; their levels were measured only.
+
 ## 2026-12-23 · All the checks together
 
 - Nothing changes in the game. For whoever works on it: `bun run check:all` runs every check one after another and prints a table.
