@@ -624,5 +624,34 @@ The Deep is a Short, is a Daydream.
 A daydream is plain from its first moment, and may take the whole act and its set (the desk under
 water). In the journal it is an ordinary entry, in Toma's usual hand, that says he daydreamed.
 
-To be settled: for a dream and a hallucination, whether the player is told while the play lasts, or
-when it ends.
+**The totem** (decided by the owner; the idea of a film where one cannot tell a dream from waking)
+
+A dream and a hallucination do not announce themselves. The player can find out:
+
+> choosing a totem should be part of the story as he encounters maybe his first hallucination, and
+> that also becomes a game mechanic that's interesting because in doubt during an actual real story
+> or a real short, the player could be tempted to wonder, am I in a dream? And then go see his totem
+> to see if his actions will be consequential or not.
+
+> whether he figures out that he's in a dream and can test it opens up a possibility to maybe have
+> the game state where the game itself knows that the player knows that it's a dream, and it can
+> react to it.
+
+- The totem is a prop of Toma's, chosen in a play of the series, around his first hallucination.
+- Looking at it tells the truth, always: it behaves one way in the real world and another in a dream
+  or a hallucination. The code answers, from the sheet the play is on; no story can make it lie.
+- Having looked, Toma knows, and that is a fact a cue can read. A play may go another way from there.
+
+```
+The Marble is the Totem of Toma.
+
+He Knows
+    when { Toma tests the Totem. Toma is in a Hallucination. }
+    then { Toma knows it is not Real. Toma says "…It's floating. So none of this is happening." }
+
+The Men Leave
+    is a Line, has Text "You're not there. Go away."
+    when { Toma knows it is not Real. }
+```
+
+To be settled: what knowing allows (to end the play at once, or only to play it differently).
