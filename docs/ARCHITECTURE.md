@@ -300,7 +300,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `spill` | `{ id, count }`: that many pieces are about to fall out of it (§9.10) | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `off` (what he wears, §9.11) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -842,6 +842,7 @@ gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: '
 gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   // zone: 'skin' | 'hair' | 'mouth'
 gotchii.mouthWorld(target)        // world Vector3
 gotchii.surface(anchor)           // fills an anchor of shape.js with where that spot of him is now, in his frame (§9.11)
+gotchii.wrapped                   // nothing reaches his skin: under the blanket, or in the sock; `applyCare` returns 0
 gotchii.blind, gotchii.dozing     // a hat is over his eyes; he sleeps under it, right side out (§9.11)
 gotchii.hit({ point, speed, hard, answers })   // a thing hits him, cm/s; hard: from above, or fast; answers: he jerks back at it
 gotchii.mash(side) → boolean       // he hits what lies before him, to the left (−1) or right (1); false: he cannot now
@@ -1180,6 +1181,15 @@ it goes along to another place with him, stays on him there, and is home again a
   `gotchii.dozing`): slow deep breath, and his fatigue falls by 1/120 a second, half of what inside-out gives. A poke, a hit or a start wakes him: he freezes again. He sees no light, flash, toy or
   snow, and neither rolls nor plays. His mouth is free. `gotchii.asleep` stays what it is: inside-out and settled.
 - Taken off he blinks (event `act` `off`); whisked off he starts, like under the blanket. Saved: where it is and its slot. Sleep is not saved: after a reload he freezes first.
+
+**Sock** (`sock`, `src/objects/sock.js`, one hand): 2 x 2 squares. Which way he is turned chooses the slot; not with a blanket, a towel or the rabbit on him. Taken by its cuff.
+
+- **`gotchii.sock`, right side out: a costume.** The toe is over his face with a wide hole for both eyes, the cuff around his foot; mouth and hair are under it (`masked` in face.js, `veil` in hair.js), his voice is muffled.
+  He sees, blinks, watches, plays. The hat goes over it, on right or down: the full outfit (`CARE.dress.outfit`, a hook for his mood).
+- **`gotchii.bag`, inside-out: a sleeping bag**, open at the top. Fatigue falls 1.5 times faster (`CARE.dress.sock.rest`; the blanket gives 1.6), and he settles.
+- **In both** `gotchii.wrapped` is true, like under the blanket: no care, spray, wind or sun reaches him, and he keeps his warmth. `soothe` is told of warmth and mood.
+- **`gotchii.pocket`**: while he is in the bag, the hot-water bottle goes in upright beside him, its cap over the rim; the cloth goes around it (`lump` of `createWorn`). It warms him as under the blanket.
+- Turning him either way throws it off, and the bottle out of it. Saved: its slot. `arrange` puts the sock on before what goes in it.
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -1595,6 +1605,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `handfan.on`, `handfan.off`, `handfan.hum`; `paper.flutter`, `photo.flutter` | `act`; `blow`, for as long as it runs |
 | `magnifier.found`, `magnifier.sizzle`, `gotchii.burn` | `act`; `scorch`; `felt` |
 | `globe.shake`, `globe.chime` | `act`: while it is shaken; now and then while the snow comes down |
+| `sock.on`, `sock.tuck`, `sock.off` | `act`: over his head, into it, off (`src/sound/dressing.js`) |
 | `hat.spread`, `hat.on`, `hat.down`, `hat.off`; `gotchii.freeze`, `gotchii.doze` | `grab` in two hands; `act`; `felt` (`src/sound/dressing.js`) |
 
 **What goes on** has no looping voice: `keep` in `foley.js` plays short sounds that run into each other (every 0.1 s for rubbing,
@@ -1667,7 +1678,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
 | `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
 | `src/objects/mirror.js`, `camera.js`, `photo.js`, `sheet.js`, `src/render/snapshot.js`, `scripts/check-camera.mjs` | objects2 | the instant camera and its photos (§9.8); `sheet.js`: a flat thing to draw on |
-| `src/objects/hat.js`, `worn.js`, `src/gotchii/dress.js`, `src/sound/dressing.js`, `scripts/check-dress.mjs` | objects | what he wears and is groomed with, before the mirror (§9.11) |
+| `src/objects/hat.js`, `sock.js`, `worn.js`, `src/gotchii/dress.js`, `src/sound/dressing.js`, `scripts/check-dress.mjs` | objects | what he wears and is groomed with, before the mirror (§9.11) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |

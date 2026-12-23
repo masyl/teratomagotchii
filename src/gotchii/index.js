@@ -27,7 +27,7 @@ const TOP_BACK = 1.5;
 /** Radius of the mouth zone, cm. */
 const MOUTH_SIZE = 2.1;
 /** The slots of what he wears: their frame is his own, at the crown of him at rest. */
-const WORN = { hat: true, eyes: true };
+const WORN = { hat: true, eyes: true, sock: true, bag: true };
 const STATES = Object.keys(CARE.rise);
 
 export function createGotchii(game) {
@@ -137,7 +137,7 @@ export function createGotchii(game) {
   function age(dt) {
     const { riseFactor, recovery } = CARE.insideOut;
     for (const name of STATES) {
-      const change = !flipped ? CARE.rise[name] : name === 'fatigue' ? -recovery * comfort.rest : CARE.rise[name] * riseFactor;
+      const change = !flipped ? CARE.rise[name] : name === 'fatigue' ? -recovery * Math.max(comfort.rest, dress.rest) : CARE.rise[name] * riseFactor;
       care[name] = clamp(care[name] + change * dt);
     }
   }
@@ -181,10 +181,14 @@ export function createGotchii(game) {
       // What he wears (§9.11): a hat, on right or over his eyes.
       hat: { open: () => headBare('eyes') },
       eyes: { open: () => headBare('hat') },
+      // The sock: a costume, or, inside-out, a sleeping bag, with room for the bottle beside him.
+      sock: { open: () => !flipped && bare() },
+      bag: { open: () => flipped && bare() },
+      pocket: { open: () => !!game.slots.guest('gotchii.bag') && !turning() },
     },
     seat(name, target) {
       object.updateMatrixWorld();
-      if (['cover', 'under', 'tent'].includes(name)) {
+      if (['cover', 'under', 'tent', 'pocket'].includes(name)) {
         // From the floor under him, leaning as he leans.
         leaning.setFromEuler(tilt.set(Math.atan(shape.leanZ.x), 0, -Math.atan(shape.leanX.x)));
         return target.copy(object.matrixWorld).multiply(toFloor.makeRotationFromQuaternion(leaning)).multiply(toLocal.makeTranslation(0, -REST_HEIGHT, 0));
@@ -323,6 +327,10 @@ export function createGotchii(game) {
       game.slots.matrix(it, it.slot, seatMatrix).decompose(object.position, object.quaternion, p);
       object.updateMatrixWorld(true);
     },
+    /** Nothing reaches his skin: he is under the blanket, or in the sock. */
+    get wrapped() {
+      return comfort.hidden || dress.wrapped;
+    },
     /** Fills an anchor (shape.js) with where that spot of him is now, in his frame: for what is fitted to him. */
     surface: (anchor) => shape.surface(anchor),
     /** He sees nothing, with a hat over his eyes; and after a while of that he sleeps, right side out. */
@@ -412,7 +420,7 @@ export function createGotchii(game) {
     },
     /** A puff of spray from `from` (world), `amount` 0..1 of it: he is damp and cooler. In his face he blinks and draws back. */
     mist({ from, amount, by }) {
-      if (comfort.hidden) return;
+      if (gotchii.wrapped) return;
       const { mist } = CARE;
       gotchii.applyCare({ kind: 'mist', amount: mist.wet * amount, point: gotchii.contact(from, 60)?.point, tool: by });
       comfort.cool(mist.cools * amount);
@@ -429,7 +437,7 @@ export function createGotchii(game) {
     },
     /** Wind from the fan along `way` (world), `amount` 0..1, for `dt`: dry, cool, his hair streams. */
     blow({ way, amount, dt, by }) {
-      if (comfort.hidden || !(dt > 0)) return;
+      if (gotchii.wrapped || !(dt > 0)) return;
       const { blow } = CARE;
       const cools = blow.cools * (wet > CARE.wet.eases.from ? blow.damp : 1);
       gotchii.applyCare({ kind: 'air', amount: blow.dries * amount * dt, tool: by });
@@ -440,7 +448,7 @@ export function createGotchii(game) {
     },
     /** A burning spot at `point`, `amount` 0..1, for `dt`: too hot, he flinches. */
     burn({ point, amount, dt, by }) {
-      if (comfort.hidden || !(dt > 0)) return;
+      if (gotchii.wrapped || !(dt > 0)) return;
       const { burn } = CARE;
       comfort.toast(burn.heats * amount * dt);
       for (const [state, change] of Object.entries(burn.soothes)) gotchii.soothe({ state, amount: change * amount * dt, by });
@@ -516,7 +524,7 @@ export function createGotchii(game) {
       const rule = CARE.kinds[kind];
       if (!rule) throw new Error(`applyCare: unknown kind "${kind}"`);
       // Nothing reaches him through what covers him.
-      if (comfort.hidden) return 0;
+      if (gotchii.wrapped) return 0;
       // Mid-turn his face and hair are partly inside, so it counts as inside-out.
       if (!rule.insideOut && (flipped || turning())) return 0;
       if (kind === 'draw') amount = body.ink.draw(from ? dirAt(from, penFrom) : null, dirAt(point, penAt), colour) * CARE.ink.each;
@@ -691,6 +699,11 @@ export function createGotchii(game) {
       for (const slot in WORN) game.slots.guest(`gotchii.${slot}`)?.fit?.();
     },
   };
+
+  /** Room for what goes around him. */
+  function bare() {
+    return !turning() && !['top', 'cover'].some((slot) => game.slots.guest(`gotchii.${slot}`));
+  }
 
   /** Room for a hat: nothing else there, right side out. `other`: the other way to wear one. */
   function headBare(other) {
@@ -966,7 +979,7 @@ export function createGotchii(game) {
     const showSkin = !flipped || turning();
     const showLining = flipped || turning();
     body.update({ care, wet, grossness, heat: comfort.heat, sweat: comfort.sweat, time, showSkin, showLining });
-    hair.update({ tangle: care.tangle, wet, sway, wind, time, covered: Math.max(comfort.top, dress.hat), veil: comfort.veil, visible: showSkin });
+    hair.update({ tangle: care.tangle, wet, sway, wind, time, covered: Math.max(comfort.top, dress.hat), veil: Math.max(comfort.veil, dress.sock), visible: showSkin });
     const chew = chewing > 0 ? 0.32 + 0.32 * Math.sin(time * 13) : 0;
     const slack = care.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));
     face.update(dt, {
@@ -974,7 +987,7 @@ export function createGotchii(game) {
       lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), Math.max(calm, comfort.settled, dress.settles) * (i ? 0.36 : 0.3), comfort.sulk * (i ? 0.42 : 0.5), comfort.drowsy * (i ? 1 : 0.88), comfort.glare * (i ? 0.3 : 0.4), dazzled * (i ? 0.75 : 0.5), clamp(-wind.z * 2) * CARE.blow.squint * (i ? 0.8 : 1))),
       wide: clamp(squeeze * 1.1 + pressing * 0.35),
       open: clamp(Math.max(slack, chew, gasp * 0.5, squeeze * 0.7, pressing * 0.4)),
-      hooded: dress.blind, goals, skinTint: body.skinTint, time, visible: showSkin && comfort.veil < 0.6,
+      hooded: dress.blind, masked: dress.sock > 0.5, goals, skinTint: body.skinTint, time, visible: showSkin && comfort.veil < 0.6,
     });
     object.updateMatrixWorld(true);
   }

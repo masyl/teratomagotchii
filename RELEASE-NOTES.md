@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The sock
+
+- A big striped sock with a hole in its toe lies before the wardrobe mirror. Press with it on Gotchii: it is a costume, and his eyes come out of the hole.
+- Turn him inside-out first and it is a sleeping bag: he rests one and a half times as fast in it.
+- The hot-water bottle goes into the sleeping bag beside him and keeps him warm. Carry it over from the bed.
+- The wool hat goes on top of the sock: a full outfit, for a photo.
+- Take it by the cuff to pull it off. While he is in it he cannot be washed, brushed or fed. Turning him throws it off; "Reset › Scene" takes it home.
+
+Known rough edges: the sock is much bigger on him than on the table. The puppet comes later. His mood and his warmth as a state do not exist yet. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
+
 ## 2026-12-23 · The wool hat
 
 - A wool toque with a bobble lies before the wardrobe mirror. Take it with both hands and press on Gotchii: it goes on properly, and he sits a little taller and calmer. You see it from behind in the mirror.

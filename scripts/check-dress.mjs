@@ -2,7 +2,7 @@
 /**
  * What Gotchii wears and is groomed with, at home before the wardrobe mirror (ARCHITECTURE §9.11), with the player's pointer: what each does on
  * him and with the other things, what is saved, the resets, the pictures of both renderers. Every package real, at both sizes.
- * bun scripts/check-dress.mjs [hat]
+ * bun scripts/check-dress.mjs [hat|sock]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -39,7 +39,7 @@ function install() {
     },
     /** A press on him where nothing he wears is before him. */
     him: (settle = 1.2) => dress.tap(dress.belly(), settle),
-    belly: () => gotchii.center().add({ x: 0, y: -2.5, z: 5 }).toArray(),
+    belly: () => gotchii.center().add({ x: 0, y: -0.6, z: 5 }).toArray(),
     away: (seconds = 1.5) => (debug.moveTo([narrow ? 9 : 20, 0, 15]), time.advance(seconds)),
     of: (id) => objects.get(id),
     act: (settle = 0.7) => (document.querySelector('[data-ui="action"]').click(), time.advance(settle)),
@@ -133,7 +133,7 @@ async function suite(size) {
   };
 
   try {
-    await home(['camera', 'hat']);
+    await home(['camera', 'hat', 'sock']);
     if (!only || only === 'hat') {
       await check('hat: in two hands it goes on right: he settles, sees, eats; in one hand it was hanging', async () => {
         await g(() => (dress.fresh('right'), dress.tap('hat'), null));
@@ -313,6 +313,146 @@ async function suite(size) {
         return s;
       });
       await sounds(['hat.grab', 'hat.spread', 'hat.land', 'hat.on', 'hat.down', 'hat.off', 'gotchii.freeze', 'gotchii.doze']);
+    }
+    if (!only || only === 'sock') {
+      await check('sock: a costume, right side out: his eyes come out of the hole and see; no care, no food reaches him; his hair and mouth are under it', async () => {
+        await g(() => (dress.fresh('right', { dirt: 0.5, hunger: 0.7 }), dress.tap('sock'), null));
+        await h.shot(`sock-one${suffix}`);
+        const s = await g((game) => {
+          const { gotchii } = game;
+          game.debug.moveTo(dress.belly());
+          game.time.advance(0.5);
+          const out = { held: game.controls.state().holding, landing: game.controls.landing('right')?.slot };
+          dress.him(1.5);
+          dress.away(2);
+          Object.assign(out, { slot: dress.of('sock').slot, log: [...dress.log], blind: gotchii.blind, wrapped: gotchii.wrapped, faults: solid.faults() });
+          const point = gotchii.mouthWorld();
+          out.care = ['feed', 'wash', 'brush'].map((kind) => gotchii.applyCare({ kind, amount: 0.2, point, tool: 'spoon' }));
+          out.dazzled = dress.log.length;
+          gotchii.dazzle();
+          out.dazzled = dress.log.includes('dazzle');
+          return out;
+        });
+        await h.shot(`sock-on${suffix}`);
+        await g((game) => (game.time.advance(3), dress.wear('hat', 'gotchii.hat')));
+        await h.shot(`sock-outfit${suffix}`);
+        await others('sock-outfit');
+        const t = await g((game) => ({ slots: ['hat', 'sock'].map((id) => dress.of(id).slot), faults: solid.faults() }));
+        assert.deepEqual(s, { held: { left: null, right: 'sock' }, landing: 'gotchii.sock', slot: 'gotchii.sock', log: ['sock.on'], blind: false, wrapped: true, faults: [], care: [0, 0, 0], dazzled: true });
+        assert.deepEqual(t, { slots: ['gotchii.hat', 'gotchii.sock'], faults: [] });
+      });
+
+      await check('sock: the outfit goes along, is kept over a reload; he is lifted in it; taken by its cuff it comes off', async () => {
+        await reload();
+        const s = await g((game) => {
+          game.time.advance(1);
+          const out = { slots: ['hat', 'sock'].map((id) => dress.of(id).slot) };
+          game.controls.setMode('both');
+          dress.him(0.6);
+          out.lifted = game.gotchii.state().heldBy.length;
+          return out;
+        });
+        await h.shot(`sock-lifted${suffix}`);
+        const t = await g((game) => {
+          game.controls.drop('all');
+          game.time.advance(1.5);
+          game.controls.setMode('right');
+          dress.away(1);
+          dress.tap('sock', 0.8);
+          return { held: game.controls.state().holding.right, hat: dress.of('hat').slot, wrapped: game.gotchii.wrapped, off: dress.log.includes('sock.off') };
+        });
+        assert.deepEqual([s, t], [{ slots: ['gotchii.hat', 'gotchii.sock'], lifted: 2 }, { held: 'sock', hat: 'gotchii.hat', wrapped: false, off: true }]);
+      });
+
+      await check('sock: a sleeping bag, inside-out: he rests one and a half times as fast; the bottle goes in with him and he stays warm; turned back, all of it is off', async () => {
+        const s = await g((game) => {
+          const { gotchii } = game;
+          const out = {};
+          const rests = () => {
+            gotchii.setCare({ fatigue: 0.9 });
+            game.time.advance(5);
+            return 0.9 - gotchii.care.fatigue;
+          };
+          dress.fresh('right');
+          gotchii.flip(true);
+          game.time.advance(4);
+          const bare = rests();
+          dress.tap('sock');
+          game.debug.moveTo(dress.belly());
+          game.time.advance(0.5);
+          out.landing = game.controls.landing('right')?.slot;
+          dress.him(1.5);
+          dress.away(1);
+          out.slot = dress.of('sock').slot;
+          out.times = +(rests() / bare).toFixed(2);
+          out.faults = solid.faults();
+          return out;
+        });
+        await h.shot(`sock-bag${suffix}`);
+        const t = await g(async (game) => {
+          const { gotchii } = game;
+          const go = async (id) => {
+            const there = game.scenes.goTo(id, { fade: 0 });
+            game.time.advance(0.1);
+            await there;
+            game.time.advance(1);
+          };
+          const out = {};
+          await go('bed');
+          dress.tap('bottle', 0.8);
+          await go('mirror');
+          out.held = game.controls.state().holding.right;
+          out.sock = dress.of('sock')?.slot;
+          game.debug.moveTo(dress.belly());
+          game.time.advance(0.5);
+          out.landing = game.controls.landing('right')?.slot;
+          dress.him(1.5);
+          dress.away(12);
+          out.slot = dress.of('bottle').slot;
+          const warm = gotchii.heat;
+          out.warm = warm > 0.6;
+          out.faults = solid.faults();
+          return out;
+        });
+        await h.shot(`sock-bottle${suffix}`);
+        await others('sock-bottle');
+        await reload();
+        const u = await g((game) => {
+          const { gotchii } = game;
+          game.time.advance(1);
+          const out = { kept: ['sock', 'bottle'].map((id) => dress.of(id)?.slot) };
+          const bottle = dress.of('bottle');
+          bottle.onRelease({ spot: game.placement.find(bottle, { x: 15, z: 5 }) });
+          const warm = gotchii.heat;
+          game.time.advance(10);
+          out.cools = +(warm - gotchii.heat).toFixed(2);
+          bottle.onRelease({ sides: ['right'], spot: { slot: 'gotchii.pocket' } });
+          game.time.advance(1);
+          gotchii.flip(false);
+          game.time.advance(3);
+          Object.assign(out, { after: ['sock', 'bottle'].map((id) => [dress.of(id).slot, !!dress.of(id).spot]), faults: solid.faults() });
+          return out;
+        });
+        assert.deepEqual([s.landing, s.slot, s.faults], ['gotchii.bag', 'gotchii.bag', []], JSON.stringify(s));
+        assert(s.times > 1.4 && s.times < 1.6, JSON.stringify(s));
+        assert.deepEqual(t, { held: 'bottle', sock: 'gotchii.bag', landing: 'gotchii.pocket', slot: 'gotchii.pocket', warm: true, faults: [] });
+        assert(u.cools < 0.1, JSON.stringify(u));
+        assert.deepEqual([u.kept, u.after, u.faults], [['gotchii.bag', 'gotchii.pocket'], [[null, true], [null, true]], []]);
+        return { times: s.times, cools: u.cools };
+      });
+
+      await check('sock: no blanket, towel or rabbit with it; a reset takes it home', async () => {
+        const s = await g((game) => {
+          dress.fresh('right');
+          dress.wear('sock', 'gotchii.sock');
+          const out = { closed: ['top', 'cover', 'bag', 'pocket'].map((name) => game.slots.open({ id: 'towel', fits: [{ slot: `gotchii.${name}` }] }, `gotchii.${name}`)) };
+          game.reset.scene();
+          game.time.advance(1);
+          return { ...out, slot: dress.of('sock').slot, spot: !!dress.of('sock').spot, faults: solid.faults() };
+        });
+        assert.deepEqual(s, { closed: [false, false, false, false], slot: null, spot: true, faults: [] });
+      });
+      await sounds(['sock.grab', 'sock.land', 'sock.on', 'sock.tuck', 'sock.off']);
     }
     const errors = await g((game) => game.debug.errors);
     assert.deepEqual(errors, []);
