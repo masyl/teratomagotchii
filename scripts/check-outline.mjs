@@ -26,6 +26,7 @@ await h.game((game) => {
       game.scenes.setLamp(true);
       game.objects.reset();
       game.gotchii.reset();
+      game.gotchii.setCare({ wet: 0.6 }); // so the towel has something to do
       debug.moveTo([4, 0, 12]);
       time.advance(2.6);
       for (const [as, id] of Object.entries(held)) {

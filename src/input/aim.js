@@ -9,7 +9,7 @@ const LEAVE = 1.35;
 const LONGEST_LIFT = 30;
 
 export function createAim(game) {
-  const { interactables, camera } = game;
+  const { interactables, camera, slots } = game;
   const center = new THREE.Vector3();
   const near = new THREE.Vector3();
   const isFree = (it) => it.heldBy.length === 0;
@@ -41,10 +41,10 @@ export function createAim(game) {
     surface,
     /**
      * What `intent` points at: { it, point, ray, exact }, or null where there is nothing. Held things are
-     * looked through, except those `also(it)` names.
+     * looked through, except those `also(it)` names, and so is what sits in a thing that `sides` hold.
      */
-    resolve(intent, also = () => false) {
-      const counts = (it) => isFree(it) || also(it);
+    resolve(intent, also = () => false, sides = []) {
+      const counts = (it) => (isFree(it) && !slots.hostOf(it)?.heldBy.some((side) => sides.includes(side))) || also(it);
       if (intent.point) {
         const point = Array.isArray(intent.point) ? new THREE.Vector3(...intent.point) : intent.point.clone();
         let it = null;

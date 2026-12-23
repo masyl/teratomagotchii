@@ -20,6 +20,8 @@ const SLIDE = 14;
 const HOP = 12;
 /** How far a tool's tip reaches into the hair before it meets the skin, cm. */
 const HAIR_DEPTH = 0.9;
+/** What lies over him sits this far behind the middle of his head, cm, and leaves his face free. */
+const TOP_BACK = 1.5;
 /** Radius of the mouth zone, cm. */
 const MOUTH_SIZE = 2.1;
 const STATES = Object.keys(CARE.rise);
@@ -71,6 +73,7 @@ export function createGotchii(game) {
   let gasp = 0;
   let chewing = 0; // seconds left
   let spread = 1;
+  let covered = 0; // by what lies over his head
   const blink = [{ at: 2.4, t: -1 }, { at: 2.5, t: -1 }];
   let twitchAt = 9;
   let gazeAt = 0.5;
@@ -83,6 +86,7 @@ export function createGotchii(game) {
   const turnBack = new THREE.Quaternion();
   const toLocal = new THREE.Matrix4();
   const localRay = new THREE.Ray();
+  const topRay = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
   const ball = new THREE.Sphere(new THREE.Vector3(), RADIUS);
 
   const held = () => it.heldBy.length > 0;
@@ -133,6 +137,15 @@ export function createGotchii(game) {
     footprint: { half: [7.6, 7.6], round: true, middle: REST_HEIGHT },
     /** Where he sits, or is on his way to (ARCHITECTURE §8.1). */
     spot: null,
+    /** What may lie over him, while he is right side out: on the top of his head, as he is squashed now (§8.2). */
+    slots: { top: { open: () => !flipped && !turning() } },
+    seat(name, target) {
+      object.updateMatrixWorld();
+      gotchii.center(p);
+      topRay.origin.set(p.x, p.y + 30, p.z - TOP_BACK);
+      it.surfacePoint(topRay, q);
+      return target.copy(object.matrixWorld).setPosition(q);
+    },
     grab: { hands: 'two', pose: { two: 'cup' }, width: 13, forceMode: 'both', depthBias: 0.8 },
     touch: { poke: true, stroke: true, press: true },
 
@@ -453,7 +466,8 @@ export function createGotchii(game) {
     const showSkin = !flipped || turning();
     const showLining = flipped || turning();
     body.update({ care, wet, grossness, time, showSkin, showLining });
-    hair.update({ tangle: care.tangle, wet, sway, visible: showSkin });
+    covered = damp(covered, game.slots.guest('gotchii.top') ? 1 : 0, 12, dt);
+    hair.update({ tangle: care.tangle, wet, sway, covered, visible: showSkin });
     const chew = chewing > 0 ? 0.32 + 0.32 * Math.sin(time * 13) : 0;
     const slack = care.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));
     face.update(dt, {

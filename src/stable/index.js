@@ -279,6 +279,9 @@ export function withStableRenderer(pipeline, game) {
   function objectGrid(it) {
     // What a hand holds is drawn on the hand's grid: the fingers and the thing meet pixel to pixel.
     if (options.hands && it.heldBy.length) return handGrid(it.heldBy[0]);
+    // What sits in another thing goes along with it, on its grid (ARCHITECTURE §8.2).
+    const host = game.slots.hostOf(it);
+    if (host && options[groupOf(host)]) return objectGrid(host);
     return [it.id, (anchors[it.id] ?? ((target) => it.object3D.getWorldPosition(target)))(_a)];
   }
 

@@ -45,9 +45,9 @@ export function createPlacement(game) {
   const ray = new THREE.Ray();
   const ball = new THREE.Sphere();
 
-  /** Where a thing stands or is about to: null while it is in a hand, or nowhere yet. */
+  /** Where a thing stands or is about to: null while it is in a hand, in a slot of another thing (§8.2), or nowhere yet. */
   function standing(it) {
-    if (!it.footprint || it.heldBy.length) return null;
+    if (!it.footprint || it.heldBy.length || it.slot) return null;
     if (it.spot !== undefined) return it.spot;
     const { x, z } = it.object3D.position;
     return { x, z, yaw: 0 };

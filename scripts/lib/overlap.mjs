@@ -52,7 +52,7 @@ export function installOverlap(game) {
     points,
     hull,
     depth,
-    /** Pairs of resting things that overlap seen from above, things not on the table, and things out of the picture. */
+    /** Pairs of resting things that overlap seen from above, things not on the table, things out of the picture, and what is wrong in a slot. */
     faults(slack = 0.3) {
       const faults = [];
       const resting = ids().filter((id) => { const it = game.interactables.get(id); return !it.heldBy.length && !it.slot; });
@@ -68,6 +68,28 @@ export function installOverlap(game) {
           if (d > slack) faults.push(`${a.id} and ${b.id} overlap by ${d.toFixed(2)}`);
         }
       });
+      return [...faults, ...window.solid.guestFaults()];
+    },
+    /** What is in a slot: exactly where its slot is, alone in it, and touching nothing but its host and what else sits there. */
+    guestFaults(slack = 0.6) {
+      const faults = [];
+      const guests = ids().map((id) => game.interactables.get(id)).filter((it) => it.slot);
+      if (new Set(guests.map((it) => it.slot)).size < guests.length) faults.push(`two things in one slot: ${guests.map((it) => it.slot)}`);
+      for (const it of guests) {
+        const host = game.slots.hostOf(it);
+        const away = new V().setFromMatrixPosition(game.slots.matrix(it, it.slot)).distanceTo(it.object3D.position);
+        if (!it.falling && away > 0.3) faults.push(`${it.id} is ${away.toFixed(2)} off ${it.slot}`);
+        const own = points(it.id);
+        for (const id of ids()) {
+          const other = game.interactables.get(id);
+          if (other === it || other === host || other.slot || other.heldBy.length) continue;
+          const theirs = points(id);
+          const top = Math.max(...theirs.map(({ y }) => y));
+          const low = own.filter(({ y }) => y < top);
+          const d = low.length > 2 ? depth(hull(low), hull(theirs)) : 0;
+          if (d > slack) faults.push(`${it.id} in ${it.slot} and ${id} overlap by ${d.toFixed(2)}`);
+        }
+      }
       return faults;
     },
   };

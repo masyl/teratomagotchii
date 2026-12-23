@@ -7,7 +7,7 @@ import { mulberry32 } from '../util/rng.js';
  * The bodies of the six objects: chunky low-poly parts with low-colour pixel textures. At the
  * largest density a pixel is about 0.7 cm, so nothing is thinner than about 1.5 cm. Each builder returns a Group centred on
  * the object's origin; `userData.show(view)`, when there is one, draws the object's state:
- * view = { flags, charge (0..1), hold (null | 'one' | 'two'), spread, time }.
+ * view = { flags, charge (0..1), hold (null | 'one' | 'two'), lies (null | the slot it is in), width, time }.
  */
 
 const SPONGE_DARK = '#c08f2c';
@@ -173,9 +173,38 @@ export function buildTowel() {
   );
   const stretched = group(sheet);
 
-  const body = group(folded, bunched, stretched);
-  body.userData.show = ({ hold, width }) => {
-    folded.visible = !hold;
+  // Over an edge that is level with the origin, the outside toward +z: one end in, a longer one out, along the curve of the rim.
+  const over = mesh(
+    shape(new THREE.BoxGeometry(9.5, 0.6, 12.4, 5, 1, 14), (v, rng) => {
+      const arc = 0.85 + v.y + 0.3;
+      const s = v.z + 2.2;
+      const turn = Math.min(Math.abs(s) / 0.95, Math.PI / 2);
+      const down = Math.max(0, Math.abs(s) - 0.95 * (Math.PI / 2));
+      v.y = -0.75 + arc * Math.cos(turn) - down;
+      // The wall of a tub leans in: the outer end lies against it, the inner one follows it to the water.
+      v.z = Math.sign(s) * arc * Math.sin(turn) - 0.34 * down - (v.x * v.x) / 17;
+      v.x = v.x * (1 - 0.02 * down) + (rng() - 0.5) * 0.3 * Math.min(1, down);
+    }, 9),
+    cloth,
+  );
+  // Over something round, its top at the origin.
+  const draped = mesh(
+    shape(new THREE.BoxGeometry(19, 0.8, 15, 10, 1, 8), (v, rng) => {
+      const flat = Math.hypot(v.x, v.z);
+      const [cx, cz] = flat ? [v.x / flat, v.z / flat] : [0, 0];
+      const angle = flat / 8.4;
+      const folds = 1 + 0.07 * Math.sin(Math.atan2(cz, cx) * 6) * angle * angle;
+      const out = (8.4 + v.y) * folds;
+      v.set(cx * out * Math.sin(angle), out * Math.cos(angle) - 8 + (rng() - 0.5) * 0.2, cz * out * Math.sin(angle));
+    }, 10),
+    cloth,
+  );
+
+  const body = group(folded, bunched, stretched, over, draped);
+  body.userData.show = ({ hold, lies, width }) => {
+    over.visible = !hold && lies === 'basin.edge';
+    draped.visible = !hold && lies === 'gotchii.top';
+    folded.visible = !hold && !lies;
     bunched.visible = hold === 'one';
     stretched.visible = hold === 'two';
     sheet.scale.x = Math.max(6, width);

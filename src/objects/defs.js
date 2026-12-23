@@ -13,6 +13,11 @@ import { buildBasin, buildBowl, buildBrush, buildSponge, buildSpoon, buildTowel 
  *   level        one-hand hold: the body stays upright in the world, however the hand is turned
  *   opening      containers: { y, radius, slack }, the surface of the content in the object's frame,
  *                and how far above it a tip already counts as dipped
+ *   slots        what it offers to others (ARCHITECTURE §8.2): { name: {} }
+ *   fits         where it may lie in relation to others, the first that suits wins: { slot: 'host.name', where: the parts
+ *                of the host that the pointer may be on ('content', 'side', 'near' within `reach` cm), at, turn: how it
+ *                lies in the host's frame, content: it lies in what the host gives, pick: { at, radius } its pick sphere
+ *                there }, or with `beside`: a place of the grid next to the host, turned `yaw`
  *   use.lasts    seconds of use before the flag is used up
  *   use.reach    feeding: distance from the tip to the mouth, halfway between the controls' hover (about
  *                2.8) and press (about 0.7)
@@ -25,6 +30,8 @@ export const MOTION = {
   settle: 14,
   /** A thing whose place is behind another one goes over it this high above the table, cm. */
   hop: 15,
+  /** On its way into a slot it stays this high above its place until it is over it, cm. */
+  over: 6,
   /** The tip rubs when it moves faster than this, cm/s. */
   rubSpeed: 4,
   /** Smoothing of the tip's speed, 1/s. */
@@ -49,6 +56,16 @@ function holdBy({ point = [0, 0, 0], at, x, up }) {
   return { offset: offset.toArray(), rotation: [euler.x, euler.y, euler.z].map(THREE.MathUtils.radToDeg) };
 }
 
+/** The same for a slot, in the frame of the host: where the thing lies in it. */
+function lieBy(how) {
+  const { offset, rotation } = holdBy(how);
+  return { at: offset, turn: rotation };
+}
+
+/** The towel hangs over the basin's rim, in front and to the left: the way to the water stays free. */
+const EDGE = -28;
+const onRim = (degrees, radius, y) => [radius * Math.sin(THREE.MathUtils.degToRad(degrees)), y, radius * Math.cos(THREE.MathUtils.degToRad(degrees))];
+
 export const OBJECT_DEFS = [
   {
     id: 'sponge',
@@ -71,6 +88,10 @@ export const OBJECT_DEFS = [
     takes: { from: 'basin', flag: 'wet' },
     gives: null,
     use: { kind: 'wash', rate: 0.25, zone: null, rub: true, lasts: 10 },
+    fits: [
+      { slot: 'basin.water', where: ['content'], content: true, at: [0.8, 1.7, -0.6], turn: [3, 24, 4], pick: { at: [0, 0, 0], radius: 3.8 } },
+      { slot: 'basin.rim', where: ['side', 'near'], reach: 2.5, at: [2, 4.5, -5.4], turn: [30, 0, 0], pick: { at: [0, 0, 0], radius: 3.8 } },
+    ],
   },
   {
     id: 'basin',
@@ -87,6 +108,7 @@ export const OBJECT_DEFS = [
     takes: null,
     gives: 'wet',
     opening: { y: 1.8, radius: 7.6, slack: 0.8 },
+    slots: { water: {}, rim: {}, edge: {} },
     use: null,
   },
   {
@@ -111,6 +133,10 @@ export const OBJECT_DEFS = [
     takes: null,
     gives: null,
     use: { kind: 'dry', rate: 0.35, zone: null, rub: true },
+    fits: [
+      { slot: 'basin.edge', where: ['content', 'side', 'near'], reach: 2.5, at: onRim(EDGE, 8.3, 3.85), turn: [0, EDGE, 0], pick: { at: [-0.6, -1.5, 0.8], radius: 3.2 } },
+      { slot: 'gotchii.top', where: ['side'], at: [0, 1.1, 0], pick: { at: [0, -1.5, 0], radius: 5 } },
+    ],
   },
   {
     id: 'brush',
@@ -134,6 +160,8 @@ export const OBJECT_DEFS = [
     takes: null,
     gives: null,
     use: { kind: 'brush', rate: 0.25, zone: 'hair', rub: true },
+    // Its handle to the player.
+    fits: [{ slot: 'gotchii.side', beside: true, where: ['side', 'near'], reach: 5, yaw: -90 }],
   },
   {
     id: 'spoon',
@@ -157,6 +185,12 @@ export const OBJECT_DEFS = [
     takes: { from: 'bowl', flag: 'loaded' },
     gives: null,
     use: { kind: 'feed', amount: 0.2, zone: 'mouth', rub: false, reach: 1.8 },
+    // It stands in the mush, the handle up and away from the player.
+    fits: [{
+      slot: 'bowl.mush', where: ['content', 'side', 'near'], reach: 2.5, content: true,
+      ...lieBy({ point: [-4.8, 0, 0], at: [-0.8, 1.2, 1.6], x: [0.3, 0.82, -0.49], up: [0, 0.4, 1] }),
+      pick: { at: [3.6, 0, 0], radius: 3.4 },
+    }],
   },
   {
     id: 'bowl',
@@ -182,6 +216,7 @@ export const OBJECT_DEFS = [
     takes: null,
     gives: 'food',
     opening: { y: 1.6, radius: 4.9, slack: 0.8 },
+    slots: { mush: {} },
     use: null,
   },
 ];

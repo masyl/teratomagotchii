@@ -33,6 +33,8 @@ export function createHair(shape, tones) {
         spread: spread.multiplyScalar(0.25 + 0.5 * (out / blotch.angle)),
         jitter: new THREE.Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5),
         length: blotch.length * (0.8 + rng() * 0.45),
+        /** On top of his head: what lies over him presses it flat. */
+        top: blotch.dir.y > 0.8,
         clump: `${BLOTCHES.indexOf(blotch)}:${Math.floor(i / CLUMP)}`,
         mid: new THREE.Vector3(),
         tip: new THREE.Vector3(),
@@ -78,15 +80,15 @@ export function createHair(shape, tones) {
 
   return {
     mesh,
-    /** `sway`: how far the tips trail, cm (object frame). */
-    update({ tangle, wet, sway, visible }) {
+    /** `sway`: how far the tips trail, cm (object frame); `covered` 0..1: something lies over his head. */
+    update({ tangle, wet, sway, covered, visible }) {
       mesh.visible = visible;
       if (!visible) return;
       const droop = clamp(tangle + wet * 0.35);
       material.color.copy(tones.hair).lerp(tones.matted, clamp(tangle * 0.85 + wet * 0.3));
-      for (const { anchor, spread, jitter, length, mid, tip } of locks) {
+      for (const { anchor, spread, jitter, length, top, mid, tip } of locks) {
         const { position: root, normal } = shape.surface(anchor);
-        const reach = length * anchor.size;
+        const reach = length * anchor.size * (top ? 1 - 0.8 * covered : 1);
         fall.copy(DOWN).addScaledVector(normal, -DOWN.dot(normal));
         if (fall.lengthSq() < 0.04) fall.copy(spread);
         fall.normalize();

@@ -2,7 +2,7 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
-## 2026-12-22 · Steadier pixels, and a rendering menu
+## 2026-12-23 · Steadier pixels, and a rendering menu
 
 - Things that move no longer shimmer as much: each object, each hand, Gotchii and the radio is now drawn on a pixel grid of its own that moves with it. This is the new "Stable" renderer, and the game starts with it. The room looks as before.
 - A new button in the bar, between the skin and the reset, opens the Rendering menu: the renderer (Classic, as before, or Stable), the five pixel sizes, and the forearms.
@@ -10,6 +10,17 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - All of it shows at once, and the game remembers it. Reset never changes it. The pixel size button and the `P` key are still there.
 
 Known rough edges: with the dither off, the room keeps its own; a thing that turns or comes nearer still changes its pixels, and Gotchii turning inside-out gains nothing; shadows on the table still shimmer; an edge can now fall between two of the room's pixels. It takes about twice as long to draw a frame (about 1 to 2 thousandths of a second on a Mac); nobody has tried it on a real phone, nor in Safari or Firefox. Checked in a desktop Chrome at desktop and phone sizes.
+
+## 2026-12-23 · Things have their place with each other
+
+- Some things now belong with others. The spoon can stand in the bowl, the sponge can float in the basin or lie on its rim, the towel can hang over the basin's edge or lie over Gotchii like a little cape, and the brush goes beside him.
+- While you hold a thing over such a place, a faint outline shows it exactly where and how it will lie. On the free table there is no outline: it just settles there.
+- Click the table right beside the bowl or the basin to leave a thing there. Clicking on them still uses it first: an empty spoon is filled, a dry sponge is soaked, a wet Gotchii is dried. Click again when there is nothing left to do, and it stays. The Q key leaves it at once.
+- What sits in something goes along when you carry it, and you can take it out again. A sponge left in the water is wet; a spoon left in the bowl comes out full.
+- Gotchii throws the towel off when he turns inside-out.
+- The game remembers it all; Reset › Scene puts everything back on the table. The grid in the debug panel shows the open places as small diamonds.
+
+Known rough edges: two quick clicks on the basin with the sponge leave it there, one click takes it back; on a phone the outline is small and there is often no room for the brush beside Gotchii; the towel over him has no effect on him; when things are put into the bowl or the basin they use the sounds of a dip, which nobody has heard; while they move, hands and held things still pass through what stands there. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
 
 ## 2026-12-22 · Things find a free place
 

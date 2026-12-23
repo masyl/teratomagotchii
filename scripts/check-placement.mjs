@@ -28,14 +28,15 @@ const install = (game) => {
       debug.pointer('up', x, y);
       time.advance(settle);
     },
-    /** A point of `id` that the pointer finds: its middle, unless something before it covers that. */
+    /** A point of `id` that the pointer finds, and still does 4 px beside it: its middle, unless something before it covers that. */
     seen(id) {
       const it = game.interactables.get(id);
       const middle = debug.screenOf(id);
       for (let r = 0; r < 60; r += 3) for (let a = 0; a < 12; a++) {
         const [x, y] = [middle.x + r * Math.cos(a / 2), middle.y + r * Math.sin(a / 2)];
-        const hit = game.interactables.pick(game.pointer.ray((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2));
-        if (hit?.it === it) return hit.point.toArray();
+        const at = (dx, dy) => game.interactables.pick(game.pointer.ray(((x + dx) / innerWidth) * 2 - 1, 1 - ((y + dy) / innerHeight) * 2));
+        const hit = at(0, 0);
+        if ([hit, at(4, 0), at(-4, 0), at(0, 4), at(0, -4)].every((h) => h?.it === it)) return hit.point.toArray();
       }
       return id;
     },
