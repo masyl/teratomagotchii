@@ -167,7 +167,7 @@ export function createObjects(game) {
     if (def.use.kind === 'feed') {
       const near = tip.distanceTo(gotchii.mouthWorld(_mouth)) < def.use.reach;
       // One offer each time it comes near: when he takes nothing (inside-out) the spoon stays full.
-      if (near && !it.offered && gotchii.applyCare({ kind: 'feed', amount: def.use.amount, point: _mouth.clone(), tool: it.id }) > 0) {
+      if (near && !it.offered && gotchii.applyCare({ kind: 'feed', amount: def.use.amount, point: _mouth.clone(), tool: it.id, speed: it.speed }) > 0) {
         flags[def.needs] = false;
         it.charge = 0;
       }
@@ -177,7 +177,7 @@ export function createObjects(game) {
     if (it.speed < MOTION.rubSpeed) return;
     const contact = gotchii.contact(tip, def.tipRadius);
     if (!contact || (def.use.zone && contact.zone !== def.use.zone)) return;
-    gotchii.applyCare({ kind: def.use.kind, amount: def.use.rate * dt, point: contact.point, tool: it.id });
+    gotchii.applyCare({ kind: def.use.kind, amount: def.use.rate * dt, point: contact.point, tool: it.id, speed: it.speed });
     if (!def.use.lasts) return;
     it.charge = Math.max(0, it.charge - dt / def.use.lasts);
     if (it.charge === 0) flags[def.needs] = false;

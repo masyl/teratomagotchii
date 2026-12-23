@@ -245,8 +245,10 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `dip` | `{ id, into, dipped, speed }`: the tip of the tool `id` went into the content of the container `into`, or came out of it; its speed in cm/s | objects |
 | `refuse` | `{ id, side, why }` | controls |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
-| `care` | `{ kind, amount, tool }` | gotchii |
+| `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him; `speed` as given to `applyCare` | gotchii |
+| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once) | gotchii |
 | `flip` | `{ flipped }` | gotchii |
+| `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
 | `vision` | `{ mode }` | vision |
 
@@ -613,7 +615,7 @@ cards or cones on fixed patches). He is mostly cute. He registers as interactabl
 dents (poke, press, tool contact). Reactions to poke, stroke, squeeze, pick-up, landing.
 **Ambiguity**: every reaction must read both as reflex and as feeling: damped physical responses,
 slow idle breathing, a rare twitch, eyes that drift roughly toward a hand with a long, irregular
-lag. No expression that is plainly an emotion, no sound, no text.
+lag. No expression that is plainly an emotion, no text. His sounds (§11) keep to it: each could be air pressed out of a body, or a voice.
 
 **Inside-out** (reversible like a Popple): `flip` runs a short animation in which the outer skin is
 drawn in through a pucker while a smooth lining ball grows out of it (hair, eyes and mouth end up
@@ -635,7 +637,8 @@ gotchii.center(target)            // world Vector3
 gotchii.care                      // { hunger, dirt, tangle, fatigue }, live numbers
 gotchii.wet, gotchii.grossness    // 0..1
 gotchii.flipped, gotchii.asleep   // asleep: inside-out and settled
-gotchii.applyCare({ kind, amount, point, tool }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush'
+gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush';
+                                  // speed: the tool's, cm/s, for the `care` event
 gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   // zone: 'skin' | 'hair' | 'mouth'
 gotchii.mouthWorld(target)        // world Vector3
 gotchii.flip(to) → boolean        // to: true | false | undefined (toggle); returns whether a flip started
@@ -800,8 +803,19 @@ once; one more is dropped, and so is one that could not start within 0.3 s.
 | `<id>.land` | `land`; louder with `speed`, from 40 cm/s (put down) to 160 (dropped from as high as a hand goes) |
 | `sponge.dip`, `sponge.lift` | `dip` in and out of the basin: a splash, louder with `speed`; then the water that runs off |
 | `spoon.dip`, `spoon.lift` | `dip` in and out of the bowl: a clink and a wet scoop; then the mush letting go |
+| `gotchii.wash`, `gotchii.dry`, `gotchii.brush` | `care`, for as long as the tool rubs; louder with `speed` |
+| `gotchii.feed` | `care`, when he eats |
+| `gotchii.poke`, `gotchii.stroke` with `gotchii.coo`, `gotchii.press`, `gotchii.squeeze` | `felt` |
+| `gotchii.turn`, `gotchii.pop` | `turn`: rubber that creaks higher and higher, then the end of it |
+| `lamp.on`, `lamp.off` | `touch` of the lamp (a reset that lights it is silent) |
 
-`<id>` is one of the six objects or `gotchii`, each after what it is made of. A reset is silent. A tool that
+**What goes on** has no looping voice: `keep` in `foley.js` plays short sounds that run into each other (every 0.1 s for rubbing,
+0.4 s and then slower for a press or a squeeze) for as long as the events keep coming. So it stops by itself when the hand rests, the
+game is paused or the tab is hidden. **His voice** gets `rough` (his `grossness`: lower, hoarse, rattling) and `muffled` (inside-out) with every
+effect.
+
+
+`<id>` is one of the six objects or `gotchii`, each after what it is made of. A reset is silent, but for a Gotchii who then turns back. A tool that
 trembles on the surface plays each of its two at most every 0.25 s.
 
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:

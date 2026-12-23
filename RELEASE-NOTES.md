@@ -2,6 +2,17 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · Gotchii and the lamp sound too
+
+- Tools on Gotchii: the wet sponge scrubs, the towel rubs, the brush strokes through his hair, for as long as you move them on him; faster is louder. He slurps and chews a spoonful.
+- Your hands on him: he squeaks when you poke him, coos now and then while you stroke him, and gives small strained squeaks while you press or squeeze him.
+- When he is neglected his voice gets lower and hoarse. Inside-out it is muffled.
+- Turning him inside-out, or back, creaks like stretched rubber and ends with a pop.
+- The desk lamp clicks when you touch it.
+- All of it follows the "Sound effects" switch and the volume.
+
+Known rough edges: nobody has heard these sounds, they were only measured, so whether they are cute, and which are too loud or too faint, is open; a squeeze that you hold keeps squeaking until you loosen it; a dry sponge, the brush on bare skin and an empty spoon make no sound because they do nothing. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
 ## 2026-12-22 · Things sound when you use them with each other
 
 - The sponge splashes when it goes into the basin, louder when it goes in fast; water runs off it and drips when it comes out.

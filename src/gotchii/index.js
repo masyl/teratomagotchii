@@ -140,6 +140,7 @@ export function createGotchii(game) {
     onHeld(hold) {
       spread = hold.spread;
       squeeze = hold.squeeze;
+      if (squeeze > 0 && hold.dt > 0) events.emit('felt', { how: 'squeeze', strength: squeeze });
     },
     onAction(name) {
       if (name === 'primary' && it.heldBy.length === 2) gotchii.flip();
@@ -156,20 +157,23 @@ export function createGotchii(game) {
       const first = dir.x < 0 ? 0 : 1;
       startBlink(first, 0.05);
       startBlink(1 - first, between(0.2, 0.5));
+      events.emit('felt', { how: 'poke' });
     },
-    onStroke({ point, delta, dt }) {
+    onStroke({ point, delta, speed, dt }) {
       const { stroke } = CARE.reactions;
       dirAt(point);
       shape.dent(dir, stroke);
       lean.set(dir.x, 0, dir.z).multiplyScalar(stroke.lean);
       if (delta) swayGoal.addScaledVector(q.copy(delta).setY(0), 0.6);
       calm = clamp(calm + dt * 0.45);
+      events.emit('felt', { how: 'stroke', speed });
     },
     onPress({ point }) {
       const { press } = CARE.reactions;
       dirAt(point);
       shape.dent(dir, press);
       pressing = 1;
+      events.emit('felt', { how: 'press' });
     },
   });
 
@@ -217,7 +221,7 @@ export function createGotchii(game) {
       return { point: surface, normal, zone, depth };
     },
 
-    applyCare({ kind, amount, point, tool }) {
+    applyCare({ kind, amount, point, tool, speed }) {
       const rule = CARE.kinds[kind];
       if (!rule) throw new Error(`applyCare: unknown kind "${kind}"`);
       // Mid-turn his face and hair are partly inside, so it counts as inside-out.
@@ -234,7 +238,7 @@ export function createGotchii(game) {
         swayGoal.z += Math.cos(time * 19) * rule.sway * 0.08;
       }
       if (rule.chew) chewing = rule.chew;
-      events.emit('care', { kind, amount: applied, tool });
+      events.emit('care', { kind, amount: applied, tool, speed });
       return applied;
     },
 
@@ -345,6 +349,7 @@ export function createGotchii(game) {
     turnTime += dt;
     const t = turnTime / CARE.insideOut.turn;
     shape.turn = clamp(t, 1e-4, 1);
+    if (dt > 0) events.emit('turn', { flipped, at: Math.min(t, 1) });
     if (t < 1) return;
     turnTime = -1;
     shape.turn = 0;

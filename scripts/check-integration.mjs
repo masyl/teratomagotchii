@@ -809,8 +809,46 @@ async function suite(h, size, narrow) {
     await h.page.waitForFunction(() => window.__game.sound.played.includes('sponge.lift'), null, { timeout: 4000 });
     await h.shot(`sound-dip${narrow ? '-390x844' : ''}`);
     await silent();
+    // The wet sponge on Gotchii: for as long as it rubs, and silent when it rests on him.
+    const names = () => g((game) => game.sound.played.filter((name) => name.startsWith('gotchii.') || name.startsWith('lamp.')));
+    const him = await g((game) => (play.log.length = 0, game.sound.played.length = 0, game.debug.screenOf('gotchii')));
+    await h.page.mouse.move(him.x, him.y);
+    await h.page.mouse.down();
+    for (let i = 0; i < 60; i++) {
+      await h.page.mouse.move(him.x + Math.sin(i / 2.5) * 16, him.y + Math.cos(i / 4) * 8);
+      await h.page.waitForTimeout(16);
+    }
+    const washed = await names();
+    await h.shot(`sound-wash${narrow ? '-390x844' : ''}`);
+    await silent();
+    await h.page.mouse.up();
+    assert(washed.length > 4 && washed.every((name) => name === 'gotchii.wash'), `washing: ${washed}`);
+    await h.page.mouse.move(away.x, away.y);
+    await h.page.waitForTimeout(400);
     await h.page.keyboard.press('q'); // the spoon lies where a click would put it
     await heard('sponge.land');
+    await click('gotchii');
+    await heard('gotchii.poke');
+    await click('lamp');
+    await heard('lamp.off');
+    await click('lamp');
+    await heard('lamp.on');
+    // Lifted, squeezed, turned inside-out and back.
+    await h.page.keyboard.press('3');
+    await click('gotchii');
+    await heard('gotchii.grab');
+    await h.page.mouse.wheel(0, 300);
+    await h.page.waitForFunction(() => window.__game.sound.played.at(-1) === 'gotchii.squeeze', null, { timeout: 4000 });
+    await h.page.mouse.wheel(0, -600);
+    for (const flipped of [true, false]) {
+      await silent();
+      await h.page.click(ui('action'));
+      await heard('gotchii.pop');
+      assert.equal(await g((game) => game.gotchii.flipped), flipped);
+    }
+    await h.page.keyboard.press('q');
+    await heard('gotchii.land');
+    await h.page.keyboard.press('2');
     // Off: the same again, in silence.
     await h.page.click(ui('sound'));
     await h.page.click(ui('sound-effects'));
@@ -843,9 +881,15 @@ async function suite(h, size, narrow) {
         // Whole hands for the reading: without forearms the palm dissolves, and the drifting fingers move its holes.
         game.handLook.setForearms(true);
       });
-      const seen = await skins();
+      // The palm drifts by a pixel or two over its dithered tones: the mean of some moments of it.
+      const seen = [];
+      for (let i = 0; i < 8; i++) {
+        seen.push(await skins());
+        await g((game) => (game.time.advance(0.7), null));
+      }
       await g((game) => game.handLook.setForearms(false));
-      return seen;
+      const mean = (part) => [0, 1, 2].map((c) => seen.reduce((sum, s) => sum + s[part][c], 0) / seen.length);
+      return { hand: mean('hand'), body: mean('body') };
     };
     const before = await dressed();
     await h.page.reload();

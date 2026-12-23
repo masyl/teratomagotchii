@@ -142,6 +142,160 @@ try {
   });
   assert((await heard()) && (await g((game) => game.sound.played.length)) <= 2);
 
+  // --- On Gotchii: what goes on sounds as long as it goes on ---
+  const level = () => g((game) => game.sound.state().level);
+  /** Moves the pressed pointer around `at` for so long; → how much of that time something was heard. */
+  async function rub(at, seconds, reach = 26) {
+    const { x, y } = await point(at);
+    const start = Date.now();
+    const levels = [];
+    while (Date.now() - start < seconds * 1000) {
+      const a = (Date.now() - start) / 75;
+      await h.page.mouse.move(x + Math.sin(a) * reach, y + Math.cos(a * 0.7) * reach * 0.5);
+      if (Date.now() - start > 500) levels.push(await level());
+    }
+    return levels.filter((l) => l > HEARD / 4).length / levels.length;
+  }
+  /** Press at `at`, rub, rest there still pressed, let go. */
+  async function rubbing(name, at, { also = [], reach } = {}) {
+    await move(at);
+    await listen();
+    await h.page.mouse.down();
+    const share = await rub(at, 2, reach);
+    await wait(900);
+    const resting = await level();
+    await h.page.mouse.up();
+    const got = await heard();
+    assert(got.names.filter((n) => n === name).length > 6, `${name}: ${got.names}`);
+    assert(got.names.every((n) => [name, ...also].includes(n)), `only ${name}: ${got.names}`);
+    assert(got.max > HEARD && share > 0.9, `${name} is heard all along: ${got.max}, ${share}`);
+    assert(resting < 1e-4, `${name}: silent while the hand rests on him (${resting})`);
+    console.log(`ok    ${name}: level ${db(got.max)} dB, heard ${(share * 100).toFixed(0)} % of the time, silent at rest`);
+  }
+  const worn = { dirt: 0.8, tangle: 0.8, hunger: 0.8 };
+  await fresh('right', worn);
+  await click('sponge');
+  await heard();
+  await listen();
+  await h.page.mouse.down();
+  await rub('gotchii', 1);
+  await h.page.mouse.up();
+  assert.deepEqual((await heard()).names, [], 'a dry sponge does nothing');
+  await h.page.mouse.click(...(await move('basin')), { delay: 500 });
+  await move([0, 14, 4]);
+  await heard();
+  await rubbing('gotchii.wash', 'gotchii');
+
+  await fresh('right', { wet: 1 });
+  await click('towel');
+  await heard();
+  await rubbing('gotchii.dry', 'gotchii');
+
+  await fresh('right', worn);
+  await click('brush');
+  await heard();
+  const hair = await g((game) => {
+    const c = game.gotchii.center();
+    return [c.x - 2.1, c.y + 6.4, c.z + 1.8];
+  });
+  await rubbing('gotchii.brush', hair, { reach: 12 });
+
+  await fresh('right', worn);
+  await click('spoon');
+  await h.page.mouse.click(...(await move('bowl')), { delay: 500 });
+  await move([12, 12, 6]);
+  await heard();
+  await listen();
+  const mouth = await g((game) => game.gotchii.mouthWorld().toArray());
+  await h.page.mouse.click(...(await move(mouth)), { delay: 300 });
+  one(await heard(), 'gotchii.feed');
+  await listen();
+  await h.page.mouse.click(...(await move(mouth)), { delay: 300 });
+  assert.deepEqual((await heard()).names, [], 'an empty spoon feeds nothing');
+
+  await fresh('right');
+  await listen();
+  await click('gotchii');
+  one(await heard(), 'gotchii.poke');
+  await rubbing('gotchii.stroke', 'gotchii', { also: ['gotchii.coo', 'gotchii.press'], reach: 60 });
+
+  // Pressed: as long as the hand presses.
+  await move('gotchii');
+  await listen();
+  await h.page.mouse.down();
+  await wait(3000);
+  const pressed = await g((game) => game.sound.played.slice(window.ear.from));
+  await h.page.mouse.up();
+  const press = await heard();
+  assert(pressed.length >= 3 && press.names.every((n) => n === 'gotchii.press') && press.names.length <= pressed.length + 1, `press: ${press.names}`);
+  assert(press.max > HEARD);
+  console.log(`ok    gotchii.press: level ${db(press.max)} dB, ${pressed.length} in 3 s, then silence`);
+
+  // Squeezed between two hands with the wheel, then turned inside-out.
+  await fresh('both');
+  await click('gotchii');
+  await heard();
+  await listen();
+  await h.page.mouse.wheel(0, 300);
+  await wait(2500);
+  assert((await g((game) => game.controls.state().spread)) < 0.7);
+  await h.page.mouse.wheel(0, -600);
+  const squeezed = await heard();
+  assert(squeezed.names.length >= 3 && squeezed.names.every((n) => n === 'gotchii.squeeze') && squeezed.max > HEARD, `squeeze: ${JSON.stringify(squeezed)}`);
+  console.log(`ok    gotchii.squeeze: level ${db(squeezed.max)} dB, ${squeezed.names.length} in 2.5 s, then silence`);
+  for (const flipped of [true, false]) {
+    await listen();
+    await h.page.keyboard.press('f');
+    await wait(1700);
+    const got = await heard();
+    assert.equal(await g((game) => game.gotchii.flipped), flipped);
+    const last = got.names.pop();
+    assert(last === 'gotchii.pop' && got.names.length > 8 && got.names.every((n) => n === 'gotchii.turn') && got.max > HEARD, `turn: ${got.names} ${last}`);
+    console.log(`ok    turned ${flipped ? 'inside-out' : 'back'}: level ${db(got.max)} dB, ${got.names.length} creaks and a pop, then silence`);
+  }
+  // A reset in the middle of the turn cuts it, without the pop.
+  await listen();
+  await h.page.keyboard.press('f');
+  await wait(500);
+  await g((game) => game.reset.gotchii());
+  await wait(1500);
+  assert(!(await heard()).names.includes('gotchii.pop'));
+
+  // The lamp; not when a reset lights it.
+  await fresh('right');
+  for (const name of ['lamp.off', 'lamp.on', 'lamp.off']) {
+    await listen();
+    await click('lamp');
+    one(await heard(), name);
+  }
+  await listen();
+  await g((game) => game.reset.scene());
+  await wait(300);
+  assert.deepEqual([await g((game) => game.scenes.lampOn), (await heard()).names], [true, []]);
+
+  // A paused game goes on with nothing, even with a finger on him.
+  await fresh('right');
+  await move('gotchii');
+  await h.page.mouse.down();
+  await wait(700);
+  await g((game) => game.time.pause());
+  await silent();
+  await g((game) => game.time.resume());
+  await h.page.mouse.up();
+  await heard();
+
+  // His voice follows his state.
+  const voices = await g(async (game) => {
+    const { createFoley } = await import('/src/sound/foley.js');
+    const said = [];
+    const on = {};
+    const foley = { ...game, events: { on: (name, fn) => (on[name] = fn) }, gotchii: { grossness: 0.8, flipped: true } };
+    createFoley(foley, (name, params) => said.push(params));
+    on.felt({ how: 'poke' });
+    return said;
+  });
+  assert.deepEqual(voices, [{ rough: 0.8, muffled: true }]);
+
   // --- Off, volume, and a storm of effects ---
   await fresh('right');
   await g((game) => game.sound.setEffects(false));
@@ -226,6 +380,15 @@ try {
   }
   const height = (name) => all[name].height;
   assert(height('spoon.grab') > 1.5 * height('bowl.grab') && height('bowl.grab') > 1.5 * height('basin.grab'), 'metal over enamel over a hollow basin');
+  for (const name of ['gotchii.grab', 'gotchii.poke', 'gotchii.coo', 'gotchii.press', 'gotchii.squeeze']) {
+    const rough = await measure(name, { rough: 1 });
+    const inside = await measure(name, { muffled: true });
+    console.log(`${name.padEnd(16)} neglected: loudest ${db(rough.loud)} dB, middle ${rough.height.toFixed(0)} Hz; inside-out: ${db(inside.loud)} dB, ${inside.height.toFixed(0)} Hz`);
+    assert(rough.height < height(name) * 0.97 && rough.peak < 0.75, `${name}: lower when he is neglected`);
+    assert(inside.height < height(name) && inside.loud < all[name].loud, `${name}: muffled inside-out`);
+  }
+  assert(height('lamp.off') < height('lamp.on'));
+  assert(height('gotchii.brush') > height('gotchii.dry') && height('gotchii.dry') > height('gotchii.wash'), 'bristles over cloth over a wet sponge');
   assert(height('spoon.dip') < height('spoon.grab'), 'the mush is lower than bare metal');
   assert(height('towel.grab') > 1.5 * height('sponge.grab'), 'a rustle is higher than a squish');
 } finally {
