@@ -29,8 +29,8 @@ export class Marks {
     this.materials = [1, 2].map((mark) => new Map([THREE.FrontSide, THREE.BackSide, THREE.DoubleSide].map((side) => [side, material(mark, side)])));
   }
 
-  /** Draw `objects` (two at most) of `world`, whose background must be off. */
-  render(renderer, world, camera, objects) {
+  /** Give `objects` (two at most) the look of a silhouette, on MARK_LAYER. Returns the way back. */
+  dress(objects) {
     const swapped = [];
     objects.forEach((object, i) =>
       object.traverseVisible((o) => {
@@ -40,13 +40,21 @@ export class Marks {
         o.layers.enable(MARK_LAYER);
       }),
     );
+    return () => {
+      for (const [o, own] of swapped) {
+        o.material = own;
+        o.layers.disable(MARK_LAYER);
+      }
+    };
+  }
+
+  /** Draw `objects` of `world`, whose background must be off. */
+  render(renderer, world, camera, objects) {
+    const undress = this.dress(objects);
     camera.layers.set(MARK_LAYER);
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(this.target);
     renderer.render(world, camera);
-    for (const [o, own] of swapped) {
-      o.material = own;
-      o.layers.disable(MARK_LAYER);
-    }
+    undress();
   }
 }

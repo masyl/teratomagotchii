@@ -10,16 +10,19 @@ import { assembleComposite } from '../render/compositeShader.js';
 const GRIDS = (objects) => /* glsl */ `
 #define OBJECTS ${objects}
 #define GRIDS ${objects + 2}
-uniform sampler2D tTiles, tTilesDepth, tHandTiles;
+#define MARKS 2
+uniform sampler2D tTiles, tTilesDepth, tHandTiles, tMarkTiles;
+uniform int uObjects;              // how many of the OBJECTS there are now
 uniform vec2 uCss;                 // CSS px = pixels of the canvas
 uniform vec2 uTileSize, uHandTileSize;
-uniform vec2 uGridShift[GRIDS];    // where the anchor shows, CSS px from the bottom left
-uniform vec2 uGridPitch[GRIDS];    // CSS px per pixel
-uniform vec2 uGridAnchor[GRIDS];   // the anchor's pixel in its tile
-uniform vec2 uGridTile[GRIDS];     // the tile's first texel in its atlas
-uniform float uGridFarther[GRIDS]; // cm from the held view's depths to the true ones
-uniform float uGridOn[GRIDS];
-uniform vec3 uGridTint[GRIDS];
+// The objects, the two hands, then the two silhouettes to outline, each on the grid of its thing.
+uniform vec2 uGridShift[GRIDS + MARKS];    // where the anchor shows, CSS px from the bottom left
+uniform vec2 uGridPitch[GRIDS + MARKS];    // CSS px per pixel
+uniform vec2 uGridAnchor[GRIDS + MARKS];   // the anchor's pixel in its tile
+uniform vec2 uGridTile[GRIDS + MARKS];     // the tile's first texel in its atlas
+uniform float uGridFarther[GRIDS + MARKS]; // cm from the held view's depths to the true ones
+uniform float uGridOn[GRIDS + MARKS];
+uniform vec3 uGridTint[GRIDS + MARKS];
 uniform float uGridShow;           // debug: strength of the tint
 uniform float uThingDither;        // 0: no dither nor grain on the things' own pixels
 uniform float uFine;               // 1: the light as it was worked out; 0: rounded to 8 bits, as in the classic renderer
@@ -64,6 +67,7 @@ int nearest(vec2 at, out float depth) {
   float room = worldDepth(at);
   depth = room;
   for (int i = 0; i < OBJECTS; i++) {
+    if (i >= uObjects) break;
     vec2 px = gridPixel(i, at);
     float d = objectDepth(i, px);
     if (d >= NOTHING) continue;
@@ -74,6 +78,30 @@ int nearest(vec2 at, out float depth) {
     depth = d;
   }
   return found;
+}
+
+vec4 markAt(int i, vec2 px) {
+  ivec2 t = gridTexel(i, px, uHandTileSize);
+  return t.x < 0 ? vec4(0.0) : texelFetch(tMarkTiles, t, 0);
+}
+
+/** The classic markOutline, with each silhouette on the pixels of the thing it is of. */
+bool outlined(vec2 at, float depth) {
+  const vec2 SIDE[4] = vec2[4](vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0));
+  for (int i = GRIDS; i < GRIDS + MARKS; i++) {
+    if (uGridOn[i] < 0.5) continue;
+    vec2 px = gridPixel(i, at);
+    if (markAt(i, px).a > 0.5) continue;
+    for (int k = 0; k < 4; k++) {
+      vec4 m = markAt(i, px + SIDE[k]);
+      float d = m.r + uGridFarther[i];
+      if (m.a < 0.5 || d > depth + 3.0) continue;
+      float shown;
+      nearest(gridMiddle(i, px + SIDE[k]), shown);
+      if (d <= shown + 0.3) return true;
+    }
+  }
+  return false;
 }
 `;
 
@@ -140,6 +168,8 @@ void main() {
     c = gridDebug(c, object, px);
   }
 
+  if (uMarkStrength > 0.0 && outlined(at, depth)) c = mix(c, uMarkColor, uMarkStrength);
+
   // Each hand over that on its own grid; where both show, the nearer one.
   float front = NOTHING;
   vec4 hand = vec4(0.0);
@@ -183,7 +213,7 @@ function swap(source, name, body) {
   return source.slice(0, start) + body + source.slice(end + 2);
 }
 
-/** Look chunks → { fragmentShader, uniforms } for `objects` objects and two hands. */
+/** Look chunks → { fragmentShader, uniforms } for up to `objects` objects and two hands. */
 export function assembleStable(chunks, objects) {
   const { fragmentShader, uniforms } = assembleComposite(chunks);
   if (!fragmentShader.includes('out vec4 outColor;')) throw new Error('stable composite: the classic one has no "outColor"');
@@ -195,8 +225,13 @@ export function assembleStable(chunks, objects) {
   const look = source.indexOf('vec3 sceneLook(');
   const end = source.indexOf('\n}', look);
   source = `${source.slice(0, look)}float ditherNow = 1.0;\n${source.slice(look, end).replace(/\buScene(Dither|Grain)\b/g, '(uScene$1 * ditherNow)')}${source.slice(end)}`;
-  const dither = '* uHandTones.z;';
-  if (!source.includes(dither)) throw new Error(`stable composite: the hand look has no "${dither}"`);
-  source = source.replace(dither, '* uHandTones.z * uHandPixelDither;');
+  const real = 'uHandTones' in uniforms; // the stub of the hands' look has no tones
+  for (const [from, to] of !real ? [] : [
+    ['* uHandTones.z;', '* uHandTones.z * uHandPixelDither;'],
+    ['bayer4(handPx + vec2(1.0, 3.0))', 'mix(0.5, bayer4(handPx + vec2(1.0, 3.0)), uThingDither)'], // the lamp's pool on a hand
+  ]) {
+    if (!source.includes(from)) throw new Error(`stable composite: the hand look has no "${from}"`);
+    source = source.replace(from, to);
+  }
   return { fragmentShader: source, uniforms };
 }

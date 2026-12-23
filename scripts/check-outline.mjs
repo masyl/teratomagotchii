@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 
-const h = await launch({ query: 'mode=right' });
+const h = await launch({ query: 'renderer=classic&mode=right' });
 let count = 0;
 async function check(name, fn) {
   const note = await fn();

@@ -35,17 +35,7 @@ const look = () =>
     game.time.advance(1 / 60);
     const u = game.handLook.chunk.uniforms;
     const bytes = (c) => c.toArray().map((v) => Math.round(v * 255));
-    const { sizes, renderer } = game.pipeline;
-    const gl = renderer.getContext();
-    const [w, tall] = sizes.scene;
-    const mean = (at, r = 3) => {
-      const { x, y } = game.debug.screenOf(at);
-      const n = r * 2 + 1;
-      const data = new Uint8Array(n * n * 4);
-      game.pipeline.render();
-      gl.readPixels(Math.round((x / innerWidth) * w) - r, Math.round((1 - y / innerHeight) * tall) - r, n, n, gl.RGBA, gl.UNSIGNED_BYTE, data);
-      return [0, 1, 2].map((c) => data.reduce((sum, v, i) => sum + (i % 4 === c ? v : 0), 0) / (n * n));
-    };
+    const mean = (at) => game.debug.colorAt(at, 3);
     let body = null;
     game.world.getObjectByName('gotchii').traverse((o) => (body ??= o.geometry?.attributes.color));
     const painted = [0, 1, 2].map((c) => body.array.reduce((sum, v, i) => sum + (i % 3 === c ? v : 0), 0) / body.count);

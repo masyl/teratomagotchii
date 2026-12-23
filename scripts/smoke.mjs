@@ -8,6 +8,9 @@
  *   bun run smoke --query "lang=fr&px=4" --size 390x844 --shot narrow
  *   bun run smoke --eval "game.debug.click('sponge'); return game.state().controls"
  *
+ * With every package real it also draws a frame in both renderers and with every switch of the rendering menu, so a change
+ * that breaks the stable renderer (ARCHITECTURE §15) shows here, and checks that texel shading is off when nothing asks for it.
+ *
  * --eval (repeatable) is the body of `async (game) => { … }`: its value is printed as JSON; a throw
  * or `false` fails the run. Exit code 1 on any page error, console error or failed eval.
  */
@@ -26,6 +29,50 @@ while (argv.length) {
   else throw new Error(`Unknown option ${option}`);
 }
 
+/** In the page: a frame of every way to draw. → what is wrong, as texts. */
+const drawAll = (game) => {
+  const { pipeline, handLook, scenes } = game;
+  const { stable } = pipeline;
+  const wrong = [];
+  const kept = stable.settings();
+  if (!/[?&]texels=/.test(location.search) && kept.texels.length) wrong.push(`texel shading is on by default: ${kept.texels}`);
+  const draw = (name, id) => {
+    const { data } = game.debug.pixels();
+    if (pipeline.rendererId !== id) wrong.push(`${name}: fell back to ${pipeline.rendererId}`);
+    if (new Set(new Uint32Array(data.buffer)).size < 20) wrong.push(`${name}: the picture is empty`);
+    pipeline.setRenderer(id);
+  };
+  const both = (name) => {
+    for (const id of pipeline.renderers) {
+      pipeline.setRenderer(id);
+      draw(`${id}, ${name}`, id);
+    }
+  };
+  both('as it starts');
+  const { marked } = pipeline;
+  for (const it of game.interactables.list()) {
+    pipeline.marked = [it.object3D];
+    draw(`stable, ${it.id} outlined`, 'stable');
+  }
+  pipeline.marked = marked;
+  for (const name of ['dither', 'fine', 'texelObjects', 'texelHands', 'texelGotchii']) {
+    const was = stable.options[name];
+    stable.set(name, !was);
+    draw(`stable, ${name} ${!was}`, 'stable');
+    stable.set(name, was);
+  }
+  const { forearms } = handLook;
+  handLook.setForearms(!forearms);
+  both(`forearms ${!forearms}`);
+  handLook.setForearms(forearms);
+  const { lampOn } = scenes;
+  scenes.setLamp(!lampOn);
+  both(`lamp ${!lampOn}`);
+  scenes.setLamp(lampOn);
+  pipeline.setRenderer(kept.id);
+  return wrong;
+};
+
 try {
   const h = await launch(args);
   try {
@@ -40,6 +87,11 @@ try {
       }
     }
     console.log(await h.shot(args.shot));
+    if (!args.only.length && !args.stub.length) {
+      const wrong = await h.game(drawAll);
+      h.errors.push(...wrong);
+      if (!wrong.length) console.log('both renderers draw, with every switch');
+    }
   } finally {
     await h.close();
   }

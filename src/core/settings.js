@@ -10,7 +10,11 @@ const DEFAULTS = {
   /** Index into CONFIG.pixel.steps. */
   density: CONFIG.pixel.step,
   /** 'classic' or 'stable' (src/stable). */
-  renderer: 'classic',
+  renderer: 'stable',
+  /** The stable renderer: the dither on what has a grid of its own, its light not rounded, and which things have texel shading. */
+  dither: true,
+  fine: true,
+  texels: [],
   /** A preset id of core/skin.js, or '#rrggbb'. */
   skin: 'beige',
   /** Whether the arms show; without them the hands dissolve at the wrist. */
@@ -45,9 +49,10 @@ function readUrl(search) {
   for (const name of ['lang', 'vision', 'mode', 'renderer']) if (q.get(name)) out[name] = q.get(name);
   if (q.get('px')) out.density = Number(q.get('px')) - 1;
   if (q.get('skin')) out.skin = q.get('skin').replace(/^(?=[0-9a-f]{6}$)/i, '#');
-  for (const name of ['forearms', 'lamp', 'effects', 'footsteps']) if (q.get(name)) out[name] = q.get(name) !== '0';
+  for (const name of ['forearms', 'lamp', 'effects', 'footsteps', 'dither', 'fine']) if (q.get(name)) out[name] = q.get(name) !== '0';
   if (q.get('update')) out.autoUpdate = q.get('update') !== '0';
   if (q.has('sound')) out.sound = list('sound');
+  if (q.has('texels')) out.texels = list('texels');
   if (q.get('volume')) out.volume = Number(q.get('volume'));
   // Not settings, but where the saved state of the radio is overruled (sound/radio/index.js).
   if (q.get('radio')) out.radio = q.get('radio') !== '0';

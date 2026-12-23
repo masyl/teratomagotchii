@@ -78,7 +78,7 @@ const install = (game) => {
 for (const size of [[1280, 800], [390, 844]]) {
   const narrow = size[0] < size[1];
   const tag = narrow ? '-390x844' : '';
-  const h = await launch({ query: 'mode=right&vision=full', size });
+  const h = await launch({ query: 'renderer=classic&mode=right&vision=full', size });
   const g = h.game;
   const say = (name) => `${name} (${size.join('x')})`;
   try {

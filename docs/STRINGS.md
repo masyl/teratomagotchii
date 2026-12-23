@@ -23,6 +23,11 @@ the code holds; change both together. `{name}` is a placeholder.
 | `lang.en` | English | English |
 | `lang.fr` | Français | Français |
 | `pixel.label` | Pixel size | Taille des pixels |
+| `render.label` | Rendering | Rendu |
+| `render.dither` | Dither on things and hands | Tramage des choses et des mains |
+| `render.fine` | Fine light tones | Tons de lumière fins |
+| `render.texels` | Texel shading | Ombrage par texel |
+| `render.stableOnly` | In the stable renderer only: | Seulement avec le moteur stable : |
 | `renderer.label` | Renderer | Moteur de rendu |
 | `renderer.classic` | Classic | Classique |
 | `renderer.stable` | Stable | Stable |

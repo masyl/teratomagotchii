@@ -3,6 +3,9 @@
  * packages' check-<key>.mjs scripts. Several runs can go at once, but each headless Chrome renders
  * the game at full speed: a launch waits while the machine is over half used (a minute at most), and
  * a check script runs its browsers one after another, not side by side. ARCHITECTURE §2.
+ *
+ * TTG_RENDERER=classic (or stable) in the environment makes that the game's default renderer for the whole run, reloads included;
+ * a renderer in the address still wins.
  */
 import { mkdirSync, rmSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
@@ -80,6 +83,17 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
       args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
     });
     const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1 });
+
+    const renderer = process.env.TTG_RENDERER;
+    if (renderer) {
+      await page.route('**/src/core/settings.js*', async (route) => {
+        const response = await route.fetch();
+        const body = await response.text();
+        const line = /renderer: ["']\w+["']/;
+        if (!line.test(body)) throw new Error('TTG_RENDERER: core/settings.js has no default renderer');
+        await route.fulfill({ response, body: body.replace(line, `renderer: '${renderer}'`) });
+      });
+    }
 
     const errors = [];
     page.on('console', (msg) => {

@@ -65,13 +65,107 @@ try {
       check(same.back, `${same.size} px: classic after stable is what it was`);
     }
 
+    // --- The outline (ARCHITECTURE §5): one pixel of the thing's own grid around it, as in the classic renderer ---
+    for (const id of ['sponge', 'basin', 'gotchii', 'radio', 'radio-dial', 'lamp']) {
+      const o = await h.game((game, id) => {
+        const { lab } = window;
+        const { pipeline, hands } = game;
+        const parts = Object.values(hands).flatMap((hand) => [hand.mirror, hand.forearm.object]);
+        for (const part of parts) part.visible = false;
+        const count = (renderer) => {
+          lab.use(renderer);
+          pipeline.marked = [];
+          const plain = lab.frame();
+          pipeline.marked = [game.interactables.get(id).object3D];
+          const lined = lab.frame();
+          pipeline.marked = [];
+          return lined.data.reduce((n, v, i) => n + (v !== plain.data[i]), 0) / (renderer === 'stable' ? pipeline.pixel.size ** 2 : 1);
+        };
+        const out = { classic: count('classic'), stable: count('stable'), on: pipeline.stable.state().on[id] };
+        for (const part of parts) part.visible = true;
+        return out;
+      }, id);
+      const grid = { 'radio-dial': 'radio', lamp: 'screen' }[id] ?? id;
+      check(o.on === grid && o.classic > 20 && Math.abs(o.stable / o.classic - 1) < 0.15, `outline of ${id}, on the grid ${o.on}: ${o.classic} pixels in classic, ${o.stable.toFixed(0)} in stable`);
+    }
+
+    // --- Things nobody told this renderer about ---
+    const strangers = await h.game((game) => {
+      const { lab } = window;
+      const { pipeline, world, interactables } = game;
+      const like = interactables.get('sponge').object3D;
+      const Group = like.constructor;
+      let row = 0;
+      const add = (id, change = () => {}, extra = {}) => {
+        const object3D = new Group().copy(like, true);
+        object3D.position.set(-22 + 4.4 * row++, 14, 6); // over the table, side by side
+        object3D.traverse((o) => o.isMesh && (o.material = o.material.clone()));
+        change(object3D);
+        world.add(object3D);
+        return interactables.add({ id, kind: 'object', nameKey: 'object.sponge', object3D, pickRadius: 1, grab: null, touch: null, ...extra });
+      };
+      const glass = (o) => o.traverse((m) => m.isMesh && Object.assign(m.material, { transparent: true, opacity: 0.5 }));
+      const lit = (o) => o.add(world.getObjectByProperty('isPointLight', true).clone());
+      add('x-plain');
+      add('x-glass', glass);
+      add('x-lit', lit);
+      add('x-fixture', undefined, { kind: 'fixture' });
+      add('x-kind', undefined, { kind: 'new' });
+      add('x-hidden', (o) => (o.visible = false));
+      for (let i = 0; i < 4; i++) add(`x-more-${i}`); // more than there was room for
+      lab.use('stable');
+      const shows = (id) => {
+        const { object3D } = interactables.get(id);
+        const there = lab.frame();
+        object3D.visible = !object3D.visible;
+        const gone = lab.frame();
+        object3D.visible = !object3D.visible;
+        return there.data.reduce((n, v, i) => n + (v !== gone.data[i]), 0) > 200;
+      };
+      const seen = ['x-plain', 'x-glass', 'x-lit', 'x-fixture', 'x-kind', 'x-more-3'].map(shows);
+      lab.frame();
+      const { on } = pipeline.stable.state();
+      for (const it of interactables.list()) if (it.id.startsWith('x-')) (interactables.remove(it.id), it.object3D.removeFromParent());
+      lab.frame();
+      return { seen, on: Object.fromEntries(Object.entries(on).filter(([id]) => id.startsWith('x-'))), left: Object.keys(pipeline.stable.state().on).filter((id) => id.startsWith('x-')), id: pipeline.rendererId };
+    });
+    check(
+      strangers.seen.every(Boolean) && !strangers.left.length && strangers.id === 'stable' &&
+        JSON.stringify(strangers.on) === JSON.stringify({ ...strangers.on, 'x-plain': 'x-plain', 'x-glass': 'screen', 'x-lit': 'screen', 'x-fixture': 'screen', 'x-kind': 'x-kind', 'x-hidden': 'screen', 'x-more-3': 'x-more-3' }),
+      `a thing added in play gets a grid, or shows with the room when it cannot have one ${JSON.stringify(strangers)}`,
+    );
+
+    // --- A failure leaves a picture ---
+    const failed = await h.game((game) => {
+      const { lab } = window;
+      const { pipeline } = game;
+      lab.use('classic');
+      const good = lab.frame();
+      lab.use('stable');
+      const said = [];
+      const { error } = console;
+      console.error = (...args) => said.push(String(args[1]));
+      const { list } = game.interactables;
+      game.interactables.list = () => { throw new Error('on purpose'); };
+      const after = lab.frame();
+      game.interactables.list = list;
+      console.error = error;
+      const out = { id: pipeline.rendererId, kept: game.settings.get('renderer'), same: after.data.length === good.data.length && after.data.every((v, i) => v === good.data[i]), said };
+      lab.use('stable');
+      lab.frame();
+      return { ...out, again: pipeline.rendererId };
+    });
+    check(failed.id === 'classic' && failed.kept === 'stable' && failed.same && failed.said.length === 1 && failed.again === 'stable', `a failure falls back to the classic picture, once, and says so ${JSON.stringify(failed)}`);
+
     // --- The switch ---
-    const now = () => h.game((game) => [game.pipeline.rendererId, game.settings.get('renderer'), document.querySelector('[data-ui="renderer"]').getAttribute('aria-pressed')]);
+    const now = () => h.game((game) => [game.pipeline.rendererId, game.settings.get('renderer'), document.querySelector('[data-ui="render-stable"]').getAttribute('aria-pressed')]);
     await h.game(() => window.lab.use('classic'));
-    await h.page.keyboard.press('r');
-    check(String(await now()) === 'stable,stable,true', 'R goes to the stable renderer, and the setting and the button follow');
-    await h.page.click('[data-ui="renderer"]');
-    check(String(await now()) === 'classic,classic,false', 'the button goes back');
+    await h.page.click('[data-ui="render"]');
+    await h.page.click('[data-ui="render-stable"]');
+    check(String(await now()) === 'stable,stable,true', 'the menu goes to the stable renderer, and the setting follows');
+    await h.page.click('[data-ui="render-classic"]');
+    check(String(await now()) === 'classic,classic,false', 'and back');
+    await h.page.keyboard.press('Escape');
 
     const away = await h.game((game) => {
       // Turned away, with things beside and behind the camera: nothing of theirs may show up in the view.

@@ -23,6 +23,33 @@ export function installDebug(game, canvas) {
       const p = worldOf(target).project(game.camera);
       return { x: ((p.x + 1) / 2) * canvas.clientWidth, y: ((1 - p.y) / 2) * canvas.clientHeight };
     },
+    /**
+     * Draws a frame and reads it at the game's pixel size, from the bottom left: { w, h, data: RGBA bytes }. The canvas itself
+     * has another size in each renderer; in the stable one this is what shows at the middle of each pixel of the screen's grid.
+     */
+    pixels() {
+      const { pipeline } = game;
+      pipeline.render();
+      const gl = pipeline.renderer.getContext();
+      const [w, h] = pipeline.sizes.scene;
+      const [W, H] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+      const all = new Uint8Array(W * H * 4);
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, all);
+      if (W === w && H === h) return { w, h, data: all };
+      const from = new Uint32Array(all.buffer);
+      const out = new Uint32Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out[y * w + x] = from[Math.floor(((y + 0.5) * H) / h) * W + Math.floor(((x + 0.5) * W) / w)];
+      return { w, h, data: new Uint8Array(out.buffer) };
+    },
+    /** The mean colour [r, g, b] of that picture around a target: (2r + 1)² pixels of it. */
+    colorAt(target, r = 2) {
+      const { x, y } = debug.screenOf(target);
+      const { w, h, data } = debug.pixels();
+      const [cx, cy] = [Math.round((x / innerWidth) * w), Math.round((1 - y / innerHeight) * h)];
+      const sum = [0, 0, 0];
+      for (let py = cy - r; py <= cy + r; py++) for (let px = cx - r; px <= cx + r; px++) for (let c = 0; c < 3; c++) sum[c] += data[(py * w + px) * 4 + c] ?? 0;
+      return sum.map((v) => v / (2 * r + 1) ** 2);
+    },
     pointer: (type, x, y, opts = {}) => game.pointer.inject(type, { x, y, ...opts }),
     moveTo(target) {
       const { x, y } = debug.screenOf(target);
@@ -48,6 +75,7 @@ export function installDebug(game, canvas) {
     lang: game.i18n.lang,
     vision: game.vision.mode,
     pixel: { ...game.pipeline.pixel },
+    renderer: game.pipeline.stable.settings(),
     skin: { tone: game.skin.tone, hex: game.skin.hex },
     forearms: game.handLook.forearms,
     lamp: game.scenes.lampOn,

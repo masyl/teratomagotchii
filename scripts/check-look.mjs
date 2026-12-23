@@ -6,7 +6,7 @@ import { launch } from './lib/harness.mjs';
 /** Without forearms: how solid the last pixel of a hand may be, past its wrist (0.61 is a round corner of the heel, looked at). */
 const HARDEST = 0.65;
 
-const h = await launch({ only: ['look'] });
+const h = await launch({ only: ['look'], query: 'renderer=classic' });
 
 /** Put the hands: { left, right: { pose, root, aim } }; a side left out goes far below the table. */
 const place = (hands) =>

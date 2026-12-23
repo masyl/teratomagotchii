@@ -53,7 +53,7 @@ export class Hud {
     addEventListener('keydown', () => document.activeElement?.type === 'color' && document.activeElement.blur(), true);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('keydown', (e) => this._key(e));
-    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'forearms', 'sound', 'radio', 'skin']) game.events.on(name, () => this.refresh());
+    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'renderer', 'forearms', 'sound', 'radio', 'skin']) game.events.on(name, () => this.refresh());
     game.events.on('update', () => ((this.updating = true), this.refresh()));
     this.setDebug(game.settings.get('hud'));
   }
@@ -64,7 +64,7 @@ export class Hud {
     this.refresh();
   }
 
-  /** Open the popover 'sound', 'skin' or 'reset', or null: one at a time. */
+  /** Open the popover 'sound', 'skin', 'render' or 'reset', or null: one at a time. */
   setMenu(id) {
     this.menu = id;
     this.refresh();
@@ -222,7 +222,7 @@ export class Hud {
       'div.bar',
       {},
       el('div.hands', {}, modes, lock),
-      el('div.tools', {}, el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), this._resets())),
+      el('div.tools', {}, el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), this._render(), this._resets())),
     );
   }
 
@@ -317,6 +317,52 @@ export class Hud {
     );
   }
 
+  /** The buttons of the five pixel sizes and of the renderers, in the bar's menu and in the debug panel. */
+  _densities(ui) {
+    const { pipeline } = this.game;
+    return pipeline.steps.map((size, step) =>
+      this._button(`${ui}-${step + 1}`, {
+        text: () => this._t('unit.px', { n: size }),
+        pressed: () => pipeline.pixel.step === step,
+        onClick: () => pipeline.setDensity(step),
+      }),
+    );
+  }
+
+  _renderers(ui) {
+    const { pipeline } = this.game;
+    return pipeline.renderers.map((id) =>
+      this._button(`${ui}-${id}`, { text: () => this._t(`renderer.${id}`), pressed: () => pipeline.rendererId === id, onClick: () => pipeline.setRenderer(id) }),
+    );
+  }
+
+  _render() {
+    const { pipeline, handLook } = this.game;
+    const { stable } = pipeline;
+    const now = () => [this._t(`renderer.${pipeline.rendererId}`), this._t('unit.px', { n: pipeline.pixel.size })].join(', ');
+    /** A switch that only the stable renderer has. */
+    const own = (id, get, set) => {
+      const button = this._button(`render-${id}`, { text: () => this._t(`render.${id}`), pressed: get, onClick: () => set(!get()) });
+      this._bind(() => pipeline.rendererId !== 'stable', (off) => (button.disabled = off));
+      return button;
+    };
+    const note = this._text('p.note', () => this._t('render.stableOnly'));
+    this._bind(() => pipeline.rendererId === 'stable', (yes) => (note.hidden = yes));
+    return this._popover(
+      'render',
+      { name: () => this._pair('render.label', now()), children: [icon('grid')] },
+      this._text('h2', () => this._t('renderer.label')),
+      el('div.choices', {}, ...this._renderers('render')),
+      this._text('h2', () => this._t('pixel.label')),
+      el('div.choices.five', {}, ...this._densities('render-density')),
+      this._button('render-forearms', { text: () => this._t('forearms.label'), pressed: () => handLook.forearms, onClick: () => this._toggleForearms() }),
+      note,
+      own('dither', () => stable.options.dither, (on) => stable.set('dither', on)),
+      own('fine', () => stable.options.fine, (on) => stable.set('fine', on)),
+      own('texels', () => stable.texels, (on) => stable.setTexels(on)),
+    );
+  }
+
   _resets() {
     const choice = (id) =>
       this._button(`reset-${id}`, {
@@ -372,6 +418,7 @@ export class Hud {
 
   _panel() {
     const { game } = this;
+    const { stable } = game.pipeline;
     const t = (key) => () => this._t(key);
 
     const section = (titleKey, ...rows) => el('section', {}, this._text('h2', t(titleKey)), ...rows);
@@ -454,12 +501,23 @@ export class Hud {
         ),
         section(
           'pixel.label',
+          choices(...this._densities('density')),
+        ),
+        section(
+          'renderer.label',
+          choices(...this._renderers('renderer')),
+          ...Object.keys(stable.options).map((name) =>
+            choices(this._button(`stable-${name}`, { text: t(`stable.${name}`), pressed: () => stable.options[name], onClick: () => stable.set(name, !stable.options[name]) })),
+          ),
+        ),
+        section(
+          'stable.texelSize',
           choices(
-            ...game.pipeline.steps.map((size, step) =>
-              this._button(`density-${step + 1}`, {
-                text: () => this._t('unit.px', { n: size }),
-                pressed: () => game.pipeline.pixel.step === step,
-                onClick: () => game.pipeline.setDensity(step),
+            ...stable.texelSizes.map((n) =>
+              this._button(`texel-${n}`, {
+                text: () => this._t('unit.times', { n: n.toLocaleString(game.i18n.lang) }),
+                pressed: () => stable.texelSize === n,
+                onClick: () => (stable.texelSize = n),
               }),
             ),
           ),

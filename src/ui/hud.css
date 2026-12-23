@@ -165,6 +165,15 @@
 #hud .menu > .apart {
   margin-top: 9px; /* the radio is not one more ambience */
 }
+#hud .menu .choices {
+  padding: 0;
+}
+#hud .menu .choices > button {
+  padding: 3px 0;
+}
+#hud .menu .note {
+  color: #b9afc0;
+}
 #hud .tuner {
   display: grid;
   grid-template-columns: auto 1fr;

@@ -197,6 +197,24 @@ await run({}, async (h, ui) => {
   assert(await ui('sound-menu').isHidden(), 'a press elsewhere closes it');
   await h.game((game) => (game.sound.set('rain', false), game.sound.set('fan', false)));
 
+  // Rendering: the renderers, the five sizes, and the switches that only the stable renderer has.
+  await ui('render').click();
+  assert.deepEqual(await ui('render-menu').locator('button').allTextContents(), ['Classic', 'Stable', '2 px', '3 px', '4 px', '6 px', '9 px', 'Forearms', 'Dither on things and hands', 'Fine light tones', 'Texel shading']);
+  assert.equal(await ui('render').getAttribute('title'), 'Rendering: Stable, 3 px');
+  await h.shot('hud-render');
+  const kept = () => h.game(() => JSON.parse(localStorage.getItem('ttg:settings')));
+  await ui('render-dither').click();
+  await ui('render-density-3').click();
+  await ui('render-classic').click();
+  assert.deepEqual([(await kept()).dither, (await kept()).density, (await kept()).renderer], [false, 2, 'classic']);
+  assert.equal(await ui('render').getAttribute('title'), 'Rendering: Classic, 4 px');
+  for (const id of ['dither', 'fine', 'texels']) assert(await ui(`render-${id}`).isDisabled(), id);
+  await h.game((game) => (game.pipeline.setRenderer('stable'), game.pipeline.stable.set('dither', true), game.pipeline.setDensity(1)));
+  assert.equal(await ui('render-dither').getAttribute('aria-pressed'), 'true');
+  assert(await ui('render-dither').isEnabled());
+  await h.page.keyboard.press('Escape');
+  assert(await ui('render-menu').isHidden());
+
   // Reset: by the button and by R; a choice acts, closes the menu and leaves no focus.
   await ui('reset').click();
   assert.deepEqual(await ui('reset-menu').locator('button').allTextContents(), ['Gotchii', 'Scene']);
@@ -343,7 +361,7 @@ await run({ query: 'lang=fr&hud=1' }, async (h) => {
   assert.deepEqual(await overflows(h), []);
   const fr = await texts(h);
   noRawKey(fr);
-  sees(fr, 'fr', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'pixel.label', 'sound.storm', 'reset.label', 'reset.scene', 'update.auto', 'action.flip');
+  sees(fr, 'fr', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'pixel.label', 'render.texels', 'sound.storm', 'reset.label', 'reset.scene', 'update.auto', 'action.flip');
   await h.game((game) => game.i18n.setLang('en'));
   const en = await texts(h);
   noRawKey(en);
@@ -362,11 +380,11 @@ await run({ size: [390, 844], query: 'lang=fr' }, async (h, ui) => {
   await h.game((game) => game.debug.click('sponge'));
   await h.shot('hud-mobile');
   assert.deepEqual(await overflows(h), []);
-  for (const name of ['mode-left', 'mode-right', 'mode-both', 'vision', 'lang', 'density', 'forearms', 'sound', 'skin', 'reset', 'action']) {
+  for (const name of ['mode-left', 'mode-right', 'mode-both', 'vision', 'lang', 'density', 'forearms', 'sound', 'skin', 'render', 'reset', 'action']) {
     const { width, height } = await ui(name).boundingBox();
     assert(width >= 40 && height >= 40, `${name} is a finger wide: ${width}×${height}`);
   }
-  for (const id of ['sound', 'skin', 'reset']) {
+  for (const id of ['sound', 'skin', 'render', 'reset']) {
     await ui(id).click();
     await h.shot(`hud-mobile-${id}`);
     assert.deepEqual(await overflows(h), []);

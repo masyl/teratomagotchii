@@ -103,14 +103,16 @@ export function createScenes(game) {
 
   /**
    * A part of the scene as a thing to touch, on a pick sphere: `middle` in the frame of `part`. A finger lands on what
-   * it sees of `part`. `outlined` is what gets the outline.
+   * it sees of `part`. `outlined` is what gets the outline;
+   * `ownGrid` gives it pixels of its own in the stable renderer (ARCHITECTURE §15).
    */
-  function fixture({ id, nameKey, part, middle, radius, outlined = part, onPoke }) {
+  function fixture({ id, nameKey, part, middle, radius, outlined = part, ownGrid, onPoke }) {
     const caster = new THREE.Raycaster();
     return {
       id,
       kind: 'fixture',
       nameKey,
+      ownGrid,
       object3D: outlined,
       pickRadius: radius,
       pickCenter: (target) => part.localToWorld(target.fromArray(middle)),
@@ -128,7 +130,7 @@ export function createScenes(game) {
   /** What can be touched in the set. The radio's state is the sound's, which is made later (ARCHITECTURE §11). */
   const fixturesOf = ({ lamp, radio }) => [
     fixture({ id: 'lamp', nameKey: 'object.lamp', part: lamp.head, ...LAMP_HEAD, outlined: lamp.group, onPoke: () => scenes.setLamp(!lampOn) }),
-    fixture({ id: 'radio', nameKey: 'object.radio', part: radio.group, ...RADIO_BODY, onPoke: () => game.sound.radio.toggle() }),
+    fixture({ id: 'radio', nameKey: 'object.radio', part: radio.group, ...RADIO_BODY, ownGrid: true, onPoke: () => game.sound.radio.toggle() }),
     fixture({ id: 'radio-dial', nameKey: 'object.radio-dial', part: radio.dial, ...RADIO_DIAL, onPoke: () => game.sound.radio.next() }),
   ];
 

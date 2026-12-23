@@ -13,7 +13,6 @@ import { Hand } from './hands/Hand.js';
 import { createI18n } from './i18n/i18n.js';
 import { Pipeline } from './render/Pipeline.js';
 import { withStableRenderer } from './stable/index.js';
-import { addRendererControls } from './stable/controls.js';
 import { createInteractables } from './world/interactables.js';
 import { createOutline } from './world/outline.js';
 import { createShadows } from './world/shadows.js';
@@ -80,7 +79,6 @@ async function boot(game, canvas) {
   game.vision = await build(game, 'vision');
   game.sound = await build(game, 'sound');
   game.hud = await build(game, 'hud');
-  addRendererControls(game);
   game.pipeline.compile({ scene: game.scenes.chunk, hand: game.handLook.chunk, vision: game.vision.chunk });
   await game.store.restore();
   new ResizeObserver(() => game.pipeline.resize()).observe(canvas);
