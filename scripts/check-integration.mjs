@@ -1333,6 +1333,41 @@ async function suite(h, size, narrow) {
     assert.deepEqual(await g((game) => game.objects.list.map(({ id }) => id)), TOOLS);
   });
 
+  await check(`41 the rubber ball: rolled to him with the button, bounced on him, put down on free squares${tag}`, async () => {
+    const s = await g((game) => {
+      const out = {};
+      const said = [];
+      const off = ['felt', 'bounce', 'roll'].map((name) => game.events.on(name, (e) => said.push(e.how ?? name)));
+      play.fresh('right');
+      out.here = game.objects.spawn('ball');
+      const ball = game.objects.get('ball');
+      play.tap('ball');
+      out.held = game.controls.holding('right')?.id;
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))).then(() => {
+        const button = document.querySelector('[data-ui="action"]');
+        out.button = [button.textContent, button.getBoundingClientRect().right <= innerWidth];
+        button.click();
+        game.time.advance(7);
+        out.rolled = [said.includes('roll'), said.includes('bump'), ball.lying, document.activeElement === document.body];
+        play.fresh('right');
+        play.tap('ball');
+        said.length = 0;
+        play.tap('gotchii', 7);
+        out.bounced = [said.includes('bounce'), ball.lying, game.controls.holding('right')];
+        out.tired = game.gotchii.care.fatigue;
+        off.forEach((stop) => stop?.());
+        const { taken } = game.placement.squares();
+        out.squares = taken.filter((id) => id === 'ball').length;
+        game.objects.unspawn('ball');
+        play.fresh('right');
+        out.gone = !game.objects.get('ball');
+        return out;
+      });
+    });
+    assert.deepEqual([s.here, s.held, s.button, s.rolled, s.bounced, s.gone], [true, 'ball', ['Roll it to him', true], [true, true, true, true], [true, true, null], true], JSON.stringify(s));
+    assert(s.squares >= 1, JSON.stringify(s));
+  });
+
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {
     const read = () => g((game) => ({ on: game.sound.state().footsteps, walking: game.sound.footsteps.walking, next: game.sound.footsteps.next() }));
     await g((game) => (game.sound.reset(), game.sound.setVolume(1), game.sound.footsteps.set(false), null));

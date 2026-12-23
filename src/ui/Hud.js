@@ -401,7 +401,7 @@ export class Hud {
   _actionButton() {
     const { game } = this;
     const button = this._button('action', {
-      text: () => (this._actionTarget()?.id === 'gotchii' ? this._flipLabel() : this._t('action.use')),
+      text: () => (this._actionTarget()?.id === 'gotchii' ? this._flipLabel() : this._t(this._actionTarget()?.actionKey ?? 'action.use')),
       onClick: () => game.controls.action(),
     });
     button.classList.add('action');

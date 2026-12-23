@@ -9,6 +9,16 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Hands get out of the way sooner when you move quickly.
 
 Known rough edges: an object is still let go one to three centimetres higher than before hands kept clear of things; a hand behind Gotchii can shift once, by a few centimetres, after you stop. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. Nobody has heard the sounds of landing.
+## 2026-12-23 · The rubber ball
+
+- A red rubber ball, the first toy. It belongs on the rug by the door, which does not exist yet: until then, put it on the desk with the debug panel (H), "Objects to try", or with `?spawn=ball` in the address.
+- Click the table to put it down. Click while your hand moves fast, or flick it with a finger, and it is thrown. The new button "Roll it to him" rolls it to Gotchii.
+- He bumps it back, or lets it go by and rolls after it, head over heels. When he is worn out or inside-out he does not play.
+- Click on him with it: it bounces off him, and he squeaks, indignant.
+- It bounces off what stands on the desk, floats in the basin, and always comes to rest on a free spot. Playing tires him a little.
+
+Known rough edges: it moves nothing it hits, however light; it cannot leave the desk; on a phone the desk is too full for him to roll after it, so there he only sends it back, or strains toward it. Its sounds are new, and nobody has heard them. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; throwing with a real finger is untried.
+
 ## 2026-12-23 · A place to try new objects
 
 - The objects of the places to come (the bed first) can now be tried on the desk before their place is built. The debug panel (H) has a new list, "Objects to try": click one to put it on a free spot of the desk, click again to take it away. `?spawn=<name>` in the address does the same.
