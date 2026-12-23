@@ -1368,7 +1368,9 @@ async function suite(h, size, narrow) {
     await frame();
     const text = await h.page.locator(ui('debug')).innerText();
     assert(ids.length || /None is waiting/.test(text), text);
-    for (const on of [true, false]) for (const id of ids) {
+    // An upright desk has no room for all of them at once: there, one after the other.
+    const clicks = narrow ? ids.flatMap((id) => [[true, id], [false, id]]) : [true, false].flatMap((on) => ids.map((id) => [on, id]));
+    for (const [on, id] of clicks) {
       await h.page.click(ui(`spawn-${id}`));
       await frame();
       assert.deepEqual([await g((game, id) => !!game.objects.get(id), id), await h.page.getAttribute(ui(`spawn-${id}`), 'aria-pressed')], [on, String(on)], id);
@@ -1481,6 +1483,69 @@ async function suite(h, size, narrow) {
     });
     assert.deepEqual([s.here, s.held, s.dirty, s.washed, s.errors, s.ink], [[true, true], 'markers', true, true, [], 0], JSON.stringify(s));
     assert(s.marks > 5, JSON.stringify(s));
+  });
+
+  await check(`44 the hot-water bottle: pink where it is held against him, and it slips under his blanket${tag}`, async () => {
+    const s = await g(async (game) => {
+      play.fresh('right');
+      const there = [game.objects.spawn('bottle'), game.objects.spawn('blanket')];
+      play.tap('bottle');
+      play.rub('gotchii', 3);
+      const heat = game.gotchii.heat > 0.5;
+      play.fresh('both');
+      play.tap('blanket');
+      play.tap('gotchii');
+      game.time.advance(1);
+      play.tap('bottle');
+      play.tap('blanket');
+      game.time.advance(1);
+      const slot = game.objects.get('bottle').slot;
+      game.objects.unspawn('blanket');
+      game.time.advance(1);
+      const out = { there, heat, slot, after: game.objects.get('bottle').slot };
+      game.objects.unspawn('bottle');
+      play.fresh('right');
+      return out;
+    });
+    assert.deepEqual(s, { there: [true, true], heat: true, slot: 'gotchii.under', after: null });
+  });
+
+  await check(`48 the game controllers: both hands, the buttons; his in front of him, and he mashes it${tag}`, async () => {
+    const s = await g((game) => {
+      const out = {};
+      const by = [];
+      const off = game.events.on('act', (e) => by.push(e.by));
+      play.fresh('right');
+      out.here = [game.objects.spawn('controller'), game.objects.spawn('controller-2')];
+      // What is in the way on an upright screen goes where it can.
+      const [mine, his, brush, towel, spoon] = ['controller', 'controller-2', 'brush', 'towel', 'spoon'].map((id) => game.objects.get(id));
+      spoon.onRelease({ spot: { slot: 'bowl.mush' } });
+      towel.onRelease({ spot: { slot: 'basin.edge' } });
+      brush.spot = mine.spot = his.spot = null;
+      brush.onRelease({ spot: game.placement.find(brush, { x: 14, z: -2 }) });
+      his.onRelease({ spot: game.placement.find(his, { x: -10, z: 13 }) });
+      mine.onRelease({ spot: game.placement.find(mine, { x: 10, z: 14 }) });
+      game.time.advance(1.5);
+      play.tap('controller-2');
+      out.forced = [game.controls.mode, game.controls.state().effectiveMode, game.controls.holding('left')?.id];
+      play.tap('gotchii');
+      game.time.advance(6);
+      out.he = by.filter((who) => who === 'gotchii').length;
+      play.tap('controller');
+      document.querySelector('[data-ui="action"]').click();
+      out.me = by.filter((who) => who === 'player').length;
+      out.focus = document.activeElement === document.body;
+      game.controls.drop('all');
+      game.time.advance(1);
+      out.free = game.controls.state().effectiveMode;
+      off?.();
+      for (const id of ['controller', 'controller-2']) game.objects.unspawn(id);
+      play.fresh('right');
+      out.errors = game.debug.errors;
+      return out;
+    });
+    assert.deepEqual([s.here, s.forced, s.me, s.focus, s.free, s.errors], [[true, true], ['right', 'both', 'controller-2'], 1, true, 'right', []], JSON.stringify(s));
+    assert(s.he > 5, JSON.stringify(s));
   });
 
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {

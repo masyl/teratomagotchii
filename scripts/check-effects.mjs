@@ -179,6 +179,7 @@ try {
   await fresh('right', worn);
   await click('sponge');
   await heard();
+  await move('gotchii'); // where the sponge lay, a press would put it down again
   await listen();
   await h.page.mouse.down();
   await rub('gotchii', 1);

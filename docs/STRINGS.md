@@ -93,9 +93,13 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.blanket` | the blanket | la couverture |
 | `object.pillow` | Pillow | Oreiller |
 | `held.pillow` | the pillow | l’oreiller |
+| `object.bottle` | Hot-water bottle | Bouillotte |
+| `held.bottle` | the hot-water bottle | la bouillotte |
 | `object.ball` | Rubber ball | Balle de caoutchouc |
 | `object.markers` | Markers | Marqueurs |
 | `object.paper` | Paper | Papier |
+| `object.controller` | Game controller | Manette de jeu |
+| `object.controller-2` | Gotchii’s controller | Manette de Gotchii |
 | `held.gotchii` | Gotchii | Gotchii |
 | `held.sponge` | the sponge | l’éponge |
 | `held.basin` | the basin of water | la bassine d’eau |
@@ -106,6 +110,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.ball` | the rubber ball | la balle de caoutchouc |
 | `held.markers` | the markers | les marqueurs |
 | `held.paper` | the paper | le papier |
+| `held.controller` | your game controller | ta manette de jeu |
+| `held.controller-2` | Gotchii’s controller | la manette de Gotchii |
 | `care.hunger` | Hunger | Faim |
 | `care.dirt` | Dirt | Saleté |
 | `care.tangle` | Tangles | Nœuds |
@@ -121,6 +127,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `action.roll` | Roll it to him | Faire rouler vers lui |
 | `action.colour` | Next colour | Couleur suivante |
 | `action.sheet` | New sheet | Nouvelle feuille |
+| `action.press` | Press the buttons | Appuyer sur les boutons |
 | `hand.left` | Left | Gauche |
 | `hand.right` | Right | Droite |
 | `source.player` | Player | Joueur |

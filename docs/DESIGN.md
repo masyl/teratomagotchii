@@ -212,7 +212,7 @@ Do this before your next build/release
 6. **Turning inside-out** creaks like stretched rubber, higher and higher, and ends with a pop. **The lamp** clicks when it is touched, a little lower
    for off than for on.
 7. **The desk radio** takes the place of the cassette player at the back of the desk: a small cream plastic radio that leans on a missing foot, with
-   a bent antenna, tape on a corner and a broken slat. "Rigidy" is read as rickety. Touching it opens its close-up (part 18);
+   a bent antenna, tape on a corner and a broken slat. "Rigidy" is read as rickety. Touching it opens its close-up (part 19);
    it has the outline of any target, cannot be picked up, and a hand that holds something does not work it. It
    can also be worked from the sound menu. Its switch and knobs click, which follows "Sound effects"; its music does not.
 8. **The music** is made up while it plays: tempo, key, chords, sections and melody are drawn anew for each piece, and no game is like another. A
@@ -315,6 +315,17 @@ Decisions taken (all provisional):
 4. **A wall** is not built: nothing pushes or leans on things yet.
 5. **On a phone** the pillow goes under him, since the desk has no room for both.
 
+### 14.3 Hot-water bottle, 2026-12-23
+
+From SCENES.md: "Warmth. It is Toma's own, for his pains." "Held against him he leans into it and goes pinker. Too long: he sweats (dirt ↑)." With the blanket: "The warmth lasts much longer."
+
+Decisions taken (all provisional):
+
+1. **Too long** = about 8 s held against him: 3 to be as warm as he gets, then 5. He leans away from it then.
+2. **Under the blanket he never gets too warm**: it can be left there.
+3. **The bottle does not cool**: nothing in the game could fill it again.
+4. **How warm he is passes by itself** and is only seen, until warmth is a state of his.
+
 ## 15. The rubber ball, 2026-12-23
 
 The words it was built from (docs/SCENES.md, 5.1):
@@ -367,7 +378,23 @@ Decisions taken (all provisional):
 4. **It stays inside-out**: turned, he hides it, and it is there when he comes back.
 5. **He squirms** and makes small sounds under the tip. Whether he likes it stays open; mood does not exist yet.
 
-## 18. Close-ups, and the radio from close by, 2026-12-23
+## 18. The game controllers, 2026-12-23
+
+The words they were built from (docs/SCENES.md, parts 4 and 5.1):
+
+> Play the old console; a second controller is "his".
+
+> Put the second controller in front of him: he mashes it, sometimes he wins.
+
+Decisions taken (all provisional):
+
+1. **Two objects**: the player's, grey, and his, green, with bite marks and what is left of its cable.
+2. **Each takes both hands.** So his is put down in front of him first, then the player takes the other.
+3. **He has no hands**: a stub of him shoots out and hits the buttons, mostly left and right in turn. He looks at it, more or less.
+4. **He plays by himself**, in bouts, and more when the player plays too. It tires him; when he is worn out he leaves it.
+5. **Nobody wins yet**, and the buttons only click: that waits for the console and the small TV.
+
+## 19. Close-ups, and the radio from close by, 2026-12-23
 
 The owner's words (verbatim, from his request of 2026-12-22):
 

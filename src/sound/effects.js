@@ -197,6 +197,22 @@ export const EFFECTS = {
       rustle(v, t, 3, 0.3, 0.4, pitch * 0.8);
     },
   },
+  // Rubber full of hot water: a dull squeak of the skin, and the weight that rolls about in it.
+  'bottle.grab': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      puff(v, t, 'pink', 0.6, 0.02, 0.09, { from: 480 * pitch, to: 700 * pitch, Q: 2.5 });
+      slosh(v, t + 0.05, 0.55, pitch * 0.7);
+    },
+  },
+  'bottle.land': {
+    gain: 0.9,
+    build(v, t, { strength, pitch }) {
+      const loud = impact(strength);
+      puff(v, t, 'brown', 1.8 * loud, 0.006, 0.14, { type: 'lowpass', from: 300 * pitch, to: 80 });
+      slosh(v, t + 0.04, 0.7 * loud, pitch * 0.65);
+    },
+  },
   'brush.grab': {
     gain: 0.5,
     build(v, t, { pitch }) {
