@@ -482,6 +482,7 @@
  */
 #hud .menu {
   max-height: calc(100vh - var(--from, 0px) - 36px - env(safe-area-inset-bottom)); /* 12 px free, and its own padding */
+  max-height: calc(100dvh - var(--from, 0px) - 36px - env(safe-area-inset-bottom)); /* what a phone's browser really shows, without its own bars */
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
@@ -490,6 +491,7 @@
 }
 #hud .menu[data-ui='time-menu'] {
   max-height: calc(100vh - var(--from, 0px) - 12px - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - var(--from, 0px) - 12px - env(safe-area-inset-bottom));
 }
 #hud .lock {
   box-sizing: border-box;
