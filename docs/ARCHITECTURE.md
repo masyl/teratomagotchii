@@ -964,7 +964,7 @@ does the rest; `controls.working(side)` says what the thing in that hand is pres
 
 **`ball`** (`src/objects/ball.js`; every number is in `BALL_MOTION`). Not staged physics (PLACEMENT P.4): its own small motion, on the table's plane, for 4.5 s at most
 after the last answer, then `placement.find` gives its place and it goes there. Until then it holds no squares that matter: it bounces off the footprints of the others and never moves
-them; wedged between two of them it goes to its place at once. A low rail that nobody sees keeps it on the table and in the picture.
+them; wedged between two of them it goes to its place at once. Nothing carries it: on top of a thing, a sheet of paper as well, it rolls (event `roll`, as on the table) and off its edge. A low rail that nobody sees keeps it on the table and in the picture.
 
 - **Let go**: put down with care it bounces a little on its place. Thrown (`toss`, §7.4) it keeps the hand's speed. The primary action rolls it to him.
 - **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`. Where other things leave him no free way he only strains toward it.

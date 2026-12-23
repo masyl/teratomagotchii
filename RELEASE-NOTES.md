@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The ball rolls over paper
+
+- On the rug, the rubber ball now rolls over the sheet of paper and the box of markers, and off them. Before, it often got stuck there and rattled on the spot, with a burst of knocks and no rolling sound.
+
+Known rough edges: nobody has heard it. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone.
+
+## 2026-12-23 · Checks that hang
+
+- Nothing changed in the game. When all checks are run in a row, one that hangs is now stopped after 30 minutes and counted as failed, and the others still run.
+
 ## 2026-12-23 · Menus and the browser's own bars
 
 - On a phone, a long menu now stops above the browser's address bar and tool bar, and scrolls from there. Before, its last line (the volume, in the sound menu) could still be under them with the phone held sideways.
