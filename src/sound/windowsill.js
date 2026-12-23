@@ -45,6 +45,17 @@ export const windowEffects = ({ ping, puff, strike, bubble, squeak, impact, WOOD
       },
     },
 
+    // --- The glass of the window: a wet fingertip that squeaks, and a drop that ends in the frame ---
+    'finger.pane': {
+      gain: 1.2,
+      build(v, t, { strength, pitch }) {
+        const hz = v.random(880, 1180) * pitch * lerp(0.9, 1.15, strength);
+        ping(v, t, hz, 0.05 + 0.05 * strength, 0.1, { type: 'triangle', from: 0.88, attack: 0.02 });
+        puff(v, t, 'pink', lerp(0.25, 0.5, strength), 0.03, 0.09, { from: 1900 * pitch, to: 2500 * pitch, Q: 2 });
+      },
+    },
+    'pane.drop': { gain: 1.9, build: (v, t, { pitch }) => bubble(v, t, v.random(700, 1000) * pitch, 0.1, 0.05) },
+
     // --- The hand fan: a small motor, three soft blades ---
     'handfan.grab': {
       gain: 0.9,

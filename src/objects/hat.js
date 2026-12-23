@@ -62,10 +62,10 @@ const RIM = [
 const TIP = makeAnchor(new THREE.Vector3(0, 1, 0));
 
 /** On his head: the brim is a circle `edge` degrees around `axis`, `top` gives the crown over it, from the brim up. */
-function onHead({ axis, edge, top, lumps = null }, { wool, cuff, tuft }) {
+function onHead({ axis, edge, top, lumps = null, sides, keeps }, { wool, cuff, tuft }) {
   const over = lumps ? (out) => (_, dir) => out + lumps(dir) : (out) => out;
-  const band = createWorn({ axis, rings: RIM.map(({ at, out, v }) => ({ at: edge + at, out: over(out), v })), material: cuff, around: 9 });
-  const crown = createWorn({ axis, rings: top.map(([at, out], i) => ({ at, out: over(out), v: i / (top.length - 1) })), material: wool, around: 5 });
+  const band = createWorn({ axis, rings: RIM.map(({ at, out, v }) => ({ at: edge + at, out: over(out), v })), material: cuff, around: 9, sides });
+  const crown = createWorn({ axis, rings: top.map(([at, out], i) => ({ at, out: over(out), v: i / (top.length - 1) })), material: wool, around: 5, sides, keeps });
   const ball = mesh(shape(new THREE.IcosahedronGeometry(1.9, 1), (v, rng) => v.multiplyScalar(0.86 + rng() * 0.28), 33), tuft);
   const tip = makeAnchor(axis);
   tip.radius = TIP.radius + top.at(-1)[1] + 1.2;
@@ -81,6 +81,12 @@ function onHead({ axis, edge, top, lumps = null }, { wool, cuff, tuft }) {
 
 /** His eyes are under it: two bumps in the wool. */
 const eyesUnder = (dir) => EYES.reduce((out, { dir: eye, radius }) => Math.max(out, radius * 0.75 * bell(dir, eye, 0.045)), 0);
+
+/** With holes cut for them: a rough round where each of them is. */
+const HOLES = [Math.cos(0.25), Math.cos(0.18)];
+const eyesFree = (dir) => EYES.every(({ dir: eye }, i) => dir.dot(eye) < HOLES[i]);
+/** The rings of the crown over them, close together. */
+const CLOSE = Array.from({ length: 11 }, (_, i) => [52 - 3 * i, 0.9 + 0.06 * i]);
 
 function buildHat() {
   const stuff = {
@@ -99,13 +105,29 @@ function buildHat() {
   const right = onHead({ axis: direction(180, 74), edge: 53, top: [[42, 0.9], [34, 1.5], [25, 2.2], [15, 3], [7, 3.5], [0, 3.7]] }, stuff);
   const down = onHead({ axis: direction(0, 76), edge: 63, top: [[52, 0.9], [44, 1.1], [35, 1.2], [25, 1.7], [15, 2.4], [7, 2.8], [0, 3]], lumps: eyesUnder }, stuff);
 
-  const body = group(lies, hangs, open, right.all, down.all);
-  body.userData.show = ({ hold, lies: slot, width }) => {
+  const cut = onHead({ axis: direction(0, 76), edge: 63, top: [...CLOSE, [15, 2.4], [7, 2.8], [0, 3]], sides: 48, keeps: eyesFree }, stuff);
+  // The two holes in it while nobody wears it, at the front.
+  const dark = worldMaterial({ color: '#2a1512' });
+  const holes = [[lies, 2.75, 2], [hangs, 3.4, 2.5], [open, 5, 2.9]].map(([shown, r, y]) => {
+    const pair = group(...[-0.42, 0.42].map((turn) => {
+      const hole = mesh(new THREE.CircleGeometry(r * 0.24, 7), dark, [Math.sin(turn) * r * 1.08, y, Math.cos(turn) * r * 1.08]);
+      hole.rotation.y = turn;
+      return hole;
+    }));
+    shown.add(pair);
+    return pair;
+  });
+
+  const body = group(lies, hangs, open, right.all, down.all, cut.all);
+  body.userData.show = ({ hold, lies: slot, width, holed = false }) => {
     lies.visible = !hold && !slot;
     hangs.visible = hold === 'one';
     open.visible = hold === 'two';
     right.all.visible = !hold && slot === 'gotchii.hat';
-    down.all.visible = !hold && slot === 'gotchii.eyes';
+    down.all.visible = !hold && slot === 'gotchii.eyes' && !holed;
+    cut.all.visible = !hold && slot === 'gotchii.eyes' && holed;
+    for (const pair of holes) pair.visible = holed;
+    body.userData.worn['gotchii.eyes'] = holed ? cut : down;
     open.scale.x = Math.max(0.6, width / 12);
   };
   body.userData.worn = { 'gotchii.hat': right, 'gotchii.eyes': down };
@@ -113,6 +135,26 @@ function buildHat() {
 }
 
 const PICK = { at: [0, 0.6, -1.5], radius: 4.4 };
+
+function behave(game, it) {
+  /** The scissors cut holes for his eyes in it: only Reset › Scene brings a whole one. */
+  let holed = false;
+  /** `cuttable`: the scissors have something to do on it; `cutOpen`: he looks out of it. */
+  const be = (cut) => void Object.assign(it, { cuttable: !cut, cutOpen: (holed = cut) });
+  return {
+    lay: (own) => be(!!own?.holed),
+    save: () => (holed ? { holed } : undefined),
+    view: () => ({ holed }),
+    thing: {
+      fit: wear(game, it, () => it.body.userData.worn[it.slot]),
+      cut({ tip }) {
+        be(true);
+        for (let i = 0; i < 2; i++) game.objects.tufts.drop(tip, { size: 0.8, wool: true });
+        game.events.emit('act', { id: it.id, what: 'cut', by: 'player' });
+      },
+    },
+  };
+}
 
 export const HAT = {
   id: 'hat',
@@ -132,7 +174,7 @@ export const HAT = {
   footprint: { half: [3.8, 3.8], round: true },
   level: true,
   build: buildHat,
-  behave: (game, it) => ({ thing: { fit: wear(game, it, () => it.body.userData.worn[it.slot]) } }),
+  behave,
   tip: null,
   tipRadius: 0,
   needs: null,

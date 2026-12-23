@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 import { mulberry32 } from '../util/rng.js';
+import { createWayOut, IN_HALL } from './doorGap.js';
 
 /**
  * The rubber ball (docs/SCENES.md, no. 23; ARCHITECTURE §9.6): it rolls and bounces by itself, for a few seconds at most, and
@@ -9,7 +10,7 @@ import { mulberry32 } from '../util/rng.js';
  */
 
 const R = 3;
-/** Where it is while it is behind the bedroom door: a slot of the gap under it (room/doorstep.js). */
+/** Before the gap under the bedroom door, for the ball in the hand (room/doorstep.js). */
 const GAP = 'gap.ball';
 
 /** Every number of its motion; cm, seconds. */
@@ -23,6 +24,9 @@ const BALL_MOTION = {
   still: 26,
   /** How fast it loses speed as it rolls. */
   roll: 30,
+  /** Nothing carries it: on top of a thing, a sheet of paper as well, it rolls off this way, cm/s²; a bounce there sends it off at `offTop`. */
+  runOff: 90,
+  offTop: 14,
   /** Let go with the hand moving faster than this, it is thrown; never faster than `fastest`. */
   throwFrom: 25,
   fastest: 150,
@@ -52,13 +56,8 @@ const BALL_MOTION = {
   tired: 0.85,
   /** What each costs him, in fatigue. */
   tires: { back: 0.012, chase: 0.03 },
-  /** Under the bedroom door: out this fast, and back in; out there it does not get slower than `hall`; gone this far behind the door, cm. */
-  under: 58,
-  returns: 68,
-  hall: 42,
-  gone: 32,
-  /** The gap lets it through when it is no higher over the floor than this, cm. */
-  low: 1.2,
+  /** Pressed on the gap under the door it is sent off this fast. */
+  under: 75,
   /** This deep against him it is bounced on him, cm. */
   onHim: 0.3,
 };
@@ -104,23 +103,34 @@ function behave(game, it) {
   let since = 0;
   let settling = false;
   let landed = false;
+  /** It rolls on top of a thing, not on the table. */
+  let onTop = false;
   /** He was hit hard a moment ago: not again for each step that they touch. */
   let quiet = 0;
   /** He will roll after it when it has come to rest. */
   let wanted = false;
   /** From the hand, right on him: thrown up this way instead of let go. */
   let popped = null;
-  /** On its way in from under the door, until it is at the place again. */
-  let coming = false;
 
-  const table = () => game.scenes.current.supportAt(position.x, position.z) ?? 0;
+  /** Under the door and back (doorGap.js). */
+  const way = createWayOut(game, it, {
+    radius: R,
+    roll: M.roll,
+    back(from, speed) {
+      position.copy(from);
+      begin();
+      velocity.copy(speed);
+      landed = true;
+    },
+  });
+
+  const table = () => way.out ? way.floor() : game.scenes.current.supportAt(position.x, position.z) ?? 0;
   const resting = () => position.y <= table() + R + 0.02;
 
   function begin() {
     moving = true;
-    coming = false;
     settling = false;
-    landed = false;
+    landed = onTop = false;
     time = since = 0;
     got.copy(position);
     wanted = false;
@@ -129,9 +139,10 @@ function behave(game, it) {
   /** Let go: it falls where the hand is, with the hand's speed if it was moving. */
   function release({ velocity: hand, spot, thrown }) {
     if (spot?.slot && spot.slot !== GAP) return false;
+    way.stop();
     begin();
     if (spot?.slot) {
-      // Let go before the door, and sent under it.
+      // Pressed on the gap: let go before the door, and sent under it.
       it.slot = null;
       velocity.set(0, 0, -M.under);
       return true;
@@ -251,53 +262,10 @@ function behave(game, it) {
     time = 0;
   }
 
-  /** Behind the edge, on the boards before the door or already under it. → whether it is: then nothing else holds it. */
-  function onTheWay() {
-    const way = game.interactables.get('gap')?.way();
-    const { bounds } = game.scenes.current;
-    if (!way || position.z > bounds.minZ + R || (!coming && velocity.z >= 0 && position.z > way.z + R)) return false;
-    const [from, to] = [Math.max(way.from, bounds.minX + R), way.to];
-    const edge = position.z > way.z + R;
-    if (edge && (position.x < from || position.x > to)) return false;
-    // The leaf of the door, but for its gap.
-    if (!coming && Math.abs(position.z - way.z) < R && velocity.z < 0 && position.y > table() + R + M.low) {
-      position.z = way.z + R;
-      velocity.z *= -M.off;
-      knock('door', Math.abs(velocity.z));
-      return true;
-    }
-    if (!edge) {
-      position.x = clamp(position.x, from, to);
-      velocity.x = 0;
-      if (!coming) velocity.z = Math.min(velocity.z, -M.hall);
-    }
-    if (!coming && position.z < way.z - M.gone) leave();
-    return true;
-  }
-
-  /** Out there, and out of sight: somebody has to roll it back. */
-  function leave() {
-    Object.assign(it, { slot: GAP, spot: null, lying: true, falling: false, moved: true });
-    moving = false;
-    game.events.emit('act', { id: it.id, what: 'gone' });
-  }
-
-  /** Rolled in from under the door, at `x`, from `z`. */
-  function comeBack({ x, z }) {
-    Object.assign(it, { slot: null, spot: null, lying: false, falling: false, hops: false });
-    begin();
-    coming = landed = true;
-    position.set(x, table() + R, z);
-    velocity.set(0, 0, M.returns);
-    game.events.emit('act', { id: it.id, what: 'back' });
-  }
-
-  /** Inside the edge of the table and of the picture, as if there were a low rail; only the way to the gap under the door is open. */
+  /** Inside the edge of the table and of the picture, as if there were a low rail. */
   function stayIn() {
-    if (onTheWay()) return;
     const { bounds } = game.scenes.current;
-    if (coming && position.z < bounds.minZ + R) return;
-    coming = false;
+    if (way.out || (position.z < bounds.minZ + R && way.leaves(position, velocity))) return;
     for (const [axis, lo, hi] of [['x', bounds.minX, bounds.maxX], ['z', bounds.minZ, bounds.maxZ]]) {
       const at = clamp(position[axis], lo + R, hi - R);
       if (at === position[axis]) continue;
@@ -309,6 +277,27 @@ function behave(game, it) {
       position.x -= side * 0.5;
       velocity.x = -side * Math.abs(velocity.x) * M.off;
     }
+  }
+
+  /** On a surface it slows down, and turns as it goes; in the air it keeps the speed and the turn it had. */
+  function rolls(dt) {
+    const flat = Math.hypot(velocity.x, velocity.z);
+    if (!settling && flat > 0) {
+      const left = Math.max(0, flat - M.roll * dt) / flat;
+      velocity.x *= left;
+      velocity.z *= left;
+    }
+    spin.set(velocity.z / R, 0, -velocity.x / R);
+  }
+
+  /** On top of `other`, `depth` in it: it bounces, or rolls there, and off it either way. */
+  function meetTop(other, depth, dt) {
+    const soft = -velocity.dot(normal) <= M.still;
+    const speed = bounceOff(depth, soft ? 0 : M.off);
+    onTop = soft;
+    if (soft) rolls(dt);
+    else knock(other.id, speed);
+    velocity.addScaledVector(from.set(position.x - other.spot.x || 1, 0, position.z - other.spot.z).normalize(), soft ? M.runOff * dt : M.offTop);
   }
 
   /** The place where it will lie. */
@@ -330,6 +319,7 @@ function behave(game, it) {
     }
     position.addScaledVector(velocity, dt);
     quiet -= dt;
+    onTop = false;
     if (!settling) {
       for (const other of game.interactables.list()) {
         if (other === it || other.kind === 'fixture' || other.heldBy.length || other.slot) continue;
@@ -338,13 +328,20 @@ function behave(game, it) {
         else {
           const depth = against(other);
           if (depth === null) continue;
-          knock(other.id, bounceOff(depth, M.off));
-          // Nothing carries it: from the top of a thing it runs off.
-          if (normal.y > 0.8) velocity.addScaledVector(from.set(position.x - other.spot.x || 1, 0, position.z - other.spot.z).normalize(), 14);
+          if (normal.y > 0.8) meetTop(other, depth, dt);
+          else knock(other.id, bounceOff(depth, M.off));
         }
       }
       stayIn();
-      if (!moving) return;
+      if (way.out) {
+        const met = way.step(position, velocity, game.scenes.current.bounds.minZ + R);
+        way.glance(position);
+        if (met === 'knock') knock('door', velocity.z);
+        if (met === 'gone') {
+          moving = false;
+          return;
+        }
+      }
     }
     const floor = table() + R;
     if (position.y <= floor) {
@@ -354,15 +351,8 @@ function behave(game, it) {
       else if (speed > M.still) game.events.emit('bounce', { id: it.id, on: 'table', speed });
       landed = true;
       it.falling = false;
-      velocity.y = speed > M.still ? speed * M.bounce : 0;
-      const flat = Math.hypot(velocity.x, velocity.z);
-      if (!settling && flat > 0) {
-        const left = coming ? 1 : Math.max(0, flat - M.roll * dt) / flat;
-        velocity.x *= left;
-        velocity.z *= left;
-      }
-      // On the table it turns as it goes; in the air it keeps the turn it had.
-      spin.set(velocity.z / R, 0, -velocity.x / R);
+      velocity.y = speed > M.still && !way.out ? speed * M.bounce : 0;
+      rolls(dt);
     }
     const fast = spin.length();
     if (fast > 1e-4) turn.premultiply(_q.setFromAxisAngle(from.copy(spin).divideScalar(fast), fast * dt)).normalize();
@@ -383,8 +373,8 @@ function behave(game, it) {
       since = 0;
     }
     const flat = Math.hypot(velocity.x, velocity.z);
-    if (flat > 6 && resting()) game.events.emit('roll', { id: it.id, speed: flat });
-    if (!settling && ((resting() && velocity.y === 0 && flat < M.slow) || since > M.patience || time > M.longest)) choose();
+    if (flat > 6 && (resting() || onTop)) game.events.emit('roll', { id: it.id, speed: flat });
+    if (!settling && !way.out && ((resting() && velocity.y === 0 && flat < M.slow) || since > M.patience || time > M.longest)) choose();
     if (!moving) return false;
     if (settling && it.spot && resting() && velocity.y === 0 && Math.hypot(it.spot.x - position.x, it.spot.z - position.z) < 0.03) {
       position.set(it.spot.x, table() + R, it.spot.z);
@@ -399,6 +389,7 @@ function behave(game, it) {
   /** Pressed on him, it leaves the hand: up, off him, toward the player. */
   function held() {
     moving = false;
+    way.stop();
     const him = game.interactables.get('gotchii');
     if (!him || him.heldBy.length || it.heldFor < 0.25 || game.controls.working?.(it.heldBy[0]) !== him) return;
     const { gotchii } = game;
@@ -412,8 +403,6 @@ function behave(game, it) {
   }
 
   return {
-    thing: { casts: () => it.slot !== GAP },
-    comeBack,
     actionKey: 'action.roll',
     action: rollToHim,
     release,
@@ -422,10 +411,13 @@ function behave(game, it) {
     lay(own) {
       moving = false;
       popped = null;
+      way.lay(own?.away);
       if (own?.turn?.length === 4 && own.turn.every(Number.isFinite)) turn.fromArray(own.turn).normalize();
       else turn.copy(start);
     },
-    save: () => ({ turn: turn.toArray().map((v) => +v.toFixed(3)) }),
+    save: () => ({ turn: turn.toArray().map((v) => +v.toFixed(3)), ...way.save() }),
+    idle: way.idle,
+    thing: { meets: () => it.slot !== IN_HALL.slot, casts: () => it.slot !== IN_HALL.slot },
     view: () => ({ turn }),
   };
 }
@@ -457,10 +449,7 @@ export const BALL = {
   use: { kind: 'bounce', own: true },
   /** A wind rolls it away (§9.9). */
   light: 'rolls',
-  /** It rolls under the bedroom door, and floats in the basin. */
-  fits: [
-    { slot: GAP, where: ['side'], at: [0, R - 0.6, 0], pick: { at: [0, 0, 0], radius: 0 } },
-    { slot: 'basin.water', where: ['content'], content: true, at: [1.6, 2.6, 0.4], pick: { at: [0, 0, 0], radius: 3.4 } },
-  ],
+  /** It floats in the basin. */
+  fits: [{ slot: 'basin.water', where: ['content'], content: true, at: [1.6, 2.6, 0.4], pick: { at: [0, 0, 0], radius: 3.4 } }, { slot: GAP, where: ['side'], at: [0, 0, 0], pick: { at: [0, 0, 0], radius: 0 } }, IN_HALL],
   behave,
 };

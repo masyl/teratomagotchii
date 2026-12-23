@@ -6,26 +6,21 @@ import { TEXTS } from '../objects/note.js';
 import { DOOR } from './plan.js';
 
 /**
- * What goes on under the bedroom door (ARCHITECTURE §10.5): whoever walks around the house stops behind it, two feet darken the gap, a ball
- * that rolled out rolls back in, a note comes through. In game time; the sound of the steps, if there is any, runs beside it.
+ * What goes on under the bedroom door (ARCHITECTURE §10.5): whoever walks around the house stops behind it, two feet darken the gap, a note
+ * comes through, and the ball that went out (objects/doorGap.js) is sent back in. In game time; the sound of the steps, if there is any, runs beside it.
  */
 
 /** Every number of it; s, cm. */
 const HOUSE = {
-  /** The ball is gone: somebody comes after so long, sooner when the player was away meanwhile. */
-  comes: [20, 45],
-  soon: [4, 12],
   /** Standing at the door for so long before anything happens. */
   bends: 1.3,
-  /** Part of the times that there is a note, when there is no ball to give back. */
+  /** Part of the times that there is a note. */
   note: 0.6,
   /** Where they stand, from the middle of the door; how far apart their feet are. */
   stands: 13,
   apart: 13,
-  /** The ball is let go so far before the door to roll under it, comes back from so far behind, and is so far away while it is gone. */
+  /** The ball is let go so far before the door to roll under it. */
   before: 20,
-  behind: 31,
-  gone: 70,
   /** A note comes in so far. */
   note_in: 27,
 };
@@ -37,15 +32,13 @@ export function createDoorstep(game) {
   const between = ([lo, hi]) => lerp(lo, hi, rng());
   let parts = null; // of the model (door.js): { group, leaf, feet }
   let visit = null; // { walk, time, done }
-  /** Until somebody comes about the ball; null: not decided yet. */
-  let owed = null;
-  let entered = true;
+  /** Whoever comes next has a reason of their own, and no note. */
+  let errand = false;
 
   const at = new THREE.Vector3();
   const local = new THREE.Matrix4();
   const plane = new THREE.Plane();
   const ball = () => game.objects?.get('ball');
-  const isOut = () => ball()?.slot === 'gap.ball';
   const isHere = () => game.scenes.current?.def.doorstep === true;
   const world = (x, y, z, target = new THREE.Vector3()) => parts.group.localToWorld(target.set(x, y, z));
 
@@ -56,13 +49,13 @@ export function createDoorstep(game) {
     return { from, to: world(DOOR.width / 2 - R - 0.5, 0, 0).x, z };
   }
 
-  /** An x of the gap from which nothing stands in the way to `to` (or straight in, to its z), the nearest to `near`; null: there is none. */
+  /** An x of the gap to which nothing stands in the way from `to`, the nearest to `near`; null: there is none. */
   function lane(near, to) {
     const { from, to: end, z } = way();
     const { bounds } = game.scenes.current;
     const others = interactables.list().filter((it) => it.spot && it.footprint && it.id !== 'ball' && !it.heldBy?.length);
     const free = (x) => {
-      const [dx, dz] = [(to.x ?? x) - x, to.z - z];
+      const [dx, dz] = [0, to.z - z];
       return others.every(({ spot, footprint: { half }, pickRadius, kind }) => {
         const t = clamp(((spot.x - x) * dx + (spot.z - z) * dz) / (dx * dx + dz * dz));
         return Math.hypot(x + dx * t - spot.x, z + dz * t - spot.z) > (kind === 'gotchii' ? pickRadius : Math.hypot(...half)) + R + 0.5;
@@ -117,21 +110,20 @@ export function createDoorstep(game) {
         object3D: parts.leaf,
         /** Only with the ball in a hand, and only down there. */
         meets(ray) {
-          const p = held().some((it) => it.id === 'ball') && !isOut() && meet(ray);
+          const p = held().some((it) => it.id === 'ball') && meet(ray);
           return !!p && p.y < 2 * DOOR.gap;
         },
         surfacePoint,
         grab: null,
+        /** Nothing is done to it: with the ball it is only a place. */
         touch: null,
         slots: { ball: {}, note: {} },
-        way,
-        lane,
-        /** Before the gap, from where it rolls; once it is out there, far down the hallway, where nobody sees it. */
+        /** Before the gap, where the way under it is free: from there the ball rolls. And where a note comes from. */
         seat(name, target) {
-          const out = name === 'ball' && isOut();
           const position = ball()?.object3D.position;
-          const x = name === 'ball' && !out && position ? parts.group.worldToLocal(at.set(lane(position.x, position) ?? clamp(position.x, way().from, way().to), 0, way().z)).x : HOUSE.stands;
-          return target.copy(parts.group.matrixWorld).multiply(local.makeTranslation(x, 0.6, out ? -HOUSE.gone : name === 'ball' ? HOUSE.before : -8));
+          const { from, to } = way();
+          const x = name === 'note' || !position ? HOUSE.stands : parts.group.worldToLocal(at.set(lane(position.x, position) ?? clamp(position.x, from, to), 0, 0)).x;
+          return target.copy(parts.group.matrixWorld).multiply(local.makeTranslation(x, name === 'note' ? 0.6 : R + 0.6, name === 'note' ? -8 : HOUSE.before));
         },
       },
     ];
@@ -140,28 +132,28 @@ export function createDoorstep(game) {
   // --- Whoever walks by ---
 
   function begin(walk) {
-    visit = { walk, time: 0, done: false };
+    visit = { walk, time: 0, done: errand };
   }
   events.on('footsteps', ({ walk }) => begin(walk));
-  events.on('scene', () => (entered = true));
 
-  /** Somebody comes to the door now, heard if the footsteps are on. */
-  function call() {
-    if (!game.sound.footsteps.walk?.({ door: true })) begin(drawWalk(rng, { door: true }));
+  /**
+   * Somebody comes to the door now, heard if the footsteps are on, unless somebody is on the way already; `note`: whether they may leave one.
+   * → so many seconds until they bend down there, or null: whoever was here is only just leaving
+   */
+  function call({ note = true } = {}) {
+    if (visit && !(visit.time < visit.walk.stands?.[0])) return null;
+    if (!visit) {
+      errand = !note;
+      const walk = game.sound.footsteps.walk?.({ stops: true }) ?? drawWalk(rng, { door: true });
+      if (visit?.walk !== walk) begin(walk);
+      errand = false;
+    }
+    if (!note) visit.done = true;
+    return visit.walk.stands[0] + HOUSE.bends - visit.time;
   }
 
-  /** What they bend down for. */
+  /** A note, now and then. */
   function give() {
-    const { bounds } = game.scenes.current;
-    if (isOut()) {
-      const { z } = way();
-      const near = world(HOUSE.stands, 0, 0).x;
-      // As far in as there is a free way.
-      let x = null;
-      for (let to = bounds.maxZ - 6; x === null && to > bounds.minZ; to -= 6) x = lane(near, { z: to });
-      ball().own.comeBack({ x: x ?? clamp(near, bounds.minX + R, way().to), z: z - HOUSE.behind });
-      return;
-    }
     if (rng() >= HOUSE.note || !game.objects.stock('note').length) return;
     // Not one that is here already.
     const here = game.objects.list.filter(({ def }) => def.made === 'note').map(({ own }) => own.says);
@@ -200,10 +192,6 @@ export function createDoorstep(game) {
     get visit() {
       return visit && { time: visit.time, stands: visit.walk.stands, seconds: visit.walk.seconds };
     },
-    /** For the checks: seconds until somebody comes about the ball; null while nobody has a reason. */
-    get owed() {
-      return owed;
-    },
     call,
     attach(model) {
       parts = model;
@@ -220,21 +208,10 @@ export function createDoorstep(game) {
         if (visit.time > seconds) visit = null;
         showFeet();
       }
-      if (!isHere() || !isOut()) owed = null;
-      else if (!visit) {
-        owed ??= between(entered ? HOUSE.soon : HOUSE.comes);
-        owed -= dt;
-        if (owed <= 0) {
-          owed = null;
-          call();
-        }
-      }
-      entered = false;
     },
     /** Nobody is there. */
     reset() {
       visit = null;
-      owed = null;
       if (parts) showFeet();
     },
   };

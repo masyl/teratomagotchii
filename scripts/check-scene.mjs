@@ -28,7 +28,7 @@ try {
     };
   });
   assert.equal(s.id, 'desk');
-  assert.deepEqual(s.list, ['desk', 'bed', 'mirror', 'floor']);
+  assert.deepEqual(s.list, ['desk', 'bed', 'window', 'mirror', 'floor']);
   assert.equal(s.middle, 0);
   assert.deepEqual(s.outside, [null, null, null, null]);
   assert.ok(s.centre && Math.abs(s.centre[1]) < 1e-6, `screen centre: ${s.centre}`);

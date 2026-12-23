@@ -189,10 +189,10 @@ export function createFootsteps(settings, { allowed, apply, changed, atDoor = ()
     /** What the engine plays for it now (engine.js): nothing, or the walk. */
     playing: () => (walking ? [walking.recipe] : []),
 
-    /** Somebody walks by now, unless there is somebody already; `door`: up to the bedroom door. → what drawWalk made up, or null: nothing is heard */
-    walk({ door = atDoor() } = {}) {
+    /** Somebody walks by now, unless there is somebody already; `stops`: up to the bedroom door. → what drawWalk made up, or null: nothing is heard */
+    walk({ stops = atDoor() } = {}) {
       if (!footsteps.on || walking || !allowed()) return null;
-      const walk = drawWalk(Math.random, { door });
+      const walk = drawWalk(Math.random, { door: stops });
       const mine = {};
       const ended = () => {
         if (walking !== mine) return;

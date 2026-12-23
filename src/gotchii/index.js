@@ -140,8 +140,9 @@ export function createGotchii(game) {
     const { riseFactor, recovery } = CARE.insideOut;
     for (const name of STATES) {
       const change = !flipped ? CARE.rise[name] : name === 'fatigue' ? -recovery * Math.max(comfort.rest, dress.rest) : CARE.rise[name] * riseFactor;
-      care[name] = clamp(care[name] + change * dt);
+      care[name] = clamp(care[name] + change * (name === 'tangle' ? Math.max(CARE.scissors.slowest, hair.long) : 1) * dt);
     }
+    hair.grow(dt);
     hair.hairdo.age(dt, { tangle: care.tangle, wet });
   }
   const dry = (dt) => (wet = clamp(wet - CARE.wet.drying * dt));
@@ -336,6 +337,26 @@ export function createGotchii(game) {
     },
     /** Fills an anchor (shape.js) with where that spot of him is now, in his frame: for what is fitted to him. */
     surface: (anchor) => shape.surface(anchor),
+    /** The scissors close in his hair at `point`. → how much came off, 1: a whole patch of it */
+    trim({ point, by }) {
+      if (gotchii.wrapped || flipped || turning()) return 0;
+      const cut = hair.trim(dirAt(point));
+      if (!cut) return 0;
+      care.tangle = clamp(care.tangle - CARE.scissors.tangle * cut);
+      startBlink(0);
+      startBlink(1, 0.05);
+      gotchii.applyCare({ kind: 'cut', amount: CARE.scissors.dirt * cut, point, tool: by });
+      return cut;
+    },
+    /** `count` tufts of cut hair lie near him for `dt` seconds. */
+    litter: (count, dt) => void (care.dirt = clamp(care.dirt + CARE.scissors.litter * count * dt)),
+    /** How long his hair is, 0..1 of all of it; its colour. */
+    get hairLong() {
+      return hair.long;
+    },
+    get hairColour() {
+      return tones.hair;
+    },
     /** The style of each blotch of his hair: [{ style: 'part' | 'spike' | 'flat' | null, set: 0..1, firm }]. */
     get hair() {
       return hair.hairdo.state.map((it) => ({ ...it }));
@@ -594,6 +615,7 @@ export function createGotchii(game) {
       gotchii.setCare({ ...Object.fromEntries(STATES.map((name) => [name, 0])), wet: 0 });
       body.ink.clear();
       hair.hairdo.clear();
+      hair.whole();
       comfort.setHeat(0);
       // In the middle of turning inside-out he cannot turn back: he is right side out at once.
       if (!gotchii.flip(false) && flipped) {
@@ -1068,7 +1090,7 @@ export function createGotchii(game) {
       // Never moved: his place may be another one on another screen.
       const { x, z } = held() || it.slot ? object.position : it.spot;
       const spot = held() || it.slot || moved ? [x, z] : null;
-      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }), ...(hair.hairdo.save() && { hair: hair.hairdo.save() }) };
+      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }), ...(hair.hairdo.save() && { hair: hair.hairdo.save() }), ...(hair.save().length && { locks: hair.save() }) };
     },
     load(data) {
       const states = Object.fromEntries(STATES.map((name) => [name, data.care[name]]));
@@ -1076,6 +1098,7 @@ export function createGotchii(game) {
       gotchii.setCare({ ...states, wet: data.wet });
       body.ink.load(data.ink);
       hair.hairdo.load(data.hair);
+      hair.load(data.locks);
       comfort.setHeat(Number.isFinite(data.heat) ? clamp(data.heat) : 0);
       flipped = !!data.flipped;
       settled = data.asleep ? CARE.insideOut.settle : 0;

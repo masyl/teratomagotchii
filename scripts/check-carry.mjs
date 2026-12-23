@@ -620,15 +620,14 @@ for (const size of [[1280, 800], [390, 844]]) {
     const tools = await g(async (game, places) => {
       const wrong = [];
       const trips = [];
-      for (const { id } of game.objects.toTry.filter((it) => ['mister', 'handfan', 'magnifier'].includes(it.id))) {
-        await carry.go('desk');
+      for (const id of ['mister', 'handfan', 'magnifier', 'globe']) {
+        await carry.go('window');
         game.reset.scene();
-        if (!game.objects.spawn(id)) { trips.push(`${id} (no room on the desk)`); continue; }
         game.time.advance(1);
         carry.take(id);
         if (id !== 'magnifier') carry.of(id).own.action?.({ phase: 'press' });
         game.time.advance(0.5);
-        for (const to of [...places.slice(1), 'desk']) {
+        for (const to of [...places.filter((place) => place !== 'window'), 'window']) {
           await carry.go(to);
           game.time.advance(0.5);
           if (!carry.held().includes(id)) wrong.push(`${id} did not come to the ${to}`);
@@ -636,7 +635,6 @@ for (const size of [[1280, 800], [390, 844]]) {
         }
         carry.drop();
         wrong.push(...carry.faults());
-        game.objects.unspawn(id);
       }
       game.reset.scene();
       game.time.advance(1);

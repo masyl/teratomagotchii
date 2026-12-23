@@ -92,13 +92,13 @@ function floor() {
   return mesh;
 }
 
-/** The window: a deep sill, two sashes, the curtains drawn aside. In the frame of its wall. */
+/** The window: two sashes over a sill (sill.js), the curtains drawn aside. In the frame of its wall. */
 function windowPlace(outside) {
   const { x: [x0, x1], y: [y0, y1], deep } = WINDOW;
   const [w, h, x, y] = [x1 - x0, y1 - y0, (x0 + x1) / 2, (y0 + y1) / 2];
   const white = '#e2dbe2';
   const reveal = '#a8a0b4';
-  const cloth = (height) => folds({ width: 24, height, count: 5, depth: 3, flare: 1.05 }, speckle('#4d7f83', [['#437277', 14, 1, 6], ['#5a8f91', 6, 1, 3]], { seed: 6 }));
+  const cloth = (width, count) => folds({ width, height: 127, count, depth: 3, flare: 1.05 }, speckle('#4d7f83', [['#437277', 14, 1, 6], ['#5a8f91', 6, 1, 3]], { seed: 6 }));
   const at = -deep + 3;
   return group(
     'window',
@@ -107,15 +107,14 @@ function windowPlace(outside) {
     box([2, h, deep], reveal, { at: [x0 - 1, y, -deep / 2] }),
     box([2, h, deep], reveal, { at: [x1 + 1, y, -deep / 2] }),
     box([w, 2, deep], reveal, { at: [x, y1 + 1, -deep / 2] }),
-    box([w + 10, 3, deep + 7], white, { at: [x, y0 - 1.5, 3.5 - deep / 2] }),
     // The sashes.
     ...[x0 + 2, x - 2.2, x + 2.2, x1 - 2].map((at0) => box([4, h, 3], white, { at: [at0, y, at] })),
     ...[y0 + 2, y1 - 2].map((level) => box([w, 4, 3], white, { at: [x, level, at] })),
     box([w, 2, 2], white, { at: [x, y0 + h * 0.68, at] }),
     box([1.6, 9, 2.4], '#a98a45', { at: [x, y0 + 42, at + 2.4] }),
     // The curtains.
-    place(cloth(127), [x0 - 36, y1 + 8, 8]), // far aside: it would hide the panes from the bed,
-    place(cloth(127), [x1 + 5, y1 + 8, 8]),
+    place(cloth(24, 5), [x0 - 36, y1 + 8, 8]), // far aside: it would hide the panes from the bed,
+    place(cloth(14, 3), [x1 + 11, y1 + 8, 8]), // beside the sill
     bar([x0 - 50, y1 + 9, 9.5], [x1 + 18, y1 + 9, 9.5], 1.6, PALETTE.woodDark),
   );
 }

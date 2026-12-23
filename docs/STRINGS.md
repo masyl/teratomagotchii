@@ -230,6 +230,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.magnifier` | Magnifying glass | Loupe |
 | `held.magnifier` | the magnifying glass | la loupe |
 | `object.globe` | Snow globe | Boule à neige |
+| `object.pane` | Window glass | Vitre |
 | `held.globe` | the snow globe | la boule à neige |
 | `object.telly` | Small TV | Petite télé |
 | `object.hat` | Wool hat | Tuque de laine |
@@ -241,6 +242,9 @@ the code holds; change both together. `{name}` is a placeholder.
 | `action.comb.part` | Comb: parting | Peigne : raie |
 | `action.comb.spike` | Comb: spikes | Peigne : en pics |
 | `action.comb.flat` | Comb: flat | Peigne : à plat |
+| `object.scissors` | Hair scissors | Ciseaux à cheveux |
+| `held.scissors` | the hair scissors | les ciseaux à cheveux |
+| `action.snip` | Snip | Couper |
 | `object.door` | Door | Porte |
 | `object.note` | Note | Note |
 | `held.note` | the note | la note |

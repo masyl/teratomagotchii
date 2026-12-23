@@ -153,6 +153,17 @@ for (const size of [[390, 844], [844, 390]]) {
       await p.page.setViewportSize({ width: 667, height: 260 });
       await p.page.waitForFunction(() => innerHeight === 260 && document.querySelector('[data-ui="sound-menu"]').getBoundingClientRect().bottom <= 260);
       assert(await p.game(() => ((box) => box.scrollHeight > box.clientHeight)(document.querySelector('[data-ui="sound-menu"]'))), 'there is more than what shows');
+      // A thumb on one of its buttons drags the list and switches nothing.
+      const box = (name) => p.page.locator(`[data-ui="${name}"]`).boundingBox();
+      const active = await p.game((game) => game.sound.active);
+      const from = await box('sound-tv');
+      await p.drag({ x: from.x + 40, y: from.y + 15 }, { x: from.x + 40, y: from.y - 185 });
+      await p.page.waitForFunction(() => document.querySelector('[data-ui="sound-menu"]').scrollTop > 0, null, { timeout: 3000 });
+      await p.page.waitForFunction(() => ((track, menu) => track.bottom <= menu.bottom)(document.querySelector('[data-ui="sound-volume"]').getBoundingClientRect(), document.querySelector('[data-ui="sound-menu"]').getBoundingClientRect()), null, { timeout: 3000 });
+      assert.deepEqual(await p.game((game) => game.sound.active), active, 'the drag switches nothing');
+      const track = await box('sound-volume');
+      await p.tap({ x: track.x + track.width * 0.75, y: track.y + track.height / 2 });
+      assert(Math.abs((await p.game((game) => game.sound.volume)) - 0.75) < 0.08, 'the volume at its end is reached');
       await p.page.setViewportSize({ width: size[0], height: size[1] });
       await p.page.waitForFunction((h) => innerHeight === h, size[1]);
       await p.wait(0.3);
@@ -169,7 +180,7 @@ for (const size of [[390, 844], [844, 390]]) {
       assert.equal(await p.game((game) => game.hud.debugOpen), false);
     });
 
-    await check(`${tag}: the lamp, and the three close-ups: opened by a tap in the room, every part, closed by its button`, async () => {
+    await check(`${tag}: the lamp, and the three close-ups: opened by a tap in the room, every part, closed by its button and by a tap beside it`, async () => {
       await p.go('desk');
       for (const on of [false, true]) {
         await p.tap(await p.at('lamp'));
@@ -193,6 +204,11 @@ for (const size of [[390, 844], [844, 390]]) {
         }
         await p.ui('closeup-close');
         assert.equal(await open(), null, 'its button closes it');
+        await p.game((game, id) => (game.closeups.open(id), game.time.advance(1)), id);
+        // Under it on an upright phone, beside it on one held sideways: where a thumb is.
+        const { left, top, width, height } = await p.game((game) => game.closeups.opening);
+        await p.tap(upright ? { x: size[0] / 2, y: (top + height + size[1]) / 2 } : { x: (left + width + size[0]) / 2, y: size[1] / 2 });
+        assert.equal(await open(), null, 'a tap beside it closes it');
         await p.game((game) => (game.reset.scene(), game.time.advance(0.6)));
       }
     });

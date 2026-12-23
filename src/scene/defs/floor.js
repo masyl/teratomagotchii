@@ -1,3 +1,4 @@
+import { doorGap } from '../../objects/doorGap.js';
 import { FURNITURE } from '../../room/plan.js';
 
 /**
@@ -20,6 +21,7 @@ export const floor = {
   doorstep: true,
   /** Touched, the small TV goes on or off. The door is knocked on, and with the ball in the hand its gap is a place for that. */
   fixtures: ({ fixture, room }) => [
+    ...doorGap({ room }),
     fixture({
       id: 'telly', nameKey: 'object.telly', part: room.part('telly').group, middle: [-1, 20, 5], radius: 12,
       onPoke() {

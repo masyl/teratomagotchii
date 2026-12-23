@@ -8,7 +8,7 @@ owner's words), `docs/ROOM.md`, `docs/SCENES.md`, `docs/PLACEMENT.md`, `RELEASE-
 
 ## If you are a session in the cloud (working from the GitHub copy)
 
-- GitHub holds a private copy. The real repository is on the owner's own Git server and the site
+- GitHub holds a public copy. The real repository is on the owner's own Git server and the site
   is published from his Mac; you can do neither from here.
 - Work on a branch of your own and push it to GitHub. Never push to `main`: it is overwritten by
   every release. Say in your last message which branch holds the work, so it can be merged and

@@ -121,10 +121,10 @@ export function createScenes(game) {
   /** The lights of the room on the hands there: the bulb's direction, unless the place says another, and the desk lamp where it is. */
   const handLightOf = (def) => ({ ...HAND_LIGHT, direction: new THREE.Vector3(...inWorld(BULB)).normalize().toArray(), ...def.handLight, lamp: { ...LAMP, position: inWorld(LAMP.position), target: inWorld(LAMP.target) } });
 
-  /** How far the eye has got used to the light of the place (`eyes`): the world's brightness follows, the hands do not. */
+  /** How far the eye has got used to the light of the place (`eyes`): the world's brightness follows the hour, the hands do not, and clouds stay dark. */
   function adapt() {
     const { night = 1, day = 1 } = scenes.current.def.eyes ?? {};
-    const used = lerp(night, day, room.daylight.strength);
+    const used = lerp(night, day, room.daylight.clear);
     params.gain = SCENE_LOOK.gain * used;
     room.telly.see(1 / used);
   }
@@ -237,6 +237,7 @@ export function createScenes(game) {
     /** The room's lights and the view as at the start. */
     reset() {
       room.reset();
+      for (const it of scenes.current.fixtures) it.reset?.();
       endTurn();
       looking = 'front';
       Object.assign(angles, { yaw: 0, pitch: 0 });
@@ -298,6 +299,7 @@ export function createScenes(game) {
       if (room.update(dt) && scenes.current.def.telly) lightHands();
       if (turning) updateTurn(dt);
       if (cut) updateCut(dt);
+      for (const it of scenes.current.fixtures) it.update?.(dt);
     },
   };
 

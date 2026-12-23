@@ -70,7 +70,7 @@ Grab: one hand (1), two hands (2), either (1/2). "Forces" names the hand mode it
 | 17 | Wool hat (released 2026-12-23) | mirror | 1/2 | A toque. Two hands put it on him properly. |
 | 18 | Sock (released 2026-12-23) | mirror | 1 | A sleeping bag, a costume, or a puppet on the other hand. |
 | 19 | Comb (released 2026-12-23) | mirror | 1 | A fine comb: partings and styles where the brush only untangles. |
-| 20 | Hair scissors | mirror | 1 | Cut his hair blotches. It grows back, slowly, not always where it was. |
+| 20 | Hair scissors (released 2026-12-23) | mirror | 1 | Cut his hair blotches. It grows back, slowly, not always where it was. |
 | 21 | Instant camera | mirror | 2 (forces both) | Take his portrait; the photo develops in the hand. |
 | 22 | Markers | floor | 1 | Draw on paper, on the photos, on him. |
 | 23 | Rubber ball | floor | 1 | Roll, bounce, fetch (he does not fetch; he may roll after it). |
@@ -81,14 +81,7 @@ scale (weigh him), hair dryer, phone (messages from the cast).
 
 **Trying them before their place exists.** `?spawn=<ids>` in the address, or the list "Objects to try" in the debug panel, puts
 an object on the desk (ARCHITECTURE §9.5). Once its place is built it is there by itself, and no longer on this list: so the blanket, the pillow, the hot-water bottle, the
-plush rabbit, the music box and the flashlight, which are on the bed (their warmth and mood change nothing yet), the camera, which is at the mirror, and the rubber ball, the markers, the paper and the two game controllers, which are on the rug. The ids:
-
-| Object | id | Built |
-| --- | --- | --- |
-| Plant mister | `mister` | 2026-12-23, without the plant and the window; warmth and mood change nothing yet |
-| Hand fan | `handfan` | 2026-12-23, with the mister and with what is light (paper, photos, ball); its warmth changes nothing yet |
-| Magnifying glass | `magnifier` | 2026-12-23; the hot spot needs the sun: `clock=2026-12-23T15:30`. It shows no health yet, and mood changes nothing yet |
-| Snow globe | `globe` | 2026-12-23; mood changes nothing yet |
+plush rabbit, the music box and the flashlight, which are on the bed (their warmth and mood change nothing yet), the camera, which is at the mirror, the rubber ball, the markers, the paper and the two game controllers, which are on the rug, and the plant mister, the hand fan, the magnifying glass and the snow globe, which are on the windowsill (their warmth and mood change nothing yet). Every object built so far has its place now, so the list is empty until the next one.
 
 ## 5. Interactions
 
@@ -140,20 +133,20 @@ Toma it is noted for that later step.
 | Ointment + gauze | Cream, then wrap: the proper dressing, the best healing. | Waits for both. |
 | Tweezers + magnifying glass | Seeing the thing makes plucking exact; without it, misses hurt. | Waits for the tweezers. |
 | Clippers or tweezers + kidney dish (nightstand prop) | What is clipped or plucked goes in the dish, kept. A collection grows. | Waits for all three, and the place `nightstand`. |
-| Mister + window glass | Fog the pane; draw on it with a finger; Gotchii watches the drops run. | Waits for the place `window`. |
+| Mister + window glass | Fog the pane; draw on it with a finger; Gotchii watches the drops run. | Built 2026-12-23, on the lower part of both panes. |
 | Mister + comb | Damp hair takes a style and holds it. | Built 2026-12-23. |
-| Mister + plant (window prop) | The plant grows over the days; one more living thing to keep. | Waits for the plant, and the place `window`. |
+| Mister + plant (window prop) | The plant grows over the days; one more living thing to keep. | The place `window` is there, with a plant that is only scenery yet. |
 | Magnifying glass + sunlight | A burning spot: scorch a mark on paper, pop a bubble. Never on him for long. | Built 2026-12-23, on paper and photos. Nothing makes bubbles yet. |
 | Hand fan + mister | A cool mist: the fastest way to bring a fever down. | Built 2026-12-23. A fever waits for health as a state. |
-| Hand fan + cut hair, snow globe, paper | It blows light things about: a mess, or a game. | Paper, photos, the ball and the globe’s snow: built 2026-12-23. Cut hair waits for the scissors. |
+| Hand fan + cut hair, snow globe, paper | It blows light things about: a mess, or a game. | Paper, photos, the ball and the globe’s snow: built 2026-12-23. Cut hair: built 2026-12-23. |
 | Hat + sock | A full outfit; the photo of it is worth keeping. | Built 2026-12-23; the photo of it is an ordinary photo. |
-| Scissors + sock or hat | Cut eye holes; the costume now fits. It cannot be undone. | Waits for the scissors. |
-| Scissors + gauze | Cut the gauze to length; a neat end instead of a trailing one. | Waits for both. |
+| Scissors + sock or hat | Cut eye holes; the costume now fits. It cannot be undone. | The hat: built 2026-12-23 (only Reset › Scene brings a whole one). The sock has its hole from the start. |
+| Scissors + gauze | Cut the gauze to length; a neat end instead of a trailing one. | Waits for the gauze. |
 | Camera + mirror | A photo that would include Toma: it comes out fogged where he stands. | Built 2026-12-23. |
 | Camera + markers | Write and draw on the developed photo; stick it on the mirror. | Built 2026-12-23, both halves. |
 | Markers + gauze | Draw a face on his bandage. | Waits for the gauze. |
-| Rubber ball + door gap (floor) | Rolled under the door it is gone. Later, footsteps, and it rolls back. | Waits for the place `floor`. |
-| Controller + small TV (floor prop) | The console only runs with the TV on; its glow is the scene's second light. | Waits for the TV, and the place `floor`. |
+| Rubber ball + door gap (floor) | Rolled under the door it is gone. Later, footsteps, and it rolls back. | Built 2026-12-23. |
+| Controller + small TV (floor prop) | The console only runs with the TV on; its glow is the scene's second light. | Built 2026-12-23: the console runs only with the TV on. |
 | Sock + hand | A puppet on one hand talks to Gotchii while the other hand works: the split-brain hands as two characters. | The sock is there (2026-12-23); the puppet waits for release 4.3. |
 
 ### 5.3 Objects that travel between scenes
@@ -200,17 +193,17 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 3.0 | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | (2026-12-23, on the desk: the plant mister, the hand fan) Fogging the glass, cooling and drying, the plant to keep alive |
-| 3.1 (2026-12-23, on the desk) | Magnifying glass | Looking closely; the sun spot on clear days |
-| 3.2 (2026-12-23, on the desk) | Snow globe | Calm; shaking with two hands |
-| 3.3 | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
+| 3.0 (released 2026-12-23) | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | Cooling and drying. The glass can be fogged and drawn on since 2026-12-23. Still to come: the plant to keep alive |
+| 3.1 (released 2026-12-23) | Magnifying glass | Looking closely; the sun spot on clear days |
+| 3.2 (released 2026-12-23) | Snow globe | Calm; shaking with two hands |
+| 3.3 (2026-12-23: birds on the wire across the street) | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
 
 ### Stage 4: the wardrobe mirror
 
 | Release | Adds | Brings |
 | --- | --- | --- |
 | 4.0 (the place released 2026-12-23, with the instant camera, the wool hat, the sock and the comb) | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
-| 4.1 | Hair scissors | Haircuts, hair that grows back, clean-up |
+| 4.1 (released 2026-12-23) | Hair scissors | Haircuts, hair that grows back, clean-up |
 | 4.2 | Instant camera (released 2026-12-23, at the mirror since 4.0; a photo of the glass is fogged where Toma is. Photos can be stuck on the mirror since 2026-12-23) | Portraits kept and stuck on the mirror: a record of how he was cared for |
 | 4.3 | The sock puppet | One hand as a character (the first use of a hand with its own mind) |
 

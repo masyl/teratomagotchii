@@ -31,7 +31,7 @@ const install = (game) => {
       time.advance(1);
       heard.length = 0;
     },
-    out: () => door.ball.slot === 'gap.ball',
+    out: () => door.ball.slot === 'hall.ball',
     /** Into the hand, and pressed on the gap. */
     send() {
       door.tap('ball');
@@ -101,7 +101,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       door.fresh();
       door.send();
       const { ball } = door;
-      const out = { out: door.out(), heard: door.heard.filter((e) => e.startsWith('ball')), hidden: ball.object3D.position.z < -80, owed: game.room.doorstep.owed };
+      const out = { out: door.out(), heard: door.heard.filter((e) => e.startsWith('ball')), hidden: ball.object3D.position.z < -80 };
       let picked = 0;
       const { at } = door;
       for (let x = -30; x <= 30; x += 6) {
@@ -109,28 +109,25 @@ for (const size of [[1280, 800], [390, 844]]) {
         if (game.controls.holding('right')?.id === 'ball') picked++;
       }
       out.picked = picked;
-      out.chased = game.gotchii.state?.chasing ?? null;
       return out;
     });
-    assert(s.out && s.hidden && s.picked === 0 && s.owed > 10 && s.owed <= 45, JSON.stringify(s));
-    assert(s.heard.includes('ball gone'), JSON.stringify(s));
+    assert(s.out && s.hidden && s.picked === 0, JSON.stringify(s));
+    assert(s.heard.includes('ball under'), JSON.stringify(s));
     await h.shot(`doorstep-gone${tag}`);
     await reload();
     assert.equal(await g(() => door.out()), true, 'still out there after a reload');
     await goTo('bed');
-    assert.deepEqual(await g((game) => (game.time.advance(80), [!!game.objects.get('ball'), game.room.doorstep.visit, game.room.doorstep.owed])), [false, null, null], 'nobody comes while the player is away');
+    assert.deepEqual(await g((game) => (game.time.advance(80), [!!game.objects.get('ball'), game.room.doorstep.visit])), [false, null], 'nobody comes while the player is away');
     await goTo('floor');
     s = await g((game) => {
       const out = { out: door.out() };
-      game.time.advance(0.1);
-      out.owed = game.room.doorstep.owed;
       out.comes = door.until(() => game.room.doorstep.visit);
       out.stands = door.until(() => game.room.doorstep.visit.stands[0] + 1 < game.room.doorstep.visit.time);
       const feet = [0, 1].map((n) => game.room.group.getObjectByName(`door-foot-${n}`));
       out.feet = feet.map(({ visible, position }) => [visible, +position.x.toFixed(1)]);
       return out;
     });
-    assert(s.out && s.owed <= 12 && s.comes !== null && s.stands !== null, JSON.stringify(s));
+    assert(s.out && s.comes !== null && s.comes <= 13 && s.stands !== null, JSON.stringify(s));
     assert(s.feet.every(([seen]) => seen) && Math.abs(s.feet[1][1] - s.feet[0][1] - 13) < 1, `two feet side by side: ${JSON.stringify(s)}`);
     await h.shot(`doorstep-feet${tag}`);
     s = { ...s, ...(await g((game) => {
@@ -170,9 +167,7 @@ for (const size of [[1280, 800], [390, 844]]) {
         door.throw([14, 4, -20], [0, 0, -90]);
         beside.push(door.out());
       }
-      // Too high for the gap, and too slow to reach it.
-      door.throw([-8, 14, -26], [0, 60, -140]);
-      out.high = door.out();
+      // Too slow to reach it.
       door.throw([-8, 3, -20], [0, 0, -30]);
       out.slow = [door.out(), door.ball.lying, door.ball.object3D.position.z > bounds.minZ];
       return { ...out, beside };
