@@ -574,3 +574,34 @@
     max-height: calc(100% - 144px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   }
 }
+
+/* What was left at a place, under its name in the place menu. */
+#hud .things {
+  flex: 1 0 100%;
+  opacity: 0.7;
+}
+#hud .menu[data-ui='place-menu'] > button {
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+#hud .things:empty {
+  display: none;
+}
+/* The line in the corner, as a close-up has it: under the bar on the left, and on a narrow screen under the text of a locked mode. */
+#hud .says {
+  position: absolute;
+  top: calc(27px + var(--bar, 45px) + env(safe-area-inset-top));
+  left: calc(12px + env(safe-area-inset-left));
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  padding: 12px;
+  background: var(--ink);
+}
+#hud .says:empty {
+  display: none;
+}
+@media (max-width: 720px) {
+  #hud .says {
+    top: calc(219px + env(safe-area-inset-top));
+  }
+}

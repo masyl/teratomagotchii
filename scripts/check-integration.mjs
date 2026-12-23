@@ -2478,6 +2478,42 @@ async function suite(h, size, narrow) {
     assert.deepEqual([taken, ...s, ...after], ['sock', { left: 'comb', right: 'sock' }, 'left', true, null, 'right', null, []]);
   });
 
+  await check(`108 where is it: what is left at another place is named in the place menu; without room it goes home, and a line says so${tag}`, async () => {
+    await g(async (game) => {
+      play.fresh('right');
+      await play.go('bed');
+      game.reset.scene();
+      game.controls.setMode('right');
+      game.time.advance(1);
+      play.tap('rabbit');
+      await play.go('desk');
+      play.tap(innerWidth < 500 ? [0, 0, 8] : [6, 0, 12], 1.5);
+      await play.go('floor');
+      game.i18n.setLang('en');
+    });
+    await h.page.click(ui('place'));
+    const named = await h.page.textContent(ui('things-desk'));
+    await h.shot(`integration-108${tag.replace(/\W+/g, '-')}`);
+    await h.page.click(ui('place-desk'));
+    const s = await g((game) => {
+      const real = game.placement.find;
+      game.placement.find = (it, ...how) => (it.id === 'rabbit' ? null : real(it, ...how)); // as on a smaller screen
+      game.time.advance(1.2);
+      game.placement.find = real;
+      return [document.querySelector('[data-ui="went-home"]').textContent, !!game.objects.get('rabbit'), game.objects.away()];
+    });
+    const after = await g(async (game) => {
+      game.time.advance(6);
+      const out = [document.querySelector('[data-ui="went-home"]').textContent];
+      await play.go('bed');
+      out.push(!!game.objects.get('rabbit'));
+      await play.go('desk');
+      play.fresh('right');
+      return [...out, game.debug.errors];
+    });
+    assert.deepEqual([named, ...s, ...after], ['Also here: Plush rabbit', 'No room here. Gone home: Plush rabbit (Bed)', false, [], '', true, []]);
+  });
+
   await check(`103 the pillow stood up beside him with the button: he leans on it; the blanket over both is a fort; Reset lays it flat${tag}`, async () => {
     await g(async (game) => {
       play.fresh('both');

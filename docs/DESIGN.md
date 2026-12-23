@@ -1065,3 +1065,11 @@ No words of the owner for this one: two faults of the light, from the reports on
 3. **It lights its corner only.** At the desk, the rug and the mirror nothing of it arrives.
 4. **It became a proper bedside lamp**: a cloth shade on a turned foot, a little larger than the shape it was.
 5. **The hands are as bright as what lies beside them**, at every place and hour. In a dark room they are dark, and only just light enough to tell the fingers apart.
+
+## 48. Where a thing is that was carried off, 2026-12-23
+
+No words of the owner for this one: a fault that every report on the objects named. Decisions taken (all provisional):
+
+1. **The place menu answers it**: under a place stands what lies there and is not from there. What is at home is not listed, nor what is in the hands. No map, no list of everything.
+2. **A thing that goes home by itself is announced once**, in a line in the upper left corner, for six seconds, with its name and its place. What a reset of the player sends home is not: he asked for it.
+3. **Photos and notes are not listed.** They have no place of their own.

@@ -220,7 +220,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds |
 | --- | --- |
-| 6.1 (released 2026-12-23) | Carrying one object per hand through a cut (§5.3) |
+| 6.1 (released 2026-12-23) | Carrying one object per hand through a cut (§5.3). The place menu says where a carried thing is, and a line when one went home (released 2026-12-23) |
 | 6.2 | Night and day for the whole room, driven by the window (released 2026-12-23 as R.2 of [ROOM.md](ROOM.md)) |
 | 6.3 | Toma's own states, and the objects that are his (hot-water bottle, thermometer, ointment) used on himself |
 

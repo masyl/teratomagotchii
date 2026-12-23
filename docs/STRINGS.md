@@ -263,3 +263,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `note.8` | Love you | Je t’aime |
 | `action.puppet` | Put it on your hand | Enfiler sur ta main |
 | `action.unpuppet` | Take the puppet off | Enlever la marionnette |
+| `place.also` | Also here: {names} | Aussi ici : {names} |
+| `place.home` | No room here. Gone home: {names} | Pas de place ici. Retour à l’endroit habituel : {names} |
+| `place.thing` | {name} ({place}) | {name} ({place}) |

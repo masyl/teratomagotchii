@@ -2,6 +2,7 @@ import { STRINGS } from '../i18n/strings.js';
 import { icon } from './icons.js';
 import { sideButtons } from './sides.js';
 import { wordsHeld } from './words.js';
+import { thingsAt, wentHome } from './whereabouts.js';
 
 const MODES = ['left', 'right', 'both'];
 const SIDES = ['left', 'right'];
@@ -36,7 +37,7 @@ export class Hud {
     const bar = this._bar();
     new ResizeObserver(() => root.style.setProperty('--bar', `${bar.offsetHeight}px`)).observe(bar); // the panel starts under it
     root.append(bar, this._actionButton(), this._notice(), wordsHeld(this));
-    root.append(...sideButtons(this, icon));
+    root.append(...sideButtons(this, icon), wentHome(this));
     this.group = this.bindings.panel;
     this.panel = this._panel();
     root.append(this.panel);
@@ -310,6 +311,7 @@ export class Hud {
         },
       }),
     );
+    goes.forEach((button, i) => button.append(thingsAt(this, places[i])));
     return [
       this._popover(
         'place',

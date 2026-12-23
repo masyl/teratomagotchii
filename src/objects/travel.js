@@ -10,11 +10,23 @@ export function createTravel({ scenes, slots, list, kept, isHome, triedAt }) {
   const placeOf = ({ def }) => (scenes.list().includes(def.home) ? def.home : triedAt);
 
   const travel = {
+    placeOf,
+
     /** It lies, or is held, at a place that is not its own. */
     isCarried: (it) => !roams(it) && !isHome(it) && placeOf(it) !== scenes.current.id,
 
     /** It was put down at another place than its own, and that is not here. */
     elsewhere: (it) => Object.values(kept()).some((things) => things[it.id]?.carried),
+
+    /** Those that lie at a place that is not their own, here or elsewhere; not what is in the hands, or sits in what is. */
+    away(catalog) {
+      const inHand = (it) => [it, ...slots.hosts(it)].some(({ heldBy }) => heldBy?.length);
+      return catalog.flatMap((it) => {
+        const here = list.includes(it) && travel.isCarried(it) && !inHand(it);
+        const at = here ? scenes.current.id : Object.keys(kept()).find((place) => kept()[place][it.id]?.carried);
+        return at ? [{ id: it.id, nameKey: it.nameKey, at }] : [];
+      });
+    },
 
     /** What the hands hold, with what sits in it, and in that; not Gotchii on the pillow, nor what lies on him. `worn`: what he wears too (`def.worn`, §9.11). */
     along({ worn = true } = {}) {

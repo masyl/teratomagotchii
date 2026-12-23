@@ -262,6 +262,9 @@ export const STRINGS = {
     'note.8': 'Love you',
     'action.puppet': 'Put it on your hand',
     'action.unpuppet': 'Take the puppet off',
+    'place.also': 'Also here: {names}',
+    'place.home': 'No room here. Gone home: {names}',
+    'place.thing': '{name} ({place})',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -522,5 +525,8 @@ export const STRINGS = {
     'note.8': 'Je t’aime',
     'action.puppet': 'Enfiler sur ta main',
     'action.unpuppet': 'Enlever la marionnette',
+    'place.also': 'Aussi ici : {names}',
+    'place.home': 'Pas de place ici. Retour à l’endroit habituel : {names}',
+    'place.thing': '{name} ({place})',
   },
 };

@@ -170,8 +170,14 @@ export function createObjects(game) {
 
   /** Back to where it belongs, as at the start: it finds no room here. One that is only tried here is gone. */
   function sendHome(it) {
+    tellHome(it);
     vanish(it);
     waitOnDesk(it);
+  }
+
+  /** It was carried here, and goes back by itself: the player is told where to. */
+  function tellHome(it) {
+    if (travel.isCarried(it)) events.emit('home', { id: it.id, nameKey: it.nameKey, to: travel.placeOf(it) });
   }
 
   /** One whose own place is not built yet waits on the desk, when that is not here. */
@@ -496,6 +502,7 @@ export function createObjects(game) {
     for (const it of [...list]) {
       if (!travel.isCarried(it) || along.has(it)) continue;
       for (const guest of slots.guests(it)) if (guest.kind === 'object') guest.slot = null; // each gets its place below
+      if (keep) tellHome(it);
       remove(it);
       waitOnDesk(it);
     }
@@ -713,6 +720,8 @@ export function createObjects(game) {
     get toTry() {
       return catalog.filter(isHomeless).map((it) => ({ id: it.id, nameKey: it.nameKey, here: isOut(it) }));
     },
+    /** What lies at a place that is not its own, wherever that is, but for what the hands hold: [{ id, nameKey, at }]. */
+    away: () => travel.away(catalog),
     state: () =>
       list.map((it) => ({ id: it.id, position: it.object3D.position.toArray(), heldBy: [...it.heldBy], slot: it.slot, flags: { ...it.flags } })),
     update(dt) {

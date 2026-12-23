@@ -299,6 +299,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `land` | `{ id, speed }`: let go before, now on the table; `speed` in cm/s, 0 when Gotchii was let go right on it | objects, gotchii |
 | `dip` | `{ id, into, dipped, speed }`: the tip of the tool `id` went into the content of the container `into`, or came out of it; its speed in cm/s | objects |
 | `refuse` | `{ id, side, why }`: `busy` (it takes a hand that is not free), `full` (no free place to put it down) | controls |
+| `home` | `{ id, nameKey, to }`: a thing carried here found no room and went back by itself to its own place `to`; not when a reset of the player sends it there | objects |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him; `speed` as given to `applyCare` | gotchii |
 | `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'tucked' }` (once, §9.7), `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7); `{ how: 'dazzle' }`: a flash in his eyes (§9.8); `{ how: 'mist', strength }`: a puff of spray, `{ how: 'blow', strength }`: wind, each frame, `{ how: 'burn' }`: the sun through a glass (§9.9); `{ how: 'freeze' }`, `{ how: 'doze' }`: a hat over his eyes, `{ how: 'snag' }`: the comb catches (§9.11) | gotchii |
@@ -940,6 +941,7 @@ the middle), after the others, and is missing when there is none. So a new objec
 - **A thing is in one place only.** Put down at another place than its own it stays there, on that place's grid (§8.1), and its saved entry says `carried: true`; until it is fetched it is not at home. Carried home it is an object of
   the place again. An entry of a place that is not the thing's own, without `carried`, is from when it was tried on the desk and counts for nothing once its place is built.
 - **`reset()` sends it home**, from either side: at the place where it lies or is held, and at its own. It is then as at the start. Where a place has no room for its things any more, what was carried there goes home by itself; the hands keep what they hold then, and what is at other places stays there.
+- **Where it is**: `objects.away()` → `[{ id, nameKey, at }]`, all that lies at a place that is not its own, here or elsewhere; not what is in the hands or in what they hold. When one goes home by itself, the event `home` says so. The place menu and the line in the corner show both (§11).
 - One that is only tried (§9.5) has the desk for its home. What another thing makes (`def.made`: photos) has none and stays where it is. A piece of another thing (`def.of`) does not go along: it is put down first, and
   those that lie about are in that thing again when it is carried away.
 - A rule that needs a thing of another place does nothing while that is not there (a sponge without the basin).
@@ -1789,6 +1791,9 @@ Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead butt
 The **notice** (`updating`) shows low in the middle, above the action button, before the game reloads itself.
 In the same spot stands what is written on a held thing (`words`, `src/ui/words.js`): a thing says so with `own.words`, a string key (the notes, §10.5). At the largest pixels the letters on it cannot be read.
 
+**Where a thing is** (`src/ui/whereabouts.js`): in the place menu each place names, under its own name, what lies there and does not belong there (`things-<id>`, from `objects.away()`); nothing when all are at home. When a thing went home for want of
+room (event `home`), a line in the upper left corner names it and its place, once, for 6 s of game time (`went-home`), all that went in that time together; it looks like the line of a close-up, and hides behind one. On a narrow screen it is under the text of a locked mode.
+
 **Looking aside** (`src/ui/sides.js`): `turn-left` and `turn-right`, one in each lower corner, go to the next of the place's `looks` on that side (left, front, right). One is hidden when there is
 nothing further on its side, both while a close-up is open and in a place without `looks`. The look is not saved.
 
@@ -1874,6 +1879,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/plant.js`, `scripts/check-plant.mjs` | objects | the geranium on the windowsill (§10.6) |
 | `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |
 | `src/objects/travel.js`, `scripts/check-carry.mjs` | objects | what the hands carry to another place, and where a thing is then (§9.4) |
+| `src/ui/whereabouts.js`, `scripts/check-whereabouts.mjs` | hud | what lies at another place than its own, in the place menu, and the line when one went home (§11) |
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |
 | `src/objects/staged.js`, `src/objects/jar.js`, `src/sound/sweets.js`, `scripts/check-jar.mjs` | placement | staged physics (§8.3) and the jar of candies (§9.10) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |

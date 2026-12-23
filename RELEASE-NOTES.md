@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Where is it?
+
+- Left something at another place? Open the place menu (the house button): under each place stands what you left there. What is at home is not listed.
+- When a thing you left somewhere finds no room there any more and goes home by itself, a line in the upper left corner says so once, with its name and its place.
+
+Known rough edges: photos and notes are not listed, they have no home. With many things at once the line takes four rows on a phone. Checked in a desktop Chrome at desktop size and at phone sizes, upright and sideways; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · Loose ends of the objects
 
 - Nothing new to play with. The address takes `musicbox=stopped`, for the checks.
