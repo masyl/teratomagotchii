@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Tucking Gotchii in
+
+- With one hand, put the blanket around Gotchii's head. Then touch him low on his left side, and low on his right: each touch tucks that end in, up to the chin. His face stays out.
+- Tucked in, he snuggles down, his eyelids grow heavy and he slowly gets less tired. He can still be fed.
+- Lift him and it comes loose. A reload keeps him tucked in.
+
+Known rough edges: use the left or the right hand mode; with both hands a click lifts him instead. In the classic renderer small patches of the dark checks turn navy blue at night. Nobody has heard the two new sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not on a real phone.
+
 ## 2026-12-23 · The fort
 
 - Stand the pillow up beside or behind Gotchii, then lay the blanket over him with both hands: it goes over both and makes a fort. He rests in it as fast as in the nest.

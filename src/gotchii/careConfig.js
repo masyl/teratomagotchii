@@ -66,6 +66,8 @@ export const CARE = {
      * it is a rival: he sulks, and shrugs every so many seconds.
      */
     rabbit: { near: 15, lean: 0.11, settles: 0.4, soothes: { mood: 1 / 120 }, played: { mood: 1 / 40 }, onTop: { mood: -1 / 60 }, shrugs: [3.5, 7] },
+    /** The blanket around his head with both ends tucked in under his chin: he settles, his lids are heavy, and a little fatigue goes by itself, 1/s. */
+    tuck: { settles: 1, lids: 0.45, rests: 1 / 240 },
     /**
      * The pillow stood up beside or behind him, its middle within `near` cm of his and at most `aside` along it: he leans on it and settles. Wind, spray and
      * light from that side, within the angle of `cosine` and not from more than `above` cm over his middle, do not reach him.
