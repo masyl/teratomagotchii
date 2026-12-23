@@ -1558,7 +1558,7 @@ async function suite(h, size, narrow) {
       out.here = game.objects.spawn('camera');
       game.time.advance(1.5);
       play.tap('camera');
-      out.forced = [game.controls.mode, game.controls.state().effectiveMode, game.controls.holding('left')?.id, button().textContent];
+      out.forced = [game.controls.mode, game.controls.state().effectiveMode, game.controls.holding('left')?.id, button().textContent === game.i18n.t('action.shoot')];
       play.tap('gotchii', 2);
       const photo = game.objects.get('photo-1');
       out.what = [...what];
@@ -1582,7 +1582,7 @@ async function suite(h, size, narrow) {
       out.errors = game.debug.errors;
       return out;
     });
-    assert.deepEqual([s.here, s.forced, s.what, s.slot, s.focus, s.kept, s.toTry, s.left, s.errors], [true, ['right', 'both', 'camera', 'Take the picture'], ['shutter', 'dazzle', 'eject'], 'camera.out', true, true, false, 6, []], JSON.stringify(s));
+    assert.deepEqual([s.here, s.forced, s.what, s.slot, s.focus, s.kept, s.toTry, s.left, s.errors], [true, ['right', 'both', 'camera', true], ['shutter', 'dazzle', 'eject'], 'camera.out', true, true, false, 6, []], JSON.stringify(s));
     assert(s.second[0] === 'camera.out' && s.second[1] === null && s.second[2], JSON.stringify(s));
   });
 
