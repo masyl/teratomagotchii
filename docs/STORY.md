@@ -251,7 +251,7 @@ Week Is Planned
 | --- | --- |
 | **Slot** | a word of scheduling and of editing content only, never shown to the player, who knows only the acts (the morning act): "Slot was always an internal or content editing abstraction, not something for the user". One of the moments of the day (five for now). Each opens at its hour and they pile up: late in the day, all are waiting. They are played in order, and the game's time, with its daylight, is the slot's, not the device's |
 | **Schedule** | the slots of a day and what fills them. The day's shape is the same all year |
-| **Season** | what is scheduled through the year |
+| **Programme** | what is scheduled through the year: which episode of the series comes out each week, which shorts and specials may be offered on which days and at which moments. A word of scheduling, never shown to the player. (First called the season; that word is kept free for a run of episodes of the series.) |
 | **Series**, **Episode** | the main storyline; one instalment of it, released weekly, for every player |
 | **Short**, **Special** | a story outside the series, always around or offered according to what the player has (a radio on the desk opens the shorts that need it); a special is a short of a time of year |
 | **Act** | the playing of one slot, from its beginning to its end: the day in five acts. Chosen by the owner "because it has a beginning and an end. And it's seen as a short moment". (The parts of a longer story would be scenes.) |
