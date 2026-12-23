@@ -1,13 +1,12 @@
 import * as THREE from 'three';
-import { WORLD_LAYER } from '../render/layers.js';
 import { easing } from '../util/easing.js';
 import { clamp, lerp } from '../util/math.js';
 import { desk } from './defs/desk.js';
 import { createSceneLook, SCENE_LOOK } from './sceneLook.glsl.js';
 
 /**
- * The theatre: builds a scene from its definition, cuts between scenes with a fade, and turns the
- * camera for scripted looks (ARCHITECTURE §10). Fades and looks run on game time, in update(dt).
+ * The places of the one bedroom (`game.room`): takes the view and the things to touch from one definition to another,
+ * with a fade, and turns the camera for scripted looks (ARCHITECTURE §10). Fades and looks run on game time, in update(dt).
  */
 
 const DEFS = [desk];
@@ -24,18 +23,6 @@ function definition(id) {
   const def = DEFS.find((d) => d.id === id);
   if (!def) throw new Error(`scenes: no scene "${id}"`);
   return def;
-}
-
-function dispose(group) {
-  group.removeFromParent();
-  group.traverse((node) => {
-    node.geometry?.dispose();
-    for (const material of [node.material ?? []].flat()) {
-      material.map?.dispose();
-      material.dispose();
-    }
-    if (node.isLight) node.dispose();
-  });
 }
 
 /**
@@ -69,7 +56,7 @@ function createSupport(bounds) {
 }
 
 export function createScenes(game) {
-  const { camera, world, pipeline, events, settings, interactables, store } = game;
+  const { camera, world, pipeline, events, interactables, store, room } = game;
   const params = { ...SCENE_LOOK };
   const look = createSceneLook(params);
 
@@ -77,7 +64,6 @@ export function createScenes(game) {
   const turn = new THREE.Quaternion();
   const angles = { yaw: 0, pitch: 0 }; // degrees away from it; + is left and up
   let turning = null; // { from, to, time, duration, resolve }
-  let lampOn = settings.get('lamp') !== false;
   let cut = null; // { id, fade, time, swapped, resolve }
 
   function applyAngles() {
@@ -127,24 +113,25 @@ export function createScenes(game) {
     };
   }
 
-  /** What can be touched in the set. The radio's state is the sound's, which is made later (ARCHITECTURE §11). */
+  /** What can be touched there. The radio's state is the sound's, which is made later (ARCHITECTURE §11). */
   const fixturesOf = ({ lamp, radio }) => [
-    fixture({ id: 'lamp', nameKey: 'object.lamp', part: lamp.head, ...LAMP_HEAD, outlined: lamp.group, onPoke: () => scenes.setLamp(!lampOn) }),
+    fixture({ id: 'lamp', nameKey: 'object.lamp', part: lamp.head, ...LAMP_HEAD, outlined: lamp.group, onPoke: () => scenes.setLamp(!scenes.lampOn) }),
     fixture({ id: 'radio', nameKey: 'object.radio', part: radio.group, ...RADIO_BODY, ownGrid: true, onPoke: () => game.sound.radio.toggle() }),
     fixture({ id: 'radio-dial', nameKey: 'object.radio-dial', part: radio.dial, ...RADIO_DIAL, onPoke: () => game.sound.radio.next() }),
   ];
 
-  /** Swap the set now. */
+  /** The hands take the light of the room, which the three lights of the world do not give them. */
+  function lightHands() {
+    const { dark, ...light } = scenes.current.def.handLight;
+    game.handLook.setLight({ ...light, ...(!room.lights.get('bulb') && dark), lamp: { ...light.lamp, strength: room.lights.get('lamp') ? 1 : 0 } });
+  }
+
+  /** Go there now. */
   function enter(id) {
     const def = definition(id);
-    if (scenes.current) {
-      for (const { id } of scenes.current.fixtures) interactables.remove(id);
-      dispose(scenes.current.group);
-    }
-    const { group, lamp, radio } = def.build({ game });
-    group.traverse((node) => node.layers.set(WORLD_LAYER));
-    world.add(group);
-    group.updateMatrixWorld(true);
+    for (const { id } of scenes.current?.fixtures ?? []) interactables.remove(id);
+    const { group, lamp, radio } = room.part(def.part);
+    room.seat(def.at);
     world.background = new THREE.Color(def.background ?? '#000000');
 
     fit(def);
@@ -164,8 +151,7 @@ export function createScenes(game) {
         return (isNarrow(def) && def.narrow.rest) || def.rest;
       },
     };
-    game.handLook.setLight(def.handLight);
-    lamp.shine(lampOn);
+    lightHands();
     for (const it of scenes.current.fixtures) interactables.add(it);
     events.emit('scene', { id });
   }
@@ -202,21 +188,14 @@ export function createScenes(game) {
     current: null,
     params,
     chunk: look.chunk,
-    /** Whether the desk lamp is lit. */
+    /** The desk lamp, which is a light of the room (ARCHITECTURE §10.1). */
     get lampOn() {
-      return lampOn;
+      return room.lights.get('lamp');
     },
-    /** Persists and emits 'lamp'. */
-    setLamp(on) {
-      if (!!on === lampOn) return;
-      lampOn = !!on;
-      scenes.current.lamp.shine(lampOn);
-      settings.set('lamp', lampOn);
-      events.emit('lamp', { on: lampOn });
-    },
-    /** This scene as at the start: the lamp, and the view to the front. */
+    setLamp: (on) => room.lights.set('lamp', on),
+    /** The room's lights and the view as at the start. */
     reset() {
-      scenes.setLamp(settings.defaultOf('lamp'));
+      room.reset();
       endTurn();
       Object.assign(angles, { yaw: 0, pitch: 0 });
       applyAngles();
@@ -262,7 +241,8 @@ export function createScenes(game) {
   };
 
   enter(DEFS[0].id);
-  // The lamp is a setting: it is stored there.
+  events.on('light', lightHands);
+  // The lights are settings: they are stored there.
   store.register('scene', {
     version: 1,
     save: () => ({ id: scenes.current.id }),

@@ -735,7 +735,7 @@ async function suite(h, size, narrow) {
       play.fresh('right');
       game.debug.moveTo('bowl');
       game.time.advance(0.6);
-      const { group } = game.scenes.current;
+      const { group } = game.room;
       const bulb = group.getObjectsByProperty('isPointLight', true).map((l) => l.position.y);
       const { data } = game.debug.pixels();
       const lights = [];
@@ -747,6 +747,37 @@ async function suite(h, size, narrow) {
     assert(s.median < 80 && s.bright > s.median * 2, JSON.stringify(s));
     await h.shot(`room-play${narrow ? '-390x844' : ''}`);
     return s;
+  });
+
+  await check(`31 one bedroom: the window wall on the left of the desk, the door on the right, and its lights${tag}`, async () => {
+    const s = await g(async (game) => {
+      play.fresh('right');
+      const { room, scenes, time } = game;
+      const { minX, maxX, minZ, maxZ } = room.plan;
+      const inside = ({ x, y }) => x > 0 && x < innerWidth && y > 0 && y < innerHeight;
+      const { x: eyeX, y: eyeY, z: eyeZ } = game.camera.position;
+      const out = { looks: {} };
+      for (const name of ['left', 'right', 'front']) {
+        const done = scenes.look(name);
+        time.advance(0.7);
+        await done;
+        const at = (thing) => inside(game.debug.screenOf(thing));
+        out.looks[name] = [at([minX, 30, -12]), at([maxX, 27, 2]), at(room.spot('plate').group.getWorldPosition(game.camera.position.clone())), at(room.spot('calendar').group.getWorldPosition(game.camera.position.clone()))];
+      }
+      out.walls = eyeX > minX && eyeX < maxX && eyeZ > minZ && eyeZ < maxZ && eyeY < room.plan.topY;
+      // A thing is carried and put down with the bulb off as well.
+      room.lights.set('bulb', false);
+      play.tap('sponge');
+      play.tap([13, 0, -6], 1.5);
+      out.dark = [game.state().lights, game.objects.get('sponge').spot !== null, game.state().controls.holding.right];
+      game.reset.scene();
+      out.reset = game.state().lights;
+      return out;
+    });
+    // In front of the eye and on the screen: the window, the door handle, the two wall spots.
+    assert.deepEqual([s.looks.left[0], s.looks.right[1], s.looks.right[2], s.looks.front[3], s.walls], [true, true, true, true, true], JSON.stringify(s));
+    assert.deepEqual([s.dark, s.reset], [[{ bulb: false, lamp: true }, true, null], { bulb: true, lamp: true }]);
+    await g(() => play.fresh('right'));
   });
 
   await check(`25 things sound when they are picked up, used and put down, and not with the effects off${tag}`, async () => {

@@ -12,6 +12,15 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - It goes along when he is carried, and a reload keeps it where it was.
 
 Known rough edges: warmth and mood do not exist in the game yet, so the blanket changes neither. Folds are fixed shapes, not moving cloth. Nobody has heard its sounds, nor the startled squeak. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+## 2026-12-23 · One bedroom
+
+- Toma's desk now stands in a real bedroom: four walls, a floor and a ceiling, a wall with a window and a wall with a door. The whole room is one model, and the places to come will be spots in it.
+- Look to the left (debug panel, H) and there is the window wall: open curtains, a deep sill, roofs at dusk, a radiator. Look to the right and there is the door wall.
+- The bed, the nightstand, the wardrobe and the rug are already there, as simple shapes. They stand behind you, so from the desk you hardly see any of them.
+- The front view has the same framing, and the same light on the table and on Gotchii. Behind the desk there is now plain wallpaper with a corkboard, a shelf, a poster and two small drawings instead of the curtains, and you see where the desk ends.
+- The arm of the desk lamp is a little lighter, so that it stands out from the wallpaper.
+
+Known rough edges: looking to the sides is still only in the debug panel; it is always dusk outside, and the window gives no light yet (that comes with the time of day); the far end of the room is quite dark; there is no chair; the ceiling bulb can be switched off only by the address (`bulb=0`) until the switches by the door are there. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; nobody has tried it in Safari or Firefox, or on a real phone. Nothing changed for the sound.
 ## 2026-12-23 · Set down, not dropped
 
 - What you put down is set down again. Since the last release the hand could first swing it up over its neighbours and let it fall from up to 14 cm; now it lets go about 4 cm above the table.

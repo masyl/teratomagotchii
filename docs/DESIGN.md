@@ -318,3 +318,23 @@ Decisions taken (all provisional):
 5. **It moves nothing.** PLACEMENT.md says the ball is meant to knock things; that waits for the staged physics (P.4).
 6. **Playing tires him** a little, and does nothing else yet: mood does not exist.
 7. **It floats** in the basin, and comes out as dry as it went in.
+
+## 16. The bedroom, 2026-12-23
+
+The owner's words (verbatim, 2026-12-22; the whole request is in [ROOM.md](ROOM.md)):
+
+> As we create more scene, we will need a coherent model for the whole bedroom. Make sure it has a
+> wall with a door, and a wall with a window.
+
+Decisions taken for release R.1 (all provisional):
+
+1. **A small room**, 2.2 by 3 metres under a 2.4 m ceiling. From the desk, the window is on the left and the door on the right; the bed stands
+   along the window wall, the nightstand beside its pillow, the wardrobe next to that, the rug by the door.
+2. **The window left the wall behind the desk**, since the room has one window and it is in a wall of its own. The shelf and the corkboard moved from the old
+   side walls to the wall of the desk; a planet poster and two small drawings joined them. The desk now ends in the view, with drawers and side boards under it.
+3. **The view of the desk is the same**: the same eye, the same looks to the sides, the same light on the table and on Gotchii.
+4. **The curtains are open** on roofs at dusk, always the same, until the daylight comes (R.2). The window gives no light yet.
+5. **The bulb stays over the desk**, on a long cord, with its 30 W: the far end of the room, with the bed, is quite dark.
+6. **Two free places on the walls**: for the calendar, low over the desk between the pencils and the radio; for the thermostat and the light switches, beside the door on the side
+   of its handle.
+7. **The bulb can be switched**, but nothing on the screen does it yet; "Reset › Scene" lights it.

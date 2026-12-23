@@ -84,7 +84,7 @@ One release per line, each live as soon as it works.
 
 | Release | What |
 | --- | --- |
-| R.1 | **The bedroom**: one room model with the door wall and the window wall; the desk place sits in it and its side looks show the real room. |
+| R.1 (released 2026-12-23) | **The bedroom**: one room model with the door wall and the window wall; the desk place sits in it and its side looks show the real room. Its plan: ARCHITECTURE.md §10.1. |
 | R.2 | **Daylight and time**: the game clock, the light through the window by time of day, the time selector with period names and clock time. |
 | C.1 | **Close-ups and the calendar**: the close-up scene type (modal, about 80 %), the calendar on the wall and its close-up. |
 | C.2 | **Thermostat and light switches**: the wall plate and its close-up; lights on and off, room temperature. |

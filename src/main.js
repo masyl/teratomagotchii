@@ -12,6 +12,7 @@ import { createUpdater } from './core/updater.js';
 import { Hand } from './hands/Hand.js';
 import { createI18n } from './i18n/i18n.js';
 import { Pipeline } from './render/Pipeline.js';
+import { createRoom } from './room/index.js';
 import { withStableRenderer } from './stable/index.js';
 import { createInteractables } from './world/interactables.js';
 import { createGrid } from './world/grid.js';
@@ -73,6 +74,7 @@ let outline;
 async function boot(game, canvas) {
   game.handLook = await build(game, 'look');
   game.hands = { left: new Hand({ side: 'left', game }), right: new Hand({ side: 'right', game }) };
+  game.room = createRoom(game);
   game.scenes = await build(game, 'scene');
   game.gotchii = await build(game, 'gotchii');
   game.objects = await build(game, 'objects');
