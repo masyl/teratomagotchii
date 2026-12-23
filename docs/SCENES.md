@@ -86,6 +86,7 @@ an object on the desk (ARCHITECTURE §9.5). The ids:
 | Blanket | `blanket` | 2026-12-23; its warmth and mood change nothing yet |
 | Pillow | `pillow` | 2026-12-23, with the nest; its mood changes nothing yet |
 | Hot-water bottle | `bottle` | 2026-12-23, also under the blanket; he goes pink, but warmth changes nothing yet |
+| Plush rabbit | `rabbit` | 2026-12-23; its mood changes nothing yet |
 | Rubber ball | `ball` | 2026-12-23 |
 | Markers | `markers` | 2026-12-23 |
 | Paper, for the markers | `paper` | 2026-12-23 |
@@ -184,7 +185,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | Release | Adds | Brings |
 | --- | --- | --- |
 | 1.0 | The `bed` scene with **blanket, pillow, hot-water bottle** | Covering, tucking in, warmth; the nest (blanket + pillow) |
-| 1.1 | Plush rabbit | Company and play |
+| 1.1 (2026-12-23, on the desk) | Plush rabbit | Company and play |
 | 1.2 | Music box | Winding with the other hand; the lullaby (a generated tune) |
 | 1.3 | Flashlight, with a night state for the scene (lamp and bulb off) | The tent, shadows, the glow through him |
 

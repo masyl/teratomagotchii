@@ -59,6 +59,11 @@ export const CARE = {
       hot: 0.9, bearable: 5, sweat: 1 / 90, lean: 0.22,
       soothes: 1 / 30,
     },
+    /**
+     * The plush rabbit. Beside him, within `near` cm, middle to middle, it is company: he leans on it (`lean`) and settles. On his head
+     * it is a rival: he sulks, and shrugs every so many seconds.
+     */
+    rabbit: { near: 15, lean: 0.11, settles: 0.4, soothes: { mood: 1 / 120 }, played: { mood: 1 / 40 }, onTop: { mood: -1 / 60 }, shrugs: [3.5, 7] },
     /** The pillow pressed on him too hard, per second. */
     tooHard: { mood: -1 / 30 },
   },

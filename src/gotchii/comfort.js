@@ -24,6 +24,22 @@ export function createComfort(game) {
     comfort.sweat = damp(comfort.sweat, comfort.hot > warmth.bearable ? 1 : 0, 0.8, dt);
     comfort.held = 0;
   }
+
+  /** The rabbit: company beside him, wherever he sits; a rival on his head. */
+  function rabbit(dt, soothe) {
+    const { near, soothes, onTop } = CARE.comfort.rabbit;
+    const it = game.interactables.get('rabbit');
+    const him = game.interactables.get('gotchii');
+    const rival = !!it && it.slot === 'gotchii.top';
+    comfort.sulk = damp(comfort.sulk, rival && !it.falling ? 1 : 0, rival ? 1.6 : 3, dt);
+    comfort.company = null;
+    if (it && !it.slot && !it.falling && !it.heldBy.length && him && !him.heldBy.length) {
+      const [dx, dz] = ['x', 'z'].map((k) => it.object3D.position[k] - him.object3D.position[k]);
+      const far = Math.hypot(dx, dz);
+      if (far < near) comfort.company = { x: dx / far, z: dz / far };
+    }
+    for (const [state, rate] of Object.entries(rival ? onTop : comfort.company ? soothes : {})) soothe({ state, amount: rate * dt, by: 'rabbit' });
+  }
   const comfort = {
     /** 0..1, slow: he breathes slowly, his lids are heavy, he does not twitch. */
     settled: 0,
@@ -54,6 +70,10 @@ export function createComfort(game) {
     },
     /** Seconds that he has been too warm. */
     hot: 0,
+    /** The rabbit sits beside him: which way, { x, z } of length 1, or null. */
+    company: null,
+    /** 0..1: how much he minds what sits on his head. */
+    sulk: 0,
     /** The bottle is held against him in this frame, `amount` 0..1 of it. */
     held: 0,
     /** `soothe`: what would change his warmth and mood. */
@@ -61,8 +81,9 @@ export function createComfort(game) {
       const head = slots.guest('gotchii.top');
       const cover = slots.guest('gotchii.cover');
       warm(dt, soothe);
+      rabbit(dt, soothe);
       const around = [slots.guest('gotchii.under'), cover ?? head, comfort.seated && game.interactables.get('pillow')].filter((it) => it && CARE.comfort.by[it.id]);
-      const goal = Math.max(0, ...around.map(({ id }) => CARE.comfort.by[id].settles));
+      const goal = Math.max(comfort.company ? CARE.comfort.rabbit.settles : 0, ...around.map(({ id }) => CARE.comfort.by[id].settles));
       comfort.settled = damp(comfort.settled, goal, goal > comfort.settled ? CARE.comfort.settling : CARE.comfort.waking, dt);
       comfort.veil = damp(comfort.veil, cover && !cover.falling ? 1 : 0, 14, dt);
       comfort.top = damp(comfort.top, head ? 1 : 0, 12, dt);
