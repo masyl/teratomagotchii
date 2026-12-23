@@ -460,7 +460,7 @@ async function suite(h, size, narrow) {
     const holding = { left: 'gotchii', right: 'gotchii' };
     for (const lang of ['en', 'fr']) {
       await g((game, lang) => game.i18n.setLang(lang), lang);
-      for (const name of ['density', 'forearms', 'sound', 'skin', 'sound-menu', 'skin-menu']) {
+      for (const name of ['density', 'forearms', 'sound', 'skin', 'reset', 'sound-menu', 'skin-menu', 'reset-menu']) {
         const id = name.split('-menu')[0];
         if (name.endsWith('-menu')) await h.page.click(ui(id));
         const b = await box(name);
@@ -871,6 +871,101 @@ async function suite(h, size, narrow) {
     assert.equal(await g((game) => (play.tap('basin'), game.state().controls.holding.right)), 'basin');
     await g(() => play.fresh('right'));
   });
+
+  await check(`23 the reset menu: Gotchii, or the scene with its sounds; never the player's own choices${tag}`, async () => {
+    const read = () =>
+      g((game) => {
+        const { gotchii, objects, lamp, sound, lang, vision, pixel, skin, forearms, controls } = game.state();
+        return {
+          gotchii: { clean: Object.values(gotchii.care).every((v) => v < 0.05), dry: gotchii.wet === 0, flipped: gotchii.flipped, home: Math.hypot(gotchii.position[0] - game.scenes.current.spawns.gotchii[0], gotchii.position[2] - game.scenes.current.spawns.gotchii[2]) < 0.01 },
+          scene: {
+            home: objects.every(({ id, position }) => Math.hypot(position[0] - game.scenes.current.spawns[id][0], position[2] - game.scenes.current.spawns[id][2]) < 0.01),
+            flags: objects.some(({ flags }) => Object.values(flags).some(Boolean)),
+            lamp, ambiences: sound.active, volume: sound.volume,
+          },
+          own: { lang, vision, step: pixel.step, tone: skin.tone, forearms, mode: controls.mode },
+          holding: controls.holding,
+        };
+      });
+    const messy = () =>
+      g((game) => {
+        play.fresh('left', { hunger: 0.6, dirt: 0.7, tangle: 0.5, fatigue: 0.8, wet: 0.5 });
+        game.i18n.setLang('fr');
+        game.vision.set('full');
+        game.pipeline.setDensity(2);
+        game.skin.set('umber');
+        game.handLook.setForearms(false);
+        game.gotchii.flip(true);
+        game.time.advance(3);
+        game.interactables.get('gotchii').object3D.position.set(3, 6, 1);
+        play.tap('sponge');
+        play.tap('basin'); // wet, and still in the hand
+        const towel = game.objects.get('towel');
+        towel.object3D.position.set(6, 6, -14);
+        towel.onRelease({ sides: ['left'] });
+        game.time.advance(1);
+        game.scenes.setLamp(false);
+        game.sound.set('rain', true);
+        game.sound.set('tv', true);
+        game.sound.setVolume(0.2);
+      });
+    const own = { lang: 'fr', vision: 'full', step: 2, tone: 'umber', forearms: false, mode: 'left' };
+    const mess = {
+      gotchii: { clean: false, dry: false, flipped: true, home: false },
+      scene: { home: false, flags: true, lamp: false, ambiences: ['rain', 'tv'], volume: 0.2 },
+      own,
+      holding: { left: 'sponge', right: null },
+    };
+    const fresh = {
+      gotchii: { clean: true, dry: true, flipped: false, home: true },
+      scene: { home: true, flags: false, lamp: true, ambiences: [], volume: 0.6 },
+    };
+    const again = async () => {
+      await h.page.reload();
+      await h.page.waitForFunction(() => window.__game?.ready);
+      await g((game) => game.ready.then(() => null));
+      await g(install);
+    };
+    const shot = (name) => h.shot(`reset-${name}${narrow ? '-390x844' : ''}`);
+    await messy();
+    assert.deepEqual(await read(), mess);
+    await h.page.click(ui('reset'));
+    await shot('menu');
+    await h.page.click(ui('reset-gotchii'));
+    assert(!(await isOpen('reset')) && (await unfocused()));
+    assert.deepEqual(await read(), { ...mess, gotchii: fresh.gotchii });
+    await again();
+    const later = { ...mess, own: { ...own, mode: 'right' }, holding: NONE }; // the page's own address says mode=right
+    assert.deepEqual(await read(), { ...later, gotchii: fresh.gotchii }, 'saved');
+    await messy();
+    await h.page.keyboard.press('r');
+    await h.page.click(ui('reset-scene'));
+    assert.deepEqual(await read(), { ...mess, scene: fresh.scene, holding: NONE });
+    await g((game) => (game.time.advance(1), null));
+    await shot('scene');
+    await again();
+    assert.deepEqual(await read(), { ...later, scene: fresh.scene }, 'saved');
+    // In the middle of turning inside-out, in the hands.
+    await g((game) => {
+      play.fresh('both');
+      play.tap('gotchii', 1);
+      game.controls.action();
+      game.time.advance(0.5);
+    });
+    await h.page.click(ui('reset'));
+    await h.page.click(ui('reset-gotchii'));
+    const s = await g((game) => (game.time.advance(1), game.state()));
+    assert.deepEqual([s.gotchii.flipped, s.controls.holding, s.controls.forced], [false, NONE, null]);
+    await shot('mid-turn');
+    await g((game) => {
+      game.i18n.setLang('en');
+      game.vision.set('toma');
+      game.pipeline.setDensity(1);
+      game.skin.set('beige');
+      game.handLook.setForearms(true);
+      play.fresh('right');
+    });
+  });
 }
 
 const h = await launch({ query: 'mode=right' });
@@ -903,7 +998,7 @@ try {
       game.controls.action();
       game.time.advance(2);
     });
-    await h.page.click(ui('reset'));
+    await h.page.click(ui('debug-reset'));
     const s = await g((game) => (game.time.advance(2), game.state()));
     assert.deepEqual([s.controls.holding, s.gotchii.flipped], [NONE, false]);
     assert(Math.hypot(s.gotchii.position[0], s.gotchii.position[2] + 2) < 0.01 && s.gotchii.grossness < 0.05, JSON.stringify(s.gotchii));

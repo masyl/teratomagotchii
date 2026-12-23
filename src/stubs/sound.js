@@ -25,6 +25,10 @@ export function createSound({ settings, events }) {
       settings.set('volume', sound.volume);
       announce();
     },
+    reset() {
+      for (const id of [...sound.active]) sound.set(id, false);
+      sound.setVolume(settings.defaultOf('volume'));
+    },
     state: () => ({ context: 'none', active: [...sound.active], volume: sound.volume, level: 0 }),
     update() {},
   };

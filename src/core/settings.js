@@ -47,12 +47,14 @@ function readUrl(search) {
  * get(key): the URL's value, else the stored one, else the default. The owner of a key checks the
  * value (a URL or an old store can hold anything).
  * set(key, value): takes over from the URL's value and is stored; URL values never are.
+ * defaultOf(key): what a reset goes back to.
  */
 export function createSettings(search = location.search) {
   const url = readUrl(search);
   const stored = readStored();
   return {
     get: (key) => url[key] ?? stored[key] ?? DEFAULTS[key],
+    defaultOf: (key) => DEFAULTS[key],
     set(key, value) {
       delete url[key];
       stored[key] = value;

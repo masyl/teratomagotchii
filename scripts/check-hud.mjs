@@ -179,6 +179,33 @@ await run({}, async (h, ui) => {
   assert(await ui('sound-menu').isHidden(), 'a press elsewhere closes it');
   await h.game((game) => (game.sound.set('rain', false), game.sound.set('fan', false)));
 
+  // Reset: by the button and by R; a choice acts, closes the menu and leaves no focus.
+  await ui('reset').click();
+  assert.deepEqual(await ui('reset-menu').locator('button').allTextContents(), ['Gotchii', 'Scene']);
+  assert.equal(await ui('reset-scene').getAttribute('title'), 'Scene: Objects, lamp and sounds as at the start');
+  await h.shot('hud-reset');
+  await h.game((game) => {
+    window.resets = [];
+    for (const id of ['gotchii', 'scene']) {
+      const run = game.reset[id];
+      game.reset[id] = () => (window.resets.push(id), run());
+    }
+    game.gotchii.setCare({ dirt: 0.5 });
+    game.scenes.setLamp(false);
+    game.sound.set('fan', true);
+  });
+  const left = () => h.game((game) => [game.gotchii.care.dirt > 0.4, game.scenes.lampOn, game.sound.active.length, game.hud.menu, document.activeElement === document.body]);
+  await ui('reset-scene').click();
+  assert.deepEqual(await left(), [true, true, 0, null, true]);
+  await h.page.keyboard.press('r');
+  assert(await ui('reset-menu').isVisible());
+  await ui('reset-gotchii').click();
+  assert.deepEqual(await left(), [false, true, 0, null, true]);
+  await h.page.keyboard.press('r');
+  await h.page.keyboard.press('r');
+  assert(await ui('reset-menu').isHidden(), 'R closes it again');
+  assert.deepEqual(await h.game(() => window.resets), ['scene', 'gotchii']);
+
   // The action button: only while something held has an action.
   assert(await ui('action').isHidden());
   await h.game((game) => game.debug.click('sponge'));
@@ -251,7 +278,7 @@ await run({ query: 'hud=1' }, async (h, ui) => {
   assert.equal(await h.game((game) => game.gotchii.flipped), true);
   assert.equal(await ui('flip').textContent(), STRINGS.en['action.unflip']);
   await h.game((game) => game.interactables.get('sponge').object3D.position.set(10, 2, 10));
-  await ui('reset').click();
+  await ui('debug-reset').click();
   assert.deepEqual(await h.game((game) => [...Object.values(game.gotchii.care), game.gotchii.wet]), [0, 0, 0, 0, 0]);
   assert.equal(await h.game((game) => game.interactables.get('sponge').object3D.position.x), -28);
 
@@ -291,7 +318,7 @@ await run({ query: 'lang=fr&hud=1' }, async (h) => {
   assert.deepEqual(await overflows(h), []);
   const fr = await texts(h);
   noRawKey(fr);
-  sees(fr, 'fr', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'pixel.label', 'sound.storm', 'action.flip');
+  sees(fr, 'fr', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'pixel.label', 'sound.storm', 'reset.label', 'reset.scene', 'action.flip');
   await h.game((game) => game.i18n.setLang('en'));
   const en = await texts(h);
   noRawKey(en);
@@ -310,21 +337,21 @@ await run({ size: [390, 844], query: 'lang=fr' }, async (h, ui) => {
   await h.game((game) => game.debug.click('sponge'));
   await h.shot('hud-mobile');
   assert.deepEqual(await overflows(h), []);
-  for (const name of ['mode-left', 'mode-right', 'mode-both', 'vision', 'lang', 'density', 'forearms', 'sound', 'skin', 'action']) {
+  for (const name of ['mode-left', 'mode-right', 'mode-both', 'vision', 'lang', 'density', 'forearms', 'sound', 'skin', 'reset', 'action']) {
     const { width, height } = await ui(name).boundingBox();
     assert(width >= 40 && height >= 40, `${name} is a finger wide: ${width}×${height}`);
   }
-  for (const id of ['sound', 'skin']) {
+  for (const id of ['sound', 'skin', 'reset']) {
     await ui(id).click();
     await h.shot(`hud-mobile-${id}`);
     assert.deepEqual(await overflows(h), []);
     const box = await ui(`${id}-menu`).boundingBox();
     assert(box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844, JSON.stringify(box));
   }
-  await ui('skin').click();
+  await ui('reset').click();
   await h.game((game) => (game.controls.drop('all'), game.controls.forceMode('both', 'grab:basin'), game.hud.setDebug(true)));
   const [lock, tool] = [await ui('forced').boundingBox(), await ui('density').boundingBox()];
-  assert(lock.x + lock.width <= tool.x, 'the lock text is clear of the second row');
+  assert(lock.y >= tool.y + tool.height, 'the lock text is clear of the second row');
   await h.shot('hud-mobile-debug');
   assert.deepEqual(await overflows(h), []);
 });

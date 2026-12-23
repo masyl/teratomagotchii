@@ -90,6 +90,9 @@ export function createScenes(game) {
       game.settings.set('lamp', lampOn);
       game.events.emit('lamp', { on: lampOn });
     },
+    reset() {
+      this.setLamp(game.settings.defaultOf('lamp'));
+    },
     list: () => ['desk'],
     goTo: () => Promise.resolve(),
     look: () => Promise.resolve(),

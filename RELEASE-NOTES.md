@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · Reset menu
+
+- A new button at the right end of the bar (or the `R` key) opens the Reset menu, with two choices.
+- **Gotchii**: he is clean, fed, combed, rested, dry and right side out again, back at his starting place.
+- **Scene**: every object goes back to its place and its first state, the lamp is lit, the ambient sounds are off and the volume is back to its default.
+- Each choice acts at once, without asking, and cannot be undone. Language, vision, hands, pixel size, skin colour and forearms are never changed.
+- On a phone, the text that says why the hands are locked is now under the bar.
+
+Known rough edges: things jump back to their place without any movement. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it on a real phone.
+
 ## 2026-12-22 · The game remembers where you left it
 
 - Close or reload the page and you come back to the same desk: Gotchii in the state you left him (hungry, dirty, wet, asleep inside-out), where you put him, and every object where it lies, with the sponge still wet and the spoon still full.

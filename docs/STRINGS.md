@@ -44,6 +44,11 @@ the code holds; change both together. `{name}` is a placeholder.
 | `sound.tv` | Muffled TV in the background | Télé étouffée en arrière-plan |
 | `sound.fan` | Soft fan noise | Bruit doux de ventilateur |
 | `sound.volume` | Volume | Volume |
+| `reset.label` | Reset | Réinitialiser |
+| `reset.gotchii` | Gotchii | Gotchii |
+| `reset.gotchii.what` | Fresh, right side out, back at his place | Tout propre, à l’endroit, de retour à sa place |
+| `reset.scene` | Scene | Scène |
+| `reset.scene.what` | Objects, lamp and sounds as at the start | Objets, lampe et sons comme au début |
 | `object.gotchii` | Gotchii | Gotchii |
 | `object.sponge` | Sponge | Éponge |
 | `object.basin` | Basin of water | Bassine d’eau |

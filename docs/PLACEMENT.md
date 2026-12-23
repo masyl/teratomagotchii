@@ -47,7 +47,10 @@ be watched and enjoyed, and becomes part of play only where a design says so.
 - Putting an object down marks its squares occupied; picking it up frees them.
 - Gotchii occupies squares too. They move with him when he wobbles away or is carried.
 - Fixed props (the lamp's foot, the radio, the books) occupy their squares for good.
-- The grid is never drawn.
+- The grid is never drawn in play. The owner: "Make sure it has a debug mode button to toggle the
+  grid visibility". A button in the debug panel (and a URL parameter for the checks) draws the
+  grid on every surface: free and occupied squares in different tints, each object's footprint,
+  the slots, and the spot the held object would take. It is part of release P.1.
 
 ## 4. Guided placement
 

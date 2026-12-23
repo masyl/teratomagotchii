@@ -257,7 +257,13 @@ export function createGotchii(game) {
     reset() {
       if (held()) game.controls?.drop('all');
       gotchii.setCare({ ...Object.fromEntries(STATES.map((name) => [name, 0])), wet: 0 });
-      gotchii.flip(false);
+      // In the middle of turning inside-out he cannot turn back: he is right side out at once.
+      if (!gotchii.flip(false) && flipped) {
+        flipped = false;
+        turnTime = -1;
+        shape.turn = 0;
+        events.emit('flip', { flipped });
+      }
       spawn();
     },
     neglect(seconds) {

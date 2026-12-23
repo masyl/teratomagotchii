@@ -44,6 +44,11 @@ export function createSound({ settings, events }) {
       engine.setVolume(sound.volume);
       changed('volume', sound.volume);
     },
+    /** Everything that sounds as at the start: all off, the default volume. */
+    reset() {
+      for (const id of [...sound.active]) sound.set(id, false);
+      sound.setVolume(settings.defaultOf('volume'));
+    },
     state: () => ({ context: engine.state, active: [...sound.active], volume: sound.volume, level: engine.level() }),
     /** For the checks: the largest sample of the master output now. */
     peak: () => engine.peak(),

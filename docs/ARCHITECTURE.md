@@ -64,7 +64,7 @@ Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp` (default true), `sound` (a list of
 ambience ids, default empty), `volume` (0..1, default 0.6) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
-`set` replaces the URL's value for the session.
+`set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
 Each `launch` of the harness has its own empty browser storage, so a check inherits nothing from another run; a check that
@@ -108,6 +108,7 @@ then leaves the address, what is played from there replaces the saved state, and
 | `store` | `src/core/store.js` | the saved game state, below |
 | `events` | `src/core/events.js` | `on(name, fn) → off()`, `emit(name, payload)` |
 | `time` | `src/core/time.js` | `now`, `paused`, `pause()`, `resume()`, `advance(seconds, step = 1/60)` |
+| `reset` | `src/core/reset.js` | `gotchii()`, `scene()`: the player's two resets, below |
 | `i18n` | `src/i18n/i18n.js` | `t(key, vars)`, `lang`, `langs`, `setLang(lang)` |
 | `skin` | `src/core/skin.js` | the one skin colour, below |
 | `world`, `camera` | main | the `THREE.Scene` and the camera |
@@ -180,6 +181,17 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 What is held, or falling, is saved as lying on the table under where it is. A thing that was never moved is saved
 as such, and starts from the scene's spawn, which depends on the shape of the window.
 
+**Resets** (`src/core/reset.js`; the HUD's Reset menu, §11). Each acts at once and saves.
+
+- `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn.
+- `reset.scene()`: `objects.reset()`, `scenes.reset()`, `sound.reset()`. Every object back at its place in its first state
+  (the hands let them go), the lamp lit, the view to the front, all ambiences off, the default volume. The current scene stays, and so does Gotchii.
+- Neither touches language, vision, mode, density, skin or forearms.
+
+**The rule: what a package adds to its state joins its `reset()`**, and a new package that is part of the scene is called from
+`reset.scene()`. That holds for everything that sounds: a later switch or source (sound effects, a radio) goes back to its default in
+`sound.reset()`, or in its own package's `reset()` called there.
+
 **Frame order** (`dt` in seconds, clamped to 1/20; 0 while paused):
 
 1. `controls.update(dt)`: sample the hand sources, decide verbs, set each hand's aim and pose.
@@ -214,7 +226,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `vision` | `{ mode }` | vision |
 
 **Keys**: `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
-`V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `L` switch language, `H` debug panel, `Esc` close a popover (hud). No other package binds keys.
+`V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `R` reset menu, `L` switch language, `H` debug panel, `Esc` close a popover (hud). No other package binds keys.
 **Right click** on the scene: cycle mode, as `Tab` (controls).
 
 ## 5. Render pipeline
@@ -603,7 +615,7 @@ gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   /
 gotchii.mouthWorld(target)        // world Vector3
 gotchii.flip(to) → boolean        // to: true | false | undefined (toggle); returns whether a flip started
 gotchii.setCare(partial)          // debug: set states (also { wet }); grossness follows at once
-gotchii.reset()                   // debug: let go, right side out, clean, back at his spawn
+gotchii.reset()                   // let go, right side out (at once if he was turning in), clean, dry, back at his spawn
 gotchii.neglect(seconds)          // debug: fast-forward the rise of the states
 gotchii.timeScale                 // debug: multiplier of the rise, default 1
 gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z] }
@@ -687,6 +699,7 @@ scenes.goTo(id, { fade = 0.4 } = {}) → Promise   // fade out (pipeline.setFade
 scenes.look(nameOrAngles, { duration = 0.6 } = {}) → Promise   // scripted look-around: turns the camera only
 scenes.lampOn             // whether the desk lamp is lit (at the start: the `lamp` setting)
 scenes.setLamp(on)        // persists; emits 'lamp'; the state outlives a cut
+scenes.reset()            // the lamp and the view of this scene as at the start
 scenes.chunk              // the sceneLook look chunk
 scenes.params             // live numbers of the look (levels, dither, grain)
 ```
@@ -741,6 +754,7 @@ sound.active               // ids that are on
 sound.isOn(id), sound.set(id, on), sound.toggle(id)
 sound.volume               // 0..1
 sound.setVolume(v)
+sound.reset()              // all off, the default volume
 sound.state()              // { context: 'none' | 'suspended' | 'running', active, volume, level }
                            //   level: RMS of the master output now, 0 when silent
 sound.peak()               // for the checks, real package only: the largest sample of the output now
@@ -751,7 +765,7 @@ A change persists and emits `sound`.
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `sound.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `sound.*`, `reset.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
@@ -759,22 +773,23 @@ and emits `lang`.
 **HUD** (`src/ui/`): DOM inside `#hud`, which has `pointer-events: none`: each control sets
 `pointer-events: auto` for itself. It lies over the canvas, reading `game` and events only. Always visible, small: the
 three mode buttons (locked look while forced), the vision button, the language button, the pixel density button (`density`: goes around the five and
-shows the size), the forearms button (`forearms`: a hand with or without its arm), the sound button (`sound`), the skin button (`skin`: shows the colour), and an action
+shows the size), the forearms button (`forearms`: a hand with or without its arm), the sound button (`sound`), the skin button (`skin`: shows the colour), the reset button (`reset`), and an action
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
 control mode and each hand's source and holding; vision mode; pixel density;
 Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead buttons (+1 min,
-+5 min), flip, reset; scene look-around buttons; language.
++5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons; language.
 
-The names in brackets are `data-ui` attributes; the checks find each control by them. Two buttons open a
+The names in brackets are `data-ui` attributes; the checks find each control by them. Three buttons open a
 **popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press, left or right, does not reach the scene).
 No control keeps the focus, since Space and Tab are the hands' keys; the colour input holds it only while its
 picker is open, and the next key takes it away and still reaches the hands. `sound-menu`:
 one toggle per ambience (`sound-<id>`) and the volume (`sound-volume`). `skin-menu`: one swatch per
-preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). On a narrow screen the
-right side of the bar takes two rows.
+preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `reset-menu`: `reset-gotchii` and
+`reset-scene`; a choice acts at once and closes it. On a narrow screen the right side of the bar takes two rows, and
+the text of a locked mode goes under them.
 
 ```js
-hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('sound' | 'skin' | null), hud.refresh()
+hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('sound' | 'skin' | 'reset' | null), hud.refresh()
 ```
 
 ## 12. Module map
@@ -787,7 +802,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/main.js` | F | boot (§4), package loading with stubs, the frame loop |
 | `src/config.js` | F | `CONFIG` (handScale, handResolution, pixel, outline, camera, elbow, hand: follow, hover, gap, rest) |
 | `src/palette.js` | F | `PALETTE`: shared named colours; `displayColor(hex)` (§3) |
-| `src/core/events.js`, `time.js`, `settings.js`, `store.js`, `pointer.js`, `skin.js`, `debug.js` | F | §4, §7.1, §13 |
+| `src/core/events.js`, `time.js`, `settings.js`, `store.js`, `reset.js`, `pointer.js`, `skin.js`, `debug.js` | F | §4, §7.1, §13 |
 | `src/render/Pipeline.js`, `compositeShader.js`, `Marks.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
@@ -815,8 +830,8 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a
-back wall, two lights, the `desk` bounds and spawns, working `supportAt`/`raycastSupport`, `lampOn` and `setLamp`
-with their setting and event but no lamp, a pass-through chunk); `look` (plain white material writing the tHands contract, a cylinder forearm that
+back wall, two lights, the `desk` bounds and spawns, working `supportAt`/`raycastSupport`, `lampOn`, `setLamp` and `reset`
+with the lamp's setting and event but no lamp, a pass-through chunk); `look` (plain white material writing the tHands contract, a cylinder forearm that
 `setForearms` shows or hides, a chunk that draws covered pixels white); `controls` (mode state and events, both hands following the
 pointer in an idle pose; a press grabs the picked interactable with the nearer hand, writes its
 transform from `gripMatrix × hold.one` every frame and calls `onGrab`, `onHeld`, `onRelease`; a

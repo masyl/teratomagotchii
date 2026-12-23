@@ -176,3 +176,7 @@ Do this before your next build/release
    lies, and whether the sponge is wet and the spoon full. The lamp and the player's choices were already remembered.
    Something in the hand when the page closes is found lying on the table.
 2. **Time away does not count.** Gotchii's states go on from where they were left; he does not get hungry while the game is closed.
+3. **Reset menu.** A button at the right end of the bar, or key R. "Gotchii": clean, fed, combed, rested, dry, right side out, back at his
+   starting place. "Scene": every object back at its place, the sponge dry and the spoon empty, the lamp lit, the ambiences off and the volume at its
+   default. Each acts at once, without asking. The objects leave the hands with "Scene"; Gotchii stays where he is. The player's own choices
+   (language, vision, hands, pixel size, skin, forearms) are never reset.

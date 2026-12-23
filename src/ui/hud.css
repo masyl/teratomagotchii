@@ -327,13 +327,18 @@
   #hud .bar button {
     gap: 6px;
   }
-  /* Two rows on the right; the lock's text keeps to the left of the second one. */
+  /* Two rows on the right; the lock's text goes under them. */
   #hud .tools {
     flex-direction: column;
     align-items: flex-end;
+    min-width: 0;
+  }
+  /* The second row may go under the hands' buttons. */
+  #hud .tools .group:last-child {
+    width: max-content;
   }
   #hud .lock {
-    max-width: calc(100vw - 255px);
+    margin-top: 60px;
   }
   #hud .pop {
     position: static;

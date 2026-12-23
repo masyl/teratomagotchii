@@ -62,7 +62,7 @@ export class Hud {
     this.refresh();
   }
 
-  /** Open the popover 'sound' or 'skin', or null: one at a time. */
+  /** Open the popover 'sound', 'skin' or 'reset', or null: one at a time. */
   setMenu(id) {
     this.menu = id;
     this.refresh();
@@ -220,7 +220,7 @@ export class Hud {
       'div.bar',
       {},
       el('div.hands', {}, modes, lock),
-      el('div.tools', {}, el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin())),
+      el('div.tools', {}, el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), this._resets())),
     );
   }
 
@@ -298,6 +298,25 @@ export class Hud {
       this._text('h2', () => this._pair('skin.label', this._t(`skin.${skin.tone}`))),
       el('div.swatches', {}, ...swatches),
       el('label.own', {}, this._text('span', () => this._t('skin.custom')), custom),
+    );
+  }
+
+  _resets() {
+    const choice = (id) =>
+      this._button(`reset-${id}`, {
+        text: () => this._t(`reset.${id}`),
+        name: () => this._pair(`reset.${id}`, this._t(`reset.${id}.what`)),
+        onClick: () => {
+          this.game.reset[id]();
+          this.setMenu(null); // what changed is under it on a small screen
+        },
+      });
+    return this._popover(
+      'reset',
+      { name: () => this._t('text.key', { label: this._t('reset.label'), key: 'R' }), children: [icon('reset')] },
+      this._text('h2', () => this._t('reset.label')),
+      choice('gotchii'),
+      choice('scene'),
     );
   }
 
@@ -400,7 +419,7 @@ export class Hud {
           ),
           choices(
             this._button('flip', { text: () => this._flipLabel(), onClick: () => game.gotchii.flip() }),
-            this._button('reset', { text: t('debug.reset'), onClick: () => this._reset() }),
+            this._button('debug-reset', { text: t('debug.reset'), onClick: () => this._reset() }),
           ),
         ),
         section(
@@ -464,6 +483,7 @@ export class Hud {
     else if (e.code === 'KeyL') this._nextLang();
     else if (e.code === 'KeyP') this.game.pipeline.cycleDensity();
     else if (e.code === 'KeyB') this._toggleForearms();
+    else if (e.code === 'KeyR') this.setMenu(this.menu === 'reset' ? null : 'reset');
     else if (e.code === 'Escape') this.setMenu(null);
     else if (e.code === 'KeyH') this.setDebug(!this.debugOpen);
   }

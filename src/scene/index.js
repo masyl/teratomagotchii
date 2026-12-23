@@ -199,6 +199,13 @@ export function createScenes(game) {
       settings.set('lamp', lampOn);
       events.emit('lamp', { on: lampOn });
     },
+    /** This scene as at the start: the lamp, and the view to the front. */
+    reset() {
+      scenes.setLamp(settings.defaultOf('lamp'));
+      endTurn();
+      Object.assign(angles, { yaw: 0, pitch: 0 });
+      applyAngles();
+    },
     list: () => DEFS.map((def) => def.id),
 
     /** Fade out, swap, fade in (each `fade` seconds). A newer cut replaces an unfinished one, whose promise resolves. */
