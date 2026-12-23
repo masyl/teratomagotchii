@@ -914,3 +914,13 @@ Decisions taken (all provisional):
 3. **The fog stays about four minutes**, and only dries while one is at the window. A drawing is kept when the game is closed.
 4. **Drops wipe the drawing here and there.** They come from thick fog and from drawing.
 5. **He only looks.** The fog changes nothing in how he feels.
+
+## 41. What the objects still lacked, 2026-12-23
+
+The words of the plan (docs/SCENES.md parts 4 and 5.1) that had no code yet, each built in a release of its own. Decisions taken (all provisional):
+
+### 41.1 The ball and the pillow
+
+> Rolled to him, he bumps it back or rolls after it.
+
+1. **On the pillow he always sends it back**: he does not get off his seat for a ball.

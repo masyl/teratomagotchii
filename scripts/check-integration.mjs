@@ -2174,6 +2174,36 @@ async function suite(h, size, narrow) {
     await g((game) => (game.sound.footsteps.set(false), game.sound.setVolume(0.6)));
     return { kind, seconds: +seconds.toFixed(1), level: +max.toFixed(3) };
   });
+
+  // What the objects of SCENES.md part 4 still lacked.
+  await check(`100 the ball, brought to the bed, bounces off him on the pillow${tag}`, async () => {
+    const s = await g(async (game) => {
+      await play.go('floor');
+      play.fresh('right');
+      play.tap('ball');
+      await play.go('bed');
+      const him = game.interactables.get('gotchii');
+      const ball = game.objects.get('ball');
+      const out = { held: game.controls.holding('right')?.id };
+      game.controls.drop('all', { force: true });
+      him.sitOn('pillow.seat');
+      const { x, y, z } = him.object3D.position;
+      const said = [];
+      const off = game.events.on('felt', ({ how }) => said.push(how));
+      ball.slot = null;
+      ball.object3D.position.set(x + 3, y + 1, z + 16);
+      ball.onRelease({ velocity: ball.object3D.position.clone().set(-20, 0, -120), spot: null, thrown: true });
+      game.time.advance(5);
+      off();
+      out.met = said.some((how) => ['bump', 'bounce'].includes(how));
+      out.after = [him.slot, ball.lying];
+      game.reset.scene();
+      await play.go('desk');
+      play.fresh('right');
+      return { ...out, errors: game.debug.errors };
+    });
+    assert.deepEqual(s, { held: 'ball', met: true, after: ['pillow.seat', true], errors: [] });
+  });
 }
 
 const h = await launch({ query: 'mode=right' });

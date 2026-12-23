@@ -233,6 +233,11 @@ function behave(game, it) {
     if (speed < 8 || quiet > 0) return;
     quiet = 0.3;
     knock('gotchii', speed);
+    answer(him, speed, rolls);
+  }
+
+  /** It has come to him, from the way `normal` points, against his side or what he sits on (`rolls`), or on him. */
+  function answer(him, speed, rolls) {
     const { gotchii } = game;
     from.copy(position).addScaledVector(normal, -R);
     if (!rolls || speed > M.hard) {
@@ -240,7 +245,8 @@ function behave(game, it) {
       return;
     }
     const plays = gotchii.care.fatigue < M.tired && !gotchii.flipped && !settling;
-    const back = plays && rng() < M.sendsBack;
+    // From his seat he does not go after it.
+    const back = plays && (rng() < M.sendsBack || !!him.slot);
     gotchii.hit?.({ point: from, speed, hard: false, answers: back });
     if (!plays) return;
     gotchii.applyCare({ kind: 'play', amount: M.tires[back ? 'back' : 'chase'], tool: it.id, speed });
@@ -312,14 +318,24 @@ function behave(game, it) {
     onTop = false;
     if (!settling) {
       for (const other of game.interactables.list()) {
-        if (other === it || other.kind === 'fixture' || other.heldBy.length || other.slot) continue;
-        if (other.id === 'gotchii') meetHim(other);
+        if (other === it || other.kind === 'fixture' || other.heldBy.length) continue;
+        if (other.id === 'gotchii' && !game.slots.hosts(other).some((host) => host.heldBy.length)) meetHim(other);
+        else if (other.slot) continue;
         else if (dropsIn(other)) return;
         else {
           const depth = against(other);
           if (depth === null) continue;
           if (normal.y > 0.8) meetTop(other, depth, dt);
-          else knock(other.id, bounceOff(depth, M.off));
+          else {
+            const speed = bounceOff(depth, M.off);
+            knock(other.id, speed);
+            // He sits on it, and feels it there.
+            const him = game.slots.guest(`${other.id}.seat`);
+            if (him && speed >= 8 && quiet <= 0) {
+              quiet = 0.3;
+              answer(him, speed, true);
+            }
+          }
         }
       }
       stayIn();

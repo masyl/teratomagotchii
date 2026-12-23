@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The ball and the pillow
+
+- When Gotchii sits on the pillow, the rubber ball no longer goes through him. It bounces off him, and rolled against the pillow he sends it back. He does not roll after it from up there.
+
+Known rough edges: the ball lives on the rug and the pillow on the bed, so one of them has to be carried over. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone.
+
 ## 2026-12-23 · Dressing and haircuts, a small repair
 
 - The rings of the scissors are smaller: they no longer reach into what lies beside them.
