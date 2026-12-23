@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The rubber ball's check looks closer
+
+- Nothing changes in the game. The check of the rubber ball now also wants it to really roll over the desk when it is rolled to Gotchii, on a phone too.
+
+Known rough edges: on a phone Gotchii still never rolls after the ball, since the desk's own things leave him no free way; he sends it back, or leans toward it.
+
 ## 2026-12-23 · The magnifying glass
 
 - A magnifying glass, for the windowsill to come. Try it on the desk with `?spawn=magnifier`, or with "Objects to try" in the debug panel (H).
