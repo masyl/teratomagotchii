@@ -134,9 +134,17 @@ export function createScenes(game) {
     game.handLook.setLight({ ...light, lamp: { ...light.lamp, strength: room.lights.get('lamp') ? 1 : 0 } });
   }
 
-  /** The hands let go of everything and of what they were about to do; whoever has things there puts them away. */
+  /** What does not go along in a hand (`travels`, ARCHITECTURE §8) is put down: Gotchii, who comes by himself. */
+  function empty(options) {
+    for (const side of ['left', 'right']) {
+      const it = game.controls?.holding(side);
+      if (it && !it.travels) game.controls.drop(side, options);
+    }
+  }
+
+  /** The hands keep what goes along, and are off what they were about to do; whoever has things there puts the others away. */
   function leave(to) {
-    game.controls?.drop('all', { force: true });
+    empty({ force: true });
     game.controls?.forget?.();
     events.emit('scene:leave', { id: scenes.current.id, to });
     for (const side of ['left', 'right']) game.hands[side].cut?.(); // no flight from where they were
@@ -231,12 +239,12 @@ export function createScenes(game) {
     },
 
     /**
-     * Fade out, swap, fade in (each `fade` seconds). A newer cut replaces an unfinished one, whose promise resolves. What is held is
-     * put down first, unless the cut stays at the same place.
+     * Fade out, swap, fade in (each `fade` seconds). A newer cut replaces an unfinished one, whose promise resolves. What the
+     * hands hold goes along; Gotchii is put down first, unless the cut stays at the same place.
      */
     async goTo(id, { fade = 0.4 } = {}) {
       definition(id); // an unknown id rejects before anything moves
-      if (id !== scenes.current.id) game.controls?.drop('all'); // (what finds no room is let go in the dark)
+      if (id !== scenes.current.id) empty(); // (without room he is let go in the dark)
       const from = cut?.level ?? 0;
       cut?.resolve();
       cut = null;

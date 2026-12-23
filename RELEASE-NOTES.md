@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Carrying things from place to place
+
+- What you hold comes along when you go to another place: one thing in each hand, or a big one in both, with what is in it. A lit flashlight stays lit, a wet sponge stays wet, the music box plays on.
+- Use it there, or put it down: it stays there, and is missing at its own place until you fetch it. The game remembers that.
+- "Reset › Scene" sends it back to its own place, both where it lies and where it belongs.
+- Gotchii comes along by himself, as before. If he sits on the pillow you carry, he gets off. What lies on him stays behind.
+
+Known rough edges: this shows only once the room has a second place to go to; with the desk alone nothing changes. Nothing tells you where a thing is that you left somewhere else. With a big thing in both hands you see little of the new place at first. On a phone a full place may have no room for it: the hand then keeps it. Checked in a desktop Chrome at desktop and phone sizes, in both renderers, on places that only the checks have; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · The plant mister
 
 - A plant mister, for the windowsill to come. Try it on the desk with `?spawn=mister`, or with "Objects to try" in the debug panel (H).
