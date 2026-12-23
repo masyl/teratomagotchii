@@ -1530,7 +1530,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/i18n/i18n.js` | F | §11 |
 | `src/i18n/strings.js` | F, then hud | the strings table |
 | `src/stubs/<key>.js` × 8 | F | permanent stubs (§2) |
-| `scripts/smoke.mjs`, `scripts/lib/harness.mjs`, `scripts/lib/site.mjs` | F | §2 |
+| `scripts/smoke.mjs`, `scripts/run-checks.mjs`, `scripts/lib/harness.mjs`, `scripts/lib/site.mjs` | F | §2 |
 | `vite.config.js`, `scripts/publish.sh` | F | the version of a build and its release (§4) |
 | `src/rig/*`, `src/control/ik.js`, `fingerModel.js`, `blend.js`, `src/poses/*` | F (kept) | the Hands rig, finger maths and pose library; packages import, never edit |
 | `src/hands/look.js`, `handMaterial.js`, `forearm.js`, `handLook.glsl.js`, `scripts/check-look.mjs` | look | `createHandLook(game)` §6.3 |
