@@ -92,6 +92,7 @@ plush rabbit, the music box and the flashlight, which are on the bed (their warm
 | Plant mister | `mister` | 2026-12-23, without the plant and the window; warmth and mood change nothing yet |
 | Hand fan | `handfan` | 2026-12-23, with the mister and with what is light (paper, photos, ball); its warmth changes nothing yet |
 | Magnifying glass | `magnifier` | 2026-12-23; the hot spot needs the sun: `clock=2026-12-23T15:30`. It shows no health yet, and mood changes nothing yet |
+| Snow globe | `globe` | 2026-12-23; mood changes nothing yet |
 
 ## 5. Interactions
 
@@ -205,7 +206,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | --- | --- | --- |
 | 3.0 | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | (2026-12-23, on the desk: the plant mister, the hand fan) Fogging the glass, cooling and drying, the plant to keep alive |
 | 3.1 (2026-12-23, on the desk) | Magnifying glass | Looking closely; the sun spot on clear days |
-| 3.2 | Snow globe | Calm; shaking with two hands |
+| 3.2 (2026-12-23, on the desk) | Snow globe | Calm; shaking with two hands |
 | 3.3 | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
 
 ### Stage 4: the wardrobe mirror

@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The snow globe
+
+- A snow globe, for the windowsill to come: a tiny house like theirs, with a light on. Try it on the desk with `?spawn=globe`, or with "Objects to try" in the debug panel (H).
+- Take it with one hand or with both, and move it quickly to and fro: it snows in it. With both hands it is a storm. The snow comes down for about seven seconds, then it lies.
+- When it snows near Gotchii he watches it, his lids come down, he breathes slowly, and he gets a little less tired.
+- The hand fan stirs the snow a little. Through the magnifying glass there is somebody at the window of the house.
+
+Known rough edges: held in one hand, the fingertips reach a little into the glass and hide part of the snow; put it down, or use both hands, to see all of it. His mood does not exist yet, so that part waits. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+
 ## 2026-12-23 · The magnifying glass
 
 - A magnifying glass, for the windowsill to come. Try it on the desk with `?spawn=magnifier`, or with "Objects to try" in the debug panel (H).
