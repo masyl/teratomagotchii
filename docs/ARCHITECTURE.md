@@ -1304,7 +1304,7 @@ shows the size), the forearms button (`forearms`: a hand with or without its arm
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
 control mode and each hand's source and holding; vision mode; pixel density; the renderer with all its options (§15);
 Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead buttons (+1 min,
-+5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons; the drawn placement grid (`grid`); the objects to try (`spawn-<id>`, §9.5); language; the running `version` and the `auto-update` switch.
++5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons; the drawn placement grid (`grid`); the objects to try (`spawn-<id>`, §9.5); the game clock (`clock`: the date, the period with the time, and whether it is the device's time); language; the running `version` and the `auto-update` switch.
 The **notice** (`updating`) shows low in the middle, above the action button, before the game reloads itself.
 
 The names in brackets are `data-ui` attributes; the checks find each control by them. Five buttons open a
@@ -1370,6 +1370,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
+| `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |
 | `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up) |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |

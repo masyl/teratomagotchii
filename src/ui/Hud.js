@@ -253,13 +253,17 @@ export class Hud {
     return this._t(hours < 12 ? 'time.am' : 'time.pm', { h, mm: String(minutes).padStart(2, '0') });
   }
 
+  /** "Dawn · 6:10 AM". */
+  _timeNow() {
+    const { clock } = this.game;
+    const now = clock.now();
+    return this._t('time.now', { period: this._t(`time.${clock.period()}`), time: this._clockTime(now.getHours(), now.getMinutes()) });
+  }
+
   /** The period with the clock time; its menu jumps to a period, or back to the device's time. */
   _time() {
     const { clock } = this.game;
-    const says = () => {
-      const now = clock.now();
-      return this._t('time.now', { period: this._t(`time.${clock.period()}`), time: this._clockTime(now.getHours(), now.getMinutes()) });
-    };
+    const says = () => this._timeNow();
     const isDark = () => ['night', 'evening'].includes(clock.period());
     const jumps = clock.periods.map(({ id, at }) =>
       this._button(
@@ -560,6 +564,16 @@ export class Hud {
           choices(this._button('grid', { text: t('debug.grid'), pressed: () => game.grid.on, onClick: () => game.grid.set(!game.grid.on) })),
         ),
         this._toTry(section),
+        section(
+          'debug.clock',
+          el(
+            'p.clock',
+            { 'data-ui': 'clock' },
+            this._text('span', () => game.clock.now().toLocaleDateString(game.i18n.lang, { dateStyle: 'full' })),
+            this._text('span', () => this._timeNow()),
+            this._text('span', () => this._t(game.clock.isDevice ? 'time.device' : 'debug.clock.set')),
+          ),
+        ),
         section(
           'lang.label',
           choices(

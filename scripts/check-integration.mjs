@@ -1473,6 +1473,24 @@ async function suite(h, size, narrow) {
     return { night: before.light, noon: noon.light };
   });
 
+  await check(`51 the debug panel follows the clock: the time jumped to from the bar, the date, whose time it is${tag}`, async () => {
+    const read = async () => {
+      await g((game) => game.hud.refresh());
+      return h.page.locator(`${ui('clock')} span`).allTextContents();
+    };
+    await g((game) => (play.fresh('right'), game.i18n.setLang('en'), game.clock.reset(), game.hud.setDebug(true)));
+    const before = await read();
+    await g((game) => game.hud.setDebug(false));
+    await h.page.click(ui('time'));
+    await h.page.click(ui('time-dawn'));
+    await h.page.keyboard.press('Escape');
+    await g((game) => game.hud.setDebug(true));
+    const after = await read();
+    await g((game) => (game.hud.setDebug(false), game.clock.reset(), play.fresh('right')));
+    assert.deepEqual([before[0], before[2]], ['Wednesday, December 23, 2026', 'This device’s time']);
+    assert.deepEqual([after[0], after[1].slice(0, 9), after[2]], ['Wednesday, December 23, 2026', 'Dawn · 6:', 'Set to another time']);
+  });
+
   await check(`43 he sits on the pillow, and on the table again when it is taken away${tag}`, async () => {
     const s = await g(async (game) => {
       play.fresh('both');

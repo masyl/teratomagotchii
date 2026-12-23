@@ -175,3 +175,5 @@ the code holds; change both together. `{name}` is a placeholder.
 | `time.dusk` | Dusk | Crépuscule |
 | `time.evening` | Evening | Soir |
 | `time.device` | This device’s time | Heure de l’appareil |
+| `debug.clock` | Game clock | Horloge du jeu |
+| `debug.clock.set` | Set to another time | Réglée à une autre heure |

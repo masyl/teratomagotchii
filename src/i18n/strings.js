@@ -174,6 +174,8 @@ export const STRINGS = {
     'time.dusk': 'Dusk',
     'time.evening': 'Evening',
     'time.device': 'This device’s time',
+    'debug.clock': 'Game clock',
+    'debug.clock.set': 'Set to another time',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -346,5 +348,7 @@ export const STRINGS = {
     'time.dusk': 'Crépuscule',
     'time.evening': 'Soir',
     'time.device': 'Heure de l’appareil',
+    'debug.clock': 'Horloge du jeu',
+    'debug.clock.set': 'Réglée à une autre heure',
   },
 };
