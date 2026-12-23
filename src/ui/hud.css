@@ -398,6 +398,13 @@
 }
 
 /* The debug panel's list of objects to try. */
+#hud .choices.many {
+  flex-wrap: wrap;
+}
+#hud .choices.many > button {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
 #hud .panel .note {
   margin: 0;
   opacity: 0.75;

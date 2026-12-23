@@ -108,3 +108,11 @@ export function assembleComposite(chunks = {}) {
   }
   return { fragmentShader: [HEAD, ...parts.map((p) => p.glsl), MAIN].join('\n'), uniforms };
 }
+
+/** Swap one function of the assembled shader for another (stable/shader.js, room/glass.js); a composite that no longer has it is an error. */
+export function swap(source, name, body) {
+  const start = source.indexOf(name);
+  const end = source.indexOf('\n}', start);
+  if (start < 0 || end < 0) throw new Error(`composite: it has no "${name}"`);
+  return source.slice(0, start) + body + source.slice(end + 2);
+}

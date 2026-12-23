@@ -70,7 +70,7 @@ async function waitForQuietMachine() {
  * @param {string} [options.query] more URL parameters, "k=v&k=v"
  * @param {[number, number]} [options.size] CSS px
  * @param {string} [options.deviceTime] what the device's clock says when the browser starts, local time
- * @param {boolean} [options.places] the desk with two places that only the checks have (lib/places.js); dev server only
+ * @param {boolean | string[]} [options.places] the desk with two places that only the checks have (lib/places.js), or those of them that are named; dev server only
  * @param {string} [options.url] load the game from here (lib/site.mjs) instead of a dev server of its own
  * @returns {Promise<{ page, errors: string[], game(fn, arg), shot(name), close() }>}
  *   game(fn, arg): runs `fn(game, arg)` in the page (it sees nothing of the caller's scope) and
@@ -118,7 +118,7 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
     }, new Date(deviceTime).getTime() - Date.now());
 
     // In the place of the game's own list, at every load.
-    if (places) await page.route('**/src/scene/defs/index.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: "export { DEFS } from '/scripts/lib/places.js';" }));
+    if (places) await page.route('**/src/scene/defs/index.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: `import { DEFS as all } from '/scripts/lib/places.js'; export const DEFS = all.filter(({ id }) => ${JSON.stringify(places === true ? null : places)}?.includes(id) ?? true);` }));
 
     const renderer = process.env.TTG_RENDERER;
     if (renderer) {
