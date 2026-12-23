@@ -25,7 +25,7 @@ const OPEN = {
 if (!process.argv.includes('--cost')) for (const size of SIZES) {
   const tag = size[0] < 500 ? '-390x844' : '';
   const say = (what) => `${size.join('x')} ${what}`;
-  const h = await launch({ size, query: 'mode=right&footsteps=0' });
+  const h = await launch({ size, query: 'mode=right&footsteps=0&nightstand=0' });
   const { game: g } = h;
   try {
     await g(installProbe);

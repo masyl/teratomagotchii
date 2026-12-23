@@ -311,7 +311,7 @@ for (const size of [[1280, 800], [390, 844]]) {
         game.time.advance(0.1);
         return [game.room.temperature, game.room.lights.state(), game.scenes.looking, game.state().closeup, game.sound.played.filter((name) => name.startsWith('plate')).length - n];
       });
-      assert.deepEqual(s, [20, { bulb: true, lamp: true, daylight: true }, 'front', null, 0]);
+      assert.deepEqual(s, [20, { bulb: true, lamp: true, daylight: true, nightstand: true }, 'front', null, 0]);
     });
 
     await check(say('another shape of window meanwhile, the smallest and the largest pixels, every texel group on: no error'), async () => {

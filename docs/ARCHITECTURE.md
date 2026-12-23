@@ -68,11 +68,11 @@ the integration pass.
 
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
-`forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
+`forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `nightstand=0|1` (the lamp beside the bed), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
 `grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
-skin, forearms, lamp, bulb, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+skin, forearms, lamp, bulb, nightstand, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
-(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
+(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `nightstand`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
 ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station`, `dial`, `radiovolume` (what the address says of the radio, else undefined), `closeup` (an id, or undefined), `look` (a name, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
@@ -222,7 +222,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `clock`: how far the game's time is from the device's, ms | database |
 | `radio`: on or off, where the dial stands, its volume | database |
 | `plant`: how much water the geranium has, how far it has grown, and up to which time of the game's clock (§10.6) | database |
-| language, vision, mode, density, skin, forearms, lamp, bulb, daylight, the small TV, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
+| language, vision, mode, density, skin, forearms, lamp, bulb, nightstand, daylight, the small TV, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
 | the hands and what they hold, an open close-up, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
 What is held is saved as lying at the free place nearest to where it is, what is falling as lying where it goes. What is loaded goes through
@@ -283,7 +283,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `skin` | `{ tone, hex, shades }` | skin |
 | `forearms` | `{ on }` | look |
 | `clock` | `{ now, period, set }`: the clock was set (`set: true`), or a new minute began | clock |
-| `light` | `{ name, on }`: a light of the room (`bulb`, `lamp`, `daylight`) was switched | room |
+| `light` | `{ name, on }`: a light of the room (`bulb`, `lamp`, `daylight`, `nightstand`) was switched | room |
 | `daylight` | `room.daylight`, after it followed the clock | room |
 | `lightning` | `{ near, after }`: a lightning at the window, how near (0..1), and in how many seconds its thunder is due | room |
 | `lamp` | `{ on }`: the same for the desk lamp alone, right after its `light` | room |
@@ -1067,7 +1067,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
 **Flashlight** (`flashlight`, `src/objects/flashlight.js`, one hand): 2 x 2 squares, round, so it can lie pointing anywhere. The primary action switches it (`act` `on`, `off`).
 - **The beam** is one spot light, `flashlight-beam`, in `game.world` (inside the object the stable renderer would drop it to the screen's grid, §15), always there and dark when it is
   off, so no material is compiled again. In the hand the flashlight turns to him within 44 cm, else ahead and down. Nothing casts shadows: when its axis meets him, the light ends 3 cm behind his middle.
-- **On him**, each frame: `gotchii.shine({ from, amount, dark, close, dt, by })`. `dark` is `darkness(game)`, 0 to 1 from the bulb, the lamp and `room.daylight`. From before him: `gotchii.watch(from)`, a blink, and
+- **On him**, each frame: `gotchii.shine({ from, amount, dark, close, dt, by })`. `dark` is `darkness(game)`, 0 to 1 from the bulb, the lamp of the place (`handLamp`, §10) and `room.daylight`. From before him: `gotchii.watch(from)`, a blink, and
   `gotchii.glare` 0..1 on his lids. Numbers in `CARE.comfort.light`.
 - **Through him**, from behind or within 15 cm: `gotchii.glow` 0..1. `src/gotchii/glow.js` paints it on his skin and his lining: pink where the light goes in, red across from it, and the dark shape of something
   curled up that turns, stretches now and then, and moves at 7 pictures a second. In the dark the paint is up to 13 times as bright; in a lit room hardly more than his skin.
@@ -1263,10 +1263,10 @@ A scene is a place in the one bedroom (§10.1): a view, the things to touch ther
   background,                                       // colour beyond the set
   camera: { position: [0, 36, 44], target: [0, 4, -4], fov: 52,
             minHalfWidth: 0.42 },                    // the fov widens until this slope shows on each side
-  handLight: { direction: [0.06, 0.9, 0.42] },      // optional, any part of HAND_LIGHT (scene/index.js): tint, ambient, room, and `dark`, what replaces them with
-                                                    //   the bulb off; without a direction, the bulb's. The desk lamp and the daylight are added by themselves (§10.1)
+  handLamp: 'lamp',                                 // optional: which lamp of the room shines on the hands from near by, `lamp` (the default) or `nightstand`. The rest of
+                                                    //   the light on them is worked out from the room (§10.1)
   eyes: { night: 1, day: 1 },                       // optional: how much brighter the world is drawn there than at the desk, without and with full daylight (of the hour, whatever the clouds take):
-                                                    //   the eye gets used to a place far from the lights (`params.gain`). The hands are not touched by it
+                                                    //   the eye gets used to a place far from the lights (`params.gain`); the hands go with it
   fixtures: ({ fixture, part, room, game }) => […], // optional: what can be touched there for good
   bounds: { minX: -38, maxX: 38, minZ: -24.8, maxZ: 17 },   // where things may be put, whole; y = 0
   surface: { cell: 3.8, x: -38, z: -43.8, cols: 20, rows: 16,   // the grid (§8.1): its corner at the back left
@@ -1279,7 +1279,7 @@ A scene is a place in the one bedroom (§10.1): a view, the things to touch ther
 ```
 
 ```js
-scenes.current            // { id, def, handLight, group (the part of the room) and what else it gives (the desk: lamp: { group, head }, radio), fixtures, bounds, spawns, rest, supportAt(x, z) → y | null,
+scenes.current            // { id, def, handLamp ({ name, position, target, angle, … } in the world), group (the part of the room) and what else it gives (the desk: lamp: { group, head }, radio), fixtures, bounds, spawns, rest, supportAt(x, z) → y | null,
                           //   raycastSupport(ray, target) → Vector3 | null }
 scenes.list()             // ids
 scenes.goTo(id, { fade = 0.4 } = {}) → Promise   // fade out (pipeline.setFade), swap, fade in; what is held goes along; emits 'scene:leave' and 'scene'
@@ -1332,10 +1332,12 @@ It is built once, when the first scene opens, and stays through every cut.
 room.plan                   // the numbers of src/room/plan.js: { minX, maxX, minZ, maxZ, floorY, topY, furniture, walls }
 room.spot('calendar')       // a place on a wall for a thing of another package: { name, wall, size: [w, h], group }. What is added to
                             //   `group` hangs there: its origin is the middle of the spot on the wall, +X right, +Y up, +Z into the room
-room.lights.names           // ['bulb', 'lamp', 'daylight']; an unknown name throws in get and set
+room.lights.names           // ['bulb', 'lamp', 'daylight', 'nightstand']; an unknown name throws in get and set
 room.lights.get(name)       // whether it is lit (`daylight`: whether it is let in, at night too): the setting of the same name, the only place where that is kept
 room.lights.set(name, on)   // persists; shows at once in the world and on the hands; emits 'light', and 'lamp' for the lamp
-room.lights.state()         // { bulb, lamp, daylight }
+room.lights.state()         // { bulb, lamp, daylight, nightstand }
+room.lightAt(point, eye)    // the light of the room at a point of the world, for what is not lit by three.js: { strength (linear, a white surface; the mean of one that looks up and one that looks to `eye`), color, from }.
+                            //   As three.js draws it, with the furniture in the way; without the desk lamp and the sun
 room.daylight               // what comes in now: { color, strength (0..1), clear (the same without clouds), from, sun: { color, strength, direction } }. Strengths are 0 at night and when it is kept out.
                             //   from: world direction from the scene's origin to the window; direction: to the sun, in the plan's frame
 room.refresh()              // main only: the daylight after a load
@@ -1390,32 +1392,38 @@ room.part(name) (without a name: the whole room), room.seat({ position, yaw })  
 | spot `calendar` | wall `desk`, middle (5.5, 11, −43), 12 × 16: between the pencils and the radio, in the desk's front view on every screen. There hangs the wall calendar (`src/closeups/wallCalendar.js`, §10.2) |
 | spot `plate` | wall `door`, middle (95, 28, −20), 13 × 18: beside the door, 100 over the floor. **It shows in the desk's look to the right only, not in its front view.** There hangs the thermostat with the light switches (`src/closeups/wallPlate.js`, §10.2) |
 
-Nightstand and radiator are simple shapes for a far view, with nothing to touch, until their scene exists. The desk with what stands on it for good is
+The radiator is a simple shape for a far view. Of the nightstand (`nightstand.js`) only the lamp can be touched, from the bed, until its scene exists. The desk with what stands on it for good is
 built by `desk.js`, from `scene/defs/deskProps.js`; the bed by `bed.js`, wardrobe and trunk by `wardrobe.js`; the door by `door.js`, the rug with what is around it by `corner.js`. **From the desk**, the front view shows its wall; the look to the left the window wall, the look to
 the right the door wall, with the corner in between.
 
 **The room's lights.** A faint hemisphere light (`AMBIENT_LIGHT`), always there; the bare bulb, a point light at `BULB` (88 cm over the front of the table,
 on a long cord, its light falling with the square of the distance) in the colour of 3000 K, `#ffb16e`, with the modest strength of a 30 W incandescent
-bulb (some 350 lumens); and the desk lamp (§10). With the lamp dark the bulb alone keeps everything readable; with both dark, things can
-just be made out. The bulb itself is above the picture in every view of the desk. The wall plate beside the door switches it and the desk lamp (§10.2). No light is added for mood: the
-corners are dark because they are far from the bulb, and the end with the bed more so. The hands get the same lights from `scenes` (`handLight`, `handLight.dark` with the bulb off).
+bulb (some 350 lumens); the desk lamp (§10); and the lamp on the nightstand (`nightstand.js`), a point light in its shade at `NIGHT_LAMP`, warm and soft, gone after 240 cm, which the furniture stops (below):
+it lights the bed, the wall and the wardrobe beside it, and nothing at the desk, the mirror or the rug. With the lamp dark the bulb alone keeps everything readable; with both dark, things can
+just be made out. The bulb itself is above the picture in every view of the desk. The wall plate beside the door switches it and the desk lamp (§10.2), not the one on the nightstand, which is switched by a touch at the bed (§10.3). No light is added for mood: the
+corners are dark because they are far from the bulb, and the end with the bed more so.
+
+**The hands** are not lit by three.js. `lightHands` of `scenes` asks `room.lightAt` for the light at one point of the place, before the player (`HAND_LIGHT.at`), and gives them its brightness as the picture shows it (`params.gain` in it), its hue and
+its direction: they are as bright as a white thing beside them, and never less than `HAND_LIGHT.least`, or the fingers run together. On top comes the cone of the place's own lamp (`handLamp`) for a hand that comes near it, and the
+glow of the small TV. One light for the whole place: a hand that goes to a dark corner of it does not get darker. They get no patches of sun. What the hands get in the mirror is divided by the gain, since the glass gets it once more (`glass.js`).
+Checked by `scripts/check-nightlamp.mjs`, against a white sheet beside the hand at every place, hour and renderer. For three.js the sky of a hemisphere light is on the side of the world's origin where the light is; the room moves with the place, so its two
+hemisphere lights lean a little differently at each, and `lightAt` follows that.
 
 **The daylight** (`daylight.js`). `daylightAt(hour)` mixes the lines of one table, `DAY`, which holds for each hour the colours of the sky and the houses, the share of windows with a
-light in them, the stars, and colour and strength of the sky's light and of the sun's. To change a period, change its line. `refresh` in `index.js` shows it on every `clock` event. Four things follow the hour:
+light in them, the stars, and colour and strength of the sky's light and of the sun's. To change a period, change its line. `refresh` in `index.js` shows it on every `clock` event. Three things follow the hour:
 
 - **The view**: the picture behind the panes is painted anew, with the sun where the eye of the desk finds it (only low, at dawn and at dusk).
 - **The light of the sky**: a point light just behind the panes, so the wall around the window and its frames stay dark against it, and a hemisphere light for what the room throws back.
 - **The sun**: a spot light 40 m away, in the direction of the hour, with the panes as its picture (`SpotLight.map`). three.js looks that picture up through `light.shadow.matrix`, also without shadow maps;
   `daylight.js` writes that matrix itself, so that the picture lies on the plane of the panes. So the sun falls exactly where a straight line through the glass goes, on Gotchii and the objects
   too, in both renderers. After the panes the furniture stops it (below). The picture has to cover every line through the room, or the sun would shine past it.
-- **The hands**: `scenes` mixes `room.daylight` into `handLight` (tint, direction, brightness up to `HAND_BY_DAY`). They get no patches of sun.
 
-**The furniture stands in the way of the daylight** (`shade.js`), without shadow maps. `BOXES` holds six boxes made from the plan: the space under the desk with its drawers, the bed, the trunk, the nightstand, the wardrobe
+**The furniture stands in the way of the daylight and of the lamp on the nightstand** (`shade.js`), without shadow maps. `BOXES` holds six boxes made from the plan: the space under the desk with its drawers, the bed, the trunk, the nightstand, the wardrobe
 and the leaf with the mirror. The materials of the world work out how far the way from a point to the light goes through each of them; `soft` cm or more of that and the light is gone, so a shadow has a soft edge
-that the look cuts into its tones. It holds for the sun and for the light of the sky. The hemisphere light, the bulb and the desk lamp are not stopped, and what is not in `BOXES` (Gotchii, the
+that the look cuts into its tones. It holds for the sun, for the light of the sky and for the lamp on the nightstand. The hemisphere light, the bulb and the desk lamp are not stopped, and what is not in `BOXES` (Gotchii, the
 objects, the small TV) throws no shadow. It comes with `worldMaterial()`: another material that is lit by the room takes `addShade(shader)` and `SHADED_LIGHTS` in the place of three.js's `lights_fragment_begin`, as `stable/texels.js` does;
 the fogged glass of the mirror and the blanket, which have an `onBeforeCompile` of their own, go without. A point light is stopped when its `decay` is one of `STOPPED`; of the spot lights, the one with a picture, which is the sun. A thing of the plan that moves or is added needs its box here.
-`room.shade.on = false` takes it away, for the checks: `scripts/check-shade.mjs` measures the light at points of the plan (`scripts/lib/probe.mjs`) and the time of a frame with and without it (`--cost`), which differs by 0.1 ms at most.
+`shade.past` is the same outside the materials, for the hands. `room.shade.on = false` takes it away, for the checks: `scripts/check-shade.mjs` measures the light at points of the plan (`scripts/lib/probe.mjs`) and the time of a frame with and without it (`--cost`), which differs by 0.1 ms at most.
 
 **The weather** (`weather.js`) follows the ambient sounds: `rain`, `storm` (over the rain), `birds`, else a fair day. It has no state of its own: `refresh` reads `game.sound.active`, also on the event `sound`, so what is saved
 is the sound. `under(state, weather)` changes the daylight of the hour before anything shows it: a grey sky, no sun and no stars, 60 % of the sky's light in the rain, 25 % in a storm. Between the panes and
@@ -1524,9 +1532,8 @@ Seen from the pillow, over the foot board to the desk at the other end of the ro
 - **Its objects** (§9.7) each have a spot in `spawns`, on both layouts. The squares before Gotchii stay free, for what is laid down, and for objects that come later with `home: 'bed'`:
   these need no change here (§9.4). They come to lie before him; give them a spot when they are to lie elsewhere.
 - **Its looks**: `left` the window, seen along its wall, with the desk; `right` the nightstand beside the pillow. The player turns with the buttons in the lower corners (§11).
-- **Light**: the room's own (§10.1), nothing added. The bulb is more than twice as far as from the desk, so `eyes` draws the world 1.9 times brighter at night and 1.1 by full day, and `handLight` dims
-  the hands. Night with the bulb and the lamp off is the dark bedroom; there is no other night state.
-- There is nothing to touch for good (`fixtures`): the lamp on the nightstand is a shape until that place exists.
+- **Light**: the room's own (§10.1). The bulb is more than twice as far as from the desk, so `eyes` draws the world 1.9 times brighter at night and 1.1 by full day. Night with the lights off is the dark bedroom; there is no other night state.
+- **The lamp on the nightstand** is the fixture `nightstand`, in the look to the right: a touch puts the room's light `nightstand` on or off, with the clicks of the desk lamp. It is lit at the start and after Reset › Scene. Checked by `scripts/check-nightlamp.mjs`.
 
 ### 10.4 The wardrobe mirror (`src/scene/defs/mirror.js`, `src/room/wardrobe.js`, `src/room/glass.js`)
 
@@ -1846,6 +1853,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/window.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/objects/doorGap.js`, `scripts/check-doorgap.mjs` | objects | the ball's way under the door and back (§9.6) |
 | `src/room/birdwatch.js`, `scripts/check-birds.mjs` | room | Gotchii and the birds on the wire (§10.6) |
+| `src/room/nightstand.js`, `lightAt.js`, `scripts/check-nightlamp.mjs` | room | the lamp on the nightstand and the light of the room on the hands (§10.1) |
 | `src/room/shade.js`, `scripts/check-shade.mjs`, `scripts/lib/probe.mjs` | room | the furniture in the way of the daylight (§10.1) |
 | `src/room/pane.js`, `scripts/check-pane.mjs` | objects | the fog on the glass of the window (§10.6) |
 | `src/room/plant.js`, `scripts/check-plant.mjs` | objects | the geranium on the windowsill (§10.6) |

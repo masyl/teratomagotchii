@@ -777,7 +777,7 @@ async function suite(h, size, narrow) {
     });
     // In front of the eye and on the screen: the window, the door handle, the two wall spots.
     assert.deepEqual([s.looks.left[0], s.looks.right[1], s.looks.right[2], s.looks.front[3], s.walls], [true, true, true, true, true], JSON.stringify(s));
-    assert.deepEqual([s.dark, s.reset], [[{ bulb: false, lamp: true, daylight: true }, true, null], { bulb: true, lamp: true, daylight: true }]);
+    assert.deepEqual([s.dark, s.reset], [[{ bulb: false, lamp: true, daylight: true, nightstand: true }, true, null], { bulb: true, lamp: true, daylight: true, nightstand: true }]);
     await g(() => play.fresh('right'));
   });
 
@@ -1602,8 +1602,8 @@ async function suite(h, size, narrow) {
     await h.page.click(ui('reset'));
     await h.page.click(ui('reset-scene'));
     const reset = await read();
-    const lit = { bulb: true, lamp: true, daylight: true };
-    const dark = { bulb: false, lamp: false, daylight: true };
+    const lit = { bulb: true, lamp: true, daylight: true, nightstand: true };
+    const dark = { bulb: false, lamp: false, daylight: true, nightstand: true };
     assert.deepEqual([opened, set, kept, reset], [
       { ...lit, temperature: 20, closeup: 'plate', looking: 'right' },
       { ...dark, temperature: 22, closeup: 'plate', looking: 'right' },
@@ -2330,6 +2330,7 @@ async function suite(h, size, narrow) {
       await play.go(innerWidth < innerHeight ? 'desk' : 'floor');
       play.fresh('right');
       const { shade } = game.room;
+      game.room.lights.set('nightstand', false); // the furniture stops this one at night too
       const changed = (hour) => {
         game.clock.setTime(hour);
         game.time.advance(0.2);
@@ -2353,6 +2354,61 @@ async function suite(h, size, narrow) {
     });
     assert(s.noon[0] > 0.005 && s.noon[1] < 0.02 * s.noon[2], JSON.stringify(s)); // (A dark tone may turn to a lighter one of another hue.)
     assert.deepEqual([s.night, s.errors], [[0, 0, 0], []]);
+  });
+
+  await check(`107 the lamp on the nightstand: a tap puts it off, the bed and the hand get darker, the desk does not; Reset lights it${tag}`, async () => {
+    await g(async (game) => {
+      await play.go('bed');
+      play.fresh('right');
+      game.clock.setTime(23, 0);
+      for (const name of ['bulb', 'lamp']) game.room.lights.set(name, false);
+      await game.scenes.look('right', { duration: 0 });
+      game.time.advance(0.5);
+    });
+    const s = await g(async (game) => {
+      const { lights } = game.room;
+      const mean = () => { const { data } = game.debug.pixels(); let sum = 0; for (let i = 0; i < data.length; i += 4) sum += data[i] + data[i + 1] + data[i + 2]; return sum / (data.length / 4) / 3; };
+      const see = async () => {
+        await game.scenes.look('front', { duration: 0 });
+        game.time.advance(0.5);
+        const at = [mean(), game.handLook.params.room, game.handLook.params.lampStrength];
+        await play.go('desk');
+        game.time.advance(0.5);
+        const desk = [mean(), game.handLook.params.room];
+        await play.go('bed');
+        await game.scenes.look('right', { duration: 0 });
+        game.time.advance(0.5);
+        return { at, desk };
+      };
+      const lit = await see();
+      const { x, y } = game.debug.screenOf('nightstand');
+      return { lit, on: lights.get('nightstand'), x, y };
+    });
+    // A real pointer.
+    await h.page.mouse.move(s.x, s.y);
+    await g((game) => game.time.advance(0.8));
+    await h.page.mouse.down();
+    await g((game) => game.time.advance(0.05));
+    await h.page.mouse.up();
+    const t = await g(async (game) => {
+      game.time.advance(0.8);
+      const { lights } = game.room;
+      const out = { on: lights.get('nightstand') };
+      await game.scenes.look('front', { duration: 0 });
+      game.time.advance(0.5);
+      const { data } = game.debug.pixels();
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) sum += data[i] + data[i + 1] + data[i + 2];
+      out.at = [sum / (data.length / 4) / 3, game.handLook.params.room, game.handLook.params.lampStrength];
+      game.reset.scene();
+      out.reset = lights.state();
+      await play.go('desk');
+      play.fresh('right');
+      return { ...out, errors: game.debug.errors };
+    });
+    assert.deepEqual([s.on, t.on, t.reset, t.errors], [true, false, { bulb: true, lamp: true, daylight: true, nightstand: true }, []]);
+    assert(t.at[0] < s.lit.at[0] - 8 && t.at[1] < s.lit.at[1] - 0.15 && s.lit.at[2] === 1 && t.at[2] === 0, JSON.stringify([s, t]));
+    assert(s.lit.desk[1] <= 0.31, JSON.stringify(s)); // at the desk it is dark, this lamp lit or not
   });
 
   await check(`103 the pillow stood up beside him with the button: he leans on it; the blanket over both is a fort; Reset lays it flat${tag}`, async () => {

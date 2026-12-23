@@ -97,6 +97,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       const lit = mean();
       game.room.lights.set('bulb', false);
       game.room.lights.set('lamp', false);
+      game.room.lights.set('nightstand', false);
       game.time.advance(0.2);
       return { lit, dark: mean() };
     });

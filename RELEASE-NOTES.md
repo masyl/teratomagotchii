@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The bedside lamp
+
+- The lamp on the nightstand gives light. In bed, look to the right and touch it: it goes on or off with a click. At night the bed is no longer so dark.
+- It is lit at the start, stays as you leave it, and Reset › Scene lights it again.
+- Your hands take the light of the place where you are. In a dark room they are dark too, instead of glowing over the desk or the bed.
+
+Known rough edges: the switches on the wall do not work this lamp, only a touch does. Your hand does not get darker in the shadow of something, nor when it goes to a dark corner of the same place. With all the lights off at the desk the hands are hard to see. Nobody has heard the click at the bed; it is the one of the desk lamp. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · The fort
 
 - Stand the pillow up beside or behind Gotchii, then lay the blanket over him with both hands: it goes over both and makes a fort. He rests in it as fast as in the nest.

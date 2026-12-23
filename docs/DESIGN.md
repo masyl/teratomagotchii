@@ -668,7 +668,7 @@ Decisions taken (all provisional):
 1. **It is one bed**, the one the room had: a patchwork duvet with a few stars, a foot board, and at its foot a comic, face down, and one sock.
 2. **All the things of the bed are there from the start**, around Gotchii; the space before him stays free.
 3. **No light was added.** At night the bulb is far away and the bed is dim. The eye gets used to it: the bed is drawn brighter than its light alone would make it, the hands darker than at the
-   desk. The lamp on the nightstand does not light yet.
+   desk. The lamp on the nightstand has been a light since (part 47).
 4. **There is no separate night for the bed**: it is the room at night, and with its lights off when they are off.
 5. **The window is seen along its wall**, from the pillow; the curtain on the side of the bed was drawn farther aside for it.
 6. **The bed can be visited at any hour**, and nothing there depends on the time yet.
@@ -1005,7 +1005,7 @@ Decisions taken (all provisional):
 No words of the owner for this one: a fault of the light, from the reports on the room. Decisions taken (all provisional):
 
 1. **Only the big furniture**: the desk, the bed, the trunk, the nightstand and the wardrobe with its open door. Gotchii, the hands and the objects throw no shadow; they keep the soft dark spot under them.
-2. **Only the daylight.** The bulb and the desk lamp shine as before, so nothing changes at night.
+2. **Only the daylight**, and the lamp on the nightstand (part 47). The bulb and the desk lamp shine as before.
 3. **Under the desk it is dim, not black**: what the room throws back is still there.
 
 ## 46. The door by the rug, 2026-12-23
@@ -1029,3 +1029,13 @@ Decisions taken (all provisional):
 6. **We can knock, and nobody answers.** We cannot write back yet.
 7. **What a held note says stands over the button too**, because at the largest pixels its letters cannot be read.
 8. **"Reset › Scene" removes the notes**, unlike the photos: those we made ourselves.
+
+## 47. The lamp on the nightstand, and the light on the hands, 2026-12-23
+
+No words of the owner for this one: two faults of the light, from the reports on the room. Decisions taken (all provisional):
+
+1. **It is lit at the start**, like the bulb and the desk lamp, and again after Reset › Scene. So the bed is a warm, readable corner at night; with all three off it is as dark as before.
+2. **It is switched where it stands**: a touch, from the bed, in the look to the right. The plate beside the door keeps its two switches.
+3. **It lights its corner only.** At the desk, the rug and the mirror nothing of it arrives.
+4. **It became a proper bedside lamp**: a cloth shade on a turned foot, a little larger than the shape it was.
+5. **The hands are as bright as what lies beside them**, at every place and hour. In a dark room they are dark, and only just light enough to tell the fingers apart.

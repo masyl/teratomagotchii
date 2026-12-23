@@ -1147,7 +1147,7 @@ async function suite(size) {
     }
     if (!only || only === 'flashlight') {
       const phone = size[0] < 500;
-      const dark = 'bulb=0&lamp=0&daylight=0';
+      const dark = 'bulb=0&lamp=0&nightstand=0&daylight=0';
       const setup = () => g(() => {
         const game = window.__game;
         bed.acts = [];

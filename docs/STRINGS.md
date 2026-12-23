@@ -88,6 +88,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.spoon` | Spoon | Cuillère |
 | `object.bowl` | Bowl of mush | Bol de purée |
 | `object.lamp` | Desk lamp | Lampe de bureau |
+| `object.nightlamp` | Bedside lamp | Lampe de chevet |
 | `object.radio` | Radio | Radio |
 | `object.blanket` | Blanket | Couverture |
 | `held.blanket` | the blanket | la couverture |
