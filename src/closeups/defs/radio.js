@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { PALETTE } from '../../palette.js';
 import { bar, box, group, place, prism, speckle } from '../../scene/parts.js';
+import { print, textWidth } from '../../util/pixelFont.js';
 import { pixelTexture, worldMaterial } from '../../util/pixelTexture.js';
+import { deskWall } from '../stage.js';
 
 /**
  * The desk radio from close by (docs/ROOM.md part 4): a power switch, a tuning knob that sweeps the needle along the stations with static
@@ -25,20 +27,11 @@ const SLIP = 0.045;
 
 /** What is printed on the scale: the names of the music, in the same letters in both languages. */
 const NAMES = { jazz: 'JAZZ', rock: 'ROCK', bossa: 'BOSSA', funk: 'FUNK', lofi: 'LO-FI' };
-const LETTERS = {
-  A: '.#.#.#####.##.#', B: '##.#.###.#.###.', C: '.###..#..#...##', F: '####..##.#..#..', I: '#####', J: '..#..#..##.#.#.',
-  K: '#.##.###.#.##.#', L: '#..#..#..#..###', N: '##.#.##.##.##.#', O: '.#.#.##.##.#.#.', R: '##.#.###.#.##.#', S: '.###...#...###.', U: '#.##.##.##.####', Z: '###..#.#.#..###', '-': '......###......',
-};
 
-/** Letters 3 × 5 (an I is 1 × 5), one texel apart, around `middle`, but inside a line of `cols`. */
-function print(put, text, middle, y, color, cols) {
-  const widths = [...text].map((c) => LETTERS[c].length / 5);
-  const wide = widths.reduce((a, b) => a + b + 1, -1);
-  let x = Math.min(cols - wide - 2, Math.max(2, Math.round(middle - wide / 2)));
-  [...text].forEach((c, i) => {
-    [...LETTERS[c]].forEach((dot, k) => dot === '#' && put(x + (k % widths[i]), y + Math.floor(k / widths[i]), color));
-    x += widths[i] + 1;
-  });
+/** Around `middle`, but inside a line of `cols`. */
+function name(put, text, middle, y, color, cols) {
+  const wide = textWidth(text);
+  print(put, text, Math.min(cols - wide - 2, Math.max(2, Math.round(middle - wide / 2))), y, color);
 }
 
 /** The measures of the two layouts: places are [x, y] on the front, cm, around the middle of the whole. */
@@ -67,7 +60,7 @@ function scaleTexture({ scale: { size: [w, h] }, texel, rows }, stations) {
       stations.forEach((id, i) => {
         const x = ((i + 0.5) / stations.length) * cols;
         put(x - 1, foot - 5, RED, 2, 5);
-        print(put, NAMES[id], x, rows === 1 ? 4 : 3 + (i % 2) * 7, DARK, cols);
+        name(put, NAMES[id], x, rows === 1 ? 4 : 3 + (i % 2) * 7, DARK, cols);
       });
     },
   });
@@ -183,15 +176,7 @@ export const radio = {
   touch: 'radio',
   size: { wide: [50, 32], narrow: [28.5, 45] },
   wall: '#5b5479',
-  back: () => pixelTexture({
-    size: [12, 12],
-    draw(put) {
-      put(0, 0, '#8f8cb0', 12, 12);
-      put(0, 0, '#7b779d', 5, 12);
-      put(8, 5, '#b3abc9', 1, 3);
-      put(7, 6, '#b3abc9', 3, 1);
-    },
-  }),
+  back: deskWall,
   shelf: () => speckle('#96704a', [['#80603f', 12, 14, 1], ['#ab875c', 6, 9, 1], [PALETTE.woodDark, 2, 20, 1]], { size: [48, 12], seed: 23 }),
   build,
   says({ i18n, sound: { radio } }, part) {

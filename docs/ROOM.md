@@ -86,7 +86,7 @@ One release per line, each live as soon as it works.
 | --- | --- |
 | R.1 (released 2026-12-23) | **The bedroom**: one room model with the door wall and the window wall; the desk place sits in it and its side looks show the real room. Its plan: ARCHITECTURE.md §10.1. |
 | R.2 (released 2026-12-23) | **Daylight and time**: the game clock, the light through the window by time of day, the time selector with period names and clock time. ARCHITECTURE.md §4 (the clock) and §10.1 (the daylight). The debug panel shows the clock with its date (released 2026-12-23). |
-| C.1 | **Close-ups and the calendar**: the calendar on the wall and its close-up. The close-up scene type (modal, about 80 %) is released, with C.3. |
+| C.1 (released 2026-12-23) | **Close-ups and the calendar**: the calendar on the wall and its close-up. ARCHITECTURE.md §10.2. |
 | C.2 | **Thermostat and light switches**: the wall plate and its close-up; lights on and off, room temperature. |
 | C.3 | **The radio close-up**: power, tuning, volume. **Released 2026-12-23.** |
 
@@ -117,5 +117,6 @@ and writes the full contract in ARCHITECTURE.md; the others use them.
 5. Does touching the desk radio still switch it on and off directly? Default: no, touching it
    opens the close-up, and power, tuning and volume are there.
 6. What do the circled days say? Default: invented by the worker in the tone of DESIGN.md
-   (appointments, a parent's shift, a delivery), the same days each month page.
+   (appointments, a parent's shift, a delivery), the same days each month page: the 2nd rent, the 6th pills,
+   the 11th Mom's night shift, the 16th a checkup, the 20th a parcel, the 25th his bath.
 7. Does the game date do anything else yet? Default: no; it drives the X marks only.

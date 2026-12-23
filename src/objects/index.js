@@ -4,6 +4,7 @@ import { BED_DEFS } from './bed.js';
 import { MOTION, OBJECT_DEFS } from './defs.js';
 import { createDrips } from './Drips.js';
 import { FLOOR_DEFS } from './floor.js';
+import { MIRROR_DEFS } from './mirror.js';
 
 /**
  * The care objects (ARCHITECTURE §9.2 to §9.4). The grab system owns a held object's transform; here
@@ -31,16 +32,19 @@ export function createObjects(game) {
   const _plane = new THREE.Plane();
 
   /** Every object there is, and those that are here: each place has its own. One whose place is not built yet is here only when it is tried on the desk (§9.5). */
-  const catalog = [...OBJECT_DEFS, ...BED_DEFS, ...FLOOR_DEFS].map(createObject);
+  const catalog = [...OBJECT_DEFS, ...BED_DEFS, ...FLOOR_DEFS, ...MIRROR_DEFS].map(createObject);
   const list = [];
+  /** Things that another one made (`def.made`: photos) and that found no room: thing → its saved entry. Tried again at the next load or reset. */
+  const away = new Map();
   const get = (id) => list.find((it) => it.id === id);
   /** What is saved of the things of the other places, by place: they are nowhere until the player is back there. */
   let kept = {};
   /** The scene says where it goes. */
   const isListed = (it) => it.id in scenes.current.spawns;
-  const isHome = (it) => isListed(it) || it.def.home === scenes.current.id;
+  /** What another thing makes (`def.made`) belongs nowhere: it is where it was left. */
+  const isHome = (it) => !it.def.made && (isListed(it) || it.def.home === scenes.current.id);
   /** Its own place is not built yet: then it can be tried on the desk. */
-  const isHomeless = (it) => !scenes.list().includes(it.def.home);
+  const isHomeless = (it) => !it.def.made && !scenes.list().includes(it.def.home);
   const isTried = (it) => scenes.current.id === TRIED_AT && isHomeless(it) && !isHome(it);
   for (const it of catalog) if (isHome(it)) appear(it);
 
@@ -170,9 +174,55 @@ export function createObjects(game) {
   }
 
   function unspawn(id) {
+    if (catalog.find((it) => it.id === id)?.def.made) return;
     if (scenes.current.id !== TRIED_AT) delete kept[TRIED_AT]?.[id];
     const it = get(id);
     if (it && !isHome(it)) vanish(it);
+  }
+
+  // Things that another one makes (§9.8). There is a fixed number of each kind; each is, once it was made, where it was left.
+
+  /** Those of the kind `made` that are still to be made. */
+  const stock = (made) => catalog.filter((it) => it.def.made === made && !list.includes(it) && !away.has(it) && !Object.values(kept).some((things) => things[it.id]));
+
+  /** The next one of a kind, in a slot of the thing that makes it → it. */
+  function produce(made, { slot, own }) {
+    const [it] = stock(made);
+    appear(it);
+    lay(it, { spot: { slot }, moved: true, own });
+    return it;
+  }
+
+  /** The top of a pile of its kind that lies on the table → that slot, or null. */
+  function pileFor(it) {
+    const under = it.def.made && list.find((other) => other !== it && other.def.made === it.def.made && (other.spot || other.slot) && slots.open(it, `${other.id}.over`));
+    return under ? `${under.id}.over` : null;
+  }
+
+  /** Out of its slot, onto the others of its kind, or else to the free place nearest to `at` → false: there is none, and it stays. */
+  function setAside(it, at) {
+    const pile = pileFor(it);
+    const spot = pile ? { slot: pile } : placement.find(it, { ...at, yaw: 0 });
+    if (!spot) return false;
+    it.slot = null;
+    release(it, spot);
+    it.hops = true;
+    return true;
+  }
+
+  /** Not here, but kept. */
+  function putAway(it, { x, z, yaw = 0, own }) {
+    vanish(it);
+    away.set(it, { spot: [x, z, yaw], flags: {}, charge: 0, own });
+  }
+
+  /** Gone for good: only what was made. */
+  function discard(id) {
+    const it = catalog.find((it) => it.id === id && it.def.made);
+    if (!it) return;
+    away.delete(it);
+    for (const things of Object.values(kept)) delete things[id];
+    if (list.includes(it)) vanish(it);
   }
 
   /** A container is pointed at on the surface of its content, else on its pick sphere. */
@@ -267,8 +317,11 @@ export function createObjects(game) {
     it.slot = null;
     release(it, null);
     it.hops = true;
-    if (it.spot) return;
-    if (isListed(it)) reset(); // no room at all
+    if (it.spot || it.slot) return;
+    const pile = pileFor(it);
+    if (pile) it.slot = pile;
+    else if (it.def.made) putAway(it, { x: it.object3D.position.x, z: it.object3D.position.z, own: it.own.save?.() });
+    else if (isListed(it)) reset(); // no room at all
     else vanish(it);
   }
 
@@ -399,13 +452,25 @@ export function createObjects(game) {
     for (const it of catalog) if (isHome(it) && !list.includes(it)) appear(it); // one that found no room before
     const free = list.filter((it) => !it.heldBy.length); // else the grab system still has it
     const homes = new Map(free.map((it) => [it, home(it)]));
+    for (const [it, { spot: [x, z, yaw], own }] of away) {
+      appear(it);
+      homes.set(it, { x, z, yaw, own, moved: true, late: true });
+    }
+    away.clear();
     const him = interactables.get('gotchii');
     if (him?.slot || (him && free.some((it) => !homes.get(it).late && placement.clash(it, homes.get(it), him)))) game.gotchii?.goHome?.();
     arrange(homes);
   }
 
+  /** What was made has no place of its own: a reset leaves it where it is, as it is, or near there when the others need the room. */
+  function stays(it) {
+    const { x, z } = it.spot ?? it.object3D.position;
+    return { x, z, yaw: it.spot?.yaw ?? 0, slot: it.slot, moved: true, late: true, own: it.own.save?.() };
+  }
+
   /** Its place at the start, on this screen. One that the scene gives none (it is tried here, or just belongs here) goes where there is room, after the others. */
   function home(it) {
+    if (it.def.made) return stays(it);
     if (!isListed(it)) return { x: 0, z: 10, ...it.def.desk, yaw: 0, moved: false, late: true };
     const [x, , z] = scenes.current.spawns[it.id];
     return { x, z, yaw: THREE.MathUtils.degToRad(it.def.yaw ?? 0), moved: false };
@@ -432,13 +497,18 @@ export function createObjects(game) {
       else waiting.push([it, place]);
     }
     let fits = true;
-    for (const [it, place] of seated) {
+    while (seated.length) {
+      // A host before what sits in it.
+      const first = seated.findIndex(([, { slot }]) => !seated.some(([host]) => slot.startsWith(`${host.id}.`)));
+      const [[it, place]] = seated.splice(Math.max(0, first), 1);
       if (slots.open(it, place.slot)) put(it, place, { slot: place.slot }, true);
       else waiting.push([it, place]);
     }
     for (const [it, place] of waiting.sort(([, a], [, b]) => !!a.late - !!b.late)) {
       const spot = placement.find(it, place);
-      if (spot) put(it, place, spot, !place.late);
+      const pile = !spot && pileFor(it);
+      if (spot || pile) put(it, place, spot ?? { slot: pile }, !place.late);
+      else if (it.def.made) putAway(it, place);
       else if (under(it, place)) continue;
       else if (isListed(it)) fits = false;
       else vanish(it);
@@ -487,11 +557,12 @@ export function createObjects(game) {
     return { spot: held || it.moved || !isListed(it) ? spot : null, ...(it.slot && { slot: it.slot }), flags: { ...it.flags }, charge: it.charge, ...(it.own.save && { own: it.own.save() }) };
   }
 
-  const savedList = () => Object.fromEntries(list.map((it) => [it.id, saved(it)]));
+  const savedList = () => Object.fromEntries([...list.map((it) => [it.id, saved(it)]), ...[...away].map(([it, entry]) => [it.id, entry])]);
 
   /** The things of this place as `data` says (thing id → what `saved` gave), those it does not know as at the start. */
   function settle(data) {
-    for (const it of catalog) if ((isHome(it) || (data[it.id] && isTried(it))) && !list.includes(it)) appear(it);
+    away.clear();
+    for (const it of catalog) if ((isHome(it) || (data[it.id] && (isTried(it) || it.def.made))) && !list.includes(it)) appear(it);
     const places = new Map(list.map((it) => {
       const { spot, slot, flags, charge, own } = data[it.id] ?? {};
       const place = spot ? { x: spot[0], z: spot[1], yaw: spot[2], slot, moved: true } : home(it);
@@ -513,6 +584,7 @@ export function createObjects(game) {
     const data = savedList();
     for (const it of list) if (him && slots.hosts(it).includes(him)) delete data[it.id].slot;
     kept[id] = data;
+    away.clear();
     for (const it of [...list]) remove(it);
   });
   // He sits there already. (After a cut to the same place nothing was put away.)
@@ -549,6 +621,10 @@ export function createObjects(game) {
     makeRoom,
     spawn,
     unspawn,
+    stock,
+    produce,
+    setAside,
+    discard,
     /** The objects whose own place is not built yet, and whether each is on the desk to be tried: [{ id, nameKey, here }]. */
     get toTry() {
       return catalog.filter(isHomeless).map((it) => ({ id: it.id, nameKey: it.nameKey, here: isOnDesk(it) }));
