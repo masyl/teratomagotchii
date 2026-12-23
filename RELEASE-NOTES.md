@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Nothing lost behind Gotchii
+
+- On a phone, with the desk full, a thing you put down could end up right behind Gotchii, where no finger could take it again (the second controller, the paper, the music box). Now it goes where some part of it can still be touched, or stays in your hands, as when there is no room.
+
+Known rough edges: on a phone's desk there is less room than it seemed: the second controller, the sheet of paper and the pillow stay in your hands there while everything else is out. Something may still stand half behind him. The rubber ball, thrown, finds its own place and may still stop behind him. Checked in a desktop Chrome at phone and desktop sizes, not on a real phone.
+
 ## 2026-12-23 · The ball rolls over paper
 
 - On the rug, the rubber ball now rolls over the sheet of paper and the box of markers, and off them. Before, it often got stuck there and rattled on the spot, with a burst of knocks and no rolling sound.

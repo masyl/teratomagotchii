@@ -728,7 +728,7 @@ Where a thing rests is a rule, not physics (docs/PLACEMENT.md). The surface of a
 (3.8 cm on the desk). A thing takes the whole squares under its footprint, and no two things share one. Nothing piles up.
 
 ```js
-placement.find(it, { x, z, yaw }, { also, only } = {}) → { x, z, yaw } | null   // the nearest free place; changes nothing
+placement.find(it, { x, z, yaw }, { also, only, reach } = {}) → { x, z, yaw } | null   // the nearest free place; changes nothing
 placement.standing(it)            // its place now, or null (held)
 placement.squares()               // { grid, taken }: the id that has each square, row by row, or null
 placement.clash(it, spot, other)  // whether `it` at `spot` would share a square with `other`
@@ -745,7 +745,8 @@ stands in a scene for good is in the scene's `surface.props` (§10). The checks 
 - `footprint.half` is `[x, z]`, half sizes in cm, in the thing's own frame. A long one lies in quarter turns, with a small lean of the
   hand's own direction as far as its squares have room. `round: true`: the same in every turn, which it keeps. `middle` is the height of its middle.
 - `find` goes outward from the asked point to the closest fit: whole squares, inside `bounds`, in view of the front, and not where one of
-  two things would hide the other from the pointer (without such a place, any free one). A long thing is turned the other way when that is
+  two things would hide the other from the pointer. Without such a place, the nearest one where the pointer still finds some part of it, and without
+  that any free one; with `reach`, none: what a hand puts down it can take again, else the table counts as full and the hand keeps it (`scripts/check-reach.mjs`). A long thing is turned the other way when that is
   nearer by more than 6 cm.
 - Nothing is booked: `find` reads each thing's `spot`, so what is picked up frees its squares at once and what is let go has its place before it is there.
 - A thing let go beside its place slides there; when something stands between, it goes over it.
