@@ -440,3 +440,21 @@ Decisions taken for release R.2 (all provisional):
 7. **The hour changes nothing else yet**: Gotchii does not get sleepy at night.
 8. **English shows 6:10 AM, French 6 h 10.**
 9. **The date is shown in the debug panel only**, with the time and whether it is the device's. The bar has the period and the time. The wall calendar is where the player will see the date.
+
+## 21. Going from place to place, 2026-12-23
+
+The owner's words (verbatim, 2026-12-22; the whole requests are in [SCENES.md](SCENES.md) and [ROOM.md](ROOM.md)):
+
+> What could be 5 other scenes, from his bedroom, where he could interact with Gotchii ?
+
+> As we create more scene, we will need a coherent model for the whole bedroom.
+
+Decisions taken for release 0.1 (all provisional):
+
+1. **A button in the bar, beside the time**, names the place and lists the others; `G` goes to the next one, `Shift+G` to the one before.
+2. **While the desk is the only place the button is not there** (hidden, not disabled): it would take room on a phone and do nothing. It comes by itself with the second place.
+3. **Every place is open from the start.**
+4. **The change is a cut through black**, not a walk through the room.
+5. **Gotchii always comes along**, as he is, and sits at the middle of the new place, also when he was in the hands.
+6. **Nothing else does**: what the hands hold is put down first. Carrying a thing along is a later release (6.1 of SCENES.md).
+7. **The game remembers the place** over a reload. "Reset › Scene" does not leave it.

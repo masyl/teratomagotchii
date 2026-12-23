@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Changing place
+
+- The game can now go from one place of the bedroom to another, with a cut through black. Gotchii comes along as he is; what the hands hold is put down first.
+- You do not see it yet: the desk is still the only place. With the second one, a button with a little house appears in the bar, next to the time, with the list of the places. The key G goes to the next place, Shift+G to the one before, and the game remembers where you were.
+
+Known rough edges: nothing to try until the next place is there. It was tested with two makeshift places, on the bed and on the rug, that only the checks have. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. The cut makes no sound.
+
 ## 2026-12-23 · The date in the debug panel
 
 - The debug panel (H) has a new section, "Game clock": the game's date, the time of day, and whether it is your device's time or another one.

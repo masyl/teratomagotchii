@@ -60,14 +60,16 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
-`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `scene=<id>` (the place the game starts at, over the saved one, §10), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
 skin, forearms, lamp, bulb, daylight, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `daylight` (default true), `sound` (a list of
-ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station`, `dial`, `radiovolume` (what the address says of the radio, else undefined), `closeup` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `stub`, `only`
+ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station`, `dial`, `radiovolume` (what the address says of the radio, else undefined), `closeup` (an id, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
+
+`launch({ places: true })` puts two places that only the checks have beside the desk (`scripts/lib/places.js`, in the place of `src/scene/defs/index.js`, dev server only).
 
 A check that waits for silence starts with `footsteps=0`, or a walk may come into it.
 Each `launch` of the harness has its own empty browser storage, so a check inherits nothing from another run; a check that
@@ -273,7 +275,8 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `lamp` | `{ on }`: the same for the desk lamp alone, right after its `light` | room |
 | `radio` | `{ on, station, dial, volume }` | sound |
 | `sound` | `{ active, effects, footsteps, volume }` (footsteps: on or off) | sound |
-| `scene` | `{ id }` | scenes |
+| `scene:leave` | `{ id, to }`: in the dark of a cut to another place, before anything there changes; the hands are empty already | scenes |
+| `scene` | `{ id }`: the place is shown from here on (also after a cut to the same one) | scenes |
 | `mode` | `{ mode, forced, reason }` | controls |
 | `grab`, `release` | `{ id, sides }` (`sides`: `['left']`, `['right']` or both) | controls |
 | `land` | `{ id, speed }`: let go before, now on the table; `speed` in cm/s, 0 when Gotchii was let go right on it | objects, gotchii |
@@ -295,7 +298,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `closeup:use` | `{ id, part, how: 'press' \| 'tick' }`: a part was pressed, or one that turns went past a notch | closeups |
 
 **Keys**: `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
-`V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `R` reset menu, `L` switch language, `H` debug panel, `Esc` close a popover (hud). While a close-up is open, `Esc` closes it (an open popover goes first), `←` `→` go from part to part,
+`V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `R` reset menu, `G` the next place and `Shift+G` the one before (while there are several, and not from a close-up), `L` switch language, `H` debug panel, `Esc` close a popover (hud). While a close-up is open, `Esc` closes it (an open popover goes first), `←` `→` go from part to part,
 `↑` `↓` turn or press the part, and `F` or `Space` act on it (closeups, §10.2). No other package binds keys.
 **Right click** on the scene: cycle mode, as `Tab` (controls).
 
@@ -528,6 +531,7 @@ controls.landing(side)           // where what this hand holds would go if the b
                                  //   `slot` (and y) or `beside` when it is a place in relation to another thing (§8.2), or null
 controls.working(side)           // what the thing in this hand is pressed on now, an interactable or null
 controls.drop(side | 'all', { force = false } = {})   // to the nearest free place; without one the hand keeps it, unless forced (a reset)
+controls.forget()                         // off with what the hands were about to do; a button that is down is no new press (a cut)
 controls.action()                // the primary action, as the F key
 controls.state()                 // { mode, effectiveMode, forced, sources: { left, right }, holding: { left, right },
                                  //   targets: { left, right } (ids or null), spread }
@@ -961,19 +965,20 @@ which multiplies how fast fatigue falls inside-out (1.6 when covered, 2.2 in the
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
-A scene is a place in the one bedroom (§10.1): a view, the things to touch there, and where things may be put. One exists now,
+A scene is a place in the one bedroom (§10.1): a view, the things to touch there, and where things may be put. The places are listed in
+`src/scene/defs/index.js`, in the order the player goes through them; a new game starts at the first. One exists now,
 `desk`: the desk against its wall, with a lamp whose long arm carries its head over the table and a small radio at the back. Definition (`src/scene/defs/desk.js`):
 
 ```js
 { id: 'desk',
-  part: 'desk',                                     // the part of the room it plays on (`room.part`)
+  part: 'desk',                                     // optional: the part of the room it plays on (`room.part`); without it, the whole room
   at: { position: [0, 0, 0], yaw: 0 },              // the place's origin in the room's plan (`room.seat`)
   background,                                       // colour beyond the set
   camera: { position: [0, 36, 44], target: [0, 4, -4], fov: 52,
             minHalfWidth: 0.42 },                    // the fov widens until this slope shows on each side
-  handLight: { direction: [0.06, 0.9, 0.42], tint: '#ffb16e', ambient: 0.45, room: 0.66,   // the bulb's; for handLook.setLight (§6.3)
-               lamp: LAMP,                          // of the room's plan
-               dark: { tint: '#b9c0ee', room: 0.42 } },   // instead, with the bulb off; the daylight is added by itself (§10.1)
+  handLight: { direction: [0.06, 0.9, 0.42] },      // optional, any part of HAND_LIGHT (scene/index.js): tint, ambient, room, and `dark`, what replaces them with
+                                                    //   the bulb off; without a direction, the bulb's. The desk lamp and the daylight are added by themselves (§10.1)
+  fixtures: ({ fixture, part, room, game }) => […], // optional: what can be touched there for good
   bounds: { minX: -38, maxX: 38, minZ: -24.8, maxZ: 17 },   // where things may be put, whole; y = 0
   surface: { cell: 3.8, x: -38, z: -43.8, cols: 20, rows: 16,   // the grid (§8.1): its corner at the back left
              props: [{ id: 'lamp', at: [-36, -36], half: [4.8, 4.8] }, …] },   // what stands there for good
@@ -985,10 +990,12 @@ A scene is a place in the one bedroom (§10.1): a view, the things to touch ther
 ```
 
 ```js
-scenes.current            // { id, def, group (the part of the room), lamp: { group, head }, radio, fixtures, bounds, spawns, rest, supportAt(x, z) → y | null,
+scenes.current            // { id, def, handLight, group (the part of the room) and what else it gives (the desk: lamp: { group, head }, radio), fixtures, bounds, spawns, rest, supportAt(x, z) → y | null,
                           //   raycastSupport(ray, target) → Vector3 | null }
 scenes.list()             // ids
-scenes.goTo(id, { fade = 0.4 } = {}) → Promise   // fade out (pipeline.setFade), swap, fade in; emits 'scene'
+scenes.goTo(id, { fade = 0.4 } = {}) → Promise   // what is held is put down, fade out (pipeline.setFade), swap, fade in; emits 'scene:leave' and 'scene'
+scenes.next(step = 1, { fade } = {}) → Promise   // to the next place of the list; it goes around
+scenes.heading            // the id of where we are, or are on the way to while it gets dark
 scenes.look(nameOrAngles, { duration = 0.6 } = {}) → Promise   // scripted look-around: turns the camera only
 scenes.lampOn             // room.lights.get('lamp')
 scenes.setLamp(on)        // room.lights.set('lamp', on)
@@ -996,6 +1003,12 @@ scenes.reset()            // the room's lights (`room.reset()`) and the view of 
 scenes.chunk              // the sceneLook look chunk
 scenes.params             // live numbers of the look (levels, dither, grain)
 ```
+
+**A new place** is a file with its definition, its line in `defs/index.js` and its name `scene.<id>` in the strings (those of docs/SCENES.md are there). The control in the bar (§11), the key, the cut, the
+saved place and `scene=<id>` follow from the list. World coordinates in a definition are the place's own: `at` says where its origin is in the plan, and the surface is y = 0.
+
+**Changing place.** `goTo` another place first puts down what the hands hold; in the dark, `controls.forget()` drops whatever they were about to do, and what is still held is let go. Gotchii comes along as he is (his care, wet,
+inside-out, ink), at the new place's spawn, out of the hands that held him. The hands appear there instead of flying. An open close-up closes. A cut to the same place keeps what is held.
 
 `spawns` and `rest` follow the window's shape when they are read. `raycastSupport` returns the point where
 a ray meets the table top inside `bounds`; below the front edge, the nearest point of that edge; else the
@@ -1016,8 +1029,8 @@ Scene lights are ordinary three.js lights inside the group; world materials come
 `worldMaterial()` (§12), so Gotchii and the objects are lit by the scene. The **scene look** chunk
 posterises brightness to 9 steps with an ordered dither on pixels (near black it is raised with grey, so
 that a trace of hue does not become a vivid pixel), then each channel to 14
-without, plus a little static grain and darkening with depth. `goTo` and `look` are the hooks for later cuts and scripted looks; the
-sandbox calls them from the debug HUD only. The package may tune the numbers of the definition;
+without, plus a little static grain and darkening with depth. `look` is the hook for scripted looks; the
+sandbox calls it from the debug HUD only. The package may tune the numbers of the definition;
 the ids and the spawn keys are fixed.
 
 ### 10.1 The bedroom (`src/room/`)
@@ -1038,7 +1051,7 @@ room.daylight               // what comes in now: { color, strength (0..1), from
 room.refresh()              // main only: the daylight after a load
 room.reset()                // the lights as at the start; called by scenes.reset(). State added to the room joins it (§4)
 room.group                  // the whole model; in the world only with the real scene package
-room.part(name), room.seat({ position, yaw })   // for `scenes` only: what a scene plays on; and the room moved so that a place of
+room.part(name) (without a name: the whole room), room.seat({ position, yaw })   // for `scenes` only: what a scene plays on; and the room moved so that a place of
                             //   the plan is the world's origin, so that every scene has its surface at y = 0
 ```
 
@@ -1292,14 +1305,14 @@ trembles on the surface plays each of its two at most every 0.25 s.
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `time.*` (the periods, and the clock time: `time.hours` is 12 or 24, `time.am` and `time.pm` its form before and after noon), `sound.*`, `radio.<station>`, `radio.next`, `radio.off`, `radio.between`, `closeup.*`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `place.label`, `scene.<id>` (the names of the places), `time.*` (the periods, and the clock time: `time.hours` is 12 or 24, `time.am` and `time.pm` its form before and after noon), `sound.*`, `radio.<station>`, `radio.next`, `radio.off`, `radio.between`, `closeup.*`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
 
 **HUD** (`src/ui/`): DOM inside `#hud`, which has `pointer-events: none`: each control sets
 `pointer-events: auto` for itself. It lies over the canvas, reading `game` and events only. Always visible, small: the
-three mode buttons (locked look while forced), the time button (`time`: the period and the clock time), the vision button, the language button, the pixel density button (`density`: goes around the five and
+three mode buttons (locked look while forced), the place button (`place`: where we are; it is there only while there are two places or more), the time button (`time`: the period and the clock time), the vision button, the language button, the pixel density button (`density`: goes around the five and
 shows the size), the forearms button (`forearms`: a hand with or without its arm), the sound button (`sound`), the skin button (`skin`: shows the colour), the rendering button (`render`), the reset button (`reset`), and an action
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
 control mode and each hand's source and holding; vision mode; pixel density; the renderer with all its options (§15);
@@ -1307,10 +1320,10 @@ Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead butt
 +5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons; the drawn placement grid (`grid`); the objects to try (`spawn-<id>`, §9.5); the game clock (`clock`: the date, the period with the time, and whether it is the device's time); language; the running `version` and the `auto-update` switch.
 The **notice** (`updating`) shows low in the middle, above the action button, before the game reloads itself.
 
-The names in brackets are `data-ui` attributes; the checks find each control by them. Five buttons open a
+The names in brackets are `data-ui` attributes; the checks find each control by them. Six buttons open a
 **popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press, left or right, does not reach the scene).
 No control keeps the focus, since Space and Tab are the hands' keys; the colour input holds it only while its
-picker is open, and the next key takes it away and still reaches the hands. `time-menu`: a jump to each period (`time-<id>`) and back to the device's time (`time-device`); it stays open. `sound-menu`:
+picker is open, and the next key takes it away and still reaches the hands. `place-menu`: a button per place (`place-<id>`); a choice goes there and closes it. `time-menu`: a jump to each period (`time-<id>`) and back to the device's time (`time-device`); it stays open. `sound-menu`:
 one toggle per ambience (`sound-<id>`), the radio (`sound-radio`) with its station beside it (`sound-station`: the next one), the effects (`sound-effects`), the footsteps (`sound-footsteps`) and the volume (`sound-volume`). `skin-menu`: one swatch per
 preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `render-menu`: the renderers (`render-classic`, `render-stable`), the five pixel sizes
 (`render-density-1` … `-5`), the forearms (`render-forearms`), and what only the stable renderer has, disabled in the classic one:
@@ -1319,7 +1332,7 @@ preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `
 the text of a locked mode goes under all three. In between, the right side wraps when the window is too narrow for one row.
 
 ```js
-hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('time' | 'sound' | 'skin' | 'render' | 'reset' | null), hud.refresh()
+hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('place' | 'time' | 'sound' | 'skin' | 'render' | 'reset' | null), hud.refresh()
 ```
 
 ## 12. Module map
@@ -1368,7 +1381,8 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
 | `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `furniture.js`, `daylight.js` the daylight by the hour, `index.js` spots and lights) |
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
-| `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
+| `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
+| `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, on the two places of the checks (§10) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |
 | `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up) |

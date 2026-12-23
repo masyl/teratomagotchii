@@ -1,4 +1,7 @@
-import { LAMP } from '../../room/plan.js';
+/** Pick spheres, cm. Around the lamp's head: its middle is up the shade from the opening. */
+const LAMP_HEAD = { middle: [0, 2.5, 0], radius: 6 };
+/** Around the radio's case. */
+const RADIO_BODY = { middle: [0, 5.5, 0], radius: 9 };
 
 /** The place at Toma's desk: the part of the room it plays on, its view, and where things are (ARCHITECTURE §10). */
 
@@ -17,13 +20,12 @@ export const desk = {
   },
   /** Never seen from inside the room. */
   background: '#17131f',
-  handLight: {
-    direction: [0.06, 0.9, 0.42], tint: '#ffb16e', ambient: 0.45, room: 0.66,
-    /** The desk lamp: `position` is the middle of its shade's opening, over the table. */
-    lamp: LAMP,
-    /** With the bulb off. */
-    dark: { tint: '#b9c0ee', room: 0.42 },
-  },
+  handLight: { direction: [0.06, 0.9, 0.42] },
+  /** What can be touched there besides Gotchii and the objects. The radio's touch opens its close-up (closeups/defs/radio.js). */
+  fixtures: ({ fixture, room, part: { lamp, radio } }) => [
+    fixture({ id: 'lamp', nameKey: 'object.lamp', part: lamp.head, ...LAMP_HEAD, outlined: lamp.group, onPoke: () => room.lights.set('lamp', !room.lights.get('lamp')) }),
+    fixture({ id: 'radio', nameKey: 'object.radio', part: radio.group, ...RADIO_BODY, ownGrid: true }),
+  ],
   /** Where things may be put, whole: whole squares of `surface`, 6 cm or more from the scenery. */
   bounds: { minX: -38, maxX: 38, minZ: -24.8, maxZ: 17 },
   /**
