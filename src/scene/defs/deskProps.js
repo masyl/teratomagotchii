@@ -57,6 +57,16 @@ export function desklamp(backZ, { position: head, target }) {
   };
 }
 
+/** A bare bulb on a cord from the ceiling, over the player's head: seldom in view, but it lights the room. */
+export function ceilingBulb([x, y, z], ceiling) {
+  return group(
+    'ceiling-bulb',
+    bar([x, y + 4, z], [x, ceiling, z], 0.5, '#2b2530'),
+    prism([1.4, 1.4, 3], '#2b2530', { at: [x, y + 2, z], sides: 6 }),
+    place(new THREE.Mesh(new THREE.IcosahedronGeometry(2.8, 1), glowing('#ffe2b0')), [x, y, z]),
+  );
+}
+
 /** A lying stack of books, turned a little. */
 export function books(backZ) {
   const pages = '#d9cdb0';

@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · A faint room under a warm bulb
+
+- The room's own light is now faint. A bare warm bulb (3000 K, 30 W) hangs from the ceiling over the front of the table and lights the room from above.
+- The desk lamp's pool is now clearly the brightest place; the corners and the curtains fall into the dark.
+- The hands take the bulb's warm colour, and are darker away from the lamp.
+
+Known rough edges: the bulb itself is above the picture, so you see its light and not the bulb; in full colour everything is strongly orange; away from the lamp, hands with the honey or umber skin are close to the colour of the wood and are told apart by their dark outline. Checked with every skin colour, at the five pixel sizes, in Toma's vision and in full colour, in a desktop Chrome; nobody has judged it on a real phone or on a dim screen.
+
 ## 2026-12-22 · A taller desk lamp
 
 - The desk lamp now stands about 33 cm tall instead of 21. Its long arm carries the head over the table, and it casts a warm pool of light down on the middle of it.

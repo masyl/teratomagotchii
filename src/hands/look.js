@@ -46,14 +46,19 @@ export function createHandLook(game) {
     },
   };
   const u = chunk.uniforms;
+  let room = 1;
+  let luma = 1;
+  /** A dark skin loses little of its light out of the lamp's, or its fingers would run together. */
+  const dim = () => void (u.uHandRoom.value = room + (1 - room) * THREE.MathUtils.clamp(1 - luma / 0.45, 0, 1));
   const wear = ({ base, dark, deep }) => {
     u.uHandLit.value.copy(displayColor(base));
     u.uHandShade.value.copy(displayColor(dark));
     u.uHandDark.value.copy(displayColor(deep));
     // On a dark skin the ink goes toward black, or the lines between the fingers sink into it.
     const { r, g, b } = u.uHandLit.value;
-    const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+    luma = 0.299 * r + 0.587 * g + 0.114 * b;
     u.uHandInk.value.copy(displayColor(PALETTE.ink)).multiplyScalar(THREE.MathUtils.clamp((luma - 0.12) / 0.24, 0.2, 1));
+    dim();
   };
   wear(game.skin.shades);
   game.events.on('skin', ({ shades }) => wear(shades));
@@ -101,7 +106,7 @@ export function createHandLook(game) {
   number('contactRadius', u.uHandContact.value, 'y'); // cm
   number('ambient', material.uAmbient, 'value');
   number('facingShade', material.uFacing, 'value');
-  number('room', u.uHandRoom, 'value'); // brightness out of the lamp's light
+  Object.defineProperty(params, 'room', { enumerable: true, get: () => room, set: (v) => ((room = v), dim()) }); // brightness out of the lamp's light
   number('lampStrength', material.uLampCone.value, 'z'); // 0..1
   number('wristLift', material.uLift.value, 'x'); // drawn nearer at the wrist, cm …
   number('armLift', material.uLift.value, 'y'); // … more per cm toward the elbow …
@@ -148,7 +153,7 @@ export function createHandLook(game) {
      * brightness in that light, 0..1, and `lamp`, any of { position, target, angle, penumbra, tint, strength }:
      * a cone of light in the world (angle: half of it, degrees) in which the hands have their full brightness.
      */
-    setLight({ direction, tint, ambient, room, lamp }) {
+    setLight({ direction, tint, ambient, room: brightness, lamp }) {
       // Only the hue: a dim light tints the hands, `room` darkens them.
       const hue = (uniform, hex) => {
         const c = uniform.value.copy(displayColor(hex));
@@ -157,7 +162,7 @@ export function createHandLook(game) {
       if (direction) material.uLight.value.fromArray(direction).normalize();
       if (ambient !== undefined) material.uAmbient.value = ambient;
       if (tint) hue(u.uHandTint, tint);
-      if (room !== undefined) u.uHandRoom.value = room;
+      if (brightness !== undefined) params.room = brightness;
       if (!lamp) return;
       const { uLampAt, uLampDown, uLampCone } = material;
       if (lamp.position) uLampAt.value.fromArray(lamp.position);

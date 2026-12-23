@@ -136,6 +136,7 @@ Clarification on the pixel size difference.
 * Desktop: right click changes the hand from left, right and both.
 * Add a faint 1px wide effect around the object that will be acted upon
 * Make the desk lamp taller, casting light down on the table.
+* The room ambiant light should be faint, with an additional light from the celing above 3k arm 30watt bulb.
 
 ## 7. Decisions taken for those batches (all provisional)
 
@@ -153,3 +154,7 @@ Clarification on the pixel size difference.
 4. **Desk lamp.** Its foot stays in the back left corner; the arm goes 30 cm up and carries the head over the table,
    24 cm above it, behind and to the left of Gotchii. The pool covers the middle of the table; the hands are lit as they pass
    under it and a little darker outside it. The view is tilted up by about 3 degrees, so that the head shows below the bar.
+5. **Room light.** "3k arm 30watt bulb" is read as a warm 3000 K, 30 W incandescent bulb: a bare bulb on a cord, over the
+   front of the table. It is above the picture, so only its light shows. The room around is faint and slightly cool, the
+   corners go dark, and the lamp's pool is the brightest place. The hands take the bulb's hue and are darker away from the lamp;
+   dark skins are darkened less, on the hands and on Gotchii, so that they stay readable.

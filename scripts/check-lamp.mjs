@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * The light of the scene (ARCHITECTURE §10), every package real, on a wide and an upright screen: the
- * desk lamp over the table, its pool on the table, on what stands in it and on the hands.
+ * desk lamp over the table, its pool on the table, on what stands in it and on the hands; the faint room
+ * and the bulb on the ceiling; and that everything stays readable, with the lamp and without it.
  * Shots: shots/lamp-*.png.
  */
 import assert from 'node:assert/strict';
@@ -41,6 +42,31 @@ const install = (game) => {
       for (let py = cy - r; py <= cy + r; py++) for (let px = cx - r; px <= cx + r; px++) for (let c = 0; c < 3; c++) sum[c] += data[(py * w + px) * 4 + c];
       const rgb = sum.map((v) => v / (2 * r + 1) ** 2);
       return { rgb: rgb.map(Math.round), light: Math.round(0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) };
+    },
+    /**
+     * How a thing stands out from what is around it: the mean colour distance (0..441) between the pixels of
+     * its rim and their neighbours outside, on the finished picture.
+     */
+    stands(id) {
+      const { w, h, data } = l.pixels();
+      const { target } = pipeline.marks;
+      const half = new Uint16Array(w * h * 4);
+      const { marked } = pipeline;
+      pipeline.marked = [game.interactables.get(id).object3D];
+      pipeline.render();
+      pipeline.renderer.readRenderTargetPixels(target, 0, 0, w, h, half);
+      pipeline.marked = marked;
+      let sum = 0;
+      let n = 0;
+      for (let i = 0; i < w * h; i++) {
+        if (!half[i * 4 + 3]) continue;
+        for (const j of [i - 1, i + 1, i - w, i + w]) {
+          if (j < 0 || j >= w * h || half[j * 4 + 3]) continue;
+          sum += Math.hypot(...[0, 1, 2].map((c) => data[i * 4 + c] - data[j * 4 + c]));
+          n++;
+        }
+      }
+      return Math.round(sum / n);
     },
     lamp(on) {
       game.scenes.current.lamp.shine(on);
@@ -118,6 +144,100 @@ for (const size of [[1280, 800], [390, 844]]) {
       return s;
     });
 
+    await check(say('the room is faint, the bulb warm and modest, the lamp clearly brighter'), async () => {
+      const s = await g((game) => {
+        l.hands(true);
+        const spots = { table: [2, 0, 8], wall: [10, 18, -43], corner: [narrowed() ? -14 : -30, 2, -42] };
+        const read = () => Object.fromEntries(Object.entries(spots).map(([k, at]) => [k, l.at(at, 3)]));
+        const on = read();
+        l.lamp(false);
+        const off = read();
+        l.lamp(true);
+        l.hands(false);
+        return { pool: on.table.light, bulb: off.table.light, warm: off.table.rgb, wall: off.wall.light, corner: off.corner.light };
+        function narrowed() {
+          return innerWidth < innerHeight;
+        }
+      });
+      assert(s.bulb > 45 && s.bulb < 95, JSON.stringify(s)); // out of 255
+      assert(s.pool > s.bulb * 1.5 && s.wall < s.bulb * 1.2, JSON.stringify(s));
+      assert(s.warm[0] > s.warm[2] * 1.8, JSON.stringify(s));
+      return s;
+    });
+
+    await check(say('Gotchii and the objects stand out: skins, neglect, visions, densities, lamp on and off'), async () => {
+      const rows = await g((game) => {
+        const { pipeline, time } = game;
+        const rows = [];
+        game.debug.moveTo([4, 0, 12]);
+        for (const skin of ['beige', 'honey', 'ebony']) for (const neglect of [0, 1]) {
+          game.skin.set(skin);
+          game.gotchii.setCare({ hunger: neglect, dirt: neglect, tangle: neglect, fatigue: neglect, wet: 0 });
+          for (const vision of ['toma', 'full']) {
+            game.vision.set(vision);
+            time.advance(0.6);
+            for (const on of [true, false]) {
+              l.lamp(on);
+              for (const step of [0, 1, 2, 3, 4]) {
+                pipeline.setDensity(step);
+                const ids = skin === 'beige' && !neglect ? ['gotchii', 'sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl'] : ['gotchii'];
+                for (const id of ids) rows.push([l.stands(id), id, skin, neglect, vision, on, step + 1]);
+              }
+            }
+          }
+        }
+        pipeline.setDensity(1);
+        game.skin.set('beige');
+        game.gotchii.setCare({ hunger: 0, dirt: 0, tangle: 0, fatigue: 0 });
+        l.lamp(true);
+        return rows;
+      });
+      const least = {};
+      for (const row of rows) if (!least[row[1]] || row[0] < least[row[1]][0]) least[row[1]] = row;
+      const worst = Object.values(least);
+      assert(worst.every(([d]) => d > 20), JSON.stringify(worst));
+      return worst.map((row) => row.join(' '));
+    });
+
+    await check(say('the hands’ dark outline keeps them apart from the table, in every skin (a honey or umber hand has nearly the colour of the wood)'), async () => {
+      const s = await g((game) => {
+        game.vision.set('toma');
+        for (const side of ['left', 'right']) game.controls.setSource(side, game.controls.sources.script(() => ({ active: true, point: new l.V(side === 'right' ? 6 : -300, 6, 6) })));
+        game.time.advance(1.5);
+        const palm = game.hands.right.markerWorld('palm_center', new l.V());
+        const out = {};
+        for (const { id } of game.skin.tones) {
+          game.skin.set(id);
+          out[id] = [true, false].map((on) => {
+            l.lamp(on);
+            game.time.advance(0);
+            const [hand, wood] = [l.at(palm, 2), l.at([-2, 0, 9], 2)];
+            const ink = game.handLook.chunk.uniforms.uHandInk.value.toArray().map((v) => v * 255);
+            const far = (rgb) => Math.round(Math.hypot(...hand.rgb.map((v, i) => v - rgb[i])));
+            return [far(wood.rgb), far(ink)];
+          });
+        }
+        game.skin.set('beige');
+        l.lamp(true);
+        l.hands(false);
+        return out;
+      });
+      for (const [id, states] of Object.entries(s)) assert(states.every(([, ink]) => ink > 40), `${id}: ${JSON.stringify(s)}`);
+      return s;
+    });
+
+    for (const [skin, neglect, on] of [['beige', 0, false], ['ebony', 0, true], ['ebony', 0, false], ['ebony', 1, false], ['honey', 1, true]]) {
+      await g((game, [skin, neglect, on]) => {
+        game.skin.set(skin);
+        game.gotchii.setCare({ hunger: neglect, dirt: neglect, tangle: neglect, fatigue: neglect });
+        game.vision.set('toma');
+        game.debug.moveTo([12, 0, 12]);
+        game.time.advance(1);
+        l.lamp(on);
+      }, [skin, neglect, on]);
+      await h.shot(`room-${skin}${neglect ? '-neglected' : ''}${on ? '' : '-lamp-off'}${tag}`);
+    }
+    await g((game) => (game.skin.set('beige'), game.gotchii.setCare({ hunger: 0, dirt: 0, tangle: 0, fatigue: 0 }), l.lamp(true), null));
     for (const vision of ['full', 'toma']) {
       await g((game, vision) => (game.vision.set(vision), game.debug.moveTo([20, 0, 14]), game.time.advance(1)), vision);
       await h.shot(`lamp-${vision}${tag}`);

@@ -141,7 +141,7 @@ skin.shades    // { base, light, dark, deep } hex, from the base: light toward w
 Whoever shows skin reads `skin.shades` when it is built and again on every `skin` event: the three tones
 of the hands (§6.3) and everything of Gotchii that is skin (`src/gotchii/skinTones.js`). His shifts from
 cute to gross start from the picked base and blend it toward stain colours, with a second set for dark skins,
-where dirt shows as a pale crust. On him alone, a dark base is lifted a little, because the scene's light
+where dirt shows as a pale crust. On him alone, a dark base is lifted, because the scene's light
 leaves him darker than the hands. No skin or hand colour is in `src/palette.js`.
 
 **Frame order** (`dt` in seconds, clamped to 1/20; 0 while paused):
@@ -350,7 +350,8 @@ The forearm's `update` writes that front to uniforms the hand and its wrist shar
 `setLight` takes any part of its argument and uses only the hue of each `tint`. `scenes` calls it on scene entry.
 The scene's three.js lights do not reach the hands: `lamp` is the one light with a place. It is a cone from
 `position` toward `target` (world, cm), `angle` its half angle in degrees, `penumbra` the soft part of it (0..1),
-`strength` 0 (the default: no lamp) to 1. In it the hands go from `room` to their full brightness and to the lamp's
+`strength` 0 (the default: no lamp) to 1. A dark skin loses less to `room`
+(ebony about half of what beige loses). In the cone the hands go from `room` to their full brightness and to the lamp's
 hue, in four dithered levels, and their tones turn to it.
 
 ## 7. Controls (package `controls`: `src/input/`)
@@ -618,14 +619,14 @@ collisions between objects. Gotchii falls the same way, in his own package.
 ## 10. Scenes (package `scene`: `src/scene/`)
 
 A scene is a three-wall theatre set. One exists now, `desk`: a table top against the back wall, two
-side walls, a desk lamp whose long arm carries its head over the table. Definition (`src/scene/defs/desk.js`):
+side walls, a desk lamp whose long arm carries its head over the table, and a bare bulb on the ceiling. Definition (`src/scene/defs/desk.js`):
 
 ```js
 { id: 'desk',
   background,                                       // colour beyond the set
   camera: { position: [0, 36, 44], target: [0, 4, -4], fov: 52,
             minHalfWidth: 0.42 },                    // the fov widens until this slope shows on each side
-  handLight: { direction: [-0.4, 0.8, 0.45], tint: '#ffe9d6', ambient: 0.55, room: 0.74,   // for handLook.setLight (§6.3)
+  handLight: { direction: [0.06, 0.9, 0.42], tint: '#ffb16e', ambient: 0.45, room: 0.66,   // the bulb's; for handLook.setLight (§6.3)
                lamp: { position: [-10, 24, -6], target: [1, 0, 0], angle: 48, penumbra: 0.6, tint: '#ffd9a2' } },
   bounds: { minX: -38, maxX: 38, minZ: -24, maxZ: 18 },     // where a thing's middle may stand, y = 0
   spawns: { gotchii: [0, 0, -2], sponge: [-32, 0, 1], basin: [-28, 0, -14], towel: [-13, 0, 13],
@@ -652,6 +653,12 @@ a ray meets the table top inside `bounds`; below the front edge, the nearest poi
 upright sides of `bounds` (a little in front of the painted walls); else null (the hand then keeps its
 aim). `fade` is the length of each half of a cut. Looks and fades run on game time: on a paused page they
 need `time.advance`.
+**The room's light** is three things, all in `defs/desk.js`: a faint hemisphere light (`AMBIENT_LIGHT`); the bare
+bulb, a point light at `BULB` (88 cm over the front of the table, its light falling with the square of the distance)
+in the colour of 3000 K, `#ffb16e`, with the modest strength of a 30 W incandescent bulb (some 350 lumens); and the desk
+lamp. With the lamp dark the bulb alone keeps everything readable. The bulb and its cord (`ceilingBulb` in
+`defs/deskProps.js`) are above the picture in every view of the sandbox. No light is added for mood: the corners are dark because
+they are far from the bulb and turned away from it.
 **The desk lamp** (`desklamp` in `defs/deskProps.js`, its light in `defs/desk.js`): `handLight.lamp` places the head, a
 spot light and the same cone on the hands, so the three always agree. `position` is the middle of the shade's opening.
 `lamp.shine(on)` is the one switch: the bulb, the inside and the lip of the shade, the spot and the hands. The
@@ -741,7 +748,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
-| `scripts/check-lamp.mjs` | integration | the scene's light: the lamp, its pool, the hands under it (§6.3, §10) |
+| `scripts/check-lamp.mjs` | integration | the scene's light: the lamp, its pool, the hands under it, the faint room, and how things stand out in it, by skin, neglect, vision and density (§6.3, §10) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
 | `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844 |
 | `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |

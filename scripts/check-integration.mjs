@@ -723,6 +723,29 @@ async function suite(h, size, narrow) {
     return s;
   });
 
+  await check(`20 the room is faint, under a warm bulb on the ceiling${tag}`, async () => {
+    const s = await g((game) => {
+      play.fresh('right');
+      game.debug.moveTo('bowl');
+      game.time.advance(0.6);
+      const { group } = game.scenes.current;
+      const bulb = group.getObjectsByProperty('isPointLight', true).map((l) => l.position.y);
+      const { pipeline } = game;
+      const [w, hh] = pipeline.sizes.hand;
+      const data = new Uint8Array(w * hh * 4);
+      pipeline.render();
+      pipeline.renderer.getContext().readPixels(0, 0, w, hh, 0x1908, 0x1401, data);
+      const lights = [];
+      for (let i = 0; i < data.length; i += 4) lights.push(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+      lights.sort((a, b) => a - b);
+      return { bulb, median: Math.round(lights[lights.length >> 1]), bright: Math.round(lights[Math.floor(lights.length * 0.98)]) };
+    });
+    assert(s.bulb.length === 1 && s.bulb[0] > 70, JSON.stringify(s));
+    assert(s.median < 80 && s.bright > s.median * 2, JSON.stringify(s));
+    await h.shot(`room-play${narrow ? '-390x844' : ''}`);
+    return s;
+  });
+
   await check(`15 density, forearms, sound and skin survive a reload${tag}`, async () => {
     await g((game) => game.sound.setVolume(0.5));
     await h.page.click(ui('density')); // 3 → 4 px
