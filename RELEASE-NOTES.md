@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Room to tap beside a close-up
+
+- On an upright phone, a close-up (the radio, the calendar, the wall plate) now leaves a strip free under it: a tap there closes it. Before, the panel went almost to the lower edge, and beside the wall plate a tap did nothing. In exchange it is a little wider. On a phone with a low screen the things in it are about 5 % smaller.
+
+Known rough edges: at the left and right of the panel there is only its frame, a tap there does nothing. On a phone held sideways the words on the calendar's circled days are too small to read; the line in the corner says them when a finger is on the day. Tried with simulated fingers in a desktop Chrome, not on a real phone.
+
 ## 2026-12-23 · The phone held sideways
 
 - With the phone on its side, the sound and rendering menus ran off the bottom of the screen: the volume, the radio and four switches could not be reached. All menus fit now, and one that is still too long scrolls.

@@ -1373,6 +1373,7 @@ closeups.opening            // the opening of the panel, CSS px { left, top, wid
 
 It opens by a touch of the thing in the room that `def.touch` names (the event `touch`), and closes by its close button
 (`data-ui="closeup-close"`), by a tap that begins and ends outside the panel (it does nothing in the room), by `Esc`, by a cut and by the scene's reset.
+The room left for that tap is under the panel on an upright phone (42 px, of which a centimetre of the stage still counts as the frame) and on both sides of it otherwise (`openingOf` in stage.js).
 It is not saved: after a reload the room is there.
 
 **A definition** (`defs/<id>.js`, added to `DEFS` in `index.js`):
