@@ -1867,7 +1867,7 @@ for (const size of [[1280, 800], [390, 844]]) {
   const p = await launch({ size, places: true, query: 'mode=right&footsteps=0' });
   const wait = (s) => p.game((game, s) => game.time.advance(s), s);
   try {
-    await check(`60 changing place: from the bar, what is held is put down, Gotchii comes along as he is, a reload stays there, the key goes on${tag}`, async () => {
+    await check(`60 changing place: from the bar, what is held is put down, Gotchii comes along as he is, a reload stays there, the key goes on; each place has its own objects${tag}`, async () => {
       await p.game(install);
       const before = await p.game((game) => {
         play.fresh('right', { hunger: 0.5, dirt: 0.8, wet: 0.4 });
@@ -1885,16 +1885,26 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert(there.him.x > size[0] * 0.3 && there.him.x < size[0] * 0.7 && there.him.y > 100 && there.him.y < size[1] - 100, JSON.stringify(there.him));
       // He can be touched there.
       assert(await p.game((game) => (play.tap('gotchii'), play.events('touch').some(({ id }) => id === 'gotchii'))));
+      // The things of the desk stayed there; one of the bed is taken, and put down by the next cut.
+      const own = await p.game((game) => {
+        const here = game.objects.list.map((it) => it.id);
+        play.tap('bottle');
+        return { here, held: game.state().controls.holding.right };
+      });
+      assert.deepEqual([TOOLS.some((id) => own.here.includes(id)), own.here.includes('blanket'), own.held], [false, true, 'bottle'], JSON.stringify(own));
       await p.game((game) => game.store.save());
       await p.page.reload();
       await p.page.waitForFunction(() => window.__game?.ready);
       await p.game((game) => game.ready.then(() => null));
       assert.equal((await read()).id, 'bed');
+      await p.game(install);
       for (const id of ['floor', 'desk']) {
         await p.page.keyboard.press('g');
         await wait(1.2);
-        assert.equal((await read()).id, id);
+        const now = await read();
+        assert.deepEqual([now.id, now.holding], [id, NONE]);
       }
+      assert.deepEqual(await p.game((game) => (play.tap('sponge'), [game.objects.list.map((it) => it.id), game.state().controls.holding.right])), [TOOLS, 'sponge']);
       await p.shot(`places-play${tag ? '-390x844' : ''}`);
     });
   } finally {

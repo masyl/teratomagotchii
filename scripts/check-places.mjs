@@ -1,10 +1,11 @@
 #!/usr/bin/env bun
 /**
  * Going from place to place (ARCHITECTURE §10), with the two places of lib/places.js: the control in the bar and the key, the cut, what comes along,
- * a reload, the address. Every package real, at 1280x800 and 390x844. → shots/places-*.png
+ * the objects of each place, a reload, the address. Every package real, at 1280x800 and 390x844. → shots/places-*.png
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
+import { installOverlap } from './lib/overlap.mjs';
 
 const ui = (name) => `[data-ui="${name}"]`;
 const near = (a, b, eps = 1e-3) => a.every((v, i) => Math.abs(v - b[i]) < eps);
@@ -144,6 +145,144 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert(place.x >= 9 && time.x + time.width <= 311, JSON.stringify([place, time]));
     }
     console.log(`places ok at ${size.join('x')}`);
+  } finally {
+    await h.close();
+  }
+}
+
+// The objects: each place has its own, and they wait there as they were left.
+const DESK = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl'];
+/** The game with these places only, from the next load on. */
+const only = (h, ids) => h.page.route('**/src/scene/defs/index.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: `import { DEFS as all } from '/scripts/lib/places.js'; export const DEFS = all.filter(({ id }) => ${JSON.stringify(ids)}.includes(id));` }));
+for (const size of [[1280, 800], [390, 844]]) {
+  const tag = size[0] < 720 ? '-390x844' : '';
+  const h = await launch({ size, places: true, query: 'mode=right&footsteps=0' });
+  const { game: g } = h;
+  const go = async (id) => {
+    await h.page.click(ui('place'));
+    await h.page.click(ui(`place-${id}`));
+    await advance(h, 1.5);
+  };
+  const open = async (query) => (await reload(h, `&footsteps=0${query}`), await g(installOverlap));
+  const read = () => g((game) => ({
+    here: game.objects.list.map((it) => it.id),
+    known: game.interactables.list().filter((it) => it.kind === 'object').length,
+    shown: game.world.children.filter((node) => game.objects.list.some((it) => it.object3D === node)).length,
+    at: Object.fromEntries(game.objects.list.map((it) => [it.id, { spot: it.spot && [it.spot.x, it.spot.z, it.spot.yaw].map((v) => +v.toFixed(2)), slot: it.slot, flags: { ...it.flags }, charge: +it.charge.toFixed(2) }])),
+    unseen: game.objects.list.filter((it) => { const { x, y } = game.debug.screenOf(it.id); return !(x > 0 && x < innerWidth && y > 0 && y < innerHeight); }).map((it) => it.id),
+    faults: solid.faults(),
+  }));
+  try {
+    await g(installOverlap);
+    const homes = await g(async (game) => {
+      const { BED_DEFS } = await import('/src/objects/bed.js');
+      const { FLOOR_DEFS } = await import('/src/objects/floor.js');
+      return { bed: BED_DEFS.map((def) => def.id), floor: FLOOR_DEFS.map((def) => def.id) };
+    });
+    // The desk is changed: the brush elsewhere, a wet sponge, the towel over him.
+    await g((game) => {
+      const put = (id, spot) => game.interactables.get(id).onRelease({ sides: ['right'], spot });
+      const brush = game.objects.get('brush');
+      put('towel', { slot: 'gotchii.top' }); // which leaves room
+      const also = [{ it: brush, spot: brush.spot }]; // anywhere but there
+      brush.spot = null;
+      put('brush', game.placement.find(brush, { x: 12, z: -14 }, { also }));
+      Object.assign(game.objects.get('sponge'), { charge: 0.6 }).flags.wet = true;
+      game.time.advance(2);
+    });
+    const desk = await read();
+    assert.deepEqual([desk.here, desk.at.towel.slot], [DESK, 'gotchii.top']);
+    const brush = desk.at.brush.spot;
+
+    const first = {};
+    for (const id of ['bed', 'floor']) {
+      await go(id);
+      const s = (first[id] = await read());
+      assert.deepEqual([...s.here].sort(), [...homes[id]].sort(), `at the ${id}`);
+      assert.deepEqual([s.known, s.shown], [homes[id].length, homes[id].length]);
+      assert.deepEqual([s.faults, s.unseen], [[], []], `at the ${id}`);
+      await h.shot(`places-objects-${id}${tag}`);
+    }
+    // One is taken there, and left somewhere else.
+    await go('bed');
+    const moved = await g((game) => {
+      const it = game.objects.get('bottle');
+      const from = { ...it.spot };
+      it.spot = null;
+      const spot = game.placement.find(it, { x: -14, z: -16 });
+      it.onRelease({ sides: ['right'], spot });
+      game.time.advance(1.5);
+      return [from.x, from.z, it.spot.x, it.spot.z];
+    });
+    assert(Math.hypot(moved[0] - moved[2], moved[1] - moved[3]) > 3, JSON.stringify(moved));
+    const bed = await read();
+
+    // A reload while the desk is out of sight, and back.
+    await g((game) => game.store.save());
+    await open('');
+    assert.deepEqual(await heading(h), ['bed', 'bed']);
+    let s = await read();
+    assert.deepEqual([s.at, s.faults], [bed.at, []]);
+    await go('desk');
+    s = await read();
+    assert.deepEqual([s.here, s.faults, s.unseen], [DESK, [], []]);
+    assert.deepEqual([s.at.brush, s.at.sponge], [desk.at.brush, desk.at.sponge], 'as it was left');
+    assert.deepEqual([s.at.towel.slot, s.at.towel.spot?.length], [null, 3], 'the towel did not come along, and lies on the desk');
+    await h.shot(`places-objects-back${tag}`);
+
+    // The reset is for the place one is at.
+    await go('bed');
+    await g((game) => (game.reset.scene(), game.time.advance(1)));
+    s = await read();
+    assert.deepEqual([s.here, s.faults], [bed.here, []]);
+    assert.notDeepEqual(s.at.bottle, bed.at.bottle, 'the bottle is back');
+    await go('desk');
+    assert.deepEqual((await read()).at.brush.spot, brush, 'the desk was not reset');
+    await g((game) => (game.reset.scene(), game.time.advance(1)));
+    assert.notDeepEqual((await read()).at.brush.spot, brush);
+
+    // The address chooses another place than the saved one: neither is lost.
+    await go('bed');
+    await g((game) => { const it = game.objects.get('blanket'); it.spot = null; it.onRelease({ sides: ['right'], spot: game.placement.find(it, { x: 14, z: -16 }) }); game.time.advance(1); });
+    const blanket = (await read()).at.blanket;
+    await g((game) => game.store.save());
+    await open('&scene=desk');
+    assert.deepEqual((await read()).here, DESK);
+    await go('bed');
+    assert.deepEqual((await read()).at.blanket, blanket);
+
+    // An object that was tried on the desk goes to its own place once that is built; one that still has none can be tried from anywhere.
+    await only(h, ['desk']);
+    await open('&fresh=1&spawn=blanket,ball');
+    s = await read();
+    assert.deepEqual(s.here, [...DESK, 'blanket', 'ball']);
+    await g((game) => game.store.save());
+    await only(h, ['desk', 'bed']);
+    await open('');
+    s = await read();
+    assert.deepEqual([s.here, await g((game) => game.objects.toTry.map(({ id }) => id))], [[...DESK, 'ball'], homes.floor]);
+    await go('bed');
+    s = await read();
+    assert.deepEqual([[...s.here].sort(), s.faults], [[...homes.bed].sort(), []]);
+    assert.deepEqual(s.at.blanket, first.bed.at.blanket, 'not where it was on the desk');
+    await h.page.keyboard.press('h');
+    const pressed = (id) => h.page.getAttribute(ui(`spawn-${id}`), 'aria-pressed');
+    await advance(h, 0.1);
+    assert.deepEqual([await pressed('ball'), await pressed('paper')], ['true', 'false']);
+    await h.page.click(ui('spawn-ball'));
+    await h.page.click(ui('spawn-paper'));
+    await advance(h, 0.1);
+    assert.deepEqual([await pressed('ball'), await pressed('paper')], ['false', 'true']);
+    await h.page.keyboard.press('h');
+    await go('desk');
+    assert.deepEqual((await read()).here, [...DESK, 'paper']);
+    await go('bed');
+    await g((game) => game.store.save());
+    await open('&spawn=markers');
+    assert.deepEqual(await heading(h), ['bed', 'bed']);
+    await go('desk');
+    assert.deepEqual((await read()).here, [...DESK, 'markers', 'paper'], 'what the address tries waits on the desk');
+    console.log(`objects of the places ok at ${size.join('x')}`);
   } finally {
     await h.close();
   }
