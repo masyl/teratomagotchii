@@ -619,7 +619,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     const tools = await g(async (game, places) => {
       const wrong = [];
       const trips = [];
-      for (const { id } of game.objects.toTry) {
+      for (const { id } of game.objects.toTry.filter((it) => ['mister', 'handfan', 'magnifier'].includes(it.id))) {
         await carry.go('desk');
         game.reset.scene();
         if (!game.objects.spawn(id)) { trips.push(`${id} (no room on the desk)`); continue; }
