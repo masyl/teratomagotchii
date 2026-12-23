@@ -44,7 +44,7 @@ export function createAim(game) {
      * looked through, except those `also(it)` names, and so is what sits in a thing that `sides` hold.
      */
     resolve(intent, also = () => false, sides = []) {
-      const counts = (it) => (isFree(it) && !slots.hostOf(it)?.heldBy.some((side) => sides.includes(side))) || also(it);
+      const counts = (it) => (isFree(it) && !slots.hosts(it).some(({ heldBy }) => heldBy.some((side) => sides.includes(side)))) || also(it);
       if (intent.point) {
         const point = Array.isArray(intent.point) ? new THREE.Vector3(...intent.point) : intent.point.clone();
         let it = null;

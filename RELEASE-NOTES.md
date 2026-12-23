@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Pillow
+
+- A flat old striped pillow, for the bed to come. Try it on the desk with `?spawn=pillow`, or with "Objects to try" in the debug panel (H). It always takes both hands.
+- Lift Gotchii onto it: he sits higher, sinks in a little and gets calmer. Pick the pillow up by a corner and he goes along, wobbling.
+- Press it on him (hold the button on him): he flattens, and springs back when you let go. Too long squashes him flatter.
+- With the blanket over him on the pillow (`?spawn=pillow,blanket`) it is a nest: he is hidden, and inside-out he rests best there.
+- A reload keeps him on it.
+
+Known rough edges: on a phone the desk has no room for it, so it goes under him; there it cannot be pressed on him, and lifted off it he can only go back on it. Pick it up by a corner, because he and the brush are before the rest of it. As a wall it does nothing. Mood does not exist yet, so neither the calm nor the squashing changes it. Nobody has heard its sounds.
+
 ## 2026-12-23 · Blanket
 
 - A thick green checked blanket. Its place is the bed, which is not built yet: try it on the desk with `?spawn=blanket`, or with "Objects to try" in the debug panel (H).

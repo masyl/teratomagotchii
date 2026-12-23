@@ -12,7 +12,7 @@ export function createOutline(game) {
 
   function ghostOf({ it, slot, x, z, yaw }) {
     if (!ghosts.has(it)) {
-      const ghost = new THREE.Group().add(it.def.build());
+      const ghost = new THREE.Group().add(it.def?.build() ?? it.ghost());
       ghost.name = `ghost-${it.id}`;
       ghost.matrixAutoUpdate = false;
       ghost.traverse((node) => node.layers.disableAll()); // no picture shows it, only the pass of the outline
@@ -23,7 +23,7 @@ export function createOutline(game) {
     if (slot) slots.matrix(it, slot, ghost.matrix);
     else ghost.matrix.makeRotationY(yaw).setPosition(x, (scenes.current.supportAt(x, z) ?? 0) + it.def.rest, z);
     ghost.updateMatrixWorld(true);
-    ghost.children[0].userData.show?.({ flags: it.flags, charge: it.charge, hold: null, lies: slot ?? null, width: 0, time: 0 });
+    ghost.children[0].userData.show?.({ flags: it.flags ?? {}, charge: it.charge, hold: null, lies: slot ?? null, width: 0, time: 0 });
     return ghost;
   }
 

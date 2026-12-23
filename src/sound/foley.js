@@ -71,6 +71,10 @@ export function createFoley(game, play) {
   });
   events.on('felt', ({ how, strength, speed }) => {
     if (how === 'poke') say('gotchii.poke');
+    else if (how === 'squash') {
+      say('pillow.press');
+      say('gotchii.squash');
+    } else if (how === 'spring') say('gotchii.spring', { strength });
     else if (how === 'startle') say('gotchii.startle');
     else if (how === 'stroke' && speed > SLOW) {
       keep('gotchii.stroke', rubbing(speed), RUB);

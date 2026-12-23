@@ -84,7 +84,7 @@ an object on the desk (ARCHITECTURE §9.5). The ids:
 | Object | id | Built |
 | --- | --- | --- |
 | Blanket | `blanket` | 2026-12-23; its warmth and mood change nothing yet |
-| Pillow | `pillow` | no |
+| Pillow | `pillow` | 2026-12-23, with the nest; its mood changes nothing yet |
 | Hot-water bottle | `bottle` | no |
 | Rubber ball | `ball` | 2026-12-23 |
 

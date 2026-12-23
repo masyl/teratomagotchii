@@ -18,20 +18,29 @@ export function createComfort(game) {
     get hidden() {
       return !!slots.guest('gotchii.cover');
     },
+    /** He sits on the pillow. */
+    get seated() {
+      return game.interactables.get('gotchii')?.slot === 'pillow.seat';
+    },
+    /** Under the blanket on the pillow. */
+    get nested() {
+      return comfort.hidden && comfort.seated;
+    },
     /** Multiplies how fast fatigue falls while he is inside-out. */
     get rest() {
-      return comfort.hidden ? CARE.comfort.rest.covered : 1;
+      const { covered, nest } = CARE.comfort.rest;
+      return comfort.nested ? nest : comfort.hidden ? covered : 1;
     },
     /** `soothe`: what would change his warmth and mood. */
     update(dt, soothe) {
       const head = slots.guest('gotchii.top');
       const cover = slots.guest('gotchii.cover');
-      const over = cover ?? head;
-      const good = CARE.comfort.by[over?.id];
-      comfort.settled = damp(comfort.settled, good?.settles ?? 0, good ? CARE.comfort.settling : CARE.comfort.waking, dt);
+      const around = [cover ?? head, comfort.seated && game.interactables.get('pillow')].filter((it) => it && CARE.comfort.by[it.id]);
+      const goal = Math.max(0, ...around.map(({ id }) => CARE.comfort.by[id].settles));
+      comfort.settled = damp(comfort.settled, goal, goal > comfort.settled ? CARE.comfort.settling : CARE.comfort.waking, dt);
       comfort.veil = damp(comfort.veil, cover && !cover.falling ? 1 : 0, 14, dt);
       comfort.top = damp(comfort.top, head ? 1 : 0, 12, dt);
-      if (good) for (const [state, rate] of Object.entries(good.soothes)) soothe({ state, amount: rate * dt, by: over.id });
+      for (const { id } of around) for (const [state, rate] of Object.entries(CARE.comfort.by[id].soothes)) soothe({ state, amount: rate * dt, by: id });
     },
     /** As if it had always been so (a reload). */
     wake() {

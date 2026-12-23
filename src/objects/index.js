@@ -135,7 +135,8 @@ export function createObjects(game) {
     list.splice(list.indexOf(it), 1);
     interactables.remove(it.id);
     it.object3D.removeFromParent();
-    for (const guest of list) if (guest.slot?.startsWith(`${it.id}.`)) slipOff(guest);
+    for (const guest of slots.guests(it)) if (guest.kind === 'object') slipOff(guest);
+    else guest.stepOff();
   }
 
   /** Put an object whose own place is not built yet on the desk → whether there was room for it. */
@@ -376,7 +377,7 @@ export function createObjects(game) {
     const free = list.filter((it) => !it.heldBy.length); // else the grab system still has it
     const homes = new Map(free.map((it) => [it, home(it)]));
     const him = interactables.get('gotchii');
-    if (him && free.some((it) => !homes.get(it).late && placement.clash(it, homes.get(it), him))) game.gotchii?.goHome?.();
+    if (him?.slot || (him && free.some((it) => !homes.get(it).late && placement.clash(it, homes.get(it), him)))) game.gotchii?.goHome?.();
     arrange(homes);
   }
 
@@ -415,10 +416,20 @@ export function createObjects(game) {
     for (const [it, place] of waiting.sort(([, a], [, b]) => !!a.late - !!b.late)) {
       const spot = placement.find(it, place);
       if (spot) put(it, place, spot, !place.late);
+      else if (under(it, place)) continue;
       else if (isHome(it)) fits = false;
       else vanish(it);
     }
     return fits;
+  }
+
+  /** No squares are left for it, but Gotchii can sit on it: then it takes his, and he sits on top. → whether it did */
+  function under(it, place) {
+    const him = interactables.get('gotchii');
+    if (!it.slots?.seat || !him?.spot || him.heldBy.length) return false;
+    lay(it, { ...place, spot: { ...him.spot, yaw: 0 }, moved: !place.late });
+    him.sitOn(`${it.id}.seat`);
+    return true;
   }
 
   /** Put it there now, at rest, with these flags. */
@@ -493,6 +504,7 @@ export function createObjects(game) {
         if (it.heldBy.length) handle(it, dt);
         else if (!it.lying && !it.slot && !it.own.move?.(dt)) drop(it, dt);
       }
+      game.gotchii?.ride?.(); // before what lies over him
       // A slot that is shut lets its guest go: while Gotchii turns, he gives no hold to what lies over him.
       for (const it of [...list]) if (it.slot && !slots.open(it, it.slot)) slipOff(it);
       // After their hosts, which may be on their way too.

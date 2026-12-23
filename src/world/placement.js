@@ -128,7 +128,11 @@ export function createPlacement(game) {
       ray.origin.fromArray((game.scenes.current.def?.camera ?? game.config.camera).position);
       const others = interactables.list().flatMap((other) => {
         const spot = other !== it && (!only || only(other)) ? standing(other) : null;
-        return spot ? [ballOf(other, spot)] : [];
+        if (spot) return [ballOf(other, spot)];
+        // Gotchii on the pillow stands on no square, and is in the way of the eye all the same.
+        if (other === it || other.kind !== 'gotchii' || !other.slot || (only && !only(other)) || game.slots.hosts(other).some((host) => host === it || host.heldBy.length)) return [];
+        other.pickCenter(front);
+        return [{ x: front.x, y: front.y, z: front.z, r: other.pickRadius }];
       });
       for (const place of also ?? []) others.push(ballOf(place.it, place.spot));
       let best = null;

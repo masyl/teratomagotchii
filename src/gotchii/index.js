@@ -75,6 +75,9 @@ export function createGotchii(game) {
   let gasp = 0;
   let chewing = 0; // seconds left
   let spread = 1;
+  let flat = 0; // pressed down from above
+  let pressedNow = false; // in this frame
+  let seated = false; // at rest in the slot he is in
   const comfort = createComfort(game);
   const blink = [{ at: 2.4, t: -1 }, { at: 2.5, t: -1 }];
   let twitchAt = 9;
@@ -91,6 +94,9 @@ export function createGotchii(game) {
   const leaning = new THREE.Quaternion();
   const tilt = new THREE.Euler();
   const swell = new THREE.Vector3();
+  const seatMatrix = new THREE.Matrix4();
+  const seat = new THREE.Vector3();
+  const seatTurn = new THREE.Quaternion();
   const localRay = new THREE.Ray();
   const topRay = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
   const ball = new THREE.Sphere(new THREE.Vector3(), RADIUS);
@@ -143,6 +149,9 @@ export function createGotchii(game) {
     footprint: { half: [7.6, 7.6], round: true, middle: REST_HEIGHT },
     /** Where he sits, or is on his way to (ARCHITECTURE §8.1). */
     spot: null,
+    /** The slot of another thing he sits in, instead of a spot (§8.2). */
+    slot: null,
+    fits: [{ slot: 'pillow.seat', where: ['side'], at: [0, REST_HEIGHT + 0.3, 0] }],
     /** What may lie over him, while he is right side out: on the top of his head, as he is squashed now (§8.2). */
     slots: {
       top: { open: () => !flipped && !turning() && !game.slots.guest('gotchii.cover') },
@@ -160,6 +169,22 @@ export function createGotchii(game) {
       it.surfacePoint(topRay, q);
       return target.copy(object.matrixWorld).setPosition(q);
     },
+    /** Height of the top of him now, with what lies there, world. */
+    crown: () => object.position.y + shape.offsetY + shape.scale.y * RADIUS + (comfort.hidden || game.slots.guest('gotchii.top') ? 0.7 : 0),
+    /** His bare shape at rest, to draw the outline of the place where he would sit. */
+    ghost: () => new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS, 2).scale(1, 0.95, 1)),
+    /** On it now, at rest. */
+    sitOn(slot) {
+      Object.assign(it, { slot, spot: null });
+      seated = true;
+      speed = 0;
+      falling = false;
+      gotchii.ride();
+      lastPosition.copy(object.position);
+      velocity.set(0, 0, 0);
+    },
+    /** What he sat on is gone: onto the table beside it. */
+    stepOff: () => leave(),
     /** How he is stretched now, 1 at rest: what covers him follows. */
     swell: () => swell.set(shape.scale.x, (shape.scale.y * RADIUS + shape.offsetY + REST_HEIGHT) / (RADIUS + REST_HEIGHT), shape.scale.z),
     /** What covered him was whisked off. */
@@ -178,6 +203,8 @@ export function createGotchii(game) {
     touch: { poke: true, stroke: true, press: true },
 
     onGrab() {
+      it.slot = null;
+      seated = false;
       roll = null;
       shape.tall.v += CARE.reactions.grab.kick;
       gasp = Math.max(gasp, 0.4);
@@ -188,7 +215,14 @@ export function createGotchii(game) {
       spread = 1;
       falling = true;
       moved = true;
-      it.spot = spot ?? placement.find(it, object.position) ?? { x: 0, z: 0, yaw: 0, ...it.spot };
+      // No room on the table: on what he can sit on.
+      const place = spot ?? placement.find(it, object.position);
+      const slot = place ? place.slot : it.fits.find((fit) => game.slots.open(it, fit.slot))?.slot;
+      if (slot) {
+        Object.assign(it, { slot, spot: null });
+        return;
+      }
+      it.spot = place ?? { x: 0, z: 0, yaw: 0, ...it.spot };
       hops = placement.crosses(it, object.position, it.spot);
     },
     onHeld(hold) {
@@ -250,6 +284,23 @@ export function createGotchii(game) {
     /** All of him is under something: a blanket. */
     get hidden() {
       return comfort.hidden;
+    },
+    /** Hidden on the pillow: the blanket makes a nest there. */
+    get nested() {
+      return comfort.nested;
+    },
+    /** Where the thing he sits on is now. */
+    ride() {
+      if (!it.slot || !seated || held() || !game.slots.hostOf(it)) return;
+      game.slots.matrix(it, it.slot, seatMatrix).decompose(object.position, object.quaternion, p);
+      object.updateMatrixWorld(true);
+    },
+    /** Pressed down from above in this frame, `strength` 0..1; he springs back when it stops. `hard`: too long, too hard. */
+    squash({ strength, hard = false, by, dt }) {
+      if (!pressedNow && flat < 0.05) events.emit('felt', { how: 'squash' });
+      pressedNow = true;
+      flat = (strength * CARE.reactions.squash[hard ? 'hard' : 'gentle']) / CARE.reactions.squash.gentle;
+      if (hard) for (const [state, rate] of Object.entries(CARE.comfort.tooHard)) gotchii.soothe({ state, amount: rate * dt, by });
     },
     center(target = new THREE.Vector3()) {
       return target.set(0, shape.offsetY, 0).applyQuaternion(object.quaternion).add(object.position);
@@ -360,7 +411,7 @@ export function createGotchii(game) {
     },
     /** He rolls toward (x, z), to the nearest free place that he has a clear way to, once around → whether he does. Not in a hand, inside-out, under something, or over things. */
     rollTo({ x, z }) {
-      if (held() || falling || roll || flipped || turning() || game.slots.guest('gotchii.top') || comfort.hidden) return false;
+      if (held() || falling || it.slot || roll || flipped || turning() || game.slots.guest('gotchii.top') || comfort.hidden) return false;
       const from = object.position;
       const { speed: pace, least, around } = CARE.reactions.roll;
       // As near as the way is free: no place, or something on the way, and he stops before it.
@@ -412,8 +463,47 @@ export function createGotchii(game) {
     },
   };
 
+  /** Onto the table, over what he sat on. */
+  function leave() {
+    Object.assign(it, { slot: null, spot: placement.find(it, object.position) ?? { x: 0, z: 0, yaw: 0 } });
+    seated = false;
+    falling = hops = moved = true;
+  }
+
+  /** Into the slot he is in: over it first, then down; from then on he goes where it goes. */
+  function sitDown(dt) {
+    const at = object.position;
+    game.slots.matrix(it, it.slot, seatMatrix).decompose(seat, seatTurn, p);
+    if (seated) at.copy(seat);
+    else {
+      at.x = damp(at.x, seat.x, SLIDE, dt);
+      at.z = damp(at.z, seat.z, SLIDE, dt);
+      if (Math.hypot(at.x - seat.x, at.z - seat.z) > 1.5) {
+        speed = 0;
+        at.y = Math.max(at.y, damp(at.y, seat.y + HOP / 2, 2 * SLIDE, dt));
+      } else {
+        speed += GRAVITY * dt;
+        at.y = Math.max(seat.y, at.y - speed * dt);
+        if (at.y === seat.y) {
+          if (falling) land();
+          speed = 0;
+          seated = Math.hypot(at.x - seat.x, at.z - seat.z) < 0.05;
+        }
+      }
+    }
+    object.quaternion.slerp(seatTurn, seated ? 1 : 1 - Math.exp(-7 * dt));
+    resting = at.y <= seat.y + 1e-3;
+    shape.floor = resting ? -REST_HEIGHT : -Infinity;
+    if (dt > 0) velocity.lerp(p.subVectors(at, lastPosition).divideScalar(dt), 1 - Math.exp(-20 * dt));
+    lastPosition.copy(at);
+  }
+
   /** Held by two hands, falling, or sitting. */
   function move(dt) {
+    if (it.slot && !held()) {
+      if (game.slots.hostOf(it)) return sitDown(dt);
+      leave();
+    }
     const at = object.position;
     if (roll) return rollOver(dt);
     let far = 0;
@@ -514,6 +604,17 @@ export function createGotchii(game) {
     gasp = damp(gasp, 0, 4, dt);
     chewing = Math.max(0, chewing - dt);
     lean.multiplyScalar(Math.exp(-3 * dt));
+    if (pressedNow) pressing = Math.max(pressing, 0.6);
+    else if (flat > 0) {
+      // Let go: up again, and past it.
+      if (flat > 0.3) {
+        shape.tall.v += CARE.reactions.squash.spring * flat;
+        gasp = 1;
+        events.emit('felt', { how: 'spring', strength: clamp(flat) });
+      }
+      flat = 0;
+    }
+    pressedNow = false;
 
     comfort.update(dt, gotchii.soothe);
     const ease = Math.max(calm, comfort.settled);
@@ -532,7 +633,7 @@ export function createGotchii(game) {
     }
 
     const { goal } = shape;
-    goal.tall = 1 + (held() ? grab.droop : 0) - press.flatten * pressing + wave * (still ? 0.03 : 0.008);
+    goal.tall = 1 + (held() ? grab.droop : 0) - (flat ? CARE.reactions.squash.gentle * flat : press.flatten * pressing) + wave * (still ? 0.03 : 0.008);
     goal.wide = held() ? clamp((spread * it.grab.width) / (2 * RADIUS), grip.min, grip.max) : 1;
     goal.leanX = clamp(-velocity.x * 0.006, -0.3, 0.3) + lean.x;
     goal.leanZ = clamp(-velocity.z * 0.006, -0.3, 0.3) + lean.z;
@@ -603,6 +704,8 @@ export function createGotchii(game) {
   function sit(spot) {
     roll = null;
     it.spot = { x: spot.x, z: spot.z, yaw: 0 };
+    it.slot = null;
+    seated = false;
     object.position.set(spot.x, (scenes.current.supportAt(spot.x, spot.z) ?? 0) + REST_HEIGHT, spot.z);
     object.quaternion.identity();
     lastPosition.copy(object.position);
@@ -626,9 +729,9 @@ export function createGotchii(game) {
     version: 1,
     save() {
       // Never moved: his place may be another one on another screen.
-      const { x, z } = held() ? object.position : it.spot;
-      const spot = held() || moved ? [x, z] : null;
-      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot };
+      const { x, z } = held() || it.slot ? object.position : it.spot;
+      const spot = held() || it.slot || moved ? [x, z] : null;
+      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot, ...(it.slot && { slot: it.slot }) };
     },
     load(data) {
       const states = Object.fromEntries(STATES.map((name) => [name, data.care[name]]));
@@ -639,6 +742,11 @@ export function createGotchii(game) {
       if (!data.spot) return spawn();
       sit(alone({ x: data.spot[0], z: data.spot[1] }));
       moved = true;
+      // What he sits on is loaded after him; when it is not there, he steps off it in the next frame.
+      if (it.fits.some((fit) => fit.slot === data.slot)) {
+        Object.assign(it, { slot: data.slot, spot: null });
+        seated = true;
+      }
     },
   });
   gotchii.update(0);
