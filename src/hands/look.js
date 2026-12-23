@@ -127,7 +127,7 @@ export function createHandLook(game) {
   const front = { left: makeFront(), right: makeFront() };
   const ofSide = (side) => ({ ...material, ...front[side], uDepthBias: bias[side], uSide: { value: side === 'left' ? 1 : 2 } });
 
-  return {
+  const look = {
     chunk,
     params,
     get forearms() {
@@ -180,4 +180,30 @@ export function createHandLook(game) {
       if (lamp.strength !== undefined) uLampCone.value.z = lamp.strength;
     },
   };
+
+  // While a close-up is open the hands are in its light (ARCHITECTURE §10.2); what the room's becomes meanwhile is kept for later.
+  const shine = look.setLight;
+  const { uWristFade, ...lit } = material;
+  const LIT = [...Object.values(lit), u.uHandTint, u.uHandLampTint];
+  let roomLight = null;
+  const lightNow = () => ({ values: LIT.map(({ value }) => value.clone?.() ?? value), room });
+  const putLight = ({ values, room: brightness }) => {
+    LIT.forEach((uniform, i) => (uniform.value.copy ? uniform.value.copy(values[i]) : (uniform.value = values[i])));
+    params.room = brightness;
+  };
+  look.setLight = (light) => {
+    if (!roomLight) return shine(light);
+    const own = lightNow();
+    putLight(roomLight);
+    shine(light);
+    roomLight = lightNow();
+    putLight(own);
+  };
+  /** The light of a close-up, as for setLight, or null: the room's again. */
+  look.setCloseupLight = (light) => {
+    if (roomLight) putLight(roomLight);
+    roomLight = light ? lightNow() : null;
+    if (light) shine(light);
+  };
+  return look;
 }

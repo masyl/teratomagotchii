@@ -60,11 +60,11 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `update=0|1` (auto-update),
-`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>` (the desk radio), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
 skin, forearms, lamp, bulb, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb` (default true), `sound` (a list of
-ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station` (what the address says of the radio, else undefined), `spawn` (a list, or undefined), `stub`, `only`
+ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station`, `dial`, `radiovolume` (what the address says of the radio, else undefined), `closeup` (an id, or undefined), `spawn` (a list, or undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
@@ -95,7 +95,7 @@ then leaves the address, what is played from there replaces the saved state, and
 - **Left hand**: the rig hangs under a group with `scale.x = -1` placed at the world origin (mirror
   across the world YZ plane). `Hand` hides this: its API takes and returns true world coordinates.
 - **Layers** (`src/render/layers.js`): `WORLD_LAYER = 0` (room, objects, Gotchii), `HANDS_LAYER = 1`
-  (hands and forearms), `MARK_LAYER = 2` (what gets the outline, only while its silhouette is drawn). Everything lives in one `THREE.Scene`, `game.world`.
+  (hands and forearms), `MARK_LAYER = 2` (what gets the outline, only while its silhouette is drawn), `CLOSEUP_LAYER = 3` (an open close-up, §10.2). Everything lives in one `THREE.Scene`, `game.world`.
 - **Colours** are authored as sRGB hex strings. Shared named colours are in `src/palette.js`. Colour
   uniforms of a look chunk work on display colour: make them with `displayColor(hex)` (same file); a
   plain `new THREE.Color(hex)` is linear.
@@ -135,6 +135,7 @@ then leaves the address, what is played from there replaces the saved state, and
 | `vision` | package `vision` | §11 |
 | `sound` | package `sound` | §11 |
 | `hud` | package `hud` | §11 |
+| `closeups` | `src/closeups/index.js` | one object from close by, §10.2 |
 | `debug`, `state()`, `ready`, `loaded` | `src/core/debug.js` | §13 |
 
 A factory may read the fields created before it. Anything created after it is read lazily (inside
@@ -186,9 +187,9 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits (on the table, or `slot`: on the pillow), `heat` (how warm his skin is, §9.7) | database |
 | `objects`: where each one lies and its turn, or the slot it is in, its flags (`wet`, `loaded`), what is left in the sponge; which ones are tried on the desk (§9.5) | database |
 | `scene`: the id of the current scene | database |
-| `radio`: on or off, and the station | database |
+| `radio`: on or off, where the dial stands, its volume | database |
 | language, vision, mode, density, skin, forearms, lamp, bulb, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
-| the hands and what they hold, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
+| the hands and what they hold, an open close-up, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
 What is held is saved as lying at the free place nearest to where it is, what is falling as lying where it goes. What is loaded goes through
 placement (§8.1), so a save in which things lie on each other is sorted out; a slot that is unknown, shut or taken means the nearest free place. A thing that was never moved is saved
@@ -197,8 +198,8 @@ as such, and starts from the scene's spawn, which depends on the shape of the wi
 **Resets** (`src/core/reset.js`; the HUD's Reset menu, §11). Each acts at once and saves.
 
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn; things that lie there move to the nearest free place.
-- `reset.scene()`: `objects.reset()`, `scenes.reset()`, `sound.reset()`. Every object back at its place in its first state
-  (the hands let them go), the room's lights lit, the view to the front, all ambiences off, the radio off and at its first station, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
+- `reset.scene()`: `closeups.reset()` (an open one closes at once), `objects.reset()`, `scenes.reset()`, `sound.reset()`. Every object back at its place in its first state
+  (the hands let them go), the room's lights lit, the view to the front, all ambiences off, the radio off, at its first station and its first volume, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
 - Neither touches language, vision, mode, density, skin, forearms, auto-update or the drawn grid.
 
 **The rule: what a package adds to its state joins its `reset()`**, and a new package that is part of the scene is called from
@@ -229,7 +230,7 @@ updater.check()    // ask now
 1. `controls.update(dt)`: sample the hand sources, decide verbs, set each hand's aim and pose.
 2. `hands.left.update(dt)`, `hands.right.update(dt)`: follow, blend the pose, skin, place the forearm.
 3. `controls.lateUpdate(dt)`: keep the hands out of things (§7.5), move held interactables onto the grip frames, call `onHeld`.
-4. `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), the outline's targets (`src/world/outline.js`), the drawn grid (`src/world/grid.js`), `scenes.update(dt)`, `vision.update(dt)`, `sound.update(dt)`, `hud.update(dt)`.
+4. `closeups.update(dt)`, then with the room's view of the camera (§10.2): `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), the outline's targets (`src/world/outline.js`), the drawn grid (`src/world/grid.js`), `scenes.update(dt)`, `vision.update(dt)`, `sound.update(dt)`. Last `hud.update(dt)`.
 5. `pipeline.render()`.
 
 `time.advance(s)` runs steps 1–4 `s / step` times, then renders once (deterministic checks). Every
@@ -248,7 +249,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `forearms` | `{ on }` | look |
 | `light` | `{ name, on }`: a light of the room (`bulb`, `lamp`) was switched | room |
 | `lamp` | `{ on }`: the same for the desk lamp alone, right after its `light` | room |
-| `radio` | `{ on, station }` | sound |
+| `radio` | `{ on, station, dial, volume }` | sound |
 | `sound` | `{ active, effects, footsteps, volume }` (footsteps: on or off) | sound |
 | `scene` | `{ id }` | scenes |
 | `mode` | `{ mode, forced, reason }` | controls |
@@ -268,9 +269,12 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `update` | `{ version }`: the page is about to reload for it | updater |
 | `vision` | `{ mode }` | vision |
 | `renderer` | `{ id }` | pipeline (§15) |
+| `closeup:open`, `closeup:close` | `{ id }`; closed: the panel is gone and the hands are back in the room | closeups |
+| `closeup:use` | `{ id, part, how: 'press' \| 'tick' }`: a part was pressed, or one that turns went past a notch | closeups |
 
 **Keys**: `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
-`V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `R` reset menu, `L` switch language, `H` debug panel, `Esc` close a popover (hud). No other package binds keys.
+`V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `R` reset menu, `L` switch language, `H` debug panel, `Esc` close a popover (hud). While a close-up is open, `Esc` closes it (an open popover goes first), `←` `→` go from part to part,
+`↑` `↓` turn or press the part, and `F` or `Space` act on it (closeups, §10.2). No other package binds keys.
 **Right click** on the scene: cycle mode, as `Tab` (controls).
 
 ## 5. Render pipeline
@@ -281,7 +285,8 @@ full-screen composite. The canvas fills the window and is shown with `image-rend
 ```
 CSS size (w, h)
   res = floor(css / pixel.size)                 canvas drawing buffer = every target
-pass 1  WORLD_LAYER → tScene (RGBA8, linear) + tSceneDepth (DepthTexture)
+pass 0  WORLD_LAYER → tBack + tBackDepth, seen by `pipeline.backdrop.camera`; only while a close-up is open (§10.2)
+pass 1  WORLD_LAYER (with a close-up open: CLOSEUP_LAYER) → tScene (RGBA8, linear) + tSceneDepth (DepthTexture)
 pass 2  HANDS_LAYER → tHands (RGBA half-float, own depth buffer, cleared to 0)
 pass 3  MARK_LAYER  → tMarks (RGBA half-float, own depth buffer, cleared to 0); only while a thing is outlined
 pass 4  composite to the canvas: scene look → outline → hands over it → vision → fade
@@ -324,18 +329,19 @@ therefore always cover it, and the vision.
 **Composite shader.** The foundation's shader provides, before the chunks:
 
 ```glsl
-uniform sampler2D tScene, tSceneDepth, tHands, tMarks;
+uniform sampler2D tScene, tSceneDepth, tHands, tMarks, tBack, tBackDepth;
 uniform vec2 uRes;  uniform float uNear, uFar, uTime;
 float bayer4(vec2 p);              // 4×4 ordered-dither threshold, 1/32..31/32, p in whole pixels
 float luma(vec3 c);
 vec4  handTexel(vec2 px);          // tHands at a pixel, vec4(0) outside the target
 float sceneDepthAt(vec2 px);       // linear scene depth (cm) at a pixel; uFar where nothing is drawn
+vec3  worldLook(vec2 px, float depth);   // tScene through sceneLook; past an open close-up, tBack through it, dimmed
 ```
 
 `px` is in whole pixels from the bottom left, the same for the world and the hands (`floor(gl_FragCoord.xy)`). The shader is
 GLSL 3 (`texelFetch`, `out`). The chunk tests the hand's depth itself (`handLook` gets `sceneDepth`).
 Names already taken in the shader, besides the ones above: `toDisplay`, `outColor`,
-`uFade`, `uFadeColor`, `uMarkColor`, `uMarkStrength`, `markTexel`, `markOutline`; the three chunks share one shader, so prefix your own helpers (`scene…`,
+`uFade`, `uFadeColor`, `uMarkColor`, `uMarkStrength`, `markTexel`, `markOutline`, `uBack`, `uBackDim`; the three chunks share one shader, so prefix your own helpers (`scene…`,
 `hand…`, `vision…`). It calls three functions, each supplied by one package as a **look chunk**:
 
 ```glsl
@@ -344,7 +350,7 @@ vec4 handLook(vec2 px, float sceneDepth);                  // package look; rgb 
 vec3 visionLook(vec3 color);                               // package vision
 ```
 
-`main()`: `c = sceneLook(toDisplay(scene), px, depth); if (markOutline(px, depth)) c = mix(c, uMarkColor, uMarkStrength); h = handLook(px, depth); c = mix(c, h.rgb,
+`main()`: `c = worldLook(px, depth); if (markOutline(px, depth)) c = mix(c, uMarkColor, uMarkStrength); h = handLook(px, depth); c = mix(c, h.rgb,
 h.a); c = visionLook(c); c = mix(c, uFadeColor, uFade);`. A chunk is a plain object
 `{ uniforms: { uName: { value } }, glsl: '…' }`; the pipeline merges the uniform objects by
 reference, so the owner changes `.value` at any time. Uniform names are prefixed `uScene…`,
@@ -355,7 +361,8 @@ reference, so the owner changes `.value` at any time. Uniform names are prefixed
 `pixel` (`{ step, size }`: the index and its CSS px per pixel), `setDensity(step)` (index 0..4, an unknown
 one is ignored; emits `pixel`, persists), `cycleDensity()` (goes around),
 `sizes` (`{ css, hand, scene }` as `[w, h]`; `hand` and `scene` are always equal), `setFade(amount, color = '#000000')`,
-`marked` (the outlined things' `object3D`s, written by `src/world/outline.js` only).
+`marked` (the outlined things' `object3D`s, written by `src/world/outline.js` only),
+`backdrop` (null, or `{ camera, dim }`: the room behind an open close-up, written by `src/closeups/index.js` only).
 
 **The hint** is the same line, around the place where what a hand holds would end up, when that is not the free table: a slot, or
 the place beside a thing (§8.2). `outline.js` keeps a second body of each thing that needs one (`def.build()`, on no layer, so
@@ -395,7 +402,7 @@ hand.state()                   // { side, pose, grasp, aim: [x,y,z], wrist: [x,y
 `setPose` with the pose object already set does nothing, so it may be called every frame (keep the
 object, do not build a new one each time); it also throws on an unknown hotspot marker, and `setJoints`
 on an unknown joint. While a pose blends, the hotspot glides from the old marker
-to the new one. The first `update` snaps. `aim` in `state()` is the point asked for, not the smoothed one.
+to the new one. The first `update` snaps, and so does the next one after `cut()`: the hand appears where it is asked to be. `aim` in `state()` is the point asked for, not the smoothed one.
 
 The hand follows its aim with an exponential approach (`CONFIG.hand.follow`, 1/s). Each update:
 blend the pose (`src/hands/HandPoser.js`: slerp of facing and joints with a spring ease, then grasp,
@@ -448,6 +455,7 @@ The forearm's `update` writes that front to uniforms the hand and its wrist shar
 `uWristFront`). The fade is in the hand, not on the screen: a hand at the edge of the screen is simply cut by it.
 `handMaterial.js` has its own copy of the composite's `bayer4` table: keep them the same.
 `setLight` takes any part of its argument and uses only the hue of each `tint`. `scenes` calls it on scene entry.
+`setCloseupLight(light | null)` puts the hands in the light of a close-up, same argument; what `setLight` is told meanwhile counts from `null` on.
 The scene's three.js lights do not reach the hands: `lamp` is the one light with a place. It is a cone from
 `position` toward `target` (world, cm), `angle` its half angle in degrees, `penumbra` the soft part of it (0..1),
 `strength` 0 (the default: no lamp) to 1. A dark skin loses less to `room`
@@ -548,7 +556,7 @@ free spot, or on a thing it has no use for, puts it down at the nearest free pla
 | hand free, press on a `touch` interactable, short and still (< 0.25 s) | `onPoke`; pose `poke` |
 | same, moving more than 1.5 cm | `onStroke` every frame; pose `flat` |
 | same, still for more than 0.35 s | `onPress` every frame; pose `flat` |
-| press on a fixture (the lamp, the radio or its dial) with a free hand | `onPoke` when the press ends, however long; pose `poke` |
+| press on a fixture (the lamp, the radio) with a free hand | `onPoke` when the press ends, however long; pose `poke` |
 | press on a fixture, no hand free | nothing; what is held stays in the hand |
 
 **Target.** `GrabSystem.decide(group, spot)` is the one place that says what a press would do: `press` carries
@@ -563,7 +571,7 @@ How the build settles what the table leaves open:
 
 - **Gotchii is both touchable and grabbable.** With one hand a press always touches him. In `both` mode
   with both hands free, a tap lifts him, a moving press strokes and a long one presses, with both hands.
-- **A fixture** (`kind: 'fixture'`, §8: the lamp, the radio, its dial) is touched by one finger: in `both` mode by the nearer free hand, which
+- **A fixture** (`kind: 'fixture'`, §8: the lamp, the radio) is touched by one finger: in `both` mode by the nearer free hand, which
   alone has it as its target. No tool works on it. With a thing in one hand and both driven, the free one touches it.
 - A press released before a verb was chosen (under 0.35 s, still) is a poke.
 - **A tool in the hand** (one hand, or a towel between two): a press on Gotchii, or on the thing it `takes`
@@ -622,7 +630,7 @@ In `controls.lateUpdate`, after the hands followed their aims and before what th
 `game.interactables`: `add(it)` (a known id throws; `heldBy` and `pickCenter` get defaults),
 `remove(id)`, `get(id)`, `list()`, `pick(ray, filter?) → { it, point, distance } | null` (nearest pick
 sphere hit; `filter(it)` false skips one: a held thing sits under the pointer, so the grab system skips
-it). Gotchii, every care object, the desk lamp, the radio and its dial register one. Only the
+it). Gotchii, every care object, the desk lamp and the radio register one. Only the
 grab system calls the callbacks.
 
 ```js
@@ -978,11 +986,10 @@ It is the room's light `lamp` (§10.1). The lamp is the interactable `lamp`, a f
 its pick sphere is the head (6 cm), its `object3D` the whole lamp (so the outline goes around all of it), and `onPoke`
 turns it on or off. The
 light ends 62 cm from the lamp, because nothing casts shadows and it would light the floor through the table.
-**The radio** (`radio` in `defs/deskProps.js`) stands against the back wall, to the right. It is two fixtures: `radio`, the whole of it, whose `onPoke`
-turns it on or off, and `radio-dial`, the plate with the scale and the tuning knob, whose `onPoke` goes to the next station. The dial's pick
-sphere stands in front of the case's, so a press finds the one it is over. The scene only shows the radio:
+**The radio** (`radio` in `defs/deskProps.js`) stands against the back wall, to the right. It is the fixture `radio`, whose touch opens its close-up
+(§10.2); it has no `onPoke`. The scene only shows the radio:
 its state is `game.sound.radio` (§11), which `scenes.update` reads each frame for the lit scale, the small lamp, the needle and the knob.
-All three fixtures are in `scenes.current.fixtures`, and leave with the scene.
+Both fixtures are in `scenes.current.fixtures`, and leave with the scene.
 Scene lights are ordinary three.js lights inside the group; world materials come from
 `worldMaterial()` (§12), so Gotchii and the objects are lit by the scene. The **scene look** chunk
 posterises brightness to 9 steps with an ordered dither on pixels (near black it is raised with grey, so
@@ -1056,6 +1063,73 @@ corners are dark because they are far from the bulb, and the end with the bed mo
 
 **The rule for what is added to the room**: a new thing on a wall gets a spot in `SPOTS` (`plan.js`), one on the floor an entry in `FURNITURE`; `scripts/check-room.mjs` checks both.
 
+### 10.2 Close-ups (`src/closeups/`)
+
+A scene for one object: a panel over about 80 % of the picture, where the hands work on it in finer detail. The room stays around it, dimmed, and goes on.
+Gotchii is not in it.
+
+```js
+closeups.register(def)      // below; the ones in `DEFS` (index.js) are there from the start; a known id throws
+closeups.list()             // ids
+closeups.open(id)           // what is held is put down first → false: unknown, one is open already, or no room for what is held
+closeups.close({ now })     // the panel goes down; now: at once
+closeups.current            // null, or { id, def, parts }; until the panel is gone
+closeups.reset()            // close at once: part of the scene's reset
+closeups.at(partId)         // the middle of a part, world [x, y, z], for the checks (debug.screenOf)
+closeups.opening            // the opening of the panel, CSS px { left, top, width, height }, or null
+```
+
+It opens by a touch of the thing in the room that `def.touch` names (the event `touch`), and closes by its close button
+(`data-ui="closeup-close"`), by a tap that begins and ends outside the panel (it does nothing in the room), by `Esc`, by a cut and by the scene's reset.
+It is not saved: after a reload the room is there.
+
+**A definition** (`defs/<id>.js`, added to `DEFS` in `index.js`):
+
+```js
+{ id: 'radio',
+  touch: 'radio',                                   // the interactable whose touch opens it
+  size: { wide: [50, 32], narrow: [28.5, 45] },     // cm, the object with all that belongs to it, in each layout; the panel
+                                                    //   shows at least that much, in the middle
+  wall: '#5b5479',                                  // the sides of the box
+  back: () => texture, backCm: 0.7,                 // its back wall, 8 cm behind the frame; cm per texel
+  shelf: () => texture,                             // optional: the board under the object
+  light: { sky, ground, ambient, lamp, from, strength, hands },   // optional, any part of DEFAULT_LIGHT (stage.js); hands: as handLook.setLight
+  build({ game, narrow }) → { group, parts, update(dt) },          // narrow: the upright layout, under 0.9 wide for 1 high
+  says(game, partId) → text }                       // the line in the corner; partId: the part a hand is on, or null
+```
+
+`build` is called at each opening, and again when the window changes between the layouts, so it keeps no state: a part changes the state's owner
+(`game.sound.radio`, …), and `update` shows what is there. The object is built around the origin, x to the right, y up, z to the eye: the frame
+is at z = 0, the front of the object a little behind it, and knobs may stick out by some 2 cm. All it makes is disposed of at the end: share no material or texture with the room.
+
+**A part** is what a finger works on:
+
+```js
+{ id, object3D,            // its own group: a press on any mesh of it is a press on the part; it gets the outline (§5)
+  radius,                  // cm: a pointer beside it still means it, a finger from further away than a mouse
+  front,                   // cm from its origin to its front, where the finger goes
+  press(side),             // one that is pressed: called when the finger is there
+  // or one that is turned:
+  turn(angle) → moved,     // rad, + clockwise; returns by how much it did turn (0 at its end)
+  detent,                  // rad between two notches (`closeup:use`, how: 'tick')
+  grasp,                   // how far the fingers close around it, 0..1
+  release(),               // optional: let go of
+  act() }                  // optional: what `F` and `Space` do
+```
+
+**The hands** (`hands.js`). `controls.update` hands its groups (§7.4) to `closeups.drive` while one is open, so the modes, two fingers for two hands, and scripts
+are as in the room; `GrabSystem.stand` keeps the room's own verbs quiet. A press on a part to press sends the index finger there. A part to turn is held for as long as the press lasts: the first
+0.6 cm say whether the pointer goes around it, or straight (right and up are clockwise). The wheel turns the part under the pointer. In `both` mode the nearer hand works and the
+other waits aside. A hand that nobody drives rests at the lower edge. A press while the panel still comes up waits until it is there. Poses: `CLOSEUP_POSES`, the game's own, turned for an eye that looks straight ahead.
+
+**How it is drawn.** The panel is a real box at `STAGE` (stage.js), 10 m away from the room (z = −1000), on `CLOSEUP_LAYER`, with its own lights: a light reaches only what is
+drawn with a layer it is on. While one is open **`game.camera` is in front of the panel**, so rays, hands and forearms work there without knowing. Its place in the room is kept, and `closeups.asRoom(fn)`
+gives it back for the updates of the room's packages (§4), which may move it (a look, a cut), and for the reset of Gotchii. **Whatever reads `game.camera` outside those updates while `closeups.current` is set sees the close-up's view.**
+The pipeline draws the room with `backdrop.camera` (pass 0, §5) and shows it, dimmed by `backdrop.dim`, wherever the panel is not.
+
+**The radio** (`defs/radio.js`): the switch (`power`), the tuning knob (`tuning`: 1.5 turns from one end of the scale to the other; let go near a station, it slips into its place; `F`: the next station) and the
+volume (`volume`: three quarters of a turn). The line names the station, or says that it is between two, or off; with a hand on the volume, how loud.
+
 ## 11. Vision, sound, text and HUD (packages `vision`, `sound` and `hud`)
 
 **Vision** (`src/vision/`): modes in `src/vision/modes.js`, each a 3×3 colour matrix and a
@@ -1092,16 +1166,20 @@ sound.played               // for the checks, real package only: the names of th
 
 A change persists and emits `sound`.
 
-**The radio** (`src/sound/radio/`) is part of the game's state: it is saved in the database (§4), not in the settings. Two
+**The radio** (`src/sound/radio/`) is part of the game's state: it is saved in the database (§4), not in the settings. Its
 URL parameters overrule what was saved until the player changes it, and are not saved.
 
 ```js
 sound.radio.stations       // ids along the dial, in order: 'jazz' (smooth jazz), 'rock', 'bossa' (bossa nova), 'funk', 'lofi' (lo-fi hip hop)
-sound.radio.on, sound.radio.station
+sound.radio.on, sound.radio.dial, sound.radio.volume   // dial: 0..1 along the scale; volume: 0..1, at the start 0.6
+sound.radio.station        // the one the dial is at, or nearest to
+sound.radio.clear          // how clear it comes in: 1 on a station, 0 with only static, soft between
+sound.radio.placeOf(id)    // where a station is along the dial
+sound.radio.setDial(at), sound.radio.setVolume(volume)
 sound.radio.set(on), sound.radio.toggle()
-sound.radio.tune(id), sound.radio.next()   // also while it is off, in silence
-sound.radio.reset()        // off, at the first station
-sound.radio.state()        // { on, station }
+sound.radio.tune(id), sound.radio.next()   // right on a station; also while it is off, in silence
+sound.radio.reset()        // off, right on the first station, the first volume
+sound.radio.state()        // { on, station, dial, volume }
 sound.radio.notes          // for the checks, real package only: the latest notes put on the audio clock,
                            //   { station, t (audio clock, s), inst, midi, long, loud, beat, piece, bpm }
 sound.radio.now(id)        // for the checks, real package only: { piece, bpm, section, bar } that a station broadcasts now
@@ -1116,7 +1194,9 @@ A change emits `radio`. What it plays is made up as it goes, in three layers:
   the chords of `harmony.js` (written in C, varied each time they come back). `styles/index.js` lists the stations.
 - **The band** (`band.js`) plays a note with a few WebAudio nodes, one function per instrument.
 - **The set** (`set.js`) is the recipe of a voice (`createVoice`): the band through a cheap speaker (one channel, squeezed, a little overdriven, without lows and
-  highs, with hiss and mains hum, to the right), and the static while the dial turns. The engine plays it as it plays an ambience.
+  highs, with hiss and mains hum, to the right), and the crackle when a station is chosen by its name. The engine plays it as it plays an ambience.
+- **Between two stations** (`between` in `set.js`) is a second voice, only there while the dial is beside a station: static in gusts, and a whistle that falls as
+  the station comes nearer, while the station itself fades. The knobs move both voices while they play (`wire`).
 
 The seed is another one in every game, so nothing is heard twice. **The stations go on while nobody listens**: their clock is the page's, and a station composes what
 it missed when it is tuned in again (after 10 minutes, it is found in a new piece).
@@ -1159,7 +1239,8 @@ once; one more is dropped, and so is one that could not start within 0.3 s.
 | `blanket.spread` | `grab` with two hands |
 | `gotchii.turn`, `gotchii.pop` | `turn`: rubber that creaks higher and higher, then the end of it |
 | `lamp.on`, `lamp.off` | `touch` of the lamp (a reset that lights it is silent) |
-| `radio.on`, `radio.off`, `radio.dial` | `touch` of the radio, of its dial (from the menu it changes without a click) |
+| `radio.on`, `radio.off`, `radio.dial`, `radio.knob` | `closeup:use` in the radio's close-up: its switch, a notch of the tuning, of the volume (from the menu it changes without a click) |
+| `closeup.open`, `closeup.close` | the events `closeup:open`, `closeup:close` |
 
 **What goes on** has no looping voice: `keep` in `foley.js` plays short sounds that run into each other (every 0.1 s for rubbing,
 0.4 s and then slower for a press or a squeeze) for as long as the events keep coming. So it stops by itself when the hand rests, the
@@ -1173,7 +1254,7 @@ trembles on the surface plays each of its two at most every 0.25 s.
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `sound.*`, `radio.<station>`, `radio.next`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `sound.*`, `radio.<station>`, `radio.next`, `radio.off`, `radio.between`, `closeup.*`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
@@ -1250,6 +1331,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `furniture.js`, `index.js` spots and lights) |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
+| `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up) |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 
@@ -1276,7 +1358,7 @@ game.ready                   // Promise resolved after the first rendered frame
 game.loaded                  // { scene: 'real' | 'stub' | 'fallback', … }
 game.state()                 // one JSON snapshot: { version, loaded, lang, vision, pixel: { step, size },
                              //   renderer: { id, dither, fine, texels: [group…] },
-                             //   skin: { tone, hex }, forearms, lamp, lights: room.lights.state(), sound: sound.state(), radio: sound.radio.state(), scene, controls: controls.state(),
+                             //   skin: { tone, hex }, forearms, lamp, lights: room.lights.state(), sound: sound.state(), radio: sound.radio.state(), scene, closeup (the open one's id, or null), controls: controls.state(),
                              //   hands: { left: hand.state(), right: hand.state() }, gotchii: gotchii.state(),
                              //   objects: objects.state() }
 game.time.pause(), game.time.resume(), game.time.advance(seconds)
@@ -1323,8 +1405,7 @@ the first use.
 **Which things** (`things.js`), worked out in every frame from `game.interactables`, so a new object or scene needs to
 know nothing of this: every interactable gets a grid by itself, except a `fixture`, which does not move and gets one only with
 `ownGrid: true` (the radio). Drawn with the room instead, on the screen's grid as in the classic renderer: what says `ownGrid: false`, has
-a transparent or custom-shader material, sprites, lines, points or a light in it, or comes after the 25th. A thing inside another (the radio's
-dial) is part of that one. Whatever is no interactable (the room, the lamp's light, the drops) is room. `state().on` says where each thing is (`'screen'`: with the room).
+a transparent or custom-shader material, sprites, lines, points or a light in it, or comes after the 25th. A thing inside another is part of that one. Whatever is no interactable (the room, the lamp's light, the drops) is room. `state().on` says where each thing is (`'screen'`: with the room).
 
 **When it fails** (a chunk or a material it reads as text has changed, a shader does not compile), the frame is drawn by the classic renderer, which stays
 on for the session; the console gets one error, so the smoke run and every check fail; the player's choice stays saved.
@@ -1352,10 +1433,11 @@ the first two and one switch for all the texels, the debug panel has all of them
    the anchor falls exactly on a corner of the tile's pixels. Light sources that have a place, and the lamp the hands know (`uLampAt`), step aside with
    it. Tiles are drawn from a throwaway `Scene` whose `children` are the lights and the object: nothing moves in the world.
 3. The silhouette of each outlined thing (§5) goes to a tile too, seen by the camera of the grid the thing is on, so the line is one pixel of
-   that grid (the dial is lined on the radio's; the lamp on the screen's).
+   that grid (the lamp on the screen's).
 4. One pass at CSS resolution (`shader.js`) looks each grid up where its anchor really is, rounded to the CSS px, keeps
    what is nearest, and runs the **unchanged** look chunks with that grid's own pixel numbers. So
-   tones, ordered dither, grain and outlines travel with the thing. The shader is the classic composite
+   tones, ordered dither, grain and outlines travel with the thing. With a close-up open (§10.2) everything but the hands is drawn as in the classic
+   renderer: the panel does not move over the screen, and the room is only its backdrop. The shader is the classic composite
    with `handTexel`, `sceneDepthAt` and `main` replaced as text (`outlined` stands for `markOutline`); it throws when they are no longer found.
 
 **Anchors.** An object: its origin. A hand: `palm_center`, the middle of its picture and the point holds hang

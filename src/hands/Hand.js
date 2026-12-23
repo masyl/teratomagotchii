@@ -96,6 +96,11 @@ export class Hand {
     this._place(0);
   }
 
+  /** The next update puts it where it is asked to be then, as the first one does: for a cut. */
+  cut() {
+    this._fresh = true;
+  }
+
   update(dt) {
     if (this._fresh) this.snap(); // the first frame shows the hand where it was asked to be
     if (dt > 0) {

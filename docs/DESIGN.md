@@ -212,16 +212,16 @@ Do this before your next build/release
 6. **Turning inside-out** creaks like stretched rubber, higher and higher, and ends with a pop. **The lamp** clicks when it is touched, a little lower
    for off than for on.
 7. **The desk radio** takes the place of the cassette player at the back of the desk: a small cream plastic radio that leans on a missing foot, with
-   a bent antenna, tape on a corner and a broken slat. "Rigidy" is read as rickety. Touching its body turns it on or off, touching its dial
-   goes to the next station; both have the outline of any target, neither can be picked up, and a hand that holds something does not work them. It
-   can also be worked from the sound menu. It clicks when it is touched, which follows "Sound effects"; its music does not.
+   a bent antenna, tape on a corner and a broken slat. "Rigidy" is read as rickety. Touching it opens its close-up (part 19);
+   it has the outline of any target, cannot be picked up, and a hand that holds something does not work it. It
+   can also be worked from the sound menu. Its switch and knobs click, which follows "Sound effects"; its music does not.
 8. **The music** is made up while it plays: tempo, key, chords, sections and melody are drawn anew for each piece, and no game is like another. A
    piece lasts two to three minutes and ends; the next one starts after a breath. There is no announcer.
    The five stations, in the order of the dial: smooth jazz, rock, bossa nova, funk, and lo-fi hip hop, which was added as the fifth since the list names four.
-   Between two stations there is a short burst of static with a whistle. Each goes on broadcasting while another one plays, or while the radio is
+   Between two stations there is static with a whistle, and a short burst of it when the sound menu changes the station. Each goes on broadcasting while another one plays, or while the radio is
    off: coming back finds it further on. "Never repeat" is read as: no two stretches of a few bars are the same. A riff or a run of chords does come back
    within a piece, with changes, as in any song.
-9. **It stays as it was left**: on or off, and the station, are saved with the game, and "Reset › Scene" turns it off, at the first station.
+9. **It stays as it was left**: on or off, the station and its volume are saved with the game, and "Reset › Scene" turns it off, at the first station.
    After a reload the music starts again with the first click or key, somewhere in another piece.
 10. **The footsteps.** An adult walks somewhere else in the house: steps come from far away, get louder and clearer, cross from one side to the other, and
    fade away. Sometimes they stop near the door for a few seconds, then go on or turn back; nobody ever comes in. They are thuds
@@ -394,3 +394,25 @@ Decisions taken (all provisional):
 3. **He has no hands**: a stub of him shoots out and hits the buttons, mostly left and right in turn. He looks at it, more or less.
 4. **He plays by himself**, in bouts, and more when the player plays too. It tires him; when he is worn out he leaves it.
 5. **Nobody wins yet**, and the buttons only click: that waits for the console and the small TV.
+
+## 19. Close-ups, and the radio from close by, 2026-12-23
+
+The owner's words (verbatim, from his request of 2026-12-22):
+
+> An object closeup scene typically does not include Gotchii. The hands are there and the hands interact with the object in finer details.
+
+> A more complexe radio should alsos have a closeup
+
+> A closeup scene should be like a modal overlay that covers about 80%
+
+Decisions taken (all provisional):
+
+1. **A box on the wall of the picture.** The panel is a framed shadow box with the object on a shelf inside; the room goes on around it, dimmed. It comes up from below and goes down again.
+2. **Touching the desk radio only opens the close-up.** The switch, the tuning and the volume are there. The sound menu still has the radio and its next station.
+3. **What is in the hands is put down first.** Without room for it, the close-up does not open. With a tool in the hand, a touch of the radio still does nothing.
+4. **"Reset › Scene" closes it**, and puts the radio off, on the first station, at 60 %. After a reload the room is there, not the close-up.
+5. **The tuning knob** goes over the whole scale in one and a half turns. Between the stations there is static with a whistle; let go near one, it slips into place. It can be turned around, or dragged to the side.
+6. **The volume knob** is the radio's own, besides the volume of the game. At the start it is at 60 %, as loud as the radio was before.
+7. **The scale says JAZZ, ROCK, BOSSA, FUNK, LO-FI** in both languages, as printed on the thing itself. The line in the corner is translated.
+8. **On an upright screen** the radio is another, taller layout of the same parts, so that each is large enough for a finger.
+9. **Its sorry state**: tape on a corner, a crooked slat, a bent antenna, a folded paper for the missing foot.

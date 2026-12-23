@@ -9,10 +9,29 @@ export function createSound({ settings, events }) {
   const volume = Number(settings.get('volume'));
   const announce = () => events.emit('sound', { active: [...sound.active], effects: sound.effects, footsteps: footsteps.on, volume: sound.volume });
   const tell = () => events.emit('radio', radio.state());
+  const placeOf = (id) => (STATIONS.indexOf(id) + 0.5) / STATIONS.length;
   const radio = {
     stations: STATIONS,
     on: !!settings.get('radio'),
-    station: STATIONS.includes(settings.get('station')) ? settings.get('station') : STATIONS[0],
+    dial: settings.get('dial') ?? placeOf(STATIONS.includes(settings.get('station')) ? settings.get('station') : STATIONS[0]),
+    volume: settings.get('radiovolume') ?? 0.6,
+    get station() {
+      return STATIONS[Math.min(STATIONS.length - 1, Math.floor(radio.dial * STATIONS.length))];
+    },
+    get clear() {
+      return Math.abs(radio.dial - placeOf(radio.station)) < 0.05 ? 1 : 0;
+    },
+    placeOf,
+    setDial(at) {
+      if (!Number.isFinite(at) || clamp(at) === radio.dial) return;
+      radio.dial = clamp(at);
+      tell();
+    },
+    setVolume(v) {
+      if (!Number.isFinite(v) || clamp(v) === radio.volume) return;
+      radio.volume = clamp(v);
+      tell();
+    },
     set(on) {
       if (radio.on === !!on) return;
       radio.on = !!on;
@@ -20,16 +39,15 @@ export function createSound({ settings, events }) {
     },
     toggle: () => radio.set(!radio.on),
     tune(id) {
-      if (!STATIONS.includes(id) || radio.station === id) return;
-      radio.station = id;
-      tell();
+      if (STATIONS.includes(id)) radio.setDial(placeOf(id));
     },
     next: () => radio.tune(STATIONS[(STATIONS.indexOf(radio.station) + 1) % STATIONS.length]),
     reset() {
       radio.set(false);
       radio.tune(STATIONS[0]);
+      radio.setVolume(0.6);
     },
-    state: () => ({ on: radio.on, station: radio.station }),
+    state: () => ({ on: radio.on, station: radio.station, dial: radio.dial, volume: radio.volume }),
   };
   const footsteps = {
     on: !!settings.get('footsteps'),

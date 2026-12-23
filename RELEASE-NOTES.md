@@ -8,6 +8,17 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: with Toma's eyes the patches are only darker, or paler on a dark skin, and could be taken for dirt.
 
+## 2026-12-23 · The radio from close by
+
+- Touching the radio on the desk now opens a close-up: a large panel over the room with the radio in it, and your hands on it. The room stays around it, darker, and goes on.
+- A switch turns it on and off, under a finger. The large knob moves the needle along the five stations, with static and a whistle between them. The small knob is the radio's own volume.
+- Turn a knob by going around it, or by dragging to the side; the mouse wheel works too. Let go near a station and it slips into place. In two-hand mode two fingers can turn both knobs at once.
+- With the keys: left and right go from part to part, up and down turn, Space presses (on the large knob: next station).
+- Close it with the cross, with Escape, or with a tap beside it. What you hold is put down when it opens.
+- The game remembers where the dial and the volume stand. "Reset › Scene" switches the radio off, back to the first station and to 60 %. A radio that was on before this update starts switched off, once.
+- The radio no longer switches on by a single touch on the desk. The sound menu still does it.
+
+Known rough edges: the hand covers much of the small knob while it turns it (the line in the corner says how loud it is); at the largest pixel size the names on the scale cannot be read, the line in the corner says them; a very quick tap right after opening can be missed while the panel still slides in. Nobody has heard the static, the whistle or the clicks: they were only measured. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; nobody has tried it on a real phone, nor in Safari or Firefox.
 ## 2026-12-23 · Hot-water bottle
 
 - Toma's own red rubber bottle, for the bed to come. Try it on the desk with `?spawn=bottle`, or with "Objects to try" in the debug panel (H). It goes in one hand or in two.

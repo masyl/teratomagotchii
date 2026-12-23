@@ -20,6 +20,7 @@ import { createOutline } from './world/outline.js';
 import { createPlacement } from './world/placement.js';
 import { createShadows } from './world/shadows.js';
 import { createSlots } from './world/slots.js';
+import { createCloseups } from './closeups/index.js';
 
 /** Boot, package loading with stubs, and the frame loop (ARCHITECTURE §2, §4). */
 
@@ -85,7 +86,9 @@ async function boot(game, canvas) {
   game.sound = await build(game, 'sound');
   game.hud = await build(game, 'hud');
   game.pipeline.compile({ scene: game.scenes.chunk, hand: game.handLook.chunk, vision: game.vision.chunk });
+  game.closeups = createCloseups(game);
   await game.store.restore();
+  if (game.settings.get('closeup')) game.closeups.open(game.settings.get('closeup'));
   new ResizeObserver(() => game.pipeline.resize()).observe(canvas);
 }
 
@@ -95,14 +98,18 @@ function step(dt) {
   game.hands.left.update(dt);
   game.hands.right.update(dt);
   game.controls.lateUpdate(dt);
-  game.objects.update(dt);
-  game.gotchii.update(dt);
-  shadows.update();
-  outline.update();
-  game.grid.update();
-  game.scenes.update(dt);
-  game.vision.update(dt);
-  game.sound.update(dt);
+  game.closeups.update(dt);
+  // The room goes on behind an open close-up, and finds the camera where it left it.
+  game.closeups.asRoom(() => {
+    game.objects.update(dt);
+    game.gotchii.update(dt);
+    shadows.update();
+    outline.update();
+    game.grid.update();
+    game.scenes.update(dt);
+    game.vision.update(dt);
+    game.sound.update(dt);
+  });
   game.hud.update(dt);
 }
 

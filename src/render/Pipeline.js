@@ -3,7 +3,7 @@ import { CONFIG } from '../config.js';
 import { clamp } from '../util/math.js';
 import { assembleComposite, COMPOSITE_VERTEX } from './compositeShader.js';
 import { displayColor } from '../palette.js';
-import { HANDS_LAYER, WORLD_LAYER } from './layers.js';
+import { CLOSEUP_LAYER, HANDS_LAYER, WORLD_LAYER } from './layers.js';
 import { Marks } from './Marks.js';
 
 const nearest = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, colorSpace: THREE.NoColorSpace };
@@ -26,6 +26,9 @@ export class Pipeline {
     this.marks = new Marks(nearest);
     /** The objects of the world that get the outline now: two at most, one per hand. */
     this.marked = [];
+    /** While a close-up is open: { camera, dim }, the view of the room behind it and how much of its light is gone, 0..1 (ARCHITECTURE §10.2). */
+    this.backdrop = null;
+    this.backTarget = new THREE.WebGLRenderTarget(1, 1, { ...nearest, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(1, 1) });
 
     this._uniforms = {
       tScene: { value: this.sceneTarget.texture },
@@ -38,6 +41,10 @@ export class Pipeline {
       uNear: { value: 1 },
       uFar: { value: 1 },
       uTime: { value: 0 },
+      tBack: { value: null },
+      tBackDepth: { value: null },
+      uBack: { value: 0 },
+      uBackDim: { value: 0 },
       uFadeColor: { value: new THREE.Color(0, 0, 0) },
       uFade: { value: 0 },
     };
@@ -94,6 +101,7 @@ export class Pipeline {
     this.renderer.setSize(...res, false);
     this.handsTarget.setSize(...res);
     this.sceneTarget.setSize(...res);
+    this.backTarget.setSize(...res);
     this.marks.target.setSize(...res);
     this._uniforms.uRes.value.set(...res);
     this.camera.aspect = css[0] / css[1];
@@ -106,15 +114,34 @@ export class Pipeline {
     this._uniforms.uFadeColor.value.set(color).convertLinearToSRGB(); // the composite works on display colour
   }
 
+  /** The room, or with a close-up open: the room behind it into its own target, then the close-up. Lights obey the layers too. */
+  _drawWorld() {
+    const { renderer, world, camera, backdrop } = this;
+    renderer.setClearColor(0x000000, 1);
+    this._uniforms.uBack.value = backdrop ? 1 : 0;
+    // Bound only when it is drawn: a depth texture that is read before its target is set up in a new size keeps the old one.
+    this._uniforms.tBack.value = backdrop ? this.backTarget.texture : null;
+    this._uniforms.tBackDepth.value = backdrop ? this.backTarget.depthTexture : null;
+    if (backdrop) {
+      this._uniforms.uBackDim.value = backdrop.dim;
+      backdrop.camera.layers.set(WORLD_LAYER);
+      renderer.setRenderTarget(this.backTarget);
+      renderer.render(world, backdrop.camera);
+    }
+    const { background } = world;
+    if (backdrop) world.background = null;
+    camera.layers.set(backdrop ? CLOSEUP_LAYER : WORLD_LAYER);
+    renderer.setRenderTarget(this.sceneTarget);
+    renderer.render(world, camera);
+    world.background = background;
+  }
+
   render() {
     const { renderer, world, camera } = this;
     const layers = camera.layers.mask;
     const background = world.background;
 
-    camera.layers.set(WORLD_LAYER);
-    renderer.setClearColor(0x000000, 1);
-    renderer.setRenderTarget(this.sceneTarget);
-    renderer.render(world, camera);
+    this._drawWorld();
 
     camera.layers.set(HANDS_LAYER);
     world.background = null; // it would be drawn over the zeros that mean "no hand"
