@@ -361,7 +361,7 @@ Decisions taken (all provisional):
 2. **Held right against him** it goes into him too, from any side.
 3. **What is inside** is a curled dark shape with a few small hard specks. It turns slowly and stretches now and then. What it is, is not said.
 4. **The dark** is the room's: no bulb, no lamp, no daylight. In a lit room the glow is faint. The game has no switch for the bulb on the screen yet.
-5. **Shadow puppets are only begun**: the hand's shadow on the blanket is blots with a few finger edges, not a figure one can recognise.
+5. **Shadow puppets** are figures one can recognise: part 41.3.
 6. **No real shadows**: his shadow in the tent and the hand's shadow on the blanket are painted; a hand throws none on the table, on the wall or on him.
 
 ## 15. The rubber ball, 2026-12-23
@@ -931,6 +931,16 @@ The words of the plan (docs/SCENES.md parts 4 and 5.1) that had no code yet, eac
 
 1. **A finger on the crank stops it**, and the spring keeps what is left. A second touch lets it go on, and winding it does too. The box has no lid, so the crank is the only place.
 2. **The hand that holds the box cannot stop it**: that takes the other hand, or setting the box down.
+
+### 41.3 Shadow puppets
+
+> shadow puppets on the blanket with the free hand
+
+1. **Three figures**: a rabbit, a dog, a cat. The free hand takes the pose by itself in the beam; a click gives the next one. Any other hand in the beam throws the shadow it has.
+2. **It is the hand's real outline**, moving with the fingers, but it falls a little differently than light would: smaller than life, near the middle, and as if the light came from near the player's eyes. Thrown truly it is larger than he is, and a smear.
+3. **The hand stands lower than where the player points**, so that it does not hide the blanket.
+4. **The dog has an eye**, a hole that the hand does not have.
+5. **They talk** while the button is held or the hand moves: ears fold, a jaw drops, and Toma does a whispered voice. Gotchii laughs under the blanket.
 
 ## 42. Lightning and thunder, 2026-12-23
 

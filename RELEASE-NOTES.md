@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Shadow puppets
+
+- Cover Gotchii with the blanket, take the flashlight in one hand, switch it on, and drive the other hand to the bed in front of him. It makes a rabbit, and the rabbit's shadow is on the blanket. Click for a dog, click again for a cat.
+- They talk: hold the button, or move the hand. The ears fold, the jaw drops, there is a small voice, and he laughs under the blanket.
+
+Known rough edges: it wants the dark to look its best, with the lamps off. On a phone the hand takes a lot of the screen and the shadow is small. With both hands driven together there are no figures. The voices are whispers that nobody has heard yet. Not tried with real fingers on a phone.
+
 ## 2026-12-23 · Stopping the music box
 
 - Touch the crank of the music box while it plays and the tune stops. Touch it again and it goes on where it was. Winding it starts it again too. It stays stopped after a reload.

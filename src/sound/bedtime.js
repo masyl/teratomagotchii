@@ -121,6 +121,37 @@ export const bedtimeEffects = ({ ping, puff, strike, rustle, squeak, squish, imp
       strike(v, t, 820 * pitch, 0.1, WOOD);
     },
   },
+  // --- Shadow puppets on the blanket: Toma does the voices, in a whisper ---
+  'blanket.figure': {
+    gain: 0.8,
+    build(v, t, { pitch }) {
+      rustle(v, t, 2, 0.1, 0.9, pitch);
+      puff(v, t + 0.04, 'pink', 0.8, 0.01, 0.07, { from: 700 * pitch, to: 1100 * pitch, Q: 1 });
+    },
+  },
+  'blanket.rabbit': {
+    gain: 0.8,
+    build(v, t, { pitch }) {
+      for (const at of [0, 0.08, 0.17]) puff(v, t + at, 'pink', 0.6, 0.008, 0.035, { from: 2300 * pitch, to: 3000 * pitch, Q: 1.8 });
+      ping(v, t + 0.17, 1250 * pitch, 0.08, 0.05, { type: 'triangle', from: 0.8, attack: 0.01 });
+    },
+  },
+  'blanket.dog': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      for (const [at, hz] of [[0, 250], [0.17, 225]]) {
+        ping(v, t + at, hz * pitch, 0.3, 0.07, { type: 'triangle', from: 1.5, attack: 0.008 });
+        puff(v, t + at, 'pink', 0.9, 0.006, 0.07, { from: 900 * pitch, to: 420 * pitch, Q: 1 });
+      }
+    },
+  },
+  'blanket.cat': {
+    gain: 0.8,
+    build(v, t, { pitch }) {
+      ping(v, t, 620 * pitch, 0.2, 0.22, { type: 'triangle', from: 0.72, attack: 0.05 });
+      puff(v, t, 'pink', 0.5, 0.06, 0.24, { from: 1500 * pitch, to: 800 * pitch, Q: 2 });
+    },
+  },
   // --- What he thinks of it ---
   /** Played with: quick breaths that jump up. */
   'gotchii.play': {
