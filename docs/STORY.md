@@ -688,5 +688,9 @@ Bed Center is a Mark of the Bed.
 Gotchii is at Bed Center.
 ```
 
+No standard marks (decided by the owner): every mark is named for its own spot, and no word such as
+centre or left is understood everywhere, "because every space could be very different. Especially if
+we're designing dream space or if he's looking at a ceiling". A spot declares the marks it has.
+
 Marks are not built. The slots between objects are their cousins: a named place too, but one that
 belongs to an object and moves with it.
