@@ -97,6 +97,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.bottle` | the hot-water bottle | la bouillotte |
 | `object.rabbit` | Plush rabbit | Lapin en peluche |
 | `held.rabbit` | the plush rabbit | le lapin en peluche |
+| `object.musicbox` | Music box | Boîte à musique |
+| `held.musicbox` | the music box | la boîte à musique |
 | `object.ball` | Rubber ball | Balle de caoutchouc |
 | `object.markers` | Markers | Marqueurs |
 | `object.paper` | Paper | Papier |
@@ -135,6 +137,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `action.sheet` | New sheet | Nouvelle feuille |
 | `action.press` | Press the buttons | Appuyer sur les boutons |
 | `action.talk` | Make it talk | Le faire parler |
+| `action.wind` | Wind it | La remonter |
 | `action.shoot` | Take the picture | Prendre la photo |
 | `action.film` | No film left: throw a photo away | Plus de film : jette une photo |
 | `action.shake` | Shake it | La secouer |
@@ -189,3 +192,10 @@ the code holds; change both together. `{name}` is a placeholder.
 | `time.device` | This device’s time | Heure de l’appareil |
 | `debug.clock` | Game clock | Horloge du jeu |
 | `debug.clock.set` | Set to another time | Réglée à une autre heure |
+| `place.label` | Place | Endroit |
+| `scene.desk` | Desk | Bureau |
+| `scene.bed` | Bed | Lit |
+| `scene.nightstand` | Care corner | Coin des soins |
+| `scene.window` | Windowsill | Fenêtre |
+| `scene.mirror` | Mirror | Miroir |
+| `scene.floor` | Rug | Tapis |

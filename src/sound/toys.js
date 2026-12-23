@@ -70,7 +70,7 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
     },
     /** One bit of a line: felt on dry paper, with its little squeak. */
     'markers.paper': {
-      gain: 0.9,
+      gain: 1.6,
       build(v, t, { strength, pitch }) {
         puff(v, t, 'pink', lerp(0.35, 0.8, strength), 0.03, 0.08, { from: 3000 * pitch, to: 2500 * pitch, Q: 1.3 });
         ping(v, t + 0.01, v.random(1500, 1900) * pitch, 0.025 * strength, 0.06, { from: 0.94 });

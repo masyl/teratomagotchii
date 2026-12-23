@@ -187,6 +187,13 @@ export class GrabSystem {
 
   drive(group) {
     const { intent, key, keys, sides } = group;
+    if (intent.on) {
+      // A script that says what its hand works on: it goes there, and looks at nothing else.
+      const [side] = sides;
+      this.decided[side] = intent.on;
+      this.set(side, intent.point, 'reach', { facing: this.level(side, 'reach', intent.point.y), grasp: 0.35 });
+      return;
+    }
     // A bowl in the other hand can still be dipped in.
     const spot = this.aim.resolve(intent, (it) => sides.some((side) => {
       const hold = this.holds.of(side);

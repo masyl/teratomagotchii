@@ -44,8 +44,11 @@ function buildPillow() {
     }, 12), cotton);
   const plump = cushion(0);
   const sat = cushion(1);
-  const body = group(plump, sat);
-  body.userData.show = ({ weight = 0, pressed = 0 }) => {
+  // Something under its front corner, to the player's left.
+  const lump = mesh(shape(byCm(new THREE.IcosahedronGeometry(1, 2).scale(5, 3.6, 4.2)), (v, rng) => v.multiplyScalar(0.95 + rng() * 0.08), 15), cotton, [-2.2, 1, 2]);
+  const body = group(plump, sat, lump);
+  body.userData.show = ({ weight = 0, pressed = 0, bulge = false }) => {
+    lump.visible = bulge;
     sat.visible = weight > 0.5;
     plump.visible = !sat.visible;
     // It gives a little before it changes, and swells as it is pressed.
@@ -84,7 +87,7 @@ function behave(game, it) {
       last = now;
       weight = damp(weight, guest && !guest.falling ? 1 : 0, 14, dt);
       if (!it.heldBy.length) pressed = damp(pressed, 0, 12, dt);
-      return { weight, pressed };
+      return { weight, pressed, bulge: !!game.slots.guest('pillow.under') };
     },
   };
 }
@@ -99,7 +102,7 @@ export const PILLOW = {
   pickRadius: 7.4,
   rest: REST,
   footprint: { half: [7.55, 6.7] },
-  slots: { seat: {} },
+  slots: { seat: {}, under: {} },
   build: buildPillow,
   behave,
   tip: null,

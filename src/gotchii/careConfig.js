@@ -64,6 +64,11 @@ export const CARE = {
      * it is a rival: he sulks, and shrugs every so many seconds.
      */
     rabbit: { near: 15, lean: 0.11, settles: 0.4, soothes: { mood: 1 / 120 }, played: { mood: 1 / 40 }, onTop: { mood: -1 / 60 }, shrugs: [3.5, 7] },
+    /**
+     * The music box while it plays. He settles and sways with it (`sway`: how far he leans, once each way in two bars); his lids come down as it slows, `droop` at full
+     * speed and at the end. His fatigue falls by `rests` a second, awake too, and `muffled` times that, and sleepier, with the box under the pillow.
+     */
+    music: { settles: 0.55, sway: 0.075, droop: [0.22, 0.8], rests: 1 / 200, muffled: 1.6, soothes: { mood: 1 / 90 } },
     /** The pillow pressed on him too hard, per second. */
     tooHard: { mood: -1 / 30 },
   },

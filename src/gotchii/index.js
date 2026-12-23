@@ -85,6 +85,7 @@ export function createGotchii(game) {
   const blink = [{ at: 2.4, t: -1 }, { at: 2.5, t: -1 }];
   let twitchAt = 9;
   let shrugAt = 0;
+  let rocks = 0;
   let answerAt = Infinity;
   let bobAt = 0;
   const against = new THREE.Vector3(); // leaning on what sits beside him
@@ -332,6 +333,13 @@ export function createGotchii(game) {
     get sulk() {
       return comfort.sulk;
     },
+    /** The music box: how far he is in it, and how low his lids hang from it, 0..1. */
+    get lull() {
+      return comfort.lull;
+    },
+    get drowsy() {
+      return comfort.drowsy;
+    },
     /** His eyes go to `point`, late and not exactly, for as long as this is called. */
     watch(point) {
       dirAt(point);
@@ -555,6 +563,7 @@ export function createGotchii(game) {
     update(dt) {
       time += dt;
       age(dt * gotchii.timeScale);
+      care.fatigue = clamp(care.fatigue - comfort.lulls * dt * gotchii.timeScale);
       dry(dt);
       grossness = damp(grossness, weigh(), 1 / CARE.grossness.smoothing, dt);
       move(dt);
@@ -750,10 +759,12 @@ export function createGotchii(game) {
       twitchAt = time + between(7, 21);
     }
 
+    // With the lullaby from side to side, once each way in two bars, wherever it has got to.
+    if (comfort.music) rocks = Math.sin((comfort.music.bar % 2 + comfort.music.at) * Math.PI);
     const { goal } = shape;
     goal.tall = 1 - 0.07 * comfort.sulk + (held() ? grab.droop : 0) - (flat ? CARE.reactions.squash.gentle * flat : press.flatten * pressing) + wave * (still ? 0.03 : 0.008);
     goal.wide = held() ? clamp((spread * it.grab.width) / (2 * RADIUS), grip.min, grip.max) : 1;
-    goal.leanX = clamp(-velocity.x * 0.006, -0.3, 0.3) + lean.x + against.x;
+    goal.leanX = clamp(-velocity.x * 0.006, -0.3, 0.3) + lean.x + against.x + CARE.comfort.music.sway * comfort.lull * rocks;
     goal.leanZ = clamp(-velocity.z * 0.006, -0.3, 0.3) + lean.z + against.z;
     swayGoal.multiplyScalar(Math.exp(-7 * dt)).clampLength(0, 1.6);
     p.set(shape.leanX.v * -0.35 + swayGoal.x, clamp(-velocity.y * 0.02, -1, 1.4), shape.leanZ.v * -0.35 + swayGoal.z);
@@ -816,7 +827,7 @@ export function createGotchii(game) {
     const slack = care.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));
     face.update(dt, {
       fatigue: care.fatigue, hunger: care.hunger,
-      lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), Math.max(calm, comfort.settled) * (i ? 0.36 : 0.3), comfort.sulk * (i ? 0.42 : 0.5), dazzled * (i ? 0.75 : 0.5))),
+      lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), Math.max(calm, comfort.settled) * (i ? 0.36 : 0.3), comfort.sulk * (i ? 0.42 : 0.5), comfort.drowsy * (i ? 1 : 0.88), dazzled * (i ? 0.75 : 0.5))),
       wide: clamp(squeeze * 1.1 + pressing * 0.35),
       open: clamp(Math.max(slack, chew, gasp * 0.5, squeeze * 0.7, pressing * 0.4)),
       goals, skinTint: body.skinTint, time, visible: showSkin && comfort.veil < 0.6,

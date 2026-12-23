@@ -1594,6 +1594,29 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, { there: true, by: ['rabbit.talk'], focus: true, slot: 'gotchii.top', sulks: true, after: [null, true] });
   });
 
+  await check(`46 the music box: the other hand winds it, it plays set down, and he listens${tag}`, async () => {
+    const s = await g((game) => {
+      play.fresh('right');
+      const there = game.objects.spawn('musicbox');
+      const by = { wind: 0, note: 0 };
+      const off = game.events.on('act', ({ what }) => by[what]++);
+      play.tap('musicbox');
+      document.querySelector('[data-ui="action"]').click();
+      game.time.advance(0.7);
+      const out = { there, winds: game.controls.sourceOf('left') };
+      game.time.advance(1);
+      out.back = game.controls.sourceOf('left');
+      play.tap([0, 0, 14]);
+      game.time.advance(4);
+      Object.assign(out, { heard: by.wind > 8 && by.note > 8, down: !!game.objects.get('musicbox').spot, listens: game.gotchii.lull > 0.8 });
+      off?.();
+      game.objects.unspawn('musicbox');
+      play.fresh('right');
+      return out;
+    });
+    assert.deepEqual(s, { there: true, winds: 'script', back: 'idle', heard: true, down: true, listens: true });
+  });
+
   await check(`48 the game controllers: both hands, the buttons; his in front of him, and he mashes it${tag}`, async () => {
     const s = await g((game) => {
       const out = {};
@@ -1874,6 +1897,47 @@ try {
   await suite(small, [390, 844], true);
 } finally {
   await small.close();
+}
+
+// Two places more, that only the checks have (lib/places.js), until the game has some.
+for (const size of [[1280, 800], [390, 844]]) {
+  const tag = size[0] < 720 ? ' (390x844)' : '';
+  const p = await launch({ size, places: true, query: 'mode=right&footsteps=0' });
+  const wait = (s) => p.game((game, s) => game.time.advance(s), s);
+  try {
+    await check(`60 changing place: from the bar, what is held is put down, Gotchii comes along as he is, a reload stays there, the key goes on${tag}`, async () => {
+      await p.game(install);
+      const before = await p.game((game) => {
+        play.fresh('right', { hunger: 0.5, dirt: 0.8, wet: 0.4 });
+        play.tap('sponge');
+        return { held: game.state().controls.holding.right, care: play.care() };
+      });
+      assert.equal(before.held, 'sponge');
+      const read = () => p.game((game) => ({ id: game.scenes.current.id, holding: game.state().controls.holding, care: { ...game.gotchii.care, wet: game.gotchii.wet }, him: game.debug.screenOf('gotchii') }));
+      await p.page.click(ui('place'));
+      await p.page.click(ui('place-bed'));
+      await wait(1.2);
+      const there = await read();
+      assert.deepEqual([there.id, there.holding], ['bed', NONE]);
+      for (const [k, v] of Object.entries(before.care)) assert(Math.abs(there.care[k] - v) < 0.05, `${k}: ${v} → ${there.care[k]}`);
+      assert(there.him.x > size[0] * 0.3 && there.him.x < size[0] * 0.7 && there.him.y > 100 && there.him.y < size[1] - 100, JSON.stringify(there.him));
+      // He can be touched there.
+      assert(await p.game((game) => (play.tap('gotchii'), play.events('touch').some(({ id }) => id === 'gotchii'))));
+      await p.game((game) => game.store.save());
+      await p.page.reload();
+      await p.page.waitForFunction(() => window.__game?.ready);
+      await p.game((game) => game.ready.then(() => null));
+      assert.equal((await read()).id, 'bed');
+      for (const id of ['floor', 'desk']) {
+        await p.page.keyboard.press('g');
+        await wait(1.2);
+        assert.equal((await read()).id, id);
+      }
+      await p.shot(`places-play${tag ? '-390x844' : ''}`);
+    });
+  } finally {
+    await p.close();
+  }
 }
 
 // A real build, served as the live site serves it, with a new release while it is played.
