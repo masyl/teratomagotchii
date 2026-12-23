@@ -63,6 +63,8 @@ async function suite(size) {
   const suffix = size[0] < 500 ? `-${tag}` : '';
   const h = await launch({ query: 'footsteps=0', size });
   const g = h.game;
+  // As if the windowsill were not there: they are tried on the desk, with its sponge, the paper and the ball. At home: check-sill.mjs.
+  await h.page.route('**/src/scene/defs/index.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: "export const DEFS = await Promise.all(['desk', 'bed'].map((id) => import(`/src/scene/defs/${id}.js`).then((m) => m[id])));" }));
   const open = async (query) => {
     await h.page.goto(`${new URL(h.page.url()).origin}/?paused=1&footsteps=0${query.includes('vision=') ? '' : '&vision=full'}&${query}`);
     await h.page.waitForFunction(() => window.__game?.ready);
