@@ -47,15 +47,15 @@ export function buildWardrobe() {
     // In the open half: clothes on a rail, a board over the shoes.
     bar([x0 + 2, rail, z], [x, rail, z], 1.6, PALETTE.metal),
     ...[
-      [x0 + 7, 5, -30, '#3f5f7c', '#2f4860'], [x0 + 13, 4.4, -12, '#b9b2bd', '#948da0'], [x0 + 18.4, 5, -36, '#7d3f4c', '#5f2f3b'],
-      [x0 + 24, 4.2, -8, '#c08a3a', '#96692c'], [x0 + 29.6, 5.4, -27, '#4c5a48', '#394536'], [x0 + 35.6, 4.4, -16, '#7a5a92', '#5b436e'],
+      [x0 + 6, 5, -30, '#3f5f7c', '#2f4860'], [x0 + 11.4, 4.4, -12, '#b9b2bd', '#948da0'], [x0 + 16.4, 5, -36, '#7d3f4c', '#5f2f3b'],
+      [x0 + 21.6, 4.2, -8, '#c08a3a', '#96692c'], [x0 + 27, 5.4, -27, '#4c5a48', '#394536'], [x0 + 32.6, 4.4, -16, '#7a5a92', '#5b436e'],
     ].flatMap((one) => garment(one, rail, z - 3)),
     box([w / 2 - 3, 1.6, depth - 6], '#7f6954', { at: [x0 + w / 4 + 0.5, shelfY, z + 1] }),
     box([15, 9, 24], '#8f4c3f', { at: [x0 + 11, shelfY + 5.3, z - 6], turn: [0, 7, 0] }),
     box([15.6, 2.4, 24.6], '#b98a5a', { at: [x0 + 11, shelfY + 10.8, z - 6], turn: [0, 7, 0] }),
-    prism([5, 6, 7], '#5f82a8', { at: [x0 + 29, shelfY + 0.8, z - 12], sides: 8 }),
+    prism([5, 6, 7], '#5f82a8', { at: [x0 + 27, shelfY + 0.8, z - 12], sides: 8 }),
     ...[-1, 1].map((side) => box([5.4, 5, 18], '#d9d0c4', { at: [x0 + 12 + side * 3.6, floorY + 8, z - 12], turn: [0, side * 5, 0] })),
-    ...[-1, 1].map((side) => box([5.8, 7, 17], '#3b3442', { at: [x0 + 29 + side * 3.8, floorY + 9, z - 11], turn: [0, side * 3, 0] })),
+    ...[-1, 1].map((side) => box([5.8, 7, 17], '#3b3442', { at: [x0 + 27 + side * 3.8, floorY + 9, z - 11], turn: [0, side * 3, 0] })),
     // On top.
     box([44, 20, 34], '#a78358', { at: [x - 8, top + 10, z0 + 26], turn: [0, 6, 0] }),
   );
@@ -122,7 +122,7 @@ const PHOTOS = {
   },
 };
 const STICKERS = {
-  star: sticker(['...y...', '...y...', 'yyyyyyy', '.yyyyy.', '..yyy..', '.yy.yy.', '.y...y.'], { y: '#f0c94a', '.': '#b88a2a' }),
+  star: sticker(['...y...', '...y...', 'yyyyyyy', '.yyyyy.', '..yyy..', '.yy.yy.', '.y...y.'], { y: '#f0c94a', '.': '#7a3d4a' }),
   heart: sticker(['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'], { r: '#d8566a', w: '#f6c6cc', '.': '#f1e6da' }),
   eye: sticker(['..ggggg..', '.gwwwwwg.', 'gwwbbbwwg', 'gwwbkbwwg', '.gwwbwwg.', '..ggggg..'], { g: '#5d8a58', w: '#f4f0e6', b: '#4f87b8', k: '#1d1a26', '.': '#cfe0b8' }),
   tooth: sticker(['.wwwww.', 'wwwwwww', 'wkwwwkw', 'wwwwwww', 'wwpppww', '.ww.ww.', '.w...w.'], { w: '#f4f0e6', k: '#2b2831', p: '#d88a9a', '.': '#4f87b8' }),
@@ -131,11 +131,11 @@ const STICKERS = {
 };
 /** [what, x, y, cm per texel, tilt] */
 const STUCK = [
-  ['house', -13.4, 33, 0.62, 5], ['xray', -14, 22.5, 0.56, -7], ['sea', 13.6, 38.5, 0.62, -5], ['family', 14, 26.5, 0.6, 4],
-  ['star', -15, 13.8, 0.72, 12], ['heart', -10.6, 43.4, 0.8, -10], ['eye', 14.2, 15.6, 0.72, 8], ['tooth', 9.4, 47, 0.8, 9],
-  ['mushroom', -14.2, 5.4, 0.7, -8], ['stripe', 14, 7.2, 0.76, -6], ['family', -8.6, 56, 0.62, 6], ['star', 2, 57, 0.9, -14],
-  ['house', 11.6, 61, 0.62, -4], ['eye', -14, 68, 0.9, 6], ['heart', 6, 72, 0.9, 11], ['xray', -5, 74, 0.62, -3], ['tooth', 14, 80, 0.9, -8],
-  ['mushroom', -11, 86, 0.9, 10], ['sea', 3, 90, 0.7, 4], ['stripe', -13, -8, 0.8, 9],
+  ['house', -11.9, 33, 0.62, 5], ['xray', -12.5, 22.5, 0.56, -7], ['sea', 12.1, 38.5, 0.62, -5], ['family', 12.5, 26.5, 0.6, 4],
+  ['star', -13.3, 13.8, 0.72, 12], ['heart', -9.4, 43.4, 0.8, -10], ['eye', 12.6, 15.6, 0.72, 8], ['tooth', 8.4, 47, 0.8, 9],
+  ['mushroom', -12.6, 5.4, 0.7, -8], ['stripe', 12.5, 7.2, 0.76, -6], ['family', -7.7, 56, 0.62, 6], ['star', 1.8, 57, 0.9, -14],
+  ['house', 10.3, 61, 0.62, -4], ['eye', -12.5, 68, 0.9, 6], ['heart', 5.3, 72, 0.9, 11], ['xray', -4.5, 74, 0.62, -3], ['tooth', 12.5, 80, 0.9, -8],
+  ['mushroom', -9.8, 86, 0.9, 10], ['sea', 2.7, 90, 0.7, 4], ['stripe', -11.6, -8, 0.8, 9],
 ];
 
 /**

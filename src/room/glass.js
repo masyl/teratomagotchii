@@ -141,13 +141,15 @@ export function createGlass(game, [width, height]) {
   /** The part of the screen the glass is in: [x, y, w, h] in pixels, or null when it is not seen. */
   function shownBy(eye, [w, h]) {
     if (mesh.worldToLocal(v.setFromMatrixPosition(eye.matrixWorld)).z < 0.5) return null;
-    let [x0, y0, x1, y1] = [1, 1, -1, -1];
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    let behind = 0;
     for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
       v.set((x * width) / 2, (y * height) / 2, 0).applyMatrix4(mesh.matrixWorld).applyMatrix4(eye.matrixWorldInverse);
-      if (v.z > -eye.near) return [0, 0, w, h]; // beside us
+      if (v.z > -eye.near && ++behind) continue;
       v.applyMatrix4(eye.projectionMatrix);
       [x0, y0, x1, y1] = [Math.min(x0, v.x), Math.min(y0, v.y), Math.max(x1, v.x), Math.max(y1, v.y)];
     }
+    if (behind) return behind < 4 ? [0, 0, w, h] : null; // beside us, or at our back
     if (x0 > 1 || y0 > 1 || x1 < -1 || y1 < -1) return null;
     const from = [x0, y0].map((n, i) => Math.max(0, Math.floor(((n + 1) / 2) * [w, h][i]) - 2));
     const to = [x1, y1].map((n, i) => Math.min([w, h][i], Math.ceil(((n + 1) / 2) * [w, h][i]) + 2));

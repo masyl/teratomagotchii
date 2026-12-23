@@ -15,10 +15,11 @@ export const mirror = {
   eyes: { night: 1.9, day: 1.1 },
   handLight: { room: 0.56, dark: { tint: '#b9c0ee', room: 0.36 } },
   /** The lid, but for its edge. On the right the bed is near. */
-  bounds: { minX: -41.8, maxX: 22.8, minZ: -24.8, maxZ: 17 },
-  surface: { cell: 3.8, x: -41.8, z: -24.8, cols: 17, rows: 11, props: [] },
-  spawns: { gotchii: [0, 0, -5.8] },
+  bounds: { minX: -41.8, maxX: 26.6, minZ: -24.8, maxZ: 17 },
+  surface: { cell: 3.8, x: -41.8, z: -24.8, cols: 18, rows: 11, props: [] },
+  /** What else is at home here finds its own place (§9.4). */
+  spawns: { gotchii: [0, 0, -5.8], camera: [-20.9, 0, 1.8] },
   rest: [21, 3, 16],
-  narrow: { aspect: 0.9, spawns: { gotchii: [0, 0, -5.8] }, rest: [10, 3, 22] },
-  looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 38, pitch: 12 }, right: { yaw: -48, pitch: 8 } },
+  narrow: { aspect: 0.9, spawns: { gotchii: [0, 0, -5.8], camera: [-13.3, 0, 5.6] }, rest: [10, 3, 22] },
+  looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 32, pitch: 14 }, right: { yaw: -42, pitch: 10 } },
 };

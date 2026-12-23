@@ -26,9 +26,9 @@ export const FURNITURE = {
   desk: { x: [-60, 60], z: [-43, 21], top: 0 },
   bed: { x: [-124, -36], z: [60, 260], top: -22 },
   nightstand: { x: [-33, 6], z: [224, 260], top: -20 },
-  wardrobe: { x: [12, 94], z: [205, 260], top: 124 },
+  wardrobe: { x: [20, 94], z: [205, 260], top: 124 },
   rug: { x: [38, 92], z: [24, 108], top: -71.2 },
-  trunk: { x: [-33, 34], z: [155, 200], top: -46 },
+  trunk: { x: [-27, 44], z: [155, 200], top: -46 },
   radiator: { x: [-124, -115], z: [-8, 48], top: -6 },
 };
 
@@ -49,4 +49,4 @@ export const LAMP = { position: [-10, 24, -6], target: [1, 0, 0], angle: 48, pen
  * The mirror on the leaf of the wardrobe that is folded back: the middle of the glass at the height of the trunk's top, facing the
  * desk; the width of the glass and of the leaf; from where to where the glass goes, up from there.
  */
-export const MIRROR = { at: [-8.5, FURNITURE.trunk.top, 203.3], width: 36, leaf: 41, y: [-18, 150] };
+export const MIRROR = { at: [1.5, FURNITURE.trunk.top, 203.3], width: 32, leaf: 37, y: [-18, 150] };
