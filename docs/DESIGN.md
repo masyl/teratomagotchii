@@ -439,4 +439,25 @@ Decisions taken for release R.2 (all provisional):
 6. **The weather is always fair**, also when the rain or the storm is heard.
 7. **The hour changes nothing else yet**: Gotchii does not get sleepy at night.
 8. **English shows 6:10 AM, French 6 h 10.**
-9. **The date is shown in the debug panel only**, with the time and whether it is the device's. The bar has the period and the time. The wall calendar is where the player will see the date.
+9. **The date is on the wall calendar** (part 21). The bar has the period and the time; the debug panel has all of it, and whether it is the device's.
+
+## 21. The wall calendar, 2026-12-23
+
+The owner's words (verbatim, from his request of 2026-12-22):
+
+> Then add a new type of scene with a calendar on the wall. An object closeup scene typically does
+> not include Gotchii. The hands are there and the hands interact with the object in finer details.
+
+> Tapping the days before the current date sporting an X, and a few days circled with a word or two.
+
+> Tapping on a day sets the current game date to that day.
+
+Decisions taken (all provisional):
+
+1. **It hangs over the desk**, between the pencils and the radio, so it is in view without looking aside. It is too small to read there, but its page is the real one.
+2. **The page is the month of the game's date.** Days of the month before and after fill the first and the last week, paler; a tap on one of them turns the page. There are no arrows for the months.
+3. **The day itself** has a yellow ground, so that it can be told from the days to come. It gets no X.
+4. **The circled days** are the same every month: the 2nd "Rent", the 6th "Pills", the 11th "Mom: nights", the 16th "Checkup", the 20th "Parcel", the 25th "His bath" (Loyer, Pilules, Maman : nuit, Suivi, Colis, Son bain).
+5. **Only the date changes**: the time of day stays, and so does everything else in the game.
+6. **The week begins on Sunday** in both languages, as on calendars in Quebec.
+7. **Its picture** is a smiling molar with a hole in it, from the drugstore that gives it away. On a wide screen the picture is beside the page, on an upright one over it.

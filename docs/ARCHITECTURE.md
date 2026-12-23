@@ -118,7 +118,7 @@ then leaves the address, what is played from there replaces the saved state, and
 | `time` | `src/core/time.js` | `now`, `paused`, `pause()`, `resume()`, `advance(seconds, step = 1/60)` |
 | `reset` | `src/core/reset.js` | `gotchii()`, `scene()`: the player's two resets, below |
 | `updater` | `src/core/updater.js` | `version`, `on`, `set(on)`, `check()`: auto-update, below |
-| `i18n` | `src/i18n/i18n.js` | `t(key, vars)`, `lang`, `langs`, `setLang(lang)` |
+| `i18n` | `src/i18n/i18n.js` | `t(key, vars)`, `date(date, options)` (a date in words, options as for `toLocaleDateString`; in French the first of a month is "1er"), `lang`, `langs`, `setLang(lang)` |
 | `skin` | `src/core/skin.js` | the one skin colour, below |
 | `world`, `camera` | main | the `THREE.Scene` and the camera |
 | `pipeline` | `src/render/Pipeline.js` | §5 |
@@ -292,11 +292,11 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `vision` | `{ mode }` | vision |
 | `renderer` | `{ id }` | pipeline (§15) |
 | `closeup:open`, `closeup:close` | `{ id }`; closed: the panel is gone and the hands are back in the room | closeups |
-| `closeup:use` | `{ id, part, how: 'press' \| 'tick' }`: a part was pressed, or one that turns went past a notch | closeups |
+| `closeup:use` | `{ id, part, how: 'press' \| 'tick', what }`: a part was pressed (`what`: what its `press` returned), or one that turns went past a notch | closeups |
 
 **Keys**: `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
 `V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `R` reset menu, `L` switch language, `H` debug panel, `Esc` close a popover (hud). While a close-up is open, `Esc` closes it (an open popover goes first), `←` `→` go from part to part,
-`↑` `↓` turn or press the part, and `F` or `Space` act on it (closeups, §10.2). No other package binds keys.
+`↑` `↓` turn or press the part (or go a row up or down, on the calendar), and `F` or `Space` act on it (closeups, §10.2). No other package binds keys.
 **Right click** on the scene: cycle mode, as `Tab` (controls).
 
 ## 5. Render pipeline
@@ -1073,7 +1073,7 @@ room.part(name), room.seat({ position, yaw })   // for `scenes` only: what a sce
 | rug | x 38..92, z 24..108 |
 | bed | the pillow at the wall `bed`, the foot toward the desk, its top at y −22: from the pillows the window is on the left, the nightstand on the right |
 | wardrobe | its two doors face the desk; the one toward the door carries a tall glass, the mirror of a later scene |
-| spot `calendar` | wall `desk`, middle (5.5, 11, −43), 12 × 16: between the pencils and the radio, in the desk's front view on every screen |
+| spot `calendar` | wall `desk`, middle (5.5, 11, −43), 12 × 16: between the pencils and the radio, in the desk's front view on every screen. There hangs the wall calendar (`src/closeups/wallCalendar.js`, §10.2) |
 | spot `plate` | wall `door`, middle (95, 28, −20), 13 × 18: beside the door, 100 over the floor. **It shows in the desk's look to the right only, not in its front view** |
 
 Bed, nightstand, wardrobe, rug and radiator are simple shapes for a far view, with nothing to touch, until their scene exists. The desk with what stands on it for good is
@@ -1129,10 +1129,13 @@ It is not saved: after a reload the room is there.
   size: { wide: [50, 32], narrow: [28.5, 45] },     // cm, the object with all that belongs to it, in each layout; the panel
                                                     //   shows at least that much, in the middle
   wall: '#5b5479',                                  // the sides of the box
-  back: () => texture, backCm: 0.7,                 // its back wall, 8 cm behind the frame; cm per texel
+  back: () => texture, backCm: 0.7,                 // its back wall; cm per texel (`deskWall` in stage.js: the wallpaper over the desk)
+  depth: 8,                                         // optional: how far the back wall is behind the frame, cm
   shelf: () => texture,                             // optional: the board under the object
   light: { sky, ground, ambient, lamp, from, strength, hands },   // optional, any part of DEFAULT_LIGHT (stage.js); hands: as handLook.setLight
-  build({ game, narrow }) → { group, parts, update(dt) },          // narrow: the upright layout, under 0.9 wide for 1 high
+  build({ game, narrow }) → { group, parts, update(dt), columns, start() },   // narrow: the upright layout, under 0.9 wide for 1 high;
+                                                    //   columns (optional): the parts lie in rows of so many, and ↑ ↓ go from row to row;
+                                                    //   start (optional): the index of the part the arrow keys begin at
   says(game, partId) → text }                       // the line in the corner; partId: the part a hand is on, or null
 ```
 
@@ -1146,7 +1149,7 @@ is at z = 0, the front of the object a little behind it, and knobs may stick out
 { id, object3D,            // its own group: a press on any mesh of it is a press on the part; it gets the outline (§5)
   radius,                  // cm: a pointer beside it still means it, a finger from further away than a mouse
   front,                   // cm from its origin to its front, where the finger goes
-  press(side),             // one that is pressed: called when the finger is there
+  press(side) → what,      // one that is pressed: called when the finger is there; what it returns goes into `closeup:use`
   // or one that is turned:
   turn(angle) → moved,     // rad, + clockwise; returns by how much it did turn (0 at its end)
   detent,                  // rad between two notches (`closeup:use`, how: 'tick')
@@ -1167,6 +1170,13 @@ The pipeline draws the room with `backdrop.camera` (pass 0, §5) and shows it, d
 
 **The radio** (`defs/radio.js`): the switch (`power`), the tuning knob (`tuning`: 1.5 turns from one end of the scale to the other; let go near a station, it slips into its place; `F`: the next station) and the
 volume (`volume`: three quarters of a turn). The line names the station, or says that it is between two, or off; with a hand on the volume, how loud.
+
+**The wall calendar.** In the room (`wallCalendar.js`) it hangs at `room.spot('calendar')`, a fixture `calendar` with a small picture of the page; its pick sphere counts only for a ray that
+meets the sheet (`meets`). It can be touched in every scene that plays on the desk (`def.part === 'desk'`). Its close-up (`defs/calendar.js`) has one part per day, whose id is the day it shows, `'YYYY-MM-DD'`. Neither has
+a state: both show `game.clock`, are painted anew when its day or the language changes, and a tap sets it: that day, at the same time of day (`goToDay`).
+`monthPage(date)` in `month.js` says what is on the page: six weeks from a Sunday on, always with some days of the month before and after, which are paler; a tap on one of those turns the page. `past` days get the X, `today` a
+yellow ground, and `CIRCLED` holds the days of each month with a ring and a word (texts `calendar.<name>`; none after the 28th, and at least three days apart, for the words to have room). A word is wider than its day at
+390 px, so it runs over the neighbours. The line says the day under the finger with its word, else the game's date. `clock=…&closeup=calendar` opens it on a day.
 
 ## 11. Vision, sound, text and HUD (packages `vision`, `sound` and `hud`)
 
@@ -1278,6 +1288,7 @@ once; one more is dropped, and so is one that could not start within 0.3 s.
 | `gotchii.turn`, `gotchii.pop` | `turn`: rubber that creaks higher and higher, then the end of it |
 | `lamp.on`, `lamp.off` | `touch` of the lamp (a reset that lights it is silent) |
 | `radio.on`, `radio.off`, `radio.dial`, `radio.knob` | `closeup:use` in the radio's close-up: its switch, a notch of the tuning, of the volume (from the menu it changes without a click) |
+| `calendar.day`, `calendar.page` | `closeup:use` in the calendar's close-up: a day of this month, a day of another one |
 | `closeup.open`, `closeup.close` | the events `closeup:open`, `closeup:close` |
 
 **What goes on** has no looping voice: `keep` in `foley.js` plays short sounds that run into each other (every 0.1 s for rubbing,
@@ -1292,7 +1303,7 @@ trembles on the surface plays each of its two at most every 0.25 s.
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `time.*` (the periods, and the clock time: `time.hours` is 12 or 24, `time.am` and `time.pm` its form before and after noon), `sound.*`, `radio.<station>`, `radio.next`, `radio.off`, `radio.between`, `closeup.*`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `time.*` (the periods, and the clock time: `time.hours` is 12 or 24, `time.am` and `time.pm` its form before and after noon), `sound.*`, `radio.<station>`, `radio.next`, `radio.off`, `radio.between`, `closeup.*`, `calendar.<name>` (the words on the circled days), `calendar.day`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
@@ -1371,7 +1382,9 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |
-| `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up) |
+| `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up; `wallCalendar.js` the calendar in the room, `month.js` what is on its page) |
+| `scripts/check-calendar.mjs` | closeups | the wall calendar and its close-up (§10.2) |
+| `src/util/pixelFont.js` | closeups | `print(put, text, x, y, colour, scale)`, `textWidth(text, scale)`: capitals 5 texels high, with accents, for what is written on things |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 

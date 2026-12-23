@@ -33,8 +33,9 @@ const ASIDE = [9, 5];
 const signOf = (side) => (side === 'left' ? -1 : 1);
 const SIDES = ['left', 'right'];
 
-/** `use(part, how)` tells the game that a part was pressed or has clicked; `close()` leaves. */
-export function createCloseupHands(game, { stage, parts, use, close }) {
+/** `use(part, how, what)` tells the game that a part was pressed (`what`: what `press` returned) or has clicked; `close()` leaves. */
+export function createCloseupHands(game, { stage, object, use, close }) {
+  const { parts } = object;
   const { camera, hands } = game;
   const caster = new THREE.Raycaster();
   caster.layers.set(CLOSEUP_LAYER);
@@ -187,11 +188,11 @@ export function createCloseupHands(game, { stage, parts, use, close }) {
       presses.clear();
     },
 
-    /** Go to the next part in the order they are listed in, by the keys. */
+    /** Go so many parts on in the order they are listed in, by the keys; at first to where the object says to start. */
     step(way) {
       const now = focus ?? targets.right ?? targets.left;
       const i = parts.indexOf(now);
-      focus = parts[i < 0 ? (way > 0 ? 0 : parts.length - 1) : (i + way + parts.length) % parts.length];
+      focus = parts[i < 0 ? (object.start?.() ?? (way > 0 ? 0 : parts.length - 1)) : (i + way + parts.length) % parts.length];
     },
     /** The pointer takes over again. */
     unfocus: () => void (focus = null),
@@ -269,8 +270,7 @@ export function createCloseupHands(game, { stage, parts, use, close }) {
         if (!poke.done && (there || poke.t > ARRIVE_AFTER)) {
           poke.done = true;
           poke.t = 0;
-          poke.part.press(poke.side);
-          use(poke.part, 'press');
+          use(poke.part, 'press', poke.part.press(poke.side));
         }
         if (poke.done && poke.t > STAY && ![...presses.values()].some((press) => press.part === poke.part)) pokes.splice(pokes.indexOf(poke), 1);
       }

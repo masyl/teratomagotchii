@@ -177,3 +177,11 @@ the code holds; change both together. `{name}` is a placeholder.
 | `time.device` | This device’s time | Heure de l’appareil |
 | `debug.clock` | Game clock | Horloge du jeu |
 | `debug.clock.set` | Set to another time | Réglée à une autre heure |
+| `object.calendar` | Wall calendar | Calendrier mural |
+| `calendar.day` | {day} · {note} | {day} · {note} |
+| `calendar.rent` | Rent | Loyer |
+| `calendar.pills` | Pills | Pilules |
+| `calendar.mom` | Mom: nights | Maman : nuit |
+| `calendar.checkup` | Checkup | Suivi |
+| `calendar.parcel` | Parcel | Colis |
+| `calendar.bath` | His bath | Son bain |

@@ -2,6 +2,18 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Wall calendar
+
+- A calendar hangs on the wall over the desk, between the pencils and the radio. Touch it to see it from close by.
+- It shows the month of the game's date. The days before that date have an X, the day itself is yellow, and a few days are circled with a word or two.
+- Tap a day with a finger: the game's date becomes that day, and the X's follow. The time of day does not change.
+- The paler days at the start and the end belong to the month before and after: tap one to turn the page.
+- With the keys: the arrows go from day to day and from week to week, Space sets the date.
+- The line in the corner says the day under your finger, with what is written on it. The page is in English or in French.
+- The game remembers the date. "Reset › Scene" goes back to your device's.
+
+Known rough edges: the date changes nothing else in the game yet, not even the light. The hand covers the days below the one it points at. On a phone the words run over the days beside them, and at the largest pixel size the page cannot be read: the line in the corner says it. To go far, turn the pages one by one. Nobody has heard its two sounds, a felt pen and a page that turns. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · The date in the debug panel
 
 - The debug panel (H) has a new section, "Game clock": the game's date, the time of day, and whether it is your device's time or another one.

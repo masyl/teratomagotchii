@@ -17,6 +17,11 @@ export function createI18n({ settings, events }) {
       }
       return text.replace(/\{(\w+)\}/g, (all, name) => vars[name] ?? all);
     },
+    /** A date in words; `options` as for toLocaleDateString. In French the first of a month is "1er", which the browser does not know. */
+    date(date, options) {
+      const text = date.toLocaleDateString(i18n.lang, options);
+      return i18n.lang === 'fr' ? text.replace(/(?<!\S)1(?=\s\p{L})/u, '1er') : text;
+    },
     setLang(lang) {
       if (!langs.includes(lang) || lang === i18n.lang) return;
       i18n.lang = lang;

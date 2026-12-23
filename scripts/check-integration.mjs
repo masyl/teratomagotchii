@@ -1491,6 +1491,45 @@ async function suite(h, size, narrow) {
     assert.deepEqual([after[0], after[1].slice(0, 9), after[2]], ['Wednesday, December 23, 2026', 'Dawn · 6:', 'Set to another time']);
   });
 
+  await check(`65 the wall calendar: touched on the wall, a day tapped, the X's before it, the bar's time kept; a reload keeps the date, Reset › Scene goes back${tag}`, async () => {
+    const read = () => g((game) => {
+      const d = game.clock.now();
+      return { day: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, hour: d.getHours(), closeup: game.state().closeup, bar: document.querySelector('[data-ui="time"] .label').textContent.slice(0, 4) };
+    });
+    const tap = async (id) => {
+      const { x, y } = await g((game, id) => game.debug.screenOf(id ? game.closeups.at(id) : 'calendar'), id ?? null);
+      await h.page.mouse.move(x, y);
+      await g((game) => void game.time.advance(0.5));
+      await h.page.mouse.down();
+      await g((game) => void game.time.advance(0.1));
+      await h.page.mouse.up();
+      await g((game) => void game.time.advance(0.8));
+    };
+    await g((game) => (play.fresh('right'), game.clock.reset(), game.clock.setTime(9), game.time.advance(0.1)));
+    await tap();
+    const opened = await read();
+    await tap('2026-12-28');
+    const later = await read();
+    await h.shot(`calendar-integration${narrow ? '-390x844' : ''}`);
+    await tap('2027-01-04');
+    const turned = await read();
+    await h.page.click(ui('closeup-close'));
+    await g((game) => (game.time.advance(0.5), game.store.save()));
+    await h.page.reload();
+    await h.page.waitForFunction(() => window.__game?.ready);
+    await g((game) => game.ready.then(() => null));
+    await g(install);
+    const kept = await read();
+    await h.page.click(ui('reset'));
+    await h.page.click(ui('reset-scene'));
+    const reset = await read();
+    assert.deepEqual([opened, later, turned, kept].map(({ day, hour, closeup, bar }) => [day, hour, closeup, bar]), [
+      ['2026-12-23', 9, 'calendar', 'Morn'], ['2026-12-28', 9, 'calendar', 'Morn'], ['2027-1-4', 9, 'calendar', 'Morn'], ['2027-1-4', 9, null, 'Morn'],
+    ]);
+    assert.deepEqual([reset.day, reset.hour], ['2026-12-23', 22]);
+    await g(() => play.fresh('right'));
+  });
+
   await check(`43 he sits on the pillow, and on the table again when it is taken away${tag}`, async () => {
     const s = await g(async (game) => {
       play.fresh('both');
