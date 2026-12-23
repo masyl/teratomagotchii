@@ -120,11 +120,14 @@ try {
     game.scenes.params.levels = 9;
   });
 
-  for (const sceneFactor of [2, 5]) {
-    await h.game((game, sceneFactor) => game.pipeline.setPixelScale({ sceneFactor }), sceneFactor);
-    await h.shot(`scene-factor-${sceneFactor}`);
+  // The set reads at each of the five densities.
+  for (const step of [0, 1, 2, 3, 4]) {
+    const { sizes, size } = await h.game((game, step) => (game.pipeline.setDensity(step), { sizes: game.pipeline.sizes, size: game.pipeline.pixel.size }), step);
+    assert.deepEqual(sizes.scene, [1280, 800].map((v) => Math.floor(v / size)));
+    assert.deepEqual(sizes.hand, sizes.scene);
+    await h.shot(`scene-density-${step + 1}`);
   }
-  await h.game((game) => game.pipeline.setPixelScale({ sceneFactor: 3 }));
+  await h.game((game) => game.pipeline.setDensity(1));
 } finally {
   await h.close();
 }

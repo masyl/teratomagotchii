@@ -4,7 +4,7 @@ import { clamp } from '../util/math.js';
 import { worldMaterial } from '../util/pixelTexture.js';
 
 /**
- * Stub Gotchii: a pink sphere with the full API of ARCHITECTURE §9.1. The top of the sphere is
+ * Stub Gotchii: a sphere in the player's skin colour with the full API of ARCHITECTURE §9.1. The top of the sphere is
  * 'hair', a spot low on its front is the 'mouth', the rest is 'skin'. `calls` counts each callback.
  */
 
@@ -21,8 +21,8 @@ const DRYING = 1 / 60;
 const SLEEP_AFTER = 1;
 
 export function createGotchii(game) {
-  const { scenes, interactables, events, world } = game;
-  const object = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS, 2), worldMaterial({ color: PALETTE.skin }));
+  const { scenes, interactables, events, world, skin } = game;
+  const object = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS, 2), worldMaterial({ color: skin.hex }));
   object.name = 'stub-gotchii';
   const [x, y, z] = scenes.current.spawns.gotchii;
   object.position.set(x, y + RADIUS, z);
@@ -63,6 +63,9 @@ export function createGotchii(game) {
     }
     gotchii.wet = clamp(gotchii.wet - DRYING * dt);
   }
+
+  const dress = () => object.material.color.set(gotchii.flipped ? PALETTE.lining : skin.hex);
+  events.on('skin', dress);
 
   const gotchii = {
     calls,
@@ -107,7 +110,7 @@ export function createGotchii(game) {
       if (to === gotchii.flipped) return false;
       gotchii.flipped = to;
       flippedFor = 0;
-      object.material.color.set(to ? PALETTE.lining : PALETTE.skin);
+      dress();
       events.emit('flip', { flipped: to });
       return true;
     },

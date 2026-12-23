@@ -1,5 +1,5 @@
 /**
- * The handLook chunk (ARCHITECTURE §5): from the tHands data to flat near-white pixels. Edges are
+ * The handLook chunk (ARCHITECTURE §5): from the tHands data to flat pixels. Edges are
  * found on what is covered and not hidden by the scene, never on the dither, so the holes of a
  * dissolving forearm get no outline of their own.
  */
@@ -8,7 +8,7 @@ uniform vec3 uHandLit, uHandShade, uHandDark, uHandInk, uHandTint;
 uniform vec4 uHandTones;     // light below x: shade, below y: dark; z: width of the dither band; w: tint amount
 uniform vec4 uHandLines;     // depth step (cm), crease depth (cm), occlusion slack (cm), outline on/off
 uniform vec2 uHandContact;   // strength, radius (cm)
-uniform float uHandPixel;    // size of a hand pixel at 1 cm from the camera, cm
+uniform float uHandPixel;    // size of a pixel at 1 cm from the camera, cm
 
 bool handShows(vec4 h, float sceneDepth) {
   return h.a > 0.5 && h.b <= sceneDepth + uHandLines.z;
@@ -58,7 +58,7 @@ vec4 handLook(vec2 handPx, float sceneDepth) {
     if (n[i].a > 0.5 && !handShows(h, sceneDepthAt(handPx + SIDE[i]))) line = true;
   }
   float texel = uHandPixel * h.b;
-  float slack = texel * 1.5; // a coarser pixel sees a larger step on the same slope
+  float slack = texel * 1.5; // a larger pixel sees a larger step on the same slope
   for (int i = 0; i < 4; i++) {
     // The slope that goes on behind this pixel is not a step.
     float slope = max(0.0, -drop[i ^ 1]);

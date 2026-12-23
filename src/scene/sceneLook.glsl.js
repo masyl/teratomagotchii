@@ -4,7 +4,7 @@
 export const SCENE_LOOK = {
   /** Steps of brightness, dithered (2 or more). */
   levels: 9,
-  /** The darkest shade, in steps: above 0, so shadows keep their colour. */
+  /** The darkest shade, in steps: above 0, so shadows keep their colour (but for the last trace of it, see below). */
   floor: 0.35,
   /** Steps of each colour channel after that, not dithered: a dither per channel speckles the hues. */
   channelLevels: 14,
@@ -42,14 +42,17 @@ float sceneHash(vec3 p) {
   return fract((p.x + p.y) * p.z);
 }
 
-vec3 sceneLook(vec3 color, vec2 sceneTexel, float depth) {
+vec3 sceneLook(vec3 color, vec2 px, float depth) {
   color *= uSceneGain * (1.0 - uSceneDarken * smoothstep(uSceneDarkNear, uSceneDarkFar, depth));
-  color += (sceneHash(vec3(sceneTexel, floor(uTime * uSceneGrainRate))) - 0.5) * 2.0 * uSceneGrain;
+  color += (sceneHash(vec3(px, floor(uTime * uSceneGrainRate))) - 0.5) * 2.0 * uSceneGrain;
   color = max(color, 0.0);
   float steps = max(uSceneLevels, 2.0) - 1.0;
-  float threshold = 0.5 + (bayer4(sceneTexel) - 0.5) * uSceneDither;
+  float threshold = 0.5 + (bayer4(px) - 0.5) * uSceneDither;
   float light = max(luma(color), 0.001);
-  color *= max(floor(light * steps + threshold), uSceneFloor) / steps / light;
+  float wanted = max(floor(light * steps + threshold), uSceneFloor) / steps;
+  // Near black the hue is only noise: raise it with grey, or single pixels turn bright blue or red.
+  float raise = min(wanted / light, 4.0);
+  color = color * raise + max(0.0, wanted - light * raise);
   steps = max(uSceneChannelLevels, 2.0) - 1.0;
   return clamp(floor(color * steps + 0.5) / steps, 0.0, 1.0);
 }`;

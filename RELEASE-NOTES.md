@@ -1,0 +1,26 @@
+# Release notes
+
+Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
+
+## 2026-12-22 · One pixel size, ambient sounds, skin colour
+
+- The hands and the world now always share the same pixel size, on every screen.
+- A density button in the bar (or the `P` key) switches between five pixel sizes: 2, 3, 4, 6 and 9 screen pixels. It starts at 3.
+- A sound button opens five ambient sounds that can be mixed, with a volume slider: Rain, Storm, Birds chirping, Muffled TV in the background, Soft fan noise. They are generated in the browser and start at the first click or key press.
+- The hands are beige by default.
+- A skin button opens a colour picker: eight skin tones and a free colour. It changes your hands and Gotchii together; his neglected shades follow the colour picked.
+- Fixed: after closing a menu, Tab and Space go back to the hands.
+
+Known rough edges: at the largest pixel size on a phone, Gotchii's face is hard to read; the world's textures were drawn for large pixels and look blocky at the small sizes; the open sound menu covers Gotchii on a phone. The sounds have been measured but not yet listened to.
+
+## 2026-12-22 · Toolchain
+
+- The project installs and runs with Bun 1.5. Nothing changes in the game.
+
+## 2026-12-22 · Phone pixels (replaced by the entry above)
+
+- On a phone-sized screen the world took the hands' pixel size.
+
+## 2026-12-22 · First playable sandbox
+
+- The desk, both hands (left, right or both), Gotchii with his four care states and his inside-out rest, six care objects, Toma's colour-deficient vision, English and French.

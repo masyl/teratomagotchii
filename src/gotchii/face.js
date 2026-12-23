@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { PALETTE } from '../palette.js';
 import { clamp, lerp } from '../util/math.js';
 import { worldMaterial } from '../util/pixelTexture.js';
 import { direction, makeAnchor, updateAnchor } from './shape.js';
@@ -20,9 +19,10 @@ const GAZE_LIMIT = 34 * DEG;
 const LID = { open: -52, tired: 3, shut: 86, roll: 15 };
 const DROOL_STEPS = 6;
 
-export function createFace(shape) {
+/** `tones`: skinTones(), live. */
+export function createFace(shape, tones) {
   const group = new THREE.Group();
-  const lidMaterial = worldMaterial({ color: PALETTE.skin });
+  const lidMaterial = worldMaterial();
   const white = worldMaterial({ color: '#f7f1e6', emissive: '#3a3634' });
   const black = worldMaterial({ color: '#121212' }); // neutral: a tint turns into stray pixels once posterised
   const glint = new THREE.MeshBasicMaterial({ color: '#ffffff' });
@@ -63,7 +63,7 @@ export function createFace(shape) {
   // The mouth: domes pressed flat on the skin, a tooth that never quite fits.
   const mouth = new THREE.Group();
   const dome = (material) => new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), material);
-  const lip = dome(worldMaterial({ color: PALETTE.skinDark }));
+  const lip = dome(worldMaterial());
   const hole = dome(worldMaterial({ color: '#3a1220' }));
   const tongue = dome(worldMaterial({ color: '#b8455c' }));
   const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.05, 0.5), worldMaterial({ color: '#fbf3d6', emissive: '#3d3a2c' }));
@@ -112,6 +112,7 @@ export function createFace(shape) {
         e.shine.visible = Math.asin(e.shine.position.y / (e.radius * 1.06)) + 0.2 < -e.lid.rotation.x;
       });
 
+      lip.material.color.copy(tones.lip);
       const size = seat(mouth, mouthAnchor, 0.1);
       const height = lerp(0.42, 1.75, open);
       const width = lerp(1.35, 1.6, open);

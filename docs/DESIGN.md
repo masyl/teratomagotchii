@@ -1,8 +1,8 @@
 # Tera Tōma Gotchii: design intent
 
-This file is the source of truth for what the owner asked. Parts 1 and 2 are his words, copied
-verbatim (spelling included). Part 3 lists the decisions made for the prototype that he has not
-confirmed. How the prototype is built is in [ARCHITECTURE.md](ARCHITECTURE.md).
+This file is the source of truth for what the owner asked. Parts 1, 2 and 4 are his words,
+copied verbatim (spelling included). Parts 3 and 5 list the decisions made for the prototype that he has
+not confirmed. How the prototype is built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. The owner's request (verbatim)
 
@@ -78,9 +78,8 @@ owner's word.
 2. **Engine.** three.js (Infinite Side Quests' default engine; Hands already uses it). No code and
    no file of that game was read.
 3. **The one scene** is Toma's desk top: a table against the back wall, two side walls, a lamp.
-4. **Pixel sizes.** A hand pixel is 3 CSS px and a scene pixel is 9 CSS px (3 × coarser). Both are
-   live-tunable in the debug HUD.
-5. **Hand look.** Near-white fill, three dithered tones, a one-pixel dark outline, a slight tint
+4. **Pixel size.** See parts 4 and 5.
+5. **Hand look.** Flat fill in the skin colour (parts 4 and 5), three dithered tones, a one-pixel dark outline, a slight tint
    from the scene's light, forearms that dissolve in a dither toward the bottom of the screen.
 6. **Control modes.** Left dominant: the pointer drives the left hand and the right hand rests.
    Right dominant: the mirror. Both: one pointer drives both hands, one on each side of it; the
@@ -97,7 +96,7 @@ owner's word.
    rest; hunger, dirt and tangles then rise at a quarter of their speed.
 10. **Care states** (four, 0 = fine, 1 = worst): hunger, dirt, tangle, fatigue, with their rates in
     one data file. "Grossness" is derived from them and drives the look. Toma has no meters yet.
-11. **Gotchii's look**: a lumpy pink blob with two unequal eyes, a small mouth, one tooth and three
+11. **Gotchii's look**: a lumpy blob in the player's skin colour with two unequal eyes, a small mouth, one tooth and three
     blotches of hair. Neglect adds grime, bumps, a sallow tint, matted hair, drool and droopy lids.
 12. **Objects**: sponge and basin of water (washing), towel (care), bowl of mush and spoon
     (feeding), brush (brushing). One hand: sponge, spoon, brush. Two hands: basin. Either: towel,
@@ -106,4 +105,27 @@ owner's word.
     colour, protan, deutan, tritan and monochrome. Key V.
 14. **No physics engine**: held things follow the hand, released things fall straight down onto the
     table.
-15. **No sound** in this version.
+15. **Sound.** Ambiences only (parts 4 and 5); Gotchii and the objects make none.
+
+## 4. The owner's clarification, 2026-12-22 (verbatim)
+
+Clarification on the pixel size difference.
+
+* The pixel size between the hands and the scene should always be the same.
+* I did not mean that they need to be different between mobile vs desktop
+* For our experimentation, add a singlle button to switch between 5 different pixel density
+* Add some ambient sound settings: Rain, Storm, Birds chirping, Muffled TV in the background, Soft fan noise
+* Make the hands beige by default
+* Add a button for a skin color picker. IT changes the default skin on you and Gotchii (he's made from you after all)
+
+## 5. Decisions taken from the clarification, 2026-12-22 (all provisional)
+
+1. **The five densities** are 2, 3, 4, 6 and 9 CSS px per pixel. The game starts at 3. One button in the
+   bar goes around them and shows the size; key P does the same. The choice is remembered.
+2. **Ambient sounds** can be mixed: each of the five is its own on/off, with one volume for all. They are
+   synthesised, with no audio files. All are off at the start; the choice is remembered. A browser lets
+   sound start only after a first click, touch or key.
+3. **Beige** is `#e2c4a0`. The picker offers eight presets (beige, porcelain, sand, honey, chestnut, umber,
+   ebony, and Gotchii's first pink) and any other colour.
+4. **One skin colour** for the hands and for Gotchii: his skin starts beige too, and his signs of neglect
+   are shifts from the picked colour.

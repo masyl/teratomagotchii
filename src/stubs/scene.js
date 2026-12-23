@@ -82,7 +82,7 @@ export function createScenes(game) {
     list: () => ['desk'],
     goTo: () => Promise.resolve(),
     look: () => Promise.resolve(),
-    chunk: { uniforms: {}, glsl: 'vec3 sceneLook(vec3 color, vec2 sceneTexel, float depth) { return color; }' },
+    chunk: { uniforms: {}, glsl: 'vec3 sceneLook(vec3 color, vec2 px, float depth) { return color; }' },
     params: {},
     update() {},
   };

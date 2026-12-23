@@ -6,9 +6,13 @@ import { BUMPS, PUCKER, RADIUS, bell, direction, makeAnchor } from './shape.js';
 
 /** Gotchii's two bags, the outer skin and the smooth lining: low-poly balls that follow the shape. */
 
-/** Colours of neglect, sRGB (only Gotchii uses them). */
-const TONE = { sallow: '#b9a24e', grime: '#544b2c', grimeEdge: '#8a7440', bump: '#a8323f', head: '#eadf9a', bag: '#70405f' };
-/** cm covered by one repeat of the 16-texel skin texture: a texel is about one scene pixel. */
+/**
+ * The skin's texture is neutral: a grey plain and speckles that lighten or darken it. The colour is in
+ * the vertices (`paint`), so any skin colour, even one with an empty channel, can turn sallow or grimy.
+ */
+const PLAIN = 0.62;
+const SPECKLE = { light: [1.12, 1.25, 1.22], dark: [0.86, 0.76, 0.78] };
+/** cm covered by one repeat of the 16-texel skin texture. */
 const TILE = 9;
 const BUMP_FROM = 0.12;
 
@@ -25,6 +29,9 @@ const speckled = (base, light, dark, seed, lights, darks) =>
 
 /** Mix of two display colours for the speckles: near the base, so that he stays smooth and cute. */
 const between = (a, b, t) => `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
+
+/** The texel that multiplies the plain by `factors`, linear. */
+const texel = (factors) => `#${new THREE.Color(...factors.map((k) => k * PLAIN)).getHexString()}`;
 
 /** A ball whose triangles have their own colour. `colour(face, target)` gives a multiplier of the texture. */
 function createBag({ shape, lining, map }) {
@@ -107,10 +114,11 @@ function grimeField(dir) {
   return clamp(0.47 + n * 0.24 - dir.y * 0.16);
 }
 
-export function createBody(shape, { blotches, eyes }) {
+/** `tones`: skinTones(), live: `repaint()` after they change. */
+export function createBody(shape, { blotches, eyes, tones }) {
   const skin = createBag({
     shape, lining: false,
-    map: speckled(PALETTE.skin, between(PALETTE.skin, PALETTE.skinLight, 0.6), between(PALETTE.skin, PALETTE.skinDark, 0.35), 11, 16, 9),
+    map: speckled(texel([1, 1, 1]), texel(SPECKLE.light), texel(SPECKLE.dark), 11, 16, 9),
   });
   const lining = createBag({
     shape, lining: true,
@@ -120,7 +128,7 @@ export function createBody(shape, { blotches, eyes }) {
   group.add(skin.mesh, lining.mesh);
 
   // Pale heads on the bumps.
-  const headMaterial = worldMaterial({ color: TONE.head });
+  const headMaterial = worldMaterial();
   const heads = BUMPS.map(([dir, height], i) => {
     const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4 + height * 0.32, 0), headMaterial);
     mesh.rotation.set(i, i * 2, 0);
@@ -137,10 +145,9 @@ export function createBody(shape, { blotches, eyes }) {
     return { mesh, azimuth: ((i * 67) % 230) - 115, phase: (i * 0.37) % 1, speed: 0.05 + (i % 4) * 0.02, threshold: i / 14, skin: makeAnchor(PUCKER), lining: makeAnchor(PUCKER, true) };
   });
 
-  const tone = {
-    sallow: ratio(TONE.sallow, PALETTE.skin), grime: ratio(TONE.grime, PALETTE.skin), grimeEdge: ratio(TONE.grimeEdge, PALETTE.skin),
-    bump: ratio(TONE.bump, PALETTE.skin), bag: ratio(TONE.bag, PALETTE.skin), scalp: ratio(PALETTE.hair, PALETTE.skin),
-    liningGrime: ratio('#4f4330', PALETTE.lining), pucker: ratio('#3d2338', PALETTE.lining), pleat: ratio(PALETTE.liningDark, PALETTE.lining),
+  // The lining keeps its own colour, whatever the skin.
+  const liningTone = {
+    grime: ratio('#4f4330', PALETTE.lining), pucker: ratio('#3d2338', PALETTE.lining), pleat: ratio(PALETTE.liningDark, PALETTE.lining),
   };
   const bags = eyes.map(({ dir, radius }) => ({ dir: dir.clone().addScaledVector(new THREE.Vector3(0, -1, 0), (radius * 1.05) / RADIUS).normalize(), width: (radius / RADIUS) ** 2 * 0.55 }));
   let painted = '';
@@ -149,44 +156,49 @@ export function createBody(shape, { blotches, eyes }) {
   const acrossA = new THREE.Vector3(1, 0, 0);
   const acrossB = new THREE.Vector3().crossVectors(PUCKER, acrossA).normalize();
 
+  const skinTint = new THREE.Color();
+  /** The skin between its stains. */
+  const plainSkin = (dirt, grossness) => skinTint.copy(tones.base).lerp(tones.sallow, 0.6 * dirt + 0.15 * grossness);
+
   function paint({ dirt, fatigue }, wet, grossness) {
     const knot = !shape.turning || !shape.toLining || shape.turn > 0.8 ? 1 : 0;
     const key = [knot, dirt, fatigue, wet, grossness].map((v) => Math.round(v * 40)).join();
     if (key === painted) return;
     painted = key;
+    headMaterial.color.copy(tones.head);
     const damp = 1 - 0.16 * wet;
     // Grime covers the field from its highest spots down.
     const line = lerp(1.02, 0.44, dirt);
     skin.paint((dir, c) => {
-      c.lerp(tone.sallow, 0.6 * dirt + 0.15 * grossness);
-      for (const bag of bags) c.lerp(tone.bag, clamp(fatigue * 1.1 * bell(dir, bag.dir, bag.width)));
-      if (grossness > BUMP_FROM) for (const [centre, , width] of BUMPS) c.lerp(tone.bump, 0.75 * grossness * bell(dir, centre, width * 1.6));
+      c.copy(plainSkin(dirt, grossness));
+      for (const bag of bags) c.lerp(tones.bag, clamp(fatigue * 1.1 * bell(dir, bag.dir, bag.width)));
+      if (grossness > BUMP_FROM) for (const [centre, , width] of BUMPS) c.lerp(tones.bump, 0.75 * grossness * bell(dir, centre, width * 1.6));
       const field = grimeField(dir);
-      if (dirt > 0.04 && field > line) c.lerp(field > line + 0.09 ? tone.grime : tone.grimeEdge, 0.85);
-      for (const { dir: centre, angle } of blotches) if (dir.dot(centre) > Math.cos(angle)) c.lerp(tone.scalp, 0.72);
-      c.multiplyScalar(damp);
+      if (dirt > 0.04 && field > line) c.lerp(field > line + 0.09 ? tones.grime : tones.grimeEdge, 0.85);
+      for (const { dir: centre, angle } of blotches) if (dir.dot(centre) > Math.cos(angle)) c.lerp(tones.hair, 0.72);
+      c.multiplyScalar(damp / PLAIN);
     });
     lining.paint((dir, c) => {
       const near = dir.angleTo(PUCKER);
-      if (knot && near < 0.17) c.copy(tone.pucker);
+      if (knot && near < 0.17) c.copy(liningTone.pucker);
       else if (knot && near < 0.75) {
         const around = Math.atan2(dir.dot(acrossB), dir.dot(acrossA));
-        if (Math.cos(around * 7) > lerp(0.1, 0.97, (near - 0.17) / 0.58)) c.copy(tone.pleat);
+        if (Math.cos(around * 7) > lerp(0.1, 0.97, (near - 0.17) / 0.58)) c.copy(liningTone.pleat);
       }
-      if (dirt > 0.04 && grimeField(dir) > line + 0.06) c.lerp(tone.liningGrime, 0.6);
+      if (dirt > 0.04 && grimeField(dir) > line + 0.06) c.lerp(liningTone.grime, 0.6);
       c.multiplyScalar(damp);
     });
   }
 
-  const skinTint = new THREE.Color();
   return {
     group,
+    repaint: () => void (painted = ''),
     anchors: { skin: skin.anchors, lining: lining.anchors },
     /** The skin's plain colour now, for the lids. */
     skinTint,
     update({ care, wet, grossness, time, showSkin, showLining }) {
       paint(care, wet, grossness);
-      skinTint.setRGB(1, 1, 1).lerp(tone.sallow, 0.6 * care.dirt + 0.15 * grossness).multiply(new THREE.Color(PALETTE.skin));
+      plainSkin(care.dirt, grossness);
       skin.mesh.visible = showSkin;
       lining.mesh.visible = showLining;
       if (showSkin) skin.update();

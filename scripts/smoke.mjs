@@ -5,7 +5,7 @@
  *   bun run smoke                                  every package real → shots/smoke.png
  *   bun run smoke --only gotchii,objects        these real, all others stubs
  *   bun run smoke --stub hud                    these stubs
- *   bun run smoke --query "lang=fr&hand=4" --size 390x844 --shot phone
+ *   bun run smoke --query "lang=fr&px=4" --size 390x844 --shot narrow
  *   bun run smoke --eval "game.debug.click('sponge'); return game.state().controls"
  *
  * --eval (repeatable) is the body of `async (game) => { … }`: its value is printed as JSON; a throw

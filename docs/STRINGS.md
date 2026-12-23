@@ -22,6 +22,25 @@ the code holds; change both together. `{name}` is a placeholder.
 | `lang.label` | Language | Langue |
 | `lang.en` | English | English |
 | `lang.fr` | Français | Français |
+| `pixel.label` | Pixel size | Taille des pixels |
+| `skin.label` | Skin colour | Couleur de peau |
+| `skin.beige` | Beige | Beige |
+| `skin.porcelain` | Porcelain | Porcelaine |
+| `skin.sand` | Sand | Sable |
+| `skin.honey` | Honey | Miel |
+| `skin.chestnut` | Chestnut | Châtaigne |
+| `skin.umber` | Umber | Terre d’ombre |
+| `skin.ebony` | Ebony | Ébène |
+| `skin.pink` | Pink | Rose |
+| `skin.custom` | Your own colour | Ta propre couleur |
+| `sound.label` | Ambient sound | Ambiance sonore |
+| `sound.none` | none | aucune |
+| `sound.rain` | Rain | Pluie |
+| `sound.storm` | Storm | Orage |
+| `sound.birds` | Birds chirping | Gazouillis d’oiseaux |
+| `sound.tv` | Muffled TV in the background | Télé étouffée en arrière-plan |
+| `sound.fan` | Soft fan noise | Bruit doux de ventilateur |
+| `sound.volume` | Volume | Volume |
 | `object.gotchii` | Gotchii | Gotchii |
 | `object.sponge` | Sponge | Éponge |
 | `object.basin` | Basin of water | Bassine d’eau |
@@ -58,8 +77,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `debug.source` | Driven by | Pilotée par |
 | `debug.holding` | Holding | Tient |
 | `debug.nothing` | nothing | rien |
-| `debug.pixel.hand` | Hand pixel size | Taille des pixels des mains |
-| `debug.pixel.scene` | Scene pixel factor | Facteur de pixels du décor |
 | `debug.gotchii` | Gotchii | Gotchii |
 | `debug.speed` | Time speed | Vitesse du temps |
 | `debug.skip` | Skip ahead | Avancer le temps |

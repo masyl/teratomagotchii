@@ -15,7 +15,7 @@ export function bindKeys(controls, dropDriven) {
 
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target.closest?.('select, textarea, [contenteditable], input:not([type=range], [type=checkbox])')) return;
+    if (e.target.closest?.('select, textarea, [contenteditable], input:not([type=range], [type=checkbox], [type=color])')) return;
     const run = byCode[e.code] ?? byLetter[e.key.toLowerCase()];
     if (!run) return;
     e.preventDefault(); // Tab keeps the focus, Space does not press the last HUD button used

@@ -10,8 +10,8 @@ precision highp float;
 precision highp sampler2D;
 
 uniform sampler2D tScene, tSceneDepth, tHands;
-uniform vec2 uHandRes, uSceneRes;
-uniform float uSceneFactor, uNear, uFar, uTime;
+uniform vec2 uRes;
+uniform float uNear, uFar, uTime;
 uniform vec3 uFadeColor;
 uniform float uFade;
 
@@ -28,21 +28,17 @@ float luma(vec3 c) {
   return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
-// tHands at a hand pixel; vec4(0) outside the target.
-vec4 handTexel(vec2 handPx) {
-  ivec2 p = ivec2(floor(handPx));
-  if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, ivec2(uHandRes)))) return vec4(0.0);
+// tHands at a pixel; vec4(0) outside the target.
+vec4 handTexel(vec2 px) {
+  ivec2 p = ivec2(floor(px));
+  if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, ivec2(uRes)))) return vec4(0.0);
   return texelFetch(tHands, p, 0);
 }
 
-// The scene texel under a hand pixel.
-ivec2 sceneTexelAt(vec2 handPx) {
-  return clamp(ivec2(floor(handPx / uSceneFactor)), ivec2(0), ivec2(uSceneRes) - 1);
-}
-
-// Linear scene depth (cm from the camera plane) under a hand pixel; uFar where nothing is drawn.
-float sceneDepthAt(vec2 handPx) {
-  float d = texelFetch(tSceneDepth, sceneTexelAt(handPx), 0).r;
+// Linear scene depth (cm from the camera plane) at a pixel, the nearest one outside the target; uFar
+// where nothing is drawn.
+float sceneDepthAt(vec2 px) {
+  float d = texelFetch(tSceneDepth, clamp(ivec2(floor(px)), ivec2(0), ivec2(uRes) - 1), 0).r;
   return uNear * uFar / (uFar - d * (uFar - uNear));
 }
 
@@ -55,9 +51,8 @@ vec3 toDisplay(vec3 c) {
 const MAIN = /* glsl */ `
 void main() {
   vec2 px = floor(gl_FragCoord.xy);
-  ivec2 texel = sceneTexelAt(px);
   float depth = sceneDepthAt(px);
-  vec3 c = sceneLook(toDisplay(texelFetch(tScene, texel, 0).rgb), vec2(texel), depth);
+  vec3 c = sceneLook(toDisplay(texelFetch(tScene, ivec2(px), 0).rgb), px, depth);
   vec4 h = handLook(px, depth);
   c = mix(c, h.rgb, h.a);
   c = visionLook(c);
@@ -66,8 +61,8 @@ void main() {
 
 /** What stands in for a chunk that was not given. */
 const DEFAULT_CHUNKS = {
-  scene: { uniforms: {}, glsl: 'vec3 sceneLook(vec3 color, vec2 sceneTexel, float depth) { return color; }' },
-  hand: { uniforms: {}, glsl: 'vec4 handLook(vec2 handPx, float sceneDepth) { return vec4(0.0); }' },
+  scene: { uniforms: {}, glsl: 'vec3 sceneLook(vec3 color, vec2 px, float depth) { return color; }' },
+  hand: { uniforms: {}, glsl: 'vec4 handLook(vec2 px, float sceneDepth) { return vec4(0.0); }' },
   vision: { uniforms: {}, glsl: 'vec3 visionLook(vec3 color) { return color; }' },
 };
 

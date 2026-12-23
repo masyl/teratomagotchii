@@ -1,5 +1,5 @@
 /*
- * The HUD in the hands' own look: near-white, ink, stair-stepped corners, 3 px steps (a hand pixel).
+ * The HUD in the look of the picture: near-white, ink, stair-stepped corners, 3 px steps (the default pixel).
  * No hue of its own: the vision modes do not reach the DOM. #hud lets the pointer through; only
  * buttons and the panel take it.
  */
@@ -68,6 +68,7 @@
 /* Always visible */
 #hud .bar {
   position: absolute;
+  z-index: 1; /* the popovers over the debug panel */
   top: calc(12px + env(safe-area-inset-top));
   left: calc(12px + env(safe-area-inset-left));
   right: calc(12px + env(safe-area-inset-right));
@@ -76,11 +77,17 @@
   align-items: flex-start;
   gap: 9px;
 }
-#hud .group {
+#hud .group,
+#hud .tools {
   display: flex;
   gap: var(--step);
 }
-#hud .hands {
+#hud .tools {
+  gap: 9px;
+}
+#hud .hands,
+#hud .tools,
+#hud .pop {
   position: relative;
 }
 #hud .lock {
@@ -119,6 +126,69 @@
   #hud button.action:hover {
     background: #fff;
   }
+}
+
+/* The popovers of the bar */
+#hud .menu {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  display: grid;
+  gap: 9px;
+  width: 264px;
+  max-width: calc(100vw - 24px);
+  padding: 12px;
+  background: rgb(27 22 32 / 0.92);
+  pointer-events: auto;
+}
+#hud .menu > button {
+  justify-content: flex-start;
+  text-align: left;
+}
+#hud .menu .row {
+  grid-template-columns: 54px 1fr 42px;
+}
+#hud .chip {
+  width: 24px;
+  height: 24px;
+  box-shadow: 0 0 0 var(--step) var(--dim); /* a dark skin still shows on the button */
+}
+#hud .swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+}
+#hud .swatch.on,
+#hud .swatch[aria-pressed='true'] {
+  box-shadow: 0 0 0 var(--step) var(--ink), 0 0 0 calc(2 * var(--step)) var(--paper);
+}
+#hud .own {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  pointer-events: auto;
+}
+#hud input[type='color'] {
+  appearance: none;
+  width: 54px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+}
+#hud input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+#hud input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+#hud input[type='color']::-moz-color-swatch {
+  border: 0;
+  border-radius: 0;
 }
 
 /* Debug panel */
@@ -205,7 +275,7 @@
 #hud .row .choices {
   grid-column: 2 / -1;
 }
-#hud output {
+#hud .row output {
   text-align: right;
 }
 
@@ -246,7 +316,7 @@
   background: var(--dim);
 }
 
-/* Phones: icons only for the hands, the panel in the lower half so Gotchii stays in view. */
+/* Narrow screens: icons only for the hands, the panel in the lower half so Gotchii stays in view. */
 @media (max-width: 720px) {
   #hud .modes .label {
     display: none;
@@ -256,6 +326,17 @@
   }
   #hud .bar button {
     gap: 6px;
+  }
+  /* Two rows on the right; the lock's text keeps to the left of the second one. */
+  #hud .tools {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  #hud .lock {
+    max-width: calc(100vw - 210px);
+  }
+  #hud .pop {
+    position: static;
   }
   #hud .panel {
     top: auto;

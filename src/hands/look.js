@@ -5,7 +5,7 @@ import { HAND_LOOK_GLSL } from './handLook.glsl.js';
 import { createHandMaterial } from './handMaterial.js';
 
 /**
- * The look of Toma's hands (ARCHITECTURE §6.3): flat near-white, crisp pixels, a thin dark outline,
+ * The look of Toma's hands (ARCHITECTURE §6.3): flat, in the player's skin colour, crisp pixels, a thin dark outline,
  * dithered tones, a slight tint from the scene's light, forearms that dissolve.
  */
 export function createHandLook(game) {
@@ -23,10 +23,10 @@ export function createHandLook(game) {
   const chunk = {
     glsl: HAND_LOOK_GLSL,
     uniforms: {
-      uHandLit: { value: displayColor(PALETTE.hand) },
-      uHandShade: { value: displayColor(PALETTE.handShade) },
-      uHandDark: { value: displayColor(PALETTE.handDark) },
-      uHandInk: { value: displayColor(PALETTE.ink) },
+      uHandLit: { value: new THREE.Color() },
+      uHandShade: { value: new THREE.Color() },
+      uHandDark: { value: new THREE.Color() },
+      uHandInk: { value: new THREE.Color() },
       uHandTint: { value: new THREE.Color(1, 1, 1) },
       uHandTones: { value: new THREE.Vector4(0.8, 0.7, 0.09, 0.25) },
       uHandLines: { value: new THREE.Vector4(0.35, 0.12, 0.4, 1) },
@@ -39,6 +39,17 @@ export function createHandLook(game) {
     },
   };
   const u = chunk.uniforms;
+  const wear = ({ base, dark, deep }) => {
+    u.uHandLit.value.copy(displayColor(base));
+    u.uHandShade.value.copy(displayColor(dark));
+    u.uHandDark.value.copy(displayColor(deep));
+    // On a dark skin the ink goes toward black, or the lines between the fingers sink into it.
+    const { r, g, b } = u.uHandLit.value;
+    const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+    u.uHandInk.value.copy(displayColor(PALETTE.ink)).multiplyScalar(THREE.MathUtils.clamp((luma - 0.12) / 0.24, 0.2, 1));
+  };
+  wear(game.skin.shades);
+  game.events.on('skin', ({ shades }) => wear(shades));
 
   // The live numbers: each entry reads and writes its uniform (colours as '#rrggbb').
   const params = {

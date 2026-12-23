@@ -1,11 +1,8 @@
 import * as THREE from 'three';
 
-/** Shared named colours, sRGB hex. The world is authored in full colour (vision is a post-process). */
+/** Shared named colours, sRGB hex; skin colours come from game.skin. The world is authored in full colour (vision is a post-process). */
 export const PALETTE = {
   // Gotchii
-  skin: '#e58f98',
-  skinLight: '#f6b9b5',
-  skinDark: '#b95f74',
   lining: '#a8718f',
   liningDark: '#764a6c',
   hair: '#4a2f2b',
@@ -22,11 +19,8 @@ export const PALETTE = {
   metal: '#a3abb5',
   food: '#c9a13f',
   sponge: '#edc64a',
-  // Hands and lines
+  // Lines
   ink: '#1b1620',
-  hand: '#f7f4ef',
-  handShade: '#c9c0c4',
-  handDark: '#8f8593',
 };
 
 /**

@@ -1,6 +1,6 @@
 /**
  * Every number of Gotchii's care (ARCHITECTURE §9.1), in one place. ALL PROVISIONAL: chosen to get a
- * sandbox going, none of them decided by the owner. No imports, so node scripts can read it too.
+ * sandbox going, none of them decided by the owner. No imports, so scripts can read it too.
  * States go from 0 (fine) to 1 (worst); times are seconds.
  */
 export const CARE = {

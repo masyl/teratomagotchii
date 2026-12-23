@@ -2,7 +2,7 @@
 /** Hand look: shots under shots/look-*.png, and forearms that never reach the edge of the screen. */
 import { launch } from './lib/harness.mjs';
 
-const h = await launch({ only: ['look'], query: 'hand=3&scene=3' });
+const h = await launch({ only: ['look'] });
 
 /** Put the hands: { left, right: { pose, root, aim } }; a side left out goes far below the table. */
 const place = (hands) =>
@@ -101,11 +101,10 @@ try {
   await h.game((game) => (game.handLook.setLight({ tint: '#ffe9d6', direction: [-1, 0.2, 0.3] }), game.time.advance(0)));
   await h.shot('look-side-light');
   await h.game((game) => game.handLook.setLight({ direction: [-0.4, 0.8, 0.45] }));
-  for (const hand of [2, 4]) {
-    await h.game((game, hand) => (game.pipeline.setPixelScale({ hand }), game.time.advance(0)), hand);
-    await h.shot(`look-pixel-${hand}`);
+  for (const step of [0, 2, 1]) {
+    const size = await h.game((game, step) => (game.pipeline.setDensity(step), game.time.advance(0), game.pipeline.pixel.size), step);
+    if (step !== 1) await h.shot(`look-pixel-${size}`); // 1: back to the default
   }
-  await h.game((game) => game.pipeline.setPixelScale({ hand: 3 }));
 
   // Wherever the hand is, its forearm changes no pixel on the border of the screen.
   const sweep = await h.game((game) => {

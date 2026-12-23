@@ -5,10 +5,10 @@ export const CONFIG = {
   /** Grid spacing of the hand mesh in u (about 21k triangles). */
   handResolution: 1.5,
   pixel: {
-    /** CSS px per hand pixel. */
-    hand: 3,
-    /** Hand pixels per scene pixel. */
-    sceneFactor: 3,
+    /** The five densities: CSS px per pixel, the same for the hands and the world on every screen. */
+    steps: [2, 3, 4, 6, 9],
+    /** Index of the default step. */
+    step: 1,
   },
   /** The start camera (the scene definition takes over on scene entry). */
   camera: { fov: 52, near: 1, far: 400, position: [0, 36, 44], target: [0, 0.6, -4] },

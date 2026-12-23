@@ -11,13 +11,15 @@ narration, no guided mini-game, no win or lose.
 
 - First person, stationary. Toma's two hands and forearms reach into a three-wall theatre scene (his
   desk top). Gotchii, his pet teratoma, sits right in front. Six care objects lie around him.
-- **Hands**: near-white, flat, crisp stair-stepped silhouette, one-pixel dark outline, two or three
+- **Hands**: the picked skin colour (beige by default), flat, crisp stair-stepped silhouette, one-pixel dark outline, two or three
   dithered tones, a slight tint from the scene's light (the White Knuckle look). Forearms dissolve
   before they reach the screen edge.
-- **World**: simple low-poly geometry with low-colour pixel textures, drawn about three times
-  coarser than the hands, posterised and dithered.
+- **World**: simple low-poly geometry with low-colour pixel textures, drawn on the
+  same pixel grid as the hands (five densities to choose from, §5), posterised and dithered.
+- **Skin**: one colour for the player's hands and for Gotchii, who is made from him (§4).
+- **Sound**: five ambiences that can be mixed, all synthesised (§11).
 - **Vision**: the world is authored in full colour and shown colour-deficient by default (§11).
-- Vanilla JS modules, Vite, three.js 0.186. Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included; npm and Node are not used. No framework, no physics engine, no asset files.
+- Vanilla JS modules, Vite, three.js 0.186. Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included. No framework, no physics engine, no asset files.
 
 ## 2. Run and verify
 
@@ -42,8 +44,8 @@ await h.shot('gotchii-idle');                    // shots/gotchii-idle.png
 await h.close();                                 // throws if h.errors.length
 ```
 
-**Package keys and stubs.** Seven packages plug into the shell: `scene`, `look`, `controls`,
-`gotchii`, `objects`, `vision`, `hud`. Each has an entry module (§12) and a permanent minimal stub
+**Package keys and stubs.** Eight packages plug into the shell: `scene`, `look`, `controls`,
+`gotchii`, `objects`, `vision`, `sound`, `hud`. Each has an entry module (§12) and a permanent minimal stub
 `src/stubs/<key>.js` exporting the same factory. The foundation creates every entry module as a
 one-line re-export of its stub; the package overwrites it. `src/main.js` loads every package with a
 dynamic `import()`; the URL parameter `stub=a,b` (or `only=a,b`) swaps in stubs; an entry that
@@ -54,10 +56,12 @@ named in `only` is not loaded `'real'`. Package checks always use `only`: a full
 the integration pass.
 
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
-`hand=<px>`, `scene=<factor>`, `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, pixel
-sizes) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
-Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `pixelHand`,
-`pixelScene` (all stored by `set`), and the session-only `hud`, `paused` (booleans), `stub`, `only`
+`px=1..5` (the pixel density, counted from 1), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
+`sound=rain,fan`, `volume=0.5`, `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+skin, sound, volume) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
+(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `sound` (a list of
+ambience ids, default empty), `volume` (0..1, default 0.6) (all stored by `set`), and the session-only `hud`, `paused` (booleans), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session.
 
@@ -98,6 +102,7 @@ Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right
 | `events` | `src/core/events.js` | `on(name, fn) → off()`, `emit(name, payload)` |
 | `time` | `src/core/time.js` | `now`, `paused`, `pause()`, `resume()`, `advance(seconds, step = 1/60)` |
 | `i18n` | `src/i18n/i18n.js` | `t(key, vars)`, `lang`, `langs`, `setLang(lang)` |
+| `skin` | `src/core/skin.js` | the one skin colour, below |
 | `world`, `camera` | main | the `THREE.Scene` and the camera |
 | `pipeline` | `src/render/Pipeline.js` | §5 |
 | `pointer` | `src/core/pointer.js` | §7.1 |
@@ -109,6 +114,7 @@ Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right
 | `objects` | package `objects` | §9.4 |
 | `controls` | package `controls` | §7 |
 | `vision` | package `vision` | §11 |
+| `sound` | package `sound` | §11 |
 | `hud` | package `hud` | §11 |
 | `debug`, `state()`, `ready`, `loaded` | `src/core/debug.js` | §13 |
 
@@ -120,12 +126,29 @@ A factory may read the fields created before it. Anything created after it is re
 `time.frame(dt)` is the loop's own entry (main only). The `scene` event of the first scene fires
 before the later packages exist: they read `game.scenes.current` instead.
 
+**Skin** (`src/core/skin.js`). One colour drives the player's hands and Gotchii's skin.
+
+```js
+skin.tones     // presets [{ id, hex }], in order: beige '#e2c4a0' (default), porcelain '#f3dccb', sand '#d9ad82',
+               //   honey '#c68f5f', chestnut '#9a623d', umber '#6e4229', ebony '#4a2c1e', pink '#e58f98'
+skin.tone      // a preset's id, or 'custom'
+skin.hex       // the base colour, '#rrggbb'
+skin.set(idOrHex)   // a preset's id or any '#rrggbb'; anything else is ignored; persists; emits 'skin'
+skin.shades    // { base, light, dark, deep } hex, from the base: light toward white; dark and deep darker and a little redder
+```
+
+Whoever shows skin reads `skin.shades` when it is built and again on every `skin` event: the three tones
+of the hands (§6.3) and everything of Gotchii that is skin (`src/gotchii/skinTones.js`). His shifts from
+cute to gross start from the picked base and blend it toward stain colours, with a second set for dark skins,
+where dirt shows as a pale crust. On him alone, a dark base is lifted a little, because the scene's light
+leaves him darker than the hands. No skin or hand colour is in `src/palette.js`.
+
 **Frame order** (`dt` in seconds, clamped to 1/20; 0 while paused):
 
 1. `controls.update(dt)`: sample the hand sources, decide verbs, set each hand's aim and pose.
 2. `hands.left.update(dt)`, `hands.right.update(dt)`: follow, blend the pose, skin, place the forearm.
 3. `controls.lateUpdate(dt)`: move held interactables onto the grip frames, call `onHeld`.
-4. `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), `scenes.update(dt)`, `vision.update(dt)`, `hud.update(dt)`.
+4. `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), `scenes.update(dt)`, `vision.update(dt)`, `sound.update(dt)`, `hud.update(dt)`.
 5. `pipeline.render()`.
 
 `time.advance(s)` runs steps 1–4 `s / step` times, then renders once (deterministic checks). Every
@@ -138,7 +161,9 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `pointerdown`, `pointermove`, `pointerup` | `{ x, y, nx, ny, pointerId, pointerType, button }` | pointer |
 | `wheel` | `{ deltaY }` | pointer |
 | `lang` | `{ lang }` | i18n |
-| `pixel` | `{ hand, sceneFactor }` | pipeline |
+| `pixel` | `{ step, size }` | pipeline |
+| `skin` | `{ tone, hex, shades }` | skin |
+| `sound` | `{ active, volume }` | sound |
 | `scene` | `{ id }` | scenes |
 | `mode` | `{ mode, forced, reason }` | controls |
 | `grab`, `release` | `{ id, sides }` (`sides`: `['left']`, `['right']` or both) | controls |
@@ -149,7 +174,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `vision` | `{ mode }` | vision |
 
 **Keys**: `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
-`V` cycle vision, `L` switch language, `H` debug panel (hud). No other package binds keys.
+`V` cycle vision, `P` cycle pixel density, `L` switch language, `H` debug panel, `Esc` close a popover (hud). No other package binds keys.
 
 ## 5. Render pipeline
 
@@ -158,18 +183,16 @@ full-screen composite. The canvas fills the window and is shown with `image-rend
 
 ```
 CSS size (w, h)
-  handRes  = floor(css / pixel.hand)            canvas drawing buffer = hands target
-  sceneRes = ceil(handRes / pixel.sceneFactor)  scene target
-pass 1  WORLD_LAYER → tScene (RGBA8, linear) + tSceneDepth (DepthTexture) at sceneRes
-pass 2  HANDS_LAYER → tHands (RGBA half-float, own depth buffer, cleared to 0) at handRes
-pass 3  composite to the canvas at handRes: scene look → hands over it → vision → fade
+  res = floor(css / pixel.size)                 canvas drawing buffer = scene target = hands target
+pass 1  WORLD_LAYER → tScene (RGBA8, linear) + tSceneDepth (DepthTexture)
+pass 2  HANDS_LAYER → tHands (RGBA half-float, own depth buffer, cleared to 0)
+pass 3  composite to the canvas: scene look → hands over it → vision → fade
 ```
 
-Defaults: `pixel.hand = 3` CSS px, `pixel.sceneFactor = 3` (a scene pixel is 9 CSS px); on a phone-sized
-screen (short side under 600 CSS px) the factor defaults to 1, so the world has the hands' pixel size. Device pixel
-ratio is ignored. Both passes use the same camera and the same frame, so depths are comparable.
-`sceneRes` is rounded up, so the scene pass widens the view (a view offset, only during that pass) to
-keep every scene texel exactly `sceneFactor` hand pixels, counted from the bottom left.
+The hands and the world always have the same pixel size, on every device. It is one of five steps:
+`CONFIG.pixel.steps = [2, 3, 4, 6, 9]` CSS px per pixel, by default step index 1 (3 px). Device pixel
+ratio is ignored. Both passes use the same camera and the same frame, so depths are comparable. They are
+two targets because the hands keep their own depth buffer and data format.
 `world.background` is drawn in the scene pass only. Shadow maps are off;
 `src/world/shadows.js` draws a dark spot on the table under Gotchii, each object and each hand, which
 fades and grows with height.
@@ -182,48 +205,47 @@ forearm, 2 on the right one (a line separates the two hands where they touch). `
 more per cm toward the elbow, at most 8), so the table and what lies on it do not cut a low arm in two.
 The holes of a dissolving forearm count as covered, at the far end of the depth buffer.
 
-**Depth between the two resolutions.** The composite runs per hand pixel. It reads the scene depth
-of the scene texel under that pixel (nearest) and linearises it. A hand pixel shows only if its
-depth (`B`) is not behind that scene depth plus 0.4 cm. So a hand behind Gotchii is hidden, a
-finger in front of a held object shows, and Gotchii squeezed between two hands hides the far
-fingers; the occlusion edge has the scene's coarse pixels, like the object's own silhouette. Hand
-against hand is solved by the hands target's own depth buffer. Each hand material has a `uDepthBias`
-(cm toward the camera, default 0) that the grab system may raise while a hand holds something, so
-the fingers stay readable over a coarse object.
+**Depth between the two targets.** The composite reads the scene depth at each pixel and linearises
+it. A hand pixel shows only if its depth (`B`) is not behind that scene depth plus 0.4 cm. So a hand
+behind Gotchii is hidden, a finger in front of a held object shows, and Gotchii squeezed between two
+hands hides the far fingers. Hand against hand is solved by the hands target's own depth buffer. Each
+hand material has a `uDepthBias` (cm toward the camera, default 0) that the grab system may raise while
+a hand holds something, so the fingers stay readable over the object.
 
 **Composite shader.** The foundation's shader provides, before the chunks:
 
 ```glsl
 uniform sampler2D tScene, tSceneDepth, tHands;
-uniform vec2 uHandRes, uSceneRes;  uniform float uSceneFactor, uNear, uFar, uTime;
+uniform vec2 uRes;  uniform float uNear, uFar, uTime;
 float bayer4(vec2 p);              // 4×4 ordered-dither threshold, 1/32..31/32, p in whole pixels
 float luma(vec3 c);
-vec4  handTexel(vec2 handPx);      // tHands at a hand pixel, vec4(0) outside the target
-float sceneDepthAt(vec2 handPx);   // linear scene depth (cm) under a hand pixel; uFar where nothing is drawn
+vec4  handTexel(vec2 px);          // tHands at a pixel, vec4(0) outside the target
+float sceneDepthAt(vec2 px);       // linear scene depth (cm) at a pixel; uFar where nothing is drawn
 ```
 
-`handPx` and `sceneTexel` are whole pixels from the bottom left (`floor(gl_FragCoord.xy)`). The shader is
+`px` is in whole pixels from the bottom left, the same for the world and the hands (`floor(gl_FragCoord.xy)`). The shader is
 GLSL 3 (`texelFetch`, `out`). The chunk tests the hand's depth itself (`handLook` gets `sceneDepth`).
-Names already taken in the shader, besides the ones above: `sceneTexelAt`, `toDisplay`, `outColor`,
+Names already taken in the shader, besides the ones above: `toDisplay`, `outColor`,
 `uFade`, `uFadeColor`; the three chunks share one shader, so prefix your own helpers (`scene…`,
 `hand…`, `vision…`). It calls three functions, each supplied by one package as a **look chunk**:
 
 ```glsl
-vec3 sceneLook(vec3 color, vec2 sceneTexel, float depth);  // package scene; color is display sRGB
-vec4 handLook(vec2 handPx, float sceneDepth);              // package look; rgb display sRGB, a = 0 or 1
+vec3 sceneLook(vec3 color, vec2 px, float depth);          // package scene; color is display sRGB
+vec4 handLook(vec2 px, float sceneDepth);                  // package look; rgb display sRGB, a = 0 or 1
 vec3 visionLook(vec3 color);                               // package vision
 ```
 
-`main()`: `c = sceneLook(toDisplay(scene), texel, depth); h = handLook(px, depth); c = mix(c, h.rgb,
+`main()`: `c = sceneLook(toDisplay(scene), px, depth); h = handLook(px, depth); c = mix(c, h.rgb,
 h.a); c = visionLook(c); c = mix(c, uFadeColor, uFade);`. A chunk is a plain object
 `{ uniforms: { uName: { value } }, glsl: '…' }`; the pipeline merges the uniform objects by
 reference, so the owner changes `.value` at any time. Uniform names are prefixed `uScene…`,
 `uHand…`, `uVision…`. The outline, the dithered tones and the forearm dissolve are all done in
 `handLook`; posterising, dithering and grain of the world in `sceneLook`.
 
-**Pipeline API**: `compile(chunks)`, `render()`, `resize()`, `pixel` (`{ hand, sceneFactor }`),
-`setPixelScale({ hand, sceneFactor })` (hand 1–8, factor 1–6, integers; emits `pixel`, persists),
-`sizes` (`{ css, hand, scene }` as `[w, h]`), `setFade(amount, color = '#000000')`.
+**Pipeline API**: `compile(chunks)`, `render()`, `resize()`, `steps` (the five sizes),
+`pixel` (`{ step, size }`: the index and its CSS px per pixel), `setDensity(step)` (index 0..4, an unknown
+one is ignored; emits `pixel`, persists), `cycleDensity()` (goes around),
+`sizes` (`{ css, hand, scene }` as `[w, h]`; `hand` and `scene` are always equal), `setFade(amount, color = '#000000')`.
 
 ## 6. Hands
 
@@ -285,6 +307,8 @@ createHandLook(game) → {
   params,                             // live numbers (tones, thresholds, outline colour, fade range)
 }
 ```
+
+The three tones of the hands (lit, shade, dark) come from `skin.shades` and follow the `skin` event.
 
 The mesh has `position`, `normal` and `partId` attributes rewritten on the CPU; the material uses
 plain attributes only. The forearm is a separate tapered mesh from the wrist to the elbow that hides
@@ -453,8 +477,8 @@ its owner does (falling, settling). All callbacks are optional.
 
 ### 9.1 Gotchii (package `gotchii`: `src/gotchii/`)
 
-Procedural, no asset file. A lumpy flat-shaded blob about 7 cm in radius with a pink pixel-texture
-skin, two unequal eyes, a small mouth, one tooth and **three blotches of hair** (tufts of thin
+Procedural, no asset file. A lumpy flat-shaded blob about 7 cm in radius with a pixel-texture
+skin in the player's own skin colour (`skin.shades`, §4; it follows the `skin` event), two unequal eyes, a small mouth, one tooth and **three blotches of hair** (tufts of thin
 cards or cones on fixed patches). He is mostly cute. He registers as interactable `gotchii`:
 `grab: { hands: 'two', pose: { two: 'cup' }, width: 13, forceMode: 'both', depthBias: 0.8 }`, `touch`: all three.
 
@@ -580,12 +604,13 @@ aim). `fade` is the length of each half of a cut. Looks and fades run on game ti
 need `time.advance`.
 Scene lights are ordinary three.js lights inside the group; world materials come from
 `worldMaterial()` (§12), so Gotchii and the objects are lit by the scene. The **scene look** chunk
-posterises brightness to 9 steps with an ordered dither on scene texels, then each channel to 14
+posterises brightness to 9 steps with an ordered dither on pixels (near black it is raised with grey, so
+that a trace of hue does not become a vivid pixel), then each channel to 14
 without, plus a little static grain and darkening with depth. `goTo` and `look` are the hooks for later cuts and scripted looks; the
 sandbox calls them from the debug HUD only. The package may tune the numbers of the definition;
 the ids and the spawn keys are fixed.
 
-## 11. Vision, text and HUD (packages `vision` and `hud`)
+## 11. Vision, sound, text and HUD (packages `vision`, `sound` and `hud`)
 
 **Vision** (`src/vision/`): modes in `src/vision/modes.js`, each a 3×3 colour matrix and a
 saturation: `toma` (default: red-green-weak and toned down), `full`, `protan`, `deutan`, `tritan`,
@@ -596,24 +621,53 @@ eases over 0.4 s.
 vision.modes, vision.mode, vision.set(mode), vision.cycle(), vision.chunk
 ```
 
+**Sound** (`src/sound/`): five ambiences, in this order: `rain`, `storm`, `birds`, `tv`, `fan`. Each is on
+or off by itself, so they mix. Everything is synthesised with WebAudio; there are no audio files. The
+AudioContext is created or resumed on the first user gesture (pointerdown, keydown, or pointerup, since browsers
+do not take a finger's pointerdown for a gesture) while something is on, so ambiences that were stored as on
+start at the first gesture after a reload. It is suspended about a second after the last ambience has faded
+out. The sound runs on the audio clock: `update` does nothing, and pausing the game does not stop it.
+
+```js
+sound.ambiences            // the ids
+sound.active               // ids that are on
+sound.isOn(id), sound.set(id, on), sound.toggle(id)
+sound.volume               // 0..1
+sound.setVolume(v)
+sound.state()              // { context: 'none' | 'suspended' | 'running', active, volume, level }
+                           //   level: RMS of the master output now, 0 when silent
+sound.peak()               // for the checks, real package only: the largest sample of the output now
+```
+
+A change persists and emits `sound`.
+
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`held.*` (names inside a sentence), `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `sound.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
 
 **HUD** (`src/ui/`): DOM inside `#hud`, which has `pointer-events: none`: each control sets
 `pointer-events: auto` for itself. It lies over the canvas, reading `game` and events only. Always visible, small: the
-three mode buttons (locked look while forced), the vision button, the language button, and an action
+three mode buttons (locked look while forced), the vision button, the language button, the pixel density button (`density`: goes around the five and
+shows the size), the sound button (`sound`), the skin button (`skin`: shows the colour), and an action
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
-control mode and each hand's source and holding; vision mode; hand pixel size and scene factor;
+control mode and each hand's source and holding; vision mode; pixel density;
 Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead buttons (+1 min,
 +5 min), flip, reset; scene look-around buttons; language.
 
+The names in brackets are `data-ui` attributes; the checks find each control by them. Two buttons open a
+**popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press does not reach the scene).
+No control keeps the focus, since Space and Tab are the hands' keys; the colour input holds it only while its
+picker is open, and the next key takes it away and still reaches the hands. `sound-menu`:
+one toggle per ambience (`sound-<id>`) and the volume (`sound-volume`). `skin-menu`: one swatch per
+preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). On a narrow screen the
+right side of the bar takes two rows.
+
 ```js
-hud.debugOpen, hud.setDebug(open), hud.refresh()
+hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('sound' | 'skin' | null), hud.refresh()
 ```
 
 ## 12. Module map
@@ -626,25 +680,27 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/main.js` | F | boot (§4), package loading with stubs, the frame loop |
 | `src/config.js` | F | `CONFIG` (handScale, handResolution, pixel, camera, elbow, hand: follow, hover, gap, rest) |
 | `src/palette.js` | F | `PALETTE`: shared named colours; `displayColor(hex)` (§3) |
-| `src/core/events.js`, `time.js`, `settings.js`, `pointer.js`, `debug.js` | F | §4, §7.1, §13 |
+| `src/core/events.js`, `time.js`, `settings.js`, `pointer.js`, `skin.js`, `debug.js` | F | §4, §7.1, §13 |
 | `src/render/Pipeline.js`, `compositeShader.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
+| `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
 | `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844 |
 | `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |
 | `src/util/rng.js`, `easing.js`, `math.js` | F | `mulberry32(seed)`; easings (kept); `damp(current, target, lambda, dt)`, `clamp(v, lo = 0, hi = 1)`, `lerp(a, b, t)`, `springStep({ x, v }, target, { frequency, damping }, dt)` |
 | `src/i18n/i18n.js` | F | §11 |
 | `src/i18n/strings.js` | F, then hud | the strings table |
-| `src/stubs/<key>.js` × 7 | F | permanent stubs (§2) |
+| `src/stubs/<key>.js` × 8 | F | permanent stubs (§2) |
 | `scripts/smoke.mjs`, `scripts/lib/harness.mjs` | F | §2 |
 | `src/rig/*`, `src/control/ik.js`, `fingerModel.js`, `blend.js`, `src/poses/*` | F (kept) | the Hands rig, finger maths and pose library; packages import, never edit |
 | `src/hands/look.js`, `handMaterial.js`, `forearm.js`, `handLook.glsl.js`, `scripts/check-look.mjs` | look | `createHandLook(game)` §6.3 |
 | `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |
-| `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, body, hair, lining, soft body) |
+| `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, `skinTones.js` every skin-derived tone, body, hair, lining, soft body) |
 | `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`) |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
+| `src/sound/**`, `scripts/check-sound.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience) |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a
@@ -655,11 +711,11 @@ pointer in an idle pose; a press grabs the picked interactable with the nearer h
 transform from `gripMatrix × hold.one` every frame and calls `onGrab`, `onHeld`, `onRelease`; a
 press on a `touch` interactable calls `onPoke`; a press on a two-hand thing emits `refuse` (`why`: `'two-hands'`, or `'busy'` when no hand is free); `F` calls `onAction('primary')`; a second press
 drops; `forceMode`, `setSource` with `script`; no two-hand hold, squeeze or stroke: checks of other
-packages call those callbacks themselves); `gotchii` (a pink sphere interactable with the full API,
+packages call those callbacks themselves); `gotchii` (a sphere interactable in the skin colour with the full API,
 care numbers that rise, `applyCare` that changes them, contact zones (top `hair`, a low front spot `mouth`,
 else `skin`), callbacks counted in `game.gotchii.calls`); `objects` (three boxes whose callbacks are
 counted in `game.objects.calls[id]`, also `.calls` on each interactable: `sponge` one hand, `basin` two hands, `towel` either, that fall to the table); `vision`
-(identity chunk, mode state); `hud` (nothing visible).
+(identity chunk, mode state); `sound` (the full API without audio: state, settings and events; `context` `'none'`, `level` 0); `hud` (nothing visible).
 
 ## 13. `window.__game`: the debug and verification API
 
@@ -668,7 +724,8 @@ counted in `game.objects.calls[id]`, also `.calls` on each interactable: `sponge
 ```js
 game.ready                   // Promise resolved after the first rendered frame
 game.loaded                  // { scene: 'real' | 'stub' | 'fallback', … }
-game.state()                 // one JSON snapshot: { loaded, lang, vision, pixel, scene, controls: controls.state(),
+game.state()                 // one JSON snapshot: { loaded, lang, vision, pixel: { step, size },
+                             //   skin: { tone, hex }, sound: sound.state(), scene, controls: controls.state(),
                              //   hands: { left: hand.state(), right: hand.state() }, gotchii: gotchii.state(),
                              //   objects: objects.state() }
 game.time.pause(), game.time.resume(), game.time.advance(seconds)

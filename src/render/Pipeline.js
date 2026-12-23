@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { CONFIG } from '../config.js';
 import { clamp } from '../util/math.js';
 import { assembleComposite, COMPOSITE_VERTEX } from './compositeShader.js';
 import { HANDS_LAYER, WORLD_LAYER } from './layers.js';
 
 const nearest = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, colorSpace: THREE.NoColorSpace };
 
-/** The world at sceneRes, the hands at handRes, one composite to the canvas (ARCHITECTURE §5). */
+/** The world and the hands on one pixel grid, one composite to the canvas (ARCHITECTURE §5). */
 export class Pipeline {
   constructor({ canvas, world, camera, settings, events, time }) {
     Object.assign(this, { canvas, world, camera, settings, events, time });
@@ -13,7 +14,9 @@ export class Pipeline {
     this.renderer.setPixelRatio(1);
     this.renderer.toneMapping = THREE.NoToneMapping;
 
-    this.pixel = this._validPixel({ hand: settings.get('pixelHand'), sceneFactor: settings.get('pixelScene') });
+    this.steps = CONFIG.pixel.steps;
+    const wanted = Number(settings.get('density'));
+    this.pixel = this._pixelAt(Number.isInteger(wanted) && this.steps[wanted] ? wanted : CONFIG.pixel.step);
     this.sizes = { css: [1, 1], hand: [1, 1], scene: [1, 1] };
 
     this.sceneTarget = new THREE.WebGLRenderTarget(1, 1, { ...nearest, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(1, 1) });
@@ -23,9 +26,7 @@ export class Pipeline {
       tScene: { value: this.sceneTarget.texture },
       tSceneDepth: { value: this.sceneTarget.depthTexture },
       tHands: { value: this.handsTarget.texture },
-      uHandRes: { value: new THREE.Vector2() },
-      uSceneRes: { value: new THREE.Vector2() },
-      uSceneFactor: { value: 1 },
+      uRes: { value: new THREE.Vector2() },
       uNear: { value: 1 },
       uFar: { value: 1 },
       uTime: { value: 0 },
@@ -59,32 +60,33 @@ export class Pipeline {
     });
   }
 
-  _validPixel({ hand, sceneFactor }) {
-    return { hand: clamp(Math.round(hand) || 1, 1, 8), sceneFactor: clamp(Math.round(sceneFactor) || 1, 1, 6) };
+  /** { step, size }: the index into `steps` and its CSS px per pixel. */
+  _pixelAt(step) {
+    return { step, size: this.steps[step] };
   }
 
-  /** Either number may be left out. Persists and emits 'pixel'. */
-  setPixelScale(change) {
-    const next = this._validPixel({ ...this.pixel, ...change });
-    if (change.hand !== undefined) this.settings.set('pixelHand', next.hand);
-    if (change.sceneFactor !== undefined) this.settings.set('pixelScene', next.sceneFactor);
-    this.pixel = next;
+  /** Go to a step of `steps` (an unknown one is ignored). Persists and emits 'pixel'. */
+  setDensity(step) {
+    if (!Number.isInteger(step) || !this.steps[step] || step === this.pixel.step) return;
+    this.pixel = this._pixelAt(step);
+    this.settings.set('density', this.pixel.step);
     this.resize();
-    this.events.emit('pixel', { ...next });
+    this.events.emit('pixel', { ...this.pixel });
+  }
+
+  cycleDensity() {
+    this.setDensity((this.pixel.step + 1) % this.steps.length);
   }
 
   /** Fit the targets to the window. */
   resize() {
     const css = [Math.max(1, this.canvas.clientWidth), Math.max(1, this.canvas.clientHeight)];
-    const hand = css.map((v) => Math.max(1, Math.floor(v / this.pixel.hand)));
-    const scene = hand.map((v) => Math.ceil(v / this.pixel.sceneFactor));
-    this.sizes = { css, hand, scene };
-    this.renderer.setSize(hand[0], hand[1], false);
-    this.handsTarget.setSize(hand[0], hand[1]);
-    this.sceneTarget.setSize(scene[0], scene[1]);
-    this._uniforms.uHandRes.value.set(...hand);
-    this._uniforms.uSceneRes.value.set(...scene);
-    this._uniforms.uSceneFactor.value = this.pixel.sceneFactor;
+    const res = css.map((v) => Math.max(1, Math.floor(v / this.pixel.size)));
+    this.sizes = { css, hand: res, scene: [...res] };
+    this.renderer.setSize(...res, false);
+    this.handsTarget.setSize(...res);
+    this.sceneTarget.setSize(...res);
+    this._uniforms.uRes.value.set(...res);
     this.camera.aspect = css[0] / css[1];
     this.camera.updateProjectionMatrix();
   }
@@ -97,21 +99,14 @@ export class Pipeline {
 
   render() {
     const { renderer, world, camera } = this;
-    const { hand, scene } = this.sizes;
     const layers = camera.layers.mask;
     const background = world.background;
 
-    // The scene target can stick out past the hands target (sceneRes is rounded up): widen the view
-    // by the same amount, so a scene texel is always exactly sceneFactor hand pixels, from the bottom left.
-    const w = scene[0] * this.pixel.sceneFactor;
-    const h = scene[1] * this.pixel.sceneFactor;
-    camera.setViewOffset(hand[0], hand[1], 0, hand[1] - h, w, h);
     camera.layers.set(WORLD_LAYER);
     renderer.setClearColor(0x000000, 1);
     renderer.setRenderTarget(this.sceneTarget);
     renderer.render(world, camera);
 
-    camera.clearViewOffset();
     camera.layers.set(HANDS_LAYER);
     world.background = null; // it would be drawn over the zeros that mean "no hand"
     renderer.setClearColor(0x000000, 0);

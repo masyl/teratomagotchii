@@ -1,7 +1,7 @@
 /**
  * Shape: the hand's postural synergies as a few named parameters ↔ joint angles
  * Pure math over a pose's joints
- * ({ name: [flex, spread, twist] } in degrees); no THREE, no DOM, runs in node.
+ * ({ name: [flex, spread, twist] } in degrees); no THREE, no DOM.
  *
  * Parameters (`ShapeParams`):
  *   fingers.<index|middle|ring|pinky>:

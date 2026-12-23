@@ -66,25 +66,50 @@ const install = (game) => {
 
 const TOOLS = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl'];
 const NONE = { left: null, right: null };
+/** CSS px per pixel at the five densities. */
+const STEPS = [2, 3, 4, 6, 9];
+const AMBIENCES = ['rain', 'storm', 'birds', 'tv', 'fan'];
+const ui = (name) => `[data-ui="${name}"]`;
+/** Two boxes of the page share a point. */
+const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-async function suite(h, size, phone) {
+async function suite(h, size, narrow) {
   const g = h.game;
-  const tag = phone ? ' (390x844)' : '';
+  const tag = narrow ? ' (390x844)' : '';
   await g(install);
 
   await check(`1 every package real, no warning${tag}`, async () => {
     const s = await g((game) => ({ loaded: game.loaded, errors: game.debug.errors }));
-    assert.equal(Object.keys(s.loaded).length, 7);
+    assert.equal(Object.keys(s.loaded).length, 8);
     assert(Object.values(s.loaded).every((v) => v === 'real'), JSON.stringify(s.loaded));
     assert.deepEqual([s.errors, h.errors], [[], []]);
   });
 
   await check(`2 pixel sizes${tag}`, async () => {
-    const s = await g((game) => game.pipeline.sizes);
-    assert.deepEqual(s.hand, size.map((v) => Math.floor(v / 3)));
-    // A phone-sized screen gives the world the hands' pixel size (factor 1); a wide one, a third.
-    const factor = Math.min(...size) < 600 ? 1 : 3;
-    assert.deepEqual(s.scene, s.hand.map((v) => Math.ceil(v / factor)));
+    // One pixel grid for the hands and the world, whatever the density and the screen.
+    const read = () =>
+      g((game) => {
+        const { pipeline } = game;
+        const view = document.querySelector('#view');
+        const targets = [pipeline.sceneTarget, pipeline.handsTarget].map((t) => [t.width, t.height]);
+        return { ...pipeline.pixel, hand: pipeline.sizes.hand, scene: pipeline.sizes.scene, drawn: [[view.width, view.height], ...targets] };
+      });
+    assert.equal((await read()).size, 3, 'the default');
+    await g(() => play.fresh('right'));
+    for (const [step, px] of STEPS.entries()) {
+      await g((game, step) => (game.pipeline.setDensity(step), game.time.advance(0)), step);
+      const s = await read();
+      const res = size.map((v) => Math.floor(v / px));
+      assert.deepEqual(s, { step, size: px, hand: res, scene: res, drawn: [res, res, res] });
+      await h.shot(`density-${step + 1}${narrow ? '-390x844' : ''}`);
+    }
+    const sizes = [];
+    for (let i = 0; i < 5; i++) {
+      await h.page.keyboard.press('p');
+      sizes.push((await read()).size);
+    }
+    assert.deepEqual(sizes, STEPS, 'P goes around');
+    await g((game) => game.pipeline.setDensity(1));
   });
 
   await check(`7 everything in view and in reach of each hand${tag}`, async () => {
@@ -325,7 +350,7 @@ async function suite(h, size, phone) {
       game.debug.pointer('move', x, y, { pointerId: 1, pointerType: 'mouse' });
       play.fresh('right');
       return out;
-    }, phone);
+    }, narrow);
     assert.equal(s.one, 'sponge');
     assert(Math.max(...s.off) < 1.5, JSON.stringify(s));
     assert(s.pinch < 0.75 && s.held === 'gotchii', JSON.stringify(s));
@@ -336,6 +361,185 @@ async function suite(h, size, phone) {
     });
     assert.deepEqual(hit, ['view', true]);
   });
+
+  const unfocused = () => g(() => document.activeElement === document.body);
+  const isOpen = (id) => h.page.locator(ui(`${id}-menu`)).isVisible();
+
+  await check(`11 the density button goes around the five${tag}`, async () => {
+    await g((game) => (play.fresh('right'), game.pipeline.setDensity(0)));
+    const read = () => g((game) => ({ ...game.pipeline.pixel, hand: game.pipeline.sizes.hand, scene: game.pipeline.sizes.scene }));
+    const at = (step) => {
+      const res = size.map((v) => Math.floor(v / STEPS[step]));
+      return { step, size: STEPS[step], hand: res, scene: res };
+    };
+    assert.deepEqual(await read(), at(0));
+    for (const step of [1, 2, 3, 4, 0, 1]) {
+      await h.page.click(ui('density'));
+      assert.deepEqual(await read(), at(step));
+      assert.equal(parseInt(await h.page.textContent(ui('density')), 10), STEPS[step]);
+      assert(await unfocused(), 'no focus left');
+    }
+  });
+
+  await check(`12 each ambience, on and off from its menu${tag}`, async () => {
+    const level = () => g((game) => game.sound.state().level);
+    const loud = {};
+    await h.page.click(ui('sound'));
+    for (const id of AMBIENCES) {
+      assert.equal(await level(), 0, `silence before ${id}`);
+      await h.page.click(ui(`sound-${id}`));
+      await h.page.waitForFunction(() => window.__game.sound.state().level > 1e-4, null, { timeout: 5000 });
+      assert.deepEqual(await g((game) => game.sound.active), [id]);
+      loud[id] = +(await level()).toExponential(1);
+      assert(await unfocused(), 'no focus left');
+      await h.page.click(ui(`sound-${id}`));
+      await h.page.waitForFunction(() => window.__game.sound.state().level === 0, null, { timeout: 5000 });
+    }
+    assert.deepEqual(await g((game) => game.sound.active), []);
+    await h.page.click(ui('sound'));
+    assert(!(await isOpen('sound')));
+    return loud;
+  });
+
+  /** The colours of the right hand and of Gotchii, what they are told and what is on the canvas. */
+  const skins = () =>
+    g((game) => {
+      game.time.advance(1 / 60);
+      const { sizes, renderer } = game.pipeline;
+      const gl = renderer.getContext();
+      const mean = (target) => {
+        const { x, y } = game.debug.screenOf(target);
+        const data = new Uint8Array(5 * 5 * 4);
+        game.pipeline.render();
+        gl.readPixels(Math.round((x / innerWidth) * sizes.hand[0]) - 2, Math.round((1 - y / innerHeight) * sizes.hand[1]) - 2, 5, 5, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        return [0, 1, 2].map((c) => data.reduce((sum, v, i) => sum + (i % 4 === c ? v : 0), 0) / 25);
+      };
+      const cheek = game.gotchii.center();
+      cheek.x += 3;
+      cheek.y -= 2;
+      cheek.z += 5;
+      return { hex: game.skin.hex, lit: game.handLook.params.lit, hand: mean(game.hands.right.markerWorld('palm_center')), body: mean(cheek) };
+    });
+  const far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+
+  await check(`13 the skin menu changes the hands and Gotchii together${tag}`, async () => {
+    await g((game) => {
+      play.fresh('right');
+      game.debug.moveTo('bowl'); // the hand clear of him
+      game.time.advance(0.6);
+    });
+    let before = await skins();
+    assert.equal(before.hex, '#e2c4a0', 'beige by default');
+    const start = before;
+    await h.page.click(ui('skin'));
+    const moved = [];
+    for (const [id, hex] of [['honey', '#c68f5f'], ['ebony', '#4a2c1e'], ['pink', '#e58f98'], ['beige', '#e2c4a0']]) {
+      await h.page.click(ui(`skin-${id}`));
+      const now = await skins();
+      assert.deepEqual([now.hex, now.lit], [hex, hex]);
+      moved.push([id, Math.round(far(now.hand, before.hand)), Math.round(far(now.body, before.body))]);
+      assert(moved.at(-1)[1] > 15 && moved.at(-1)[2] > 15, JSON.stringify(moved));
+      assert(await unfocused(), 'no focus left');
+      before = now;
+    }
+    assert(far(before.hand, start.hand) < 3 && far(before.body, start.body) < 3, 'back to beige');
+    await h.page.locator(ui('skin-custom')).fill('#7fb08a');
+    const own = await skins();
+    assert.deepEqual([own.hex, own.lit], ['#7fb08a', '#7fb08a']);
+    assert(far(own.hand, before.hand) > 15 && far(own.body, before.body) > 15);
+    await h.page.click(ui('skin-beige'));
+    await h.page.click(ui('skin'));
+    return moved.map((m) => m.join(' ')).join(', ');
+  });
+
+  await check(`14 the popovers: room, closing, focus${tag}`, async () => {
+    const box = (name) => h.page.locator(ui(name)).boundingBox();
+    await g(() => (play.fresh('both'), play.tap('gotchii', 1)));
+    const kept = ['mode-left', 'mode-right', 'mode-both', 'action'];
+    const holding = { left: 'gotchii', right: 'gotchii' };
+    for (const lang of ['en', 'fr']) {
+      await g((game, lang) => game.i18n.setLang(lang), lang);
+      for (const name of ['density', 'sound', 'skin', 'sound-menu', 'skin-menu']) {
+        const id = name.split('-menu')[0];
+        if (name.endsWith('-menu')) await h.page.click(ui(id));
+        const b = await box(name);
+        assert(b.x >= 0 && b.y >= 0 && b.x + b.width <= size[0] && b.y + b.height <= size[1], `${name} on screen: ${JSON.stringify(b)}`);
+        for (const other of kept) assert(!overlap(b, await box(other)), `${name} over ${other} (${lang})`);
+        if (name.endsWith('-menu')) await h.page.click(ui(id));
+      }
+    }
+    await g((game) => game.i18n.setLang('en'));
+    const free = [size[0] / 2, size[1] * 0.8];
+    const mode = () => g((game) => game.controls.mode);
+    for (const id of ['sound', 'skin']) {
+      const other = id === 'sound' ? 'skin' : 'sound';
+      // A press on the scene, Escape, the other button.
+      await h.page.click(ui(id));
+      assert(await isOpen(id));
+      await h.page.mouse.click(...free);
+      await g((game) => game.time.advance(0.3));
+      assert(!(await isOpen(id)) && (await unfocused()), 'a press outside closes it');
+      assert.deepEqual(await g((game) => game.state().controls.holding), holding, 'and does not reach the scene');
+      await h.page.click(ui(id));
+      await h.page.keyboard.press('Escape');
+      assert(!(await isOpen(id)) && (await unfocused()), 'Escape closes it');
+      await h.page.click(ui(id));
+      await h.page.click(ui(other));
+      assert(!(await isOpen(id)) && (await isOpen(other)), 'one at a time');
+      await h.page.keyboard.press('Escape');
+    }
+    // The slider leaves no focus either.
+    await h.page.click(ui('sound'));
+    const track = await box('sound-volume');
+    await h.page.mouse.click(track.x + track.width * 0.6, track.y + track.height / 2);
+    assert(await unfocused(), 'the slider keeps the focus');
+    await h.page.keyboard.press('Escape');
+    // A colour picker that was dismissed: Tab and Space still are the hands' keys.
+    await g((game) => (game.controls.drop('all'), game.time.advance(1), game.controls.setMode('right'), null));
+    await h.page.click(ui('skin'));
+    await g(() => document.querySelector('[data-ui="skin-custom"]').focus());
+    await h.page.keyboard.press('Tab');
+    assert.equal(await mode(), 'both', 'Tab goes to the next mode');
+    assert(await unfocused(), 'the colour input keeps the focus');
+    await h.page.keyboard.press('Escape');
+    assert(!(await isOpen('skin')));
+  });
+
+  await check(`15 density, sound and skin survive a reload${tag}`, async () => {
+    await g((game) => game.sound.setVolume(0.5));
+    await h.page.click(ui('density')); // 3 → 4 px
+    await h.page.click(ui('sound'));
+    await h.page.click(ui('sound-rain'));
+    await h.page.click(ui('sound-fan'));
+    await h.page.click(ui('skin'));
+    await h.page.click(ui('skin-chestnut'));
+    const dressed = async () => {
+      await g((game) => {
+        play.fresh('right');
+        game.debug.moveTo('bowl');
+        game.time.advance(0.6);
+      });
+      return skins();
+    };
+    const before = await dressed();
+    await h.page.reload();
+    await h.page.waitForFunction(() => window.__game?.ready);
+    await g((game) => game.ready.then(() => null));
+    await g(install);
+    const after = await dressed();
+    assert(far(after.hand, before.hand) < 12 && far(after.body, before.body) < 12, `the hand and Gotchii: ${JSON.stringify([before, after])}`);
+    const s = await g((game) => ({ px: game.pipeline.pixel.size, same: String(game.pipeline.sizes.hand) === String(game.pipeline.sizes.scene), tone: game.skin.tone, lit: game.handLook.params.lit, sound: game.sound.state() }));
+    assert.deepEqual(s, { px: 4, same: true, tone: 'chestnut', lit: '#9a623d', sound: { context: 'none', active: ['rain', 'fan'], volume: 0.5, level: 0 } });
+    await h.page.mouse.click(size[0] / 2, size[1] * 0.8);
+    await h.page.waitForFunction(() => window.__game.sound.state().level > 1e-4, null, { timeout: 5000 });
+    await g((game) => {
+      for (const id of game.sound.active) game.sound.set(id, false);
+      game.sound.setVolume(0.6);
+      game.skin.set('beige');
+      game.pipeline.setDensity(1);
+      game.controls.setMode('right');
+    });
+  });
 }
 
 const h = await launch({ query: 'mode=right' });
@@ -344,7 +548,6 @@ try {
   await suite(h, [1280, 800], false);
 
   await check('6 neglect and care, from the debug panel', async () => {
-    const ui = (name) => `[data-ui="${name}"]`;
     await g(() => play.fresh('right'));
     await h.page.keyboard.press('h');
     await h.page.click(ui('skip-5m'));
@@ -360,11 +563,9 @@ try {
     await h.page.click(ui('speed-1'));
     await h.page.locator(ui('care-dirt')).fill('0.3');
     assert(Math.abs((await g((game) => game.gotchii.care.dirt)) - 0.3) < 0.02);
-    await h.page.locator(ui('pixel-hand')).fill('5');
-    await h.page.locator(ui('pixel-scene')).fill('2');
-    assert.deepEqual(await g((game) => [game.pipeline.pixel, game.pipeline.sizes.hand]), [{ hand: 5, sceneFactor: 2 }, [256, 160]]);
-    await h.page.locator(ui('pixel-hand')).fill('3');
-    await h.page.locator(ui('pixel-scene')).fill('3');
+    await h.page.click(ui('density-3'));
+    assert.deepEqual(await g((game) => [game.pipeline.pixel, game.pipeline.sizes.hand]), [{ step: 2, size: 4 }, [320, 200]]);
+    await h.page.click(ui('density-2'));
     await g((game) => {
       play.fresh('both');
       play.tap('gotchii', 1);
@@ -467,31 +668,35 @@ try {
     await g((game) => {
       play.fresh('left');
       game.vision.set('mono');
-      game.pipeline.setPixelScale({ hand: 4, sceneFactor: 2 });
+      game.pipeline.setDensity(3);
+      game.skin.set('honey');
+      game.sound.set('fan', true);
+      game.sound.setVolume(0.4);
     });
-    const read = () => g((game) => [game.i18n.lang, game.vision.mode, game.controls.mode, game.pipeline.pixel.hand, game.pipeline.pixel.sceneFactor]);
+    const read = () => g((game) => [game.i18n.lang, game.vision.mode, game.controls.mode, game.pipeline.pixel.size, game.skin.tone, game.sound.active, game.sound.volume]);
     const url = new URL(h.page.url());
     const open = async (query) => {
       await h.page.goto(`${url.origin}/?paused=1${query}`);
       await h.page.waitForFunction(() => window.__game?.ready);
       await g((game) => game.ready);
     };
+    const stored = ['fr', 'mono', 'left', 6, 'honey', ['fan'], 0.4];
     await open('');
-    assert.deepEqual(await read(), ['fr', 'mono', 'left', 4, 2]);
-    await open('&lang=en&vision=full&mode=both&hand=3&scene=3');
-    assert.deepEqual(await read(), ['en', 'full', 'both', 3, 3]);
+    assert.deepEqual(await read(), stored);
+    await open('&lang=en&vision=full&mode=both&px=5&skin=a1b2c3&sound=rain,birds&volume=0.2');
+    assert.deepEqual(await read(), ['en', 'full', 'both', 9, 'custom', ['rain', 'birds'], 0.2]);
     await open('');
-    assert.deepEqual(await read(), ['fr', 'mono', 'left', 4, 2]);
+    assert.deepEqual(await read(), stored);
   });
 } finally {
   await h.close();
 }
 
-const phone = await launch({ size: [390, 844], query: 'mode=right' });
+const small = await launch({ size: [390, 844], query: 'mode=right' });
 try {
-  await suite(phone, [390, 844], true);
+  await suite(small, [390, 844], true);
 } finally {
-  await phone.close();
+  await small.close();
 }
 console.log(failed.length ? `${failed.length} of ${count} failed` : `integration ok, ${count} checks`);
 process.exitCode = failed.length ? 1 : 0;

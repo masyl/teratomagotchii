@@ -94,6 +94,79 @@ await run({}, async (h, ui) => {
   assert.equal(await h.game((game) => game.vision.mode), 'protan', 'a shortcut of the browser is not ours');
   await h.game((game) => game.vision.set('toma'));
 
+  // Pixels: the button shows the size, goes around the five, and so does P.
+  assert((await ui('density').textContent()).includes('3 px'));
+  const seen = [];
+  for (let i = 0; i < 5; i++) {
+    if (i % 2) await h.page.keyboard.press('p');
+    else await ui('density').click();
+    seen.push([await h.game((game) => game.pipeline.pixel.size), parseInt(await ui('density').textContent(), 10)]);
+  }
+  assert.deepEqual(seen, [4, 6, 9, 2, 3].map((n) => [n, n]));
+
+  // Sound: five toggles that mix, and a volume.
+  await h.game((game) => {
+    window.said = [];
+    for (const name of ['sound', 'skin']) game.events.on(name, (p) => window.said.push({ name, ...p }));
+  });
+  assert(await ui('sound-menu').isHidden());
+  await ui('sound').click();
+  assert(await ui('sound-menu').isVisible());
+  assert.deepEqual(await ui('sound-menu').locator('button').allTextContents(), ['Rain', 'Storm', 'Birds chirping', 'Muffled TV in the background', 'Soft fan noise']);
+  await ui('sound-fan').click();
+  await ui('sound-rain').click();
+  assert.deepEqual(await h.game((game) => game.state().sound.active), ['rain', 'fan']);
+  assert.equal(await ui('sound-rain').getAttribute('aria-pressed'), 'true');
+  assert.equal(await ui('sound').getAttribute('title'), 'Ambient sound: Rain, Soft fan noise');
+  await h.shot('hud-sound');
+  const track = await ui('sound-volume').boundingBox();
+  await h.page.mouse.click(track.x + track.width * 0.25, track.y + track.height / 2);
+  assert(Math.abs((await h.game((game) => game.sound.volume)) - 0.25) < 0.05);
+  assert.equal(await h.game(() => document.activeElement === document.body), true, 'the slider leaves no focus');
+  assert.equal(await h.game(() => window.said.at(-1).name), 'sound');
+
+  // Skin: one popover at a time, presets and any colour.
+  await ui('skin').click();
+  assert(await ui('sound-menu').isHidden());
+  assert(await ui('skin-menu').isVisible());
+  for (const id of ['porcelain', 'sand', 'honey', 'chestnut', 'umber', 'ebony', 'pink', 'beige']) {
+    await ui(`skin-${id}`).click();
+    assert.equal(await h.game((game) => game.state().skin.tone), id);
+    assert.equal(await ui(`skin-${id}`).getAttribute('aria-pressed'), 'true');
+  }
+  await h.shot('hud-skin');
+  await ui('skin-custom').click();
+  assert.equal(await h.game(() => document.activeElement.dataset.ui), 'skin-custom', 'the picker keeps its input focused');
+  await ui('skin-custom').fill('#3366cc');
+  assert.deepEqual(await h.game((game) => game.state().skin), { tone: 'custom', hex: '#3366cc' });
+  assert.equal(await h.game(() => document.activeElement === document.body), true, 'the picker leaves no focus');
+  assert.equal(await h.game(() => getComputedStyle(document.querySelector('[data-ui="skin"] .chip')).backgroundColor), 'rgb(51, 102, 204)');
+  assert.deepEqual(await h.game(() => Object.keys(window.said.at(-1).shades)), ['base', 'light', 'dark', 'deep']);
+  await h.game((game) => (game.skin.set('#12'), game.skin.set('nope')));
+  assert.equal(await h.game((game) => game.skin.hex), '#3366cc', 'an invalid colour is ignored');
+  // Each preset has four distinct shades, from light to deep.
+  const luma = await h.game((game) =>
+    game.skin.tones.map(({ id }) => {
+      game.skin.set(id);
+      const { light, base, dark, deep } = game.skin.shades;
+      return [light, base, dark, deep].map((hex) => [0.2126, 0.7152, 0.0722].reduce((sum, k, i) => sum + k * parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16), 0));
+    }),
+  );
+  for (const steps of luma) for (let i = 1; i < 4; i++) assert(steps[i] < steps[i - 1] - 5, JSON.stringify(steps));
+  await h.game((game) => game.skin.set('beige'));
+  await h.page.keyboard.press('Escape'); // the browser's own colour picker first, when it is open
+  if (await ui('skin-menu').isVisible()) await h.page.keyboard.press('Escape');
+  assert(await ui('skin-menu').isHidden());
+  await ui('sound').click();
+  await h.game((game) => {
+    window.presses = 0;
+    game.events.on('pointerdown', () => window.presses++);
+  });
+  await h.page.mouse.click(640, 700);
+  assert.equal(await h.game(() => window.presses), 0, 'the press that closes it does not reach the scene');
+  assert(await ui('sound-menu').isHidden(), 'a press elsewhere closes it');
+  await h.game((game) => (game.sound.set('rain', false), game.sound.set('fan', false)));
+
   // The action button: only while something held has an action.
   assert(await ui('action').isHidden());
   await h.game((game) => game.debug.click('sponge'));
@@ -171,13 +244,14 @@ await run({ query: 'hud=1' }, async (h, ui) => {
   assert.equal(await h.game((game) => game.interactables.get('sponge').object3D.position.x), -28);
 
   // Pixels.
-  const sizes = await h.game((game) => game.pipeline.sizes);
-  await ui('pixel-hand').fill('6');
-  await ui('pixel-scene').fill('2');
-  assert.deepEqual(await h.game((game) => game.pipeline.pixel), { hand: 6, sceneFactor: 2 });
-  const next = await h.game((game) => game.pipeline.sizes);
-  assert(next.hand[0] < sizes.hand[0], `${JSON.stringify(sizes)} → ${JSON.stringify(next)}`);
-  assert.notDeepEqual(next.scene, sizes.scene);
+  for (const [step, size] of [2, 3, 4, 6, 9].entries()) {
+    await ui(`density-${step + 1}`).click();
+    assert.equal(await ui(`density-${step + 1}`).getAttribute('aria-pressed'), 'true');
+    const s = await h.game((game) => ({ pixel: game.state().pixel, sizes: game.pipeline.sizes }));
+    assert.deepEqual(s.pixel, { step, size });
+    assert.deepEqual(s.sizes.hand, [Math.floor(1280 / size), Math.floor(800 / size)]);
+    assert.deepEqual(s.sizes.scene, s.sizes.hand);
+  }
 
   // Hands, vision, looks, language.
   await ui('debug-mode-left').click();
@@ -205,11 +279,11 @@ await run({ query: 'lang=fr&hud=1' }, async (h) => {
   assert.deepEqual(await overflows(h), []);
   const fr = await texts(h);
   noRawKey(fr);
-  sees(fr, 'fr', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'debug.pixel.hand', 'action.flip');
+  sees(fr, 'fr', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'pixel.label', 'sound.storm', 'action.flip');
   await h.game((game) => game.i18n.setLang('en'));
   const en = await texts(h);
   noRawKey(en);
-  sees(en, 'en', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'debug.pixel.hand', 'action.flip');
+  sees(en, 'en', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'pixel.label', 'sound.storm', 'action.flip');
   // Every text that has a translation changed.
   assert.equal(en.length, fr.length);
   const same = en.filter((s, i) => s === fr[i]);
@@ -224,11 +298,21 @@ await run({ size: [390, 844], query: 'lang=fr' }, async (h, ui) => {
   await h.game((game) => game.debug.click('sponge'));
   await h.shot('hud-mobile');
   assert.deepEqual(await overflows(h), []);
-  for (const name of ['mode-left', 'mode-right', 'mode-both', 'vision', 'lang', 'action']) {
+  for (const name of ['mode-left', 'mode-right', 'mode-both', 'vision', 'lang', 'density', 'sound', 'skin', 'action']) {
     const { width, height } = await ui(name).boundingBox();
     assert(width >= 40 && height >= 40, `${name} is a finger wide: ${width}×${height}`);
   }
+  for (const id of ['sound', 'skin']) {
+    await ui(id).click();
+    await h.shot(`hud-mobile-${id}`);
+    assert.deepEqual(await overflows(h), []);
+    const box = await ui(`${id}-menu`).boundingBox();
+    assert(box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844, JSON.stringify(box));
+  }
+  await ui('skin').click();
   await h.game((game) => (game.controls.drop('all'), game.controls.forceMode('both', 'grab:basin'), game.hud.setDebug(true)));
+  const [lock, tool] = [await ui('forced').boundingBox(), await ui('density').boundingBox()];
+  assert(lock.x + lock.width <= tool.x, 'the lock text is clear of the second row');
   await h.shot('hud-mobile-debug');
   assert.deepEqual(await overflows(h), []);
 });

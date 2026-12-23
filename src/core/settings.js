@@ -2,19 +2,18 @@ import { CONFIG } from '../config.js';
 
 const STORAGE_KEY = 'ttg:settings';
 
-/**
- * A phone-sized screen (its short side under 600 CSS px): the world's pixels would be huge there, so
- * the scene defaults to the hands' own pixel size (factor 1). The debug panel and `scene=` still change it.
- */
-const PHONE = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 600;
-
 /** The settings that persist, with their defaults. */
 const DEFAULTS = {
   lang: 'en',
   vision: 'toma',
   mode: 'right',
-  pixelHand: CONFIG.pixel.hand,
-  pixelScene: PHONE ? 1 : CONFIG.pixel.sceneFactor,
+  /** Index into CONFIG.pixel.steps. */
+  density: CONFIG.pixel.step,
+  /** A preset id of core/skin.js, or '#rrggbb'. */
+  skin: 'beige',
+  /** The ambiences that are on. */
+  sound: [],
+  volume: 0.6,
 };
 
 function readStored() {
@@ -31,8 +30,10 @@ function readUrl(search) {
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   const out = { hud: q.get('hud') === '1', paused: q.get('paused') === '1', stub: list('stub'), only: list('only') };
   for (const name of ['lang', 'vision', 'mode']) if (q.get(name)) out[name] = q.get(name);
-  if (Number(q.get('hand')) > 0) out.pixelHand = Number(q.get('hand'));
-  if (Number(q.get('scene')) > 0) out.pixelScene = Number(q.get('scene'));
+  if (q.get('px')) out.density = Number(q.get('px')) - 1;
+  if (q.get('skin')) out.skin = q.get('skin').replace(/^(?=[0-9a-f]{6}$)/i, '#');
+  if (q.has('sound')) out.sound = list('sound');
+  if (q.get('volume')) out.volume = Number(q.get('volume'));
   return out;
 }
 

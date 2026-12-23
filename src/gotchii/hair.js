@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { PALETTE } from '../palette.js';
 import { clamp, lerp } from '../util/math.js';
 import { mulberry32 } from '../util/rng.js';
 import { worldMaterial } from '../util/pixelTexture.js';
@@ -14,10 +13,10 @@ export const BLOTCHES = [
   { dir: direction(-54, -4), angle: 14 * DEG, locks: 6, length: 1.5 },
 ];
 const CLUMP = 4; // locks that stick together when matted
-const MATTED = '#2a2417';
 const DOWN = new THREE.Vector3(0, -1, 0);
 
-export function createHair(shape) {
+/** `tones`: skinTones(), live. */
+export function createHair(shape, tones) {
   const rng = mulberry32(23);
   const locks = [];
   for (const blotch of BLOTCHES) {
@@ -57,13 +56,11 @@ export function createHair(shape) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', position);
   geometry.setIndex(index);
-  const material = worldMaterial({ color: PALETTE.hair });
+  const material = worldMaterial();
   material.side = THREE.DoubleSide;
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
 
-  const fresh = new THREE.Color(PALETTE.hair);
-  const matted = new THREE.Color(MATTED);
   const fall = new THREE.Vector3();
   const v = new THREE.Vector3();
   const along = new THREE.Vector3();
@@ -86,7 +83,7 @@ export function createHair(shape) {
       mesh.visible = visible;
       if (!visible) return;
       const droop = clamp(tangle + wet * 0.35);
-      material.color.copy(fresh).lerp(matted, clamp(tangle * 0.85 + wet * 0.3));
+      material.color.copy(tones.hair).lerp(tones.matted, clamp(tangle * 0.85 + wet * 0.3));
       for (const { anchor, spread, jitter, length, mid, tip } of locks) {
         const { position: root, normal } = shape.surface(anchor);
         const reach = length * anchor.size;

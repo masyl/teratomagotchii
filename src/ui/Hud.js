@@ -27,6 +27,7 @@ export class Hud {
   constructor(game, root) {
     this.game = game;
     this.bindings = { bar: [], panel: [] };
+    this.menu = null;
     this.group = this.bindings.bar;
     root.append(this._bar(), this._actionButton());
     this.group = this.bindings.panel;
@@ -35,10 +36,23 @@ export class Hud {
 
     // A click must not leave the focus on a control: Space and Tab are the hands' keys.
     root.addEventListener('pointerdown', (e) => e.target.closest('button') && e.preventDefault());
-    root.addEventListener('click', () => document.activeElement?.blur());
+    // (The colour input keeps it while its picker is open.)
+    root.addEventListener('click', () => document.activeElement?.type !== 'color' && document.activeElement?.blur());
+    // A press elsewhere closes the popover; on the scene it does nothing more (a held thing stays held).
+    addEventListener(
+      'pointerdown',
+      (e) => {
+        if (!this.menu || e.target.closest('.pop')) return;
+        this.setMenu(null);
+        if (!root.contains(e.target)) e.stopPropagation();
+      },
+      true,
+    );
+    // A dismissed colour picker leaves its input focused: the next key takes the focus off it.
+    addEventListener('keydown', () => document.activeElement?.type === 'color' && document.activeElement.blur(), true);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('keydown', (e) => this._key(e));
-    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel']) game.events.on(name, () => this.refresh());
+    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'sound', 'skin']) game.events.on(name, () => this.refresh());
     this.setDebug(game.settings.get('hud'));
   }
 
@@ -46,6 +60,13 @@ export class Hud {
     this.debugOpen = !!open;
     this.panel.hidden = !this.debugOpen;
     this.refresh();
+  }
+
+  /** Open the popover 'sound' or 'skin', or null: one at a time. */
+  setMenu(id) {
+    this.menu = id;
+    this.refresh();
+    if (!id) document.activeElement?.blur();
   }
 
   refresh() {
@@ -104,6 +125,33 @@ export class Hud {
     return button;
   }
 
+  _row(labelKey, ...children) {
+    return el('div.row', {}, this._text('span.name', () => this._t(labelKey)), ...children);
+  }
+
+  /** A labelled range; without `set` it only shows its value. */
+  _slider(ui, labelKey, { min = 0, max = 1, step = 0.01, get, set }) {
+    const input = el('input', { type: 'range', min, max, step, 'data-ui': ui });
+    input.disabled = !set;
+    this._attr(input, 'aria-label', () => this._t(labelKey));
+    let dragging = false;
+    input.addEventListener('pointerdown', () => (dragging = true));
+    for (const name of ['pointerup', 'pointercancel', 'change', 'blur']) input.addEventListener(name, () => (dragging = false));
+    input.addEventListener('change', () => input.blur());
+    input.addEventListener('input', () => {
+      set(Number(input.value));
+      this.refresh();
+    });
+    // The value under a drag is the player's; the binding catches up when it ends.
+    this._bind(
+      () => (dragging ? input.value : String(Math.round(get() / step) * step)),
+      (v) => {
+        if (!dragging) input.value = v;
+      },
+    );
+    return this._row(labelKey, input, this._text('output', () => this._t('unit.percent', { n: Math.round(get() * 100) })));
+  }
+
   // --- What the game says ---
 
   /** What a press of the action button acts on: Gotchii first, else a held thing with an action. */
@@ -159,7 +207,81 @@ export class Hud {
         return code;
       }),
     );
-    return el('div.bar', {}, el('div.hands', {}, modes, lock), el('div.group', {}, vision, lang));
+    const density = this._button(
+      'density',
+      {
+        text: () => this._t('unit.px', { n: game.pipeline.pixel.size }),
+        name: () => this._t('text.key', { label: this._pair('pixel.label', this._t('unit.px', { n: game.pipeline.pixel.size })), key: 'P' }),
+        onClick: () => game.pipeline.cycleDensity(),
+      },
+      icon('pixels'),
+    );
+    return el(
+      'div.bar',
+      {},
+      el('div.hands', {}, modes, lock),
+      el('div.tools', {}, el('div.group', {}, vision, lang), el('div.group', {}, density, this._sound(), this._skin())),
+    );
+  }
+
+  /** A button that opens the popover `data-ui="<id>-menu"` under it. */
+  _popover(id, { name, children }, ...menu) {
+    const button = this._button(id, { name, onClick: () => this.setMenu(this.menu === id ? null : id) }, ...children);
+    button.setAttribute('aria-haspopup', 'true');
+    this._attr(button, 'aria-expanded', () => String(this.menu === id));
+    const box = el('div.menu', { role: 'group', 'data-ui': `${id}-menu` }, ...menu);
+    this._attr(box, 'aria-label', () => this._t(`${id}.label`));
+    this._bind(() => this.menu !== id, (closed) => (box.hidden = closed));
+    return el('div.pop', {}, button, box);
+  }
+
+  _sound() {
+    const { sound } = this.game;
+    const [on, off] = [icon('sound'), icon('muted')];
+    this._bind(
+      () => sound.active.length > 0,
+      (heard) => {
+        on.toggleAttribute('hidden', !heard);
+        off.toggleAttribute('hidden', heard);
+      },
+    );
+    return this._popover(
+      'sound',
+      {
+        name: () => this._pair('sound.label', sound.active.map((id) => this._t(`sound.${id}`)).join(', ') || this._t('sound.none')),
+        children: [on, off],
+      },
+      this._text('h2', () => this._t('sound.label')),
+      ...sound.ambiences.map((id) =>
+        this._button(`sound-${id}`, { text: () => this._t(`sound.${id}`), pressed: () => sound.isOn(id), onClick: () => sound.toggle(id) }),
+      ),
+      this._slider('sound-volume', 'sound.volume', { get: () => sound.volume, set: (v) => sound.setVolume(v) }),
+    );
+  }
+
+  _skin() {
+    const { skin } = this.game;
+    const current = el('span.chip');
+    this._bind(() => skin.hex, (hex) => (current.style.background = hex));
+    const swatches = skin.tones.map(({ id, hex }) => {
+      const button = this._button(`skin-${id}`, { name: () => this._t(`skin.${id}`), pressed: () => skin.tone === id, onClick: () => skin.set(id) });
+      button.classList.add('swatch');
+      button.style.background = hex;
+      return button;
+    });
+    const custom = el('input.swatch', { type: 'color', 'data-ui': 'skin-custom' });
+    for (const name of ['title', 'aria-label']) this._attr(custom, name, () => this._t('skin.custom'));
+    this._bind(() => skin.hex, (hex) => (custom.value = hex));
+    this._bind(() => skin.tone === 'custom', (own) => custom.classList.toggle('on', own));
+    custom.addEventListener('input', () => skin.set(custom.value));
+    custom.addEventListener('change', () => custom.blur());
+    return this._popover(
+      'skin',
+      { name: () => this._pair('skin.label', this._t(`skin.${skin.tone}`)), children: [current] },
+      this._text('h2', () => this._pair('skin.label', this._t(`skin.${skin.tone}`))),
+      el('div.swatches', {}, ...swatches),
+      el('label.own', {}, this._text('span', () => this._t('skin.custom')), custom),
+    );
   }
 
   _modeButton(mode, ui, ...children) {
@@ -199,34 +321,11 @@ export class Hud {
   _panel() {
     const { game } = this;
     const t = (key) => () => this._t(key);
-    const percent = (v) => this._t('unit.percent', { n: Math.round(v * 100) });
 
     const section = (titleKey, ...rows) => el('section', {}, this._text('h2', t(titleKey)), ...rows);
-    const row = (labelKey, ...children) => el('div.row', {}, this._text('span.name', t(labelKey)), ...children);
+    const row = (labelKey, ...children) => this._row(labelKey, ...children);
+    const slider = (...args) => this._slider(...args);
     const choices = (...buttons) => el('div.choices', {}, ...buttons);
-
-    /** A labelled range; without `set` it only shows its value. */
-    const slider = (ui, labelKey, { min = 0, max = 1, step = 0.01, get, set, show = percent }) => {
-      const input = el('input', { type: 'range', min, max, step, 'data-ui': ui });
-      input.disabled = !set;
-      this._attr(input, 'aria-label', t(labelKey));
-      let dragging = false;
-      input.addEventListener('pointerdown', () => (dragging = true));
-      for (const name of ['pointerup', 'pointercancel', 'change', 'blur']) input.addEventListener(name, () => (dragging = false));
-      input.addEventListener('change', () => input.blur());
-      input.addEventListener('input', () => {
-        set(Number(input.value));
-        this.refresh();
-      });
-      // The value under a drag is the player's; the binding catches up when it ends.
-      this._bind(
-        () => (dragging ? input.value : String(Math.round(get() / step) * step)),
-        (v) => {
-          if (!dragging) input.value = v;
-        },
-      );
-      return row(labelKey, input, this._text('output', () => show(get())));
-    };
 
     const side = (id) =>
       el(
@@ -300,22 +399,18 @@ export class Hud {
               }),
             ),
           ),
-          slider('pixel-hand', 'debug.pixel.hand', {
-            min: 1,
-            max: 8,
-            step: 1,
-            get: () => game.pipeline.pixel.hand,
-            set: (hand) => game.pipeline.setPixelScale({ hand }),
-            show: (n) => this._t('unit.px', { n }),
-          }),
-          slider('pixel-scene', 'debug.pixel.scene', {
-            min: 1,
-            max: 6,
-            step: 1,
-            get: () => game.pipeline.pixel.sceneFactor,
-            set: (sceneFactor) => game.pipeline.setPixelScale({ sceneFactor }),
-            show: (n) => this._t('unit.times', { n }),
-          }),
+        ),
+        section(
+          'pixel.label',
+          choices(
+            ...game.pipeline.steps.map((size, step) =>
+              this._button(`density-${step + 1}`, {
+                text: () => this._t('unit.px', { n: size }),
+                pressed: () => game.pipeline.pixel.step === step,
+                onClick: () => game.pipeline.setDensity(step),
+              }),
+            ),
+          ),
         ),
         section(
           'debug.look',
@@ -350,6 +445,8 @@ export class Hud {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'KeyV') this.game.vision.cycle();
     else if (e.code === 'KeyL') this._nextLang();
+    else if (e.code === 'KeyP') this.game.pipeline.cycleDensity();
+    else if (e.code === 'Escape') this.setMenu(null);
     else if (e.code === 'KeyH') this.setDebug(!this.debugOpen);
   }
 }

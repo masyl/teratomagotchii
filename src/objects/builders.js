@@ -4,8 +4,8 @@ import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 import { mulberry32 } from '../util/rng.js';
 
 /**
- * The bodies of the six objects: chunky low-poly parts with low-colour pixel textures. A scene pixel
- * is about 0.7 cm, so nothing is thinner than about 1.5 cm. Each builder returns a Group centred on
+ * The bodies of the six objects: chunky low-poly parts with low-colour pixel textures. At the
+ * largest density a pixel is about 0.7 cm, so nothing is thinner than about 1.5 cm. Each builder returns a Group centred on
  * the object's origin; `userData.show(view)`, when there is one, draws the object's state:
  * view = { flags, charge (0..1), hold (null | 'one' | 'two'), spread, time }.
  */

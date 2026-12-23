@@ -47,6 +47,8 @@ export function installDebug(game, canvas) {
     lang: game.i18n.lang,
     vision: game.vision.mode,
     pixel: { ...game.pipeline.pixel },
+    skin: { tone: game.skin.tone, hex: game.skin.hex },
+    sound: game.sound.state(),
     scene: game.scenes.current.id,
     controls: game.controls.state(),
     hands: { left: game.hands.left.state(), right: game.hands.right.state() },

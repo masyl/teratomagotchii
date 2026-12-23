@@ -6,6 +6,7 @@ import { CARE } from './careConfig.js';
 import { BLOTCHES, createHair } from './hair.js';
 import { EYES, MOUTH, createFace } from './face.js';
 import { RADIUS, REST_HEIGHT, createShape, direction } from './shape.js';
+import { skinTones } from './skinTones.js';
 
 /**
  * Gotchii, Toma's pet teratoma (ARCHITECTURE §9.1): care states, reactions, the turn inside-out and
@@ -28,9 +29,14 @@ export function createGotchii(game) {
   const object = new THREE.Group();
   object.name = 'gotchii';
   const shape = createShape();
-  const body = createBody(shape, { blotches: BLOTCHES, eyes: EYES });
-  const hair = createHair(shape);
-  const face = createFace(shape);
+  const tones = skinTones(game.skin.shades);
+  const body = createBody(shape, { blotches: BLOTCHES, eyes: EYES, tones });
+  const hair = createHair(shape, tones);
+  const face = createFace(shape, tones);
+  events.on('skin', ({ shades }) => {
+    Object.assign(tones, skinTones(shades));
+    body.repaint();
+  });
   object.add(body.group, hair.mesh, face.group);
   world.add(object);
 

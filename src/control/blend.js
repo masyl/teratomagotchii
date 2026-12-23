@@ -9,7 +9,7 @@
  * describe (D₀'s own detail) is kept in full at p₀ (k = 1, D₀ itself) and let go of as the puck
  * goes toward a corner (k = 0 on every corner but p₀'s own, and p₀ fits on a corner only when the
  * draft is that corner's pose), so a corner at 100 % is exactly that corner's pose, whatever the
- * draft was. Pure math: runs in node.
+ * draft was. Pure math: no DOM.
  */
 import * as THREE from 'three';
 import { facingToQuaternion, quaternionToFacing } from '../rig/skeleton.js';

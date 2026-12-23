@@ -1,6 +1,6 @@
 /**
  * Tips: fingertip inverse kinematics for one digit at a time
- * Runs in node (three's math only).
+ * Three's math only, no DOM.
  *
  *   const chain = digitChain('index', skeleton.markers);   // or digitChain('thumb')
  *   const tip = chainTip(chain, joints);                    // hand-frame tip of a pose's joints

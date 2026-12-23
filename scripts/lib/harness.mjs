@@ -1,9 +1,11 @@
 /**
  * Loads the game in headless Chrome on its own Vite server (a free port), for smoke.mjs and the
- * packages' check-<key>.mjs scripts. Several runs can go at once. ARCHITECTURE §2.
+ * packages' check-<key>.mjs scripts. Several runs can go at once, but each headless Chrome renders
+ * the game at full speed: a launch waits while the machine is over half used (a minute at most), and
+ * a check script runs its browsers one after another, not side by side. ARCHITECTURE §2.
  */
 import { mkdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpus, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -11,6 +13,33 @@ import { createServer } from 'vite';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const READY_TIMEOUT = 30000;
+const BUSY = 0.5;
+const BUSY_WAIT = 60000;
+
+/** The share of all cores in use, measured over 300 ms. */
+async function cpuUse() {
+  const read = () => cpus().reduce((sum, { times: t }) => ({ idle: sum.idle + t.idle, all: sum.all + t.user + t.nice + t.sys + t.irq + t.idle }), { idle: 0, all: 0 });
+  const a = read();
+  await new Promise((r) => setTimeout(r, 300));
+  const b = read();
+  return b.all > a.all ? 1 - (b.idle - a.idle) / (b.all - a.all) : 0;
+}
+
+/**
+ * Holds a launch back while the machine is over half used, so a burst of checks does not pile onto
+ * a busy workstation. Never longer than a minute: a check always runs in the end.
+ */
+async function waitForQuietMachine() {
+  const start = Date.now();
+  let said = false;
+  while (Date.now() - start < BUSY_WAIT) {
+    const use = await cpuUse();
+    if (use <= BUSY) return;
+    if (!said) console.log(`[harness] machine at ${Math.round(use * 100)} % CPU: waiting for it to drop under ${BUSY * 100} % (one minute at most)`);
+    said = true;
+    await new Promise((r) => setTimeout(r, 700 + (process.pid % 7) * 100));
+  }
+}
 
 /**
  * @param {object} [options]
@@ -26,6 +55,7 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
   const cacheDir = join(tmpdir(), `ttg-vite-${process.pid}`);
   let server;
   let browser;
+  await waitForQuietMachine();
   const stop = async () => {
     await browser?.close();
     await server?.close();

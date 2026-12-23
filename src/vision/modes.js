@@ -2,8 +2,8 @@
  * Toma's vision modes: how the finished picture (world and hands) is seen. Tune the looks here.
  *
  * Each mode is a 3×3 matrix (rows: what red, green and blue become) and a saturation (1: as it is,
- * 0: grey), both applied to display colour. Every row sums to 1, so greys and Toma's near-white
- * hands stay neutral in every mode.
+ * 0: grey), both applied to display colour. Every row sums to 1, so greys
+ * stay neutral in every mode.
  */
 
 const IDENTITY = [

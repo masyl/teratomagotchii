@@ -4,6 +4,7 @@ import { installDebug } from './core/debug.js';
 import { createEvents } from './core/events.js';
 import { createPointer } from './core/pointer.js';
 import { createSettings } from './core/settings.js';
+import { createSkin } from './core/skin.js';
 import { createTime } from './core/time.js';
 import { Hand } from './hands/Hand.js';
 import { createI18n } from './i18n/i18n.js';
@@ -21,10 +22,11 @@ const PACKAGES = {
   objects: { factory: 'createObjects', entry: () => import('./objects/index.js'), stub: () => import('./stubs/objects.js') },
   controls: { factory: 'createControls', entry: () => import('./input/index.js'), stub: () => import('./stubs/controls.js') },
   vision: { factory: 'createVision', entry: () => import('./vision/index.js'), stub: () => import('./stubs/vision.js') },
+  sound: { factory: 'createSound', entry: () => import('./sound/index.js'), stub: () => import('./stubs/sound.js') },
   hud: { factory: 'createHud', entry: () => import('./ui/index.js'), stub: () => import('./stubs/hud.js') },
 };
 
-/** Build package `key`: its entry, or its stub when asked for or when the entry is broken. */
+/** Build package `key`: its entry, or its stub when asked for or when it is broken. */
 async function build(game, key) {
   const { factory, entry, stub } = PACKAGES[key];
   const only = game.settings.get('only');
@@ -68,6 +70,7 @@ async function boot(game, canvas) {
   shadows = createShadows(game);
   game.controls = await build(game, 'controls');
   game.vision = await build(game, 'vision');
+  game.sound = await build(game, 'sound');
   game.hud = await build(game, 'hud');
   game.pipeline.compile({ scene: game.scenes.chunk, hand: game.handLook.chunk, vision: game.vision.chunk });
   new ResizeObserver(() => game.pipeline.resize()).observe(canvas);
@@ -84,6 +87,7 @@ function step(dt) {
   shadows.update();
   game.scenes.update(dt);
   game.vision.update(dt);
+  game.sound.update(dt);
   game.hud.update(dt);
 }
 
@@ -95,6 +99,7 @@ const ready = installDebug(game, canvas);
 game.events = createEvents();
 game.time = createTime({ step, render: () => game.pipeline.render() });
 game.i18n = createI18n(game);
+game.skin = createSkin(game);
 game.world = new THREE.Scene();
 game.camera = createCamera(CONFIG.camera);
 game.pipeline = new Pipeline({ canvas, ...game });
