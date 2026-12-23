@@ -71,12 +71,13 @@ async function waitForQuietMachine() {
  * @param {[number, number]} [options.size] CSS px
  * @param {string} [options.deviceTime] what the device's clock says when the browser starts, local time
  * @param {boolean | string[]} [options.places] the desk with two places that only the checks have (lib/places.js), or those of them that are named; dev server only
+ * @param {boolean} [options.phone] a touch screen: fingers instead of a mouse, no hover, as on a phone's browser
  * @param {string} [options.url] load the game from here (lib/site.mjs) instead of a dev server of its own
  * @returns {Promise<{ page, errors: string[], game(fn, arg), shot(name), close() }>}
  *   game(fn, arg): runs `fn(game, arg)` in the page (it sees nothing of the caller's scope) and
  *   returns its JSON value. close(): always stops everything, then throws if there were errors.
  */
-export async function launch({ only = [], stub = [], query = '', size = [1280, 800], deviceTime = DEVICE_TIME, places = false, url } = {}) {
+export async function launch({ only = [], stub = [], query = '', size = [1280, 800], deviceTime = DEVICE_TIME, places = false, phone = false, url } = {}) {
   const cacheDir = join(tmpdir(), `ttg-vite-${process.pid}`);
   let server;
   let browser;
@@ -103,7 +104,7 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
       headless: true,
       args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
     });
-    const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1 });
+    const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
 
     await page.addInitScript((ahead) => {
       const Device = Date;

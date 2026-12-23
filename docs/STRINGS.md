@@ -235,3 +235,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.hat` | the wool hat | la tuque de laine |
 | `object.sock` | Sock | Chaussette |
 | `held.sock` | the sock | la chaussette |
+| `object.comb` | Comb | Peigne |
+| `held.comb` | the comb | le peigne |
+| `action.comb.part` | Comb: parting | Peigne : raie |
+| `action.comb.spike` | Comb: spikes | Peigne : en pics |
+| `action.comb.flat` | Comb: flat | Peigne : à plat |

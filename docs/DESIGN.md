@@ -805,7 +805,32 @@ Decisions taken (all provisional):
 6. **Turning him throws it off.**
 7. **The puppet is not in this release**: it comes with 4.3, as planned.
 
-## 35. The ball and the gap under the door, 2026-12-23
+## 35. The game on a phone, 2026-12-23
+
+There are no words of the owner's for this; the controls were gone through with fingers at 390 x 844 and 844 x 390. Decisions taken (all provisional):
+
+1. **Held sideways, the bar shows icons without words**: neither the place nor the time of day is written there, only in their menus. In exchange the bar is one row, and the lamp, the calendar and the radio are free.
+2. **Held sideways, the action button is at the lower right**, beside the arrow, under the thumb, not in the middle of the table.
+3. **The debug panel leaves the lowest row free** on a phone. It has no button of its own there: it opens with `?hud=1` in the address, or with H on a keyboard.
+
+## 36. The comb, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> A fine comb: partings and styles where the brush only untangles.
+>
+> After brushing, the comb sets a style (parted, spiked, flat). Before brushing it snags.
+
+Decisions taken (all provisional):
+
+1. **The button chooses the style**, and says which it is: "Comb: parting", "Comb: spikes", "Comb: flat".
+2. **Each blotch of hair is combed by itself**, so he can have a parting on top and spikes at the side.
+3. **It snags as long as his hair is more than a little tangled.** That costs him a jerk, never harm; the brush is the way out.
+4. **A style lasts about eight minutes**, thirty when it was combed damp (the plant mister). Washing him, brushing him or neglect undoes it.
+5. **A hat leaves hat hair**: the hair under it lies flat for a while.
+6. **"Reset › Gotchii" gives him his own hair back**; "Reset › Scene" does not touch it.
+
+## 37. The ball and the gap under the door, 2026-12-23
 
 The words it was built from ([SCENES.md](SCENES.md), part 5.2; a plan, not yet confirmed by the owner):
 

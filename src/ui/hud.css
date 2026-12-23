@@ -476,3 +476,99 @@
 #hud .turn.right {
   right: calc(12px + env(safe-area-inset-right));
 }
+
+/*
+ * On a phone. A menu is never higher than what is left under its button: `--from` is its top, written by Hud.js when it opens. The rest scrolls.
+ */
+#hud .menu {
+  max-height: calc(100vh - var(--from, 0px) - 36px - env(safe-area-inset-bottom)); /* 12 px free, and its own padding */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+}
+#hud .menu[data-ui='time-menu'] {
+  max-height: calc(100vh - var(--from, 0px) - 12px - env(safe-area-inset-bottom));
+}
+#hud .lock {
+  box-sizing: border-box;
+}
+/* The panel starts under the bar, which wraps to as many rows as it needs: `--bar` is its height, kept by Hud.js. */
+#hud .panel {
+  top: calc(27px + var(--bar, 45px) + env(safe-area-inset-top));
+  max-height: calc(100% - 39px - var(--bar, 45px) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+/* On a narrow screen it leaves the lower row to the action button and the two to look aside. */
+@media (max-width: 720px) {
+  #hud .panel {
+    top: auto;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    max-height: calc(45% - 72px);
+  }
+}
+@media (max-width: 340px) {
+  #hud [data-ui='vision'] .label {
+    display: none;
+  }
+}
+/*
+ * A phone held sideways (closeups/stage.js has the same numbers): the bar is one row of icons, so that the lamp, the calendar and the
+ * radio show under it; the long menus have two columns; the action button is under the right thumb, not before Gotchii.
+ */
+@media (max-height: 480px) and (min-width: 640px) {
+  #hud .modes .label,
+  #hud .time .pop > button > .label,
+  #hud [data-ui='vision'] .label,
+  #hud [data-ui='density'] .label {
+    display: none;
+  }
+  #hud .bar button {
+    padding: 3px 6px;
+  }
+  #hud .tools {
+    flex-flow: row nowrap;
+    align-items: flex-start;
+  }
+  #hud .tools .time {
+    position: static;
+    margin-top: 0;
+  }
+  #hud .pop {
+    position: static;
+  }
+  #hud .lock {
+    margin-top: 9px;
+  }
+  #hud .menu {
+    gap: 6px 9px;
+  }
+  #hud .menu button {
+    min-height: 36px;
+  }
+  #hud .menu[data-ui='sound-menu'],
+  #hud .menu[data-ui='render-menu'] {
+    grid-template-columns: 1fr 1fr;
+    width: 474px;
+  }
+  #hud .menu > :is(h2, .choices, .tuner, .row, .note) {
+    grid-column: 1 / -1;
+  }
+  #hud .menu > .apart {
+    margin-top: 0;
+  }
+  #hud .action {
+    left: auto;
+    right: calc(66px + env(safe-area-inset-right));
+    translate: none;
+    min-height: 42px;
+  }
+  #hud .panel {
+    top: calc(66px + env(safe-area-inset-top));
+    bottom: auto;
+    left: auto;
+    right: calc(12px + env(safe-area-inset-right));
+    width: 348px;
+    max-height: calc(100% - 144px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
