@@ -426,7 +426,7 @@ export class GrabSystem {
   toss([hold, other]) {
     const { velocity } = hold ? this.game.hands[hold.sides[0]] : {};
     if (!hold?.it.def?.toss || other || Math.hypot(velocity.x, velocity.z) < hold.it.def.toss) return false;
-    return this.release(hold, { force: true });
+    return this.release(hold, { force: true, tossed: true });
   }
 
   /** Lower what is held over its place and let go there. */
@@ -520,9 +520,9 @@ export class GrabSystem {
 
   /**
    * Let go. Without a `spot` it goes to the slot it is over, else to the free place nearest to where it is; when there is none the hand keeps it and
-   * says so, unless `force`: then whoever forces it lays it down. → whether it let go.
+   * says so, unless `force`: then whoever forces it lays it down. `tossed`: the player throws it. → whether it let go.
    */
-  release(hold, { spot, force = false } = {}) {
+  release(hold, { spot, force = false, tossed = false } = {}) {
     const { it, sides } = hold;
     const thrown = !spot; // no hand laid it down
     if (!spot && !force) spot = this.seatFor([hold], this.spots[sides[0]], { leave: true });
@@ -537,7 +537,7 @@ export class GrabSystem {
     const velocity = new THREE.Vector3();
     for (const side of sides) velocity.addScaledVector(this.game.hands[side].velocity, 1 / sides.length);
     this.holds.letGo(hold);
-    it.onRelease?.({ sides: [...sides], velocity, spot: spot ?? null, thrown });
+    it.onRelease?.({ sides: [...sides], velocity, spot: spot ?? null, thrown, tossed });
     this.game.events.emit('release', { id: it.id, sides: [...sides] });
     this.modes.force(null, grabReason(it));
     return true;

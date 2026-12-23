@@ -422,8 +422,7 @@ export function createObjects(game) {
     const { position } = it.object3D;
     from.pickCenter(_v);
     if (it.heldFor > MOTION.whisk.time) it.pulledFrom = null;
-    // As far as the hand pulled it, not as far as that hand made way for something it passed over (§7.5).
-    else if (Math.hypot(position.x - _v.x, position.z - _v.z) - (game.controls.state().heldBack?.[it.heldBy[0]] ?? 0) > MOTION.whisk.reach) {
+    else if (Math.hypot(position.x - _v.x, position.z - _v.z) > MOTION.whisk.reach) {
       it.pulledFrom = null;
       from.startle?.();
     }

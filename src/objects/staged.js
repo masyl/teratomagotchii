@@ -10,7 +10,7 @@ import { clamp } from '../util/math.js';
 /** Every number of it; cm, seconds. */
 export const STAGED = {
   gravity: 400,
-  /** One step of the simulation: always the same, so that the same spill runs the same way on any machine. */
+  /** One step of the simulation, whatever the frame rate. */
   step: 1 / 240,
   /** Part of its speed a piece keeps when it bounces: on the table, off a thing, off another piece. */
   bounce: 0.42,

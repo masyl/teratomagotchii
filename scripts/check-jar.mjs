@@ -134,6 +134,36 @@ async function suite(size) {
     assert.deepEqual(s, { click: [0, false, true], drop: [0, false, true] });
     passed(`${size}: put down with a click or let go of with Q it stands, and nothing falls out`);
 
+    // Nor when the hand moves fast and the player does not throw it: Q, another mode, a reset of the hands, another place.
+    s = await g(async (game) => {
+      const out = {};
+      const sweep = () => {
+        play.fresh();
+        play.hold();
+        const { x, y } = game.debug.screenOf(innerWidth < 500 ? [0, 0, 5] : [-6, 0, 9]);
+        for (let i = 1; i <= 6; i++) { game.debug.pointer('move', x + i * innerWidth / 18, y); game.time.advance(1 / 60); }
+        return Math.hypot(game.hands.right.velocity.x, game.hands.right.velocity.z) > 60;
+      };
+      const state = () => (play.settle(), [play.out().length, play.it().own.state().over]);
+      out.fast = [sweep()];
+      game.controls.drop('right');
+      out.q = state();
+      out.fast.push(sweep());
+      game.controls.drop('all', { force: true });
+      out.forced = state();
+      out.fast.push(sweep());
+      const there = game.scenes.goTo('bed');
+      game.time.advance(1.5);
+      await there;
+      const back = game.scenes.goTo('desk');
+      game.time.advance(1.5);
+      await back;
+      out.place = state();
+      return out;
+    });
+    assert.deepEqual(s, { fast: [true, true, true], q: [0, false], forced: [0, false], place: [0, false] });
+    passed(`${size}: nor from a hand that moves fast, with Q, or when the game takes it out of the hand`);
+
     // --- Let fall ---
     s = await g((game) => {
       play.fresh();
@@ -156,6 +186,35 @@ async function suite(size) {
     assert.deepEqual([s.count, s.over, s.inside + s.out, s.idle, s.wrong, s.same, s.care, s.spill], [12, true, 12, 0, [], true, 0, [s.out]], JSON.stringify(s));
     assert(s.out >= 4, JSON.stringify(s));
     passed(`${size}: let fall it tips over and candies roll out; each ends on squares of its own, nothing else has moved, and the physics is over`, { seconds: s.t, out: s.out });
+
+    s = await g((game) => ['left', 'both'].map((mode) => {
+      play.fresh(mode);
+      play.hold();
+      game.controls.action();
+      play.settle();
+      return [play.it().own.state().over, play.out().length > 3, play.count(), play.holding(), solid.faults()];
+    }));
+    assert.deepEqual(s, ['left', 'both'].map(() => [true, true, 12, { left: null, right: null }, []]));
+    passed(`${size}: from the left hand and from both`);
+
+    // --- A hand passes over the jar that lies there, not through it ---
+    s = await g((game) => {
+      play.fresh();
+      play.fall();
+      const out = [];
+      const { x, z } = play.it().object3D.position;
+      for (let i = -14; i <= 14; i += 2) {
+        game.debug.moveTo([x + i, 0, z]);
+        game.time.advance(0.25);
+        if (i === 0) window.over = game.hands.right.markerWorld('palm_center').y;
+        out.push(+game.hands.right.markerWorld('palm_center').y.toFixed(1));
+      }
+      game.debug.moveTo([x, 0, z]);
+      game.time.advance(0.6);
+      return out;
+    });
+    await h.shot(`jar-under-hand${tag}`);
+    passed(`${size}: a hand over the jar that lies there`, s);
 
     // --- The same from many places, and a throw ---
     s = await g((game) => {

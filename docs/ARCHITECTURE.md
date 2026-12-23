@@ -791,7 +791,7 @@ stage.move(it, dt, game.time.now)                   // from the piece's own.move
 stage.delete(it); stage.size
 ```
 
-- **Pieces** fall, bounce, roll and knock into each other, off the footprints of what stands there and off Gotchii, in steps of 1/240 s: the same spill runs the same way on any machine. A low rail
+- **Pieces** fall, bounce, roll and knock into each other, off the footprints of what stands there and off Gotchii, in steps of 1/240 s, whatever the frame rate. A low rail
   that nobody sees keeps them on the table and in the picture. Every number is in `STAGED`.
 - **Settling**: when a piece is slow, or after 2.4 s, `placement.find` gives it a place that nobody else gets, and it rolls there. Kept from it for 1.2 s it goes over what is in the way, as any
   thing that is put down. It gets no place that something in a hand needs to be put down.
@@ -981,7 +981,7 @@ them; wedged between two of them it goes to its place at once. A low rail that n
 - `gotchii.cover`, in two hands, or in one while he is inside-out: over all of him, from the floor up. `gotchii.hidden` is true, `applyCare` gives 0 and his voice is muffled.
   It follows his breathing: a host may have `swell()` → its stretch now, handed to the guest's `userData.show`.
 - Both slots shut while he turns; `objects.update` lets go of whatever is in a slot that is shut.
-- **Startle.** A definition with `startles`, taken off its host and `MOTION.whisk.reach` cm away within `MOTION.whisk.time` s (less what the hand made way for, §7.5), calls `host.startle()`:
+- **Startle.** A definition with `startles`, taken off its host and `MOTION.whisk.reach` cm away within `MOTION.whisk.time` s, calls `host.startle()`:
   a hop, wide eyes, `felt { how: 'startle' }`.
 
 **Pillow** (`pillow`, `src/objects/pillow.js`, always both hands): 4 x 4 squares, the same as Gotchii's.
@@ -1114,7 +1114,7 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 `src/objects/jar.js`, sounds in `src/sound/sweets.js`, checked by `scripts/check-jar.mjs`. `jar` is round, 2 × 2 squares, taken with one hand or two, upright in the hand, and in the desk's
 `spawns`. **Its glass is opaque** (a transparent thing has no pixel grid of its own, §15): the wall is drawn from the inside only, so the side toward the player is open but for its glints.
 
-- **It spills only when the player means it**: by the primary action ("Let it fall"), or thrown (`toss`, §7.4). Put down with a press, or let go of with Q, it stands. Every number is in `FALL`.
+- **It spills only when the player means it**: by the primary action ("Let it fall"), or thrown (`toss`, §7.4). Put down with a press, let go of with Q, or taken out of the hand by the game (another place, a reset), it stands, however fast the hand moves. Every number is in `FALL`.
 - **The fall**: it drops, tips over its edge and lies on its side on 3 × 2 squares (its `footprint` changes), its mouth the way the hand went, or else to where there is most room. Where it cannot
   lie it lands standing. Seven of ten of those in it fall out, eight at most, fewer when there are few free squares (event `spill`); they are the pieces of a stage (§8.3). It lies there until it is taken up.
 - **`candy-1` … `candy-12`** (`CANDIES`, `def.of: 'jar'`): real things, one square each, taken with two fingers. In the jar they are not in `objects.list`: what is in it is those that are neither out

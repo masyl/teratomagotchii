@@ -209,12 +209,12 @@ function behaveJar(game, it) {
     return best && { x: best.x, z: best.z, yaw: best.yaw };
   }
 
-  function release({ velocity: hand, thrown }) {
+  function release({ velocity: hand, tossed }) {
     phase = null;
     leaving = 0;
     tilt = lift = 0;
     velocity.copy(hand ?? velocity.set(0, 0, 0));
-    if (!letFall && !(thrown && Math.hypot(velocity.x, velocity.z) > it.def.toss)) return;
+    if (!letFall && !tossed) return;
     setOver(true);
     const spot = place(it.object3D.position, velocity);
     if (!spot) {

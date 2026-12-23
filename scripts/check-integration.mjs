@@ -1384,7 +1384,7 @@ async function suite(h, size, narrow) {
     assert.deepEqual(await g((game) => game.objects.list.map(({ id }) => id)), TOOLS);
   });
 
-  await check(`70 the jar of candies: put down it stands; let fall, candies roll out and each lies on a free place; a reload keeps them, a reset fills it${tag}`, async () => {
+  await check(`72 the jar of candies: put down it stands; let fall, candies roll out and each lies on a free place; a reload keeps them, a reset fills it${tag}`, async () => {
     const s = await g((game) => {
       play.fresh('right');
       const jar = game.objects.get('jar');

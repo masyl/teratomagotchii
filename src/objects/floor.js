@@ -9,7 +9,7 @@ import { PAPER } from './paper.js';
  * the desk (ARCHITECTURE §9.6).
  *
  * On top of the format, `behave(game, it)` → what the thing does of its own, all optional:
- *   release({ velocity, spot, thrown }) → true when it moves by itself from here on; move(dt) → true while it does
+ *   release({ velocity, spot, thrown, tossed }) → `thrown`: no hand laid it down; `tossed`: the player threw it (`toss`); true when it moves by itself from here on; move(dt) → true while it does
  *   held(dt)        each frame in a hand, before the tool rules
  *   idle(dt)        each frame while no hand has it
  *   gone()              it was taken out of the scene: what it has outside its own body goes too
