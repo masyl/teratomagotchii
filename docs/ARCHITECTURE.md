@@ -926,7 +926,7 @@ after the last answer, then `placement.find` gives its place and it goes there. 
 them; wedged between two of them it goes to its place at once. A low rail that nobody sees keeps it on the table and in the picture.
 
 - **Let go**: put down with care it bounces a little on its place. Thrown (`toss`, §7.4) it keeps the hand's speed. The primary action rolls it to him.
-- **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`.
+- **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`. On the upright desk its own things leave him no free way: there he only strains toward it.
 - **On him from above, fast, or pressed on him in the hand**: `gotchii.hit` with `hard`: the indignant squeak. Pressed on him it leaves the hand, up and toward the player.
 - **In the basin** it floats: put there, or dropped in. Saved: its place and its turn. Reset › Scene: near its `desk` place, turned as at the start.
 

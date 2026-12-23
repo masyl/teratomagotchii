@@ -113,7 +113,7 @@ async function suite(size) {
 
     // --- Rolled to him: he sends it back, or rolls after it ---
     s = await g((game) => {
-      const out = { back: 0, chase: 0, moved: [], times: [], faults: [], fatigue: [], high: 0 };
+      const out = { back: 0, chase: 0, rolls: 0, moved: [], times: [], faults: [], fatigue: [], high: 0 };
       for (let i = 0; i < 12; i++) {
         play.fresh();
         const was = play.at('gotchii');
@@ -131,6 +131,7 @@ async function suite(size) {
         if (played.length) out[far > 1 ? 'chase' : 'back']++;
         if (far > 1) out.moved.push([+far.toFixed(1), play.at(), now]);
         out.times.push(t);
+        out.rolls += play.seen('roll') > 0;
         out.high = Math.max(out.high, high);
         out.faults.push(...solid.faults());
         out.fatigue.push(played.reduce((sum, { amount }) => sum + amount, 0) > 0.01);
@@ -139,9 +140,11 @@ async function suite(size) {
       return out;
     });
     assert.deepEqual(s.faults, [], JSON.stringify(s));
+    // On an upright screen the desk's own six things leave him no free way to it: he sends it back, or strains toward it and stays.
+    assert(s.rolls >= 6, `it rolls over the table, not only from thing to thing: ${JSON.stringify(s)}`);
     assert(s.back >= 2 && (tag || s.chase >= 2) && s.bumps >= 10, `both answers: ${JSON.stringify(s)}`);
     assert(Math.max(...s.times) < 9 && s.fatigue.filter(Boolean).length >= 10, JSON.stringify(s));
-    passed(`rolled to him${tag}`, { back: s.back, chase: s.chase, moved: s.moved, longest: Math.max(...s.times) });
+    passed(`rolled to him${tag}`, { back: s.back, chase: s.chase, rolls: s.rolls, moved: s.moved, longest: Math.max(...s.times) });
 
     // He on the way, for the picture.
     // (On an upright screen the desk has hardly any room for him to go.)
