@@ -686,16 +686,15 @@ async function suite(size) {
           game.reset.scene();
           game.time.advance(1);
           tufts.reset();
-          // The fan, tried on the desk, a tuft right in its wind.
-          drop();
-          if (!game.objects.get('handfan')) game.objects.spawn('handfan');
-          game.time.advance(1);
+          // The fan, brought in the hand from the windowsill, a tuft right in its wind.
+          await go('window');
+          dress.tap('handfan', 0.8);
+          await go('desk');
           const fan = dress.of('handfan');
           if (fan) {
-            for (let i = 0; i < 3; i++) drop();
+            for (let i = 0; i < 4; i++) drop();
             fan.onAction('primary', { sides: [] });
-            // In the hand, pointed at one of them, as the player does.
-            dress.tap('handfan', 0.8);
+            // Pointed at one of them, as the player does.
             out.fan = game.controls.state().holding.right;
             const one = tufts.state()[0];
             out.windy = tufts.count;
@@ -706,7 +705,7 @@ async function suite(size) {
             game.controls.drop('all');
             game.time.advance(1);
           }
-          game.objects.unspawn('handfan');
+          game.reset.scene();
           await go('mirror');
           return out;
         });

@@ -473,7 +473,7 @@ Decisions taken for release R.2 (all provisional):
    left end of the desk at noon, on the wall behind him at dusk. A real window never has it all day; this one shows the hour.
 5. **The room's own lights stay as they were set** by day too: the bulb and the desk lamp do not follow the hour. From 21:00 to 5:00 nothing comes in from outside, and the light is
    the one the desk had before.
-6. **The weather is always fair**, also when the rain or the storm is heard.
+6. **The weather is what is heard**: section 39.
 7. **The hour changes nothing else yet**: Gotchii does not get sleepy at night.
 8. **English shows 6:10 AM, French 6 h 10.**
 9. **The date is on the wall calendar** (part 23). The bar has the period and the time; the debug panel has all of it, and whether it is the device's.
@@ -880,3 +880,23 @@ Decisions taken (all provisional):
 2. **"Later" is about a minute** at the rug. Whoever leaves the place or the game finds it back soon after returning.
 3. **Nobody is seen.** Steps come to the door, stop, and the ball rolls in, to Gotchii. Without the footsteps (switched off) it still comes back.
 4. **It is never lost**: "Reset › Scene" fetches it at once.
+
+## 39. The windowsill and the weather, 2026-12-23
+
+The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES.md parts 3 and 6):
+
+> What could be 5 other scenes, from his bedroom, where he could interact with Gotchii ?
+
+> **The windowsill.** A deep sill with the window behind it; the street, the weather and the birds are outside. The ambient sounds (rain, storm, birds) belong to this view.
+
+> weather that follows the ambient sounds
+
+Decisions taken (all provisional):
+
+1. **The sill goes out over the radiator**, for there to be room for him and for things: a blue-grey board, seen from the desk too.
+2. **The weather is chosen with the sounds**, in the sound menu, for the whole room: there is no other control. Rain takes the sun away, a storm most of the light, at every place. With both on it is a storm.
+3. **Three birds on a wire** across the street when they are heard, by day and not in a storm. They do not come to the sill, and he does not watch them yet.
+4. **Lightning is far away and soft**, twice in half a second, and does not go with the thunder.
+5. **Two things grow there**: a red geranium in a clay pot, and the stone of an avocado on toothpicks. They need nothing and change nothing yet.
+6. **The street is not seen**, only the roofs and the upper windows: his room is high up.
+7. **The mister, the fan, the magnifying glass and the snow globe are there from the start.** The sun falls on the sill all day, so the hot spot can be found there.

@@ -36,7 +36,7 @@ const install = (game) => {
     seen() {
       game.room.group.updateMatrixWorld(true);
       const found = {};
-      const meshes = game.room.group.getObjectsByProperty('isMesh', true);
+      const meshes = game.room.group.getObjectsByProperty('isMesh', true).filter((o) => o.visible);
       for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) {
         const ray = game.pointer.ray(((i + 0.5) / 24) * 2 - 1, ((j + 0.5) / 24) * 2 - 1);
         const hit = r.cast(meshes, ray);

@@ -1947,12 +1947,42 @@ async function suite(h, size, narrow) {
     assert(s.said.includes('stick') && s.said.includes('peel'), JSON.stringify(s));
   });
 
-  await check(`70 the plant mister: sprayed with the button and pressed on him, he is damp, the drops dry${tag}`, async () => {
+  await check(`74 the windowsill: from the bar, its objects and the plant, the rain outside with its sound and gone with it${tag}`, async () => {
+    await g(installOverlap);
+    await g(() => play.fresh('right'));
+    await h.page.click(ui('place'));
+    await h.page.click(ui('place-window'));
+    await g((game) => game.time.advance(1.2));
     const s = await g((game) => {
+      game.clock.setTime(12);
+      const read = () => [game.room.weather.sky, +game.room.daylight.strength.toFixed(2), game.room.daylight.sun.strength > 0];
+      const out = { id: game.scenes.current.id, here: game.objects.list.map(({ id }) => id).sort(), faults: solid.faults(), fair: read() };
+      game.sound.set('rain', true);
+      game.time.advance(1);
+      out.rain = read();
+      return out;
+    });
+    await h.shot(`sill-rain-integration${narrow ? '-390x844' : ''}`);
+    const back = await g(async (game) => {
+      game.reset.scene();
+      await play.go('desk');
+      game.clock.setTime(12);
+      const out = [game.room.weather.sky, game.scenes.current.id, game.debug.errors];
+      game.clock.reset();
+      play.fresh('right');
+      return out;
+    });
+    assert.deepEqual(s, { id: 'window', here: ['globe', 'handfan', 'magnifier', 'mister'], faults: [], fair: ['fair', 1, true], rain: ['rain', 0.6, false] });
+    assert.deepEqual(back, ['fair', 'desk', []]);
+  });
+
+  await check(`70 the plant mister: sprayed with the button and pressed on him, he is damp, the drops dry${tag}`, async () => {
+    const s = await g(async (game) => {
       const out = {};
+      await play.go('window');
       play.fresh('right');
       game.gotchii.setCare({ wet: 0 });
-      out.here = game.objects.spawn('mister');
+      out.here = !!game.objects.get('mister');
       const it = game.objects.get('mister');
       play.tap('mister');
       const button = document.querySelector('[data-ui="action"]');
@@ -1970,7 +2000,7 @@ async function suite(h, size, narrow) {
       game.time.advance(12);
       out.dry = it.drops();
       game.controls.drop('all');
-      game.objects.unspawn('mister');
+      await play.go('desk');
       play.fresh('right');
       out.errors = game.debug.errors;
       return out;
@@ -1978,11 +2008,12 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, { here: true, label: true, air: true, focus: true, damp: true, own: true, dry: { air: 0, left: 0 }, errors: [] });
   });
 
-  await check(`71 the hand fan: switched on it dries him, his hair streams, put away it is still${tag}`, async () => {
-    const s = await g((game) => {
+  await check(`71 the hand fan: switched on it dries him, his hair streams, at the desk it is still${tag}`, async () => {
+    const s = await g(async (game) => {
       const out = {};
+      await play.go('window');
       play.fresh('right');
-      out.here = game.objects.spawn('handfan');
+      out.here = !!game.objects.get('handfan');
       play.tap('handfan');
       document.querySelector('[data-ui="action"]').click();
       out.focus = document.activeElement === document.body;
@@ -1993,7 +2024,7 @@ async function suite(h, size, narrow) {
       out.blown = game.gotchii.blown > 0.4;
       out.own = game.pipeline.stable.state().on.handfan !== 'screen';
       game.controls.drop('all');
-      game.objects.unspawn('handfan');
+      await play.go('desk');
       game.time.advance(1.5);
       out.calm = game.gotchii.blown < 0.01;
       play.fresh('right');
@@ -2004,12 +2035,14 @@ async function suite(h, size, narrow) {
   });
 
   await check(`72 the magnifying glass: a picture for what it is over; the hot spot of the afternoon sun, none at night${tag}`, async () => {
-    const s = await g((game) => {
+    const s = await g(async (game) => {
       const out = {};
+      await play.go('window');
       play.fresh('right');
-      out.here = game.objects.spawn('magnifier');
       const it = game.objects.get('magnifier');
       play.tap('magnifier');
+      await play.go('desk'); // in the hand
+      out.here = game.controls.holding('right') === it;
       game.debug.moveTo('sponge');
       game.time.advance(1);
       out.sponge = it.shows().view;
@@ -2030,7 +2063,6 @@ async function suite(h, size, narrow) {
       game.clock.setTime(15, 30);
       out.sun = hottest() > 0.4;
       game.controls.drop('all');
-      game.objects.unspawn('magnifier');
       game.reset.scene();
       play.fresh('right');
       out.errors = game.debug.errors;
@@ -2040,10 +2072,11 @@ async function suite(h, size, narrow) {
   });
 
   await check(`73 the snow globe: shaken in both hands it snows; put down near him he watches and rests, then the snow lies${tag}`, async () => {
-    const s = await g((game) => {
+    const s = await g(async (game) => {
       const out = {};
+      await play.go('window');
       play.fresh('both');
-      out.here = game.objects.spawn('globe');
+      out.here = !!game.objects.get('globe');
       const it = game.objects.get('globe');
       out.lies = it.snows().falling;
       play.tap('globe');
@@ -2060,7 +2093,7 @@ async function suite(h, size, narrow) {
       game.time.advance(17);
       out.after = it.snows().falling;
       out.over = game.gotchii.snow < 0.1;
-      game.objects.unspawn('globe');
+      await play.go('desk');
       game.reset.scene();
       play.fresh('right');
       out.errors = game.debug.errors;
