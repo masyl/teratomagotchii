@@ -194,13 +194,13 @@ async function suite(size) {
           }
           const sponge = sill.of('sponge');
           out.sponge = [sponge.flags.wet, sponge.charge];
-          game.objects.spawn('blanket');
+          // As under the blanket, which is at the bed.
           sill.fresh('both');
-          sill.tap('blanket');
-          sill.tap('gotchii');
+          const { guest } = game.slots;
+          game.slots.guest = (slot) => (slot === 'gotchii.cover' ? { id: 'blanket', def: {} } : guest(slot));
           game.gotchii.mist({ from: game.camera.position.clone(), amount: 1, by: 'mister' });
           out.covered = [game.gotchii.hidden, game.gotchii.wet];
-          game.objects.unspawn('blanket');
+          game.slots.guest = guest;
           return out;
         });
         assert(s.heat[1] < s.heat[0], JSON.stringify(s));
