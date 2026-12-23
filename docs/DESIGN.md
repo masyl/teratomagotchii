@@ -768,3 +768,11 @@ Decisions taken (all provisional):
 3. **The rug moved** a little into the room, so that there are bare boards between it and the door: what comes from under the door arrives there.
 4. **The TV stands beside the door**, on a crate with the console in it, turned to Gotchii and Toma.
 5. **The eye gets used to the dark** there, as on the bed.
+
+## 33. The game on a phone, 2026-12-23
+
+There are no words of the owner's for this; the controls were gone through with fingers at 390 x 844 and 844 x 390. Decisions taken (all provisional):
+
+1. **Held sideways, the bar shows icons without words**: neither the place nor the time of day is written there, only in their menus. In exchange the bar is one row, and the lamp, the calendar and the radio are free.
+2. **Held sideways, the action button is at the lower right**, beside the arrow, under the thumb, not in the middle of the table.
+3. **The debug panel leaves the lowest row free** on a phone. It has no button of its own there: it opens with `?hud=1` in the address, or with H on a keyboard.

@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The phone held sideways
+
+- With the phone on its side, the sound and rendering menus ran off the bottom of the screen: the volume, the radio and four switches could not be reached. All menus fit now, and one that is still too long scrolls.
+- The buttons at the top take one row of icons there instead of two. The lamp, the calendar and the radio are free: before, a tap on the radio did nothing.
+- The action button (take the photo, let it fall, …) moved to the lower right there, next to the arrow, so it no longer covers the middle of the table.
+- The debug panel can be closed on a phone on its side (its cross was hidden under other buttons), and on every phone it leaves the action button and the arrows free.
+- The line that says why the hands are locked no longer runs off the right edge.
+
+Known rough edges: held sideways, the place and the time of day are only written in their menus. The debug panel still opens only with `?hud=1` in the address or with the H key. Tried with simulated fingers in a desktop Chrome at phone sizes, not on a real phone and not in Safari; the room that a notch takes was not tried.
+
 ## 2026-12-23 · The rug by the door
 
 - There is a fourth place in the bedroom: the rug by the door. Go there with the house button in the bar, or with G. Gotchii comes along as he is.
