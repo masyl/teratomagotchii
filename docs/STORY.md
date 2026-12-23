@@ -507,4 +507,23 @@ what is offered to him, "in a way that another player would be [...] offered dif
 The series is the shared trunk, the same for all though its outcomes differ; the shorts are where
 each player's game becomes his own.
 
-Open: how many are offered at once; whether the week's episode is always among them.
+Decided by the owner, the same day:
+
+- The week's episode can always be taken; the draw is for the shorts beside it.
+- Three offers to begin with ("we could manage more than three, but I'm comfortable starting with
+  that").
+- A short may hold for the whole day, or belong to a moment of it: come back three hours later, at
+  another slot, and some are no longer offered or no longer rank. The draw fills the places they
+  leave: "there's always the same amount of offers that are prepared".
+- Towards the end of an episode's week, the shorts on offer grow fewer, "to kind of focus the
+  attention of the player on the main storyline".
+
+How a short would say when it is offered (the session's sketch):
+
+```
+Morning Stretch is a Short, is offered in the Morning.
+The Long Puzzle is a Short, is offered All Day.
+```
+
+Open: whether three counts the episode or is the number of shorts beside it; whether the shorts grow
+fewer only while the episode is unplayed.
