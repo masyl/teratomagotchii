@@ -228,7 +228,7 @@ updater.check()    // ask now
 
 1. `controls.update(dt)`: sample the hand sources, decide verbs, set each hand's aim and pose.
 2. `hands.left.update(dt)`, `hands.right.update(dt)`: follow, blend the pose, skin, place the forearm.
-3. `controls.lateUpdate(dt)`: move held interactables onto the grip frames, call `onHeld`.
+3. `controls.lateUpdate(dt)`: keep the hands out of things (§7.5), move held interactables onto the grip frames, call `onHeld`.
 4. `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), the outline's targets (`src/world/outline.js`), the drawn grid (`src/world/grid.js`), `scenes.update(dt)`, `vision.update(dt)`, `sound.update(dt)`, `hud.update(dt)`.
 5. `pipeline.render()`.
 
@@ -379,6 +379,7 @@ hand.snap()                    // jump to the aim and the pose now
 hand.update(dt)
 hand.markerWorld(name, target) // world position of a rig marker ('palm_center', 'pinch', 'index_tip', …)
 hand.nudge(way), hand.tilt(pivot, quaternion)   // move or turn the whole hand for this frame only, after `update` (§7.5)
+hand.at, hand.tilted            // where the hand is before that (world), and the turn of this frame (null: none)
 hand.gripMatrix(target)        // Matrix4: origin at palm_center; +Y fingertips, +Z back of the hand,
                                // X = Y × Z (a proper rotation for both hands: X points to the pinky
                                // on the right hand, to the thumb on the left)
@@ -603,14 +604,15 @@ In `controls.lateUpdate`, after the hands followed their aims and before what th
 - **Out of the way.** A hand that would be in something slides back along the line to the eye until every point of it and of what it holds is free: it stays under
   the pointer and passes before or above the thing. Its middle stays 27 cm from the eye; what is missing then it goes aside, to its own side.
 - **What stands there** is a height field per thing, 1 cm squares, made from its visible meshes and made again when it turns or looks different, with slopes around it so that a
-  hand is led over an edge. The set is one field too, up to 18 cm above the table inside `bounds`. Gotchii and the lamp's head are balls. **A new thing or a new prop declares nothing.**
+  hand is led over an edge. The set is one field too, up to 18 cm above the table inside `bounds`, whose top is y = 0. Gotchii and the lamp's head are balls; so is Gotchii in the hands (his body wobbles, and would move them in turn). **A new thing or a new prop declares nothing.**
   Not in it: hair, forearms, walls.
 - **On purpose.** Exempt: what the hand holds; the thing of its press or short move, with its host and guests; the slot's host while it puts something there. While one hand works on
   something it does not slide: it turns up around the point of contact, up to 69°, so that the tip stays on it and the hand leaves the table. In a container only what is within 5.5 cm of the tip goes in, as far as a turn worth its while allows (not for the hand around the wide sponge).
-- **Putting down**, it gives way straight up, and `placeTask` allows for that (`grabs.lift`). The lamp's head does not count then.
+- **Putting down**, it turns up around the thing (35° at most) and gives way straight up by 2 cm at most, never aside: a thing is set down, not dropped. `placeTask` allows for the lift (`grabs.lift`). The lamp's head does not count then.
 - **Two hands.** The driven one passes over the other and what that holds. A hand that rests draws back toward the player, off the table if need be, while the other works before it (`GrabSystem.rest`).
+- **Still.** A hand slower than 1 cm/s keeps its place: its fingers drift, and may only bring it farther out.
 - `controls.state().heldBack` `{ left, right }`: how far each hand is from its aim, cm. It takes 0.1 to 0.4 ms a frame on the owner's Mac.
-- `scripts/check-separation.mjs` measures the vertices of the hands and of the held thing against the meshes: at most 1.2 cm deep at rest, 3 cm on the way at 30 cm/s, no shiver, and every tool reaches
+- `scripts/check-separation.mjs` measures the vertices of the hands and of the held thing against the meshes: at most 1.2 cm deep at rest, 3 cm on the way at 30 cm/s, the room's props included, no shiver, nothing swung up before it is put down, and every tool reaches
   what it works on. `--off` shows what it finds without all this.
 
 ## 8. Interactables (`src/world/interactables.js`, foundation)

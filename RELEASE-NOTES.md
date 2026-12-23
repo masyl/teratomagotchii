@@ -11,6 +11,13 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The arm of the desk lamp is a little lighter, so that it stands out from the wallpaper.
 
 Known rough edges: looking to the sides is still only in the debug panel; it is always dusk outside, and the window gives no light yet (that comes with the time of day); the far end of the room is quite dark; there is no chair; the ceiling bulb can be switched off only by the address (`bulb=0`) until the switches by the door are there. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; nobody has tried it in Safari or Firefox, or on a real phone. Nothing changed for the sound.
+## 2026-12-23 · Set down, not dropped
+
+- What you put down is set down again. Since the last release the hand could first swing it up over its neighbours and let it fall from up to 14 cm; now it lets go about 4 cm above the table.
+- Gotchii no longer trembles when you carry him close to other things, and a hand that is still stays still.
+- Hands get out of the way sooner when you move quickly.
+
+Known rough edges: an object is still let go one to three centimetres higher than before hands kept clear of things; a hand behind Gotchii can shift once, by a few centimetres, after you stop. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. Nobody has heard the sounds of landing.
 ## 2026-12-23 · The rubber ball
 
 - A red rubber ball, the first toy. It belongs on the rug by the door, which does not exist yet: until then, put it on the desk with the debug panel (H), "Objects to try", or with `?spawn=ball` in the address.
