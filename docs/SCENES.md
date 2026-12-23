@@ -152,8 +152,8 @@ Toma it is noted for that later step.
 | Camera + mirror | A photo that would include Toma: it comes out fogged where he stands. | Built 2026-12-23. |
 | Camera + markers | Write and draw on the developed photo; stick it on the mirror. | Built 2026-12-23, both halves. |
 | Markers + gauze | Draw a face on his bandage. | Waits for the gauze. |
-| Rubber ball + door gap (floor) | Rolled under the door it is gone. Later, footsteps, and it rolls back. | Waits for the place `floor`. |
-| Controller + small TV (floor prop) | The console only runs with the TV on; its glow is the scene's second light. | Waits for the TV, and the place `floor`. |
+| Rubber ball + door gap (floor) | Rolled under the door it is gone. Later, footsteps, and it rolls back. | Built 2026-12-23. |
+| Controller + small TV (floor prop) | The console only runs with the TV on; its glow is the scene's second light. | The place and the TV as a prop are there; it runs with stage 5.1. |
 | Sock + hand | A puppet on one hand talks to Gotchii while the other hand works: the split-brain hands as two characters. | Waits for the sock. |
 
 ### 5.3 Objects that travel between scenes
@@ -220,7 +220,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | --- | --- | --- |
 | 5.0 (released 2026-12-23, with the two game controllers) | The `floor` scene with **rubber ball, markers** and paper | Play; drawing on paper and on him |
 | 5.1 | Game controller (on the rug since 5.0) and the small TV | A two-player game inside the game |
-| 5.2 | The door: the footsteps stop here, the ball comes back, a note slides under | The house answers; the first indirect contact with a parent |
+| 5.2 | The door: the footsteps stop here, the ball comes back (these two released 2026-12-23), a note slides under | The house answers; the first indirect contact with a parent |
 | 5.3 (built 2026-12-23, with the markers carried from the rug) | Photos + markers | Captions and drawings on his portraits |
 
 ### Stage 6: across scenes

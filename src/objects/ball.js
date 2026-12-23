@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 import { mulberry32 } from '../util/rng.js';
+import { createWayOut, IN_HALL } from './doorGap.js';
 
 /**
  * The rubber ball (docs/SCENES.md, no. 23; ARCHITECTURE §9.6): it rolls and bounces by itself, for a few seconds at most, and
@@ -102,7 +103,19 @@ function behave(game, it) {
   /** From the hand, right on him: thrown up this way instead of let go. */
   let popped = null;
 
-  const table = () => game.scenes.current.supportAt(position.x, position.z) ?? 0;
+  /** Under the door and back (doorGap.js). */
+  const way = createWayOut(game, it, {
+    radius: R,
+    roll: M.roll,
+    back(from, speed) {
+      position.copy(from);
+      begin();
+      velocity.copy(speed);
+      landed = true;
+    },
+  });
+
+  const table = () => way.out ? way.floor() : game.scenes.current.supportAt(position.x, position.z) ?? 0;
   const resting = () => position.y <= table() + R + 0.02;
 
   function begin() {
@@ -117,6 +130,7 @@ function behave(game, it) {
   /** Let go: it falls where the hand is, with the hand's speed if it was moving. */
   function release({ velocity: hand, spot, thrown }) {
     if (spot?.slot) return false;
+    way.stop();
     begin();
     if (thrown) it.hops = false; // it bounces off what stands there
     if (popped) {
@@ -236,6 +250,7 @@ function behave(game, it) {
   /** Inside the edge of the table and of the picture, as if there were a low rail. */
   function stayIn() {
     const { bounds } = game.scenes.current;
+    if (way.out || (position.z < bounds.minZ + R && way.leaves(position, velocity))) return;
     for (const [axis, lo, hi] of [['x', bounds.minX, bounds.maxX], ['z', bounds.minZ, bounds.maxZ]]) {
       const at = clamp(position[axis], lo + R, hi - R);
       if (at === position[axis]) continue;
@@ -282,6 +297,15 @@ function behave(game, it) {
         }
       }
       stayIn();
+      if (way.out) {
+        const met = way.step(position, velocity, game.scenes.current.bounds.minZ + R);
+        way.glance(position);
+        if (met === 'knock') knock('door', velocity.z);
+        if (met === 'gone') {
+          moving = false;
+          return;
+        }
+      }
     }
     const floor = table() + R;
     if (position.y <= floor) {
@@ -291,7 +315,7 @@ function behave(game, it) {
       else if (speed > M.still) game.events.emit('bounce', { id: it.id, on: 'table', speed });
       landed = true;
       it.falling = false;
-      velocity.y = speed > M.still ? speed * M.bounce : 0;
+      velocity.y = speed > M.still && !way.out ? speed * M.bounce : 0;
       const flat = Math.hypot(velocity.x, velocity.z);
       if (!settling && flat > 0) {
         const left = Math.max(0, flat - M.roll * dt) / flat;
@@ -321,7 +345,7 @@ function behave(game, it) {
     }
     const flat = Math.hypot(velocity.x, velocity.z);
     if (flat > 6 && resting()) game.events.emit('roll', { id: it.id, speed: flat });
-    if (!settling && ((resting() && velocity.y === 0 && flat < M.slow) || since > M.patience || time > M.longest)) choose();
+    if (!settling && !way.out && ((resting() && velocity.y === 0 && flat < M.slow) || since > M.patience || time > M.longest)) choose();
     if (!moving) return false;
     if (settling && it.spot && resting() && velocity.y === 0 && Math.hypot(it.spot.x - position.x, it.spot.z - position.z) < 0.03) {
       position.set(it.spot.x, table() + R, it.spot.z);
@@ -336,6 +360,7 @@ function behave(game, it) {
   /** Pressed on him, it leaves the hand: up, off him, toward the player. */
   function held() {
     moving = false;
+    way.stop();
     const him = game.interactables.get('gotchii');
     if (!him || him.heldBy.length || it.heldFor < 0.25 || game.controls.working?.(it.heldBy[0]) !== him) return;
     const { gotchii } = game;
@@ -357,10 +382,13 @@ function behave(game, it) {
     lay(own) {
       moving = false;
       popped = null;
+      way.lay(own?.away);
       if (own?.turn?.length === 4 && own.turn.every(Number.isFinite)) turn.fromArray(own.turn).normalize();
       else turn.copy(start);
     },
-    save: () => ({ turn: turn.toArray().map((v) => +v.toFixed(3)) }),
+    save: () => ({ turn: turn.toArray().map((v) => +v.toFixed(3)), ...way.save() }),
+    idle: way.idle,
+    thing: { meets: () => it.slot !== IN_HALL.slot },
     view: () => ({ turn }),
   };
 }
@@ -393,6 +421,6 @@ export const BALL = {
   /** A wind rolls it away (§9.9). */
   light: 'rolls',
   /** It floats in the basin. */
-  fits: [{ slot: 'basin.water', where: ['content'], content: true, at: [1.6, 2.6, 0.4], pick: { at: [0, 0, 0], radius: 3.4 } }],
+  fits: [{ slot: 'basin.water', where: ['content'], content: true, at: [1.6, 2.6, 0.4], pick: { at: [0, 0, 0], radius: 3.4 } }, IN_HALL],
   behave,
 };

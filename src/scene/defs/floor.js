@@ -1,3 +1,4 @@
+import { doorGap } from '../../objects/doorGap.js';
 import { FURNITURE } from '../../room/plan.js';
 
 /**
@@ -26,6 +27,8 @@ export const floor = {
     controller: [20.9, 0, -5.8],
     'controller-2': [-17.1, 0, -13.4],
   },
+  /** Where the ball goes under the door. */
+  fixtures: doorGap,
   rest: [21, 3, 17],
   narrow: {
     aspect: 0.9,

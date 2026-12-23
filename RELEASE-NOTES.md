@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The ball goes under the door
+
+- On the rug, throw the rubber ball at the door: let go of it while your hand moves fast that way. It rolls over the boards, through the light and under the door, and is gone. Gotchii looks after it.
+- About a minute later somebody comes to the door, stands there, and the ball rolls back in to Gotchii.
+- Thrown too high, it knocks on the door and comes back at once. Thrown too softly, it stays on the rug.
+- It is still out there when you go to another place or close the game, and comes back soon after you return. Reset › Scene fetches it at once.
+
+Known rough edges: the button "Roll it to him" never sends it under the door, only a throw does; Gotchii, the paper and the controllers stand in the way of many throws; with the footsteps switched off the ball comes back without any steps. The two new sounds, the ball rolling off and coming back, have been heard by nobody, nor has anybody heard whether the steps and the ball fit together. Nobody has tried the throw with a real finger. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · The wool hat
 
 - A wool toque with a bobble lies before the wardrobe mirror. Take it with both hands and press on Gotchii: it goes on properly, and he sits a little taller and calmer. You see it from behind in the mirror.

@@ -185,10 +185,11 @@ export function createFootsteps(settings, { allowed, apply, changed }) {
     /** What the engine plays for it now (engine.js): nothing, or the walk. */
     playing: () => (walking ? [walking.recipe] : []),
 
-    /** For the checks, real package only: a walk now, unless there is one. → what drawWalk made up, or null */
-    walk() {
+    /** Real package only: a walk now, unless there is one; `stops`: one that stands at the door for a while. → what drawWalk made up, or null */
+    walk({ stops = false } = {}) {
       if (!footsteps.on || walking || !allowed()) return null;
-      const walk = drawWalk();
+      let walk = drawWalk();
+      while (stops && walk.kind === 'by') walk = drawWalk();
       const mine = {};
       const ended = () => {
         if (walking !== mine) return;

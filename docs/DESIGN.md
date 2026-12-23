@@ -786,3 +786,16 @@ Decisions taken (all provisional):
 5. **His mouth stays free** under it, so he can be fed blind.
 6. **He keeps it on** when we go to another place. Turning inside-out throws it off.
 7. **One size of hat, one colour**: brick red with a cream band and a bobble.
+
+## 34. The ball and the gap under the door, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), part 5.2; a plan, not yet confirmed by the owner):
+
+> Rolled under the door it is gone. Later, footsteps, and it rolls back.
+
+Decisions taken (all provisional):
+
+1. **It has to be thrown** at the door, past Gotchii and what lies there, fast enough and low. Too slow, it stays on the rug as before; too high, it knocks on the door and comes back.
+2. **"Later" is about a minute** at the rug. Whoever leaves the place or the game finds it back soon after returning.
+3. **Nobody is seen.** Steps come to the door, stop, and the ball rolls in, to Gotchii. Without the footsteps (switched off) it still comes back.
+4. **It is never lost**: "Reset › Scene" fetches it at once.
