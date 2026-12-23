@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Debug panel: the objects to try fit
+
+- In the debug panel (H), "Objects to try" goes on over several lines instead of running out of the panel.
+
+Known rough edges: the buttons of one line are not as wide as those of the next. Checked in a desktop Chrome at desktop and phone sizes, in English and French.
+
 ## 2026-12-23 · A self-test that a busy machine does not fail
 
 - Nothing changes in the game. The self-test that times the fingers failed when the workstation was busy, and stopped releases. It now takes the fastest of twenty runs; the limits are the same or lower.

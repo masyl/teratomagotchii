@@ -890,7 +890,7 @@ the middle), after the others, and is missing when there is none. So a new objec
 ### 9.5 Objects whose place is not built yet
 
 An object whose `home` is no scene yet
-(`scenes.list()`) can be tried on the desk: `spawn=<ids>` in the address, or the list "Objects to try" in the debug panel (`spawn-<id>`).
+(`scenes.list()`) can be tried on the desk: `spawn=<ids>` in the address, or the list "Objects to try" in the debug panel (`spawn-<id>`). The list wraps inside the panel (`.choices.many` in `hud.css`), however long it is.
 
 ```js
 objects.toTry            // [{ id, nameKey, here }]: those that can be tried, and whether each is on the desk (known at every place)

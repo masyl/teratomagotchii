@@ -642,7 +642,7 @@ export class Hud {
         onClick: () => (here(id) ? ((full = false), objects.unspawn(id)) : (full = !objects.spawn(id))),
       }),
     );
-    return section('debug.spawn', el('div.choices', {}, ...buttons), note);
+    return section('debug.spawn', el('div.choices.many', {}, ...buttons), note);
   }
 
   /** Shows for the moment before the game reloads itself. */

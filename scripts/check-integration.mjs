@@ -1369,6 +1369,8 @@ async function suite(h, size, narrow) {
     await frame();
     const text = await h.page.locator(ui('debug')).innerText();
     assert(ids.length || /None is waiting/.test(text), text);
+    const wide = await h.page.locator(`${ui('debug')} .scroll`).evaluate((el) => [el.scrollWidth, el.clientWidth]);
+    assert(wide[0] <= wide[1], `nothing runs past the panel: ${wide}`);
     // No desk has room for all of them at once: ten at a time, and on an upright one, one after the other.
     const many = narrow ? 1 : 10;
     const groups = ids.map((_, i) => ids.slice(i * many, (i + 1) * many)).filter((group) => group.length);
