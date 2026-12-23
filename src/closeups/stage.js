@@ -3,7 +3,7 @@ import { CLOSEUP_LAYER } from '../render/layers.js';
 import { box, group, panel } from '../scene/parts.js';
 
 /**
- * The box a close-up shows its object in (ARCHITECTURE §10.1): a frame, a back wall, a shelf, its lights, and the camera
+ * The box a close-up shows its object in (ARCHITECTURE §10.2): a frame, a back wall, a shelf, its lights, and the camera
  * in front of it. Its frame lies on the plane z = 0 of the stage; the object stands in it and may stick out a little.
  */
 

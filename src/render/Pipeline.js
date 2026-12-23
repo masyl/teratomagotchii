@@ -26,7 +26,7 @@ export class Pipeline {
     this.marks = new Marks(nearest);
     /** The objects of the world that get the outline now: two at most, one per hand. */
     this.marked = [];
-    /** While a close-up is open: { camera, dim }, the view of the room behind it and how much of its light is gone, 0..1 (ARCHITECTURE §10.1). */
+    /** While a close-up is open: { camera, dim }, the view of the room behind it and how much of its light is gone, 0..1 (ARCHITECTURE §10.2). */
     this.backdrop = null;
     this.backTarget = new THREE.WebGLRenderTarget(1, 1, { ...nearest, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(1, 1) });
 

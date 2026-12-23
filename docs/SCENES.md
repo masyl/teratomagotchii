@@ -23,7 +23,7 @@ Followed by gradual additions to each scenes."
 
 - Toma is 15 to 18 and lives mostly in this one room. The room is his whole world: where he
   sleeps, is nursed, plays, hides, and looks out. Each scene is one of those uses.
-- Every scene is a three-wall set with Gotchii in the middle, seen from where Toma sits or lies.
+- Every scene is a place in the one bedroom ([ROOM.md](ROOM.md), plan in ARCHITECTURE.md §10.1) with Gotchii in the middle, seen from where Toma sits or lies.
   We never see Toma, only his hands.
 - Other people are implied only: footsteps, a note, a tray, a voice through the door.
 - Care goes both ways. Many objects are Toma's own (his heat pad, his thermometer, his pill
@@ -83,9 +83,12 @@ an object on the desk (ARCHITECTURE §9.5). The ids:
 
 | Object | id | Built |
 | --- | --- | --- |
-| Blanket | `blanket` | no |
+| Blanket | `blanket` | 2026-12-23; its warmth and mood change nothing yet |
 | Pillow | `pillow` | no |
 | Hot-water bottle | `bottle` | no |
+| Rubber ball | `ball` | 2026-12-23 |
+| Markers | `markers` | 2026-12-23 |
+| Paper, for the markers | `paper` | 2026-12-23 |
 
 ## 5. Interactions
 
@@ -215,7 +218,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 5.0 | The `floor` scene with **rubber ball, markers** and paper | Play; drawing on paper and on him |
+| 5.0 | The `floor` scene with **rubber ball, markers** and paper (built 2026-12-23, tried on the desk) | Play; drawing on paper and on him |
 | 5.1 | Game controller and the small TV | A two-player game inside the game |
 | 5.2 | The door: the footsteps stop here, the ball comes back, a note slides under | The house answers; the first indirect contact with a parent |
 | 5.3 | Photos + markers (if 4.2 is out) | Captions and drawings on his portraits |

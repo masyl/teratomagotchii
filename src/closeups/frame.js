@@ -2,7 +2,7 @@ import { icon } from '../ui/icons.js';
 import './closeups.css';
 
 /**
- * What a close-up has of the page's own (ARCHITECTURE §10.1), in the look of the bar: the button that closes it, and a line that
+ * What a close-up has of the page's own (ARCHITECTURE §10.2), in the look of the bar: the button that closes it, and a line that
  * says what the object shows, for eyes and for screen readers.
  */
 export function createFrame({ i18n }, close) {

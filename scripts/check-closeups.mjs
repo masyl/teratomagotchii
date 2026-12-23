@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Close-ups (ARCHITECTURE §10.1) and the radio's: opened and closed in every way, worked with the mouse, two
+ * Close-ups (ARCHITECTURE §10.2) and the radio's: opened and closed in every way, worked with the mouse, two
  * fingers and the keys, in every hand mode, in both renderers, at 1280x800 and 390x844; the room behind it, the sound of the
  * dial between two stations, a reload and a reset. Nobody listens here: it measures. Shots: shots/closeup-*.png.
  */

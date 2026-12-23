@@ -11,6 +11,8 @@ const AGAIN = 250;
 const RUB = 110;
 const TURN = 95;
 const COO = 1000;
+const ROLL = 150;
+const TICKLE = 1300;
 /** Strained under a hand, or between two: often at first, then slower, as if he got used to it; over so many ms. */
 const STRAIN = { first: 420, later: 1300, over: 5000 };
 /** After a pause this long, ms, it is a new one. */
@@ -33,7 +35,7 @@ export function createFoley(game, play) {
   const going = new Map();
 
   /** How he sounds now: rougher when he is neglected, muffled when his mouth is inside. */
-  const voice = () => ({ rough: game.gotchii?.grossness ?? 0, muffled: !!game.gotchii?.flipped });
+  const voice = () => ({ rough: game.gotchii?.grossness ?? 0, muffled: !!(game.gotchii?.flipped || game.gotchii?.hidden) });
   const say = (name, params) => play(name, { ...voice(), ...params });
 
   /**
@@ -51,27 +53,38 @@ export function createFoley(game, play) {
   }
   const strain = (ms) => STRAIN.first + (STRAIN.later - STRAIN.first) * clamp(ms / STRAIN.over);
 
-  events.on('grab', ({ id }) => {
+  events.on('grab', ({ id, sides }) => {
     // Passing from two hands to one is a grab too, but nothing is picked up.
     if (!held.has(id)) say(`${id}.grab`);
+    if (!held.has(id) && sides.length === 2) say(`${id}.spread`);
     held.add(id);
   });
   events.on('release', ({ id }) => held.delete(id));
   events.on('land', ({ id, speed }) => say(`${id}.land`, { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
+  events.on('bounce', ({ id, speed }) => say(`${id}.bounce`, { strength: clamp((speed - SOFT) / (HARD - SOFT)) }));
+  events.on('roll', ({ id, speed }) => keep(`${id}.roll`, rubbing(speed), ROLL));
+  events.on('draw', ({ id, on, speed }) => speed > SLOW && keep(`${id}.${on}`, rubbing(speed), RUB));
+  events.on('act', ({ id, what }) => say(`${id}.${what}`));
   events.on('dip', ({ id, dipped, speed }) => keep(`${id}.${dipped ? 'dip' : 'lift'}`, { strength: clamp(speed / SPLASH) }, AGAIN));
 
   const rubbing = (speed) => ({ strength: clamp((speed - SLOW) / (FAST - SLOW)) });
   events.on('care', ({ kind, amount, speed = FAST }) => {
     if (kind === 'feed') amount > 0 && say('gotchii.feed');
-    else keep(TOOLS[kind], rubbing(speed), RUB);
+    else if (kind === 'draw' && speed > SLOW) {
+      keep('markers.skin', rubbing(speed), RUB);
+      keep('gotchii.tickle', {}, TICKLE);
+    } else if (TOOLS[kind]) keep(TOOLS[kind], rubbing(speed), RUB);
   });
   events.on('felt', ({ how, strength, speed }) => {
     if (how === 'poke') say('gotchii.poke');
+    else if (how === 'startle') say('gotchii.startle');
     else if (how === 'stroke' && speed > SLOW) {
       keep('gotchii.stroke', rubbing(speed), RUB);
       keep('gotchii.coo', {}, COO);
     } else if (how === 'press') keep('gotchii.press', {}, strain);
     else if (how === 'squeeze' && strength > TIGHT) keep('gotchii.squeeze', { strength }, strain);
+    else if (how === 'bump' || how === 'bounce') say(`gotchii.${how}`, { strength });
+    else if (how === 'roll' && speed > SLOW) keep('gotchii.roll', rubbing(speed), ROLL);
   });
   events.on('turn', ({ at }) => (at < 1 ? keep('gotchii.turn', { strength: at }, TURN) : say('gotchii.pop')));
 
@@ -80,7 +93,7 @@ export function createFoley(game, play) {
     if (id === 'lamp') say(game.scenes.lampOn ? 'lamp.on' : 'lamp.off');
   });
 
-  // Close-ups (ARCHITECTURE §10.1): each part that is worked on, and the panel itself.
+  // Close-ups (ARCHITECTURE §10.2): each part that is worked on, and the panel itself.
   events.on('closeup:use', ({ id, part, how }) => {
     if (id !== 'radio') return;
     if (part === 'power') say(game.sound.radio.on ? 'radio.on' : 'radio.off');

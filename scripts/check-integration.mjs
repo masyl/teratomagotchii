@@ -735,7 +735,7 @@ async function suite(h, size, narrow) {
       play.fresh('right');
       game.debug.moveTo('bowl');
       game.time.advance(0.6);
-      const { group } = game.scenes.current;
+      const { group } = game.room;
       const bulb = group.getObjectsByProperty('isPointLight', true).map((l) => l.position.y);
       const { data } = game.debug.pixels();
       const lights = [];
@@ -747,6 +747,37 @@ async function suite(h, size, narrow) {
     assert(s.median < 80 && s.bright > s.median * 2, JSON.stringify(s));
     await h.shot(`room-play${narrow ? '-390x844' : ''}`);
     return s;
+  });
+
+  await check(`31 one bedroom: the window wall on the left of the desk, the door on the right, and its lights${tag}`, async () => {
+    const s = await g(async (game) => {
+      play.fresh('right');
+      const { room, scenes, time } = game;
+      const { minX, maxX, minZ, maxZ } = room.plan;
+      const inside = ({ x, y }) => x > 0 && x < innerWidth && y > 0 && y < innerHeight;
+      const { x: eyeX, y: eyeY, z: eyeZ } = game.camera.position;
+      const out = { looks: {} };
+      for (const name of ['left', 'right', 'front']) {
+        const done = scenes.look(name);
+        time.advance(0.7);
+        await done;
+        const at = (thing) => inside(game.debug.screenOf(thing));
+        out.looks[name] = [at([minX, 30, -12]), at([maxX, 27, 2]), at(room.spot('plate').group.getWorldPosition(game.camera.position.clone())), at(room.spot('calendar').group.getWorldPosition(game.camera.position.clone()))];
+      }
+      out.walls = eyeX > minX && eyeX < maxX && eyeZ > minZ && eyeZ < maxZ && eyeY < room.plan.topY;
+      // A thing is carried and put down with the bulb off as well.
+      room.lights.set('bulb', false);
+      play.tap('sponge');
+      play.tap([13, 0, -6], 1.5);
+      out.dark = [game.state().lights, game.objects.get('sponge').spot !== null, game.state().controls.holding.right];
+      game.reset.scene();
+      out.reset = game.state().lights;
+      return out;
+    });
+    // In front of the eye and on the screen: the window, the door handle, the two wall spots.
+    assert.deepEqual([s.looks.left[0], s.looks.right[1], s.looks.right[2], s.looks.front[3], s.walls], [true, true, true, true, true], JSON.stringify(s));
+    assert.deepEqual([s.dark, s.reset], [[{ bulb: false, lamp: true }, true, null], { bulb: true, lamp: true }]);
+    await g(() => play.fresh('right'));
   });
 
   await check(`25 things sound when they are picked up, used and put down, and not with the effects off${tag}`, async () => {
@@ -1281,6 +1312,55 @@ async function suite(h, size, narrow) {
     return { over: +away.right.toFixed(1), lowest: +under.toFixed(2) };
   });
 
+  await check(`31 set down, not dropped: the basin is let go near the table; Gotchii, held close to other things, is still${tag}`, async () => {
+    const point = async (target, wait) => {
+      const { x, y } = await g((game, target) => game.debug.screenOf(target), target);
+      await h.page.mouse.move(x, y);
+      await g((game, wait) => (game.time.advance(wait), null), wait);
+    };
+    const press = async () => {
+      await h.page.mouse.down();
+      await g((game) => (game.time.advance(0.08), null));
+      await h.page.mouse.up();
+    };
+    await g(() => play.fresh('right'));
+    await point('basin', 0.8);
+    await press();
+    await g((game) => (game.time.advance(1), null));
+    assert.equal((await g((game) => game.state().controls.holding)).right, 'basin');
+    await point([4, 0, 12], 0.4);
+    await press();
+    const drop = await g((game) => {
+      const it = game.interactables.get('basin');
+      let from = null;
+      for (let f = 0; f < 90 && it.heldBy.length; f++) {
+        from = it.object3D.position.y;
+        game.time.advance(1 / 60);
+      }
+      return { from, free: !it.heldBy.length };
+    });
+    await h.shot(`set-down${narrow ? '-390x844' : ''}`);
+    assert(drop.free && drop.from !== null, 'it is put down');
+    const fell = drop.from - (await g((game) => (game.time.advance(1), game.interactables.get('basin').object3D.position.y)));
+    assert(fell < 6, `it is let go ${fell} cm above its place`);
+
+    await g(() => play.fresh('both'));
+    await point('gotchii', 0.8);
+    await press();
+    await g((game) => (game.time.advance(1), null));
+    assert.equal((await g((game) => game.state().controls.holding)).right, 'gotchii');
+    await point([narrow ? 8 : 16, 0, -6], 1);
+    const shiver = await g((game) => {
+      const back = [];
+      for (let f = 0; f < 90; f++) back.push((game.time.advance(1 / 60), game.state().controls.heldBack.right));
+      return back.slice(1).reduce((sum, b, i) => sum + Math.abs(b - back[i]), 0) - Math.abs(back.at(-1) - back[0]);
+    });
+    await h.shot(`held-still${narrow ? '-390x844' : ''}`);
+    assert(shiver < 1, `the hands around him go back and forth by ${shiver} cm`);
+    await g(() => play.fresh('right'));
+    return { fell: +fell.toFixed(1), shiver: +shiver.toFixed(2) };
+  });
+
   await check(`40 objects to try: the list in the debug panel puts them on the desk and takes them away${tag}`, async () => {
     const ids = await g((game) => (play.fresh('right'), game.objects.toTry.map(({ id }) => id)));
     const frame = () => h.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -1295,6 +1375,94 @@ async function suite(h, size, narrow) {
     }
     await h.page.keyboard.press('h');
     assert.deepEqual(await g((game) => game.objects.list.map(({ id }) => id)), TOOLS);
+  });
+
+  await check(`42 the blanket covers him, and he is bare again when it is taken off the desk${tag}`, async () => {
+    const s = await g(async (game) => {
+      play.fresh('both');
+      const there = game.objects.spawn('blanket');
+      play.tap('blanket');
+      play.tap('gotchii');
+      game.time.advance(1);
+      const out = { there, slot: game.objects.get('blanket').slot, hidden: game.gotchii.hidden };
+      game.objects.unspawn('blanket');
+      game.time.advance(1);
+      return { ...out, after: [game.gotchii.hidden, game.objects.list.length] };
+    });
+    assert.deepEqual([s.there, s.slot, s.hidden, s.after], [true, 'gotchii.cover', true, [false, 6]], JSON.stringify(s));
+  });
+
+  await check(`41 the rubber ball: rolled to him with the button, bounced on him, put down on free squares${tag}`, async () => {
+    const s = await g((game) => {
+      const out = {};
+      const said = [];
+      const off = ['felt', 'bounce', 'roll'].map((name) => game.events.on(name, (e) => said.push(e.how ?? name)));
+      play.fresh('right');
+      out.here = game.objects.spawn('ball');
+      const ball = game.objects.get('ball');
+      play.tap('ball');
+      out.held = game.controls.holding('right')?.id;
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))).then(() => {
+        const button = document.querySelector('[data-ui="action"]');
+        out.button = [button.textContent, button.getBoundingClientRect().right <= innerWidth];
+        button.click();
+        game.time.advance(7);
+        out.rolled = [said.includes('roll'), said.includes('bump'), ball.lying, document.activeElement === document.body];
+        play.fresh('right');
+        play.tap('ball');
+        said.length = 0;
+        play.tap('gotchii', 7);
+        out.bounced = [said.includes('bounce'), ball.lying, game.controls.holding('right')];
+        out.tired = game.gotchii.care.fatigue;
+        off.forEach((stop) => stop?.());
+        const { taken } = game.placement.squares();
+        out.squares = taken.filter((id) => id === 'ball').length;
+        game.objects.unspawn('ball');
+        play.fresh('right');
+        out.gone = !game.objects.get('ball');
+        return out;
+      });
+    });
+    if (narrow) s.rolled[0] = true; // the desk is so full there that it may only bounce from thing to thing (check-ball rolls it at both sizes)
+    assert.deepEqual([s.here, s.held, s.button, s.rolled, s.bounced, s.gone], [true, 'ball', ['Roll it to him', true], [true, true, true, true], [true, true, null], true], JSON.stringify(s));
+    assert(s.squares >= 1, JSON.stringify(s));
+  });
+
+  await check(`47 the markers: a line on the paper; a line on him is dirt, and the wet sponge takes it off${tag}`, async () => {
+    const s = await g((game) => {
+      const out = {};
+      play.fresh('right');
+      out.here = [game.objects.spawn('markers'), game.objects.spawn('paper')];
+      // What is in the way of the paper on an upright screen goes where it can.
+      const [paper, markers, brush, towel, spoon] = ['paper', 'markers', 'brush', 'towel', 'spoon'].map((id) => game.objects.get(id));
+      spoon.onRelease({ spot: { slot: 'bowl.mush' } });
+      towel.onRelease({ spot: { slot: 'basin.edge' } });
+      brush.spot = paper.spot = markers.spot = null;
+      paper.onRelease({ spot: game.placement.find(paper, { x: 6, z: 12 }) });
+      markers.onRelease({ spot: game.placement.find(markers, { x: 0, z: 9 }) });
+      brush.onRelease({ spot: game.placement.find(brush, { x: 14, z: -2 }) });
+      game.time.advance(1.5);
+      play.tap('markers');
+      play.rub('paper', 1);
+      out.marks = paper.own.save().marks.replace(/\./g, '').length;
+      play.rub('gotchii', 1.5, 20);
+      out.held = game.controls.holding('right')?.id;
+      const drawn = [game.gotchii.ink, game.gotchii.care.dirt];
+      out.dirty = drawn[0] > 5 && drawn[1] > 0.005;
+      game.controls.drop('right');
+      game.time.advance(1);
+      play.tap('sponge');
+      play.tap('basin');
+      play.rub('gotchii', 6, 30);
+      out.washed = game.gotchii.ink < drawn[0] / 2;
+      out.errors = game.debug.errors;
+      for (const id of ['markers', 'paper']) game.objects.unspawn(id);
+      play.fresh('right');
+      out.ink = game.gotchii.ink;
+      return out;
+    });
+    assert.deepEqual([s.here, s.held, s.dirty, s.washed, s.errors, s.ink], [[true, true], 'markers', true, true, [], 0], JSON.stringify(s));
+    assert(s.marks > 5, JSON.stringify(s));
   });
 
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {

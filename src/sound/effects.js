@@ -1,4 +1,5 @@
 import { lerp } from '../util/math.js';
+import { toyEffects } from './toys.js';
 
 /**
  * The short sounds of things (ARCHITECTURE §11), by name: `build(v, t, { strength, pitch })` with the
@@ -160,6 +161,23 @@ export const EFFECTS = {
       rustle(v, t + 0.01, 3, 0.12, 0.8 * loud, pitch * 0.8);
     },
   },
+  // Thick wool: lower and longer than the towel; in two hands it is shaken open.
+  'blanket.grab': { gain: 1.2, build: (v, t, { pitch }) => rustle(v, t, 7, 0.4, 1, pitch * 0.6) },
+  'blanket.spread': {
+    gain: 1,
+    build(v, t, { pitch }) {
+      puff(v, t + 0.16, 'brown', 1.5, 0.05, 0.16, { type: 'lowpass', from: 520 * pitch, to: 140 });
+      rustle(v, t + 0.18, 4, 0.22, 0.8, pitch * 0.75);
+    },
+  },
+  'blanket.land': {
+    gain: 1,
+    build(v, t, { strength, pitch }) {
+      const loud = impact(strength);
+      puff(v, t, 'brown', 1.6 * loud, 0.02, 0.2, { type: 'lowpass', from: 260 * pitch, to: 90 });
+      rustle(v, t + 0.02, 5, 0.26, 0.8 * loud, pitch * 0.55);
+    },
+  },
   'brush.grab': {
     gain: 0.5,
     build(v, t, { pitch }) {
@@ -295,6 +313,10 @@ export const EFFECTS = {
       squeak(v, t + 0.02, { hertz: 680 * pitch, seconds: 0.09, loud: 0.55, bend: 1.45, rough, muffled });
     },
   },
+  'gotchii.startle': {
+    gain: 0.9,
+    build: (v, t, { pitch, rough, muffled }) => squeak(v, t, { hertz: 760 * pitch, seconds: 0.16, loud: 0.65, bend: 1.7, rough, muffled }),
+  },
   'gotchii.stroke': {
     gain: 1.3,
     build(v, t, { strength, pitch }) {
@@ -367,4 +389,7 @@ export const EFFECTS = {
   // --- A close-up comes up or goes: a wooden box that slides over a table ---
   'closeup.open': { gain: 1, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.6, 0.12, 0.16, { from: 420 * pitch, to: 900 * pitch, Q: 0.8 }) },
   'closeup.close': { gain: 0.9, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.6, 0.05, 0.16, { from: 800 * pitch, to: 380 * pitch, Q: 0.8 }) },
+
+  // --- The toys of the rug by the door ---
+  ...toyEffects({ ping, puff, strike, bubble, squeak, squish, impact, WOOD }),
 };

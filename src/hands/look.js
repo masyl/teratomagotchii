@@ -181,7 +181,7 @@ export function createHandLook(game) {
     },
   };
 
-  // While a close-up is open the hands are in its light (ARCHITECTURE §10.1); what the room's becomes meanwhile is kept for later.
+  // While a close-up is open the hands are in its light (ARCHITECTURE §10.2); what the room's becomes meanwhile is kept for later.
   const shine = look.setLight;
   const { uWristFade, ...lit } = material;
   const LIT = [...Object.values(lit), u.uHandTint, u.uHandLampTint];

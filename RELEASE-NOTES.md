@@ -14,10 +14,56 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: the hand covers much of the small knob while it turns it (the line in the corner says how loud it is); at the largest pixel size the names on the scale cannot be read, the line in the corner says them; a very quick tap right after opening can be missed while the panel still slides in. Nobody has heard the static, the whistle or the clicks: they were only measured. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; nobody has tried it on a real phone, nor in Safari or Firefox.
 
+## 2026-12-23 · Markers and paper
+
+- Four markers in a rubber band, and a few sheets of paper. Like the ball they belong on the rug by the door; until it exists, put them on the desk with the debug panel (H), "Objects to try", or with `?spawn=markers,paper` in the address.
+- Hold the markers and press on the paper to draw. The button "Next colour" goes from blue to red, green and black. Pick up the paper for a "New sheet".
+- They draw on Gotchii too. He squirms. It is dirt: he gets dirtier, and only the wet sponge takes it off, right where you rub. He is not clean until all of it is gone.
+- The rubber ball no longer hangs in the air when it gets caught between two things.
+- The drawing, the colour and what is on him are all kept when you come back. Reset › Scene gives a blank sheet; Reset › Gotchii gives a clean Gotchii.
+
+Known rough edges: your hand covers part of what you draw; the ink on him is made of small triangles, so thin lines come out jagged; he cannot be drawn on through his hair, eyes or mouth; on a phone the desk is so full that the paper lands behind him: move the brush and the towel first. The new sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers.
+
+## 2026-12-23 · Blanket
+
+- A thick green checked blanket. Its place is the bed, which is not built yet: try it on the desk with `?spawn=blanket`, or with "Objects to try" in the debug panel (H).
+- In one hand it is a big bunch. Put on Gotchii, it goes around his head and back with his face free: he settles, his lids get heavy and he breathes slowly. He can still be fed.
+- In two hands it spreads out, and covers him completely. Inside-out he rests faster under it (one hand is enough then).
+- Pull it off him suddenly and he squeaks and hops. Take it off slowly and he does not mind.
+- Under it nothing washes, brushes or feeds him, and his voice is muffled. When he turns, it falls off him.
+- It goes along when he is carried, and a reload keeps it where it was.
+
+Known rough edges: warmth and mood do not exist in the game yet, so the blanket changes neither. Folds are fixed shapes, not moving cloth. Nobody has heard its sounds, nor the startled squeak. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+## 2026-12-23 · One bedroom
+
+- Toma's desk now stands in a real bedroom: four walls, a floor and a ceiling, a wall with a window and a wall with a door. The whole room is one model, and the places to come will be spots in it.
+- Look to the left (debug panel, H) and there is the window wall: open curtains, a deep sill, roofs at dusk, a radiator. Look to the right and there is the door wall.
+- The bed, the nightstand, the wardrobe and the rug are already there, as simple shapes. They stand behind you, so from the desk you hardly see any of them.
+- The front view has the same framing, and the same light on the table and on Gotchii. Behind the desk there is now plain wallpaper with a corkboard, a shelf, a poster and two small drawings instead of the curtains, and you see where the desk ends.
+- The arm of the desk lamp is a little lighter, so that it stands out from the wallpaper.
+
+Known rough edges: looking to the sides is still only in the debug panel; it is always dusk outside, and the window gives no light yet (that comes with the time of day); the far end of the room is quite dark; there is no chair; the ceiling bulb can be switched off only by the address (`bulb=0`) until the switches by the door are there. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; nobody has tried it in Safari or Firefox, or on a real phone. Nothing changed for the sound.
+## 2026-12-23 · Set down, not dropped
+
+- What you put down is set down again. Since the last release the hand could first swing it up over its neighbours and let it fall from up to 14 cm; now it lets go about 4 cm above the table.
+- Gotchii no longer trembles when you carry him close to other things, and a hand that is still stays still.
+- Hands get out of the way sooner when you move quickly.
+
+Known rough edges: an object is still let go one to three centimetres higher than before hands kept clear of things; a hand behind Gotchii can shift once, by a few centimetres, after you stop. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. Nobody has heard the sounds of landing.
+## 2026-12-23 · The rubber ball
+
+- A red rubber ball, the first toy. It belongs on the rug by the door, which does not exist yet: until then, put it on the desk with the debug panel (H), "Objects to try", or with `?spawn=ball` in the address.
+- Click the table to put it down. Click while your hand moves fast, or flick it with a finger, and it is thrown. The new button "Roll it to him" rolls it to Gotchii.
+- He bumps it back, or lets it go by and rolls after it, head over heels. When he is worn out or inside-out he does not play.
+- Click on him with it: it bounces off him, and he squeaks, indignant.
+- It bounces off what stands on the desk, floats in the basin, and always comes to rest on a free spot. Playing tires him a little.
+
+Known rough edges: it moves nothing it hits, however light; it cannot leave the desk; on a phone the desk is too full for him to roll after it, so there he only sends it back, or strains toward it. Its sounds are new, and nobody has heard them. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; throwing with a real finger is untried.
+
 ## 2026-12-23 · A place to try new objects
 
 - The objects of the places to come (the bed first) can now be tried on the desk before their place is built. The debug panel (H) has a new list, "Objects to try": click one to put it on a free spot of the desk, click again to take it away. `?spawn=<name>` in the address does the same.
-- The list is still empty: the blanket, the pillow and the hot-water bottle come next, one release each.
+- At this release the list was empty: the blanket, the pillow and the hot-water bottle each come in a release of their own.
 - The desk itself is unchanged.
 
 Known rough edges: on a phone the desk has little free room; when an object does not fit, the panel says so. Checked with two stand-in objects in a desktop Chrome, at desktop and phone sizes.

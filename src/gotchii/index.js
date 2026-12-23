@@ -3,6 +3,7 @@ import { clamp, damp, lerp } from '../util/math.js';
 import { mulberry32 } from '../util/rng.js';
 import { createBody } from './body.js';
 import { CARE } from './careConfig.js';
+import { createComfort } from './comfort.js';
 import { BLOTCHES, createHair } from './hair.js';
 import { EYES, MOUTH, createFace } from './face.js';
 import { RADIUS, REST_HEIGHT, createShape, direction } from './shape.js';
@@ -60,11 +61,14 @@ export function createGotchii(game) {
   let falling = false; // let go and not down yet
   let moved = false; // has left the place he had at the start
   let hops = false; // something stands between him and his place
+  let roll = null; // on his way over the table, head over heels: { from, to, t, seconds, axis, around }
   const lastPosition = new THREE.Vector3();
   const velocity = new THREE.Vector3();
   const sway = new THREE.Vector3();
   const swayGoal = new THREE.Vector3();
   const lean = new THREE.Vector3();
+  const penAt = new THREE.Vector3();
+  const penFrom = new THREE.Vector3();
 
   // Slow or passing things, 0..1, each let go by itself.
   let calm = 0; // stroked for a while
@@ -73,7 +77,7 @@ export function createGotchii(game) {
   let gasp = 0;
   let chewing = 0; // seconds left
   let spread = 1;
-  let covered = 0; // by what lies over his head
+  const comfort = createComfort(game);
   const blink = [{ at: 2.4, t: -1 }, { at: 2.5, t: -1 }];
   let twitchAt = 9;
   let gazeAt = 0.5;
@@ -85,6 +89,10 @@ export function createGotchii(game) {
   const upright = new THREE.Quaternion();
   const turnBack = new THREE.Quaternion();
   const toLocal = new THREE.Matrix4();
+  const toFloor = new THREE.Matrix4();
+  const leaning = new THREE.Quaternion();
+  const tilt = new THREE.Euler();
+  const swell = new THREE.Vector3();
   const localRay = new THREE.Ray();
   const topRay = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
   const ball = new THREE.Sphere(new THREE.Vector3(), RADIUS);
@@ -99,13 +107,16 @@ export function createGotchii(game) {
     return target.lengthSq() > 1e-6 ? target.normalize() : target.set(0, 1, 0);
   }
 
+  /** The part of his dirt that is ink. */
+  const inkDirt = () => Math.min(CARE.ink.most, body.ink.total * CARE.ink.each);
+
   const weigh = () => STATES.reduce((sum, name) => sum + care[name] * CARE.grossness.weights[name], 0);
 
   /** What `dt` seconds do to the states: the same rule live and in the debug fast-forward. */
   function age(dt) {
     const { riseFactor, recovery } = CARE.insideOut;
     for (const name of STATES) {
-      const change = !flipped ? CARE.rise[name] : name === 'fatigue' ? -recovery : CARE.rise[name] * riseFactor;
+      const change = !flipped ? CARE.rise[name] : name === 'fatigue' ? -recovery * comfort.rest : CARE.rise[name] * riseFactor;
       care[name] = clamp(care[name] + change * dt);
     }
   }
@@ -138,18 +149,41 @@ export function createGotchii(game) {
     /** Where he sits, or is on his way to (ARCHITECTURE §8.1). */
     spot: null,
     /** What may lie over him, while he is right side out: on the top of his head, as he is squashed now (§8.2). */
-    slots: { top: { open: () => !flipped && !turning() } },
+    slots: {
+      top: { open: () => !flipped && !turning() && !game.slots.guest('gotchii.cover') },
+      cover: { open: () => !turning() && !game.slots.guest('gotchii.top') },
+    },
     seat(name, target) {
       object.updateMatrixWorld();
+      if (name === 'cover') {
+        // From the floor under him, leaning as he leans.
+        leaning.setFromEuler(tilt.set(Math.atan(shape.leanZ.x), 0, -Math.atan(shape.leanX.x)));
+        return target.copy(object.matrixWorld).multiply(toFloor.makeRotationFromQuaternion(leaning)).multiply(toLocal.makeTranslation(0, -REST_HEIGHT, 0));
+      }
       gotchii.center(p);
       topRay.origin.set(p.x, p.y + 30, p.z - TOP_BACK);
       it.surfacePoint(topRay, q);
       return target.copy(object.matrixWorld).setPosition(q);
     },
+    /** How he is stretched now, 1 at rest: what covers him follows. */
+    swell: () => swell.set(shape.scale.x, (shape.scale.y * RADIUS + shape.offsetY + REST_HEIGHT) / (RADIUS + REST_HEIGHT), shape.scale.z),
+    /** What covered him was whisked off. */
+    startle() {
+      const { startle } = CARE.reactions;
+      comfort.wake();
+      calm = 0;
+      shape.tall.v += startle.kick;
+      swayGoal.x += startle.sway;
+      gasp = 1;
+      startBlink(0, 0.25);
+      startBlink(1, 0.4);
+      events.emit('felt', { how: 'startle' });
+    },
     grab: { hands: 'two', pose: { two: 'cup' }, width: 13, forceMode: 'both', depthBias: 0.8 },
     touch: { poke: true, stroke: true, press: true },
 
     onGrab() {
+      roll = null;
       shape.tall.v += CARE.reactions.grab.kick;
       gasp = Math.max(gasp, 0.4);
       startBlink(0, 0.12);
@@ -218,6 +252,10 @@ export function createGotchii(game) {
     get asleep() {
       return flipped && !turning() && settled >= CARE.insideOut.settle;
     },
+    /** All of him is under something: a blanket. */
+    get hidden() {
+      return comfort.hidden;
+    },
     center(target = new THREE.Vector3()) {
       return target.set(0, shape.offsetY, 0).applyQuaternion(object.quaternion).add(object.position);
     },
@@ -246,13 +284,24 @@ export function createGotchii(game) {
       return { point: surface, normal, zone, depth };
     },
 
-    applyCare({ kind, amount, point, tool, speed }) {
+    applyCare({ kind, amount, point, tool, speed, colour, from }) {
       const rule = CARE.kinds[kind];
       if (!rule) throw new Error(`applyCare: unknown kind "${kind}"`);
+      // Nothing reaches him through what covers him.
+      if (comfort.hidden) return 0;
       // Mid-turn his face and hair are partly inside, so it counts as inside-out.
       if (!rule.insideOut && (flipped || turning())) return 0;
-      const applied = Math.min(amount, rule.lowers === 'wet' ? wet : care[rule.lowers]);
-      if (rule.lowers === 'wet') wet -= applied;
+      if (kind === 'draw') amount = body.ink.draw(from ? dirAt(from, penFrom) : null, dirAt(point, penAt), colour) * CARE.ink.each;
+      const inked = inkDirt();
+      if (kind === 'wash' && point && !flipped && !turning()) {
+        // Where he is rubbed the ink goes first, and its dirt with it.
+        body.ink.wash(dirAt(point), amount);
+        amount += inked - inkDirt();
+      }
+      const room = { ...care, wet, dirt: Math.max(0, care.dirt - inkDirt()) };
+      const applied = Math.min(amount, rule.raises ? 1 - care[rule.raises] : room[rule.lowers]);
+      if (rule.raises) care[rule.raises] += applied;
+      else if (rule.lowers === 'wet') wet -= applied;
       else care[rule.lowers] -= applied;
       if (kind === 'wash') wet = clamp(wet + amount * CARE.wet.perWash);
       if (point) {
@@ -267,8 +316,16 @@ export function createGotchii(game) {
       return applied;
     },
 
+    /**
+     * The place for what does him good to act on states he does not have yet: 'warmth', 'mood', 'health' (docs/SCENES.md §5,
+     * questions in its part 7). It is called with what each object would change, and changes nothing. → what was applied: 0
+     */
+    soothe({ state, amount, by }) {
+      return 0;
+    },
+
     flip(to = !flipped) {
-      if (to === flipped || turning()) return false;
+      if (to === flipped || turning() || roll) return false;
       flipped = to;
       turnTime = 0;
       settled = 0;
@@ -288,6 +345,7 @@ export function createGotchii(game) {
     reset() {
       if (held()) game.controls?.drop('all', { force: true });
       gotchii.setCare({ ...Object.fromEntries(STATES.map((name) => [name, 0])), wet: 0 });
+      body.ink.clear();
       // In the middle of turning inside-out he cannot turn back: he is right side out at once.
       if (!gotchii.flip(false) && flipped) {
         flipped = false;
@@ -296,6 +354,55 @@ export function createGotchii(game) {
         events.emit('flip', { flipped });
       }
       spawn();
+    },
+    /**
+     * Something hits him at `point`, at `speed` cm/s. `hard`: from above, or fast; `answers`: he jerks back at it. A blow to a
+     * body, or an opinion.
+     */
+    hit({ point, speed, hard = false, answers = false }) {
+      const { hit } = CARE.reactions;
+      const kick = Math.min(speed * hit.perSpeed, hit.max);
+      dirAt(point);
+      shape.dent(dir, { ...hit, dent: hit.dent * clamp(speed / 100, 0.35, 1) });
+      shape.leanX.v += dir.x * (answers ? hit.answer : -kick);
+      shape.leanZ.v += dir.z * (answers ? hit.answer : -kick);
+      shape.tall.v += answers ? 1.4 : -kick;
+      gasp = Math.max(gasp, hard ? 0.8 : 0.3);
+      startBlink(0, hard ? 0.03 : 0.1);
+      startBlink(1, hard ? 0.09 : between(0.15, 0.4));
+      events.emit('felt', { how: hard ? 'bounce' : 'bump', strength: clamp(speed / 120) });
+    },
+    /** He rolls toward (x, z), to the nearest free place that he has a clear way to, once around → whether he does. Not in a hand, inside-out, under something, or over things. */
+    rollTo({ x, z }) {
+      if (held() || falling || roll || flipped || turning() || game.slots.guest('gotchii.top') || comfort.hidden) return false;
+      const from = object.position;
+      const { speed: pace, least, around } = CARE.reactions.roll;
+      // As near as the way is free: no place, or something on the way, and he stops before it.
+      let to = null;
+      let far = 0;
+      for (const part of [1, 0.8, 0.6, 0.4]) {
+        to = placement.find(it, { x: lerp(from.x, x, part), z: lerp(from.z, z, part) });
+        far = to ? Math.hypot(to.x - from.x, to.z - from.z) : 0;
+        if (far > 3 && !placement.crosses(it, from, to)) break;
+        to = null;
+      }
+      if (!to) {
+        // He strains toward it, and stays.
+        const away = Math.max(1, Math.hypot(x - from.x, z - from.z));
+        shape.leanX.v += (3 * (x - from.x)) / away;
+        shape.leanZ.v += (3 * (z - from.z)) / away;
+        return false;
+      }
+      // A short way is only a lurch.
+      roll = { around: far > around, from: { x: from.x, z: from.z }, to, t: 0, seconds: Math.max(least, far / pace), axis: new THREE.Vector3(to.z - from.z, 0, from.x - to.x).divideScalar(far) };
+      it.spot = { x: to.x, z: to.z, yaw: 0 };
+      moved = true;
+      hops = false;
+      return true;
+    },
+    /** How much marker is on him, in triangles of his skin. */
+    get ink() {
+      return body.ink.total;
     },
     /** Back at his place, as he is; what lies there makes room. */
     goHome: () => spawn(),
@@ -326,6 +433,7 @@ export function createGotchii(game) {
   /** Held by two hands, falling, or sitting. */
   function move(dt) {
     const at = object.position;
+    if (roll) return rollOver(dt);
     let far = 0;
     if (!held()) {
       at.x = damp(at.x, it.spot.x, SLIDE, dt);
@@ -353,6 +461,33 @@ export function createGotchii(game) {
     shape.floor = support === null ? -Infinity : support - at.y;
     if (dt > 0) velocity.lerp(p.subVectors(at, lastPosition).divideScalar(dt), 1 - Math.exp(-20 * dt));
     lastPosition.copy(at);
+  }
+
+  /** Head over heels to his next place, slow to start and slow to stop. */
+  function rollOver(dt) {
+    const { from, to, seconds, axis, around } = roll;
+    roll.t = Math.min(1, roll.t + dt / seconds);
+    const s = roll.t * roll.t * (3 - 2 * roll.t);
+    const x = lerp(from.x, to.x, s);
+    const z = lerp(from.z, to.z, s);
+    const up = Math.sin(Math.PI * roll.t);
+    object.position.set(x, (scenes.current.supportAt(x, z) ?? 0) + REST_HEIGHT + (RADIUS + 0.6 - REST_HEIGHT) * Math.min(1, up * 4), z);
+    object.quaternion.setFromAxisAngle(axis, around ? s * Math.PI * 2 : 0.7 * up);
+    resting = false;
+    shape.floor = -Infinity;
+    lastPosition.copy(object.position);
+    velocity.set(0, 0, 0);
+    if (dt > 0) events.emit('felt', { how: 'roll', speed: (Math.hypot(to.x - from.x, to.z - from.z) / seconds) * 1.5 * up });
+    if (roll.t < 1) return;
+    object.quaternion.identity();
+    roll = null;
+    // It goes on turning in there for a moment.
+    const { dizzy } = CARE.reactions.roll;
+    shape.tall.v -= dizzy;
+    shape.leanX.v -= axis.z * dizzy;
+    shape.leanZ.v += axis.x * dizzy;
+    startBlink(0, 0.1);
+    startBlink(1, 0.3);
   }
 
   function touchDown() {
@@ -398,14 +533,17 @@ export function createGotchii(game) {
     chewing = Math.max(0, chewing - dt);
     lean.multiplyScalar(Math.exp(-3 * dt));
 
+    comfort.update(dt, gotchii.soothe);
+    const ease = Math.max(calm, comfort.settled);
     const still = gotchii.asleep ? 1 : 0;
-    const rate = still ? 0.14 : lerp(0.34, 0.22, calm);
+    // Asleep and settled he breathes slower and deeper still.
+    const rate = still ? lerp(0.14, 0.1, comfort.settled) : lerp(0.34, 0.22, ease);
     breath += dt * rate * Math.PI * 2;
     // In quick, out slowly.
     const wave = Math.sin(breath + 0.45 * Math.sin(breath));
-    shape.inflate = 1 + wave * (still ? 0.032 : 0.011);
+    shape.inflate = 1 + wave * (still ? 0.032 : lerp(0.011, 0.02, comfort.settled));
 
-    if (time > twitchAt && !still && !turning()) {
+    if (time > twitchAt && !still && !turning() && comfort.settled < 0.4) {
       shape.dent(direction(between(-90, 90), between(-10, 60)), { dent: -0.7, width: 0.06, hold: 0.1 });
       shape.leanX.v += between(-1, 1) * 0.7;
       twitchAt = time + between(7, 21);
@@ -466,22 +604,22 @@ export function createGotchii(game) {
     const showSkin = !flipped || turning();
     const showLining = flipped || turning();
     body.update({ care, wet, grossness, time, showSkin, showLining });
-    covered = damp(covered, game.slots.guest('gotchii.top') ? 1 : 0, 12, dt);
-    hair.update({ tangle: care.tangle, wet, sway, covered, visible: showSkin });
+    hair.update({ tangle: care.tangle, wet, sway, covered: comfort.top, veil: comfort.veil, visible: showSkin });
     const chew = chewing > 0 ? 0.32 + 0.32 * Math.sin(time * 13) : 0;
     const slack = care.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));
     face.update(dt, {
       fatigue: care.fatigue, hunger: care.hunger,
-      lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), calm * (i ? 0.36 : 0.3))),
+      lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), Math.max(calm, comfort.settled) * (i ? 0.36 : 0.3))),
       wide: clamp(squeeze * 1.1 + pressing * 0.35),
       open: clamp(Math.max(slack, chew, gasp * 0.5, squeeze * 0.7, pressing * 0.4)),
-      goals, skinTint: body.skinTint, time, visible: showSkin,
+      goals, skinTint: body.skinTint, time, visible: showSkin && comfort.veil < 0.6,
     });
     object.updateMatrixWorld(true);
   }
 
   /** At rest at a place of the grid, now. Things that lie there make room. */
   function sit(spot) {
+    roll = null;
     it.spot = { x: spot.x, z: spot.z, yaw: 0 };
     object.position.set(spot.x, (scenes.current.supportAt(spot.x, spot.z) ?? 0) + REST_HEIGHT, spot.z);
     object.quaternion.identity();
@@ -508,12 +646,13 @@ export function createGotchii(game) {
       // Never moved: his place may be another one on another screen.
       const { x, z } = held() ? object.position : it.spot;
       const spot = held() || moved ? [x, z] : null;
-      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot };
+      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot, ...(body.ink.total && { ink: body.ink.save() }) };
     },
     load(data) {
       const states = Object.fromEntries(STATES.map((name) => [name, data.care[name]]));
       if (![...Object.values(states), data.wet, ...(data.spot ?? [0, 0])].every(Number.isFinite)) throw new Error('not numbers');
       gotchii.setCare({ ...states, wet: data.wet });
+      body.ink.load(data.ink);
       flipped = !!data.flipped;
       settled = data.asleep ? CARE.insideOut.settle : 0;
       if (!data.spot) return spawn();

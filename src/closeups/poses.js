@@ -1,7 +1,7 @@
 import { GAME_POSES } from '../input/gamePoses.js';
 
 /**
- * The hands in a close-up (ARCHITECTURE §10.1): the game's poses, turned for an eye that looks straight ahead at a thing
+ * The hands in a close-up (ARCHITECTURE §10.2): the game's poses, turned for an eye that looks straight ahead at a thing
  * that stands upright. Always these objects themselves, never a copy. Right-hand authoring.
  */
 const turned = (pose, id, root, hotspot = pose.hotspot, joints = {}) => ({ ...pose, id, root, hotspot, joints: { ...pose.joints, ...joints } });

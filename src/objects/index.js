@@ -3,6 +3,7 @@ import { clamp, damp } from '../util/math.js';
 import { BED_DEFS } from './bed.js';
 import { MOTION, OBJECT_DEFS } from './defs.js';
 import { createDrips } from './Drips.js';
+import { FLOOR_DEFS } from './floor.js';
 
 /**
  * The care objects (ARCHITECTURE §9.2 to §9.4). The grab system owns a held object's transform; here
@@ -28,7 +29,7 @@ export function createObjects(game) {
   const _plane = new THREE.Plane();
 
   /** Every object there is, and those that are here. One whose place is not built yet is here only when it is tried on the desk (§9.5). */
-  const catalog = [...OBJECT_DEFS, ...BED_DEFS].map(createObject);
+  const catalog = [...OBJECT_DEFS, ...BED_DEFS, ...FLOOR_DEFS].map(createObject);
   const list = [];
   const get = (id) => list.find((it) => it.id === id);
   /** The scene has a place for it, or else its own place is not built yet: then it can be tried here. */
@@ -81,6 +82,7 @@ export function createObjects(game) {
       },
       onGrab: () => {
         it.lastTip = null;
+        it.pulledFrom = def.startles ? slots.hostOf(it) : null;
         // Taken out of the water or the mush, it comes out as it does after a dip.
         it.dipped = !!it.slot && inContent(it);
         it.slot = null;
@@ -91,7 +93,7 @@ export function createObjects(game) {
       onHeld: ({ spread }) => {
         it.spread = spread;
       },
-      onRelease: ({ spot } = {}) => release(it, spot),
+      onRelease: (how = {}) => release(it, how.spot, how),
       // Own state.
       spread: 1,
       fall: 0,
@@ -107,9 +109,15 @@ export function createObjects(game) {
       speed: 0,
       heldFor: 0,
       offered: false,
+      /** The thing it was just taken off, while that may still startle it. */
+      pulledFrom: null,
       dipped: false,
       nextDrip: 0,
     };
+    // What it does by itself (floor.js, §9.6).
+    it.own = def.behave?.(game, it) ?? {};
+    if (it.own.action) Object.assign(it, { onAction: (name, how) => name === 'primary' && it.own.action(how), actionKey: it.own.actionKey });
+    Object.assign(it, it.own.thing);
     if (def.opening) it.surfacePoint = (ray, target) => openingPoint(it, ray, target);
     return it;
   }
@@ -165,7 +173,7 @@ export function createObjects(game) {
   }
 
   /** Let go: it goes to `spot`, or to the nearest free place. */
-  function release(it, spot) {
+  function release(it, spot, how = {}) {
     const { position } = it.object3D;
     it.yaw = pointing(it);
     it.object3D.quaternion.multiply(it.body.quaternion);
@@ -176,12 +184,14 @@ export function createObjects(game) {
     it.moved = true;
     if (spot?.slot) {
       Object.assign(it, { slot: spot.slot, spot: null });
+      it.own.release?.({ ...how, spot });
       return;
     }
     if (spot) spot = { x: spot.x, z: spot.z, yaw: spot.yaw };
     it.spot = spot ?? placement.find(it, { x: position.x, z: position.z, yaw: it.yaw });
     if (it.spot) it.yaw = it.spot.yaw;
     it.hops = !!it.spot && placement.crosses(it, position, it.spot);
+    it.own.release?.({ ...how, spot: it.spot });
   }
 
   /** Whether the slot it is in is the content of the container that it takes from. */
@@ -221,8 +231,8 @@ export function createObjects(game) {
       events.emit('land', { id, speed });
       return;
     }
-    fill(it);
-    if (!it.dipped) events.emit('dip', { id, into: it.def.takes.from, dipped: true, speed });
+    if (it.def.takes) fill(it);
+    if (!it.dipped) events.emit('dip', { id, into: slots.hostOf(it).id, dipped: true, speed });
     it.dipped = true;
   }
 
@@ -312,13 +322,27 @@ export function createObjects(game) {
     if (it.charge === 0) flags[def.needs] = false;
   }
 
+  /** Far away from him within a moment: pulled off suddenly. */
+  function whisk(it) {
+    const from = it.pulledFrom;
+    const { position } = it.object3D;
+    from.pickCenter(_v);
+    if (it.heldFor > MOTION.whisk.time) it.pulledFrom = null;
+    else if (Math.hypot(position.x - _v.x, position.z - _v.z) > MOTION.whisk.reach) {
+      it.pulledFrom = null;
+      from.startle?.();
+    }
+  }
+
   function handle(it, dt) {
     const { def, body } = it;
     // Bowl and towel stay upright in one hand, whatever the hand's turn.
     if (def.level && it.heldBy.length === 1) body.quaternion.copy(it.object3D.quaternion).invert();
     else body.quaternion.identity();
     it.heldFor += dt;
-    if (!def.use || it.heldFor < MOTION.pickUp) return;
+    if (it.pulledFrom) whisk(it);
+    it.own.held?.(dt);
+    if (!def.use || def.use.own || it.heldFor < MOTION.pickUp) return;
 
     const tip = it.tipWorld();
     const speed = it.lastTip ? tip.distanceTo(it.lastTip) / dt : 0;
@@ -342,6 +366,8 @@ export function createObjects(game) {
       lies: it.slot,
       width: (it.def.grab.width ?? 0) * it.spread,
       time,
+      swell: slots.hostOf(it)?.swell?.(),
+      ...it.own.view?.(),
     });
   }
 
@@ -397,7 +423,7 @@ export function createObjects(game) {
   }
 
   /** Put it there now, at rest, with these flags. */
-  function lay(it, { spot, moved, flags = {}, charge = 0 }) {
+  function lay(it, { spot, moved, flags = {}, charge = 0, own }) {
     const { slot = null, x, z, yaw = 0 } = spot;
     if (slot) slots.matrix(it, slot, _m).decompose(it.object3D.position, it.object3D.quaternion, _one);
     else {
@@ -407,6 +433,7 @@ export function createObjects(game) {
     it.body.quaternion.identity();
     for (const flag of Object.keys(it.flags)) it.flags[flag] = !!flags[flag];
     Object.assign(it, { spot: slot ? null : spot, slot, moved, charge, fall: 0, yaw, lying: true, falling: false, lastTip: null, dipped: false, offered: false });
+    it.own.lay?.(own);
     show(it);
   }
 
@@ -414,7 +441,7 @@ export function createObjects(game) {
   function makeRoom() {
     const him = interactables.get('gotchii');
     const places = new Map();
-    for (const it of list) if (placement.clash(it, placement.standing(it), him)) places.set(it, { ...it.spot, moved: true, flags: { ...it.flags }, charge: it.charge });
+    for (const it of list) if (placement.clash(it, placement.standing(it), him)) places.set(it, { ...it.spot, moved: true, flags: { ...it.flags }, charge: it.charge, own: it.own.save?.() });
     if (places.size && !arrange(places)) reset();
   }
 
@@ -424,14 +451,9 @@ export function createObjects(game) {
     const held = it.heldBy.length > 0;
     const spot = held || !it.spot ? [x, z, pointing(it)] : [it.spot.x, it.spot.z, it.spot.yaw];
     // Never moved: its place may be another one on another screen. In a slot: that, and where it is, should the slot be gone.
-    return { spot: held || it.moved || !isHome(it) ? spot : null, ...(it.slot && { slot: it.slot }), flags: { ...it.flags }, charge: it.charge };
+    return { spot: held || it.moved || !isHome(it) ? spot : null, ...(it.slot && { slot: it.slot }), flags: { ...it.flags }, charge: it.charge, ...(it.own.save && { own: it.own.save() }) };
   }
 
-  // Turned inside-out he gives no hold to what lies over him.
-  events.on('flip', () => {
-    const him = interactables.get('gotchii');
-    for (const it of list) if (him && it.slot && slots.hostOf(it) === him) slipOff(it);
-  });
   reset();
   for (const id of game.settings.get('spawn') ?? []) if (!spawn(id)) console.warn(`[ttg] spawn: "${id}" is not an object to try here, or there is no room for it`);
   game.store.register('objects', {
@@ -445,9 +467,9 @@ export function createObjects(game) {
       }
       for (const it of known) if (!list.includes(it)) appear(it);
       const places = new Map(list.map((it) => {
-        const { spot, slot, flags, charge } = data[it.id] ?? {};
+        const { spot, slot, flags, charge, own } = data[it.id] ?? {};
         const place = spot ? { x: spot[0], z: spot[1], yaw: spot[2], slot, moved: true } : home(it);
-        return [it, { ...place, flags, charge: clamp(charge ?? 0) }];
+        return [it, { ...place, flags, charge: clamp(charge ?? 0), own }];
       }));
       if (!arrange(places)) reset();
     },
@@ -470,8 +492,10 @@ export function createObjects(game) {
       time += dt;
       for (const it of [...list]) {
         if (it.heldBy.length) handle(it, dt);
-        else if (!it.lying && !it.slot) drop(it, dt);
+        else if (!it.lying && !it.slot && !it.own.move?.(dt)) drop(it, dt);
       }
+      // A slot that is shut lets its guest go: while Gotchii turns, he gives no hold to what lies over him.
+      for (const it of [...list]) if (it.slot && !slots.open(it, it.slot)) slipOff(it);
       // After their hosts, which may be on their way too.
       for (const it of list) {
         if (it.slot) sit(it, dt);

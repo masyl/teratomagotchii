@@ -79,6 +79,7 @@ export function installDebug(game, canvas) {
     skin: { tone: game.skin.tone, hex: game.skin.hex },
     forearms: game.handLook.forearms,
     lamp: game.scenes.lampOn,
+    lights: game.room.lights.state(),
     sound: game.sound.state(),
     radio: game.sound.radio.state(),
     scene: game.scenes.current.id,

@@ -212,7 +212,7 @@ Do this before your next build/release
 6. **Turning inside-out** creaks like stretched rubber, higher and higher, and ends with a pop. **The lamp** clicks when it is touched, a little lower
    for off than for on.
 7. **The desk radio** takes the place of the cassette player at the back of the desk: a small cream plastic radio that leans on a missing foot, with
-   a bent antenna, tape on a corner and a broken slat. "Rigidy" is read as rickety. Touching it opens its close-up (part 15);
+   a bent antenna, tape on a corner and a broken slat. "Rigidy" is read as rickety. Touching it opens its close-up (part 18);
    it has the outline of any target, cannot be picked up, and a hand that holds something does not work it. It
    can also be worked from the sound menu. Its switch and knobs click, which follows "Sound effects"; its music does not.
 8. **The music** is made up while it plays: tempo, key, chords, sections and melody are drawn anew for each piece, and no game is like another. A
@@ -278,6 +278,7 @@ The concept is in [PLACEMENT.md](PLACEMENT.md). What the build settles on top of
 14. **The resting hand makes room**: while the other hand works in front of it, it draws back toward the player.
 15. **A hand that works tilts up** around the point of contact: the spoon goes into the bowl over its rim, and the hand is no longer in the table.
 16. **Forearms** are left out: they may still pass over or through a thing. So is hair, which is soft.
+17. **Set down, not dropped.** While it puts a thing down, a hand turns up a little and lifts it 2 cm at most, never aside, even if it then touches a neighbour for an instant.
 
 ## 14. Objects ahead of their places, 2026-12-23
 
@@ -291,7 +292,70 @@ Decisions taken (all provisional):
 2. **"Reset › Scene" keeps it there**, in its first state: who puts an object there to try it does not want to lose it. The debug panel takes it away.
 3. **No room**: the panel says so, and nothing on the desk moves for it.
 
-## 15. Close-ups, and the radio from close by, 2026-12-23
+### 14.1 Blanket, 2026-12-23
+
+From SCENES.md: "Cover, tuck in, hide under, make a nest. Two hands spread it." "Draped over him he settles; fully covered and inside-out he sleeps deeper. Pulled off suddenly: a startled squeak."
+
+Decisions taken (all provisional):
+
+1. **One hand drapes it, two hands cover him.** Inside-out he has no face to leave free, so one hand covers him too.
+2. **Under it he is out of reach** of the tools; he can still be poked and carried through it.
+3. **Suddenly** = 15 cm away from him within half a second.
+4. **Fatigue** falls 1.6 times faster when he is covered and inside-out. Draped, it changes only how he behaves, because fatigue only falls inside-out.
+
+## 15. The rubber ball, 2026-12-23
+
+The words it was built from (docs/SCENES.md, 5.1):
+
+> Rolled to him, he bumps it back or rolls after it. Bounced on him: an indignant squeak.
+
+Decisions taken (all provisional):
+
+1. **Three ways to let go**: a click on the table puts it down; a click while the hand moves fast throws it; the action button rolls it to him.
+2. **He chooses** by himself between sending it back and rolling after it, about half and half. Too tired, or inside-out, he only takes the bump.
+3. **Rolling after it he goes over once**, head over heels, and stops as near as he has a clear way to. Where the desk has no room he strains toward it and stays.
+4. **It never leaves the table**: a rail that nobody sees sends it back. Under the door comes with the place on the floor.
+5. **It moves nothing.** PLACEMENT.md says the ball is meant to knock things; that waits for the staged physics (P.4).
+6. **Playing tires him** a little, and does nothing else yet: mood does not exist.
+7. **It floats** in the basin, and comes out as dry as it went in.
+
+## 16. The bedroom, 2026-12-23
+
+The owner's words (verbatim, 2026-12-22; the whole request is in [ROOM.md](ROOM.md)):
+
+> As we create more scene, we will need a coherent model for the whole bedroom. Make sure it has a
+> wall with a door, and a wall with a window.
+
+Decisions taken for release R.1 (all provisional):
+
+1. **A small room**, 2.2 by 3 metres under a 2.4 m ceiling. From the desk, the window is on the left and the door on the right; the bed stands
+   along the window wall, the nightstand beside its pillow, the wardrobe next to that, the rug by the door.
+2. **The window left the wall behind the desk**, since the room has one window and it is in a wall of its own. The shelf and the corkboard moved from the old
+   side walls to the wall of the desk; a planet poster and two small drawings joined them. The desk now ends in the view, with drawers and side boards under it.
+3. **The view of the desk is the same**: the same eye, the same looks to the sides, the same light on the table and on Gotchii.
+4. **The curtains are open** on roofs at dusk, always the same, until the daylight comes (R.2). The window gives no light yet.
+5. **The bulb stays over the desk**, on a long cord, with its 30 W: the far end of the room, with the bed, is quite dark.
+6. **Two free places on the walls**: for the calendar, low over the desk between the pencils and the radio; for the thermostat and the light switches, beside the door on the side
+   of its handle.
+7. **The bulb can be switched**, but nothing on the screen does it yet; "Reset › Scene" lights it.
+
+## 17. The markers, 2026-12-23
+
+The words they were built from (docs/SCENES.md, parts 4 and 5.1):
+
+> Draw on paper, on the photos, on him.
+
+> Draw on him: it is funny, and it is dirt that must be washed off.
+
+Decisions taken (all provisional):
+
+1. **Four markers in a rubber band**, one object: blue, red, green, black. The action button opens the next one.
+2. **Paper is an object of its own**, a few sheets; the photos come with the camera. In the hand, its button takes a new sheet. The old drawing is gone.
+3. **Ink is dirt**: it raises his dirt by how much of him is covered, by a half at most. Only the wet sponge takes it off, where it rubs, and he is not clean while some is left.
+4. **It stays inside-out**: turned, he hides it, and it is there when he comes back.
+5. **He squirms** and makes small sounds under the tip. Whether he likes it stays open; mood does not exist yet.
+
+## 18. Close-ups, and the radio from close by, 2026-12-23
 
 The owner's words (verbatim, from his request of 2026-12-22):
 

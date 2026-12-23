@@ -33,13 +33,36 @@ export const CARE = {
     smoothing: 2,
   },
 
+  /** What lies over him, or against him (comfort.js). */
+  comfort: {
+    by: {
+      /**
+       * `settles`: how calm he gets, 0..1. `soothes`: what it would do per second to states he does not have yet (docs/SCENES.md §5.1):
+       * handed to gotchii.soothe, which changes nothing.
+       */
+      blanket: { settles: 0.85, soothes: { warmth: 1 / 60, mood: 1 / 120 } },
+    },
+    /** How fast he settles, and comes out of it, 1/s. */
+    settling: 0.9,
+    waking: 1.6,
+    /** Fatigue falls this many times faster inside-out. */
+    rest: { covered: 1.6 },
+  },
+
   /** What a care gesture does: the state it lowers, and how his body answers at that point. */
   kinds: {
     wash: { lowers: 'dirt', insideOut: true, dent: 0.7, sway: 1.5 },
     dry: { lowers: 'wet', insideOut: true, dent: 0.7, sway: 1.5 },
     feed: { lowers: 'hunger', insideOut: false, dent: 0.35, sway: 0, chew: 1.5 },
     brush: { lowers: 'tangle', insideOut: false, dent: 0.35, sway: 4 },
+    /** Play costs him: it raises a state. */
+    play: { raises: 'fatigue', insideOut: false, dent: 0, sway: 0 },
+    /** A marker: how much dirt comes of it is in `ink`. */
+    draw: { raises: 'dirt', insideOut: false, dent: 0.25, sway: 1.6 },
   },
+
+  /** Marker on his skin: the dirt of each inked triangle, and the most that all of it makes. No washing brings his dirt under it. */
+  ink: { each: 0.0016, most: 0.5 },
 
   /** How hard he answers a hand. Dents in cm, kicks in spring units per second. */
   reactions: {
@@ -49,6 +72,11 @@ export const CARE = {
     grab: { kick: 1.8, droop: 0.07 },
     /** Narrowest and widest he gets between two hands, as a share of his own width. */
     squeeze: { min: 0.56, max: 1.18 },
+    startle: { kick: 6, sway: 3 },
     landing: { perSpeed: 0.07, max: 8 },
+    /** Something hits him: `perSpeed` of its speed, cm/s, up to `max`; `answer`: how he jerks back at it. */
+    hit: { dent: 2.2, width: 0.09, hold: 0.09, perSpeed: 0.02, max: 2.2, answer: 3.4 },
+    /** He rolls over the table after something: once around when it is farther than `around` cm, cm/s, and never quicker than `least` s. */
+    roll: { speed: 26, least: 0.7, around: 9, dizzy: 1.6 },
   },
 };

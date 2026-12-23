@@ -95,7 +95,7 @@ export function createPlacement(game) {
 
   /**
    * Whether a hand could no longer point at the middle of one of two things standing there, because the other is before
-   * it: `a` and `b` are { x, y, z, r }, middle and pick radius. Each must be found by the ray to its own middle.
+   * it: `a` and `b` are { x, y, z, r }, middle and pick radius (a flat thing says how little it is in the way: `footprint.bulk`). Each must be found by the ray to its own middle.
    */
   function hides(a, b) {
     const blocked = (back, near) => {
@@ -108,7 +108,7 @@ export function createPlacement(game) {
     };
     return blocked(a, b) || blocked(b, a);
   }
-  const ballOf = (it, { x, z }) => ({ x, y: it.footprint.middle ?? 0, z, r: it.pickRadius });
+  const ballOf = (it, { x, z }) => ({ x, y: it.footprint.middle ?? 0, z, r: it.footprint.bulk ?? it.pickRadius });
 
   const placement = {
     /**

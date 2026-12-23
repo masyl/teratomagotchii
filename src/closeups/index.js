@@ -7,7 +7,7 @@ import { createCloseupHands } from './hands.js';
 import { DEFAULT_LIGHT, STAGE, createStage } from './stage.js';
 
 /**
- * Close-ups (ARCHITECTURE §10.1): a scene for one object, in a panel over the room, where the hands work on it in finer
+ * Close-ups (ARCHITECTURE §10.2): a scene for one object, in a panel over the room, where the hands work on it in finer
  * detail. While one is open the game's camera and the hands are on its stage; the room stays where it is, goes on, and is
  * drawn dimmed behind it, seen from where the camera was.
  */
@@ -85,7 +85,7 @@ export function createCloseups(game) {
   }
 
   const closeups = {
-    /** See `Closeup` in ARCHITECTURE §10.1. A known id throws. */
+    /** See `Closeup` in ARCHITECTURE §10.2. A known id throws. */
     register(def) {
       if (defs.has(def.id)) throw new Error(`Close-up "${def.id}" already exists`);
       defs.set(def.id, def);

@@ -3,7 +3,7 @@ import { CLOSEUP_LAYER } from '../render/layers.js';
 import { CLOSEUP_POSES } from './poses.js';
 
 /**
- * The hands in a close-up (ARCHITECTURE §10.1). They follow the pointer over the object; a press presses the part under it,
+ * The hands in a close-up (ARCHITECTURE §10.2). They follow the pointer over the object; a press presses the part under it,
  * or takes hold of it and turns it. The modes, the two fingers and scripted hands work as in the room: the controls hand
  * over the same groups of hands.
  */

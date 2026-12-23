@@ -89,6 +89,11 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.bowl` | Bowl of mush | Bol de purée |
 | `object.lamp` | Desk lamp | Lampe de bureau |
 | `object.radio` | Radio | Radio |
+| `object.blanket` | Blanket | Couverture |
+| `held.blanket` | the blanket | la couverture |
+| `object.ball` | Rubber ball | Balle de caoutchouc |
+| `object.markers` | Markers | Marqueurs |
+| `object.paper` | Paper | Papier |
 | `held.gotchii` | Gotchii | Gotchii |
 | `held.sponge` | the sponge | l’éponge |
 | `held.basin` | the basin of water | la bassine d’eau |
@@ -96,6 +101,9 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.brush` | the brush | la brosse |
 | `held.spoon` | the spoon | la cuillère |
 | `held.bowl` | the bowl of mush | le bol de purée |
+| `held.ball` | the rubber ball | la balle de caoutchouc |
+| `held.markers` | the markers | les marqueurs |
+| `held.paper` | the paper | le papier |
 | `care.hunger` | Hunger | Faim |
 | `care.dirt` | Dirt | Saleté |
 | `care.tangle` | Tangles | Nœuds |
@@ -108,6 +116,9 @@ the code holds; change both together. `{name}` is a placeholder.
 | `action.unflip` | Turn right side out | Remettre à l’endroit |
 | `action.drop` | Put down | Déposer |
 | `action.use` | Use | Utiliser |
+| `action.roll` | Roll it to him | Faire rouler vers lui |
+| `action.colour` | Next colour | Couleur suivante |
+| `action.sheet` | New sheet | Nouvelle feuille |
 | `hand.left` | Left | Gauche |
 | `hand.right` | Right | Droite |
 | `source.player` | Player | Joueur |
