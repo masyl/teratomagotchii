@@ -2401,6 +2401,58 @@ for (const size of [[1280, 800], [390, 844]]) {
       await p.game((game) => game.time.advance(1.5));
       assert.notEqual(await p.game((game) => game.scenes.current.id), 'mirror');
     });
+
+    await check(`90 dressing him: the wool hat on right with two hands and in the glass, over his eyes with one, and home after a reset${tag}`, async () => {
+      await p.game(async (game) => {
+        const there = game.scenes.goTo('mirror', { fade: 0 });
+        game.time.advance(0.1);
+        await there;
+        play.fresh('both');
+        play.tap('hat');
+        play.tap('gotchii', 1.5);
+      });
+      const read = () => p.game((game) => ({ slot: game.objects.get('hat').slot, blind: game.gotchii.blind, dozing: game.gotchii.dozing, errors: game.debug.errors }));
+      assert.deepEqual(await read(), { slot: 'gotchii.hat', blind: false, dozing: false, errors: [] });
+      await p.shot(`play-hat${tag ? '-390x844' : ''}`);
+      await p.game((game) => {
+        play.fresh('right');
+        game.reset.scene();
+        play.tap('hat');
+        play.tap('gotchii', 6);
+      });
+      assert.deepEqual(await read(), { slot: 'gotchii.eyes', blind: true, dozing: true, errors: [] });
+      await p.game((game) => (game.reset.scene(), game.time.advance(1)));
+      assert.deepEqual(await read(), { slot: null, blind: false, dozing: false, errors: [] });
+    });
+
+    await check(`91 the sock: a costume his eyes look out of, with the hat on it; a sleeping bag once he is turned${tag}`, async () => {
+      const s = await p.game((game) => {
+        play.fresh('right');
+        play.tap('sock');
+        play.tap('gotchii', 1.5);
+        const out = [game.objects.get('sock').slot, game.gotchii.wrapped, game.gotchii.blind];
+        game.controls.setMode('both');
+        play.tap('hat');
+        play.tap('gotchii', 1.5);
+        return [...out, game.objects.get('hat').slot];
+      });
+      assert.deepEqual(s, ['gotchii.sock', true, false, 'gotchii.hat']);
+      await p.shot(`play-outfit${tag ? '-390x844' : ''}`);
+      const t = await p.game((game) => {
+        game.gotchii.flip(true);
+        game.time.advance(4);
+        const off = game.objects.get('sock').slot;
+        game.controls.setMode('right');
+        play.tap('sock');
+        play.tap('gotchii', 1.5);
+        const out = [off, game.objects.get('sock').slot];
+        play.fresh('right');
+        game.reset.scene();
+        game.time.advance(1);
+        return [...out, game.objects.get('sock').slot, game.debug.errors];
+      });
+      assert.deepEqual(t, [null, 'gotchii.bag', null, []]);
+    });
   } finally {
     await p.close();
   }
@@ -2434,6 +2486,33 @@ for (const size of [[1280, 800], [390, 844]]) {
       await p.page.waitForFunction(() => window.__game?.ready);
       await p.game((game) => game.ready.then(() => null));
       assert.deepEqual(await read(), there);
+    });
+  } finally {
+    await p.close();
+  }
+}
+
+// The controls at the size of each screen, the phone held sideways too (check-phone goes through all of it, with fingers).
+for (const size of [[1280, 800], [390, 844], [844, 390]]) {
+  const p = await launch({ size, phone: size[0] < 900, query: 'mode=right&lang=fr' });
+  try {
+    await check(`90 the longest menus fit, the debug panel closes, and what is held has its button (${size.join('x')})`, async () => {
+      await p.game((game) => game.time.advance(1));
+      const fits = (name) => p.game((_, name) => ((r) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight)(document.querySelector(`[data-ui="${name}"]`).getBoundingClientRect()), name);
+      for (const menu of ['sound', 'render', 'time']) {
+        await p.page.click(ui(menu));
+        assert(await fits(`${menu}-menu`), `${menu} is on the screen`);
+        await p.page.click(ui(menu));
+      }
+      await p.game(install);
+      await p.game(() => play.tap('jar'));
+      assert.equal(await p.game((game) => game.state().controls.holding.right), 'jar');
+      await p.game((game) => game.hud.setDebug(true));
+      await p.shot(`play-phone-${size.join('x')}`);
+      await p.page.click(ui('debug-close'));
+      await p.page.click(ui('action'));
+      await p.game((game) => game.time.advance(0.5));
+      assert.equal(await p.game((game) => game.state().controls.holding.right), null, 'the button let the jar fall');
     });
   } finally {
     await p.close();

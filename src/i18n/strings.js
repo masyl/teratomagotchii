@@ -230,6 +230,10 @@ export const STRINGS = {
     'held.magnifier': 'the magnifying glass',
     'object.globe': 'Snow globe',
     'held.globe': 'the snow globe',
+    'object.hat': 'Wool hat',
+    'held.hat': 'the wool hat',
+    'object.sock': 'Sock',
+    'held.sock': 'the sock',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -458,5 +462,9 @@ export const STRINGS = {
     'held.magnifier': 'la loupe',
     'object.globe': 'Boule à neige',
     'held.globe': 'la boule à neige',
+    'object.hat': 'Tuque de laine',
+    'held.hat': 'la tuque de laine',
+    'object.sock': 'Chaussette',
+    'held.sock': 'la chaussette',
   },
 };

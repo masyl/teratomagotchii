@@ -473,7 +473,7 @@ Decisions taken for release R.2 (all provisional):
    left end of the desk at noon, on the wall behind him at dusk. A real window never has it all day; this one shows the hour.
 5. **The room's own lights stay as they were set** by day too: the bulb and the desk lamp do not follow the hour. From 21:00 to 5:00 nothing comes in from outside, and the light is
    the one the desk had before.
-6. **The weather is what is heard**: section 33.
+6. **The weather is what is heard**: section 36.
 7. **The hour changes nothing else yet**: Gotchii does not get sleepy at night.
 8. **English shows 6:10 AM, French 6 h 10.**
 9. **The date is on the wall calendar** (part 23). The bar has the period and the time; the debug panel has all of it, and whether it is the device's.
@@ -769,7 +769,51 @@ Decisions taken (all provisional):
 4. **The TV stands beside the door**, on a crate with the console in it, turned to Gotchii and Toma.
 5. **The eye gets used to the dark** there, as on the bed.
 
-## 33. The windowsill and the weather, 2026-12-23
+## 33. The wool hat, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> A toque. Two hands put it on him properly.
+>
+> On properly, he is warm and proud. Pulled down over his eyes he freezes, then falls asleep.
+
+Decisions taken (all provisional):
+
+1. **The number of hands decides, not where one points.** Two hands put it on right; one hand can only pull it down over his eyes.
+2. **Proud is a posture**: he sits a little taller and calmer. No expression says so (section 1: every reaction can also be only a reflex).
+3. **He freezes for 3.5 seconds**, breath held, then he sleeps. He rests half as fast as inside-out, so inside-out stays the better rest.
+4. **A poke wakes him**, and then he freezes again.
+5. **His mouth stays free** under it, so he can be fed blind.
+6. **He keeps it on** when we go to another place. Turning inside-out throws it off.
+7. **One size of hat, one colour**: brick red with a cream band and a bobble.
+
+## 34. The sock, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> A sleeping bag, a costume, or a puppet on the other hand.
+>
+> He fits inside: a sleeping bag for the inside-out rest, or a costume with his eyes out of the hole in the toe.
+
+Decisions taken (all provisional):
+
+1. **Which way he is turned decides**: right side out it is a costume, inside-out a sleeping bag. There is nothing to choose.
+2. **The hole is there from the start**, and large enough for both eyes. His mouth is covered: he cannot be fed or washed in it.
+3. **The sleeping bag rests him 1.5 times as fast**, a little less than the blanket.
+4. **The hot-water bottle goes in with him**, only into the sleeping bag; its cap looks out.
+5. **Hat and sock go together** as a costume. For now a photo of it is a photo like any other.
+6. **Turning him throws it off.**
+7. **The puppet is not in this release**: it comes with 4.3, as planned.
+
+## 35. The game on a phone, 2026-12-23
+
+There are no words of the owner's for this; the controls were gone through with fingers at 390 x 844 and 844 x 390. Decisions taken (all provisional):
+
+1. **Held sideways, the bar shows icons without words**: neither the place nor the time of day is written there, only in their menus. In exchange the bar is one row, and the lamp, the calendar and the radio are free.
+2. **Held sideways, the action button is at the lower right**, beside the arrow, under the thumb, not in the middle of the table.
+3. **The debug panel leaves the lowest row free** on a phone. It has no button of its own there: it opens with `?hud=1` in the address, or with H on a keyboard.
+
+## 36. The windowsill and the weather, 2026-12-23
 
 The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES.md parts 3 and 6):
 

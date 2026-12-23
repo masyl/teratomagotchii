@@ -29,9 +29,12 @@ export class Hud {
     this.game = game;
     this.bindings = { bar: [], panel: [] };
     this.menu = null;
+    this.menuBoxes = {};
     this.updating = false;
     this.group = this.bindings.bar;
-    root.append(this._bar(), this._actionButton(), this._notice());
+    const bar = this._bar();
+    new ResizeObserver(() => root.style.setProperty('--bar', `${bar.offsetHeight}px`)).observe(bar); // the panel starts under it
+    root.append(bar, this._actionButton(), this._notice());
     root.append(...sideButtons(this, icon));
     this.group = this.bindings.panel;
     this.panel = this._panel();
@@ -55,6 +58,7 @@ export class Hud {
     addEventListener('keydown', () => document.activeElement?.type === 'color' && document.activeElement.blur(), true);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('keydown', (e) => this._key(e));
+    addEventListener('resize', () => this.menu && this.setMenu(this.menu)); // (a phone that is turned)
     for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'renderer', 'forearms', 'sound', 'radio', 'skin', 'clock']) game.events.on(name, () => this.refresh());
     game.events.on('update', () => ((this.updating = true), this.refresh()));
     this.setDebug(game.settings.get('hud'));
@@ -70,7 +74,11 @@ export class Hud {
   setMenu(id) {
     this.menu = id;
     this.refresh();
-    if (!id) document.activeElement?.blur();
+    if (!id) return document.activeElement?.blur();
+    // How low it starts, for its height (hud.css).
+    const box = this.menuBoxes[id];
+    box.style.setProperty('--from', `${Math.round(box.getBoundingClientRect().top)}px`);
+    box.scrollTop = 0;
   }
 
   refresh() {
@@ -234,6 +242,7 @@ export class Hud {
     button.setAttribute('aria-haspopup', 'true');
     this._attr(button, 'aria-expanded', () => String(this.menu === id));
     const box = el('div.menu', { role: 'group', 'data-ui': `${id}-menu` }, ...menu);
+    this.menuBoxes[id] = box;
     this._attr(box, 'aria-label', () => this._t(`${id}.label`));
     this._bind(() => this.menu !== id, (closed) => (box.hidden = closed));
     return el('div.pop', {}, button, box);
