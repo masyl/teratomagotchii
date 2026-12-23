@@ -396,3 +396,34 @@ it. The owner's answer:
 - So every play of the series needs to say what it leaves when it goes by unplayed: the plain entry,
   and the facts that stay. Noted by the session, not decided: one entry of the play marked as the
   plain one, which is also what the one-click journal writes.
+
+**Not a commitment device**
+
+> It is basically the opposite of a commitment device, in a sense that a lot of games nowadays have
+> toxic or dark patterns where they play a lot on the creating addiction and feelings of FOMO [...]
+> this is a way to keep a more healthy distance between the user and the game. If the player is
+> available, he will play. If he's not available, it's okay. He can skip a few days and not miss much.
+
+A rule of the whole game: being away costs nothing. No streak, no loss, nothing that is only there
+today for who shows up.
+
+**How the days away are filled**
+
+> I'd be interested to have a way of filling the voids, filling the empty slots, with events or
+> decisions that are more in line with the player's state, or how things were going up to now.
+
+> if you skip days, basically the system chooses the same defaults for everyone that are unpaid
+> members, and the paid members get skipped days filled with entries that are a little bit more
+> relevant to how they have already been played.
+
+- Without a paid membership: the same plain entries for everyone (the understudy).
+- With one: entries in keeping with how this player has been playing and writing (who answered
+  brightly gets bright entries; who was low stays as he was).
+
+Noted by the session, not decided by the owner:
+
+- If the entries a play offers carry a tone, choosing the one in keeping with the last pages is a
+  small sum the game can do by itself on the device, and the journal need not leave it. Entries
+  written anew for one player would need a service, and would send his journal to it.
+- A page the game filled in should show that it was: the player's true pulse is only what he wrote
+  himself, and a count such as "gloomy for five days" should not count pages nobody wrote.
