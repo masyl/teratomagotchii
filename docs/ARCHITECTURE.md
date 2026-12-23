@@ -626,6 +626,7 @@ How the build settles what the table leaves open:
   with both hands free, a tap lifts him, a moving press strokes and a long one presses, with both hands.
 - **A fixture** (`kind: 'fixture'`, §8: the lamp, the radio) is touched by one finger: in `both` mode by the nearer free hand, which
   alone has it as its target. No tool works on it. With a thing in one hand and both driven, the free one touches it.
+- **A fixture with `touch: null`** is only a place (the gap under the door, §10.5): what is held goes into its slot (§8.2) when it fits, and any other press on it does nothing and lets nothing go.
 - A press released before a verb was chosen (under 0.35 s, still) is a poke.
 - **A tool in the hand** (one hand, or a towel between two): a press on Gotchii, or on the thing it `takes`
   from, brings its working point (`tipWorld()`, else `def.tip`) into contact and drops nothing. The
@@ -1582,7 +1583,7 @@ and nothing else (§9.4). Checked by `scripts/check-floor.mjs`.
 - **Somebody at the door** (`src/room/doorstep.js`, `room.doorstep`; checked by `scripts/check-doorstep.mjs`). Whoever walks around the house while the player is at a place with `doorstep: true` stops right behind
   the door, for 4 s or more; two feet (`door-foot-0`, `-1` in `door.js`) go where the steps of the walk put them, and darken the gap. This runs in game time from the numbers of the walk (`stands`, a step's `aside`).
   With the footsteps off or the sound still shut it goes on in silence: only the feet are seen. `doorstep.call({ note })` sends somebody now → the seconds until they bend down there, or null while the last one is leaving (`note: false`: without a note); `doorstep.visit` is `{ time, stands, seconds }` or null.
-- **The ball in the hand** can be sent under the door: the fixture `gap` is found only then, up to 14 over the floor. Pressed there (its slot `gap.ball`), the ball is let go before the door, where the way is free (`gap.lane`), and rolls out as a thrown one does.
+- **The ball in the hand** can be sent under the door: the fixture `gap` is found only then, up to 14 over the floor. Pressed there (its slot `gap.ball`), the ball is let go before the door, where the way to the gap is free of what stands on the rug, and rolls out as a thrown one does.
   How it goes out, waits and comes back is in §9.6 (`doorGap.js`); whoever brings it is this `visit`, and leaves no note with it.
 - **The notes** (`src/objects/note.js`): `note-1` … `note-6`, `made: 'note'` (§9.8), 11 × 7.5 cm, one hand (`pinch`), tilted to the eye. 1.3 s after they stopped, whoever comes leaves one with a chance of 0.6 while there are some left, unless they came for the ball. It
   slides in to the free place nearest to the door. It says one of eight things, never one that lies here already: the strings `note.1` … `note.8`, in the language of the game, in capitals of `pixelFont.js` at twice their size. Two lines of at most 21 texels of

@@ -11,6 +11,9 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: the puppet is as big as Toma's hand, larger than Gotchii; on a phone its back half is outside the picture. When your hand is right below it, it rises over it. A reload leaves the sock lying where it was. Its voice and the three other new sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not on a real phone.
 
+## 2026-12-23 · A check for the footsteps at the door
+
+- Nothing changes in the game. A new check has the heard footsteps, not only the silent ones, stop behind the door with the feet in the light, at desktop and phone sizes. Nobody has listened to them yet.
 ## 2026-12-23 · Tucking Gotchii in
 
 - With one hand, put the blanket around Gotchii's head. Then touch him low on his left side, and low on his right: each touch tucks that end in, up to the chin. His face stays out.
