@@ -4,9 +4,8 @@ import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 import { mulberry32 } from '../util/rng.js';
 
 /**
- * The game controllers (docs/SCENES.md, no. 24; ARCHITECTURE §9.6): one for the player, in both hands, and one that is his. The
- * console and the small TV come with the rug by the door; until then the buttons do nothing but click, and Gotchii mashes his when
- * it lies in front of him.
+ * The game controllers (docs/SCENES.md, no. 24; ARCHITECTURE §9.6): one for the player, in both hands, and one that is his, which
+ * Gotchii mashes when it lies in front of him. What the buttons do is up to the console (room/telly.js), which hears of each press.
  */
 
 /** Half its size, cm. */
@@ -150,6 +149,8 @@ const behaveAs = (his) => (game, it) => {
     },
     /** Whether the player has just played with it. */
     together: () => it.heldBy.length > 0 && time - playedAt < PLAY.together,
+    /** Whether it lies in front of him. */
+    inFront: () => before(game.interactables.get('gotchii')),
     held: cool,
     idle(dt) {
       cool(dt);

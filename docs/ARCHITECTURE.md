@@ -68,10 +68,10 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
-`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1` (§9.7), `handfan=0|1` (§9.9), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
-skin, forearms, lamp, bulb, daylight, temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1` (§9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+skin, forearms, lamp, bulb, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
-(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `daylight` (default true), `temperature` (°C, default 20), `sound` (a list of
+(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
 ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station`, `dial`, `radiovolume` (what the address says of the radio, else undefined), `closeup` (an id, or undefined), `look` (a name, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
@@ -220,7 +220,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `scene`: the id of the current scene | database |
 | `clock`: how far the game's time is from the device's, ms | database |
 | `radio`: on or off, where the dial stands, its volume | database |
-| language, vision, mode, density, skin, forearms, lamp, bulb, daylight, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
+| language, vision, mode, density, skin, forearms, lamp, bulb, daylight, the small TV, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
 | the hands and what they hold, an open close-up, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
 What is held is saved as lying at the free place nearest to where it is, what is falling as lying where it goes. What is loaded goes through
@@ -231,7 +231,7 @@ as such, and starts from the scene's spawn, which depends on the shape of the wi
 
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn; things that lie there move to the nearest free place.
 - `reset.scene()`: `closeups.reset()` (an open one closes at once), `objects.reset()`, `scenes.reset()`, `sound.reset()`, `clock.reset()`. Every object of the current place back where it was at the start in its first state, also one that was carried to another place; what was carried here goes home (§9.4). Those of the other places stay as they were left
-  (the hands let them go), the room's lights lit, the daylight let in, its temperature back at 20 °C, the device's date and time, the view to the front, all ambiences off, the radio off, at its first station and its first volume, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
+  (the hands let them go), the room's lights lit, the daylight let in, its temperature back at 20 °C, the small TV off, the device's date and time, the view to the front, all ambiences off, the radio off, at its first station and its first volume, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
 - Neither touches language, vision, mode, density, skin, forearms, auto-update or the drawn grid.
 
 **The rule: what a package adds to its state joins its `reset()`**, and a new package that is part of the scene is called from
@@ -285,6 +285,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `daylight` | `room.daylight`, after it followed the clock | room |
 | `lamp` | `{ on }`: the same for the desk lamp alone, right after its `light` | room |
 | `temperature` | `{ celsius }`: the room's temperature changed | room |
+| `telly` | `{ on }`: the small TV by the rug was switched, by a hand or a reset | room |
 | `radio` | `{ on, station, dial, volume }` | sound |
 | `sound` | `{ active, effects, footsteps, volume }` (footsteps: on or off) | sound |
 | `scene:leave` | `{ id, to }`: in the dark of a cut to another place, before anything there changes; the hands hold only what goes along (§10) | scenes |
@@ -849,6 +850,7 @@ gotchii.hair                      // the style of each blotch: [{ style: 'part' 
 gotchii.wrapped                   // nothing reaches his skin: under the blanket, or in the sock; `applyCare` returns 0
 gotchii.blind, gotchii.dozing     // a hat is over his eyes; he sleeps under it, right side out (§9.11)
 gotchii.hit({ point, speed, hard, answers })   // a thing hits him, cm/s; hard: from above, or fast; answers: he jerks back at it
+gotchii.cheer(won) → boolean      // a game is over: he bobs up (`felt` `cheer`), or sags; false: he saw nothing of it
 gotchii.mash(side) → boolean       // he hits what lies before him, to the left (−1) or right (1); false: he cannot now
 gotchii.rollTo({ x, z }) → boolean  // he rolls there, or as near as he has a clear way to; false: he stays (held, inside-out, covered, no way)
 gotchii.flip(to) → boolean        // to: true | false | undefined (toggle); returns whether a flip started
@@ -989,7 +991,7 @@ them; wedged between two of them it goes to its place at once. A low rail that n
   there, with the hint (`front: true`, §8.2).
 - **He mashes it** in bouts with pauses, shorter ones for 3 s after the player pressed a button of the other one: `gotchii.mash(side)` shoots a stub of him out to it, and each hit is
   `applyCare` `play`. Not when he is tired (fatigue over 0.85), inside-out, in the hands, falling or rolling, under the whole blanket, or on the pillow.
-- Nobody wins yet, and the buttons do nothing: the console and the small TV beside the rug are only to look at. What a game needs is there: `act` says who pressed.
+- What the buttons do is up to the console (§10.5), which goes by `act`: who pressed. `own.inFront()`: whether one lies in front of him.
 - Saved: their places only. Reset › Scene puts his away from him again.
 
 ### 9.7 The objects of the bed
@@ -1300,7 +1302,9 @@ room.daylight               // what comes in now: { color, strength (0..1), from
 room.refresh()              // main only: the daylight after a load
 room.temperature            // whole °C, 20 at the start. Setting it rounds, keeps it within room.temperatureRange ({ min: 10, max: 30 }), persists and emits
                             //   'temperature' when it changes; what is not a number throws
-room.reset()                // the lights and the temperature as at the start; called by scenes.reset(). State added to the room joins it (§4)
+room.telly                  // the small TV by the rug (§10.5)
+room.update(dt)             // for `scenes`: what goes on in the room by itself → whether its light on the hands changed
+room.reset()                // the lights, the temperature and the small TV as at the start; called by scenes.reset(). State added to the room joins it (§4)
 room.group                  // the whole model; in the world only with the real scene package
 room.part(name) (without a name: the whole room), room.seat({ position, yaw })   // for `scenes` only: what a scene plays on; and the room moved so that a place of
                             //   the plan is the world's origin, so that every scene has its surface at y = 0
@@ -1498,6 +1502,14 @@ and nothing else (§9.4). Checked by `scripts/check-floor.mjs`.
 - **The gap** under the door is open: 7 high (`DOOR.gap`), as wide as the leaf, a hole in the wall `door`. Behind it are the first 34 cm (`HALL`) of the hallway. Its light does not depend on the room's
   switches or on the hour; it is a picture with its own light and lights nothing but the boards before the door, on which its spill is painted.
 - **The TV, the console in its crate and the cushion** are part of the room (`corner.js`), seen from every place. The screen is the group `tv-screen`, the light of the console `console-light`.
+- **The small TV** (`src/room/telly.js`, `room.telly`: `on`, `set(on)`, `level`, `game`, `light`) is the fixture `telly` there: a free finger puts it on and off. Whether it is on is the setting `telly`;
+  it stays on when the player goes elsewhere. Its screen is a picture of 20 × 15 texels, drawn 12 times a second; with each its light jumps a little (`level`, 0..1). That is a wide spot from the
+  screen to the front, always in the room, at 0 when it is off. The hands take their share by the scene's `telly` (`lightHands`). `see(share)` keeps the screen from blinding an eye that is used to the dark.
+- **The game** in the console runs only while the TV is on. A ball flies between a hand, the player's, and a round thing with hair, Gotchii's. One button each: any button of the controllers (`act` `press`,
+  by whom) swings, and does nothing more for 0.4 s. Met in time (0.11 s before or after it is there; 0.15 for him, who does not look) the ball goes back, a little faster each time; missed, it is a point, and three win.
+  Gotchii plays with what he really mashes, so he lets go when he pauses, and he wins about half of the games against a player who misses one ball in four. The player's button starts a
+  game when his controller lies in front of him (§9.6); else the screen shows a blinking controller on his side. After 14 s without a button of the player's, or at another place, it shows its title again.
+  Nothing of a game is saved. Every number is in `RULES`; checked by `scripts/check-telly.mjs`.
 - The bulb is far overhead, so the place's `eyes` brighten the picture, as on the bed.
 
 ## 11. Vision, sound, text and HUD (packages `vision`, `sound` and `hud`)
@@ -1623,6 +1635,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `mister.spray`, `gotchii.mist` | `act`: one pull of the trigger; `felt` `mist`: he splutters (`src/sound/windowsill.js`) |
 | `handfan.on`, `handfan.off`, `handfan.hum`; `paper.flutter`, `photo.flutter` | `act`; `blow`, for as long as it runs |
 | `magnifier.found`, `magnifier.sizzle`, `gotchii.burn` | `act`; `scorch`; `felt` |
+| `telly.on`, `telly.off`, `telly.start`, `telly.hit`, `telly.back`, `telly.point`, `telly.win`, `telly.lose`, `telly.wait` | `act` of the small TV and its game (§10.5; `src/sound/telly.js`); his win gives `felt` `cheer`, heard as `gotchii.play` |
 | `globe.shake`, `globe.chime` | `act`: while it is shaken; now and then while the snow comes down |
 | `comb.style`; `gotchii.comb`, `gotchii.snag` | `act`; `care` of kind `comb`; `felt` (`src/sound/dressing.js`) |
 | `sock.on`, `sock.tuck`, `sock.off` | `act`: over his head, into it, off (`src/sound/dressing.js`) |
@@ -1743,7 +1756,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/temperature.js`, `src/closeups/onWall.js`, `wallPlate.js`, `defs/plate.js`, `src/ui/sides.js`, `scripts/check-plate.mjs` | closeups | the room's temperature (§10.1), the thermostat with the light switches and its close-up (§10.2), the buttons to look aside (§11) |
 | `src/util/pixelFont.js` | closeups | `print(put, text, x, y, colour, scale)`, `textWidth(text, scale)`: capitals 5 texels high, with accents, for what is written on things |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
-| `src/room/door.js`, `corner.js`, `src/scene/defs/floor.js`, `scripts/check-floor.mjs` | places | the rug by the door (§10.5): the door with its gap, the rug, the cushion, the small TV; the place |
+| `src/room/door.js`, `corner.js`, `telly.js`, `src/sound/telly.js`, `src/scene/defs/floor.js`, `scripts/check-floor.mjs`, `scripts/check-telly.mjs` | places | the rug by the door (§10.5): the door with its gap, the rug, the cushion, the small TV with its game and their sounds; the place |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a

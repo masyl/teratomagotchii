@@ -667,6 +667,17 @@ export function createGotchii(game) {
       gazeAt = Math.max(gazeAt, time + 0.5);
       return true;
     },
+    /** A game is over: he bobs up, or sags → whether anybody saw it. */
+    cheer(won) {
+      if (held() || falling || roll || flipped || turning() || comfort.hidden) return false;
+      const { cheer } = CARE.reactions;
+      shape.tall.v += won ? cheer.up : -cheer.down;
+      if (won) {
+        gasp = Math.max(gasp, 0.7);
+        events.emit('felt', { how: 'cheer', strength: 1 });
+      } else startBlink(0, 0.2);
+      return true;
+    },
     /** A flash in his eyes: he blinks, twice, and squints for a while. Inside-out or under a blanket he sees none of it → whether he did. */
     dazzle() {
       if (blind()) return false;
