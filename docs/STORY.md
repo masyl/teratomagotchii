@@ -425,8 +425,6 @@ Noted by the session, not decided by the owner:
 - If the entries a play offers carry a tone, choosing the one in keeping with the last pages is a
   small sum the game can do by itself on the device, and the journal need not leave it. Entries
   written anew for one player would need a service, and would send his journal to it.
-- A page the game filled in should show that it was: the player's true pulse is only what he wrote
-  himself, and a count such as "gloomy for five days" should not count pages nobody wrote.
 
 **The day's journal, sent to a paid member**
 
@@ -443,14 +441,22 @@ Noted by the session, not decided by the owner:
 - It carries what the game wrote for him, not what he wrote himself: his own pages need not leave
   his device for it.
 
-**Backfilled pages are marked** (decided by the owner)
+**Autoplayed pages are marked, and count** (decided by the owner)
 
-A page or an entry the game filled in is marked as such in the data, and shows it: the journal has a
-visual vocabulary of its own that tells the player "this was backfilled". In the language the mark is
-a fact like another, so a story can tell the two apart:
+The word is **autoplayed** (the owner's; it replaces "backfilled").
+
+- A page or an entry the game filled in is marked as autoplayed in the data, and shows it: the
+  journal has a visual vocabulary of its own that tells the player so.
+- For the story it makes no difference:
+
+> every day will count, meaning that if you leave the game during 2 weeks, those 2 weeks are recorded
+> as having also happened. So for the [...] story logic, for example, there would basically be no
+> difference between reading information from the journal that has been autoplayed versus not
+> autoplayed.
+
+So a count such as "gloomy for five days" counts autoplayed days with the others; the session's note
+above, that it should not, is not kept. The mark is still a fact a story may read if it wants to:
 
 ```
-Got The Phone is Backfilled.
+Got The Phone is Autoplayed.
 ```
-
-Still open: whether a story or the schedule, reading the player's mood, counts backfilled pages.
