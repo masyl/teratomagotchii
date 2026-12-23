@@ -1,7 +1,7 @@
 # Tera Tōma Gotchii: design intent
 
-This file is the source of truth for what the owner asked. Parts 1, 2, 4, 6 and 8 are his words,
-copied verbatim (spelling included). Parts 3, 5, 7 and 9 list the decisions made for the prototype that he has
+This file is the source of truth for what the owner asked. Parts 1, 2, 4, 6, 8 and 10 are his words,
+copied verbatim (spelling included). Parts 3, 5, 7, 9 and 11 list the decisions made for the prototype that he has
 not confirmed. How the prototype is built is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. The owner's request (verbatim)
@@ -105,7 +105,7 @@ owner's word.
     colour, protan, deutan, tritan and monochrome. Key V.
 14. **No physics engine**: held things follow the hand, released things fall straight down onto the
     table.
-15. **Sound.** Ambiences only (parts 4 and 5); Gotchii and the objects make none.
+15. **Sound.** Ambiences (parts 4 and 5) and sound effects (parts 10 and 11).
 
 ## 4. The owner's clarification, 2026-12-22 (verbatim)
 
@@ -177,9 +177,22 @@ Do this before your next build/release
    Something in the hand when the page closes is found lying on the table.
 2. **Time away does not count.** Gotchii's states go on from where they were left; he does not get hungry while the game is closed.
 3. **Reset menu.** A button at the right end of the bar, or key R. "Gotchii": clean, fed, combed, rested, dry, right side out, back at his
-   starting place. "Scene": every object back at its place, the sponge dry and the spoon empty, the lamp lit, the ambiences off and the volume at its
+   starting place. "Scene": every object back at its place, the sponge dry and the spoon empty, the lamp lit, the ambiences off, the sound effects on and the volume at its
    default. Each acts at once, without asking. The objects leave the hands with "Scene"; Gotchii stays where he is. The player's own choices
    (language, vision, hands, pixel size, skin, forearms) are never reset.
 4. **Auto-update.** An open game looks for a new version every 30 seconds and when its tab shows again. When there is one it saves,
    shows "Updating…" for about a second and reloads, without asking, even while the player holds something (it is then on the table).
    It can be switched off in the debug panel, which also shows the version; it is on by default and "Reset" does not change it.
+
+## 10. The owner's sound requests, 2026-12-22 (verbatim, each line added when it is built)
+
+* Sounds for objects when you grab them from the table or put them down
+
+## 11. Decisions taken for those requests (all provisional)
+
+1. **Picked up and put down.** Each thing sounds like what it is made of: the sponge squishes, the towel rustles, the brush taps like wood, the
+   spoon clinks, the bowl knocks like enamel, the basin knocks hollow and its water sloshes, Gotchii gives a soft fleshy squeak. Putting
+   down is louder the harder it lands. No two are exactly alike.
+2. **On or off.** One switch, "Sound effects", under the ambiences in the sound menu, for all of them. They are on at the start, the choice is
+   remembered, and "Reset › Scene" switches them on again. The one volume is for everything. They start with the first click, touch or key,
+   as the ambiences do.

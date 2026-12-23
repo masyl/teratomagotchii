@@ -36,13 +36,14 @@ the code holds; change both together. `{name}` is a placeholder.
 | `forearms.label` | Forearms | Avant-bras |
 | `forearms.on` | shown | visibles |
 | `forearms.off` | hidden | cachés |
-| `sound.label` | Ambient sound | Ambiance sonore |
-| `sound.none` | none | aucune |
+| `sound.label` | Sound | Son |
+| `sound.none` | none | aucun |
 | `sound.rain` | Rain | Pluie |
 | `sound.storm` | Storm | Orage |
 | `sound.birds` | Birds chirping | Gazouillis d’oiseaux |
 | `sound.tv` | Muffled TV in the background | Télé étouffée en arrière-plan |
 | `sound.fan` | Soft fan noise | Bruit doux de ventilateur |
+| `sound.effects` | Sound effects | Effets sonores |
 | `sound.volume` | Volume | Volume |
 | `reset.label` | Reset | Réinitialiser |
 | `reset.gotchii` | Gotchii | Gotchii |

@@ -17,7 +17,7 @@ narration, no guided mini-game, no win or lose.
 - **World**: simple low-poly geometry with low-colour pixel textures, drawn on the
   same pixel grid as the hands (five densities to choose from, §5), posterised and dithered.
 - **Skin**: one colour for the player's hands and for Gotchii, who is made from him (§4).
-- **Sound**: five ambiences that can be mixed, all synthesised (§11).
+- **Sound**: five ambiences that can be mixed, and the short sounds of what the hands do, all synthesised (§11).
 - **Vision**: the world is authored in full colour and shown colour-deficient by default (§11).
 - Vanilla JS modules, Vite, three.js 0.186. Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included. No framework, no physics engine, no asset files.
 
@@ -59,11 +59,11 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `update=0|1` (auto-update),
-`sound=rain,fan`, `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
-skin, forearms, lamp, sound, volume, auto-update) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+`sound=rain,fan`, `effects=0|1` (the sound effects), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+skin, forearms, lamp, sound, effects, volume, auto-update) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp` (default true), `sound` (a list of
-ambience ids, default empty), `volume` (0..1, default 0.6), `autoUpdate` (default true) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `stub`, `only`
+ambience ids, default empty), `effects` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
@@ -178,7 +178,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits | database |
 | `objects`: where each one lies and its turn, its flags (`wet`, `loaded`), what is left in the sponge | database |
 | `scene`: the id of the current scene | database |
-| language, vision, mode, density, skin, forearms, lamp, ambiences, volume, auto-update | settings (`localStorage`, §2) |
+| language, vision, mode, density, skin, forearms, lamp, ambiences, effects on or off, volume, auto-update | settings (`localStorage`, §2) |
 | the hands and what they hold, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
 What is held, or falling, is saved as lying on the table under where it is. A thing that was never moved is saved
@@ -188,11 +188,11 @@ as such, and starts from the scene's spawn, which depends on the shape of the wi
 
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn.
 - `reset.scene()`: `objects.reset()`, `scenes.reset()`, `sound.reset()`. Every object back at its place in its first state
-  (the hands let them go), the lamp lit, the view to the front, all ambiences off, the default volume. The current scene stays, and so does Gotchii.
+  (the hands let them go), the lamp lit, the view to the front, all ambiences off, the effects on, the default volume. The current scene stays, and so does Gotchii.
 - Neither touches language, vision, mode, density, skin, forearms or auto-update.
 
 **The rule: what a package adds to its state joins its `reset()`**, and a new package that is part of the scene is called from
-`reset.scene()`. That holds for everything that sounds: a later switch or source (sound effects, a radio) goes back to its default in
+`reset.scene()`. That holds for everything that sounds: a later switch or source goes back to its default in
 `sound.reset()`, or in its own package's `reset()` called there.
 
 **Auto-update** (`src/core/updater.js`). An open game reloads itself when a new version is released.
@@ -237,10 +237,11 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `skin` | `{ tone, hex, shades }` | skin |
 | `forearms` | `{ on }` | look |
 | `lamp` | `{ on }` | scenes |
-| `sound` | `{ active, volume }` | sound |
+| `sound` | `{ active, effects, volume }` | sound |
 | `scene` | `{ id }` | scenes |
 | `mode` | `{ mode, forced, reason }` | controls |
 | `grab`, `release` | `{ id, sides }` (`sides`: `['left']`, `['right']` or both) | controls |
+| `land` | `{ id, speed }`: let go before, now on the table; `speed` in cm/s, 0 when Gotchii was let go right on it | objects, gotchii |
 | `refuse` | `{ id, side, why }` | controls |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool }` | gotchii |
@@ -765,25 +766,39 @@ vision.modes, vision.mode, vision.set(mode), vision.cycle(), vision.chunk
 ```
 
 **Sound** (`src/sound/`): five ambiences, in this order: `rain`, `storm`, `birds`, `tv`, `fan`. Each is on
-or off by itself, so they mix. Everything is synthesised with WebAudio; there are no audio files. The
+or off by itself, so they mix. On top of them, the **effects**: short sounds of what the hands do, on or off together. Everything is synthesised with WebAudio; there are no audio files. The
 AudioContext is created or resumed on the first user gesture (pointerdown, keydown, or pointerup, since browsers
-do not take a finger's pointerdown for a gesture) while something is on, so ambiences that were stored as on
+do not take a finger's pointerdown for a gesture) while something is on (effects count), so ambiences that were stored as on
 start at the first gesture after a reload. It is suspended about a second after the last ambience has faded
-out. The sound runs on the audio clock: `update` does nothing, and pausing the game does not stop it.
+out; with the effects on, after 10 s of silence, so that the next one is not late. The sound runs on the audio clock: `update` does nothing, and pausing the game does not stop it.
 
 ```js
 sound.ambiences            // the ids
 sound.active               // ids that are on
 sound.isOn(id), sound.set(id, on), sound.toggle(id)
-sound.volume               // 0..1
+sound.effects, sound.setEffects(on)
+sound.volume               // 0..1; of everything
 sound.setVolume(v)
-sound.reset()              // all off, the default volume
-sound.state()              // { context: 'none' | 'suspended' | 'running', active, volume, level }
+sound.reset()              // no ambience, the effects on, the default volume
+sound.state()              // { context: 'none' | 'suspended' | 'running', active, effects, volume, level }
                            //   level: RMS of the master output now, 0 when silent
 sound.peak()               // for the checks, real package only: the largest sample of the output now
+sound.played               // for the checks, real package only: the names of the last effects heard
 ```
 
 A change persists and emits `sound`.
+
+**Effects.** `foley.js` listens to the game's events and plays effects by name; `effects.js` holds one recipe per name,
+`{ gain, build(v, t, { strength, pitch }) }`. A new thing that sounds adds its recipe and, if no event says when, an event
+of the package that knows. A name without a recipe is silent. Pitch and level are a little different each time. At most 12 sound at
+once; one more is dropped, and so is one that could not start within 0.3 s.
+
+| Name | When |
+| --- | --- |
+| `<id>.grab` | `grab` of something that was not held yet (not when it passes from two hands to one) |
+| `<id>.land` | `land`; louder with `speed`, from 40 cm/s (put down) to 160 (dropped from as high as a hand goes) |
+
+`<id>` is one of the six objects or `gotchii`, each after what it is made of. A reset is silent.
 
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
@@ -807,7 +822,7 @@ The names in brackets are `data-ui` attributes; the checks find each control by 
 **popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press, left or right, does not reach the scene).
 No control keeps the focus, since Space and Tab are the hands' keys; the colour input holds it only while its
 picker is open, and the next key takes it away and still reaches the hands. `sound-menu`:
-one toggle per ambience (`sound-<id>`) and the volume (`sound-volume`). `skin-menu`: one swatch per
+one toggle per ambience (`sound-<id>`), the effects (`sound-effects`) and the volume (`sound-volume`). `skin-menu`: one swatch per
 preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `reset-menu`: `reset-gotchii` and
 `reset-scene`; a choice acts at once and closes it. On a narrow screen the right side of the bar takes two rows, and
 the text of a locked mode goes under them.
@@ -852,7 +867,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`) |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
-| `src/sound/**`, `scripts/check-sound.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience) |
+| `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience) |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a

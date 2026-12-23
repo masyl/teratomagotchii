@@ -12,7 +12,7 @@ import { createDrips } from './Drips.js';
 const UP = new THREE.Vector3(0, 1, 0);
 
 export function createObjects(game) {
-  const { scenes, interactables, world } = game;
+  const { scenes, interactables, world, events } = game;
   const drips = createDrips(game);
   let time = 0;
 
@@ -65,6 +65,8 @@ export function createObjects(game) {
       fall: 0,
       yaw: 0,
       lying: true,
+      /** Let go and not down yet. */
+      falling: false,
       lastTip: null,
       speed: 0,
       heldFor: 0,
@@ -111,6 +113,7 @@ export function createObjects(game) {
     it.body.quaternion.identity();
     it.fall = 0;
     it.lying = false;
+    it.falling = true;
   }
 
   /** Straight down onto the support, turning upright on the way. */
@@ -125,6 +128,8 @@ export function createObjects(game) {
     it.fall += MOTION.gravity * dt;
     position.y = Math.max(floor, position.y - it.fall * dt);
     if (position.y > floor) return;
+    if (it.falling) events.emit('land', { id: it.id, speed: it.fall });
+    it.falling = false;
     it.fall = 0;
     if (quaternion.angleTo(_q) > 0.01 || Math.hypot(position.x - inX, position.z - inZ) > 0.02) return;
     quaternion.copy(_q);
@@ -229,7 +234,7 @@ export function createObjects(game) {
     it.object3D.quaternion.setFromAxisAngle(UP, yaw);
     it.body.quaternion.identity();
     for (const flag of Object.keys(it.flags)) it.flags[flag] = !!flags[flag];
-    Object.assign(it, { charge, fall: 0, yaw, lying: true, lastTip: null, dipped: false, offered: false });
+    Object.assign(it, { charge, fall: 0, yaw, lying: true, falling: false, lastTip: null, dipped: false, offered: false });
     show(it);
   }
 

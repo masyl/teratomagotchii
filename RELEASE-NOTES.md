@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · Things sound when you pick them up and put them down
+
+- Each thing has its own sound when you take it and when it lands: the sponge squishes, the towel rustles, the brush taps, the spoon clinks, the bowl knocks, the basin knocks and sloshes, and Gotchii squeaks softly.
+- A thing that is dropped from high up lands louder than one that is laid down. Each time sounds a little different.
+- The sound menu has a new switch, "Sound effects". They are on at the start, the game remembers your choice, and Reset › Scene switches them on again. The volume slider is for everything that sounds.
+
+Known rough edges: nobody has heard these sounds; they were only measured (they start, they end, metal is higher than enamel, a hard landing is louder). They start at your first click, touch or key. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
 ## 2026-12-22 · The game updates itself
 
 - When a new version is released, an open game notices it within about half a minute, or as soon as you come back to its tab. It saves, shows "Updating…" for a moment and reloads.

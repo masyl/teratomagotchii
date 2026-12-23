@@ -264,16 +264,20 @@ export class Hud {
 
   _sound() {
     const { sound } = this.game;
+    const effects = this._button('sound-effects', { text: () => this._t('sound.effects'), pressed: () => sound.effects, onClick: () => sound.setEffects(!sound.effects) });
+    effects.classList.add('apart');
+    const on = () => [...sound.active, ...(sound.effects ? ['effects'] : [])];
     return this._popover(
       'sound',
       {
-        name: () => this._pair('sound.label', sound.active.map((id) => this._t(`sound.${id}`)).join(', ') || this._t('sound.none')),
-        children: this._eitherIcon(() => sound.active.length > 0, 'sound', 'muted'),
+        name: () => this._pair('sound.label', on().map((id) => this._t(`sound.${id}`)).join(', ') || this._t('sound.none')),
+        children: this._eitherIcon(() => on().length > 0, 'sound', 'muted'),
       },
       this._text('h2', () => this._t('sound.label')),
       ...sound.ambiences.map((id) =>
         this._button(`sound-${id}`, { text: () => this._t(`sound.${id}`), pressed: () => sound.isOn(id), onClick: () => sound.toggle(id) }),
       ),
+      effects,
       this._slider('sound-volume', 'sound.volume', { get: () => sound.volume, set: (v) => sound.setVolume(v) }),
     );
   }

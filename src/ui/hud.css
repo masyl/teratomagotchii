@@ -162,6 +162,9 @@
   justify-content: flex-start;
   text-align: left;
 }
+#hud .menu > .apart {
+  margin-top: 9px; /* the effects are not one more ambience */
+}
 #hud .menu .row {
   grid-template-columns: 54px 1fr 42px;
 }

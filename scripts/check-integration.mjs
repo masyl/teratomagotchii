@@ -383,10 +383,14 @@ async function suite(h, size, narrow) {
     }
   });
 
+  /** Waits until the last effect has died away. */
+  const silent = () => h.page.waitForFunction(() => window.__game.sound.state().level === 0, null, { timeout: 8000 });
+
   await check(`12 each ambience, on and off from its menu${tag}`, async () => {
     const level = () => g((game) => game.sound.state().level);
     const loud = {};
     await h.page.click(ui('sound'));
+    await silent();
     for (const id of AMBIENCES) {
       assert.equal(await level(), 0, `silence before ${id}`);
       await h.page.click(ui(`sound-${id}`));
@@ -775,6 +779,40 @@ async function suite(h, size, narrow) {
     return s;
   });
 
+  await check(`25 things sound when they are picked up and put down, and not with the effects off${tag}`, async () => {
+    const click = async (target) => {
+      const { x, y } = await g((game, target) => game.debug.screenOf(target), target);
+      await h.page.mouse.move(x, y);
+      await h.page.waitForTimeout(250);
+      await h.page.mouse.click(x, y, { delay: 60 });
+    };
+    const heard = async (name) => {
+      await h.page.waitForFunction((name) => window.__game.sound.played.at(-1) === name && window.__game.sound.state().level > 1e-3, name, { timeout: 4000 });
+      await silent();
+    };
+    const holds = (id) => h.page.waitForFunction((id) => (window.__game.controls.holding('right')?.id ?? null) === id, id, { timeout: 4000 });
+    const free = narrow ? [0, 0, 8] : [4, 0, 12];
+    await g((game) => (play.fresh('right'), game.time.resume()));
+    await silent();
+    await click('spoon');
+    await heard('spoon.grab');
+    await click(free);
+    await heard('spoon.land');
+    // Off: the same again, in silence.
+    await h.page.click(ui('sound'));
+    await h.page.click(ui('sound-effects'));
+    await h.shot(`sound-menu${narrow ? '-390x844' : ''}`);
+    await h.page.click(ui('sound'));
+    const before = await g((game) => (game.objects.reset(), game.sound.played.length));
+    await click('sponge');
+    await holds('sponge');
+    await click(free);
+    await holds(null);
+    await h.page.waitForTimeout(500);
+    assert.deepEqual(await g((game) => [game.sound.played.length, game.sound.state().level]), [before, 0]);
+    await g((game) => (game.time.pause(), game.sound.setEffects(true)));
+  });
+
   await check(`15 density, forearms, sound and skin survive a reload${tag}`, async () => {
     await g((game) => game.sound.setVolume(0.5));
     await h.page.click(ui('density')); // 3 → 4 px
@@ -804,7 +842,7 @@ async function suite(h, size, narrow) {
     const after = await dressed();
     assert(far(after.hand, before.hand) < 12 && far(after.body, before.body) < 12, `the hand and Gotchii: ${JSON.stringify([before, after])}`);
     const s = await g((game) => ({ px: game.pipeline.pixel.size, same: String(game.pipeline.sizes.hand) === String(game.pipeline.sizes.scene), forearms: game.handLook.forearms, tone: game.skin.tone, lit: game.handLook.params.lit, sound: game.sound.state() }));
-    assert.deepEqual(s, { px: 4, same: true, forearms: false, tone: 'chestnut', lit: '#9a623d', sound: { context: 'none', active: ['rain', 'fan'], volume: 0.5, level: 0 } });
+    assert.deepEqual(s, { px: 4, same: true, forearms: false, tone: 'chestnut', lit: '#9a623d', sound: { context: 'none', active: ['rain', 'fan'], effects: true, volume: 0.5, level: 0 } });
     await h.page.mouse.click(size[0] / 2, size[1] * 0.8);
     await h.page.waitForFunction(() => window.__game.sound.state().level > 1e-4, null, { timeout: 5000 });
     await g((game) => {
@@ -882,7 +920,7 @@ async function suite(h, size, narrow) {
           scene: {
             home: objects.every(({ id, position }) => Math.hypot(position[0] - game.scenes.current.spawns[id][0], position[2] - game.scenes.current.spawns[id][2]) < 0.01),
             flags: objects.some(({ flags }) => Object.values(flags).some(Boolean)),
-            lamp, ambiences: sound.active, volume: sound.volume,
+            lamp, ambiences: sound.active, effects: sound.effects, volume: sound.volume,
           },
           own: { lang, vision, step: pixel.step, tone: skin.tone, forearms, mode: controls.mode },
           holding: controls.holding,
@@ -908,18 +946,19 @@ async function suite(h, size, narrow) {
         game.scenes.setLamp(false);
         game.sound.set('rain', true);
         game.sound.set('tv', true);
+        game.sound.setEffects(false);
         game.sound.setVolume(0.2);
       });
     const own = { lang: 'fr', vision: 'full', step: 2, tone: 'umber', forearms: false, mode: 'left' };
     const mess = {
       gotchii: { clean: false, dry: false, flipped: true, home: false },
-      scene: { home: false, flags: true, lamp: false, ambiences: ['rain', 'tv'], volume: 0.2 },
+      scene: { home: false, flags: true, lamp: false, ambiences: ['rain', 'tv'], effects: false, volume: 0.2 },
       own,
       holding: { left: 'sponge', right: null },
     };
     const fresh = {
       gotchii: { clean: true, dry: true, flipped: false, home: true },
-      scene: { home: true, flags: false, lamp: true, ambiences: [], volume: 0.6 },
+      scene: { home: true, flags: false, lamp: true, ambiences: [], effects: true, volume: 0.6 },
     };
     const again = async () => {
       await h.page.reload();
@@ -1100,20 +1139,21 @@ try {
       game.scenes.setLamp(false);
       game.skin.set('honey');
       game.sound.set('fan', true);
+      game.sound.setEffects(false);
       game.sound.setVolume(0.4);
     });
-    const read = () => g((game) => [game.i18n.lang, game.vision.mode, game.controls.mode, game.pipeline.pixel.size, game.handLook.forearms, game.scenes.lampOn, game.skin.tone, game.sound.active, game.sound.volume]);
+    const read = () => g((game) => [game.i18n.lang, game.vision.mode, game.controls.mode, game.pipeline.pixel.size, game.handLook.forearms, game.scenes.lampOn, game.skin.tone, game.sound.active, game.sound.effects, game.sound.volume]);
     const url = new URL(h.page.url());
     const open = async (query) => {
       await h.page.goto(`${url.origin}/?paused=1${query}`);
       await h.page.waitForFunction(() => window.__game?.ready);
       await g((game) => game.ready);
     };
-    const stored = ['fr', 'mono', 'left', 6, false, false, 'honey', ['fan'], 0.4];
+    const stored = ['fr', 'mono', 'left', 6, false, false, 'honey', ['fan'], false, 0.4];
     await open('');
     assert.deepEqual(await read(), stored);
-    await open('&lang=en&vision=full&mode=both&px=5&forearms=1&lamp=1&skin=a1b2c3&sound=rain,birds&volume=0.2');
-    assert.deepEqual(await read(), ['en', 'full', 'both', 9, true, true, 'custom', ['rain', 'birds'], 0.2]);
+    await open('&lang=en&vision=full&mode=both&px=5&forearms=1&lamp=1&skin=a1b2c3&sound=rain,birds&effects=1&volume=0.2');
+    assert.deepEqual(await read(), ['en', 'full', 'both', 9, true, true, 'custom', ['rain', 'birds'], true, 0.2]);
     await open('');
     assert.deepEqual(await read(), stored);
   });

@@ -51,6 +51,7 @@ export function createGotchii(game) {
   let breath = 0;
   let speed = 0;
   let resting = true;
+  let falling = false; // let go and not down yet
   const lastPosition = new THREE.Vector3();
   const velocity = new THREE.Vector3();
   const sway = new THREE.Vector3();
@@ -134,6 +135,7 @@ export function createGotchii(game) {
     },
     onRelease() {
       spread = 1;
+      falling = true;
     },
     onHeld(hold) {
       spread = hold.spread;
@@ -309,14 +311,23 @@ export function createGotchii(game) {
         at.y = rest;
         land();
       }
-    } else at.y = Math.min(rest, damp(at.y, rest, 14, dt));
+    } else {
+      at.y = Math.min(rest, damp(at.y, rest, 14, dt));
+      if (falling) touchDown(); // let go right on the table
+    }
     resting = !held() && at.y <= rest + 1e-3;
     shape.floor = support === null ? -Infinity : support - at.y;
     if (dt > 0) velocity.lerp(p.subVectors(at, lastPosition).divideScalar(dt), 1 - Math.exp(-20 * dt));
     lastPosition.copy(at);
   }
 
+  function touchDown() {
+    falling = false;
+    events.emit('land', { id: it.id, speed });
+  }
+
   function land() {
+    touchDown();
     const { perSpeed, max } = CARE.reactions.landing;
     shape.tall.v -= Math.min(speed * perSpeed, max);
     shape.leanX.v += between(-0.6, 0.6);
@@ -440,6 +451,7 @@ export function createGotchii(game) {
     lastPosition.copy(object.position);
     velocity.set(0, 0, 0);
     speed = 0;
+    falling = false;
   }
   /** At rest on the table at (x, z), or as near as he can be. */
   function sit(x, z) {

@@ -12,15 +12,12 @@ export function glide(param, value, t, seconds) {
 }
 
 /**
- * One ambience while it is on: its nodes, its random events and its fade. `build(v)` wires the
- * ambience into `v.out` with the tools below; sources go through `v.play`, so that release() can end
- * them all. Works in an OfflineAudioContext too (scripts/check-sound.mjs).
+ * What a sound is made with: nodes, sources and envelopes, wired into `v.out` (at `gain`). Sources go
+ * through `v.play`, so that their owner can end them all; `ended` is called when the last one is over.
  */
-export function createVoice(ctx, build, gain = 1) {
-  const output = new GainNode(ctx, { gain: 0 });
+function createTools(ctx, gain, ended) {
   const born = ctx.currentTime + 0.02;
   const sources = new Set();
-  const clocks = [];
   const random = (lo, hi) => lerp(lo, hi, Math.random());
 
   const v = {
@@ -43,7 +40,10 @@ export function createVoice(ctx, build, gain = 1) {
       else source.start(t, offset);
       if (end) source.stop(end);
       sources.add(source);
-      source.onended = () => sources.delete(source);
+      source.onended = () => {
+        sources.delete(source);
+        if (!sources.size) ended?.();
+      };
       return source;
     },
     osc: (type, frequency, t, end) => v.play(new OscillatorNode(ctx, { type, frequency }), t, end),
@@ -59,14 +59,41 @@ export function createVoice(ctx, build, gain = 1) {
       node.gain.setTargetAtTime(0, t + attack, decay / 5);
       return node;
     },
+  };
+  return { v, born, sources };
+}
+
+/**
+ * One short sound: `build(v, t, params)` puts it on the clock from `t` on, every source with an end.
+ * done() is called when it is over and let go.
+ */
+export function playShot(ctx, { build, gain }, params, to, done) {
+  const { v, born } = createTools(ctx, gain, () => {
+    v.out.disconnect();
+    done();
+  });
+  v.out.connect(to);
+  build(v, born, params);
+}
+
+/**
+ * One ambience while it is on: its nodes, its random events and its fade. `build(v)` wires the
+ * ambience into `v.out` with the tools above and below. Works in an OfflineAudioContext too
+ * (scripts/check-sound.mjs).
+ */
+export function createVoice(ctx, build, gain = 1) {
+  const output = new GainNode(ctx, { gain: 0 });
+  const { v, born, sources } = createTools(ctx, gain);
+  const clocks = [];
+  Object.assign(v, {
     /** Call play(t) `after` seconds from the start, then again after the number of seconds it returns. */
     every: (after, play) => clocks.push({ at: born + after, play }),
     /** Let a parameter drift between lo and hi, with a new aim every so many seconds. */
     wander(param, lo, hi, [shortest, longest]) {
-      param.value = random(lo, hi);
+      param.value = v.random(lo, hi);
       v.every(0, (t) => {
-        const seconds = random(shortest, longest);
-        param.setTargetAtTime(random(lo, hi), t, seconds / 3);
+        const seconds = v.random(shortest, longest);
+        param.setTargetAtTime(v.random(lo, hi), t, seconds / 3);
         return seconds;
       });
     },
@@ -74,7 +101,7 @@ export function createVoice(ctx, build, gain = 1) {
     swing(param, depth, hertz) {
       v.osc('sine', hertz).connect(v.gain(depth)).connect(param);
     },
-  };
+  });
 
   build(v);
   v.out.connect(output);
