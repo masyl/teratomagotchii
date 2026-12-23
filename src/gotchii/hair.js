@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, lerp } from '../util/math.js';
 import { mulberry32 } from '../util/rng.js';
 import { worldMaterial } from '../util/pixelTexture.js';
+import { createHairdo } from './hairdo.js';
 import { direction, makeAnchor } from './shape.js';
 
 /** Three blotches of hair: fat bent locks that stand up when brushed and hang in clumps when tangled. */
@@ -30,6 +31,7 @@ export function createHair(shape, tones) {
       const spread = new THREE.Vector3().addScaledVector(a, Math.cos(turn)).addScaledVector(b, Math.sin(turn));
       const dir = blotch.dir.clone().multiplyScalar(Math.cos(out)).addScaledVector(spread, Math.sin(out)).normalize();
       locks.push({
+        dir,
         anchor: makeAnchor(dir),
         spread: spread.multiplyScalar(0.25 + 0.5 * (out / blotch.angle)),
         jitter: new THREE.Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5),
@@ -65,6 +67,10 @@ export function createHair(shape, tones) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
 
+  const hairdo = createHairdo(BLOTCHES);
+  /** The middle of each blotch, as he is squashed now. */
+  const middles = BLOTCHES.map(({ dir }) => makeAnchor(dir));
+
   const fall = new THREE.Vector3();
   const v = new THREE.Vector3();
   const along = new THREE.Vector3();
@@ -82,6 +88,8 @@ export function createHair(shape, tones) {
 
   return {
     mesh,
+    /** What the comb made of it (hairdo.js). */
+    hairdo,
     /** `sway`: how far the tips trail, cm (object frame); `wind` (0..1 long, object frame): they stream with it, and flutter; `covered` 0..1: something lies over his head; `veil`: over all of him. */
     update({ tangle, wet, sway, wind = CALM, time = 0, covered, veil = 0, visible }) {
       mesh.visible = visible;
@@ -89,7 +97,9 @@ export function createHair(shape, tones) {
       const blows = clamp(wind.length());
       const droop = clamp(tangle + wet * 0.35);
       material.color.copy(tones.hair).lerp(tones.matted, clamp(tangle * 0.85 + wet * 0.3));
-      for (const { anchor, spread, jitter, length, top, mid, tip } of locks) {
+      for (const anchor of middles) shape.surface(anchor);
+      for (const lock of locks) {
+        const { anchor, spread, jitter, length, top, blotch, mid, tip } = lock;
         const { position: root, normal } = shape.surface(anchor);
         const reach = length * anchor.size * (top ? 1 - 0.8 * covered : 1) * (1 - 0.95 * veil);
         fall.copy(DOWN).addScaledVector(normal, -DOWN.dot(normal));
@@ -107,6 +117,7 @@ export function createHair(shape, tones) {
           .addScaledVector(fall, reach * 1.45 * droop)
           .addScaledVector(jitter, reach * lerp(0.2, 0.5, tangle))
           .addScaledVector(sway, anchor.size);
+        hairdo.arrange(lock, reach, middles[blotch].position, mid, tip);
         if (blows < 0.02) continue;
         // Bent over and away with the wind, the tips farther; each flutters at its own time.
         const flutter = 1 + 0.22 * Math.sin(time * 21 + jitter.x * 40) + 0.12 * Math.sin(time * 34 + jitter.z * 40);

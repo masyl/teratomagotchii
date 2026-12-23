@@ -2,7 +2,7 @@
 /**
  * What Gotchii wears and is groomed with, at home before the wardrobe mirror (ARCHITECTURE §9.11), with the player's pointer: what each does on
  * him and with the other things, what is saved, the resets, the pictures of both renderers. Every package real, at both sizes.
- * bun scripts/check-dress.mjs [hat|sock]
+ * bun scripts/check-dress.mjs [hat|sock|comb]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -40,6 +40,24 @@ function install() {
     /** A press on him where nothing he wears is before him. */
     him: (settle = 1.2) => dress.tap(dress.belly(), settle),
     belly: () => gotchii.center().add({ x: 0, y: -0.6, z: 5 }).toArray(),
+    /** Rubs the held tool over a blotch of his hair (0: his head, 1: his right side) for `seconds`. */
+    rub(seconds, blotch = 0) {
+      const [ax, ay, az] = blotch ? [5.7, 4, 2.4] : [-2, 6.6, 2];
+      const { x: cx, y: cy, z: cz } = gotchii.center();
+      const at = (s) => debug.screenOf([cx + ax + 1.3 * Math.sin(s * 14), cy + ay + 0.3 * Math.cos(s * 9), cz + az]);
+      debug.moveTo([cx + ax, cy + ay, cz + az]);
+      time.advance(0.6);
+      const from = at(0);
+      debug.pointer('down', from.x, from.y);
+      for (let s = 0; s < seconds; s += 1 / 60) {
+        const { x, y } = at(s);
+        debug.pointer('move', x, y);
+        time.advance(1 / 60);
+      }
+      const end = at(seconds);
+      debug.pointer('up', end.x, end.y);
+      time.advance(0.1);
+    },
     away: (seconds = 1.5) => (debug.moveTo([narrow ? 9 : 20, 0, 15]), time.advance(seconds)),
     of: (id) => objects.get(id),
     act: (settle = 0.7) => (document.querySelector('[data-ui="action"]').click(), time.advance(settle)),
@@ -133,7 +151,7 @@ async function suite(size) {
   };
 
   try {
-    await home(['camera', 'hat', 'sock']);
+    await home(['camera', 'hat', 'sock', 'comb']);
     if (!only || only === 'hat') {
       await check('hat: in two hands it goes on right: he settles, sees, eats; in one hand it was hanging', async () => {
         await g(() => (dress.fresh('right'), dress.tap('hat'), null));
@@ -412,6 +430,7 @@ async function suite(size) {
           const warm = gotchii.heat;
           out.warm = warm > 0.6;
           out.faults = solid.faults();
+          if (out.faults.length) out.where = game.objects.list.map((it) => [it.id, it.slot ?? [it.spot.x, it.spot.z]]);
           return out;
         });
         await h.shot(`sock-bottle${suffix}`);
@@ -453,6 +472,99 @@ async function suite(size) {
         assert.deepEqual(s, { closed: [false, false, false, false], slot: null, spot: true, faults: [] });
       });
       await sounds(['sock.grab', 'sock.land', 'sock.on', 'sock.tuck', 'sock.off']);
+    }
+    if (!only || only === 'comb') {
+      await check('comb: before the brush it snags, he jerks, no style; the button goes through the styles, in both languages', async () => {
+        const s = await g((game) => {
+          const { gotchii, controls } = game;
+          dress.fresh('right', { tangle: 0.9 });
+          dress.tap('comb');
+          const button = () => document.querySelector('[data-ui="action"]').textContent.trim();
+          const names = [button()];
+          for (let i = 0; i < 3; i++) (dress.act(0.2), names.push(button()));
+          dress.log.length = 0;
+          dress.rub(3);
+          return { held: controls.state().holding.right, names, snags: dress.log.filter((how) => how === 'snag').length, tangle: gotchii.care.tangle, hair: gotchii.hair.map(({ style }) => style) };
+        });
+        await h.shot(`comb-snag${suffix}`);
+        assert.deepEqual([s.held, s.names, s.hair], ['comb', ['Comb: parting', 'Comb: spikes', 'Comb: flat', 'Comb: parting'], [null, null, null]], JSON.stringify(s));
+        assert(s.snags >= 3 && s.snags <= 6 && s.tangle < 0.9 && s.tangle > 0.8, JSON.stringify(s));
+        const box = await h.page.locator('[data-ui="action"]').boundingBox();
+        assert(box.x >= 0 && box.x + box.width <= size[0], JSON.stringify(box));
+        return { snags: s.snags };
+      });
+
+      await check('comb: after it, parted, spiked, flat, in the glass too; a blotch at a time', async () => {
+        const sets = [];
+        for (const [i, style] of ['part', 'spike', 'flat'].entries()) {
+          sets.push(await g((game, i) => {
+            if (!i) {
+              dress.fresh('right', { tangle: 0.1 });
+              dress.tap('comb');
+            } else dress.act(0.2);
+            game.gotchii.setCare({ tangle: 0.1 });
+            dress.rub(3.5);
+            const one = game.gotchii.hair.map(({ style, set }) => [style, +set.toFixed(2)]);
+            dress.rub(3.5, 1);
+            dress.away(1);
+            return [one, game.gotchii.hair.map(({ style, set }) => [style, +set.toFixed(2)])];
+          }, i));
+          await h.shot(`comb-${style}${suffix}`);
+        }
+        await others('comb-flat');
+        for (const [i, style] of ['part', 'spike', 'flat'].entries()) {
+          const [one, both] = sets[i];
+          assert(one[0][0] === style && one[0][1] > 0.8 && one[1][0] !== style, JSON.stringify(sets));
+          assert(both[1][0] === style && both[1][1] > 0.8, JSON.stringify(sets));
+        }
+        return sets.map(([, both]) => both);
+      });
+
+      await check('comb: damp hair takes it faster and holds it longer; soaked, brushed, tangled or under a hat it goes; kept over a reload; gone with a reset', async () => {
+        const s = await g((game) => {
+          const { gotchii } = game;
+          const point = gotchii.center().add({ x: -2, y: 6.6, z: 1.6 });
+          const comb = (seconds, wet = 0) => {
+            gotchii.reset();
+            gotchii.setCare({ wet });
+            for (let i = 0; i < seconds * 10; i++) gotchii.applyCare({ kind: 'comb', amount: 0.1, point, tool: 'comb', style: 'spike' });
+            return gotchii.hair[0].set;
+          };
+          dress.fresh('right');
+          const out = { dry: comb(0.5), damp: comb(0.5, 0.3) };
+          const left = (change, wet = 0) => {
+            comb(3, wet);
+            change();
+            return +gotchii.hair[0].set.toFixed(2);
+          };
+          out.minutes = [left(() => gotchii.neglect(100)), left(() => (gotchii.setCare({ wet: 0.3 }), gotchii.neglect(100)), 0.3)];
+          out.soaked = left(() => (gotchii.setCare({ wet: 1 }), game.time.advance(3)));
+          out.brushed = left(() => { for (let i = 0; i < 20; i++) gotchii.applyCare({ kind: 'brush', amount: 0.025, point, tool: 'brush' }); });
+          out.tangled = left(() => (gotchii.setCare({ tangle: 0.8 }), game.time.advance(30)));
+          comb(3);
+          dress.wear('hat', 'gotchii.hat');
+          game.time.advance(12);
+          out.hat = gotchii.hair[0].style;
+          game.reset.scene();
+          comb(3);
+          return out;
+        });
+        assert(s.damp > s.dry * 1.4 && s.minutes[1] > s.minutes[0] + 0.1, JSON.stringify(s));
+        assert(s.soaked < 0.6 && s.brushed === 0 && s.tangled < 0.6 && s.hat === 'flat', JSON.stringify(s));
+        await g(() => (dress.tap('comb'), dress.act(0.2), null));
+        await reload();
+        const t = await g((game) => {
+          const out = [game.gotchii.hair[0].style, game.gotchii.hair[0].set > 0.9, dress.of('comb').own.save()?.style, dress.of('comb').actionKey];
+          game.controls.drop('all');
+          game.reset.scene();
+          out.push(dress.of('comb').actionKey, game.gotchii.hair[0].style);
+          game.gotchii.reset();
+          return [...out, game.gotchii.hair[0].style];
+        });
+        assert.deepEqual(t, ['spike', true, 'spike', 'action.comb.spike', 'action.comb.part', 'spike', null]);
+        return s;
+      });
+      await sounds(['comb.grab', 'comb.land', 'comb.style', 'gotchii.comb', 'gotchii.snag']);
     }
     const errors = await g((game) => game.debug.errors);
     assert.deepEqual(errors, []);

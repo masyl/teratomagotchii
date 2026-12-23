@@ -28,7 +28,7 @@ const [SLOW, FAST] = [4, 60];
 /** A squeeze between two hands is heard from here on, 0..1. */
 const TIGHT = 0.1;
 
-const TOOLS = { wash: 'gotchii.wash', dry: 'gotchii.dry', brush: 'gotchii.brush' };
+const TOOLS = { wash: 'gotchii.wash', dry: 'gotchii.dry', brush: 'gotchii.brush', comb: 'gotchii.comb' };
 
 /**
  * What the hands do → which effect is heard (ARCHITECTURE §11). It only listens to the game's events;
@@ -91,7 +91,7 @@ export function createFoley(game, play) {
       say('gotchii.squash');
     } else if (how === 'spring') say('gotchii.spring', { strength });
     else if (how === 'warm') keep('gotchii.coo', {}, COO * 2);
-    else if (['startle', 'sulk', 'freeze', 'doze'].includes(how)) say(`gotchii.${how}`);
+    else if (['startle', 'sulk', 'freeze', 'doze', 'snag'].includes(how)) say(`gotchii.${how}`);
     else if (how === 'play') keep('gotchii.play', { strength }, PLAY);
     else if (how === 'stroke' && speed > SLOW) {
       keep('gotchii.stroke', rubbing(speed), RUB);

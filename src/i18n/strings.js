@@ -235,6 +235,11 @@ export const STRINGS = {
     'held.hat': 'the wool hat',
     'object.sock': 'Sock',
     'held.sock': 'the sock',
+    'object.comb': 'Comb',
+    'held.comb': 'the comb',
+    'action.comb.part': 'Comb: parting',
+    'action.comb.spike': 'Comb: spikes',
+    'action.comb.flat': 'Comb: flat',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -468,5 +473,10 @@ export const STRINGS = {
     'held.hat': 'la tuque de laine',
     'object.sock': 'Chaussette',
     'held.sock': 'la chaussette',
+    'object.comb': 'Peigne',
+    'held.comb': 'le peigne',
+    'action.comb.part': 'Peigne : raie',
+    'action.comb.spike': 'Peigne : en pics',
+    'action.comb.flat': 'Peigne : à plat',
   },
 };

@@ -79,6 +79,9 @@ The state of the game itself (Gotchii, the objects, the scene) is in the browser
 
 `launch({ places: true })` puts two places that only the checks have beside the desk, on the bed and on the rug (`scripts/lib/places.js`, in the place of `src/scene/defs/index.js`, dev server only).
 
+`launch({ phone: true })` is a touch screen: no mouse and no hover. Fingers are sent with `Input.dispatchTouchEvent`, as `scripts/check-phone.mjs` does, which goes through the game at
+390x844 and 844x390 and tries the controls alone at six more sizes. **A new control, menu or panel joins its `buried` and `outside` by being in `#hud`**: a finger has to get at it, and all of it has to be on the screen.
+
 A check that waits for silence starts with `footsteps=0`, or a walk may come into it.
 Each `launch` of the harness has its own empty browser storage, so a check inherits nothing from another run; a check that
 wants what was saved reloads its page. The device's clock in the page says 2026-12-23 22:30, local time, when the browser starts
@@ -294,14 +297,14 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `refuse` | `{ id, side, why }`: `busy` (it takes a hand that is not free), `full` (no free place to put it down) | controls |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him; `speed` as given to `applyCare` | gotchii |
-| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7); `{ how: 'dazzle' }`: a flash in his eyes (§9.8); `{ how: 'mist', strength }`: a puff of spray, `{ how: 'blow', strength }`: wind, each frame, `{ how: 'burn' }`: the sun through a glass (§9.9); `{ how: 'freeze' }`, `{ how: 'doze' }`: a hat over his eyes (§9.11) | gotchii |
+| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7); `{ how: 'dazzle' }`: a flash in his eyes (§9.8); `{ how: 'mist', strength }`: a puff of spray, `{ how: 'blow', strength }`: wind, each frame, `{ how: 'burn' }`: the sun through a glass (§9.9); `{ how: 'freeze' }`, `{ how: 'doze' }`: a hat over his eyes, `{ how: 'snag' }`: the comb catches (§9.11) | gotchii |
 | `blow` | `{ id, strength }`: the fan runs, each frame (§9.9) | objects |
 | `scorch` | `{ id, on }`: the glass burns the thing `on`, each frame (§9.9) | objects |
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `spill` | `{ id, count }`: that many pieces are about to fall out of it (§9.10) | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -838,11 +841,12 @@ gotchii.care                      // { hunger, dirt, tangle, fatigue }, live num
 gotchii.wet, gotchii.grossness    // 0..1
 gotchii.ink                       // how much marker is on him, in triangles of his skin (§9.6)
 gotchii.flipped, gotchii.asleep   // asleep: inside-out and settled
-gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush' | 'play' | 'draw' (with colour, from: §9.6) | 'mist' | 'air' (§9.9);
+gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush' | 'play' | 'draw' (with colour, from: §9.6) | 'mist' | 'air' (§9.9) | 'comb' (with style: §9.11);
                                   // speed: the tool's, cm/s, for the `care` event
 gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   // zone: 'skin' | 'hair' | 'mouth'
 gotchii.mouthWorld(target)        // world Vector3
 gotchii.surface(anchor)           // fills an anchor of shape.js with where that spot of him is now, in his frame (§9.11)
+gotchii.hair                      // the style of each blotch: [{ style: 'part' | 'spike' | 'flat' | null, set: 0..1, firm }] (§9.11)
 gotchii.wrapped                   // nothing reaches his skin: under the blanket, or in the sock; `applyCare` returns 0
 gotchii.blind, gotchii.dozing     // a hat is over his eyes; he sleeps under it, right side out (§9.11)
 gotchii.hit({ point, speed, hard, answers })   // a thing hits him, cm/s; hard: from above, or fast; answers: he jerks back at it
@@ -944,7 +948,7 @@ objects.unspawn(id)      // the hands let it go, what sits in it steps out, and 
 ### 9.6 The objects of the rug by the door, and objects that do something by themselves
 
 Their definitions are in `src/objects/floor.js`, one file per object. They are at home at the place `floor` (§10.5). A definition can have
-`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `idle`, `cut`, `action`, `lay`, `save`, `view`, `thing`, `gone`, `prepare`, `used`, `receive`). What
+`behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `idle`, `cut`, `action`, `lay`, `save`, `view`, `thing`, `gone`, `prepare`, `used`, `how`, `receive`). What
 `save()` gives is kept in the thing's saved entry as `own`; an entry without it is as at the start. With `use.own` the tool rules bring it to him, and `held(dt)`
 does the rest; `controls.working(side)` says what the thing in that hand is pressed on, or null.
 
@@ -1164,7 +1168,7 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 - **Back in**: the slot `jar.mouth`, open while the jar stands or is held. **To his mouth**: he eats it, `feed` 0.05, and it is gone until Reset › Scene.
 - Saved: whether the jar lies, who is eaten; for each candy that is out its place and turn. Reset › Scene: the jar at its place, all twelve in it.
 
-### 9.11 What Gotchii wears
+### 9.11 What Gotchii wears, and his hair
 
 At home before the wardrobe mirror (`home: 'mirror'`, §10.4), listed in `src/objects/mirror.js`. What is worn is a guest in a slot of his, and has `worn: true` in its definition:
 it goes along to another place with him, stays on him there, and is home again after that place's "Reset › Scene".
@@ -1192,6 +1196,16 @@ it goes along to another place with him, stays on him there, and is home again a
 - **In both** `gotchii.wrapped` is true, like under the blanket: no care, spray, wind or sun reaches him, and he keeps his warmth. `soothe` is told of warmth and mood.
 - **`gotchii.pocket`**: while he is in the bag, the hot-water bottle goes in upright beside him, its cap over the rim; the cloth goes around it (`lump` of `createWorn`). It warms him as under the blanket.
 - Turning him either way throws it off, and the bottle out of it. Saved: its slot. `arrange` puts the sock on before what goes in it.
+
+**Comb** (`comb`, `src/objects/comb.js`, one hand): 3 x 1 squares. `use: { kind: 'comb', zone: 'hair', rub: true }`, and `how()` gives `applyCare` its `style`. The primary action goes through
+`STYLES` (`part`, `spike`, `flat`; `act` `style`), its button names the one it combs (`action.comb.*`). Saved: the style; Reset › Scene: the parting. Numbers: `CARE.hair`.
+
+- **With more tangle than 0.3 it snags**: every 0.7 s of combing a tug (`felt` `snag`), he jerks and blinks, 0.012 of the tangle comes out, `soothe` is told of a worse mood; no style. So: the brush first.
+- **After that it sets the style** of the blotch under it, all of it in about 1.5 s, with `src/gotchii/hairdo.js`: per blotch `{ style, set, firm }`; `arrange` moves each lock from where it stands by itself to where the
+  style has it, `set` of the way. Another style first takes the old one away. A little tangle goes too.
+- **Damp hair** (the mister; `CARE.wet.eases`) takes it 1.5 times faster, and is `firm`: it holds 30 minutes instead of 8. It goes sooner soaked (5 s), tangled again (60 s), under the brush, and
+  the top of his head goes flat under a hat or the sock: hat hair, at most 0.6 of it.
+- Saved with Gotchii (`hair` in his record, only when there is a style), cleared by Reset › Gotchii.
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -1618,6 +1632,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `magnifier.found`, `magnifier.sizzle`, `gotchii.burn` | `act`; `scorch`; `felt` |
 | `telly.on`, `telly.off`, `telly.start`, `telly.hit`, `telly.back`, `telly.point`, `telly.win`, `telly.lose`, `telly.wait` | `act` of the small TV and its game (§10.5; `src/sound/telly.js`); his win gives `felt` `cheer`, heard as `gotchii.play` |
 | `globe.shake`, `globe.chime` | `act`: while it is shaken; now and then while the snow comes down |
+| `comb.style`; `gotchii.comb`, `gotchii.snag` | `act`; `care` of kind `comb`; `felt` (`src/sound/dressing.js`) |
 | `sock.on`, `sock.tuck`, `sock.off` | `act`: over his head, into it, off (`src/sound/dressing.js`) |
 | `hat.spread`, `hat.on`, `hat.down`, `hat.off`; `gotchii.freeze`, `gotchii.doze` | `grab` in two hands; `act`; `felt` (`src/sound/dressing.js`) |
 
@@ -1659,8 +1674,13 @@ one toggle per ambience (`sound-<id>`), the radio (`sound-radio`) with its stati
 preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `render-menu`: the renderers (`render-classic`, `render-stable`), the five pixel sizes
 (`render-density-1` … `-5`), the forearms (`render-forearms`), and what only the stable renderer has, disabled in the classic one:
 `render-dither`, `render-fine`, `render-texels` (texel shading on everything or nothing). `reset-menu`: `reset-gotchii` and
-`reset-scene`; a choice acts at once and closes it. On a narrow screen the right side of the bar takes two rows, the time stands under them (the other menus open over it), and
-the text of a locked mode goes under all three. In between, the right side wraps when the window is too narrow for one row.
+`reset-scene`; a choice acts at once and closes it. On a narrow screen (up to 720 px) the right side of the bar takes two rows, the time stands under them (the other menus open over it), and
+the text of a locked mode goes under all three; the debug panel ends above the lower row with the action button and the arrows. In between, the right side wraps when the window is too narrow for one row, and the panel starts under
+what the bar takes (`--bar`, its height, kept by `Hud.js`).
+
+**A phone held sideways** (at most 480 px high, at least 640 wide): the bar is one row, 66 px with its margins, of icons without words (each menu says in its first line what is chosen), so that the lamp, the calendar and the
+radio show and can be touched. The sound and rendering menus have two columns, the action button stands at the lower right, beside the arrow, and the debug panel leaves that row free. Everywhere, a menu is at most as high as what is left under
+its button, and scrolls (`--from`, its top, written when it opens and when the window changes).
 
 ```js
 hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('place' | 'time' | 'sound' | 'skin' | 'render' | 'reset' | null), hud.refresh()
@@ -1688,10 +1708,11 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-bed.mjs` | objects | the objects of the bed on Gotchii and with each other, at their place (§9.7) |
 | `scripts/check-bedplace.mjs`, `scripts/lib/seen.mjs` | scene | the place `bed`: surface, layout, looks, how it reads at every pixel size by night and day, a later object (§10.3); what of the room a view meets |
 | `src/objects/window.js`, `mister.js`, `handfan.js`, `magnifier.js` with `lensView.js`, `globe.js`, `specks.js`, `src/sound/windowsill.js`, `scripts/check-window.mjs` | objects | the objects of the windowsill, their sounds and their check (§9.9); `specks.js`: spray and smoke in the air, drops on things |
+| `scripts/check-phone.mjs` | hud | everything a finger does, on a phone upright and sideways; the controls at eight sizes (§2) |
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
 | `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
 | `src/objects/mirror.js`, `camera.js`, `photo.js`, `sheet.js`, `src/render/snapshot.js`, `scripts/check-camera.mjs` | objects2 | the instant camera and its photos (§9.8); `sheet.js`: a flat thing to draw on |
-| `src/objects/hat.js`, `sock.js`, `worn.js`, `src/gotchii/dress.js`, `src/sound/dressing.js`, `scripts/check-dress.mjs` | objects | what he wears and is groomed with, before the mirror (§9.11) |
+| `src/objects/hat.js`, `sock.js`, `worn.js`, `comb.js`, `src/gotchii/dress.js`, `hairdo.js`, `src/sound/dressing.js`, `scripts/check-dress.mjs` | objects | what he wears and is groomed with, before the mirror (§9.11) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |

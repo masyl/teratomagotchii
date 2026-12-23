@@ -2420,6 +2420,36 @@ for (const size of [[1280, 800], [390, 844]]) {
       });
       assert.deepEqual(t, [null, 'gotchii.bag', null, []]);
     });
+
+    await check(`92 the comb: it snags before the brush, sets the style of the button after it, and the style is kept over a reload${tag}`, async () => {
+      await p.game((game) => {
+        play.fresh('right', { tangle: 0.8 });
+        play.tap('comb');
+        window.combs = (seconds) => {
+          const { debug, time, gotchii } = game;
+          const { x, y, z } = gotchii.center();
+          const at = (s) => debug.screenOf([x - 2 + 1.3 * Math.sin(s * 14), y + 6.6, z + 2]);
+          debug.moveTo([x - 2, y + 6.6, z + 2]);
+          time.advance(0.6);
+          debug.pointer('down', at(0).x, at(0).y);
+          for (let s = 0; s < seconds; s += 1 / 60) (debug.pointer('move', at(s).x, at(s).y), time.advance(1 / 60));
+          debug.pointer('up', at(seconds).x, at(seconds).y);
+          time.advance(0.2);
+        };
+        combs(2);
+      });
+      assert.equal(await p.game((game) => game.gotchii.hair[0].style), null);
+      await p.page.click(ui('action'));
+      await p.game((game) => (game.gotchii.setCare({ tangle: 0.1 }), combs(3), game.store.save()));
+      assert.equal(await p.game((game) => game.gotchii.hair[0].style), 'spike');
+      await p.shot(`play-comb${tag ? '-390x844' : ''}`);
+      await p.page.reload();
+      await p.page.waitForFunction(() => window.__game?.ready);
+      await p.game((game) => game.ready.then(() => null));
+      await p.game(install);
+      assert.deepEqual(await p.game((game) => [game.gotchii.hair[0].style, game.debug.errors]), ['spike', []]);
+      await p.game((game) => (game.controls.drop('all'), game.reset.scene(), game.gotchii.reset(), game.time.advance(1)));
+    });
   } finally {
     await p.close();
   }
@@ -2492,6 +2522,33 @@ for (const size of [[1280, 800], [390, 844]]) {
         return [...out, game.room.telly.on, game.debug.errors];
       });
       assert.deepEqual(after, [true, false, []]);
+    });
+  } finally {
+    await p.close();
+  }
+}
+
+// The controls at the size of each screen, the phone held sideways too (check-phone goes through all of it, with fingers).
+for (const size of [[1280, 800], [390, 844], [844, 390]]) {
+  const p = await launch({ size, phone: size[0] < 900, query: 'mode=right&lang=fr' });
+  try {
+    await check(`90 the longest menus fit, the debug panel closes, and what is held has its button (${size.join('x')})`, async () => {
+      await p.game((game) => game.time.advance(1));
+      const fits = (name) => p.game((_, name) => ((r) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight)(document.querySelector(`[data-ui="${name}"]`).getBoundingClientRect()), name);
+      for (const menu of ['sound', 'render', 'time']) {
+        await p.page.click(ui(menu));
+        assert(await fits(`${menu}-menu`), `${menu} is on the screen`);
+        await p.page.click(ui(menu));
+      }
+      await p.game(install);
+      await p.game(() => play.tap('jar'));
+      assert.equal(await p.game((game) => game.state().controls.holding.right), 'jar');
+      await p.game((game) => game.hud.setDebug(true));
+      await p.shot(`play-phone-${size.join('x')}`);
+      await p.page.click(ui('debug-close'));
+      await p.page.click(ui('action'));
+      await p.game((game) => game.time.advance(0.5));
+      assert.equal(await p.game((game) => game.state().controls.holding.right), null, 'the button let the jar fall');
     });
   } finally {
     await p.close();

@@ -80,6 +80,8 @@ export function createGotchii(game) {
   let pressing = 0;
   let squeeze = 0;
   let gasp = 0;
+  /** When the comb may catch in his hair again. */
+  let snagAt = 0;
   let dazzled = 0; // by a flash
   let chewing = 0; // seconds left
   let spread = 1;
@@ -140,6 +142,7 @@ export function createGotchii(game) {
       const change = !flipped ? CARE.rise[name] : name === 'fatigue' ? -recovery * Math.max(comfort.rest, dress.rest) : CARE.rise[name] * riseFactor;
       care[name] = clamp(care[name] + change * dt);
     }
+    hair.hairdo.age(dt, { tangle: care.tangle, wet });
   }
   const dry = (dt) => (wet = clamp(wet - CARE.wet.drying * dt));
 
@@ -333,6 +336,10 @@ export function createGotchii(game) {
     },
     /** Fills an anchor (shape.js) with where that spot of him is now, in his frame: for what is fitted to him. */
     surface: (anchor) => shape.surface(anchor),
+    /** The style of each blotch of his hair: [{ style: 'part' | 'spike' | 'flat' | null, set: 0..1, firm }]. */
+    get hair() {
+      return hair.hairdo.state.map((it) => ({ ...it }));
+    },
     /** He sees nothing, with a hat over his eyes; and after a while of that he sleeps, right side out. */
     get blind() {
       return dress.blind;
@@ -520,7 +527,7 @@ export function createGotchii(game) {
       return { point: surface, normal, zone, depth };
     },
 
-    applyCare({ kind, amount, point, tool, speed, colour, from }) {
+    applyCare({ kind, amount, point, tool, speed, colour, from, style }) {
       const rule = CARE.kinds[kind];
       if (!rule) throw new Error(`applyCare: unknown kind "${kind}"`);
       // Nothing reaches him through what covers him.
@@ -534,6 +541,8 @@ export function createGotchii(game) {
         body.ink.wash(dirAt(point), amount);
         amount += inked - inkDirt();
       }
+      if (kind === 'comb') amount = combed(point, style, amount);
+      if (kind === 'brush' && point) hair.hairdo.loosen((amount / 0.25) * CARE.hair.brush, dirAt(point));
       const room = { ...care, wet, dirt: Math.max(0, care.dirt - inkDirt()) };
       if (kind === 'brush' && wet > CARE.wet.eases.from && wet < CARE.wet.eases.to) amount *= CARE.wet.eases.times;
       const applied = rule.raises ? clamp((rule.most ?? 1) - (rule.raises === 'wet' ? wet : care[rule.raises]), 0, amount) : Math.min(amount, room[rule.lowers]);
@@ -584,6 +593,7 @@ export function createGotchii(game) {
       if (held()) game.controls?.drop('all', { force: true });
       gotchii.setCare({ ...Object.fromEntries(STATES.map((name) => [name, 0])), wet: 0 });
       body.ink.clear();
+      hair.hairdo.clear();
       comfort.setHeat(0);
       // In the middle of turning inside-out he cannot turn back: he is right side out at once.
       if (!gotchii.flip(false) && flipped) {
@@ -877,6 +887,7 @@ export function createGotchii(game) {
     pressedNow = false;
 
     comfort.update(dt, gotchii.soothe);
+    if (dress.hat > 0.5 || dress.sock > 0.5) hair.hairdo.press(dt);
     dress.update(dt, { soothe: gotchii.soothe, say: dressed });
     body.glow.update(dt);
     const { lean: onIt, shrugs } = CARE.comfort.rabbit;
@@ -927,6 +938,29 @@ export function createGotchii(game) {
     shape.update(dt, resting);
 
     if (time > gazeAt) lookSomewhere();
+  }
+
+  /** The comb in his hair at `point` for as long as `amount` seconds: it snags, or it sets the style. → how much tangle comes out */
+  function combed(point, style, amount) {
+    const { snags, every, tug, kick, snagged, lowers, soothes, sets } = CARE.hair;
+    if (care.tangle <= snags) {
+      const { from, to, times } = CARE.wet.eases;
+      const damp = wet > from && wet < to;
+      hair.hairdo.comb(dirAt(point), style, amount * sets * (damp ? times : 1), damp);
+      for (const [state, rate] of Object.entries(soothes)) gotchii.soothe({ state, amount: rate * amount, by: 'comb' });
+      return amount * lowers;
+    }
+    if (time < snagAt) return 0;
+    snagAt = time + every;
+    dirAt(point);
+    shape.tall.v += kick;
+    swayGoal.x += dir.x * kick;
+    swayGoal.z += dir.z * kick;
+    startBlink(0);
+    startBlink(1, 0.06);
+    for (const [state, by] of Object.entries(snagged)) gotchii.soothe({ state, amount: by, by: 'comb' });
+    events.emit('felt', { how: 'snag' });
+    return tug;
   }
 
   /** The moments of a hat over his eyes: he freezes, falls asleep; and it is light again. */
@@ -1034,13 +1068,14 @@ export function createGotchii(game) {
       // Never moved: his place may be another one on another screen.
       const { x, z } = held() || it.slot ? object.position : it.spot;
       const spot = held() || it.slot || moved ? [x, z] : null;
-      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }) };
+      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }), ...(hair.hairdo.save() && { hair: hair.hairdo.save() }) };
     },
     load(data) {
       const states = Object.fromEntries(STATES.map((name) => [name, data.care[name]]));
       if (![...Object.values(states), data.wet, ...(data.spot ?? [0, 0])].every(Number.isFinite)) throw new Error('not numbers');
       gotchii.setCare({ ...states, wet: data.wet });
       body.ink.load(data.ink);
+      hair.hairdo.load(data.hair);
       comfort.setHeat(Number.isFinite(data.heat) ? clamp(data.heat) : 0);
       flipped = !!data.flipped;
       settled = data.asleep ? CARE.insideOut.settle : 0;
