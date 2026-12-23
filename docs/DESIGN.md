@@ -785,3 +785,39 @@ Decisions taken (all provisional):
 2. **Gotchii really plays**: what counts is when he hits his controller. He is given a little more time than the player, because he does not look at the screen. He wins now and then.
 3. **When he wins he bobs up and babbles; when he loses he sags.** Nothing else depends on it.
 4. **The TV is off at first**, and "Reset › Scene" puts it out. It keeps burning when one goes elsewhere.
+
+## 33. The wool hat, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> A toque. Two hands put it on him properly.
+>
+> On properly, he is warm and proud. Pulled down over his eyes he freezes, then falls asleep.
+
+Decisions taken (all provisional):
+
+1. **The number of hands decides, not where one points.** Two hands put it on right; one hand can only pull it down over his eyes.
+2. **Proud is a posture**: he sits a little taller and calmer. No expression says so (section 1: every reaction can also be only a reflex).
+3. **He freezes for 3.5 seconds**, breath held, then he sleeps. He rests half as fast as inside-out, so inside-out stays the better rest.
+4. **A poke wakes him**, and then he freezes again.
+5. **His mouth stays free** under it, so he can be fed blind.
+6. **He keeps it on** when we go to another place. Turning inside-out throws it off.
+7. **One size of hat, one colour**: brick red with a cream band and a bobble.
+
+## 34. The sock, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> A sleeping bag, a costume, or a puppet on the other hand.
+>
+> He fits inside: a sleeping bag for the inside-out rest, or a costume with his eyes out of the hole in the toe.
+
+Decisions taken (all provisional):
+
+1. **Which way he is turned decides**: right side out it is a costume, inside-out a sleeping bag. There is nothing to choose.
+2. **The hole is there from the start**, and large enough for both eyes. His mouth is covered: he cannot be fed or washed in it.
+3. **The sleeping bag rests him 1.5 times as fast**, a little less than the blanket.
+4. **The hot-water bottle goes in with him**, only into the sleeping bag; its cap looks out.
+5. **Hat and sock go together** as a costume. For now a photo of it is a photo like any other.
+6. **Turning him throws it off.**
+7. **The puppet is not in this release**: it comes with 4.3, as planned.

@@ -11,6 +11,24 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: he looks at his controller or at you, not at the screen. On a phone your left hand covers part of Gotchii while you play, and the TV stands at the right edge of the picture. The game has no
 levels and keeps no record. Nobody has heard its sounds, and nobody has played it with real fingers: how hard it is was only tried by a program. Checked in a desktop Chrome at desktop and phone sizes.
+## 2026-12-23 · The sock
+
+- A big striped sock with a hole in its toe lies before the wardrobe mirror. Press with it on Gotchii: it is a costume, and his eyes come out of the hole.
+- Turn him inside-out first and it is a sleeping bag: he rests one and a half times as fast in it.
+- The hot-water bottle goes into the sleeping bag beside him and keeps him warm. Carry it over from the bed.
+- The wool hat goes on top of the sock: a full outfit, for a photo.
+- Take it by the cuff to pull it off. While he is in it he cannot be washed, brushed or fed. Turning him throws it off; "Reset › Scene" takes it home.
+
+Known rough edges: the sock is much bigger on him than on the table. The puppet comes later. His mood and his warmth as a state do not exist yet. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
+
+## 2026-12-23 · The wool hat
+
+- A wool toque with a bobble lies before the wardrobe mirror. Take it with both hands and press on Gotchii: it goes on properly, and he sits a little taller and calmer. You see it from behind in the mirror.
+- With one hand you can only pull it down over his eyes. He freezes and holds his breath; after a few seconds he falls asleep, and he rests. Poke him and he freezes again.
+- Take it off slowly, or whisk it off and he starts.
+- He keeps it on when you go to another place, and when you come back another day. Turning him inside-out throws it off. "Reset › Scene" takes it home.
+
+Known rough edges: it is one shape for all heads and does not slide when he is shaken. His hair vanishes under it and is unchanged afterwards. Warmth and mood do not exist yet, so they wait. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
 
 ## 2026-12-23 · The rug by the door
 

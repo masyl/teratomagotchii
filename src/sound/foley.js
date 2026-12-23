@@ -41,7 +41,7 @@ export function createFoley(game, play) {
   const going = new Map();
 
   /** How he sounds now: rougher when he is neglected, muffled when his mouth is inside. */
-  const voice = () => ({ rough: game.gotchii?.grossness ?? 0, muffled: !!(game.gotchii?.flipped || game.gotchii?.hidden) });
+  const voice = () => ({ rough: game.gotchii?.grossness ?? 0, muffled: !!(game.gotchii?.flipped || game.gotchii?.wrapped) });
   const say = (name, params) => play(name, { ...voice(), ...params });
   /** Things of one kind sound the same (`def.sounds`). */
   const kind = (id) => game.interactables.get(id)?.def?.sounds ?? id;
@@ -91,7 +91,7 @@ export function createFoley(game, play) {
       say('gotchii.squash');
     } else if (how === 'spring') say('gotchii.spring', { strength });
     else if (how === 'warm') keep('gotchii.coo', {}, COO * 2);
-    else if (how === 'startle' || how === 'sulk') say(`gotchii.${how}`);
+    else if (['startle', 'sulk', 'freeze', 'doze'].includes(how)) say(`gotchii.${how}`);
     else if (how === 'play') keep('gotchii.play', { strength }, PLAY);
     else if (how === 'stroke' && speed > SLOW) {
       keep('gotchii.stroke', rubbing(speed), RUB);
