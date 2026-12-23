@@ -207,7 +207,7 @@ nothing else.
 - A thing found by a rule and used again in its `then` (`Something` does not carry over).
 - Any story: the repository holds one small example, `src/story/stories/example.story`.
 
-## 8. The stage, the plays and the day (words settled with the owner, nothing built)
+## 8. The stage, the stories and the day (words settled with the owner, nothing built)
 
 Spoken with the owner on 2026-12-23. He asked for words from the theatre and from books for what an
 author writes, "closer to home and more relatable to non technical people", and for words from
@@ -220,24 +220,24 @@ The code keeps its own names; these are the words of the language and of what an
 | --- | --- | --- |
 | **Set** | a furnished space: the bedroom; later others, such as a doctor's office. What is in it stays as it was left: "if you go in one corner of the room momentarily to go fetch another object and you come back, where the objects are [...] is part of a consistent world state" | the one room |
 | **Set change** | going to another set: no 3D transition, and the two need not fit together | not built |
-| **Spot** | a place within a set where the camera settles and a whole play can be played: the table, the bed, under the bed, the mini fridge, the bathroom, a wall (the window, the door, the calendar). A spot is found as it was last left, except for what a story adds or takes away | a place, a scene |
+| **Spot** | a place within a set where the camera settles and a whole story can be played: the table, the bed, under the bed, the mini fridge, the bathroom, a wall (the window, the door, the calendar). A spot is found as it was last left, except for what a story adds or takes away | a place, a scene |
 | **Mark** | where a prop or Gotchii can rest on a spot: the table top; the windowsill once the window is open | the grid, the slots |
-| **Close-up** | one prop from close by, over the spot: a moment in a play, not a place for one | a close-up |
+| **Close-up** | one prop from close by, over the spot: a moment in a story, not a place for one | a close-up |
 | **Prop**, **Cast** | the objects; Toma, Gotchii and those never seen | objects |
 
-**The plays**
+**The stories**
 
 | Word | What it is |
 | --- | --- |
-| **Play** | a self-contained story that can take the stage |
+| **Story** | a self-contained story that can take the stage; an episode, a short or a filler. (First called a play; the owner chose story.) |
 | **Line**, **Aside** | what Toma can say; Toma talking to himself (part 4b) |
 | **Cue** | a rule: when this, then that |
-| **Beat** | one thing a play needs to happen, shown to the player as a checkbox with a few words |
-| **Resolution** | every beat has happened. The play says so itself, as conditions on the world |
-| **Script**, **Sheet** | the text of a play; a layer: sheets laid one over the other (a page is a day of the journal) |
+| **Beat** | one thing a story needs to happen, shown to the player as a checkbox with a few words |
+| **Resolution** | every beat has happened. The story says so itself, as conditions on the world |
+| **Script**, **Sheet** | the text of a story; a layer: sheets laid one over the other (a page is a day of the journal) |
 
 ```
-Plan The Week is a Play.
+Plan The Week is a Story.
 
 Week Is Planned
     is a Beat of Plan The Week,
@@ -253,15 +253,15 @@ Week Is Planned
 | **Schedule** | the slots of a day and what fills them. The day's shape is the same all year |
 | **Season** | what is scheduled through the year |
 | **Series**, **Episode** | the main storyline; one instalment of it, released weekly, for every player |
-| **Short**, **Special** | a play outside the series, always around or offered according to what the player has (a radio on the desk opens the shorts that need it); a special is a short of a time of year |
-| **Act** | the playing of one slot, from its beginning to its end: the day in five acts. Chosen by the owner "because it has a beginning and an end. And it's seen as a short moment". (The parts of a longer play would be scenes.) |
-| **Intermission** | the time with no act to play: everything can be handled, no play starts, some props are not there and the story does not move |
-| **Epilogue** | after the resolution, before the player ends the act: no other play starts; he may stay, play with what the spot holds, and write in the journal |
+| **Short**, **Special** | a story outside the series, always around or offered according to what the player has (a radio on the desk opens the shorts that need it); a special is a short of a time of year |
+| **Act** | the playing of one slot, from its beginning to its end: the day in five acts. Chosen by the owner "because it has a beginning and an end. And it's seen as a short moment". (The parts of a longer story would be scenes.) |
+| **Intermission** | the time with no act to play: everything can be handled, no story starts, some props are not there and the story does not move |
+| **Epilogue** | after the resolution, before the player ends the act: no other story starts; he may stay, play with what the spot holds, and write in the journal |
 
 **An act, from its beginning to its end**
 
-1. It begins: the plays that can start are offered through Toma's aside.
-2. One play takes the stage. Its beats show.
+1. It begins: the stories that can start are offered through Toma's aside.
+2. One story takes the stage. Its beats show.
 3. It is resolved: a clear confirmation, then the epilogue.
 4. The player ends the act, by an act of his own; time moves to the next slot.
 
@@ -280,7 +280,7 @@ The owner's words:
 > you cannot throw away seven things if they don't fit in the garbage can. So you have to wait for
 > the next session or the next day so that the garbage can gets emptied by maybe your parent
 
-- A prop a play brings may leave with it, stay as a possession, or stay spent: the play says which.
+- A prop a story brings may leave with it, stay as a possession, or stay spent: the story says which.
 - A possession has a home in the set (a shelf, a drawer). The game counts the room that is left, and a
   story can ask for it: `when { Shelf has Room at least 1. }`
 - Throwing away is how room is made. The garbage can holds only so much, and is emptied between
@@ -321,10 +321,10 @@ The owner's words:
 
 - Toma keeps journals, as people with health troubles do (a mood journal, a health journal). Writing in
   them is optional, always open, and bound to the day: a page a day, and the earlier pages to leaf through.
-- An entry is chosen, not typed: the play that was resolved offers a few ways to put it, each saying how
+- An entry is chosen, not typed: the story that was resolved offers a few ways to put it, each saying how
   the player lived it. Small drawings can be added. One click fills the page for who does not care to.
 - What is written is remembered. An entry is a rule like a line, written instead of said, and what its
-  `then` says stays: a later play can begin or end another way for it, and the schedule can choose by it
+  `then` says stays: a later story can begin or end another way for it, and the schedule can choose by it
   (five gloomy days: something light, not a drama).
 
 ```
@@ -364,8 +364,8 @@ The owner's words, on the meaning of the game and not its mechanics:
 So the journal has two readers: the story, and the player himself. What follows from it, noted by
 the session and not yet decided by the owner:
 
-- The entries on offer must be able to hold a real mood, not only Toma's view of a play: a mood page
-  that is the same every day, beside the entries a play brings.
+- The entries on offer must be able to hold a real mood, not only Toma's view of a story: a mood page
+  that is the same every day, beside the entries a story brings.
 - What a player writes there may be true of him. It stays on his device like the rest of the saved
   game, and nothing sends it anywhere.
 - The story may read the journal, and must never judge it: no entry is a wrong answer.
@@ -393,8 +393,8 @@ it. The owner's answer:
 
 - A day that was not played is played without the player: its journal page is filled in, plainly, and
   what the series gives everybody (the phone) is his.
-- So every play of the series needs to say what it leaves when it goes by unplayed: the plain entry,
-  and the facts that stay. Noted by the session, not decided: one entry of the play marked as the
+- So every story of the series needs to say what it leaves when it goes by unplayed: the plain entry,
+  and the facts that stay. Noted by the session, not decided: one entry of the story marked as the
   plain one, which is also what the one-click journal writes.
 
 **Not a commitment device**
@@ -422,7 +422,7 @@ today for who shows up.
 
 Noted by the session, not decided by the owner:
 
-- If the entries a play offers carry a tone, choosing the one in keeping with the last pages is a
+- If the entries a story offers carry a tone, choosing the one in keeping with the last pages is a
   small sum the game can do by itself on the device, and the journal need not leave it. Entries
   written anew for one player would need a service, and would send his journal to it.
 
@@ -466,10 +466,10 @@ Got The Phone is Autoplayed.
 
 **What is on offer when an act begins** (decided by the owner)
 
-The schedule narrows, the player chooses. Of all the plays that could start, only a few are offered,
+The schedule narrows, the player chooses. Of all the stories that could start, only a few are offered,
 as lines in Toma's aside:
 
-> even if the game logic would have access to a menu of maybe 30 different [plays] to make available,
+> even if the game logic would have access to a menu of maybe 30 different [stories] to make available,
 > they will not all be available. That would require some endless lists of dialogues to choose from,
 > which is not very fun.
 
@@ -479,7 +479,7 @@ as lines in Toma's aside:
 
 > some stories could pop up more often if Gotchii has been sick a lot in the last week.
 
-So a play has a weight, and cues may change it by the state of the game: the mood the journal shows,
+So a story has a weight, and cues may change it by the state of the game: the mood the journal shows,
 Gotchii's health of late. The schedule draws the few on offer by weight, with some chance in it.
 How it would be written (the session's sketch):
 
@@ -577,10 +577,10 @@ The Squirrels
 > license to write stories that are maybe more off the wall, for the player. And not impact the more
 > serious or pragmatic storyline of the whole game.
 
-How the language already holds it (the session's note): the layers. A play that is a dream, or
+How the language already holds it (the session's note): the layers. A story that is a dream, or
 imagined, is played on a sheet of its own, laid over the world while it lasts. On it anything may be
-so: a prop that does not exist, Gotchii speaking, a set that is nowhere. When the play ends the sheet
-is taken away and the world under it is as it was. What stays is only what the play says Toma keeps:
+so: a prop that does not exist, Gotchii speaking, a set that is nowhere. When the story ends the sheet
+is taken away and the world under it is as it was. What stays is only what the story says Toma keeps:
 the journal entry, marked, and that he dreamt or imagined it.
 
 Decided by the owner: no ambiguity in the journal. What was a dream or a psychotic episode is shown
@@ -637,10 +637,10 @@ A dream and a hallucination do not announce themselves. The player can find out:
 > the game state where the game itself knows that the player knows that it's a dream, and it can
 > react to it.
 
-- The totem is a prop of Toma's, chosen in a play of the series, around his first hallucination.
+- The totem is a prop of Toma's, chosen in a story of the series, around his first hallucination.
 - Looking at it tells the truth, always: it behaves one way in the real world and another in a dream
-  or a hallucination. The code answers, from the sheet the play is on; no story can make it lie.
-- Having looked, Toma knows, and that is a fact a cue can read. A play may go another way from there.
+  or a hallucination. The code answers, from the sheet the story is on; no story can make it lie.
+- Having looked, Toma knows, and that is a fact a cue can read. A story may go another way from there.
 
 ```
 The Marble is the Totem of Toma.
@@ -657,8 +657,8 @@ The Men Leave
 What knowing allows (decided by the owner):
 
 - It is the player's choice: to leave the dream or the hallucination, or to stay in it.
-- The story writer may vary the play by whether the player knows. Going to see the totem can change
-  what happens in a dream or a hallucination; in a real play it changes nothing, it only answers.
+- The story writer may vary the story by whether the player knows. Going to see the totem can change
+  what happens in a dream or a hallucination; in a real story it changes nothing, it only answers.
 
-Both are within what the language already does: leaving is a line the play offers once
-`Toma knows it is not Real`, and so is every other turn the play takes from there.
+Both are within what the language already does: leaving is a line the story offers once
+`Toma knows it is not Real`, and so is every other turn the story takes from there.
