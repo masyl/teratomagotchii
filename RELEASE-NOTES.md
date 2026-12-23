@@ -7,6 +7,16 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Nothing changes in the game. For whoever works on it: `bun run check:all` runs every check one after another and prints a table.
 
 Known rough edges: it takes about twenty minutes, longer while the machine is busy.
+## 2026-12-23 · The windowsill and the weather
+
+- The sill of the window is the third place: choose "Windowsill" with the little house in the bar, or press G. Gotchii comes along. Behind him are the roofs across the street, and the sky of the hour.
+- The plant mister and the hand fan now live there. They are no longer tried on the desk; if you had put one there, it is on the sill now. A geranium and the stone of an avocado stand there too.
+- The weather outside is the one you hear. Switch on "Rain", "Storm" or "Birds chirping" in the sound menu: it rains behind the panes and runs down the glass, the sky goes grey, and the room gets darker, at the desk and on the bed too. In a storm there is lightning far away.
+- With the birds, by day, three of them sit on the wire across the street. They turn about, fly off and come back.
+- Look to the sides: the bed on the left, the desk on the right.
+
+Known rough edges: the glass cannot be touched or fogged, and the plants need nothing yet. The lightning does not go with the thunder. The fan has nothing light to blow away on the sill: the paper, the photos and the ball are still on the desk. The sponge and the brush are at the desk, so the mister cannot wet the sponge any more; Gotchii stays damp on his way to the brush. Gotchii does not notice the weather or the birds. On a phone the fan stands right before the flower pot. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nobody has listened to the sounds next to the picture.
+
 ## 2026-12-23 · The bed
 
 - Toma's bed is the second place. The button with the little house is now in the bar, beside the time: choose "Bed" or "Desk" there, or press G. Gotchii comes along.

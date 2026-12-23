@@ -80,7 +80,7 @@ scale (weigh him), hair dryer, phone (messages from the cast).
 
 **Trying them before their place exists.** `?spawn=<ids>` in the address, or the list "Objects to try" in the debug panel, puts
 an object on the desk (ARCHITECTURE §9.5). Once its place is built it is there by itself, and no longer on this list: so the blanket, the pillow, the hot-water bottle, the
-plush rabbit, the music box and the flashlight, which are on the bed (their warmth and mood change nothing yet). The ids:
+plush rabbit, the music box and the flashlight, which are on the bed, and the plant mister and the hand fan, on the windowsill (their warmth and mood change nothing yet). The ids:
 
 | Object | id | Built |
 | --- | --- | --- |
@@ -90,8 +90,6 @@ plush rabbit, the music box and the flashlight, which are on the bed (their warm
 | Game controller | `controller` | 2026-12-23 |
 | Gotchii’s controller | `controller-2` | 2026-12-23, without the console and the TV |
 | Instant camera, with its photos | `camera` | 2026-12-23, without the mirror to stick them on |
-| Plant mister | `mister` | 2026-12-23, without the plant and the window; warmth and mood change nothing yet |
-| Hand fan | `handfan` | 2026-12-23, with the mister and with what is light (paper, photos, ball); its warmth changes nothing yet |
 
 ## 5. Interactions
 
@@ -203,10 +201,10 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 3.0 | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | (2026-12-23, on the desk: the plant mister, the hand fan) Fogging the glass, cooling and drying, the plant to keep alive |
+| 3.0 (released 2026-12-23) | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | Cooling and drying. Still to come: fogging the glass, the plant to keep alive |
 | 3.1 | Magnifying glass | Looking closely; the sun spot on clear days |
 | 3.2 | Snow globe | Calm; shaking with two hands |
-| 3.3 | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
+| 3.3 (2026-12-23: birds on the wire across the street) | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |
 
 ### Stage 4: the wardrobe mirror
 
