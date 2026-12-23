@@ -1413,6 +1413,7 @@ Seen from the room, over the board to the panes and the roofs across the street.
 - **The surface is the board**, at y 10 of the plan, turned by 90°: its −Z goes out of the window. The origin stands before the pane on the side of the desk, so the post between the panes is not behind Gotchii. 15 × 7 squares; the last
   row ends 4 cm before the front edge. `room/sillPlan.js` holds the numbers that the model and the place share.
 - **What always stands there**: a geranium and the stone of an avocado in a glass, `surface.props`. They are scenery: the spray and the wind do nothing to them.
+- **Its objects** (§9.9) each have a spot in `spawns`. On an upright screen the mister and the fan stand on the left: they are held some 10 cm to the right of the pointer, and taken at the right edge they would be out of the picture.
 - **The board is blue-grey**, darker than the frames: the pale fan and mister, and Gotchii, stand out on it at noon.
 - **Its looks**: `left` the bed, `right` the desk with its lamp and the shelf.
 - **Light**: the room's own and the weather (§10.1). At night the bulb behind the player lights him from the front; by day the window lights him from behind.
