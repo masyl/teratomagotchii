@@ -2324,7 +2324,7 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, ['gotchii.cover', 'rabbit', 'dog', 'left', null, []]);
   });
 
-  await check(`103 the pillow stood up beside him with the button: he leans on it, and Reset lays it flat${tag}`, async () => {
+  await check(`103 the pillow stood up beside him with the button: he leans on it; the blanket over both is a fort; Reset lays it flat${tag}`, async () => {
     await g(async (game) => {
       play.fresh('both');
       await play.go('bed');
@@ -2342,15 +2342,22 @@ async function suite(h, size, narrow) {
       return [game.gotchii.wall, game.controls.state().holding.left];
     });
     await h.shot(`integration-103${tag.replace(/\W+/g, '-')}`);
+    const fort = await g((game) => {
+      play.tap('blanket');
+      play.tap('gotchii');
+      game.time.advance(1.5);
+      return [game.gotchii.fort?.lies, game.gotchii.hidden];
+    });
+    await h.shot(`integration-103-fort${tag.replace(/\W+/g, '-')}`);
     const after = await g(async (game) => {
       game.reset.scene();
       game.time.advance(1);
-      const flat = game.gotchii.wall;
+      const flat = [game.gotchii.wall, game.gotchii.fort];
       await play.go('desk');
       play.fresh('right');
-      return [flat, game.debug.errors];
+      return [...flat, game.debug.errors];
     });
-    assert.deepEqual([...s, ...after], ['behind', null, null, []]);
+    assert.deepEqual([...s, ...fort, ...after], ['behind', null, true, true, null, null, []]);
   });
 }
 

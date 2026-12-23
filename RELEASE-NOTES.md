@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The fort
+
+- Stand the pillow up beside or behind Gotchii, then lay the blanket over him with both hands: it goes over both and makes a fort. He rests in it as fast as in the nest.
+- The flashlight glows through it, and the shadow puppets work on it.
+- The blanket comes off first, then the pillow can be taken.
+
+Known rough edges: in the classic renderer small patches of the dark checks turn navy blue at night. When the pillow is stood against him while he is already covered, the blanket is over both at once, without a movement. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not on a real phone.
+
 ## 2026-12-23 · The pillow as a wall
 
 - Take the pillow and press the button "Stand it up": it stands on its long edge. Put it down beside or behind Gotchii and he leans on it and settles. "Lay it flat" makes it a seat again.

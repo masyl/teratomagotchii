@@ -53,7 +53,7 @@ export function createComfort(game) {
     const lies = Math.abs(Math.sin(wall.yaw)) < 0.5; // along x: behind or before him
     const [far, off] = lies ? [dz, dx] : [dx, dz];
     if (Math.abs(far) > near || Math.abs(off) > aside) return;
-    comfort.wall = { x: lies ? 0 : Math.sign(far), z: lies ? Math.sign(far) : 0, side: lies ? (far < 0 ? 'behind' : 'before') : far < 0 ? 'left' : 'right' };
+    comfort.wall = { x: lies ? 0 : Math.sign(far), z: lies ? Math.sign(far) : 0, at: { x: dx, z: dz, lies }, side: lies ? (far < 0 ? 'behind' : 'before') : far < 0 ? 'left' : 'right' };
     for (const [state, rate] of Object.entries(soothes)) soothe({ state, amount: rate * dt, by: 'pillow' });
   }
 
@@ -95,10 +95,14 @@ export function createComfort(game) {
     get nested() {
       return comfort.hidden && comfort.seated;
     },
+    /** Under the blanket, that is over the pillow against him too: where that stands from him, { x, z, lies }, or null. */
+    get fort() {
+      return comfort.hidden && comfort.wall ? comfort.wall.at : null;
+    },
     /** Multiplies how fast fatigue falls while he is inside-out. */
     get rest() {
       const { covered, nest } = CARE.comfort.rest;
-      return comfort.nested ? nest : comfort.hidden ? covered : 1;
+      return comfort.nested || comfort.fort ? nest : comfort.hidden ? covered : 1;
     },
     /** Seconds that he has been too warm. */
     hot: 0,

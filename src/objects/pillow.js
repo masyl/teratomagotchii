@@ -108,6 +108,8 @@ function behave(game, it) {
       footprint: LIES,
       slots: { seat: { open: () => !up }, under: { open: () => !up } },
       pickCenter: (target) => it.object3D.getWorldPosition(target).setY(it.object3D.position.y + TALLER * raised),
+      /** Under the blanket of a fort nobody finds it. */
+      meets: () => !game.gotchii?.fort,
       /** It stands somewhere, or is about to: { x, z, yaw }, or null (src/gotchii/comfort.js). */
       wall: () => (up && !it.heldBy.length && !it.falling ? it.spot : null),
     },

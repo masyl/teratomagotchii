@@ -1030,6 +1030,8 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
   `gotchii.wall` is `'left'`, `'right'`, `'behind'` or `'before'`, else null: he leans on it, settles to 0.5, `soothe` is told of the mood, and `mist`, `blow` and `shine` from that side do not reach him
   (`comfort.shields(from)`). The ball bounces off it. Saved: `{ up }`; `pillow=up` in the address; Reset › Scene lays it flat.
 - **Nest**: the blanket over him on the pillow (`gotchii.nested`): its rim is rolled up, `rest` is 2.2.
+- **Fort**: the blanket over him while the pillow stands against him (`gotchii.fort`: where from him, `{ x, z, lies }`, or null): it is over both, `rest` is 2.2, and the pillow cannot be pointed at (`meets`).
+  `src/objects/fort.js` makes its shape, the convex hull of the two, once for each way the pillow can stand; it is a screen for the flashlight like the plain cover. Derived from the two, so nothing more is saved.
 
 **Hot-water bottle** (`bottle`, `src/objects/bottle.js`, one or two hands): 3 x 2 squares. Three ways to warm him; the numbers are in `CARE.comfort.warmth`.
 - **Held against him**: `gotchii.warm({ amount, point, dt })` each frame. He leans into it and `gotchii.heat` 0..1 rises: his skin goes to the tone `flush`, and patches of the tone `blush`,
@@ -1815,7 +1817,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/hands/look.js`, `handMaterial.js`, `forearm.js`, `handLook.glsl.js`, `scripts/check-look.mjs` | look | `createHandLook(game)` §6.3 |
 | `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |
 | `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, `skinTones.js` every skin-derived tone, body, hair, lining, soft body, `glow.js` the light through him) |
-| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js` with `tent.js` and `figures.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
+| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js` with `tent.js`, `fort.js` and `figures.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
 | `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `bed.js`, `sill.js` with `sillPlan.js`, `weather.js` with `wire.js`, `furniture.js`, `daylight.js` the daylight by the hour, `index.js` spots and lights) |
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/window.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |

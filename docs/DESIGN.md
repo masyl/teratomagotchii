@@ -953,6 +953,15 @@ The plan does not say what the wall is for. The reading taken:
 3. **It shelters him on its side**: spray, wind and the beam of the flashlight from there do not reach him, and the ball comes back off it. From above, everything does.
 4. **He does not sit on it while it stands**, and it does not squash him.
 
+### 41.5 The fort
+
+> A fort or a nest: Gotchii inside is hidden from the room, the surest sleep.
+
+1. **The nest** is the blanket over him on the lying pillow; **the fort** is the blanket over him and the standing pillow beside or behind him.
+2. **Both are the surest sleep**: he rests as fast in the one as in the other.
+3. **It is closed all around.** The light and the shadow puppets work on it as on the blanket alone.
+4. **To take it apart**, the blanket comes first. The pillow under it cannot be pulled out.
+
 ## 42. Lightning and thunder, 2026-12-23
 
 No words of the owner for this one beyond "Storm" among the ambient sounds. Decisions taken (all provisional):

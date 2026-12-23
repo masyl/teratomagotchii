@@ -124,7 +124,7 @@ Toma it is noted for that later step.
 
 | Pair | What happens | Status |
 | --- | --- | --- |
-| Blanket + pillow | A fort or a nest: Gotchii inside is hidden from the room, the surest sleep. | Built 2026-12-23: the nest. |
+| Blanket + pillow | A fort or a nest: Gotchii inside is hidden from the room, the surest sleep. | Built 2026-12-23: the nest on the lying pillow, the fort with the standing one. |
 | Blanket + flashlight | A lit tent; shadow puppets on the blanket with the free hand: a rabbit, a dog, a cat. | Built 2026-12-23. |
 | Hot-water bottle + blanket or sock | The warmth lasts much longer. | Built 2026-12-23. |
 | Music box + pillow | Under the pillow the tune is muffled: quieter, sleepier. | Built 2026-12-23. |

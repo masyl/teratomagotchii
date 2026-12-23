@@ -7,6 +7,7 @@ import { MUSICBOX } from './musicbox.js';
 import { PILLOW } from './pillow.js';
 import { RABBIT } from './rabbit.js';
 import { createFigures, takesShadow } from './figures.js';
+import { fortGeometry } from './fort.js';
 import { createTent, screenGeometry } from './tent.js';
 import { clamp, lerp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
@@ -116,6 +117,18 @@ export function buildBlanket() {
   const cover = mesh(screenGeometry(coverGeometry(COVER)), screen);
   const nested = mesh(screenGeometry(coverGeometry(NEST)), screen);
   const tents = [createTent(cover), createTent(nested)];
+  /** Over him and the pillow that stands against him: one for each way it can stand there, made when first needed. */
+  const forts = new Map();
+  function fortOf(wall) {
+    const key = [wall.x, wall.z].map((v) => v.toFixed(1)).join();
+    if (!forts.has(key)) {
+      const over = mesh(screenGeometry(fortGeometry(COVER, wall)), screen);
+      over.visible = false;
+      body.add(over);
+      forts.set(key, { over, tent: createTent(over) });
+    }
+    return forts.get(key);
+  }
 
   // On the pillow its ends are rolled up around him: a nest.
   const rim = mesh(shape(byCm(new THREE.TorusGeometry(6.6, 1.5, 6, 22).rotateX(Math.PI / 2)), (v, rng) => {
@@ -128,18 +141,21 @@ export function buildBlanket() {
 
   const body = group(folded, bunched, spread, cape, cover, nested, rim, lump);
   body.userData.shadow = takesShadow(screen);
-  body.userData.show = ({ hold, lies, width, swell, nest, bulge, light }) => {
+  body.userData.show = ({ hold, lies, width, swell, nest, fort, bulge, light }) => {
     folded.visible = !hold && !lies;
     bunched.visible = hold === 'one';
     spread.visible = hold === 'two';
     cape.visible = !hold && lies === 'gotchii.top';
     const covers = !hold && lies === 'gotchii.cover';
-    cover.visible = covers && !nest;
+    const pulled = covers && fort ? fortOf(fort) : null;
+    for (const { over } of forts.values()) over.visible = over === pulled?.over;
+    cover.visible = covers && !nest && !pulled;
     nested.visible = rim.visible = covers && !!nest;
     sheet.scale.x = Math.max(6, width);
     lump.visible = covers && !!bulge;
-    if (covers) tents[nest ? 1 : 0](light);
-    // It breathes with him.
+    if (covers) (pulled?.tent ?? tents[nest ? 1 : 0])(light);
+    // It breathes with him; pulled tight over the pillow, hardly.
+    if (pulled && swell) pulled.over.scale.setScalar(lerp(1, clamp(swell.y, 0.92, 1.12), 0.15));
     if (covers && swell) for (const part of [cover, nested]) part.scale.set(clamp(swell.x, 0.92, 1.12), lerp(1, swell.y, 0.9), clamp(swell.z, 0.92, 1.12));
   };
   return body;
@@ -153,7 +169,8 @@ function behaveBlanket(game, it) {
     gone: figures.gone,
     save: figures.save,
     thing: { plays: figures.plays, figures: figures.state, figurePicture: figures.picture },
-    view: () => ({ nest: game.gotchii?.nested, bulge: !!game.slots.guest('gotchii.under'), light: { tent: game.interactables.get('flashlight')?.tents?.() ? 1 : 0, dark: darkness(game) } }),
+    ghost: () => ({ nest: game.gotchii?.seated, fort: game.gotchii?.walled }),
+    view: () => ({ nest: game.gotchii?.nested, fort: game.gotchii?.fort, bulge: !!game.slots.guest('gotchii.under'), light: { tent: game.interactables.get('flashlight')?.tents?.() ? 1 : 0, dark: darkness(game) } }),
   };
 }
 
