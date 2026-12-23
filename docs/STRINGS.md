@@ -99,11 +99,15 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.rabbit` | the plush rabbit | le lapin en peluche |
 | `object.musicbox` | Music box | Boîte à musique |
 | `held.musicbox` | the music box | la boîte à musique |
+| `object.flashlight` | Flashlight | Lampe de poche |
+| `held.flashlight` | the flashlight | la lampe de poche |
 | `object.ball` | Rubber ball | Balle de caoutchouc |
 | `object.markers` | Markers | Marqueurs |
 | `object.paper` | Paper | Papier |
 | `object.controller` | Game controller | Manette de jeu |
 | `object.controller-2` | Gotchii’s controller | Manette de Gotchii |
+| `object.camera` | Instant camera | Appareil photo instantané |
+| `object.photo` | Photo | Photo |
 | `held.gotchii` | Gotchii | Gotchii |
 | `held.sponge` | the sponge | l’éponge |
 | `held.basin` | the basin of water | la bassine d’eau |
@@ -116,6 +120,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.paper` | the paper | le papier |
 | `held.controller` | your game controller | ta manette de jeu |
 | `held.controller-2` | Gotchii’s controller | la manette de Gotchii |
+| `held.camera` | the instant camera | l’appareil photo instantané |
+| `held.photo` | the photo | la photo |
 | `care.hunger` | Hunger | Faim |
 | `care.dirt` | Dirt | Saleté |
 | `care.tangle` | Tangles | Nœuds |
@@ -134,6 +140,12 @@ the code holds; change both together. `{name}` is a placeholder.
 | `action.press` | Press the buttons | Appuyer sur les boutons |
 | `action.talk` | Make it talk | Le faire parler |
 | `action.wind` | Wind it | La remonter |
+| `action.light` | Switch it on or off | Allumer ou éteindre |
+| `action.shoot` | Take the picture | Prendre la photo |
+| `action.film` | No film left: throw a photo away | Plus de film : jette une photo |
+| `action.shake` | Shake it | La secouer |
+| `action.discard` | Throw it away | La jeter |
+| `action.discard.sure` | Really? It is gone for good | Vraiment? Elle sera perdue |
 | `hand.left` | Left | Gauche |
 | `hand.right` | Right | Droite |
 | `source.player` | Player | Joueur |
@@ -183,6 +195,14 @@ the code holds; change both together. `{name}` is a placeholder.
 | `time.device` | This device’s time | Heure de l’appareil |
 | `debug.clock` | Game clock | Horloge du jeu |
 | `debug.clock.set` | Set to another time | Réglée à une autre heure |
+| `object.calendar` | Wall calendar | Calendrier mural |
+| `calendar.day` | {day} · {note} | {day} · {note} |
+| `calendar.rent` | Rent | Loyer |
+| `calendar.pills` | Pills | Pilules |
+| `calendar.mom` | Mom: nights | Maman : nuit |
+| `calendar.checkup` | Checkup | Suivi |
+| `calendar.parcel` | Parcel | Colis |
+| `calendar.bath` | His bath | Son bain |
 | `place.label` | Place | Endroit |
 | `scene.desk` | Desk | Bureau |
 | `scene.bed` | Bed | Lit |

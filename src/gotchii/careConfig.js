@@ -69,6 +69,11 @@ export const CARE = {
      * speed and at the end. His fatigue falls by `rests` a second, awake too, and `muffled` times that, and sleepier, with the box under the pillow.
      */
     music: { settles: 0.55, sway: 0.075, droop: [0.22, 0.8], rests: 1 / 200, muffled: 1.6, soothes: { mood: 1 / 90 } },
+    /**
+     * The flashlight. It goes through him where it comes from behind: from none to all of it between these two places of it to him (1: before
+     * him, −1: behind him). `least`: how much of a light in his face he minds in a lit room.
+     */
+    light: { through: [0.05, -0.45], least: 0.6, soothes: { mood: 1 / 90 } },
     /** The pillow pressed on him too hard, per second. */
     tooHard: { mood: -1 / 30 },
   },
@@ -100,6 +105,8 @@ export const CARE = {
     squash: { gentle: 0.3, hard: 0.4, spring: 5 },
     startle: { kick: 6, sway: 3 },
     landing: { perSpeed: 0.07, max: 8 },
+    /** A flash in his eyes: how he jerks back, how long he squints, 1/s, and what it would do to his mood (there is none yet). */
+    dazzle: { kick: 1.2, squint: 0.9, mood: -0.05 },
     /** Something hits him: `perSpeed` of its speed, cm/s, up to `max`; `answer`: how he jerks back at it. */
     hit: { dent: 2.2, width: 0.09, hold: 0.09, perSpeed: 0.02, max: 2.2, answer: 3.4 },
     /** He mashes what lies before him: a stub of him shoots out to it, this far to one side and down, degrees, this far out, cm (`dent`). */

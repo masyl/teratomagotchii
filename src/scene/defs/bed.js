@@ -24,6 +24,7 @@ export const bed = {
     bottle: [20.9, 0, 1.8],
     rabbit: [-15.2, 0, 1.8],
     musicbox: [-24.7, 0, -5.8],
+    flashlight: [11.4, 0, 9.4],
   },
   rest: [22, 3, 16],
   narrow: {
@@ -35,6 +36,7 @@ export const bed = {
       bottle: [-13.3, 0, 5.6],
       rabbit: [15.2, 0, -17.2],
       musicbox: [13.3, 0, 13.2],
+      flashlight: [-11.4, 0, 13.2],
     },
     rest: [10, 3, 22],
   },

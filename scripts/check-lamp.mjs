@@ -169,8 +169,8 @@ for (const size of [[1280, 800], [390, 844]]) {
         out.lit = game.state().lamp;
         return out;
       });
-      assert.deepEqual([s.wrong, s.ids, s.spots, s.tool, s.lit], [[], 9, 9, [true, 'sponge'], true], JSON.stringify(s));
-      assert(s.dark[0] === false && s.dark[1] < 95 && s.dark[2] === 9, JSON.stringify(s));
+      assert.deepEqual([s.wrong, s.ids, s.spots, s.tool, s.lit], [[], 10, 9, [true, 'sponge'], true], JSON.stringify(s));
+      assert(s.dark[0] === false && s.dark[1] < 95 && s.dark[2] === 10, JSON.stringify(s));
     });
 
     await check(say('its pool: bright under the head, on the table and on Gotchii, falling off in steps to nothing'), async () => {

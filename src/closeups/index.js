@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { easing } from '../util/easing.js';
 import { clamp } from '../util/math.js';
+import { calendar } from './defs/calendar.js';
 import { radio } from './defs/radio.js';
 import { createFrame } from './frame.js';
 import { createCloseupHands } from './hands.js';
 import { DEFAULT_LIGHT, STAGE, createStage } from './stage.js';
+import { createWallCalendar } from './wallCalendar.js';
 
 /**
  * Close-ups (ARCHITECTURE §10.2): a scene for one object, in a panel over the room, where the hands work on it in finer
@@ -12,7 +14,7 @@ import { DEFAULT_LIGHT, STAGE, createStage } from './stage.js';
  * drawn dimmed behind it, seen from where the camera was.
  */
 
-const DEFS = [radio];
+const DEFS = [radio, calendar];
 /** The panel comes up from below, and goes back, s. */
 const SLIDE = 0.28;
 /** How much of the room's light is gone behind it. */
@@ -56,8 +58,8 @@ export function createCloseups(game) {
     const object = def.build({ game, narrow });
     const stage = createStage({ world: game.world, def, object, size: narrow ? def.size.narrow : def.size.wide });
     stage.fit(pipeline.sizes.css);
-    const use = (part, how) => events.emit('closeup:use', { id: def.id, part: part.id, how });
-    return { id: def.id, def, narrow, stage, object, hands: createCloseupHands(game, { stage, parts: object.parts, use, close: () => closeups.close() }) };
+    const use = (part, how, what) => events.emit('closeup:use', { id: def.id, part: part.id, how, what });
+    return { id: def.id, def, narrow, stage, object, hands: createCloseupHands(game, { stage, object, use, close: () => closeups.close() }) };
   }
 
   /** Both hands appear where they are asked to be next, instead of flying there. */
@@ -183,6 +185,7 @@ export function createCloseups(game) {
   }
 
   for (const def of DEFS) closeups.register(def);
+  createWallCalendar(game);
 
   // A touch of the object in the room opens the close-up that names it.
   events.on('touch', ({ id }) => {
@@ -201,6 +204,12 @@ export function createCloseups(game) {
     open.hands.nudge(open.hands.wheel(deltaY));
   });
 
+  /** Up and down: a row of the parts further, or turn or press the one a hand is on. */
+  const upDown = (way, repeat) => {
+    const { columns } = open.object;
+    if (columns) open.hands.step(-way * columns);
+    else if (!open.hands.nudge(way * KEY_TURN) && !repeat) open.hands.act();
+  };
   /** The arrows and Escape, while one is open. An open menu of the bar takes Escape first. */
   addEventListener('keydown', (e) => {
     if (!open || open.closing || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, select, textarea')) return;
@@ -208,8 +217,8 @@ export function createCloseups(game) {
       Escape: () => !game.hud?.menu && closeups.close(),
       ArrowRight: () => open.hands.step(1),
       ArrowLeft: () => open.hands.step(-1),
-      ArrowUp: () => open.hands.nudge(KEY_TURN) || e.repeat || open.hands.act(),
-      ArrowDown: () => open.hands.nudge(-KEY_TURN) || e.repeat || open.hands.act(),
+      ArrowUp: () => upDown(1, e.repeat),
+      ArrowDown: () => upDown(-1, e.repeat),
     }[e.code];
     if (!run) return;
     if (e.code !== 'Escape') e.preventDefault();

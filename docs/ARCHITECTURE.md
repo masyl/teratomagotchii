@@ -60,7 +60,7 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
-`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `scene=<id>` (the place the game starts at, over the saved one, §10), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1` (§9.7), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
 skin, forearms, lamp, bulb, daylight, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `daylight` (default true), `sound` (a list of
@@ -120,7 +120,7 @@ then leaves the address, what is played from there replaces the saved state, and
 | `time` | `src/core/time.js` | `now`, `paused`, `pause()`, `resume()`, `advance(seconds, step = 1/60)` |
 | `reset` | `src/core/reset.js` | `gotchii()`, `scene()`: the player's two resets, below |
 | `updater` | `src/core/updater.js` | `version`, `on`, `set(on)`, `check()`: auto-update, below |
-| `i18n` | `src/i18n/i18n.js` | `t(key, vars)`, `lang`, `langs`, `setLang(lang)` |
+| `i18n` | `src/i18n/i18n.js` | `t(key, vars)`, `date(date, options)` (a date in words, options as for `toLocaleDateString`; in French the first of a month is "1er"), `lang`, `langs`, `setLang(lang)` |
 | `skin` | `src/core/skin.js` | the one skin colour, below |
 | `world`, `camera` | main | the `THREE.Scene` and the camera |
 | `pipeline` | `src/render/Pipeline.js` | §5 |
@@ -284,22 +284,22 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `refuse` | `{ id, side, why }`: `busy` (it takes a hand that is not free), `full` (no free place to put it down) | controls |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him; `speed` as given to `applyCare` | gotchii |
-| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7) | gotchii |
+| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7); `{ how: 'dazzle' }`: a flash in his eyes (§9.8) | gotchii |
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }` | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
 | `vision` | `{ mode }` | vision |
 | `renderer` | `{ id }` | pipeline (§15) |
 | `closeup:open`, `closeup:close` | `{ id }`; closed: the panel is gone and the hands are back in the room | closeups |
-| `closeup:use` | `{ id, part, how: 'press' \| 'tick' }`: a part was pressed, or one that turns went past a notch | closeups |
+| `closeup:use` | `{ id, part, how: 'press' \| 'tick', what }`: a part was pressed (`what`: what its `press` returned), or one that turns went past a notch | closeups |
 
 **Keys**: `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
 `V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `R` reset menu, `G` the next place and `Shift+G` the one before (while there are several, and not from a close-up), `L` switch language, `H` debug panel, `Esc` close a popover (hud). While a close-up is open, `Esc` closes it (an open popover goes first), `←` `→` go from part to part,
-`↑` `↓` turn or press the part, and `F` or `Space` act on it (closeups, §10.2). No other package binds keys.
+`↑` `↓` turn or press the part (or go a row up or down, on the calendar), and `F` or `Space` act on it (closeups, §10.2). No other package binds keys.
 **Right click** on the scene: cycle mode, as `Tab` (controls).
 
 ## 5. Render pipeline
@@ -987,10 +987,61 @@ them; wedged between two of them it goes to its place at once. A low rail that n
 - **Under the pillow**: the slot `pillow.under`; the pillow has a lump there. The notes go through a low-pass, his lids are heavier and he rests 1.6 times faster.
 - Saved: `{ wound, at, side }`, so it goes on after a reload. Reset › Scene lets the spring down.
 
+**Flashlight** (`flashlight`, `src/objects/flashlight.js`, one hand): 2 x 2 squares, round, so it can lie pointing anywhere. The primary action switches it (`act` `on`, `off`).
+- **The beam** is one spot light, `flashlight-beam`, in `game.world` (inside the object the stable renderer would drop it to the screen's grid, §15), always there and dark when it is
+  off, so no material is compiled again. In the hand the flashlight turns to him within 44 cm, else ahead and down. Nothing casts shadows: when its axis meets him, the light ends 3 cm behind his middle.
+- **On him**, each frame: `gotchii.shine({ from, amount, dark, close, dt, by })`. `dark` is `darkness(game)`, 0 to 1 from the bulb, the lamp and `room.daylight`. From before him: `gotchii.watch(from)`, a blink, and
+  `gotchii.glare` 0..1 on his lids. Numbers in `CARE.comfort.light`.
+- **Through him**, from behind or within 15 cm: `gotchii.glow` 0..1. `src/gotchii/glow.js` paints it on his skin and his lining: pink where the light goes in, red across from it, and the dark shape of something
+  curled up that turns, stretches now and then, and moves at 7 pictures a second. In the dark the paint is up to 13 times as bright; in a lit room hardly more than his skin.
+- **Laid down near him** (`fits.aims`, within 11 cm of his edge, any side) it points at him: that is how it gets behind him.
+- **The tent**: the slot `gotchii.tent` under his blanket, beside `gotchii.under`. `src/objects/tent.js` paints the blanket a colour per triangle: warm, with his round shadow; the spot light becomes the spill on the table before him.
+- **Shadow puppets**: with him covered and the beam from outside, the triangles that a hand (marks of its rig, as balls) hides from the glass are dark. The hand is the one that does not hold the flashlight.
+- What it would do to his mood goes through `soothe`; what it shows of his health has its place in `glow.js`: the shape inside. Saved: `{ on }`; `flashlight=0|1` in the address sets it until the player switches it. Reset › Scene puts it out.
+
 **Comfort** (`src/gotchii/comfort.js`, numbers in `CARE.comfort`), read from the slots each frame: `settled` 0..1 (slow deep breath, heavy lids, no twitch) and `rest`,
 which multiplies how fast fatigue falls inside-out (1.6 when covered, 2.2 in the nest).
 
 **Not there yet: warmth, mood, health.** `gotchii.soothe({ state, amount, by })` is called with what each object would change (`soothes` per second in `CARE.comfort.by`); it changes nothing and returns 0.
+
+### 9.8 The objects of the wardrobe mirror: the instant camera and its photos
+
+Definitions in `src/objects/mirror.js`; tried on the desk (§9.5) until the place `mirror` exists. Checked by `scripts/check-camera.mjs`.
+
+| id | Category | Hands | Footprint, slots | What it does |
+| --- | --- | --- | --- | --- |
+| `camera` | play | two, forces `both` | half 5.2 × 3.6 (3 × 2 squares); offers `camera.out` | takes his picture |
+| `photo-1` … `photo-12` | play | one (`pinch`), tilted to the eye | half 3.5 × 3.76 (2 × 2 squares); sits in `camera.out`, or on another one: `photo-<n>.over` | is looked at, and drawn on |
+
+**`camera`** (`src/objects/camera.js`).
+
+- **Framing**: `use.frames`. While the player points at a thing with `touch`, the hands do not go to it: `own.frame(it, point)` says where they hold the camera, before him and above him, and it
+  looks at him. It goes a part of the way with the pointer.
+- **The picture is taken** by a press on him, or by the primary action wherever it is held. It waits until the camera is in its place, 0.7 s at most (a finger lands at once).
+- **`takePicture(game, { matrix, fov, size, hide })`** (`src/render/snapshot.js`) draws the world from the lens at 32 × 32 with the scene chunk of the composite, so it has the game's own light
+  steps and colours; no hands, no outline, no vision, and without what is in `hide`. → text of 2048 characters, 4 bits for each channel. Both renderers give the same picture.
+- **The flash** is one point light of the world (`camera-flash`), always there and dark but for a moment: a light that comes and goes would recompile the materials, and one inside the camera would take it
+  off its own pixel grid (§15). The picture is taken in its light, before he blinks.
+- **`gotchii.dazzle()`**, when he is in the lens and near: he blinks, squints for a while (`felt` `dazzle`) and `soothe` is told of a slightly worse mood. Inside-out or under a blanket: nothing.
+- Events `act`: `shutter`, `eject` (the motor), `empty`. Saved: its place. Reset › Scene: near its `desk` place; a photo in it stays in it.
+
+**Photos** (`src/objects/photo.js`). A definition with `made: 'photo'` is not one of the objects of a place, nor one to try: another thing makes it, up to as many as there are definitions (12).
+
+```js
+objects.stock('photo')                   // those that are still to be made: the film
+objects.produce('photo', { slot, own })  // the next one, in that slot
+objects.setAside(it, { x, z })           // out of its slot, onto the pile, or to the nearest free place → false: there is none
+objects.discard(id)                      // gone for good
+```
+
+- It slides out of the camera and develops in 14 s, wherever it is: first the dark parts, then the greys, then the colours. The primary action in the hand shakes it (`act` `shake`, a seventh more each time);
+  once it is developed it throws it away (`act` `tear`), when pressed again within 3 s.
+- The next picture puts the one that is still in the camera on the **pile**, or beside. A pile is slots over slots: a photo laid on another one sits in its `over`. The top one is taken first.
+- Developed, it is `drawable` (40 × 43 texels, a line is two wide): the markers write on the border and the picture. `src/objects/sheet.js` is what it shares with the paper.
+- **It is never lost by itself.** Saved: its place, the picture, how much of it has come, the marks. Both resets keep it, as it is: Reset › Scene leaves it where it lies, or near there when the desk's own
+  things need the room, or on the pile. With no room at all it is out of sight but kept in the record, and comes back at the next load or reset with room for it. It stays when the camera leaves the desk.
+- **It is where it was left**: with several places (§9.5), a photo waits in the place where it lies, also when that is not the home of the camera.
+- With `casts()` false (in a slot) a thing has no shadow of its own on the table. `def.sounds` names the sounds of a kind (`photo.grab` for all twelve).
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -1117,7 +1168,7 @@ room.part(name) (without a name: the whole room), room.seat({ position, yaw })  
 | rug | x 38..92, z 24..108 |
 | bed | the pillow at the wall `bed`, the foot board toward the desk, its duvet at y −20; the place `bed` (§10.3): from the pillows the window is on the left, the nightstand on the right |
 | wardrobe | its two doors face the desk; the one toward the door carries a tall glass, the mirror of a later scene |
-| spot `calendar` | wall `desk`, middle (5.5, 11, −43), 12 × 16: between the pencils and the radio, in the desk's front view on every screen |
+| spot `calendar` | wall `desk`, middle (5.5, 11, −43), 12 × 16: between the pencils and the radio, in the desk's front view on every screen. There hangs the wall calendar (`src/closeups/wallCalendar.js`, §10.2) |
 | spot `plate` | wall `door`, middle (95, 28, −20), 13 × 18: beside the door, 100 over the floor. **It shows in the desk's look to the right only, not in its front view** |
 
 Nightstand, wardrobe, rug and radiator are simple shapes for a far view, with nothing to touch, until their scene exists. The desk with what stands on it for good is
@@ -1173,10 +1224,13 @@ It is not saved: after a reload the room is there.
   size: { wide: [50, 32], narrow: [28.5, 45] },     // cm, the object with all that belongs to it, in each layout; the panel
                                                     //   shows at least that much, in the middle
   wall: '#5b5479',                                  // the sides of the box
-  back: () => texture, backCm: 0.7,                 // its back wall, 8 cm behind the frame; cm per texel
+  back: () => texture, backCm: 0.7,                 // its back wall; cm per texel (`deskWall` in stage.js: the wallpaper over the desk)
+  depth: 8,                                         // optional: how far the back wall is behind the frame, cm
   shelf: () => texture,                             // optional: the board under the object
   light: { sky, ground, ambient, lamp, from, strength, hands },   // optional, any part of DEFAULT_LIGHT (stage.js); hands: as handLook.setLight
-  build({ game, narrow }) → { group, parts, update(dt) },          // narrow: the upright layout, under 0.9 wide for 1 high
+  build({ game, narrow }) → { group, parts, update(dt), columns, start() },   // narrow: the upright layout, under 0.9 wide for 1 high;
+                                                    //   columns (optional): the parts lie in rows of so many, and ↑ ↓ go from row to row;
+                                                    //   start (optional): the index of the part the arrow keys begin at
   says(game, partId) → text }                       // the line in the corner; partId: the part a hand is on, or null
 ```
 
@@ -1190,7 +1244,7 @@ is at z = 0, the front of the object a little behind it, and knobs may stick out
 { id, object3D,            // its own group: a press on any mesh of it is a press on the part; it gets the outline (§5)
   radius,                  // cm: a pointer beside it still means it, a finger from further away than a mouse
   front,                   // cm from its origin to its front, where the finger goes
-  press(side),             // one that is pressed: called when the finger is there
+  press(side) → what,      // one that is pressed: called when the finger is there; what it returns goes into `closeup:use`
   // or one that is turned:
   turn(angle) → moved,     // rad, + clockwise; returns by how much it did turn (0 at its end)
   detent,                  // rad between two notches (`closeup:use`, how: 'tick')
@@ -1211,6 +1265,13 @@ The pipeline draws the room with `backdrop.camera` (pass 0, §5) and shows it, d
 
 **The radio** (`defs/radio.js`): the switch (`power`), the tuning knob (`tuning`: 1.5 turns from one end of the scale to the other; let go near a station, it slips into its place; `F`: the next station) and the
 volume (`volume`: three quarters of a turn). The line names the station, or says that it is between two, or off; with a hand on the volume, how loud.
+
+**The wall calendar.** In the room (`wallCalendar.js`) it hangs at `room.spot('calendar')`, a fixture `calendar` with a small picture of the page; its pick sphere counts only for a ray that
+meets the sheet (`meets`). It can be touched in every scene that plays on the desk (`def.part === 'desk'`). Its close-up (`defs/calendar.js`) has one part per day, whose id is the day it shows, `'YYYY-MM-DD'`. Neither has
+a state: both show `game.clock`, are painted anew when its day or the language changes, and a tap sets it: that day, at the same time of day (`goToDay`).
+`monthPage(date)` in `month.js` says what is on the page: six weeks from a Sunday on, always with some days of the month before and after, which are paler; a tap on one of those turns the page. `past` days get the X, `today` a
+yellow ground, and `CIRCLED` holds the days of each month with a ring and a word (texts `calendar.<name>`; none after the 28th, and at least three days apart, for the words to have room). A word is wider than its day at
+390 px, so it runs over the neighbours. The line says the day under the finger with its word, else the game's date. `clock=…&closeup=calendar` opens it on a day.
 
 ### 10.3 The place on the bed (`src/scene/defs/bed.js`, `src/room/bed.js`)
 
@@ -1333,11 +1394,14 @@ once; one more is dropped, and so is one that could not start within 0.3 s.
 | `gotchii.startle`, `gotchii.squash` with `pillow.press`, `gotchii.spring` | `felt`, from the blanket and the pillow; `warm` gives `gotchii.coo` |
 | `gotchii.play`, `gotchii.sulk`; `rabbit.talk` | `felt`, from the rabbit; `act` (`src/sound/bedtime.js`) |
 | `musicbox.wind`, `musicbox.note` | `act`; a note comes with its pitch, and `muffled` |
+| `flashlight.on`, `flashlight.off` | `act`: its slide switch |
 | `blanket.spread` | `grab` with two hands |
 | `gotchii.turn`, `gotchii.pop` | `turn`: rubber that creaks higher and higher, then the end of it |
 | `lamp.on`, `lamp.off` | `touch` of the lamp (a reset that lights it is silent) |
 | `radio.on`, `radio.off`, `radio.dial`, `radio.knob` | `closeup:use` in the radio's close-up: its switch, a notch of the tuning, of the volume (from the menu it changes without a click) |
+| `calendar.day`, `calendar.page` | `closeup:use` in the calendar's close-up: a day of this month, a day of another one |
 | `closeup.open`, `closeup.close` | the events `closeup:open`, `closeup:close` |
+| `camera.shutter`, `camera.eject`, `camera.empty`, `photo.shake`, `photo.tear` | `act` of the camera and its photos (§9.8); a photo has its `grab` and `land` too, and `markers.photo` goes with `draw` |
 
 **What goes on** has no looping voice: `keep` in `foley.js` plays short sounds that run into each other (every 0.1 s for rubbing,
 0.4 s and then slower for a press or a squeeze) for as long as the events keep coming. So it stops by itself when the hand rests, the
@@ -1351,7 +1415,7 @@ trembles on the surface plays each of its two at most every 0.25 s.
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `place.label`, `scene.<id>` (the names of the places), `time.*` (the periods, and the clock time: `time.hours` is 12 or 24, `time.am` and `time.pm` its form before and after noon), `sound.*`, `radio.<station>`, `radio.next`, `radio.off`, `radio.between`, `closeup.*`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `place.label`, `scene.<id>` (the names of the places), `time.*` (the periods, and the clock time: `time.hours` is 12 or 24, `time.am` and `time.pm` its form before and after noon), `sound.*`, `radio.<station>`, `radio.next`, `radio.off`, `radio.between`, `closeup.*`, `calendar.<name>` (the words on the circled days), `calendar.day`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
@@ -1404,6 +1468,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-bedplace.mjs`, `scripts/lib/seen.mjs` | scene | the place `bed`: surface, layout, looks, how it reads at every pixel size by night and day, a later object (§10.3); what of the room a view meets |
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
 | `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
+| `src/objects/mirror.js`, `camera.js`, `photo.js`, `sheet.js`, `src/render/snapshot.js`, `scripts/check-camera.mjs` | objects2 | the instant camera and its photos (§9.8); `sheet.js`: a flat thing to draw on |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
@@ -1424,15 +1489,17 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/rig/*`, `src/control/ik.js`, `fingerModel.js`, `blend.js`, `src/poses/*` | F (kept) | the Hands rig, finger maths and pose library; packages import, never edit |
 | `src/hands/look.js`, `handMaterial.js`, `forearm.js`, `handLook.glsl.js`, `scripts/check-look.mjs` | look | `createHandLook(game)` §6.3 |
 | `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |
-| `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, `skinTones.js` every skin-derived tone, body, hair, lining, soft body) |
-| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
+| `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, `skinTones.js` every skin-derived tone, body, hair, lining, soft body, `glow.js` the light through him) |
+| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js` with `tent.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
 | `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `bed.js`, `furniture.js`, `daylight.js` the daylight by the hour, `index.js` spots and lights) |
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |
-| `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up) |
+| `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up; `wallCalendar.js` the calendar in the room, `month.js` what is on its page) |
+| `scripts/check-calendar.mjs` | closeups | the wall calendar and its close-up (§10.2) |
+| `src/util/pixelFont.js` | closeups | `print(put, text, x, y, colour, scale)`, `textWidth(text, scale)`: capitals 5 texels high, with accents, for what is written on things |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 

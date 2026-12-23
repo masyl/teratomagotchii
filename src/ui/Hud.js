@@ -602,7 +602,7 @@ export class Hud {
           el(
             'p.clock',
             { 'data-ui': 'clock' },
-            this._text('span', () => game.clock.now().toLocaleDateString(game.i18n.lang, { dateStyle: 'full' })),
+            this._text('span', () => game.i18n.date(game.clock.now(), { dateStyle: 'full' })),
             this._text('span', () => this._timeNow()),
             this._text('span', () => this._t(game.clock.isDevice ? 'time.device' : 'debug.clock.set')),
           ),

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CLOSEUP_LAYER } from '../render/layers.js';
 import { box, group, panel } from '../scene/parts.js';
+import { pixelTexture } from '../util/pixelTexture.js';
 
 /**
  * The box a close-up shows its object in (ARCHITECTURE §10.2): a frame, a back wall, a shelf, its lights, and the camera
@@ -10,7 +11,7 @@ import { box, group, panel } from '../scene/parts.js';
 /** Where the stage is, world: behind everything the room's camera, hands and table know of, with the eye turned away from it. */
 export const STAGE = new THREE.Vector3(0, 0, -1000);
 const FOV = 52;
-/** How deep the box is, and the frame around it, cm. */
+/** How deep the box is when its definition does not say, and the frame around it, cm. */
 const DEPTH = 8;
 const RIM = 0.9;
 const RIM_COLOR = '#241d2b';
@@ -29,6 +30,18 @@ export function openingOf([w, h]) {
   const below = Math.max(18, Math.round(h * 0.03));
   return { left: aside, top, width: w - 2 * aside, height: Math.max(120, h - top - below) };
 }
+
+/** For `back`: the wallpaper over the desk. */
+export const deskWall = () =>
+  pixelTexture({
+    size: [12, 12],
+    draw(put) {
+      put(0, 0, '#8f8cb0', 12, 12);
+      put(0, 0, '#7b779d', 5, 12);
+      put(8, 5, '#b3abc9', 1, 3);
+      put(7, 6, '#b3abc9', 3, 1);
+    },
+  });
 
 export const DEFAULT_LIGHT = {
   sky: '#c9c6e6', ground: '#6d5348', ambient: 1.7,
@@ -61,6 +74,7 @@ export function createStage({ world, def, object, size: [contentW, contentH] }) 
   let frame = null;
   let fitted = '';
   const back = def.back();
+  const deep = def.depth ?? DEPTH;
   const shelf = def.shelf?.() ?? null;
 
   const stage = {
@@ -92,18 +106,18 @@ export function createStage({ world, def, object, size: [contentW, contentH] }) 
       const wall = def.wall;
       frame = group(
         'closeup-frame',
-        panel([w, h], back, { at: [0, 0, -DEPTH], cm: def.backCm ?? 0.7 }),
-        panel([DEPTH, h], wall, { at: [-w / 2, 0, -DEPTH / 2], turn: [0, 90, 0] }),
-        panel([DEPTH, h], wall, { at: [w / 2, 0, -DEPTH / 2], turn: [0, -90, 0] }),
-        panel([w, DEPTH], wall, { at: [0, h / 2, -DEPTH / 2], turn: [90, 0, 0] }),
-        panel([w, DEPTH], wall, { at: [0, -h / 2, -DEPTH / 2], turn: [-90, 0, 0] }),
+        panel([w, h], back, { at: [0, 0, -deep], cm: def.backCm ?? 0.7 }),
+        panel([deep, h], wall, { at: [-w / 2, 0, -deep / 2], turn: [0, 90, 0] }),
+        panel([deep, h], wall, { at: [w / 2, 0, -deep / 2], turn: [0, -90, 0] }),
+        panel([w, deep], wall, { at: [0, h / 2, -deep / 2], turn: [90, 0, 0] }),
+        panel([w, deep], wall, { at: [0, -h / 2, -deep / 2], turn: [-90, 0, 0] }),
         ...[-1, 1].map((s) => box([RIM, h + 2 * RIM, RIM], RIM_COLOR, { at: [s * (w / 2 + RIM / 2), 0, 0] })),
         ...[-1, 1].map((s) => box([w, RIM, RIM], RIM_COLOR, { at: [0, s * (h / 2 + RIM / 2), 0] })),
       );
       if (shelf) {
         // From under the object down to the frame.
         const high = Math.max(0.5, h / 2 - contentH / 2);
-        frame.add(box([w, high, DEPTH - 0.1], shelf, { at: [0, -h / 2 + high / 2, -DEPTH / 2 - 0.05], cm: 1 }));
+        frame.add(box([w, high, deep - 0.1], shelf, { at: [0, -h / 2 + high / 2, -deep / 2 - 0.05], cm: 1 }));
       }
       root.add(frame);
       root.traverse((node) => node.layers.set(CLOSEUP_LAYER));

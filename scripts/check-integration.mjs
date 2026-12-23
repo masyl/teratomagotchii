@@ -1369,8 +1369,10 @@ async function suite(h, size, narrow) {
     await frame();
     const text = await h.page.locator(ui('debug')).innerText();
     assert(ids.length || /None is waiting/.test(text), text);
-    // An upright desk has no room for all of them at once: there, one after the other.
-    const clicks = narrow ? ids.flatMap((id) => [[true, id], [false, id]]) : [true, false].flatMap((on) => ids.map((id) => [on, id]));
+    // No desk has room for all of them at once: ten at a time, and on an upright one, one after the other.
+    const many = narrow ? 1 : 10;
+    const groups = ids.map((_, i) => ids.slice(i * many, (i + 1) * many)).filter((group) => group.length);
+    const clicks = groups.flatMap((group) => [true, false].flatMap((on) => group.map((id) => [on, id])));
     for (const [on, id] of clicks) {
       await h.page.click(ui(`spawn-${id}`));
       await frame();
@@ -1491,6 +1493,45 @@ async function suite(h, size, narrow) {
     await g((game) => (game.hud.setDebug(false), game.clock.reset(), play.fresh('right')));
     assert.deepEqual([before[0], before[2]], ['Wednesday, December 23, 2026', 'This device’s time']);
     assert.deepEqual([after[0], after[1].slice(0, 9), after[2]], ['Wednesday, December 23, 2026', 'Dawn · 6:', 'Set to another time']);
+  });
+
+  await check(`65 the wall calendar: touched on the wall, a day tapped, the X's before it, the bar's time kept; a reload keeps the date, Reset › Scene goes back${tag}`, async () => {
+    const read = () => g((game) => {
+      const d = game.clock.now();
+      return { day: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, hour: d.getHours(), closeup: game.state().closeup, bar: document.querySelector('[data-ui="time"] .label').textContent.slice(0, 4) };
+    });
+    const tap = async (id) => {
+      const { x, y } = await g((game, id) => game.debug.screenOf(id ? game.closeups.at(id) : 'calendar'), id ?? null);
+      await h.page.mouse.move(x, y);
+      await g((game) => void game.time.advance(0.5));
+      await h.page.mouse.down();
+      await g((game) => void game.time.advance(0.1));
+      await h.page.mouse.up();
+      await g((game) => void game.time.advance(0.8));
+    };
+    await g((game) => (play.fresh('right'), game.clock.reset(), game.clock.setTime(9), game.time.advance(0.1)));
+    await tap();
+    const opened = await read();
+    await tap('2026-12-28');
+    const later = await read();
+    await h.shot(`calendar-integration${narrow ? '-390x844' : ''}`);
+    await tap('2027-01-04');
+    const turned = await read();
+    await h.page.click(ui('closeup-close'));
+    await g((game) => (game.time.advance(0.5), game.store.save()));
+    await h.page.reload();
+    await h.page.waitForFunction(() => window.__game?.ready);
+    await g((game) => game.ready.then(() => null));
+    await g(install);
+    const kept = await read();
+    await h.page.click(ui('reset'));
+    await h.page.click(ui('reset-scene'));
+    const reset = await read();
+    assert.deepEqual([opened, later, turned, kept].map(({ day, hour, closeup, bar }) => [day, hour, closeup, bar]), [
+      ['2026-12-23', 9, 'calendar', 'Morn'], ['2026-12-28', 9, 'calendar', 'Morn'], ['2027-1-4', 9, 'calendar', 'Morn'], ['2027-1-4', 9, null, 'Morn'],
+    ]);
+    assert.deepEqual([reset.day, reset.hour], ['2026-12-23', 22]);
+    await g(() => play.fresh('right'));
   });
 
   await check(`43 he sits on the pillow, and on the table again when he goes back to the desk${tag}`, async () => {
@@ -1634,7 +1675,7 @@ async function suite(h, size, narrow) {
       return Object.assign(out, { tucked: game.gotchii.hidden, errors: game.debug.errors });
     });
     await h.shot(`bed-tucked${narrow ? '-390x844' : ''}`);
-    for (const id of ['blanket', 'pillow', 'bottle', 'rabbit', 'musicbox']) assert(s.here.includes(id), `${id} is not at the bed: ${s.here}`);
+    for (const id of ['blanket', 'pillow', 'bottle', 'rabbit', 'musicbox', 'flashlight']) assert(s.here.includes(id), `${id} is not at the bed: ${s.here}`);
     assert(!TOOLS.some((id) => s.here.includes(id)), JSON.stringify(s));
     assert.deepEqual([s.id, s.faults, s.tucked, s.errors], ['bed', [], true, []], JSON.stringify(s));
     await h.page.keyboard.press('Shift+G');
@@ -1646,6 +1687,36 @@ async function suite(h, size, narrow) {
       return out;
     });
     assert.deepEqual(back, ['desk', false, TOOLS]);
+  });
+
+  await check(`49 the flashlight in the dark: he squints at it, it goes through him from behind, a reset lights the room${tag}`, async () => {
+    const s = await g(async (game) => {
+      await play.go('bed');
+      play.fresh('right');
+      for (const name of game.room.lights.names) game.room.lights.set(name, false);
+      const it = game.objects.get('flashlight');
+      play.tap('flashlight');
+      document.querySelector('[data-ui="action"]').click();
+      game.debug.moveTo([-8, 0, 13]);
+      game.time.advance(1.5);
+      const out = { squints: game.gotchii.glare > 0.7, focus: document.activeElement === document.body };
+      game.controls.drop('all');
+      // Behind him.
+      const { x, z } = game.interactables.get('gotchii').spot;
+      const at = { x: x + 7.6, z: z - 11.4 };
+      it.spot = null;
+      it.onRelease({ spot: { ...at, yaw: Math.atan2(at.z - z, x - at.x) } });
+      game.time.advance(2);
+      Object.assign(out, { glows: game.gotchii.glow > 0.8, blinks: game.gotchii.glare < 0.1, own: game.pipeline.stable.state().on.flashlight !== 'screen' });
+      play.fresh('right');
+      game.reset.scene();
+      game.time.advance(1);
+      Object.assign(out, { after: game.gotchii.glow, bulb: game.room.lights.get('bulb'), errors: game.debug.errors });
+      play.fresh('right');
+      await play.go('desk');
+      return out;
+    });
+    assert.deepEqual(s, { squints: true, focus: true, glows: true, blinks: true, own: true, after: 0, bulb: true, errors: [] });
   });
 
   await check(`48 the game controllers: both hands, the buttons; his in front of him, and he mashes it${tag}`, async () => {
@@ -1684,6 +1755,44 @@ async function suite(h, size, narrow) {
     });
     assert.deepEqual([s.here, s.forced, s.me, s.focus, s.free, s.errors], [[true, true], ['right', 'both', 'controller-2'], 1, true, 'right', []], JSON.stringify(s));
     assert(s.he > 5, JSON.stringify(s));
+  });
+
+  await check(`49 the instant camera: both hands, a flash, a photo of him that both resets keep${tag}`, async () => {
+    const s = await g((game) => {
+      const out = {};
+      const what = [];
+      const offs = [game.events.on('act', (e) => what.push(e.what)), game.events.on('felt', (e) => e.how === 'dazzle' && what.push(e.how))];
+      const button = () => document.querySelector('[data-ui="action"]');
+      play.fresh('right');
+      out.here = game.objects.spawn('camera');
+      game.time.advance(1.5);
+      play.tap('camera');
+      out.forced = [game.controls.mode, game.controls.state().effectiveMode, game.controls.holding('left')?.id, button().textContent === game.i18n.t('action.shoot')];
+      play.tap('gotchii', 2);
+      const photo = game.objects.get('photo-1');
+      out.what = [...what];
+      out.slot = photo?.slot;
+      button().click();
+      out.focus = document.activeElement === document.body;
+      game.time.advance(16);
+      out.second = [game.objects.get('photo-2').slot, photo.slot, !!photo.spot];
+      game.controls.drop('all', { force: true });
+      const own = JSON.stringify(photo.own.save());
+      game.gotchii.reset();
+      game.objects.reset();
+      game.time.advance(1);
+      out.kept = JSON.stringify(game.objects.get('photo-1').own.save()) === own;
+      out.toTry = game.objects.toTry.some(({ id }) => id.startsWith('photo'));
+      offs.forEach((off) => off?.());
+      for (const id of ['photo-1', 'photo-2']) game.objects.discard(id);
+      game.objects.unspawn('camera');
+      play.fresh('right');
+      out.left = game.objects.list.length;
+      out.errors = game.debug.errors;
+      return out;
+    });
+    assert.deepEqual([s.here, s.forced, s.what, s.slot, s.focus, s.kept, s.toTry, s.left, s.errors], [true, ['right', 'both', 'camera', true], ['shutter', 'dazzle', 'eject'], 'camera.out', true, true, false, 6, []], JSON.stringify(s));
+    assert(s.second[0] === 'camera.out' && s.second[1] === null && s.second[2], JSON.stringify(s));
   });
 
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {

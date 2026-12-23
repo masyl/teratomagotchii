@@ -43,7 +43,7 @@ export function createShadows(game) {
       for (const it of things) if (!spots.some((spot) => spot.it === it)) add(it.pickRadius * SHARE, (target) => it.pickCenter(target).setY(target.y - it.pickRadius * 0.7), 1, it);
       for (const { group, material, radius, below, strength, it } of spots) {
         group.visible = false;
-        if (it && !things.includes(it)) continue;
+        if (it && (!things.includes(it) || it.casts?.() === false)) continue;
         below(point);
         const support = game.scenes.current.supportAt(point.x, point.z);
         const height = clamp((point.y - (support ?? 0)) / GONE);

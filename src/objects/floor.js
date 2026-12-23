@@ -12,6 +12,7 @@ import { PAPER } from './paper.js';
  *   release({ velocity, spot, thrown }) → true when it moves by itself from here on; move(dt) → true while it does
  *   held(dt)        each frame in a hand, before the tool rules
  *   idle(dt)        each frame while no hand has it
+ *   gone()              it was taken out of the scene: what it has outside its own body goes too
  *   action({ sides })   the primary action; actionKey: its name on the button
  *   lay(own)        it was laid down at rest (a reset, a load): what `save()` gave, or undefined for as at the start
  *   save()          plain data, kept with the thing

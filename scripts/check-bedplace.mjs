@@ -10,7 +10,7 @@ import { installOverlap } from './lib/overlap.mjs';
 import { installSeen } from './lib/seen.mjs';
 
 const passed = (what, note) => console.log(`ok  ${what}${note ? `  ${JSON.stringify(note)}` : ''}`);
-const BED = ['blanket', 'pillow', 'bottle', 'rabbit', 'musicbox'];
+const BED = ['blanket', 'pillow', 'bottle', 'rabbit', 'musicbox', 'flashlight'];
 
 for (const size of [[1280, 800], [390, 844]]) {
   const tag = size[0] < 720 ? '-390x844' : '';

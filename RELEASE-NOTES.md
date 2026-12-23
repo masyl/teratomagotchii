@@ -6,10 +6,56 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 - Toma's bed is the second place. The button with the little house is now in the bar, beside the time: choose "Bed" or "Desk" there, or press G. Gotchii comes along.
 - You sit at the pillow and look over the duvet to the foot of the bed, with the desk and its lamp at the other end of the room.
-- The blanket, the pillow, the hot-water bottle, the plush rabbit and the music box now live there, around Gotchii. They are no longer tried on the desk; if you had put one there, it is on the bed now.
+- The blanket, the pillow, the hot-water bottle, the plush rabbit, the music box and the flashlight now live there, around Gotchii. They are no longer tried on the desk; if you had put one there, it is on the bed now.
 - By day the light of the window falls on the bed; at night there is only the bulb, far away. The bed is dimmer than the desk.
 
 Known rough edges: the window and the nightstand are beside you, but looking aside is still only in the debug panel (H). The lamp on the nightstand is not a light yet. The sun is not held back by the bed or the furniture. On a phone the objects stand close together. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
+## 2026-12-23 · Flashlight, the tent in a lit room
+
+- With the lamp or the bulb lit, the flashlight under the blanket no longer turns the whole blanket olive, and the hand's shadow on it is faint. In the dark both are as before.
+
+Known rough edges: the hand's shadow on the blanket is made of blots with a few finger edges, not yet a clear hand; a figure made with the fingers cannot be recognised.
+## 2026-12-23 · The instant camera
+
+- Toma's instant camera, for the wardrobe mirror to come. Try it on the desk with `?spawn=camera`, or with "Objects to try" in the debug panel (H). It takes both hands.
+- Point at Gotchii: the hands hold it up in front of him. Press: a flash, he blinks and squints, and a photo comes out of the top. The button "Take the picture" does it anywhere.
+- The photo is a real picture of him as he is at that moment: dirty, scribbled on, inside-out, in the dark.
+- It develops in 14 seconds, in the camera, on the desk or in your hand. "Shake it" makes it faster.
+- Put the camera down to take the photo out, and lay it on the desk or on another photo. The next picture piles the last one by itself.
+- Write and draw on a developed photo with the markers (`?spawn=camera,markers`).
+- The game keeps twelve photos. Then the camera only clicks until you throw one away: "Throw it away", pressed twice. No reset throws them away, and neither does a reload.
+
+Known rough edges: he is hidden behind the photo while it stands in the camera; on a phone there is little room, so a photo may end up beside the bowl, half out of the picture (it can still be picked up); with everything on the desk of a phone a photo waits out of sight until there is room; some pictures can make the game stop for about a fifth of a second. The photos cannot be stuck on the mirror yet: it does not exist. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+
+## 2026-12-23 · Wall calendar
+
+- A calendar hangs on the wall over the desk, between the pencils and the radio. Touch it to see it from close by.
+- It shows the month of the game's date. The days before that date have an X, the day itself is yellow, and a few days are circled with a word or two.
+- Tap a day with a finger: the game's date becomes that day, and the X's follow. The time of day does not change.
+- The paler days at the start and the end belong to the month before and after: tap one to turn the page.
+- With the keys: the arrows go from day to day and from week to week, Space sets the date.
+- The line in the corner says the day under your finger, with what is written on it. The page is in English or in French.
+- The game remembers the date. "Reset › Scene" goes back to your device's.
+
+Known rough edges: the date changes nothing else in the game yet, not even the light. The hand covers the days below the one it points at. On a phone the words run over the days beside them, and at the largest pixel size the page cannot be read: the line in the corner says it. To go far, turn the pages one by one. Nobody has heard its two sounds, a felt pen and a page that turns. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
+## 2026-12-23 · Flashlight, a correction
+
+- Taking the lit flashlight off the desk ("Objects to try"), or going to another place, takes its light away too: it stayed on the desk. "Reset › Scene" now also puts out one that the address (`flashlight=1`) lit.
+
+Known rough edges: none new.
+
+## 2026-12-23 · Flashlight
+
+- A small tin flashlight, for the bed to come. Try it on the desk with `?spawn=flashlight`, or with "Objects to try" in the debug panel (H). It goes in one hand, and "Switch it on or off" does that.
+- It is made for the dark. Add `bulb=0` to the address (`?spawn=flashlight,blanket&bulb=0`), click the desk lamp to put it out, and set the time to night.
+- Shine it at Gotchii: his eyes follow it and he squints.
+- Put it down behind him: it points at him by itself, and the light goes through. He glows pink, and there is the shadow of something inside. Held very close, it does so from any side. It works inside-out too.
+- Under his blanket it makes a lit tent. Click the blanket with the flashlight in the hand; take it out by its tail.
+- Shine it on the blanket from outside and hold the other hand in the beam: its shadow falls on the blanket.
+- A reload keeps it lit. "Reset › Scene" puts it out, and lights the room again.
+
+Known rough edges: there is no button for the ceiling bulb yet, so the dark needs the address. The hands are not lit by the beam. The hand's shadow is coarse, and falls only on the blanket over him. On a phone there is little room behind him: the bowl has to move first. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
 
 ## 2026-12-23 · Each place has its own objects
 
@@ -30,6 +76,7 @@ Known rough edges: nothing can be carried from one place to another yet. Tested 
 - A reload keeps it as wound as it was. "Reset › Scene" lets the spring down.
 
 Known rough edges: it cannot be stopped before it has run down. On a slow computer the notes can come a little unevenly. Nobody has heard the tune or the other sounds: they were only computed and measured. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+
 ## 2026-12-23 · Changing place
 
 - The game can now go from one place of the bedroom to another, with a cut through black. Gotchii comes along as he is; what the hands hold is put down first.
@@ -46,6 +93,7 @@ Known rough edges: nothing to try until the next place is there. It was tested w
 - Click him with the rabbit in the hand and it sits on his head. He sulks, and shrugs now and then. Take it off again and it passes.
 
 Known rough edges: mood does not exist in the game yet, so company and sulking are only seen. On a phone the rabbit in the hand hides much of his face. It shares his head with the towel and the blanket: one at a time. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+
 ## 2026-12-23 · The date in the debug panel
 
 - The debug panel (H) has a new section, "Game clock": the game's date, the time of day, and whether it is your device's time or another one.
@@ -61,6 +109,7 @@ Known rough edges: the date is only shown there, and only the time can be change
 - At night the room has only its own lights, as before.
 
 Known rough edges: from the desk you see the light, but the window itself only in the look to the left, which is still in the debug panel (H). Nothing holds back the sun once it is in: it also shines on the floor under the desk and behind things. In the close-up of the radio the light is always the same. The hands get lighter by day, but the patches of sun do not fall on them. Days have the same length all year, and it never looks rainy outside. On a phone the clock takes a third row at the top. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
+
 ## 2026-12-23 · Blushing cheeks
 
 - When the hot-water bottle warms Gotchii, patches now grow on his cheeks. The pink alone could hardly be seen with Toma's eyes, the view the game starts in.
@@ -78,6 +127,7 @@ Known rough edges: with Toma's eyes the patches are only darker, or paler on a d
 - The radio no longer switches on by a single touch on the desk. The sound menu still does it.
 
 Known rough edges: the hand covers much of the small knob while it turns it (the line in the corner says how loud it is); at the largest pixel size the names on the scale cannot be read, the line in the corner says them; a very quick tap right after opening can be missed while the panel still slides in. Nobody has heard the static, the whistle or the clicks: they were only measured. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; nobody has tried it on a real phone, nor in Safari or Firefox.
+
 ## 2026-12-23 · Hot-water bottle
 
 - Toma's own red rubber bottle, for the bed to come. Try it on the desk with `?spawn=bottle`, or with "Objects to try" in the debug panel (H). It goes in one hand or in two.
@@ -87,6 +137,7 @@ Known rough edges: the hand covers much of the small knob while it turns it (the
 - A reload keeps it where it was, and him as warm as he was.
 
 Known rough edges: warmth does not exist in the game yet: the pink is what you see of it, and only the sweat changes something (dirt). The bottle never gets cold. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+
 ## 2026-12-23 · No playing under the blanket
 
 - With the blanket over all of him, Gotchii leaves his game controller alone. Before, he reached for it through the cloth.
@@ -111,6 +162,7 @@ Known rough edges: there is no console and no TV yet, so the buttons do nothing 
 - A reload keeps him on it.
 
 Known rough edges: on a phone the desk has no room for it, so it goes under him; there it cannot be pressed on him, and lifted off it he can only go back on it. Pick it up by a corner, because he and the brush are before the rest of it. As a wall it does nothing. Mood does not exist yet, so neither the calm nor the squashing changes it. Nobody has heard its sounds.
+
 ## 2026-12-23 · Markers and paper
 
 - Four markers in a rubber band, and a few sheets of paper. Like the ball they belong on the rug by the door; until it exists, put them on the desk with the debug panel (H), "Objects to try", or with `?spawn=markers,paper` in the address.
@@ -131,6 +183,7 @@ Known rough edges: your hand covers part of what you draw; the ink on him is mad
 - It goes along when he is carried, and a reload keeps it where it was.
 
 Known rough edges: warmth and mood do not exist in the game yet, so the blanket changes neither. Folds are fixed shapes, not moving cloth. Nobody has heard its sounds, nor the startled squeak. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+
 ## 2026-12-23 · One bedroom
 
 - Toma's desk now stands in a real bedroom: four walls, a floor and a ceiling, a wall with a window and a wall with a door. The whole room is one model, and the places to come will be spots in it.
@@ -140,6 +193,7 @@ Known rough edges: warmth and mood do not exist in the game yet, so the blanket 
 - The arm of the desk lamp is a little lighter, so that it stands out from the wallpaper.
 
 Known rough edges: looking to the sides is still only in the debug panel; it is always dusk outside, and the window gives no light yet (that comes with the time of day); the far end of the room is quite dark; there is no chair; the ceiling bulb can be switched off only by the address (`bulb=0`) until the switches by the door are there. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; nobody has tried it in Safari or Firefox, or on a real phone. Nothing changed for the sound.
+
 ## 2026-12-23 · Set down, not dropped
 
 - What you put down is set down again. Since the last release the hand could first swing it up over its neighbours and let it fall from up to 14 cm; now it lets go about 4 cm above the table.
@@ -147,6 +201,7 @@ Known rough edges: looking to the sides is still only in the debug panel; it is 
 - Hands get out of the way sooner when you move quickly.
 
 Known rough edges: an object is still let go one to three centimetres higher than before hands kept clear of things; a hand behind Gotchii can shift once, by a few centimetres, after you stop. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. Nobody has heard the sounds of landing.
+
 ## 2026-12-23 · The rubber ball
 
 - A red rubber ball, the first toy. It belongs on the rug by the door, which does not exist yet: until then, put it on the desk with the debug panel (H), "Objects to try", or with `?spawn=ball` in the address.
