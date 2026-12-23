@@ -72,6 +72,7 @@ export function createControls(game) {
     },
     lateUpdate: (dt) => holds.update(dt),
   };
+  game.events.on('rightclick', () => controls.cycleMode());
   bindKeys(controls, () => drivenHolds().forEach((hold) => grabs.release(hold)));
   return controls;
 }

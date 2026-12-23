@@ -83,7 +83,7 @@ owner's word.
    from the scene's light, forearms that dissolve in a dither toward the bottom of the screen.
 6. **Control modes.** Left dominant: the pointer drives the left hand and the right hand rests.
    Right dominant: the mirror. Both: one pointer drives both hands, one on each side of it; the
-   wheel (or a two-finger pinch) changes the gap between them. Keys 1, 2, 3 and Tab.
+   wheel (or a two-finger pinch) changes the gap between them. Keys 1, 2, 3 and Tab, or a right click.
 7. **What a press does.** Holding is a toggle: a press on an object picks it up and it stays in
    the hand; a press on a free spot (or Q) puts it down. A press on Gotchii with an empty hand: a
    short press pokes, a press that moves strokes, a long still press squishes. In Both, with two empty
@@ -133,9 +133,13 @@ Clarification on the pixel size difference.
 ## 6. The owner's next batches, 2026-12-22 (verbatim, each line added when it is built)
 
 * Add a toggle for the forearms. When off, the hand fade out to nothing.
+* Desktop: right click changes the hand from left, right and both.
 
 ## 7. Decisions taken for those batches (all provisional)
 
 1. **Forearms.** A button in the bar, or key B. They are on at the start and the choice is remembered. The
    switch is instant. When off, each hand dissolves in the same dither as the forearms did, from 3 cm inside its heel to
    3.5 cm past the wrist; a hand seen from its heel dissolves toward the bottom of its outline instead.
+2. **Right click.** Anywhere on the scene it goes left, right, both and around, exactly as Tab: at the moment
+   the button goes down, without grabbing, touching or putting down anything, and not while a held object locks the mode.
+   On a Mac, Control and a click does the same. With a menu open, it only closes the menu, as any click.

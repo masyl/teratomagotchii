@@ -564,6 +564,63 @@ async function suite(h, size, narrow) {
     return drawn;
   });
 
+  await check(`17 a right click changes the hand and nothing else${tag}`, async () => {
+    const rightClick = async (target) => {
+      const { x, y } = await g((game, t) => game.debug.screenOf(t), target);
+      await h.page.mouse.move(x, y);
+      await g((game) => (game.time.advance(0.5), (play.log.length = 0), null));
+      await h.page.mouse.click(x, y, { button: 'right' });
+      return g((game) => {
+        game.time.advance(0.6);
+        const { mode, effectiveMode, holding } = game.state().controls;
+        const others = play.log.filter((e) => e.name !== 'mode' && e.name !== 'care').map((e) => e.name);
+        return { mode, effectiveMode, holding, others, down: game.pointer.primary.down };
+      });
+    };
+    const quiet = { others: [], down: false };
+    await g(() => {
+      play.fresh('left');
+      window.menus = [];
+      addEventListener('contextmenu', (e) => window.menus.push(e.defaultPrevented));
+    });
+    for (const [target, mode] of [['sponge', 'right'], ['gotchii', 'both'], [[4, 0, 10], 'left']]) {
+      assert.deepEqual(await rightClick(target), { mode, effectiveMode: mode, holding: NONE, ...quiet });
+      await h.shot(`rightclick-${mode}${narrow ? '-390x844' : ''}`);
+    }
+    // Holding: kept, whatever lies under the pointer.
+    await g(() => (play.fresh('right'), play.tap('sponge')));
+    for (const [target, mode] of [[[4, 0, 10], 'both'], ['gotchii', 'left']]) {
+      assert.deepEqual(await rightClick(target), { mode, effectiveMode: mode, holding: { left: null, right: 'sponge' }, ...quiet });
+    }
+    // Locked by a two-hand thing.
+    await g(() => (play.fresh('right'), play.tap('basin', 1)));
+    assert.deepEqual(await rightClick([4, 0, 10]), { mode: 'right', effectiveMode: 'both', holding: { left: 'basin', right: 'basin' }, ...quiet });
+    // An open menu takes the click.
+    await g(() => play.fresh('right'));
+    await h.page.click(ui('sound'));
+    assert.equal((await rightClick([4, 0, 10])).mode, 'right');
+    assert(!(await isOpen('sound')), 'the menu closes');
+    assert.equal((await rightClick([4, 0, 10])).mode, 'both');
+    const menus = await g(() => window.menus);
+    assert(menus.length === 8 && menus.every(Boolean), `context menus: ${menus}`);
+    // A long press of a finger, with the context menu it brings.
+    const cdp = await h.page.context().newCDPSession(h.page);
+    const { x, y } = await g((game) => (play.fresh('right'), game.debug.screenOf([4, 0, 10])));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    const pressed = await g((game, [x, y]) => {
+      const e = new PointerEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerType: 'touch', button: 0 });
+      document.elementFromPoint(x, y).dispatchEvent(e);
+      game.time.advance(1);
+      return [game.pointer.primary.pointerType, game.pointer.primary.down, game.controls.mode, e.defaultPrevented];
+    }, [x, y]);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    assert.deepEqual(pressed, ['touch', true, 'right', true]);
+    assert.equal(await g((game) => (game.time.advance(0.3), game.controls.mode)), 'right');
+    await h.page.mouse.move(x, y + 1);
+    await g(() => play.fresh('right'));
+  });
+
   await check(`15 density, forearms, sound and skin survive a reload${tag}`, async () => {
     await g((game) => game.sound.setVolume(0.5));
     await h.page.click(ui('density')); // 3 → 4 px

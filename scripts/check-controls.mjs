@@ -71,6 +71,58 @@ try {
     assert.equal(await h.game(() => JSON.parse(localStorage.getItem('ttg:settings')).mode), 'left');
   });
 
+  await check('right click: next mode, no press, also while the left button is down; no menu', async () => {
+    await fresh('right');
+    const { mouse } = h.page;
+    const seen = async () => h.game((g) => (g.time.advance(0.3), [g.controls.mode, g.pointer.primary.down, g.pointer.touches.length]));
+    const go = async (target) => {
+      const { x, y } = await h.game((g, t) => g.debug.screenOf(t), target);
+      await mouse.move(x, y);
+      await h.game((g) => (g.time.advance(0.6), null));
+    };
+    await h.game(() => {
+      window.menus = [];
+      addEventListener('contextmenu', (e) => window.menus.push(e.defaultPrevented));
+    });
+    await go('sponge');
+    for (const mode of ['both', 'left', 'right']) {
+      await mouse.down({ button: 'right' });
+      assert.deepEqual(await seen(), [mode, false, 0]);
+      await mouse.up({ button: 'right' });
+      assert.deepEqual(await seen(), [mode, false, 0]);
+    }
+    const menus = await h.game(() => window.menus);
+    assert(menus.length === 3 && menus.every(Boolean), `context menus: ${menus}`);
+    // Left down, right down, then up in each order: one mode further, the press lasts as long as the left button.
+    await go([4, 0, 12]);
+    for (const [first, second, then, mode] of [['right', 'left', true, 'both'], ['left', 'right', false, 'left']]) {
+      await mouse.down();
+      assert.equal((await seen())[1], true);
+      await mouse.down({ button: 'right' });
+      assert.deepEqual(await seen(), [mode, true, 1]);
+      await mouse.up({ button: first });
+      assert.deepEqual(await seen(), [mode, then, +then], `${first} up first`);
+      await mouse.up({ button: second });
+      assert.deepEqual(await seen(), [mode, false, 0]);
+    }
+    // Right down first: the left button still presses.
+    await mouse.down({ button: 'right' });
+    await mouse.down();
+    assert.deepEqual(await seen(), ['right', true, 1]);
+    await mouse.up();
+    assert.deepEqual(await seen(), ['right', false, 0]);
+    await mouse.up({ button: 'right' });
+    if (process.platform === 'darwin') {
+      await h.page.keyboard.down('Control');
+      await mouse.down();
+      assert.deepEqual(await seen(), ['both', false, 0]);
+      await mouse.up();
+      await h.page.keyboard.up('Control');
+      assert.deepEqual(await seen(), ['both', false, 0]);
+    }
+    assert.deepEqual([await log('grab'), await log('touch')], [[], []]);
+  });
+
   await check('each mode moves its hand, the other rests', async () => {
     for (const mode of ['left', 'right', 'both']) {
       await fresh(mode);

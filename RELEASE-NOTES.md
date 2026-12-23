@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · Right click changes hands
+
+- With a mouse, a right click anywhere on the scene changes the hand you use: left, right, both, then left again, as the Tab key does. It does not grab, touch or put down anything, and the browser's menu does not open.
+- On a Mac, Control and a click does the same.
+- While you hold something that needs both hands, the mode stays locked, as before.
+
+Known rough edges: when the sound or skin menu is open, the first right click only closes it. Checked in a desktop Chrome with a simulated mouse; nobody has tried it with a real mouse or trackpad, in Safari or Firefox, or a long press on a real phone.
+
 ## 2026-12-22 · Forearms on or off
 
 - A new button in the bar (or the `B` key) switches the forearms off and on. Off, there is no arm: each hand fades out to nothing at the wrist, in dithered pixels, whatever it does or holds.

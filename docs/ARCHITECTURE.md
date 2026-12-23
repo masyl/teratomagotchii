@@ -160,6 +160,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | Name | Payload | Emitted by |
 | --- | --- | --- |
 | `pointerdown`, `pointermove`, `pointerup` | `{ x, y, nx, ny, pointerId, pointerType, button }` | pointer |
+| `rightclick` | the same; the right button went down | pointer |
 | `wheel` | `{ deltaY }` | pointer |
 | `lang` | `{ lang }` | i18n |
 | `pixel` | `{ step, size }` | pipeline |
@@ -177,6 +178,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 
 **Keys**: `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
 `V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `L` switch language, `H` debug panel, `Esc` close a popover (hud). No other package binds keys.
+**Right click** on the scene: cycle mode, as `Tab` (controls).
 
 ## 5. Render pipeline
 
@@ -347,6 +349,12 @@ pointer.takeWheel()    // accumulated wheel deltaY since the last call
 pointer.inject(type, { x, y, button, deltaY, pointerId, pointerType })  // 'move' | 'down' | 'up' | 'wheel': synthetic input
 ```
 
+The **right button** is a command, not a press: when it goes down the hub emits `rightclick`, and nothing
+else (`down`, `touches`, `pointerdown` and `pointerup` ignore it), also while the left button is held, whose press
+goes on. On a Mac, Control and a click counts as a right click. The browser's context menu never opens over
+the canvas or the HUD; it is not what triggers `rightclick`, so a long press of a finger does not either.
+Every other mouse button is a press.
+
 ### 7.2 Modes
 
 `'left'` (the pointer drives the left hand; the right hand rests), `'right'` (the mirror), `'both'`
@@ -359,7 +367,7 @@ controls.mode                    // the player's choice
 controls.effectiveMode           // what applies now (the forced mode if any)
 controls.forced                  // null | { mode, reason }
 controls.setMode(mode)           // ignored while forced; persists; emits 'mode'
-controls.cycleMode()
+controls.cycleMode()             // left → right → both → left; ignored while forced; Tab and a right click
 controls.forceMode(mode | null, reason)   // the game's override; null releases it
 controls.setSource(side, source | null)   // null: back to the mode's default source
 controls.sourceOf(side)          // 'player' | 'idle' | 'script'
@@ -670,7 +678,7 @@ Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead butt
 +5 min), flip, reset; scene look-around buttons; language.
 
 The names in brackets are `data-ui` attributes; the checks find each control by them. Two buttons open a
-**popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press does not reach the scene).
+**popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press, left or right, does not reach the scene).
 No control keeps the focus, since Space and Tab are the hands' keys; the colour input holds it only while its
 picker is open, and the next key takes it away and still reaches the hands. `sound-menu`:
 one toggle per ambience (`sound-<id>`) and the volume (`sound-volume`). `skin-menu`: one swatch per
