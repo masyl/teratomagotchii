@@ -2,7 +2,8 @@ import * as THREE from 'three';
 
 /**
  * The material of everything on HANDS_LAYER. It draws data, not colour: the tHands contract of
- * ARCHITECTURE §5 (R light, G solidity, B linear view depth in cm, A coverage: 1 the left hand, 2 the right one). The colours are
+ * ARCHITECTURE §5 (R light, G solidity, B linear view depth in cm, A coverage: 1 the left hand, 2 the right one,
+ * plus up to 0.4 for how much of the lamp falls on it). The colours are
  * chosen per pixel in the composite (handLook.glsl.js).
  */
 
@@ -42,6 +43,8 @@ precision highp float;
 uniform float uDepthBias, uSide;
 uniform vec3 uLight;
 uniform float uAmbient, uFacing;
+uniform vec3 uLampAt, uLampDown; // world: a lamp over the table, and the way it points
+uniform vec4 uLampCone; // cosines where its cone ends and where it is full; how strong it is (0: none); its distance to the table, cm
 uniform vec3 uWristFade; // without forearms (z = 1): solid until x, gone at y, cm from the wrist
 uniform vec3 uWrist, uWristDown; // world: the wrist; the way it leaves the hand as seen on the screen
 uniform vec3 uWristFront; // the second front, along uWristDown: gone at x (cm), y long, by z (0..1)
@@ -65,6 +68,14 @@ out vec4 outHand;
 void main() {
   vec3 n = normalize(vNormal);
   float diffuse = clamp(dot(n, uLight) * 0.5 + 0.5, 0.0, 1.0);
+  // Under the lamp its light takes over, on what is turned to it.
+  vec3 toLamp = uLampAt - (cameraPosition - vToEye);
+  float near = uLampCone.w / max(length(toLamp), 1.0);
+  toLamp = normalize(toLamp);
+  float lampSide = dot(n, toLamp) * 0.5 + 0.5;
+  float cone = min(1.0, 1.6 * near * smoothstep(uLampCone.x, uLampCone.y, dot(-toLamp, uLampDown)));
+  float glow = uLampCone.z * cone * smoothstep(0.05, 0.4, lampSide);
+  diffuse = mix(diffuse, clamp(lampSide, 0.0, 1.0), glow * 0.7);
   // Surfaces that turn away from the eye darken a little: it rounds the fingers in flat light.
   float facing = clamp(dot(n, normalize(vToEye)), 0.0, 1.0);
   float light = mix(diffuse, facing, uFacing);
@@ -90,7 +101,7 @@ void main() {
   // A hole of the dissolve goes to the back of the depth buffer: the other hand shows through it,
   // and where there is none the pixel still counts as covered, so holes get no outline.
   gl_FragDepth = solid > handBayer(gl_FragCoord.xy) ? gl_FragCoord.z : 0.99999;
-  outHand = vec4(light, solid, depth, uSide);
+  outHand = vec4(light, solid, depth, uSide + 0.4 * glow);
 }`;
 
 /** `shared`: uniforms used by reference (the light, the fades, this side's uDepthBias). */

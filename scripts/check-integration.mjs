@@ -698,6 +698,31 @@ async function suite(h, size, narrow) {
     return lines;
   });
 
+  await check(`19 the desk lamp hangs over the table and lights it${tag}`, async () => {
+    const s = await g((game) => {
+      play.fresh('right');
+      game.debug.moveTo('bowl'); // the hand out of the way
+      game.time.advance(0.6);
+      const { pipeline } = game;
+      const light = (target) => {
+        const { x, y } = at(target);
+        const [w, hh] = pipeline.sizes.hand;
+        const data = new Uint8Array(7 * 7 * 4);
+        pipeline.render();
+        pipeline.renderer.getContext().readPixels(Math.floor((x / innerWidth) * w) - 3, Math.floor((1 - y / innerHeight) * hh) - 3, 7, 7, 0x1908, 0x1401, data);
+        return Math.round(data.reduce((sum, v, i) => sum + v * [0.299, 0.587, 0.114, 0][i % 4], 0) / 49);
+      };
+      const at = (target) => game.debug.screenOf(target);
+      const { lamp } = game.scenes.current;
+      const head = at(lamp.head.position);
+      return { pool: light([1, 0, 6.5]), dim: light([10, 0, -22]), head: document.elementFromPoint(head.x, head.y)?.id };
+    });
+    assert.equal(s.head, 'view', 'the head shows, clear of the bar');
+    assert(s.pool > s.dim + 20, JSON.stringify(s));
+    await h.shot(`lamp-play${narrow ? '-390x844' : ''}`);
+    return s;
+  });
+
   await check(`15 density, forearms, sound and skin survive a reload${tag}`, async () => {
     await g((game) => game.sound.setVolume(0.5));
     await h.page.click(ui('density')); // 3 → 4 px

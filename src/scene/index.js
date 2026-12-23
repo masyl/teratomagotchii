@@ -99,7 +99,7 @@ export function createScenes(game) {
   function enter(id) {
     const def = definition(id);
     if (scenes.current) dispose(scenes.current.group);
-    const group = def.build({ game });
+    const { group, lamp } = def.build({ game });
     group.traverse((node) => node.layers.set(WORLD_LAYER));
     world.add(group);
     world.background = new THREE.Color(def.background ?? '#000000');
@@ -112,7 +112,7 @@ export function createScenes(game) {
     Object.assign(angles, { yaw: 0, pitch: 0 });
     applyAngles();
 
-    scenes.current = { id, def, group, bounds: def.bounds, ...createSupport(def.bounds),
+    scenes.current = { id, def, group, lamp, bounds: def.bounds, ...createSupport(def.bounds),
       // Read when used: the window can change.
       get spawns() {
         return isNarrow(def) ? def.narrow.spawns : def.spawns;
@@ -122,6 +122,7 @@ export function createScenes(game) {
       },
     };
     game.handLook.setLight(def.handLight);
+    lamp.shine(true);
     events.emit('scene', { id });
   }
 

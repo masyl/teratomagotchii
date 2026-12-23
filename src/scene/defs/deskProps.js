@@ -8,26 +8,53 @@ import { bar, box, folds, group, panel, place, prism, speckle } from '../parts.j
 /** Its own light only: a bulb, a window. */
 const glowing = (emissive) => worldMaterial({ color: '#000000', emissive });
 
-/** A desk lamp in the left corner, its shade leaning toward the middle of the table. */
-export function desklamp(backZ) {
+/**
+ * The desk lamp: a foot in the back left corner and a long arm that carries the head over the table.
+ * `position`: the middle of the shade's opening; `target`: where it points (both in the set's frame, cm).
+ * → { group, head, shine(on) }: the whole lamp, its shade, and its bulb lit or dark.
+ */
+export function desklamp(backZ, { position: head, target }) {
   const teal = '#3f8f86';
+  const dark = '#2f6d68';
+  // The shade's own frame: its opening at y = 0, +Y up its axis.
+  const lit = [
+    [glowing('#fff3d0'), '#fff3d0', '#6f675c'], // the bulb
+    [glowing('#ffd487'), '#ffd487', '#4c463e'], // the white inside of the shade
+    [glowing('#ffc56e'), '#ffc56e', '#28514e'], // its lip
+  ];
+  const [bulb, inside, lip] = lit.map(([material]) => material);
   const shade = group(
     'shade',
-    prism([2.2, 6, 7.5], teal, { sides: 8, open: true }),
-    prism([1.6, 2.2, 2], '#2f6d68', { at: [0, 7.5, 0], sides: 8 }),
-    place(new THREE.Mesh(new THREE.CircleGeometry(5.4, 8), glowing('#ffe9a8')), [0, 0.6, 0], [90, 0, 0]),
+    prism([2.1, 5.6, 6.5], teal, { at: [0, 0.6, 0], open: true }),
+    prism([1.5, 2.1, 2.2], dark, { at: [0, 7.1, 0] }),
+    prism([5.6, 5.8, 0.7], lip, { open: true }),
+    place(new THREE.Mesh(new THREE.CircleGeometry(5.4, 8), inside), [0, 0.9, 0], [90, 0, 0]),
+    place(new THREE.Mesh(new THREE.IcosahedronGeometry(2.1, 1), bulb), [0, 0.2, 0]),
   );
-  shade.children[0].material.side = THREE.DoubleSide;
-  return place(
-    group(
+  for (const wall of [shade.children[0], shade.children[2]]) wall.material.side = THREE.DoubleSide;
+  const axis = new THREE.Vector3(...head).sub(new THREE.Vector3(...target)).normalize();
+  shade.position.fromArray(head);
+  shade.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
+
+  const foot = [-36, 0, backZ + 7];
+  const elbow = [-38, 30, backZ + 10];
+  const neck = new THREE.Vector3(...head).addScaledVector(axis, 9).toArray();
+  const joint = (at) => place(new THREE.Mesh(new THREE.IcosahedronGeometry(1.3, 0), worldMaterial({ color: dark })), at);
+  return {
+    group: group(
       'lamp',
-      prism([4, 4.8, 1.8], '#2f6d68', { sides: 8 }),
-      bar([0, 1.5, 0], [-3, 10, -1], 1.3, PALETTE.metal),
-      bar([-3, 10, -1], [3, 17.5, 1], 1.3, PALETTE.metal),
-      place(shade, [6.5, 11.5, 2.5], [-14, 0, 28]),
+      prism([4, 4.8, 1.8], dark, { at: foot }),
+      bar([foot[0], 1.5, foot[2]], elbow, 1.3, PALETTE.metal),
+      bar(elbow, neck, 1.3, PALETTE.metal),
+      joint(elbow),
+      joint(neck),
+      shade,
     ),
-    [-36, 0, backZ + 7],
-  );
+    head: shade,
+    shine(on) {
+      for (const [material, bright, unlit] of lit) material.emissive.set(on ? bright : unlit);
+    },
+  };
 }
 
 /** A lying stack of books, turned a little. */

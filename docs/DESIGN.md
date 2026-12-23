@@ -135,6 +135,7 @@ Clarification on the pixel size difference.
 * Add a toggle for the forearms. When off, the hand fade out to nothing.
 * Desktop: right click changes the hand from left, right and both.
 * Add a faint 1px wide effect around the object that will be acted upon
+* Make the desk lamp taller, casting light down on the table.
 
 ## 7. Decisions taken for those batches (all provisional)
 
@@ -149,3 +150,6 @@ Clarification on the pixel size difference.
    tool on. Where a click would do nothing there is no outline, for example the sponge held over the brush. The hands always
    stay in front of the line. It is always on; there is no setting for it. A finger has no hover: on a touch screen the line stays on what
    lies under the last touch.
+4. **Desk lamp.** Its foot stays in the back left corner; the arm goes 30 cm up and carries the head over the table,
+   24 cm above it, behind and to the left of Gotchii. The pool covers the middle of the table; the hands are lit as they pass
+   under it and a little darker outside it. The view is tilted up by about 3 degrees, so that the head shows below the bar.

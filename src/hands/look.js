@@ -17,6 +17,9 @@ export function createHandLook(game) {
     uLight: { value: new THREE.Vector3(-0.4, 0.8, 0.45).normalize() },
     uAmbient: { value: 0.55 },
     uFacing: { value: 0.45 },
+    uLampAt: { value: new THREE.Vector3(0, 100, 0) },
+    uLampDown: { value: new THREE.Vector3(0, -1, 0) },
+    uLampCone: { value: new THREE.Vector4(0, 1, 0, 25) },
     uLift: { value: new THREE.Vector3(1.8, 0.6, 8) },
     uEdgeFade: { value: new THREE.Vector2(0.01, 0.1) },
     uNearFade: { value: new THREE.Vector2(4, 10) },
@@ -30,6 +33,8 @@ export function createHandLook(game) {
       uHandDark: { value: new THREE.Color() },
       uHandInk: { value: new THREE.Color() },
       uHandTint: { value: new THREE.Color(1, 1, 1) },
+      uHandLampTint: { value: new THREE.Color(1, 1, 1) },
+      uHandRoom: { value: 1 },
       uHandTones: { value: new THREE.Vector4(0.8, 0.7, 0.09, 0.25) },
       uHandLines: { value: new THREE.Vector4(0.35, 0.12, 0.4, 1) },
       uHandContact: { value: new THREE.Vector2(0.35, 0.9) },
@@ -96,6 +101,8 @@ export function createHandLook(game) {
   number('contactRadius', u.uHandContact.value, 'y'); // cm
   number('ambient', material.uAmbient, 'value');
   number('facingShade', material.uFacing, 'value');
+  number('room', u.uHandRoom, 'value'); // brightness out of the lamp's light
+  number('lampStrength', material.uLampCone.value, 'z'); // 0..1
   number('wristLift', material.uLift.value, 'x'); // drawn nearer at the wrist, cm …
   number('armLift', material.uLift.value, 'y'); // … more per cm toward the elbow …
   number('liftMost', material.uLift.value, 'z'); // … up to this
@@ -136,15 +143,36 @@ export function createHandLook(game) {
         params,
         front: front[side],
       }),
-    /** Any of: `direction` world vector to the light, `tint` '#rrggbb', `ambient` 0..1. */
-    setLight({ direction, tint, ambient }) {
+    /**
+     * Any of: `direction` world vector to the light, `tint` '#rrggbb', `ambient` 0..1, `room` the hands'
+     * brightness in that light, 0..1, and `lamp`, any of { position, target, angle, penumbra, tint, strength }:
+     * a cone of light in the world (angle: half of it, degrees) in which the hands have their full brightness.
+     */
+    setLight({ direction, tint, ambient, room, lamp }) {
+      // Only the hue: a dim light tints the hands, `room` darkens them.
+      const hue = (uniform, hex) => {
+        const c = uniform.value.copy(displayColor(hex));
+        c.multiplyScalar(1 / Math.max(c.r, c.g, c.b, 1e-3));
+      };
       if (direction) material.uLight.value.fromArray(direction).normalize();
       if (ambient !== undefined) material.uAmbient.value = ambient;
-      if (tint) {
-        // Only the hue: a dim light tints the hands, it does not darken them.
-        const c = u.uHandTint.value.copy(displayColor(tint));
-        c.multiplyScalar(1 / Math.max(c.r, c.g, c.b, 1e-3));
+      if (tint) hue(u.uHandTint, tint);
+      if (room !== undefined) u.uHandRoom.value = room;
+      if (!lamp) return;
+      const { uLampAt, uLampDown, uLampCone } = material;
+      if (lamp.position) uLampAt.value.fromArray(lamp.position);
+      if (lamp.position && lamp.target) {
+        uLampDown.value.fromArray(lamp.target).sub(uLampAt.value);
+        uLampCone.value.w = uLampDown.value.length();
+        uLampDown.value.normalize();
       }
+      if (lamp.angle !== undefined) {
+        const angle = THREE.MathUtils.degToRad(lamp.angle);
+        uLampCone.value.x = Math.cos(angle);
+        uLampCone.value.y = Math.cos(angle * (1 - (lamp.penumbra ?? 0)));
+      }
+      if (lamp.tint) hue(u.uHandLampTint, lamp.tint);
+      if (lamp.strength !== undefined) uLampCone.value.z = lamp.strength;
     },
   };
 }

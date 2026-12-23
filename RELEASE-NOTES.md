@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · A taller desk lamp
+
+- The desk lamp now stands about 33 cm tall instead of 21. Its long arm carries the head over the table, and it casts a warm pool of light down on the middle of it.
+- What stands in the pool is lit by it: Gotchii, the objects, and your hands when they pass under the lamp. Outside it, the hands are a little darker.
+- The view is tilted up by a few degrees, so that the lamp's head shows. Everything on the table sits slightly lower on the screen.
+
+Known rough edges: nothing casts a real shadow in the lamp's light; on a wide screen the top of the shade and part of the arm are above the edge of the picture; something carried high can pass through the lamp's head. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it on a real phone.
+
 ## 2026-12-22 · Outline around what you will act on
 
 - A faint line, one game pixel wide, goes around the thing a click would act on: what you would pick up, Gotchii when you would touch or lift him, or what the tool in your hand would be used on (the basin for the sponge, the bowl for the spoon).

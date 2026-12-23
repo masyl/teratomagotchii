@@ -71,8 +71,8 @@ ambience ids, default empty), `volume` (0..1, default 0.6) (all stored by `set`)
 - **World units are centimetres.** +X right, +Y up, −Z away from the player. The table top is the
   plane y = 0; Gotchii's home is the origin.
 - **Camera**: one `THREE.PerspectiveCamera`, vertical fov 52°, near 1, far 400, at (0, 36, 44)
-  looking at (0, 0.6, −4) for the desk scene (Gotchii a little above the middle, room below him for the
-  forearms); a narrow window widens the fov (§10). The player never moves it; only scene code does.
+  looking at (0, 4, −4) for the desk scene (Gotchii about the middle, room below him for the
+  forearms, the head of the desk lamp above him, clear of the HUD's bar); a narrow window widens the fov (§10). The player never moves it; only scene code does.
 - **Hand frame** (kept from Hands, `src/rig/spec.js`): units `u`, origin at the wrist centre, +Y to
   the fingertips, +X to the pinky, +Z out of the back of the hand. The rig is a right hand. One u is
   0.16 cm (`CONFIG.handScale`): the palm is 9.6 cm wide.
@@ -205,7 +205,8 @@ fades and grows with height.
 **tHands contract** (written by the hand material, §6.3): `R` light 0..1 before toning, `G`
 solidity (1 on the hand, falling to 0 along the forearm, or across the wrist when the forearms are off), `B` linear view depth in cm (the
 material's depth bias included), `A` 0 where nothing was drawn, 1 on the left hand and
-forearm, 2 on the right one (a line separates the two hands where they touch). `B` also holds the
+forearm, 2 on the right one (a line separates the two hands where they touch), plus up to 0.4 for how much
+of the desk lamp's light falls there (0.4: all of it). `B` also holds the
 **lift**: the heel of the hand and the forearm are drawn nearer than they are (1.8 cm at the wrist, 0.6
 more per cm toward the elbow, at most 8), so the table and what lies on it do not cut a low arm in two.
 The holes of a dissolving forearm or wrist count as covered, at the far end of the depth buffer.
@@ -320,7 +321,9 @@ createHandLook(game) → {
   createMaterial(side),               // ShaderMaterial for the skinned mesh; writes tHands; uniforms.uDepthBias
   createForearm(side) → { object, update({ wrist, elbow, handQuaternion }) },
   forearms, setForearms(on),          // whether the arms show; persists; emits 'forearms'
-  setLight({ direction, tint, ambient }),   // world direction to the light, '#rrggbb', 0..1
+  setLight({ direction, tint, ambient, room, lamp }),   // the room: world direction to the light, '#rrggbb',
+                                      //   0..1, brightness of the hands in it 0..1 (default 1);
+                                      // lamp: { position, target, angle, penumbra, tint, strength }, below
   params,                             // live numbers (tones, thresholds, outline colour, fade range)
 }
 ```
@@ -344,7 +347,11 @@ hand points away from the eye, the more a second fade counts: a front across the
 The forearm's `update` writes that front to uniforms the hand and its wrist share (`uWrist`, `uWristDown`,
 `uWristFront`). The fade is in the hand, not on the screen: a hand at the edge of the screen is simply cut by it.
 `handMaterial.js` has its own copy of the composite's `bayer4` table: keep them the same.
-`setLight` takes any part of its argument and uses only the hue of `tint`. `scenes` calls it on scene entry.
+`setLight` takes any part of its argument and uses only the hue of each `tint`. `scenes` calls it on scene entry.
+The scene's three.js lights do not reach the hands: `lamp` is the one light with a place. It is a cone from
+`position` toward `target` (world, cm), `angle` its half angle in degrees, `penumbra` the soft part of it (0..1),
+`strength` 0 (the default: no lamp) to 1. In it the hands go from `room` to their full brightness and to the lamp's
+hue, in four dithered levels, and their tones turn to it.
 
 ## 7. Controls (package `controls`: `src/input/`)
 
@@ -611,25 +618,27 @@ collisions between objects. Gotchii falls the same way, in his own package.
 ## 10. Scenes (package `scene`: `src/scene/`)
 
 A scene is a three-wall theatre set. One exists now, `desk`: a table top against the back wall, two
-side walls, a lamp. Definition (`src/scene/defs/desk.js`):
+side walls, a desk lamp whose long arm carries its head over the table. Definition (`src/scene/defs/desk.js`):
 
 ```js
 { id: 'desk',
   background,                                       // colour beyond the set
-  camera: { position: [0, 36, 44], target: [0, 0.6, -4], fov: 52,
+  camera: { position: [0, 36, 44], target: [0, 4, -4], fov: 52,
             minHalfWidth: 0.42 },                    // the fov widens until this slope shows on each side
-  handLight: { direction: [-0.4, 0.8, 0.45], tint: '#ffe9d6', ambient: 0.55 },
+  handLight: { direction: [-0.4, 0.8, 0.45], tint: '#ffe9d6', ambient: 0.55, room: 0.74,   // for handLook.setLight (§6.3)
+               lamp: { position: [-10, 24, -6], target: [1, 0, 0], angle: 48, penumbra: 0.6, tint: '#ffd9a2' } },
   bounds: { minX: -38, maxX: 38, minZ: -24, maxZ: 18 },     // where a thing's middle may stand, y = 0
   spawns: { gotchii: [0, 0, -2], sponge: [-32, 0, 1], basin: [-28, 0, -14], towel: [-13, 0, 13],
             brush: [13, 0, 13], spoon: [32, 0, 3], bowl: [30, 0, -14] },
   rest: [22, 3, 16],                                // the resting right hand (mirrored for the left)
   narrow: { aspect: 0.9, spawns, rest },            // the layout of an upright screen
   looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 55, pitch: 16 }, right: { yaw: -55, pitch: 16 } },
-  build({ game }) → THREE.Group }   // geometry, pixel textures and lights
+  build({ game }) → { group, lamp } }   // geometry, pixel textures and lights;
+                                        // lamp: { group, head, shine(on) }
 ```
 
 ```js
-scenes.current            // { id, def, group, bounds, spawns, rest, supportAt(x, z) → y | null,
+scenes.current            // { id, def, group, lamp, bounds, spawns, rest, supportAt(x, z) → y | null,
                           //   raycastSupport(ray, target) → Vector3 | null }
 scenes.list()             // ids
 scenes.goTo(id, { fade = 0.4 } = {}) → Promise   // fade out (pipeline.setFade), swap, fade in; emits 'scene'
@@ -643,6 +652,10 @@ a ray meets the table top inside `bounds`; below the front edge, the nearest poi
 upright sides of `bounds` (a little in front of the painted walls); else null (the hand then keeps its
 aim). `fade` is the length of each half of a cut. Looks and fades run on game time: on a paused page they
 need `time.advance`.
+**The desk lamp** (`desklamp` in `defs/deskProps.js`, its light in `defs/desk.js`): `handLight.lamp` places the head, a
+spot light and the same cone on the hands, so the three always agree. `position` is the middle of the shade's opening.
+`lamp.shine(on)` is the one switch: the bulb, the inside and the lip of the shade, the spot and the hands. The
+light ends 62 cm from the lamp, because nothing casts shadows and it would light the floor through the table.
 Scene lights are ordinary three.js lights inside the group; world materials come from
 `worldMaterial()` (§12), so Gotchii and the objects are lit by the scene. The **scene look** chunk
 posterises brightness to 9 steps with an ordered dither on pixels (near black it is raised with grey, so
@@ -728,6 +741,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
+| `scripts/check-lamp.mjs` | integration | the scene's light: the lamp, its pool, the hands under it (§6.3, §10) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
 | `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844 |
 | `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |
