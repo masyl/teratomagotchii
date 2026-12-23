@@ -1,0 +1,129 @@
+# Placement, overlap and physics
+
+How objects find their place, why nothing merges, and where physics is allowed. Part 1 is the
+owner's words. Parts 2 to 7 are a proposal written in his side chat on 2026-12-22; he asked for it
+to be documented and passed to the main development flow. Part 8 lists what he has not decided.
+
+## 1. The owner's words
+
+> Object collisions and overlap is not really adressed at the moment.
+> And I dont want us to create a full physics simulation.
+>
+> But we need to fix:
+>
+> * Objects should not overlap and merge into each others (including hands)
+> * When taking or placing objects, they should not just pile up. Instead the game should guide
+>   object to a surface placement that makes sense or place the object in relation to the other
+>   objects that make sense.
+> * The place where an object would be "auto-placed" other than the surface could be hinted at
+>   using just a faint outline of when the object will be placed/used.
+> * as for the surface itself, I would adopt some king of invisiblle grid system when occupied grid
+>   squares are "occupied" to simplify the job of placing objects in a crowded area.
+
+Then, on the proposal below:
+
+> I would still like to have physics involved for many game elements (ex.: Dropping a jar of
+> candies on the table). But I dont want physics to be part of the gameplay unless its intended.
+
+## 2. The principle
+
+Three layers, each with one job:
+
+| Layer | Decides | Is it physics? |
+| --- | --- | --- |
+| **Placement** (grid and slots) | where an object rests | No. Rules. |
+| **Separation** | that moving things do not pass through others | No. Simple shapes pushed apart. |
+| **Staged physics** | how chosen things fall, spill, roll and settle | Yes, but only where an object or a moment asks for it. |
+
+Where a thing ends up for the purposes of play is always decided by placement. Physics is there to
+be watched and enjoyed, and becomes part of play only where a design says so.
+
+## 3. The invisible grid
+
+- Each surface a thing can rest on (the desk, later the bed, the sill, the rug) carries a grid of
+  small squares, about 4 cm.
+- Every object has a **footprint**: the squares it covers, taken from its base (a round bowl, a
+  long spoon, a wide basin). A long object's footprint turns with it, in quarter turns.
+- Putting an object down marks its squares occupied; picking it up frees them.
+- Gotchii occupies squares too. They move with him when he wobbles away or is carried.
+- Fixed props (the lamp's foot, the radio, the books) occupy their squares for good.
+- The grid is never drawn.
+
+## 4. Guided placement
+
+- While a hand holds an object, the game keeps finding the nearest free spot to where the hand
+  aims that fits the whole footprint.
+- Letting go puts the object there with a short slide. It never lands on something else.
+- In a crowded area the search goes outward to the closest fit.
+- If nothing fits anywhere on the surface, the hand refuses to let go (the refusal that exists).
+- Picking up is the reverse: the nearest object under the hand's aim, as today.
+- Objects restored from the saved game, or put back by a reset, go through the same rules.
+
+## 5. Placement in relation to other objects
+
+Some pairs have named **slots**. When the hand is near one, the slot wins over the grid.
+
+| Held | Slot |
+| --- | --- |
+| Spoon | resting in the bowl |
+| Sponge | on the basin's rim, or in the water |
+| Towel | draped over the basin's edge, or over Gotchii |
+| Brush | beside Gotchii |
+
+- A slot holds one object and counts as occupied while filled.
+- An object declares the slots it offers and the slots it accepts, so each new object of the scene
+  track (docs/SCENES.md) brings its own.
+- Stacking exists only through slots. There is no free piling.
+
+## 6. The hint
+
+- A plain grid spot gets no hint: the object settles there.
+- A slot or a use gets a **faint outline of the held object, drawn where it will end up** (the
+  spoon ghosted in the bowl, the towel ghosted over Gotchii).
+- It is the same one-pixel outline as "what will be acted upon", so the player reads one visual
+  language.
+
+## 7. Nothing merges, and where physics comes in
+
+**Separation (always on)**
+- Resting objects cannot overlap: the grid forbids it.
+- Hands and carried objects each get a simple invisible shape (a ball or a capsule). A moving one
+  that enters another is pushed out by the shortest way.
+- Hands stop at the table top and slide around objects and each other.
+- Hands do not shove resting objects by accident.
+- Intended contacts are exempt: a hand on what it holds, a tool on Gotchii, the spoon in the bowl.
+
+**Staged physics (only where intended)**
+- An object or a moment can ask for real motion: a jar of candies dropped on the table, the
+  candies scattering and rolling; a ball bouncing; a snow globe's flakes; water sloshing.
+- It runs in a small, bounded simulation for that thing only, for a short time, then the pieces
+  **settle into placement**: each one ends on a free grid spot or in a slot, so the table is
+  orderly again and the saved game holds plain positions.
+- Small loose pieces (candies, clippings) may be purely for show, or may be things to pick up one
+  by one: the object's design says which.
+- Physics never decides a care outcome, and never moves an object the player did not act on,
+  unless that object's design says so (the ball is meant to knock things; the bowl is not).
+
+## 8. Not decided yet
+
+1. Which objects and moments get staged physics first. The jar of candies is the owner's example
+   and is not yet in the object list of docs/SCENES.md.
+2. Whether a library is used for the staged simulation or a small one is written. The owner asked
+   for no full physics simulation, so the default is the smallest thing that makes a jar of
+   candies look right.
+3. Whether stacking is ever allowed outside slots. Default: no.
+4. Whether hands may push resting objects on purpose (a deliberate shove). Default: no.
+
+## 9. Proposed releases
+
+One release per line, each live as soon as it works.
+
+| Release | What |
+| --- | --- |
+| P.1 | The grid, footprints and guided placement on the desk. Nothing piles up. |
+| P.2 | Slots between objects, with the hint outline. |
+| P.3 | Separation: hands and carried objects no longer pass through things. |
+| P.4 | Staged physics, with one first object to prove it (the jar of candies). |
+
+P.1 to P.3 are best done before the scene track adds its objects, so each new object is built with
+a footprint and its slots from the start.
