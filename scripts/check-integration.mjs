@@ -462,7 +462,7 @@ async function suite(h, size, narrow) {
     const holding = { left: 'gotchii', right: 'gotchii' };
     for (const lang of ['en', 'fr']) {
       await g((game, lang) => game.i18n.setLang(lang), lang);
-      for (const name of ['density', 'forearms', 'sound', 'skin', 'render', 'reset', 'sound-menu', 'skin-menu', 'render-menu', 'reset-menu']) {
+      for (const name of ['time', 'density', 'forearms', 'sound', 'skin', 'render', 'reset', 'time-menu', 'sound-menu', 'skin-menu', 'render-menu', 'reset-menu']) {
         const id = name.split('-menu')[0];
         if (name.endsWith('-menu')) await h.page.click(ui(id));
         const b = await box(name);
@@ -735,8 +735,7 @@ async function suite(h, size, narrow) {
       play.fresh('right');
       game.debug.moveTo('bowl');
       game.time.advance(0.6);
-      const { group } = game.room;
-      const bulb = group.getObjectsByProperty('isPointLight', true).map((l) => l.position.y);
+      const bulb = game.room.group.getObjectsByProperty('name', 'bulb-light').map((l) => l.position.y);
       const { data } = game.debug.pixels();
       const lights = [];
       for (let i = 0; i < data.length; i += 4) lights.push(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
@@ -776,7 +775,7 @@ async function suite(h, size, narrow) {
     });
     // In front of the eye and on the screen: the window, the door handle, the two wall spots.
     assert.deepEqual([s.looks.left[0], s.looks.right[1], s.looks.right[2], s.looks.front[3], s.walls], [true, true, true, true, true], JSON.stringify(s));
-    assert.deepEqual([s.dark, s.reset], [[{ bulb: false, lamp: true }, true, null], { bulb: true, lamp: true }]);
+    assert.deepEqual([s.dark, s.reset], [[{ bulb: false, lamp: true, daylight: true }, true, null], { bulb: true, lamp: true, daylight: true }]);
     await g(() => play.fresh('right'));
   });
 
@@ -1412,6 +1411,50 @@ async function suite(h, size, narrow) {
     });
     assert.deepEqual([s.here, s.held, s.button, s.rolled, s.bounced, s.gone], [true, 'ball', ['Roll it to him', true], [true, true, true, true], [true, true, null], true], JSON.stringify(s));
     assert(s.squares >= 1, JSON.stringify(s));
+  });
+
+  await check(`50 the time of day: a jump from the bar lights the desk, he is cared for in it, a reload keeps it, Reset › Scene goes back${tag}`, async () => {
+    const read = () => g((game) => {
+      game.hud.refresh();
+      const { data } = game.debug.pixels();
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) sum += data[i] + data[i + 1] + data[i + 2];
+      return { light: Math.round((sum / data.length) * 4 / 3), period: game.clock.period(), label: document.querySelector('[data-ui="time"] .label').textContent, daylight: game.room.daylight.strength, isDevice: game.clock.isDevice };
+    });
+    await g(() => play.fresh('right'));
+    const before = await read();
+    await h.page.click(ui('time'));
+    await h.page.click(ui('time-noon'));
+    assert(await unfocused());
+    await h.page.keyboard.press('Escape');
+    assert(!(await isOpen('time')));
+    const noon = await read();
+    // The desk works as before in it.
+    const held = await g((game) => {
+      play.tap('sponge');
+      const holding = game.state().controls.holding.right;
+      play.rub('gotchii', 1);
+      play.tap([13, 0, -6], 1.5);
+      return [holding, game.state().controls.holding.right];
+    });
+    await h.shot(`time-noon${narrow ? '-390x844' : ''}`);
+    await g((game) => game.store.save());
+    await h.page.reload();
+    await h.page.waitForFunction(() => window.__game?.ready);
+    await g((game) => game.ready.then(() => null));
+    await g(install);
+    const kept = await read();
+    await h.page.click(ui('reset'));
+    await h.page.click(ui('reset-scene'));
+    const reset = await read();
+    assert.deepEqual([before.period, before.daylight, before.isDevice], ['night', 0, true]);
+    assert.deepEqual([noon.period, noon.label.slice(0, 11), noon.isDevice], ['noon', 'Noon · 12:0', false]);
+    assert(noon.light > before.light + 20, JSON.stringify([before, noon]));
+    assert.deepEqual(held, ['sponge', null]);
+    assert.deepEqual([kept.period, kept.daylight > 0.9], ['noon', true]);
+    assert.deepEqual([reset.period, reset.daylight, reset.isDevice], ['night', 0, true]);
+    await g(() => play.fresh('right'));
+    return { night: before.light, noon: noon.light };
   });
 
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {

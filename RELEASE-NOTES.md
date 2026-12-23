@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Daylight
+
+- The game has a clock now. It starts at your own date and time and runs like yours. The bar shows it with the name of the moment: "Dawn · 6:10 AM", in French "Aube · 6 h 10".
+- Press it to jump to dawn, morning, noon, afternoon, dusk, evening or night, or back to your device's time. The game remembers the time you set; "Reset › Scene" goes back to your device's.
+- Light comes in through the bedroom window and follows the hour: pink at dawn, white at noon, golden in the afternoon, orange at dusk. The sun draws the panes on the desk, on Gotchii and on the walls, and they move through the day.
+- The view outside changes with it: blue sky, sunset, stars, windows that light up in the evening.
+- At night the room has only its own lights, as before.
+
+Known rough edges: from the desk you see the light, but the window itself only in the look to the left, which is still in the debug panel (H). Nothing holds back the sun once it is in: it also shines on the floor under the desk and behind things. The hands get lighter by day, but the patches of sun do not fall on them. Days have the same length all year, and it never looks rainy outside. On a phone the clock takes a third row at the top. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
+
 ## 2026-12-23 · Blanket
 
 - A thick green checked blanket. Its place is the bed, which is not built yet: try it on the desk with `?spawn=blanket`, or with "Objects to try" in the debug panel (H).

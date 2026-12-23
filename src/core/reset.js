@@ -9,11 +9,12 @@ export function createReset(game) {
       game.gotchii.reset();
       game.store.save();
     },
-    /** The objects, the scene and everything that sounds, as at the start; the hands let the objects go. */
+    /** The objects, the scene and everything that sounds, as at the start, and the device's time; the hands let the objects go. */
     scene() {
       game.objects.reset();
       game.scenes.reset();
       game.sound.reset();
+      game.clock.reset();
       game.store.save();
     },
   };

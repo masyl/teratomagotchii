@@ -23,6 +23,8 @@ const DEFAULTS = {
   lamp: true,
   /** Whether the bulb on the ceiling is lit. */
   bulb: true,
+  /** Whether the daylight comes in at the window. */
+  daylight: true,
   /** The ambiences that are on. */
   sound: [],
   /** Whether the hands, the objects and Gotchii make sounds. */
@@ -44,7 +46,7 @@ function readStored() {
   }
 }
 
-/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, spawn, stub, only). */
+/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, clock, spawn, stub, only). */
 function readUrl(search) {
   const q = new URLSearchParams(search);
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -53,7 +55,7 @@ function readUrl(search) {
   for (const name of ['lang', 'vision', 'mode', 'renderer']) if (q.get(name)) out[name] = q.get(name);
   if (q.get('px')) out.density = Number(q.get('px')) - 1;
   if (q.get('skin')) out.skin = q.get('skin').replace(/^(?=[0-9a-f]{6}$)/i, '#');
-  for (const name of ['forearms', 'lamp', 'effects', 'footsteps', 'grid', 'dither', 'fine', 'bulb']) if (q.get(name)) out[name] = q.get(name) !== '0';
+  for (const name of ['forearms', 'lamp', 'effects', 'footsteps', 'grid', 'dither', 'fine', 'bulb', 'daylight']) if (q.get(name)) out[name] = q.get(name) !== '0';
   if (q.get('update')) out.autoUpdate = q.get('update') !== '0';
   if (q.has('sound')) out.sound = list('sound');
   if (q.has('texels')) out.texels = list('texels');
@@ -61,6 +63,8 @@ function readUrl(search) {
   // Not settings, but where the saved state of the radio is overruled (sound/radio/index.js).
   if (q.get('radio')) out.radio = q.get('radio') !== '0';
   if (q.get('station')) out.station = q.get('station');
+  // The date and time the game's clock starts from, over the saved one (core/clock.js): '2026-12-23T06:10' is local.
+  if (q.get('clock') && !Number.isNaN(Date.parse(q.get('clock')))) out.clock = new Date(q.get('clock'));
   // Objects to try on the desk before their own place is built (objects/index.js).
   if (q.has('spawn')) out.spawn = list('spawn');
   return out;

@@ -18,6 +18,10 @@ const LAMP_HEAD = { middle: [0, 2.5, 0], radius: 6 };
 const RADIO_BODY = { middle: [-3, 5.5, 0], radius: 7.5 };
 const RADIO_DIAL = { middle: [0.6, 0, 2.5], radius: 4.4 };
 const ease = easing('cubicInOut');
+/** Brightness of the hands at full day. */
+const HAND_BY_DAY = 0.95;
+const _tint = new THREE.Color();
+const _other = new THREE.Color();
 
 function definition(id) {
   const def = DEFS.find((d) => d.id === id);
@@ -122,8 +126,15 @@ export function createScenes(game) {
 
   /** The hands take the light of the room, which the three lights of the world do not give them. */
   function lightHands() {
-    const { dark, ...light } = scenes.current.def.handLight;
-    game.handLook.setLight({ ...light, ...(!room.lights.get('bulb') && dark), lamp: { ...light.lamp, strength: room.lights.get('lamp') ? 1 : 0 } });
+    const { dark, ...lit } = scenes.current.def.handLight;
+    const light = { ...lit, ...(!room.lights.get('bulb') && dark) };
+    // The daylight takes over by its strength, less so beside the bulb.
+    const { color, strength, from } = room.daylight;
+    const share = strength * (room.lights.get('bulb') ? 0.6 : 0.9);
+    light.room = lerp(light.room, HAND_BY_DAY, strength);
+    light.tint = `#${_tint.set(light.tint).lerp(_other.set(color), share).getHexString()}`;
+    light.direction = light.direction.map((v, i) => lerp(v, from[i], share));
+    game.handLook.setLight({ ...light, lamp: { ...light.lamp, strength: room.lights.get('lamp') ? 1 : 0 } });
   }
 
   /** Go there now. */
@@ -242,6 +253,7 @@ export function createScenes(game) {
 
   enter(DEFS[0].id);
   events.on('light', lightHands);
+  events.on('daylight', lightHands);
   // The lights are settings: they are stored there.
   store.register('scene', {
     version: 1,

@@ -6,6 +6,9 @@
  *
  * TTG_RENDERER=classic (or stable) in the environment makes that the game's default renderer for the whole run, reloads included;
  * a renderer in the address still wins.
+ *
+ * The device's clock in the page starts at DEVICE_TIME, at every load: at night no daylight comes into the room (ARCHITECTURE §10.1), so
+ * a check sees the same light at any hour of the day.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
@@ -17,6 +20,8 @@ import { createServer } from 'vite';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const READY_TIMEOUT = 30000;
+/** Local time. */
+const DEVICE_TIME = '2026-12-23T22:30:00';
 const BUSY = 0.8;
 const LOW_MEMORY = 20;
 const BUSY_WAIT = 600000;
@@ -64,12 +69,13 @@ async function waitForQuietMachine() {
  * @param {string[]} [options.stub] stub these packages
  * @param {string} [options.query] more URL parameters, "k=v&k=v"
  * @param {[number, number]} [options.size] CSS px
+ * @param {string} [options.deviceTime] what the device's clock says when the browser starts, local time
  * @param {string} [options.url] load the game from here (lib/site.mjs) instead of a dev server of its own
  * @returns {Promise<{ page, errors: string[], game(fn, arg), shot(name), close() }>}
  *   game(fn, arg): runs `fn(game, arg)` in the page (it sees nothing of the caller's scope) and
  *   returns its JSON value. close(): always stops everything, then throws if there were errors.
  */
-export async function launch({ only = [], stub = [], query = '', size = [1280, 800], url } = {}) {
+export async function launch({ only = [], stub = [], query = '', size = [1280, 800], deviceTime = DEVICE_TIME, url } = {}) {
   const cacheDir = join(tmpdir(), `ttg-vite-${process.pid}`);
   let server;
   let browser;
@@ -97,6 +103,18 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
       args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
     });
     const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1 });
+
+    await page.addInitScript((ahead) => {
+      const Device = Date;
+      globalThis.Date = class Date extends Device {
+        constructor(...args) {
+          super(...(args.length ? args : [Device.now() + ahead]));
+        }
+        static now() {
+          return Device.now() + ahead;
+        }
+      };
+    }, new Date(deviceTime).getTime() - Date.now());
 
     const renderer = process.env.TTG_RENDERER;
     if (renderer) {

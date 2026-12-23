@@ -76,7 +76,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `reset.gotchii` | Gotchii | Gotchii |
 | `reset.gotchii.what` | Fresh, right side out, back at his place | Tout propre, à l’endroit, de retour à sa place |
 | `reset.scene` | Scene | Scène |
-| `reset.scene.what` | Objects, lamp and sounds as at the start | Objets, lampe et sons comme au début |
+| `reset.scene.what` | Objects, lights and sounds as at the start, and this device’s time | Objets, lumières et sons comme au début, et l’heure de l’appareil |
 | `update.notice` | Updating… | Mise à jour… |
 | `update.auto` | Auto-update | Mise à jour automatique |
 | `update.version` | Version | Version |
@@ -145,3 +145,16 @@ the code holds; change both together. `{name}` is a placeholder.
 | `unit.px` | {n} px | {n} px |
 | `text.pair` | {label}: {value} | {label} : {value} |
 | `text.key` | {label} ({key}) | {label} ({key}) |
+| `time.label` | Time of day | Moment de la journée |
+| `time.now` | {period} · {time} | {period} · {time} |
+| `time.hours` | 12 | 24 |
+| `time.am` | {h}:{mm} AM | {h} h {mm} |
+| `time.pm` | {h}:{mm} PM | {h} h {mm} |
+| `time.night` | Night | Nuit |
+| `time.dawn` | Dawn | Aube |
+| `time.morning` | Morning | Matin |
+| `time.noon` | Noon | Midi |
+| `time.afternoon` | Afternoon | Après-midi |
+| `time.dusk` | Dusk | Crépuscule |
+| `time.evening` | Evening | Soir |
+| `time.device` | This device’s time | Heure de l’appareil |

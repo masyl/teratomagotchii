@@ -59,19 +59,20 @@ the integration pass.
 
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
-`forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `update=0|1` (auto-update),
+`forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
 `grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>` (the desk radio), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
-skin, forearms, lamp, bulb, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+skin, forearms, lamp, bulb, daylight, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
-(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb` (default true), `sound` (a list of
-ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station` (what the address says of the radio, else undefined), `spawn` (a list, or undefined), `stub`, `only`
+(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `daylight` (default true), `sound` (a list of
+ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station` (what the address says of the radio, else undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
 A check that waits for silence starts with `footsteps=0`, or a walk may come into it.
 Each `launch` of the harness has its own empty browser storage, so a check inherits nothing from another run; a check that
-wants what was saved reloads its page. `TTG_RENDERER=classic bun scripts/check-….mjs` runs a check with that renderer as the default (reloads included, dev server only).
+wants what was saved reloads its page. The device's clock in the page says 2026-12-23 22:30, local time, when the browser starts
+(`deviceTime` of `launch` for another one): at night no daylight comes in, so a check reads the same light at any hour. `TTG_RENDERER=classic bun scripts/check-….mjs` runs a check with that renderer as the default (reloads included, dev server only).
 A check that reads the picture uses `game.debug.pixels()` or `colorAt()` (§13), not the canvas: in the stable renderer the canvas has one pixel per CSS px.
 Those that look into the classic passes themselves (`check-look`, `check-lamp`, `check-outline`) ask for `renderer=classic`. A check that needs a real build and its releases gives `launch` the `url` of
 `serveSite()` (`scripts/lib/site.mjs`), which serves one with the live site's cache headers and builds the next one with `release()`. `fresh=1` boots without loading the game state; it counts once: the parameter
@@ -113,6 +114,7 @@ then leaves the address, what is played from there replaces the saved state, and
 | `config`, `settings` | `src/config.js`, `src/core/settings.js` | constants; `settings.get(key)`, `settings.set(key, value)` |
 | `store` | `src/core/store.js` | the saved game state, below |
 | `events` | `src/core/events.js` | `on(name, fn) → off()`, `emit(name, payload)` |
+| `clock` | `src/core/clock.js` | the game's date and time, below |
 | `time` | `src/core/time.js` | `now`, `paused`, `pause()`, `resume()`, `advance(seconds, step = 1/60)` |
 | `reset` | `src/core/reset.js` | `gotchii()`, `scene()`: the player's two resets, below |
 | `updater` | `src/core/updater.js` | `version`, `on`, `set(on)`, `check()`: auto-update, below |
@@ -162,6 +164,22 @@ cute to gross start from the picked base and blend it toward stain colours, with
 where dirt shows as a pale crust. On him alone, a dark base is lifted, because the scene's light
 leaves him darker than the hands. No skin or hand colour is in `src/palette.js`.
 
+**The clock** (`src/core/clock.js`). The date and time in the game, not to be confused with `game.time` (the seconds of the frame loop).
+
+```js
+clock.now()               // a Date of its own: changing it changes nothing
+clock.set(date)           // a valid Date, or it throws
+clock.setTime(hours, minutes = 0)   // the same day at another time
+clock.period()            // 'night' (22 h to 5 h), 'dawn' (5), 'morning' (7), 'noon' (11), 'afternoon' (14), 'dusk' (17), 'evening' (19)
+clock.periods             // [{ id, from: hour, at: [hours, minutes] }] from dawn to night; `at`: where a jump to it goes
+clock.isDevice            // whether it is the device's own time
+clock.reset()             // back to the device's date and time
+clock.update()            // main only, each frame: emits `clock` when a new minute began
+```
+
+It is the device's clock and a distance from it, which is all that is saved: it runs at real speed, on a paused page too, and goes on while the game is
+closed. `clock=…` in the address overrules what was saved until it is set, and is not saved. Its texts are the strings `time.*` (§11).
+
 **Saved state** (`src/core/store.js`). What the player changed in the game is kept in IndexedDB (database `ttg`, table
 `state`, one record `{ key, version, data }` per part) and is back before the first frame after a reload.
 
@@ -178,7 +196,7 @@ takes a new `version`. A record of another version, or one that `load` refuses, 
 console warning. So does the whole game without a database (a private window, or one that does not answer within 3 s).
 Stubs register nothing.
 
-It is written once a second when something changed, and when the page is hidden or left. Time away does not count: everything
+It is written once a second when something changed, and when the page is hidden or left. Time away does not count, except for the clock: everything else
 goes on from where it was left. With two tabs open, the last one to write wins.
 
 | What | Where |
@@ -186,8 +204,9 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits | database |
 | `objects`: where each one lies and its turn, or the slot it is in, its flags (`wet`, `loaded`), what is left in the sponge; which ones are tried on the desk (§9.5) | database |
 | `scene`: the id of the current scene | database |
+| `clock`: how far the game's time is from the device's, ms | database |
 | `radio`: on or off, and the station | database |
-| language, vision, mode, density, skin, forearms, lamp, bulb, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
+| language, vision, mode, density, skin, forearms, lamp, bulb, daylight, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
 | the hands and what they hold, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
 What is held is saved as lying at the free place nearest to where it is, what is falling as lying where it goes. What is loaded goes through
@@ -197,8 +216,8 @@ as such, and starts from the scene's spawn, which depends on the shape of the wi
 **Resets** (`src/core/reset.js`; the HUD's Reset menu, §11). Each acts at once and saves.
 
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn; things that lie there move to the nearest free place.
-- `reset.scene()`: `objects.reset()`, `scenes.reset()`, `sound.reset()`. Every object back at its place in its first state
-  (the hands let them go), the room's lights lit, the view to the front, all ambiences off, the radio off and at its first station, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
+- `reset.scene()`: `objects.reset()`, `scenes.reset()`, `sound.reset()`, `clock.reset()`. Every object back at its place in its first state
+  (the hands let them go), the room's lights lit, the daylight let in, the device's date and time, the view to the front, all ambiences off, the radio off and at its first station, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
 - Neither touches language, vision, mode, density, skin, forearms, auto-update or the drawn grid.
 
 **The rule: what a package adds to its state joins its `reset()`**, and a new package that is part of the scene is called from
@@ -226,6 +245,7 @@ updater.check()    // ask now
 
 **Frame order** (`dt` in seconds, clamped to 1/20; 0 while paused):
 
+0. `clock.update()`.
 1. `controls.update(dt)`: sample the hand sources, decide verbs, set each hand's aim and pose.
 2. `hands.left.update(dt)`, `hands.right.update(dt)`: follow, blend the pose, skin, place the forearm.
 3. `controls.lateUpdate(dt)`: keep the hands out of things (§7.5), move held interactables onto the grip frames, call `onHeld`.
@@ -246,7 +266,9 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `pixel` | `{ step, size }` | pipeline |
 | `skin` | `{ tone, hex, shades }` | skin |
 | `forearms` | `{ on }` | look |
-| `light` | `{ name, on }`: a light of the room (`bulb`, `lamp`) was switched | room |
+| `clock` | `{ now, period, set }`: the clock was set (`set: true`), or a new minute began | clock |
+| `light` | `{ name, on }`: a light of the room (`bulb`, `lamp`, `daylight`) was switched | room |
+| `daylight` | `room.daylight`, after it followed the clock | room |
 | `lamp` | `{ on }`: the same for the desk lamp alone, right after its `light` | room |
 | `radio` | `{ on, station }` | sound |
 | `sound` | `{ active, effects, footsteps, volume }` (footsteps: on or off) | sound |
@@ -891,7 +913,7 @@ A scene is a place in the one bedroom (§10.1): a view, the things to touch ther
             minHalfWidth: 0.42 },                    // the fov widens until this slope shows on each side
   handLight: { direction: [0.06, 0.9, 0.42], tint: '#ffb16e', ambient: 0.45, room: 0.66,   // the bulb's; for handLook.setLight (§6.3)
                lamp: LAMP,                          // of the room's plan
-               dark: { tint: '#b9c0ee', room: 0.42 } },   // instead, with the bulb off
+               dark: { tint: '#b9c0ee', room: 0.42 } },   // instead, with the bulb off; the daylight is added by itself (§10.1)
   bounds: { minX: -38, maxX: 38, minZ: -24.8, maxZ: 17 },   // where things may be put, whole; y = 0
   surface: { cell: 3.8, x: -38, z: -43.8, cols: 20, rows: 16,   // the grid (§8.1): its corner at the back left
              props: [{ id: 'lamp', at: [-36, -36], half: [4.8, 4.8] }, …] },   // what stands there for good
@@ -948,10 +970,13 @@ It is built once, when the first scene opens, and stays through every cut.
 room.plan                   // the numbers of src/room/plan.js: { minX, maxX, minZ, maxZ, floorY, topY, furniture, walls }
 room.spot('calendar')       // a place on a wall for a thing of another package: { name, wall, size: [w, h], group }. What is added to
                             //   `group` hangs there: its origin is the middle of the spot on the wall, +X right, +Y up, +Z into the room
-room.lights.names           // ['bulb', 'lamp']; an unknown name throws in get and set. 'daylight' joins them with release R.2 (ROOM.md)
-room.lights.get(name)       // whether it is lit: the setting of the same name, the only place where that is kept
+room.lights.names           // ['bulb', 'lamp', 'daylight']; an unknown name throws in get and set
+room.lights.get(name)       // whether it is lit (`daylight`: whether it is let in, at night too): the setting of the same name, the only place where that is kept
 room.lights.set(name, on)   // persists; shows at once in the world and on the hands; emits 'light', and 'lamp' for the lamp
-room.lights.state()         // { bulb, lamp }
+room.lights.state()         // { bulb, lamp, daylight }
+room.daylight               // what comes in now: { color, strength (0..1), from, sun: { color, strength, direction } }. Strengths are 0 at night and when it is kept out.
+                            //   from: world direction from the scene's origin to the window; direction: to the sun, in the plan's frame
+room.refresh()              // main only: the daylight after a load
 room.reset()                // the lights as at the start; called by scenes.reset(). State added to the room joins it (§4)
 room.group                  // the whole model; in the world only with the real scene package
 room.part(name), room.seat({ position, yaw })   // for `scenes` only: what a scene plays on; and the room moved so that a place of
@@ -983,7 +1008,7 @@ room.part(name), room.seat({ position, yaw })   // for `scenes` only: what a sce
 
 | Thing | Where |
 | --- | --- |
-| window | in the wall `window`: z −24..82, y 10..118, a sill 18 deep, curtains drawn aside; behind it roofs under a dusk sky, a picture with its own light that lights nothing |
+| window | in the wall `window`: z −24..82, y 10..118, a sill 18 deep, curtains drawn aside; behind it roofs and the sky of the hour, a picture with its own light that lights nothing |
 | radiator | under the window: z −8..48, up to y −6 |
 | door | in the wall `door`: the leaf 74 × 200, its handle at y 29 toward the desk; a line of light under it |
 | rug | x 38..92, z 24..108 |
@@ -1001,6 +1026,19 @@ on a long cord, its light falling with the square of the distance) in the colour
 bulb (some 350 lumens); and the desk lamp (§10). With the lamp dark the bulb alone keeps everything readable; with both dark, things can
 just be made out. The bulb itself is above the picture in every view of the desk. Nothing on the screen switches it yet (URL `bulb=0`). No light is added for mood: the
 corners are dark because they are far from the bulb, and the end with the bed more so. The hands get the same lights from `scenes` (`handLight`, `handLight.dark` with the bulb off).
+
+**The daylight** (`daylight.js`). `daylightAt(hour)` mixes the lines of one table, `DAY`, which holds for each hour the colours of the sky and the houses, the share of windows with a
+light in them, the stars, and colour and strength of the sky's light and of the sun's. To change a period, change its line. `refresh` in `index.js` shows it on every `clock` event. Four things follow the hour:
+
+- **The view**: the picture behind the panes is painted anew, with the sun where the eye of the desk finds it (only low, at dawn and at dusk).
+- **The light of the sky**: a point light just behind the panes, so the wall around the window and its frames stay dark against it, and a hemisphere light for what the room throws back.
+- **The sun**: a spot light 40 m away, in the direction of the hour, with the panes as its picture (`SpotLight.map`). three.js looks that picture up through `light.shadow.matrix`, also without shadow maps;
+  `daylight.js` writes that matrix itself, so that the picture lies on the plane of the panes. So the sun falls exactly where a straight line through the glass goes, on Gotchii and the objects
+  too, in both renderers. Nothing after the panes stops it: it lights the floor under the desk as well. The picture has to cover every line through the room, or the sun would shine past it.
+- **The hands**: `scenes` mixes `room.daylight` into `handLight` (tint, direction, brightness up to `HAND_BY_DAY`). They get no patches of sun.
+
+The lights are always in the scene, with no strength at night: another number of lights would compile every material again. From 21 h to 5 h all of them are at 0, and the
+picture of the desk is, to the pixel, the one of the room's own lights. `daylight` is not a lamp: the wall switches do not drive it, and no control on the screen does (URL `daylight=0`).
 
 **The rule for what is added to the room**: a new thing on a wall gets a spot in `SPOTS` (`plan.js`), one on the floor an entry in `FURNITURE`; `scripts/check-room.mjs` checks both.
 
@@ -1119,14 +1157,14 @@ trembles on the surface plays each of its two at most every 0.25 s.
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `sound.*`, `radio.<station>`, `radio.next`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `time.*` (the periods, and the clock time: `time.hours` is 12 or 24, `time.am` and `time.pm` its form before and after noon), `sound.*`, `radio.<station>`, `radio.next`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
 
 **HUD** (`src/ui/`): DOM inside `#hud`, which has `pointer-events: none`: each control sets
 `pointer-events: auto` for itself. It lies over the canvas, reading `game` and events only. Always visible, small: the
-three mode buttons (locked look while forced), the vision button, the language button, the pixel density button (`density`: goes around the five and
+three mode buttons (locked look while forced), the time button (`time`: the period and the clock time), the vision button, the language button, the pixel density button (`density`: goes around the five and
 shows the size), the forearms button (`forearms`: a hand with or without its arm), the sound button (`sound`), the skin button (`skin`: shows the colour), the rendering button (`render`), the reset button (`reset`), and an action
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
 control mode and each hand's source and holding; vision mode; pixel density; the renderer with all its options (§15);
@@ -1134,19 +1172,19 @@ Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead butt
 +5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons; the drawn placement grid (`grid`); the objects to try (`spawn-<id>`, §9.5); language; the running `version` and the `auto-update` switch.
 The **notice** (`updating`) shows low in the middle, above the action button, before the game reloads itself.
 
-The names in brackets are `data-ui` attributes; the checks find each control by them. Four buttons open a
+The names in brackets are `data-ui` attributes; the checks find each control by them. Five buttons open a
 **popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press, left or right, does not reach the scene).
 No control keeps the focus, since Space and Tab are the hands' keys; the colour input holds it only while its
-picker is open, and the next key takes it away and still reaches the hands. `sound-menu`:
+picker is open, and the next key takes it away and still reaches the hands. `time-menu`: a jump to each period (`time-<id>`) and back to the device's time (`time-device`); it stays open. `sound-menu`:
 one toggle per ambience (`sound-<id>`), the radio (`sound-radio`) with its station beside it (`sound-station`: the next one), the effects (`sound-effects`), the footsteps (`sound-footsteps`) and the volume (`sound-volume`). `skin-menu`: one swatch per
 preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `render-menu`: the renderers (`render-classic`, `render-stable`), the five pixel sizes
 (`render-density-1` … `-5`), the forearms (`render-forearms`), and what only the stable renderer has, disabled in the classic one:
 `render-dither`, `render-fine`, `render-texels` (texel shading on everything or nothing). `reset-menu`: `reset-gotchii` and
-`reset-scene`; a choice acts at once and closes it. On a narrow screen the right side of the bar takes two rows, and
-the text of a locked mode goes under them.
+`reset-scene`; a choice acts at once and closes it. On a narrow screen the right side of the bar takes two rows, the time stands under them (the other menus open over it), and
+the text of a locked mode goes under all three. In between, the right side wraps when the window is too narrow for one row.
 
 ```js
-hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('sound' | 'skin' | 'render' | 'reset' | null), hud.refresh()
+hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('time' | 'sound' | 'skin' | 'render' | 'reset' | null), hud.refresh()
 ```
 
 ## 12. Module map
@@ -1159,7 +1197,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/main.js` | F | boot (§4), package loading with stubs, the frame loop |
 | `src/config.js` | F | `CONFIG` (handScale, handResolution, pixel, outline, camera, elbow, hand: follow, hover, gap, rest; update) |
 | `src/palette.js` | F | `PALETTE`: shared named colours; `displayColor(hex)` (§3) |
-| `src/core/events.js`, `time.js`, `settings.js`, `store.js`, `reset.js`, `updater.js`, `pointer.js`, `skin.js`, `debug.js` | F | §4, §7.1, §13 |
+| `src/core/events.js`, `clock.js`, `time.js`, `settings.js`, `store.js`, `reset.js`, `updater.js`, `pointer.js`, `skin.js`, `debug.js` | F | §4, §7.1, §13 |
 | `src/render/Pipeline.js`, `compositeShader.js`, `Marks.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
@@ -1181,7 +1219,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-update.mjs` | integration | auto-update on real builds: a release, no answer, the switch, no reload loop (§4) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
 | `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844; last, a build that is replaced by the next one |
-| `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |
+| `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `repaint(texture, { seed, draw })` draws another picture over it; `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |
 | `src/util/rng.js`, `easing.js`, `math.js` | F | `mulberry32(seed)`; easings (kept); `damp(current, target, lambda, dt)`, `clamp(v, lo = 0, hi = 1)`, `lerp(a, b, t)`, `springStep({ x, v }, target, { frequency, damping }, dt)` |
 | `src/i18n/i18n.js` | F | §11 |
 | `src/i18n/strings.js` | F, then hud | the strings table |
@@ -1193,7 +1231,8 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |
 | `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, `skinTones.js` every skin-derived tone, body, hair, lining, soft body) |
 | `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js` the objects of the bed) |
-| `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `furniture.js`, `index.js` spots and lights) |
+| `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `furniture.js`, `daylight.js` the daylight by the hour, `index.js` spots and lights) |
+| `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
@@ -1222,7 +1261,7 @@ game.ready                   // Promise resolved after the first rendered frame
 game.loaded                  // { scene: 'real' | 'stub' | 'fallback', … }
 game.state()                 // one JSON snapshot: { version, loaded, lang, vision, pixel: { step, size },
                              //   renderer: { id, dither, fine, texels: [group…] },
-                             //   skin: { tone, hex }, forearms, lamp, lights: room.lights.state(), sound: sound.state(), radio: sound.radio.state(), scene, controls: controls.state(),
+                             //   skin: { tone, hex }, forearms, lamp, lights: room.lights.state(), clock: { now (ISO, UTC), period, isDevice }, sound: sound.state(), radio: sound.radio.state(), scene, controls: controls.state(),
                              //   hands: { left: hand.state(), right: hand.state() }, gotchii: gotchii.state(),
                              //   objects: objects.state() }
 game.time.pause(), game.time.resume(), game.time.advance(seconds)

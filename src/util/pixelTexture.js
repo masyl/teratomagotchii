@@ -9,13 +9,8 @@ export function pixelTexture({ size: [width, height], seed = 1, draw }) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const g = canvas.getContext('2d');
-  const put = (x, y, color, w = 1, h = 1) => {
-    g.fillStyle = color;
-    g.fillRect(Math.floor(x), Math.floor(y), w, h);
-  };
-  draw(put, mulberry32(seed));
   const texture = new THREE.CanvasTexture(canvas);
+  repaint(texture, { seed, draw });
   texture.magFilter = THREE.NearestFilter;
   texture.minFilter = THREE.NearestFilter;
   texture.generateMipmaps = false;
@@ -23,6 +18,17 @@ export function pixelTexture({ size: [width, height], seed = 1, draw }) {
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   return texture;
+}
+
+/** Draws another picture over the whole of a pixelTexture. */
+export function repaint(texture, { seed = 1, draw }) {
+  const g = texture.image.getContext('2d');
+  const put = (x, y, color, w = 1, h = 1) => {
+    g.fillStyle = color;
+    g.fillRect(Math.floor(x), Math.floor(y), w, h);
+  };
+  draw(put, mulberry32(seed));
+  texture.needsUpdate = true;
 }
 
 /** The world's material: flat-shaded Lambert, lit by the scene's lights. */
