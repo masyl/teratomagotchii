@@ -13,6 +13,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The game remembers the date. "Reset › Scene" goes back to your device's.
 
 Known rough edges: the date changes nothing else in the game yet, not even the light. The hand covers the days below the one it points at. On a phone the words run over the days beside them, and at the largest pixel size the page cannot be read: the line in the corner says it. To go far, turn the pages one by one. Nobody has heard its two sounds, a felt pen and a page that turns. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · Music box
 
 - A small music box, for the bed to come. Try it on the desk with `?spawn=musicbox`, or with "Objects to try" in the debug panel (H).
