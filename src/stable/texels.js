@@ -19,6 +19,7 @@ export function bakeTexels(geometry, toCm) {
   out.setAttribute('position', position);
   out.setAttribute('normal', source.attributes.normal);
   if (uv) out.setAttribute('uv', uv);
+  if (source.attributes.color) out.setAttribute('color', source.attributes.color); // shared: it may change
   const n = position.count;
   const attribute = (name, size) => {
     const array = new Float32Array(n * size);

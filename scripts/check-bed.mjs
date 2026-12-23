@@ -2,7 +2,7 @@
 /**
  * The objects of the bed, tried on the desk (ARCHITECTURE §9.7), with the player's pointer: what each does on Gotchii and with the other
  * things, what is saved, the resets, the pictures of both renderers. Every package real, at both sizes.
- * bun scripts/check-bed.mjs [blanket|pillow|bottle|rabbit|musicbox]
+ * bun scripts/check-bed.mjs [blanket|pillow|bottle|rabbit|musicbox|flashlight]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -62,7 +62,7 @@ async function suite(size) {
   const h = await launch({ query: 'footsteps=0', size });
   const g = h.game;
   const open = async (query) => {
-    await h.page.goto(`${new URL(h.page.url()).origin}/?paused=1&footsteps=0&vision=full&${query}`);
+    await h.page.goto(`${new URL(h.page.url()).origin}/?paused=1&footsteps=0${query.includes('vision=') ? '' : '&vision=full'}&${query}`);
     await h.page.waitForFunction(() => window.__game?.ready);
     await g((game) => game.ready.then(() => null));
     await g(installOverlap);
@@ -878,6 +878,192 @@ async function suite(size) {
         await h.shot(`musicbox-classic${suffix}`);
         const after = await g((game) => (game.reset.scene(), game.time.advance(1), [bed.of('musicbox').slot, bed.wound(), bed.of('musicbox').playing(), solid.faults()]));
         assert.deepEqual([s, after], [['pillow.under', true, true], [null, 0, null, []]]);
+      });
+    }
+    if (!only || only === 'flashlight') {
+      const phone = size[0] < 500;
+      const dark = 'bulb=0&lamp=0&daylight=0';
+      const setup = () => g(() => {
+        const game = window.__game;
+        bed.acts = [];
+        game.events.on('act', ({ id, what }) => bed.acts.push(`${id}.${what}`));
+        bed.act = () => document.querySelector('[data-ui="action"]').click();
+        bed.light = () => {
+          const light = game.world.getObjectByName('flashlight-beam');
+          return { shines: light.intensity, reach: light.distance };
+        };
+        /** Taken by what can be seen of it. */
+        bed.seen = (id) => {
+          const middle = game.debug.screenOf(id);
+          for (let r = 0; r < 70; r += 3) for (let a = 0; a < 12; a++) {
+            const [x, y] = [middle.x + r * Math.cos(a / 2), middle.y + r * Math.sin(a / 2)];
+            const hit = game.interactables.pick(game.pointer.ray((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2));
+            if (hit?.it.id === id) return hit.point.toArray();
+          }
+          throw new Error(`${id} cannot be pointed at`);
+        };
+        /** At the start, but in the dark (a reset lights the room); on an upright screen the bowl leaves the place behind him. */
+        bed.night = () => {
+          bed.fresh('right');
+          for (const name of game.room.lights.names) game.room.lights.set(name, false);
+          if (innerWidth > 500) return;
+          const [spoon, bowl] = ['spoon', 'bowl'].map(bed.of);
+          spoon.onRelease({ spot: { slot: 'bowl.mush' } });
+          game.time.advance(1);
+          bowl.spot = null;
+          bowl.onRelease({ spot: game.placement.find(bowl, { x: 12, z: 6 }) });
+          game.time.advance(1);
+        };
+        /** Lit, in the right hand. */
+        bed.lit = () => {
+          bed.night();
+          bed.tap(bed.seen('flashlight'));
+          bed.act();
+        };
+        /** Laid down behind him, to the player's right. */
+        bed.behind = () => {
+          const { x, z } = game.interactables.get('gotchii').object3D.position;
+          bed.tap([x + (innerWidth < 500 ? 9 : 12), 0, z - 8], 1.5);
+          bed.away(2);
+        };
+        /** Triangles of the blanket in the shadow of a hand. */
+        bed.shade = () => {
+          let n = 0;
+          bed.of('blanket').body.traverse((mesh) => {
+            const color = mesh.geometry?.attributes.color;
+            if (color && mesh.visible) for (let i = 0; i < color.count; i += 3) if (color.getX(i) < 0.5) n++;
+          });
+          return n;
+        };
+      });
+      if (!phone) {
+        await open('fresh=1&spawn=flashlight');
+        await sounds(['flashlight.grab', 'flashlight.land', 'flashlight.on', 'flashlight.off']);
+      }
+      await open(`fresh=1&spawn=flashlight&${dark}`);
+      await setup();
+      await check('flashlight: dark until it is switched on; in his face he squints and his eyes go to it; off, and it is over', async () => {
+        const s = await g((game) => {
+          bed.night();
+          const out = { faults: solid.faults(), before: bed.light().shines };
+          bed.tap(bed.seen('flashlight'));
+          game.debug.moveTo([innerWidth < 500 ? -7 : -11, 0, 13]);
+          game.time.advance(1);
+          out.off = [bed.held().right, bed.light().shines, game.gotchii.glare];
+          bed.act();
+          game.time.advance(1.2);
+          Object.assign(out, { on: bed.light(), glare: game.gotchii.glare, glow: game.gotchii.glow, focus: document.activeElement === document.body, own: game.pipeline.stable.state().on.flashlight });
+          return out;
+        });
+        await h.shot(`flashlight-face${suffix}`);
+        const after = await g((game) => (bed.act(), game.time.advance(2.5), [bed.light().shines, game.gotchii.glare < 0.05, bed.acts]));
+        assert.deepEqual([s.faults, s.before, s.off, s.focus, s.own], [[], 0, ['flashlight', 0, 0], true, 'right'], JSON.stringify(s));
+        assert(s.on.shines > 5 && s.on.reach < 40 && s.glare > 0.7 && s.glow < 0.1, JSON.stringify(s));
+        assert.deepEqual(after, [0, true, ['flashlight.on', 'flashlight.off']]);
+        return s;
+      });
+      await check('flashlight: laid down behind him it points at him, and goes through him; it can be taken back; he does not squint', async () => {
+        const s = await g((game) => {
+          bed.lit();
+          bed.behind();
+          const it = bed.of('flashlight');
+          const him = game.gotchii.center();
+          const lens = it.tipWorld();
+          const axis = lens.clone().sub(it.object3D.position).setY(0);
+          return { spot: it.spot, off: axis.angleTo(him.sub(it.object3D.position).setY(0)), glow: game.gotchii.glow, glare: game.gotchii.glare, faults: solid.faults(), light: bed.light(), own: game.pipeline.stable.state().on.flashlight };
+        });
+        await h.shot(`flashlight-through${suffix}`);
+        const after = await g((game) => {
+          bed.tap(bed.seen('flashlight'));
+          const mine = bed.held().right;
+          bed.act();
+          game.time.advance(2);
+          return [mine, game.gotchii.glow];
+        });
+        assert(s.off < 0.1 && s.glow > 0.8 && s.glare < 0.1 && s.light.reach < 30, JSON.stringify(s));
+        assert.deepEqual([s.faults, s.own, after], [[], 'flashlight', ['flashlight', 0]], JSON.stringify(s));
+        return s;
+      });
+      await check('flashlight: held close it goes into him from any side; inside-out too', async () => {
+        const s = await g((game) => {
+          bed.lit();
+          game.debug.moveTo('gotchii');
+          game.time.advance(1.5);
+          const near = game.gotchii.glow;
+          bed.behind();
+          bed.inside();
+          return { near, inside: game.gotchii.glow };
+        });
+        await h.shot(`flashlight-inside${suffix}`);
+        assert(s.near > 0.5 && s.inside > 0.8, JSON.stringify(s));
+        return s;
+      });
+      await check('flashlight: under his blanket, a lit tent; it goes with it, and comes out by its tail', async () => {
+        await g((game) => (game.objects.spawn('blanket'), game.time.advance(1)));
+        const s = await g((game) => {
+          bed.lit();
+          bed.tap([innerWidth < 500 ? -7 : -13, 0, 14]);
+          game.controls.setMode('both');
+          bed.tap(bed.seen('blanket'));
+          bed.tap('gotchii', 2);
+          game.controls.setMode('right');
+          bed.tap(bed.seen('flashlight'));
+          game.debug.moveTo('gotchii');
+          game.time.advance(0.6);
+          const hint = game.controls.landing('right')?.slot;
+          bed.tap('gotchii', 1.5);
+          bed.away(2);
+          const it = bed.of('flashlight');
+          return { hint, slot: it.slot, tents: it.tents(), hidden: game.gotchii.hidden, glare: game.gotchii.glare, faults: solid.faults() };
+        });
+        await h.shot(`flashlight-tent${suffix}`);
+        assert.deepEqual([s.hint, s.slot, s.tents, s.hidden, s.faults], ['gotchii.tent', 'gotchii.tent', true, true, []], JSON.stringify(s));
+        const out = await g(() => (bed.tap(bed.seen('flashlight')), [bed.held().right, bed.of('flashlight').tents()]));
+        assert.deepEqual(out, ['flashlight', false]);
+      });
+      await check('flashlight: the shadow of the free hand on the blanket', async () => {
+        const s = await g((game) => {
+          const far = innerWidth < 500 ? 9 : 16;
+          game.debug.moveTo([far, 0, 14]);
+          game.time.advance(1);
+          const none = bed.shade();
+          game.controls.setMode('left');
+          let best = [0];
+          for (const x of [0.4, 0.55, 0.7, 0.85, 1.1]) for (const z of [2, 4, 7, 10]) {
+            game.debug.moveTo([x * far, 0, z]);
+            game.time.advance(0.7);
+            if (bed.shade() > best[0]) best = [bed.shade(), x * far, z];
+          }
+          game.debug.moveTo([best[1] ?? 0, 0, best[2] ?? 0]);
+          game.time.advance(1);
+          return { none, best };
+        });
+        await h.shot(`flashlight-puppet${suffix}`);
+        assert(s.none === 0 && s.best[0] > 60, JSON.stringify(s));
+        const after = await g((game) => (game.controls.drop('all'), game.time.advance(1), bed.away(1), bed.shade()));
+        assert.equal(after, 0);
+        return s;
+      });
+      await check('flashlight: a reload keeps it lit behind him; Reset › Scene puts it out', async () => {
+        await g(async (game) => {
+          game.objects.unspawn('blanket');
+          bed.lit();
+          bed.behind();
+          await game.store.save();
+        });
+        for (const [query, name] of [['renderer=classic', 'classic'], ['vision=toma', 'toma'], ['bulb=1&lamp=1', 'day']]) {
+          await open(name === 'day' ? query : `${dark}&${query}`);
+          await setup();
+          if (name !== 'day') await g((game) => game.room.lights.names.forEach((light) => game.room.lights.set(light, false)));
+          const s = await g((game) => (game.time.advance(3), [bed.of('flashlight').tents(), game.gotchii.glow > 0.8, bed.light().shines > 0]));
+          assert.deepEqual(s, [false, true, true], name);
+          await h.shot(`flashlight-${name}${suffix}`);
+        }
+        const after = await g((game) => (game.reset.scene(), game.time.advance(1), [bed.light().shines, bed.of('flashlight').own.save().on, game.gotchii.glow, solid.faults()]));
+        assert.deepEqual(after, [0, false, 0, []]);
+        await open('fresh=1&spawn=flashlight&flashlight=1');
+        await setup();
+        assert(await g((game) => (game.time.advance(0.5), bed.light().shines > 0)), 'the address lights it');
       });
     }
   } catch (err) {
