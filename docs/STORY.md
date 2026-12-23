@@ -594,5 +594,15 @@ plainly as such, "to not confuse the game state or the player looking at his log
 > if in his confusion he won the lotto for $1 million, but it was psychosis, well then the game state
 > never actually changed. So I think the ambiguity is not necessary there.
 
+How each is shown (decided by the owner):
+
+- Dreams go into a journal of their own, the dream journal.
+- Psychotic episodes are written in another hand: "a more erratic font, as if he would have written
+  them in a sort of weird state". (The session's note: still at the game's one pixel size, and still
+  easy to read, since the game is made for players who may read with difficulty.)
+
+So Toma keeps several journals (the day's, the mood's, the dreams'), and a journal is a thing a story
+can name: `Flying Over The House is written in the Dream Journal.`
+
 To be settled: the words (Dream; and one for the waking kind that is not "episode", which already
 names an instalment of the series); whether the player is told while the play lasts, or when it ends.
