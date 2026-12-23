@@ -82,7 +82,7 @@ for (const size of [[1280, 800], [390, 844]]) {
         game.time.advance(seconds);
         const { daylight, weather } = game.room;
         const parts = [...game.room.group.getObjectByName('weather').children].filter((o) => o.visible && o.name).map((o) => o.name);
-        return { ...weather, sun: daylight.sun.strength, day: daylight.strength, parts, light: game.debug.colorAt([-8, 0, 9], 3).slice(0, 3).reduce((a, b) => a + b) / 3 };
+        return { ...weather, sun: daylight.sun.strength, day: daylight.strength, parts, light: game.debug.colorAt([4, 0, 9.5], 3).slice(0, 3).reduce((a, b) => a + b) / 3 };
       };
     });
     const sky = {};

@@ -13,7 +13,7 @@ import { wireAt } from './wire.js';
 const SKIES = {
   fair: null,
   rain: { grey: '#93a0ae', haze: 0.72, day: 0.6, fall: 150, second: false },
-  storm: { grey: '#5f6b80', haze: 0.82, day: 0.38, fall: 230, second: true },
+  storm: { grey: '#5f6b80', haze: 0.82, day: 0.25, fall: 230, second: true },
 };
 /** Lightning far away: seconds between two, and its two pulses [from, to]. */
 const LIGHTNING = { rest: [8, 22], pulses: [[0, 0.12], [0.22, 0.7]] };
