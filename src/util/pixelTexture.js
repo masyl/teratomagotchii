@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { shadeOfRoom } from '../room/shade.js';
 import { mulberry32 } from './rng.js';
 
 /**
@@ -31,7 +32,9 @@ export function repaint(texture, { seed = 1, draw }) {
   texture.needsUpdate = true;
 }
 
-/** The world's material: flat-shaded Lambert, lit by the scene's lights. */
+/** The world's material: flat-shaded Lambert, lit by the scene's lights, with the furniture in the way of the daylight. */
 export function worldMaterial({ map = null, color = '#ffffff', emissive = '#000000' } = {}) {
-  return new THREE.MeshLambertMaterial({ map, color, emissive, flatShading: true });
+  const material = new THREE.MeshLambertMaterial({ map, color, emissive, flatShading: true });
+  material.onBeforeCompile = shadeOfRoom;
+  return material;
 }
