@@ -1,6 +1,7 @@
 import { lerp } from '../util/math.js';
 import { bedtimeEffects } from './bedtime.js';
 import { sweetEffects } from './sweets.js';
+import { doorstepEffects } from './doorstep.js';
 import { tellyEffects } from './telly.js';
 import { dressingEffects } from './dressing.js';
 import { toyEffects } from './toys.js';
@@ -492,6 +493,8 @@ export const EFFECTS = {
   ...sweetEffects({ puff, strike, impact }),
   // --- The small TV by the rug ---
   ...tellyEffects({ ping, puff }),
+  // --- The bedroom door ---
+  ...doorstepEffects({ ping, puff, strike, impact, WOOD }),
 
   // --- What he is dressed up and groomed with ---
   ...dressingEffects({ ping, puff, strike, rustle, squeak, squish, impact, WOOD, METAL }),

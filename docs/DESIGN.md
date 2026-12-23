@@ -846,3 +846,25 @@ Decisions taken (all provisional):
 4. **A style lasts about eight minutes**, thirty when it was combed damp (the plant mister). Washing him, brushing him or neglect undoes it.
 5. **A hat leaves hat hair**: the hair under it lies flat for a while.
 6. **"Reset › Gotchii" gives him his own hair back**; "Reset › Scene" does not touch it.
+
+## 37. The door by the rug, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> Other people are implied only: footsteps, a note, a tray, a voice through the door.
+>
+> Play, and everything that comes from the house: footsteps stop here, notes slide under the door.
+>
+> The door: the footsteps stop here, the ball comes back, a note slides under. The house answers; the first indirect contact with a parent.
+
+Decisions taken (all provisional):
+
+1. **Two feet in the light** are all that is ever seen of whoever it is. Which parent it is stays open.
+2. **While we sit on the rug, every walk through the house stops at the door.** From the other places it is as before.
+3. **The ball**: somebody comes for it after half a minute or so, also with the footsteps switched off, then without a sound. It is never lost, and nobody comes while we are elsewhere.
+4. **A note comes with a little more than half of the visits**, and at most six lie about. A visit that gives back the ball brings none.
+5. **What the notes say**, eight in all: Sleep well / Dors bien, Soup at 6 / Soupe 6 h, Too loud / Trop fort, Is he ok? / Il va bien?, Kisses / Bisous, Thank you / Merci, Knock knock / Toc toc, Love you / Je t’aime. They
+   know about Gotchii, and do not say his name. They come at random: none answers what happens in the game.
+6. **We can knock, and nobody answers.** We cannot write back yet.
+7. **What a held note says stands over the button too**, because at the largest pixels its letters cannot be read.
+8. **"Reset › Scene" removes the notes**, unlike the photos: those we made ourselves.

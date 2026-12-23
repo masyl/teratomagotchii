@@ -9,6 +9,8 @@ import { mulberry32 } from '../util/rng.js';
  */
 
 const R = 3;
+/** Where it is while it is behind the bedroom door: a slot of the gap under it (room/doorstep.js). */
+const GAP = 'gap.ball';
 
 /** Every number of its motion; cm, seconds. */
 const BALL_MOTION = {
@@ -50,6 +52,13 @@ const BALL_MOTION = {
   tired: 0.85,
   /** What each costs him, in fatigue. */
   tires: { back: 0.012, chase: 0.03 },
+  /** Under the bedroom door: out this fast, and back in; out there it does not get slower than `hall`; gone this far behind the door, cm. */
+  under: 58,
+  returns: 68,
+  hall: 42,
+  gone: 32,
+  /** The gap lets it through when it is no higher over the floor than this, cm. */
+  low: 1.2,
   /** This deep against him it is bounced on him, cm. */
   onHim: 0.3,
 };
@@ -101,12 +110,15 @@ function behave(game, it) {
   let wanted = false;
   /** From the hand, right on him: thrown up this way instead of let go. */
   let popped = null;
+  /** On its way in from under the door, until it is at the place again. */
+  let coming = false;
 
   const table = () => game.scenes.current.supportAt(position.x, position.z) ?? 0;
   const resting = () => position.y <= table() + R + 0.02;
 
   function begin() {
     moving = true;
+    coming = false;
     settling = false;
     landed = false;
     time = since = 0;
@@ -116,8 +128,14 @@ function behave(game, it) {
 
   /** Let go: it falls where the hand is, with the hand's speed if it was moving. */
   function release({ velocity: hand, spot, thrown }) {
-    if (spot?.slot) return false;
+    if (spot?.slot && spot.slot !== GAP) return false;
     begin();
+    if (spot?.slot) {
+      // Let go before the door, and sent under it.
+      it.slot = null;
+      velocity.set(0, 0, -M.under);
+      return true;
+    }
     if (thrown) it.hops = false; // it bounces off what stands there
     if (popped) {
       velocity.copy(popped);
@@ -233,9 +251,53 @@ function behave(game, it) {
     time = 0;
   }
 
-  /** Inside the edge of the table and of the picture, as if there were a low rail. */
-  function stayIn() {
+  /** Behind the edge, on the boards before the door or already under it. → whether it is: then nothing else holds it. */
+  function onTheWay() {
+    const way = game.interactables.get('gap')?.way();
     const { bounds } = game.scenes.current;
+    if (!way || position.z > bounds.minZ + R || (!coming && velocity.z >= 0 && position.z > way.z + R)) return false;
+    const [from, to] = [Math.max(way.from, bounds.minX + R), way.to];
+    const edge = position.z > way.z + R;
+    if (edge && (position.x < from || position.x > to)) return false;
+    // The leaf of the door, but for its gap.
+    if (!coming && Math.abs(position.z - way.z) < R && velocity.z < 0 && position.y > table() + R + M.low) {
+      position.z = way.z + R;
+      velocity.z *= -M.off;
+      knock('door', Math.abs(velocity.z));
+      return true;
+    }
+    if (!edge) {
+      position.x = clamp(position.x, from, to);
+      velocity.x = 0;
+      if (!coming) velocity.z = Math.min(velocity.z, -M.hall);
+    }
+    if (!coming && position.z < way.z - M.gone) leave();
+    return true;
+  }
+
+  /** Out there, and out of sight: somebody has to roll it back. */
+  function leave() {
+    Object.assign(it, { slot: GAP, spot: null, lying: true, falling: false, moved: true });
+    moving = false;
+    game.events.emit('act', { id: it.id, what: 'gone' });
+  }
+
+  /** Rolled in from under the door, at `x`, from `z`. */
+  function comeBack({ x, z }) {
+    Object.assign(it, { slot: null, spot: null, lying: false, falling: false, hops: false });
+    begin();
+    coming = landed = true;
+    position.set(x, table() + R, z);
+    velocity.set(0, 0, M.returns);
+    game.events.emit('act', { id: it.id, what: 'back' });
+  }
+
+  /** Inside the edge of the table and of the picture, as if there were a low rail; only the way to the gap under the door is open. */
+  function stayIn() {
+    if (onTheWay()) return;
+    const { bounds } = game.scenes.current;
+    if (coming && position.z < bounds.minZ + R) return;
+    coming = false;
     for (const [axis, lo, hi] of [['x', bounds.minX, bounds.maxX], ['z', bounds.minZ, bounds.maxZ]]) {
       const at = clamp(position[axis], lo + R, hi - R);
       if (at === position[axis]) continue;
@@ -282,6 +344,7 @@ function behave(game, it) {
         }
       }
       stayIn();
+      if (!moving) return;
     }
     const floor = table() + R;
     if (position.y <= floor) {
@@ -294,7 +357,7 @@ function behave(game, it) {
       velocity.y = speed > M.still ? speed * M.bounce : 0;
       const flat = Math.hypot(velocity.x, velocity.z);
       if (!settling && flat > 0) {
-        const left = Math.max(0, flat - M.roll * dt) / flat;
+        const left = coming ? 1 : Math.max(0, flat - M.roll * dt) / flat;
         velocity.x *= left;
         velocity.z *= left;
       }
@@ -349,6 +412,8 @@ function behave(game, it) {
   }
 
   return {
+    thing: { casts: () => it.slot !== GAP },
+    comeBack,
     actionKey: 'action.roll',
     action: rollToHim,
     release,
@@ -392,7 +457,10 @@ export const BALL = {
   use: { kind: 'bounce', own: true },
   /** A wind rolls it away (§9.9). */
   light: 'rolls',
-  /** It floats in the basin. */
-  fits: [{ slot: 'basin.water', where: ['content'], content: true, at: [1.6, 2.6, 0.4], pick: { at: [0, 0, 0], radius: 3.4 } }],
+  /** It rolls under the bedroom door, and floats in the basin. */
+  fits: [
+    { slot: GAP, where: ['side'], at: [0, R - 0.6, 0], pick: { at: [0, 0, 0], radius: 0 } },
+    { slot: 'basin.water', where: ['content'], content: true, at: [1.6, 2.6, 0.4], pick: { at: [0, 0, 0], radius: 3.4 } },
+  ],
   behave,
 };

@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Somebody at the door
+
+- On the rug, whoever walks around the house now stops behind the bedroom door: two feet darken the light in the gap.
+- Roll or throw the ball under the door and it is gone. (With the ball in your hand, press on the gap.) After half a minute or so somebody comes and rolls it back.
+- Now and then a note slides in under the door, with a word or two. Pick it up to read it; what it says also stands over the button. Keep the notes, pile them up, or throw them away.
+- You can knock on the door with a free finger. Nobody answers.
+
+Known rough edges: footsteps come every three to seven minutes, so a note takes patience, unless you send the ball out. There are eight different notes, and they do not yet answer what you do. Gotchii does not react to who is there. On a phone Gotchii
+hides part of the gap. The ball's way back can be blocked when the rug is full; it then stops at what is in the way. Nobody has heard the new sounds, and nobody has played it with real fingers. Checked in a desktop Chrome at desktop and phone sizes, in both renderers.
 ## 2026-12-23 · The small TV and its game
 
 - On the rug by the door, touch the small TV with a free hand: it goes on. Its bluish light flickers on the rug, on Gotchii and on your hands. Touch it again to put it out.

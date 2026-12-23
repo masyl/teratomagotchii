@@ -16,7 +16,9 @@ export const floor = {
   handLight: { room: 0.54, dark: { tint: '#b9c0ee', room: 0.36 } },
   /** How much of the small TV's light the hands take. */
   telly: 0.45,
-  /** Touched, the small TV goes on or off. */
+  /** Whoever walks around the house stops behind the door. */
+  doorstep: true,
+  /** Touched, the small TV goes on or off. The door is knocked on, and with the ball in the hand its gap is a place for that. */
   fixtures: ({ fixture, room }) => [
     fixture({
       id: 'telly', nameKey: 'object.telly', part: room.part('telly').group, middle: [-1, 20, 5], radius: 12,
@@ -25,6 +27,7 @@ export const floor = {
         room.telly.click();
       },
     }),
+    ...room.doorstep.fixtures(),
   ],
   /** Nothing is laid down on the boards before the door. */
   bounds: { minX: -34.2, maxX: 34.2, minZ: -24.8, maxZ: 17 },

@@ -1,6 +1,7 @@
 import { STRINGS } from '../i18n/strings.js';
 import { icon } from './icons.js';
 import { sideButtons } from './sides.js';
+import { wordsHeld } from './words.js';
 
 const MODES = ['left', 'right', 'both'];
 const SIDES = ['left', 'right'];
@@ -34,7 +35,7 @@ export class Hud {
     this.group = this.bindings.bar;
     const bar = this._bar();
     new ResizeObserver(() => root.style.setProperty('--bar', `${bar.offsetHeight}px`)).observe(bar); // the panel starts under it
-    root.append(bar, this._actionButton(), this._notice());
+    root.append(bar, this._actionButton(), this._notice(), wordsHeld(this));
     root.append(...sideButtons(this, icon));
     this.group = this.bindings.panel;
     this.panel = this._panel();

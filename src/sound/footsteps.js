@@ -34,16 +34,17 @@ function pointAt(points, along) {
 const lengthOf = (points) => points.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - points[i][0], y - points[i][1]), 0);
 
 /**
- * One walk: { kind, seconds, floor, sole, steps, creaks }. kind: 'by' goes past, 'stops' does too but stands near the
+ * One walk: { kind, seconds, floor, sole, steps, creaks, stands }. kind: 'by' goes past, 'stops' does too but stands near the
  * door for a while, 'back' stands there and returns. floor: the pitch of the floor, Hz; sole: 0 (socks) to 1 (shoes).
- * A step or a creak: { t (s from the start), gain, cutoff (Hz), pan, loud }; a creak also has { hertz, long }.
+ * A step or a creak: { t (s from the start), gain, cutoff (Hz), pan, loud }; a creak also has { hertz, long }, a step `aside`: how far beside
+ * the door, m. stands: [from, until], s, at the door, or null. `door`: it is right behind the bedroom door that they stop, and for longer.
  */
-export function drawWalk(rnd = Math.random) {
+export function drawWalk(rnd = Math.random, { door: here = false } = {}) {
   const random = (lo, hi) => lerp(lo, hi, rnd());
-  const chance = rnd();
+  const chance = here ? lerp(0.4, 1, rnd()) : rnd();
   const kind = chance < 0.4 ? 'by' : chance < 0.7 ? 'stops' : 'back';
   const side = rnd() < 0.5 ? -1 : 1;
-  const near = random(2.6, 4.4);
+  const near = here ? random(1.7, 2.3) : random(2.6, 4.4);
   const door = [random(-1.3, 1.3), near];
   /** From the door to somewhere far off, around a corner. */
   const wayOut = (towards) => [door, [towards * random(3, 6), near + random(0, 1)], [towards * random(8, 14), near + random(1, 7)]];
@@ -60,8 +61,9 @@ export function drawWalk(rnd = Math.random) {
   const creak = (t, at, loud) => creaks.push({ t, ...heardFrom(at), loud, hertz: random(55, 95), long: random(0.18, 0.5) });
   let t = 0.3;
   let drift = 0;
+  let stands = null;
   const step = (at, loud) => {
-    steps.push({ t, ...heardFrom(at), loud: loud * random(0.75, 1) * (1 + (steps.length % 2 ? heavy : -heavy)) });
+    steps.push({ t, aside: at[0] - door[0], ...heardFrom(at), loud: loud * random(0.75, 1) * (1 + (steps.length % 2 ? heavy : -heavy)) });
     if (rnd() < 0.09) creak(t + random(0.02, 0.12), at, random(0.4, 1));
   };
 
@@ -77,7 +79,8 @@ export function drawWalk(rnd = Math.random) {
     }
     if (leg || kind === 'by') return;
     // Standing there: the weight goes from one foot to the other now and then, and the floor gives.
-    const until = t + random(1.5, 6);
+    const until = t + (here ? random(4, 7) : random(1.5, 6));
+    stands = [t, until];
     creak(t + random(0.1, 0.6), door, random(0.6, 1));
     for (t += random(0.5, 1.4); t < until; t += random(0.7, 2.2)) step(door, random(0.25, 0.5));
     t = Math.max(t, until);
@@ -87,7 +90,7 @@ export function drawWalk(rnd = Math.random) {
   steps.forEach((one, i) => (one.gain *= Math.min(1, (i + 1) / EDGE, (last - i + 1) / EDGE)));
   // A creak is no louder than the step that makes it.
   for (const one of creaks) one.gain = steps.findLast(({ t }) => t <= one.t).gain;
-  return { kind, seconds: t + 1.5, floor: random(150, 215), sole: rnd(), steps, creaks };
+  return { kind, seconds: t + 1.5, floor: random(150, 215), sole: rnd(), steps, creaks, stands };
 }
 
 /** The recipe of a voice (voice.js) that plays this walk once and calls ended(). */
@@ -149,9 +152,10 @@ export const GAIN = 0.28;
 
 /**
  * Whether there are footsteps, and when. `allowed()`: whether the browser lets anything sound yet; `apply()` makes
- * what is heard follow; `changed()` does too, after a choice of the player, which it stores and announces.
+ * what is heard follow; `changed()` does too, after a choice of the player, which it stores and announces. `atDoor()`: whether the
+ * player is by the bedroom door: then whoever comes stops behind it. `begun(walk)`: somebody sets out.
  */
-export function createFootsteps(settings, { allowed, apply, changed }) {
+export function createFootsteps(settings, { allowed, apply, changed, atDoor = () => false, begun = () => {} }) {
   let timer = 0;
   let due = 0;
   /** The walk that is heard now. */
@@ -185,10 +189,10 @@ export function createFootsteps(settings, { allowed, apply, changed }) {
     /** What the engine plays for it now (engine.js): nothing, or the walk. */
     playing: () => (walking ? [walking.recipe] : []),
 
-    /** For the checks, real package only: a walk now, unless there is one. → what drawWalk made up, or null */
-    walk() {
+    /** Somebody walks by now, unless there is somebody already; `door`: up to the bedroom door. → what drawWalk made up, or null: nothing is heard */
+    walk({ door = atDoor() } = {}) {
       if (!footsteps.on || walking || !allowed()) return null;
-      const walk = drawWalk();
+      const walk = drawWalk(Math.random, { door });
       const mine = {};
       const ended = () => {
         if (walking !== mine) return;
@@ -199,6 +203,7 @@ export function createFootsteps(settings, { allowed, apply, changed }) {
       walking = mine;
       apply();
       if (timer) wait();
+      begun(walk);
       return walk;
     },
     /** For the checks, real package only. */

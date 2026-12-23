@@ -3,6 +3,7 @@ import { WORLD_LAYER } from '../render/layers.js';
 import { group } from '../scene/parts.js';
 import { buildBed } from './bed.js';
 import { createDaylight, daylightAt } from './daylight.js';
+import { createDoorstep } from './doorstep.js';
 import { buildDesk } from './desk.js';
 import { buildFurniture, ceilingBulb } from './furniture.js';
 import { createGlass } from './glass.js';
@@ -35,6 +36,7 @@ export function createRoom(game) {
   const root = group('room');
   const temperature = createTemperature(game);
   const telly = createTelly(game);
+  const doorstep = createDoorstep(game);
   const spots = Object.fromEntries(
     Object.entries(SPOTS).map(([name, { wall, at, size }]) => {
       const mount = inWall(wall, group(`spot-${name}`), at);
@@ -68,6 +70,7 @@ export function createRoom(game) {
     game.pipeline.mirrors.push(glass);
 
     parts = { desk, bed, telly: { group: root.getObjectByName('small-tv') } };
+    doorstep.attach({ group: root.getObjectByName('door'), leaf: root.getObjectByName('door-leaf'), feet: [0, 1].map((side) => root.getObjectByName(`door-foot-${side}`)) });
     shine = {
       bulb(on) {
         bulb.shine(on);
@@ -128,8 +131,13 @@ export function createRoom(game) {
     temperatureRange: TEMPERATURE,
     /** The small TV on the floor and the game in its console (telly.js). */
     telly,
+    /** Whoever stops behind the door, and what comes in under it (doorstep.js). */
+    doorstep,
     /** What goes on in the room by itself → whether its light on the hands changed. */
-    update: (dt) => telly.update(dt),
+    update(dt) {
+      doorstep.update(dt);
+      return telly.update(dt);
+    },
     /**
      * What comes in at the window now: colour and strength (0 to 1, the sun a little over it) of the sky's light and of the sun's. `from`: the way to the
      * window from the middle of the scene (world, a little raised: the ceiling throws it back); `sun.direction`: to the sun, in the plan's frame.
@@ -156,11 +164,12 @@ export function createRoom(game) {
       root.updateMatrixWorld(true);
       daylight?.place();
     },
-    /** The lights, the temperature and the small TV as at the start. */
+    /** The lights, the temperature and the small TV as at the start; nobody is at the door. */
     reset() {
       for (const name of LIGHTS) lights.set(name, settings.defaultOf(name));
       temperature.reset();
       telly.reset();
+      doorstep.reset();
     },
   };
   events.on('clock', refresh);

@@ -43,6 +43,13 @@ const ok = (name, note = '') => console.log(`ok    ${name}  ${typeof note === 's
     return Math.sqrt(mean(gaps.map((x) => (x - mean(gaps)) ** 2))) / mean(gaps);
   });
   assert(range(uneven)[0] > 0.01 && range(uneven)[1] < 0.15, `${range(uneven)}`);
+  // Behind the bedroom door: each stops, for longer, and nearer.
+  const visits = Array.from({ length: 1000 }, (_, seed) => drawWalk(mulberry32(seed), { door: true }));
+  for (const { kind, stands: [from, until], seconds, steps } of visits) {
+    assert(kind !== 'by' && until - from >= 4 && until - from <= 9.5 && until < seconds - 4, JSON.stringify([kind, from, until, seconds]));
+    assert(steps.some(({ t, aside }) => t > from && t < until && aside === 0) && Math.abs(steps[0].aside) > 5 && Math.abs(steps.at(-1).aside) > 5);
+  }
+  assert(walks.every(({ kind, stands }) => (kind === 'by') === (stands === null)));
   ok('2000 walks', { kinds, seconds: range(walks.map((w) => w.seconds)), steps: range(walks.map((w) => w.steps.length)), creaks: +mean(walks.map((w) => w.creaks.length)).toFixed(1), uneven: range(uneven) });
 }
 
