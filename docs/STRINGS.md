@@ -95,6 +95,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `held.pillow` | the pillow | l’oreiller |
 | `object.bottle` | Hot-water bottle | Bouillotte |
 | `held.bottle` | the hot-water bottle | la bouillotte |
+| `object.rabbit` | Plush rabbit | Lapin en peluche |
+| `held.rabbit` | the plush rabbit | le lapin en peluche |
 | `object.ball` | Rubber ball | Balle de caoutchouc |
 | `object.markers` | Markers | Marqueurs |
 | `object.paper` | Paper | Papier |
@@ -128,6 +130,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `action.colour` | Next colour | Couleur suivante |
 | `action.sheet` | New sheet | Nouvelle feuille |
 | `action.press` | Press the buttons | Appuyer sur les boutons |
+| `action.talk` | Make it talk | Le faire parler |
 | `hand.left` | Left | Gauche |
 | `hand.right` | Right | Droite |
 | `source.player` | Player | Joueur |

@@ -2,7 +2,7 @@
 /**
  * The objects of the bed, tried on the desk (ARCHITECTURE §9.7), with the player's pointer: what each does on Gotchii and with the other
  * things, what is saved, the resets, the pictures of both renderers. Every package real, at both sizes.
- * bun scripts/check-bed.mjs [blanket|pillow|bottle]
+ * bun scripts/check-bed.mjs [blanket|pillow|bottle|rabbit]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -77,6 +77,26 @@ async function suite(size) {
       console.log(`FAIL  ${tag} ${what}\n      ${String(err.message).slice(0, 700)}`);
     }
   };
+  /** The effects by these names, computed offline: loud enough, not too loud, and over in time. What they sound like, no check can say. */
+  const sounds = (names) => check(`sounds of ${names.join(', ')}`, async () => {
+    const peaks = await g(async (_, names) => {
+      const [{ EFFECTS }, { playShot }, { createMaster }] = await Promise.all(['effects', 'voice', 'engine'].map((file) => import(`/src/sound/${file}.js`)));
+      const out = {};
+      for (const name of names) {
+        const ctx = new OfflineAudioContext(1, 3 * 48000, 48000);
+        const master = createMaster(ctx);
+        master.volume.value = 1;
+        master.output.connect(ctx.destination);
+        playShot(ctx, EFFECTS[name], { strength: 1, pitch: 1 }, master.input, () => {});
+        const data = (await ctx.startRendering()).getChannelData(0);
+        const top = (part) => part.reduce((max, x) => Math.max(max, Math.abs(x)), 0);
+        out[name] = [top(data), top(data.subarray(2.8 * 48000))];
+      }
+      return out;
+    }, names);
+    for (const [name, [peak, last]] of Object.entries(peaks)) assert(peak > 0.04 && peak < 0.75 && last < 1e-4, `${name}: ${peak}, ${last}`);
+    return Object.fromEntries(Object.entries(peaks).map(([name, [peak]]) => [name, +peak.toFixed(2)]));
+  });
   try {
     if (!only || only === 'blanket') {
       await open('spawn=blanket');
@@ -490,6 +510,178 @@ async function suite(size) {
           return [...out, solid.faults(), game.gotchii.heat];
         });
         assert.deepEqual([s, after], [['gotchii.under', 'gotchii.cover', true, []], ['blanket', null, true, [], [], 0]]);
+      });
+    }
+    if (!only || only === 'rabbit') {
+      await open('fresh=1&spawn=rabbit');
+      await g(() => {
+        const game = window.__game;
+        /** The pointer to and fro near him for `seconds`, nothing pressed; → how far it is from him in the middle of it. */
+        bed.wiggle = (seconds, { reach = 60, at = [0, 7, 11] } = {}) => {
+          const { x, y } = game.debug.screenOf(at);
+          for (let i = 0; i < seconds * 30; i++) {
+            game.debug.pointer('move', x + reach * Math.sin(i * 0.75), y);
+            game.time.advance(1 / 30);
+          }
+        };
+        /** How far his top is over: [to the right, to the front]. */
+        bed.lean = () => {
+          const m = game.interactables.get('gotchii').seat('cover', new (game.camera.matrixWorld.constructor)()).elements;
+          return [m[4] / m[5], m[6] / m[5]];
+        };
+        /** Sat beside him, on a side where there is room. */
+        bed.beside = () => {
+          const it = bed.of('rabbit');
+          const him = game.interactables.get('gotchii').object3D.position;
+          for (const id of ['towel', 'brush', 'sponge', 'spoon']) if (game.interactables.get('gotchii').spot && Math.abs(bed.of(id).spot?.z - him.z) < 6 && innerWidth < 500) game.objects.get(id).onRelease({ spot: game.placement.find(bed.of(id), { x: 0, z: 14 }) });
+          const spots = [-1, 1].map((side) => game.placement.find(it, { x: him.x + side * 12.4, z: him.z })).filter(Boolean);
+          return spots.sort((a, b) => Math.hypot(a.x - him.x, a.z - him.z) - Math.hypot(b.x - him.x, b.z - him.z))[0];
+        };
+      });
+      if (size[0] > 500) await sounds(['rabbit.grab', 'rabbit.land', 'rabbit.talk', 'gotchii.play', 'gotchii.sulk']);
+      await check('rabbit: on free squares, in its own grid; taken with one hand, upright, and put back', async () => {
+        const s = await g((game) => {
+          bed.fresh('right');
+          const out = [solid.faults()];
+          bed.tap('rabbit');
+          game.debug.moveTo([12, 0, 10]);
+          game.time.advance(0.8);
+          out.push(bed.held().right, game.pipeline.stable?.state().on.rabbit !== 'screen');
+          return out;
+        });
+        await h.shot(`rabbit-held${suffix}`);
+        const down = await g(() => {
+          bed.tap([0, 0, 14]);
+          bed.away();
+          return [bed.held().right, !!bed.of('rabbit').spot, solid.faults()];
+        });
+        assert.deepEqual([s, down], [[[], 'rabbit', true], [null, true, []]]);
+      });
+      await check('rabbit: his eyes follow it; wiggled at him it is play, which tires him; held still, or far away, it is not', async () => {
+        const s = await g((game) => {
+          bed.fresh('right');
+          bed.tap('rabbit');
+          const out = {};
+          const run = (what) => {
+            bed.felt.length = 0;
+            const before = game.gotchii.care.fatigue;
+            what();
+            return [bed.felt.filter((how) => how === 'play').length, +(game.gotchii.care.fatigue - before).toFixed(4)];
+          };
+          game.debug.moveTo([0, 7, 11]);
+          game.time.advance(1.5);
+          out.still = run(() => game.time.advance(3));
+          out.near = run(() => bed.wiggle(3));
+          const [x] = [-26];
+          game.debug.moveTo([x, 0, 14]);
+          game.time.advance(1);
+          out.far = run(() => bed.wiggle(3, { at: [x, 0, 15], reach: 25 }));
+          bed.wiggle(1);
+          return out;
+        });
+        await h.shot(`rabbit-play${suffix}`);
+        assert(s.still[0] === 0 && s.near[0] > 30 && s.near[1] > s.still[1] + 0.015, JSON.stringify(s));
+        if (size[0] > 500) assert.equal(s.far[0], 0, JSON.stringify(s));
+        return s;
+      });
+      await check('rabbit: the button makes it talk, and near him he answers', async () => {
+        const s = await g((game) => {
+          bed.fresh('right');
+          bed.tap('rabbit');
+          game.debug.moveTo([5, 7, 11]);
+          game.time.advance(1);
+          bed.felt.length = 0;
+          const said = [];
+          const off = game.events.on('act', ({ id, what }) => said.push(`${id}.${what}`));
+          document.querySelector('[data-ui="action"]').click();
+          game.time.advance(0.3);
+          return { said, label: document.querySelector('[data-ui="action"]').innerText, focus: document.activeElement === document.body };
+        });
+        await h.shot(`rabbit-talk${suffix}`);
+        const answer = await g((game) => (game.time.advance(1), bed.felt.filter((how) => how === 'play').length));
+        assert.deepEqual([s.said, s.focus, answer], [['rabbit.talk'], true, 1], JSON.stringify(s));
+        return s.label;
+      });
+      await check('rabbit: beside him he leans on it and settles', async () => {
+        const s = await g((game) => {
+          bed.fresh('right');
+          const it = bed.of('rabbit');
+          const spot = bed.beside();
+          it.onRelease({ spot });
+          bed.away(5);
+          const him = game.interactables.get('gotchii').object3D.position;
+          const [dx, dz] = [spot.x - him.x, spot.z - him.z];
+          const [x, z] = bed.lean();
+          // Along the way from him to it.
+          const leans = (x * dx + z * dz) / Math.hypot(dx, dz);
+          return { company: game.gotchii.company, far: Math.hypot(dx, dz), leans, faults: solid.faults() };
+        });
+        await h.shot(`rabbit-beside${suffix}`);
+        const gone = await g((game) => {
+          bed.tap('rabbit');
+          bed.tap([innerWidth < 500 ? 0 : 26, 0, 14]);
+          bed.away(4);
+          return game.gotchii.company;
+        });
+        assert(s.company && s.leans > 0.06, JSON.stringify(s));
+        assert.deepEqual(s.faults, []);
+        if (size[0] > 500) assert.equal(gone, false);
+        return { far: +s.far.toFixed(1), leans: +s.leans.toFixed(2) };
+      });
+      await check('rabbit: a click on him sets it on his head: he sulks and shrugs; taken off, it passes', async () => {
+        const s = await g((game) => {
+          bed.fresh('right');
+          bed.tap('rabbit');
+          game.debug.moveTo('gotchii');
+          game.time.advance(0.6);
+          const hint = game.controls.landing('right')?.slot;
+          bed.tap('gotchii');
+          bed.felt.length = 0;
+          bed.away(9);
+          return { hint, slot: bed.of('rabbit').slot, sulk: game.gotchii.sulk, shrugs: bed.felt.filter((how) => how === 'sulk').length, faults: solid.faults() };
+        });
+        await h.shot(`rabbit-top${suffix}`);
+        const after = await g((game) => {
+          bed.tap('rabbit');
+          const out = [bed.held().right];
+          bed.tap([0, 0, 14]);
+          bed.away(3);
+          return [...out, game.gotchii.sulk < 0.05];
+        });
+        assert.deepEqual([s.hint, s.slot, s.faults, after], ['gotchii.top', 'gotchii.top', [], ['rabbit', true]], JSON.stringify(s));
+        assert(s.sulk > 0.95 && s.shrugs >= 1 && s.shrugs <= 3, JSON.stringify(s));
+      });
+      await check('rabbit: not with the blanket on his head; turned inside-out he loses it; a reload keeps it there; Reset › Scene takes it home', async () => {
+        const s = await g(async (game) => {
+          const out = {};
+          bed.fresh('right');
+          game.objects.spawn('blanket');
+          bed.tap('rabbit');
+          bed.tap('gotchii');
+          bed.tap('blanket');
+          game.debug.moveTo('gotchii');
+          game.time.advance(0.5);
+          out.both = game.controls.landing('right')?.slot ?? null;
+          bed.fresh('right');
+          game.objects.unspawn('blanket');
+          bed.tap('rabbit');
+          bed.tap('gotchii');
+          bed.away();
+          bed.inside();
+          out.turned = [bed.of('rabbit').slot, !!bed.of('rabbit').spot, solid.faults()];
+          game.gotchii.reset();
+          game.time.advance(2.5);
+          bed.tap('rabbit');
+          bed.tap('gotchii');
+          bed.away();
+          await game.store.save();
+          return out;
+        });
+        await open('renderer=classic');
+        const back = await g((game) => (game.time.advance(4), [bed.of('rabbit')?.slot, game.gotchii.sulk > 0.9]));
+        await h.shot(`rabbit-classic${suffix}`);
+        const reset = await g((game) => (game.reset.scene(), game.time.advance(1), [bed.of('rabbit').slot, !!bed.of('rabbit').spot, solid.faults()]));
+        assert.deepEqual([s, back, reset], [{ both: null, turned: [null, true, []] }, ['gotchii.top', true], [null, true, []]]);
       });
     }
   } catch (err) {

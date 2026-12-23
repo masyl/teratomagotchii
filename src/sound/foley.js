@@ -13,6 +13,7 @@ const TURN = 95;
 const COO = 1000;
 const ROLL = 150;
 const TICKLE = 1300;
+const PLAY = 700;
 /** Strained under a hand, or between two: often at first, then slower, as if he got used to it; over so many ms. */
 const STRAIN = { first: 420, later: 1300, over: 5000 };
 /** After a pause this long, ms, it is a new one. */
@@ -82,7 +83,8 @@ export function createFoley(game, play) {
       say('gotchii.squash');
     } else if (how === 'spring') say('gotchii.spring', { strength });
     else if (how === 'warm') keep('gotchii.coo', {}, COO * 2);
-    else if (how === 'startle') say('gotchii.startle');
+    else if (how === 'startle' || how === 'sulk') say(`gotchii.${how}`);
+    else if (how === 'play') keep('gotchii.play', { strength }, PLAY);
     else if (how === 'stroke' && speed > SLOW) {
       keep('gotchii.stroke', rubbing(speed), RUB);
       keep('gotchii.coo', {}, COO);

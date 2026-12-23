@@ -284,11 +284,11 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `refuse` | `{ id, side, why }`: `busy` (it takes a hand that is not free), `full` (no free place to put it down) | controls |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him; `speed` as given to `applyCare` | gotchii |
-| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame): what the objects of the bed do to him (§9.7) | gotchii |
+| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7) | gotchii |
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -958,6 +958,15 @@ them; wedged between two of them it goes to its place at once. A low rail that n
   never too warm. The slot shuts when the blanket goes, and it lies on the table.
 - `heat` is saved with him. It passes in 25 s, under the blanket in 4 minutes. The bottle itself never cools.
 
+**Plush rabbit** (`rabbit`, `src/objects/rabbit.js`, one hand, upright): 2 x 2 squares; the numbers are in `CARE.comfort.rabbit`.
+- **Company**: within 15 cm of him, wherever he sits (`fits` `beside`), `gotchii.company` is true: he leans on it and settles to 0.4.
+- **Puppet**: in the hand it turns to him, and within 28 cm his eyes follow it: `gotchii.watch(point)`, called each frame. Moved to and fro within 23 cm, it is
+  `gotchii.play({ point, strength, tires, dt, by })`: he bobs after it, `felt { how: 'play' }`, and `applyCare` `play` tires him. The primary action squeezes its squeaker (`act` `talk`), and
+  `gotchii.answer()` replies after a moment.
+- **Rival**: a click on him puts it on his head (`gotchii.top`, shared with the towel and the blanket, one at a time). `gotchii.sulk` 0..1: he is lower, his lids half shut, he looks away, and
+  every 3.5 to 7 s he shrugs, `felt { how: 'sulk' }`.
+- Under the blanket and inside-out he answers nothing. Saved: its place only.
+
 **Comfort** (`src/gotchii/comfort.js`, numbers in `CARE.comfort`), read from the slots each frame: `settled` 0..1 (slow deep breath, heavy lids, no twitch) and `rest`,
 which multiplies how fast fatigue falls inside-out (1.6 when covered, 2.2 in the nest).
 
@@ -1287,6 +1296,7 @@ once; one more is dropped, and so is one that could not start within 0.3 s.
 | `gotchii.feed` | `care`, when he eats |
 | `gotchii.poke`, `gotchii.stroke` with `gotchii.coo`, `gotchii.press`, `gotchii.squeeze` | `felt` |
 | `gotchii.startle`, `gotchii.squash` with `pillow.press`, `gotchii.spring` | `felt`, from the blanket and the pillow; `warm` gives `gotchii.coo` |
+| `gotchii.play`, `gotchii.sulk`; `rabbit.talk` | `felt`, from the rabbit; `act` (`src/sound/bedtime.js`) |
 | `blanket.spread` | `grab` with two hands |
 | `gotchii.turn`, `gotchii.pop` | `turn`: rubber that creaks higher and higher, then the end of it |
 | `lamp.on`, `lamp.off` | `touch` of the lamp (a reset that lights it is silent) |
@@ -1378,7 +1388,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/hands/look.js`, `handMaterial.js`, `forearm.js`, `handLook.glsl.js`, `scripts/check-look.mjs` | look | `createHandLook(game)` §6.3 |
 | `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |
 | `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, `skinTones.js` every skin-derived tone, body, hair, lining, soft body) |
-| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
+| `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js`, `rabbit.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
 | `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `furniture.js`, `daylight.js` the daylight by the hour, `index.js` spots and lights) |
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |

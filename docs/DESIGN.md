@@ -327,6 +327,18 @@ Decisions taken (all provisional):
 4. **How warm he is passes by itself** and is only seen, until warmth is a state of his.
 5. **Pinker also means patches on his cheeks**, of another lightness: Toma's eyes hardly see the pink.
 
+### 14.4 Plush rabbit, 2026-12-23
+
+From SCENES.md: "An old one-eared plush: company, puppet, rival." "Placed beside him he leans on it. Wiggled at him it is play; left on top of him he sulks."
+
+Decisions taken (all provisional):
+
+1. **Puppet** = in the hand it turns to him, and the button makes it talk: a squeak of its old squeaker and a nod. Near him he answers.
+2. **Wiggling** needs no button: the hand moves to and fro near him. It tires him like the ball does, at most 2 % a second.
+3. **A click on him sits it on his head**; there it is the rival. He sulks and shrugs, and cannot get rid of it by himself.
+4. **Rival** goes no further: he is not jealous of a rabbit that is stroked or carried away.
+5. **His sulk is a posture**: lower, lids half shut, eyes elsewhere. No drawn emotion.
+
 ## 15. The rubber ball, 2026-12-23
 
 The words it was built from (docs/SCENES.md, 5.1):
