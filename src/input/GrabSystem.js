@@ -669,6 +669,12 @@ export class GrabSystem {
   }
 
   carryPair(hold, { it, ray, point, exact }, press) {
+    if (press?.kind === 'tool' && hold.it.def.use?.above) {
+      // Flat on top of it, as high as that is now.
+      const { x, z } = press.it.object3D.position;
+      this.aimPair(hold, new THREE.Vector3(x, press.it.crown() + hold.it.def.rest - SINK.tool, z));
+      return;
+    }
     if (press?.kind === 'tool') {
       // A cloth between the hands: its middle on the skin, one hand on each side.
       const contact = this.aim.surface(press.it, ray);

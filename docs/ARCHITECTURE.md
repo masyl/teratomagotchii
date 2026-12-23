@@ -857,8 +857,16 @@ objects.unspawn(id)      // the hands let it go, what sits in it steps out, and 
 - **Startle.** A definition with `startles`, taken off its host and `MOTION.whisk.reach` cm away within `MOTION.whisk.time` s, calls `host.startle()`:
   a hop, wide eyes, `felt { how: 'startle' }`.
 
+**Pillow** (`pillow`, `src/objects/pillow.js`, always both hands): 4 x 4 squares, the same as Gotchii's.
+- **He sits on it**: its slot `pillow.seat` takes Gotchii, who has `slot` and `fits` like an object. In a slot he has no `spot`. `gotchii.ride()` puts him where the seat is, called by
+  `objects.update` before what lies over him. So slots nest: `slots.hosts(it)` goes up, `slots.stack(it)` is everything that goes along. Taken away from under him, he steps off (`it.stepOff()`).
+- **Pressed on him**: `use.above` makes the controls hold it flat on `it.crown()`, the top of him now; the pillow calls `gotchii.squash({ strength, hard, by, dt })` while it is there. He
+  flattens, and springs back when it stops: `felt` `squash`, `spring`. After 2.4 s it is `hard`: flatter, and `soothe` is told of a worse mood.
+- **No squares left for it** (a phone): it goes under him, on his squares (`under` in `src/objects/index.js`).
+- **Nest**: the blanket over him on the pillow (`gotchii.nested`): its rim is rolled up, `rest` is 2.2.
+
 **Comfort** (`src/gotchii/comfort.js`, numbers in `CARE.comfort`), read from the slots each frame: `settled` 0..1 (slow deep breath, heavy lids, no twitch) and `rest`,
-which multiplies how fast fatigue falls inside-out (1.6 when covered).
+which multiplies how fast fatigue falls inside-out (1.6 when covered, 2.2 in the nest).
 
 **Not there yet: warmth, mood, health.** `gotchii.soothe({ state, amount, by })` is called with what each object would change (`soothes` per second in `CARE.comfort.by`); it changes nothing and returns 0.
 

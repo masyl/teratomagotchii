@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { group, mesh, shape } from './builders.js';
+import { byCm, group, mesh, shape } from './builders.js';
 import { holdBy } from './defs.js';
+import { PILLOW } from './pillow.js';
 import { clamp, lerp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 
@@ -33,17 +34,6 @@ const plaid = () =>
     },
   });
 
-/** Texture coordinates of a sheet, or of a box, by its own cm before it is bent. */
-function byCm(geometry, cm = 11) {
-  const { position, normal, uv } = geometry.attributes;
-  for (let i = 0; i < position.count; i++) {
-    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
-    const [nx, ny] = [Math.abs(normal.getX(i)), Math.abs(normal.getY(i))];
-    uv.setXY(i, (nx > 0.7 ? z : x) / cm, (ny > 0.7 ? z : y) / cm);
-  }
-  return geometry;
-}
-
 /** A sheet laid over a ball of radius `r` whose top is at the origin: past its side it hangs straight down, to `low` at most. */
 function overBall(r, low, folds) {
   return (v, rng) => {
@@ -59,21 +49,23 @@ function overBall(r, low, folds) {
 
 /** Over all of him, from the floor (y = 0) to a little over his head: { r, y } from the top down, and how deep the folds are there. */
 const COVER = [[0, 13.7, 0], [2.6, 13.4, 0], [4.8, 12.4, 0], [6.6, 10.7, 0.05], [7.7, 8.6, 0.12], [8.05, 6.2, 0.2], [8, 3.8, 0.45], [7.9, 1.8, 0.8], [8.1, 0.1, 1.1]];
+/** The same in a nest: gathered in under him, inside the rolled rim. */
+const NEST = [...COVER.slice(0, 6), [7.4, 4.2, 0.3], [6.4, 2, 0.4], [5.9, 0.3, 0.4]];
 const COVER_SIDES = 28;
 
-function coverGeometry() {
-  const geometry = new THREE.LatheGeometry(COVER.map(([r, y]) => new THREE.Vector2(r, y)), COVER_SIDES);
+function coverGeometry(rings) {
+  const geometry = new THREE.LatheGeometry(rings.map(([r, y]) => new THREE.Vector2(r, y)), COVER_SIDES);
   const { position, uv } = geometry.attributes;
   let down = 0;
-  const along = COVER.map(([r, y], i) => (down += i ? Math.hypot(r - COVER[i - 1][0], y - COVER[i - 1][1]) : 0));
+  const along = rings.map(([r, y], i) => (down += i ? Math.hypot(r - rings[i - 1][0], y - rings[i - 1][1]) : 0));
   for (let i = 0; i < position.count; i++) {
-    const ring = i % COVER.length;
-    const side = Math.floor(i / COVER.length);
+    const ring = i % rings.length;
+    const side = Math.floor(i / rings.length);
     const a = (side / COVER_SIDES) * Math.PI * 2;
-    const [r, y, depth] = COVER[ring];
+    const [r, y, depth] = rings[ring];
     // Folds go in from the round, never out of it.
     const inward = depth * (0.5 + 0.5 * Math.sin(a * 7 + 0.8 * Math.sin(a * 3)));
-    position.setXYZ(i, Math.sin(a) * (r - inward), y + (ring === COVER.length - 1 ? 0.35 * Math.sin(a * 5) ** 2 : 0), Math.cos(a) * (r - inward));
+    position.setXYZ(i, Math.sin(a) * (r - inward), y + (ring === rings.length - 1 ? 0.35 * Math.sin(a * 5) ** 2 : 0), Math.cos(a) * (r - inward));
     // The checks as on a sheet laid over him.
     uv.setXY(i, (Math.sin(a) * along[ring]) / 11, (Math.cos(a) * along[ring]) / 11);
   }
@@ -112,18 +104,27 @@ export function buildBlanket() {
 
   // Over his head and back like a cape, his face free; and over all of him.
   const cape = mesh(shape(byCm(new THREE.BoxGeometry(25, 0.8, 19, 14, 1, 11).translate(0, 0, -4)), overBall(8, -11.6, 0.035), 9), wool);
-  const cover = mesh(coverGeometry(), wool);
+  const cover = mesh(coverGeometry(COVER), wool);
+  const nested = mesh(coverGeometry(NEST), wool);
 
-  const body = group(folded, bunched, spread, cape, cover);
-  body.userData.show = ({ hold, lies, width, swell }) => {
+  // On the pillow its ends are rolled up around him: a nest.
+  const rim = mesh(shape(byCm(new THREE.TorusGeometry(6.6, 1.5, 6, 22).rotateX(Math.PI / 2)), (v, rng) => {
+    const a = Math.atan2(v.z, v.x);
+    v.y = v.y * (1 + 0.25 * Math.sin(a * 5)) + 0.5 + 0.35 * Math.sin(a * 3) + (rng() - 0.5) * 0.3;
+  }, 10), wool);
+
+  const body = group(folded, bunched, spread, cape, cover, nested, rim);
+  body.userData.show = ({ hold, lies, width, swell, nest }) => {
     folded.visible = !hold && !lies;
     bunched.visible = hold === 'one';
     spread.visible = hold === 'two';
     cape.visible = !hold && lies === 'gotchii.top';
-    cover.visible = !hold && lies === 'gotchii.cover';
+    const covers = !hold && lies === 'gotchii.cover';
+    cover.visible = covers && !nest;
+    nested.visible = rim.visible = covers && !!nest;
     sheet.scale.x = Math.max(6, width);
     // It breathes with him.
-    if (cover.visible && swell) cover.scale.set(clamp(swell.x, 0.92, 1.12), lerp(1, swell.y, 0.9), clamp(swell.z, 0.92, 1.12));
+    if (covers && swell) for (const part of [cover, nested]) part.scale.set(clamp(swell.x, 0.92, 1.12), lerp(1, swell.y, 0.9), clamp(swell.z, 0.92, 1.12));
   };
   return body;
 }
@@ -147,6 +148,7 @@ export const BED_DEFS = [
     footprint: { half: [5.7, 3.8] },
     level: true,
     build: buildBlanket,
+    behave: (game) => ({ view: () => ({ nest: game.gotchii?.nested }) }),
     tip: null,
     tipRadius: 0,
     needs: null,
@@ -161,4 +163,5 @@ export const BED_DEFS = [
       { slot: 'gotchii.cover', where: ['side'], at: [0, 0, 0], pick: { at: [0, 9.6, -0.5], radius: 5 } },
     ],
   },
+  PILLOW,
 ];

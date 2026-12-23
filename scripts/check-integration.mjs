@@ -1417,6 +1417,24 @@ async function suite(h, size, narrow) {
     assert(s.squares >= 1, JSON.stringify(s));
   });
 
+  await check(`43 he sits on the pillow, and on the table again when it is taken away${tag}`, async () => {
+    const s = await g(async (game) => {
+      play.fresh('both');
+      const him = game.interactables.get('gotchii');
+      const there = game.objects.spawn('pillow');
+      if (!him.slot) {
+        play.tap('gotchii');
+        play.tap('pillow');
+      }
+      game.time.advance(2);
+      const sat = [him.slot, him.object3D.position.y > 8];
+      game.objects.unspawn('pillow');
+      game.time.advance(2);
+      return { there, sat, after: [him.slot, him.object3D.position.y < 6.1, game.objects.list.length] };
+    });
+    assert.deepEqual(s, { there: true, sat: ['pillow.seat', true], after: [null, true, 6] });
+  });
+
   await check(`47 the markers: a line on the paper; a line on him is dirt, and the wet sponge takes it off${tag}`, async () => {
     const s = await g((game) => {
       const out = {};

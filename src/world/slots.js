@@ -88,6 +88,18 @@ export function createSlots(game) {
     guests: (host) => interactables.list().filter((it) => it.slot?.startsWith(`${host.id}.`)),
     /** The thing `it` sits in, on or over, or null. */
     hostOf: (it) => (it.slot ? (parse(it.slot).host ?? null) : null),
+    /** What `it` sits in, what that sits in, and so on. */
+    hosts(it) {
+      const up = [];
+      for (let host = slots.hostOf(it); host && !up.includes(host); host = slots.hostOf(host)) up.push(host);
+      return up;
+    },
+    /** Everything that goes along when the lowest of them moves: `it`, its hosts, and all that sits in any of these. */
+    stack(it) {
+      const all = [slots.hosts(it).pop() ?? it];
+      for (const thing of all) all.push(...slots.guests(thing));
+      return all;
+    },
     fitOf,
     useful,
     /** Whether `it` may go there now. */

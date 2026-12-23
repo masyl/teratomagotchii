@@ -303,6 +303,18 @@ Decisions taken (all provisional):
 3. **Suddenly** = 15 cm away from him within half a second.
 4. **Fatigue** falls 1.6 times faster when he is covered and inside-out. Draped, it changes only how he behaves, because fatigue only falls inside-out.
 
+### 14.2 Pillow, 2026-12-23
+
+From SCENES.md: "A seat, a wall, a gentle squash." "Sat on it he is higher and calmer. Pressed on him (gently) he flattens and springs back." With the blanket: "A fort or a nest: Gotchii inside is hidden from the room, the surest sleep."
+
+Decisions taken (all provisional):
+
+1. **Pointing at him with the pillow in the hands presses it on him.** To put him on it, he is lifted onto it.
+2. **Too hard** = pressed for longer than 2.4 s.
+3. **The nest** is made by covering him while he sits on the pillow. Fatigue falls 2.2 times faster there, against 1.6 under the blanket alone.
+4. **A wall** is not built: nothing pushes or leans on things yet.
+5. **On a phone** the pillow goes under him, since the desk has no room for both.
+
 ## 15. The rubber ball, 2026-12-23
 
 The words it was built from (docs/SCENES.md, 5.1):
