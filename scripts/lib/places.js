@@ -21,7 +21,7 @@ export const DEFS = [
   {
     // It faces the door: turned in the room. It gives no place to the objects of the rug: they find one.
     id: 'floor',
-    at: { position: [65, -71.2, 66], yaw: -90 },
+    at: { position: [48, -71.4, 64], yaw: -90 },
     ...view,
     spawns: { gotchii: [0, 0, -2] },
   },

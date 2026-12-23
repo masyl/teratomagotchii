@@ -908,7 +908,7 @@ objects.unspawn(id)      // the hands let it go, what sits in it steps out, and 
 
 ### 9.6 The objects of the rug by the door, and objects that do something by themselves
 
-Their definitions are in `src/objects/floor.js`, one file per object. They are tried on the desk (§9.5) until the place `floor` exists. A definition can have
+Their definitions are in `src/objects/floor.js`, one file per object. They are at home at the place `floor` (§10.5). A definition can have
 `behave(game, it)`, which returns what the thing does of its own; `floor.js` lists the hooks (`release`, `move`, `held`, `idle`, `action`, `lay`, `save`, `view`, `thing`). What
 `save()` gives is kept in the thing's saved entry as `own`; an entry without it is as at the start. With `use.own` the tool rules bring it to him, and `held(dt)`
 does the rest; `controls.working(side)` says what the thing in that hand is pressed on, or null.
@@ -926,7 +926,7 @@ after the last answer, then `placement.find` gives its place and it goes there. 
 them; wedged between two of them it goes to its place at once. A low rail that nobody sees keeps it on the table and in the picture.
 
 - **Let go**: put down with care it bounces a little on its place. Thrown (`toss`, §7.4) it keeps the hand's speed. The primary action rolls it to him.
-- **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`. On the upright desk its own things leave him no free way: there he only strains toward it.
+- **Against his side**: `gotchii.hit`; then, unless he is tired (fatigue over 0.85) or inside-out, he sends it back (55 %) or lets it past and calls `rollTo` when it lies still. Both are `applyCare` `play`. Where other things leave him no free way he only strains toward it.
 - **On him from above, fast, or pressed on him in the hand**: `gotchii.hit` with `hard`: the indignant squeak. Pressed on him it leaves the hand, up and toward the player.
 - **In the basin** it floats: put there, or dropped in. Saved: its place and its turn. Reset › Scene: near its `desk` place, turned as at the start.
 
@@ -948,7 +948,7 @@ them; wedged between two of them it goes to its place at once. A low rail that n
   there, with the hint (`front: true`, §8.2).
 - **He mashes it** in bouts with pauses, shorter ones for 3 s after the player pressed a button of the other one: `gotchii.mash(side)` shoots a stub of him out to it, and each hit is
   `applyCare` `play`. Not when he is tired (fatigue over 0.85), inside-out, in the hands, falling or rolling, under the whole blanket, or on the pillow.
-- Nobody wins yet, and the buttons do nothing: the console and the small TV come with the rug by the door. What a game needs is there: `act` says who pressed.
+- Nobody wins yet, and the buttons do nothing: the console and the small TV beside the rug are only to look at. What a game needs is there: `act` says who pressed.
 - Saved: their places only. Reset › Scene puts his away from him again.
 
 ### 9.7 The objects of the bed
@@ -1105,7 +1105,7 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 
 A scene is a place in the one bedroom (§10.1): a view, the things to touch there, and where things may be put. The places are listed in
 `src/scene/defs/index.js`, in the order the player goes through them; a new game starts at the first. Three exist now:
-`desk`, the desk against its wall, with a lamp whose long arm carries its head over the table and a small radio at the back, `bed` (§10.3) and `mirror` (§10.4). Definition (`src/scene/defs/desk.js`):
+`desk`, the desk against its wall, with a lamp whose long arm carries its head over the table and a small radio at the back, `bed` (§10.3), `mirror` (§10.4) and `floor` (§10.5). Definition (`src/scene/defs/desk.js`):
 
 ```js
 { id: 'desk',
@@ -1210,7 +1210,7 @@ room.part(name) (without a name: the whole room), room.seat({ position, yaw })  
    z −24..82  #  a           Toma sits here                 D  DOOR z −3..71, its handle at z 2
               #  d                                 +------+ D
               +------------+                       | RUG  | |
-  wall        |            |                       |      | |
+  wall        |            |                       |      |TV    small TV and console, x 75..95, z 69..105
  `window`     |    BED     |                       +------+ |  wall `door`
               | x −124..−36|  +---------+                   |
               | z 60..260  |  |  TRUNK  | x −27..44, z 155..200
@@ -1225,16 +1225,17 @@ room.part(name) (without a name: the whole room), room.seat({ position, yaw })  
 | --- | --- |
 | window | in the wall `window`: z −24..82, y 10..118, a sill 18 deep, curtains drawn aside, the one by the bed so far that it does not hide the panes from there; behind it roofs and the sky of the hour, a picture with its own light that lights nothing |
 | radiator | under the window: z −8..48, up to y −6 |
-| door | in the wall `door`: the leaf 74 × 200, its handle at y 29 toward the desk; a line of light under it |
-| rug | x 38..92, z 24..108 |
+| door | in the wall `door`: 74 wide, 200 high, its handle at y 29 toward the desk; under the leaf a gap of 7 (`DOOR.gap`) with the lit hallway behind it (§10.5) |
+| rug | x 26..74, z 24..104, its top at y −71.4: the table of the place `floor` (§10.5); a cushion lies at its far end |
+| small TV | on a crate with the game console in it, by the wall `door` next to the door: x 75..95, z 69..105, turned to who sits on the rug |
 | bed | the pillow at the wall `bed`, the foot board toward the desk, its duvet at y −20; the place `bed` (§10.3): from the pillows the window is on the left, the nightstand on the right |
 | wardrobe | its two doors face the desk; the one toward the door is shut, the other is open and folded back all the way, beside the opening, and carries the mirror (`MIRROR`) on its inside |
 | trunk | before the mirror, its flat lid at y −46: the table of the place `mirror` |
 | spot `calendar` | wall `desk`, middle (5.5, 11, −43), 12 × 16: between the pencils and the radio, in the desk's front view on every screen. There hangs the wall calendar (`src/closeups/wallCalendar.js`, §10.2) |
 | spot `plate` | wall `door`, middle (95, 28, −20), 13 × 18: beside the door, 100 over the floor. **It shows in the desk's look to the right only, not in its front view.** There hangs the thermostat with the light switches (`src/closeups/wallPlate.js`, §10.2) |
 
-Nightstand, rug and radiator are simple shapes for a far view, with nothing to touch, until their scene exists. The desk with what stands on it for good is
-built by `desk.js`, from `scene/defs/deskProps.js`; the bed by `bed.js`, wardrobe and trunk by `wardrobe.js`. **From the desk**, the front view shows its wall; the look to the left the window wall, the look to
+Nightstand and radiator are simple shapes for a far view, with nothing to touch, until their scene exists. The desk with what stands on it for good is
+built by `desk.js`, from `scene/defs/deskProps.js`; the bed by `bed.js`, wardrobe and trunk by `wardrobe.js`; the door by `door.js`, the rug with what is around it by `corner.js`. **From the desk**, the front view shows its wall; the look to the left the window wall, the look to
 the right the door wall, with the corner in between.
 
 **The room's lights.** A faint hemisphere light (`AMBIENT_LIGHT`), always there; the bare bulb, a point light at `BULB` (88 cm over the front of the table,
@@ -1363,7 +1364,7 @@ The place `mirror`: Toma sits before the open wardrobe with his back to the desk
 the nightstand and the bed on its right. At home here: the objects of `src/objects/mirror.js`. A new one needs `home: 'mirror'` and nothing else (§9.4). Checked by `scripts/check-mirror.mjs`;
 with `--cost` it only measures.
 
-**The reflection** is drawn anew in every frame in which the glass is in view, and never otherwise (`pipeline.mirrors`, §5; from the desk and the bed it is not in view).
+**The reflection** is drawn anew in every frame in which the glass is in view, and never otherwise (`pipeline.mirrors`, §5; from the desk, the bed and the rug it is not in view).
 `createGlass(game, [w, h])` → `{ mesh, on, draw(eye, { size, toma, picture }) }`; `draw` → whether it drew. With `on` false the glass keeps its last picture.
 
 - It draws the world, then the hands, from the eye's mirror image, with the glass as the near plane, only within the glass's rectangle on the screen; then a small composite puts the hands over the
@@ -1379,6 +1380,17 @@ lit by the room, so it is grey in the dark and white by day. What stands before 
 `toma` stays where the player's eye is, so the fog is where he sits, as the camera sees it. The hands and the camera are not in a photo, nor in the glass on it.
 
 **The stickers and photos** (`STUCK` in `wardrobe.js`) lie on the glass, along its edges. They leave the middle free, where the fog and Gotchii are. Photos the player takes cannot be stuck there.
+
+### 10.5 The rug by the door (`src/scene/defs/floor.js`, `src/room/corner.js`, `src/room/door.js`)
+
+The place `floor`: Toma sits on the floor before the bedroom door, lower than anywhere else. The rug is the table; behind Gotchii are the bottom of the door and the light under it, the small TV
+right of it. The look to the left shows the door up to its handle, the one to the right the TV and the cushion. At home here: the objects of `src/objects/floor.js`. A new one needs `home: 'floor'`
+and nothing else (§9.4). Checked by `scripts/check-floor.mjs`.
+
+- **The gap** under the door is open: 7 high (`DOOR.gap`), as wide as the leaf, a hole in the wall `door`. Behind it are the first 34 cm (`HALL`) of the hallway. Its light does not depend on the room's
+  switches or on the hour; it is a picture with its own light and lights nothing but the boards before the door, on which its spill is painted.
+- **The TV, the console in its crate and the cushion** are part of the room (`corner.js`), seen from every place. The screen is the group `tv-screen`, the light of the console `console-light`.
+- The bulb is far overhead, so the place's `eyes` brighten the picture, as on the bed.
 
 ## 11. Vision, sound, text and HUD (packages `vision`, `sound` and `hud`)
 
@@ -1607,6 +1619,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/temperature.js`, `src/closeups/onWall.js`, `wallPlate.js`, `defs/plate.js`, `src/ui/sides.js`, `scripts/check-plate.mjs` | closeups | the room's temperature (§10.1), the thermostat with the light switches and its close-up (§10.2), the buttons to look aside (§11) |
 | `src/util/pixelFont.js` | closeups | `print(put, text, x, y, colour, scale)`, `textWidth(text, scale)`: capitals 5 texels high, with accents, for what is written on things |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
+| `src/room/door.js`, `corner.js`, `src/scene/defs/floor.js`, `scripts/check-floor.mjs` | places | the rug by the door (§10.5): the door with its gap, the rug, the cushion, the small TV; the place |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a

@@ -221,8 +221,8 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 5.0 | The `floor` scene with **rubber ball, markers** and paper (built 2026-12-23, tried on the desk) | Play; drawing on paper and on him |
-| 5.1 | Game controller (built 2026-12-23, tried on the desk) and the small TV | A two-player game inside the game |
+| 5.0 (released 2026-12-23, with the two game controllers) | The `floor` scene with **rubber ball, markers** and paper | Play; drawing on paper and on him |
+| 5.1 | Game controller (on the rug since 5.0) and the small TV | A two-player game inside the game |
 | 5.2 | The door: the footsteps stop here, the ball comes back, a note slides under | The house answers; the first indirect contact with a parent |
 | 5.3 | Photos + markers (if 4.2 is out) | Captions and drawings on his portraits |
 

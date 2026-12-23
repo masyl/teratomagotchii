@@ -18,8 +18,8 @@ export const WALLS = {
 
 /** The opening of the window in its wall's frame, and how deep the wall is there. */
 export const WINDOW = { x: [-82, 24], y: [10, 118], deep: 18 };
-/** The door, in its wall's frame: its middle, and the size of the leaf. */
-export const DOOR = { x: 34, width: 74, height: 200 };
+/** The door, in its wall's frame: its middle, how wide and high it is, and the gap under its leaf, which was sawn off for a carpet that is gone. */
+export const DOOR = { x: 34, width: 74, height: 200, gap: 7 };
 
 /** What stands on the floor: [least x, greatest x], [least z, greatest z], and its top. */
 export const FURNITURE = {
@@ -27,7 +27,8 @@ export const FURNITURE = {
   bed: { x: [-124, -36], z: [60, 260], top: -20 },
   nightstand: { x: [-33, 6], z: [224, 260], top: -20 },
   wardrobe: { x: [20, 94], z: [205, 260], top: 124 },
-  rug: { x: [38, 92], z: [24, 108], top: -71.2 },
+  rug: { x: [26, 74], z: [24, 104], top: -71.4 },
+  smalltv: { x: [75, 95], z: [69, 105], top: -41 },
   trunk: { x: [-27, 44], z: [155, 200], top: -46 },
   radiator: { x: [-124, -115], z: [-8, 48], top: -6 },
 };

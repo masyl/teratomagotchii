@@ -4,6 +4,7 @@ import { bar, box, glowing, group, panel, place, prism, speckle } from '../scene
 import { pixelTexture } from '../util/pixelTexture.js';
 import { FURNITURE, ROOM } from './plan.js';
 import { inWall } from './shell.js';
+import { buildCorner } from './corner.js';
 import { buildTrunk, buildWardrobe } from './wardrobe.js';
 
 /** What stands and hangs in the bedroom besides the desk and the bed. The places without a scene are simple shapes, made for a far view. */
@@ -131,21 +132,6 @@ function nightstand() {
   );
 }
 
-function rug() {
-  const { x: [x0, x1], z: [z0, z1], top } = FURNITURE.rug;
-  const map = pixelTexture({
-    size: [31, 43],
-    draw(put) {
-      put(0, 0, '#c9b98f', 31, 43);
-      put(0, 1, '#8c4650', 31, 41);
-      put(2, 4, '#c08a3a', 27, 35);
-      put(4, 6, '#7a3d4a', 23, 31);
-      for (let y = 9; y < 34; y += 6) put(8, y, '#c08a3a', 15, 2);
-    },
-  });
-  return panel([x1 - x0, z1 - z0], map, { at: [(x0 + x1) / 2, top, (z0 + z1) / 2], turn: [-90, 0, 0], cm: 2 });
-}
-
 /** Under the window. */
 function radiator() {
   const { x: [x0, x1], z: [z0, z1], top } = FURNITURE.radiator;
@@ -161,7 +147,7 @@ export function buildFurniture() {
     nightstand(),
     buildWardrobe(),
     buildTrunk(),
-    rug(),
+    buildCorner(),
     radiator(),
   );
 }

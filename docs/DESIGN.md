@@ -675,3 +675,23 @@ Decisions taken (all provisional):
 5. **On the glass**: small invented stickers and photos along the edges, among them a family of three where a star is stuck over the smallest one's face, and an X-ray. The story of that photo is open.
 6. **The eye gets used to the dark there**: the bulb is far away, so the picture is brightened. The lights themselves are the same.
 7. **The camera lives there now**, beside him. The photos the player takes are not stuck on the mirror yet; the mirror is ready for the hat, the sock, the comb and the scissors, which are not built.
+
+## 29. The rug by the door, 2026-12-23
+
+The words it was built from (docs/SCENES.md; the first is the owner's, from part 1, the others are the plan's, parts 3 and 5):
+
+> What could be 5 other scenes, from his bedroom, where he could interact with Gotchii ?
+
+> Low view, sitting on the floor: the rug, the bottom of the door with its gap, a floor cushion, the old game console and its small TV at the side.
+
+> Play, and everything that comes from the house: footsteps stop here, notes slide under the door.
+
+> The bulb overhead, a line of light under the door, the TV's flicker.
+
+Decisions taken (all provisional):
+
+1. **The door was sawn short**: the gap under it is 7 cm high, more than a real door has. It must show as a line of light at the largest pixels on a phone, and a ball has to fit under it.
+2. **The hallway light is always on**, day and night, whatever the switches of the room say. Somebody out there leaves it on.
+3. **The rug moved** a little into the room, so that there are bare boards between it and the door: what comes from under the door arrives there.
+4. **The TV stands beside the door**, on a crate with the console in it, turned to Gotchii and Toma.
+5. **The eye gets used to the dark** there, as on the bed.

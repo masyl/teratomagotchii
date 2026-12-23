@@ -61,7 +61,7 @@ function install() {
 async function suite(size) {
   const tag = size.join('x');
   const suffix = size[0] < 500 ? `-${tag}` : '';
-  const h = await launch({ query: 'footsteps=0', size });
+  const h = await launch({ query: 'footsteps=0', size, places: ['desk'] });
   const g = h.game;
   const open = async (query) => {
     await h.page.goto(`${new URL(h.page.url()).origin}/?paused=1&footsteps=0${query.includes('vision=') ? '' : '&vision=full'}&${query}`);

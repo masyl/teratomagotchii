@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · The rug by the door
+
+- There is a fourth place in the bedroom: the rug by the door. Go there with the house button in the bar, or with G. Gotchii comes along as he is.
+- You sit on the floor. Before you is the bottom of the bedroom door, with a gap under it and the light of the hallway in the gap. It is on day and night.
+- The rubber ball, the markers, the paper and the two game controllers live here now, and are no longer in "Objects to try". Look left at the door, look right at an old small TV with a game console, and a cushion.
+
+Known rough edges: if you had tried one of these objects on the desk, it is now on the rug, as new, and a drawing on the paper is gone. There is no water on the rug: ink on Gotchii is washed off at the desk. The TV and
+the console do nothing yet, and nothing comes from under the door yet. Checked in a desktop Chrome at desktop and phone sizes, day and night, not with real fingers.
+
 ## 2026-12-23 · The rubber ball's check looks closer
 
 - Nothing changes in the game. The check of the rubber ball now also wants it to really roll over the desk when it is rolled to Gotchii, on a phone too.

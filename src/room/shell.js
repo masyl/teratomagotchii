@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../palette.js';
 import { bar, box, folds, group, panel, place, prism, speckle } from '../scene/parts.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
+import { buildDoor } from './door.js';
 import { DOOR, FURNITURE, ROOM, WALLS, WINDOW } from './plan.js';
 
 /** Four walls, a floor and a ceiling; the window with what is behind it, and the door (ARCHITECTURE §10.1). */
@@ -48,7 +49,7 @@ function wall(name, paper, skirting, { hole, gap } = {}, ...on) {
   const { from, to } = WALLS[name];
   const material = worldMaterial({ map: paper });
   const pieces = hole
-    ? [[from, hole.x[0], floorY, topY], [hole.x[1], to, floorY, topY], [...hole.x, floorY, hole.y[0]], [...hole.x, hole.y[1], topY]]
+    ? [[from, hole.x[0], floorY, topY], [hole.x[1], to, floorY, topY], [...hole.x, floorY, hole.y[0]], [...hole.x, hole.y[1], topY]].filter(([, , low, high]) => high > low)
     : [[from, to, floorY, topY]];
   const boards = gap ? [[from, gap[0]], [gap[1], to]] : [[from, to]];
   return inWall(name, group(
@@ -119,25 +120,6 @@ function windowPlace(outside) {
   );
 }
 
-/** The bedroom door, shut, with the light of the hallway in the gap under it. In the frame of its wall. */
-function door() {
-  const paint = '#adc0c4';
-  const inset = '#8aa1a8';
-  const { x, width: w, height: h } = DOOR;
-  return place(
-    group(
-      'door',
-      box([w + 10, h + 5, 1.4], TRIM, { at: [0, h / 2 + 2.5, 0.7] }),
-      box([w, h - 1.5, 1.6], paint, { at: [0, h / 2 + 0.75, 1.4] }),
-      box([w, 1.5, 0.4], worldMaterial({ color: '#000000', emissive: '#c98a4a' }), { at: [0, 0.75, 1.5] }),
-      ...[-16.5, 16.5].flatMap((at) => [box([23, 66, 0.6], inset, { at: [at, 48, 2.3] }), box([23, 72, 0.6], inset, { at: [at, 154, 2.3] })]),
-      box([5, 13, 0.8], '#a98a45', { at: [-31.5, 99, 2.6] }),
-      prism([2.2, 2.6, 5], '#e0bd62', { at: [-31.5, 101, 2.8], turn: [90, 0, 0], sides: 7 }),
-    ),
-    [x, floorY, 0],
-  );
-}
-
 /** `outside`: what is behind the panes and the lights that come from there, in the frame of the window's wall. */
 export function buildShell(outside) {
   const height = topY - floorY;
@@ -153,7 +135,7 @@ export function buildShell(outside) {
     ceiling,
     wall('desk', wallpaper('#8f8cb0', '#7b779d', '#b3abc9', 1), '#3f3a55'),
     wall('window', wallpaper('#7f7ab0', '#6d689b', '#9f99c6', 2), '#3f3a55', { hole: WINDOW }, windowPlace(outside)),
-    wall('door', wallpaper('#a08bab', '#8c7898', '#bda9c4', 3), '#443c57', { gap: [DOOR.x - half, DOOR.x + half] }, door()),
+    wall('door', wallpaper('#a08bab', '#8c7898', '#bda9c4', 3), '#443c57', { gap: [DOOR.x - half, DOOR.x + half], hole: { x: [DOOR.x - DOOR.width / 2, DOOR.x + DOOR.width / 2], y: [floorY, floorY + DOOR.gap] } }, buildDoor()),
     wall('bed', wallpaper('#8a83ae', '#77709b', '#aba3c6', 4), '#3f3a55'),
     // Dark trim where the walls meet: they read apart.
     ...[[minX, minZ], [maxX, minZ], [minX, maxZ], [maxX, maxZ]].map(([x, z]) => box([2.6, height, 2.6], TRIM, { at: [x - Math.sign(x) * 0.4, floorY + height / 2, z + (z < 0 ? 0.4 : -0.4)] })),
