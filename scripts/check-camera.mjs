@@ -373,4 +373,34 @@ async function suite(size) {
 
 await suite([1280, 800]);
 await suite([390, 844]);
+
+// With several places (lib/places.js): photos wait where they were left, and one taken elsewhere stays there.
+const h = await launch({ query: 'footsteps=0&mode=right', places: true });
+try {
+  await h.game(install);
+  const s = await h.game(async (game) => {
+    play.fresh();
+    play.raise();
+    for (let i = 0; i < 2; i++) {
+      game.controls.action();
+      game.time.advance(3);
+    }
+    play.down();
+    const kept = play.photos().map(play.picture);
+    const go = async (id) => {
+      const there = game.scenes.goTo(id, { fade: 0 });
+      game.time.advance(0.1);
+      await there;
+      game.time.advance(1);
+    };
+    await go('bed');
+    const out = { away: play.photos(), film: game.objects.stock('photo').length };
+    await go('desk');
+    return { ...out, back: play.photos(), slot: play.it('photo-2').slot, same: play.photos().map(play.picture).every((p, i) => p === kept[i]), errors: game.debug.errors };
+  });
+  assert.deepEqual(s, { away: [], film: 10, back: ['photo-1', 'photo-2'], slot: 'camera.out', same: true, errors: [] });
+  passed('they wait where they were left');
+} finally {
+  await h.close();
+}
 console.log('camera ok');

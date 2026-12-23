@@ -76,7 +76,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `reset.gotchii` | Gotchii | Gotchii |
 | `reset.gotchii.what` | Fresh, right side out, back at his place | Tout propre, à l’endroit, de retour à sa place |
 | `reset.scene` | Scene | Scène |
-| `reset.scene.what` | Objects, lights and sounds as at the start, and this device’s time | Objets, lumières et sons comme au début, et l’heure de l’appareil |
+| `reset.scene.what` | The objects of this place, the lights and the sounds as at the start, and this device’s time | Les objets de cet endroit, les lumières et les sons comme au début, et l’heure de l’appareil |
 | `update.notice` | Updating… | Mise à jour… |
 | `update.auto` | Auto-update | Mise à jour automatique |
 | `update.version` | Version | Version |

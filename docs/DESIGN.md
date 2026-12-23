@@ -483,7 +483,22 @@ Decisions taken for release 0.1 (all provisional):
 6. **Nothing else does**: what the hands hold is put down first. Carrying a thing along is a later release (6.1 of SCENES.md).
 7. **The game remembers the place** over a reload. "Reset › Scene" does not leave it.
 
-## 22. The instant camera, 2026-12-23
+## 22. The objects of each place, 2026-12-23
+
+The owner's words (verbatim, 2026-12-22; the whole request is in [SCENES.md](SCENES.md)):
+
+> From all of this, build a release track for the 5 other scenes with starter objects.
+> Followed by gradual additions to each scenes.
+
+Decisions taken for release 0.2 (all provisional):
+
+1. **Every object belongs to one place** and is only there. The six care objects belong to the desk.
+2. **They wait as they were left**: a wet sponge is still wet, a moved brush is where it was put, also after a reload.
+3. **What lies on Gotchii stays behind** (the towel, the blanket): it lies where he sat.
+4. **"Reset › Scene" puts back the objects of the place one is at**, not those of the others. The lights, the sounds and the time are the whole room's, as before.
+5. **No new states** (warmth, mood) come with the places: release 0.3 is left out until he decides.
+
+## 23. The instant camera, 2026-12-23
 
 The words it was built from (docs/SCENES.md, parts 4 and 5; the first two are from the request for this release):
 
