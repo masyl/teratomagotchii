@@ -339,6 +339,18 @@ Decisions taken (all provisional):
 4. **Rival** goes no further: he is not jealous of a rabbit that is stroked or carried away.
 5. **His sulk is a posture**: lower, lids half shut, eyes elsewhere. No drawn emotion.
 
+### 14.5 Music box, 2026-12-23
+
+From SCENES.md: "A wind-up lullaby; it runs down." "Wound and set down, he sways; his eyes droop as it slows." With the pillow: "Under the pillow the tune is muffled: quieter, sleepier." The table says "1, the other hand winds it".
+
+Decisions taken (all provisional):
+
+1. **Winding** is the action button: the free hand comes, turns the crank twice and goes back. Three times and the spring is full. It must be empty.
+2. **It plays as soon as it is wound**, in the hand too, and cannot be stopped before the spring is down, about 75 s from full.
+3. **One tune**, made up by rule: no known lullaby, always the same one, because it is on its drum.
+4. **Fatigue** falls while it plays, awake too: a full spring takes off about 0.2 net of what he gains meanwhile.
+5. **It does not put him to sleep**: he still sleeps only inside-out.
+
 ## 15. The rubber ball, 2026-12-23
 
 The words it was built from (docs/SCENES.md, 5.1):
@@ -451,9 +463,27 @@ Decisions taken for release R.2 (all provisional):
 6. **The weather is always fair**, also when the rain or the storm is heard.
 7. **The hour changes nothing else yet**: Gotchii does not get sleepy at night.
 8. **English shows 6:10 AM, French 6 h 10.**
-9. **The date is on the wall calendar** (part 21). The bar has the period and the time; the debug panel has all of it, and whether it is the device's.
+9. **The date is on the wall calendar** (part 22). The bar has the period and the time; the debug panel has all of it, and whether it is the device's.
 
-## 21. The wall calendar, 2026-12-23
+## 21. Going from place to place, 2026-12-23
+
+The owner's words (verbatim, 2026-12-22; the whole requests are in [SCENES.md](SCENES.md) and [ROOM.md](ROOM.md)):
+
+> What could be 5 other scenes, from his bedroom, where he could interact with Gotchii ?
+
+> As we create more scene, we will need a coherent model for the whole bedroom.
+
+Decisions taken for release 0.1 (all provisional):
+
+1. **A button in the bar, beside the time**, names the place and lists the others; `G` goes to the next one, `Shift+G` to the one before.
+2. **While the desk is the only place the button is not there** (hidden, not disabled): it would take room on a phone and do nothing. It comes by itself with the second place.
+3. **Every place is open from the start.**
+4. **The change is a cut through black**, not a walk through the room.
+5. **Gotchii always comes along**, as he is, and sits at the middle of the new place, also when he was in the hands.
+6. **Nothing else does**: what the hands hold is put down first. Carrying a thing along is a later release (6.1 of SCENES.md).
+7. **The game remembers the place** over a reload. "Reset › Scene" does not leave it.
+
+## 22. The wall calendar, 2026-12-23
 
 The owner's words (verbatim, from his request of 2026-12-22):
 

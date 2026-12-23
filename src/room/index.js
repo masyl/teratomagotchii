@@ -120,10 +120,10 @@ export function createRoom(game) {
     refresh,
     /** → { name, wall, size: [w, h], group }: whatever is added to `group` hangs there. */
     spot: (name) => known(name, spots),
-    /** What the model gives the scene at a place: { group, … }. Builds the room the first time. */
+    /** What the model gives the scene at a place: { group, … }; without a name the whole room. Builds the room the first time. */
     part(name) {
       if (!parts) build();
-      return known(name, parts);
+      return name ? known(name, parts) : { group: root };
     },
     /** Moves the room so that this place of it (in the plan's frame) is the world's origin: a scene's surface is y = 0 there. */
     seat({ position = [0, 0, 0], yaw = 0 } = {}) {

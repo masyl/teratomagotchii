@@ -13,6 +13,22 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The game remembers the date. "Reset › Scene" goes back to your device's.
 
 Known rough edges: the date changes nothing else in the game yet, not even the light. The hand covers the days below the one it points at. On a phone the words run over the days beside them, and at the largest pixel size the page cannot be read: the line in the corner says it. To go far, turn the pages one by one. Nobody has heard its two sounds, a felt pen and a page that turns. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · Music box
+
+- A small music box, for the bed to come. Try it on the desk with `?spawn=musicbox`, or with "Objects to try" in the debug panel (H).
+- Take it in one hand and press "Wind it": the other hand comes and turns the crank. Three times and it is full. That hand must be empty.
+- It plays a lullaby of its own, made up by the game, for a little over a minute; toward the end it slows down, and stops.
+- While it plays, Gotchii sways with it and gets less tired. His eyes droop as it slows.
+- With the pillow there too (`?spawn=musicbox,pillow`), click the pillow with the box in the hand: it slips under. The tune is muffled, and makes him sleepier. Take it out by the corner that shows.
+- A reload keeps it as wound as it was. "Reset › Scene" lets the spring down.
+
+Known rough edges: it cannot be stopped before it has run down. On a slow computer the notes can come a little unevenly. Nobody has heard the tune or the other sounds: they were only computed and measured. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+## 2026-12-23 · Changing place
+
+- The game can now go from one place of the bedroom to another, with a cut through black. Gotchii comes along as he is; what the hands hold is put down first.
+- You do not see it yet: the desk is still the only place. With the second one, a button with a little house appears in the bar, next to the time, with the list of the places. The key G goes to the next place, Shift+G to the one before, and the game remembers where you were.
+
+Known rough edges: nothing to try until the next place is there. It was tested with two makeshift places, on the bed and on the rug, that only the checks have. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. The cut makes no sound.
 
 ## 2026-12-23 · Plush rabbit
 

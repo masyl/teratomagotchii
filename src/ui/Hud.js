@@ -64,7 +64,7 @@ export class Hud {
     this.refresh();
   }
 
-  /** Open the popover 'time', 'sound', 'skin', 'render' or 'reset', or null: one at a time. */
+  /** Open the popover 'place', 'time', 'sound', 'skin', 'render' or 'reset', or null: one at a time. */
   setMenu(id) {
     this.menu = id;
     this.refresh();
@@ -222,7 +222,7 @@ export class Hud {
       'div.bar',
       {},
       el('div.hands', {}, modes, lock),
-      el('div.tools', {}, el('div.group.time', {}, this._time()), el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), this._render(), this._resets())),
+      el('div.tools', {}, el('div.group.time', {}, ...this._place(), this._time()), el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), this._render(), this._resets())),
     );
   }
 
@@ -278,6 +278,39 @@ export class Hud {
       this._text('h2', () => this._pair('time.label', says())),
       el('div.periods', {}, ...jumps, this._button('time-device', { text: () => this._t('time.device'), pressed: () => clock.isDevice, onClick: () => clock.reset() })),
     );
+  }
+
+  /** Where we are; its menu goes to another place. Nothing while there is only one. */
+  _place() {
+    const { scenes } = this.game;
+    const places = scenes.list();
+    if (places.length < 2) return [];
+    const says = () => this._t(`scene.${scenes.heading}`);
+    const goes = places.map((id) =>
+      this._button(`place-${id}`, {
+        text: () => this._t(`scene.${id}`),
+        pressed: () => scenes.heading === id,
+        onClick: () => {
+          this.setMenu(null); // it is in the picture
+          if (scenes.heading !== id) scenes.goTo(id);
+        },
+      }),
+    );
+    return [
+      this._popover(
+        'place',
+        { name: () => this._t('text.key', { label: this._pair('place.label', says()), key: 'G' }), children: [icon('place'), this._text('span.label', says)] },
+        this._text('h2', () => this._t('place.label')),
+        ...goes,
+      ),
+    ];
+  }
+
+  /** The key: the next place, or the one before. Not from a close-up. */
+  _nextPlace(step) {
+    const { scenes, closeups } = this.game;
+    if (closeups?.current || scenes.list().length < 2) return;
+    scenes.next(step);
   }
 
   _forearms() {
@@ -638,6 +671,7 @@ export class Hud {
     else if (e.code === 'KeyP') this.game.pipeline.cycleDensity();
     else if (e.code === 'KeyB') this._toggleForearms();
     else if (e.code === 'KeyR') this.setMenu(this.menu === 'reset' ? null : 'reset');
+    else if (e.code === 'KeyG') this._nextPlace(e.shiftKey ? -1 : 1);
     else if (e.code === 'Escape') this.setMenu(null);
     else if (e.code === 'KeyH') this.setDebug(!this.debugOpen);
   }
