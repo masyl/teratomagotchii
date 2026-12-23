@@ -1328,6 +1328,7 @@ room.daylight               // what comes in now: { color, strength (0..1), clea
                             //   from: world direction from the scene's origin to the window; direction: to the sun, in the plan's frame
 room.refresh()              // main only: the daylight after a load
 room.weather                // what is outside: { sky: 'fair' | 'rain' | 'storm', birds: whether they are there to be seen }
+room.watched                // for the checks: where the bird is that Gotchii looks at (world), or null
 room.strike()               // a lightning far away, now, and its thunder if a storm is heard; emits 'lightning'
 room.temperature            // whole °C, 20 at the start. Setting it rounds, keeps it within room.temperatureRange ({ min: 10, max: 30 }), persists and emits
                             //   'temperature' when it changes; what is not a number throws
@@ -1560,6 +1561,9 @@ Seen from the room, over the board to the panes and the roofs across the street.
   `draw` `{ id: 'finger', on: 'pane' }`. Where the fog is thick, and under a line, drops gather, at most five; they run down, clear a trail, and emit `act` `{ id: 'pane', what: 'drop' }` at the frame. Gotchii `watch`es the lowest one that runs.
   Fog dries in about 4 minutes, only while the place is open. It is saved under `pane` in ten steps (drops are not); Reset › Scene wipes it. With anything in a hand but the mister it takes no pointer (`meets`), so that a thing can be put down there.
   Its colour follows the daylight, and at night the lamps. A fixture may have `update(dt)` and `reset()`: the scene package calls them each frame and at Reset › Scene.
+- **Gotchii and the birds** (`src/room/birdwatch.js`, checked by `scripts/check-birds.mjs`): while the birds are there and this place is open, he `watch`es one for 4 to 8 s, then for 5 to 10 s what he otherwise looks at. After the first 5 s of
+  that, one that flies draws his eyes. They are behind him, so he is given a point over his head on the side of the bird. Whatever else calls `watch` each frame (an object, the drops on the glass) goes first. Not inside-out, under something, with the hat down, or sulking.
+  When a hand has gone far in a short time (`FRIGHT`: a wide sweep or waving, not a tap) all that sit fly off within half a second and stay away for 10 to 20 s. The birds are `flock` of `weather.js`: `{ mesh, state, scare(late) }`.
 - **Its objects** (§9.9) each have a spot in `spawns`. On an upright screen the mister and the fan stand on the left: they are held some 10 cm to the right of the pointer, and taken at the right edge they would be out of the picture.
 - **The board is blue-grey**, darker than the frames: the pale fan and mister, and Gotchii, stand out on it at noon.
 - **Its looks**: `left` the bed, `right` the desk with its lamp and the shelf.
@@ -1802,6 +1806,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/window.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/objects/doorGap.js`, `scripts/check-doorgap.mjs` | objects | the ball's way under the door and back (§9.6) |
+| `src/room/birdwatch.js`, `scripts/check-birds.mjs` | room | Gotchii and the birds on the wire (§10.6) |
 | `src/room/pane.js`, `scripts/check-pane.mjs` | objects | the fog on the glass of the window (§10.6) |
 | `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |
 | `src/objects/travel.js`, `scripts/check-carry.mjs` | objects | what the hands carry to another place, and where a thing is then (§9.4) |

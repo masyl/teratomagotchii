@@ -1997,6 +1997,18 @@ async function suite(h, size, narrow) {
       return out;
     });
     await h.shot(`sill-rain-integration${narrow ? '-390x844' : ''}`);
+    // The birds: he looks at them, now and then.
+    const watching = await g((game) => {
+      game.sound.set('rain', false);
+      game.sound.set('birds', true);
+      let seen = 0;
+      for (let i = 0; i < 60; i++) (game.time.advance(0.5), (seen += !!game.room.watched));
+      const out = [game.room.weather.birds, seen];
+      game.sound.set('birds', false);
+      game.time.advance(0.1);
+      return [...out, game.room.watched];
+    });
+    assert(watching[0] && watching[1] > 10 && watching[1] < 60 && watching[2] === null, JSON.stringify(watching));
     // A storm: each lightning calls for one thunder, on the audio clock, a moment after it.
     const bolts = await g((game) => {
       const seen = [];

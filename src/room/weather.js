@@ -90,10 +90,22 @@ function bird({ at, b, c }, random) {
   const show = (frame) => (map.offset.y = 1 - (FRAMES.indexOf(frame) + 1) / FRAMES.length);
   const perch = [at, wireAt(at) + 3.4];
   let [state, time, long, side, turnAt] = ['sits', 0, random(3, 12), 1, 1];
+  let scared = false;
   mesh.visible = false;
   return {
     mesh,
+    /** 'sits', 'goes', 'away' or 'comes'. */
+    get state() {
+      return state;
+    },
+    /** Off within `late` seconds, and for longer than of its own accord. */
+    scare(late) {
+      if (state !== 'sits' || scared) return;
+      scared = true;
+      long = Math.min(long, time + late);
+    },
     sit() {
+      scared = false;
       [state, time, long] = ['sits', 0, random(3, 12)];
     },
     step(dt) {
@@ -114,7 +126,7 @@ function bird({ at, b, c }, random) {
       if (time < long) return;
       time = 0;
       if (state === 'sits') [state, long] = ['goes', 2.2];
-      else if (state === 'goes') [state, long] = ['away', random(2, 9)];
+      else if (state === 'goes') [state, long, scared] = ['away', scared ? random(10, 20) : random(2, 9), false];
       else if (state === 'away') [state, long] = ['comes', 2.2];
       else [state, long, turnAt] = ['sits', random(5, 16), 1];
       mesh.visible = state !== 'away';
@@ -123,7 +135,7 @@ function bird({ at, b, c }, random) {
 }
 
 /**
- * → { group, weather, birds, show(weather, birds, state), update(dt) → the light of a flash (0..1), strike() }. `group` is in the frame of the
+ * → { group, flock, weather, birds, show(weather, birds, state), update(dt) → the light of a flash (0..1), strike() }. `group` is in the frame of the
  * window's wall, between the panes and the picture. `struck({ near, after })` is told of each lightning as it comes: how near, 0..1, and in how
  * many seconds its thunder is due. Every lightning and every thunder comes from `strike`.
  */
@@ -159,6 +171,8 @@ export function createWeather({ struck: tell = () => {} } = {}) {
 
   const out = {
     group,
+    /** The birds: { mesh, state, scare(late) }. */
+    flock,
     weather: 'fair',
     birds: false,
     show(weather, birds, state) {

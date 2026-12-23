@@ -154,6 +154,18 @@ for (const size of [[1280, 800], [390, 844]]) {
     assert(strike.lit > strike.dark + 25 && strike.alone.most > strike.alone.least && !strike.alone.dark.length && !strike.alone.alone.length, JSON.stringify(strike));
     await g((game) => (game.room.strike(), game.time.advance(0.05)));
     await h.shot(`sill-lightning${tag}`);
+    strike.classic = await g((game) => {
+      const sky = () => game.debug.colorAt([-14, 16, -34], 12).slice(0, 3).reduce((a, b) => a + b);
+      game.pipeline.setRenderer('classic');
+      game.time.advance(0.8);
+      const dark = sky();
+      game.room.strike();
+      game.time.advance(0.05);
+      return [dark, sky()];
+    });
+    await h.shot(`sill-lightning-classic${tag}`);
+    await g((game) => (game.pipeline.setRenderer('stable'), null));
+    assert(strike.classic[1] > strike.classic[0] + 25, JSON.stringify(strike.classic));
     passed(say('lightning in a storm'), strike);
 
     for (const [name, hour] of [['dawn', 6.2], ['dusk', 18]]) {

@@ -51,6 +51,7 @@ export function createFace(shape, tones) {
   const eyes = EYES.map(({ dir, radius, droop, lag }) => {
     const eye = new THREE.Group();
     const pupil = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.04, 10, 3, 0, Math.PI * 2, 0, 0.7).rotateX(Math.PI / 2), black);
+    pupil.name = 'pupil';
     const shine = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.36, radius * 0.36, 0.2), glint);
     const lid = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.13, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), lidMaterial);
     lid.rotation.order = 'ZXY';

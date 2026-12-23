@@ -9,6 +9,12 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: it wants the dark to look its best, with the lamps off. On a phone the hand takes a lot of the screen and the shadow is small. With both hands driven together there are no figures. The voices are whispers that nobody has heard yet. Not tried with real fingers on a phone.
 
+## 2026-12-23 · Gotchii watches the birds
+
+- On the windowsill by day, with "Birds chirping" switched on in the sound menu, Gotchii looks up at the birds on the wire: for a few seconds at one, then at other things again. When one takes off or comes back he often looks after it.
+- Sweep your hand quickly across the window, or wave it, and the birds are gone. After a while they come back.
+
+Known rough edges: the birds are behind him, so only his eyes go up to their side; he does not turn around. They still sit across the street, not on the sill outside. They leave without a sound of their own. How fast is "fast" was tried with a simulated pointer only, not with a real mouse or finger. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
 ## 2026-12-23 · Stopping the music box
 
 - Touch the crank of the music box while it plays and the tune stops. Touch it again and it goes on where it was. Winding it starts it again too. It stays stopped after a reload.
