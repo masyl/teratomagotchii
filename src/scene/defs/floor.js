@@ -14,6 +14,18 @@ export const floor = {
   /** The bulb is far overhead, and the eye gets used to it, less so by day. */
   eyes: { night: 2.3, day: 1.25 },
   handLight: { room: 0.54, dark: { tint: '#b9c0ee', room: 0.36 } },
+  /** How much of the small TV's light the hands take. */
+  telly: 0.45,
+  /** Touched, the small TV goes on or off. */
+  fixtures: ({ fixture, room }) => [
+    fixture({
+      id: 'telly', nameKey: 'object.telly', part: room.part('telly').group, middle: [-1, 20, 5], radius: 12,
+      onPoke() {
+        room.telly.set(!room.telly.on);
+        room.telly.click();
+      },
+    }),
+  ],
   /** Nothing is laid down on the boards before the door. */
   bounds: { minX: -34.2, maxX: 34.2, minZ: -24.8, maxZ: 17 },
   surface: { cell: 3.8, x: -34.2, z: -24.8, cols: 18, rows: 11, props: [] },

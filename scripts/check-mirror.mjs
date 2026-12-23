@@ -112,7 +112,7 @@ async function suite(size) {
       };
     });
     await h.shot(`mirror${tag}`);
-    assert.deepEqual([s.id, s.name, s.here, s.toTry, s.faults, s.unseen], ['mirror', 'Mirror', ['camera', 'hat', 'sock'], false, [], []], JSON.stringify(s));
+    assert.deepEqual([s.id, s.name, s.here, s.toTry, s.faults, s.unseen], ['mirror', 'Mirror', ['camera', 'hat', 'sock', 'comb'], false, [], []], JSON.stringify(s));
     assert(s.rect.left > size[0] * 0.1 && s.rect.right < size[0] * 0.9 && s.rect.top < 0 && s.rect.bottom > size[1] * 0.4, JSON.stringify(s.rect));
     for (const [name, [x, y]] of [['him', s.him], ['the face', s.face]]) assert(x > s.rect.left && x < s.rect.right && y > s.bar && y < s.rect.bottom, `${name} at ${[x, y]}, ${JSON.stringify(s)}`);
     assert(s.real.y - s.him[1] > 60, 'his image is clear of him');
@@ -286,7 +286,7 @@ async function suite(size) {
       game.store.save();
       return { photos: game.objects.list.map((o) => o.id), camera: { ...game.objects.get('camera').spot }, faults: solid.faults() };
     });
-    assert.deepEqual([s.photos, s.faults], [['camera', 'hat', 'sock', 'photo-1'], []], JSON.stringify(s));
+    assert.deepEqual([s.photos, s.faults], [['camera', 'hat', 'sock', 'comb', 'photo-1'], []], JSON.stringify(s));
     await reload(h, '&vision=toma');
     const again = await g((game) => ({ id: game.scenes.current.id, photos: game.objects.list.map((o) => o.id), camera: { ...game.objects.get('camera').spot } }));
     assert.deepEqual(again, { id: 'mirror', photos: s.photos, camera: s.camera });

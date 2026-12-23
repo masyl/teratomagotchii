@@ -2453,6 +2453,36 @@ for (const size of [[1280, 800], [390, 844]]) {
       });
       assert.deepEqual(t, [null, 'gotchii.bag', null, []]);
     });
+
+    await check(`92 the comb: it snags before the brush, sets the style of the button after it, and the style is kept over a reload${tag}`, async () => {
+      await p.game((game) => {
+        play.fresh('right', { tangle: 0.8 });
+        play.tap('comb');
+        window.combs = (seconds) => {
+          const { debug, time, gotchii } = game;
+          const { x, y, z } = gotchii.center();
+          const at = (s) => debug.screenOf([x - 2 + 1.3 * Math.sin(s * 14), y + 6.6, z + 2]);
+          debug.moveTo([x - 2, y + 6.6, z + 2]);
+          time.advance(0.6);
+          debug.pointer('down', at(0).x, at(0).y);
+          for (let s = 0; s < seconds; s += 1 / 60) (debug.pointer('move', at(s).x, at(s).y), time.advance(1 / 60));
+          debug.pointer('up', at(seconds).x, at(seconds).y);
+          time.advance(0.2);
+        };
+        combs(2);
+      });
+      assert.equal(await p.game((game) => game.gotchii.hair[0].style), null);
+      await p.page.click(ui('action'));
+      await p.game((game) => (game.gotchii.setCare({ tangle: 0.1 }), combs(3), game.store.save()));
+      assert.equal(await p.game((game) => game.gotchii.hair[0].style), 'spike');
+      await p.shot(`play-comb${tag ? '-390x844' : ''}`);
+      await p.page.reload();
+      await p.page.waitForFunction(() => window.__game?.ready);
+      await p.game((game) => game.ready.then(() => null));
+      await p.game(install);
+      assert.deepEqual(await p.game((game) => [game.gotchii.hair[0].style, game.debug.errors]), ['spike', []]);
+      await p.game((game) => (game.controls.drop('all'), game.reset.scene(), game.gotchii.reset(), game.time.advance(1)));
+    });
   } finally {
     await p.close();
   }
@@ -2481,11 +2511,50 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.deepEqual(looks, ['left', 'front', 'right', 'front']);
       assert.equal(await p.game((game) => (play.tap('ball'), game.state().controls.holding.right)), 'ball');
       await p.shot(`play-floor${tag ? '-390x844' : ''}`);
+      await p.game((game) => (game.objects.reset(), game.time.advance(1), null));
       await p.game((game) => game.store.save());
       await p.page.reload();
       await p.page.waitForFunction(() => window.__game?.ready);
       await p.game((game) => game.ready.then(() => null));
       assert.deepEqual(await read(), there);
+    });
+
+    await check(`63 the small TV: a finger puts it on, the controllers play against each other on it, a reload keeps it, Reset › Scene puts it out${tag}`, async () => {
+      await p.game(install);
+      const s = await p.game((game) => {
+        const { telly } = game.room;
+        const out = {};
+        const what = [];
+        const off = game.events.on('act', (e) => e.id === 'telly' && what.push(e.what));
+        play.tap(game.interactables.get('telly').pickCenter(game.camera.position.clone()).toArray());
+        out.on = telly.on;
+        play.tap('controller-2');
+        play.tap('gotchii');
+        game.time.advance(1);
+        out.his = game.objects.get('controller-2').own.inFront();
+        play.tap('controller');
+        document.querySelector('[data-ui="action"]').click();
+        for (let i = 0; i < 400 && telly.game.phase !== 'missed'; i++) game.time.advance(0.05);
+        out.score = telly.game.score.reduce((a, b) => a + b);
+        out.what = [...what];
+        out.focus = document.activeElement === document.body;
+        game.controls.drop('all');
+        off?.();
+        game.store.save();
+        return out;
+      });
+      assert.deepEqual([s.on, s.his, s.score, s.focus], [true, true, 1, true], JSON.stringify(s));
+      for (const what of ['on', 'start', 'hit', 'point']) assert(s.what.includes(what), JSON.stringify(s));
+      await p.shot(`play-telly${tag ? '-390x844' : ''}`);
+      await p.page.reload();
+      await p.page.waitForFunction(() => window.__game?.ready);
+      const after = await p.game(async (game) => {
+        await game.ready;
+        const out = [game.room.telly.on];
+        game.reset.scene();
+        return [...out, game.room.telly.on, game.debug.errors];
+      });
+      assert.deepEqual(after, [true, false, []]);
     });
   } finally {
     await p.close();

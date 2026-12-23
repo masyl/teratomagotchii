@@ -124,7 +124,9 @@ export function createScenes(game) {
   /** How far the eye has got used to the light of the place (`eyes`): the world's brightness follows the hour, the hands do not, and clouds stay dark. */
   function adapt() {
     const { night = 1, day = 1 } = scenes.current.def.eyes ?? {};
-    params.gain = SCENE_LOOK.gain * lerp(night, day, room.daylight.clear);
+    const used = lerp(night, day, room.daylight.clear);
+    params.gain = SCENE_LOOK.gain * used;
+    room.telly.see(1 / used);
   }
 
   /** The hands take the light of the room, which the three lights of the world do not give them. */
@@ -138,6 +140,12 @@ export function createScenes(game) {
     light.room = lerp(light.room, HAND_BY_DAY, strength);
     light.tint = `#${_tint.set(light.tint).lerp(_other.set(color), share).getHexString()}`;
     light.direction = light.direction.map((v, i) => lerp(v, from[i], share));
+    // The small TV beside the rug.
+    const glow = (scenes.current.def.telly ?? 0) * room.telly.level;
+    if (glow) {
+      light.room = lerp(light.room, 1, glow * 0.4);
+      light.tint = `#${_tint.set(light.tint).lerp(_other.copy(room.telly.light.color), glow).getHexString()}`;
+    }
     game.handLook.setLight({ ...light, lamp: { ...light.lamp, strength: room.lights.get('lamp') ? 1 : 0 } });
   }
 
@@ -286,8 +294,8 @@ export function createScenes(game) {
       look.sync();
       const { on, dial } = game.sound.radio;
       room.part('desk').radio.show({ on, at: dial }); // it can be seen from elsewhere
-      room.update(dt);
       fit(scenes.current.def);
+      if (room.update(dt) && scenes.current.def.telly) lightHands();
       if (turning) updateTurn(dt);
       if (cut) updateCut(dt);
     },

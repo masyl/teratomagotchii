@@ -429,7 +429,7 @@ export function createObjects(game) {
     if (it.speed < MOTION.rubSpeed) return;
     const contact = gotchii.contact(tip, def.tipRadius);
     if (!contact || (def.use.zone && contact.zone !== def.use.zone)) return;
-    gotchii.applyCare({ kind: def.use.kind, amount: def.use.rate * dt, point: contact.point, tool: it.id, speed: it.speed });
+    gotchii.applyCare({ kind: def.use.kind, amount: def.use.rate * dt, point: contact.point, tool: it.id, speed: it.speed, ...it.own.how?.() });
     if (!def.use.lasts) return;
     it.charge = Math.max(0, it.charge - dt / def.use.lasts);
     if (it.charge === 0) flags[def.needs] = false;

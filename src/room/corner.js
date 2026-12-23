@@ -1,5 +1,6 @@
 import { bar, box, glowing, group, panel, place, prism, speckle } from '../scene/parts.js';
 import { pixelTexture } from '../util/pixelTexture.js';
+import { worldMaterial } from '../util/pixelTexture.js';
 import { FURNITURE, ROOM } from './plan.js';
 
 /** Where Toma plays, on the floor by the door (ARCHITECTURE §10.5): the rug, a cushion, and the small old TV on a crate with the game console in it. */
@@ -47,16 +48,20 @@ function cushion() {
   );
 }
 
-/** Where the TV's screen is, in the TV's own frame (its middle on the floor, its front to +Z), cm. */
-export const SCREEN = { size: [19, 14.25], at: [-3.4, 20.2, 8.75] };
+/** Where the TV's screen is, in the TV's own frame (its middle on the floor, its front to +Z), cm; and what it shows, in texels. */
+export const DISPLAY = [20, 15];
+const SCREEN = { size: [19, 14.25], at: [-3.4, 20.2, 8.75] };
 
-/** An old small TV on a crate; the console stands in the crate. */
+/** An old small TV on a crate; the console stands in the crate. → what shines of it too. */
 function smallTv() {
   const { x: [x0], z: [z0, z1] } = FURNITURE.smalltv;
   const plank = speckle('#9a7146', [['#835d38', 9, 7, 1], ['#a98055', 4, 5, 1]], { size: [24, 6], seed: 17 });
   const [sx, sy, sz] = SCREEN.at;
   const shell = '#6c6470';
-  return place(
+  const screen = worldMaterial({ color: '#4a4d47', emissive: '#ffffff' });
+  Object.assign(screen, { emissiveMap: pixelTexture({ size: DISPLAY, draw: (put) => put(0, 0, '#000000', ...DISPLAY) }), emissiveIntensity: 0 });
+  const consoleLight = glowing('#3a1512');
+  const set = place(
     group(
       'small-tv',
       // The crate, on its side.
@@ -68,12 +73,12 @@ function smallTv() {
       box([17, 3.4, 11], '#b9b3a6', { at: [-2, 3, 1.5] }),
       box([15, 0.9, 10], '#8d877c', { at: [-2, 5, 1] }),
       ...[-7.5, -4.6].map((x) => box([2, 1, 0.3], '#35323b', { at: [x, 2.7, 7.1] })),
-      place(group('console-light', box([1, 0.8, 0.3], glowing('#3a1512'))), [4.4, 2.7, 7.1]),
+      place(group('console-light', box([1, 0.8, 0.3], consoleLight)), [4.4, 2.7, 7.1]),
       // The set: a front with its screen, a tail behind, two knobs, a coat hanger for an aerial.
       box([28, 19.5, 11], shell, { at: [0, 20, 3] }),
       box([19, 14, 8], '#4c4652', { at: [0, 19.5, -6] }),
       box([21.4, 16.6, 0.5], '#2b2731', { at: [sx, sy, sz - 0.35] }),
-      place(group('tv-screen', panel(SCREEN.size, '#4a4d47')), SCREEN.at),
+      place(group('tv-screen', panel(SCREEN.size, screen)), SCREEN.at),
       box([5, 16.6, 0.4], '#57505c', { at: [10.4, sy, 8.55] }),
       ...[25.4, 21].map((y) => prism([1.3, 1.5, 1.1], '#d2ccc0', { at: [10.4, y, 8.6], turn: [90, 0, 0], sides: 7 })),
       ...[17, 15.6, 14.2].map((y) => box([3.4, 0.6, 0.3], '#2b2731', { at: [10.4, y, 8.75] })),
@@ -84,6 +89,15 @@ function smallTv() {
     [x0 + 10.5, floorY, (z0 + z1) / 2],
     [0, -90 - 15, 0],
   );
+  return { group: set, screen, consoleLight };
 }
 
-export const buildCorner = () => group('corner', rug(), cushion(), smallTv());
+/** `telly`: what the small TV is, for room/telly.js; its light stands before the screen. */
+export function buildCorner(telly) {
+  const tv = smallTv();
+  telly.light.position.set(SCREEN.at[0], SCREEN.at[1], 10);
+  telly.light.target.position.set(SCREEN.at[0], 6, 50);
+  tv.group.add(telly.light, telly.light.target);
+  telly.attach(tv);
+  return group('corner', rug(), cushion(), tv.group);
+}

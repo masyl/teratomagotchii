@@ -101,6 +101,8 @@ export const CARE = {
     dry: { lowers: 'wet', insideOut: true, dent: 0.7, sway: 1.5 },
     feed: { lowers: 'hunger', insideOut: false, dent: 0.35, sway: 0, chew: 1.5 },
     brush: { lowers: 'tangle', insideOut: false, dent: 0.35, sway: 4 },
+    /** The comb: only a little of the tangle goes; what it sets is in `hair`. */
+    comb: { lowers: 'tangle', insideOut: false, dent: 0.25, sway: 2 },
     /** Play costs him: it raises a state. */
     play: { raises: 'fatigue', insideOut: false, dent: 0, sway: 0 },
     /** A marker: how much dirt comes of it is in `ink`. */
@@ -108,6 +110,16 @@ export const CARE = {
     /** A fine spray: it never gets him wetter than damp, and washes nothing off. */
     air: { lowers: 'wet', insideOut: true, dent: 0, sway: 0 },
     mist: { raises: 'wet', most: 0.55, insideOut: true, dent: 0.3, sway: 1 },
+  },
+
+  /**
+   * The style that the comb sets. With more tangle than `snags` it catches in it instead: every `every` s it tugs, `tug` of the tangle comes out, he
+   * jerks. `sets`: of a blotch, per second of combing. `holds`, `firm` (combed damp), `soaked`, `tangled`: seconds until it is gone. `brush`: what a second of the
+   * brush takes of it. `hat`: hat hair, per second, and at most.
+   */
+  hair: {
+    snags: 0.3, every: 0.7, tug: 0.012, kick: 0.9, snagged: { mood: -1 / 40 }, lowers: 0.04, soothes: { mood: 1 / 60 },
+    sets: 0.7, holds: 480, firm: 1800, soaked: 5, tangled: 60, brush: 0.8, hat: { rate: 1 / 8, most: 0.6 },
   },
 
   /** Marker on his skin: the dirt of each inked triangle, and the most that all of it makes. No washing brings his dirt under it. */
@@ -143,6 +155,8 @@ export const CARE = {
     hit: { dent: 2.2, width: 0.09, hold: 0.09, perSpeed: 0.02, max: 2.2, answer: 3.4 },
     /** He mashes what lies before him: a stub of him shoots out to it, this far to one side and down, degrees, this far out, cm (`dent`). */
     mash: { aside: 13, down: -26, dent: -4.6, width: 0.02, hold: 0.09, lean: 0.9, bob: 0.7 },
+    /** The end of a game: he bobs up, or sags. */
+    cheer: { up: 5, down: 2.2 },
     /** He rolls over the table after something: once around when it is farther than `around` cm, cm/s, and never quicker than `least` s. */
     roll: { speed: 26, least: 0.7, around: 9, dizzy: 1.6 },
   },

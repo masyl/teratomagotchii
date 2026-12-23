@@ -473,7 +473,7 @@ Decisions taken for release R.2 (all provisional):
    left end of the desk at noon, on the wall behind him at dusk. A real window never has it all day; this one shows the hour.
 5. **The room's own lights stay as they were set** by day too: the bulb and the desk lamp do not follow the hour. From 21:00 to 5:00 nothing comes in from outside, and the light is
    the one the desk had before.
-6. **The weather is what is heard**: section 36.
+6. **The weather is what is heard**: section 37.
 7. **The hour changes nothing else yet**: Gotchii does not get sleepy at night.
 8. **English shows 6:10 AM, French 6 h 10.**
 9. **The date is on the wall calendar** (part 23). The bar has the period and the time; the debug panel has all of it, and whether it is the device's.
@@ -769,6 +769,23 @@ Decisions taken (all provisional):
 4. **The TV stands beside the door**, on a crate with the console in it, turned to Gotchii and Toma.
 5. **The eye gets used to the dark** there, as on the bed.
 
+### The small TV and its game, 2026-12-23
+
+The words it was built from (docs/SCENES.md, parts 4, 5 and 6; a plan, not yet confirmed by the owner):
+
+> Play the old console; a second controller is "his".
+
+> The console only runs with the TV on; its glow is the scene's second light.
+
+> A two-player game inside the game
+
+Decisions taken (all provisional):
+
+1. **A ball between two players**, one button each, three points: a hand against a round thing with hair. No words on the screen, so that it needs no translation and can be read at the largest pixels.
+2. **Gotchii really plays**: what counts is when he hits his controller. He is given a little more time than the player, because he does not look at the screen. He wins now and then.
+3. **When he wins he bobs up and babbles; when he loses he sags.** Nothing else depends on it.
+4. **The TV is off at first**, and "Reset › Scene" puts it out. It keeps burning when one goes elsewhere.
+
 ## 33. The wool hat, 2026-12-23
 
 The words of the plan the owner approved (SCENES.md, verbatim):
@@ -813,7 +830,24 @@ There are no words of the owner's for this; the controls were gone through with 
 2. **Held sideways, the action button is at the lower right**, beside the arrow, under the thumb, not in the middle of the table.
 3. **The debug panel leaves the lowest row free** on a phone. It has no button of its own there: it opens with `?hud=1` in the address, or with H on a keyboard.
 
-## 36. The windowsill and the weather, 2026-12-23
+## 36. The comb, 2026-12-23
+
+The words of the plan the owner approved (SCENES.md, verbatim):
+
+> A fine comb: partings and styles where the brush only untangles.
+>
+> After brushing, the comb sets a style (parted, spiked, flat). Before brushing it snags.
+
+Decisions taken (all provisional):
+
+1. **The button chooses the style**, and says which it is: "Comb: parting", "Comb: spikes", "Comb: flat".
+2. **Each blotch of hair is combed by itself**, so he can have a parting on top and spikes at the side.
+3. **It snags as long as his hair is more than a little tangled.** That costs him a jerk, never harm; the brush is the way out.
+4. **A style lasts about eight minutes**, thirty when it was combed damp (the plant mister). Washing him, brushing him or neglect undoes it.
+5. **A hat leaves hat hair**: the hair under it lies flat for a while.
+6. **"Reset › Gotchii" gives him his own hair back**; "Reset › Scene" does not touch it.
+
+## 37. The windowsill and the weather, 2026-12-23
 
 The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES.md parts 3 and 6):
 

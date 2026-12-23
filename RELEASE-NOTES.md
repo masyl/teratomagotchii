@@ -11,6 +11,24 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Look to the sides: the bed on the left, the desk on the right.
 
 Known rough edges: the glass cannot be touched or fogged, and the plants need nothing yet. The lightning does not go with the thunder. The paper, the ball, the sponge and the brush are not on the sill: bring them in your hand. There is little room: the basin, the bowl and the pillow find none and stay in your hands, on a phone the brush and the spoon too. Gotchii does not notice the weather or the birds. On a phone the things stand close together, the fan right before the flower pot. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nobody has listened to the sounds next to the picture.
+## 2026-12-23 · The small TV and its game
+
+- On the rug by the door, touch the small TV with a free hand: it goes on. Its bluish light flickers on the rug, on Gotchii and on your hands. Touch it again to put it out.
+- With the TV on, the console runs. Put the green controller in front of Gotchii, take the grey one in both hands, and press its buttons (the button at the bottom, or F).
+- It is a tiny game for two: a ball flies between a hand, that is you, and a round thing with hair. Press when the ball reaches you. Three points win.
+- Gotchii plays with what he really hammers on his controller. Now and then he wins, and is pleased.
+
+Known rough edges: he looks at his controller or at you, not at the screen. On a phone your left hand covers part of Gotchii while you play, and the TV stands at the right edge of the picture. The game has no
+levels and keeps no record. Nobody has heard its sounds, and nobody has played it with real fingers: how hard it is was only tried by a program. Checked in a desktop Chrome at desktop and phone sizes.
+## 2026-12-23 · The comb
+
+- A pink comb lies before the wardrobe mirror. Rub it over Gotchii's hair to give him a style: a parting, spikes, or flat. The button (or F) changes which.
+- Brush him first. In tangled hair the comb snags, and he jerks.
+- Each patch of hair is combed by itself, so he can have a parting on top and spikes at the side.
+- A style lasts about eight minutes. Spray him damp with the plant mister first and it goes faster and holds for half an hour. Water, the brush and tangles undo it; a hat or the sock leaves hat hair.
+- His style is kept when you come back another day. "Reset › Gotchii" gives him his own hair back.
+
+Known rough edges: the hand hides much of his head while it combs, so you see the style best when you take it away, or in the mirror. The patch low on his left is hard to reach. His mood does not exist yet, so he has no opinion. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
 ## 2026-12-23 · The phone held sideways
 
 - With the phone on its side, the sound and rendering menus ran off the bottom of the screen: the volume, the radio and four switches could not be reached. All menus fit now, and one that is still too long scrolls.

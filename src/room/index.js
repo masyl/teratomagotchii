@@ -10,6 +10,7 @@ import { BULB, FURNITURE, LAMP, MIRROR, ROOM, SPOTS, WALLS, WINDOW } from './pla
 import { buildShell, inWall } from './shell.js';
 import { buildSill } from './sill.js';
 import { buildMirrorDoor } from './wardrobe.js';
+import { createTelly } from './telly.js';
 import { createWeather, under, weatherOf } from './weather.js';
 import { TEMPERATURE, createTemperature } from './temperature.js';
 
@@ -35,6 +36,7 @@ export function createRoom(game) {
   const { settings, events, world, clock } = game;
   const root = group('room');
   const temperature = createTemperature(game);
+  const telly = createTelly(game);
   const spots = Object.fromEntries(
     Object.entries(SPOTS).map(([name, { wall, at, size }]) => {
       const mount = inWall(wall, group(`spot-${name}`), at);
@@ -57,7 +59,7 @@ export function createRoom(game) {
     const sill = buildSill();
     daylight = createDaylight();
     outside = createWeather();
-    root.add(buildShell([daylight.view, outside.group, ...daylight.lights]), inWall('window', group('sill-wall', sill.group)), buildFurniture(), desk.group, bed.group, bulb.group);
+    root.add(buildShell([daylight.view, outside.group, ...daylight.lights]), inWall('window', group('sill-wall', sill.group)), buildFurniture(telly), desk.group, bed.group, bulb.group);
 
     const ambient = new THREE.HemisphereLight('#aeb8ee', '#7d5c4c', AMBIENT_LIGHT);
     const over = new THREE.PointLight(BULB_COLOR, 0, 0, 2);
@@ -72,7 +74,7 @@ export function createRoom(game) {
     root.add(buildMirrorDoor(glass.mesh));
     game.pipeline.mirrors.push(glass);
 
-    parts = { desk, bed, window: sill };
+    parts = { desk, bed, window: sill, telly: { group: root.getObjectByName('small-tv') } };
     shine = {
       bulb(on) {
         bulb.shine(on);
@@ -136,6 +138,8 @@ export function createRoom(game) {
       temperature.set(celsius);
     },
     temperatureRange: TEMPERATURE,
+    /** The small TV on the floor and the game in its console (telly.js). */
+    telly,
     /**
      * What comes in at the window now: colour and strength (0 to 1, the sun a little over it) of the sky's light and of the sun's; `clear`: the sky's strength at this hour without clouds. `from`: the way to the
      * window from the middle of the scene (world, a little raised: the ceiling throws it back); `sun.direction`: to the sun, in the plan's frame.
@@ -152,9 +156,10 @@ export function createRoom(game) {
     },
     /** A lightning far away, now (a storm has them by itself). */
     strike: () => outside?.strike(),
-    /** What moves outside, on game time. */
+    /** What goes on by itself, outside and in the room, on game time → whether its light on the hands changed. */
     update(dt) {
       if (outside) daylight.flash(outside.update(dt), lights.get('daylight'));
+      return telly.update(dt);
     },
     /** For main: the daylight after a clock that was set without a word (a load). */
     refresh,
@@ -172,10 +177,11 @@ export function createRoom(game) {
       root.updateMatrixWorld(true);
       daylight?.place();
     },
-    /** The lights and the temperature as at the start. */
+    /** The lights, the temperature and the small TV as at the start. */
     reset() {
       for (const name of LIGHTS) lights.set(name, settings.defaultOf(name));
       temperature.reset();
+      telly.reset();
     },
   };
   events.on('clock', refresh);
