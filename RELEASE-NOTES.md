@@ -16,7 +16,7 @@ Known rough edges: only the head reacts, not the arm or the foot, although the o
 - The desk lamp's pool is now clearly the brightest place; the corners and the curtains fall into the dark.
 - The hands take the bulb's warm colour, and are darker away from the lamp.
 
-Known rough edges: the bulb itself is above the picture, so you see its light and not the bulb; in full colour everything is strongly orange; away from the lamp, hands with the honey or umber skin are close to the colour of the wood and are told apart by their dark outline. Checked with every skin colour, at the five pixel sizes, in Toma's vision and in full colour, in a desktop Chrome; nobody has judged it on a real phone or on a dim screen.
+Known rough edges: the bulb itself is above the picture, so you see its light and not the bulb; in full colour everything is strongly orange; a honey hand in the lamp's light, and an umber hand with the lamp off, are close to the colour of the wood and are told apart mostly by their dark outline; on Gotchii, neighbouring skin colours (beige and sand, umber and ebony) are harder to tell apart. Checked with every skin colour, at the five pixel sizes, in Toma's vision and in full colour, in a desktop Chrome; nobody has judged it on a real phone or on a dim screen.
 
 ## 2026-12-22 · A taller desk lamp
 
