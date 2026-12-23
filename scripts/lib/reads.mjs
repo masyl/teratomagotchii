@@ -12,7 +12,7 @@ export async function reads(h, { shot, tag, bare: bareAt, least: low }) {
       game.pipeline.setRenderer(renderer);
       game.vision.set(vision);
       game.pipeline.setDensity(step);
-      game.debug.moveTo([0, 0, 26]);
+      game.debug.moveTo([innerWidth < innerHeight ? 0 : 30, 0, 26]); // the hand is not over the bare surface
       game.time.advance(0.6);
       const { w: width, h: height, data } = game.debug.pixels(); // from the bottom up
       /** The mean colour at some places of the picture. */
