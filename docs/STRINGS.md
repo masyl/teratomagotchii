@@ -127,6 +127,9 @@ the code holds; change both together. `{name}` is a placeholder.
 | `debug.reset` | Reset | Réinitialiser |
 | `debug.placement` | Placement | Placement des objets |
 | `debug.grid` | Show the grid | Afficher la grille |
+| `debug.spawn` | Objects to try | Objets à essayer |
+| `debug.spawn.none` | None is waiting for its place. | Aucun n’attend sa place. |
+| `debug.spawn.full` | No room left on the desk. | Plus de place sur le bureau. |
 | `debug.look` | Look | Regarder |
 | `debug.look.front` | Front | Devant |
 | `debug.look.left` | Left | À gauche |

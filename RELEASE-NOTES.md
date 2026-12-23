@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · A place to try new objects
+
+- The objects of the places to come (the bed first) can now be tried on the desk before their place is built. The debug panel (H) has a new list, "Objects to try": click one to put it on a free spot of the desk, click again to take it away. `?spawn=<name>` in the address does the same.
+- The list is still empty: the blanket, the pillow and the hot-water bottle come next, one release each.
+- The desk itself is unchanged.
+
+Known rough edges: on a phone the desk has little free room; when an object does not fit, the panel says so. Checked with two stand-in objects in a desktop Chrome, at desktop and phone sizes.
+
 ## 2026-12-23 · Hands no longer go through things
 
 - Hands, and what they hold, pass before or over what stands on the table instead of through it: the bowl, the basin, Gotchii, the books, the radio, the lamp. They stop at the table top too.

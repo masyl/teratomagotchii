@@ -78,6 +78,15 @@ Grab: one hand (1), two hands (2), either (1/2). "Forces" names the hand mode it
 Not in the 24 and worth keeping in mind for later: feather, sticker sheet, wind-up toy, kitchen
 scale (weigh him), hair dryer, phone (messages from the cast).
 
+**Trying them before their place exists.** `?spawn=<ids>` in the address, or the list "Objects to try" in the debug panel, puts
+an object on the desk (ARCHITECTURE §9.5). The ids:
+
+| Object | id | Built |
+| --- | --- | --- |
+| Blanket | `blanket` | no |
+| Pillow | `pillow` | no |
+| Hot-water bottle | `bottle` | no |
+
 ## 5. Interactions
 
 Gotchii's states today are hunger, dirt, tangle, fatigue and wet, with grossness derived from them.

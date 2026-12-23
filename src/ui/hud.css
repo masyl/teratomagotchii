@@ -393,3 +393,12 @@
     max-height: 45%;
   }
 }
+
+/* The debug panel's list of objects to try. */
+#hud .panel .note {
+  margin: 0;
+  opacity: 0.75;
+}
+#hud .panel .note:empty {
+  display: none;
+}

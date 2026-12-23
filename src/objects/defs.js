@@ -6,6 +6,7 @@ import { buildBasin, buildBowl, buildBrush, buildSponge, buildSpoon, buildTowel 
  * Units: cm, seconds, degrees. An object's origin is the middle of its body: two hands cup it there.
  *
  * On top of the documented format:
+ *   home         the place it belongs to (docs/SCENES.md): 'desk', 'bed', 'window', 'mirror', 'floor'
  *   rest         height of the origin above the table when it lies there
  *   footprint    { half: [x, z], round }: what it covers when it lies there, for the grid (ARCHITECTURE §8.1): half
  *                sizes; `round`: the same whichever way it is turned
@@ -71,6 +72,7 @@ export const OBJECT_DEFS = [
     id: 'sponge',
     nameKey: 'object.sponge',
     category: 'washing',
+    home: 'desk',
     grab: {
       hands: 'one',
       pose: { one: 'grip' },
@@ -97,6 +99,7 @@ export const OBJECT_DEFS = [
     id: 'basin',
     nameKey: 'object.basin',
     category: 'washing',
+    home: 'desk',
     grab: { hands: 'two', pose: { two: 'cup' }, width: 18, depthBias: 0.6 },
     pickRadius: 8,
     rest: 3.5,
@@ -115,6 +118,7 @@ export const OBJECT_DEFS = [
     id: 'towel',
     nameKey: 'object.towel',
     category: 'care',
+    home: 'desk',
     grab: {
       hands: 'either',
       pose: { one: 'grip', two: 'cup' },
@@ -142,6 +146,7 @@ export const OBJECT_DEFS = [
     id: 'brush',
     nameKey: 'object.brush',
     category: 'brushing',
+    home: 'desk',
     grab: {
       hands: 'one',
       pose: { one: 'grip' },
@@ -167,6 +172,7 @@ export const OBJECT_DEFS = [
     id: 'spoon',
     nameKey: 'object.spoon',
     category: 'feeding',
+    home: 'desk',
     grab: {
       hands: 'one',
       pose: { one: 'pinch' },
@@ -196,6 +202,7 @@ export const OBJECT_DEFS = [
     id: 'bowl',
     nameKey: 'object.bowl',
     category: 'feeding',
+    home: 'desk',
     grab: {
       hands: 'either',
       pose: { one: 'grip', two: 'cup' },
