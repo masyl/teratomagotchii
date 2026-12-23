@@ -1007,7 +1007,7 @@ async function suite(size) {
       });
       await check('flashlight: the shadow of the free hand on the blanket', async () => {
         const s = await g((game) => {
-          const far = innerWidth < 500 ? 9 : 16;
+          const far = 16;
           game.debug.moveTo([far, 0, 14]);
           game.time.advance(1);
           const none = bed.shade();
