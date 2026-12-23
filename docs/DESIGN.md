@@ -361,7 +361,8 @@ Decisions taken (all provisional):
 2. **Held right against him** it goes into him too, from any side.
 3. **What is inside** is a curled dark shape with a few small hard specks. It turns slowly and stretches now and then. What it is, is not said.
 4. **The dark** is the room's: no bulb, no lamp, no daylight. In a lit room the glow is faint. The game has no switch for the bulb on the screen yet.
-5. **No real shadows**: his shadow in the tent and the hand's shadow on the blanket are painted; a hand throws none on the table, on the wall or on him.
+5. **Shadow puppets are only begun**: the hand's shadow on the blanket is blots with a few finger edges, not a figure one can recognise.
+6. **No real shadows**: his shadow in the tent and the hand's shadow on the blanket are painted; a hand throws none on the table, on the wall or on him.
 
 ## 15. The rubber ball, 2026-12-23
 

@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · Flashlight, the tent in a lit room
+
+- With the lamp or the bulb lit, the flashlight under the blanket no longer turns the whole blanket olive, and the hand's shadow on it is faint. In the dark both are as before.
+
+Known rough edges: the hand's shadow on the blanket is made of blots with a few finger edges, not yet a clear hand; a figure made with the fingers cannot be recognised.
+
 ## 2026-12-23 · Flashlight, a correction
 
 - Taking the lit flashlight off the desk ("Objects to try"), or going to another place, takes its light away too: it stayed on the desk. "Reset › Scene" now also puts out one that the address (`flashlight=1`) lit.
