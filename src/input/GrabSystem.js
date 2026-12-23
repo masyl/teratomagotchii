@@ -27,6 +27,11 @@ const TAP_MOVE = 2;
 /** A hand takes or puts down on arrival, or after this long, s. */
 const ARRIVE_AFTER = 0.15;
 const ARRIVED = 2;
+/** Longest way to a free place that is not under the pointer, s, and how near counts as over it, cm. */
+const GUIDE_TIME = 0.45;
+const GUIDED = 1;
+/** A hand that refuses shakes: for this long, s, this far, cm, this fast, rad/s. */
+const SHAKE = { time: 0.45, reach: 1.6, speed: 40 };
 /** A poking finger stays on the skin this long, s. */
 const POKE_TIME = 0.14;
 /** How deep each contact goes, cm. */
@@ -57,6 +62,9 @@ export class GrabSystem {
     this.hovered = { left: null, right: null };
     /** What each hand would act on if the button went down now, or is acting on (ARCHITECTURE §7.4). */
     this.targets = { left: null, right: null };
+    /** Where what each hand holds would go if it were put down now: { it, x, z, yaw } or null. */
+    this.landings = { left: null, right: null };
+    this.shakes = { left: 0, right: 0 };
     this.wander = 0;
     this.facings = { left: [0, 0, 0], right: [0, 0, 0] };
   }
@@ -71,6 +79,7 @@ export class GrabSystem {
     this.hovering = { left: null, right: null };
     /** The thing a new press would make each hand act on. */
     this.decided = { left: null, right: null };
+    this.landings = { left: null, right: null };
     const groups = this.groups();
     this.handOver(groups);
     this.runTasks(dt);
@@ -90,7 +99,19 @@ export class GrabSystem {
       if (!intents[side].active && !this.busy(side)) this.rest(side);
       this.hover(side, this.hovering[side]);
       this.targets[side] = this.targetOf(side);
+      this.shake(side, dt);
     }
+  }
+
+  /** The hand that refuses says so. */
+  shake(side, dt) {
+    const left = (this.shakes[side] = Math.max(0, this.shakes[side] - dt));
+    this.game.hands[side].offset.set(left && SHAKE.reach * (left / SHAKE.time) * Math.sin((SHAKE.time - left) * SHAKE.speed), 0, 0);
+  }
+
+  refuse(it, sides, why) {
+    for (const side of sides) this.shakes[side] = SHAKE.time;
+    this.game.events.emit('refuse', { id: it.id, side: sides[0], why });
   }
 
   /** What `side` is busy with, else what its press works on, else what a new press would. */
@@ -140,6 +161,7 @@ export class GrabSystem {
     const pressed = intent.press && !keys.some((id) => this.down.has(id));
     const plan = this.decide(group, spot);
     for (const side of plan.hands) this.decided[side] = plan.it;
+    for (const { hold, spot: place } of plan.places ?? []) if (place) for (const side of hold.sides) this.landings[side] = { it: hold.it, ...place };
     const finger = plan.kind === 'touch' && isFixture(plan.it) ? plan.hands[0] : null;
     if (finger) this.hovering[finger] = plan.it; // it keeps the turn while the pointer stays there
 
@@ -169,9 +191,10 @@ export class GrabSystem {
   /**
    * What a press of `group` at `spot` does. The one place that says so: `press` carries it out, the
    * reaching hands and the outline show it.
-   *   kind    'place' | 'tool' | 'touch' | 'take' | 'refuse' | null (nothing)
+   *   kind    'place' | 'full' (no room for what is held) | 'tool' | 'touch' | 'take' | 'refuse' | null (nothing)
    *   hands   the sides that would act on `it`; none when the press does nothing to it
    *   takers  the sides that would pick it up, or null
+   *   places  for 'place' and 'full': where each held thing goes, [{ hold, point, spot }] (`spot` null: no room)
    */
   decide({ sides }, spot) {
     const it = spot?.it ?? null;
@@ -180,14 +203,22 @@ export class GrabSystem {
     const free = sides.filter((side) => !this.holds.of(side));
     const plan = (kind, more) => ({ kind, it, holding, free, hands: [], takers: null, ...more });
 
-    if (!it) return plan(holding.length ? 'place' : null);
+    /** Put down everything held, near the pointer; what lies there already is in nobody's way. */
+    const down = () => {
+      const places = this.placesFor(holding, spot);
+      return plan(places.every((place) => place.spot !== null) ? 'place' : 'full', { places });
+    };
+
+    if (!it) return holding.length ? down() : plan(null);
     if (isFixture(it)) {
       // One finger does it: the nearer free hand's. With none free, nothing happens and nothing is dropped.
       return free.length ? plan('touch', { hands: [this.nearer(free, spot.point, it)] }) : plan(null);
     }
-    if (pair) return pair.it.def?.use && it.touch ? plan('tool', { hands: [...SIDES] }) : plan(null);
+    if (pair) return pair.it.def?.use && it.touch ? plan('tool', { hands: [...SIDES] }) : down();
     // A tool in the hand works on Gotchii, or dips in the thing it takes from; it takes nothing then.
-    if (!free.length || (holding.length && (it.touch || holding.some((hold) => dipsIn(hold, it))))) {
+    const useful = holding.some((hold) => worksOn(hold, it));
+    if (!free.length && !useful) return down();
+    if (!free.length || (holding.length && (it.touch || useful))) {
       // With a thing in each hand, one stays on each side of the pointer: neither comes into contact.
       const [hold, other] = holding;
       return plan('tool', { hands: !other && worksOn(hold, it) ? [...hold.sides] : [] });
@@ -202,16 +233,18 @@ export class GrabSystem {
   }
 
   /** A new press of `group` at `spot`: carry out the plan. */
-  press({ key, sides, intent }, spot, { kind, it, holding, free, hands, takers, lifts }) {
+  press({ key, sides, intent }, spot, { kind, it, free, hands, takers, lifts, places }) {
     const start = (kind, more) => this.presses.set(key, { key, kind, t: 0, start: spot?.point.clone(), seen: true, sides, it, hands, ...more });
     if (sides.some((side) => this.busy(side))) return;
     if (kind === 'place') {
-      if (intent.coarse) start('tap', { holding });
-      else this.place(holding, spot);
+      if (intent.coarse) start('tap', { it: null });
+      else this.place(places, spot);
+    } else if (kind === 'full') {
+      for (const { hold } of places.filter((place) => !place.spot)) this.refuse(hold.it, hold.sides, 'full');
     } else if (kind === 'tool') start('tool');
     else if (kind === 'touch') start('touch', { sides: [...hands], lifts, verb: null, points: {} });
     else if (kind === 'take') this.take(it, takers);
-    else if (kind === 'refuse') this.game.events.emit('refuse', { id: it.id, side: free[0], why: 'busy' });
+    else if (kind === 'refuse') this.refuse(it, free, 'busy');
   }
 
   continuePress(press, spot) {
@@ -224,7 +257,7 @@ export class GrabSystem {
   endPress(press, spot) {
     this.presses.delete(press.key);
     const { it, kind, sides } = press;
-    if (kind === 'tap' && press.t < TAP_TIME && (press.moved ?? 0) < TAP_MOVE) this.place(press.holding.filter((hold) => this.holds.all().includes(hold)), spot);
+    if (kind === 'tap' && press.t < TAP_TIME && (press.moved ?? 0) < TAP_MOVE) this.putDown(press.sides, spot);
     if (kind !== 'touch' || press.verb || !sides.length) return;
     if (press.lifts && sides.length === 2) this.take(it, this.takers(it, sides, sides, spot?.point ?? it.pickCenter(new THREE.Vector3())));
     else if (it.touch.poke) {
@@ -309,18 +342,38 @@ export class GrabSystem {
     this.tasks.push({ kind: 'take', it, sides, t: 0 });
   }
 
-  /** Lower `holding` at `spot` and let go there. */
-  place(holding, spot) {
-    for (const hold of holding) {
-      if (!spot) {
-        this.release(hold);
-        continue;
-      }
-      const apart = holding.length === 2 ? (signOf(hold.sides[0]) * this.game.config.hand.gap) / 2 : 0;
+  /** Where each of `holding` goes when it is put down at `spot`: the nearest free place, or null when there is no room. */
+  placesFor(holding, spot) {
+    const { placement } = this.game;
+    const also = [];
+    return holding.map((hold) => {
+      const { it } = hold;
       const point = spot.point.clone();
-      point.x += apart;
-      this.tasks.push({ kind: 'place', hold, sides: [...hold.sides], t: 0, point: this.aim.lifted(point, spot.ray, hold.it.pickRadius * 0.5) });
+      point.x += holding.length === 2 ? (signOf(hold.sides[0]) * this.game.config.hand.gap) / 2 : 0;
+      if (!it.footprint) return { hold, point }; // not a thing of the grid
+      const place = placement.find(it, { x: point.x, z: point.z, yaw: it.restYaw?.() ?? 0 }, { also });
+      if (place) also.push({ it, spot: place });
+      return { hold, point, spot: place };
+    });
+  }
+
+  /** Lower what is held over its place and let go there. */
+  place(places, { ray }) {
+    for (const { hold, point, spot } of places) {
+      const height = hold.it.pickRadius * 0.5;
+      const over = spot ? new THREE.Vector3(spot.x, height, spot.z) : this.aim.lifted(point, ray, height);
+      this.tasks.push({ kind: 'place', hold, sides: [...hold.sides], t: 0, point: over, spot });
     }
+  }
+
+  /** A finger's tap ends: what these hands hold goes down where it was. */
+  putDown(sides, spot) {
+    const holding = this.holds.all().filter((hold) => hold.sides.some((side) => sides.includes(side)));
+    if (!spot || !holding.length) return;
+    const places = this.placesFor(holding, spot);
+    const full = places.filter((place) => place.spot === null);
+    if (full.length) for (const { hold } of full) this.refuse(hold.it, hold.sides, 'full');
+    else this.place(places, spot);
   }
 
   runTasks(dt) {
@@ -349,12 +402,16 @@ export class GrabSystem {
     return true;
   }
 
-  placeTask({ hold, sides, t, point }) {
+  placeTask({ hold, sides, t, point, spot }) {
     if (!this.holds.all().includes(hold)) return true;
-    if (sides.length === 2) this.aimPair(hold, point);
-    else this.aimHeld(hold, point, false);
-    if (hold.it.object3D.position.distanceTo(point) > ARRIVED && t < ARRIVE_AFTER) return false;
-    this.release(hold);
+    const { position } = hold.it.object3D;
+    const goal = point.clone();
+    const beside = Math.hypot(position.x - point.x, position.z - point.z);
+    if (spot && beside > GUIDED * 3) goal.y = Math.max(goal.y, position.y); // across first, then down
+    if (sides.length === 2) this.aimPair(hold, goal);
+    else this.aimHeld(hold, goal, false);
+    if (spot ? (beside > GUIDED || position.y - point.y > ARRIVED) && t < GUIDE_TIME : position.distanceTo(point) > ARRIVED && t < ARRIVE_AFTER) return false;
+    this.release(hold, { spot, force: true });
     return true;
   }
 
@@ -372,14 +429,27 @@ export class GrabSystem {
     this.game.events.emit('grab', { id: it.id, sides: [...sides] });
   }
 
-  release(hold) {
+  /**
+   * Let go. Without a `spot` it goes to the free place nearest to where it is; when there is none the hand keeps it and
+   * says so, unless `force`: then whoever forces it lays it down. → whether it let go.
+   */
+  release(hold, { spot, force = false } = {}) {
     const { it, sides } = hold;
+    if (!spot && it.footprint) {
+      const { x, z } = it.object3D.position;
+      spot = this.game.placement.find(it, { x, z, yaw: it.restYaw?.() ?? 0 });
+      if (!spot && !force) {
+        this.refuse(it, sides, 'full');
+        return false;
+      }
+    }
     const velocity = new THREE.Vector3();
     for (const side of sides) velocity.addScaledVector(this.game.hands[side].velocity, 1 / sides.length);
     this.holds.letGo(hold);
-    it.onRelease?.({ sides: [...sides], velocity });
+    it.onRelease?.({ sides: [...sides], velocity, spot: spot ?? null });
     this.game.events.emit('release', { id: it.id, sides: [...sides] });
     this.modes.force(null, grabReason(it));
+    return true;
   }
 
   act(hold) {

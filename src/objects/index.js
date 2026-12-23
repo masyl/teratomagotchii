@@ -12,7 +12,7 @@ import { createDrips } from './Drips.js';
 const UP = new THREE.Vector3(0, 1, 0);
 
 export function createObjects(game) {
-  const { scenes, interactables, world, events } = game;
+  const { scenes, interactables, world, events, placement } = game;
   const drips = createDrips(game);
   let time = 0;
 
@@ -40,6 +40,11 @@ export function createObjects(game) {
       pickRadius: def.pickRadius,
       grab: { forceMode: null, depthBias: 0, ...def.grab },
       touch: null,
+      footprint: { middle: def.rest, ...def.footprint },
+      /** Where it lies, or is on its way to: { x, z, yaw }; null when it is nowhere on the grid. */
+      spot: null,
+      /** The turn it would lie down with. */
+      restYaw: () => pointing(it),
       def,
       flags: def.takes ? { [def.takes.flag]: false } : {},
       body,
@@ -60,12 +65,16 @@ export function createObjects(game) {
       onHeld: ({ spread }) => {
         it.spread = spread;
       },
-      onRelease: () => release(it),
+      onRelease: ({ spot } = {}) => release(it, spot),
       // Own state.
       spread: 1,
       fall: 0,
       yaw: 0,
       lying: true,
+      /** Whether it has left the place it had at the start. */
+      moved: false,
+      /** Something stands between it and its place. */
+      hops: false,
       /** Let go and not down yet. */
       falling: false,
       lastTip: null,
@@ -97,44 +106,45 @@ export function createObjects(game) {
     return Math.hypot(_v.x, _v.z) > 0.3 ? Math.atan2(-_v.z, _v.x) : 0;
   }
 
-  /** Where it lies when it comes down at (x, z) with that turn: all of it on the table. */
-  function spotAt(it, x, z, yaw) {
-    const { bounds, supportAt } = scenes.current;
-    const [hx, hz] = it.def.half;
-    const c = Math.abs(Math.cos(yaw));
-    const s = Math.abs(Math.sin(yaw));
-    const inX = clamp(x, bounds.minX + c * hx + s * hz, bounds.maxX - c * hx - s * hz);
-    const inZ = clamp(z, bounds.minZ + s * hx + c * hz, bounds.maxZ - s * hx - c * hz);
-    return [inX, (supportAt(inX, inZ) ?? 0) + it.def.rest, inZ];
-  }
-
-  function release(it) {
+  /** Let go: it goes to `spot`, or to the nearest free place. */
+  function release(it, spot) {
+    const { position } = it.object3D;
     it.yaw = pointing(it);
     it.object3D.quaternion.multiply(it.body.quaternion);
     it.body.quaternion.identity();
+    it.spot = spot ?? placement.find(it, { x: position.x, z: position.z, yaw: it.yaw });
+    if (it.spot) it.yaw = it.spot.yaw;
+    it.moved = true;
+    it.hops = !!it.spot && placement.crosses(it, position, it.spot);
     it.fall = 0;
     it.lying = false;
     it.falling = true;
   }
 
-  /** Straight down onto the support, turning upright on the way. */
+  /** Down onto its place, turning upright on the way; over what stands between, not through it. */
   function drop(it, dt) {
+    if (!it.spot) return; // no room for it: only a reset lets go then, and lays it down itself
     const { position, quaternion } = it.object3D;
-    const [inX, floor, inZ] = spotAt(it, position.x, position.z, it.yaw);
-    position.x = damp(position.x, inX, MOTION.settle, dt);
-    position.z = damp(position.z, inZ, MOTION.settle, dt);
+    const { x, z } = it.spot;
+    const floor = (scenes.current.supportAt(x, z) ?? 0) + it.def.rest;
+    position.x = damp(position.x, x, MOTION.settle, dt);
+    position.z = damp(position.z, z, MOTION.settle, dt);
     _q.setFromAxisAngle(UP, it.yaw);
     quaternion.slerp(_q, 1 - Math.exp(-MOTION.settle * dt));
 
+    if (it.hops && Math.hypot(position.x - x, position.z - z) > 1) {
+      position.y = Math.max(position.y, damp(position.y, floor + MOTION.hop, MOTION.settle * 2, dt));
+      return;
+    }
     it.fall += MOTION.gravity * dt;
     position.y = Math.max(floor, position.y - it.fall * dt);
     if (position.y > floor) return;
     if (it.falling) events.emit('land', { id: it.id, speed: it.fall });
     it.falling = false;
     it.fall = 0;
-    if (quaternion.angleTo(_q) > 0.01 || Math.hypot(position.x - inX, position.z - inZ) > 0.02) return;
+    if (quaternion.angleTo(_q) > 0.01 || Math.hypot(position.x - x, position.z - z) > 0.02) return;
     quaternion.copy(_q);
-    position.set(inX, floor, inZ);
+    position.set(x, floor, z);
     it.lying = true;
   }
 
@@ -215,39 +225,71 @@ export function createObjects(game) {
     });
   }
 
+  /** Everything back at its place; Gotchii goes back to his too when he sits on one of them. */
   function reset() {
-    for (const it of list) {
-      for (const side of [...it.heldBy]) game.controls?.drop(side);
-      if (it.heldBy.length) continue; // the grab system still has it
-      const { position, yaw } = home(it);
-      lay(it, { position, yaw });
-    }
+    for (const it of list) for (const side of [...it.heldBy]) game.controls?.drop(side, { force: true });
+    const free = list.filter((it) => !it.heldBy.length); // else the grab system still has it
+    const homes = new Map(free.map((it) => [it, home(it)]));
+    const him = interactables.get('gotchii');
+    if (him && free.some((it) => placement.clash(it, homes.get(it), him))) game.gotchii?.goHome?.();
+    arrange(homes);
   }
 
   /** Its place at the start, on this screen. */
   function home(it) {
-    const [x, y, z] = scenes.current.spawns[it.id];
-    return { position: [x, y + it.def.rest, z], yaw: THREE.MathUtils.degToRad(it.def.yaw ?? 0) };
+    const [x, , z] = scenes.current.spawns[it.id];
+    return { x, z, yaw: THREE.MathUtils.degToRad(it.def.yaw ?? 0), moved: false };
+  }
+
+  /**
+   * Lay things down at rest, each at the place it asks for (`places`: thing → { x, z, yaw, moved, flags, charge }), or
+   * the nearest free one: first those that get what they ask for, then the largest. → false when one found no room.
+   */
+  function arrange(places) {
+    for (const it of places.keys()) it.spot = null;
+    const area = (it) => it.footprint.half[0] * it.footprint.half[1];
+    const waiting = [];
+    const put = (it, place, spot, moved) => lay(it, { ...place, spot, moved });
+    for (const [it, place] of [...places].sort(([a], [b]) => area(b) - area(a))) {
+      const spot = placement.find(it, place);
+      if (spot && Math.hypot(spot.x - place.x, spot.z - place.z) < 0.01) put(it, place, spot, place.moved);
+      else waiting.push([it, place]);
+    }
+    let fits = true;
+    for (const [it, place] of waiting) {
+      const spot = placement.find(it, place);
+      if (spot) put(it, place, spot, true);
+      else fits = false;
+    }
+    return fits;
   }
 
   /** Put it there now, at rest, with these flags. */
-  function lay(it, { position, yaw, flags = {}, charge = 0 }) {
-    it.object3D.position.fromArray(position);
+  function lay(it, { spot, moved, flags = {}, charge = 0 }) {
+    const { x, z, yaw } = spot;
+    it.object3D.position.set(x, (scenes.current.supportAt(x, z) ?? 0) + it.def.rest, z);
     it.object3D.quaternion.setFromAxisAngle(UP, yaw);
     it.body.quaternion.identity();
     for (const flag of Object.keys(it.flags)) it.flags[flag] = !!flags[flag];
-    Object.assign(it, { charge, fall: 0, yaw, lying: true, falling: false, lastTip: null, dipped: false, offered: false });
+    Object.assign(it, { spot, moved, charge, fall: 0, yaw, lying: true, falling: false, lastTip: null, dipped: false, offered: false });
     show(it);
   }
 
-  /** What is kept of it: a thing in the hand or in the air is kept as lying under where it is. */
+  /** Gotchii sits down where some of them lie: they go to the nearest free places. */
+  function makeRoom() {
+    const him = interactables.get('gotchii');
+    const places = new Map();
+    for (const it of list) if (placement.clash(it, placement.standing(it), him)) places.set(it, { ...it.spot, moved: true, flags: { ...it.flags }, charge: it.charge });
+    if (places.size && !arrange(places)) reset();
+  }
+
+  /** What is kept of it: a thing in the hand is kept as lying near where it is, one in the air where it goes. */
   function saved(it) {
     const { x, z } = it.object3D.position;
-    const yaw = it.heldBy.length ? pointing(it) : it.yaw;
-    const at = home(it);
+    const held = it.heldBy.length > 0;
+    const spot = held || !it.spot ? [x, z, pointing(it)] : [it.spot.x, it.spot.z, it.spot.yaw];
     // Never moved: its place may be another one on another screen.
-    const still = !it.heldBy.length && Math.hypot(x - at.position[0], z - at.position[2]) < 0.01 && Math.abs(yaw - at.yaw) < 0.01;
-    return { spot: still ? null : [x, z, yaw], flags: { ...it.flags }, charge: it.charge };
+    return { spot: held || it.moved ? spot : null, flags: { ...it.flags }, charge: it.charge };
   }
 
   reset();
@@ -260,17 +302,19 @@ export function createObjects(game) {
         const { spot, flags, charge } = data[id];
         if (![charge, ...(spot ?? [0, 0, 0])].every(Number.isFinite) || !flags) throw new Error(`"${id}" makes no sense`);
       }
-      for (const it of known) {
-        const { spot, flags, charge } = data[it.id];
-        const place = spot ? { position: spotAt(it, ...spot), yaw: spot[2] } : home(it);
-        lay(it, { ...place, flags, charge: clamp(charge) });
-      }
+      const places = new Map(list.map((it) => {
+        const { spot, flags, charge } = data[it.id] ?? {};
+        const place = spot ? { x: spot[0], z: spot[1], yaw: spot[2], moved: true } : home(it);
+        return [it, { ...place, flags, charge: clamp(charge ?? 0) }];
+      }));
+      if (!arrange(places)) reset();
     },
   });
   return {
     list,
     get,
     reset,
+    makeRoom,
     state: () =>
       list.map((it) => ({ id: it.id, position: it.object3D.position.toArray(), heldBy: [...it.heldBy], flags: { ...it.flags } })),
     update(dt) {

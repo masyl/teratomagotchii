@@ -60,11 +60,11 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `update=0|1` (auto-update),
-`sound=rain,fan`, `radio=0|1`, `station=<id>` (the desk radio), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
-skin, forearms, lamp, sound, effects, footsteps, volume, auto-update, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>` (the desk radio), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`. Settings (language, vision, mode, density,
+skin, forearms, lamp, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp` (default true), `sound` (a list of
-ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station` (what the address says of the radio, else undefined), `stub`, `only`
+ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station` (what the address says of the radio, else undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
@@ -122,6 +122,8 @@ then leaves the address, what is played from there replaces the saved state, and
 | `pipeline` | `src/render/Pipeline.js` | §5 |
 | `pointer` | `src/core/pointer.js` | §7.1 |
 | `interactables` | `src/world/interactables.js` | §8 |
+| `placement` | `src/world/placement.js` | where things rest: the grid, §8.1 |
+| `grid` | `src/world/grid.js` | the grid drawn, for debugging: `on`, `set(on)` (persists), `update()`, §8.1 |
 | `handLook` | package `look` | §6.3 |
 | `hands` | `src/hands/Hand.js` | `{ left, right }`, §6.1 |
 | `scenes` | package `scene` | §10 |
@@ -183,18 +185,19 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `objects`: where each one lies and its turn, its flags (`wet`, `loaded`), what is left in the sponge | database |
 | `scene`: the id of the current scene | database |
 | `radio`: on or off, and the station | database |
-| language, vision, mode, density, skin, forearms, lamp, ambiences, effects on or off, footsteps on or off, volume, auto-update | settings (`localStorage`, §2) |
+| language, vision, mode, density, skin, forearms, lamp, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
 | the hands and what they hold, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
-What is held, or falling, is saved as lying on the table under where it is. A thing that was never moved is saved
+What is held is saved as lying at the free place nearest to where it is, what is falling as lying where it goes. What is loaded goes through
+placement (§8.1), so a save in which things lie on each other is sorted out. A thing that was never moved is saved
 as such, and starts from the scene's spawn, which depends on the shape of the window.
 
 **Resets** (`src/core/reset.js`; the HUD's Reset menu, §11). Each acts at once and saves.
 
-- `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn.
+- `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn; things that lie there move to the nearest free place.
 - `reset.scene()`: `objects.reset()`, `scenes.reset()`, `sound.reset()`. Every object back at its place in its first state
-  (the hands let them go), the lamp lit, the view to the front, all ambiences off, the radio off and at its first station, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii.
-- Neither touches language, vision, mode, density, skin, forearms or auto-update.
+  (the hands let them go), the lamp lit, the view to the front, all ambiences off, the radio off and at its first station, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
+- Neither touches language, vision, mode, density, skin, forearms, auto-update or the drawn grid.
 
 **The rule: what a package adds to its state joins its `reset()`**, and a new package that is part of the scene is called from
 `reset.scene()`. That holds for everything that sounds: a later switch or source goes back to its default in
@@ -224,7 +227,7 @@ updater.check()    // ask now
 1. `controls.update(dt)`: sample the hand sources, decide verbs, set each hand's aim and pose.
 2. `hands.left.update(dt)`, `hands.right.update(dt)`: follow, blend the pose, skin, place the forearm.
 3. `controls.lateUpdate(dt)`: move held interactables onto the grip frames, call `onHeld`.
-4. `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), the outline's targets (`src/world/outline.js`), `scenes.update(dt)`, `vision.update(dt)`, `sound.update(dt)`, `hud.update(dt)`.
+4. `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), the outline's targets (`src/world/outline.js`), the drawn grid (`src/world/grid.js`), `scenes.update(dt)`, `vision.update(dt)`, `sound.update(dt)`, `hud.update(dt)`.
 5. `pipeline.render()`.
 
 `time.advance(s)` runs steps 1–4 `s / step` times, then renders once (deterministic checks). Every
@@ -249,7 +252,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `grab`, `release` | `{ id, sides }` (`sides`: `['left']`, `['right']` or both) | controls |
 | `land` | `{ id, speed }`: let go before, now on the table; `speed` in cm/s, 0 when Gotchii was let go right on it | objects, gotchii |
 | `dip` | `{ id, into, dipped, speed }`: the tip of the tool `id` went into the content of the container `into`, or came out of it; its speed in cm/s | objects |
-| `refuse` | `{ id, side, why }` | controls |
+| `refuse` | `{ id, side, why }`: `busy` (it takes a hand that is not free), `full` (no free place to put it down) | controls |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him; `speed` as given to `applyCare` | gotchii |
 | `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once) | gotchii |
@@ -370,6 +373,7 @@ hand.gripMatrix(target)        // Matrix4: origin at palm_center; +Y fingertips,
                                // X = Y × Z (a proper rotation for both hands: X points to the pinky
                                // on the right hand, to the thumb on the left)
 hand.wrist, hand.velocity      // Vector3 world (cm, cm/s); velocity is the aimed marker's
+hand.offset                    // Vector3, world cm: added to where the aim puts the hand, at once; written by the grab system only
 hand.holding                   // interactable id or null; written by the grab system only
 hand.material                  // from handLook.createMaterial(side); has uniforms.uDepthBias
 hand.state()                   // { side, pose, grasp, aim: [x,y,z], wrist: [x,y,z], holding }
@@ -477,7 +481,8 @@ controls.sourceOf(side)          // 'player' | 'idle' | 'script'
 controls.sources                 // { player(side), idle(side), script(fn) } factories
 controls.holding(side)           // interactable or null
 controls.target(side)            // what this hand would act on if the button went down now, or is acting on (§7.4): interactable or null
-controls.drop(side | 'all')
+controls.landing(side)           // where what this hand holds would go if the button went down now: { it, x, z, yaw } (§8.1) or null
+controls.drop(side | 'all', { force = false } = {})   // to the nearest free place; without one the hand keeps it, unless forced (a reset)
 controls.action()                // the primary action, as the F key
 controls.state()                 // { mode, effectiveMode, forced, sources: { left, right }, holding: { left, right },
                                  //   targets: { left, right } (ids or null), spread }
@@ -514,13 +519,14 @@ overrides one hand.
 hovers `CONFIG.hand.hover` cm back along the ray, and comes into contact on press.
 
 **Verbs.** Holding is a toggle: a press picks up, the thing stays in the hand, a later press on a
-free spot (or `Q`) puts it down.
+free spot, or on a thing it has no use for, puts it down at the nearest free place (§8.1), and so does `Q`.
 
 | Situation | Result |
 | --- | --- |
 | over a grabbable, hand free | pose `reach`; `onHover` |
 | press on a grabbable, hand free | grab (rules below); pose from its `grab.pose`; event `grab` |
-| holding, press not on another interactable | put down there; `onRelease`; event `release` |
+| holding, press on the free table, or on a thing that it has no use for (not a fixture) | the hand goes over the nearest free place and lets go there; `onRelease`; event `release` |
+| the same, no free place | the hand keeps it and shakes; event `refuse`, `why: 'full'` |
 | holding, `F`/`Space`/`controls.action()` | `onAction('primary', ctx)` on the held thing |
 | hand free, press on a `touch` interactable, short and still (< 0.25 s) | `onPoke`; pose `poke` |
 | same, moving more than 1.5 cm | `onStroke` every frame; pose `flat` |
@@ -531,7 +537,7 @@ free spot (or `Q`) puts it down.
 **Target.** `GrabSystem.decide(group, spot)` is the one place that says what a press would do: `press` carries
 its answer out, the reaching hands and `controls.target(side)` show it, and the outline (§5) reads that. A
 hand's target is the thing a press would make it take, touch, or bring its tool to. It is null when a
-press would do nothing to the thing under the pointer: a refusal, a held thing that has no use there (the sponge on
+press would do nothing to the thing under the pointer: a refusal, a held thing that has no use there and is put down beside it (the sponge on
 the brush, the bowl on Gotchii), a tool in each hand of one pointer (neither reaches the middle), or the
 free table. While a press works on a thing, or a hand is on its way to take or poke it, that thing stays
 the target; once it is held, it is not. A new kind of press goes through `decide` too.
@@ -547,7 +553,8 @@ How the build settles what the table leaves open:
   from, brings its working point (`tipWorld()`, else `def.tip`) into contact and drops nothing. The
   container may be in the other hand; other held things are looked through.
 - A thing carried in one hand over the free table keeps the palm at 7 cm or more, so the wrist clears it.
-- A hand reaches before it takes and lowers before it lets go, each within 0.15 s.
+- A hand reaches before it takes, within 0.15 s, and goes over the place and lowers before it lets go, within 0.45 s.
+- A hand that refuses shakes for 0.45 s.
 - Held in two hands, `spread` runs from 0.5 to 1.25 and starts at 1; hard objects keep the palms at 0.94–1
   of their width. An `'either'` thing held in two hands passes to the driven hand when the mode becomes
   one-handed: a second `grab` event with the new `sides`, no `onGrab`.
@@ -598,9 +605,12 @@ Interactable = {
   },
   ownGrid,                         // optional: whether it has a pixel grid of its own in the stable renderer (§15); by default all but fixtures
   touch: null | { poke: true, stroke: true, press: true },
+  footprint: { half: [x, z], round, middle },   // what it covers when it rests (§8.1); every thing that can rest has one
+  spot,                            // { x, z, yaw }: where it rests or is on its way to; null while it is nowhere; written by its owner
+  restYaw(),                       // optional: the turn it would lie down with now, radians
   heldBy: [],                      // sides; written by the grab system
   tipWorld(target),              // optional: a tool's working point, world
-  onHover(side, on), onGrab({ sides }), onRelease({ sides, velocity }),
+  onHover(side, on), onGrab({ sides }), onRelease({ sides, velocity, spot }),   // spot: its place on the grid, or null (forced, no room)
   onHeld({ dt, sides, squeeze, spread }),          // every frame while held, after the transform is written
   onAction(name, { sides }),
   onPoke({ side, point }), onStroke({ side, point, delta, speed, dt }), onPress({ side, point, dt }),
@@ -609,6 +619,37 @@ Interactable = {
 
 While `heldBy` is not empty the grab system owns `object3D`'s position and quaternion; otherwise
 its owner does (falling, settling). All callbacks are optional.
+
+### 8.1 Placement (`src/world/placement.js`)
+
+Where a thing rests is a rule, not physics (docs/PLACEMENT.md). The surface of a scene carries an invisible grid of small squares
+(3.8 cm on the desk). A thing takes the whole squares under its footprint, and no two things share one. Nothing piles up.
+
+```js
+placement.find(it, { x, z, yaw }, { also, only } = {}) → { x, z, yaw } | null   // the nearest free place; changes nothing
+placement.standing(it)            // its place now, or null (held)
+placement.squares()               // { grid, taken }: the id that has each square, row by row, or null
+placement.clash(it, spot, other)  // whether `it` at `spot` would share a square with `other`
+placement.crosses(it, from, to)   // whether something stands on the straight way
+placement.open(x, z)              // inside `bounds` and in the player's view
+placement.state()                 // for the checks: { cell, free, taken: { id: squares } }
+```
+
+**The rule for every thing that is added**: it declares `footprint` on its interactable (an object in its definition, §9.2), its
+owner keeps `spot`, and it only ever comes to rest at a place from `placement.find`: let go, loaded, reset, cut to. What
+stands in a scene for good is in the scene's `surface.props` (§10). The checks drop every thing on every other one and measure the meshes.
+
+- `footprint.half` is `[x, z]`, half sizes in cm, in the thing's own frame. A long one lies in quarter turns, with a small lean of the
+  hand's own direction as far as its squares have room. `round: true`: the same in every turn, which it keeps. `middle` is the height of its middle.
+- `find` goes outward from the asked point to the closest fit: whole squares, inside `bounds`, in view of the front, and not where one of
+  two things would hide the other from the pointer (without such a place, any free one). A long thing is turned the other way when that is
+  nearer by more than 6 cm.
+- Nothing is booked: `find` reads each thing's `spot`, so what is picked up frees its squares at once and what is let go has its place before it is there.
+- A thing let go beside its place slides there; when something stands between, it goes over it.
+- The places of both layouts of a scene are on whole squares and share none: then every thing always has a way home.
+- Gotchii's hair may hang a little over a neighbour.
+- **The drawn grid** (setting and URL parameter `grid`, a button in the debug panel): blue free, orange taken, brown a fixed prop, dark out of
+  bounds or view, white where the held thing would go, a dark line around each footprint.
 
 ## 9. Gotchii and the care objects
 
@@ -652,6 +693,7 @@ gotchii.mouthWorld(target)        // world Vector3
 gotchii.flip(to) → boolean        // to: true | false | undefined (toggle); returns whether a flip started
 gotchii.setCare(partial)          // debug: set states (also { wet }); grossness follows at once
 gotchii.reset()                   // let go, right side out (at once if he was turning in), clean, dry, back at his spawn
+gotchii.goHome()                  // back at his spawn, as he is; things that lie there make room
 gotchii.neglect(seconds)          // debug: fast-forward the rise of the states
 gotchii.timeScale                 // debug: multiplier of the rise, default 1
 gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z] }
@@ -671,6 +713,7 @@ emits `care` and makes him react at `point`. This call is the only way an object
 { id: 'sponge', nameKey: 'object.sponge', category: 'washing',
   grab: { hands: 'one', pose: { one: 'grip' }, hold: { one: { offset, rotation } } },
   pickRadius: 4,
+  footprint: { half: [4.8, 3.4] },       // §8.1
   build(ctx) → Object3D,                 // procedural low-poly mesh + pixel texture
   tip: [x, y, z], tipRadius: 2,          // the working point, in the object's frame
   needs: 'wet',                          // flag that must be set for `use` to work, or null
@@ -690,7 +733,7 @@ emits `care` and makes him react at `point`. This call is the only way an object
 | `spoon` | feeding | one (`pinch`) | dip in the bowl to load it; the tip at his mouth feeds one spoonful (`feed`) |
 | `bowl` | feeding | either | bowl of mush; gives `food` |
 
-The definitions carry a few more fields (`rest`, `half`, `yaw`, `level`, `opening`, `use.lasts`,
+The definitions carry a few more fields (`rest`, `yaw`, `level`, `opening`, `use.lasts`,
 `use.amount`, `use.reach`), described at the top of `defs.js`. An object's origin is the middle of its
 body. The spoon's flag is `loaded`; the bowl gives `food`. A wet sponge runs dry after 10 s of use, and
 the spoon stays full when he takes nothing. Tools start to work 0.25 s after they were taken.
@@ -700,10 +743,9 @@ Rubbing means the tip is in contact (`gotchii.contact`) and moving faster than a
 ### 9.4 `game.objects`
 
 `list` (the six interactables, each with `.def`, `.flags`), `get(id)`, `reset()` (back to their
-spawn slots), `state()` (`[{ id, position: [x,y,z], heldBy, flags }]`), `update(dt)`. **Kinematics,
-no physics engine**: a released object falls straight down with gravity onto
-`scenes.current.supportAt(x, z)`, is kept inside `scenes.current.bounds`, and settles upright. No
-collisions between objects. Gotchii falls the same way, in his own package.
+spawns), `makeRoom()` (those that lie where Gotchii now sits move to the nearest free places), `state()` (`[{ id, position: [x,y,z], heldBy, flags }]`), `update(dt)`. **Kinematics,
+no physics engine**: a released object goes to its place on the grid (§8.1) and falls with gravity onto
+`scenes.current.supportAt(x, z)`, turning upright. Gotchii falls the same way, in his own package.
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -717,9 +759,11 @@ side walls, a desk lamp whose long arm carries its head over the table, a small 
             minHalfWidth: 0.42 },                    // the fov widens until this slope shows on each side
   handLight: { direction: [0.06, 0.9, 0.42], tint: '#ffb16e', ambient: 0.45, room: 0.66,   // the bulb's; for handLook.setLight (§6.3)
                lamp: { position: [-10, 24, -6], target: [1, 0, 0], angle: 48, penumbra: 0.6, tint: '#ffd9a2' } },
-  bounds: { minX: -38, maxX: 38, minZ: -24, maxZ: 18 },     // where a thing's middle may stand, y = 0
-  spawns: { gotchii: [0, 0, -2], sponge: [-32, 0, 1], basin: [-28, 0, -14], towel: [-13, 0, 13],
-            brush: [13, 0, 13], spoon: [32, 0, 3], bowl: [30, 0, -14] },
+  bounds: { minX: -38, maxX: 38, minZ: -24.8, maxZ: 17 },   // where things may be put, whole; y = 0
+  surface: { cell: 3.8, x: -38, z: -43.8, cols: 20, rows: 16,   // the grid (§8.1): its corner at the back left
+             props: [{ id: 'lamp', at: [-36, -36], half: [4.8, 4.8] }, …] },   // what stands there for good
+  spawns: { gotchii: [0, 0, -2], sponge: [-32.3, 0, 1.8], basin: [-28.5, 0, -15.3], towel: [-13.3, 0, 11.3],
+            brush: [13.3, 0, 13.2], spoon: [30.4, 0, 3.7], bowl: [30.4, 0, -13.4] },   // on whole squares
   rest: [22, 3, 16],                                // the resting right hand (mirrored for the left)
   narrow: { aspect: 0.9, spawns, rest },            // the layout of an upright screen
   looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 55, pitch: 16 }, right: { yaw: -55, pitch: 16 } },
@@ -898,7 +942,7 @@ shows the size), the forearms button (`forearms`: a hand with or without its arm
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
 control mode and each hand's source and holding; vision mode; pixel density; the renderer with all its options (§15);
 Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead buttons (+1 min,
-+5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons; language; the running `version` and the `auto-update` switch.
++5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons; the drawn placement grid (`grid`); language; the running `version` and the `auto-update` switch.
 The **notice** (`updating`) shows low in the middle, above the action button, before the game reloads itself.
 
 The names in brackets are `data-ui` attributes; the checks find each control by them. Four buttons open a
@@ -931,6 +975,8 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
 | `src/stable/**`, `scripts/check-stable.mjs`, `scripts/lib/stableLab.mjs` | stable | the stable renderer and its switch §15 (`index.js` targets, passes and options, `things.js` which things get a grid, `grids.js` anchors and the held view, `shader.js` composite, `texels.js` and `handTexels.js` texel shading) |
+| `src/world/placement.js`, `src/world/grid.js` | F | §8.1 |
+| `scripts/check-placement.mjs`, `scripts/lib/overlap.mjs` | integration | every thing dropped on every other one, no room, resets, old saves, the drawn grid; overlaps measured on the meshes (§8.1) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |

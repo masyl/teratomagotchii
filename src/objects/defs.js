@@ -7,7 +7,8 @@ import { buildBasin, buildBowl, buildBrush, buildSponge, buildSpoon, buildTowel 
  *
  * On top of the documented format:
  *   rest         height of the origin above the table when it lies there
- *   half         [x, z] half sizes of the footprint, kept inside the scene's bounds
+ *   footprint    { half: [x, z], round }: what it covers when it lies there, for the grid (ARCHITECTURE §8.1): half
+ *                sizes; `round`: the same whichever way it is turned
  *   yaw          turn on the table at the start
  *   level        one-hand hold: the body stays upright in the world, however the hand is turned
  *   opening      containers: { y, radius, slack }, the surface of the content in the object's frame,
@@ -22,6 +23,8 @@ export const MOTION = {
   gravity: 400,
   /** Approach of a dropped object to upright and to the inside of the table, 1/s. */
   settle: 14,
+  /** A thing whose place is behind another one goes over it this high above the table, cm. */
+  hop: 15,
   /** The tip rubs when it moves faster than this, cm/s. */
   rubSpeed: 4,
   /** Smoothing of the tip's speed, 1/s. */
@@ -60,7 +63,7 @@ export const OBJECT_DEFS = [
     },
     pickRadius: 5,
     rest: 2.2,
-    half: [4.5, 3.2],
+    footprint: { half: [4.8, 3.4] },
     build: buildSponge,
     tip: [0, -1, 0],
     tipRadius: 2.4,
@@ -76,7 +79,7 @@ export const OBJECT_DEFS = [
     grab: { hands: 'two', pose: { two: 'cup' }, width: 18, depthBias: 0.6 },
     pickRadius: 8,
     rest: 3.5,
-    half: [9.5, 9.5],
+    footprint: { half: [9.5, 9.5], round: true },
     build: buildBasin,
     tip: null,
     tipRadius: 0,
@@ -99,7 +102,7 @@ export const OBJECT_DEFS = [
     },
     pickRadius: 6,
     rest: 1.8,
-    half: [5.5, 4.5],
+    footprint: { half: [5.7, 4.6] },
     level: true,
     build: buildTowel,
     tip: [0, 0, 0],
@@ -123,7 +126,7 @@ export const OBJECT_DEFS = [
     },
     pickRadius: 5.5,
     rest: 2,
-    half: [8.4, 3.3],
+    footprint: { half: [8.4, 3.3] },
     build: buildBrush,
     tip: [-4, 1.6, 0],
     tipRadius: 2.2,
@@ -145,8 +148,8 @@ export const OBJECT_DEFS = [
     },
     pickRadius: 5.5,
     rest: 1,
-    half: [7.8, 2.8],
-    yaw: -110,
+    footprint: { half: [7.9, 2.8] },
+    yaw: -90,
     build: buildSpoon,
     tip: [-4.8, 0.6, 0],
     tipRadius: 2.2,
@@ -170,7 +173,7 @@ export const OBJECT_DEFS = [
     },
     pickRadius: 6,
     rest: 2.6,
-    half: [6.4, 6.4],
+    footprint: { half: [6.4, 6.4], round: true },
     level: true,
     build: buildBowl,
     tip: null,

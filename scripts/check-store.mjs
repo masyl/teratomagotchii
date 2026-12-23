@@ -91,7 +91,8 @@ try {
       gotchii.flip(true);
       scenes.setLamp(false);
       game.sound.radio.set(true);
-      game.interactables.get('gotchii').object3D.position.set(6, 6, 7);
+      const him = game.interactables.get('gotchii');
+      him.onRelease({ spot: game.placement.find(him, { x: 8, z: -20 }) });
       time.advance(4);
     });
     changed = await desk();
@@ -128,15 +129,16 @@ try {
       game.time.advance(0.8);
       await game.store.save();
       game.time.advance(0.1);
-      return { holding: game.state().controls.holding, at: game.objects.get('basin').object3D.position.toArray() };
+      const basin = game.objects.get('basin');
+      return { holding: game.state().controls.holding, at: basin.object3D.position.toArray(), place: game.placement.find(basin, basin.object3D.position) };
     });
     assert.deepEqual(held.holding, { left: 'basin', right: 'basin' });
     await reload();
     const s = await desk();
     assert.deepEqual(await g((game) => [game.state().controls.holding, game.controls.forced]), [{ left: null, right: null }, null]);
     assert(held.at[1] > 5 && Math.abs(s.things.basin.at[1] - 3.5) < 1e-6, JSON.stringify([held.at, s.things.basin.at]));
-    // Straight under the hands, but all of it on the table (its edge is at 18, half the basin is 9.5).
-    assert(Math.hypot(s.things.basin.at[0] - held.at[0], s.things.basin.at[2] - Math.min(held.at[2], 8.5)) < 1e-3, JSON.stringify([held.at, s.things.basin.at]));
+    // On the free place nearest to the hands.
+    assert(Math.hypot(s.things.basin.at[0] - held.place.x, s.things.basin.at[2] - held.place.z) < 1e-3, JSON.stringify([held.at, s.things.basin.at]));
 
     // Gotchii, turned inside-out in the hands, saved in the middle of the turn.
     await g((game) => {

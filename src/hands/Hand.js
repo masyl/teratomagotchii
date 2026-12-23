@@ -33,6 +33,8 @@ export class Hand {
     this.holding = null;
     this.wrist = new THREE.Vector3();
     this.velocity = new THREE.Vector3();
+    /** World cm, added to where the aim puts the hand, at once (written by the grab system). */
+    this.offset = new THREE.Vector3();
     this.config = game.config;
     this.camera = game.camera;
     this._sign = side === 'left' ? -1 : 1;
@@ -111,7 +113,7 @@ export class Hand {
     this.rig.update();
     _spot.set(0, 0, 0);
     for (const [name, weight] of this._poser.hotspots) _spot.addScaledVector(this.markerWorld(name, _marker), weight);
-    object.position.subVectors(this._aim, _spot);
+    object.position.subVectors(this._aim, _spot).add(this.offset);
     object.position.x *= this._sign; // world → the mirrored group's frame
     object.updateMatrixWorld(true);
 

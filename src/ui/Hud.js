@@ -527,6 +527,10 @@ export class Hud {
           choices(...LOOKS.map((look) => this._button(`look-${look}`, { text: t(`debug.look.${look}`), onClick: () => this._look(look) }))),
         ),
         section(
+          'debug.placement',
+          choices(this._button('grid', { text: t('debug.grid'), pressed: () => game.grid.on, onClick: () => game.grid.set(!game.grid.on) })),
+        ),
+        section(
           'lang.label',
           choices(
             ...game.i18n.langs.map((id) =>
@@ -554,8 +558,8 @@ export class Hud {
   }
 
   _reset() {
-    this.game.objects.reset();
     this.game.gotchii.reset();
+    this.game.objects.reset();
   }
 
   async _look(name) {

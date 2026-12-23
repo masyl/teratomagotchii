@@ -11,6 +11,18 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: with the dither off, the room keeps its own; a thing that turns or comes nearer still changes its pixels, and Gotchii turning inside-out gains nothing; shadows on the table still shimmer; an edge can now fall between two of the room's pixels. It takes about twice as long to draw a frame (about 1 to 2 thousandths of a second on a Mac); nobody has tried it on a real phone, nor in Safari or Firefox. Checked in a desktop Chrome at desktop and phone sizes.
 
+## 2026-12-22 · Things find a free place
+
+- Nothing piles up any more. Put a thing down anywhere, also right on another one, and the hand brings it to the nearest free place on the table and lets go there.
+- The table has an invisible grid. Each thing, Gotchii, and what stands at the back of the desk (the lamp, the radio, the books, the pencils, the cactus) has its own squares, and no two share one.
+- A place where the thing would be hidden behind another one is passed over, and so is one outside the picture.
+- Clicking on a thing that yours has no use for (the bowl on Gotchii, the sponge on the towel) puts yours down beside it; before, nothing happened.
+- If there is no free place at all, the hand keeps the thing and shakes.
+- A saved game in which things lay on each other is sorted out when it loads. Reset › Gotchii moves aside what lies at his place.
+- The debug panel (H) has a new button, "Show the grid".
+
+Known rough edges: things lie straight now, in quarter turns with a slight lean, so the table looks tidier than before; on a phone there is little free table, so a thing often goes back to where it came from or to the one free spot; Gotchii's hair may hang over a neighbour; while they move, hands and held things still pass through what stands there. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
 ## 2026-12-22 · Footsteps in the house
 
 - Every 3 to 7 minutes somebody walks around the house, as if it were one of his parents: muffled steps come from far away, pass by behind the wall or stop near the door for a moment, and go away again. The floor creaks now and then.

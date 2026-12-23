@@ -15,6 +15,9 @@ import { skinTones } from './skinTones.js';
  */
 
 const GRAVITY = 400; // cm/s²
+/** How fast he goes to his place when he is let go beside it, 1/s, and how high over what stands between, cm. */
+const SLIDE = 14;
+const HOP = 12;
 /** How far a tool's tip reaches into the hair before it meets the skin, cm. */
 const HAIR_DEPTH = 0.9;
 /** Radius of the mouth zone, cm. */
@@ -22,7 +25,7 @@ const MOUTH_SIZE = 2.1;
 const STATES = Object.keys(CARE.rise);
 
 export function createGotchii(game) {
-  const { scenes, interactables, events, world } = game;
+  const { scenes, interactables, events, world, placement } = game;
   const rng = mulberry32(1974);
   const between = (lo, hi) => lerp(lo, hi, rng());
 
@@ -37,6 +40,7 @@ export function createGotchii(game) {
     Object.assign(tones, skinTones(shades));
     body.repaint();
   });
+  hair.mesh.name = 'hair';
   object.add(body.group, hair.mesh, face.group);
   world.add(object);
 
@@ -52,6 +56,8 @@ export function createGotchii(game) {
   let speed = 0;
   let resting = true;
   let falling = false; // let go and not down yet
+  let moved = false; // has left the place he had at the start
+  let hops = false; // something stands between him and his place
   const lastPosition = new THREE.Vector3();
   const velocity = new THREE.Vector3();
   const sway = new THREE.Vector3();
@@ -124,6 +130,9 @@ export function createGotchii(game) {
       if (!localRay.intersectSphere(ball, target)) localRay.closestPointToPoint(ball.center, target).setLength(RADIUS);
       return object.localToWorld(shape.deform(target));
     },
+    footprint: { half: [7.6, 7.6], round: true, middle: REST_HEIGHT },
+    /** Where he sits, or is on his way to (ARCHITECTURE §8.1). */
+    spot: null,
     grab: { hands: 'two', pose: { two: 'cup' }, width: 13, forceMode: 'both', depthBias: 0.8 },
     touch: { poke: true, stroke: true, press: true },
 
@@ -133,9 +142,12 @@ export function createGotchii(game) {
       startBlink(0, 0.12);
       startBlink(1, 0.2);
     },
-    onRelease() {
+    onRelease({ spot } = {}) {
       spread = 1;
       falling = true;
+      moved = true;
+      it.spot = spot ?? placement.find(it, object.position) ?? { x: 0, z: 0, yaw: 0, ...it.spot };
+      hops = placement.crosses(it, object.position, it.spot);
     },
     onHeld(hold) {
       spread = hold.spread;
@@ -261,7 +273,7 @@ export function createGotchii(game) {
     },
     /** Right side out, clean and back at his place (the hands let go first). */
     reset() {
-      if (held()) game.controls?.drop('all');
+      if (held()) game.controls?.drop('all', { force: true });
       gotchii.setCare({ ...Object.fromEntries(STATES.map((name) => [name, 0])), wet: 0 });
       // In the middle of turning inside-out he cannot turn back: he is right side out at once.
       if (!gotchii.flip(false) && flipped) {
@@ -272,6 +284,8 @@ export function createGotchii(game) {
       }
       spawn();
     },
+    /** Back at his place, as he is; what lies there makes room. */
+    goHome: () => spawn(),
     neglect(seconds) {
       age(seconds);
       dry(seconds);
@@ -299,15 +313,18 @@ export function createGotchii(game) {
   /** Held by two hands, falling, or sitting. */
   function move(dt) {
     const at = object.position;
-    const { bounds } = scenes.current;
+    let far = 0;
     if (!held()) {
-      at.x = clamp(at.x, bounds.minX + RADIUS, bounds.maxX - RADIUS);
-      at.z = clamp(at.z, bounds.minZ + RADIUS, bounds.maxZ - RADIUS);
+      at.x = damp(at.x, it.spot.x, SLIDE, dt);
+      at.z = damp(at.z, it.spot.z, SLIDE, dt);
+      far = Math.hypot(at.x - it.spot.x, at.z - it.spot.z);
+      if (far < 0.01) at.set(it.spot.x, at.y, it.spot.z);
       object.quaternion.slerp(upright, 1 - Math.exp(-7 * dt));
     }
     const support = scenes.current.supportAt(at.x, at.z);
     const rest = (support ?? 0) + REST_HEIGHT;
     if (held()) speed = 0;
+    else if (hops && far > 1) at.y = Math.max(at.y, damp(at.y, rest + HOP, 2 * SLIDE, dt)); // over it, not through it
     else if (at.y > rest + 1e-3) {
       speed += GRAVITY * dt;
       at.y -= speed * dt;
@@ -449,22 +466,24 @@ export function createGotchii(game) {
     object.updateMatrixWorld(true);
   }
 
-  function spawn() {
-    const [x, y, z] = scenes.current.spawns.gotchii;
-    object.position.set(x, y + REST_HEIGHT, z);
+  /** At rest at a place of the grid, now. Things that lie there make room. */
+  function sit(spot) {
+    it.spot = { x: spot.x, z: spot.z, yaw: 0 };
+    object.position.set(spot.x, (scenes.current.supportAt(spot.x, spot.z) ?? 0) + REST_HEIGHT, spot.z);
     object.quaternion.identity();
     lastPosition.copy(object.position);
     velocity.set(0, 0, 0);
     speed = 0;
     falling = false;
+    game.objects?.makeRoom?.();
   }
-  /** At rest on the table at (x, z), or as near as he can be. */
-  function sit(x, z) {
-    const { bounds, supportAt } = scenes.current;
-    const [inX, inZ] = [clamp(x, bounds.minX + RADIUS, bounds.maxX - RADIUS), clamp(z, bounds.minZ + RADIUS, bounds.maxZ - RADIUS)];
-    object.position.set(inX, (supportAt(inX, inZ) ?? 0) + REST_HEIGHT, inZ);
-    lastPosition.copy(object.position);
+  function spawn() {
+    const [x, , z] = scenes.current.spawns.gotchii;
+    moved = false;
+    sit(alone({ x, z }));
   }
+  /** The place nearest to `at` that no fixed prop has. */
+  const alone = (at) => placement.find(it, at, { only: () => false }) ?? at;
   events.on('scene', () => {
     if (!held()) spawn();
   });
@@ -472,10 +491,9 @@ export function createGotchii(game) {
   game.store.register('gotchii', {
     version: 1,
     save() {
-      const { x, z } = object.position;
-      const home = scenes.current.spawns.gotchii;
       // Never moved: his place may be another one on another screen.
-      const spot = Math.hypot(x - home[0], z - home[2]) < 0.01 ? null : [x, z];
+      const { x, z } = held() ? object.position : it.spot;
+      const spot = held() || moved ? [x, z] : null;
       return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot };
     },
     load(data) {
@@ -484,7 +502,9 @@ export function createGotchii(game) {
       gotchii.setCare({ ...states, wet: data.wet });
       flipped = !!data.flipped;
       settled = data.asleep ? CARE.insideOut.settle : 0;
-      if (data.spot) sit(...data.spot);
+      if (!data.spot) return spawn();
+      sit(alone({ x: data.spot[0], z: data.spot[1] }));
+      moved = true;
     },
   });
   gotchii.update(0);

@@ -84,7 +84,7 @@ try {
   for (const y of [1, 1, 1, 22, 22, 22]) {
     await fresh('right');
     await click('brush');
-    await move([0, y, -20]);
+    await move([14, y, -20]); // over free squares
     await heard();
     await listen();
     await h.page.keyboard.press('q');

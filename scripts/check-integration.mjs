@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
+import { installOverlap } from './lib/overlap.mjs';
 import { serveSite } from './lib/site.mjs';
 
 const failed = [];
@@ -29,8 +30,8 @@ const install = (game) => {
       for (const side of ['left', 'right']) game.controls.setSource(side, null);
       game.controls.setMode(mode);
       game.scenes.setLamp(true);
-      game.objects.reset();
       game.gotchii.reset();
+      game.objects.reset();
       game.debug.moveTo([4, 0, 12]);
       game.time.advance(2.6);
       game.gotchii.setCare({ hunger: 0, dirt: 0, tangle: 0, fatigue: 0, wet: 0, ...care });
@@ -1070,7 +1071,7 @@ async function suite(h, size, narrow) {
         game.handLook.setForearms(false);
         game.gotchii.flip(true);
         game.time.advance(3);
-        game.interactables.get('gotchii').object3D.position.set(3, 6, 1);
+        game.interactables.get('gotchii').onRelease({ spot: { x: 0, z: game.scenes.current.spawns.gotchii[2] - 3.8, yaw: 0 } });
         play.tap('sponge');
         play.tap('basin'); // wet, and still in the hand
         const towel = game.objects.get('towel');
@@ -1144,6 +1145,34 @@ async function suite(h, size, narrow) {
       game.handLook.setForearms(true);
       play.fresh('right');
     });
+  });
+
+  await check(`28 what is put down goes to free squares; nothing piles up${tag}`, async () => {
+    const click = async (target) => {
+      const { x, y } = await g((game, target) => (game.debug.screenOf(target)), target);
+      await h.page.mouse.move(x, y);
+      await g((game) => (game.time.advance(0.5), null));
+      await h.page.mouse.down();
+      await g((game) => (game.time.advance(0.1), null));
+      await h.page.mouse.up();
+      return g((game) => (game.time.advance(1), game.state().controls.holding));
+    };
+    await g(installOverlap);
+    await g(() => play.fresh('right'));
+    const went = {};
+    for (const [id, on] of [['spoon', 'towel'], ['towel', 'brush'], ['bowl', 'gotchii'], ['basin', 'bowl'], ['brush', 'basin'], ['sponge', 'spoon']]) {
+      assert.equal((await click(id)).right, id, `${id} taken`);
+      assert.deepEqual(await click(on), NONE, `${id} let go over ${on}`);
+      const s = await g((game, [id, on]) => {
+        const [a, b] = [id, on].map((id) => game.interactables.get(id).object3D.position);
+        return { faults: solid.faults(), apart: Math.round(Math.hypot(a.x - b.x, a.z - b.z)) };
+      }, [id, on]);
+      assert.deepEqual(s.faults, [], `${id} over ${on}`);
+      went[`${id}/${on}`] = s.apart;
+    }
+    await h.shot(`placement-play${narrow ? '-390x844' : ''}`);
+    await g(() => play.fresh('right'));
+    return went;
   });
 
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {
@@ -1362,7 +1391,9 @@ try {
         await p.game(install);
         await p.game((game) => {
           play.fresh('right', { hunger: 0.5, dirt: 0.8, wet: 0.4 });
-          game.interactables.get('brush').object3D.position.set(-8, 2, 14);
+          const brush = game.interactables.get('brush');
+          brush.onRelease({ spot: game.placement.find(brush, { x: 0, z: 8 }) });
+          game.time.advance(1);
           game.scenes.setLamp(false);
           play.tap('sponge');
           play.tap('basin'); // wet, and in the hand when the release comes

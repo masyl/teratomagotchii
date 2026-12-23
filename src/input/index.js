@@ -47,8 +47,11 @@ export function createControls(game) {
     holding: (side) => holds.of(side)?.it ?? null,
     /** What this hand would act on if the button went down now, or is acting on: an interactable or null. */
     target: (side) => grabs.targets[side],
-    drop(which) {
-      for (const hold of holds.all()) if (which === 'all' || hold.sides.includes(which)) grabs.release(hold);
+    /** Where what this hand holds would go if it were put down now: { it, x, z, yaw } or null. */
+    landing: (side) => grabs.landings[side],
+    /** Put down near where it is. Without room for it the hand keeps it; `force`: it lets go all the same (a reset, which lays it down). */
+    drop(which, { force = false } = {}) {
+      for (const hold of holds.all()) if (which === 'all' || hold.sides.includes(which)) grabs.release(hold, { force });
     },
     action() {
       for (const hold of drivenHolds()) grabs.act(hold);

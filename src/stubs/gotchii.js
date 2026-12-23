@@ -38,6 +38,7 @@ export function createGotchii(game) {
 
   const it = interactables.add({
     id: 'gotchii',
+    footprint: { half: [7.6, 7.6], round: true },
     kind: 'gotchii',
     nameKey: 'object.gotchii',
     object3D: object,
