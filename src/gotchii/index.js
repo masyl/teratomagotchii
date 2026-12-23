@@ -84,6 +84,10 @@ export function createGotchii(game) {
   const comfort = createComfort(game);
   const blink = [{ at: 2.4, t: -1 }, { at: 2.5, t: -1 }];
   let twitchAt = 9;
+  let shrugAt = 0;
+  let answerAt = Infinity;
+  let bobAt = 0;
+  const against = new THREE.Vector3(); // leaning on what sits beside him
   let gazeAt = 0.5;
   const goals = EYES.map(() => direction(0, 30));
 
@@ -319,6 +323,37 @@ export function createGotchii(game) {
       calm = clamp(calm + dt * 0.6 * amount);
       events.emit('felt', { how: 'warm' });
       if (comfort.hot > warmth.bearable) care.dirt = clamp(care.dirt + warmth.sweat * dt);
+    },
+    /** The rabbit sits beside him. */
+    get company() {
+      return !!comfort.company;
+    },
+    /** How much he minds the rabbit on his head, 0..1. */
+    get sulk() {
+      return comfort.sulk;
+    },
+    /** His eyes go to `point`, late and not exactly, for as long as this is called. */
+    watch(point) {
+      dirAt(point);
+      goals.forEach((goal, i) => goal.copy(dir).add(q.set(i ? 0.07 : -0.05, i ? -0.04 : 0.05, 0)).normalize());
+      gazeAt = Math.max(gazeAt, time + 0.4);
+    },
+    /** Something is wiggled at him, `strength` 0..1: he bobs after it. `tires`: fatigue per second. Not inside-out, nor under something. */
+    play({ point, strength, tires, dt, by }) {
+      if (comfort.hidden || flipped || turning()) return;
+      dirAt(point);
+      lean.set(dir.x, 0, dir.z).multiplyScalar(0.2 * strength);
+      if (time > bobAt) {
+        bobAt = time + between(0.3, 0.5);
+        shape.tall.v += 1.5 + 1.5 * strength;
+      }
+      gotchii.applyCare({ kind: 'play', amount: tires * strength * dt, tool: by });
+      for (const [state, rate] of Object.entries(CARE.comfort.rabbit.played)) gotchii.soothe({ state, amount: rate * strength * dt, by });
+      events.emit('felt', { how: 'play', strength });
+    },
+    /** He was spoken to: after a moment something in there answers. */
+    answer() {
+      if (!comfort.hidden && !flipped && !turning()) answerAt = time + 0.75;
     },
     /** Pressed down from above in this frame, `strength` 0..1; he springs back when it stops. `hard`: too long, too hard. */
     squash({ strength, hard = false, by, dt }) {
@@ -684,6 +719,22 @@ export function createGotchii(game) {
     pressedNow = false;
 
     comfort.update(dt, gotchii.soothe);
+    const { lean: onIt, shrugs } = CARE.comfort.rabbit;
+    against.lerp(comfort.company ? q.set(comfort.company.x, 0, comfort.company.z).multiplyScalar(onIt) : q.set(0, 0, 0), 1 - Math.exp(-1.8 * dt));
+    if (comfort.sulk < 0.5) shrugAt = time + 1.5;
+    else if (time > shrugAt) {
+      // He would have it off.
+      shrugAt = time + between(...shrugs);
+      shape.leanX.v += (rng() < 0.5 ? -1 : 1) * 1.3;
+      shape.tall.v -= 1.2;
+      events.emit('felt', { how: 'sulk' });
+    }
+    if (time > answerAt) {
+      answerAt = Infinity;
+      shape.tall.v += 1.8;
+      gasp = Math.max(gasp, 0.7);
+      events.emit('felt', { how: 'play', strength: 0.5 });
+    }
     const ease = Math.max(calm, comfort.settled);
     const still = gotchii.asleep ? 1 : 0;
     // Asleep and settled he breathes slower and deeper still.
@@ -700,10 +751,10 @@ export function createGotchii(game) {
     }
 
     const { goal } = shape;
-    goal.tall = 1 + (held() ? grab.droop : 0) - (flat ? CARE.reactions.squash.gentle * flat : press.flatten * pressing) + wave * (still ? 0.03 : 0.008);
+    goal.tall = 1 - 0.07 * comfort.sulk + (held() ? grab.droop : 0) - (flat ? CARE.reactions.squash.gentle * flat : press.flatten * pressing) + wave * (still ? 0.03 : 0.008);
     goal.wide = held() ? clamp((spread * it.grab.width) / (2 * RADIUS), grip.min, grip.max) : 1;
-    goal.leanX = clamp(-velocity.x * 0.006, -0.3, 0.3) + lean.x;
-    goal.leanZ = clamp(-velocity.z * 0.006, -0.3, 0.3) + lean.z;
+    goal.leanX = clamp(-velocity.x * 0.006, -0.3, 0.3) + lean.x + against.x;
+    goal.leanZ = clamp(-velocity.z * 0.006, -0.3, 0.3) + lean.z + against.z;
     swayGoal.multiplyScalar(Math.exp(-7 * dt)).clampLength(0, 1.6);
     p.set(shape.leanX.v * -0.35 + swayGoal.x, clamp(-velocity.y * 0.02, -1, 1.4), shape.leanZ.v * -0.35 + swayGoal.z);
     sway.lerp(p, 1 - Math.exp(-14 * dt));
@@ -716,6 +767,12 @@ export function createGotchii(game) {
   /** Now and then, late and not very exactly, the eyes get another place to drift to. */
   function lookSomewhere() {
     gazeAt = time + between(0.8, 3.4);
+    if (comfort.sulk > 0.4) {
+      // Anywhere but at you.
+      const side = rng() < 0.5 ? -1 : 1;
+      for (const goal of goals) direction(side * between(38, 60), between(-24, -8), goal);
+      return;
+    }
     const mood = rng();
     if (mood < 0.72) {
       const centre = gotchii.center(p);
@@ -759,7 +816,7 @@ export function createGotchii(game) {
     const slack = care.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));
     face.update(dt, {
       fatigue: care.fatigue, hunger: care.hunger,
-      lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), Math.max(calm, comfort.settled) * (i ? 0.36 : 0.3), dazzled * (i ? 0.75 : 0.5))),
+      lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), Math.max(calm, comfort.settled) * (i ? 0.36 : 0.3), comfort.sulk * (i ? 0.42 : 0.5), dazzled * (i ? 0.75 : 0.5))),
       wide: clamp(squeeze * 1.1 + pressing * 0.35),
       open: clamp(Math.max(slack, chew, gasp * 0.5, squeeze * 0.7, pressing * 0.4)),
       goals, skinTint: body.skinTint, time, visible: showSkin && comfort.veil < 0.6,

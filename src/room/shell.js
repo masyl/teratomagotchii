@@ -91,35 +91,8 @@ function floor() {
   return mesh;
 }
 
-/** What is seen through the panes: roofs under a dusk sky. It has its own light and gives none. */
-function outside() {
-  const map = pixelTexture({
-    size: [110, 84],
-    seed: 15,
-    draw(put, rng) {
-      ['#39456c', '#455279', '#566187', '#6d7094', '#8a7f9b', '#a98f9a', '#bf9c94'].forEach((tone, i) => put(0, i * 8, tone, 110, 84 - i * 8));
-      for (const [x, y, w] of [[12, 15, 20], [20, 17, 22], [64, 26, 26], [58, 28, 18]]) put(x, y, '#7f86a8', w, 1);
-      // Two rows of houses: a gable each, and a few windows with somebody behind them.
-      for (const [color, base, step] of [['#4a4966', 61, 19], ['#2c2b42', 70, 25]]) {
-        for (let x = -6; x < 110; x += step) {
-          const top = base - Math.floor(rng() * 7);
-          const half = Math.floor(step / 2);
-          for (let k = 0; k < half; k++) put(x + half - k, top - 6 + Math.floor(k / 1.6), color, 2 * k + 1, 1);
-          put(x, top, color, step, 84 - top);
-          put(x + 4, top - 7, color, 2, 6);
-          for (const at of [4, 11]) put(x + at, top + 5, rng() < 0.4 ? '#e2b266' : '#1f2035', 3, 4);
-        }
-      }
-      put(0, 80, '#1f2035', 110, 4);
-    },
-  });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(220, 168), new THREE.MeshBasicMaterial({ map }));
-  mesh.name = 'outside';
-  return mesh;
-}
-
 /** The window: a deep sill, two sashes, the curtains drawn aside. In the frame of its wall. */
-function windowPlace() {
+function windowPlace(outside) {
   const { x: [x0, x1], y: [y0, y1], deep } = WINDOW;
   const [w, h, x, y] = [x1 - x0, y1 - y0, (x0 + x1) / 2, (y0 + y1) / 2];
   const white = '#e2dbe2';
@@ -128,7 +101,7 @@ function windowPlace() {
   const at = -deep + 3;
   return group(
     'window',
-    place(outside(), [x, y - 6, -deep - 16]),
+    ...outside,
     // The sides of the opening.
     box([2, h, deep], reveal, { at: [x0 - 1, y, -deep / 2] }),
     box([2, h, deep], reveal, { at: [x1 + 1, y, -deep / 2] }),
@@ -165,7 +138,8 @@ function door() {
   );
 }
 
-export function buildShell() {
+/** `outside`: what is behind the panes and the lights that come from there, in the frame of the window's wall. */
+export function buildShell(outside) {
   const height = topY - floorY;
   const ceiling = panel([maxX - minX, maxZ - minZ], speckle('#6a6379', [['#5f586e', 30, 4, 2]], { size: [32, 32], seed: 3 }), {
     at: [(minX + maxX) / 2, topY, (minZ + maxZ) / 2],
@@ -178,7 +152,7 @@ export function buildShell() {
     floor(),
     ceiling,
     wall('desk', wallpaper('#8f8cb0', '#7b779d', '#b3abc9', 1), '#3f3a55'),
-    wall('window', wallpaper('#7f7ab0', '#6d689b', '#9f99c6', 2), '#3f3a55', { hole: WINDOW }, windowPlace()),
+    wall('window', wallpaper('#7f7ab0', '#6d689b', '#9f99c6', 2), '#3f3a55', { hole: WINDOW }, windowPlace(outside)),
     wall('door', wallpaper('#a08bab', '#8c7898', '#bda9c4', 3), '#443c57', { gap: [DOOR.x - half, DOOR.x + half] }, door()),
     wall('bed', wallpaper('#8a83ae', '#77709b', '#aba3c6', 4), '#3f3a55'),
     // Dark trim where the walls meet: they read apart.

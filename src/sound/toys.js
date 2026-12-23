@@ -146,7 +146,7 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
       },
     },
     'photo.grab': {
-      gain: 0.8,
+      gain: 1.9,
       build(v, t, { pitch }) {
         puff(v, t, 'pink', 0.6, 0.004, 0.04, { from: 2400 * pitch, to: 1500 * pitch, Q: 1 });
         ping(v, t + 0.02, 640 * pitch, 0.07, 0.04);

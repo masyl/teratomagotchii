@@ -13,6 +13,30 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The game keeps twelve photos. Then the camera only clicks until you throw one away: "Throw it away", pressed twice. No reset throws them away, and neither does a reload.
 
 Known rough edges: he is hidden behind the photo while it stands in the camera; on a phone there is little room, so a photo may end up beside the bowl, half out of the picture (it can still be picked up); with everything on the desk of a phone a photo waits out of sight until there is room; some pictures can make the game stop for about a fifth of a second. The photos cannot be stuck on the mirror yet: it does not exist. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
+## 2026-12-23 · Plush rabbit
+
+- An old plush rabbit with one ear, for the bed to come. Try it on the desk with `?spawn=rabbit`, or with "Objects to try" in the debug panel (H). It goes in one hand.
+- Put it down beside Gotchii: he leans on it and calms down.
+- Move it to and fro in front of him: his eyes follow it and he bobs after it. That is play, and it tires him a little.
+- "Make it talk" squeezes its worn squeaker. Near him, he answers.
+- Click him with the rabbit in the hand and it sits on his head. He sulks, and shrugs now and then. Take it off again and it passes.
+
+Known rough edges: mood does not exist in the game yet, so company and sulking are only seen. On a phone the rabbit in the hand hides much of his face. It shares his head with the towel and the blanket: one at a time. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+## 2026-12-23 · The date in the debug panel
+
+- The debug panel (H) has a new section, "Game clock": the game's date, the time of day, and whether it is your device's time or another one.
+
+Known rough edges: the date is only shown there, and only the time can be changed by a player, until the wall calendar is built. Checked in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
+
+## 2026-12-23 · Daylight
+
+- The game has a clock now. It starts at your own date and time and runs like yours. The bar shows it with the name of the moment: "Dawn · 6:10 AM", in French "Aube · 6 h 10".
+- Press it to jump to dawn, morning, noon, afternoon, dusk, evening or night, or back to your device's time. The game remembers the time you set; "Reset › Scene" goes back to your device's.
+- Light comes in through the bedroom window and follows the hour: pink at dawn, white at noon, golden in the afternoon, orange at dusk. The sun draws the panes on the desk, on Gotchii and on the walls, and they move through the day.
+- The view outside changes with it: blue sky, sunset, stars, windows that light up in the evening.
+- At night the room has only its own lights, as before.
+
+Known rough edges: from the desk you see the light, but the window itself only in the look to the left, which is still in the debug panel (H). Nothing holds back the sun once it is in: it also shines on the floor under the desk and behind things. In the close-up of the radio the light is always the same. The hands get lighter by day, but the patches of sun do not fall on them. Days have the same length all year, and it never looks rainy outside. On a phone the clock takes a third row at the top. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. Nothing changed for the sound.
 ## 2026-12-23 · Blushing cheeks
 
 - When the hot-water bottle warms Gotchii, patches now grow on his cheeks. The pink alone could hardly be seen with Toma's eyes, the view the game starts in.

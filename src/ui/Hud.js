@@ -53,7 +53,7 @@ export class Hud {
     addEventListener('keydown', () => document.activeElement?.type === 'color' && document.activeElement.blur(), true);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('keydown', (e) => this._key(e));
-    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'renderer', 'forearms', 'sound', 'radio', 'skin']) game.events.on(name, () => this.refresh());
+    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'renderer', 'forearms', 'sound', 'radio', 'skin', 'clock']) game.events.on(name, () => this.refresh());
     game.events.on('update', () => ((this.updating = true), this.refresh()));
     this.setDebug(game.settings.get('hud'));
   }
@@ -64,7 +64,7 @@ export class Hud {
     this.refresh();
   }
 
-  /** Open the popover 'sound', 'skin', 'render' or 'reset', or null: one at a time. */
+  /** Open the popover 'time', 'sound', 'skin', 'render' or 'reset', or null: one at a time. */
   setMenu(id) {
     this.menu = id;
     this.refresh();
@@ -222,7 +222,7 @@ export class Hud {
       'div.bar',
       {},
       el('div.hands', {}, modes, lock),
-      el('div.tools', {}, el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), this._render(), this._resets())),
+      el('div.tools', {}, el('div.group.time', {}, this._time()), el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), this._render(), this._resets())),
     );
   }
 
@@ -245,6 +245,39 @@ export class Hud {
       off.toggleAttribute('hidden', yes);
     });
     return [on, off];
+  }
+
+  /** "6:10 AM" or "6 h 10", after the language. */
+  _clockTime(hours, minutes) {
+    const h = this._t('time.hours') === '12' ? hours % 12 || 12 : hours;
+    return this._t(hours < 12 ? 'time.am' : 'time.pm', { h, mm: String(minutes).padStart(2, '0') });
+  }
+
+  /** "Dawn · 6:10 AM". */
+  _timeNow() {
+    const { clock } = this.game;
+    const now = clock.now();
+    return this._t('time.now', { period: this._t(`time.${clock.period()}`), time: this._clockTime(now.getHours(), now.getMinutes()) });
+  }
+
+  /** The period with the clock time; its menu jumps to a period, or back to the device's time. */
+  _time() {
+    const { clock } = this.game;
+    const says = () => this._timeNow();
+    const isDark = () => ['night', 'evening'].includes(clock.period());
+    const jumps = clock.periods.map(({ id, at }) =>
+      this._button(
+        `time-${id}`,
+        { text: () => this._t(`time.${id}`), pressed: () => clock.period() === id, onClick: () => clock.setTime(...at) },
+        this._text('span.at', () => this._clockTime(...at)),
+      ),
+    );
+    return this._popover(
+      'time',
+      { name: () => this._pair('time.label', says()), children: [...this._eitherIcon(isDark, 'moon', 'sun'), this._text('span.label', says)] },
+      this._text('h2', () => this._pair('time.label', says())),
+      el('div.periods', {}, ...jumps, this._button('time-device', { text: () => this._t('time.device'), pressed: () => clock.isDevice, onClick: () => clock.reset() })),
+    );
   }
 
   _forearms() {
@@ -531,6 +564,16 @@ export class Hud {
           choices(this._button('grid', { text: t('debug.grid'), pressed: () => game.grid.on, onClick: () => game.grid.set(!game.grid.on) })),
         ),
         this._toTry(section),
+        section(
+          'debug.clock',
+          el(
+            'p.clock',
+            { 'data-ui': 'clock' },
+            this._text('span', () => game.clock.now().toLocaleDateString(game.i18n.lang, { dateStyle: 'full' })),
+            this._text('span', () => this._timeNow()),
+            this._text('span', () => this._t(game.clock.isDevice ? 'time.device' : 'debug.clock.set')),
+          ),
+        ),
         section(
           'lang.label',
           choices(

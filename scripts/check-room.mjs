@@ -200,7 +200,7 @@ for (const size of [[1280, 800], [390, 844]]) {
           try { room.lights.get('sun'); } catch { unknown = true; }
           return { ...out, log, unknown, names: room.lights.names };
         });
-        assert.deepEqual(s.names, ['bulb', 'lamp']);
+        assert.deepEqual(s.names, ['bulb', 'lamp', 'daylight']);
         assert.deepEqual(s.again, s.both);
         for (const v of [s.both, s.lampOnly, s.none, s.bulbOnly]) assert.deepEqual([v.lights, v.lamp], [v.state, v.lights.lamp]);
         assert(s.both.pool > s.bulbOnly.pool + 25 && s.lampOnly.pool > s.none.pool + 25, JSON.stringify(s));
@@ -227,14 +227,14 @@ for (const size of [[1280, 800], [390, 844]]) {
           out.reset = room.lights.state();
           return out;
         });
-        assert.deepEqual(s, { changed: 0, rooms: 1, things: 0, lights: { bulb: false, lamp: false }, reset: { bulb: true, lamp: true } });
+        assert.deepEqual(s, { changed: 0, rooms: 1, things: 0, lights: { bulb: false, lamp: false, daylight: true }, reset: { bulb: true, lamp: true, daylight: true } });
       });
 
       await check(say('another place: the room moves so that it becomes the origin, spots and lights with it'), async () => {
         const s = await g((game) => {
           const { room } = game;
           const at = (o) => o.getWorldPosition(new r.V()).toArray().map((v) => Math.round(v * 10) / 10);
-          const bulb = room.group.getObjectsByProperty('isPointLight', true)[0];
+          const bulb = room.group.getObjectByName('bulb-light');
           room.seat({ position: [-80, -22, 200], yaw: 0 });
           const flat = [at(room.spot('calendar').group), at(bulb)];
           room.seat({ position: [95, 28, -20], yaw: -90 });
@@ -251,14 +251,14 @@ for (const size of [[1280, 800], [390, 844]]) {
           await h.page.goto(`${url.origin}/?paused=1&footsteps=0&mode=right&vision=full${query}`);
           await h.page.waitForFunction(() => window.__game?.ready);
           await g((game) => game.ready.then(() => null));
-          return g((game) => [game.room.lights.state(), game.room.group.getObjectsByProperty('isPointLight', true)[0].intensity > 0]);
+          return g((game) => [game.room.lights.state(), game.room.group.getObjectByName('bulb-light').intensity > 0]);
         };
         await g((game) => game.room.lights.set('bulb', false));
-        assert.deepEqual(await open(''), [{ bulb: false, lamp: true }, false]);
-        assert.deepEqual(await open('&bulb=1&lamp=0'), [{ bulb: true, lamp: false }, true]);
+        assert.deepEqual(await open(''), [{ bulb: false, lamp: true, daylight: true }, false]);
+        assert.deepEqual(await open('&bulb=1&lamp=0'), [{ bulb: true, lamp: false, daylight: true }, true]);
         await open('');
         await g((game) => (game.reset.scene(), null));
-        assert.deepEqual(await open(''), [{ bulb: true, lamp: true }, true]);
+        assert.deepEqual(await open(''), [{ bulb: true, lamp: true, daylight: true }, true]);
         await g(install);
       });
     }
