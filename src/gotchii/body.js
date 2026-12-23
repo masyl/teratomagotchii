@@ -73,6 +73,7 @@ function createBag({ shape, lining, map }) {
   geometry.setAttribute('position', position);
   geometry.setAttribute('color', color);
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geometry.userData.cmPerRepeat = TILE; // for src/stable
   const material = worldMaterial({ map });
   material.vertexColors = true;
   const mesh = new THREE.Mesh(geometry, material);

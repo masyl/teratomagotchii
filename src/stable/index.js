@@ -3,6 +3,8 @@ import { HANDS_LAYER, WORLD_LAYER } from '../render/layers.js';
 import { COMPOSITE_VERTEX } from '../render/compositeShader.js';
 import { Grid, tileSize } from './grids.js';
 import { assembleStable } from './shader.js';
+import { armDither, dressHand } from './handTexels.js';
+import { createTexelMaterials, dressSoft, dressThing } from './texels.js';
 
 /**
  * The stable renderer (ARCHITECTURE §15), a second way for the pipeline to draw the same scene: the care
@@ -17,16 +19,35 @@ const SEAT = 0.4;
 /** Debug tints by grid. */
 const TINTS = ['#ff5252', '#ffb13d', '#e8ff4a', '#4dff7c', '#3dd8ff', '#5c7bff', '#c86bff', '#ff6bd0', '#ffffff', '#ff8f6b', '#6bffd9'];
 
+/** Sizes of a texel, in game pixels at the table. */
+const TEXEL_SIZES = [1, 1.5, 2, 3];
+/** cm from the camera to the middle of the table: a texel's size in cm is set there, once for all. */
+const TABLE = 55;
+
 const nearest = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, colorSpace: THREE.NoColorSpace };
 
 function readOptions(search = location.search) {
   const q = new URLSearchParams(search);
-  const grids = q.has('grids') ? q.get('grids').split(',') : ['objects', 'hands'];
+  const list = (name, otherwise) => (q.has(name) ? q.get(name).split(',') : otherwise);
+  const grids = list('grids', ['objects', 'hands', 'gotchii']);
+  const texels = list('texels', []);
   return {
     /** Each care object on its own grid. */
     objects: grids.includes('objects'),
     /** Each hand on its own grid, and what it holds on the hand's. */
     hands: grids.includes('hands'),
+    /** Gotchii on his own grid; in two hands, on theirs. */
+    gotchii: grids.includes('gotchii'),
+    /** The objects shaded per texel of their surface (texels.js). */
+    texelObjects: texels.includes('objects'),
+    /** The hands lit per texel (handTexels.js). */
+    texelHands: texels.includes('hands'),
+    /** Gotchii shaded per texel of his skin. */
+    texelGotchii: texels.includes('gotchii'),
+    /** The look's dither and grain on what has a grid or texels of its own; off: hard bands (ARCHITECTURE §15.2). */
+    dither: q.get('dither') !== '0',
+    /** The light of what has a grid of its own is not rounded to 8 bits before it is cut into tones. */
+    fine: q.get('fine') !== '0',
     /** Hold the view of a grid while its anchor stays in a cell (grids.js). */
     hold: q.get('hold') === '1',
     /** Debug: tint every grid. */
@@ -39,13 +60,22 @@ export function withStableRenderer(pipeline, game) {
   const classic = { render: pipeline.render.bind(pipeline), resize: pipeline.resize.bind(pipeline), compile: pipeline.compile.bind(pipeline) };
   const wanted = game.settings.get('renderer');
   const options = readOptions();
+  const askedSize = Number(new URLSearchParams(location.search).get('texel'));
+  let texelSize = askedSize >= 0.5 && askedSize <= 8 ? askedSize : 2;
   let chunks;
   let parts = null; // targets, scenes, uniforms: made when the renderer is first used
+
+  /**
+   * thing's id → (target) => its anchor, for what does not hang on its origin. Gotchii: the middle of his body
+   * as it is squashed now, which moves least against his skin.
+   */
+  const anchors = { gotchii: (target) => game.gotchii.center(target) };
 
   pipeline.rendererId = RENDERERS.includes(wanted) ? wanted : 'classic';
   pipeline.renderers = RENDERERS;
   pipeline.stable = {
     options,
+    anchors,
     /** Set one option; the next frame shows it. */
     set(name, on) {
       if (!(name in options)) return;
@@ -53,14 +83,24 @@ export function withStableRenderer(pipeline, game) {
       for (const grid of parts?.grids.values() ?? []) grid.reset();
       game.events.emit('renderer', { id: pipeline.rendererId });
     },
+    texelSizes: TEXEL_SIZES,
+    /** Game pixels per texel, at the table (about 0.5 to 8). */
+    get texelSize() {
+      return texelSize;
+    },
+    set texelSize(size) {
+      texelSize = size;
+      game.events.emit('renderer', { id: pipeline.rendererId });
+    },
     /** The grid each thing is on now: { sponge: 'sponge', left: 'left', … }, and where they are. For checks. */
     state: () => ({
       on: { ...(parts?.on ?? {}) },
-      grids: Object.fromEntries([...(parts?.grids ?? [])].map(([key, g]) => [key, { shift: g.shift.toArray(), held: { ...g.held } }])),
+      grids: Object.fromEntries([...(parts?.grids ?? [])].map(([key, g]) => [key, { shift: g.shift.toArray(), shown: g.shown.toArray(), held: { ...g.held } }])),
     }),
   };
 
-  const things = () => game.interactables.list().filter((it) => it.kind === 'object');
+  const things = () => game.interactables.list().filter((it) => it.kind === 'object' || it.kind === 'gotchii');
+  const groupOf = (it) => (it.kind === 'gotchii' ? 'gotchii' : 'objects');
 
   /** A scene that draws some nodes of the world without moving them out of it. */
   function view(...children) {
@@ -71,7 +111,7 @@ export function withStableRenderer(pipeline, game) {
   }
 
   /** The forearm's fade at the edge of the screen, told where the screen is in a tile. */
-  function armMaterial(material) {
+  function armMaterial(material, uTexelDither) {
     const edge = '1.0 - abs(vClip.xy / vClip.w)';
     if (!material.fragmentShader?.includes(edge)) return { material, uScreen: null };
     const uScreen = { value: new THREE.Vector4(1, 1, 0, 0) };
@@ -79,13 +119,13 @@ export function withStableRenderer(pipeline, game) {
       name: 'forearm-stable',
       glslVersion: material.glslVersion,
       vertexShader: material.vertexShader,
-      fragmentShader: material.fragmentShader
+      fragmentShader: armDither(material.fragmentShader)
         .replace('void main() {', 'uniform vec4 uScreen;\nvoid main() {')
         .replace(edge, '1.0 - abs(vClip.xy / vClip.w * uScreen.xy + uScreen.zw)'),
       defines: { ...material.defines },
       blending: material.blending,
     });
-    own.uniforms = { ...material.uniforms, uScreen }; // the same uniform objects as the classic one
+    own.uniforms = { ...material.uniforms, uScreen, uTexelDither }; // the same uniform objects as the classic one
     return { material: own, uScreen };
   }
 
@@ -94,7 +134,7 @@ export function withStableRenderer(pipeline, game) {
     const count = Math.max(1, list.length);
     const all = count + 2;
     const array = (of) => ({ value: Array.from({ length: all }, of) });
-    const tiles = new THREE.WebGLRenderTarget(1, 1, { ...nearest, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(1, 1) });
+    const tiles = new THREE.WebGLRenderTarget(1, 1, { ...nearest, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1) });
     const handTiles = new THREE.WebGLRenderTarget(1, 1, { ...nearest, type: THREE.HalfFloatType });
     tiles.scissorTest = handTiles.scissorTest = true;
     const uniforms = {
@@ -113,8 +153,14 @@ export function withStableRenderer(pipeline, game) {
       uGridTint: array(() => new THREE.Color()),
       uGridShow: { value: 0 },
       uSeat: { value: SEAT },
+      uHandPixelDither: { value: 1 },
+      uThingDither: { value: 1 },
     };
+    const handDither = { value: 0 };
+    const uFine = (uniforms.uFine = { value: 0 });
     const { fragmentShader, uniforms: own } = assembleStable(chunks, count);
+    const texel = { uTexel: { value: 1 }, uFine, uSceneDither: { value: 0 }, uSceneGrain: { value: 0 }, uTime: pipeline._uniforms.uTime };
+    const materials = createTexelMaterials(chunks, texel);
     const quad = new THREE.Mesh(
       pipeline._quad.geometry,
       new THREE.ShaderMaterial({
@@ -141,12 +187,17 @@ export function withStableRenderer(pipeline, game) {
       screen,
       grids: new Map(),
       on: {},
+      texel,
+      materials,
+      handDither,
+      handDresses: null, // made when first worn
+      dresses: new Map(), // thing's id → its texel dress, made when first worn
       objectScenes: list.map((it) => view(it.object3D)),
       handScenes: HANDS.map((side) => view(game.hands[side].mirror, game.hands[side].forearm.object)),
       bothHands: view(...HANDS.flatMap((side) => [game.hands[side].mirror, game.hands[side].forearm.object])),
       arms: HANDS.map((side) => {
         const arm = game.hands[side].forearm.object;
-        return { arm, classic: arm.material, ...armMaterial(arm.material) };
+        return { arm, classic: arm.material, ...armMaterial(arm.material, handDither) };
       }),
     };
   }
@@ -157,6 +208,9 @@ export function withStableRenderer(pipeline, game) {
     parts.tiles.dispose();
     parts.handTiles.dispose();
     parts.quad.material.dispose();
+    for (const dress of parts.dresses.values()) dress.dispose();
+    for (const dress of parts.handDresses ?? []) dress.dispose();
+    parts.materials.dispose();
     for (const { material, uScreen } of parts.arms) if (uScreen) material.dispose();
     parts = null;
   }
@@ -196,7 +250,7 @@ export function withStableRenderer(pipeline, game) {
   function objectGrid(it) {
     // What a hand holds is drawn on the hand's grid: the fingers and the thing meet pixel to pixel.
     if (options.hands && it.heldBy.length) return handGrid(it.heldBy[0]);
-    return [it.id, it.object3D.getWorldPosition(_a)];
+    return [it.id, (anchors[it.id] ?? ((target) => it.object3D.getWorldPosition(target)))(_a)];
   }
 
   /** The grid of this frame, placed once. */
@@ -251,6 +305,11 @@ export function withStableRenderer(pipeline, game) {
     u.uGridTint.value[index].copy(tintOf(grid.key));
   }
 
+  function dressOf(it) {
+    if (!parts.dresses.has(it.id)) parts.dresses.set(it.id, (it.kind === 'gotchii' ? dressSoft : dressThing)(it.object3D, parts.materials));
+    return parts.dresses.get(it.id);
+  }
+
   const tints = new Map();
   function tintOf(key) {
     if (!tints.has(key)) tints.set(key, new THREE.Color(TINTS[tints.size % TINTS.length]).convertLinearToSRGB());
@@ -265,14 +324,20 @@ export function withStableRenderer(pipeline, game) {
     const { uniforms: u, list } = parts;
     const layers = camera.layers.mask;
     const placed = new Set();
-    const objects = options.objects ? list.filter((it) => it.object3D.visible) : [];
+    const objects = list.filter((it) => options[groupOf(it)] && it.object3D.visible);
     const lights = [];
     world.traverseVisible((node) => node.isLight && lights.push(node));
     u.uGridOn.value.fill(0);
     u.uTileSize.value.set(...parts.tile);
     u.uHandTileSize.value.set(...parts.tile);
+    u.uFine.value = options.fine ? 1 : 0;
+    u.uThingDither.value = options.dither ? 1 : 0;
     u.uGridShow.value = options.tint ? 0.45 : 0;
     parts.on = {};
+    const { css } = parts.view;
+    parts.texel.uTexel.value = (texelSize * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * TABLE * pipeline.pixel.size) / css[1];
+    for (const name of ['uSceneDither', 'uSceneGrain']) parts.texel[name].value = options.dither ? (chunks.scene.uniforms[name]?.value ?? 0) : 0;
+    pipeline._uniforms.uTime.value = pipeline.time.now;
 
     // The room, Gotchii and what has no grid of its own: as in the classic renderer.
     for (const it of objects) it.object3D.visible = false;
@@ -288,12 +353,23 @@ export function withStableRenderer(pipeline, game) {
       const grid = gridOf(objectGrid(it), placed);
       const scene = parts.objectScenes[i];
       scene.children = [...lights, it.object3D];
+      const dress = options[it.kind === 'gotchii' ? 'texelGotchii' : 'texelObjects'] ? dressOf(it) : null;
+      dress?.wear();
       drawTile(scene, parts.tiles, i, [i % parts.columns, Math.floor(i / parts.columns)], grid, WORLD_LAYER, lights);
+      dress?.off();
       parts.on[it.id] = grid.key;
     }
 
     renderer.setClearColor(0x000000, 0);
     // On the screen's grid both hands share a tile, as they share the classic target.
+    const lit = options.texelHands ? (parts.handDresses ??= HANDS.map((side) => dressHand(game.hands[side], parts.handDither))) : [];
+    for (const dress of lit) {
+      dress.fit(parts.texel.uTexel.value);
+      dress.wear();
+    }
+    // With texels the bands of the hands are not dithered per pixel in the composite.
+    u.uHandPixelDither.value = options.dither && !options.texelHands ? 1 : 0;
+    parts.handDither.value = options.texelHands && options.dither ? (chunks.hand.uniforms.uHandTones?.value.z ?? 0) : 0;
     const shown = options.hands ? parts.handScenes : [parts.bothHands];
     shown.forEach((scene, i) => {
       const grid = gridOf(handGrid(HANDS[i]), placed);
@@ -308,9 +384,10 @@ export function withStableRenderer(pipeline, game) {
       parts.on[options.hands ? HANDS[i] : 'hands'] = grid.key;
     });
 
+    for (const dress of lit) dress.off();
+
     pipeline._uniforms.uNear.value = camera.near;
     pipeline._uniforms.uFar.value = camera.far;
-    pipeline._uniforms.uTime.value = pipeline.time.now;
     renderer.setRenderTarget(null);
     renderer.render(parts.screen, pipeline._screenCamera);
   }

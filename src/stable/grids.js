@@ -35,6 +35,8 @@ export class Grid {
     this.camera = new THREE.PerspectiveCamera();
     /** CSS px from the bottom left: where the anchor shows. */
     this.shift = new THREE.Vector2();
+    /** The same before it is rounded to the CSS px. */
+    this.shown = new THREE.Vector2();
     /** CSS px per pixel. */
     this.pitch = new THREE.Vector2();
     /** The anchor's pixel in a tile: a multiple of PHASE. */
@@ -64,6 +66,7 @@ export class Grid {
     if (!anchor || _true.copy(anchor).applyMatrix4(camera.matrixWorldInverse).z > -camera.near) {
       this.reset();
       this.shift.set(0, 0);
+      this.shown.set(0, 0);
       this.pitch.set(w / res[0], h / res[1]);
       this.anchorPx.set(0, 0);
       this.farther = 0;
@@ -91,6 +94,7 @@ export class Grid {
     _view.set(((px * size * 2) / w - 1) * right * heldDepth, ((py * size * 2) / h - 1) * top * heldDepth, -heldDepth);
     own.position.add(_true.sub(_view).applyQuaternion(own.quaternion));
     this.farther = depth - heldDepth;
+    this.shown.set(x, y);
     this.shift.set(Math.round(x), Math.round(y));
     this.pitch.set(size, size);
     // The first pixel of the tile, on the held screen: at least MARGIN outside, PHASE in step with the anchor.

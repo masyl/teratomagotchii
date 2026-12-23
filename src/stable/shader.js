@@ -21,6 +21,9 @@ uniform float uGridFarther[GRIDS]; // cm from the held view's depths to the true
 uniform float uGridOn[GRIDS];
 uniform vec3 uGridTint[GRIDS];
 uniform float uGridShow;           // debug: strength of the tint
+uniform float uThingDither;        // 0: no dither nor grain on the things' own pixels
+uniform float uFine;               // 1: the light as it was worked out; 0: rounded to 8 bits, as in the classic renderer
+uniform float uHandPixelDither;    // 1: the hands' bands are dithered here; 0: they come done (handTexels.js)
 uniform float uSeat;               // cm a thing is drawn nearer than it is, against the room it lies in
 
 const float NOTHING = 1e6;
@@ -128,9 +131,13 @@ void main() {
     c = sceneLook(toDisplay(texelFetch(tScene, ivec2(px), 0).rgb), px, depth);
   } else {
     gridNow = object;
+    ditherNow = uThingDither;
     vec2 px = gridPixel(object, at);
-    c = toDisplay(texelFetch(tTiles, gridTexel(object, px, uTileSize), 0).rgb);
-    c = gridDebug(sceneLook(c, px, depth - uGridFarther[object]), object, px); // the held distance: its tones hold too
+    vec4 own = texelFetch(tTiles, gridTexel(object, px, uTileSize), 0);
+    // Texel shading has already toned it, on its surface (alpha 0). Else here, on its grid, at the held distance.
+    if (own.a > 0.5 && uFine < 0.5) own.rgb = floor(own.rgb * 255.0 + 0.5) / 255.0;
+    c = own.a < 0.5 ? own.rgb : sceneLook(toDisplay(own.rgb), px, depth - uGridFarther[object]);
+    c = gridDebug(c, object, px);
   }
 
   // Each hand over that on its own grid; where both show, the nearer one.
@@ -184,5 +191,12 @@ export function assembleStable(chunks, objects) {
   source = swap(source, 'vec4 handTexel(vec2 px) {', HAND_TEXEL);
   source = swap(source, 'float sceneDepthAt(vec2 px) {', SCENE_DEPTH_AT);
   source = swap(source, 'void main() {', MAIN);
+  // The scene look's dither and grain can be off on a thing and on in the room.
+  const look = source.indexOf('vec3 sceneLook(');
+  const end = source.indexOf('\n}', look);
+  source = `${source.slice(0, look)}float ditherNow = 1.0;\n${source.slice(look, end).replace(/\buScene(Dither|Grain)\b/g, '(uScene$1 * ditherNow)')}${source.slice(end)}`;
+  const dither = '* uHandTones.z;';
+  if (!source.includes(dither)) throw new Error(`stable composite: the hand look has no "${dither}"`);
+  source = source.replace(dither, '* uHandTones.z * uHandPixelDither;');
   return { fragmentShader: source, uniforms };
 }

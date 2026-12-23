@@ -685,7 +685,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/render/Pipeline.js`, `compositeShader.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
-| `src/stable/**`, `scripts/check-stable.mjs` | stable | the stable renderer and its switch §15 (`index.js` targets, passes and options, `grids.js` anchors and the held view, `shader.js` composite, `controls.js` button, key and panel) |
+| `src/stable/**`, `scripts/check-stable.mjs`, `scripts/lib/stableLab.mjs` | stable | the stable renderer and its switch §15 (`index.js` targets, passes and options, `grids.js` anchors and the held view, `shader.js` composite, `texels.js` and `handTexels.js` texel shading, `controls.js` button, key and panel) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
 | `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844 |
@@ -758,8 +758,8 @@ research notes and the headless scripts tied to all of these.
 ## 15. The stable renderer (prototype: `src/stable/`)
 
 A second way to draw the same scene, chosen at run time, to try to remove the "screen effect" of a moving
-thing: its pixels crawling because it slides under the screen's grid. Here each care object and each hand
-has a **pixel grid of its own, anchored to it**, which moves with it by CSS pixels. The room, Gotchii, the
+thing: its pixels crawling because it slides under the screen's grid. Here each care object, each hand and Gotchii
+has a **pixel grid of its own, anchored to it**, which moves with it by CSS pixels. The room, the
 drops and the contact shadows stay on the screen's grid, as in the classic renderer.
 
 **The switch.** Setting `renderer` = `'classic'` (default) or `'stable'` (persists), URL `renderer=stable`, the
@@ -773,8 +773,13 @@ the first use.
 
 | Option | URL | What |
 | --- | --- | --- |
-| `objects` | `grids=objects,hands` (any of them, or `none`; default both) | each care object on its own grid |
+| `objects` | `grids=objects,hands,gotchii` (any of them, or `none`; default all) | each care object on its own grid |
 | `hands` | same | each hand and its forearm on its own grid; what a hand holds takes the hand's |
+| `gotchii` | same | Gotchii on his own grid; in two hands, on theirs |
+| `fine` | `fine=0` (default on) | the light of a thing with its own grid is not rounded to 8 bits before the look cuts it into tones |
+| `dither` | `dither=0` (default on) | the look's dither and grain on what has a grid or texels of its own; off: hard bands. The room keeps its own |
+| `texelObjects`, `texelHands`, `texelGotchii` | `texels=objects,hands,gotchii` (default none) | texel-space shading, §15.2 |
+| `texelSize` | `texel=1` … (0.5 to 8, default 2; the panel offers 1, 1.5, 2, 3) | game pixels per texel at the table |
 | `hold` | `hold=1` (default off) | the held view, below |
 | `tint` | `tint=1` | debug: every grid in its own tint, with a chequer of its pixels |
 
@@ -793,8 +798,8 @@ the first use.
 **Anchors.** An object: its origin. A hand: `palm_center`, the middle of its picture and the point holds hang
 on, so a turn of the hand slides its pixels least. A held object: its hand's grid (same camera, same
 pixels: fingers and object meet pixel to pixel). A two-hand hold: both hands and the thing share one grid,
-anchored halfway between the palms; it costs some crawl in the hands while they squeeze. Gotchii in two hands: the hands
-share that grid, he stays on the screen's.
+anchored halfway between the palms; it costs some crawl in the hands while they squeeze. Gotchii: the middle of his
+body as it is squashed now (`gotchii.center`, §15.3); in two hands, the hands' grid. `pipeline.stable.anchors[id]` overrides an anchor.
 
 **The perspective left over.** In perspective a thing that slides sideways also shows another side of itself, so
 its picture still changes a little, once per pixel of travel (ProPixelizer's documentation says the same: creep is only fully
@@ -811,44 +816,113 @@ within 1.5 cm) the comparison is made at the middle of the pixel in front, so pi
 an edge it is made per CSS px, so the thing in front cuts the one behind along its own pixels. Objects are drawn 0.4 cm nearer
 against the room (`SEAT`), or their feet would fight with the table.
 
-**Measured** (`bun scripts/check-stable.mjs`, 1280×800, 3 px): the part of a thing's pixels that changes from one
+### 15.1 Measured: grids
+
+`bun scripts/check-stable.mjs` (add `--texels` for the full tables of §15.2, several minutes; `--shots` for the pictures only), 1280×800, 3 px, with the
+defaults (light not rounded, dither on, no texels): the part of a thing's pixels that changes from one
 frame to the next once its displacement is taken out; "still" = frames without a single changed pixel. The first rows move an eighth of a
 pixel per frame over 12 pixels, so eight frames per pixel of travel; approach is 12 cm, turning 30°, in 96 frames.
 
 | Motion | Classic | Stable | Stable, still | Stable, worst frame |
 | --- | --- | --- | --- | --- |
-| sponge / spoon / bowl / brush, sideways | 3.1 / 4.8 / 3.1 / 3.9 % | 0.37 / 0.67 / 0.55 / 0.37 % | 88 % | 3.5 to 6.4 % |
-| basin, sideways | 1.7 % | 0.50 % | 88 % | 4.5 % |
-| towel, sideways | 2.9 % | 1.8 % | 88 % | 16 % |
-| sponge, sideways, at 2 / 4 / 6 / 9 px | 2.0 / 4.0 / 5.8 / 8.7 % | 0.25 / 0.50 / 0.71 / 1.1 % | 88 % | 2.5 to 11 % |
-| sponge, approach | 9.3 % | 2.8 % | 0 % | 4.6 % |
-| sponge, turning | 2.4 % | 2.4 % | 0 % | 3.7 % |
-| hand, sideways or up | 3.0 / 2.7 % | 0.08 / 0.09 % | 88 % | 0.9 % |
-| hand, approach | 6.7 % | 2.5 % | 0 % | 3.2 % |
-| hand, turning | 3.7 % | 2.9 % | 0 % | 4.1 % |
-| hand and sponge, sideways | 2.9 % | 0.30 % | 89 % | 2.7 % |
-| hand and forearm, sideways | 3.1 % | 0.20 % | 0 % | 1.2 % |
-| hand and sponge carried by the pointer, 6 CSS px a frame, over Gotchii | 13.2 % | 4.5 % | 0 % | 15 % |
-| the same with the forearm | 17.9 % | 5.1 % | 0 % | 13 % |
-| `hold=1`: sponge, sideways | 3.1 % | 0.20 % | 99 % | 20 % |
-| `hold=1`: hand and sponge carried by the pointer | 13.2 % | 3.5 % | 70 % | 29 % |
+| sponge / spoon / bowl / brush, sideways | 3.1 / 4.8 / 3.1 / 3.9 % | 0.28 / 0.58 / 0.30 / 0.20 % | 88 % | 2.0 to 6.3 % |
+| basin / towel, sideways | 1.7 / 2.9 % | 0.30 / 0.46 % | 88 % | 2.8 / 4.0 % |
+| sponge, sideways, at 2 / 4 / 6 / 9 px | 2.0 / 4.0 / 5.8 / 8.7 % | 0.18 / 0.37 / 0.52 / 0.83 % | 88 % | 1.6 to 9 % |
+| Gotchii, sideways | 4.8 % | 0.46 % | 88 % | 4.1 % |
+| hand, sideways or up | 3.0 / 2.7 % | 0.09 % | 83 to 88 % | 1.1 % |
+| hand and sponge, sideways | 2.9 % | 0.23 % | 89 % | 2.2 % |
+| sponge / hand / Gotchii, approach | 9.2 / 6.7 / 3.9 % | 2.5 / 2.5 / 3.3 % | 0 % | 3.6 / 3.4 / 5.4 % |
+| sponge / hand / Gotchii, turning | 2.4 / 3.7 / 5.5 % | 2.0 / 2.8 / 4.6 % | 0 % | 2.8 / 4.1 / 5.3 % |
+| hand and sponge carried by the pointer, 6 CSS px a frame, over Gotchii | 13.2 % | 4.3 % | 0 % | 13 % |
+| the same with the forearm | 17.9 % | 4.9 % | 0 % | 12 % |
+| Gotchii carried in two hands: he / the hands | 28.8 / 18.9 % | 5.1 / 3.2 % | 0 % | 11 / 5.6 % |
+| `hold=1`: sponge, sideways | 3.1 % | 0.17 % | 99 % | 16 % |
+| `hold=1`: hand and sponge carried by the pointer | 13.2 % | 4.5 % | 65 % | 29 % |
 
 The share of still frames depends on the speed: the picture changes when the anchor enters another pixel, so a thing that moves
 two pixels a frame has none. With `grids=none` the stable picture is the classic one, pixel for pixel, at every density
-(at 4 px one game pixel on the edge of a hand differs; the arms are not the cause). A frame took about 1 ms to
-draw in classic and 1.5 to 4 ms in stable on the owner's Mac. Sequences to look at: `shots/stable-*.png`, classic on top, stable below.
+(at 4 px one game pixel on the edge of a hand differs; the arms are not the cause). Drawing a frame (median, the GPU
+waited for, on the owner's Mac) takes 0.8 to 1.0 ms in classic, 1.3 to 1.7 ms in stable, 1.6 to 2.0 ms with texels on everything; Gotchii's own grid adds 0.1 ms or less.
 
-**Known failures.**
+**The rounded light** (`fine`). The classic scene target keeps linear light in 8 bits. Its dark values are coarse steps, and
+the look then cuts tones along those steps: extra edges that move with the light. Not rounding them (tiles are half
+float) takes 6 to 30 % off the change of a turning object and most of the towel's crawl (1.8 → 0.46 % sideways). The price
+is a slight change of hue in the darkest tones (Gotchii's pupils go toward olive, some of his locks toward blue).
 
-- **Turning** gains nothing: the surface slides under the grid. That is what texel-space shading is meant to cover.
-- **Coming nearer or going away** changes the size, so the picture changes in every frame: about a third of the classic crawl is left.
-- **The towel** gains least (its folds lie in one another; why it changes so much was not looked into).
-- **`hold=1` ticks**: a fifth to a third of an object's pixels change at once when it enters the next cell.
+### 15.2 Texel-space shading
+
+Colour, light, bands (and dither and grain when they are on) worked out once per texel of the surface, at the texel's middle, so that
+they turn with the thing. The published way (Unity's thread, Godot's shader) finds the middle with screen
+derivatives of the texture coordinates; both sources report trouble at triangle edges. Here it is exact, without derivatives. Nothing in the game has an
+authored texture, so each surface is given its texels:
+
+- **Objects and Gotchii's stiff parts** (`texels.js`, `bakeTexels`): a square grid in the thing's own cm, seen along the axis the face
+  looks at (a slanted face stretches its texels up to 1.7 times). Each triangle carries the plane and the texture of its texels, so the shader computes the
+  middle's place, normal and colour. The speckle textures are sampled there.
+- **Hands** (`handTexels.js`): triangles are as small as texels, so the skin of the resting hand is cut in patches that face the same way
+  and laid out in an atlas. Every frame the normal and place under each texel's middle are read off the posed mesh into a small texture, which the shader lights. Forearms stay per pixel.
+- **Gotchii's skin and lining** (`dressSoft`): the coordinates of his own texture, which are fixed on his skin while he squashes and turns
+  inside-out (`geometry.userData.cmPerRepeat` in `gotchii/body.js` gives their size). A facet is lit as one. Each facet of hair and drool is one texel.
+
+A texel's size is set in cm from the game pixel at the table (55 cm away), not from the distance, or it would swim. While a tile is drawn the
+thing wears a clone of its materials (and a copy of its geometry); `off()` gives the game's back. The objects' tones are then done in the material, which writes alpha 0 so that the composite leaves them.
+
+**Measured**, 3 px, 30° in 48 frames (twice the step of §15.1): *pixels changed / paint changed*, % a frame. "Paint" follows 5000 points of the
+surface, away from edges, and counts those that show another colour: it leaves out the silhouette.
+
+| Turning | sponge | brush | bowl | hand | Gotchii |
+| --- | --- | --- | --- | --- | --- |
+| classic | 4.7 / 12.2 | 13.4 / 25.4 | 4.8 / 15.2 | 7.1 / 7.1 | 10.0 / 22.3 |
+| own grid, dither, 8-bit light | 4.7 / 12.2 | 13.4 / 25.3 | 4.8 / 14.6 | 5.3 / 4.1 | 10.1 / 22.5 |
+| own grid, dither (**the default**) | 4.0 / 11.7 | 12.6 / 24.4 | 3.4 / 13.8 | 5.3 / 4.1 | 8.8 / 21.7 |
+| own grid, hard bands | 3.9 / 6.6 | 13.0 / 16.2 | 3.6 / 7.6 | 5.4 / 2.3 | 8.8 / 13.0 |
+| texels of 1 px, dither | 10.1 / 15.6 | 20.1 / 26.3 | 12.2 / 18.9 | 7.6 / 5.1 | 15.0 / 22.7 |
+| texels of 2 px, dither | 6.7 / 10.9 | 15.7 / 21.9 | 7.9 / 14.2 | 6.3 / 3.9 | 11.8 / 18.0 |
+| texels of 3 px, dither | 5.7 / 9.5 | 12.9 / 16.6 | 6.6 / 12.9 | 5.9 / 4.0 | 10.8 / 16.9 |
+| texels of 1 px, hard bands | 4.1 / 6.9 | 11.6 / 15.1 | 3.7 / 7.6 | 5.6 / 2.4 | 8.9 / 13.0 |
+| texels of 2 px, hard bands | 4.1 / 6.8 | 11.7 / 15.6 | 3.8 / 7.8 | 5.6 / 2.5 | 8.9 / 12.9 |
+| texels of 3 px, hard bands | 4.0 / 6.8 | 10.9 / 14.1 | 3.9 / 8.0 | 5.5 / 3.0 | 8.9 / 13.0 |
+
+Approach gives the same order. So do the five densities, for the sponge, the hand and Gotchii with texels of 2: at 6 and 9 px a small gain appears for the sponge (paint 6.5 → 5.5 and 6.2 → 5.1 with bands).
+
+**What it says.**
+
+- **A dither on texels fights the pixel grid**, as predicted. It no longer slides over the surface, but it is paint as fine as the
+  pixels, and turning resamples it: with texels of 1 px, 1.4 to 3.6 times the pixels change, and 1.5 to 2.8 times as much paint flickers. Larger texels fight less and look coarser.
+- **With hard bands the two grids do not fight, and there is almost nothing left for texels to win.** Every face here is flat-shaded, so
+  its light already belongs to the face, not to the screen. What crawled was the dither. Only the brush, whose bristles are striped as finely as the pixels, gains (7 to 16 %).
+- **Dropping the dither is what helps**: 34 to 45 % less change of paint in a turn. It costs the dithered look.
+- **The rest is geometry**: edges and speckles that cross pixels as the thing turns. No shading removes that. With dither and grain off and
+  only the ambient light, a turning sponge still changes 1.5 % of its pixels a frame, against 2.4 % (30° in 96 frames).
+
+### 15.3 Gotchii
+
+"Anchored to him" can mean three points: his origin (still while he squashes on the table), his foot, or the middle of his squashed body. The same
+recorded frames of him, in every way (pixels changed / paint changed, % a frame):
+
+| | Classic | Origin | Foot | Middle | Middle, hard bands |
+| --- | --- | --- | --- | --- | --- |
+| breathing | 1.0 / 2.5 | 1.0 / 2.4 | 1.0 / 2.4 | **0.6 / 1.6** | 0.7 / 1.1 |
+| poked, 1.5 s | 6.5 / 9.3 | 5.5 / 8.9 | 5.5 / 8.6 | **4.2 / 6.6** | 4.2 / 4.9 |
+| turned inside-out | 23.6 / 35.9 | 23.4 / 34.6 | 23.4 / 35.5 | 22.3 / 34.8 | 20.6 / 20.9 |
+
+The middle is used. Carried or slid he is as steady as an object, and in two hands he shares their grid, so fingers and skin meet pixel to pixel.
+**Where it breaks:** the turn inside-out. Two balls of changing size share one anchor, and nothing holds: stable is no better than classic, and its worst
+frame is worse (62 against 48 %). Squash and wobble also move his skin under any single grid, so a poke still changes a third of him in its worst frame.
+Texels in his skin follow the deformation as meant, but gain nothing over hard bands (poked: 4.2 / 4.8).
+
+### 15.4 Known failures
+
+- **Turning** keeps most of its change (§15.2).
+- **Coming nearer or going away** changes the size, so the picture changes in every frame: about a quarter of the classic crawl is left for the sponge, a third for the hand, most of it for Gotchii.
+- **`hold=1` ticks**: up to 29 % of an object's pixels change at once when it enters the next cell.
 - **Forearms** crawl away from the wrist: the elbow stays where it is, so the arm bends and turns as the hand moves.
 - **Shadows** on the table stay on the screen's grid and crawl under a thing that no longer does.
 - **Two dissolving forearms over each other** have two dithers that do not line up: thin dashes show where they cross.
-- **Gotchii** is not on a grid of his own; hands and tools against him meet on two grids.
+- **Gotchii turning inside-out** (§15.3); a tool or one hand against him meets him on two grids (no torn pixels seen in the shots).
 - A thing changes grid when it is taken or put down: its picture is redrawn once on the new pixels.
+- **Texels**: texels end at the edges of a box face or a patch of skin, so partial ones show there; the contact shade of the hands is still per pixel;
+  a towel stretched in two hands stretches its texels. Texel shading reads the look chunks, `handMaterial.js` and `MeshLambertMaterial` as text: a change there throws an error that names what is missing.
 
 Read for the design: ProPixelizer's page on pixel creep, the Unity thread on per-texel lighting, Godot's texel-space quantization shader,
 David Holland's article on 3D pixel art. The article "Pixelizing 3D objects" (Medium) refused the download (403) and

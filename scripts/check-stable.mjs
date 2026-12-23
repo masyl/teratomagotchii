@@ -7,10 +7,13 @@
  *
  *   bun scripts/check-stable.mjs            everything
  *   bun scripts/check-stable.mjs --shots    the sequences only
+ *   bun scripts/check-stable.mjs --texels   everything, with every texel size on every thing at every density (minutes)
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { launch } from './lib/harness.mjs';
+import { installLab } from './lib/stableLab.mjs';
 
+const everyTexel = process.argv.includes('--texels');
 const shotsOnly = process.argv.includes('--shots');
 const h = await launch({ query: 'vision=full&renderer=classic' });
 const check = (ok, text) => {
@@ -19,180 +22,7 @@ const check = (ok, text) => {
 };
 const pct = (n) => `${(n * 100).toFixed(2)} %`;
 
-/** In the page: `lab`, what every measurement uses. */
-await h.game((game) => {
-  const V = game.camera.position.constructor;
-  const { pipeline, world, camera } = game;
-  const lab = {
-    V,
-    /** Draw and read the canvas: { w, h, data: Uint32Array }, one entry per pixel of the canvas. */
-    frame() {
-      pipeline.render();
-      const gl = pipeline.renderer.getContext();
-      const [w, tall] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
-      const bytes = new Uint8Array(w * tall * 4);
-      gl.readPixels(0, 0, w, tall, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
-      return { w, h: tall, data: new Uint32Array(bytes.buffer) };
-    },
-    use(id, options = {}) {
-      pipeline.setRenderer(id);
-      for (const [name, on] of Object.entries({ objects: true, hands: true, hold: false, tint: false, ...options })) pipeline.stable.set(name, on);
-    },
-    /** Only the meshes under `roots` draw, on black. Returns the way back. */
-    alone(roots) {
-      const kept = new Set();
-      for (const root of roots) root.traverse((o) => kept.add(o));
-      const hidden = [];
-      world.traverse((o) => o.isMesh && !kept.has(o) && o.visible && hidden.push(o));
-      for (const o of hidden) o.visible = false;
-      const { background } = world;
-      world.background = null;
-      return () => {
-        for (const o of hidden) o.visible = true;
-        world.background = background;
-      };
-    },
-    /** cm of one game pixel at a world point, and the camera's axes. */
-    ruler(at) {
-      camera.updateMatrixWorld();
-      const depth = -at.clone().applyMatrix4(camera.matrixWorldInverse).z;
-      const px = (2 * Math.tan((camera.fov * Math.PI) / 360) * depth) / (innerHeight / pipeline.pixel.size);
-      const [right, up, back] = [new V(), new V(), new V()];
-      camera.matrixWorld.extractBasis(right, up, back);
-      return { px, right, up, toward: back };
-    },
-    /**
-     * Frames of put(0), put(1), …: between two, the part of the thing's pixels that changed, at the shift
-     * that fits best (within 2 pixels of where `guide(i)`, CSS px, says it went); and how far the middle of its picture strays from where `where(i)` (CSS px) says.
-     */
-    measure(steps, put, where, guide = null) {
-      put(0);
-      let before = null;
-      let last = null;
-      const changes = [];
-      let stray = 0;
-      let start = null;
-      let covered = 0;
-      for (let i = 0; i <= steps; i++) {
-        put(i);
-        const f = lab.frame();
-        const empty = f.data[0];
-        let [x0, y0, x1, y1, n, sx, sy] = [f.w, f.h, 0, 0, 0, 0, 0];
-        for (let y = 0, k = 0; y < f.h; y++)
-          for (let x = 0; x < f.w; x++, k++) {
-            if (f.data[k] === empty) continue;
-            n++;
-            sx += x;
-            sy += y;
-            if (x < x0) x0 = x;
-            if (x > x1) x1 = x;
-            if (y < y0) y0 = y;
-            if (y > y1) y1 = y;
-          }
-        covered = n;
-        const unit = [innerWidth / f.w, innerHeight / f.h];
-        const true_ = where?.(i);
-        const middle = true_ && [(sx / n) * unit[0] - true_.x, -(sy / n) * unit[1] - true_.y];
-        start ??= middle;
-        if (middle) stray = Math.max(stray, Math.hypot(middle[0] - start[0], middle[1] - start[1]));
-        const g = guide?.(i) ?? { x: 0, y: 0 };
-        if (before) {
-          let best = Infinity;
-          const [gx, gy] = [Math.round((last.x - g.x) / unit[0]), Math.round((g.y - last.y) / unit[1])];
-          const reach = 2 + Math.max(Math.abs(gx), Math.abs(gy));
-          for (let dy = gy - 2; dy <= gy + 2 && best; dy++)
-            for (let dx = gx - 2; dx <= gx + 2 && best; dx++) {
-              let bad = 0;
-              for (let y = Math.max(y0 - 3, reach); y <= Math.min(y1 + 3, f.h - 1 - reach) && bad < best; y++)
-                for (let x = Math.max(x0 - 3, reach); x <= Math.min(x1 + 3, f.w - 1 - reach); x++)
-                  if (f.data[y * f.w + x] !== before.data[(y + dy) * f.w + x + dx]) bad++;
-              best = Math.min(best, bad);
-            }
-          changes.push(best / n);
-        }
-        before = f;
-        last = g;
-      }
-      const sum = changes.reduce((a, b) => a + b, 0);
-      return { mean: sum / changes.length, sum, most: Math.max(...changes), still: changes.filter((c) => c === 0).length / changes.length, stray, covered };
-    },
-    /** The motions of a check: i → offset (Vector3) and turn (radians about world up). */
-    motions(at, steps) {
-      const { px, right, up, toward } = lab.ruler(at);
-      const by = (v, cm) => (i) => ({ offset: v.clone().multiplyScalar((i / steps) * cm), turn: 0 });
-      const travel = (steps / 8) * px; // an eighth of a pixel per frame
-      return {
-        sideways: by(right, travel),
-        upward: by(up, travel),
-        diagonal: by(right.clone().addScaledVector(up, 0.6).normalize(), travel),
-        approach: by(toward, 12),
-        turning: (i) => ({ offset: new V(), turn: ((i / steps) * 30 * Math.PI) / 180 }),
-      };
-    },
-    object(id, motion, steps = 96) {
-      const it = game.interactables.get(id);
-      const { position, quaternion } = it.object3D;
-      const [p0, q0] = [position.clone(), quaternion.clone()];
-      const back = lab.alone([it.object3D]);
-      const move = lab.motions(p0, steps)[motion];
-      const put = (i) => {
-        const { offset, turn } = move(i);
-        position.copy(p0).add(offset);
-        quaternion.setFromAxisAngle(new V(0, 1, 0), turn).multiply(q0);
-      };
-      const rigid = motion !== 'turning' && motion !== 'approach';
-      const out = lab.measure(steps, put, rigid ? (i) => (put(i), game.debug.screenOf(position.toArray())) : null);
-      position.copy(p0);
-      quaternion.copy(q0);
-      back();
-      return out;
-    },
-    /** `roots(hand)`: what is seen; the hand moves by its aim, what it holds follows. */
-    hand(motion, { arm = false, held = false, steps = 96, side = 'right' } = {}) {
-      const hand = game.hands[side];
-      const it = held && game.interactables.get(hand.holding);
-      const back = lab.alone([hand.mirror, ...(arm ? [hand.forearm.object] : []), ...(it ? [it.object3D] : [])]);
-      const a0 = hand._aim.clone();
-      const facing = hand._poser.pose.root;
-      const move = lab.motions(a0, steps)[motion];
-      const put = (i) => {
-        const { offset, turn } = move(i);
-        hand.setFacing([facing[0], facing[1] + (turn * 180) / Math.PI, facing[2]]);
-        hand.aim(a0.clone().add(offset));
-        hand.snap();
-        if (it) game.controls.lateUpdate(0);
-      };
-      const rigid = motion !== 'turning' && motion !== 'approach' && !arm;
-      const out = lab.measure(steps, put, rigid ? () => game.debug.screenOf(hand.markerWorld('palm_center').toArray()) : null);
-      hand.setFacing(null);
-      hand.aim(a0);
-      hand.snap();
-      back();
-      return out;
-    },
-    /** Pictures of put(0..count-1) in both renderers, cut out around `at` (CSS px), as one PNG. */
-    strip(count, put, at, { size = [220, 180], zoom = 2, options } = {}) {
-      const sheet = document.createElement('canvas');
-      sheet.width = count * (size[0] * zoom + 6);
-      sheet.height = 2 * (size[1] * zoom + 6);
-      const g = sheet.getContext('2d');
-      g.imageSmoothingEnabled = false;
-      ['classic', 'stable'].forEach((id, row) => {
-        lab.use(id, options);
-        for (let i = 0; i < count; i++) {
-          put(i);
-          pipeline.render();
-          const c = pipeline.canvas;
-          const [kx, ky] = [c.width / innerWidth, c.height / innerHeight];
-          g.drawImage(c, (at.x - size[0] / 2) * kx, (at.y - size[1] / 2) * ky, size[0] * kx, size[1] * ky, i * (size[0] * zoom + 6), row * (size[1] * zoom + 6), size[0] * zoom, size[1] * zoom);
-        }
-      });
-      put(0);
-      return sheet.toDataURL('image/png');
-    },
-  };
-  window.lab = lab;
-});
+await h.game(installLab);
 
 const save = (name, url) => {
   mkdirSync('shots', { recursive: true });
@@ -216,7 +46,7 @@ try {
         game.pipeline.setDensity(step);
         lab.use('classic');
         const a = lab.frame();
-        lab.use('stable', { objects: false, hands: false });
+        lab.use('stable', { objects: false, hands: false, gotchii: false });
         const b = lab.frame();
         let bad = 0;
         const where = [];
@@ -287,6 +117,87 @@ try {
     for (const step of [0, 2, 3, 4]) {
       const { c, s } = await both(`sponge sideways, density ${step + 1}`, object, { thing: 'sponge', motion: 'sideways', step });
       check(s.mean < c.mean / 3, `density ${step + 1}: stiller too`);
+    }
+
+    // --- Texels against pixels (ARCHITECTURE §15.2): the same turn, painted in every way ---
+    const both2 = (thing, motion, options, step = 1) =>
+      h.game((game, { thing, motion, options, step }) => {
+        const { lab } = window;
+        game.pipeline.setDensity(step);
+        lab.use(options ? 'stable' : 'classic', options ?? {});
+        const run = (o) => (thing === 'hand' ? lab.hand(motion, o) : lab.object(thing, motion, o));
+        const out = { ...run({ steps: 48 }), ...run({ steps: 48, track: true }) };
+        game.pipeline.setDensity(1);
+        return out;
+      }, { thing, motion, options, step });
+    const cell = (r) => `${(r.mean * 100).toFixed(1)}/${(r.surface * 100).toFixed(1)}/${(r.flicker * 100).toFixed(1)}`.padStart(14);
+    const sizes = everyTexel ? [1, 1.5, 2, 3] : [1, 2];
+    const ways = {
+      classic: null,
+      'pixels, dither, 8 bits': { fine: false },
+      'pixels, dither': {},
+      'pixels, bands': { dither: false },
+      ...Object.fromEntries(sizes.map((size) => [`texel ${size}, dither`, { texels: true, size }])),
+      ...Object.fromEntries(sizes.map((size) => [`texel ${size}, bands`, { texels: true, size, dither: false }])),
+    };
+    const wear = ({ texels, ...rest }) => ({ texelObjects: !!texels, texelHands: !!texels, texelGotchii: !!texels, ...rest });
+    console.log('texels: pixels changed / paint changed on the surface / paint that flickers, % a frame (30° or 12 cm in 48 frames)');
+    const turned = {};
+    for (const thing of everyTexel ? ['sponge', 'brush', 'bowl', 'hand', 'gotchii'] : ['sponge', 'hand', 'gotchii']) {
+      for (const motion of everyTexel ? ['turning', 'approach'] : ['turning']) {
+        const row = [];
+        for (const [name, options] of Object.entries(ways)) {
+          const r = await both2(thing, motion, options && wear(options));
+          if (motion === 'turning') turned[`${thing} ${name}`] = r;
+          row.push(`       ${name.padEnd(20)}${cell(r)}`);
+        }
+        console.log(`     ${thing} ${motion}\n${row.join('\n')}`);
+      }
+      check(turned[`${thing} pixels, bands`].surface < 0.85 * turned[`${thing} pixels, dither`].surface, `${thing}: bands without a dither keep more of its paint in a turn`);
+      check(turned[`${thing} texel 1, dither`].mean > turned[`${thing} pixels, dither`].mean, `${thing}: a dither on texels of a pixel shimmers (as documented)`);
+    }
+    if (everyTexel) console.log('     every density, turning: pixels with dither, pixels with bands, texels of 2 with dither, with bands');
+    for (const thing of everyTexel ? ['sponge', 'hand', 'gotchii'] : [])
+      for (const step of [0, 1, 2, 3, 4]) {
+        const row = [];
+        for (const name of ['pixels, dither', 'pixels, bands', 'texel 2, dither', 'texel 2, bands']) row.push(cell(await both2(thing, 'turning', wear(ways[name]), step)));
+        console.log(`       ${thing}, density ${step + 1}:${row.join('')}`);
+      }
+
+    // --- Gotchii ---
+    console.log('Gotchii');
+    for (const motion of ['sideways', 'approach', 'turning']) {
+      const { c, s } = await both(`Gotchii ${motion}`, object, { thing: 'gotchii', motion });
+      if (motion === 'sideways') check(s.mean < c.mean / 4 && s.still > 0.8, 'Gotchii: at least four times stiller');
+    }
+    for (const what of ['breathing', 'poked', 'turned inside-out']) {
+      await h.game((game, what) => void (window.lab.kept = window.lab.gotchii(what)), what);
+      const live = (game, { id, options, anchor }) => {
+        const { lab } = window;
+        const { anchors } = game.pipeline.stable;
+        const put = lab.kept;
+        const root = game.interactables.get('gotchii').object3D;
+        const own = anchors.gotchii;
+        anchors.gotchii = (t) => (anchor === 'origin' ? root.getWorldPosition(t) : anchor === 'floor' ? root.getWorldPosition(t).setY(root.position.y - 6) : t.copy(put.centre));
+        lab.use(id, options);
+        put(0);
+        const back = lab.alone([root]);
+        const out = { ...lab.measure(90, put, null), ...lab.track(90, put, [root], { grid: 'gotchii' }) };
+        back();
+        anchors.gotchii = own;
+        return out;
+      };
+      const rows = { classic: { id: 'classic' }, 'his middle': {}, 'his origin': { anchor: 'origin' }, 'his foot': { anchor: 'floor' }, 'his middle, bands': { options: { dither: false } }, 'his middle, texel 2, bands': { options: wear({ texels: true, dither: false }) }, 'his middle, texel 2, dither': { options: wear({ texels: true }) } };
+      const out = {};
+      for (const [name, arg] of Object.entries(rows)) out[name] = await h.game(live, { id: 'stable', ...arg });
+      console.log(`     ${what}\n${Object.entries(out).map(([name, r]) => `       ${name.padEnd(30)}${cell(r)}   most ${pct(r.most)}`).join('\n')}`);
+      if (what !== 'turned inside-out') check(out['his middle'].mean < 0.9 * out.classic.mean, `${what}: calmer on his own grid`);
+      await h.game((game) => {
+        game.time.advance(2); // a reset does not stop a turn
+        game.gotchii.reset();
+        game.time.advance(2);
+        if (game.gotchii.flipped) throw new Error('he is still inside-out');
+      });
     }
 
     console.log('hands');
@@ -455,7 +366,32 @@ try {
     game.debug.click('gotchii');
     game.time.advance(1);
   });
-  check((await h.game((game) => game.interactables.get('gotchii').heldBy.length)) === 2, 'two hands take Gotchii');
+  const pet = await h.game((game) => {
+    window.lab.use('stable');
+    game.pipeline.render();
+    return { held: game.interactables.get('gotchii').heldBy.length, on: game.pipeline.stable.state().on };
+  });
+  check(pet.held === 2 && ['gotchii', 'left', 'right'].every((k) => pet.on[k] === 'pair'), `two hands take Gotchii, on one grid ${JSON.stringify(pet.on)}`);
+  if (!shotsOnly) {
+    const carried = (game, { id, roots }) => {
+      window.lab.use(id);
+      const it = game.interactables.get('gotchii');
+      const put = (i) => {
+        game.debug.pointer('move', 560 + i * 4, 380 - i * 0.6);
+        game.time.advance(i ? 1 / 60 : 1);
+      };
+      const mine = roots === 'gotchii' ? [it.object3D] : [game.hands.left.mirror, game.hands.right.mirror];
+      let back = () => {};
+      const out = window.lab.measure(48, (i) => (back(), put(i), (back = window.lab.alone(mine))), null, () => game.debug.screenOf(game.gotchii.center().toArray()));
+      back();
+      return out;
+    };
+    for (const roots of ['gotchii', 'hands']) {
+      const c = await h.game(carried, { id: 'classic', roots });
+      const s = await h.game(carried, { id: 'stable', roots });
+      line(`${roots} in two hands, carried`, c, s);
+    }
+  }
   save('stable-gotchii-held', await h.game((game) => window.lab.strip(1, () => {}, { x: 640, y: 420 }, { size: [700, 600], zoom: 1 })));
   await h.game((game) => {
     game.controls.drop('left');
@@ -466,21 +402,55 @@ try {
     game.time.advance(1);
   });
   await h.shot('stable-density-5');
+  await h.game((game) => {
+    game.debug.pointer('move', 1200, 700); // the hand out of the way
+    game.time.advance(1);
+  });
+  // Every way to paint, side by side: classic; stable; bands; texels with bands; texels with a dither.
+  const paints = [['classic', {}], ['stable', {}], ['stable', { dither: false }], ...[false, true].map((dither) => ['stable', { texelObjects: true, texelHands: true, texelGotchii: true, dither }])];
+  for (const [name, at, turn] of [['gotchii', 'gotchii', 0.35], ['objects', 'bowl', 0.35]]) save(`stable-texels-${name}`, await h.game((game, { paints, at, turn }) => {
+    const { lab } = window;
+    game.pipeline.setDensity(1);
+    const size = [260, 220];
+    const sheet = document.createElement('canvas');
+    sheet.width = 3 * (size[0] * 2 + 6);
+    sheet.height = paints.length * (size[1] * 2 + 6);
+    const g = sheet.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const { quaternion } = game.interactables.get(at).object3D;
+    const q0 = quaternion.clone();
+    paints.forEach(([id, options], row) => {
+      lab.use(id, options);
+      for (let i = 0; i < 3; i++) {
+        quaternion.setFromAxisAngle(new lab.V(0, 1, 0), (i * turn) / 2).multiply(q0);
+        game.pipeline.render();
+        const c = game.pipeline.canvas;
+        const k = c.width / innerWidth;
+        const p = game.debug.screenOf(at);
+        g.drawImage(c, (p.x - size[0] / 2) * k, (p.y - size[1] / 2) * k, size[0] * k, size[1] * k, i * (size[0] * 2 + 6), row * (size[1] * 2 + 6), size[0] * 2, size[1] * 2);
+      }
+    });
+    quaternion.copy(q0);
+    return sheet.toDataURL('image/png');
+  }, { paints, at, turn }));
   // What a frame costs, the GPU's work included.
-  for (const id of ['classic', 'stable']) {
-    const ms = await h.game((game, id) => {
-      game.pipeline.setDensity(1);
-      window.lab.use(id);
+  const all = { texelObjects: true, texelHands: true, texelGotchii: true };
+  for (const [id, options, step] of [['classic', {}, 1], ['stable', {}, 1], ['stable', { gotchii: false }, 1], ['stable', { texelObjects: true, texelGotchii: true }, 1], ['stable', all, 1], ['classic', {}, 0], ['stable', {}, 0], ['stable', all, 0]]) {
+    const ms = await h.game((game, { id, options, step }) => {
+      game.pipeline.setDensity(step);
+      window.lab.use(id, options);
       window.lab.frame();
-      const start = performance.now();
-      for (let i = 0; i < 30; i++) {
+      const times = [];
+      for (let i = 0; i < 120; i++) {
+        const start = performance.now();
         game.pipeline.render();
         const gl = game.pipeline.renderer.getContext();
         gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); // waits for the GPU
+        times.push(performance.now() - start);
       }
-      return (performance.now() - start) / 30;
-    }, id);
-    console.log(`     ${id}: ${ms.toFixed(2)} ms to draw a frame at 1280×800`);
+      return times.sort((a, b) => a - b)[60];
+    }, { id, options, step });
+    console.log(`     ${id} ${JSON.stringify(options)}, density ${step + 1}: ${ms.toFixed(2)} ms to draw a frame at 1280×800 (median of 120)`);
   }
 } catch (err) {
   h.errors.push(err.stack);

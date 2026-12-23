@@ -28,6 +28,13 @@ the code holds; change both together. `{name}` is a placeholder.
 | `renderer.stable` | Stable | Stable |
 | `stable.objects` | Objects on their own grid | Objets sur leur propre grille |
 | `stable.hands` | Hands on their own grid | Mains sur leur propre grille |
+| `stable.gotchii` | Gotchii on his own grid | Gotchii sur sa propre grille |
+| `stable.texelObjects` | Texel shading: objects | Ombrage par texel : objets |
+| `stable.texelHands` | Texel shading: hands | Ombrage par texel : mains |
+| `stable.texelGotchii` | Texel shading: Gotchii | Ombrage par texel : Gotchii |
+| `stable.dither` | Dither on things | Tramage sur les choses |
+| `stable.fine` | Light not rounded | Lumière sans arrondi |
+| `stable.texelSize` | Texel size, in pixels | Taille des texels, en pixels |
 | `stable.hold` | Hold the view between steps | Garder la vue entre les pas |
 | `stable.tint` | Show the grids | Montrer les grilles |
 | `skin.label` | Skin colour | Couleur de peau |

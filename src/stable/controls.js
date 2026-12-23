@@ -53,6 +53,13 @@ function addToHud({ hud, pipeline, events, i18n }) {
         hud._button(`stable-${name}`, { text: () => t(`stable.${name}`), pressed: () => options[name], onClick: () => pipeline.stable.set(name, !options[name]) }),
       ]),
     ),
+    hud._text('h2', () => t('stable.texelSize')),
+    choices(
+      'choices',
+      pipeline.stable.texelSizes.map((size) =>
+        hud._button(`texel-${size}`, { text: () => t('unit.times', { n: size.toLocaleString(i18n.lang) }), pressed: () => pipeline.stable.texelSize === size, onClick: () => (pipeline.stable.texelSize = size) }),
+      ),
+    ),
   );
   document.querySelector('#hud [data-ui="density-1"]').closest('section').after(section);
   events.on('renderer', () => hud.refresh());
