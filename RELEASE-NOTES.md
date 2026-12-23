@@ -14,6 +14,15 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: the hand covers much of the small knob while it turns it (the line in the corner says how loud it is); at the largest pixel size the names on the scale cannot be read, the line in the corner says them; a very quick tap right after opening can be missed while the panel still slides in. Nobody has heard the static, the whistle or the clicks: they were only measured. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; nobody has tried it on a real phone, nor in Safari or Firefox.
 
+## 2026-12-23 · Pillow
+
+- A flat old striped pillow, for the bed to come. Try it on the desk with `?spawn=pillow`, or with "Objects to try" in the debug panel (H). It always takes both hands.
+- Lift Gotchii onto it: he sits higher, sinks in a little and gets calmer. Pick the pillow up by a corner and he goes along, wobbling.
+- Press it on him (hold the button on him): he flattens, and springs back when you let go. Too long squashes him flatter.
+- With the blanket over him on the pillow (`?spawn=pillow,blanket`) it is a nest: he is hidden, and inside-out he rests best there.
+- A reload keeps him on it.
+
+Known rough edges: on a phone the desk has no room for it, so it goes under him; there it cannot be pressed on him, and lifted off it he can only go back on it. Pick it up by a corner, because he and the brush are before the rest of it. As a wall it does nothing. Mood does not exist yet, so neither the calm nor the squashing changes it. Nobody has heard its sounds.
 ## 2026-12-23 · Markers and paper
 
 - Four markers in a rubber band, and a few sheets of paper. Like the ball they belong on the rug by the door; until it exists, put them on the desk with the debug panel (H), "Objects to try", or with `?spawn=markers,paper` in the address.

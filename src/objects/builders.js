@@ -278,3 +278,14 @@ export function buildBowl() {
   heap.scale.set(3, 1.5, 2.6);
   return group(pot, rim(5.6, 2.5, 0.65, PALETTE.enamel), mush, heap);
 }
+
+/** Texture coordinates of a sheet, or of a box, by its own cm before it is bent. */
+export function byCm(geometry, cm = 11) {
+  const { position, normal, uv } = geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+    const [nx, ny] = [Math.abs(normal.getX(i)), Math.abs(normal.getY(i))];
+    uv.setXY(i, (nx > 0.7 ? z : x) / cm, (ny > 0.7 ? z : y) / cm);
+  }
+  return geometry;
+}

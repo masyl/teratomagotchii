@@ -91,6 +91,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `object.radio` | Radio | Radio |
 | `object.blanket` | Blanket | Couverture |
 | `held.blanket` | the blanket | la couverture |
+| `object.pillow` | Pillow | Oreiller |
+| `held.pillow` | the pillow | l’oreiller |
 | `object.ball` | Rubber ball | Balle de caoutchouc |
 | `object.markers` | Markers | Marqueurs |
 | `object.paper` | Paper | Papier |
