@@ -266,5 +266,40 @@ Week Is Planned
 With no slot to play, everything can still be handled, but no play starts, some props are not there
 and the story does not move.
 
+**What Toma owns, and the room it takes**
+
+The owner's words:
+
+> a lot of the objects will be possessions of Toma, so they stay in the room. This means that they
+> have to go somewhere. There will have to be like storage shelves [...] that would actually provide
+> sort of a constrained mechanism to how much objects or things you can have. Because if you don't
+> have free spots to get more object, it could disqualify some stories.
+
+> when a teenager has only a room to live in, he cannot just buy anything or gather anything he wants
+
+> we would need a garbage can. Which would probably need to be a permanent fixture in his room [...]
+> you cannot throw away seven things if they don't fit in the garbage can. So you have to wait for
+> the next session or the next day so that the garbage can gets emptied by maybe your parent
+
+- A prop a play brings may leave with it, stay as a possession, or stay spent: the play says which.
+- A possession has a home in the set (a shelf, a drawer). The game counts the room that is left, and a
+  story can ask for it: `when { Shelf has Room at least 1. }`
+- Throwing away is how room is made. The garbage can holds only so much, and is emptied between
+  slots or overnight by somebody of the house.
+- How new things reach Toma is for each story to say.
+
+**Why the bedroom**
+
+> The door is not locked. Toma is not in a situation of being sequestered or in an actual lockdown.
+> It's just that he really, really, really prefers staying in his room because it gives him anxiety
+> attacks to go out.
+
+> It is unclear why, his mobility is reduced in the game to let the user use his imagination.
+
+He lives with anxiety, has no friends, and moves with difficulty, for a reason the game never gives.
+So his things have to be in his room to be of use, and going out, to the doctor for one, is a rare
+and stressful event. Other sets, the rest of the house included, are possible and not central:
+everything revolves around the bedroom.
+
 Open: the words for the playing of a slot, for a side story, for staying on after the resolution and
-for the time with no slot; whether a play may bring props that stay afterwards.
+for the time with no slot.
