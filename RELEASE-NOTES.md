@@ -11,6 +11,20 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Look to the sides: the bed on the left, the desk on the right.
 
 Known rough edges: the glass cannot be touched or fogged, and the plants need nothing yet. The lightning does not go with the thunder. The paper, the ball, the sponge and the brush are not on the sill: bring them in your hand. There is little room: the basin, the bowl and the pillow find none and stay in your hands, on a phone the brush and the spoon too. Gotchii does not notice the weather or the birds. On a phone the things stand close together, the fan right before the flower pot. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nobody has listened to the sounds next to the picture.
+## 2026-12-23 · The magnifying glass burns from higher up
+
+- In the afternoon and morning sun the hot spot of the magnifying glass now burns from the height at which the hand holds it over the desk. Before, it was too weak there, and a photo could hardly be scorched, although the notes said so. Closer is still hotter.
+
+Known rough edges: held high, the glass throws the spot far to the right, up to about 20 cm (the notes below said "a little"), so a small thing at the left edge of the desk cannot be reached, above all on a phone; there the photo has to lie near the middle. Nobody has tried it with real fingers.
+
+## 2026-12-23 · Photos on the mirror
+
+- Stick your photos on the wardrobe mirror. Take one in the hand, point at the edge of the glass and press: it hangs there. There are seven places, down both sides; it goes to the nearest free one.
+- Take it off again like anything else. The old stickers are still underneath.
+- With the markers in the hand (carry them there from the desk) you can write on a photo where it hangs.
+- They stay up when you go away, when you come back another day, and after "Reset › Scene".
+
+Known rough edges: you cannot choose the exact spot, and the middle of the glass takes none; with all seven places full the photo goes on the trunk. At the lowest places the arm passes through Gotchii when he sits in between. Nobody has heard the two new sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
 
 ## 2026-12-23 · The snow globe
 

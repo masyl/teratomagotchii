@@ -129,32 +129,32 @@ Toma it is noted for that later step.
 
 ### 5.2 An object with another object
 
-| Pair | What happens |
-| --- | --- |
-| Blanket + pillow | A fort or a nest: Gotchii inside is hidden from the room, the surest sleep. |
-| Blanket + flashlight | A lit tent; shadow puppets on the blanket with the free hand. |
-| Hot-water bottle + blanket or sock | The warmth lasts much longer. |
-| Music box + pillow | Under the pillow the tune is muffled: quieter, sleepier. |
-| Plush rabbit + gauze | Practise bandaging on the rabbit first; Gotchii accepts his own bandage more easily after watching. |
-| Plush rabbit + stethoscope, thermometer | The same: the rabbit goes first. A check-up as play. |
-| Ointment + gauze | Cream, then wrap: the proper dressing, the best healing. |
-| Tweezers + magnifying glass | Seeing the thing makes plucking exact; without it, misses hurt. |
-| Clippers or tweezers + kidney dish (nightstand prop) | What is clipped or plucked goes in the dish, kept. A collection grows. |
-| Mister + window glass | Fog the pane; draw on it with a finger; Gotchii watches the drops run. |
-| Mister + comb | Damp hair takes a style and holds it. |
-| Mister + plant (window prop) | The plant grows over the days; one more living thing to keep. |
-| Magnifying glass + sunlight | A burning spot: scorch a mark on paper, pop a bubble. Never on him for long. |
-| Hand fan + mister | A cool mist: the fastest way to bring a fever down. |
-| Hand fan + cut hair, snow globe, paper | It blows light things about: a mess, or a game. |
-| Hat + sock | A full outfit; the photo of it is worth keeping. |
-| Scissors + sock or hat | Cut eye holes; the costume now fits. It cannot be undone. |
-| Scissors + gauze | Cut the gauze to length; a neat end instead of a trailing one. |
-| Camera + mirror | A photo that would include Toma: it comes out fogged where he stands. |
-| Camera + markers | Write and draw on the developed photo; stick it on the mirror. |
-| Markers + gauze | Draw a face on his bandage. |
-| Rubber ball + door gap (floor) | Rolled under the door it is gone. Later, footsteps, and it rolls back. |
-| Controller + small TV (floor prop) | The console only runs with the TV on; its glow is the scene's second light. |
-| Sock + hand | A puppet on one hand talks to Gotchii while the other hand works: the split-brain hands as two characters. |
+| Pair | What happens | Status |
+| --- | --- | --- |
+| Blanket + pillow | A fort or a nest: Gotchii inside is hidden from the room, the surest sleep. | Built 2026-12-23: the nest. |
+| Blanket + flashlight | A lit tent; shadow puppets on the blanket with the free hand. | Built 2026-12-23. |
+| Hot-water bottle + blanket or sock | The warmth lasts much longer. | Blanket: built 2026-12-23. Sock: waits for the sock. |
+| Music box + pillow | Under the pillow the tune is muffled: quieter, sleepier. | Built 2026-12-23. |
+| Plush rabbit + gauze | Practise bandaging on the rabbit first; Gotchii accepts his own bandage more easily after watching. | Waits for the gauze. |
+| Plush rabbit + stethoscope, thermometer | The same: the rabbit goes first. A check-up as play. | Waits for the stethoscope and the thermometer. |
+| Ointment + gauze | Cream, then wrap: the proper dressing, the best healing. | Waits for both. |
+| Tweezers + magnifying glass | Seeing the thing makes plucking exact; without it, misses hurt. | Waits for the tweezers. |
+| Clippers or tweezers + kidney dish (nightstand prop) | What is clipped or plucked goes in the dish, kept. A collection grows. | Waits for all three, and the place `nightstand`. |
+| Mister + window glass | Fog the pane; draw on it with a finger; Gotchii watches the drops run. | The place `window` is there; the glass cannot be fogged yet. |
+| Mister + comb | Damp hair takes a style and holds it. | Waits for the comb. Damp hair is ready: the brush works faster on it. |
+| Mister + plant (window prop) | The plant grows over the days; one more living thing to keep. | The place `window` is there, with a plant that is only scenery yet. |
+| Magnifying glass + sunlight | A burning spot: scorch a mark on paper, pop a bubble. Never on him for long. | Built 2026-12-23, on paper and photos. Nothing makes bubbles yet. |
+| Hand fan + mister | A cool mist: the fastest way to bring a fever down. | Built 2026-12-23. A fever waits for health as a state. |
+| Hand fan + cut hair, snow globe, paper | It blows light things about: a mess, or a game. | Paper, photos, the ball and the globe’s snow: built 2026-12-23. Cut hair waits for the scissors. |
+| Hat + sock | A full outfit; the photo of it is worth keeping. | Waits for both. |
+| Scissors + sock or hat | Cut eye holes; the costume now fits. It cannot be undone. | Waits for all three. |
+| Scissors + gauze | Cut the gauze to length; a neat end instead of a trailing one. | Waits for both. |
+| Camera + mirror | A photo that would include Toma: it comes out fogged where he stands. | Built 2026-12-23. |
+| Camera + markers | Write and draw on the developed photo; stick it on the mirror. | Built 2026-12-23, both halves. |
+| Markers + gauze | Draw a face on his bandage. | Waits for the gauze. |
+| Rubber ball + door gap (floor) | Rolled under the door it is gone. Later, footsteps, and it rolls back. | Waits for the place `floor`. |
+| Controller + small TV (floor prop) | The console only runs with the TV on; its glow is the scene's second light. | Waits for the TV, and the place `floor`. |
+| Sock + hand | A puppet on one hand talks to Gotchii while the other hand works: the split-brain hands as two characters. | Waits for the sock. |
 
 ### 5.3 Objects that travel between scenes
 
@@ -211,7 +211,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | --- | --- | --- |
 | 4.0 (the place released 2026-12-23, with the instant camera; the three objects are not built yet) | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
 | 4.1 | Hair scissors | Haircuts, hair that grows back, clean-up |
-| 4.2 | Instant camera (released 2026-12-23, at the mirror since 4.0; a photo of the glass is fogged where Toma is. Photos cannot be stuck on the mirror yet) | Portraits kept and stuck on the mirror: a record of how he was cared for |
+| 4.2 | Instant camera (released 2026-12-23, at the mirror since 4.0; a photo of the glass is fogged where Toma is. Photos can be stuck on the mirror since 2026-12-23) | Portraits kept and stuck on the mirror: a record of how he was cared for |
 | 4.3 | The sock puppet | One hand as a character (the first use of a hand with its own mind) |
 
 ### Stage 5: the rug by the door
@@ -221,7 +221,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | 5.0 | The `floor` scene with **rubber ball, markers** and paper (built 2026-12-23, tried on the desk) | Play; drawing on paper and on him |
 | 5.1 | Game controller (built 2026-12-23, tried on the desk) and the small TV | A two-player game inside the game |
 | 5.2 | The door: the footsteps stop here, the ball comes back, a note slides under | The house answers; the first indirect contact with a parent |
-| 5.3 | Photos + markers (if 4.2 is out) | Captions and drawings on his portraits |
+| 5.3 (built 2026-12-23, with the markers carried from the desk) | Photos + markers | Captions and drawings on his portraits |
 
 ### Stage 6: across scenes
 

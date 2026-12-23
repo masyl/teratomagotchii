@@ -1,3 +1,4 @@
+import { glassPlaces } from '../../objects/onGlass.js';
 import { MIRROR } from '../../room/plan.js';
 
 /**
@@ -21,5 +22,7 @@ export const mirror = {
   spawns: { gotchii: [0, 0, -5.8], camera: [-20.9, 0, 1.8] },
   rest: [21, 3, 16],
   narrow: { aspect: 0.9, spawns: { gotchii: [0, 0, -5.8], camera: [-13.3, 0, 5.6] }, rest: [10, 3, 22] },
+  /** Where photos can be stuck on the glass. */
+  fixtures: glassPlaces,
   looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 32, pitch: 14 }, right: { yaw: -42, pitch: 10 } },
 };
