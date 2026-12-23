@@ -1831,6 +1831,50 @@ async function suite(h, size, narrow) {
     assert(s.second[0] === 'camera.out' && s.second[1] === null && s.second[2], JSON.stringify(s));
   });
 
+  await check(`80 a photo is stuck on the mirror, hangs there after a reset and a trip, and comes off again${tag}`, async () => {
+    const s = await g(async (game) => {
+      const go = async (id) => {
+        const there = game.scenes.goTo(id, { fade: 0 });
+        game.time.advance(0.1);
+        await there;
+        game.time.advance(0.5);
+      };
+      const out = { said: [] };
+      const off = game.events.on('act', ({ id, what }) => id === 'photo-1' && out.said.push(what));
+      play.fresh('right');
+      await go('mirror');
+      game.time.advance(1.5);
+      play.tap('camera');
+      play.tap('gotchii', 2);
+      game.time.advance(16);
+      play.tap(innerWidth < 500 ? [-9, 0, 12] : [-19, 0, 6], 1.5);
+      play.tap('photo-1');
+      out.held = game.controls.holding('right')?.id;
+      play.tap(game.interactables.get('glass-2').pickCenter(game.camera.position.clone()).toArray(), 1.5);
+      const photo = () => game.objects.get('photo-1');
+      out.slots = [photo().slot];
+      game.reset.scene();
+      game.time.advance(0.5);
+      out.slots.push(photo().slot);
+      await go('desk');
+      out.away = !photo();
+      await go('mirror');
+      out.slots.push(photo().slot);
+      play.tap('photo-1');
+      out.again = game.controls.holding('right')?.id;
+      game.controls.drop('all', { force: true });
+      off?.();
+      game.objects.discard('photo-1');
+      await go('desk');
+      play.fresh('right');
+      out.errors = game.debug.errors;
+      return out;
+    });
+    const there = 'glass-2.photo';
+    assert.deepEqual([s.held, s.slots, s.away, s.again, s.said, s.errors], ['photo-1', [there, there, there], true, 'photo-1', ['eject', 'stick', 'peel'].filter((w) => s.said.includes(w)), []], JSON.stringify(s));
+    assert(s.said.includes('stick') && s.said.includes('peel'), JSON.stringify(s));
+  });
+
   await check(`70 the plant mister: sprayed with the button and pressed on him, he is damp, the drops dry${tag}`, async () => {
     const s = await g((game) => {
       const out = {};

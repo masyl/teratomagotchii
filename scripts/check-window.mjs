@@ -409,11 +409,11 @@ async function suite(size) {
       await open('fresh=1&spawn=magnifier,paper&clock=2026-12-23T15:30');
       /** Moves the glass over the picture until the hot spot is on `id`. → where the pointer is, or null */
       await g((game) => {
-        sill.aim = (id, least = 0.55) => {
+        sill.aim = (id, least = 0.55, fine = 1) => {
           // (A reset goes back to the device's time, at night.)
           game.clock.setTime(15, 30);
-          for (let y = innerHeight * 0.38; y < innerHeight * 0.86; y += innerHeight * 0.03) {
-            for (let x = innerWidth * 0.02; x < innerWidth * 0.8; x += innerWidth * 0.035) {
+          for (let y = innerHeight * 0.38; y < innerHeight * 0.86; y += innerHeight * 0.03 * fine) {
+            for (let x = innerWidth * 0.02; x < innerWidth * 0.8; x += innerWidth * 0.035 * fine) {
               game.debug.pointer('move', x, y);
               game.time.advance(0.3);
               const { heat, on } = sill.of('magnifier').shows();
@@ -541,6 +541,34 @@ async function suite(size) {
         });
         assert(s.at && s.after > s.before && s.smoke > 0, JSON.stringify(s));
         assert.deepEqual(dark, [0, 0]);
+        return s;
+      });
+      await check('magnifier: a photo is scorched too, and the mark is kept with it', async () => {
+        const s = await g((game) => {
+          sill.fresh('right');
+          sill.of('towel').onRelease({ spot: { slot: 'basin.edge' } });
+          sill.of('spoon').onRelease({ spot: { slot: 'bowl.mush' } });
+          game.time.advance(1.5);
+          game.objects.unspawn('paper');
+          // As the camera makes one, developed.
+          const photo = game.objects.produce('photo', { slot: null, own: { seen: 1 } });
+          sill.put(photo.id, 8, 10);
+          sill.tap('magnifier');
+          const marks = () => (photo.own.save().marks ?? '').replaceAll('.', '').length;
+          const out = { before: marks(), at: sill.aim(photo.id, 0.47, 0.5) };
+          game.time.advance(4);
+          out.after = marks();
+          return out;
+        });
+        await h.shot(`magnifier-photo${suffix}`);
+        await g((game) => {
+          game.controls.drop('all');
+          game.time.advance(1);
+          game.objects.discard('photo-1');
+          game.objects.spawn('paper');
+          return null;
+        });
+        assert(s.at && s.before === 0 && s.after > 0, JSON.stringify(s));
         return s;
       });
       await check('magnifier: classic; a reload keeps its place, Reset › Scene takes it home', async () => {

@@ -299,7 +299,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -766,7 +766,7 @@ slots.useful(it, host)            // whether a press with it still does somethin
   `{ slot: 'basin.water', where: ['content'], at, turn, pick }`. `where` names the parts the pointer may be on: `'content'` (inside
   `opening`), `'side'` (on the thing), `'near'` (the table within `reach` cm of its footprint). `at` and `turn` say how it lies in the
   host's frame. `pick: { at, radius }` is its pick sphere there: small enough that the host can still be pointed at. `content: true`: it
-  lies in what the host gives, so it is wet, or loaded. With `beside: true` it is a place of the grid next to the host, turned `yaw`. With `front: true` too, it is the place right before the host, on the player's side.
+  lies in what the host gives, so it is wet, or loaded. `says: { in, out }`: the `act` when it comes to lie there, instead of `land`, and when it is taken. With `beside: true` it is a place of the grid next to the host, turned `yaw`. With `front: true` too, it is the place right before the host, on the player's side.
   `hands: 1 | 2`: only when it is held in so many. `through: true`: the pointer may also be on what lies over the host.
 - **A use comes first**: on the bowl an empty spoon is dipped, on a wet Gotchii the towel dries. When there is nothing left to do (a full spoon, a
   soaked sponge, a dry Gotchii) a press leaves the thing there. On the table beside the host, a press always does.
@@ -1031,7 +1031,7 @@ Definitions in `src/objects/mirror.js`; they are at home at the place `mirror` (
 | id | Category | Hands | Footprint, slots | What it does |
 | --- | --- | --- | --- | --- |
 | `camera` | play | two, forces `both` | half 5.2 × 3.6 (3 × 2 squares); offers `camera.out` | takes his picture |
-| `photo-1` … `photo-12` | play | one (`pinch`), tilted to the eye | half 3.5 × 3.76 (2 × 2 squares); sits in `camera.out`, or on another one: `photo-<n>.over` | is looked at, and drawn on |
+| `photo-1` … `photo-12` | play | one (`pinch`), tilted to the eye | half 3.5 × 3.76 (2 × 2 squares); sits in `camera.out`, on another one: `photo-<n>.over`, or on the mirror: `glass-<n>.photo` | is looked at, and drawn on |
 
 **`camera`** (`src/objects/camera.js`).
 
@@ -1061,6 +1061,10 @@ objects.discard(id)                      // gone for good
 - **It is never lost by itself.** Saved: its place, the picture, how much of it has come, the marks. Both resets keep it, as it is: Reset › Scene leaves it where it lies, or near there when the place's own
   things need the room, or on the pile. With no room at all it is out of sight but kept in the record, and comes back at the next load or reset with room for it. It stays when the camera leaves.
 - **It is where it was left**: with several places (§9.5), a photo waits in the place where it lies, also when that is not the home of the camera.
+- **On the mirror** (`src/objects/onGlass.js`, checked by `scripts/check-onglass.mjs`): seven places along the edges of the glass, `glass-1` … `glass-7`, fixtures of the place `mirror`, each with the slot `photo`.
+  They cover the painted stickers and photos, but not the family; the middle stays free. They are found (`meets`) only while a hand holds a photo: the nearest free one within 10 cm of where the pointer meets the glass, so nothing else can be
+  done to them, and with all seven taken a press puts the photo on the trunk. `act` `stick` and `peel`. A stuck photo is a thing like before: it can be taken, written on where it hangs, seen through the magnifying glass, and is in other photos;
+  only no pile starts on it (`over` is shut). It hangs there after a trip, a reload and both resets.
 - With `casts()` false (in a slot) a thing has no shadow of its own on the table. `def.sounds` names the sounds of a kind (`photo.grab` for all twelve).
 
 ### 9.9 The objects of the windowsill
@@ -1102,10 +1106,10 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 
 - In the hand the glass turns to the player's eye and stands above the fingers: the body turns about the grip, `body.position` too, and `release` takes the thing out of the hand from there.
 - **What it shows**: what lies behind the glass, seen from the camera (`interactables.pick`), nine times a second. `paintLens(put, { view, x, y, time, … })` draws one of the `VIEWS`, 15 × 15 texels that move with the place looked at:
-  `skin` (with `dirt`: a flea), `hair`, `mouth`, `lining`, `face`, `sponge`, `cloth`, `paper` (with the ink there, `own.inkAt(point)`), `photo`, `mush`, `water`, `wood`, and `thing` for the rest. A new object gets
+  `skin` (with `dirt`: a flea), `hair`, `mouth`, `lining`, `face`, `sponge`, `cloth`, `paper` (with the ink there, `own.inkAt(point)`), `photo`, `mush`, `water`, `wood`, `globe` (who lives in it), and `thing` for the rest. A new object gets
   its picture in `VIEW_OF`, or its colours in `PLAIN`. His health will add its own pictures to `skin`. The face is within `FACE.near` of a fixed direction of his skin (`act` `found`).
 - **The sun**: `inSun(game, point, way)` → 0..1, whether a straight line from there through the panes meets it, from `room.daylight.sun` and `WINDOW`. The spot lies where the ray through the middle of the glass meets the first thing,
-  brightest `SPOT.focus` cm behind it. It is a mesh of `game.world`, `sunspot`, not a light.
+  brightest `SPOT.focus` cm behind it, and still burning from as high as the hand is over the bare table (`SPOT.beyond`, `SPOT.reach`). It is a mesh of `game.world`, `sunspot`, not a light.
 - **On him**: `gotchii.burn({ point, amount, dt, by })`: his heat rises, he flinches every so often (`felt` `burn`), `soothe` of warmth and mood. Numbers: `CARE.burn`. Under a cover: nothing.
 - **On what is `drawable`**: held at one place for about a second it draws a dot in the darkest ink there, with smoke, and `scorch` each frame. Other things take no mark.
 - Saved: its place. Reset › Scene: home.
@@ -1397,7 +1401,7 @@ with `--cost` it only measures.
 lit by the room, so it is grey in the dark and white by day. What stands before him by more than 12 cm (Gotchii, the hands, the table) is not fogged. For a photo (§9.8) the lens is the eye and
 `toma` stays where the player's eye is, so the fog is where he sits, as the camera sees it. The hands and the camera are not in a photo, nor in the glass on it.
 
-**The stickers and photos** (`STUCK` in `wardrobe.js`) lie on the glass, along its edges. They leave the middle free, where the fog and Gotchii are. Photos the player takes cannot be stuck there.
+**The stickers and photos** (`STUCK` in `wardrobe.js`) lie on the glass, along its edges. They leave the middle free, where the fog and Gotchii are. The player's photos go over them (§9.8).
 
 ### 10.5 The rug by the door (`src/scene/defs/floor.js`, `src/room/corner.js`, `src/room/door.js`)
 
@@ -1528,7 +1532,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `plate.on`, `plate.off`, `plate.button` | `closeup:use` in the plate's close-up: a light switch, a button beside the dial |
 | `plate.degree` | `temperature` while that close-up is open (a reset is silent) |
 | `closeup.open`, `closeup.close` | the events `closeup:open`, `closeup:close` |
-| `camera.shutter`, `camera.eject`, `camera.empty`, `photo.shake`, `photo.tear` | `act` of the camera and its photos (§9.8); a photo has its `grab` and `land` too, and `markers.photo` goes with `draw` |
+| `camera.shutter`, `camera.eject`, `camera.empty`, `photo.shake`, `photo.tear`, `photo.stick`, `photo.peel` | `act` of the camera and its photos (§9.8); a photo has its `grab` and `land` too, and `markers.photo` goes with `draw` |
 | `mister.spray`, `gotchii.mist` | `act`: one pull of the trigger; `felt` `mist`: he splutters (`src/sound/windowsill.js`) |
 | `handfan.on`, `handfan.off`, `handfan.hum`; `paper.flutter`, `photo.flutter` | `act`; `blow`, for as long as it runs |
 | `magnifier.found`, `magnifier.sizzle`, `gotchii.burn` | `act`; `scorch`; `felt` |
@@ -1629,6 +1633,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/**`, `scripts/check-room.mjs` | room | `createRoom(game)` §10.1 (`plan.js` every number of the plan, `shell.js` walls, floor, ceiling, window, door, `desk.js`, `bed.js`, `furniture.js`, `daylight.js` the daylight by the hour, `index.js` spots and lights) |
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
+| `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |
 | `src/objects/travel.js`, `scripts/check-carry.mjs` | objects | what the hands carry to another place, and where a thing is then (§9.4) |
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
