@@ -613,6 +613,27 @@ Decisions taken (all provisional):
 5. **Light things** are the paper, the photos and the ball. They go to a free place farther on, never off the desk. A mess, but nothing is lost.
 6. **He does not mind it**: he squints and leans. "Too long and he is cold" waits for his warmth.
 
+### 26.2 The magnifying glass
+
+The words it was built from (docs/SCENES.md, parts 4 and 5, and the request for this release):
+
+> Look closely; in sunlight it makes a hot bright spot.
+
+> Shows what is too small to see: pores, a flea, a tiny second face. In the sun: too hot, he flinches.
+
+> A burning spot: scorch a mark on paper, pop a bubble. Never on him for long
+
+> the magnifying glass (shows what is too small to see; a hot bright spot in daylight if `room.lights` daylight is on main)
+
+Decisions taken (all provisional):
+
+1. **It shows drawn pictures**, one for each kind of thing, not the scene drawn larger: the game has one pixel size.
+2. **The second face** is on his right cheek as the player sees it, low down. It blinks and looks out. It does nothing else.
+3. **The flea** is there from a little dirt on; it cannot be caught yet (that is for the tweezers).
+4. **The sun is the room's own**: only where it really falls through the panes, so in the morning and in the afternoon. Not from the lamp, the bulb or the flashlight.
+5. **It hurts him a little**: he flushes and jerks away every couple of seconds. Nothing stays on him.
+6. **A scorch is drawn in the darkest ink** and is kept like a line of the markers. The desk and the other things take no mark.
+
 ## 27. The bed, 2026-12-23
 
 The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES.md part 3):

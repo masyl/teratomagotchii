@@ -107,6 +107,9 @@ export const CARE = {
    */
   blow: { dries: 1 / 9, cools: 1 / 9, damp: 3, lean: 0.1, squint: 0.55, soothes: { warmth: -1 / 40 } },
 
+  /** The sun through the magnifying glass, all of it on one spot of him, per second: his heat rises, and every `after` s he jerks away from it. */
+  burn: { heats: 0.4, after: 0.5, again: 1.4, kick: 4.6, soothes: { warmth: 1 / 6, mood: -1 / 12 } },
+
   /** How hard he answers a hand. Dents in cm, kicks in spring units per second. */
   reactions: {
     poke: { dent: 2.4, width: 0.08, hold: 0.09, kick: 1.5, recoil: 1.1 },
