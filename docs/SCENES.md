@@ -112,7 +112,7 @@ Toma it is noted for that later step.
 | Hand fan | Dries him without rubbing and cools him; his hair streams. Too long and he is cold. | wet ↓, warmth ↓ |
 | Snow globe | He watches the snow fall and calms down. | mood ↑, fatigue ↓ slightly |
 | Wool hat | On properly, he is warm and proud. Pulled down over his eyes he freezes, then falls asleep. | warmth ↑, mood ↑ |
-| Sock | He fits inside: a sleeping bag for the inside-out rest, or a costume with his eyes out of the hole in the toe. | warmth ↑, fatigue ↓ faster |
+| Sock | He fits inside: a sleeping bag for the inside-out rest, or a costume with his eyes out of the hole in the toe. On a hand it is a puppet with a mind of its own. | warmth ↑, fatigue ↓ faster |
 | Comb | After brushing, the comb sets a style (parted, spiked, flat). Before brushing it snags. | tangle ↓ a little, mood ↑; snag: mood ↓ |
 | Scissors | Trim a blotch of hair. Cut hair falls on him and around (dirt ↑) and has to be cleaned up. | tangle ↓↓ for a long time, dirt ↑ |
 | Camera | Frame him with both hands, press: flash, he blinks. The photo shows him as he is right now. | keeps a record; mood ↓ briefly if dazzled |
@@ -147,7 +147,7 @@ Toma it is noted for that later step.
 | Markers + gauze | Draw a face on his bandage. | Waits for the gauze. |
 | Rubber ball + door gap (floor) | Rolled under the door it is gone. Later, footsteps, and it rolls back. | Built 2026-12-23. |
 | Controller + small TV (floor prop) | The console only runs with the TV on; its glow is the scene's second light. | Built 2026-12-23: the console runs only with the TV on. |
-| Sock + hand | A puppet on one hand talks to Gotchii while the other hand works: the split-brain hands as two characters. | The sock is there (2026-12-23); the puppet waits for release 4.3. |
+| Sock + hand | A puppet on one hand talks to Gotchii while the other hand works: the split-brain hands as two characters. | Built 2026-12-23. |
 
 ### 5.3 Objects that travel between scenes
 
@@ -205,7 +205,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | 4.0 (the place released 2026-12-23, with the instant camera, the wool hat, the sock and the comb) | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
 | 4.1 (released 2026-12-23) | Hair scissors | Haircuts, hair that grows back, clean-up |
 | 4.2 | Instant camera (released 2026-12-23, at the mirror since 4.0; a photo of the glass is fogged where Toma is. Photos can be stuck on the mirror since 2026-12-23) | Portraits kept and stuck on the mirror: a record of how he was cared for |
-| 4.3 | The sock puppet | One hand as a character (the first use of a hand with its own mind) |
+| 4.3 (released 2026-12-23) | The sock puppet | One hand as a character (the first use of a hand with its own mind) |
 
 ### Stage 5: the rug by the door
 

@@ -194,6 +194,15 @@ export class GrabSystem {
 
   drive(group) {
     const { intent, key, keys, sides } = group;
+    if (intent.part) {
+      // A script that plays a part with its hand, whatever it holds: where, and how it stands.
+      const [side] = sides;
+      const { pose, facing, joints } = intent.part;
+      this.set(side, intent.point, pose, { facing });
+      this.game.hands[side].setJoints(joints);
+      this.signs[side] = true;
+      return;
+    }
     if (intent.on) {
       // A script that says what its hand works on: it goes there, and looks at nothing else.
       const [side] = sides;

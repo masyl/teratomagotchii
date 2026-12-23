@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { group, mesh } from './builders.js';
 import { holdBy } from './defs.js';
+import { ON_HAND, buildPuppet, createPuppet } from './puppet.js';
 import { createWorn, wear } from './worn.js';
 import { RADIUS, direction } from '../gotchii/shape.js';
 import { damp } from '../util/math.js';
@@ -9,7 +10,7 @@ import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 /**
  * The sock (docs/SCENES.md part 4; ARCHITECTURE §9.11), a big one with a hole in its toe. Right side out he wears it as a costume, with his eyes
  * out of the hole; inside-out he rests in it as in a sleeping bag, and the hot-water bottle finds room beside him. What he makes of it is in
- * src/gotchii/dress.js.
+ * src/gotchii/dress.js. On a hand it is a puppet: puppet.js.
  */
 
 const WOOL = '#d9d2bf';
@@ -116,9 +117,17 @@ function buildSock() {
   const dark = worldMaterial({ color: '#2a2320' });
   const flat = empty(worldMaterial({ map: knit([[0.14, WOOL, WOOL_DARK], ...stripes(0.14, 0.46, 2), [0.64, TOE, TOE_DARK], [0.8, WOOL, WOOL_DARK], [1, TOE, TOE_DARK]], 196) }), dark);
   const worn = { 'gotchii.sock': costume(), 'gotchii.bag': sleepingBag() };
-  const body = group(flat, ...Object.values(worn).map(({ all }) => all));
-  body.userData.show = ({ hold, lies, full = 0 }) => {
-    flat.visible = !!hold || !(lies in worn);
+  const puppet = buildPuppet({
+    head: worldMaterial({ map: knit([[0.72, WOOL, WOOL_DARK], [1, TOE, TOE_DARK]], 197) }),
+    jaw: worldMaterial({ map: knit([[0.62, WOOL, WOOL_DARK], [1, TOE, TOE_DARK]], 198, 30) }),
+    sleeve: worldMaterial({ map: knit([[0.2, WOOL, WOOL_DARK], ...stripes(0.2, 1, 3)], 199) }),
+    heel: worldMaterial({ map: knit([[1, TOE, TOE_DARK]], 200, 16) }),
+  });
+  const body = group(flat, puppet.all, ...Object.values(worn).map(({ all }) => all));
+  body.userData.show = ({ hold, lies, full = 0, puppet: plays = null }) => {
+    puppet.all.visible = !!hold && !!plays;
+    if (puppet.all.visible) puppet.show(plays);
+    flat.visible = !puppet.all.visible && (!!hold || !(lies in worn));
     for (const [slot, { all }] of Object.entries(worn)) all.visible = !hold && lies === slot;
     worn['gotchii.bag'].full = full;
   };
@@ -146,13 +155,39 @@ export const SOCK = {
   build: buildSock,
   behave(game, it) {
     let full = 0;
+    const say = (what) => game.events.emit('act', { id: it.id, what });
+    const puppet = createPuppet(game, it, say);
+    const { grab } = it;
+    /** Onto the hand `side`, or off it (null) and held as before. */
+    function wearOn(side) {
+      if (side === puppet.side) return;
+      if (side) puppet.on(side);
+      else puppet.off();
+      it.grab = side ? { ...grab, ...ON_HAND } : grab;
+      it.actionKey = side ? 'action.unpuppet' : 'action.puppet';
+      for (const hand of it.heldBy) game.hands[hand].material.uniforms.uDepthBias.value = it.grab.depthBias;
+    }
     return {
+      actionKey: 'action.puppet',
+      /** On the hand that holds it, and off again. */
+      action({ sides: [side] }) {
+        wearOn(puppet.side ? null : side);
+        say(puppet.side ? 'puppet' : 'bare');
+      },
+      held() {
+        if (!puppet.side) return;
+        it.body.quaternion.identity(); // it goes with the hand, however that turns
+        puppet.update();
+      },
+      release: () => wearOn(null),
+      lay: () => wearOn(null),
+      gone: () => wearOn(null),
       idle(dt) {
         const bottle = game.slots.guest('gotchii.pocket');
         full = damp(full, bottle && !bottle.falling ? 1 : 0, 12, dt);
       },
-      view: () => ({ full }),
-      thing: { fit: wear(game, it, () => it.body.userData.worn[it.slot]) },
+      view: () => ({ full, puppet: puppet.side && puppet.view() }),
+      thing: { puppet: () => (puppet.side ? { side: puppet.side, does: puppet.does } : null), fit: wear(game, it, () => it.body.userData.worn[it.slot]) },
     };
   },
   tip: null,

@@ -261,3 +261,5 @@ the code holds; change both together. `{name}` is a placeholder.
 | `note.6` | Thank you | Merci |
 | `note.7` | Knock knock | Toc toc |
 | `note.8` | Love you | Je t’aime |
+| `action.puppet` | Put it on your hand | Enfiler sur ta main |
+| `action.unpuppet` | Take the puppet off | Enlever la marionnette |

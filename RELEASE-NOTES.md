@@ -9,6 +9,15 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Your hands take the light of the place where you are. In a dark room they are dark too, instead of glowing over the desk or the bed.
 
 Known rough edges: the switches on the wall do not work this lamp, only a touch does. Your hand does not get darker in the shadow of something, nor when it goes to a dark corner of the same place. With all the lights off at the desk the hands are hard to see. Nobody has heard the click at the bed; it is the one of the desk lamp. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · The sock puppet
+
+- At the mirror, take the sock and press "Put it on your hand". That hand is now a puppet with a mind of its own: it turns to Gotchii, talks to him, waits for his answer, nibbles at him and sometimes looks at you.
+- You keep the other hand, and can comb, wash or feed him meanwhile. The puppet watches that, and makes room.
+- "Take the puppet off", or put the sock down, and the hand is yours again. It goes along to the other places too.
+- The action button now belongs to what your own hand holds, when each hand holds something.
+
+Known rough edges: the puppet is as big as Toma's hand, larger than Gotchii; on a phone its back half is outside the picture. When your hand is right below it, it rises over it. A reload leaves the sock lying where it was. Its voice and the three other new sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not on a real phone.
+
 ## 2026-12-23 · A check for the footsteps at the door
 
 - Nothing changes in the game. A new check has the heard footsteps, not only the silent ones, stop behind the door with the feet in the light, at desktop and phone sizes. Nobody has listened to them yet.

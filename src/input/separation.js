@@ -48,6 +48,8 @@ const WORTH = 0.45;
 /** While it puts something down it turns less, and is lifted this far at most, cm: a thing is set down, not dropped. */
 const TILT_DOWN = 0.6;
 const LIFT_DOWN = 2;
+/** A hand that plays a part (an intent with `part`) gives way to the player's, and upward, this far at most, cm: toward the eye it would fill the picture. */
+const LIFT_PART = 12;
 /** In a container only what is this near to the tip goes in: the rest stays over the rim, cm. */
 const DIPS = 5.5;
 /** Balls that stand for a hand in the way of the other one: marker, radius. */
@@ -288,17 +290,18 @@ export function createSeparation(game, { holds, grabs }) {
       if (things.has(it) || !it.heldBy.every((held) => before.includes(held))) continue;
       if (it.id === 'lamp') {
         // Straight up there would be no way around it.
-        if (!placing) balls.push({ center: it.pickCenter(new THREE.Vector3()), radius: it.pickRadius });
+        if (!placing && !grabs.intents?.[sides[0]].part) balls.push({ center: it.pickCenter(new THREE.Vector3()), radius: it.pickRadius });
       }
       else if (it.kind !== 'fixture') inTheWay.push(fieldOf(it));
     }
     const wall = container && fieldOf(container);
+    const plays = sides.length === 1 && !!grabs.intents?.[sides[0]].part;
     if (!together) for (const side of before) for (const [name, radius] of BULK) inTheWay.push(dome(game.hands[side].markerWorld(name, new THREE.Vector3()), radius));
 
     const direction = new THREE.Vector3();
     for (const point of points) direction.addScaledVector(point, 1 / points.length);
     const distance = camera.position.distanceTo(direction);
-    if (placing) direction.copy(UP); // it goes down on its place
+    if (placing || plays) direction.copy(UP); // it goes down on its place
     else direction.subVectors(camera.position, direction).normalize();
     /** How much farther back `point` has to go, cm; it changes gradually with the place of the point. */
     const missing = ({ x, y, z }, along = direction, outside = false) => {
@@ -345,7 +348,7 @@ export function createSeparation(game, { holds, grabs }) {
 
     // The first place on the way back where every point is free. At work the contact comes first.
     const at = new THREE.Vector3();
-    const most = placing ? LIFT_DOWN : Math.min(FARTHEST, Math.max(0, distance - EYE));
+    const most = placing ? LIFT_DOWN : plays ? LIFT_PART : Math.min(FARTHEST, Math.max(0, distance - EYE));
     const search = (along, most) => {
       let way = 0;
       for (let again = true, k = 0; again && k < 4 && !contact; k++) {
@@ -358,7 +361,7 @@ export function createSeparation(game, { holds, grabs }) {
     };
     const way = search(direction, most);
     const to = direction.clone().multiplyScalar(way);
-    if (way === most && !turns && sides.length === 1) {
+    if (way === most && !turns && !plays && sides.length === 1) {
       for (const point of points) point.add(to);
       to.x += signOf(side) * search(_side.set(signOf(side), 0, 0), ASIDE);
     }
@@ -369,7 +372,8 @@ export function createSeparation(game, { holds, grabs }) {
     /** After the hands followed their aims, before what they hold is put in them. */
     update(dt) {
       const active = (side) => !!grabs.intents?.[side].active;
-      const units = holds.pair() ? [[...SIDES]] : SIDES.map((side) => [side]).sort(([a], [b]) => active(a) - active(b));
+      const turn = (side) => active(side) + !!grabs.intents?.[side].part;
+      const units = holds.pair() ? [[...SIDES]] : SIDES.map((side) => [side]).sort(([a], [b]) => turn(a) - turn(b));
       const before = [];
       for (const sides of units) {
         const atRest = !active(sides[0]) && !holds.of(sides[0]) && !grabs.busy(sides[0]);

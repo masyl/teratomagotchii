@@ -260,6 +260,8 @@ export const STRINGS = {
     'note.6': 'Thank you',
     'note.7': 'Knock knock',
     'note.8': 'Love you',
+    'action.puppet': 'Put it on your hand',
+    'action.unpuppet': 'Take the puppet off',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -518,5 +520,7 @@ export const STRINGS = {
     'note.6': 'Merci',
     'note.7': 'Toc toc',
     'note.8': 'Je t’aime',
+    'action.puppet': 'Enfiler sur ta main',
+    'action.unpuppet': 'Enlever la marionnette',
   },
 };
