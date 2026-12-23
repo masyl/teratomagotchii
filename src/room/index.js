@@ -7,11 +7,8 @@ import { buildFurniture, ceilingBulb } from './furniture.js';
 import { createGlass } from './glass.js';
 import { BULB, FURNITURE, LAMP, MIRROR, ROOM, SPOTS, WALLS, WINDOW } from './plan.js';
 import { buildShell, inWall } from './shell.js';
-<<<<<<< HEAD
 import { buildMirrorDoor } from './wardrobe.js';
-=======
 import { TEMPERATURE, createTemperature } from './temperature.js';
->>>>>>> main
 
 /**
  * The one bedroom (ARCHITECTURE §10.1): its model, its wall spots and its lights. Every scene is a place in it. The state
