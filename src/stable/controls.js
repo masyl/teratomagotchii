@@ -2,11 +2,19 @@ import { icon } from '../ui/icons.js';
 
 /** The renderer's switch: the bar's button, the key R, and a section of the debug panel (ARCHITECTURE §15). */
 export function addRendererControls(game) {
-  const { hud, pipeline, events, i18n } = game;
+  const { hud, pipeline } = game;
   addEventListener('keydown', (e) => {
     if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) pipeline.cycleRenderer();
   });
   if (!hud.bindings) return; // the stub HUD shows nothing
+  try {
+    addToHud(game);
+  } catch (err) {
+    console.error('[ttg] the renderer has no button', err); // the HUD changed: the key still works
+  }
+}
+
+function addToHud({ hud, pipeline, events, i18n }) {
   const t = (key, vars) => i18n.t(key, vars);
   const now = () => t(`renderer.${pipeline.rendererId}`);
 

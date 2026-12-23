@@ -74,11 +74,32 @@ int nearest(vec2 at, out float depth) {
 }
 `;
 
-const HAND_TEXEL = /* glsl */ `vec4 handTexel(vec2 px) {
+const HAND_TEXEL = /* glsl */ `/** The hand of grid i at a pixel of that grid, in the depths of its held view. */
+vec4 ownHand(int i, vec2 px) {
+  ivec2 t = gridTexel(i, px, uHandTileSize);
+  return t.x < 0 ? vec4(0.0) : texelFetch(tHandTiles, t, 0);
+}
+
+vec2 gridHere;             // the pixel the hand's look works on
+bool otherHandToo = false; // whether its neighbours may be the other hand
+
+/**
+ * What the hand's look reads. Around a pixel of a hand it also finds the other hand, where that one is in
+ * front, as if both were in one target: so it draws the line and the contact shade between them.
+ */
+vec4 handTexel(vec2 px) {
   if (gridNow < OBJECTS) return vec4(0.0);
-  ivec2 t = gridTexel(gridNow, floor(px), uHandTileSize);
-  if (t.x < 0) return vec4(0.0);
-  return texelFetch(tHandTiles, t, 0);
+  px = floor(px);
+  vec4 own = ownHand(gridNow, px);
+  if (!otherHandToo || px == gridHere) return own;
+  int j = gridNow == OBJECTS ? OBJECTS + 1 : OBJECTS;
+  vec4 other = ownHand(j, gridPixel(j, gridMiddle(gridNow, px)));
+  if (other.a < 0.5) return own;
+  // Its dissolve is dithered on its own pixels, which are not these: a dissolving arm draws no line here.
+  if (other.g < 0.98) other.g = 0.0;
+  other.b += uGridFarther[j] - uGridFarther[gridNow];
+  bool hole = own.a > 0.5 && own.g <= bayer4(px);
+  return own.a < 0.5 || hole || other.b < own.b ? other : own;
 }`;
 
 const SCENE_DEPTH_AT = /* glsl */ `float sceneDepthAt(vec2 px) {
@@ -120,6 +141,8 @@ void main() {
     gridNow = i;
     vec2 px = gridPixel(i, at);
     // The nearest of the pixel and its neighbours: an outline is as deep as what it surrounds.
+    gridHere = px;
+    otherHandToo = false;
     vec4 h = handTexel(px);
     float d = h.a > 0.5 ? h.b : NOTHING;
     if (h.a < 0.5) {
@@ -132,6 +155,7 @@ void main() {
     }
     d += uGridFarther[i];
     if (d >= front) continue;
+    otherHandToo = h.a > 0.5; // an outline outside a hand is that hand's alone
     float behind;
     nearest(gridMiddle(i, px), behind);
     vec4 look = handLook(px, fair(depth, behind) - uGridFarther[i]);
@@ -155,6 +179,7 @@ function swap(source, name, body) {
 /** Look chunks → { fragmentShader, uniforms } for `objects` objects and two hands. */
 export function assembleStable(chunks, objects) {
   const { fragmentShader, uniforms } = assembleComposite(chunks);
+  if (!fragmentShader.includes('out vec4 outColor;')) throw new Error('stable composite: the classic one has no "outColor"');
   let source = fragmentShader.replace('out vec4 outColor;', `out vec4 outColor;\n${GRIDS(objects)}`);
   source = swap(source, 'vec4 handTexel(vec2 px) {', HAND_TEXEL);
   source = swap(source, 'float sceneDepthAt(vec2 px) {', SCENE_DEPTH_AT);

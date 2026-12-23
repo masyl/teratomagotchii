@@ -36,7 +36,7 @@ await h.game((game) => {
     },
     use(id, options = {}) {
       pipeline.setRenderer(id);
-      for (const [name, on] of Object.entries({ objects: true, hands: true, hold: true, tint: false, ...options })) pipeline.stable.set(name, on);
+      for (const [name, on] of Object.entries({ objects: true, hands: true, hold: false, tint: false, ...options })) pipeline.stable.set(name, on);
     },
     /** Only the meshes under `roots` draw, on black. Returns the way back. */
     alone(roots) {
@@ -210,7 +210,7 @@ try {
 
   if (!shotsOnly) {
     // --- The same picture, by the other path ---
-    for (const step of [0, 1, 2, 4]) {
+    for (const step of [0, 1, 2, 3, 4]) {
       const same = await h.game((game, step) => {
         const { lab } = window;
         game.pipeline.setDensity(step);
@@ -230,7 +230,7 @@ try {
         const c = lab.frame();
         return { size: game.pipeline.pixel.size, bad, where, back: c.data.length === a.data.length && c.data.every((v, i) => v === a.data[i]), canvas: [b.w, b.h] };
       }, step);
-      // (Tiles are larger than the classic target: an edge through the very middle of a pixel can round the other way.)
+      // (Tiles are larger than the classic target: a hand's edge through the very middle of a pixel can round the other way.)
       check(same.bad <= 3 * same.size ** 2, `${same.size} px: without grids of their own the stable picture is the classic one (${same.bad} pixels differ, canvas ${same.canvas}${same.bad ? `, at ${JSON.stringify(same.where)}` : ''})`);
       check(same.back, `${same.size} px: classic after stable is what it was`);
     }
@@ -277,11 +277,13 @@ try {
     console.log('objects: part of the pixels that change per frame, an eighth of a pixel of travel each');
     for (const thing of ['sponge', 'spoon', 'bowl', 'brush', 'basin', 'towel']) {
       const { c, s } = await both(`${thing} sideways`, object, { thing, motion: 'sideways' });
-      check(s.mean < c.mean / 4 && s.still > 0.9, `${thing}: at least four times stiller, and nine frames in ten do not change`);
+      // (The towel gains least: its folds lie in one another and its weave is as fine as a pixel.)
+      const gain = { basin: 3, towel: 1.5 }[thing] ?? 4;
+      check(s.mean < c.mean / gain && s.still > 0.8, `${thing}: at least ${gain} times stiller, and eight frames in ten do not change`);
       check(s.stray < 3, `${thing}: its picture follows it within a pixel (${s.stray.toFixed(2)} CSS px)`);
     }
     for (const motion of ['upward', 'diagonal', 'approach', 'turning']) await both(`sponge ${motion}`, object, { thing: 'sponge', motion });
-    for (const motion of ['sideways', 'approach', 'turning']) await both(`sponge ${motion}, view not held`, object, { thing: 'sponge', motion, options: { hold: false } });
+    for (const motion of ['sideways', 'approach', 'turning']) await both(`sponge ${motion}, view held`, object, { thing: 'sponge', motion, options: { hold: true } });
     for (const step of [0, 2, 3, 4]) {
       const { c, s } = await both(`sponge sideways, density ${step + 1}`, object, { thing: 'sponge', motion: 'sideways', step });
       check(s.mean < c.mean / 3, `density ${step + 1}: stiller too`);
@@ -297,6 +299,7 @@ try {
       const { c, s } = await both(`hand ${motion}`, hand, { motion });
       if (motion === 'sideways' || motion === 'upward') check(s.mean < c.mean / 4 && s.still > 0.8, `hand ${motion}: at least four times stiller`);
     }
+    for (const motion of ['sideways', 'approach', 'turning']) await both(`hand ${motion}, view held`, hand, { motion, options: { hold: true } });
     await both('hand and forearm sideways', hand, { motion: 'sideways', arm: true });
     await h.game((game) => {
       game.debug.click('sponge');
@@ -310,7 +313,7 @@ try {
       if (motion === 'sideways') check(s.mean < c.mean / 4, 'hand with the sponge: at least four times stiller');
     }
     // As it is played: the pointer goes across the table in a second and the hand follows, sponge and arm with it.
-    for (const [name, arm, hold] of [['', false, true], [', with the forearm', true, true], [', view not held', false, false]]) {
+    for (const [name, arm, hold] of [['', false, false], [', with the forearm', true, false], [', view held', false, true]]) {
       const { c, s } = await both(`carried by the pointer${name}`, (game, { id, arm, hold }) => {
       window.lab.use(id, { hold });
       const hand = game.hands[game.hands.left.holding ? 'left' : 'right'];
@@ -384,6 +387,33 @@ try {
     const at = game.debug.screenOf(hand.markerWorld('palm_center').toArray());
     return lab.strip(4, (i) => (hand.aim(a0.clone().addScaledVector(right, (i / 3) * px)), hand.snap()), at, { size: [320, 240] });
   }));
+  // A hand behind him, then before him; and hands that touch, then cross, on two grids.
+  const put = (spots, at, size) => h.game((game, { spots, at, size }) => {
+    const { V } = window.lab;
+    const places = (i) => {
+      for (const side of ['left', 'right']) {
+        const hand = game.hands[side];
+        hand.setPose('palm-down');
+        hand.setFacing([-50, 0, 0]);
+        hand.aim(new V(...spots[i][side]));
+        hand.snap();
+      }
+    };
+    const url = window.lab.strip(spots.length, places, at, { size, zoom: 1.5 });
+    for (const side of ['left', 'right']) game.hands[side].setFacing(null);
+    game.time.advance(1);
+    return url;
+  }, { spots, at, size });
+  save('stable-hand-behind', await put([
+    { left: [-25, 4, 9], right: [5, 9, -13] },
+    { left: [-14, 5, -17], right: [25, 4, 9] },
+    { left: [-25, 4, 9], right: [3, 9, 9] },
+  ], { x: 560, y: 380 }, [560, 440]));
+  save('stable-hands-touch', await put([
+    { left: [-4.6, 9, 9], right: [4.6, 9, 9] },
+    { left: [-2.2, 9, 9], right: [2.2, 11, 7] },
+    { left: [5, 8, 7], right: [-3, 13, 11] },
+  ], { x: 640, y: 480 }, [480, 440]));
   await h.game((game) => {
     game.debug.click('sponge');
     game.time.advance(0.5);

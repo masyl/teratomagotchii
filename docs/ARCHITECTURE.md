@@ -775,7 +775,7 @@ the first use.
 | --- | --- | --- |
 | `objects` | `grids=objects,hands` (any of them, or `none`; default both) | each care object on its own grid |
 | `hands` | same | each hand and its forearm on its own grid; what a hand holds takes the hand's |
-| `hold` | `hold=0` (default on) | the held view, below |
+| `hold` | `hold=1` (default off) | the held view, below |
 | `tint` | `tint=1` | debug: every grid in its own tint, with a chequer of its pixels |
 
 **How it draws.** The canvas has one pixel per CSS px (the classic one has one per game pixel).
@@ -796,11 +796,15 @@ pixels: fingers and object meet pixel to pixel). A two-hand hold: both hands and
 anchored halfway between the palms; it costs some crawl in the hands while they squeeze. Gotchii in two hands: the hands
 share that grid, he stays on the screen's.
 
-**The held view.** In perspective a thing that slides sideways also shows another side of itself, so a
-travelling grid alone still changes a little at every pixel (ProPixelizer's documentation says the same: creep is
-only fully solved in an orthographic view). So the camera of a grid steps to the middle of a cell of 8
-pixels and to a stepped distance (4 % apart) and stays until the anchor is 0.75 cell away: within a cell the
-picture is frozen, then it changes at once. `HOLD` in `grids.js`. Off, the change is spread over every pixel of travel.
+**The perspective left over.** In perspective a thing that slides sideways also shows another side of itself, so
+its picture still changes a little, once per pixel of travel (ProPixelizer's documentation says the same: creep is only fully
+solved in an orthographic view). The option `hold`, an experiment on top of the plain technique, gathers
+these changes: the camera of a grid steps to the middle of a cell of 8 pixels and to a stepped distance (4 %
+apart) and stays until the anchor is 0.75 cell away (`HOLD` in `grids.js`). Within a cell the picture is frozen, then a large part of
+it changes at once. It is off by default because of those jumps.
+
+**Two hands.** The look chunk is run once per hand, on that hand's grid. Around a pixel of a hand, `handTexel` also
+finds the other hand where that one is in front, so the line and the contact shade between them are drawn as in the classic renderer.
 
 **Depth between grids.** Each picture's depth is put back to its true distance. Where two grids meet on one surface (depths
 within 1.5 cm) the comparison is made at the middle of the pixel in front, so pixels are kept or dropped whole; across
@@ -809,37 +813,40 @@ against the room (`SEAT`), or their feet would fight with the table.
 
 **Measured** (`bun scripts/check-stable.mjs`, 1280×800, 3 px): the part of a thing's pixels that changes from one
 frame to the next once its displacement is taken out; "still" = frames without a single changed pixel. The first rows move an eighth of a
-pixel per frame over 12 pixels; approach is 12 cm, turning 30°, in 96 frames.
+pixel per frame over 12 pixels, so eight frames per pixel of travel; approach is 12 cm, turning 30°, in 96 frames.
 
 | Motion | Classic | Stable | Stable, still | Stable, worst frame |
 | --- | --- | --- | --- | --- |
-| six objects, sideways | 1.7 to 4.8 % | 0.17 to 0.37 % | 99 % | 16 to 36 % |
-| sponge, sideways, view not held | 3.07 % | 0.37 % | 88 % | 3.9 % |
-| sponge, sideways, 2 / 4 / 6 / 9 px | 2.0 / 4.0 / 5.8 / 8.7 % | 0.14 / 0.28 / 0.72 / 0.47 % | 98 to 99 % | 13 to 45 % |
-| sponge, approach | 9.3 % | 2.7 % | 88 % | 28 % |
-| sponge, turning | 2.4 % | 2.4 % | 0 % | 3.3 % |
-| hand, sideways or up | 2.7 to 3.0 % | 0.04 to 0.05 % | 99 % | 4 to 5 % |
-| hand, approach | 6.7 % | 1.8 % | 86 % | 22 % |
-| hand, turning | 3.7 % | 2.8 % | 0 % | 27 % |
-| hand and sponge, sideways | 2.9 % | 0.13 % | 99 % | 12 % |
-| hand and forearm, sideways | 3.1 % | 0.15 % | 2 % | 7 % |
-| hand and sponge carried by the pointer (6 CSS px a frame, over Gotchii) | 13.2 % | 3.7 % | 68 % | 29 % |
-| the same with the forearm | 17.9 % | 6.7 % | 0 % | 32 % |
-| the same without the forearm, view not held | 13.2 % | 4.5 % | 0 % | 15 % |
+| sponge / spoon / bowl / brush, sideways | 3.1 / 4.8 / 3.1 / 3.9 % | 0.37 / 0.67 / 0.55 / 0.37 % | 88 % | 3.5 to 6.4 % |
+| basin, sideways | 1.7 % | 0.50 % | 88 % | 4.5 % |
+| towel, sideways | 2.9 % | 1.8 % | 88 % | 16 % |
+| sponge, sideways, at 2 / 4 / 6 / 9 px | 2.0 / 4.0 / 5.8 / 8.7 % | 0.25 / 0.50 / 0.71 / 1.1 % | 88 % | 2.5 to 11 % |
+| sponge, approach | 9.3 % | 2.8 % | 0 % | 4.6 % |
+| sponge, turning | 2.4 % | 2.4 % | 0 % | 3.7 % |
+| hand, sideways or up | 3.0 / 2.7 % | 0.08 / 0.09 % | 88 % | 0.9 % |
+| hand, approach | 6.7 % | 2.5 % | 0 % | 3.2 % |
+| hand, turning | 3.7 % | 2.9 % | 0 % | 4.1 % |
+| hand and sponge, sideways | 2.9 % | 0.30 % | 89 % | 2.7 % |
+| hand and forearm, sideways | 3.1 % | 0.20 % | 0 % | 1.2 % |
+| hand and sponge carried by the pointer, 6 CSS px a frame, over Gotchii | 13.2 % | 4.5 % | 0 % | 15 % |
+| the same with the forearm | 17.9 % | 5.1 % | 0 % | 13 % |
+| `hold=1`: sponge, sideways | 3.1 % | 0.20 % | 99 % | 20 % |
+| `hold=1`: hand and sponge carried by the pointer | 13.2 % | 3.5 % | 70 % | 29 % |
 
-With `grids=none` the stable picture is the classic one, pixel for pixel (at 4 px, one game pixel on the edge of an arm rounds
-the other way). A frame takes about 1 ms to draw in classic and 1.5 to 4 ms in stable on the owner's Mac. Sequences to look at: `shots/stable-*.png`, classic
-on top, stable below.
+The share of still frames depends on the speed: the picture changes when the anchor enters another pixel, so a thing that moves
+two pixels a frame has none. With `grids=none` the stable picture is the classic one, pixel for pixel, at every density
+(at 4 px one game pixel on the edge of a hand differs; the arms are not the cause). A frame took about 1 ms to
+draw in classic and 1.5 to 4 ms in stable on the owner's Mac. Sequences to look at: `shots/stable-*.png`, classic on top, stable below.
 
 **Known failures.**
 
 - **Turning** gains nothing: the surface slides under the grid. That is what texel-space shading is meant to cover.
-- **The held view ticks**: a third of an object's pixels can change at once when it goes to the next cell, about every fourth
-  frame of a fast carry. `hold=0` trades that for a small change at each pixel of travel.
+- **Coming nearer or going away** changes the size, so the picture changes in every frame: about a third of the classic crawl is left.
+- **The towel** gains least (its folds lie in one another; why it changes so much was not looked into).
+- **`hold=1` ticks**: a fifth to a third of an object's pixels change at once when it enters the next cell.
 - **Forearms** crawl away from the wrist: the elbow stays where it is, so the arm bends and turns as the hand moves.
 - **Shadows** on the table stay on the screen's grid and crawl under a thing that no longer does.
-- **Two hands that touch** on separate grids lose the contact shading between them, and the line where they touch is the
-  nearer hand's outline.
+- **Two dissolving forearms over each other** have two dithers that do not line up: thin dashes show where they cross.
 - **Gotchii** is not on a grid of his own; hands and tools against him meet on two grids.
 - A thing changes grid when it is taken or put down: its picture is redrawn once on the new pixels.
 

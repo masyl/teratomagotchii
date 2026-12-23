@@ -28,7 +28,7 @@ function readOptions(search = location.search) {
     /** Each hand on its own grid, and what it holds on the hand's. */
     hands: grids.includes('hands'),
     /** Hold the view of a grid while its anchor stays in a cell (grids.js). */
-    hold: q.get('hold') !== '0',
+    hold: q.get('hold') === '1',
     /** Debug: tint every grid. */
     tint: q.get('tint') === '1',
   };
