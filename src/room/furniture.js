@@ -4,6 +4,7 @@ import { bar, box, glowing, group, panel, place, prism, speckle } from '../scene
 import { pixelTexture } from '../util/pixelTexture.js';
 import { FURNITURE, ROOM } from './plan.js';
 import { inWall } from './shell.js';
+import { buildTrunk, buildWardrobe } from './wardrobe.js';
 
 /** What stands and hangs in the bedroom besides the desk. The places without a scene are simple shapes, made for a far view. */
 
@@ -156,30 +157,6 @@ function nightstand() {
   );
 }
 
-/** Its left door carries the mirror: only a dull glass until that place has its scene. */
-function wardrobe() {
-  const { x: [x0, x1], z: [z0, z1], top } = FURNITURE.wardrobe;
-  const [w, h, x] = [x1 - x0, top - floorY, (x0 + x1) / 2];
-  const wood = speckle('#6f5a48', [['#5d4a3b', 18, 1, 8], ['#7f6954', 10, 1, 5]], { size: [16, 32], seed: 14 });
-  const leaf = (at) => box([w / 2 - 2, h - 14, 1.6], wood, { at: [at, floorY + h / 2 + 3, z0 - 0.6], cm: 2 });
-  const [near, far] = [x + w / 4, x - w / 4];
-  const glass = panel([w / 2 - 10, h - 40], speckle('#56657a', [['#66768b', 9, 2, 6], ['#4b596d', 9, 3, 3]], { size: [16, 40], seed: 2 }), { at: [near, floorY + h / 2 + 6, z0 - 1.6], turn: [0, 180, 0], cm: 4 });
-  const sticker = (dx, y, color) => box([5, 5, 0.3], color, { at: [near + dx, y, z0 - 1.8], turn: [0, 0, dx * 2] });
-  return group(
-    'wardrobe',
-    box([w, h, z1 - z0], wood, { at: [x, floorY + h / 2, (z0 + z1) / 2], cm: 2 }),
-    leaf(near),
-    leaf(far),
-    glass,
-    sticker(11, 34, '#e9c95a'),
-    sticker(10, 27, '#d88a9a'),
-    sticker(-11, -30, '#5d8a58'),
-    box([1.6, 12, 2], PALETTE.metal, { at: [x + 3, 10, z0 - 2.2] }),
-    box([1.6, 12, 2], PALETTE.metal, { at: [x - 3, 10, z0 - 2.2] }),
-    box([44, 20, 34], '#a78358', { at: [x - 8, top + 10, z0 + 26], turn: [0, 6, 0] }),
-  );
-}
-
 function rug() {
   const { x: [x0, x1], z: [z0, z1], top } = FURNITURE.rug;
   const map = pixelTexture({
@@ -209,7 +186,8 @@ export function buildFurniture() {
     inWall('desk', group('desk-wall', place(shelf(-1), [-33, 0, 0]), place(corkboard(), [34, 0, 0]), poster(), ...drawings())),
     bed(),
     nightstand(),
-    wardrobe(),
+    buildWardrobe(),
+    buildTrunk(),
     rug(),
     radiator(),
   );

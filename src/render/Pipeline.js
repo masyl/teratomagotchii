@@ -28,6 +28,8 @@ export class Pipeline {
     this.marked = [];
     /** While a close-up is open: { camera, dim }, the view of the room behind it and how much of its light is gone, 0..1 (ARCHITECTURE §10.2). */
     this.backdrop = null;
+    /** What shows the room from another side, drawn before it: { draw(camera, options) } (ARCHITECTURE §10.4). */
+    this.mirrors = [];
     this.backTarget = new THREE.WebGLRenderTarget(1, 1, { ...nearest, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(1, 1) });
 
     this._uniforms = {
@@ -114,6 +116,11 @@ export class Pipeline {
     this._uniforms.uFadeColor.value.set(color).convertLinearToSRGB(); // the composite works on display colour
   }
 
+  /** What is seen in the mirrors, by the eye that is on the room now. Both renderers call it first, while everything is still in the world. */
+  _drawMirrors() {
+    for (const mirror of this.mirrors) mirror.draw(this.backdrop?.camera ?? this.camera);
+  }
+
   /** The room, or with a close-up open: the room behind it into its own target, then the close-up. Lights obey the layers too. */
   _drawWorld() {
     const { renderer, world, camera, backdrop } = this;
@@ -141,6 +148,7 @@ export class Pipeline {
     const layers = camera.layers.mask;
     const background = world.background;
 
+    this._drawMirrors();
     this._drawWorld();
 
     camera.layers.set(HANDS_LAYER);

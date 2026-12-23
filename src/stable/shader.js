@@ -1,4 +1,4 @@
-import { assembleComposite } from '../render/compositeShader.js';
+import { assembleComposite, swap } from '../render/compositeShader.js';
 
 /**
  * The composite of the stable renderer (ARCHITECTURE §15): one pass at CSS resolution. Every grid is looked up
@@ -204,14 +204,6 @@ void main() {
   c = visionLook(c);
   outColor = vec4(mix(c, uFadeColor, uFade), 1.0);
 }`;
-
-/** Swap one function of the classic composite for ours; a composite that no longer has it is an error. */
-function swap(source, name, body) {
-  const start = source.indexOf(name);
-  const end = source.indexOf('\n}', start);
-  if (start < 0 || end < 0) throw new Error(`stable composite: the classic one has no "${name}"`);
-  return source.slice(0, start) + body + source.slice(end + 2);
-}
 
 /** Look chunks → { fragmentShader, uniforms } for up to `objects` objects and two hands. */
 export function assembleStable(chunks, objects) {

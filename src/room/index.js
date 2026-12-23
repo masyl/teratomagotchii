@@ -4,8 +4,10 @@ import { group } from '../scene/parts.js';
 import { createDaylight, daylightAt } from './daylight.js';
 import { buildDesk } from './desk.js';
 import { buildFurniture, ceilingBulb } from './furniture.js';
-import { BULB, FURNITURE, LAMP, ROOM, SPOTS, WALLS, WINDOW } from './plan.js';
+import { createGlass } from './glass.js';
+import { BULB, FURNITURE, LAMP, MIRROR, ROOM, SPOTS, WALLS, WINDOW } from './plan.js';
 import { buildShell, inWall } from './shell.js';
+import { buildMirrorDoor } from './wardrobe.js';
 
 /**
  * The one bedroom (ARCHITECTURE §10.1): its model, its wall spots and its lights. Every scene is a place in it. The state
@@ -54,6 +56,10 @@ export function createRoom(game) {
     pool.position.fromArray(LAMP.position);
     pool.target.position.fromArray(LAMP.target);
     root.add(ambient, over, pool, pool.target);
+
+    const glass = createGlass(game, [MIRROR.width, MIRROR.y[1] - MIRROR.y[0]]);
+    root.add(buildMirrorDoor(glass.mesh));
+    game.pipeline.mirrors.push(glass);
 
     parts = { desk };
     shine = {

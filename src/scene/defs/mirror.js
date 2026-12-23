@@ -1,0 +1,21 @@
+import { MIRROR } from '../../room/plan.js';
+
+/**
+ * The place before the wardrobe mirror (ARCHITECTURE §10.4): the lid of the trunk is the table, the tall glass stands behind it, the
+ * open wardrobe on its left, the bed and the nightstand on its right. Its objects are those of objects/mirror.js.
+ */
+export const mirror = {
+  id: 'mirror',
+  /** On the lid, 29.7 cm before the glass, looking away from the desk. */
+  at: { position: [MIRROR.at[0], MIRROR.at[1], MIRROR.at[2] - 29.7], yaw: 180 },
+  /** Less steep than at the desk: the glass shows up to the place where Toma's face would be. */
+  camera: { position: [0, 34, 48], target: [0, 13, -10], fov: 52, minHalfWidth: 0.42 },
+  background: '#17131f',
+  /** The lid, but for its edge. On the right the bed is near. */
+  bounds: { minX: -41.8, maxX: 22.8, minZ: -24.8, maxZ: 17 },
+  surface: { cell: 3.8, x: -41.8, z: -24.8, cols: 17, rows: 11, props: [] },
+  spawns: { gotchii: [0, 0, -5.8] },
+  rest: [21, 3, 16],
+  narrow: { aspect: 0.9, spawns: { gotchii: [0, 0, -5.8] }, rest: [10, 3, 22] },
+  looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 38, pitch: 12 }, right: { yaw: -48, pitch: 8 } },
+};
