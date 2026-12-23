@@ -8,6 +8,11 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The first one comes a few seconds after you switch the storm on.
 
 Known rough edges: away from the window you may hear a thunder without having seen its flash. With the game in a hidden tab the rain and the wind go on, but there is no thunder until you come back. Nobody has listened to it next to the picture: the times were checked by a program, in a desktop Chrome at desktop and phone sizes.
+## 2026-12-23 · The ball and the pillow
+
+- When Gotchii sits on the pillow, the rubber ball no longer goes through him. It bounces off him, and rolled against the pillow he sends it back. He does not roll after it from up there.
+
+Known rough edges: the ball lives on the rug and the pillow on the bed, so one of them has to be carried over. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone.
 
 ## 2026-12-23 · Dressing and haircuts, a small repair
 
