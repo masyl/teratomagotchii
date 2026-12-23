@@ -2036,6 +2036,18 @@ async function suite(h, size, narrow) {
       return out;
     });
     await h.shot(`sill-rain-integration${narrow ? '-390x844' : ''}`);
+    // The birds: he looks at them, now and then.
+    const watching = await g((game) => {
+      game.sound.set('rain', false);
+      game.sound.set('birds', true);
+      let seen = 0;
+      for (let i = 0; i < 60; i++) (game.time.advance(0.5), (seen += !!game.room.watched));
+      const out = [game.room.weather.birds, seen];
+      game.sound.set('birds', false);
+      game.time.advance(0.1);
+      return [...out, game.room.watched];
+    });
+    assert(watching[0] && watching[1] > 10 && watching[1] < 60 && watching[2] === null, JSON.stringify(watching));
     // A storm: each lightning calls for one thunder, on the audio clock, a moment after it.
     const bolts = await g((game) => {
       const seen = [];
@@ -2256,6 +2268,30 @@ async function suite(h, size, narrow) {
       return { ...out, errors: game.debug.errors };
     });
     assert.deepEqual(s, { held: 'ball', met: true, after: ['pillow.seat', true], errors: [] });
+  });
+
+  await check(`101 the music box, wound with the button, is stopped with a finger on its crank, and goes on${tag}`, async () => {
+    const s = await g(async (game) => {
+      await play.go('bed');
+      play.fresh('right');
+      play.tap('musicbox');
+      document.querySelector('[data-ui="action"]').click();
+      game.time.advance(1.5);
+      play.tap([0, 0, 14], 1.5);
+      const it = game.objects.get('musicbox');
+      const crank = () => game.interactables.get('crank').pickCenter(game.camera.position.clone()).toArray();
+      const out = [game.controls.holding('right'), !!it.playing()];
+      play.tap(crank());
+      out.push(!!it.playing(), game.controls.holding('right'));
+      play.tap(crank());
+      out.push(!!it.playing());
+      game.reset.scene();
+      out.push(!!it.playing());
+      await play.go('desk');
+      play.fresh('right');
+      return [...out, !!game.interactables.get('crank'), game.debug.errors];
+    });
+    assert.deepEqual(s, [null, true, false, null, true, false, false, []]);
   });
 }
 

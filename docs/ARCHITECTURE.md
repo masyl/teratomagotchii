@@ -307,7 +307,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `spill` | `{ id, count }`: that many pieces are about to fall out of it (§9.10) | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table), `mist`, `perk` (`plant`: the geranium is sprayed, has water again, §10.6) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `stop` and `go` (a finger on its crank), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table), `mist`, `perk` (`plant`: the geranium is sprayed, has water again, §10.6) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -1048,7 +1048,9 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
 - **He listens**: `it.playing()` → `{ pace, at, bar, muffled }` or null, read by `comfort.js`; the numbers are in `CARE.comfort.music`. He sways once each way in two bars (`lull`), his lids sink as it
   slows (`drowsy`), and his fatigue falls by 1/200 a second, awake or not.
 - **Under the pillow**: the slot `pillow.under`; the pillow has a lump there. The notes go through a low-pass, his lids are heavier and he rests 1.6 times faster.
-- Saved: `{ wound, at, side }`, so it goes on after a reload. Reset › Scene lets the spring down.
+- **Stopped**: its crank is a fixture of its own, `crank` (there while the box is), that `meets` a finger only while there is spring left, and never the hands that hold the box. A poke stops the
+  tune and keeps the spring (`act` `stop`), the next lets it go on (`go`), and so does winding. The rest of the box is picked up as ever.
+- Saved: `{ wound, at, side, stopped }`, so it goes on after a reload. Reset › Scene lets the spring down.
 
 **Flashlight** (`flashlight`, `src/objects/flashlight.js`, one hand): 2 x 2 squares, round, so it can lie pointing anywhere. The primary action switches it (`act` `on`, `off`).
 - **The beam** is one spot light, `flashlight-beam`, in `game.world` (inside the object the stable renderer would drop it to the screen's grid, §15), always there and dark when it is
@@ -1322,6 +1324,7 @@ room.daylight               // what comes in now: { color, strength (0..1), clea
                             //   from: world direction from the scene's origin to the window; direction: to the sun, in the plan's frame
 room.refresh()              // main only: the daylight after a load
 room.weather                // what is outside: { sky: 'fair' | 'rain' | 'storm', birds: whether they are there to be seen }
+room.watched                // for the checks: where the bird is that Gotchii looks at (world), or null
 room.strike()               // a lightning far away, now, and its thunder if a storm is heard; emits 'lightning'
 room.temperature            // whole °C, 20 at the start. Setting it rounds, keeps it within room.temperatureRange ({ min: 10, max: 30 }), persists and emits
                             //   'temperature' when it changes; what is not a number throws
@@ -1558,6 +1561,9 @@ Seen from the room, over the board to the panes and the roofs across the street.
   `draw` `{ id: 'finger', on: 'pane' }`. Where the fog is thick, and under a line, drops gather, at most five; they run down, clear a trail, and emit `act` `{ id: 'pane', what: 'drop' }` at the frame. Gotchii `watch`es the lowest one that runs.
   Fog dries in about 4 minutes, only while the place is open. It is saved under `pane` in ten steps (drops are not); Reset › Scene wipes it. With anything in a hand but the mister it takes no pointer (`meets`), so that a thing can be put down there.
   Its colour follows the daylight, and at night the lamps. A fixture may have `update(dt)` and `reset()`: the scene package calls them each frame and at Reset › Scene.
+- **Gotchii and the birds** (`src/room/birdwatch.js`, checked by `scripts/check-birds.mjs`): while the birds are there and this place is open, he `watch`es one for 4 to 8 s, then for 5 to 10 s what he otherwise looks at. After the first 5 s of
+  that, one that flies draws his eyes. They are behind him, so he is given a point over his head on the side of the bird. Whatever else calls `watch` each frame (an object, the drops on the glass) goes first. Not inside-out, under something, with the hat down, or sulking.
+  When a hand has gone far in a short time (`FRIGHT`: a wide sweep or waving, not a tap) all that sit fly off within half a second and stay away for 10 to 20 s. The birds are `flock` of `weather.js`: `{ mesh, state, scare(late) }`.
 - **Its objects** (§9.9) each have a spot in `spawns`. On an upright screen the mister and the fan stand on the left: they are held some 10 cm to the right of the pointer, and taken at the right edge they would be out of the picture.
 - **The board is blue-grey**, darker than the frames: the pale fan and mister, and Gotchii, stand out on it at noon.
 - **Its looks**: `left` the bed, `right` the desk with its lamp and the shelf.
@@ -1672,7 +1678,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `gotchii.poke`, `gotchii.stroke` with `gotchii.coo`, `gotchii.press`, `gotchii.squeeze` | `felt` |
 | `gotchii.startle`, `gotchii.squash` with `pillow.press`, `gotchii.spring` | `felt`, from the blanket and the pillow; `warm` gives `gotchii.coo` |
 | `gotchii.play`, `gotchii.sulk`; `rabbit.talk` | `felt`, from the rabbit; `act` (`src/sound/bedtime.js`) |
-| `musicbox.wind`, `musicbox.note` | `act`; a note comes with its pitch, and `muffled` |
+| `musicbox.wind`, `musicbox.note`, `musicbox.stop`, `musicbox.go` | `act`; a note comes with its pitch, and `muffled` |
 | `flashlight.on`, `flashlight.off` | `act`: its slide switch |
 | `blanket.spread` | `grab` with two hands |
 | `gotchii.turn`, `gotchii.pop` | `turn`: rubber that creaks higher and higher, then the end of it |
@@ -1800,6 +1806,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-daylight.mjs` | room | the clock, the light by the hour, where the sun falls, the time selector (§4, §10.1); `--shots` for the pictures only |
 | `src/scene/**`, `scripts/check-scene.mjs` | scene | `createScenes(game)` §10 (`index.js`, `defs/index.js` the list of the places, `defs/desk.js`, `defs/bed.js`, `defs/window.js`, `defs/deskProps.js`, `parts.js`, `sceneLook.glsl.js`) |
 | `src/objects/doorGap.js`, `scripts/check-doorgap.mjs` | objects | the ball's way under the door and back (§9.6) |
+| `src/room/birdwatch.js`, `scripts/check-birds.mjs` | room | Gotchii and the birds on the wire (§10.6) |
 | `src/room/pane.js`, `scripts/check-pane.mjs` | objects | the fog on the glass of the window (§10.6) |
 | `src/room/plant.js`, `scripts/check-plant.mjs` | objects | the geranium on the windowsill (§10.6) |
 | `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |

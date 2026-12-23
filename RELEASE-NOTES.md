@@ -11,6 +11,18 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Reset › Scene, at the windowsill, brings back the small plant of the start.
 
 Known rough edges: the arm covers part of the window, and of Gotchii, while you water. On a phone the hand fan stands right before the pot. The spray fogs the glass behind the plant a little. The avocado stone still needs nothing. The two new sounds, the patter on the leaves and the plant standing up, have been heard by nobody. The days were tried by setting the clock, nobody has kept it for a real week. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · Gotchii watches the birds
+
+- On the windowsill by day, with "Birds chirping" switched on in the sound menu, Gotchii looks up at the birds on the wire: for a few seconds at one, then at other things again. When one takes off or comes back he often looks after it.
+- Sweep your hand quickly across the window, or wave it, and the birds are gone. After a while they come back.
+
+Known rough edges: the birds are behind him, so only his eyes go up to their side; he does not turn around. They still sit across the street, not on the sill outside. They leave without a sound of their own. How fast is "fast" was tried with a simulated pointer only, not with a real mouse or finger. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+## 2026-12-23 · Stopping the music box
+
+- Touch the crank of the music box while it plays and the tune stops. Touch it again and it goes on where it was. Winding it starts it again too. It stays stopped after a reload.
+- Two new small sounds: the crank held, and let go.
+
+Known rough edges: the crank is small, and on a phone the hand covers it while it touches it; a tap on the box itself still picks the box up. The hand that holds the box cannot stop it. Nobody has heard the new sounds yet. Not tried on a real phone.
 
 ## 2026-12-23 · Lightning and its thunder
 

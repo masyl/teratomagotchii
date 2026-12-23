@@ -681,7 +681,7 @@ async function suite(size) {
       const phone = size[0] < 500;
       if (!phone) {
         await open('fresh=1&scene=bed');
-        await sounds(['musicbox.grab', 'musicbox.land', 'musicbox.wind', 'musicbox.note']);
+        await sounds(['musicbox.grab', 'musicbox.land', 'musicbox.wind', 'musicbox.note', 'musicbox.stop', 'musicbox.go']);
       }
       await open('fresh=1&scene=bed');
       const setup = () => g(() => {
@@ -802,6 +802,76 @@ async function suite(size) {
         bed.away(27);
       });
       await h.shot(`musicbox-plays${suffix}`);
+      await check('music box: a finger on its crank stops it, and lets it go on; the box itself is still picked up, and the hand that holds it can put it down', async () => {
+        const s = await g((game) => {
+          bed.fresh('right');
+          const did = [];
+          const off = game.events.on('act', ({ id, what }) => id === 'musicbox' && ['stop', 'go'].includes(what) && did.push(what));
+          const { Vector3 } = { Vector3: game.camera.position.constructor };
+          const crank = () => game.interactables.get('crank').pickCenter(new Vector3()).toArray();
+          const quiet = game.interactables.pick(game.pointer.ray(0, 0), (it) => it.id === 'crank') === null;
+          bed.wind(2);
+          bed.tap([0, 0, 14]);
+          bed.notes.length = 0;
+          bed.tap(crank(), 0.1);
+          const out = { quiet, held: bed.held().right, playing: bed.of('musicbox').playing() };
+          bed.notes.length = 0;
+          const wound = bed.wound();
+          game.time.advance(8);
+          Object.assign(out, { notes: bed.notes.length, kept: Math.abs(bed.wound() - wound) < 1e-6, calm: game.gotchii.lull < 0.1 });
+          game.debug.moveTo(crank());
+          game.time.advance(0.6);
+          out.target = game.controls.state().targets.right;
+          return Object.assign(out, { did });
+        });
+        await h.shot(`musicbox-stopped${suffix}`);
+        const more = await g(async (game) => {
+          const V = game.camera.position.constructor;
+          const crank = () => game.interactables.get('crank').pickCenter(new V()).toArray();
+          bed.tap(crank(), 0.1);
+          bed.notes.length = 0;
+          game.time.advance(4);
+          const out = { on: bed.notes.length > 3 };
+          bed.tap(crank());
+          // Stopped, taken by the box, wound with the button: it plays.
+          bed.tap('musicbox');
+          out.taken = bed.held().right;
+          game.time.advance(1);
+          out.waits = bed.of('musicbox').playing();
+          game.debug.moveTo([7, 0, 12]);
+          game.time.advance(0.6);
+          bed.act();
+          game.time.advance(1.5);
+          out.winds = !!bed.of('musicbox').playing();
+          // In the left hand, while the right one is driven.
+          game.controls.drop('all');
+          game.time.advance(1);
+          game.controls.setMode('left');
+          bed.tap('musicbox');
+          game.debug.moveTo([-9, 0, 8]);
+          game.time.advance(0.6);
+          game.controls.setMode('right');
+          bed.tap(crank());
+          out.other = [bed.held().left, bed.of('musicbox').playing()];
+          game.controls.setMode('left');
+          bed.tap([0, 0, 14]);
+          out.down = [bed.held().left, solid.faults()];
+          await game.store.save();
+          return out;
+        });
+        assert.deepEqual(s, { quiet: true, held: null, playing: null, notes: 0, kept: true, calm: true, target: 'crank', did: ['stop'] }, JSON.stringify(s));
+        assert.deepEqual(more, { on: true, taken: 'musicbox', waits: null, winds: true, other: ['musicbox', null], down: [null, []] }, JSON.stringify(more));
+        await open('');
+        await setup();
+        const after = await g((game) => {
+          game.time.advance(3);
+          const out = [bed.notes.length, bed.wound() > 0.3, bed.of('musicbox').playing()];
+          game.reset.scene();
+          game.time.advance(1);
+          return [...out, bed.wound(), !!bed.of('musicbox').own.save().stopped];
+        });
+        assert.deepEqual(after, [0, true, null, 0, false]);
+      });
       await check('music box: the same tune each time, by rule: in F, both voices in their range, the question comes back, home at the end', async () => {
         const tune = await g(async () => (await import('/src/objects/musicbox.js')).makeTune());
         const highs = tune.map(({ high }) => high).filter((n) => n !== null);
