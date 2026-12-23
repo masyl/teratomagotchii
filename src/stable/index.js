@@ -399,6 +399,8 @@ export function withStableRenderer(pipeline, game) {
     for (const name of ['uSceneDither', 'uSceneGrain']) parts.texel[name].value = options.dither ? (chunks.scene.uniforms[name]?.value ?? 0) : 0;
     pipeline._uniforms.uTime.value = pipeline.time.now;
 
+    pipeline._drawMirrors(); // while everything is still in the world
+
     // The room and what has no grid of its own: as in the classic renderer.
     for (const it of objects) it.object3D.visible = false;
     try {
