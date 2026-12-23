@@ -386,6 +386,23 @@ export function createGotchii(game) {
       for (const [state, rate] of Object.entries(CARE.comfort.rabbit.played)) gotchii.soothe({ state, amount: rate * strength * dt, by });
       events.emit('felt', { how: 'play', strength });
     },
+    /** A puff of spray from `from` (world), `amount` 0..1 of it: he is damp and cooler. In his face he blinks and draws back. */
+    mist({ from, amount, by }) {
+      if (comfort.hidden) return;
+      const { mist } = CARE;
+      gotchii.applyCare({ kind: 'mist', amount: mist.wet * amount, point: gotchii.contact(from, 60)?.point, tool: by });
+      comfort.cool(mist.cools * amount);
+      for (const [state, change] of Object.entries(mist.soothes)) gotchii.soothe({ state, amount: change * amount, by });
+      dirAt(from);
+      shape.leanX.v -= dir.x * mist.kick * amount;
+      shape.leanZ.v -= dir.z * mist.kick * amount;
+      if (!flipped && !turning() && dir.z > 0.2) {
+        startBlink(0, 0.03);
+        startBlink(1, 0.09);
+        gasp = Math.max(gasp, 0.35);
+      }
+      events.emit('felt', { how: 'mist', strength: amount });
+    },
     /** He was spoken to: after a moment something in there answers. */
     answer() {
       if (!comfort.hidden && !flipped && !turning()) answerAt = time + 0.75;
@@ -440,8 +457,10 @@ export function createGotchii(game) {
         amount += inked - inkDirt();
       }
       const room = { ...care, wet, dirt: Math.max(0, care.dirt - inkDirt()) };
-      const applied = Math.min(amount, rule.raises ? 1 - care[rule.raises] : room[rule.lowers]);
-      if (rule.raises) care[rule.raises] += applied;
+      if (kind === 'brush' && wet > CARE.wet.eases.from && wet < CARE.wet.eases.to) amount *= CARE.wet.eases.times;
+      const applied = rule.raises ? clamp((rule.most ?? 1) - (rule.raises === 'wet' ? wet : care[rule.raises]), 0, amount) : Math.min(amount, room[rule.lowers]);
+      if (rule.raises === 'wet') wet += applied;
+      else if (rule.raises) care[rule.raises] += applied;
       else if (rule.lowers === 'wet') wet -= applied;
       else care[rule.lowers] -= applied;
       if (kind === 'wash') wet = clamp(wet + amount * CARE.wet.perWash);

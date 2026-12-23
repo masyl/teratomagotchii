@@ -1,6 +1,7 @@
 import { lerp } from '../util/math.js';
 import { bedtimeEffects } from './bedtime.js';
 import { toyEffects } from './toys.js';
+import { windowEffects } from './windowsill.js';
 
 /**
  * The short sounds of things (ARCHITECTURE §11), by name: `build(v, t, { strength, pitch })` with the
@@ -462,4 +463,7 @@ export const EFFECTS = {
 
   // --- More things of the bed ---
   ...bedtimeEffects({ ping, puff, strike, rustle, squeak, squish, impact, WOOD, METAL }),
+
+  // --- The things of the windowsill ---
+  ...windowEffects({ ping, puff, strike, bubble, squeak, impact, WOOD, METAL }),
 };

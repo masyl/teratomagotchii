@@ -95,6 +95,7 @@ an object on the desk (ARCHITECTURE §9.5). Once its place is built it is there 
 | Game controller | `controller` | 2026-12-23 |
 | Gotchii’s controller | `controller-2` | 2026-12-23, without the console and the TV |
 | Instant camera, with its photos | `camera` | 2026-12-23, without the mirror to stick them on |
+| Plant mister | `mister` | 2026-12-23, without the plant and the window; warmth and mood change nothing yet |
 
 ## 5. Interactions
 
@@ -206,7 +207,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 
 | Release | Adds | Brings |
 | --- | --- | --- |
-| 3.0 | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | Fogging the glass, cooling and drying, the plant to keep alive |
+| 3.0 | The `window` scene with **plant mister, hand fan**, the plant as a prop, weather that follows the ambient sounds | (2026-12-23, on the desk: the plant mister) Fogging the glass, cooling and drying, the plant to keep alive |
 | 3.1 | Magnifying glass | Looking closely; the sun spot on clear days |
 | 3.2 | Snow globe | Calm; shaking with two hands |
 | 3.3 | Birds on the outer sill when "Birds chirping" is on | Gotchii watches them; they leave if a hand moves fast |

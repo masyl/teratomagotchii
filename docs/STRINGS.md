@@ -210,3 +210,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `scene.window` | Windowsill | Fenêtre |
 | `scene.mirror` | Mirror | Miroir |
 | `scene.floor` | Rug | Tapis |
+| `object.mister` | Plant mister | Vaporisateur à plantes |
+| `held.mister` | the plant mister | le vaporisateur à plantes |
+| `action.spray` | Spray | Vaporiser |

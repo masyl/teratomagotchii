@@ -209,6 +209,9 @@ export const STRINGS = {
     'calendar.checkup': 'Checkup',
     'calendar.parcel': 'Parcel',
     'calendar.bath': 'His bath',
+    'object.mister': 'Plant mister',
+    'held.mister': 'the plant mister',
+    'action.spray': 'Spray',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -416,5 +419,8 @@ export const STRINGS = {
     'calendar.checkup': 'Suivi',
     'calendar.parcel': 'Colis',
     'calendar.bath': 'Son bain',
+    'object.mister': 'Vaporisateur à plantes',
+    'held.mister': 'le vaporisateur à plantes',
+    'action.spray': 'Vaporiser',
   },
 };
