@@ -92,7 +92,7 @@ export const toyEffects = ({ ping, puff, strike, bubble, squeak, squish, impact,
       [`${id}.grab`, { gain: 0.9, build: (v, t, { pitch }) => clack(v, t, 0.7, pitch * own) }],
       [`${id}.land`, { gain: 0.9, build: (v, t, { strength, pitch }) => clack(v, t, impact(strength), pitch * own * 0.85) }],
       [`${id}.press`, {
-        gain: 0.8,
+        gain: 1.6,
         build(v, t, { pitch }) {
           // Down, and up again.
           puff(v, t, 'pink', 0.6, 0.001, 0.014, { from: 2100 * pitch * own, Q: 1.8 });

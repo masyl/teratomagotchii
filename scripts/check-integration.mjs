@@ -1355,7 +1355,9 @@ async function suite(h, size, narrow) {
     await frame();
     const text = await h.page.locator(ui('debug')).innerText();
     assert(ids.length || /None is waiting/.test(text), text);
-    for (const on of [true, false]) for (const id of ids) {
+    // An upright desk has no room for all of them at once: there, one after the other.
+    const clicks = narrow ? ids.flatMap((id) => [[true, id], [false, id]]) : [true, false].flatMap((on) => ids.map((id) => [on, id]));
+    for (const [on, id] of clicks) {
       await h.page.click(ui(`spawn-${id}`));
       await frame();
       assert.deepEqual([await g((game, id) => !!game.objects.get(id), id), await h.page.getAttribute(ui(`spawn-${id}`), 'aria-pressed')], [on, String(on)], id);
