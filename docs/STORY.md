@@ -529,3 +529,33 @@ Three is the number of shorts, beside the episode: "the shorts would always be f
 options as much as possible".
 
 Open: whether the shorts grow fewer only while the episode is unplayed.
+
+**Shorts are never autoplayed; fillers tell the day** (decided by the owner)
+
+> Autoplaying shorts would be akin to burning content. Unnecessarily for the user. So that would
+> basically create FOMO.
+
+A short that was not played is not used up: it stays to be offered. An autoplayed day is told by the
+series, where an episode was due, and by a kind of story of its own:
+
+> shorts that are never made or meant to be played, they are actually shorts to serve as placeholder
+> to fill in the day with interesting trivia, but not really have any consequential effect. [...]
+> There's a mention that there was a whole episode with the squirrels, and that you never thought
+> that squirrels could be so aggressive.
+
+> A story that would only show up as an autoplay story, and if you go back and look at the story,
+> maybe [...] a little image or a photo that shows the squirrel [...] something like a memento that
+> [...] feels different or interesting and not serve to create FOMO, but rather a sort of a funny
+> filler.
+
+The word proposed by the session, from the owner's "funny filler" and from television: a **Filler**.
+It is never played, changes nothing that matters, and exists only as an entry of an autoplayed day,
+with a **Memento** (a small picture) to find when leafing back. Being away gives something small and
+funny that playing does not; it takes nothing.
+
+```
+The Squirrels
+    is a Filler,
+    has Text "There was a whole thing with the squirrels. I never thought squirrels could be so aggressive.",
+    has Memento "squirrel-photo".
+```
