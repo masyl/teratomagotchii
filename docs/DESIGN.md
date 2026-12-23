@@ -820,7 +820,7 @@ Decisions taken (all provisional):
 4. **The hot-water bottle goes in with him**, only into the sleeping bag; its cap looks out.
 5. **Hat and sock go together** as a costume. For now a photo of it is a photo like any other.
 6. **Turning him throws it off.**
-7. **The puppet is not in this release**: it comes with 4.3, as planned.
+7. **The puppet** is part 41.7.
 
 ## 35. The game on a phone, 2026-12-23
 
@@ -970,6 +970,22 @@ The plan does not say what the wall is for. The reading taken:
 2. **With both in, he is at his most settled** while awake: he snuggles once, his lids drop, and he gets a little less tired by himself. He does not fall asleep of it.
 3. **He can still be fed.**
 4. **Lifting him undoes it**, and so does taking the blanket.
+
+### 41.7 The sock puppet
+
+> A sleeping bag, a costume, or a puppet on the other hand.
+>
+> A puppet on one hand talks to Gotchii while the other hand works: the split-brain hands as two characters.
+>
+> One hand as a character (the first use of a hand with its own mind)
+
+1. **The button puts the sock on the hand that holds it.** From then on that hand does what it wants, and the player has the other one, with everything it can do. The button takes the sock off again; so does putting it down.
+2. **Its character**: talkative and nosy, friendly to Gotchii. It says something, waits for his answer, nibbles at him, looks at the player now and then, and watches what the other hand does to him.
+3. **It does no harm and no work**: it neither takes, moves nor cares for anything. It makes room for the player's hand.
+4. **Its voice** is Toma's, high and through his teeth, without words. No text.
+5. **Its face**: two buttons that do not match, and the hole in the toe for a nose.
+6. **Under the blanket, inside-out, asleep or with the hat over his eyes**, Gotchii does not see it, and it stays quiet.
+7. **With the hands in "both"**, the puppet still has a hand of its own; the mode comes back when it is off.
 
 ## 42. Lightning and thunder, 2026-12-23
 

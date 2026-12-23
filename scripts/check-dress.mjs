@@ -2,7 +2,7 @@
 /**
  * What Gotchii wears and is groomed with, at home before the wardrobe mirror (ARCHITECTURE §9.11), with the player's pointer: what each does on
  * him and with the other things, what is saved, the resets, the pictures of both renderers. Every package real, at both sizes.
- * bun scripts/check-dress.mjs [hat|sock|comb|scissors]
+ * bun scripts/check-dress.mjs [hat|sock|puppet|comb|scissors]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -291,6 +291,7 @@ async function suite(size) {
             const it = dress.of(id);
             let worst = -9;
             let hits = 0;
+            const shown = (o) => !o || (o.visible && shown(o.parent));
             const look = () => {
               // From outside to his middle: the wool comes before the skin, wherever there is wool.
               const { object3D } = game.interactables.get('gotchii');
@@ -306,7 +307,7 @@ async function suite(size) {
                 const up = 0.35 + 0.65 * ((i % 12) / 11);
                 const way = new Vector3(Math.sin(a) * Math.sqrt(1 - up * up), up, Math.cos(a) * Math.sqrt(1 - up * up));
                 caster.set(middle.clone().addScaledVector(way, 30), way.clone().negate());
-                const [wool] = caster.intersectObject(it.object3D, true).filter(({ object }) => object.visible && object.parent.visible);
+                const [wool] = caster.intersectObject(it.object3D, true).filter(({ object }) => shown(object));
                 const [skin] = caster.intersectObjects(bag, false);
                 // Through an opening of it the ray meets the wool behind him: that is no wool over this spot.
                 if (wool && skin && wool.distance < 30) (hits++, (worst = Math.max(worst, wool.distance - skin.distance)));
@@ -476,6 +477,153 @@ async function suite(size) {
       });
       await sounds(['sock.grab', 'sock.land', 'sock.on', 'sock.tuck', 'sock.off']);
     }
+    if (!only || only === 'puppet') {
+      await open('fresh=1&scene=mirror');
+      await sounds(['sock.puppet', 'sock.bare', 'sock.say', 'sock.nibble']);
+      for (const side of ['right', 'left']) await check(`puppet on the ${side} hand: it has its own mind, talks, listens, teases him; the player has the other hand`, async () => {
+        const s = await g((game, side) => {
+          dress.fresh(side);
+          dress.tap('sock');
+          const button = document.querySelector('[data-ui="action"]');
+          const out = { label: button.innerText };
+          dress.act(1);
+          const { controls } = game;
+          const { sources, effectiveMode, holding } = controls.state();
+          Object.assign(out, { sources, mode: effectiveMode, holding: holding[side], then: button.innerText });
+          const sock = dress.of('sock');
+          const did = new Set();
+          // The player's hand on its own side.
+          game.debug.moveTo([side === 'right' ? -14 : 14, 0, 14]);
+          game.time.advance(1);
+          dress.log.length = 0;
+          let near = Infinity;
+          let moved = 0;
+          let last = null;
+          const V = game.camera.position.constructor;
+          const v = new V();
+          for (let t = 0; t < 50; t += 1 / 30) {
+            game.time.advance(1 / 30);
+            did.add(sock.puppet().does);
+            const at = game.hands[side].at.clone();
+            moved = Math.max(moved, last ? at.distanceTo(last) * 30 : 0);
+            last = at;
+            if (Math.round(t * 30) % 6) continue;
+            const middle = game.gotchii.center();
+            sock.object3D.updateMatrixWorld(true);
+            sock.object3D.traverseVisible((o) => {
+              const p = o.geometry?.attributes.position;
+              for (let i = 0; p && i < p.count; i++) near = Math.min(near, v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).distanceTo(middle));
+            });
+          }
+          Object.assign(out, { did: [...did].sort(), says: dress.log.filter((it) => it === 'sock.say').length, nibbles: dress.log.filter((it) => it === 'sock.nibble').length, laughs: dress.log.includes('play'), near: +near.toFixed(1), pace: Math.round(moved), errors: game.debug.errors });
+          return out;
+        }, side);
+        const other = side === 'left' ? 'right' : 'left';
+        assert.deepEqual([s.label, s.then, s.sources[side], s.sources[other], s.mode, s.holding, s.errors], ['Put it on your hand', 'Take the puppet off', 'script', 'player', other, 'sock', []], JSON.stringify(s));
+        assert.deepEqual(s.did, ['listen', 'look', 'player', 'talk', 'tease'], JSON.stringify(s));
+        assert(s.says > 20 && s.says < 200 && s.nibbles > 1 && s.laughs, JSON.stringify(s));
+        // It nibbles at him, and is never in him; nor does it jump about.
+        assert(s.near > 5.5 && s.near < 11 && s.pace < 120, JSON.stringify(s));
+        for (const does of ['talk', 'player']) {
+          await g((game, does) => {
+            for (let k = 0; k < 900 && dress.of('sock').puppet().does !== does; k++) game.time.advance(1 / 30);
+            game.time.advance(0.5);
+          }, does);
+          await h.shot(`puppet-${side}-${does}${suffix}`);
+        }
+        return { says: s.says, nibbles: s.nibbles, near: s.near };
+      });
+      await check('puppet: the other hand combs him meanwhile, and it looks; the button is the comb\'s, then the puppet\'s; nothing that takes two hands', async () => {
+        const s = await g((game) => {
+          dress.fresh('right', { tangle: 0.6 });
+          dress.tap('sock');
+          dress.act(1);
+          const { controls } = game;
+          dress.tap('comb');
+          const button = document.querySelector('[data-ui="action"]');
+          const out = { both: { ...controls.state().holding }, button: button.innerText };
+          const did = new Set();
+          for (let i = 0; i < 4; i++) {
+            dress.rub(3);
+            did.add(dress.of('sock').puppet().does);
+          }
+          dress.act(0.3);
+          out.styled = button.innerText !== out.button;
+          out.still = !!dress.of('sock').puppet();
+          controls.drop('left', { force: true });
+          game.time.advance(1);
+          out.after = button.innerText;
+          const why = [];
+          const off = game.events.on('refuse', ({ why: what }) => why.push(what));
+          controls.setMode('both');
+          out.locked = controls.effectiveMode;
+          dress.act(1); // off
+          off();
+          out.bare = { puppet: dress.of('sock').puppet(), holding: controls.state().holding.right, mode: controls.effectiveMode, forced: controls.forced, source: controls.sourceOf('right'), button: button.innerText };
+          dress.act(1);
+          controls.drop('all', { force: true });
+          game.time.advance(1);
+          out.dropped = [dress.of('sock').puppet(), controls.sourceOf('right'), controls.forced, !!dress.of('sock').spot, solid.faults()];
+          return out;
+        });
+        assert.deepEqual([s.both, s.styled, s.still, s.after, s.locked], [{ left: 'comb', right: 'sock' }, true, true, 'Take the puppet off', 'left'], JSON.stringify(s));
+        assert(s.button !== 'Take the puppet off', JSON.stringify(s));
+        assert.deepEqual(s.bare, { puppet: null, holding: 'sock', mode: 'right', forced: null, source: 'player', button: 'Put it on your hand' }, JSON.stringify(s));
+        assert.deepEqual(s.dropped, [null, 'player', null, true, []], JSON.stringify(s));
+      });
+      await check('puppet: it goes along to another place; he does not hear it under the blanket; a reset takes it off, and he can wear the sock', async () => {
+        const s = await g(async (game) => {
+          dress.fresh('right');
+          dress.tap('sock');
+          dress.act(1);
+          const there = game.scenes.goTo('bed', { fade: 0 });
+          game.time.advance(0.1);
+          await there;
+          game.time.advance(1);
+          const out = { there: [dress.of('sock').puppet()?.side, game.controls.effectiveMode] };
+          const blanket = dress.of('blanket');
+          blanket.spot = null;
+          blanket.onRelease({ sides: ['left'], spot: { slot: 'gotchii.cover' } });
+          game.time.advance(6);
+          dress.log.length = 0;
+          game.time.advance(12);
+          out.quiet = [game.gotchii.hidden, dress.log.filter((it) => it === 'sock.say').length];
+          game.reset.scene();
+          game.time.advance(1);
+          const kept = dress.of('sock')?.puppet?.() ?? null;
+          game.controls.drop('all', { force: true });
+          out.reset = [kept, game.controls.sourceOf('right'), game.controls.forced];
+          return out;
+        });
+        await h.shot(`puppet-reset${suffix}`);
+        await open('fresh=1&scene=mirror');
+        const worn = await g((game) => {
+          dress.fresh('right');
+          dress.tap('sock');
+          dress.act(1);
+          dress.act(1);
+          game.debug.moveTo(dress.belly());
+          game.time.advance(0.5);
+          dress.him(1.5);
+          return [dress.of('sock').slot, game.controls.forced, solid.faults()];
+        });
+        assert.deepEqual([s.there, s.quiet, s.reset], [['right', 'left'], [true, 0], [null, 'player', null]], JSON.stringify(s));
+        assert.deepEqual(worn, ['gotchii.sock', null, []]);
+      });
+      await check('puppet: the classic renderer', async () => {
+        await open('fresh=1&scene=mirror&renderer=classic');
+        await g((game) => {
+          dress.fresh('right');
+          dress.tap('sock');
+          dress.act(1);
+          for (let k = 0; k < 900 && dress.of('sock').puppet().does !== 'talk'; k++) game.time.advance(1 / 30);
+          game.time.advance(0.4);
+        });
+        await h.shot(`puppet-classic${suffix}`);
+        await open('fresh=1&scene=mirror');
+      });
+    }
+
     if (!only || only === 'comb') {
       await check('comb: before the brush it snags, he jerks, no style; the button goes through the styles, in both languages', async () => {
         const s = await g((game) => {

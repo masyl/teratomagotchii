@@ -169,7 +169,9 @@ export class Hud {
 
   /** What a press of the action button acts on: Gotchii first, else a held thing with an action. */
   _actionTarget() {
-    const held = SIDES.map((side) => this.game.controls.holding(side)).filter((it) => it?.onAction);
+    const { controls } = this.game;
+    const mine = (side) => (controls.sourceOf(side) === 'player' ? 0 : 1);
+    const held = [...SIDES].sort((a, b) => mine(a) - mine(b)).map((side) => controls.holding(side)).filter((it) => it?.onAction);
     return held.find((it) => it.id === 'gotchii') ?? held[0] ?? null;
   }
 

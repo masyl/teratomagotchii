@@ -70,7 +70,9 @@ export function createControls(game) {
     },
     action() {
       if (game.closeups?.current) return game.closeups.act();
-      for (const hold of drivenHolds()) grabs.act(hold);
+      const able = drivenHolds().filter((hold) => hold.it.onAction);
+      // Nothing to do with what the player's hand has: then with what the other one has.
+      for (const hold of able.length ? able : holds.all()) grabs.act(hold);
     },
     state: () => ({
       mode: modes.mode,

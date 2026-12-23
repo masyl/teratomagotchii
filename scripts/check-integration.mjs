@@ -2385,6 +2385,43 @@ async function suite(h, size, narrow) {
     assert.deepEqual(s, [true, false, null, []]);
   });
 
+  await check(`106 the sock puppet: one hand has its own mind, the other combs him; off again${tag}`, async () => {
+    const taken = await g(async (game) => {
+      play.fresh('right');
+      await play.go('mirror');
+      game.reset.scene();
+      game.controls.setMode('right');
+      game.time.advance(1);
+      play.tap('sock');
+      game.time.advance(0.6);
+      return game.controls.state().holding.right;
+    });
+    await h.page.click(ui('action'));
+    const s = await g((game) => {
+      game.time.advance(1);
+      play.tap('comb');
+      game.time.advance(0.6);
+      const sock = game.objects.get('sock');
+      const did = new Set();
+      for (let i = 0; i < 300; i++) {
+        game.time.advance(1 / 15);
+        did.add(sock.puppet()?.does);
+      }
+      return [{ ...game.controls.state().holding }, game.controls.effectiveMode, did.has('talk') && did.has('listen')];
+    });
+    await h.shot(`integration-106${tag.replace(/\W+/g, '-')}`);
+    const after = await g(async (game) => {
+      game.controls.drop('all', { force: true });
+      game.time.advance(1);
+      const out = [game.objects.get('sock').puppet(), game.controls.effectiveMode, game.controls.forced];
+      game.reset.scene();
+      await play.go('desk');
+      play.fresh('right');
+      return [...out, game.debug.errors];
+    });
+    assert.deepEqual([taken, ...s, ...after], ['sock', { left: 'comb', right: 'sock' }, 'left', true, null, 'right', null, []]);
+  });
+
   await check(`103 the pillow stood up beside him with the button: he leans on it; the blanket over both is a fort; Reset lays it flat${tag}`, async () => {
     await g(async (game) => {
       play.fresh('both');

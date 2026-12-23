@@ -75,6 +75,30 @@ export const dressingEffects = ({ ping, puff, strike, rustle, squeak, squish, im
       puff(v, t + 0.34, 'brown', 1.1, 0.01, 0.12, { type: 'lowpass', from: 340 * pitch, to: 110 });
     },
   },
+  /** Pulled over a hand; off it. */
+  'sock.puppet': {
+    gain: 0.95,
+    build(v, t, { pitch }) {
+      puff(v, t, 'pink', 0.8, 0.1, 0.2, { from: 600 * pitch, to: 1500 * pitch, Q: 0.9 });
+      ping(v, t + 0.26, 340 * pitch, 0.24, 0.05, { from: 0.5 });
+    },
+  },
+  'sock.bare': { gain: 0.9, build: (v, t, { pitch }) => puff(v, t, 'pink', 0.8, 0.08, 0.16, { from: 700 * pitch, to: 1900 * pitch, Q: 0.9 }) },
+  /** The puppet: one syllable, Toma through his teeth, high; and a nibble at him. */
+  'sock.say': {
+    gain: 0.8,
+    build(v, t, { pitch }) {
+      const hz = v.random(250, 420) * pitch;
+      ping(v, t, hz, 0.34, 0.09, { type: 'triangle', from: v.random(0.8, 1.35), attack: 0.012 });
+      puff(v, t, 'pink', 0.7, 0.01, 0.08, { from: hz * 3.2, to: hz * v.random(4, 6.5), Q: 2.5 });
+    },
+  },
+  'sock.nibble': {
+    gain: 0.8,
+    build(v, t, { pitch }) {
+      for (const at of [0, 0.07, 0.14]) puff(v, t + at, 'pink', 1.5, 0.006, 0.035, { from: 900 * pitch, to: 500 * pitch, Q: 1.4 });
+    },
+  },
   'sock.off': {
     gain: 0.9,
     build(v, t, { pitch }) {

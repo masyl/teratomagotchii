@@ -308,7 +308,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `spill` | `{ id, count }`: that many pieces are about to fall out of it (§9.10) | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `stop` and `go` (a finger on its crank), `figure` (`figure`: its id, the next shadow puppet), `rabbit`, `dog`, `cat` (it talks; id `blanket`), `stand`, `lay` (the pillow, on its edge and flat), `tuck` (`side`: the player's `left` or `right`), `loose` (the blanket), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table), `mist`, `perk` (`plant`: the geranium is sprayed, has water again, §10.6) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear`, `stick`, `peel` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `stop` and `go` (a finger on its crank), `figure` (`figure`: its id, the next shadow puppet), `rabbit`, `dog`, `cat` (it talks; id `blanket`), `stand`, `lay` (the pillow, on its edge and flat), `puppet`, `bare`, `say`, `nibble` (the sock on a hand, §9.11), `tuck` (`side`: the player's `left` or `right`), `loose` (the blanket), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9), `on`, `down`, `tuck`, `off` (what he wears, §9.11), `style` (the comb), `snip` (the scissors), `cut` (the hat), `sweep` (`tufts`: cut hair is wiped off the table), `mist`, `perk` (`plant`: the geranium is sprayed, has water again, §10.6) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -579,6 +579,7 @@ HandIntent = {
   coarse: false,    // a finger: dragging carries, only a tap puts down
   // Optional, for a script:
   on: null,         // the interactable it works on with its fingers at `point`, also one that the other hand holds: nothing else is looked at
+  part: null,       // { pose, facing, joints }: it plays a part at `point`, in this pose, whatever it holds: nothing is pointed at, pressed or outlined (the puppet, §9.11)
 }
 ```
 
@@ -638,7 +639,7 @@ How the build settles what the table leaves open:
 - Held in two hands, `spread` runs from 0.5 to 1.25 and starts at 1; hard objects keep the palms at 0.94–1
   of their width. An `'either'` thing held in two hands passes to the driven hand when the mode becomes
   one-handed: a second `grab` event with the new `sides`, no `onGrab`.
-- `forceMode(null)` releases the game's own override; a held thing's goes with the thing.
+- `forceMode(null)` releases the game's own override; a held thing's goes with the thing, and only with that one (`reason` `grab:<id>`).
 - A script's active hand is never taken for a two-hand grab (`refuse`, `why: 'busy'`).
 
 **Grab rules** from the interactable's `grab.hands`:
@@ -672,6 +673,7 @@ In `controls.lateUpdate`, after the hands followed their aims and before what th
   something it does not slide: it turns up around the point of contact, up to 69°, so that the tip stays on it and the hand leaves the table. In a container only what is within 5.5 cm of the tip goes in, as far as a turn worth its while allows (not for the hand around the wide sponge).
 - **Putting down**, it turns up around the thing (35° at most) and gives way straight up by 2 cm at most, never aside: a thing is set down, not dropped. `placeTask` allows for the lift (`grabs.lift`). The lamp's head does not count then.
 - **Two hands.** The driven one passes over the other and what that holds. A hand that rests draws back toward the player, off the table if need be, while the other works before it (`GrabSystem.rest`).
+- **A hand that plays a part** (an intent with `part`, §7.3) comes after the player's, whichever side that is, and gives way straight up, 12 cm at most: toward the eye it would fill the picture. The lamp's head does not count for it.
 - **Still.** A hand slower than 1 cm/s keeps its place: its fingers drift, and may only bring it farther out.
 - `controls.state().heldBack` `{ left, right }`: how far each hand is from its aim, cm. It takes 0.1 to 0.4 ms a frame on the owner's Mac.
 - `scripts/check-separation.mjs` measures the vertices of the hands and of the held thing against the meshes: at most 1.2 cm deep at rest, 3 cm on the way at 30 cm/s, the room's props included, no shiver, nothing swung up before it is put down, and every tool reaches
@@ -1229,6 +1231,12 @@ it goes along to another place with him, stays on him there, and is home again a
 - **In both** `gotchii.wrapped` is true, like under the blanket: no care, spray, wind or sun reaches him, and he keeps his warmth. `soothe` is told of warmth and mood.
 - **`gotchii.pocket`**: while he is in the bag, the hot-water bottle goes in upright beside him, its cap over the rim; the cloth goes around it (`lump` of `createWorn`). It warms him as under the blanket.
 - Turning him either way throws it off, and the bottle out of it. Saved: its slot. `arrange` puts the sock on before what goes in it.
+- **A puppet** (`src/objects/puppet.js`): the primary action puts it on the hand that holds it (`action.puppet`, `act` `puppet`), and takes it off again (`action.unpuppet`, `bare`). It stays held; `it.grab` changes to `ON_HAND`,
+  whose negative `depthBias` hides the hand in the cloth. The hand gets a `script` source with a mind of its own (intents with `part`, §7.3), and the mode is forced to the other hand (`grab:sock`), which the player drives as ever.
+  `own.thing.puppet()` → `{ side, does }` or null. What it does, one after the other, seeded: `talk` (a phrase of 3 to 7 syllables, `act` `say`, each opens its mouth), then `listen` while he answers (`gotchii.answer()`),
+  `tease` (it goes to him and nibbles, `act` `nibble`, `gotchii.play()`), `player` (it looks at the player, at least every 14 s), `work` (at what the other hand does to him), `look`. He `watch`es it while it is about him.
+  With him covered, inside-out, blind or asleep it only looks around. It stands beside him on its hand's side, nearer to the player on a narrow screen, and as high as what lies there asks. It goes along to other places.
+  Put down, or with a reset or a cut that lays it down, it is a sock again; a reload lays it down like anything held, so nothing is saved.
 
 **Comb** (`comb`, `src/objects/comb.js`, one hand): 3 x 1 squares. `use: { kind: 'comb', zone: 'hair', rub: true }`, and `how()` gives `applyCare` its `style`. The primary action goes through
 `STYLES` (`part`, `spike`, `flat`; `act` `style`), its button names the one it combs (`action.comb.*`); `comb=part|spike|flat` in the address sets it until the player changes it. Saved: the style; Reset › Scene: the parting. Numbers: `CARE.hair`.
@@ -1740,6 +1748,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `globe.shake`, `globe.chime` | `act`: while it is shaken; now and then while the snow comes down |
 | `scissors.snip`, `hat.cut`, `tufts.sweep` | `act` (`src/sound/dressing.js`) |
 | `comb.style`; `gotchii.comb`, `gotchii.snag` | `act`; `care` of kind `comb`; `felt` (`src/sound/dressing.js`) |
+| `sock.puppet`, `sock.bare`, `sock.say`, `sock.nibble` | `act` of the puppet: over the hand, off it, one syllable, at him (`src/sound/dressing.js`) |
 | `sock.on`, `sock.tuck`, `sock.off` | `act`: over his head, into it, off (`src/sound/dressing.js`) |
 | `hat.spread`, `hat.on`, `hat.down`, `hat.off`; `gotchii.freeze`, `gotchii.doze` | `grab` in two hands; `act`; `felt` (`src/sound/dressing.js`) |
 
@@ -1822,7 +1831,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
 | `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
 | `src/objects/mirror.js`, `camera.js`, `photo.js`, `sheet.js`, `src/render/snapshot.js`, `scripts/check-camera.mjs` | objects2 | the instant camera and its photos (§9.8); `sheet.js`: a flat thing to draw on |
-| `src/objects/hat.js`, `sock.js`, `worn.js`, `comb.js`, `scissors.js`, `tufts.js`, `src/gotchii/dress.js`, `hairdo.js`, `src/sound/dressing.js`, `scripts/check-dress.mjs` | objects | what he wears and is groomed with, before the mirror (§9.11) |
+| `src/objects/hat.js`, `sock.js`, `puppet.js`, `worn.js`, `comb.js`, `scissors.js`, `tufts.js`, `src/gotchii/dress.js`, `hairdo.js`, `src/sound/dressing.js`, `scripts/check-dress.mjs` | objects | what he wears and is groomed with, before the mirror (§9.11) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
