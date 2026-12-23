@@ -33,6 +33,20 @@ is built unless it says so. (Kept in a file of its own while part 9 of STORY.md 
 
 - A voice is a sound of the game, made by it like every other sound (no recording, no audio file):
   a babble with the rhythm of speech, the same in every language.
+- What they say is read and fully understood (decided by the owner): the words are on the screen,
+  as text; the chatter only says who is talking and makes it feel alive.
+
+> every cast member have their words really well understood. It's just a device to signify [...]
+> who is talking, and create some sort of noise to make the thing feel more natural.
+
+> We could generate something interesting in terms of a chit chat generator [...] we can generate
+> different voices according to a whole slew of parameters that you play with to change the pace
+> and type of chatter that comes out of one character or the other. So that we get an infinite
+> permutation of how they speak.
+
+- So a voice is a handful of numbers given to a chatter generator, and those numbers are facts of
+  the cast member, set in the story text: `Mom has Pitch 0.3, has Pace 0.5, has Roughness 0.2.`
+  A new voice is a new line of text.
 - So a story costs its text and nothing else, and translating it is translating text.
 - Each cast member has a voice of their own to be told apart by (how high, how fast, how rough).
 
@@ -72,7 +86,7 @@ come back.
 they sound, and the few indirect ways they act:
 
 ```
-Mom is of the Cast, has Voice "low and warm".
+Mom is of the Cast, has Pitch 0.3, has Pace 0.5, has Roughness 0.2.
 
 Supper
     when { Clock has Period "dusk". Toma is at the Desk. }
@@ -82,7 +96,7 @@ Supper
 A cast member heard through a prop, and an answer that comes back another day:
 
 ```
-Rex is of the Cast, has Voice "fast and bright", speaks through the Radio.
+Rex is of the Cast, has Pitch 0.7, has Pace 0.9, speaks through the Radio.
 
 Write To Rex
     is a Line, has Text "I'm going to tell Rex about you."
