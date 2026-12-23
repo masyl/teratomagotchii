@@ -695,7 +695,7 @@ Decisions taken (all provisional):
 4. **An old trunk is the table**, before the mirror. The wardrobe became a little narrower to make room.
 5. **On the glass**: small invented stickers and photos along the edges, among them a family of three where a star is stuck over the smallest one's face, and an X-ray. The story of that photo is open.
 6. **The eye gets used to the dark there**: the bulb is far away, so the picture is brightened. The lights themselves are the same.
-7. **The camera lives there now**, beside him. The photos the player takes are not stuck on the mirror yet; the mirror is ready for the hat, the sock, the comb and the scissors, which are not built.
+7. **The camera lives there now**, beside him. The photos the player takes can be stuck on the mirror (part 30); the mirror is ready for the hat, the sock, the comb and the scissors, which are not built.
 
 ## 29. Carrying things from place to place, 2026-12-23
 
@@ -714,3 +714,19 @@ Decisions taken (all provisional):
 5. **"Reset › Scene" sends it home**, whether one is where it lies or where it belongs, also when it is in the hand. A photo has no home and stays.
 6. **A place that has no room left for it** (another screen, for instance) sends it home by itself; nothing is ever lost.
 7. **Nothing in the bar says so**: the thing is simply still in the hand.
+
+## 30. Photos on the mirror, 2026-12-23
+
+The words it was built from ([SCENES.md](SCENES.md), parts 5.2 and 6; a plan, not yet confirmed by the owner):
+
+> Write and draw on the developed photo; stick it on the mirror.
+
+> Portraits kept and stuck on the mirror: a record of how he was cared for
+
+Decisions taken (all provisional):
+
+1. **Seven places, along the edges of the glass.** The middle stays free for Gotchii's image and the fog. A photo goes to the nearest free place; there is no free choice of the spot.
+2. **They go over the old stickers and photos**, which are still there when one is taken off. Only the family photo is never covered.
+3. **No tape is asked for**: a photo sticks by itself, and comes off whole.
+4. **"Reset › Scene" leaves them up**, as it leaves every photo. A full mirror takes no eighth: the photo goes on the trunk.
+5. **They can be written on where they hang.**
