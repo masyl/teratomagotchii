@@ -11,7 +11,7 @@ import { reads } from './lib/reads.mjs';
 import { installSeen } from './lib/seen.mjs';
 
 const passed = (what, note) => console.log(`ok  ${what}${note ? `  ${JSON.stringify(note)}` : ''}`);
-const SILL = ['handfan', 'magnifier', 'mister'];
+const SILL = ['globe', 'handfan', 'magnifier', 'mister'];
 
 for (const size of [[1280, 800], [390, 844]]) {
   const tag = size[0] < 720 ? '-390x844' : '';
@@ -68,11 +68,11 @@ for (const size of [[1280, 800], [390, 844]]) {
     assert(views.right.desk > 100 && !(views.right.bed > 8), JSON.stringify(views.right));
     passed(say('the looks'), { outside: views.front.outside, bed: views.left.bed, desk: views.right.desk });
 
-    await reads(h, { shot: 'sill', tag, bare: { x: [1.5, 6.5], z: [7.6, 11] }, least: 9 });
+    await reads(h, { shot: 'sill', tag, bare: { x: tag ? [0.6, 3] : [1.5, 6.5], z: [7.6, 11] }, least: 9 });
     passed(say('it reads at every pixel size, night and day'));
 
     // The weather goes with the sounds, at any place and at once; the clock's hour stays under it.
-    await g((game) => {
+    await g((game, tag) => {
       game.pipeline.setRenderer('stable');
       game.pipeline.setDensity(1);
       game.vision.set('full');
@@ -82,9 +82,9 @@ for (const size of [[1280, 800], [390, 844]]) {
         game.time.advance(seconds);
         const { daylight, weather } = game.room;
         const parts = [...game.room.group.getObjectByName('weather').children].filter((o) => o.visible && o.name).map((o) => o.name);
-        return { ...weather, sun: daylight.sun.strength, day: daylight.strength, parts, light: game.debug.colorAt([4, 0, 9.5], 3).slice(0, 3).reduce((a, b) => a + b) / 3 };
+        return { ...weather, sun: daylight.sun.strength, day: daylight.strength, parts, light: game.debug.colorAt([tag ? 1.8 : 4, 0, 9.5], 3).slice(0, 3).reduce((a, b) => a + b) / 3 };
       };
-    });
+    }, tag);
     const sky = {};
     for (const [name, sounds] of Object.entries({ fair: [], rain: ['rain'], storm: ['storm'], both: ['rain', 'storm'], birds: ['birds'] })) {
       sky[name] = await g((game, sounds) => outside(sounds), sounds);

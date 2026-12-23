@@ -299,7 +299,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `draw` | `{ id, on, speed }`: the pen `id` draws on the thing `on`, each frame (on Gotchii it is `care`, kind `draw`) | objects |
-| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass, §9.9) | objects |
+| `act` | `{ id, what }`: a held thing did something of its own: `cap` (the next marker), `sheet` (a new sheet), `press` (a button of a controller, with `by`: `player` or `gotchii`), `talk` (the rabbit), `shutter`, `eject`, `empty` (the camera), `shake`, `tear` (a photo, §9.8), `wind` (a tooth of the music box's ratchet), `note` with `{ midi, loud, muffled }`, `on` and `off` (the flashlight, the fan), `spray` (the mister), `flutter` (paper or a photo in the wind), `found` (the magnifying glass), `shake`, `chime` (the snow globe, §9.9) | objects |
 | `flip` | `{ flipped }` | gotchii |
 | `turn` | `{ flipped, at }`: each frame of the turn, `at` up to 1, its end; not when a reset ends it | gotchii |
 | `update` | `{ version }`: the page is about to reload for it | updater |
@@ -1072,6 +1072,7 @@ objects.discard(id)                      // gone for good
 | `mister` | care | one (`grip`) | round, half 3.7 (2 × 2 squares); no slots | a puff of fine spray: he is damp and cooler |
 | `handfan` | care | one (`grip`) | round, half 3.7 (2 × 2 squares); stands beside him, aimed at him (`gotchii.side`) | wind: he dries and cools, light things go |
 | `magnifier` | care | one (`pinch`) | half 7.1 × 3.7 (4 × 2 squares); no slots | shows what is small; in the sun a hot spot |
+| `globe` | comfort | one (`grip`) or two (`cup`) | half 3.8 × 3.8, round; no slots | shaken, it snows; he watches and calms down |
 
 **What flies and what drips** (`src/objects/specks.js`) are cubes in `game.world`, not in the object, so they never take it off its own pixel grid (§15). `createSpecks`: a pool of cubes in the air,
 with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each at a place of a thing's body, so it goes along with it, or on the table; they dry, faster in a wind.
@@ -1108,6 +1109,15 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 - **On him**: `gotchii.burn({ point, amount, dt, by })`: his heat rises, he flinches every so often (`felt` `burn`), `soothe` of warmth and mood. Numbers: `CARE.burn`. Under a cover: nothing.
 - **On what is `drawable`**: held at one place for about a second it draws a dot in the darkest ink there, with smoke, and `scorch` each frame. Other things take no mark.
 - Saved: its place. Reset › Scene: home.
+
+**Snow globe** (`globe`, `src/objects/globe.js`).
+
+- The far half of the glass is drawn from inside, as a sky; of the near half only its shine. Nothing is transparent. The flakes are one mesh of its body, so they are drawn on its own grid.
+- **Shaking** is what the plush rabbit calls a wiggle: the way it goes less the way it gets, `SHAKES`, times `both` in two hands. It sets `stir` (0..1), how wild the water is, which comes to rest by itself; flakes go up, whirl and sink,
+  each at its own pace, onto the ground or the roof (`floorAt`). `act` `shake`, and `chime` while it snows calmly. The wind of the fan (`windAt`) stirs up to `TREMBLES`.
+- **On him**: while flakes fall within `SEES` cm of him, `gotchii.marvel({ point, amount, dt, by })`: he watches it, he settles, his fatigue falls (`comfort.snow`, `lulls`), `soothe` of mood. Numbers: `CARE.comfort.snow`. Not inside-out,
+  nor under a cover.
+- Saved: its place; the snow lies after a reload. Reset › Scene: home, the snow lies.
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -1529,6 +1539,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `mister.spray`, `gotchii.mist` | `act`: one pull of the trigger; `felt` `mist`: he splutters (`src/sound/windowsill.js`) |
 | `handfan.on`, `handfan.off`, `handfan.hum`; `paper.flutter`, `photo.flutter` | `act`; `blow`, for as long as it runs |
 | `magnifier.found`, `magnifier.sizzle`, `gotchii.burn` | `act`; `scorch`; `felt` |
+| `globe.shake`, `globe.chime` | `act`: while it is shaken; now and then while the snow comes down |
 
 **What goes on** has no looping voice: `keep` in `foley.js` plays short sounds that run into each other (every 0.1 s for rubbing,
 0.4 s and then slower for a press or a squeeze) for as long as the events keep coming. So it stops by itself when the hand rests, the
@@ -1597,7 +1608,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-bed.mjs` | objects | the objects of the bed on Gotchii and with each other, at their place (§9.7) |
 | `scripts/check-sill.mjs`, `scripts/lib/reads.mjs` | scene | the place `window` in the same way (§10.5), and the weather with the sounds (§10.1); `reads.mjs`: whether what stands in a place stands out from its surface |
 | `scripts/check-bedplace.mjs`, `scripts/lib/seen.mjs` | scene | the place `bed`: surface, layout, looks, how it reads at every pixel size by night and day, a later object (§10.3); what of the room a view meets |
-| `src/objects/window.js`, `mister.js`, `handfan.js`, `magnifier.js` with `lensView.js`, `specks.js`, `src/sound/windowsill.js`, `scripts/check-window.mjs` | objects | the objects of the windowsill, their sounds and their check (§9.9); `specks.js`: spray and smoke in the air, drops on things |
+| `src/objects/window.js`, `mister.js`, `handfan.js`, `magnifier.js` with `lensView.js`, `globe.js`, `specks.js`, `src/sound/windowsill.js`, `scripts/check-window.mjs` | objects | the objects of the windowsill, their sounds and their check (§9.9); `specks.js`: spray and smoke in the air, drops on things |
 | `scripts/check-tryout.mjs` | objects | `spawn=…` and the list in the debug panel, no room, reload, resets (§9.5) |
 | `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
 | `src/objects/mirror.js`, `camera.js`, `photo.js`, `sheet.js`, `src/render/snapshot.js`, `scripts/check-camera.mjs` | objects2 | the instant camera and its photos (§9.8); `sheet.js`: a flat thing to draw on |

@@ -619,7 +619,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     const tools = await g(async (game, places) => {
       const wrong = [];
       const trips = [];
-      for (const id of ['mister', 'handfan', 'magnifier']) {
+      for (const id of ['mister', 'handfan', 'magnifier', 'globe']) {
         await carry.go('window');
         game.reset.scene();
         game.time.advance(1);

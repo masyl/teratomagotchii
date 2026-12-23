@@ -634,6 +634,27 @@ Decisions taken (all provisional):
 5. **It hurts him a little**: he flushes and jerks away every couple of seconds. Nothing stays on him.
 6. **A scorch is drawn in the darkest ink** and is kept like a line of the markers. The desk and the other things take no mark.
 
+### 26.3 The snow globe
+
+The words it was built from (docs/SCENES.md, parts 4 and 5, and the request for this release):
+
+> Shake and watch; a tiny house like theirs.
+
+> He watches the snow fall and calms down.
+
+> It blows light things about: a mess, or a game.
+
+> the snow globe (shake with one or two hands and watch)
+
+Decisions taken (all provisional):
+
+1. **It is shaken by moving it to and fro**, there is no button. Carried calmly, the snow stays down.
+2. **Both hands make a storm**, one hand less of one; the snow falls as long after either.
+3. **He watches when it snows within reach of his eyes**, in the hand or on the table. He is not pulled out of it by the shaking.
+4. **It rests him a little**, less than the music box does, and only while it snows.
+5. **The fan stirs the snow**, though no wind gets through glass: a game. The globe is too heavy to be blown away.
+6. **Somebody lives in the house.** Only the magnifying glass shows them.
+
 ## 27. The bed, 2026-12-23
 
 The words it was built from (the owner's, verbatim, 2026-12-22; then docs/SCENES.md part 3):
@@ -712,4 +733,4 @@ Decisions taken (all provisional):
 4. **Lightning is far away and soft**, twice in half a second, and does not go with the thunder.
 5. **Two things grow there**: a red geranium in a clay pot, and the stone of an avocado on toothpicks. They need nothing and change nothing yet.
 6. **The street is not seen**, only the roofs and the upper windows: his room is high up.
-7. **The mister, the fan and the magnifying glass are there from the start.** The sun falls on the sill all day, so the hot spot can be found there.
+7. **The mister, the fan, the magnifying glass and the snow globe are there from the start.** The sun falls on the sill all day, so the hot spot can be found there.

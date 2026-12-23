@@ -1871,7 +1871,7 @@ async function suite(h, size, narrow) {
       play.fresh('right');
       return out;
     });
-    assert.deepEqual(s, { id: 'window', here: ['handfan', 'magnifier', 'mister'], faults: [], fair: ['fair', 1, true], rain: ['rain', 0.6, false] });
+    assert.deepEqual(s, { id: 'window', here: ['globe', 'handfan', 'magnifier', 'mister'], faults: [], fair: ['fair', 1, true], rain: ['rain', 0.6, false] });
     assert.deepEqual(back, ['fair', 'desk', []]);
   });
 
@@ -1968,6 +1968,37 @@ async function suite(h, size, narrow) {
       return out;
     });
     assert.deepEqual(s, { here: true, sponge: 'sponge', him: 'gotchii', own: true, night: 0, sun: true, errors: [] });
+  });
+
+  await check(`73 the snow globe: shaken in both hands it snows; put down near him he watches and rests, then the snow lies${tag}`, async () => {
+    const s = await g(async (game) => {
+      const out = {};
+      await play.go('window');
+      play.fresh('both');
+      out.here = !!game.objects.get('globe');
+      const it = game.objects.get('globe');
+      out.lies = it.snows().falling;
+      play.tap('globe');
+      out.held = Object.values(game.controls.state().holding).every((id) => id === 'globe');
+      const { x, y } = game.debug.screenOf([0, 6, 10]);
+      for (let i = 0; i < 10; i++) {
+        game.debug.pointer('move', x + (i % 2 ? 1 : -1) * Math.min(90, innerWidth * 0.16), y);
+        game.time.advance(0.14);
+      }
+      out.storm = it.snows().falling > 0.8;
+      game.controls.drop('all');
+      game.time.advance(3);
+      out.watches = game.gotchii.snow > 0.6;
+      game.time.advance(17);
+      out.after = it.snows().falling;
+      out.over = game.gotchii.snow < 0.1;
+      await play.go('desk');
+      game.reset.scene();
+      play.fresh('right');
+      out.errors = game.debug.errors;
+      return out;
+    });
+    assert.deepEqual(s, { here: true, lies: 0, held: true, storm: true, watches: true, after: 0, over: true, errors: [] });
   });
 
   await check(`27 footsteps in the house: the switch in the sound menu, a walk that comes and goes${tag}`, async () => {

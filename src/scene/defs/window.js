@@ -16,9 +16,9 @@ export const windowsill = {
   /** Seven rows, between the panes and the front edge of the board; to the right they end at the side of the opening. */
   bounds: { minX: -34.2, maxX: 22.8, minZ: -15.2, maxZ: 11.4 },
   surface: { cell: 3.8, x: -34.2, z: -15.2, cols: 15, rows: 7, props: SILL_PROPS },
-  spawns: { gotchii: [0, 0, 0], mister: [15.2, 0, 3.8], handfan: [-30.4, 0, -3.8], magnifier: [-19, 0, 0] },
+  spawns: { gotchii: [0, 0, 0], mister: [15.2, 0, 3.8], handfan: [-30.4, 0, -11.4], magnifier: [-19, 0, 0], globe: [-30.4, 0, -3.8] },
   rest: [20, 3, 14],
-  narrow: { aspect: 0.9, spawns: { gotchii: [0, 0, -3.8], mister: [11.4, 0, 3.8], handfan: [-15.2, 0, 0], magnifier: [-7.6, 0, 7.6] }, rest: [10, 3, 20] },
+  narrow: { aspect: 0.9, spawns: { gotchii: [0, 0, -3.8], mister: [11.4, 0, 0], handfan: [-15.2, 0, 0], magnifier: [-7.6, 0, 7.6], globe: [7.6, 0, 7.6] }, rest: [10, 3, 20] },
   /** To the left the bed, to the right the desk with its lamp. */
   looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 104, pitch: 4 }, right: { yaw: -112, pitch: 6 } },
 };

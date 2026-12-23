@@ -5,12 +5,21 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 ## 2026-12-23 · The windowsill and the weather
 
 - The sill of the window is a place now: choose "Windowsill" with the little house in the bar, or press G. Gotchii comes along. Behind him are the roofs across the street, and the sky of the hour.
-- The plant mister, the hand fan and the magnifying glass now live there. They are no longer tried on the desk; if you had put one there, it is on the sill now. In the hand they come along anywhere. By day the sun falls on the sill, so the glass makes its hot spot there. A geranium and the stone of an avocado stand there too.
+- The plant mister, the hand fan, the magnifying glass and the snow globe now live there. They are no longer tried on the desk; if you had put one there, it is on the sill now. In the hand they come along anywhere. By day the sun falls on the sill, so the glass makes its hot spot there. A geranium and the stone of an avocado stand there too.
 - The weather outside is the one you hear. Switch on "Rain", "Storm" or "Birds chirping" in the sound menu: it rains behind the panes and runs down the glass, the sky goes grey, and the room gets darker, at the desk and on the bed too. In a storm there is lightning far away.
 - With the birds, by day, three of them sit on the wire across the street. They turn about, fly off and come back.
 - Look to the sides: the bed on the left, the desk on the right.
 
 Known rough edges: the glass cannot be touched or fogged, and the plants need nothing yet. The lightning does not go with the thunder. The paper, the ball, the sponge and the brush are not on the sill: bring them in your hand. Gotchii does not notice the weather or the birds. On a phone the fan stands right before the flower pot. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nobody has listened to the sounds next to the picture.
+
+## 2026-12-23 · The snow globe
+
+- A snow globe, for the windowsill to come: a tiny house like theirs, with a light on. Try it on the desk with `?spawn=globe`, or with "Objects to try" in the debug panel (H).
+- Take it with one hand or with both, and move it quickly to and fro: it snows in it. With both hands it is a storm. The snow comes down for about seven seconds, then it lies.
+- When it snows near Gotchii he watches it, his lids come down, he breathes slowly, and he gets a little less tired.
+- The hand fan stirs the snow a little. Through the magnifying glass there is somebody at the window of the house.
+
+Known rough edges: held in one hand, the fingertips reach a little into the glass and hide part of the snow; put it down, or use both hands, to see all of it. The snow does not slide when the globe is tilted. On a phone the desk is crowded: a second thing to try can end up behind Gotchii, where it is hard to find. His mood does not exist yet, so that part waits. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, not with real fingers.
 
 ## 2026-12-23 · Carrying things from place to place
 
