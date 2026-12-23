@@ -1981,6 +1981,45 @@ async function suite(h, size, narrow) {
     assert.deepEqual([s.dry, s.held, s.there, s.after, s.hands, s.reset, s.errors], [0, 'mister', true, false, null, 0, []], JSON.stringify(s));
   });
 
+  await check(`94 the mister waters the geranium: dry after days it hangs, a press stands it up, with water it grows, and a reset is the start${tag}`, async () => {
+    const s = await g(async (game) => {
+      const go = async (id) => {
+        const there = game.scenes.goTo(id, { fade: 0 });
+        game.time.advance(0.1);
+        await there;
+        game.time.advance(0.5);
+      };
+      const days = (n) => game.clock.set(new Date(game.clock.now().getTime() + n * 864e5));
+      play.fresh('right');
+      await go('window');
+      game.reset.scene();
+      const plant = game.interactables.get('plant');
+      const out = {};
+      days(3);
+      out.dry = plant.state();
+      play.tap('mister');
+      const { x, y } = game.debug.screenOf(plant.leaves(game.camera.position.clone()).center.toArray());
+      game.debug.pointer('move', x, y);
+      game.time.advance(0.7);
+      game.debug.pointer('down', x, y);
+      game.time.advance(4);
+      game.debug.pointer('up', x, y);
+      game.time.advance(4);
+      out.held = game.controls.holding('right')?.id;
+      out.wet = plant.state();
+      days(1);
+      out.next = plant.state();
+      game.reset.scene();
+      out.reset = plant.state();
+      await go('desk');
+      play.fresh('right');
+      out.errors = game.debug.errors;
+      return out;
+    });
+    assert(s.dry.hangs === 1 && s.dry.water === 0 && s.wet.water > 0.7 && s.wet.hangs === 0 && s.next.grown > s.wet.grown + 0.1, JSON.stringify(s));
+    assert.deepEqual([s.held, s.reset, s.errors], ['mister', { water: 0.6, grown: 0, hangs: 0 }, []], JSON.stringify(s));
+  });
+
   await check(`74 the windowsill: from the bar, its objects and the plant, the rain outside with its sound and gone with it${tag}`, async () => {
     await g(installOverlap);
     await g(() => play.fresh('right'));
@@ -2253,6 +2292,36 @@ async function suite(h, size, narrow) {
       return [...out, !!game.interactables.get('crank'), game.debug.errors];
     });
     assert.deepEqual(s, [null, true, false, null, true, false, false, []]);
+  });
+
+  await check(`102 shadow puppets: he is covered, the light in one hand, and the other makes a rabbit, then a dog${tag}`, async () => {
+    const stage = narrow ? [2, 0, 14] : [2, 0, 15];
+    const s = await g(async (game, [stage, light]) => {
+      await play.go('bed');
+      play.fresh('both');
+      play.tap('blanket');
+      play.tap('gotchii', 2);
+      game.controls.setMode('right');
+      play.tap('flashlight');
+      document.querySelector('[data-ui="action"]').click();
+      game.debug.moveTo(light);
+      game.time.advance(1);
+      game.controls.setMode('left');
+      game.debug.moveTo(stage);
+      game.time.advance(1);
+      const blanket = game.objects.get('blanket');
+      const out = [blanket.slot, blanket.figures().figure];
+      play.tap(stage);
+      out.push(blanket.figures().figure, blanket.figures().shadow);
+      game.debug.moveTo('gotchii');
+      game.time.advance(0.6);
+      out.push(blanket.figures().figure);
+      game.reset.scene();
+      await play.go('desk');
+      play.fresh('right');
+      return [...out, game.debug.errors];
+    }, [stage, narrow ? [11, 0, 16] : [18, 0, 14]]);
+    assert.deepEqual(s, ['gotchii.cover', 'rabbit', 'dog', 'left', null, []]);
   });
 }
 

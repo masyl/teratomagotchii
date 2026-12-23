@@ -11,6 +11,22 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: footsteps come every three to seven minutes, so a note takes patience, and whoever brings back the ball brings none. There are eight different notes, and they do not yet answer what you do. Gotchii does not react to who is there. On a phone Gotchii
 hides part of the gap. Nobody has heard the new sounds, and nobody has played it with real fingers. Checked in a desktop Chrome at desktop and phone sizes, in both renderers.
+## 2026-12-23 · Shadow puppets
+
+- Cover Gotchii with the blanket, take the flashlight in one hand, switch it on, and drive the other hand to the bed in front of him. It makes a rabbit, and the rabbit's shadow is on the blanket. Click for a dog, click again for a cat.
+- They talk: hold the button, or move the hand. The ears fold, the jaw drops, there is a small voice, and he laughs under the blanket.
+
+Known rough edges: it wants the dark to look its best, with the lamps off. On a phone the hand takes a lot of the screen and the shadow is small. With both hands driven together there are no figures. The voices are whispers that nobody has heard yet. Not tried with real fingers on a phone.
+
+## 2026-12-23 · The geranium grows
+
+- On the windowsill, take the plant mister and press on the geranium: it goes on spraying as long as you hold, and drops stay on the leaves.
+- With water it grows over the days, also while the game is closed: new stems, more leaves, more flowers. After about a week with water it is full size.
+- It needs water about every two days. Without it, it hangs its leaves, goes pale and stops growing. It never dies: spray it and it stands up again.
+- The days are those of the game's clock, so setting the calendar ahead shows it too. Setting it back takes nothing away.
+- Reset › Scene, at the windowsill, brings back the small plant of the start.
+
+Known rough edges: the arm covers part of the window, and of Gotchii, while you water. On a phone the hand fan stands right before the pot. The spray fogs the glass behind the plant a little. The avocado stone still needs nothing. The two new sounds, the patter on the leaves and the plant standing up, have been heard by nobody. The days were tried by setting the clock, nobody has kept it for a real week. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
 ## 2026-12-23 · Gotchii watches the birds
 
 - On the windowsill by day, with "Birds chirping" switched on in the sound menu, Gotchii looks up at the birds on the wire: for a few seconds at one, then at other things again. When one takes off or comes back he often looks after it.
