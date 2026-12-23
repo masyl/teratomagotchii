@@ -89,14 +89,15 @@ export function createFace(shape, tones) {
     mouthAnchor,
     /**
      * lids: per eye, 0 as open as fatigue lets it … 1 shut; wide: 0..1 eyes bulge; open: the mouth, 0..1;
-     * goals: per eye, the direction it drifts to (object frame).
+     * hooded: something lies over his eyes; goals: per eye, the direction it drifts to (object frame).
      */
-    update(dt, { fatigue, hunger, lids, wide, open, goals, skinTint, time, visible }) {
+    update(dt, { fatigue, hunger, lids, wide, open, hooded = false, goals, skinTint, time, visible }) {
       group.visible = visible;
       if (!visible) return;
       lidMaterial.color.copy(skinTint).multiplyScalar(0.9);
       eyes.forEach((e, i) => {
         seat(e.eye, e.anchor, e.radius * (0.42 - 0.3 * wide));
+        if (hooded) e.eye.visible = false;
         e.eye.scale.multiplyScalar(1 + 0.14 * wide);
         e.gaze.lerp(goals[i], 1 - Math.exp(-e.lag * dt)).normalize();
         v.copy(e.gaze).applyQuaternion(inverse.copy(e.eye.quaternion).invert());

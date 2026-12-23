@@ -149,7 +149,7 @@ const VIEWS = {
 };
 
 /** Which picture belongs to an object, by its id. */
-export const VIEW_OF = { sponge: 'sponge', towel: 'cloth', blanket: 'cloth', pillow: 'cloth', rabbit: 'cloth', paper: 'paper', bowl: 'mush', spoon: 'mush', basin: 'water', globe: 'globe' };
+export const VIEW_OF = { sponge: 'sponge', towel: 'cloth', blanket: 'cloth', pillow: 'cloth', rabbit: 'cloth', paper: 'paper', bowl: 'mush', spoon: 'mush', basin: 'water', globe: 'globe', hat: 'cloth' };
 export const PLAIN = {
   brush: ['#7d559c', '#5b3b78', '#b48ad0'], ball: ['#c8473f', '#a9342f', '#e88a7c'], bottle: ['#b4504a', '#8a3a38', '#dc8278'], markers: INKS, mister: ['#7fae86', '#5c8a66', '#b9d8b4'],
   handfan: ['#d98c78', '#c2745f', '#f0bca8'], camera: ['#4a4650', '#34303a', '#8a8694'],

@@ -472,7 +472,7 @@ export function createObjects(game) {
    */
   function reset({ keep = false } = {}) {
     if (!keep) for (const it of list) for (const side of [...it.heldBy]) game.controls?.drop(side, { force: true });
-    const along = travel.along();
+    const along = travel.along({ worn: keep });
     for (const it of [...list]) {
       if (!travel.isCarried(it) || along.has(it)) continue;
       for (const guest of slots.guests(it)) if (guest.kind === 'object') guest.slot = null; // each gets its place below
@@ -613,6 +613,7 @@ export function createObjects(game) {
   }
 
   // Gotchii goes with the player, and so does what the hands hold, with what sits in it. The rest stays: what is on him or under his blanket is left where he sat.
+  // But for what he wears: it stays on him.
   let left = false;
   events.on('scene:leave', ({ id }) => {
     const him = interactables.get('gotchii');

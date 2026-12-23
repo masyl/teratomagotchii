@@ -36,6 +36,7 @@ export function createHair(shape, tones) {
         length: blotch.length * (0.8 + rng() * 0.45),
         /** On top of his head: what lies over him presses it flat. */
         top: blotch.dir.y > 0.8,
+        blotch: BLOTCHES.indexOf(blotch),
         clump: `${BLOTCHES.indexOf(blotch)}:${Math.floor(i / CLUMP)}`,
         mid: new THREE.Vector3(),
         tip: new THREE.Vector3(),

@@ -82,6 +82,16 @@ export const CARE = {
     tooHard: { mood: -1 / 30 },
   },
 
+  /**
+   * What he wears (dress.js). A hat, on right: he settles, and holds himself this much taller; it is warm (hooks: warmth, mood). Over his
+   * eyes he holds still, lower by `crouch`, for `freezes` s, then he sleeps: his fatigue falls by `rests` a second.
+   */
+  dress: {
+    hat: { settles: 0.35, taller: 0.045, soothes: { warmth: 1 / 60, mood: 1 / 90 } },
+    crouch: 0.06, freezes: 3.5,
+    doze: { settles: 0.8, rests: 1 / 120 },
+  },
+
   /** What a care gesture does: the state it lowers, and how his body answers at that point. */
   kinds: {
     wash: { lowers: 'dirt', insideOut: true, dent: 0.7, sway: 1.5 },
