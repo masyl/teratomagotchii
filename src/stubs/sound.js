@@ -2,7 +2,7 @@ import { clamp } from '../util/math.js';
 
 /** Stub sound: which ambiences are on, the radio, whether there are effects and how loud, kept, stored and announced; nothing is heard. */
 const AMBIENCES = ['rain', 'storm', 'birds', 'tv', 'fan'];
-const STATIONS = ['jazz'];
+const STATIONS = ['jazz', 'rock', 'bossa', 'funk', 'lofi'];
 
 export function createSound({ settings, events }) {
   const stored = settings.get('sound');

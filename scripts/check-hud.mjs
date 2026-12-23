@@ -137,6 +137,10 @@ await run({}, async (h, ui) => {
   await ui('sound-radio').click();
   assert.equal(await h.game((game) => game.state().radio.on), true);
   assert.equal(await ui('sound').getAttribute('title'), 'Sound: Rain, Soft fan noise, Radio');
+  for (const [id, name] of [['rock', 'Rock'], ['bossa', 'Bossa nova'], ['funk', 'Funk'], ['lofi', 'Lo-fi hip hop'], ['jazz', 'Smooth jazz']]) {
+    await ui('sound-station').click();
+    assert.deepEqual([await h.game((game) => game.state().radio), await ui('sound-station').textContent(), await ui('sound-station').getAttribute('title')], [{ on: true, station: id }, name, `Next station after ${name}`]);
+  }
   await ui('sound-radio').click();
   assert.equal(await h.game((game) => game.state().radio.on), false);
   await ui('sound-effects').click();

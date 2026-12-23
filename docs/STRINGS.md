@@ -46,8 +46,12 @@ the code holds; change both together. `{name}` is a placeholder.
 | `sound.radio` | Radio | Radio |
 | `sound.effects` | Sound effects | Effets sonores |
 | `sound.volume` | Volume | Volume |
-| `radio.next` | Next station | Poste suivant |
+| `radio.next` | Next station after {name} | Poste suivant, après {name} |
 | `radio.jazz` | Smooth jazz | Smooth jazz |
+| `radio.rock` | Rock | Rock |
+| `radio.bossa` | Bossa nova | Bossa nova |
+| `radio.funk` | Funk | Funk |
+| `radio.lofi` | Lo-fi hip hop | Lo-fi hip hop |
 | `reset.label` | Reset | Réinitialiser |
 | `reset.gotchii` | Gotchii | Gotchii |
 | `reset.gotchii.what` | Fresh, right side out, back at his place | Tout propre, à l’endroit, de retour à sa place |

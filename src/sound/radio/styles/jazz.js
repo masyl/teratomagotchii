@@ -24,7 +24,7 @@ const CELLS = [
 
 export const jazz = {
   id: 'jazz',
-  gain: 0.45,
+  gain: 0.43,
   bpm: [82, 102],
   compose(rnd) {
     const verse = () => bars(rnd.pick(VERSES));

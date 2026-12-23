@@ -804,7 +804,7 @@ A change persists and emits `sound`.
 URL parameters overrule what was saved until the player changes it, and are not saved.
 
 ```js
-sound.radio.stations       // ids along the dial, in order: 'jazz'
+sound.radio.stations       // ids along the dial, in order: 'jazz' (smooth jazz), 'rock', 'bossa' (bossa nova), 'funk', 'lofi' (lo-fi hip hop)
 sound.radio.on, sound.radio.station
 sound.radio.set(on), sound.radio.toggle()
 sound.radio.tune(id), sound.radio.next()   // also while it is off, in silence

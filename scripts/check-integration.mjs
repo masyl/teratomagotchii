@@ -918,8 +918,17 @@ async function suite(h, size, narrow) {
     await h.page.click(ui('sound-station'));
     await h.page.click(ui('sound-radio'));
     await heard(true);
+    // Around the dial by touch, back to where it was; each station is another band.
     const kept = await g((game) => game.state().radio);
     await h.page.click(ui('sound'));
+    const around = [];
+    for (let i = 0; i < 5; i++) {
+      await g(() => play.tap('radio-dial'));
+      const { station } = await g((game) => game.state().radio);
+      await h.page.waitForFunction((id) => window.__game.sound.radio.notes.at(-1).station === id, station, { timeout: 5000 });
+      around.push(station);
+    }
+    assert.deepEqual([new Set(around).size, around.at(-1)], [5, kept.station]);
     assert(await unfocused());
     await g((game) => game.store.save());
     await h.page.reload();

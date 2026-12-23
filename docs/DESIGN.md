@@ -216,5 +216,9 @@ Do this before your next build/release
    can also be worked from the sound menu. It clicks when it is touched, which follows "Sound effects"; its music does not.
 8. **The music** is made up while it plays: tempo, key, chords, sections and melody are drawn anew for each piece, and no game is like another. A
    piece lasts two to three minutes and ends; the next one starts after a breath. There is no announcer.
+   The five stations, in the order of the dial: smooth jazz, rock, bossa nova, funk, and lo-fi hip hop, which was added as the fifth since the list names four.
+   Between two stations there is a short burst of static with a whistle. Each goes on broadcasting while another one plays, or while the radio is
+   off: coming back finds it further on. "Never repeat" is read as: no two stretches of a few bars are the same. A riff or a run of chords does come back
+   within a piece, with changes, as in any song.
 9. **It stays as it was left**: on or off, and the station, are saved with the game, and "Reset › Scene" turns it off, at the first station.
    After a reload the music starts again with the first click or key, somewhere in another piece.

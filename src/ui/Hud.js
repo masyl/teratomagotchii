@@ -271,7 +271,7 @@ export class Hud {
       'div.tuner.apart',
       {},
       this._button('sound-radio', { text: () => this._t('sound.radio'), pressed: () => radio.on, onClick: () => radio.toggle() }),
-      this._button('sound-station', { text: station, name: () => this._pair('radio.next', station()), onClick: () => radio.next() }, icon('next')),
+      this._button('sound-station', { text: station, name: () => this._t('radio.next', { name: station() }), onClick: () => radio.next() }, icon('next')),
     );
     const on = () => [...sound.active, ...(radio.on ? ['radio'] : []), ...(sound.effects ? ['effects'] : [])];
     return this._popover(

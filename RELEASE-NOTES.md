@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-22 · Five stations on the radio
+
+- Touch the dial of the radio to go to the next station: smooth jazz, rock, bossa nova, funk, lo-fi hip hop, and around again. The needle and the knob turn, with a burst of static in between. The sound menu goes through them too.
+- Every station has its own band and makes up its own music: tempo, key, chords, sections and solos are drawn anew for each piece, so it never repeats.
+- The stations go on while you listen to another one, or while the radio is off: come back and the tune has moved on.
+- The game remembers the station. Reset › Scene goes back to smooth jazz, off.
+
+Known rough edges: nobody has heard any of the stations. They were only measured: the five are about equally loud, their tempos fit their style, no four bars come twice in an hour, and nothing distorts with every ambient sound on. Whether each one sounds like its style, or good, is open. Riffs and chords do come back within a piece, with changes. There is no announcer. Checked in a desktop Chrome at desktop and phone sizes; nobody has tried it in Safari or Firefox, or on a real phone.
+
 ## 2026-12-22 · A radio on the desk
 
 - A small, cheap, rickety radio stands at the back of the desk, where the cassette player was. Touch its body with a free hand to turn it on or off: it clicks, and its dial lights up.

@@ -118,9 +118,10 @@ try {
       const [one, two] = spans.map(tune);
       assert(one.length > 60 && two.length > 60, `${one.length}, ${two.length} notes`);
       assert.notDeepEqual(one, two);
-      const seen = new Set(runs(one, 24));
-      const again = runs(two, 24).filter((run) => seen.has(run)).length;
-      assert.equal(again, 0, 'no 24 notes in a row of the first minute come back in the second');
+      // A riff may come back, as in any song; four bars of the whole band do not.
+      const seen = new Set(runs(barTexts(spans[0]), 4));
+      const again = runs(barTexts(spans[1]), 4).filter((run) => seen.has(run)).length;
+      assert.equal(again, 0, 'no four bars of the first minute come back in the second');
       for (const span of spans) for (const bpm of tempos(span, (n) => n.t)) assert(bpm > style.bpm[0] * 0.99 && bpm < style.bpm[1] * 1.01, `${bpm} bpm`);
       assert(m.peak < 0.7 && m.loud > 0.04, JSON.stringify({ peak: m.peak, loud: m.loud }));
       assert(m.right > m.left * 1.2, `it stands on the right: ${m.left}, ${m.right}`);
