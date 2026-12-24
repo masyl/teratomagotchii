@@ -459,19 +459,19 @@ report are true everywhere, and no other view can change them. Each one is a lat
 
 | | |
 | --- | --- |
-| The picture | The one bedroom seen straight from above with the walls' fronts showing, 20 × 15 tiles of 16 px (320 × 240): the bed, the desk, the window, the wardrobe and its mirror, the rug and the door, laid out after `src/room/plan.js`. One screen, a camera that follows Toma where the page shows less. |
-| Pixels | Whole multiples only. `scale = scaleFor(width, height)`: the largest whole number at which the whole room fits, and never under 2. |
-| Palette | 16 colours of its own, four ramps of four (wood, cloth, skin, night blue), a second set for the periods after dusk; all through `seen()`. Skin from `page.get('skin')`. |
-| Made in code | `tiles.js`, `sprites.js`: rows of characters, one per palette entry, through `sprite()`. `marks.js`: mark → tile. No file of art. |
+| The picture | The one bedroom seen straight from above with the walls' fronts showing, 20 × 15 tiles of 16 px (320 × 240): the bed, the desk, the window, the wardrobe and its mirror, the rug and the door, in the order of `src/room/plan.js` and not to its measures. The wardrobe, its mirror and the trunk stand on the top wall, right of the desk: on the bottom wall only their backs would show. One screen, a camera that follows Toma where the page shows less. |
+| Pixels | Whole multiples only. `scale = scaleFor(width, height)`: the largest whole number at which the whole room fits, and never under 2. On an upright page, the largest at which 195 px of its width show. |
+| Palette | 16 colours of its own, four ramps of four (wood, cloth, skin, night blue), a second set for the periods after dusk; all through `seen()`. Skin from `page.get('skin')`. After dusk both sets are in the picture: the first where a lamp, the bulb or the door's gap throws light, the second elsewhere. |
+| Made in code | `room.js`, `sprites.js`, `gotchii.js`, `font.js`: rows of characters, one per palette entry. The whole picture is one array of palette numbers (`screen.js`) that becomes colours at the end, so skin, vision and light change only that last step; `sprite()` of `shared/pixels.js`, which makes a canvas per sprite, is not used. `plan.js`: mark → tile. No file of art. |
 | Toma | 16 × 24, seen from above and behind: hair, shoulders, never his face (part 15, question 2). Four ways, two frames a step, slow. What his right hand holds is drawn over his head, what the left holds at his side; both are named in a strip under the picture. |
-| Gotchii | 16 × 16 on his place's mark, two frames, and what the facts say of him: specks (dirt), drool (hunger), knots (tangle), heavy lids (fatigue), drops (wet), a smooth ball (inside out), z (asleep), a blanket (tucked in). |
-| Walking is going | Each place has standing tiles before its furniture. Stepping onto those of another place says `Toma goes to the <Place>.`; refused, he stops there and the box says why. The floor between belongs to no place: he is still where he was. |
-| Acting | He faces a tile. **A**: on a thing with one entry in `actionsOn(state, thing)`, that; with several, a list in the box (the one that uses what he holds first). On nothing: `Toma looks around.` **B**: puts down what he took last (`Toma puts … on the <here>.`); closes a list. **Menu**: his lines, the story and its beats, wait, end the act, give up, the page menu. |
-| The box | Three lines at the bottom of the picture, in the game's pixels. A turn's `telling` comes letter by letter with `speak()`, A goes on, nothing goes by itself. A list is chosen with up, down and A. The same text is in a `role="log"` beside the canvas, and every entry of a list is a real button there: a screen reader and a keyboard alone play all of it. |
+| Gotchii | 24 × 18 (at 16 × 16 his four numbers could not be told apart) on his place's mark, two frames, and what the facts say of him: specks (dirt), drool (hunger), knots (tangle), heavy lids (fatigue), drops (wet), a smooth ball (inside out), z (asleep), a blanket (tucked in). |
+| Walking is going | Each place has standing tiles before its furniture. Stopping on one of another place says `Toma goes to the <Place>.`, when `state.actions` has it; refused, he stays there and the box says why. While the game knows of no way there (before W1), nothing is said and he only walks. The floor between belongs to no place: he is still where he was. |
+| Acting | He faces a tile. **A**: on a thing with one entry in `actionsOn(state, thing)`, that; with several, a list in the box (the one that uses what he holds first). Whatever is named can be looked at, so A nearly always opens a list, looking last. On nothing: `Toma looks around.` **B**: puts down what he took last (`Toma puts … on the <here>.`), walking back to the place first; closes a list. **Menu**: his lines, the story and its beats, wait, end the act, give up, the page menu. |
+| The box | Three lines at the bottom of the picture, at its top when Toma stands low; a list is as high as it needs, up to two fifths of the picture. In the game's pixels. A turn's `telling` comes letter by letter with `speak()`, A goes on, nothing goes by itself. A list is chosen with up, down and A. The same text is in a `role="log"` beside the canvas, and every entry of a list is a real button there: a screen reader and a keyboard alone play all of it. |
 | Animation | From the turn: the action's name chooses it (a scrub, a spoon, a click of the lamp), 0.4 s, skipped when `page.fast`. Numbers are bands, not bars. |
 | Keys | Arrows or WASD: walk. `Z` or `Space`: A. `X`: B. `Enter`: menu. `O`, `L`, `V`: the page's. |
 | Touch | A tap on a tile walks there (the shortest way); a tap on a thing walks to it and does A. Under the picture: a cross, A, B and Menu, as real buttons. |
-| 390 × 844 | Scale 2: 195 × 270 in sight, the camera follows. Then the strip of the hands, the box's text, and the buttons in the lowest 200 px. |
+| 390 × 844 | Scale 2: 195 × 240 in sight, the room's whole height, the camera follows. Then the strip of the hands, the box's text, and the buttons in the lowest 200 px. |
 | 1280 × 800 | Scale 3: the whole room, 960 × 720, centred, the box inside the picture; no buttons unless `page.touch`. |
 
 ## 12. View 4: the device (`src/views/lcd/`)
@@ -647,6 +647,28 @@ Decided:
   group, the last.
 - **A view is chosen by loading the page anew.** That is what frees the 3D.
 ### top
+
+**T1, 2026-12-24: the desk, seen from above.** All of part 11 for the desk, and the whole room drawn: Toma walks round the bed, the window, the wardrobe and the rug, and can look at each
+from the desk's place. `VISITOR` is driven to its end with keys, with a finger, and beside the told view. `src/views/index.js` lost the `stub` of `top`; no other file outside the track was touched.
+
+Files: `index.js` (input, walking, the box), `picture.js` (a state → a picture and its facts), `room.js`, `sprites.js`, `gotchii.js`, `light.js`, `font.js`, `box.js`, `palette.js`, `screen.js`, `plan.js`
+(tiles, places, marks, paths), `marks.js` (what lies where, what A gives), `sounds.js`, `strings.js`, `style.js`.
+
+Part 11 is corrected where it could not be, or looked poor: where the wardrobe stands, Gotchii's size, `sprite()`, both palettes after dusk, what is in sight on a phone, when `Toma goes to` is said.
+
+For T2 and T3: every place has its tiles and every mark of the text world a spot (`STANDS`, `MARKS` in `plan.js`); `check-view-top.mjs` holds both against the world, so a new mark fails until it has one.
+What has no sprite is drawn as a parcel (`Unknown` in `sprites.js`).
+
+Decided:
+
+- **One thing for each tile before the desk**, so that what he faces is never in doubt. Gotchii has two.
+- **The strip under the picture** shows the hands, the story with a box for each beat, and the name of what he faces.
+- **The box shows the newest telling**, whichever view asked for it; the log has the others. What another view was refused is not told.
+- **A tap acts on `click`**, the last event of a tap: a list that opened on `pointerup` was pressed by the same finger.
+- **Without room for the cross** (a pane, a phone on its side) only B and Menu are over the picture's corner; a tap does the rest.
+- **What can be reached nowhere in the picture** (the bulb, the floor) is in the menu.
+- **An open list stays when time goes by**, and closes when something is done elsewhere.
+
 ### lcd
 ### live
 

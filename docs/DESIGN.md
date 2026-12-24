@@ -1129,3 +1129,12 @@ Decisions taken for the game that runs in the terminal and in the page at once (
 2. **It is saved in a file of its own**, apart from the games of the browser, and a saved game goes on with its story until `--fresh`.
 3. **Both tell everything**, refusals too, whoever asked. One language for both, changed in the page.
 4. **This machine only**: nobody on the network, and no other site in the browser, can reach it.
+
+Decisions taken for the room seen from above (all provisional):
+
+1. **The whole room is drawn now**, and he can walk in all of it. Only the desk can be used until the text world has ways to the other places.
+2. **The furniture is in the room's order, not to its measures**, and the wardrobe with its mirror moved to the top wall, where its front shows.
+3. **Sixteen colours by day.** After dusk a second, bluer sixteen, with the day's where a lamp throws light. The windowpane, the lamp, the bulb and the radio show what they do.
+4. **Toma's face is never clear**: from the front his hair is over his eyes. Whether that is right is question 2 of VIEWS.md part 15.
+5. **Gotchii is larger than a tile**, so that his hunger, his dirt, his knots and his tiredness can each be seen.
+6. **Nothing in the box goes by itself**, and a story's things to do are boxes under the picture.

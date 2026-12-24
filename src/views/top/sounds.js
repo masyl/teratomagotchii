@@ -1,0 +1,54 @@
+/** The sounds of the view from above, over the shared synthesiser: a step, a click, what each deed sounds like. */
+import { createSynth } from '../shared/synth.js';
+
+/** The voices of the box: Toma's, everything else that is told, a refusal's. */
+const VOICES = { said: { pitch: 196, type: 'square', gain: 0.05 }, told: { pitch: 330, type: 'triangle', gain: 0.07 }, no: { pitch: 131, type: 'square', gain: 0.05 } };
+
+export function createSounds(page) {
+  const synth = createSynth(page);
+  const waiting = new Set();
+  const later = (ms, sound) => {
+    const id = setTimeout(() => {
+      waiting.delete(id);
+      sound();
+    }, ms);
+    waiting.add(id);
+  };
+  const { tone, noise } = synth;
+  const run = (notes, ms, { type = 'square', gain = 0.06 } = {}) => notes.forEach((freq, i) => later(i * ms, () => tone({ freq, ms: ms * 0.9, type, gain })));
+  const rub = (band) => [0, 110, 220, 330].forEach((at, i) => later(at, () => noise({ ms: 90, gain: 0.08, band: band * (i % 2 ? 1.3 : 1) })));
+  const DEEDS = {
+    Washing: () => rub(900),
+    Drying: () => rub(2200),
+    Brushing: () => rub(3400),
+    Soaking: () => (noise({ ms: 160, gain: 0.1, band: 500 }), later(140, () => tone({ freq: 380, slide: 720, ms: 90, type: 'sine', gain: 0.1 }))),
+    Loading: () => (noise({ ms: 120, gain: 0.08, band: 260 }), later(110, () => tone({ freq: 170, slide: 110, ms: 120, type: 'triangle', gain: 0.12 }))),
+    Feeding: () => [0, 130, 260].forEach((at) => later(at, () => noise({ ms: 60, gain: 0.09, band: 420 }))),
+    Stroking: () => tone({ freq: 240, slide: 300, ms: 320, type: 'sine', gain: 0.1 }),
+    Poking: () => tone({ freq: 620, slide: 940, ms: 90, gain: 0.05 }),
+    Pressing: () => (tone({ freq: 420, slide: 180, ms: 220, gain: 0.05 }), later(230, () => tone({ freq: 300, slide: 900, ms: 90, gain: 0.05 }))),
+    'Turning In': () => (tone({ freq: 180, slide: 860, ms: 330, type: 'sawtooth', gain: 0.04 }), later(330, () => noise({ ms: 50, gain: 0.14, band: 700 }))),
+    'Turning Back': () => (tone({ freq: 760, slide: 200, ms: 300, type: 'sawtooth', gain: 0.04 }), later(300, () => noise({ ms: 50, gain: 0.14, band: 1100 }))),
+    Taking: () => run([392, 587], 50),
+    'Putting Down': () => (noise({ ms: 40, gain: 0.1, band: 240 }), run([330, 247], 50)),
+    Waiting: () => run([523, 494, 440, 392, 330], 110, { type: 'triangle', gain: 0.09 }),
+  };
+  const click = () => noise({ ms: 18, gain: 0.16, band: 1900 });
+  return {
+    step: () => noise({ ms: 24, gain: 0.03, band: 320 }),
+    move: () => tone({ freq: 660, ms: 22, gain: 0.03 }),
+    open: () => run([440, 660], 32, { gain: 0.04 }),
+    close: () => tone({ freq: 392, ms: 34, gain: 0.04 }),
+    bump: () => tone({ freq: 98, ms: 50, type: 'triangle', gain: 0.1 }),
+    refuse: () => run([147, 131], 110, { gain: 0.05 }),
+    beat: () => run([523, 659, 784], 80, { type: 'triangle', gain: 0.12 }),
+    resolved: () => run([392, 523, 659, 1047], 110, { type: 'triangle', gain: 0.12 }),
+    deed: (name) => (DEEDS[name] ?? click)(),
+    /** → how long it speaks, ms. */
+    speak: (text, voice) => synth.speak(text, VOICES[voice]),
+    end() {
+      waiting.forEach(clearTimeout);
+      synth.close();
+    },
+  };
+}

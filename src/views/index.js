@@ -7,7 +7,7 @@
 export const VIEWS = {
   told: { load: () => import('./told/index.js'), nameKey: 'view.told' },
   '3d': { load: () => import('./three/index.js'), nameKey: 'view.3d', owns: true, apart: true },
-  top: { load: () => import('./top/index.js'), nameKey: 'view.top', stub: true },
+  top: { load: () => import('./top/index.js'), nameKey: 'view.top' },
   lcd: { load: () => import('./lcd/index.js'), nameKey: 'view.lcd', stub: true },
 };
 

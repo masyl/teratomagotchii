@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The room from above
+
+- The room can be seen from above, in pixel art. Choose "From above" in the "Views" menu of the told view (key O), or put `?view=top` at the end of the address. It is the same game as the told view: with `?view=told,top` both show the same thing at the same time.
+- Walk with the arrows, or tap the floor. Z does something with what is in front of you, X puts down what you hold, Enter opens what you can say and the rest. A finger can also tap a thing: Toma walks to it. On a phone held upright there are a cross and the buttons A, B and Menu.
+- Take the sponge, the towel, the spoon and the brush and take care of Gotchii: his dirt, his hunger, his knots and his tiredness show on him, he breathes, blinks and drools. The lamp and the radio can be turned on and off.
+- What happens is told in a box under the picture, letter by letter; Z shows the rest. The story of the visitor can be played from beginning to end.
+- The light follows the time of day: sun on the floor in the morning, and after dusk the room is blue where no lamp shines. Gotchii's skin and Toma's colour vision apply here too.
+
+Known rough edges: only the desk can be used for now. You can walk around the bed, the window, the mirror and the rug and look at them, but not yet do anything there. When a tool is not ready, a dry sponge for example, "Wash" is simply not in the list, and nothing says why. The radio only shows its notes, no music is heard in this view. The steps, the letters and the other sounds were made without anybody listening to them. On a phone the name of a long story is cut short under the picture; the menu tells it whole. On a phone held sideways the box covers the lower part of the room. Checked in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, nor on a real phone, and nobody has tried it with a real screen reader.
+
 ## 2026-12-24 · The told view, whole
 
 - What can be done is in order now: what you hold and all you can do with it, then Gotchii, then the things on the desk. When a story asks you to come somewhere, that comes first.

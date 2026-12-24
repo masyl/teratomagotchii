@@ -389,3 +389,26 @@ tells is in the story texts, English and French layers.
 | `more` | Look at a thing… | Regarder une chose… |
 | `now` | Now | En ce moment |
 | `keys` | Keys: arrows from button to button, Enter to press. O: views and stories. L: language. V: vision. | Touches : les flèches vont d’un bouton à l’autre, Entrée appuie. O : vues et histoires. L : langue. V : vision. |
+
+The view from above: `src/views/top/strings.js`. All else in its box is what the game and the teller say.
+
+| Key | English | Français |
+| --- | --- | --- |
+| `title` | The room from above | La chambre vue de haut |
+| `log` | What happens | Ce qui se passe |
+| `things` | What is here | Ce qu’il y a ici |
+| `next` | Go on | Continuer |
+| `more` | Further down the list | Plus bas dans la liste |
+| `less` | Further up the list | Plus haut dans la liste |
+| `up` | Up | Haut |
+| `down` | Down | Bas |
+| `left` | Left | Gauche |
+| `right` | Right | Droite |
+| `a` | A: do | A : faire |
+| `b` | B: put down, or close | B : poser, ou fermer |
+| `menu` | Menu | Menu |
+| `story` | The story: what is left to do | L’histoire : ce qui reste à faire |
+| `help` | How to play | Comment jouer |
+| `page` | Views, language, sound | Vues, langue, son |
+| `hint.keys` | Arrows: walk. Z: do something with what is in front of you. X: put down. Enter: what you can say, and the rest. | Flèches : marcher. Z : faire quelque chose avec ce qui est devant toi. X : poser. Entrée : ce que tu peux dire, et le reste. |
+| `hint.touch` | Tap the floor to walk there, and a thing to do something with it. B puts down. Menu: what you can say, and the rest. | Touche le plancher pour y aller, et une chose pour t’en servir. B : poser. Menu : ce que tu peux dire, et le reste. |
