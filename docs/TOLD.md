@@ -144,3 +144,37 @@ The picture-first game stays playable all along. One thing at a time moves under
 What stays in code for good: how things look, move and sound; the pointer and the hands; the grid
 that finds where a thing fits. What the text must then say about place is only where a thing is
 (which spot, which mark), not its coordinates.
+
+## 9. The proof: the desk, played in a terminal (to build after the act, on the story branch)
+
+Agreed by the owner on 2026-12-24, with the form it takes:
+
+> I would [not] take the route of building a full TUI. I would instead use a mechanic of a more
+> basic REPL approach, where the text gives you options, and you have access to a series of text
+> commands the same way that the old text adventure games behaved.
+
+A prompt, lines of text going up the screen, nothing drawn, nothing redrawn: what a screen reader
+reads best, and what a script can drive.
+
+**What is built**
+
+1. **The text world of the desk**, a story text of its own at the bottom of the pile: what is there
+   (Gotchii, sponge, basin, towel, brush, spoon, bowl, lamp, radio), where each thing lies, a
+   `Description` for each, and the rules of what each action does to Gotchii's numbers and to the
+   things. It follows what the picture game does today closely enough to tell the same stories; it
+   does not have to match it number for number.
+2. **Actions as sentences** in the engine: `Toma takes the Brush.`, `Toma puts the Brush on the
+   Desk.`, `Toma brushes Gotchii.` (and washes, dries, feeds, strokes, pokes), `Toma looks at the
+   Brush.`, the lines Toma can say, and the acts. The engine answers each with what came of it, and
+   can list at any moment what can be done now.
+3. **The player**: one command, `bun scripts/tell.mjs <story> [--lang fr]`, with no browser and no
+   game package. It prints where Toma is and what he sees, then waits. Commands as in the old text
+   adventures, in English and in French: `look`, `look at brush`, `take brush`, `use brush on
+   gotchii` (or `brush gotchii`), `put brush`, `say` (lists the lines, numbered), a number to pick
+   what was listed, `beats`, `end` (the act), `help`, `quit`. An unknown command says what can be
+   done. Everything typed can also be picked from a numbered list, so nothing has to be spelled.
+4. **Checks that play stories in text**: a story is played from its beginning to its resolution by
+   a script of commands, and by a walk through every choice, in milliseconds, with no browser.
+
+**What it does not touch**: the packages of the picture game. In the browser the story keeps
+talking to them through the bindings as today; joining the two is part 8, for the main track.
