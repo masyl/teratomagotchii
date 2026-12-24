@@ -718,9 +718,9 @@ async function suite(size) {
             return +gotchii.hair[0].set.toFixed(2);
           };
           out.minutes = [left(() => gotchii.neglect(100)), left(() => (gotchii.setCare({ wet: 0.3 }), gotchii.neglect(100)), 0.3)];
-          out.soaked = left(() => (gotchii.setCare({ wet: 1 }), game.time.advance(3)));
+          out.soaked = left(() => (gotchii.setCare({ wet: 1 }), gotchii.live(3, {}), game.time.advance(3)));
           out.brushed = left(() => { for (let i = 0; i < 20; i++) gotchii.applyCare({ kind: 'brush', amount: 0.025, point, tool: 'brush' }); });
-          out.tangled = left(() => (gotchii.setCare({ tangle: 0.8 }), game.time.advance(30)));
+          out.tangled = left(() => (gotchii.setCare({ tangle: 0.8 }), gotchii.live(30, {}), game.time.advance(30)));
           comb(3);
           dress.wear('hat', 'gotchii.hat');
           game.time.advance(12);
@@ -831,7 +831,7 @@ async function suite(size) {
           out.full = fill();
           const dirt = gotchii.care.dirt;
           time.advance(10);
-          out.dirties = gotchii.care.dirt - dirt > 10 / 360 + 0.005;
+          out.dirties = gotchii.care.dirt - dirt > 0.005;
           // One pass of the bare hand over each of them that shows.
           const wipe = () => {
             for (const [x, z] of tufts.state()) {

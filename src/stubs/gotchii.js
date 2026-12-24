@@ -74,7 +74,6 @@ export function createGotchii(game) {
     care: { hunger: 0, dirt: 0, tangle: 0, fatigue: 0 },
     wet: 0,
     flipped: false,
-    timeScale: 1,
     get asleep() {
       return gotchii.flipped && flippedFor >= SLEEP_AFTER;
     },
@@ -126,6 +125,10 @@ export function createGotchii(game) {
       object.position.set(x, y + RADIUS, z);
     },
     neglect: (seconds) => age(seconds),
+    live(seconds, changes) {
+      for (const [name, much] of Object.entries(changes)) gotchii.setCare({ [name]: (name === 'wet' ? gotchii.wet : gotchii.care[name]) + much });
+    },
+    soon: () => ({ ...gotchii.care, wet: gotchii.wet }),
     state: () => ({
       care: { ...gotchii.care },
       wet: gotchii.wet,
@@ -136,7 +139,6 @@ export function createGotchii(game) {
       position: object.position.toArray(),
     }),
     update(dt) {
-      age(dt * gotchii.timeScale);
       if (gotchii.flipped) flippedFor += dt;
       const floor = (scenes.current.supportAt(object.position.x, object.position.z) ?? 0) + RADIUS;
       if (it.heldBy.length || object.position.y <= floor) speed = 0;

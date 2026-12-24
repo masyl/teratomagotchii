@@ -308,8 +308,6 @@ await run({ query: 'hud=1' }, async (h, ui) => {
   const after = await h.game((game) => ({ ...game.gotchii.care }));
   for (const state of Object.keys(before)) assert(after[state] > before[state], `+5 min raises ${state}`);
   await ui('skip-1m').click();
-  await ui('speed-10').click();
-  assert.equal(await h.game((game) => game.gotchii.timeScale), 10);
   await ui('flip').click();
   assert.equal(await h.game((game) => game.gotchii.flipped), true);
   assert.equal(await ui('flip').textContent(), STRINGS.en['action.unflip']);

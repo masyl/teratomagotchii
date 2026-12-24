@@ -727,7 +727,8 @@ async function suite(size) {
         await h.shot(`bottle-sweat${suffix}`);
         const after = await g((game) => (bed.fresh('right'), [game.gotchii.heat, game.gotchii.sweat]));
         assert(s.leans > 0.05 && s.later < -0.03, JSON.stringify(s));
-        assert(s.heat > 0.9 && s.sweat < 0.05 && s.late > 0.6 && s.dirtier > 0.04 && s.told, JSON.stringify(s));
+        // (All of this dirt is his sweat: by the frames alone he gets no dirtier.)
+        assert(s.heat > 0.9 && s.sweat < 0.05 && s.late > 0.6 && s.dirtier > 0.03 && s.told, JSON.stringify(s));
         assert.deepEqual(after, [0, 0]);
         return s;
       });

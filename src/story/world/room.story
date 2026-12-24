@@ -156,10 +156,13 @@ Room World {
     // ─── While no story is loaded, time runs: a moment is fifteen seconds of it ───
     Ageing
         when { A Moment passes. Gotchii is not Inside Out. }
-        then { Gotchii gains Hunger 0.05, gains Dirt 0.04, gains Tangle 0.04, gains Fatigue 0.03, loses Wetness 0.25. }
+        then { Gotchii gains Hunger 0.05, gains Dirt 0.04167, gains Tangle 0.03571, gains Fatigue 0.03125, loses Wetness 0.25. }
     Ageing Inside Out
         when { A Moment passes. Gotchii is Inside Out. }
-        then { Gotchii gains Hunger 0.01, gains Dirt 0.01, gains Tangle 0.01, loses Fatigue 0.25, loses Wetness 0.25. }
+        then { Gotchii gains Hunger 0.0125, gains Dirt 0.01042, gains Tangle 0.00893, loses Wetness 0.25. }
+    Resting
+        when { A Moment passes. Gotchii is Inside Out. }
+        then { Gotchii loses Fatigue 0.25. }
 
     // ─── What Toma does with time, with a story, and with where it wants him. What each of them does is done by the code ───
     Waiting has Text "Let time pass", has Words "wait, let time pass, sleep, z",

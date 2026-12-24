@@ -31,16 +31,14 @@ for (const size of [[1280, 800], [390, 844]]) {
       const s = await g(async (game) => {
         const log = [];
         const off = game.events.on('clock', (e) => log.push([e.now.getDate(), e.now.getHours(), e.now.getMinutes(), e.period, e.set]));
-        game.clock.set(new Date(2026, 11, 31, 12, 20, 59, 800));
-        await new Promise((done) => setTimeout(done, 400));
-        game.time.advance(0.1);
+        await game.link.control('pulse', 60);
         const day = game.clock.now();
         day.setDate(9);
         game.clock.set(day);
         off();
         return { log, closeup: game.state().closeup };
       });
-      assert.deepEqual(s, { log: [[31, 12, 20, 'noon', true], [31, 12, 21, 'noon', false], [9, 12, 21, 'noon', true]], closeup: 'radio' });
+      assert.deepEqual(s, { log: [[31, 12, 21, 'noon', false], [9, 12, 21, 'noon', true]], closeup: 'radio' });
     });
 
     await check(say('Reset › Scene closes the close-up and goes back to the device’s date and time'), async () => {

@@ -79,22 +79,20 @@ for (const size of [[1280, 800], [390, 844]]) {
       await check(say('the clock: the device’s time until it is set, then as far from it; the periods; midnight'), async () => {
         const s = await g(async (game) => {
           const { clock, events } = game;
-          const out = { start: d.local(), device: Math.abs(clock.now() - Date.now()) < 50, isDevice: clock.isDevice };
+          const out = { start: d.local(), device: Math.abs(clock.now() - Date.now()) < 60000, isDevice: clock.isDevice };
           const log = [];
           const off = events.on('clock', (e) => log.push([e.period, e.set, e.now instanceof Date]));
           out.periods = Array.from({ length: 24 }, (_, hour) => (clock.setTime(hour), clock.period()));
           clock.setTime(6, 10);
           out.dawn = [...d.local(), clock.isDevice];
           clock.now().setFullYear(1999); // a copy
-          clock.set(new Date(2027, 1, 28, 23, 59, 59, 800));
+          clock.set(new Date(2027, 1, 28, 23, 59));
           log.length = 0;
-          game.time.advance(0.1);
-          await new Promise((done) => setTimeout(done, 400));
-          game.time.advance(0.1);
+          await game.link.control('pulse', 60);
           out.next = [...d.local(), log.slice()];
           for (const bad of [new Date('no'), '2026-12-23', null]) try { clock.set(bad); out.bad = true; } catch {}
           clock.reset();
-          out.back = Math.abs(clock.now() - Date.now()) < 50 && clock.isDevice;
+          out.back = Math.abs(clock.now() - Date.now()) < 60000 && clock.isDevice;
           off();
           return out;
         });
@@ -106,7 +104,7 @@ for (const size of [[1280, 800], [390, 844]]) {
         assert.deepEqual(s.next, [2027, 3, 1, 0, 0, [['night', false, true]]]);
       });
 
-      await check(say('a reload keeps the time; the address wins and is not kept; Reset › Scene goes back to the device'), async () => {
+      await check(say('a reload keeps the time; the one of the address is the game’s from then on; Reset › Scene goes back to the device'), async () => {
         await g((game) => (game.clock.set(new Date(2026, 11, 25, 9, 0)), game.store.save()));
         await open('');
         const kept = await g(() => d.local());
@@ -121,8 +119,8 @@ for (const size of [[1280, 800], [390, 844]]) {
         const reset = await g((game) => [d.local(), game.clock.isDevice]);
         assert.deepEqual(kept.slice(0, 4), [2026, 12, 25, 9]);
         assert.deepEqual([address[0].slice(0, 4), address[1]], [[2026, 12, 31, 12], true]);
-        assert.deepEqual([again[0].slice(0, 4), again[1]], [[2026, 12, 25, 9], true]);
-        assert.deepEqual(nonsense.slice(0, 4), [2026, 12, 25, 9]);
+        assert.deepEqual([again[0].slice(0, 4), again[1]], [[2026, 12, 31, 12], true]);
+        assert.deepEqual(nonsense.slice(0, 4), [2026, 12, 31, 12]);
         assert.deepEqual([reset[0].slice(0, 4), reset[1]], [[2026, 12, 23, 22], true]);
       });
 

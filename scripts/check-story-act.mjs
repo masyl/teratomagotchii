@@ -280,13 +280,14 @@ await run({}, async ({ h, g, advance, reload }) => {
   const now = () => g((game) => game.clock.now().getTime());
   const minute = async () => Math.floor((await now()) / 60000);
   const MINUTES = 60000;
-  /** Some seconds of the game, and five minutes on the device. */
+  /** Some seconds of the game, and five minutes on the device; then the page says the pulse, as it does without `paused`. */
   const wait = async () => {
     await advance(5);
     await g(() => {
       const before = Date.now;
       Date.now = () => before() + 5 * 60000;
     });
+    await g((game) => game.link.control('pulse', 15).then(() => null));
     await advance(0.1);
   };
 
@@ -345,12 +346,14 @@ await run({}, async ({ h, g, advance, reload }) => {
   assert.deepEqual(await g((game) => game.debug.errors), []);
 });
 await run({}, async ({ g, ui, reload }) => {
-  /** His numbers, then after 20 s of the game. */
+  /** His numbers, then after 20 s of the game, with the pulse that comes in them. */
   const drift = (state = {}) =>
     g((game, state) => {
       const read = () => ({ ...game.gotchii.care, wet: game.gotchii.wet });
       game.gotchii.setCare({ hunger: 0.4, dirt: 0.4, tangle: 0.4, fatigue: 0.4, wet: 0.6, ...state });
+      game.say.flush(); // the game hears of it
       const before = read();
+      game.link.control('pulse', 15);
       game.time.advance(20);
       const after = read();
       return Object.fromEntries(Object.keys(before).map((name) => [name, Math.sign(after[name] - before[name])]));
@@ -393,13 +396,9 @@ await run({}, async ({ g, ui, reload }) => {
     await g((game) => (game.gotchii.flip(false), game.time.advance(3)));
   });
 
-  await check('Gotchii: a story can ask for the change by itself; without a story it is back', async () => {
-    await g((game) => void game.story.tell('Gotchii has Pace 2.'));
-    assert.deepEqual(await drift(), FREE);
-    await reload();
-    assert.deepEqual([await drift(), await g((game) => game.gotchii.timeScale)], [FREE, 2]);
-    await g((game) => void game.story.forget('Gotchii has Pace 2.', { layer: 'Bedtime' }));
-    assert.deepEqual([await drift(), await g((game) => game.gotchii.timeScale)], [STILL, 1]);
+  await check('Gotchii: a Pace does nothing; without a story he changes again', async () => {
+    assert.equal(await g((game) => game.story.tell('Gotchii has Pace 2.').ok), true);
+    assert.deepEqual(await drift(), STILL);
     await g((game) => void game.story.load(''));
     assert.deepEqual(await drift(), FREE);
   });

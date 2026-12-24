@@ -221,12 +221,25 @@ function keep(core, store) {
 
   if (settings.get('paused')) return;
   let last = performance.now();
-  setInterval(() => {
+  /** The seconds that the page was in sight since the last pulse. */
+  let seen = 0;
+  let wasHidden = document.hidden;
+  function count() {
     const now = performance.now();
-    const seconds = Math.min((now - last) / 1000, 2 * PULSE);
+    if (!wasHidden) seen += (now - last) / 1000;
     last = now;
-    if (!document.hidden && !core.play.hasStory()) core.control('pulse', seconds);
-  }, PULSE * 1000);
+    wasHidden = document.hidden;
+  }
+  function pulse() {
+    count();
+    if (document.hidden) return;
+    const seconds = Math.min(seen, 2 * PULSE);
+    seen = 0;
+    if (!core.play.hasStory()) core.control('pulse', seconds);
+  }
+  setInterval(pulse, PULSE * 1000);
+  // In sight again: the clock is right at once.
+  document.addEventListener('visibilitychange', pulse);
 }
 
 /** One language for the page and the game, whichever of them changes it. */

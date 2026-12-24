@@ -35,10 +35,10 @@ export const LEGACY = [
 ];
 
 /**
- * Laid over the world while the 3D is one of the views: what goes by the second there (his states, his sleep) does not go by the moment here as well.
- * What a period does stays with the text. It goes with the patterns of C4.
+ * Laid over the world while the 3D is one of the views: his rest inside out goes by the second there, and faster under a blanket, so the text gives him
+ * none. What time does to him is the text's in every view. It goes with the patterns of C4.
  */
-export const PICTURE = 'Picture World { Ageing is Off. Ageing Inside Out is Off. Falling Asleep is Off. Waking Up is Off. }';
+export const PICTURE = 'Picture World { Resting is Off. Falling Asleep is Off. Waking Up is Off. }';
 
 const ANY = 'something';
 const PATTERNS = LEGACY.map(({ pattern, except = [], until = null }) => ({ pattern, until, fact: parse(pattern).statements[0], except: new Set(except.map(thingId)) }));

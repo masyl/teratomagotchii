@@ -135,17 +135,33 @@ export function createGotchii(game) {
 
   const weigh = () => STATES.reduce((sum, name) => sum + care[name] * CARE.grossness.weights[name], 0);
 
-  /** What `dt` seconds do to the states: the same rule live and in the debug fast-forward. `drift`: how much of what comes by itself does; his rest is no part of it. */
-  function age(dt, drift = 1) {
-    const { riseFactor, recovery } = CARE.insideOut;
-    for (const name of STATES) {
-      const change = !flipped ? CARE.rise[name] * drift : name === 'fatigue' ? -recovery * Math.max(comfort.rest, dress.rest) : CARE.rise[name] * riseFactor * drift;
-      care[name] = clamp(care[name] + change * (name === 'tangle' ? Math.max(CARE.scissors.slowest, hair.long) : 1) * dt);
+  /** What the time that went by in the game still has to do here: so many seconds of it, and what they change. */
+  const due = { seconds: 0, changes: {} };
+  /** Adds to his numbers: { hunger, …, wet }. */
+  function change(by) {
+    for (const [name, much] of Object.entries(by)) {
+      if (name === 'wet') wet = clamp(wet + much);
+      else care[name] = clamp(care[name] + much);
     }
-    hair.grow(dt * drift);
-    hair.hairdo.age(dt * drift, { tangle: care.tangle, wet });
   }
-  const dry = (dt) => (wet = clamp(wet - CARE.wet.drying * dt));
+  /** Shows `dt` seconds of it. */
+  function pass(dt) {
+    const seconds = Math.min(dt, due.seconds);
+    const share = due.seconds > 0 ? seconds / due.seconds : 1;
+    due.seconds -= seconds;
+    const changes = Object.entries(due.changes);
+    if (changes.length) change(Object.fromEntries(changes.map(([name, much]) => [name, much * share])));
+    due.changes = share < 1 ? Object.fromEntries(changes.map(([name, much]) => [name, much * (1 - share)])) : {};
+    if (!(seconds > 0)) return;
+    hair.grow(seconds);
+    hair.hairdo.age(seconds, { tangle: care.tangle, wet });
+  }
+  /** Hair that is cut short gets tangled more slowly. */
+  const tangles = () => Math.max(CARE.scissors.slowest, hair.long);
+  /** Inside out he rests, by the second, and faster under a blanket. How much faster is all that is left to do here when the game gives him his rest. */
+  function rest(dt) {
+    if (flipped) care.fatigue = clamp(care.fatigue - CARE.insideOut.recovery * (Math.max(comfort.rest, dress.rest) - (gotchii.restsHere ? 0 : 1)) * dt);
+  }
 
   function startBlink(i, delay = 0) {
     blink[i].at = time + delay;
@@ -307,9 +323,24 @@ export function createGotchii(game) {
   const gotchii = {
     radius: RADIUS,
     care,
-    timeScale: 1,
-    /** 1, or 0 while a story is loaded: his states rise, he dries and his hair changes by themselves, or not (src/views/three/follow.js). */
-    drift: 1,
+    /** Whether his rest inside out is the picture's to give (src/views/three/follow.js). */
+    restsHere: true,
+    /**
+     * So many seconds went by in the game, and changed his numbers by so much: { hunger, …, wet }. It shows over the same time here, or at once where nothing
+     * is animated; his hair grows and loses its style with it.
+     */
+    live(seconds, { ...changes }) {
+      pass(due.seconds);
+      if (changes.tangle) changes.tangle *= tangles();
+      Object.assign(due, { seconds, changes });
+      if (game.page?.fast) pass(seconds);
+    },
+    /** His numbers as they are once that shows: { hunger, …, wet }. */
+    soon() {
+      const all = { ...care, wet };
+      for (const [name, much] of Object.entries(due.changes)) all[name] = clamp(all[name] + much);
+      return all;
+    },
     get wet() {
       return wet;
     },
@@ -641,6 +672,7 @@ export function createGotchii(game) {
     },
 
     setCare({ wet: water, ...states }) {
+      for (const name of ['wet', ...STATES]) if (name === 'wet' ? water !== undefined : name in states) delete due.changes[name];
       for (const [name, value] of Object.entries(states)) if (name in care) care[name] = clamp(value);
       if (water !== undefined) wet = clamp(water);
       grossness = weigh();
@@ -753,8 +785,13 @@ export function createGotchii(game) {
     /** Back at his place, as he is; what lies there makes room. */
     goHome: () => spawn(),
     neglect(seconds) {
-      age(seconds);
-      dry(seconds);
+      const { rise, insideOut, wet: { drying } } = CARE;
+      const by = Object.fromEntries(STATES.filter((name) => !flipped || name !== 'fatigue').map((name) => [name, rise[name] * (flipped ? insideOut.riseFactor : 1) * seconds]));
+      by.tangle *= tangles();
+      change({ ...by, wet: -drying * seconds });
+      rest(seconds);
+      hair.grow(seconds);
+      hair.hairdo.age(seconds, { tangle: care.tangle, wet });
       grossness = weigh();
     },
     state: () => ({
@@ -766,9 +803,9 @@ export function createGotchii(game) {
 
     update(dt) {
       time += dt;
-      age(dt * gotchii.timeScale, gotchii.drift);
-      care.fatigue = clamp(care.fatigue - (comfort.lulls + dress.rests) * dt * gotchii.timeScale);
-      dry(dt * gotchii.drift);
+      pass(dt);
+      rest(dt);
+      care.fatigue = clamp(care.fatigue - (comfort.lulls + dress.rests) * dt);
       grossness = damp(grossness, weigh(), 1 / CARE.grossness.smoothing, dt);
       move(dt);
       turnOver(dt);
@@ -1127,7 +1164,8 @@ export function createGotchii(game) {
       // Never moved: his place may be another one on another screen.
       const { x, z } = held() || it.slot ? object.position : it.spot;
       const spot = held() || it.slot || moved ? [x, z] : null;
-      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, at: scenes.current.id, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }), ...(hair.hairdo.save() && { hair: hair.hairdo.save() }), ...(hair.save().length && { locks: hair.save() }) };
+      const { wet: water, ...states } = gotchii.soon();
+      return { care: states, wet: water, flipped, asleep: gotchii.asleep, at: scenes.current.id, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }), ...(hair.hairdo.save() && { hair: hair.hairdo.save() }), ...(hair.save().length && { locks: hair.save() }) };
     },
     load(data) {
       const states = Object.fromEntries(STATES.map((name) => [name, data.care[name]]));

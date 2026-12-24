@@ -558,7 +558,8 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await h.page.goto(`${address}&fresh=1`);
       await h.ready();
       const heard = await aged();
-      assert(heard.length > 1 && heard.every((each) => each === 'pulse,Moment passes.'), heard.join('; '));
+      // (A pulse each 60 ms here, so none of them has the fifteen seconds of a moment: check-time.mjs has those.)
+      assert(heard.length > 1 && heard.every((each) => each === 'pulse'), heard.join('; '));
       await h.page.goto(`${address}&fresh=1&story=visitor`);
       await h.ready();
       assert.deepEqual(await aged(), []);

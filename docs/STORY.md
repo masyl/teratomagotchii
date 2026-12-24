@@ -221,8 +221,7 @@ others of the place), each place by its name (`Desk`).
 
 **Settable** (saying it makes it so): the five numbers of Gotchii,
 `Gotchii is Inside Out`, `Lamp is Lit`, `Bulb is Lit`, `Radio is On`, `Toma is at <Place>` (which asks, part 4b),
-`Clock has Hour`, and `Gotchii has Pace 2` (how fast his states rise; 1 is normal; when the story says
-none they do not rise, part 9.6).
+`Clock has Hour`. (`Gotchii has Pace 2` from an older story is accepted and does nothing.)
 
 **For a moment** (what happens): `Toma pokes Gotchii.` `Toma strokes Gotchii.` `Toma presses
 Gotchii.` `Toma grabs the Sponge.` `Toma releases the Sponge.` `Toma washes Gotchii.` and the same
@@ -948,8 +947,8 @@ As built:
   rise, he does not dry, his hair does not grow back nor lose its style.
 - What the player does keeps its effect, also when it takes a while: washing, drying, feeding and
   brushing, and the rest he finds inside-out, tucked in or by the music box.
-- `Gotchii has Pace 1.` in the story brings the change by itself back, as fast as it says;
-  `Gotchii has Pace 0.` stops everything, his rest included.
+- What time does to him is a rule of the world (`Ageing`, `Getting Hungry` and the others in `room.story`). A story that does not want what the
+  end of an act does switches it off: `Getting Hungry is Off.`
 - The warmth of the hot-water bottle still passes in its few seconds: it is a reaction, not a
   condition, and the story does not know it.
 - Without a story all is as before.

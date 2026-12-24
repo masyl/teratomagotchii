@@ -100,7 +100,7 @@ and writes the full contract in ARCHITECTURE.md; the others use them.
 
 | Name | What | Built by |
 | --- | --- | --- |
-| `game.clock` | The game's date and time: `now()` (a Date), `set(date)`, `setTime(hours, minutes)`, `period()` (`night`, `dawn`, `morning`, `noon`, `afternoon`, `dusk`, `evening`), event `clock`. Runs at real speed from the device clock, saved through the store, URL option `clock=<ISO date-time>` for the checks. | On main (room track, with R.2): `src/core/clock.js` |
+| `game.clock` | The game's date and time: `now()` (a Date), `set(date)`, `setTime(hours, minutes)`, `period()` (`night`, `dawn`, `morning`, `noon`, `afternoon`, `dusk`, `evening`), event `clock`. Reads the game's own clock, which runs at the device's pace and stands still under a story (VIEWS.md part 5.1); URL option `clock=<ISO date-time>` for the checks. | On main (room track, with R.2): `src/core/clock.js` |
 | `game.room` | The one bedroom: its floor plan, the wall spots (`room.spot('calendar')`, `room.spot('plate')`), its lights (`room.lights.get(name)`, `room.lights.set(name, on)`, names `bulb`, `lamp`, `daylight`, `nightstand`; event `light`), `room.temperature` (°C, saved, event `temperature`). | On main: `src/room/index.js` (temperature: `src/room/temperature.js`) |
 | `game.closeups` | The close-up scenes: `register(def)`, `open(id)`, `close()`, `current`, events `closeup:open` and `closeup:close`. Released: the contract is ARCHITECTURE.md §10.2. | Close-ups track |
 | `spawn=<object ids>` | URL option and a list in the debug panel that put an object of a place not built yet on the desk, so it can be tried. | Objects track, first release |

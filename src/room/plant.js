@@ -203,7 +203,7 @@ export function createPlant(game) {
     },
     reset() {
       ({ water, grown } = LIFE.start);
-      at = null; // the clock is set back after this
+      at = clock.now().getTime(); // the clock was set back before this
       hangs = thirst();
       nod = time = 0;
       low = false;

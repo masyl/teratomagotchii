@@ -32,12 +32,11 @@ await h.game((game) => {
     careEvents,
     v,
     sideOf: (id) => objects.get(id).heldBy[0],
-    /** Everything down and home, the hands out of the picture, Gotchii in need and not ageing. */
+    /** Everything down and home, the hands out of the picture, Gotchii in need. */
     fresh() {
       controls.drop('all');
       objects.reset();
       gotchii.flip(false);
-      gotchii.timeScale = 0;
       gotchii.setCare({ hunger: 0.8, dirt: 0.8, tangle: 0.8, fatigue: 0, wet: 0 });
       careEvents.length = 0;
       check.away();

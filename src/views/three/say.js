@@ -4,11 +4,11 @@
  *
  * Three kinds:
  * - What is the game's already (the lamp, the bulb, the radio): the picture shows a press at once, and the sentence that goes with it follows.
- * - What both can change for now (his five numbers, inside out, the time): each side hears of the other's change, and of nothing else.
+ * - What both can change for now (his five numbers, inside out): each side hears of the other's change, and of nothing else.
  * - What is only so in the picture (who holds what, where a thing of the desk lies, asleep, tucked in): said when it is another than what was said before. What another
  *   view does with the things of the desk is not taken back by it, and does not show here before their release.
  */
-import { is, timeSaid, value } from '../../game/read.js';
+import { is, value } from '../../game/read.js';
 import { parse, sentence } from '../../story/lang.js';
 import { nameOf } from './names.js';
 
@@ -29,7 +29,6 @@ const CARES = { wash: ['washes', 'Washed'], dry: ['dries', 'Dried'], feed: ['fee
 const REST = 0.5;
 /** While his numbers go up or down, they are said this often, s. */
 const EVERY = 0.25;
-const MINUTE = 60000;
 
 const round = (number) => Math.round(number * 100) / 100;
 const denials = new Map();
@@ -40,7 +39,7 @@ function denied(text) {
 }
 
 export function createSay(game) {
-  const { link, events, room, clock, scenes, gotchii, objects, sound, store, settings } = game;
+  const { link, events, room, scenes, gotchii, objects, sound, store, settings } = game;
   /** What both sides had for his numbers and `Inside Out` when they last agreed; a value that he could not take yet waits in `turning`. */
   let agreed = {};
   let turning = null;
@@ -122,7 +121,11 @@ export function createSay(game) {
 
   // ─── What is so ───
 
-  const readings = () => ({ ...Object.fromEntries(Object.entries(NUMBERS).map(([what, key]) => [what, round(key === 'wet' ? gotchii.wet : gotchii.care[key])])), inside: Boolean(gotchii.flipped) });
+  /** With what the time that went by still does to him: that is the game's own already. */
+  function readings() {
+    const soon = gotchii.soon();
+    return { ...Object.fromEntries(Object.entries(NUMBERS).map(([what, key]) => [what, round(soon[key])])), inside: Boolean(gotchii.flipped) };
+  }
   const theirs = (state) => ({ ...Object.fromEntries(Object.keys(NUMBERS).map((what) => [what, value(state, 'Gotchii', what) ?? 0])), inside: is(state, 'Gotchii is Inside Out') });
   const wordOf = (what, to) => (what === 'inside' ? `Gotchii is ${to ? '' : 'not '}Inside Out.` : `Gotchii has ${what} ${to}.`);
 
@@ -156,22 +159,6 @@ export function createSay(game) {
     return all;
   }
 
-  /** The minute of the day it is in the game, and on the 3D's clock. */
-  const gameMinute = ({ time: { date, hour, minute } }) => {
-    const [year, month, day] = date.split('-').map(Number);
-    return new Date(year, month - 1, day, hour, minute).getTime() / MINUTE;
-  };
-  const clockMinute = () => Math.floor(clock.now().getTime() / MINUTE);
-  /** The minute that is on its way: a terminal answers later. */
-  let sent = null;
-  function sayTime() {
-    const minute = clockMinute();
-    if (sent === minute) return;
-    sent = minute;
-    set(timeSaid(clock.now())).finally(() => sent === minute && (sent = null));
-  }
-  events.on('clock', ({ set: isSet }) => isSet && isReady && !isFollowing && clockMinute() !== gameMinute(link.state) && sayTime());
-
   /** Says what is new. all: his numbers too, though they were said just now. */
   function flush(all = true) {
     if (!isReady) return;
@@ -200,18 +187,15 @@ export function createSay(game) {
       fresh.splice(0, fresh.length, ...fresh.filter((text) => !taken.slice(0, -1).includes(text)));
     }
     report([...gone, ...fresh, ...numbers, ...moments], { hand: shown.get(taken.at(-1)) ?? null });
-    // Without a story time runs on both sides, here by the second: the picture says it again when the other falls behind.
-    if (!link.state.story && Math.abs(clockMinute() - gameMinute(link.state)) >= 2) sayTime();
   }
 
   // What they agreed on when the page was left: what another view changed since, while the 3D was not there, shows; the rest is as the 3D's records have it.
   let left = null;
-  const lead = () => clockMinute() - Math.floor(Date.now() / MINUTE);
   store.register('three', {
     version: 1,
-    save: () => ({ ...agreed, lead: lead(), said: [...said] }),
+    save: () => ({ ...agreed, said: [...said] }),
     load(data) {
-      if (!Object.keys(NUMBERS).every((what) => Number.isFinite(data[what])) || typeof data.inside !== 'boolean' || !Number.isFinite(data.lead) || !Array.isArray(data.said)) throw new Error('three: not what it was');
+      if (!Object.keys(NUMBERS).every((what) => Number.isFinite(data[what])) || typeof data.inside !== 'boolean' || !Array.isArray(data.said)) throw new Error('three: not what it was');
       left = data;
     },
   });
@@ -228,10 +212,19 @@ export function createSay(game) {
       const next = theirs(state);
       put(Object.fromEntries(Object.entries(next).filter(([what, to]) => to !== agreed[what])));
     },
+    /** So many seconds went by in the game: what they did to him shows over as many here, so that he changes all along and not by steps. */
+    age(state, seconds) {
+      const next = theirs(state);
+      const changes = {};
+      for (const [what, key] of Object.entries(NUMBERS)) {
+        if (next[what] === agreed[what]) continue;
+        changes[key] = next[what] - agreed[what];
+        agreed[what] = next[what];
+      }
+      gotchii.live(seconds, changes);
+    },
     /** Has the picture do something that is not to be said back. */
     quietly,
-    clockMinute,
-    gameMinute,
     /**
      * The game has begun anew, or went back: what it says of the picture is compared again. A thing of the desk that another view holds stays in that
      * hand, though it lies here.
@@ -261,12 +254,7 @@ export function createSay(game) {
       agreed = theirs(link.state);
       const own = isShown ? readings() : left;
       if (own) put(Object.fromEntries(Object.entries(agreed).filter(([what, to]) => to !== own[what])));
-      // (The time of the address is on both sides already, and is not kept: core/clock.js.)
-      const before = isShown ? lead() : left?.lead;
-      const isPut = before !== undefined && !link.state.story && !settings.get('clock') && Math.abs(gameMinute(link.state) - Math.floor(Date.now() / MINUTE) - before) >= 2;
-      if (isPut) quietly(() => clock.set(new Date(gameMinute(link.state) * MINUTE)));
       flush();
-      if (!link.state.story && clockMinute() !== gameMinute(link.state)) sayTime();
     },
   };
 

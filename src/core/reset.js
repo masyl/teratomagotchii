@@ -10,7 +10,7 @@ export function createReset(game) {
   return {
     /** Fresh, right side out, at his place. */
     gotchii: () => ask('gotchii'),
-    /** The objects of this place, the scene and everything that sounds, as at the start, and the device's time; the hands let the objects go. */
+    /** The objects of this place, the scene and everything that sounds, as at the start; the hands let the objects go. The game goes back to the device's time. */
     scene: () => ask('scene'),
     /** What the 3D itself does when the game was reset, whoever asked for it (src/views/three/follow.js). */
     show: {
@@ -23,7 +23,6 @@ export function createReset(game) {
         game.objects.reset();
         game.scenes.reset();
         game.sound.reset();
-        game.clock.reset();
         game.story.clear();
         game.store.save();
       },

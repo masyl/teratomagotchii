@@ -1170,3 +1170,12 @@ Decisions taken for going from place to place in every view (all provisional):
 4. **To go anywhere answers a story that asks**, not only to go where it asked.
 5. **Starting a story over brings them back to where it begins.** "Start over" without a story leaves them where they are.
 6. **On the windowsill, on the trunk**: things lie on what is there, not "on the window" or "on the mirror".
+
+Decisions taken for time as one thing in every view (all provisional):
+
+1. **There is one hour**, the game's: the bar, the daylight, the calendar and the text show it, the room from above and the device its part of the day. Without a story it goes with the device's clock; under a story it stands still.
+2. **Without a story he gets hungry, dirty, tangled and tired as fast as before**, and by the same rule in every view.
+3. **A page that is out of sight ages nobody**, as before. Its clock is right again as soon as it is seen.
+4. **"Let time pass" is the first entry of the time selector.** It goes to the next period, and Gotchii feels it; the jumps to a period move the clock alone. While a story holds the time it cannot be pressed and says so.
+5. **A story that is taken away leaves its hour**, and time runs on from there.
+6. **The speed buttons of the debug panel are gone**; its +1 min and +5 min stay.

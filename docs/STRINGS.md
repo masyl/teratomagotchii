@@ -162,7 +162,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `debug.holding` | Holding | Tient |
 | `debug.nothing` | nothing | rien |
 | `debug.gotchii` | Gotchii | Gotchii |
-| `debug.speed` | Time speed | Vitesse du temps |
 | `debug.skip` | Skip ahead | Avancer le temps |
 | `debug.skip.1m` | +1 min | +1 min |
 | `debug.skip.5m` | +5 min | +5 min |
@@ -198,6 +197,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `time.dusk` | Dusk | Crépuscule |
 | `time.evening` | Evening | Soir |
 | `time.device` | This device’s time | Heure de l’appareil |
+| `time.pass` | Let time pass | Laisser passer le temps |
+| `time.held` | the story holds it | l’histoire le retient |
 | `debug.clock` | Game clock | Horloge du jeu |
 | `debug.clock.set` | Set to another time | Réglée à une autre heure |
 | `object.calendar` | Wall calendar | Calendrier mural |
