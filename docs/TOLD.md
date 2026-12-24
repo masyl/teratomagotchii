@@ -47,3 +47,11 @@ speaking a command may be offered beside the menu.
 
 The same four things are what an agent needs to play or test the game through the door, and what a
 condition needs to be a detour told in words (CONDITIONS.md part 6).
+
+## 4. Read by the player's own screen reader (decided by the owner)
+
+The told game is plain text on the page, made to be read by the screen reader the player already
+has, at his speed and in his voice. The game does not speak it with a voice of its own.
+
+So what is told has to be real text in the page, in the order it happened, announced when it is
+new, and every choice a real control that can be reached and pressed without a pointer.
