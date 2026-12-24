@@ -146,7 +146,7 @@ What stays in code for good: how things look, move and sound; the pointer and th
 that finds where a thing fits. What the text must then say about place is only where a thing is
 (which spot, which mark), not its coordinates.
 
-## 9. The proof: the desk, played in a terminal (built, on the story branch)
+## 9. The proof: the desk, played in a terminal (built, released 2026-12-24)
 
 Agreed by the owner on 2026-12-24, with the form it takes:
 

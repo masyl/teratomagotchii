@@ -2214,7 +2214,8 @@ story.texts               // { example, bedtime }: the stories that come with th
   Gotchii's `drift` is 0 meanwhile, unless the story says a Pace above 0: only the player and the story change his condition.
 - **What a story can ask for** is what the packages bind: a beat is only a `when`. A package whose things should make a beat binds them with `read`.
 - **On the screen** (`act.js`): `story-act`, with `story-act-title`, `story-give-up`, `story-beats` (each with `data-beat` and `aria-checked`), `story-ending`, `story-end-act`. It is the first child of
-  `#hud`, so everything else that opens in that corner is over it.
+  `#hud`, so everything else that opens in that corner is over it. On the stage it is clear of the desk lamp: to the right of it from 360 to 480 px wide and on
+  an upright screen from 721 px.
 - **For a screen reader and the keyboard** (`access.js`): `story-live`, a live region that is not seen, says what happens; while a button of the story has the focus, Tab, Space and Enter are its own and not
   the hands' (Escape gives them back). STORY.md part 9.8.
 - **The test panel** (`panel.js`) puts itself last in the debug panel, `story-panel`, from outside `Hud.js`; it uses the door and `game.clock` only. It is looked at again at each event of the story and every 0.25 s while open.

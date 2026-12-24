@@ -3176,6 +3176,69 @@ for (const size of [[1280, 800], [390, 844], [844, 390]]) {
   }
 }
 
+// The story (docs/STORY.md part 9), from its line to its end, with the mouse and the keyboard alone.
+for (const size of [[1280, 800], [390, 844]]) {
+  const narrow = size[0] < 720;
+  const tag = narrow ? ' (390x844)' : '';
+  const open = (query) => launch({ size, query: `mode=right&lang=en&footsteps=0${query}` });
+  let p = await open('');
+  try {
+    await check(`91 without a story nothing of it shows, T does nothing, the clock runs${tag}`, async () => {
+      await p.game((game) => game.time.advance(0.5));
+      await p.page.keyboard.press('t');
+      await p.game((game) => game.time.advance(0.2));
+      for (const name of ['story', 'story-window', 'story-act', 'story-caption', 'story-go']) assert.equal(await p.page.locator(ui(name)).isVisible(), false, name);
+      const s = await p.game((game) => ({ export: game.story.export(), drift: game.gotchii.drift, device: game.clock.isDevice }));
+      assert.deepEqual(s, { export: '', drift: 1, device: true });
+    });
+  } finally {
+    await p.close();
+  }
+  p = await open('&story=bedtime');
+  try {
+    await check(`92 bedtime: T, the line, the lamp, "Go to: Bed", the blanket tucked in, "End the act"${tag}`, async () => {
+      const advance = (seconds) => p.game((game, s) => void game.time.advance(s), seconds);
+      const done = () => p.game((game) => game.story.act().beats.map((beat) => beat.done));
+      const tap = async (target, settle = 0.8) => {
+        for (const seconds of [0.5, 0.1]) {
+          const { x, y } = await p.game((game, t) => game.debug.screenOf(t), target);
+          await p.page.mouse.move(x, y);
+          await advance(seconds);
+        }
+        await p.page.mouse.down();
+        await advance(0.12);
+        await p.page.mouse.up();
+        await advance(settle);
+      };
+      await advance(0.5);
+      await p.page.keyboard.press('t');
+      await advance(0.1);
+      await p.page.locator(`${ui('story-lines')} button`).click();
+      await advance(0.1);
+      await p.page.keyboard.press('t');
+      assert.deepEqual(await done(), [false, false, false]);
+      await tap('lamp');
+      assert.deepEqual(await done(), [true, false, false], 'the lamp is out');
+      await p.shot(`play-story-lamp${narrow ? '-390x844' : ''}`);
+      await p.page.click(ui('story-go'));
+      await advance(2.5);
+      assert.deepEqual([await p.game((game) => game.scenes.current.id), await done()], ['bed', [true, true, false]]);
+      await tap('blanket');
+      await tap('gotchii', 1.5);
+      for (const side of [-1, 1]) {
+        await tap(await p.game((game, side) => (({ x, y, z }) => [x + side * 5, y - 2, z + 4])(game.gotchii.center()), side));
+      }
+      assert.deepEqual([await done(), await p.game((game) => game.story.act().phase)], [[true, true, true], 'epilogue']);
+      await p.shot(`play-story-end${narrow ? '-390x844' : ''}`);
+      await p.page.click(ui('story-end-act'));
+      await advance(0.2);
+      assert.deepEqual(await p.game((game) => [game.story.act().phase, game.clock.period(), game.story.ask('Tuck Him In has Plays')]), ['open', 'dawn', 'Tuck Him In has Plays 1.']);
+    });
+  } finally {
+    await p.close();
+  }
+}
+
 // A real build, served as the live site serves it, with a new release while it is played.
 const site = serveSite();
 try {

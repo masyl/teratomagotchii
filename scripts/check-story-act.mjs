@@ -84,6 +84,15 @@ for (const [name, size] of Object.entries(SIZES)) {
       assert.equal(await g((game) => game.story.lines()), '', 'no line that begins a story while one is on the stage');
       assert.equal(await ui('story-end-act').count(), 0);
       await fits();
+      const covers = () => g((game) => (({ x, y }) => document.elementFromPoint(x, y)?.id)(game.debug.screenOf('lamp')));
+      assert.equal(await covers(), 'view', 'the lamp that has to be put out can be touched');
+      if (name === 'wide') {
+        await h.page.setViewportSize({ width: 768, height: 1024 });
+        await advance(0.1);
+        assert.equal(await covers(), 'view', 'on an upright tablet too');
+        await h.page.setViewportSize({ width: size[0], height: size[1] });
+        await advance(0.1);
+      }
       await h.shot(`story-act-stage-${name}`);
     });
 

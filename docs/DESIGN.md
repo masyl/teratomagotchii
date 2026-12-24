@@ -1083,3 +1083,18 @@ pillow none on the sill, and the basin and the bowl none on the bed. Decisions t
 2. **Five things stand a little elsewhere in the upright layout**: the bowl changes sides with the jar, so that the spoon's handle does not cover the radio; the bottle on the bed; the fan and the mister on the sill. Gotchii stays where he was.
 3. **No footprint was made smaller**: each is about as large as the thing that is drawn.
 4. **What still does not fit is left so**: the pillow with the paper or the magnifying glass on the phone's desk, and the basin at several places. The hand keeps it.
+
+## 50. The story layer, 2026-12-24
+
+The owner's words are in [STORY.md](STORY.md) (the language, the stage, the act), [TOLD.md](TOLD.md) (the game told in text), [CAST.md](CAST.md) and [CONDITIONS.md](CONDITIONS.md), each where it applies. Among them:
+
+> as long as the interchange format that is kept is always in that simplified text syntax
+
+> each act happens during a moment of the day, but time does not really pass.
+
+> the game has a graphical experience, but also could be played fully only in text.
+
+Decisions taken (all provisional), besides those in these documents:
+
+1. **No story by itself**: one loads only with `story=…` in the address, or from the test panel.
+2. **The list of beats keeps clear of the desk lamp** on upright phones and tablets: the first thing the bedtime story asks for is to put it out.

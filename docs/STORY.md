@@ -9,7 +9,7 @@ It picks up from the last syntax of Yarn (2016): a very small set of rules, each
 that read like plain English. Every addition has to be one more such rule, or it does not go in.
 
 Part 1 is the owner's intent, in his words where quoted. Parts 2 to 6 and 9 are decisions taken to build it,
-all provisional. How it is built is in [ARCHITECTURE.md](ARCHITECTURE.md) §16.
+all provisional. How it is built is in [ARCHITECTURE.md](ARCHITECTURE.md) §16. Released 2026-12-24.
 
 ## 1. Intent
 
@@ -849,6 +849,8 @@ far, takes back the offer to go to another place, and does not begin a new act.
 - Same plain look as Toma's window for now (part 4b, 5).
 
 As built: in the upper left corner, under the bar, and lower while the text of a locked mode is there.
+On an upright phone and an upright tablet the desk lamp hangs in that corner: while the story is on the stage the act stands to the
+right of it there, so the lamp can be seen and put out.
 It is hidden behind an open close-up. "Give up" asks nothing before it does it.
 
 ### 9.4 The door

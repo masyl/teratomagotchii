@@ -2,6 +2,17 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The story layer
+
+- The game can carry a story, written as plain sentences. Without one it plays exactly as before. To load one, open the game with `?story=bedtime` or `?story=example` at the end of the address. It is saved with the game; to take it away, press "Take the story away" in the debug panel (key H, last section).
+- With a story, press T or "Think aloud" and Toma talks to himself: pick what he says, and things follow from it.
+- "Bedtime" is a first act, from the desk to the bed: say the line, put the lamp out, accept "Go to: Bed", tuck Gotchii in. The three things to do tick as they happen, and "End the act" moves the day on. "Give up" leaves it. When a story wants you somewhere else it asks, it never takes you there.
+- While a story is loaded, time stands still and Gotchii gets no hungrier or dirtier by himself: only you and the story change him.
+- The debug panel has a section to test stories: begin, tick, go back, see why a line is not there.
+- In a terminal, the desk can be played as text, in English and French: `bun scripts/tell.mjs visitor`, or `bun scripts/tell.mjs --lang fr`. Type `do` for what is possible.
+
+Known rough edges: the terminal game has a text world of its own, not joined to the picture yet. The "Think aloud" button covers the button that looks to the left. What Toma has said already stays in the language it was said in. A French layer has to repeat a rule's `when` and `then` to translate what Toma says in it. In the terminal, Gotchii may still ask for more food as "no longer hungry" is ticked. On a phone narrower than 360 px the list of things to do lies close under the lamp and near Gotchii. The buttons work with the keyboard and are written for a screen reader, but nobody has tried a real one. Checked in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · A check of the magnifying glass
 
 - Nothing changes in the game. The check of the magnifying glass has the paper on the table again on a large screen; only a phone has no room for both.

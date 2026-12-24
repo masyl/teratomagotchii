@@ -162,6 +162,22 @@
     scrollbar-color: var(--dim) transparent;
   }
 }
+/* On an upright phone the head of the desk lamp is in that corner: on the stage it stays clear, so it can be seen and touched. */
+@media (min-width: 360px) and (max-width: 480px) {
+  #hud .story-act:not(.over) {
+    left: calc(150px + env(safe-area-inset-left));
+  }
+  #hud .story-act:not(.over) ul {
+    max-height: 90px;
+  }
+}
+/* An upright tablet: the lamp is as large as that corner, so the act is in the other one. */
+@media (min-width: 721px) and (orientation: portrait) {
+  #hud .story-act:not(.over) {
+    right: calc(12px + env(safe-area-inset-right));
+    left: auto;
+  }
+}
 
 /* The test panel of the acts, in the debug panel. */
 #hud .story-panel,
