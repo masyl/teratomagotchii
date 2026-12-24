@@ -146,9 +146,12 @@ void main() {
   float furrow = 0.0;
   if (near > 0.0) {
     vec4 b = waves(vRest * 61.0 + 11.0);
-    vec4 a = fields(vRest * 21.0 + 0.35 * b.yzw * 0.3);
-    furrow = near * exp(-a.x * 13.0);
-    grain = near * (0.19 * a.yzw * exp(-a.x * 6.0) + 0.045 * b.yzw * (1.0 - smoothstep(0.003, 0.008, fine)));
+    vec4 c = waves(vRest * 6.0 + 23.0);
+    // Fields of uneven size, drawn out one way here and another there; some furrows hardly show.
+    vec4 a = fields(vRest * vec3(24.0, 19.0, 24.0) + 0.035 * b.yzw + 0.12 * c.yzw);
+    float shows = clamp(0.62 + 0.7 * c.x + 0.3 * b.x, 0.3, 1.0) * (1.0 - 0.8 * vRim);
+    furrow = near * shows * exp(-a.x * 13.0);
+    grain = near * (0.17 * shows * a.yzw * exp(-a.x * 7.0) + 0.045 * b.yzw * (1.0 - smoothstep(0.003, 0.008, fine)));
     if (fine < 0.0045) grain += 0.045 * near * waves(vRest * 170.0).yzw * (1.0 - smoothstep(0.002, 0.0045, fine));
     grain -= N * dot(grain, N);
   }
@@ -168,15 +171,17 @@ void main() {
   float slack = clamp((0.95 - vStretch.y) * 1.5, 0.0, 1.0);
   float light_ = dot(uTone, vec3(0.3, 0.5, 0.2));
   float lined = smoothstep(0.12, 0.7, vWall);
+  // Dark skin is as mottled as any, but by its pigment.
+  float mottled = 1.8 + 2.4 * (1.0 - smoothstep(0.03, 0.30, light_));
   float open = clamp(vSky.w, 0.0, 1.0);
   float folded = 1.0 - smoothstep(0.25, 0.85, open);
   float thin = exp(-vThick * 0.9);
   float pale = clamp(vPressed.x * 0.9, 0.0, 1.0);
   float red = clamp(-vPressed.x * 1.4, 0.0, 0.5) + clamp(vPressed.y, 0.0, 1.0) * 0.8;
-  float more = 0.20 + 0.28 * folded + 0.30 * thin + 0.18 * slack - 0.22 * taut - 0.3 * pale + 0.75 * red + 0.45 * uFlush;
+  float more = 0.20 + 0.20 * folded + 0.20 * thin + 0.18 * slack - 0.22 * taut - 0.3 * pale + 0.75 * red + 0.45 * uFlush;
   float fat = 0.10 * smoothstep(2.0, 6.0, vThick) + 0.12 * taut;
   #define BLOODY(f) ((f.r - 0.5) * 2.0 * (1.0 - 0.8 * pale) + more)
-  #define COLOUR(f) uTone * exp(-((BLOODY(f) > 0.0 ? BLOOD : BLOODLESS) * BLOODY(f) + PIGMENT * (min(f.g, 0.64) - 0.5) * 1.8 + VEIN * f.b * (2.0 - 0.4 * pale) * (0.35 + 0.65 * light_) + vec3(-0.02, 0.01, 0.12) * fat))
+  #define COLOUR(f) uTone * exp(-((BLOODY(f) > 0.0 ? BLOOD : BLOODLESS) * BLOODY(f) + PIGMENT * (min(f.g, 0.64) - 0.5) * mottled + VEIN * f.b * (2.0 - 0.4 * pale) * (0.35 + 0.65 * light_) + vec3(-0.02, 0.01, 0.12) * fat))
   #ifndef SPREADS
   // Nothing spreads its light here: so it is drawn softer.
   flesh.b = 0.5 * fleshSoft.b;
@@ -196,7 +201,7 @@ void main() {
   colourSoft = mix(colourSoft, LINING(fleshSoft), lined);
   // The edge of a lid, of a lip: thin, wet, more blood.
   float lip = vRim * vRim * (1.0 - lined);
-  vec3 lipped = mix(uTone, pink, 0.55);
+  vec3 lipped = mix(uTone, pink, 0.45);
   colour = mix(colour, lipped * exp(-BLOOD * (flesh.r - 0.5)), lip * 0.7);
   colourSoft = mix(colourSoft, lipped, lip * 0.7);
   #ifdef MARKED

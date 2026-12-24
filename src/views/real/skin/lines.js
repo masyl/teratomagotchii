@@ -44,7 +44,8 @@ function grow(random, { dir, heading, long, wide, deep, red, wander, forks, thin
         bend -= side * 0.12;
       }
     }
-    all.push({ points, deep, red });
+    // A thin one that lies deep is not seen as a line, but as a faint shade.
+    all.push({ points, deep, red, least: red ? 0 : lerp(0.035, 0.075, deep) });
   };
   const { east, north } = frameAt(dir);
   go(dir, along(times(east, Math.cos(heading)), north, Math.sin(heading)), long, wide, forks);
@@ -108,17 +109,17 @@ export function penned({ line, wide }) {
   return points;
 }
 
-/** Lines → strips on the globe: { dir (3), side (−1 … 1), own (four numbers of the line), index }. `own(line)` gives the four. */
+/** Lines → strips on the globe: { dir (3), side (−1 … 1), own (four numbers of the line), index }. `own(line, wide)` gives the four of a spot. */
 export function strips(lines, own) {
   const [dir, side, of, index] = [[], [], [], []];
   for (const line of lines) {
     const { points } = line;
-    const mine = own(line);
     points.forEach(({ dir: d, wide }, i) => {
       const [a, b] = [points[Math.max(0, i - 1)].dir, points[Math.min(points.length - 1, i + 1)].dir];
+      const mine = own(line, wide);
       const across = unit(cross(d, along(b, a, -1)));
       for (const s of [-1, 1]) {
-        dir.push(...unit(along(d, across, (s * wide) / RADIUS)));
+        dir.push(...unit(along(d, across, (s * Math.max(wide, line.least ?? 0)) / RADIUS)));
         side.push(s);
         of.push(...mine);
       }

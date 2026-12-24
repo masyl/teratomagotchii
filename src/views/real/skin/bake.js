@@ -222,8 +222,8 @@ void main() {
   pigment += 0.075 * step(0.7, freckle.z) * (1.0 - smoothstep(0.05, 0.17, freckle.x));
   float wander = wave(q * 3.0) + 0.5 * wave(q * 8.0);
   vec4 scar = scarAt(g, wander);
-  blood += scar.x * mix(0.35, -0.22, smoothstep(0.1, 0.8, scar.w)) + 0.16 * smoothstep(0.03, 0.25, scar.x) * (1.0 - smoothstep(0.25, 0.6, scar.x)) + (scar.y * 0.16 + scar.z * 0.26) * (1.0 - 0.5 * scar.w);
-  pigment -= 0.24 * scar.x * scar.w;
+  blood += scar.x * mix(0.35, -0.14, smoothstep(0.1, 0.8, scar.w)) + 0.16 * smoothstep(0.03, 0.25, scar.x) * (1.0 - smoothstep(0.25, 0.6, scar.x)) + (scar.y * 0.16 + scar.z * 0.26) * (1.0 - 0.5 * scar.w);
+  pigment -= 0.12 * scar.x * scar.w;
   float thread = scar.y * (1.0 - smoothstep(0.15, 0.35, scar.w));
   pigment = max(pigment, thread);
   vec2 mole = moleAt(g, wander);
@@ -236,13 +236,13 @@ const DRAWN = `${ON_CUBE}
 in vec3 dir; in float side; in vec4 own;
 out float vSide; out vec4 vOwn; out vec3 vGlobe;
 void main() { vSide = side; vOwn = own; vGlobe = dir; gl_Position = onCube(dir); }`;
-/** own: how deep, how red, −, − */
+/** own: how deep, how red, how much of it comes through the skin, − */
 const VESSEL = `${NOISE_GLSL}
 in float vSide; in vec4 vOwn; in vec3 vGlobe; out vec4 oFlesh;
 void main() {
   float k = (exp(-vSide * vSide * mix(3.2, 2.4, vOwn.x)) - 0.04) * (1.0 - smoothstep(0.75, 1.0, abs(vSide)));
   float comes = 0.72 + 0.5 * wave(vGlobe * 9.0);
-  oFlesh = vOwn.y > 0.0 ? vec4(0.5 + 0.34 * vOwn.y * max(0.0, k), 0.0, 0.0, 0.0) : vec4(0.0, 0.0, max(0.0, k) * comes * mix(1.0, 0.9, vOwn.x), 0.0);
+  oFlesh = vOwn.y > 0.0 ? vec4(0.5 + 0.34 * vOwn.y * max(0.0, k), 0.0, 0.0, 0.0) : vec4(0.0, 0.0, max(0.0, k) * comes * vOwn.z * mix(1.0, 0.9, vOwn.x), 0.0);
 }`;
 /** own: the ink, linear, and how much is left */
 const PEN = `${NOISE_GLSL}
@@ -361,7 +361,7 @@ export function createBake({ geometry, body, size }) {
     around(height, new THREE.Mesh(geometry, material(OVER_GLOBE, HEIGHT, places)));
     around(relief, new THREE.Mesh(geometry, material(OVER_GLOBE, RELIEF, { uHeight: { value: height.texture }, uStep: { value: 2 / size } })));
     const most = { blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
-    around(flesh, new THREE.Mesh(geometry, material(OVER_GLOBE, FLESH, places)), lines(vessels(body), ({ deep, red }) => [deep, red, 0, 0], VESSEL, most));
+    around(flesh, new THREE.Mesh(geometry, material(OVER_GLOBE, FLESH, places)), lines(vessels(body), ({ deep, red }, wide) => [deep, red, red ? 1 : Math.min(1, wide / 0.07) ** 1.5, 0], VESSEL, most));
     if (marks) around(marks, ...inked.map((mark) => lines([{ points: penned(mark) }], () => [...new THREE.Color(mark.ink ?? '#000000').toArray(), mark.left ?? 1], PEN, { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
 
     // From many sides, all round: which spots are seen from there.
