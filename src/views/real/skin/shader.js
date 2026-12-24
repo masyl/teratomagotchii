@@ -108,9 +108,12 @@ vec4 drops(vec3 x, float many) {
   vec4 best = vec4(0.0);
   for (int c = 0; c < 8; c++) {
     vec3 at = i + vec3(c & 1, (c >> 1) & 1, c >> 2);
+    // No drop reaches further than this from the middle of its cell.
+    vec3 d = x - at - 0.5;
+    if (dot(d, d) > 0.8) continue;
     vec3 r = random3(at);
     if (r.z > many) continue;
-    vec3 d = x - (at + 0.5 + (r - 0.5) * 0.5);
+    d -= (r - 0.5) * 0.5;
     float wide = 0.16 + 0.30 * fract(r.x * 37.0) * fract(r.y * 23.0);
     float k = 1.0 - dot(d, d) / (wide * wide);
     if (k > best.w) best = vec4(-d / wide * 1.05 / (0.35 + 0.65 * sqrt(k)), k);
@@ -146,13 +149,15 @@ void main() {
   float furrow = 0.0;
   if (near > 0.0) {
     vec4 b = waves(vRest * 61.0 + 11.0);
-    vec4 c = waves(vRest * 6.0 + 23.0);
+    float c = (texture(uFlesh, g, 1.0).a - 0.5) * 2.0;
     // Fields of uneven size, drawn out one way here and another there; some furrows hardly show.
-    vec4 a = fields(vRest * vec3(24.0, 19.0, 24.0) + 0.035 * b.yzw + 0.12 * c.yzw);
-    float shows = clamp(0.62 + 0.7 * c.x + 0.3 * b.x, 0.3, 1.0) * (1.0 - 0.8 * vRim);
+    vec4 a = fields(vRest * vec3(24.0, 19.0, 24.0) + 0.035 * b.yzw);
+    float shows = clamp(0.62 + 0.7 * c + 0.3 * b.x, 0.3, 1.0) * (1.0 - 0.8 * vRim);
     furrow = near * shows * exp(-a.x * 13.0);
     grain = near * (0.17 * shows * a.yzw * exp(-a.x * 7.0) + 0.045 * b.yzw * (1.0 - smoothstep(0.003, 0.008, fine)));
+    #ifdef SPREADS
     if (fine < 0.0045) grain += 0.045 * near * waves(vRest * 170.0).yzw * (1.0 - smoothstep(0.002, 0.0045, fine));
+    #endif
     grain -= N * dot(grain, N);
   }
   // Triangles seen from the side know no slope: never steeper than this.

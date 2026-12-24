@@ -223,31 +223,31 @@ export function factsOf() {
 }
 
 /**
- * What a frame costs with the skin alone on the stage. Beside it the same with the stand-in: the desk, the shadows, the light that spreads and the plainest skin there can be,
- * so that the difference is what the real one costs more.
+ * What a frame costs with the skin alone on the stage, and with the stand-in in its place: the desk, the shadows, the light that spreads and the plainest skin there can be.
+ * The two take turns, frame by frame, so that whatever else the card is doing falls on both. Told: the middle one, and the quiet tenth, which others disturb least.
  */
 export function benchSkin() {
   const rows = [];
+  const pixel = new Uint8Array(4);
   for (const level of ['full', 'middle', 'light']) for (const ratio of [1, 2]) for (const [where, away, wet] of [['all of him', 1, 0], ['close', 0.12, 0], ['close and wet', 0.12, 0.8]]) {
-    const cost = (skin) => {
+    const two = [plainSkin, createSkin].map((skin) => {
       const { stage } = stageOf({ name: 'slumps', bare: true, level, size: [1280, 800], ratio, skin, look: { wet } });
-      const gl = stage.renderer.getContext();
       stage.camera.away = away;
-      const pixel = new Uint8Array(4);
-      const times = [];
-      for (let i = 0; i < 70; i++) {
-        const from = performance.now();
-        stage.pose({ breath: (i % 10) / 10 });
-        stage.frame(1 / 60);
-        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-        times.push(performance.now() - from);
-      }
-      const size = `${gl.drawingBufferWidth} × ${gl.drawingBufferHeight}`;
-      end(stage);
-      return { ms: times.sort((a, b) => a - b)[35], size };
-    };
-    const [empty, skin] = [cost(plainSkin), cost(createSkin)];
-    rows.push(`${level}, ${skin.size}, ${where}: ${skin.ms.toFixed(1)} ms a frame, ${empty.ms.toFixed(1)} with the stand-in: ${(skin.ms - empty.ms).toFixed(1)} ms more`);
+      return { stage, gl: stage.renderer.getContext(), times: [] };
+    });
+    for (let i = 0; i < 130; i++) for (const { stage, gl, times } of two) {
+      const from = performance.now();
+      stage.pose({ breath: (i % 10) / 10 });
+      stage.frame(1 / 60);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      // The first ones make the maps and the shaders.
+      if (i >= 10) times.push(performance.now() - from);
+    }
+    const size = `${two[1].gl.drawingBufferWidth} × ${two[1].gl.drawingBufferHeight}`;
+    const [plain, real] = two.map(({ times }) => times.sort((a, b) => a - b));
+    for (const { stage } of two) end(stage);
+    const told = (at) => `${real[at].toFixed(1)} ms (stand-in ${plain[at].toFixed(1)}, so ${(real[at] - plain[at]).toFixed(1)} more)`;
+    rows.push(`${level}, ${size}, ${where}: middle ${told(60)}; quiet ${told(12)}`);
   }
   return rows;
 }
