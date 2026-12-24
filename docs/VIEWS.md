@@ -26,7 +26,7 @@ product), made in code, with every text in English and French.
 
 | # | Question | Default in force | Why |
 | --- | --- | --- | --- |
-| 1 | Time | Lives in the core as facts of `Clock`. It never moves by itself: only `Toma waits.`, `Toma ends the Act.` and a story move it, one period at a time. Gotchii's states rise at that seam, by rules in the text. No view has a clock. | His words in STORY 9.6 and 9.7; the terminal's player is never raced. |
+| 1 | Time | Lives in the core as facts of `Clock`. With no story loaded, a page that holds the core lets it run at the device's pace (`control('pulse')`), and Gotchii ages with it, by a rule in the text, as fast as today. While a story is loaded, and in the terminal alone, it stands still: only `Toma waits.`, `Toma ends the Act.` and a story move it, one period at a time. No view has a clock. | Today's game without a story stays as it is, daylight included (ROOM part 1); STORY 9.6 and 9.7 with one; the terminal's player is never raced. |
 | 2 | Hands and gestures | Two hands in the game, as facts. A view says which hand; a sentence that names none takes the first free one. A continuous gesture is one sentence per second of contact; the view eases between facts. | One rule for all views; the core rounds his numbers to 0.01 (`play.js`), so a frame's worth of rubbing said as a value is lost (measured). |
 | 3 | Ownership | One owner per fact, in the table of part 6. What a 3D package still owns reaches the core as a report; a binding and its text rule never exist together. | In the engine a binding always wins over a layer. |
 | 4 | The view interface | A view gets a link: the last state, every turn, and `do(sentence)`. All of it is JSON; `do` is asynchronous. | The same view runs in the page, in a pane, and against a terminal. |
@@ -165,6 +165,7 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | `'close'` | takes the story away | the test panel |
 | `'reset', 'scene'` | empties the Session, opens the act anew, the Clock to today's period; the story stays | the page menu ("Start over") |
 | `'reset', 'gotchii'` | as today: his five numbers at 0, right side out, awake | the 3D's Reset menu |
+| `'pulse', seconds` | lets time run (5.1) | the host of the core alone |
 | `'tell', text` | `engine.tell`: for an agent, the test panel and the checks | the door |
 | `'back', 'act' \| 'line'` | `engine.rollback` | the test panel |
 
@@ -189,13 +190,16 @@ Act ends.  Day ends.                                         // as today, with i
 
 Getting Hungry  when { Period ends. }  then { Gotchii gains Hunger 0.15. }      // and Dirt 0.1, Tangle 0.1, Fatigue 0.15
 Drying Off      when { Period ends. }  then { Gotchii loses Wetness 1. }
+
+Ageing          when { A Moment passes. }  then { … }      // what 15 s do today: Hunger 0.05 and the others at the rates of careConfig.js, Wetness 0.25 less
 ```
 
-- A new game begins on the device's date, at the time of the period the device is in (`PERIODS[].at`); from then on the device's clock is never read.
+- A new game begins at the device's date and time. A game found again without a story is at the device's time plus how far it was put ahead, as today; with a story, where it stood.
+- **The pulse.** `control('pulse', 15)`: the host that holds the core says it every 15 s while its page is in sight and no story is loaded. The core moves the clock by so many seconds and raises `A Moment passes.`; a period that begins this way is no `Period ends` (nothing ages twice). Never with `paused=1`, where only the checks say it. `--serve` pulses while a page is attached and no story is loaded; the terminal alone never does. A pulse's turn has no telling, and no view interrupts a list, a box or a walk for it.
 - The clock moves to the next period's `at` (after the night: the dawn of the next day) on `Toma waits.` and `Toma ends the Act.`, and wherever a story says `Clock has Hour 10.`
 - In the 3D: the time selector of the bar gets a first entry, "Let time pass" (`Toma waits.`); its jumps to a period stay a tool of the prototype (`control('tell', 'Clock has Hour 9.')`: no `Period ends`, nothing ages). Toma's window gets "Stay" (`story-stay`) beside "Go to".
 - A story stops what comes by itself by switching the rule off (`Getting Hungry is Off.`). `Gotchii has Pace` is accepted and does nothing.
-- Deleted in the 3D: `age()` and `dry()` by the second, `gotchii.drift`, `timeScale` on the care states, `clock.hold`, the clock that runs from the device. `game.clock` stays as a reader of `state.time` (`now()`, `period()`, the event `clock`), so the daylight, the plant and the calendar follow; its `set` and `setTime` say `Clock has Hour …` through `control('tell')`.
+- Deleted in the 3D: `age()` and `dry()` by the second, `gotchii.drift`, `timeScale` on the care states, `clock.hold`, the clock that runs from the device (the pulse takes their place, and the picture eases between two of them). `game.clock` stays as a reader of `state.time` (`now()`, `period()`, the event `clock`), so the daylight, the plant and the calendar follow; its `set` and `setTime` say `Clock has Hour …` through `control('tell')`.
 - What lasts a moment and belongs to the picture (a blink, a turn of 1.5 s, the warmth of the bottle) is not time of the game.
 
 **How a new game begins** is what the text says, in every view: Gotchii at 0.5, 0.6, 0.6, 0.3 (hunger, dirt, tangle, fatigue), the spoon empty and
@@ -524,7 +528,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | Release | The rows of 6.1 | Files owned | Checks |
 | --- | --- | --- | --- |
 | **C2** One game | the act, what is said, `asked`, the five Places as facts, the looks; lamp, bulb, radio on. The 3D takes the core's link: `view=3d,told` is one game from here on. | `src/views/three/**` (`follow.js`: turns to packages; `say.js`: events to sentences and reports), `src/story/index.js`, `bindings.js`, `window.js`, `act.js`, `access.js`, `panel.js`, `src/room/index.js`, `src/sound/radio/index.js`, `src/ui/Hud.js` (one line: the page menu), `check-story.mjs`, `check-story-act.mjs`, `check-lamp.mjs`, `check-views-split.mjs` | those, `check-core`, `check-radio`, `smoke` |
-| **C3** Time | the Clock, `Pace`, ageing at the seam; "Let time pass" | `src/core/clock.js`, `reset.js`, `src/gotchii/index.js` (`age`, `dry`), `src/ui/Hud.js` (the time selector), `check-clock.mjs`, `check-daylight.mjs`, `check-plant.mjs`, `check-calendar.mjs` | those, `check-gotchii`, `check-story-act` |
+| **C3** Time | the Clock, `Pace`, the pulse, ageing; "Let time pass"; without a story the daylight and his states go as fast as before | `src/core/clock.js`, `reset.js`, `src/gotchii/index.js` (`age`, `dry`), `src/ui/Hud.js` (the time selector), `check-clock.mjs`, `check-daylight.mjs`, `check-plant.mjs`, `check-calendar.mjs` | those, `check-gotchii`, `check-story-act` |
 | **C4** Care | his five numbers, inside out, asleep, fed and the others; the touches and the care gestures (5.3) | `src/gotchii/index.js`, `src/objects/index.js` (`use`), `src/views/three/desk.js`, `check-gotchii.mjs`, `check-view-3d.mjs` | those, `check-objects`, `check-dress`, `check-bed` |
 | **C5** Props and hands | what the hands hold, the four props of the desk, wet and loaded; the save in two views | `src/input/GrabSystem.js`, `src/objects/index.js`, `check-objects.mjs`, `check-store.mjs`, `check-controls.mjs`, `check-views-save.mjs` | those, `check-carry`, `check-slots`, `check-integration` |
 
@@ -560,7 +564,7 @@ main first and edits nothing else in the file.
 
 ## 15. For the owner
 
-1. **Gotchii no longer gets hungry by the minute, and the game's clock no longer follows the device's.** In today's 3D game without a story his states rise in about five minutes, and the daylight is the hour of the day one plays at. With one home for time, both move when the player lets time pass or ends an act. If the picture should keep a pulse: the host of the core could say `A Minute passes.` each real minute while no story is on the stage, with a rule for it; the terminal would then be raced, unless it is off there.
+1. **Time while no story is loaded** runs in every page as it does in today's 3D (ageing by the minute, the device's hour), and stands still under a story and in the terminal alone. The other way: it never runs by itself, in any view.
 2. **Toma is seen in view 3.** A character that walks has to be drawn; until now he never is (CONDITIONS part 1, the mirror). The default shows him from above and behind, never his face. The other way: no body, a pair of hands that glides over the room.
 3. **The numbers of the text win** over the 3D's (a dip washes four times, not for ten seconds; a wash takes a quarter of his dirt). The feel under the hand stays; how long things last changes a little.
 4. **A new game begins as the text says**: Gotchii a little hungry, dirty and tangled (today's 3D begins with him fresh), and the spoon empty beside the bowl (today it stands full in it). Reset › Gotchii still makes him fresh.
