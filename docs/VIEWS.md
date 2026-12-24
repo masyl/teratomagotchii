@@ -521,7 +521,7 @@ With `page.touch` no button is under 44 px of the screen in either direction. Al
 
 **The look** is the style of T1: the four ramps of four (wood, cloth, skin, night blue), a second set after dusk, all through `seen()`, dark outlines, ordered dither, the paper on the wall, the
 lamp's round of light, the letters. What is new is the size and the shading: a thing is a field of heights lit from the upper left, in the four tones of its ramp, with a dark line where it stops and
-where one part of it stands before another (`solid.js`). Gotchii is 64 × 58 px on 4 × 4 squares, his hair above that. Stills by the painter itself: `bun scripts/top-stills.mjs` → `shots/hands-*.png`.
+where one part of it stands before another (`solid.js`). Gotchii's body is 60 × 50 px on his 4 × 4 squares, his hair about 16 above that. Stills by the painter itself, without a browser (on the branch `track/top`, in the game from H1 on): `bun scripts/top-stills.mjs` → `shots/hands-*.png`.
 
 ### 11.2 The five scenes
 
@@ -686,8 +686,8 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 - The place button has the name of the place and opens the list of the five, as in the 3D's bar; `G` goes to the next. It says `Toma goes to the <Place>.` when `state.actions` has it; refused, the panel says why.
 - **The cut**: the picture goes dark in four steps of the palette in 0.3 s and comes back at the other place in 0.3 s; the hands with what they hold are there at once. It follows `state.here`, whoever asked. A second one replaces the first. None of it with `page.fast`.
 - **A story that asks** (`state.asked`): the place button gets a mark, the place asked for is first in the list and marked, and the panel asks with two buttons, "Go to: Bed" and "Stay".
-- **The calendar** (H2): pressed, it comes off the wall into the hand, 190 × 180 px over the picture: the month of `src/closeups/month.js`, its circled days, the two arrows. A day pressed sets the date and keeps the hour, by `control('set', …)` as the 3D's close-up does;
-  under a story it is only looked at, and says so. Arrows and `Enter`, or a tap; `Esc` or a press beside it hangs it back.
+- **The calendar** (H2): pressed, it comes off the wall into the hand, 190 × 180 px over the picture: the month of `src/closeups/month.js`, its circled days, the two arrows. A day pressed sets the date and keeps the hour, by `control('set', …)` as the 3D's close-up does,
+  under a story too. Arrows and `Enter`, or a tap; `Esc` or a press beside it hangs it back.
 
 ### 11.7 What moves
 
@@ -703,7 +703,7 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 
 | File | Holds | |
 | --- | --- | --- |
-| `palette.js`, `screen.js`, `font.js`, `sounds.js`, `style.js`, `strings.js` | as now | stay |
+| `palette.js`, `screen.js`, `font.js`, `sounds.js`, `style.js`, `strings.js` | the colours (the dark of the skin warmer), the picture, the letters, the sounds, the page's style, the texts | stay |
 | `light.js` | the rounds of light and the patch of sun of one place | stays, reworked |
 | `box.js` → `panel.js` | words, lists, the buttons' pictures | reworked |
 | `sprites.js` | the small signs (`SIGNS`: a hand, a question, z, a drop, a bubble, a note, a mark) | stays, the rest goes |
