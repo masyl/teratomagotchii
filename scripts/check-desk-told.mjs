@@ -1,10 +1,11 @@
 #!/usr/bin/env bun
 /**
- * What the desk does as text alone (docs/VIEWS.md part 10.2), beside what check-core.mjs and check-story-told.mjs play: his rest inside out. No browser.
+ * What the desk does as text alone (docs/VIEWS.md part 10.2), beside what check-core.mjs and check-story-told.mjs play: his rest inside out, damp hair. No browser.
  */
 import assert from 'node:assert/strict';
 import { createCore } from '../src/game/core.js';
 import { is, value } from '../src/game/read.js';
+import { CARE } from '../src/gotchii/careConfig.js';
 import { TODAY } from './lib/playthrough.mjs';
 import { stories, world } from './lib/texts.mjs';
 
@@ -58,6 +59,35 @@ check('by the pulse it is as it was: a quarter of it every fifteen seconds, once
   core.control('set', 'Gotchii is Inside Out.');
   core.control('set', 'Gotchii has Fatigue 1.');
   assert.deepEqual([15, 15].map((seconds) => (core.control('pulse', seconds), of(core, 'Fatigue'))), [0.75, 0.5]);
+});
+
+check('damp hair: half as much again comes undone, by the numbers of the room, and it is told; never without the brush', () => {
+  const { from, to, times } = CARE.wet.eases;
+  for (const [lang, words] of [['en', 'His hair is damp, and more of it comes undone.'], ['fr', 'Ses cheveux sont humides, et ils se démêlent mieux.']]) {
+    for (const [wet, isDamp] of [[0, false], [from, false], [from + 0.01, true], [0.25, true], [to - 0.01, true], [to, false], [1, false]]) {
+      const core = game({ lang });
+      core.control('set', `Gotchii has Tangle 1, has Wetness ${Number(wet.toFixed(2))}.`);
+      assert.equal(core.do('Toma brushes Gotchii.').ok, false);
+      assert.equal(of(core, 'Tangle'), 1);
+      does(core, 'Toma takes the Brush.');
+      for (let brushed = 1; brushed <= 2; brushed++) {
+        const turn = does(core, 'Toma brushes Gotchii.');
+        assert.equal(turn.action, 'Brushing');
+        // The game keeps hundredths.
+        assert(Math.abs(of(core, 'Tangle') - (1 - 0.25 * (isDamp ? times : 1) * brushed)) < 0.0101, `${wet}: ${of(core, 'Tangle')}`);
+        assert.equal(told(turn).includes(words), isDamp, told(turn).join(' | '));
+      }
+    }
+  }
+  // What is said of the knots is of those that are left.
+  const core = game();
+  core.control('set', 'Gotchii has Tangle 0.4, has Wetness 0.3.');
+  does(core, 'Toma takes the Brush.');
+  assert.deepEqual(told(does(core, 'Toma brushes Gotchii.')), ['The bristles go through his hair. He purrs.', 'His hair is damp, and more of it comes undone.', 'The last knots give way.', 'His hair stands up, free of knots.']);
+  for (const [tangle, wet, last] of [[0.6, 0, 'The brush still catches in knots.'], [0.8, 0.3, 'The brush still catches in knots.'], [0.5, 0.3, 'The last knots give way.'], [0.4, 0, 'The last knots give way.'], [0.3, 0, 'His hair stands up, free of knots.']]) {
+    core.control('set', `Gotchii has Tangle ${tangle}, has Wetness ${wet}.`);
+    assert.equal(told(does(core, 'Toma brushes Gotchii.')).at(-1), last);
+  }
 });
 
 console.log(`desk told: ${count} checks passed`);

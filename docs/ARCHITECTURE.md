@@ -1189,7 +1189,7 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
   the tip is 9 cm before the nozzle, so it stops short of what the player points at.
 - **On him**: `gotchii.mist({ from, amount, by })`, `amount` = how much of the puff he takes, by the angle and the way to him. It is `applyCare` `mist` (raises `wet` to 0.55 at most), takes some of his heat,
   he blinks and draws back (`felt` `mist`), and `soothe` is told of the warmth. Numbers: `CARE.mist`. Under a cover: nothing.
-- **Damp hair**: between `CARE.wet.eases.from` and `.to`, `brush` takes `times` as much.
+- **Damp hair**: between `CARE.wet.eases.from` and `.to` a brushing takes `times` as much: `Brushed Damp` of `src/story/world/desk.story`, in every view.
 - **On things**: rays from the nozzle, past him; where one meets a thing, the geranium or the table it leaves a drop, which dries in 9 s. What takes water (`takes.flag` `wet`, the sponge) gets some.
 - Saved: its place. The drops are not. Reset › Scene: home, no drops.
 - In the wind of the fan (`carries`) the puff reaches him from wherever it is sprayed into it.
@@ -1942,7 +1942,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/views/top/**`, `src/core/squares.js`, `scripts/check-view-top.mjs`, `scripts/top-stills.mjs`, `scripts/lib/png.mjs` | top | the view from above: one place close by, Toma's two hands, squares (VIEWS.md part 11; what is built of it: part 16). `squares.js`: the rules of the squares, for it and for `src/world/placement.js` (§8.1) |
 | `src/host/links/remote.js`, `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `scripts/check-views-live.mjs` | live | the game of a terminal, and its pages (VIEWS.md part 9) |
 | `src/game/**`, `scripts/check-core.mjs`, `scripts/lib/playthrough.mjs`, `drive.mjs`, `texts.mjs` | core | the game without a picture (VIEWS.md parts 4 to 6 and 13) |
-| `scripts/check-desk-told.mjs` | radio | what the desk does as text (VIEWS.md part 10.2): his rest inside out. No browser |
+| `scripts/check-desk-told.mjs` | radio | what the desk does as text (VIEWS.md part 10.2): his rest inside out, damp hair. No browser |
 | `src/body/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `scripts/lib/clay.mjs` | body | Gotchii's body as one recipe, without a picture (BODY.md parts 2 to 4); plain clay pictures of it without a browser. No view uses it yet: `src/gotchii/` still draws him in the 3D |
 | `src/views/real/**`, `scripts/real-bench.mjs` | body; `skin/`, `hair/`, `parts/` have tracks of their own | the view `real`, begun (BODY.md parts 7 and 8): its light, its passes and stand-ins, seen on the bench alone |
 

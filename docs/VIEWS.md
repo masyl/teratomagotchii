@@ -974,7 +974,7 @@ Decided:
 - **One beginning for all**: hungry, dirty, tangled and a little tired in the 3D too (5.1). "Start over" of the page menu puts him back to it, with the 3D open too, which kept him as he was. Its own Reset › Scene still leaves him as he is (`control('reset', 'room')`), and Reset › Gotchii makes him clean and fed.
 - **What the hand did counts, also between two deeds**: what a meter holds when the tool leaves goes into the sum, so nobody sees his dirt come back; less than 0.15 of a deed is let go (0.04 of dirt at most, eased).
 - **Four washes in a sponge**, by the text, where it was 10 s: a dip takes 4 s of rubbing now. A dry sponge, an empty spoon, and a brush, a spoon on him inside out are said once for each contact, and Toma says why not, in the line of what is said.
-- **The ink on him holds its own dirt**: a wash that takes the dirt lower than the ink that is still there leaves that much, by the sum. Damp hair fills the brush's meter one and a half times as fast.
+- **The ink on him holds its own dirt**: a wash that takes the dirt lower than the ink that is still there leaves that much, by the sum. Damp hair: see `### radio`.
 - **Turning in takes 0.5 of his fatigue at once**, as in the other views, and the rest comes by the pulse. Under a story no moment passes, so there he rests by falling asleep, and by the end of the act (`Sleeping On`, W3).
 - **He chews and turns in the 3D when another view feeds or flips him.** Suds of a wash done elsewhere are not shown.
 - **Without a deed** (`gotchii.setCare`, `flip()`: the debug panel, the checks) goes by `control('set', …)`.
@@ -1168,6 +1168,10 @@ Files besides those of 14.3: `src/game/read.js` (`can`), `src/story/teller.js`, 
 **W3, 2026-12-24, his rest inside out.** `Sleeping On` (`desk.story`): a `Period ends` while he is inside out takes all of his fatigue, on top of the half that the turn took; `Slept On` tells it when Toma waits.
 All of it, not a little more: a period is hours long, and the pulse (`Resting`, a quarter every 15 s) has him rested after a minute. `Resting` is what 10.2 left to be done in text beside it, and C4 had built it.
 A story that wants him tired at its next act says so there. Checked by `scripts/check-desk-told.mjs`, which has what the desk does as text for this track.
+
+**W3, 2026-12-24, damp hair.** `Brushed Damp` (`desk.story`): `Toma brushes Gotchii.` with Wetness more than 0.04 and less than 0.6 takes 0.125 of Tangle more, and says so. It is a rule that hears the deed, no second Action, so `turn.action` stays `Brushing` and a view needs nothing for it.
+`Brushed Nearly` is new between `Brushed In Part` and `Brushed Smooth`: rules read the number where the ones before them left it, so two of them can be told in one turn, and in this order they are true. The 3D's meter fills at one pace; while he is damp a deed is worth
+`CARE.wet.eases.times` as much (`RUBS.brush.eases` of `src/views/three/desk.js`), and `check-desk-told.mjs` holds the text to those numbers. Files beside those of 14.3: `src/gotchii/index.js`, `careConfig.js` (a comment), `src/views/three/desk.js`.
 
 ### mirror
 
