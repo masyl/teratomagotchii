@@ -24,6 +24,19 @@ export const STYLE = `
   .told .side button:hover { border-color: var(--accent); }
   .told .side button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .told .side .first button { border-color: var(--accent); }
+  .told .page { flex: 1 0 100%; box-sizing: border-box; max-width: 420px; padding: 8px 0 4px 14px; }
+  .told .page .turns { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+  .told .page .turns span::first-letter { text-transform: uppercase; }
+  .told .page .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .told .page .days span { text-align: center; color: var(--soft); }
+  .told .page .days button { padding: 0; text-align: center; }
+  .told .page .days [data-past] { color: var(--soft); text-decoration: line-through; }
+  .told .page .days [data-circled] { border: 2px solid var(--accent); border-radius: 20px; }
+  .told .page .days [aria-current] { background: var(--pressed); font-weight: 600; }
+  .told .side [data-page='before']::before { content: '◂ '; content: '◂ ' / ''; }
+  .told .side [data-page='after']::after { content: ' ▸'; content: ' ▸' / ''; }
+  .told .side [data-page='open']::before { content: '▸ '; content: '▸ ' / ''; }
+  .told .side [data-page='open'][aria-expanded='true']::before { content: '▾ '; content: '▾ ' / ''; }
   .told .side [data-more]::before { content: '▸ '; content: '▸ ' / ''; }
   .told .side [data-more][aria-expanded='true']::before { content: '▾ '; content: '▾ ' / ''; }
   .told .beats { margin: 0 0 6px; padding: 0; list-style: none; }

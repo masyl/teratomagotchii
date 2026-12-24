@@ -6,16 +6,17 @@
  * do are done here: numbers that stay from 0 to 1, the clock, which hand holds what, going where a story asks, the end of an act, letting time pass.
  */
 import { PERIODS } from '../core/clock.js';
+import { isDay, turnTo } from '../core/month.js';
 import { createEngine } from './engine.js';
 import { parse, sentence, thingId, verbId } from './lang.js';
-import { bindToday } from './today.js';
+import { bindToday, dayIn, nextCircled } from './today.js';
 
 /** The hand that takes when none is said, first. */
 const HANDS = [['right', 'Right Hand'], ['left', 'Left Hand']];
 /** What happens and is gone, beside what the Actions of the world are. */
 const MOMENTS = ['pokes', 'strokes', 'presses', 'grabs', 'releases', 'takes', 'looks at', 'goes to'].map((verb) => `Toma ${verb} Something`);
 MOMENTS.push(...['washes', 'dries', 'feeds', 'brushes', 'flips'].map((verb) => `Toma ${verb} Gotchii`));
-MOMENTS.push('Toma puts Something', 'Toma dips Something', 'Toma looks around', 'Toma waits', 'Toma stays', 'Gotchii flips', 'Something lands');
+MOMENTS.push('Toma puts Something', 'Toma dips Something', 'Toma looks around', 'Toma turns Calendar', 'Toma waits', 'Toma stays', 'Gotchii flips', 'Something lands');
 // The 3D view carries these out; elsewhere nothing comes of them.
 MOMENTS.push('Toma looks Left', 'Toma looks Right', 'Toma looks Front', 'Gotchii goes Home');
 MOMENTS.push('Act ends', 'Period ends', 'Day ends', 'Moment passes');
@@ -280,6 +281,29 @@ export function createPlay({ world, lang = 'en' }) {
     { name: 'Ending The Act', sentence: 'Toma ends Act.', run: finish },
     { name: 'Giving Up', sentence: 'Toma gives up.', run: leave },
   ];
+  /** Done by the code too, but for the day that comes with it: `Toma turns the Calendar "2026-12-30".` */
+  const TURNING = { name: 'Turning The Calendar', sentence: 'Toma turns Calendar.' };
+  const isTurning = (fact) => verbId(fact.verb) === 'turn' && thingId(fact.object ?? '') === 'calendar' && !fact.where && text(TURNING.name) !== '';
+  /** The date becomes that day, and nothing else does: neither the hour, nor what a period or a night would do. Not while a story holds the time. */
+  function turnCalendar(fact, said) {
+    return turn(() => {
+      const { name } = TURNING;
+      const away = reach()(fact);
+      if (away) return { ok: false, why: `\`${away}\` is not where Toma is`, action: name, refusal: filled(text('Out Of Reach', 'Refusal'), away) };
+      if (hasStory()) return { ok: false, why: 'time stands still while a story is loaded', action: name, refusal: text(name, 'Refusal') };
+      if (!isDay(fact.value)) return { ok: false, why: 'the day it is turned to has to follow, in quotes, as in "2026-12-24"', action: name };
+      engine.keep(`Clock has Date "${fact.value}".`);
+      return { ...engine.enact(turnTo(fact.value)), action: name };
+    }, { kind: 'do', sentence: said });
+  }
+  /** What stands for all the days it can be turned to: the next circled one, and `day`, the name of the deed with a blank for any other. */
+  function turning() {
+    if (!text(TURNING.name) || hasStory() || reach()(deedOf(TURNING.sentence))) return [];
+    const id = nextCircled(time().date);
+    const day = text(TURNING.name);
+    return [{ name: TURNING.name, sentence: turnTo(id), object: null, with: null, text: day.replace('…', () => dayIn(lang, id)), day }];
+  }
+
   const canDo = { 'Ending The Act': () => engine.act().phase === 'epilogue', 'Giving Up': () => engine.act().phase === 'stage' };
   const doable = ({ name, can }) => (can ? can() === null : canDo[name]());
 
@@ -300,6 +324,7 @@ export function createPlay({ world, lang = 'en' }) {
     const isPlain = fact?.kind === 'fact' && !fact.not && !errors.length && statements.length === 1;
     const plain = isPlain ? sentence(fact) : String(said).trim();
     if (isPlain && verbId(fact.verb) === 'say' && fact.object && thingId(fact.subject) === 'toma' && isLine(fact.object)) return say(fact.object);
+    if (isPlain && thingId(fact.subject) === 'toma' && isTurning(fact) && (by === undefined || by === TURNING.name)) return turnCalendar(fact, plain);
     const mine = OWN.find((each) => thingId(plain) === thingId(each.sentence));
     if (mine && (by === undefined || by === mine.name)) return perform(mine);
     return turn(() => {
@@ -476,14 +501,14 @@ export function createPlay({ world, lang = 'en' }) {
     /** The words of every thing: name → { text, description }. What the code does itself is no thing. */
     texts() {
       const found = engine.texts();
-      for (const { name } of OWN) delete found[name];
+      for (const { name } of [...OWN, TURNING]) delete found[name];
       return found;
     },
-    /** What Toma can do now: { name (of the Action), sentence, object (when it is for any thing), with (what has to be held for it), text }. */
+    /** What Toma can do now: { name (of the Action), sentence, object (when it is for any thing), with (what has to be held for it), text }, and day for what can be done with any day (`turning`). */
     actions() {
       const far = reach();
       const tools = new Map(engine.deeds().map(({ name, needs }) => [name, needs.map(toolOf).find(Boolean) ?? null]));
-      return [...engine.actions().filter(({ sentence: said }) => !far(deedOf(said))).map((each) => ({ ...each, with: tools.get(each.name) })), ...OWN.filter(doable).map(({ name, sentence: said }) => ({ name, sentence: said, object: null, with: null }))].map((each) => ({ ...each, text: filled(text(each.name), each.object) || each.sentence }));
+      return [...engine.actions().filter(({ sentence: said }) => !far(deedOf(said))).map((each) => ({ ...each, with: tools.get(each.name) })), ...OWN.filter(doable).map(({ name, sentence: said }) => ({ name, sentence: said, object: null, with: null }))].map((each) => ({ ...each, text: filled(text(each.name), each.object) || each.sentence })).concat(turning());
     },
     /** Whether what a sentence names is where Toma is, or in his hands. */
     reaches: (said) => reach()(deedOf(said)) === null,
@@ -491,7 +516,7 @@ export function createPlay({ world, lang = 'en' }) {
     lines: engine.lines,
     act: engine.act,
     /** Every Action, doable now or not: { name, deed, needs, text, words }, with the blank `…` of an Action that is for any thing. */
-    deeds: () => [...engine.deeds(), ...OWN.map(({ name, sentence: said }) => ({ name, deed: said, needs: [] }))].map((each) => ({ ...each, text: text(each.name), words: text(each.name, 'Words') })),
+    deeds: () => [...engine.deeds(), ...[...OWN, TURNING].filter(({ name }) => name !== TURNING.name || text(name)).map(({ name, sentence: said }) => ({ name, deed: said, needs: [] }))].map((each) => ({ ...each, text: text(each.name), words: text(each.name, 'Words') })),
     /** Whatever can be looked at: { name, text, words }. */
     things: () => facts('Something has Description').map(({ subject }) => ({ name: subject, text: nameOf(subject), words: text(subject, 'Words') })),
     nameOf,

@@ -10,7 +10,7 @@ import { createCore } from '../src/game/core.js';
 import { plain } from '../src/game/read.js';
 import { groupsOf } from '../src/views/told/groups.js';
 import { SHARED } from '../src/views/shared/strings.js';
-import { agrees, drive } from './lib/drive.mjs';
+import { act, agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
 import { reference, VISITOR } from './lib/playthrough.mjs';
 import { serveSite } from './lib/site.mjs';
@@ -232,6 +232,76 @@ for (const [lang, size, phone] of [['en', [1280, 800], false], ['fr', [390, 844]
         return `${folded.count} buttons in ${folded.screens.toFixed(2)} of its height, ${open.count} unfolded in ${open.screens.toFixed(2)}`;
       });
     }
+  } finally {
+    await h.close();
+  }
+}
+
+// ─── The page of the calendar ───
+for (const [size, phone, lang] of [[[1280, 800], false, 'en'], [[390, 844], true, 'fr']]) {
+  const h = await launch({ view: 'told', query: `fast=1&fresh=1&lang=${lang}`, size, phone });
+  try {
+    await check(`the page of the calendar: laid out, a day, the months beside it, folded away, none under a story (${lang}, ${size.join('x')})`, async () => {
+      const page = h.page.locator('.side .page');
+      const turnTo = (id) => `Toma turns Calendar "${id}".`;
+      const date = () => h.ttg((ttg) => ttg.link.state.time.date);
+      const hit = async (selector) => {
+        await (phone ? h.page.locator(selector).tap() : h.page.locator(selector).click());
+        await settled(h);
+      };
+      const title = () => h.page.locator('#told-page-title').textContent();
+      const open = '.side [data-page="open"]';
+      assert.equal(await page.count(), 0);
+      assert.equal(await h.page.locator('.side [data-do^="Toma turns Calendar"]').count(), 0, 'one button until it is asked for');
+      assert.equal(await h.page.locator(open).textContent(), { en: 'Turn the calendar to …', fr: 'Mettre le calendrier au …' }[lang]);
+      await hit(open);
+      assert.equal(await h.page.locator(open).getAttribute('aria-expanded'), 'true');
+      assert.equal(await title(), { en: 'December 2026', fr: 'décembre 2026' }[lang]);
+      assert.equal(await page.locator('[data-do]').count(), 31);
+      assert.match(await page.locator('p').textContent(), { en: /^Circled: 2\sRent, .*25\sHis bath$/, fr: /^Encerclés : 2\sLoyer, .*25\sSon bain$/ }[lang]);
+      const all = await heard(h);
+      const names = all.filter(({ role }) => role === 'button').map(({ name }) => name);
+      assert.equal(new Set(names).size, names.length, 'no two buttons are called the same');
+      assert(names.includes({ en: 'Friday, December 25, circled: His bath', fr: 'vendredi 25 décembre, encerclé : Son bain' }[lang]), names.join(' | '));
+      assert(names.includes({ en: 'Wednesday, December 23', fr: 'mercredi 23 décembre' }[lang]));
+      assert(names.every((name) => name.trim() && !/[▸▾◂]/.test(name)), 'no mark is read out');
+      const current = () => page.locator('[aria-current="date"]').evaluateAll((nodes) => nodes.map((node) => node.textContent));
+      assert.deepEqual([await current(), await page.locator('[data-past]').count()], [['23'], 22]);
+      const box = await page.locator('[data-do]').first().boundingBox();
+      assert(box.width >= 36 && box.height >= (phone ? 40 : 32), JSON.stringify(box));
+      assert.deepEqual(await fits(h), { wide: [], small: [] });
+      await page.scrollIntoViewIfNeeded();
+      await h.shot(`told-calendar-${size[0]}`);
+
+      await hit(`.side [data-do='${turnTo('2026-12-25')}']`);
+      assert.equal(await date(), '2026-12-25');
+      assert.match(await text(h), { en: /> Turn the calendar to Friday, December 25\n+You turn the calendar\. It is Friday, December 25 now\.\s+The day is circled\. Beside it, in pen: “His bath”\./, fr: /> Mettre le calendrier au vendredi 25 décembre\n+Tu tournes le calendrier\. C'est maintenant le vendredi 25 décembre\./ }[lang]);
+      assert.deepEqual([await current(), await focused(h)], [['25'], turnTo('2026-12-25')], 'the page stays, and the keys on it');
+      await agrees(h, 'told');
+      // A page that is turned is no other day; a day of it is.
+      await hit('.side [data-page="after"]');
+      await hit('.side [data-page="after"]');
+      assert.deepEqual([await title(), await date(), await current()], [{ en: 'February 2027', fr: 'février 2027' }[lang], '2026-12-25', []]);
+      await hit('.side [data-page="before"]');
+      if (phone) await hit(`.side [data-do='${turnTo('2027-01-31')}']`);
+      else {
+        await h.page.locator(`.side [data-do='${turnTo('2027-01-30')}']`).focus();
+        await h.page.keyboard.press('ArrowRight');
+        await h.page.keyboard.press('Enter');
+        await settled(h);
+      }
+      assert.deepEqual([await date(), await title(), await current()], ['2027-01-31', { en: 'January 2027', fr: 'janvier 2027' }[lang], ['31']]);
+      // By its own plan, from a page that is folded away.
+      await hit(open);
+      assert.equal(await page.count(), 0);
+      await act(h, 'told', turnTo('2026-11-02'), { touch: phone });
+      assert.equal(await date(), '2026-11-02');
+      assert.equal(await title(), { en: 'November 2026', fr: 'novembre 2026' }[lang]);
+      // Under a story the day is the story's.
+      await h.ttg((ttg) => void ttg.link.control('open', 'visitor'));
+      await settled(h);
+      assert.deepEqual([await page.count(), await h.page.locator(open).count()], [0, 0]);
+    });
   } finally {
     await h.close();
   }
