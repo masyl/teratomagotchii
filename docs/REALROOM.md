@@ -1,0 +1,215 @@
+# The realistic room
+
+Contract for the five places of the view `real`: what stands round Gotchii there, how it is lit, what it is made of, and what each scene's worker writes. Gotchii himself is [BODY.md](BODY.md); the measures of the room are [ROOM.md](ROOM.md) and `src/room/plan.js`; where things may lie is [PLACEMENT.md](PLACEMENT.md).
+
+## 1. What it is
+
+The owner, 2026-12-24: "start building the 3D Realist Scenes in parallel", and of Gotchii: "super realistic rendering … hair and flesh should feel real. this implies a new 3D-Realism view."
+
+- **The same room as in the 3D**: same plan, same furniture, same things at the same places in the same colours, but the real objects: they have a thickness, round edges, seams, wear, dust, fingerprints.
+- **A teenager's room, lived in**: modest, worn, warm lamplight, second-hand and medical things. Not a showroom, not sterile, not a horror film.
+- **Drawn at full resolution.** One pixel size, few colours, outlines: rules of the other views, not of this one.
+- **All of it is code.** No picture, model, HDR or font file, from nowhere.
+- **First person.** Nothing shows or tells what Toma looks like: no photo of him, no shadow, no reflection in glass, water, steel or the dark screen, no garment in the shape of a body (what hangs in the wardrobe hangs in covers of one size). The mirror shows the room and a shapeless bank of fog (`src/room/glass.js`). The cube that shining things show is made of the empty room and cannot hold anybody; Gotchii is in it as a plain ball of his colour.
+- **Realistic hands are not part of this.** Things are made so that hands can take them later: each is an object of its own with an origin, a footprint and a grip, all from the 3D's definitions.
+
+## 2. The stage
+
+```js
+import { createWorld, placeOf, BARE, WORLD_LEVELS } from 'src/views/real/world/index.js';
+import { LEVELS } from 'src/views/real/common.js';
+
+const place = await placeOf('desk');           // 'desk' | 'bed' | 'window' | 'floor' | 'mirror': the scene if it is built, else the bare room there
+const world = createWorld({
+  canvas,                                      // null: one is made (world.renderer.domElement)
+  place, size: 'full', level: LEVELS.full,     // size: 'full' | 'middle' | 'light', with the level of the same name
+  body, mesh, makers: [createSkin, createParts, createHair], look, seeds,   // Gotchii by BODY.md 8; none: an empty place
+  state: { hour: 22.5, weather: 'fair', lamp: true, bulb: false, nightstand: false, radio: false, marks: {}, flags: {} },
+});
+world.size(cssWidth, cssHeight, devicePixelRatio);
+await world.load({ pause });                   // in steps; pause(): a promise between two of them, so that a loader can move. → ms of each part
+world.frame(seconds);                          // draws; does one piece of waiting work
+```
+
+| Call | What it does |
+| --- | --- |
+| `set(change, { fast })` | only what changed of `state`. A lamp warms up by itself (`fast`: at once). An `hour` that moved the sun by 2.5° has its bounce worked out anew, a little in every frame |
+| `state.marks[id]` | `{ at: [x, z, y = 0], yaw, away }`, in the place's frame as the shared game has it; without one the thing lies where `def.spawns` (or `def.narrow.spawns`) has it. `away`: it is elsewhere or in a hand of another view. `gotchii` too: the room is moved round him, he stays at 0 |
+| `state.flags[id]` | what the thing shows of itself: `{ wet, full, used, on, … }`; goes to its `show` |
+| `move(id, [x, y, z], quaternion)` | a thing in a hand, anywhere; `null`: back on its mark |
+| `refresh()` | something that stands was moved: shadows and the cube are made anew |
+| `pose(pose)`, `look(change)`, `swap(body, mesh)` | Gotchii, as body's stage has them |
+| `camera` | `{ turn, rise, away, look: [yaw, pitch], free: { position, target, fov } }`, read every frame. `turn`, `rise` in degrees round him from the camera of the definition; `away` 1 … 0.12. It never leaves the room |
+| `settle()` | everything that waits is done now |
+| `costs(median)`, `triangles()`, `bytes()` | for the bench |
+| `dispose()` | gives everything back; `check-real-room.mjs` counts it |
+
+**The world's frame is Gotchii's** (BODY.md part 3): y = 0 is what he lies on, +Z looks to the camera, cm. `world.root` is **the place's frame**, that of its definition in `src/scene/defs/`: everything a scene builds is in it, and it is moved by −(his mark). Shaders get world points; a scene seldom needs more than `at.cm` and `at.local`.
+
+`stage.js` of track body stays as it is: Gotchii alone. The view joins the two when the first scene is there. Then `createWorld` stands where `createStage` stood; the names of BODY.md 8.2 hold.
+
+## 3. A place
+
+### 3.1 Files and owners
+
+| Files | Owner |
+| --- | --- |
+| `src/views/real/world/**`, `scripts/real-place.mjs`, `scripts/check-real-room.mjs`, this document | `real-room` |
+| `src/views/real/places/desk/**`, `places/bed/**`, `places/window/**`, `places/floor/**`, `places/mirror/**`; `scripts/check-real-<place>.mjs` | the scene's worker, each his own |
+
+A scene writes only its own files. What is missing in `world/` a scene makes inside its own directory and says so in its report; `real-room` takes it over. Below part 8 each has a heading for what it built.
+
+### 3.2 `places/<id>/index.js`
+
+`placeOf(id)` finds it by its path; nothing has to be registered, and it is a chunk of its own.
+
+```js
+import { BARE } from '../../world/bare.js';
+import { OBJECT_DEFS } from '../../../../objects/defs.js';     // BED_DEFS, WINDOW_DEFS, FLOOR_DEFS, MIRROR_DEFS beside it
+const definition = (id) => OBJECT_DEFS.find((one) => one.id === id);
+
+export const place = {
+  ...BARE.desk,                       // id, def, third, near, probe: what the light has to know (bare.js)
+  without: ['desk', 'deskWall'],      // what of the simple room this scene brings itself: names of part 3.4
+  tiles: ['terry', 'foam'],           // what it needs beside `createRoom.tiles`, so that it is painted before the scene is built
+  // may be: camera { position, target, fov, minHalfWidth } instead of the definition's; exposure: times the eye's; meter: [x, y, z] instead of his spot
+  *build(kit, world) {                // a generator: `yield` after each piece of work of a few ms
+    yield* desktop(kit);
+    kit.thing(definition('towel'), { object: towel(kit), show: ({ wet = 0 }) => cloth.set({ wet }) }); yield;
+  },
+};
+```
+
+### 3.3 The kit
+
+| | |
+| --- | --- |
+| `kit.put(geometry, material, { at, turn, parent, still, casts, seen, order, name })` | a mesh. `turn` in degrees. `casts` (yes): it throws a shadow; `seen` (yes): shadows and hollows can lie on it, no for glass and for loose fibres. `still`: it never moves **and light is thrown back from it**: `true`, or `{ shape, tint, shuts }` |
+| `kit.group(parent, at, yaw)` | |
+| `kit.make(name, more)` | a material: part 5 |
+| `kit.thing(definition, { object, show(own, state) })` | a thing of the shared game. `definition`: **the 3D's own object** (`src/objects/`): id, `rest`, `footprint`, `grab`; there is no second table. `object`: a group whose origin is that of the 3D's thing: hands and marks count on it. `show` is called when its flags change |
+| `kit.every((seconds, world) => …)` | before every frame: the second hand of a clock, what glows by a lamp (`world.sources.now.lamp`: 0..1) |
+| `kit.level` | `WORLD_LEVELS[size]`; `dense` 1, 0.6, 0.3: how many fibres and turns of a shape |
+| `kit.state` | the facts of part 2 as they are now |
+
+**`still` is what light bounces from.** Its `shape` is a box or two in the place of the real shape: the rays go through every triangle, and the whole room has 800. Give it to what is bigger than a hand and stays (a table, a trunk, a wall), never to things of `kit.thing`. `tint` is the colour in linear light; without it that of the material.
+
+**Shapes** (`world/shapes.js`), all with uv in cm: `block` (round edges), `turned` (on a wheel; `bend` for what is not quite round), `pipe`, `cut` (a flat outline), `sheet` (cloth and paper, both sides and a hem), `strip` (a moulding), `flat`, `carve` (moves points: dents, sagging), `merge`. Those with edges carry the attribute `edge`: where paint wears off (`edges: true` in the material).
+
+### 3.4 What of the simple room can be left out
+
+`without`: `desk`, `deskWall`, `bed`, `nightstand`, `wardrobe`, `mirror`, `trunk`, `rug`, `telly` (all in `stand.js`, right in size and colour and light to draw), `window`, `door`, `radiator` (`shell.js`, in full), `lamp`, `bulb`, `nightlamp` (`lamps.js`, in full). The walls, floor, ceiling and street stay.
+
+A scene leaves out what stands **within reach of its camera**, and makes it with everything it has. What is further away stays simple: the lens is soft there. A light keeps its place in `sources.js` whoever draws the lamp.
+
+### 3.5 Budgets
+
+At `full`, 1280 × 800 at twice the density (2560 × 1600), of 16 ms:
+
+| | ms | |
+| --- | --- | --- |
+| Gotchii: skin, hair, parts | 6.5 | BODY.md 7.5, at this size |
+| the room as it is: veil 2, picture 5 to 6, spread and finish 1.5 | 8 | measured 7.6 to 9.6 with the stand-in in him, other work running on the machine |
+| **what a scene adds** | **1.5** | |
+
+| A scene may add | full | middle | light |
+| --- | --- | --- | --- |
+| triangles in the picture | 200 000 | 120 000 | 60 000 |
+| draw calls | 60 | 60 | 40 |
+| tiles, MB | 40 | 10 | 3 |
+| `still` triangles | 300 | 300 | 300 |
+| load, s on the Mac | 1 | 0.6 | 0.4 |
+
+The bare room is 177 000 triangles, 215 MB of tiles and 3 to 6 MB of light at `full`; at `light` 166 000, 13 and 1. Fibres (part 5.3) are the dearest: they cover much and are drawn before anything hides them. Look first with `--time`; when another track uses the card, `--time --least`.
+
+## 4. Light
+
+A light of 1 is what makes a white wall that faces it show 1: about 400 lux. All colours in the shaders are linear.
+
+### 4.1 Where it comes from (`sources.js`)
+
+`lamp` (the desk lamp: a tin shade), `bulb` (at the ceiling), `nightstand` (a cloth shade), `door` (the gap under the door, always on), `sky` (the opening of the window), `sun`. Places from `plan.js`; hours, colours and the way to the sun from the 3D's `src/room/daylight.js`, made as strong as they are: noon outside is some hundred times the lamp. `weather` dims the sky and puts the sun out.
+
+### 4.2 Straight on: the keys
+
+Three at a place throw shadows from a map: the sun, the place's own lamp (`third`), the bulb. Each map is made when something moved, not in every frame. The sun's map covers what comes in at the window and nothing else, so it is sharp.
+
+### 4.3 All the rest: two volumes
+
+What comes from anywhere else, and every bounce, is worked out at load by rays on the graphics card (three bounces, 96 rays a cell) into two volumes: 14 cm cells for the room, 3 cm for `near`. Each source has a layer of its own. **A lamp that is switched adds layers and sends no ray**; only a sun that moved does. At `full` a place works out what shines now before the curtain goes up, in about a second; the others follow while one looks.
+
+### 4.4 The veil
+
+In half the size of the picture: how open a spot is (hollows, contact) and how much of each key comes to it, as soft as the thing that throws the shadow is far away.
+
+### 4.5 What shining things show
+
+One cube at `probe`, of the empty room, made anew when a light or a thing has changed; the lights themselves are discs in the shader, so they glint sharply. Gotchii is a ball of his colour in it, and keeps light off what lies round him. **Anything that would need a true mirror** (the wardrobe's) is the scene's own work, with the fog of `src/room/glass.js`.
+
+### 4.6 Gotchii
+
+His shaders call the names of `LIGHT_GLSL`; the stage puts the room's light behind them. `lampFrom`, `lampLight`, `lampReaches`, `lampDepth` are the strongest key at his spot (by day the sun); the others are in `roomLight` and `roomShine`. A material of his must take the text of `LIGHT_GLSL` whole, or it gets no light of the room.
+
+### 4.7 The eye and the picture
+
+A look at his spot on the card says how bright it is there and in what colour. The eye follows by 84 %, so that night stays darker than noon, and gets used to half of the colour. The same curve as in body's stage, a glare round what is too bright, a far blur, a fine grain. `renderer.toneMapping` stays off; only the last pass encodes.
+
+## 5. Materials
+
+`kit.make(name, more)`; the list with all numbers is `MADE_OF` in `materials.js`.
+
+| | |
+| --- | --- |
+| Wood, walls | `planks` (the desk's), `wood`, `boards` (the floor), `paint`, `iron` (painted), `wallpaper`, `plaster` |
+| Hard | `enamel`, `glaze`, `steel`, `brass`, `plastic` (old cream, yellowing), `newPlastic`, `rubber`, `glass`, `glow` (shines by itself) |
+| Paper | `paper`, `cardboard`, `tape` |
+| Soft | `cotton`, `curtain`, `terry`, `wool`, `plush`, `leather`, `foam`, `soil` |
+
+### 5.1 What can be changed
+
+`colour`, `under` (what shows where the top is worn off, with `edges: true`), `rough: [times, plus]`, `bump`, `shine`, `metal`, `coat` and `coatRough` (varnish, glaze), `age: [worn edges, dust, grime, yellowing]` 0..1, `fuzz` (fibres that catch light at the rim), `soft` (light goes round), `through` (light from behind), `drinks` (how dark water makes it), `scale`, `shift`, `side`. Later, without a new shader: `material.set({ wet, wetTo: [world y, over cm], glow, colour, age })`.
+
+### 5.2 One's own
+
+- `surface`: GLSL inside `main` that changes `s` (`tint, rough, n, metal, shine, deep, coat, coatRough, fuzz, soft, through, glow`), `tilt` and `wet` from `at` (`p` world, `local`, `cm`, `edge`, `cloud`, `fine`, `form`); `own`: functions and uniforms before it, with `uniforms`; `shape` and `before` for the vertex. `NOISE_GLSL` is there: `rough`, `bumps`, `cells`, `scratches`, `rand`, `hex`.
+- **A tile of one's own**: `tile: { name, cm: [w, h], px: [w, h], glsl }` with `void paint(vec2 p, inout Paint s)`, p in cm; it must repeat. Its sizes are powers of 2 that fit the cm: 20 texels a cm for what is looked at closely.
+- Every other text of GLSL makes another shader to compile, 30 to 100 ms: prefer uniforms.
+
+### 5.3 Fibres
+
+What is soft is not soft by its colour. `fibre: [length, half its width, how much it bends, how dark its root is]` in cm, on an instanced ribbon: loops of a towel, bristles, the fluff of plush and wool. They keep their coverage when they are thinner than a pixel.
+
+## 6. The bench
+
+```
+bun scripts/real-place.mjs desk --period evening --lamps lamp,bulb
+bun scripts/real-place.mjs desk bed window floor mirror --period morning --lamps none --level middle
+bun scripts/real-place.mjs window --hour 6.5 --weather rain --camera "10,14,20 0,3,0 35" --body none --time
+bun scripts/real-place.mjs desk --state '{"flags":{"towel":{"wet":1}}}' --name wet
+bun scripts/check-real-room.mjs            # all five places; --bench: their frames at full size
+```
+
+One command, one large picture in `shots/`, headless Chrome on the real card. `--body slumps|rises|spreads|none` is who lies there (the body in the plain materials of `standins.js`, whose hair takes no light); `--with skin,hair,parts` takes the real ones as they land.
+
+**Look at it**: at least by lamp at night and in the morning sun, whole and from close (`--away 0.4`, `--camera`). What looks like plastic is redone. Everything a scene builds must hold at `light` too.
+
+## 7. What is not there yet
+
+- Fibres, water, a sponge, terry, wicker, bristles, leaves and the quilt as finished helpers, each on a ball and on a real shape; one corner of the desk with them all as proof.
+- `light` was seen in a phone's size, not on a phone.
+- The street has no life: no car, no snow, no rain on the pane.
+- Gaps for `body`: `LIGHT_GLSL` has no place for a second lamp and `roomLight(n)` no point; the curve and the spread are copied from its `stage.js` and belong in `common.js`; an instanced mesh of his (lashes, stubble) throws no shadow here.
+
+## 8. As built
+
+### real-room
+
+### desk
+
+### bed
+
+### window
+
+### floor
+
+### mirror

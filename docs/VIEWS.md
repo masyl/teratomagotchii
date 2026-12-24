@@ -1135,3 +1135,7 @@ Files besides those of 14.3: `src/game/read.js` (`can`), `src/story/teller.js`, 
 
 **B1, 2026-12-24.** Everything is in [BODY.md](BODY.md): its part 6 says how the shared game will own Gotchii's shape, its part 5.4 what changes here when sleep and inside out are two facts (6.1, 13.3).
 This document speaks of four views; `real` is a fifth, which shows him alone and plays nothing. It is not in `src/views/index.js` until B2 registers it. Like the 3D it draws with three.js and is loaded when it is asked for; `check-core.mjs` knows it as the second view that may, and keeps `src/body/` free of it (one repair of that check, in `core`'s file).
+
+### real-room
+
+**The room, 2026-12-24.** The view `real` gets the same five places as the 3D, made realistic: everything is in [REALROOM.md](REALROOM.md). What this document says of a view holds (7.1: it tells the shared game what is done and shows what it is told); one rule of the 3D and of the drawn views does not: `real` has no low resolution, no reduced palette and no outline. It reads the plan of the room, the definitions of places and things and the hours of the day from the 3D's own files and nothing else of it; `check-real-room.mjs` holds that. Nothing is registered or loaded yet.

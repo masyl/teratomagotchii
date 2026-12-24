@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The realistic room, behind the scenes
+
+- Nothing changes on the site with this release.
+- The bedroom has a realistic version in the making: walls with paper, floorboards, the window with its street, the door with the light under it, the radiator, the desk lamp, the bulb and the nightstand lamp, and furniture in plain shapes. It is for the view in which Gotchii will be seen up close.
+- Its light is that of a real room: sun by the hour, soft shadows, light thrown back from wood and wall, things that shine show the room. The eye gets used to dark and bright.
+- Next: the desk, the bed, the window, the rug and the mirror are built in it, each with its things.
+
+Known rough edges: the things on the five places are missing, the furniture is simple, the street is empty. Not verified: any browser but Chrome, a real phone, and how fast it is together with Gotchii's real skin and hair, which are still being made.
+
 ## 2026-12-24 · Pixels of 1
 
 - The room in 3D has a sixth pixel size: 1 px, the finest. It is in the render settings before 2 px, and the pixel button and `P` come to it after 9 px. Colours, dithering and outlines stay as they are, only finer.
