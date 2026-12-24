@@ -103,7 +103,7 @@ function surfaceOf({ mottle = 0, veins = 0, moles = [], marks = [] }) {
   if (moles.length > LIMITS.moles || !moles.every((m) => m.length === 3 && isPlace(m.slice(0, 2)) && isNumber(m[2], [0.02, 0.6]))) wrong.push('surface: moles');
   if (marks.length > LIMITS.marks || marks.reduce((sum, { line }) => sum + (line?.length ?? 1), 0) > LIMITS.points) wrong.push('surface: too many marks');
   for (const mark of marks) {
-    const fine = isNumber(mark.left ?? 1, [0, 1]) && (mark.line ? isNumber(mark.wide, [0.02, 2]) && mark.line.every(isPlace) : typeof mark.what === 'string' && isPlace(mark.at) && isNumber(mark.size, [0.2, 6]));
+    const fine = isNumber(mark.left ?? 1, [0, 1]) && isNumber(mark.turn ?? 0, [-360, 360]) && /^#[0-9a-f]{6}$/.test(mark.ink ?? '#000000') && (mark.line ? isNumber(mark.wide, [0.02, 2]) && mark.line.every(isPlace) : typeof mark.what === 'string' && isPlace(mark.at) && isNumber(mark.size, [0.2, 6]));
     if (!fine) wrong.push('surface: a mark');
   }
   return wrong;

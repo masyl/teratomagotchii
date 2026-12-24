@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Gotchii's pose on the graphics card (docs/BODY.md 3.4): POSE_GLSL puts every spot where applyPose() puts it.
- * And the light that skin, hair and parts share (src/views/real/common.js) compiles, has a value for every uniform, and lights a ball.
+ * The stage with the stand-ins takes another colour and another body, and leaves nothing behind. And the light that skin, hair and parts share (src/views/real/common.js) compiles, has a value for every uniform, and lights a ball.
  *   bun scripts/check-body-gl.mjs             that, in headless Chrome, WebGL2, without three.js and without a picture
  *   bun scripts/check-body-gl.mjs --bench     and what frames of the view `real` would cost here, with stand-ins of the same weight: the budget of BODY.md 7.5
  */
@@ -115,6 +115,44 @@ try {
   assert.deepEqual([light.missing, light.error, light.bad], [[], 0, 0]);
   assert(light.lit > 0.8 && light.lit < 4 && light.dark < light.lit / 8 && light.bright > 6, JSON.stringify(light));
   console.log(`ok  the light that the view real shares: a ball from ${light.dark.toFixed(2)} to ${light.lit.toFixed(2)}, the lamp in a wet one ${light.bright.toFixed(1)}`);
+
+  const seen = await game.page.evaluate(async () => {
+    const { createBody } = await import('/src/body/index.js');
+    const { FIRST } = await import('/src/body/first/index.js');
+    const { LEVELS } = await import('/src/views/real/common.js');
+    const { createStage } = await import('/src/views/real/stage.js');
+    const { createHair, createParts, createSkin } = await import('/src/views/real/standins.js');
+    const look = { tone: '#e2c4a0', dirt: 0, wet: 0, tangle: 0, flush: 0, gaze: [0, 0], asleep: false };
+    const told = [];
+    for (const name of ['slumps', 'spreads']) {
+      const stage = createStage({ body: createBody(FIRST[name]), level: LEVELS.light, look, makers: [createSkin, createParts, createHair] });
+      stage.size(400, 300, 1);
+      const gl = stage.renderer.getContext();
+      const middle = () => {
+        stage.frame(1 / 60);
+        const pixel = new Uint8Array(4);
+        gl.readPixels(200, 150, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        return Array.from(pixel.subarray(0, 3));
+      };
+      const first = middle();
+      stage.look({ tone: '#4a2c1e' });
+      const dark = middle();
+      stage.look({ tone: '#e2c4a0' });
+      const again = middle();
+      stage.swap(createBody(FIRST.rises, { inside: true }));
+      const inside = middle();
+      const error = gl.getError();
+      stage.dispose();
+      const { geometries, textures } = stage.renderer.info.memory;
+      told.push({ first, dark, again, inside, error, geometries, textures });
+    }
+    return told;
+  });
+  for (const { first, dark, again, inside, error, geometries } of seen) {
+    assert.deepEqual([error, geometries, again], [0, 0, first]);
+    assert(dark[0] < first[0] - 30 && inside[1] < first[1] - 30, JSON.stringify(seen));
+  }
+  console.log(`ok  the stage with the stand-ins: another skin colour and back, another body in it, made and taken down twice: ${JSON.stringify(seen[0])}`);
 
   if (bench) {
     const LEVELS = {

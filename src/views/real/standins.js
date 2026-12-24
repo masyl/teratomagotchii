@@ -62,7 +62,7 @@ export function createHair(at) {
   const [points, index] = [[], []];
   let seed = body.recipe.seed;
   const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (const part of body.parts.filter(({ kind }) => kind === 'hair')) for (let i = 0; i < 300; i++) {
+  for (const part of body.parts.filter(({ kind, seen }) => kind === 'hair' && !['under', 'deep'].includes(seen))) for (let i = 0; i < 300; i++) {
     const [r, a] = [part.size * Math.sqrt(random()), random() * Math.PI * 2];
     const root = body.at(body.beside(part.id, r * Math.cos(a), r * Math.sin(a)));
     for (let k = 0; k <= level.segments; k++) {

@@ -137,11 +137,11 @@ layout(location = 1) out vec4 oShine;
 `;
 /**
  * What is seen through (a wet film, the end of a hair) writes oLight = vec4(0.0, 0.0, 0.0, how much it covers), oShine = vec4(its light, already times that,
- * the same) and spreads THREE's names of this into its material: `blendsOver(THREE)`. It does not write depth.
+ * the same) and spreads `blendsOver(THREE)` into its material. The distance of the flesh behind it stays as it was, so that light goes on spreading there. It does not write depth.
  */
 export const blendsOver = (THREE) => ({
   transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
-  blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
 });
 
 /** The fragment shader of what throws a shadow: `vPoint` is the point after the pose. The mesh carries such a material as `userData.shade`. */

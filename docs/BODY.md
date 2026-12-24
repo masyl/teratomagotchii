@@ -132,7 +132,7 @@ An eye that is `half` and has `open: 0` is the sealed bulge: skin over a ball, w
 
 ### 2.4 Surface
 
-`mottle`, `veins` 0–1: how much of each. `moles`: `[az, el, radius cm]`, at most 60. `marks`: what was drawn or stuck on him, at most 200 with 4 000 points in all: `{ line: [[az, el], …], wide, ink, left }` or `{ what, at, size, turn, left }`; `left` 0–1 is what washing has not taken yet.
+`mottle`, `veins` 0–1: how much of each. `moles`: `[az, el, radius cm]`, at most 60. `marks`: what was drawn or stuck on him, at most 200 with 4 000 points in all: `{ line: [[az, el], …], wide, ink: '#rrggbb', left }` or `{ what, at, size, turn, left }`; `left` 0–1 is what washing has not taken yet.
 All of it is in places of the globe, so it stretches with the skin and goes into a hole with it.
 **Not in the recipe**: the skin colour (the player's setting `skin`), dirt, wetness, tangle, being flushed: these are facts of the game, and a view gets them as `look` (8.2).
 
@@ -294,9 +294,11 @@ Today inside out **is** sleep: `Falling Asleep` of `src/story/world/desk.story` 
 | --- | --- | --- |
 | `world/desk.story` | `Falling Asleep`, `Waking Up` follow `Inside Out` | they follow `Sleep`; `Turning In` and `Turning Back` need no sleep, change none, and may disturb it |
 | `world/room.story` | `Ageing`, `Ageing Inside Out`, `Resting`, `Getting Tired` ask for `Inside Out` | they ask for `Asleep` |
-| `src/gotchii/index.js` (`flip`, `closing`) | eyes shut and slow breath with the flip | with `Asleep` |
-| `docs/VIEWS.md` 6.1, 13.3; `docs/STORY.md` part 5; `docs/TOLD.md`, `docs/CONDITIONS.md` | one fact with two names | two facts; `shown()` gains `Gotchii is Asleep.` |
-| Stories that turn him to put him to sleep (`bedtime.story`) | go through `Inside Out` | their lines say which of the two they mean: the owner reads them first |
+| `src/gotchii/index.js` (`flipped`: blind, rest), `careConfig.js` (`insideOut`: when he counts as asleep) | asleep a moment after the flip, and only then | asleep with the fact; blind while his eyes are inside |
+| `src/views/three/say.js` (`Gotchii is Asleep` is the picture's report) | said after a flip | the core's own fact; the 3D only shows it |
+| `src/views/top/scene.js`, `src/views/lcd/scene.js` | draw both facts, never apart so far | draw them apart: asleep with his face out, awake inside out |
+| `docs/VIEWS.md` 6.1, 13.3; `docs/STORY.md` part 5 | one row for both | two; `shown()` gains `Gotchii is Asleep.` |
+| Stories that turn him inside out to let him sleep (`example.story`) | `Gotchii is Inside Out.` is enough | their lines say which of the two they mean: the owner reads them first |
 
 ## 6. The recipe in the shared game (not built yet)
 

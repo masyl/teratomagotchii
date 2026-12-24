@@ -7,6 +7,7 @@ import { LIGHT_GLSL, OUT_GLSL, POSE_GLSL, SHADE_FRAGMENT, createShared, definesF
  * the light in the flesh apart from the shine; that light spread under the skin; both together, on the screen's scale. It knows skin, hair and parts by part 8 alone.
  *
  * createStage({ canvas, body, level, look, makers }) → { frame(seconds), pose(pose), look(change), camera: { turn, rise, away }, size(w, h, ratio), swap(body), dispose(), kinds, mesh }
+ * swap(body, mesh = null): another body in the same picture.
  * makers: [create, …], each as in part 8. canvas: null makes one. turn, rise: degrees round him; away: 1 is all of him.
  */
 export function createStage({ canvas = null, body, level, look, makers, mesh = null, seeds = {} }) {
@@ -162,7 +163,7 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
         shared.uShade.value = null;
         const put = [];
         scene.traverse((one) => {
-          if (!one.isMesh) return;
+          if (!one.material) return;
           put.push([one, one.material, one.visible]);
           if (one.userData.shade) one.material = one.userData.shade;
           else one.visible = false;
