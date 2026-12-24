@@ -5,7 +5,7 @@
 import { can, is, nameOf, plain, value } from '../../game/read.js';
 import { createStatus } from '../shared/status.js';
 import { lines, placeLines, storyLines } from '../shared/told.js';
-import { aimOf, cameraAt, createSpots, kindOf, layoutOf, sceneAt, SQUARE, squaresOf } from './grid.js';
+import { aimOf, cameraAt, createSpots, kindOf, layoutOf, MODES, sceneAt, SQUARE, squaresOf } from './grid.js';
 import { mixPose, POSES } from './hands.js';
 import { isDark } from './light.js';
 import { CLEAR, mixed, packed, palettes } from './palette.js';
@@ -42,7 +42,17 @@ const BEAT = 500;
 const KEPT = 200;
 const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 const WAYS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
-const MODES = ['left', 'right', 'both'];
+
+/** The address with which the page was opened, or the page around this pane: `fresh` is gone from `location` once it is done. */
+function openedWith() {
+  const of = (win) => new URL(win.performance.getEntriesByType('navigation')[0]?.name ?? win.location.href).searchParams;
+  try {
+    return of(window.parent);
+  } catch {
+    return of(window);
+  }
+}
+
 /** What is seen of a deed, by the name of its action. */
 const MOVES = { Soaking: 'dip', Loading: 'dip', Washing: 'rub', Drying: 'rub', Brushing: 'rub', Feeding: 'feed', Stroking: 'stroke', Poking: 'poke', Pressing: 'press' };
 const clamp = (number, least, most) => Math.min(most, Math.max(least, number));
@@ -82,10 +92,10 @@ export async function mount({ root, link, page }) {
     // Not allowed: things lie where they belong each time.
   }
   const record = createSpots(storage);
-  // The page was opened with `fresh`: the address does not have it any more, once it is done.
-  const opened = performance.getEntriesByType('navigation')[0]?.name;
-  if (opened && new URL(opened).searchParams.get('fresh') === '1') record.clear();
-  const hasGrid = new URLSearchParams(location.search).get('grid') === '1';
+  const address = openedWith();
+  if (address.get('fresh') === '1') record.clear();
+  if (MODES.includes(address.get('mode'))) record.use(address.get('mode'));
+  const hasGrid = address.get('grid') === '1';
   const now = () => performance.now();
 
   // ─── The colours ───
@@ -130,7 +140,7 @@ export async function mount({ root, link, page }) {
   }
 
   /** The hand of the mode, the point of the scene that it is at, what an arrow took it to, and what a press would do there. */
-  let mode = 'right';
+  let { mode } = record;
   let aim = [0, 0];
   let on = null;
   let side = 'right';
@@ -403,6 +413,7 @@ export async function mount({ root, link, page }) {
 
   function useHand(next) {
     mode = next;
+    record.use(mode);
     sounds.move();
     aimAt(aim, on);
     refresh();

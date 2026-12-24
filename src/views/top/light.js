@@ -42,7 +42,7 @@ export function isSunny({ width, wall }, period, x, y) {
   const [from, long] = [sun.start * width, sun.long * width];
   if (x < from || x >= from + long) return false;
   const v = y - wall - (x - from) * sun.slope;
-  return PANES.some((pane) => v >= pane && v < pane + PANE) && dithers(x, y, sun.share * Math.min(1, 1.5 - (1.4 * (x - from)) / long));
+  return PANES.some((pane) => v >= pane && v < pane + PANE) && dithers(x, y, sun.share * Math.min(1, 0.1 + (4 * (x - from)) / long, 1.5 - (1.4 * (x - from)) / long));
 }
 const SUNLIT = { 0: 0, 1: 2, 2: 3, 3: 7, 4: 5, 5: 6, 6: 7, 12: 13, 13: 14, 14: 15 };
 /** Lays the sun of the day on the ground, under all that lies there. */

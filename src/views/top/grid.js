@@ -171,17 +171,18 @@ const tidy = ({ c, r, quarter, slot }) => (c === undefined ? { slot } : slot ? {
 
 export const RECORD = 'ttg:top';
 const FORMAT = 1;
-const empty = () => ({ format: FORMAT, wide: {}, upright: {} });
+const empty = (mode = 'right') => ({ format: FORMAT, mode, wide: {}, upright: {} });
+export const MODES = ['left', 'right', 'both'];
 
 /**
- * Where things lie, kept in the browser: createSpots(storage) → { of(state, form) → { thing: spot }, put(state, form, thing, spot), clear() }. The state
- * always wins over it; without it, or with one that cannot be read, everything lies where it belongs.
+ * Where things lie, and which hand works, kept in the browser: createSpots(storage) → { of(state, form) → { thing: spot }, put(state, form, thing, spot),
+ * take(state, thing), clear(), mode, use(mode) }. The state always wins over it; without it, or with one that cannot be read, everything lies where it belongs.
  */
 export function createSpots(storage) {
   let record = empty();
   try {
     const found = JSON.parse(storage?.getItem(RECORD) ?? 'null');
-    if (found?.format === FORMAT) record = { ...empty(), ...Object.fromEntries(Object.keys(FORMS).map((form) => [form, Object(found[form])])), format: FORMAT };
+    if (found?.format === FORMAT) record = { ...empty(MODES.includes(found.mode) ? found.mode : undefined), ...Object.fromEntries(Object.keys(FORMS).map((form) => [form, Object(found[form])])), format: FORMAT };
   } catch {
     // One that cannot be read is as none.
   }
@@ -215,7 +216,14 @@ export function createSpots(storage) {
       write();
     },
     clear() {
-      record = empty();
+      record = empty(record.mode);
+      write();
+    },
+    get mode() {
+      return record.mode;
+    },
+    use(mode) {
+      record.mode = mode;
       write();
     },
   };

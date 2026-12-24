@@ -42,6 +42,8 @@ be watched and enjoyed, and becomes part of play only where a design says so.
 
 - Each surface a thing can rest on (the desk, later the bed, the sill, the rug) carries a grid of
   small squares, about 4 cm.
+- The rules of the squares are one module, `src/core/squares.js`. The room in 3D and the view from above (docs/VIEWS.md, part 11.3) both
+  use it, each with its own places.
 - Every object has a **footprint**: the squares it covers, taken from its base (a round bowl, a
   long spoon, a wide basin). A long object's footprint turns with it, in quarter turns.
 - Putting an object down marks its squares occupied; picking it up frees them.

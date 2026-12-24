@@ -599,12 +599,13 @@ Where things lie when nothing else is known, by their marks (column, row of the 
 **Its own spots.** The game knows `Brush is on the Desk`, no more; where on it is this view's own, and no coordinate crosses the link. They are kept so that a reload finds the desk as it was left:
 
 ```js
-localStorage['ttg:top'] = { format: 1, wide: { Desk: { Brush: { c, r, quarter } | { slot: 'gotchii.side' } } }, upright: { … } }
+localStorage['ttg:top'] = { format: 1, mode: 'left' | 'right' | 'both', wide: { Desk: { Brush: { c, r, quarter } | { slot: 'gotchii.side' } } }, upright: { … } }
 ```
 
 - The state always wins: an entry of a thing that is not there, or that does not fit any more, is dropped. What has none goes to the nearest free squares to its mark.
 - **What another view, the terminal or a story puts down** goes to the nearest free squares to its mark (`belongs at`, or the spare mark given out by the core), and slides in from the near edge. What it takes goes up into that hand.
 - Put down in one form, the thing loses its entry for that place in the other form. A page that was opened with `fresh=1`, and the turn of `control('reset', 'scene')`, clear the record.
+- **Which hand works** is kept there too, and stays when the desk is cleared; `mode=` in the address says it, as in the 3D. `grid`, `mode` and `fresh` count for a pane as well: it reads them from the page around it.
 - Should another view bring more than the squares can take, it stands on the back band at its mark's column, and is taken from there.
 
 ### 11.4 The hands
@@ -960,7 +961,7 @@ Decided:
 - **A telling gives way to what the hand is over** once it was read: the panel then names the thing and says what a press does.
 - **A press in a list's surroundings only closes the list.**
 - **Things from another view** come in where the free squares nearest to their mark are, turned a quarter if that is nearer. Another view's hand is drawn at work here too, with the tool it used.
-- **The record is cleared by `fresh=1`** as the page was opened with it (`performance`'s entry of the navigation, since the store takes it out of the address), not by the number of the turn, which begins at 0 with every page.
+- **The record is cleared by `fresh=1`** as the page, or the one around the pane, was opened with it (`performance`'s entry of the navigation, since the store takes it out of the address), not by the number of the turn, which begins at 0 with every page.
 - **The poke goes in from below or from the side**, never over his face; a press comes from there too, so that his look is seen when he is flat.
 - **What the game does not know yet** (books, pencils, cactus, curtain, glass, street, stickers, door, the nightstand's lamp until the text has it) has a line of the view's own, not kept and not told to other views.
 - **On the wall of the upright desk** there is no room for the poster, the books and the cactus. The pictures are the notes there.
@@ -1068,8 +1069,7 @@ Decided:
 - **In the 3D a refused way is said as Toma's words** (the caption of his window), since that view has no other place for a refusal.
 
 Touched beside the files that part 14.3 gives it: `src/story/play.js`, `teller.js`, `src/game/core.js`, `legacy.js`, `read.js`, `src/host/index.js`, `src/main.js`, `src/core/settings.js` (a comment), `src/views/three/say.js`, `follow.js`, `index.js`;
-`src/views/shared/told.js`, `status.js`, `src/views/told/list.js` (`surfaceOf`); `src/views/top/index.js` and `plan.js` (with a way held he goes by; `plan` goes round the other places' tiles and presses nothing after a going; a list opened
-twice the same had dead buttons); `scripts/lib/drive.mjs`, `playthrough.mjs` (`PLACES`), and the checks `core`, `store`, `story-told`, `view-told`, `view-top`, `integration`.
+`src/views/shared/told.js`, `status.js`, `src/views/told/list.js` (`surfaceOf`); `src/views/top/index.js`; `scripts/lib/drive.mjs`, `playthrough.mjs` (`PLACES`), and the checks `core`, `store`, `story-told`, `view-told`, `view-top`, `integration`.
 
 The names of the actions are `Putting Down On The Bed` and so on: the view from above has a sound for each. For L3: the device knows `Putting Down` alone, and the slider of the places is still shut
 (the dial and Do go everywhere). For W2: `BEDTIME` is told as far as the bed, and `bedtime` is still in `COMING`. For C5: what the hands carry goes along in the 3D by `travel.js` and in the text by the fact, each for itself.

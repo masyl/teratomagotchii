@@ -237,6 +237,15 @@ async function pure() {
     }
     assert.deepEqual([...seen].sort(), ['Toma brushes Gotchii.', 'Toma dips Spoon in Bowl.', 'Toma dips Sponge in Basin.', 'Toma dries Gotchii.', 'Toma feeds Gotchii.', 'Toma washes Gotchii.', 'basin.edge', 'basin.rim', 'basin.water', 'bowl.mush', 'gotchii.side'].sort());
   });
+  await check('what is on a wall and not in the game has a name and a line, at every place and in both forms', () => {
+    const seen = new Set();
+    for (const size of PAGES) for (const place of ALL) for (const { id, thing } of ctxOf(coreAt(place, { story: 'visitor' }).state(), size).ctx.wall) {
+      if (thing && thing !== 'Nightstand Lamp') continue;
+      seen.add(id);
+      for (const lang of ['en', 'fr']) assert(STRINGS[lang][`own.${id}`] && (id === 'story' || STRINGS[lang][`own.${id}.line`]), `${place}: ${id} has no words`);
+    }
+    return [...seen].sort().join(' ');
+  });
   await check('where things lay is kept: read again, dropped when it does not hold, cleared', () => {
     const store = new Map();
     const storage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
@@ -257,9 +266,14 @@ async function pure() {
     assert.deepEqual(createSpots(storage).of(state, 'upright').Towel, { c: 0, r: 8, quarter: 0 });
     spots.clear();
     assert.deepEqual(createSpots(storage).of(state, 'wide').Towel, { c: 6, r: 6, quarter: 0 });
-    for (const broken of ['{', '[]', '{"format":9}', '{"format":1,"wide":3}']) {
+    // The hand of the mode is kept too, and stays when the desk is tidied.
+    spots.use('both');
+    spots.clear();
+    assert.equal(createSpots(storage).mode, 'both');
+    for (const broken of ['{', '[]', '{"format":9}', '{"format":1,"wide":3,"mode":"foot"}']) {
       store.set('ttg:top', broken);
       alone('wide', createSpots(storage).of(state, 'wide'), broken);
+      assert.equal(createSpots(storage).mode, 'right');
     }
     assert.doesNotThrow(() => createSpots({ getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); } }).of(state, 'wide'));
   });
@@ -734,6 +748,21 @@ if (isAsked('mouse')) {
     });
   });
   await page({ query: 'fast=1&fresh=1&grid=1' }, async (h) => {
+    await check('which hand works is kept over a reload, and mode= in the address says it', async () => {
+      await h.page.locator('[data-ui="hand-both"]').click();
+      await h.page.reload();
+      await h.ready();
+      assert.equal((await now(h)).mode, 'both');
+      const url = h.page.url();
+      await h.page.goto(`${url}&mode=left`);
+      await h.ready();
+      assert.equal((await now(h)).mode, 'left');
+      await h.page.goto(`${url}&mode=right`);
+      await h.ready();
+      assert.equal((await now(h)).mode, 'right');
+      await h.page.goto(url);
+      await h.ready();
+    });
     await check('grid=1 draws the squares, and only grid=1', async () => {
       const shown = async () => {
         await h.page.mouse.move(...(await square(h, 13, 1)));
@@ -1078,6 +1107,20 @@ if (isAsked('beside')) for (const [size, phone] of [[[1280, 800], false], [[390,
     await check(`beside the told view at ${size.join('x')}, driven through this one`, async () => {
       await drive(h, 'top', VISITOR, { touch: phone, others: ['told'] });
       await h.shot(`top-beside-${size[0]}`);
+    });
+    await check(`a pane has what the address of the page says: grid, mode, and fresh for where things lay (${size.join('x')})`, async () => {
+      const pane = () => h.page.frames().find((frame) => /view=top/.test(frame.url()) && frame !== h.page.mainFrame());
+      const inPane = () => pane().evaluate(() => JSON.parse(localStorage['ttg:top']));
+      await pane().evaluate(() => { localStorage['ttg:top'] = JSON.stringify({ format: 1, mode: 'both', wide: { Desk: { Brush: { c: 0, r: 4, quarter: 1 } } }, upright: { Desk: { Brush: { c: 3, r: 11, quarter: 0 } } } }); });
+      const { origin } = new URL(h.page.url());
+      await h.page.goto(`${origin}/?view=top,told&fast=1&fresh=1&mode=left`);
+      await h.ready();
+      const { mode, wide, upright } = await inPane();
+      assert.equal(mode, 'left');
+const found = Object.entries({ wide, upright }).filter(([, places]) => places.Desk?.Brush);
+      assert.equal(found.length, 1);
+      const [[form, { Desk: { Brush } }]] = found;
+      assert.deepEqual([Brush.c, Brush.r], homeOf(form, 'Desk', 'Brush'));
     });
   });
 }
