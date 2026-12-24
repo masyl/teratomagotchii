@@ -174,3 +174,28 @@ To settle: whether a message exchange shows on the phone's own close-up or in To
   actual condition of Gotchii should change only through either player actions or the story moving
   along."
 - The one limit is the day itself: what was not played by its end is autoplayed (STORY.md part 8).
+
+## 8. What happens to Gotchii between acts
+
+> between acts we sort of randomize a little bit what could happen to Gotchii, or have some sort of
+> cause and effect depending on what has happened in the previous sessions. Let's say you forgot to
+> feed him during an act, Gotchii's hunger would rise, and if you don't feed him for a day, then he
+> would go very hungry and impact his health. But the actual trigger is always transitioning between
+> one act or the other, or one day or the other.
+
+- His condition moves at the seams: when an act ends, when a day ends. Never while the player plays.
+- What moves it is cause and effect from what was done or not done, and a little chance.
+- These are rules of the world, in story text, so they can be read and tuned like the rest:
+
+```
+He Was Not Fed
+    when { Toma ends the Act. Gotchii is not Fed. }
+    then { Gotchii gains Hunger 0.2. }
+
+A Day Without Food
+    when { Toma ends the Day. Gotchii has Hunger more than 0.8. }
+    then { Gotchii loses Health 0.1. }
+```
+
+Being built with the act: the two moments, `gains` and `loses`, and `Gotchii is Fed`. Not yet:
+chance (a rule that happens only some of the time), and `Health`, which waits for the care corner.
