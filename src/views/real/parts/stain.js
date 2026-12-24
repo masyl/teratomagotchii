@@ -44,14 +44,14 @@ uniform vec3 uMiddle; uniform vec3 uAcross; uniform vec3 uUp; uniform vec3 uOut;
 /** How far from the outline of the part, cm; under 0 it is under it. */
 float off(vec2 q) {
   ${kind === 'nail'
-    ? 'vec2 b = uSize - 0.16; vec2 d = abs(q) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - 0.16;'
+    ? 'float r = uSize.x * 0.8; vec2 b = uSize - r; vec2 d = abs(q) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;'
     : 'float k = length(q / uSize); return (k - 1.0) * min(uSize.x, uSize.y);'}
 }
 /** How high the skin swells there, cm. */
 float swell(vec2 q) {
   float d = off(q);
   ${kind === 'nail'
-    ? '// A wall along its sides and over its root, none before its free edge; and fine folds over the root.\n  float free = smoothstep(0.25, 0.75, q.y / uSize.y);\n  float wall = 0.075 * exp(-pow((d - 0.055) / 0.07, 2.0)) * (1.0 - free);\n  float folds = 0.006 * sin((d + 0.02 * noise3(vec3(q * 5.0, 1.0))) * 75.0) * smoothstep(0.1, 0.16, d) * (1.0 - smoothstep(0.2, 0.42, d)) * smoothstep(-0.3, -0.8, q.y / uSize.y);\n  return wall + folds;'
+    ? '// A wall along its sides and over its root, none before its free edge; and fine folds over the root.\n  float free = smoothstep(0.25, 0.75, q.y / uSize.y);\n  float wall = 0.07 * exp(-pow((d - 0.06) / 0.065, 2.0)) * (1.0 - free);\n  float folds = 0.0035 * sin((d + 0.09 * noise3(vec3(q * 4.0, 1.0))) * 70.0) * smoothstep(0.1, 0.16, d) * (1.0 - smoothstep(0.2, 0.42, d)) * smoothstep(-0.3, -0.8, q.y / uSize.y);\n  return wall + folds;'
     : kind === 'gum' ? '// A gum: a soft hem, drawn in fine folds toward the part.\n  float a = atan(q.y, q.x);\n  return 0.03 * exp(-pow((d - 0.09) / 0.08, 2.0)) * (1.0 + 0.5 * noise3(vec3(cos(a) * 6.0, sin(a) * 6.0, 2.0))) + 0.008 * noise3(vec3(cos(a) * 14.0, sin(a) * 14.0, d * 3.0)) * exp(-d * d / 0.03);'
       : 'return 0.02 * exp(-pow((d - 0.05) / 0.06, 2.0));'}
 }

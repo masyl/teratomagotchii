@@ -44,7 +44,8 @@ void main() {
   ${look}
   vec3 m = normalize(n + bump);
   vec3 to = lampFrom(vPoint);
-  float reach = lampReaches(vPoint, n);
+  // Where the light only grazes, the picture of the shadows is too coarse to be asked alone.
+  float reach = lampReaches(vPoint, n) * smoothstep(-0.12, 0.22, dot(n, to));
   float lit = clamp((dot(m, to) + soft) / (1.0 + soft), 0.0, 1.0);
   vec3 lamp = lampLight(vPoint);
   vec3 light = lamp * lit * reach * mix(1.0, vHollow, 0.5) + roomLight(m) * vHollow;
@@ -53,7 +54,7 @@ void main() {
   rough = mix(rough, 0.02, uWet * 0.8);
   float k = mirror + (1.0 - mirror) * pow(1.0 - clamp(dot(m, v), 0.0, 1.0), 5.0) * (1.0 - 0.6 * rough);
   vec3 shine = k * roomShine(vPoint, reflect(-v, m), rough) * mix(0.3, 1.0, reach) * vHollow * 1.6;
-  oLight = inFlesh > 0.0 ? vec4(base * light * inFlesh, vAway) : vec4(0.0);
+  oLight = inFlesh > 0.05 ? vec4(base * light * inFlesh, vAway) : vec4(0.0);
   oShine = vec4(base * light * (1.0 - inFlesh) + shine * (mirror > 0.3 ? base : vec3(1.0)), 1.0);
 }`,
 });
@@ -78,9 +79,9 @@ function stand(part, rows, columns, point, { hollow, points = [], lean = [0, 0],
 const TEETH = {
   peg: (s, r) => ({
     lean: [6, -9],
-    wide: (a, t) => s * (0.55 + 0.08 * Math.sin(t * 3.1)) * (1 - 0.34 * t * t) / Math.hypot(Math.cos(a), Math.sin(a) / 0.86) * (1 + 0.025 * Math.sin(a * 3 + r)),
-    top: (x, y) => s * (0.98 - 1.1 * ((x / s) ** 2 + (y / s) ** 2)) + 0.03 * s * Math.sin(x * 11 / s + r),
-    round: 0.85,
+    wide: (a, t) => s * (0.61 + 0.06 * Math.sin(t * 3.1)) * (1 - 0.3 * t ** 1.8) / Math.hypot(Math.cos(a), Math.sin(a) / 0.86) * (1 + 0.025 * Math.sin(a * 3 + r)),
+    top: (x, y) => s * (1.02 + 0.1 * (x / s) - 0.75 * ((x / s) ** 2 + (y / s) ** 2) - 0.05 * Math.exp(-(((x / s - 0.08) / 0.05) ** 2)) * (1 + Math.sin(r))),
+    round: 2.7,
   }),
   molar: (s, r) => ({
     lean: [-5, 7],
@@ -92,7 +93,7 @@ const TEETH = {
       const groove = 0.05 * Math.exp(-((u + 0.12 * Math.sin(v * 7)) ** 2) / 0.0016) + 0.04 * Math.exp(-((v + 0.1 * Math.sin(u * 6 + 1)) ** 2) / 0.0014);
       return s * (0.42 + high - groove);
     },
-    round: 0.5,
+    round: 5,
   }),
   shard: (s, r) => ({
     lean: [9, 5],
@@ -102,7 +103,7 @@ const TEETH = {
       const u = x / s;
       return s * (0.72 + 0.42 * u + 0.05 * Math.sin(u * 13 + r) + 0.025 * Math.sin(u * 29) - 0.22 * Math.exp(-(((u - 0.2) / 0.1) ** 2)) - 0.18 * (y / s));
     },
-    round: 0.28,
+    round: 9,
   }),
 };
 
@@ -111,32 +112,26 @@ function tooth(at, part, keep) {
   const random = dice(at.body.recipe.seed, part.id);
   const s = part.size;
   const shape = TEETH[part.shape ?? 'peg'](s, random() * 6);
-  const [SIDE, CAP, COLUMNS] = [26, 16, 84];
+  const [ROWS, COLUMNS] = [46, 84];
   const root = -0.75 * s;
-  const rows = SIDE + CAP;
   const crown = 0.55 + 0.45 * grown;
+  /** One rounded sheet from the root to the middle of the crown: the larger `round`, the squarer its shoulder. */
   const point = (i, j) => {
     const a = (j / COLUMNS) * TAU;
-    if (i < SIDE) {
-      const t = i / (SIDE - 1);
-      const r = shape.wide(a, Math.max(0, t));
-      const [x, y] = [r * Math.cos(a), r * Math.sin(a)];
-      const end = shape.top(x, y) * crown;
-      return [x, y, mix(root, end, t)];
-    }
-    const t = 1 - (i - SIDE + 1) / CAP;
-    const r = shape.wide(a, 1) * Math.sin((t * Math.PI) / 2) ** (1 / (1 + shape.round));
+    const turn = (i / (ROWS - 1)) ** 0.9 * (Math.PI / 2);
+    const t = Math.min(1, Math.sin(turn) ** (2 / shape.round));
+    const r = shape.wide(a, t) * Math.max(0, Math.cos(turn)) ** (2 / shape.round);
     const [x, y] = [r * Math.cos(a), r * Math.sin(a)];
-    return [x, y, shape.top(x, y) * crown + 0.05 * s * shape.round * (1 - t * t)];
+    return [x, y, mix(root, shape.top(x, y) * crown, t)];
   };
   // Hollows of the crown see less of the room.
   const hollow = (i, j) => {
     const [x, y, z] = point(i, j);
     const about = [0, 1, 2, 3, 4, 5].reduce((sum, k) => sum + shape.top(x + 0.14 * s * Math.cos(k * 1.047), y + 0.14 * s * Math.sin(k * 1.047)) * crown, 0) / 6;
-    return i < SIDE ? 1 : Math.min(1, Math.max(0.35, 1 - Math.max(0, (about - z) / s) * 5));
+    return z < shape.top(x, y) * crown - 0.12 * s ? 1 : Math.min(1, Math.max(0.4, 1 - Math.max(0, (about - z) / s) * 4));
   };
   const lean = shape.lean.map((v) => v * (0.7 + 0.6 * random()));
-  const geometry = stand(part, rows, COLUMNS, point, { hollow, points: [rows - 1], lean, flip: false });
+  const geometry = stand(part, ROWS, COLUMNS, point, { hollow, points: [ROWS - 1], lean });
   const gum = part.sunk + 0.24 * s;
   keep.put(geometry, hard(at, keep, { uSize: { value: s }, uGum: { value: gum }, uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 } }, `
   float high = clamp((q.z - uGum) / uSize, 0.0, 1.0);
@@ -147,18 +142,19 @@ function tooth(at, part, keep) {
   base = mix(base, ${colour('#b8b6a8')}, thin * 0.55);
   // Chalky patches of one that is not ready.
   base = mix(base, ${colour('#ece6d8')}, uYoung * smoothstep(0.5, 0.75, noise3s(q * 7.0 + uSeed + 4.0)) * 0.8);
-  base = mix(base, ${colour('#7d5730')}, clamp((1.0 - vHollow) * 0.85 + 0.45 * (1.0 - smoothstep(-0.06, 0.07, q.z - uGum + 0.04 * cloud)), 0.0, 0.8));
+  base = mix(base, ${colour('#7d5730')}, clamp((1.0 - vHollow) * 0.85 + 0.3 * (1.0 - smoothstep(-0.06, 0.07, q.z - uGum + 0.04 * cloud)), 0.0, 0.8));
   // Hair cracks that go up it, and the fine rings it grew in.
-  float round_ = atan(q.y, q.x);
-  float crack = smoothstep(0.035, 0.0, abs(noise3(vec3(round_ * 3.2, q.z * 1.4, uSeed)) - 0.5)) * smoothstep(0.1, 0.3, high);
-  base *= 1.0 - 0.16 * crack;
+  float crack = smoothstep(0.02, 0.0, abs(noise3(vec3(q.xy * 5.0, q.z * 0.9 + uSeed)) - 0.5)) * smoothstep(0.55, 0.75, noise3(q * 3.0 + uSeed)) * smoothstep(0.1, 0.3, high);
+  base *= 1.0 - 0.13 * crack;
+  // Clouds in the depth of it, and the small pits of its face.
+  base *= 0.9 + 0.2 * noise3s(q * 9.0 + 2.0 * uSeed);
   vec3 rings = vec3(0.0, 0.0, 1.0) * sin(q.z * 210.0 / (0.6 + uSize) + 3.0 * cloud);
-  bump = (vec3(noise3(q * 16.0), noise3(q * 16.0 + 9.0), noise3(q * 16.0 + 21.0)) - 0.5) * 0.1;
+  bump = (vec3(noise3(q * 16.0), noise3(q * 16.0 + 9.0), noise3(q * 16.0 + 21.0)) - 0.5) * 0.13;
   bump += 0.012 * rings;
   rough = 0.05 + 0.1 * cloud + 0.12 * uYoung;
   soft = 0.5;
-  clear = 0.25 + 0.75 * thin;
-  mirror = 0.045;
+  clear = 0.35 + 0.9 * thin;
+  mirror = 0.055;
   inFlesh = 0.3;`), { shade: keep.stillShade(), name: part.id });
 
   // Where it comes through, it is wet.
@@ -200,11 +196,11 @@ function nail(at, part, keep) {
     const top = j < HALF;
     const u = top ? (j / (HALF - 1)) * 2 - 1 : 1 - ((j - HALF) / (HALF - 1)) * 2;
     // Rounded at the root, uneven at the free edge.
-    const narrow = v < -0.2 ? Math.sqrt(Math.max(0, 1 - ((-0.2 - v) / 0.8) ** 2.6)) : 1 - 0.05 * ramp(0.2, 1, v) - 0.55 * ramp(0.93, 1, v) * (1 - curl * 0.3);
+    const narrow = v < -0.2 ? Math.sqrt(Math.max(0, 1 - ((-0.2 - v) / 0.8) ** 2.6)) : 1 - 0.08 * ramp(0.2, 1, v) - 0.42 * ramp(0.7, 1, v) ** 2;
     const x = u * wide * narrow;
-    const ragged = v > 0.5 ? ((v - 0.5) / 0.5) * (0.06 * Math.sin(u * 3 + r1) + 0.028 * Math.sin(u * 9 + r2)) * s : 0;
+    const ragged = v > 0.5 ? ((v - 0.5) / 0.5) * (0.05 * Math.sin(u * 2.3 + r1) + 0.012 * Math.sin(u * 9 + r2)) * s : 0;
     let y = v * long + ragged;
-    let h = 0.05 + lift + 0.085 * (1 - u * u) * narrow - 0.075 * ramp(0.72, 1, Math.abs(u)) * (1 - ramp(0.45, 0.9, v)) - 0.12 * ramp(-0.62, -1, v) + 0.05 * ramp(0.35, 1, v);
+    let h = 0.022 + lift + 0.1 * (1 - u * u) * narrow - 0.1 * ramp(0.62, 1, Math.abs(u)) * (1 - ramp(0.45, 0.9, v)) - 0.15 * ramp(-0.5, -1, v) + 0.05 * ramp(0.35, 1, v);
     h += 0.012 * Math.sin(u * 2.4 + v * 2 + r3);
     if (curl) {
       // The free end turns up and over.
@@ -240,8 +236,8 @@ function nail(at, part, keep) {
   soft = 0.35;
   clear = 0.2 + 0.6 * free;
   mirror = 0.04;
-  inFlesh = 0.55 * (1.0 - free) + 0.12;`), { shade: keep.stillShade(), name: part.id });
-  createStain(at, part, keep, { kind: 'nail', wide, high: long });
+  inFlesh = 0.55 * (1.0 - free);`), { shade: keep.stillShade(), name: part.id });
+  createStain(at, part, keep, { kind: 'nail', wide: wide * 0.88, high: long * 0.88 });
 }
 
 // ─── Bones ───

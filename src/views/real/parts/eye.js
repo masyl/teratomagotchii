@@ -203,7 +203,7 @@ void main() {
   // ─── The water on it ───
   vec3 seen = reflect(-v, n);
   float k = film(dot(n, v));
-  float rough = mix(0.03, 0.008 + 0.03 * uCloud, clear);
+  float rough = mix(0.05, 0.008 + 0.03 * uCloud, clear);
   float hides = 1.0;
   ${bare ? '' : `
   // Under the upper lid the water sees the lid, and not the lamp.
@@ -214,7 +214,7 @@ void main() {
   hides = mix(0.12, 1.0, hides);`}
   float selfShade = mix(0.25, 1.0, lampReaches(vPoint, plain));
   // The lamp in it has a hot middle and a glow round it: no flat disc.
-  vec3 shine = k * (1.7 * roomShine(vPoint, seen, rough) + 1.1 * roomShine(vPoint, seen, rough + 0.07)) * hides * selfShade;
+  vec3 shine = k * (1.7 * roomShine(vPoint, seen, rough) + 1.1 * roomShine(vPoint, seen, rough + 0.07)) * hides * selfShade * mix(0.7, 1.0, clear);
   shine *= 1.0 + 1.2 * pow(max(dot(seen, to), 0.0), 220.0);
 
   // No light of the skin spreads into it: that would lie like red milk over the iris.
@@ -349,7 +349,7 @@ function wetten(at, part, opening, live, keep) {
   // The wet red edge of the lids: from where it touches the ball up over its rounding, and there it goes over into the skin.
   const EDGE = [0.55, 0.553, 0.558, 0.566, 0.577, 0.592, 0.607, 0.625, 0.645, 0.67];
   const rings = EDGE.map((t) => ringOf(body, id, t, COUNT).map((p) => flatOf(part, p)));
-  const flesh = { colour: colour('#b3685c'), blood: colour('#96443c'), grain: 24, bumps: 0.14, tone: keep.tone, own: 0.45, wet: 0.7 };
+  const flesh = { colour: colour('#b3685c'), blood: colour('#96443c'), grain: 18, bumps: 0.1, tone: keep.tone, own: 0.45, wet: 1.1, rough: 0.16 };
   /** Two rows down onto the ball, then up the rounding, a hair above the skin and a little farther in, so that no triangle of the skin shows before it. */
   const rounding = (i, j) => {
     const k = (i < 2 ? [0.05, 0.026][i] : 0.016 * Math.min(1, 1.4 - (i - 2) / 6)) / (2 * ball);

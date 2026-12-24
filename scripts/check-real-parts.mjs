@@ -4,7 +4,7 @@
  *   bun scripts/check-real-parts.mjs                 the checks
  *   bun scripts/check-real-parts.mjs --time          what a frame of them costs here, ms
  *   bun scripts/check-real-parts.mjs --see <view> …  pictures, to be looked at: <body>:<part or all>:<cm across>:<aside,up>:<light>[:<seconds>[:<name>]]
- *     body: slumps rises spreads, or one of BODIES below; aside,up: degrees off straight in front of the part; light: lamp soft (the lamp, less of it) day back dark; +ebony after the light is another tone
+ *     body: slumps rises spreads, or one of BODIES below; aside,up: degrees off straight in front of the part; light: lamp soft (the lamp, less of it) day back dark; +ebony after the light is another tone (porcelain, pink)
  *     --size 1200x900  --level full  --look '{"asleep":true}'  --skin plain
  * → shots/parts-<name>.png
  */
@@ -24,7 +24,26 @@ const LIGHTS = {
   dark: { uLampColour: [0.12, 0.1, 0.08], uWindowColour: [0.16, 0.22, 0.34] },
 };
 /** Bodies made only for this: every part at every stage and depth. Each is the plain slumps with other parts. */
-const BODIES = {};
+const eyeAt = (id, at, more) => ({ id, kind: 'eye', at, depth: 20, turn: 0, size: 1.1, grown: 1, open: 0.7, lid: 0.12, iris: 'blue', cloud: 0, aimX: 0, aimY: 0, ...more });
+const BODIES = {
+  mouths: { parts: [
+    { id: 'wide', kind: 'mouth', at: [-20, 20], turn: 0, size: 1.7, open: 0.85, gape: 1.9, deep: 2.6, lip: 0.2, curve: 0.1, grown: 0.9 },
+    { id: 'slit', kind: 'mouth', at: [60, 10], turn: 20, size: 1.3, open: 0.4, gape: 1, deep: 2, lip: 0.14, curve: -0.1, grown: 0.4 },
+    { id: 'pore', kind: 'orifice', at: [24, 48], turn: 0, size: 0.4, open: 0.7, gape: 0.6, deep: 1, lip: 0.1, grown: 0.6 },
+    { id: 'sealed', kind: 'orifice', at: [20, -16], turn: 0, size: 0.8, open: 0, gape: 0.6, deep: 1, lip: 0.1, grown: 0.6 },
+  ] },
+  eyes: { parts: [
+    eyeAt('finished', [-45, 30]), eyeAt('bud', [5, 40], { grown: 0.05, open: 0.25, cloud: 0.7, iris: 'milk', lid: 0.2, size: 0.9 }),
+    eyeAt('bare', [50, 30], { depth: 6, iris: 'green', grown: 0.7 }), eyeAt('outside', [95, 30], { depth: 0, iris: 'brown', size: 0.8 }), eyeAt('wide', [0, -8], { open: 1, iris: 'brown', aimX: 25, aimY: -15 }),
+  ] },
+  teeth: { parts: [
+    { id: 'peg', kind: 'tooth', at: [-60, 25], depth: 3, size: 0.7, grown: 1, shape: 'peg' }, { id: 'molar', kind: 'tooth', at: [-20, 25], depth: 3, size: 0.8, grown: 1, shape: 'molar' },
+    { id: 'shard', kind: 'tooth', at: [20, 25], depth: 3, size: 0.7, grown: 1, shape: 'shard' }, { id: 'bud', kind: 'tooth', at: [0, 0], depth: 6, size: 0.5, grown: 0.1, shape: 'molar' },
+    { id: 'flat', kind: 'nail', at: [60, 25], depth: 1, size: 0.6, grown: 1, shape: 'flat' }, { id: 'young', kind: 'nail', at: [45, -5], depth: 2, size: 0.35, grown: 0.1, shape: 'flat' },
+    { id: 'knob', kind: 'bone', at: [-50, -10], depth: 2, size: 0.9, grown: 1, shape: 'knob' }, { id: 'splinter', kind: 'bone', at: [95, 30], depth: 2, size: 1, grown: 0.8, shape: 'splinter' }, { id: 'rib', kind: 'bone', at: [-10, 60], depth: 3, size: 1.2, grown: 0.8, shape: 'rib' },
+  ] },
+  things: { parts: ['button', 'bead', 'coin', 'pea', 'marble', 'screw', 'ear', 'hat', 'nose'].map((what, i) => ({ id: what, kind: 'thing', at: [(i % 5) * 32 - 60, i < 5 ? 40 : 8], depth: what === 'hat' ? 0 : 4, size: 0.6, what, how: 'plugged' })) },
+};
 
 /** Runs in the page: makes window.bench, which draws one picture after the other. */
 async function bench({ BODIES, LIGHTS, TONES }) {

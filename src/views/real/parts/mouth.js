@@ -32,8 +32,8 @@ export function createSlit(at, part, live, keep) {
       const y = tall * r * Math.sin(a) * (1 + 0.12 * Math.sin(a * 2 + t2)) - 0.14;
       const front = Math.sqrt(1 - r * r);
       const groove = 0.07 * Math.exp(-(((x - t1 * half) / 0.09) ** 2)) * front;
-      return spot(x, y + bow(x), 0.92 - 0.55 * front + groove);
-    }, (i) => 0.62 - 0.4 * (i / 19) ** 2, { round: true, flip: true, points: [0] });
+      return spot(x, y + bow(x), 0.86 - 0.62 * front + groove);
+    }, (i) => 0.8 - 0.45 * (i / 19) ** 2, { round: true, flip: true, points: [0] });
     keep.put(tongue, fleshMaterial(at, live, { colour: colour('#b8635c'), blood: colour('#9a4344'), grain: 30, bumps: 0.4, tone: keep.tone, own: 0.92 }), { name: `${part.id} tongue` });
 
     // The gum behind the upper edge, uneven, with a paler crest where something might come through one day.
@@ -43,8 +43,8 @@ export function createSlit(at, part, live, keep) {
       const a = (i / 13) * Math.PI * 1.15 - 0.25;
       const x = u * half * 0.86;
       const thick = 0.13 * (1 - u ** 4) * (1 + 0.16 * Math.sin(u * 7 + g1) + 0.1 * Math.sin(u * 15 + g2));
-      const y = high * Math.sqrt(Math.max(0, 1 - u * u)) + 0.115 - thick * Math.cos(a - 0.35) * 1.05;
-      return spot(x, y + bow(x), 0.42 - thick * Math.sin(a));
+      const y = high * Math.sqrt(Math.max(0, 1 - u * u)) + 0.09 - thick * Math.cos(a - 0.35) * 1.05;
+      return spot(x, y + bow(x), 0.34 - thick * Math.sin(a));
     }, (i, j) => 0.75 * (1 - Math.abs((j / 63) * 2 - 1) ** 3 * 0.6));
     keep.put(gum, fleshMaterial(at, live, { colour: colour('#c68a80'), blood: colour('#ad5a55'), grain: 13, bumps: 0.18, tone: keep.tone, own: 0.85 }), { name: `${part.id} gum` });
   }

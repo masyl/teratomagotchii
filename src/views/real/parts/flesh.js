@@ -25,7 +25,7 @@ void main() {
  * `hollow` of a point: how much of the room reaches it, 0 … 1; or, with `fades`, how much of it there is: it goes over into the skin without an edge.
  * grain: how fine its bumps are, per cm. tone: { value: the colour of the skin }, and `own`: how much of its colour is not the skin's.
  */
-export function fleshMaterial(at, live, { colour: pale, blood, grain = 14, bumps = 0.35, tone, own = 0.8, fades = false, wet = 1 }) {
+export function fleshMaterial(at, live, { colour: pale, blood, grain = 14, bumps = 0.35, tone, own = 0.8, fades = false, wet = 1, rough = 0.05 }) {
   const { uniforms, defines } = living(at, live);
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, uniforms: { ...uniforms, uTone: tone }, defines, vertexShader: VERTEX, ...(fades && { ...blendsOver(THREE), side: THREE.DoubleSide }),
@@ -48,7 +48,7 @@ void main() {
   vec3 light = lampLight(vPoint) * clamp((dot(m, to) + 0.15) / 1.15, 0.0, 1.0) * reach + roomLight(n) * open_;
   oLight = vec4(base * light * cover, ${fades ? 'cover' : 'vAway'});
   float k = film(dot(m, v));
-  oShine = vec4(k * roomShine(vPoint, reflect(-v, m), 0.05) * open_ * cover * ${wet.toFixed(2)}, cover);
+  oShine = vec4(k * roomShine(vPoint, reflect(-v, m), ${rough.toFixed(3)}) * open_ * cover * ${wet.toFixed(2)}, cover);
 }`,
   });
 }
