@@ -1,0 +1,157 @@
+import { RADIUS, along, clamp, cross, dirOf, dot, frameAt, lerp, length, minus, ramp, smooth, times, unit } from './globe.js';
+import { KINDS, LIDDED, sunkOf } from './parts.js';
+
+/**
+ * Where the one skin leaves the ball (docs/BODY.md part 4): it dives into a hole, comes up over an eye as its lids, stands up round a tooth.
+ * Each of them is a round patch of the globe, its cap. Inside the cap the same skin is led another way; outside it nothing moves, and at its edge
+ * both agree. So a hole can be opened and sealed as often as one likes: the skin stays one ball, and all that sticks to it keeps its place.
+ *
+ * In a cap `t` goes from 0 (the bottom of the hole) over RIM (its edge) to 1 (the plain skin).
+ */
+export const RIM = 0.55;
+/** Under this much `open` the hole itself goes away. */
+const SEALED = 0.12;
+/** Between the eye and what lies on it, cm. */
+const GAP = 0.03;
+/** From how far behind the middle of an eye its lids are laid on it, of its size. */
+const BEHIND = 0.85;
+
+const slitOf = (part) => ({ half: part.size, gape: part.gape, curve: part.curve ?? 0 });
+
+/** The caps of a recipe's parts; `flesh`: createFlesh(). None for what lies too deep to touch the skin. */
+export function createCaps(parts, flesh, inside) {
+  return parts.flatMap((part) => {
+    const kind = KINDS[part.kind];
+    const dir = dirOf(part.at);
+    const { east, north } = frameAt(dir, part.turn ?? 0);
+    const cap = { id: part.id, part, dir, east, north, open: clamp(part.open ?? 0), size: part.size };
+    if (kind.hole) {
+      const { half, gape, curve } = slitOf(part);
+      return [{ ...cap, type: 'hole', half, gape, curve, deep: part.deep, lip: part.lip, reach: Math.max(half * 1.95, half + 3.2 * part.lip, (gape * 0.5) / RIM + part.lip) }];
+    }
+    if (inside) return [];
+    const sunk = sunkOf(part);
+    if (kind.lids && sunk >= LIDDED * part.size && sunk < part.size) {
+      const lid = part.lid ?? 0.12;
+      const middle = flesh.move(times(dir, RADIUS - sunk));
+      const nearEast = flesh.move(times(unit(along(dir, east, 1e-3)), RADIUS));
+      const nearNorth = flesh.move(times(unit(along(dir, north, 1e-3)), RADIUS));
+      const at = flesh.move(times(dir, RADIUS));
+      const [wide, high] = [nearEast, nearNorth].map((near) => clamp(length(minus(near, at)) / (RADIUS * 1e-3), 0.5, 2.5));
+      const ball = part.size + GAP;
+      const out = unit(cross(minus(nearEast, at), minus(nearNorth, at)));
+      // The skin is laid on the ball as seen from a point well behind its middle. So that lids are as wide as the eye, however far the skin is
+      // drawn out there: where on the plain skin their edge comes from.
+      const behind = along(middle, out, -BEHIND * ball);
+      const before = dot(minus(at, behind), out);
+      const from = (lateral) => (before * lateral) / (Math.sqrt(1 - lateral * lateral) + BEHIND);
+      return [{
+        ...cap, type: 'lids', half: from(0.9) / wide, gape: (2 * from(0.8)) / high, curve: ((part.curve ?? 0) * wide) / high, lid, ball, middle, behind, out,
+        reach: ((part.size + lid) * 1.7) / clamp(Math.min(wide, high), 0.75, 1.35), lip: lid,
+      }];
+    }
+    if (kind.collar && sunk < part.size * 0.9) {
+      const wide = Math.max(0.25, Math.sqrt(Math.max(0, 1 - (sunk / part.size) ** 2))) * part.size * 0.8;
+      return [{ ...cap, type: 'collar', wide, high: kind.collar * part.size, reach: wide * 2.4 }];
+    }
+    return [];
+  }).map((cap) => ({ ...cap, cos: Math.sqrt(1 - (cap.reach / RADIUS) ** 2), angle: Math.asin(cap.reach / RADIUS) }));
+}
+
+/** The lip: how high the skin stands at `u` (0 at the edge of the hole, 1 at the edge of the cap), of its height. */
+const roll = (u) => 2.5 * Math.sin(Math.PI * u) * (1 - u) * (1 - u);
+
+/** Two heights, the greater, without an edge where they meet. */
+const over = (a, b, k) => {
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.max(a, b) + (h * h * k) / 4;
+};
+
+/** What the skin is at a spot of a cap, beside its place: `wall` 0 outer skin … 1 lining, `rim` 1 on the edge of a hole. */
+export const look = { wall: 0, rim: 0 };
+
+/** The skin at the unit vector (dx, dy, dz) of the globe, in `cap` → out, cm, before he lies down. */
+export function throughCap(cap, dx, dy, dz, flesh, out) {
+  const { east, north, dir, reach } = cap;
+  const x = RADIUS * (dx * east[0] + dy * east[1] + dz * east[2]);
+  const y = RADIUS * (dx * north[0] + dy * north[1] + dz * north[2]);
+  const rho = Math.hypot(x, y);
+  const t = Math.min(1, rho / reach);
+  const c = rho > 1e-9 ? x / rho : 1;
+  const s = rho > 1e-9 ? y / rho : 0;
+  look.wall = 0;
+  look.rim = 0;
+  /** A spot of the resting ball from its place in the cap's plane and its height over the skin. */
+  const lay = (px, py, high) => {
+    const pz = Math.sqrt(Math.max(1e-6, RADIUS * RADIUS - px * px - py * py));
+    const k = 1 + high / RADIUS;
+    for (let a = 0; a < 3; a++) out[a] = (east[a] * px + north[a] * py + dir[a] * pz) * k;
+    return flesh.move(out);
+  };
+  if (cap.type === 'collar') {
+    const ring = Math.exp(-(((rho - cap.wide) / (0.5 * cap.wide)) ** 2));
+    look.rim = ring;
+    return lay(x, y, cap.high * ring * (1 - ramp(0.75, 1, t)));
+  }
+  const k = ramp(0, SEALED, cap.open);
+  const half = cap.half * lerp(0.8, 1, Math.sqrt(cap.open));
+  const high = Math.max(0.012, (cap.gape / 2) * cap.open);
+  const edgeX = half * c;
+  const edgeY = high * s;
+  const bow = (px) => cap.curve * half * ((px / half) ** 2 - 0.5);
+  const outside = t >= RIM;
+  const u = outside ? (t - RIM) / (1 - RIM) : 0;
+  const w = smooth(u);
+  // Between the edge of the hole and the plain skin.
+  const qx = lerp(x, lerp(edgeX, x, w), k);
+  const qy = lerp(y, lerp(edgeY + bow(edgeX), y, w), k);
+  look.wall = k * (outside ? 0.55 * (1 - ramp(0, 0.3, u)) : lerp(1, 0.55, ramp(0.8, 1, t / RIM)));
+  look.rim = Math.exp(-(((t - RIM) / 0.07) ** 2)) * lerp(0.5, 1, k);
+
+  if (cap.type === 'hole') {
+    if (outside) return lay(qx, qy, k * cap.lip * roll(u));
+    const b = (1 - t / RIM) * (Math.PI / 2);
+    const [sin, cos] = [Math.sin(b), Math.cos(b)];
+    // Behind its edge it widens: room for what is put into it.
+    const inX = half * lerp(1, 1.12, smooth(sin)) * cos * c;
+    const inY = lerp(high, Math.max(high, half * 0.62), smooth(sin)) * cos * s;
+    return lay(lerp(x, inX, k), lerp(y, inY + bow(half * cos * c), k), -k * cap.deep * sin);
+  }
+
+  // The lids. The ball under them stays a ball however the flesh was drawn, so they are laid on it where he is now.
+  const { behind, middle, ball, lid } = cap;
+  const push = (away) => {
+    lay(qx, qy, 0);
+    const d = minus(out, behind);
+    const far = length(d);
+    for (let a = 0; a < 3; a++) d[a] /= far;
+    const m = BEHIND * ball * dot(cap.out, d);
+    /** From behind the eye along d to the ball of that size round its middle. */
+    const upTo = (size) => m + Math.sqrt(m * m + size * size - (BEHIND * ball) ** 2);
+    const raised = over(far, upTo(ball + lid), 0.45 * ball);
+    return { d, to: lerp(lerp(raised, far, ramp(0.72, 1, t)), upTo(ball), k * away) };
+  };
+  if (outside) {
+    // Round at the edge, from the ball up to the top of the lid.
+    const { d, to } = push(Math.sqrt(Math.max(0, 1 - ramp(0, 0.26, u))) * (1 - Math.min(1, u / 0.26) ** 2));
+    for (let a = 0; a < 3; a++) out[a] = behind[a] + d[a] * to;
+    return out;
+  }
+  // Under the lids: from their edge round the ball to behind it. While they close, half way between that pocket and the plain lid.
+  const flat = push(0);
+  const [fx, fy] = [lerp(c * RIM * reach, edgeX, k), lerp(s * RIM * reach, edgeY + bow(edgeX), k)];
+  lay(fx, fy, 0);
+  const e = unit(minus(out, behind));
+  const m = BEHIND * ball * dot(cap.out, e);
+  const edge = along(minus(behind, middle), e, m + Math.sqrt(m * m + ball * ball * (1 - BEHIND * BEHIND)));
+  const from = unit(edge);
+  const back = times(cap.out, -1);
+  const whole = Math.acos(clamp(dot(from, back), -1, 1));
+  const side = unit(along(from, back, -dot(from, back)));
+  const turn = (t / RIM) * whole;
+  for (let a = 0; a < 3; a++) {
+    const pocket = middle[a] + (back[a] * Math.cos(turn) + side[a] * Math.sin(turn)) * ball;
+    out[a] = lerp(behind[a] + flat.d[a] * flat.to, pocket, k);
+  }
+  return out;
+}

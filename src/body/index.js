@@ -1,0 +1,313 @@
+import { RADIUS, VOLUME, along, ball, clamp, cross, dirOf, dot, frameAt, length, minus, times, unit } from './globe.js';
+import { createFlesh, solve } from './flesh.js';
+import { createCaps, look, throughCap } from './holes.js';
+import { createTree, crossings, measure, volumeOf, weave } from './mesh.js';
+import { KINDS, seenOf, sunkOf } from './parts.js';
+import { overlapping, validate } from './recipe.js';
+
+/**
+ * Gotchii's body (docs/BODY.md): a recipe → where every spot of him is. Every view draws him from this and from nothing else. Pure: no three.js, no DOM.
+ * Points are in the body's frame, cm: +X right, +Y up, +Z to the player, the surface he lies on is y = 0, his middle over the origin.
+ */
+
+export { DENTS, POSE_GLSL, REST, applyPose, dented, poseNumbers } from './pose.js';
+export { DEG, RADIUS, VOLUME, angle, ball, dirOf, frameAt, placeOf, walk } from './globe.js';
+export { KINDS, SHOWS, seenOf, sunkOf } from './parts.js';
+export { FORMAT, LIMITS, settle, tidy, validate } from './recipe.js';
+export { volumeOf } from './mesh.js';
+
+/** How much of his shape is left inside out: the lining is drawn tight. */
+const INSIDE = 0.55;
+/** How soft he lies down, cm; how much his foot spreads; how far under the flat of it may still go down. */
+const LIE = { soft: 0.55, foot: 0.09, high: 1.6, slope: 0.05 };
+/** The meshes for what he measures himself with: his volume, and where a ray goes in. */
+const ROUGH = 0.8;
+const PROBE = 0.42;
+
+/**
+ * recipe: validated. inside: he is inside out, his lining on the outside, and a part is as deep as it was far from his middle.
+ * lying: his underside is flat on y = 0; false: he is held.
+ */
+export function createBody(recipe, { inside = false, lying = true } = {}) {
+  const wrong = validate(recipe);
+  if (wrong.length) throw new Error(`Not a body: ${wrong.join('; ')}`);
+  const flesh = createFlesh(recipe.flesh, inside ? INSIDE : 1);
+  const caps = createCaps(recipe.parts ?? [], flesh, inside);
+
+  // ─── From the shape to where it lies ───
+  let [cx, cz, floor, size, drop] = [0, 0, 0, 1, 0];
+  /** The height over the floor after he lay down on it, from the one before: always growing, so nothing goes through anything. */
+  const down = (h) => LIE.slope * h + (1 - LIE.slope) * LIE.soft * (h > 30 * LIE.soft ? h / LIE.soft : Math.log1p(Math.exp(h / LIE.soft)));
+  const spread = (h) => 1 + LIE.foot * Math.exp(-((h / LIE.high) ** 2));
+  function settleDown(p) {
+    const h = p[1] - floor;
+    const k = lying ? spread(h) * size : size;
+    p[0] = (p[0] - cx) * k;
+    p[2] = (p[2] - cz) * k;
+    p[1] = ((lying ? down(h) : h) - drop) * size;
+    return p;
+  }
+  function getUp(p) {
+    const want = p[1] / size + drop;
+    let h = want;
+    if (lying) for (let i = 0; i < 60; i++) {
+      const slope = LIE.slope + (1 - LIE.slope) / (1 + Math.exp(-h / LIE.soft));
+      const step = (down(h) - want) / slope;
+      h -= clamp(step, -2, 2);
+      if (Math.abs(step) < 1e-10) break;
+    }
+    const k = lying ? spread(h) * size : size;
+    p[0] = p[0] / k + cx;
+    p[2] = p[2] / k + cz;
+    p[1] = h + floor;
+    return p;
+  }
+
+  /** Inside out, what a hole leads to is his outer skin. */
+  const lined = (wall) => (inside ? 1 - wall : wall);
+  let hole = null;
+  /** The skin at a direction, into `out`. */
+  function skin(d, out) {
+    hole = null;
+    look.wall = 0;
+    look.rim = 0;
+    for (const cap of caps) {
+      if (d[0] * cap.dir[0] + d[1] * cap.dir[1] + d[2] * cap.dir[2] <= cap.cos) continue;
+      hole = cap;
+      return settleDown(throughCap(cap, d[0], d[1], d[2], flesh, out));
+    }
+    out[0] = d[0] * RADIUS;
+    out[1] = d[1] * RADIUS;
+    out[2] = d[2] * RADIUS;
+    return settleDown(flesh.move(out));
+  }
+  /** The flesh `cm` under the skin, as if every hole were sealed: opening one never moves a part. */
+  function under(d, cm, out) {
+    const r = RADIUS - cm;
+    out[0] = d[0] * r;
+    out[1] = d[1] * r;
+    out[2] = d[2] * r;
+    return settleDown(flesh.move(out));
+  }
+
+  {
+    const { dirs, index } = ball(14);
+    const points = dirs.map((d) => flesh.move(times(d, RADIUS)));
+    const all = volumeOf(points, index);
+    for (let f = 0; f < index.length; f += 3) {
+      const [a, b, c] = [points[index[f]], points[index[f + 1]], points[index[f + 2]]];
+      const v = dot(a, cross(b, c)) / 6 / all / 4;
+      cx += v * (a[0] + b[0] + c[0]);
+      cz += v * (a[2] + b[2] + c[2]);
+    }
+    const low = Math.min(...points.map((p) => p[1]));
+    floor = lying ? low + (recipe.flesh?.sag ?? 0) : low;
+    drop = lying ? down(low - floor) : 0;
+  }
+  // What the holes and the lying down took or gave goes back into his size.
+  for (let i = 0; i < 2; i++) {
+    const rough = weave({ skin, caps, edge: ROUGH });
+    size *= Math.cbrt(VOLUME / volumeOf(rough.points, rough.index));
+  }
+
+  // ─── Rays ───
+  let probe = null;
+  const probed = () => {
+    if (!probe) {
+      const web = weave({ skin, caps, edge: PROBE });
+      probe = { ...web, tree: createTree(web.points, web.index) };
+    }
+    return probe;
+  };
+  const EPS = 2e-4;
+  /** Two sides of the skin at `d`, along `frame`, per rad. */
+  function slopes(d, { east, north }) {
+    const step = (side, k) => skin(unit(along(d, side, k)), [0, 0, 0]);
+    return [east, north].map((side) => times(minus(step(side, EPS), step(side, -EPS)), 1 / (2 * EPS)));
+  }
+
+  /** How far it is through him from a spot of the skin, straight in, cm; to the wall of a hole, when that is nearer. */
+  function thicknessAt(position, normal) {
+    const { tree } = probed();
+    const start = along(position, normal, -0.06);
+    for (const { away, into } of tree.ray(start, times(normal, -1))) if (!into) return away + 0.06;
+    return 0.06;
+  }
+
+  function fill(dir, depth, spot) {
+    const frame = frameAt(dir);
+    const cm = (depth / 100) * RADIUS;
+    if (depth === 0) {
+      skin(dir, spot.position);
+      spot.hole = hole?.id ?? null;
+      spot.wall = lined(look.wall);
+      spot.rim = look.rim;
+    } else {
+      under(dir, cm, spot.position);
+      spot.hole = null;
+      spot.wall = lined(0);
+      spot.rim = 0;
+    }
+    const [e, n] = depth === 0 ? slopes(dir, frame) : [frame.east, frame.north].map((side) => times(minus(under(unit(along(dir, side, EPS)), cm, [0, 0, 0]), under(unit(along(dir, side, -EPS)), cm, [0, 0, 0])), 1 / (2 * EPS)));
+    const out = cross(e, n);
+    const big = length(out);
+    const outward = big > 1e-9 ? times(out, 1 / big) : unit(minus(under(dir, cm - 0.01, [0, 0, 0]), spot.position));
+    const r = Math.max(RADIUS - cm, 1e-6);
+    const [le, ln] = [length(e), length(n)];
+    spot.dir = dir;
+    spot.depth = depth;
+    spot.normal = outward;
+    spot.east = le > 1e-9 ? times(e, 1 / le) : frame.east;
+    spot.north = cross(outward, spot.east);
+    spot.stretch = [le / r, ln / r, big / (r * r)];
+    return spot;
+  }
+
+  const body = {
+    recipe, inside, lying,
+    /** cm³ of flesh, for every shape. */
+    volume: VOLUME,
+    /**
+     * The one question: the spot at a place ([az, el]) or a unit vector, `depth` % of the way to his middle.
+     * → { dir, depth, position, normal, east, north, stretch: [along east, along north, of its area], hole, wall, rim }
+     * Depth 0 is the skin itself, down into its holes: `hole` names the part whose cap it is in, wall: 0 outer skin … 1 lining, rim: 1 on an edge.
+     */
+    at(where, depth = 0) {
+      return fill(where.length === 2 ? dirOf(where) : unit(where), depth, { position: [0, 0, 0] });
+    },
+    /** Only the positions, of many at once: `dirs` three numbers each, `depth` one number or one each; into `out` (a Float32Array). */
+    many(dirs, depth = 0, out = new Float32Array(dirs.length)) {
+      const d = [0, 0, 0];
+      const p = [0, 0, 0];
+      const each = typeof depth === 'number' ? null : depth;
+      for (let i = 0; i < dirs.length; i += 3) {
+        d[0] = dirs[i];
+        d[1] = dirs[i + 1];
+        d[2] = dirs[i + 2];
+        const deep = each ? each[i / 3] : depth;
+        if (deep === 0) skin(d, p);
+        else under(d, (deep / 100) * RADIUS, p);
+        out[i] = p[0];
+        out[i + 1] = p[1];
+        out[i + 2] = p[2];
+      }
+      return out;
+    },
+    /** How much flesh is behind a spot, straight in, cm. */
+    thickness: (spot) => thicknessAt(spot.position, spot.normal),
+    /** The reverse: where in the flesh a point is → { dir, depth }; under 0 it is out of him. Holes count as flesh. */
+    where(point) {
+      const p = flesh.back(getUp([...point]));
+      const r = length(p);
+      return { dir: unit(p), depth: (1 - r / RADIUS) * 100 };
+    },
+    /** Every spot of the skin that a ray meets, the nearest first → [{ …at(dir), away, into }]; into: it goes into him there. */
+    rays(from, direction) {
+      const line = unit(direction);
+      const { tree, dirs, index } = probed();
+      return tree.ray(from, line).map(({ face, away, u, v, into }) => {
+        const [a, b, c] = [0, 1, 2].map((k) => dirs[index[face * 3 + k]]);
+        const first = unit([0, 1, 2].map((k) => a[k] * (1 - u - v) + b[k] * u + c[k] * v));
+        // Newton, from the triangle onto the skin itself.
+        let d = first;
+        let far = away;
+        let best = { d, far, miss: Infinity };
+        for (let step = 0; step < 10; step++) {
+          const miss = minus(skin(d, [0, 0, 0]), along(from, line, far));
+          const size = length(miss);
+          if (size < best.miss) best = { d, far, miss: size };
+          if (size < 1e-6) break;
+          const frame = frameAt(d);
+          const [e, n] = slopes(d, frame);
+          const [x, y, z] = solve([e, n, times(line, -1)], miss);
+          const k = Math.min(1, 0.05 / Math.hypot(x, y));
+          d = unit(along(along(d, frame.east, -x * k), frame.north, -y * k));
+          far -= z * k;
+        }
+        return { ...fill(best.d, 0, { position: [0, 0, 0] }), away: best.far, into };
+      }).sort((p, q) => p.away - q.away);
+    },
+    /** The first of them, or null. */
+    hit: (from, direction) => body.rays(from, direction)[0] ?? null,
+    /**
+     * The skin as triangles for a picture. edge: the longest side, cm; most: how many spots at most; thickness: false leaves that out (it is the slow part).
+     * → { position, normal, globe (three to a spot), stretch (two: the most, the least), thickness, wall, rim (one), index, count }
+     * globe: the spot's place on the ball: what sticks to the skin is found by it.
+     */
+    mesh({ edge = 0.3, most = 200000, thickness = true } = {}) {
+      const web = weave({ skin, caps, edge, most });
+      const count = web.dirs.length;
+      const numbers = measure(web);
+      const [wall, rim, thick] = [new Float32Array(count).fill(lined(0)), new Float32Array(count), new Float32Array(thickness ? count : 0)];
+      const p = [0, 0, 0];
+      for (let i = 0; i < count; i++) {
+        const d = web.dirs[i];
+        const near = caps.some((cap) => dot(d, cap.dir) > cap.cos);
+        if (near) {
+          skin(d, p);
+          wall[i] = lined(look.wall);
+          rim[i] = look.rim;
+        }
+        if (thickness) thick[i] = thicknessAt(web.points[i], Array.from(numbers.normal.subarray(i * 3, i * 3 + 3)));
+      }
+      return { ...numbers, thickness: thick, wall, rim, count };
+    },
+    /**
+     * Where each part is: its middle `position`, `out` (away from him), `up` (its own north, after its turn), `across`; `surface`: the spot of the skin over it;
+     * `sunk` cm under the skin; `seen`: 'outside' | 'on' | 'half' | 'under' | 'deep'. Everything else as in the recipe.
+     */
+    parts: [],
+    part: (id) => body.parts.find((part) => part.id === id) ?? null,
+    /** Along the part's own place: the skin `x` cm across and `y` cm up from it, on the resting ball. */
+    beside(id, x, y) {
+      const { dir, across, up } = holds.get(id);
+      return unit(along(along(dir, across, x / RADIUS), up, y / RADIUS));
+    },
+    /** { least: [x, y, z], most: [x, y, z] }, cm */
+    box: null,
+    /** Which caps the skin has: for a mesh of one's own, and for the checks. */
+    caps,
+  };
+
+  const holds = new Map();
+  for (const part of recipe.parts ?? []) {
+    const dir = dirOf(part.at);
+    const { east, north } = frameAt(dir, part.turn ?? 0);
+    holds.set(part.id, { dir, across: east, up: north });
+    const sunk = sunkOf(part, inside);
+    const position = under(dir, sunk, [0, 0, 0]);
+    const step = (side) => minus(under(unit(along(dir, side, 0.01)), Math.max(0, sunk), [0, 0, 0]), under(unit(along(dir, side, -0.01)), Math.max(0, sunk), [0, 0, 0]));
+    const [x, y] = [step(east), step(north)];
+    const out = length(cross(x, y)) > 1e-7 ? unit(cross(x, y)) : unit(minus(under(dir, 0, [0, 0, 0]), position));
+    const up = unit(along(y, out, -dot(y, out)));
+    body.parts.push({ depth: 0, turn: 0, grown: 1, ...part, dir, sunk, seen: seenOf(part, inside), position, out, up, across: cross(up, out), surface: under(dir, 0, [0, 0, 0]) });
+  }
+  const { points } = weave({ skin, caps, edge: ROUGH });
+  body.box = { least: [0, 1, 2].map((a) => Math.min(...points.map((p) => p[a]))), most: [0, 1, 2].map((a) => Math.max(...points.map((p) => p[a]))) };
+  return body;
+}
+
+/**
+ * What only the shape can tell: its volume, whether the skin goes through itself, whether two holes share skin, whether a hard part comes out where it
+ * should not → { volume, crossings, wrong: [words] }. For the checks, and for a shape that a player made before it is saved.
+ */
+export function prove(recipe, { edge = 0.35, ...how } = {}) {
+  const wrong = validate(recipe);
+  if (wrong.length) return { volume: 0, crossings: 0, wrong };
+  const body = createBody(recipe, how);
+  wrong.push(...overlapping(body.caps));
+  const mesh = body.mesh({ edge, thickness: false });
+  const points = Array.from({ length: mesh.count }, (_, i) => Array.from(mesh.position.subarray(i * 3, i * 3 + 3)));
+  const volume = volumeOf(points, mesh.index);
+  if (Math.abs(volume / VOLUME - 1) > 0.01) wrong.push(`volume ${(volume / VOLUME).toFixed(3)} of what it is`);
+  const pairs = crossings(points, mesh.index);
+  if (pairs.length) wrong.push(`the skin goes through itself, ${pairs.length} times at least, first at ${points[mesh.index[pairs[0][0] * 3]].map((v) => v.toFixed(1))}`);
+  const tree = createTree(points, mesh.index);
+  for (const part of body.parts) {
+    if (!['under', 'deep'].includes(part.seen) || !KINDS[part.kind].most || part.kind === 'hair') continue;
+    // Straight up from its middle, the skin is left as often as it is entered, and once more: it lies in him.
+    const ways = tree.ray(part.position, [0.0123, 1, 0.0077]).reduce((sum, { into }) => sum + (into ? -1 : 1), 0);
+    if (ways !== 1) wrong.push(`${part.id} is ${part.seen}, and not in him`);
+  }
+  return { volume, crossings: pairs.length, wrong };
+}
