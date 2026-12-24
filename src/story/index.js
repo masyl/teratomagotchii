@@ -15,8 +15,6 @@ import { createWindow } from './window.js';
 export function createStory(game) {
   const { link, clock } = game;
   const { play } = link.core ?? {};
-  /** The place he is on his way to because a story asked: it does not ask again before he is there. */
-  let going = null;
   let shown = null;
   const access = createAccess();
 
@@ -25,9 +23,8 @@ export function createStory(game) {
     game.say.flush();
     return link.core ? link.core.do(text, { by: '3d' }) : link.do(text);
   };
-  /** The id of the place the game asks for. */
-  const askedFor = () => (link.state.asked ? (game.scenes.list().find((id) => nameOf(id) === link.state.asked) ?? null) : null);
-  const pending = () => ((id) => (id === going ? null : id))(askedFor());
+  /** The id of the place the game asks for, or null. */
+  const pending = () => (link.state.asked ? (game.scenes.list().find((id) => nameOf(id) === link.state.asked) ?? null) : null);
 
   const story = {
     /** What a player does, in a pane too. */
@@ -40,25 +37,15 @@ export function createStory(game) {
     act: () => link.state.act,
     /** The id of the place he is asked to go to, or null. */
     pending,
-    /** Go there → whether there was a place to go to. */
+    /** Go there, which answers the game → whether there was a place to go to. */
     accept() {
       const id = pending();
-      if (!id) return false;
-      going = id;
-      prompt();
-      game.scenes.goTo(id).catch((err) => {
-        going = null;
-        prompt();
-        console.warn(`[ttg] story: going to "${id}" failed`, err);
-      });
-      return true;
+      if (id) game.scenes.goTo(id).catch((err) => console.warn(`[ttg] story: going to "${id}" failed`, err));
+      return id !== null;
     },
     decline: () => ask('Toma stays.'),
     /** Nothing of what was said stays on the screen: part of the scene's reset. */
-    clear() {
-      going = null;
-      view.clear();
-    },
+    clear: () => view.clear(),
     /** Once a frame, after everything that can happen in it. */
     update(dt) {
       prompt();
@@ -87,7 +74,6 @@ export function createStory(game) {
   let told = phaseOf(link.state);
   link.on(() => {
     const { state } = link;
-    if (!state.asked) going = null;
     // Taken away: nothing of it stays on the screen.
     if (had && !state.story) view.clear();
     had = state.story !== null;
@@ -100,8 +86,6 @@ export function createStory(game) {
   });
   game.events.on('lang', review);
   game.events.on('story:say', view.said);
-  // On the way he went elsewhere: it asks again.
-  game.events.on('scene', ({ id }) => id !== going && (going = null));
   prompt();
   review();
   return story;
@@ -122,11 +106,7 @@ export function createStory(game) {
       /** A story in the place of the one there was; '' takes it away. What was played stays. */
       load(text) {
         game.say.flush();
-        const before = going;
-        going = null; // where the story before it wanted him
-        const answer = { refused: [], ...(text.trim() ? play.open(text) : play.close()) };
-        if (!answer.ok) going = before;
-        return answer;
+        return { refused: [], ...(text.trim() ? play.open(text) : play.close()) };
       },
       forget: (text, options) => change('forget', () => engine.forget(text, options)),
       move: (name, place) => change('move', () => engine.move(name, place)),

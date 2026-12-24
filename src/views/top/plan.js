@@ -71,7 +71,7 @@ export const tilesOf = (place) => {
   return Array.from({ length: wide * high }, (_, i) => [x + (i % wide), y + Math.floor(i / wide)]);
 };
 
-const keyOf = (x, y) => `${x},${y}`;
+export const keyOf = (x, y) => `${x},${y}`;
 const isIn = ([x, y, wide, high], [tx, ty]) => tx >= x && ty >= y && tx < x + wide && ty < y + high;
 const blocked = new Set();
 for (let y = 0; y < ROWS; y++) {

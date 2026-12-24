@@ -179,7 +179,7 @@ for (const [lang, size, phone] of [['en', [1280, 800], false], ['fr', [390, 844]
       const story = { en: 'The story: Make him presentable (0 of 3)', fr: 'L’histoire : Le rendre présentable (0 sur 3)' }[lang];
       const held = { en: 'The sponge, in your right hand', fr: "L'éponge, dans ta main droite" }[lang];
       const place = { en: 'On the desk', fr: 'Sur le bureau' }[lang];
-      assert.deepEqual(headings, [words.title, words.log, words.lines, story, words.do, held, 'Gotchii', place, words.self, words.look, words.now]);
+      assert.deepEqual(headings, [words.title, words.log, words.lines, story, words.do, held, 'Gotchii', place, words.go, words.self, words.look, words.now]);
       const at = (test) => all.findIndex(test);
       const log = at(({ role }) => role === 'log');
       assert.deepEqual([all[log].name, all[log].live], [words.log, 'polite']);
@@ -242,14 +242,6 @@ for (const [lang, size, phone] of [['en', [1280, 800], false], ['fr', [390, 844]
   const h = await launch({ view: 'told', query: 'fast=1&fresh=1' });
   try {
     await check('a story asks him to come: to go or to stay, side by side, before all the rest', async () => {
-      // Until the world has a way to the bed, the page gets one.
-      await h.page.route('**/world/room.story*', async (route) => {
-        const response = await route.fetch();
-        const body = await response.text();
-        const going = 'Paths { Going To Bed is an Action, has Text "Go to the bed" when { Toma goes to the Bed. Toma is not at the Bed. } then { Toma is at the Bed. } }';
-        const isThere = /goes to the Bed/.test(body);
-        await route.fulfill({ response, body: isThere ? body : `${body.replace('export default', 'const text =').replace(/\n\/\/# source[^]*$/, '')}\n;export default text + ${JSON.stringify(`\n${going}`)};` });
-      });
       await h.page.goto(h.page.url().replace(/\?.*/, '?view=told&fast=1&fresh=1&paused=1&story=bedtime'));
       await h.ready();
       const until = async (sentence) => {
@@ -267,6 +259,12 @@ for (const [lang, size, phone] of [['en', [1280, 800], false], ['fr', [390, 844]
       assert.equal(await h.ttg((ttg) => ttg.link.state.here), 'Bed');
       assert.deepEqual(await asked(), []);
       await agrees(h, 'told');
+      // And from there anywhere: the page says where he is, and what is there.
+      assert.match(await text(h), /You go to the bed, Gotchii with you\.[\s\S]*On the bed: Gotchii\./);
+      await until('Toma goes to Window.');
+      assert.match(await h.page.locator('.side').textContent(), /On the windowsill/);
+      await agrees(h, 'told');
+      await h.shot('told-window');
     });
   } finally {
     await h.close();

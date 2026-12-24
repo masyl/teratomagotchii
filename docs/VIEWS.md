@@ -160,7 +160,7 @@ visible(state)                        → the least that shown() holds (13.3), s
 | --- | --- |
 | any Action of the world or of the story | `Toma takes the Brush.` `Toma puts the Brush on the Desk.` `Toma dips the Sponge in the Basin.` `Toma washes Gotchii.` `Toma pokes the Lamp.` `Toma looks at the Brush.` `Toma looks around.` |
 | `Toma says <Line>.` | says a line that is on offer |
-| `Toma goes to the <Place>.` | goes there (an Action of the world, part 10); it also answers `asked` |
+| `Toma goes to the <Place>.` | goes there (an Action of the world, part 10), Gotchii and what the hands hold with him; it also answers `asked`, and to go elsewhere answers it too. The telling is the Action's, then what is there (`kind: 'place'`) |
 | `Toma stays.` | declines `asked` |
 | `Toma waits.` | time goes to the next period (part 5.1); refused while a story is on the stage or resolved |
 | `Toma ends the Act.` | as `endAct()` today; only in the epilogue |
@@ -177,7 +177,7 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | `'lang', 'fr'` | the game's language; names and tellings follow | the page menu |
 | `'open', 'visitor'` or a story text | lays a story over the world, in the place of the one there was; refused, that one stays. | the page menu, `story=` in the address, the terminal, the test panel |
 | `'close'` | takes the story away | the page menu, the test panel |
-| `'reset', 'scene'` | empties the Session, opens the act anew, the Clock to the device's time, or to the hour that the story itself says; the story stays | the page menu ("Start over") |
+| `'reset', 'scene'` | empties the Session, opens the act anew, the Clock to the device's time, or to the hour that the story itself says; the story stays, and Toma is back where it begins. Without a story he stays where he is | the page menu ("Start over") |
 | `'reset', 'gotchii'` | as today: his five numbers at 0, right side out, awake | the 3D's Reset menu |
 | `'pulse', seconds` | lets time run (5.1); refused while a story is loaded | the host of the core alone |
 | `'tell', text` | `engine.tell`: for an agent, the test panel and the checks. With no story loaded, plain facts are said as a rule says them and go to the Session | the door |
@@ -191,7 +191,7 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | What | `Saved = { format: 2, story, session, rules, act, marks, ahead }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it. |
 | Where | The document that holds the core writes it: record `game` of the database `ttg` (`src/core/store.js`, which has no three.js; `store.peek(key, version)` reads it before the core is made), after every turn that was not refused and when the page is hidden. With the terminal holding the core: the file `.ttg/save.json` at the root of the repository (ignored by git), or the one of `--save`; `--fresh` starts without it. The terminal without `--serve` saves nothing, as today. |
 | Time, hands | Facts of the Session, so they are in it. |
-| Old saves | The records `gotchii`, `objects`, `scene`, `clock`, `radio` stay for what the 3D still owns. Of the record `story`, the first boot without a record `game` takes the story text and what was played; an act that was under way begins anew. The same boot takes from the 3D's records how he is (`gotchii`), the time (`clock`) and whether the radio is on (`radio`), and from the old settings `lamp` and `bulb`, which then go. Without them, a game that begins with the 3D among its views begins with the numbers of its new Gotchii, all at 0. |
+| Old saves | The records `gotchii`, `objects`, `clock`, `radio` stay for what the 3D still owns. Of the record `story`, the first boot without a record `game` takes the story text and what was played; an act that was under way begins anew. The same boot takes from the 3D's records how he is (`gotchii`), where they are (`scene`, which nothing writes any more), the time (`clock`) and whether the radio is on (`radio`), and from the old settings `lamp` and `bulb`, which then go. Without them, a game that begins with the 3D among its views begins with the numbers of its new Gotchii, all at 0. |
 | "Is there a story" | A layer of the world is not a story: `state.act` and the 3D's story window look at the story layers only. |
 
 ## 5. Time, hands, gestures, place
@@ -291,8 +291,8 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Clock has Hour`, `has Period`, the date | `core/clock.js` | record `clock` | the core (5.1) | C3 | bindings; the record `clock`; `hold` |
 | `Gotchii has Pace` | `bindings.js` | story text | nobody (5.1) | C3 | `setPace`, `repace` |
 | `Act ends`, `Day ends`; the act | `story/index.js`, the engine | record `story` | the core | C2 | `endAct`, `nextPeriod`, `holdTime` of `story/index.js` |
-| `Toma is at <Place>`, `<Place> is a Place`, `Toma is asked to` | `scenes`; `story/index.js` (`pending`) | record `scene` | text (`Going`) and the core (`asked`) | the five Places and `asked`: C2; who is where: W1 (a report until then) | bindings; `pending`, `accept`, `decline`; the record `scene` |
-| `Gotchii is on <Place>` | `gotchii` (he comes along) | record `gotchii` | text (`Following`) | W1 | |
+| `Toma is at <Place>`, `<Place> is a Place`, `Toma is asked to` | `scenes`; `story/index.js` (`pending`) | record `scene` | text (`Going`) and the core (`asked`) | the five Places and `asked`: C2; who is where: W1 (done) | bindings; `pending`, `accept`, `decline`; the record `scene`; the report |
+| `Gotchii is on <Place>` | text (`Following`); where on it he sits: `gotchii` | record `gotchii` (`at`, `spot`) | the same | W1 (done) | the report |
 | `Nightstand Lamp is Lit` | `room.lights` | setting `nightstand` | text | W2 | the setting |
 | `Gotchii is Tucked In`; the blanket, pillow, bottle, rabbit, music box, flashlight | `objects`, `gotchii/comfort.js` | record `objects` | text (`bed.story`) | W2 | binding `Gotchii is Tucked In`; their reports |
 | `Toma holds <thing>`, `grabs`, `releases`, `lands`, `<thing> is <Flag>` of every other object | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
@@ -408,7 +408,7 @@ The 3D's `lang` and `vision` buttons stay in its bar and call `page.set`. The ga
 | Pointer and keys | A pointer acts on the pane under it. Keys go to the pane that has the focus: a press or a tap in it gives it, a frame of 2 px shows it, `Shift+O` goes to the next pane. The page itself binds no other key. Only that pane is `audible`. |
 | The link | `link=1` in the address: remote, to `ws://<this host>/link` (part 9). In a pane: parent. Else local, with `createCore` and `src/game/texts.js`. |
 | Save, update, reset | The host of the core saves (4.6). The one updater is the host's, in the top page: it saves, then reloads. The 3D shows the notice in its HUD (`notices`), else the host does. "Start over" is the page's; the 3D's resets stay in its bar: Scene is `control('reset', 'scene')` and then what it does today to what the 3D owns, Gotchii is `control('reset', 'gotchii')`. |
-| `story=<name>` | `control('open', name)` when the saved game has no story. `fresh=1` starts without the record `game`. `lamp=`, `bulb=`, `radio=` and `clock=` are said to the game when it is made; they are the game's from then on (the 3D alone forgets `clock=` at the next visit). |
+| `story=<name>` | `control('open', name)` when the saved game has no story. `fresh=1` starts without the record `game`. `lamp=`, `bulb=`, `radio=`, `clock=` and `scene=` are said to the game when it is made (`scene=bed` as `Toma goes to Bed.`; a place that is not there gives a warning; with `link=1` it is the terminal's game, and none of them is said); they are the game's from then on (the 3D alone forgets `clock=` at the next visit). |
 | For the checks | `window.__ttg = { link, page, ids, views: [view, …], panes: [contentWindow, …], ready }`: `ids` of the views in order, `ready` once they are mounted. In the 3D, `window.__game` as today, with `game.link` and `game.page`. |
 | The 3D's record | `three`, version 1: `{ Hunger, Dirt, Tangle, Fatigue, Wetness, inside, lead, said }`: what the 3D and the game last agreed on. At the next start, what differs from it was changed by another view, and shows. It goes with C5. |
 | `src/main.js` | Its body is `export async function start({ canvas, link, page, settings, store, isNew, updater, updates })`, with those of the host; the HUD package finds `#hud` by its id. It still imports three.js at its top; only `src/views/three/index.js` imports it. |
@@ -452,7 +452,7 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 | | Things | Actions and rules |
 | --- | --- | --- |
 | Everywhere | Toma, Left Hand, Right Hand, Clock, Gotchii, Bulb | take, put down (one Action per place), look, look around, wait, end the act, give up, stay, the lines; ageing at `Period ends` |
-| Travelling | `Desk`, `Bed`, `Window`, `Mirror`, `Floor` | `Going`: `when { Toma goes to the Bed. Bed is a Place. }` `then { Toma is at the Bed. }`, one per place; what the hands hold comes along; `Following` puts Gotchii on the place Toma is at. A story that says `Toma is at the Bed.` still only asks (`state.asked`). |
+| Travelling | `Desk`, `Bed`, `Window`, `Mirror`, `Floor` | `Going To The Bed`: `when { Toma goes to the Bed. Toma is not at the Bed. }` `then { Toma is at the Bed. }`, one per place, so a story can shut one way (`Going To The Floor is Off.`) and say why (its `Refusal`); what the hands hold comes along; `Following To The Bed` puts Gotchii on the place Toma is at, whatever brought him. `Putting Down On The Bed`, one per place. What lies at another place is out of reach for every Action (`Out Of Reach has Refusal`), so `state.actions` never has it; a place itself can be looked at from anywhere. A story that says `Toma is at the Bed.` still only asks (`state.asked`). |
 | Desk | sponge, towel, brush, spoon, basin, bowl, lamp, radio | as built, plus: his rest inside out (`Fatigue` falls at `Period ends` while he is so, more than the 0.5 of the turn), brushing damp hair, `Jar` and one candy as a feed |
 | Bed | blanket, pillow, hot-water bottle, plush rabbit, music box, flashlight, nightstand lamp | `Covering` (`Blanket is on Gotchii`), `Tucking The Left End`, `Tucking The Right End` (a free hand each) → `Gotchii is Tucked In`; taking the blanket undoes it; pillow under him; bottle beside him (`Gotchii is Warm`); rabbit beside him; `Winding` the music box (it plays for 3 Actions, `Fatigue` falls); flashlight and nightstand lamp on and off. `bedtime.story` plays to its end. |
 | Radio | `Radio has Station "jazz"` | `Tuning`: the next of the five stations |
@@ -477,7 +477,7 @@ report are true everywhere, and no other view can change them. Each one is a lat
 | Made in code | `room.js`, `sprites.js`, `gotchii.js`, `font.js`: rows of characters, one per palette entry. The whole picture is one array of palette numbers (`screen.js`) that becomes colours at the end, so skin, vision and light change only that last step; `sprite()` of `shared/pixels.js`, which makes a canvas per sprite, is not used. `plan.js`: mark → tile. No file of art. |
 | Toma | 16 × 24, seen from above and behind: hair, shoulders, never his face (part 15, question 2). Four ways, two frames a step, slow. What his right hand holds is drawn over his head, what the left holds at his side; both are named in a strip under the picture. |
 | Gotchii | 24 × 18 (at 16 × 16 his four numbers could not be told apart) on his place's mark, two frames, and what the facts say of him: specks (dirt), drool (hunger), knots (tangle), heavy lids (fatigue), drops (wet), a smooth ball (inside out), z (asleep), a blanket (tucked in). |
-| Walking is going | Each place has standing tiles before its furniture. Stopping on one of another place says `Toma goes to the <Place>.`, when `state.actions` has it; refused, he stays there and the box says why. While the game knows of no way there (before W1), nothing is said and he only walks. The floor between belongs to no place: he is still where he was. |
+| Walking is going | Each place has standing tiles before its furniture. Stopping on one of another place says `Toma goes to the <Place>.`, when `state.actions` has it; refused, he stays there and the box says why. With a way held down he goes by without stopping. The floor between belongs to no place: he is still where he was. |
 | Acting | He faces a tile. **A**: on a thing with one entry in `actionsOn(state, thing)`, that; with several, a list in the box (the one that uses what he holds first). Whatever is named can be looked at, so A nearly always opens a list, looking last. On nothing: `Toma looks around.` **B**: puts down what he took last (`Toma puts … on the <here>.`), walking back to the place first; closes a list. **Menu**: his lines, the story and its beats, wait, end the act, give up, the page menu. |
 | The box | Three lines at the bottom of the picture, at its top when Toma stands low; a list is as high as it needs, up to two fifths of the picture. In the game's pixels. A turn's `telling` comes letter by letter with `speak()`, A goes on, nothing goes by itself. A list is chosen with up, down and A. The same text is in a `role="log"` beside the canvas, and every entry of a list is a real button there: a screen reader and a keyboard alone play all of it. |
 | Animation | From the turn: the action's name chooses it (a scrub, a spoon, a click of the lamp), 0.4 s, skipped when `page.fast`. Numbers are bands, not bars. |
@@ -539,7 +539,7 @@ Step = { press: 'KeyZ' } | { down: 'ArrowLeft' } | { up: 'ArrowLeft' } | { click
 ```
 
 `scripts/lib/drive.mjs`: `drive(h, id, playthrough, { from, to, others, touch })` (`h` from `launch({ view: 'top' })`, which waits for `__ttg.ready`; `from`, `to`: a part of the
-steps; `others`: views of the page that must show the same; `touch`: with fingers) and `agrees(h, id)` (`shown()` against `visible(state)`). For each sentence it asks `window.__ttg.views[i].plan(sentence)`, sends each step as a real key,
+steps; `others`: views of the page that must show the same; `touch`: with fingers) and `agrees(h, id)` (`shown()` against `visible(state)`), and `act(h, id, sentence, { touch })`, one sentence whatever the game is at. For each sentence it asks `window.__ttg.views[i].plan(sentence)`, sends each step as a real key,
 click or finger through Playwright (`advance` is the 3D's `game.time.advance`), awaits `settled()`, and compares `link.state.facts`, `act` and `time`
 with the reference. A view that cannot plan a sentence fails. All run with `fast=1`.
 
@@ -550,10 +550,10 @@ with the reference. A view that cannot plan a sentence fails. All run with `fast
 | `check-views-save.mjs` | a third of `VISITOR` in each of `3d`, `told`, `top`, `lcd` in turn, a reload between: the facts hold across | yes |
 | `check-views-split.mjs` | `view=3d,told`; the page menu from the 3D's bar, and the keys given back to the hands; then every pair: driven through one, both `shown()` agree with the state after every step; upright, they are stacked | yes |
 | `check-views-live.mjs` | `tell.mjs visitor --serve` and a page with `link=1`: a step typed, a step in the page, in turn; the terminal's lines and the page's facts agree | yes |
-| `check-story-told.mjs` | the terminal alone, one hand: every assertion as it was before the two hands; it takes the world from `scripts/lib/texts.mjs` (`alone`) | no |
+| `check-story-told.mjs` | the terminal alone, one hand; it takes the world from `scripts/lib/texts.mjs` (`alone`) | no |
 
 The three cross-view checks go through `src/views/index.js`: a view joins them by being there. One that is still a stub is left out.
-What the 3D does not show yet (`NOT_YET` in `drive.mjs`: the hands and what lies where, until C5) is left out of `agrees()` for it; its `plan()` has what is the game's already, so a
+What the 3D does not show yet (`NOT_YET` in `drive.mjs`: the hands and what lies where, but for Toma and Gotchii, until C5) is left out of `agrees()` for it; its `plan()` has what is the game's already, so a
 split with it is driven through the other view until C4 and C5 bring the rest.
 
 ### 13.3 `shown()`
@@ -607,7 +607,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | | L3 | the place slider, the radio wheel, the bed, `BEDTIME` driven | the same | W1, W2, W3 | the same |
 | `live` | V1 | `tell.mjs --serve`, the remote link, the save in a file | `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `src/host/links/remote.js`, `.gitignore` (`.ttg/`), `scripts/check-views-live.mjs` | C1 | `check-views-live`, `check-story-told` |
 | `told` | V2 | the told view whole: beats, groups, a screen reader gone through | `src/views/told/**`, `scripts/check-view-told.mjs` | C1 | `check-view-told` |
-| `places` | W1 | `Going`, `Following`, `asked` answered by a sentence, the 3D's cut driven by the fact | `world/room.story`, `src/views/three/places.js`, `src/scene/index.js`, `src/objects/travel.js`, `scripts/check-places.mjs`, `check-scene.mjs`, `check-carry.mjs`; and, their lines about places alone: `src/story/index.js`, `window.js`, `src/gotchii/index.js` (the `scene` listener) | C2 | those, `check-core`, `check-view-3d` |
+| `places` | W1 (done 2026-12-24) | `Going`, `Following`, `asked` answered by a sentence, the 3D's cut driven by the fact | `world/room.story`, `src/views/three/places.js`, `src/scene/index.js`, `src/objects/travel.js`, `scripts/check-places.mjs`, `check-scene.mjs`, `check-carry.mjs`; and, their lines about places alone: `src/story/index.js`, `window.js`, `src/gotchii/index.js` (the `scene` listener) | C2 | those, `check-core`, `check-view-3d` |
 | `radio` | W3 | the stations in text; the jar; rest inside out; damp hair | `world/radio.story`, `world/desk.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `src/closeups/defs/` (the radio's), `src/objects/jar.js`, `scripts/check-radio.mjs`, `check-jar.mjs` | C2 (the jar and the rest: C4) | those, `check-core` |
 | `bed` | W2 | `bed.story`; `bedtime.story` to its end in text and in the 3D | `world/bed.story`, `src/views/three/bed.js`, `src/objects/bed.js`, `tuck.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js`, `src/gotchii/comfort.js`, `src/story/stories/bedtime.story`, `scripts/check-bed.mjs`, `check-nightlamp.mjs`, `BEDTIME` in `playthrough.mjs`; and, one row each: `src/room/index.js` (the nightstand lamp), `src/views/three/say.js` and `src/game/legacy.js` (`Tucked In`), `src/host/stories.js` (`bedtime` out of `COMING`: the menu lets it be begun), and its line in the menu check of `check-view-told.mjs` | C5; W1 to get there in views 1, 3, 4 | those, `check-core`, `check-view-3d` |
 
@@ -786,5 +786,29 @@ Decided:
 - **A key that is held down** does a thing once.
 
 ### places
+
+**W1, 2026-12-24: from place to place.** Toma goes to the desk, the bed, the window, the mirror and the rug by one sentence, `Toma goes to the <Place>.`, in every view. `world/room.story` has the ways, `Following`
+and the putting down of each place; `src/story/play.js` what is in reach. In the 3D, `scenes.goTo` says the sentence, and `src/views/three/places.js` cuts when `state.here` is another place, whoever asked. The record `scene`,
+the reports `Toma is at` and `Gotchii is on`, and `roams` are gone. `src/objects/travel.js`, `src/story/window.js` and Gotchii's `scene` listener needed no change: they follow the cut.
+
+Corrected in this document: `Going` and putting down are one Action per place, and ask for `is not at` instead of `is a Place` (10.2: only then can one way be shut, and the place he is at is no choice);
+reach (10.2); starting over (4.5); `scene=` (8).
+
+Decided:
+
+- **What lies at another place is out of reach**, and the refusal says so (`You cannot get to the towel from here.`). It is one text of the world, `Out Of Reach`, not a condition in each Action, so what a track adds has it too.
+- **A thing in the hand lies nowhere**: taken, it leaves the place it was at.
+- **What he is told of a place he comes to** is what looking around tells: its description and what lies there.
+- **What things lie on has its own name** where the place's does not do: `Window Middle has Text "the windowsill"`, `Mirror Middle has Text "the trunk"` (`surfaceOf(state, place)` in `read.js`).
+- **Starting a story over goes back to where it begins**; without a story, "Start over" is of the place where they are.
+- **A view may be ahead of the picture**: the fact is so at once, the 3D fades for 0.4 s and in again. A second going during the fade replaces the first cut.
+- **In the 3D a refused way is said as Toma's words** (the caption of his window), since that view has no other place for a refusal.
+
+Touched beside the files that part 14.3 gives it: `src/story/play.js`, `teller.js`, `src/game/core.js`, `legacy.js`, `read.js`, `src/host/index.js`, `src/main.js`, `src/core/settings.js` (a comment), `src/views/three/say.js`, `follow.js`, `index.js`;
+`src/views/shared/told.js`, `status.js`, `src/views/told/list.js` (`surfaceOf`); `src/views/top/index.js` and `plan.js` (with a way held he goes by; `plan` goes round the other places' tiles and presses nothing after a going; a list opened
+twice the same had dead buttons); `scripts/lib/drive.mjs`, `playthrough.mjs` (`PLACES`), and the checks `core`, `store`, `story-told`, `view-told`, `view-top`, `integration`.
+
+For T2: the names of the actions are `Putting Down On The Bed` and so on, and `MOVES` and the sounds know `Putting Down` alone, so nothing is seen or heard of the others yet. For L3 the same, and the slider of the places is still shut
+(the dial and Do go everywhere). For W2: `BEDTIME` is told as far as the bed, and `bedtime` is still in `COMING`. For C5: what the hands carry goes along in the 3D by `travel.js` and in the text by the fact, each for itself.
 ### bed
 ### radio

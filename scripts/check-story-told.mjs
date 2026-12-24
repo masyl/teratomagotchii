@@ -256,11 +256,12 @@ await check('every choice of lines, and every order of the beats', () => {
   assert.equal(play.engine.save().session, before.session, 'back where it began');
 });
 
-await check('giving up, and what a story asks for that is not here', () => {
+await check('giving up, and going where a story asks', () => {
   const { type } = game({ story: stories.bedtime });
   type('1');
-  assert.match(type('turn off the lamp'), /Done: Put the lamp out\. 1 of 3\.\nToma: “Dark enough.*\n\(The story asked for something that cannot be here: there is no place called `Bed`/);
+  assert.match(type('turn off the lamp'), /Done: Put the lamp out\. 1 of 3\.\nToma: “Dark enough.*\nThe story asks you to come here: the bed\. You can go, or stay\./);
   assert.match(type('beats'), /To do: Take him to the bed/);
+  assert.match(type('go to the bed'), /^You go to the bed, Gotchii with you\.\nToma's bed, .*\nOn the bed: Gotchii\.\nYour hand is free\.\nDone: Take him to the bed\. 2 of 3\.\nToma: “The blanket/s);
   assert.match(type('give up'), /You leave the story there/);
   assert.equal(type('give up'), 'No story is under way.');
   const other = game({ story: stories.example });
@@ -268,6 +269,24 @@ await check('giving up, and what a story asks for that is not here', () => {
   assert.match(other.type('1'), /Sleep it off/);
   assert.match(other.type('look at gotchii'), /inside out/);
   assert.match(other.type('stroke gotchii'), /You're so warm/);
+});
+
+await check('from place to place: what is typed, what is held, what is out of reach', () => {
+  const { type, play } = game();
+  assert.match(type('go'), /1\. Go to the bed\n2\. Go to the window\n3\. Go to the mirror\n4\. Go to the rug$/);
+  assert.match(type('take the brush'), /You take/);
+  assert.match(type('walk to the window'), /^You go to the window, .*\nOn the windowsill: Gotchii\.\nYou hold the brush\.$/s);
+  assert.equal(type('go to the windowsill'), 'You are there already.');
+  assert.equal(type('put the brush on the desk'), 'You cannot get to the desk from here.');
+  assert.equal(type('put the brush'), 'You put the brush on the windowsill.');
+  assert.equal(type('put the brush'), 'You do not hold the brush.');
+  assert.match(type('look'), /On the windowsill: Gotchii, the brush\./);
+  assert.match(type('go to the desk'), /On the desk: Gotchii, the sponge, the towel, the spoon,/);
+  for (const typed of ['take brush', 'look at the brush']) assert.equal(type(typed), 'You cannot get to the brush from here.', typed);
+  assert.match(type('take'), /1\. Take the sponge\n2\. Take the towel\n3\. Take the spoon$/, 'what is here');
+  const french = game({ lang: 'fr' });
+  for (const typed of ['aller au lit', 'va à la fenêtre', 'aller sur le tapis', 'va au miroir', 'aller au bureau']) assert.match(french.type(typed), /^Tu vas .*Ta main est libre\.$/s, typed);
+  assert.deepEqual([play.place(), french.play.place()], ['Desk', 'Desk']);
 });
 
 await check('what the browser refuses is refused here, and the names of the world stay its own', () => {

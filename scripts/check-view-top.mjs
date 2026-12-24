@@ -202,6 +202,13 @@ const colours = (h) =>
       await settled(h);
       assert.match((await now(h)).box.join(' '), /Toma's bed/);
       assert.equal(standsAt((await now(h)).tile), 'Bed');
+      assert.equal(await h.ttg((ttg) => ttg.link.state.here), 'Bed', 'where he stands is where he is');
+      await hush(h);
+      // Back before the desk, by its floor.
+      await h.page.mouse.click(...(await at(8 * 16 + 8, 6 * 16 + 8)));
+      await settled(h);
+      assert.equal(await h.ttg((ttg) => ttg.link.state.here), 'Desk');
+      await agrees(h, 'top');
       await hush(h);
     });
 
@@ -360,20 +367,37 @@ const colours = (h) =>
       await settled(h);
       await agrees(h, 'top');
     });
-    await check('standing before another place says that he goes there, once, when the game knows how', async () => {
+    await check('with a way held he goes by a place; where he stops, he is', async () => {
       await hush(h);
-      const heard = await h.ttg(async (ttg) => {
+      await h.ttg(async (ttg) => {
+        await ttg.link.do('Toma goes to the Window.', { by: 'told' });
+        await ttg.views[0].settled();
         window.__heard = [];
         ttg.link.on(({ sentence, by }) => window.__heard.push(`${by} ${sentence}`));
-        const { ok, why } = await ttg.link.control('open', 'Way { Going Over is an Action, has Text "Go to the bed" when { Toma goes to the Bed. } then { Toma feels Sleepy. } }');
-        return [ok, why];
       });
-      assert.deepEqual(heard, [true, null]);
       await hush(h);
+      // Along the desk to its end, on without a stop, and up to the mirror.
+      await press(h, 'ArrowDown');
+      assert.deepEqual((await now(h)).tile, [2, 6]);
+      await h.page.keyboard.down('ArrowRight');
+      await h.page.waitForFunction(() => window.__ttg.views[0].now().tile[0] >= 15);
+      await h.page.keyboard.up('ArrowRight');
+      await settled(h);
+      assert.deepEqual((await h.page.evaluate(() => window.__heard)).filter((each) => /goes to/.test(each)), ['top Toma goes to Mirror.']);
+      await hush(h);
+      await h.ttg(async (ttg) => (await ttg.link.do('Toma goes to the Desk.', { by: 'told' }), await ttg.views[0].settled()));
+      await hush(h);
+    });
+    await check('standing before another place says that he goes there, once', async () => {
+      await hush(h);
+      await h.page.evaluate(() => void (window.__heard = []));
       for (let i = 0; i < 2; i++) await press(h, 'ArrowDown');
       for (let i = 0; i < 6; i++) await press(h, 'ArrowLeft');
       await settled(h);
       assert.deepEqual((await h.page.evaluate(() => window.__heard)).filter((each) => /goes to/.test(each)), ['top Toma goes to Bed.']);
+      assert.equal(await h.ttg((ttg) => ttg.link.state.here), 'Bed');
+      await agrees(h, 'top');
+      await h.shot('top-bed');
     });
   } finally {
     await h.close();
@@ -412,6 +436,11 @@ const colours = (h) =>
       await tap('[data-pad="a"]');
       const { tile, open, entries } = await now(h);
       assert.deepEqual([tile, open, entries.at(-1)], [[9, 6], 'list', 'Toma looks at Gotchii.']);
+      // The same list closed and opened again is as good as new.
+      await tap('[data-pad="b"]');
+      await tap('[data-pad="a"]');
+      await tap('[data-do="Toma looks at Gotchii."]');
+      assert.equal((await now(h)).open, 'tell');
     });
   } catch (err) {
     await h.shot('top-phone-failed');

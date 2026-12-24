@@ -1127,7 +1127,7 @@ export function createGotchii(game) {
       // Never moved: his place may be another one on another screen.
       const { x, z } = held() || it.slot ? object.position : it.spot;
       const spot = held() || it.slot || moved ? [x, z] : null;
-      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }), ...(hair.hairdo.save() && { hair: hair.hairdo.save() }), ...(hair.save().length && { locks: hair.save() }) };
+      return { care: { ...care }, wet, flipped, asleep: gotchii.asleep, at: scenes.current.id, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }), ...(hair.hairdo.save() && { hair: hair.hairdo.save() }), ...(hair.save().length && { locks: hair.save() }) };
     },
     load(data) {
       const states = Object.fromEntries(STATES.map((name) => [name, data.care[name]]));
@@ -1139,7 +1139,8 @@ export function createGotchii(game) {
       comfort.setHeat(Number.isFinite(data.heat) ? clamp(data.heat) : 0);
       flipped = !!data.flipped;
       settled = data.asleep ? CARE.insideOut.settle : 0;
-      if (!data.spot) return spawn();
+      // Another view took him to another place meanwhile.
+      if (!data.spot || (data.at ?? scenes.current.id) !== scenes.current.id) return spawn();
       sit(alone({ x: data.spot[0], z: data.spot[1] }));
       moved = true;
       // What he sits on is loaded after him; when it is not there, he steps off it in the next frame.

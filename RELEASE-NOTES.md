@@ -2,6 +2,18 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · From place to place
+
+- Toma can go to the desk, the bed, the window, the mirror and the rug in every view now, and Gotchii always comes along. It is the same game: go to the bed in the text, and the room beside it goes dark and lights up again at the bed.
+- In the text, press "Go to the bed". From above, walk there: where Toma stops, he is; walking past a place with a key held down does not count. On the device, turn the dial to the place and press Do. In the room, nothing looks new: the button of the places and the key G.
+- What Toma holds comes along, and can be put down at the other place: the brush on the bed, on the windowsill, on the trunk by the mirror, on the rug. It stays there until it is fetched. What lies at another place cannot be reached, and the game says so.
+- When a story asks Toma to come somewhere, going there in any view answers it. The bedtime story can be followed in the text as far as the bed. A story can also close a way, and say why.
+- Starting a story over brings Toma and Gotchii back to where it begins.
+- The place you were at is kept from before.
+- From above, a list that was closed and opened again at once did not take a press of the finger or the mouse. It does now.
+
+Known rough edges: apart from the room in 3D, there is nothing to use yet at the bed, the window, the mirror and the rug: you can look, stroke Gotchii, use what you brought, and put it down. So the bedtime story still ends in the room only. What the hands hold is still not shared with the room: a brush carried to the bed in the text is not seen there in 3D. From above, putting something down away from the desk has no movement and no sound of its own. The slider of the places on the device is still closed; the dial goes everywhere. From above, walking along the desk one step at a time makes Toma stop at the desk. Nobody has heard the sounds. Checked in a desktop Chrome at desktop and phone sizes, with keys, the mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · One game
 
 - The room in 3D is now a view of the same game as the others. Put the lamp out in the room, and it is out in the text, from above and on the device; turn the radio on in the text, and it plays in the room. How Gotchii is, the time, the story and what Toma says are one as well.

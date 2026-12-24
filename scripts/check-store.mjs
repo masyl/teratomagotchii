@@ -70,7 +70,7 @@ const start = await desk();
 try {
   await check('starting stores the game state only, no setting', async () => {
     await g((game) => game.store.save().then(() => null));
-    assert.deepEqual(Object.keys(await records()).sort(), ['clock', 'game', 'gotchii', 'objects', 'pane', 'plant', 'radio', 'scene', 'three', 'tufts']);
+    assert.deepEqual(Object.keys(await records()).sort(), ['clock', 'game', 'gotchii', 'objects', 'pane', 'plant', 'radio', 'three', 'tufts']);
     assert.equal(await g(() => localStorage.getItem('ttg:settings')), null);
   });
 
@@ -238,6 +238,46 @@ try {
     // Of the act itself nothing is taken over (docs/VIEWS.md part 4.6).
     assert.deepEqual(await g((game) => [game.story.act().phase, game.link.state.lines.map(({ name }) => name)]), ['open', ['Good Night']]);
     assert.deepEqual(await g((game) => [game.clock.now().getHours(), game.clock.now().getMinutes(), game.link.state.time.hour, game.link.state.time.minute]), [22, 30, 22, 30]);
+  });
+
+  // Where he was: a record of the 3D's own (`scene`) before release W1, and in what the 3D had said to the game.
+  const isAt = async (id, place) => {
+    const [heading, him, facts, errors] = await g((game) => [[game.scenes.heading, game.scenes.current.id], (({ x, z }, [left, , front]) => Math.round(Math.hypot(x - left, z - front)))(game.interactables.get('gotchii').object3D.position, game.scenes.current.spawns.gotchii), game.link.state.facts.filter((fact) => /^(Toma is|Gotchii is on)/.test(fact)), game.debug.errors]);
+    assert(him < 6, `he is ${him} from his spot of the place`);
+    assert.deepEqual([heading, facts, errors, h.errors], [[id, id], [`Gotchii is on ${place}.`, `Toma is at ${place}.`], [], []]);
+  };
+  await check('a save from before the views were one game, left at the window: there again, and in the told view first as well', async () => {
+    const records = before.plain.records.map((record) => (record.key === 'scene' ? { ...record, data: { id: 'window' } } : record));
+    for (const isTold of [false, true]) {
+      await openOld({ ...before.plain, records }, isTold);
+      await isAt('window', 'Window');
+      await reload();
+      await isAt('window', 'Window');
+    }
+  });
+  await check('a save from before places were the game\'s, left at the bed: there again, and nothing of it is refused', async () => {
+    await openOld(before.plain);
+    await g((game) => (game.scenes.goTo('bed'), game.time.advance(1.5), game.store.save()).then(() => null));
+    const records = await g(async () => {
+      const wait = (r) => new Promise((yes, no) => ((r.onsuccess = () => yes(r.result)), (r.onerror = () => no(r.error))));
+      const db = await wait(indexedDB.open('ttg'));
+      const all = await wait(db.transaction('state').objectStore('state').getAll());
+      db.close();
+      return all;
+    });
+    const the = (key) => records.find((record) => record.key === key).data;
+    delete the('gotchii').at;
+    the('three').said.push('Toma is at Bed.', 'Gotchii is on Bed.');
+    records.push({ key: 'scene', version: 1, data: { id: 'bed' } });
+    const warnings = [];
+    h.page.on('console', (message) => message.type() === 'warning' && warnings.push(message.text()));
+    await openOld({ settings: '{}', records });
+    await isAt('bed', 'Bed');
+    await g((game) => (game.time.advance(2), null));
+    await isAt('bed', 'Bed');
+    assert.deepEqual(warnings.filter((text) => text.startsWith('[ttg]')), []);
+    await reload();
+    await isAt('bed', 'Bed');
   });
 
   await check('without a database the game starts and plays', async () => {

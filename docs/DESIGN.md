@@ -1142,7 +1142,7 @@ Decisions taken for the device (all provisional):
 
 Decisions taken for the room seen from above (all provisional):
 
-1. **The whole room is drawn now**, and he can walk in all of it. Only the desk can be used until the text world has ways to the other places.
+1. **The whole room is drawn**, and he can walk in all of it. To stop before a place is to be there; to walk past it is not.
 2. **The furniture is in the room's order, not to its measures**, and the wardrobe with its mirror moved to the top wall, where its front shows.
 3. **Sixteen colours by day.** After dusk a second, bluer sixteen, with the day's where a lamp throws light. The windowpane, the lamp, the bulb and the radio show what they do.
 4. **Toma's face is never clear**: from the front his hair is over his eyes. Whether that is right is question 2 of VIEWS.md part 15.
@@ -1157,3 +1157,12 @@ Decisions taken for the room in 3D as a view of the same game (all provisional):
 4. **The end of an act costs what a period costs**: a Gotchii that was not fed is as hungry after it in the room as in the other views.
 5. **A game that begins in the room begins with a clean and fed Gotchii**, as it always did; one that begins in another view, with one who needs care.
 6. **Only the view that is in use is heard** when several are side by side.
+
+Decisions taken for going from place to place in every view (all provisional):
+
+1. **Toma goes to a place, and Gotchii is with him**, always. He cannot be left behind.
+2. **What is held comes along and can be put down there.** What was left at another place cannot be reached from here, and the game says so.
+3. **The room in 3D follows**: going elsewhere in another view makes it go dark and light up again at that place, as its own button does.
+4. **To go anywhere answers a story that asks**, not only to go where it asked.
+5. **Starting a story over brings them back to where it begins.** "Start over" without a story leaves them where they are.
+6. **On the windowsill, on the trunk**: things lie on what is there, not "on the window" or "on the mirror".

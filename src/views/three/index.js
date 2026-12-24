@@ -55,11 +55,15 @@ export async function mount({ root, link, page, settings, ...own }) {
       if (/^Toma ends (the )?Act\.$/.test(sentence)) return click('story-end-act');
       if (/^Toma gives up\.$/.test(sentence)) return click('story-give-up');
       if (/^Toma stays\.$/.test(sentence)) return click('story-stay');
+      const place = /^Toma goes to (?:the )?(.+)\.$/.exec(sentence)?.[1];
+      const id = place && game.scenes.list().find((each) => nameOf(each) === place);
+      if (id) return [{ click: '[data-ui="place"]' }, ...click(`place-${id}`)];
       return null;
     },
     async settled() {
-      if (!game.settings.get('paused')) await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      else game.time.advance(0.5);
+      if (game.settings.get('paused')) return void game.time.advance(0.5);
+      await game.places.settled();
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     },
     /** What is in the picture and on the screen, of the facts that are the game's already or that the 3D says of itself. */
     shown() {
@@ -70,6 +74,8 @@ export async function mount({ root, link, page, settings, ...own }) {
       const bands = [['Hunger', 'hunger'], ['Dirt', 'dirt'], ['Tangle', 'tangle'], ['Fatigue', 'fatigue']].map(([what, key]) => `Gotchii has ${what} "${bandOf(Math.round(gotchii.care[key] * 100) / 100)}".`);
       return [
         `Toma is at ${nameOf(scenes.current.id)}.`,
+        // He sits where the picture is, whatever has him there.
+        ...(game.interactables.get('gotchii') ? [`Gotchii is on ${nameOf(scenes.current.id)}.`] : []),
         ...(scenes.lampOn ? ['Lamp is On.'] : []),
         ...(sound.radio.on ? ['Radio is On.'] : []),
         ...(gotchii.flipped ? ['Gotchii is Inside Out.'] : []),

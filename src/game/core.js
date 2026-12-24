@@ -43,7 +43,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   /** The device's time, as `today` has it. */
   const device = () => new Date(today.getTime() + Date.now() - born);
   const ground = [...world, ...(hands === 2 ? [] : [`Hands { Toma has Hands ${hands}. }`]), ...(picture ? [PICTURE] : [])];
-  const play = createPlay({ world: ground, lang: LANGS.includes(lang) ? lang : LANGS[0], roams: picture });
+  const play = createPlay({ world: ground, lang: LANGS.includes(lang) ? lang : LANGS[0] });
   const { engine } = play;
   let language = LANGS.includes(lang) ? lang : LANGS[0];
 
@@ -146,9 +146,11 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     return said.some((one) => one.kind === 'fact' && thingId(one.subject) === 'clock' && one.object && thingId(one.object) === 'hour');
   }
   const RESETS = {
-    /** What was played and what happened are forgotten; the story stays. */
+    /** What was played and what happened are forgotten; the story stays, and begins where it began. Without one Toma stays where he is: it is that place that starts over. */
     scene() {
+      const here = play.place();
       engine.reset();
+      if (!play.hasStory() && play.place() !== here) engine.keep(`Toma is at ${here}.`);
       const { hour, minute } = play.time();
       const now = device();
       if (saysHour()) now.setHours(hour, minute, 0, 0);

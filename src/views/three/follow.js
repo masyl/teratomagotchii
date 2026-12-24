@@ -55,6 +55,7 @@ export function createFollow(game, say) {
     });
     pace(state);
     say.follow(state);
+    game.places.follow(state);
     if (isAnew) {
       say.again();
       say.flush();

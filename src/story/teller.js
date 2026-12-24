@@ -298,8 +298,8 @@ export function createTeller(play, { lang = 'en' } = {}) {
   /** Does the first of these Actions that can be done now, or says why the first cannot. */
   function perform(asked, thing) {
     const sentences = asked.map((each) => ({ each, text: sentence(each.open ? { ...each.fact, object: thing } : each.fact) }));
-    const able = sentences.length > 1 ? play.engine.actions() : [];
-    const { each, text } = sentences.find((one) => able.some(({ name, sentence: now }) => name === one.each.name && now === one.text)) ?? sentences[0];
+    const able = sentences.length > 1 ? play.actions() : [];
+    const { each, text } = sentences.find((one) => able.some(({ name, sentence: now }) => name === one.each.name && now === one.text)) ?? sentences.find((one) => play.reaches(one.text)) ?? sentences[0];
     return answer(play.do(text, { by: each.name }));
   }
 
@@ -333,9 +333,12 @@ export function createTeller(play, { lang = 'en' } = {}) {
       const level = found.filter((one) => one.least === least).map((one) => ({ ...one, ...readThings(one.rest) }));
       const right = level.filter(({ each, things, wrong, unclear, startsBetween }) => !wrong && !unclear && fits(each, things, startsBetween));
       // `put` alone asks what, rather than dip the sponge; `look` alone is whole.
-      const asks = right.find(({ each, things }) => each.open && !things.length);
-      if (asks && !right.some(({ each }) => !each.object)) return ask(asks.each);
+      const asks = right.filter(({ each, things }) => each.open && !things.length);
+      if (asks.length && !right.some(({ each }) => !each.object)) return ask(asks.map(({ each }) => each));
       const whole = right.filter(({ each, things }) => !each.open || things.length);
+      // `go` alone asks where.
+      const several = whole.filter(({ each, things }) => each.object && !things.length && play.actions().some(({ name }) => name === each.name));
+      if (new Set(several.map(({ each }) => each.object)).size > 1) return ask(several.map(({ each }) => each));
       if (whole.length) return perform([...new Set(whole.map(({ each }) => each))], whole[0].things[0]);
       const { wrong, unclear, each } = level[0];
       if (unclear) refused ??= choose(unclear, (name) => perform([each], name));
@@ -343,9 +346,10 @@ export function createTeller(play, { lang = 'en' } = {}) {
     }
     return refused;
   }
-  /** `take`, and nothing after it. */
-  function ask({ name }) {
-    const items = play.actions().filter((each) => each.name === name).map((each) => ({ label: each.text, run: () => answer(play.do(each.sentence, { by: name })) }));
+  /** `take`, and nothing after it: what these Actions can be done to. */
+  function ask(all) {
+    const [{ name }] = all;
+    const items = play.actions().filter((each) => all.some((one) => one.name === each.name)).map((each) => ({ label: each.text, run: () => answer(play.do(each.sentence, { by: each.name })) }));
     if (items.length === 1) return items[0].run();
     if (items.length) return list(words.what, items);
     const refusal = String(play.engine.value(name, 'Refusal') ?? '…');

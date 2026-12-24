@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { easing } from '../util/easing.js';
 import { clamp, lerp } from '../util/math.js';
 import { LAMP, NIGHT_LAMP } from '../room/plan.js';
+import { nameOf } from '../views/three/names.js';
 import { DEFS } from './defs/index.js';
 import { createSceneLook, SCENE_LOOK } from './sceneLook.glsl.js';
 
@@ -62,7 +63,7 @@ function createSupport(bounds) {
 }
 
 export function createScenes(game) {
-  const { camera, world, pipeline, events, interactables, store, room } = game;
+  const { camera, world, pipeline, events, interactables, room } = game;
   const params = { ...SCENE_LOOK };
   const look = createSceneLook(params);
 
@@ -261,12 +262,16 @@ export function createScenes(game) {
       return scenes.goTo(DEFS[((at % DEFS.length) + DEFS.length) % DEFS.length].id, options);
     },
 
+    /** Go there: the game is asked, and the cut comes of its answer (src/views/three/places.js), with these options. Resolves when it is over, or when he may not go. */
+    async goTo(id, options) {
+      definition(id); // an unknown id rejects before anything moves
+      return game.places ? game.places.go(id, options) : scenes.cutTo(id, options);
+    },
     /**
-     * Fade out, swap, fade in (each `fade` seconds). A newer cut replaces an unfinished one, whose promise resolves. What the
+     * The picture goes there: fade out, swap, fade in (each `fade` seconds). A newer cut replaces an unfinished one, whose promise resolves. What the
      * hands hold goes along; Gotchii is put down first, unless the cut stays at the same place.
      */
-    async goTo(id, { fade = 0.4 } = {}) {
-      definition(id); // an unknown id rejects before anything moves
+    async cutTo(id, { fade = game.page.fast ? 0 : 0.4 } = {}) {
       if (id !== scenes.current.id) empty(); // (without room he is let go in the dark)
       const from = cut?.level ?? 0;
       cut?.resolve();
@@ -310,20 +315,9 @@ export function createScenes(game) {
     },
   };
 
-  /** The place the address asks for, before the saved one. */
-  const asked = game.settings.get('scene');
-  if (asked && !scenes.list().includes(asked)) console.warn(`[ttg] scene: no place "${asked}"`);
-  const first = scenes.list().includes(asked) ? asked : null;
-  enter(first ?? DEFS[0].id);
+  // Where the game has him (docs/VIEWS.md part 6.1): it is kept there.
+  enter((DEFS.find(({ id }) => nameOf(id) === game.link.state.here) ?? DEFS[0]).id);
   events.on('light', lightHands);
   events.on('daylight', lightHands);
-  // The lights are settings: they are stored there.
-  store.register('scene', {
-    version: 1,
-    save: () => ({ id: scenes.current.id }),
-    load({ id }) {
-      if (!first && id !== scenes.current.id) enter(definition(id).id);
-    },
-  });
   return scenes;
 }

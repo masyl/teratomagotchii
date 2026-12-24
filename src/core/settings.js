@@ -75,7 +75,7 @@ function readUrl(search) {
   if (q.has('spawn')) out.spawn = list('spawn');
   if (q.get('dial')) out.dial = Number(q.get('dial'));
   if (q.get('radiovolume')) out.radiovolume = Number(q.get('radiovolume'));
-  // The place the game starts at, over the saved one (scene/index.js).
+  // The place the game starts at, over the saved one (host/index.js).
   if (q.get('scene')) out.scene = q.get('scene');
   // The close-up that is open at the start.
   if (q.get('closeup')) out.closeup = q.get('closeup');
