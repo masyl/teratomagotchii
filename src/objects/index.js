@@ -352,9 +352,10 @@ export function createObjects(game) {
     if (it.def.of === host.id) host.own.receive(it);
   }
 
-  function fill(it) {
-    it.flags[it.def.takes.flag] = true;
-    it.charge = 1;
+  /** share: 0 is empty, or dry. */
+  function fill(it, share = 1) {
+    it.flags[it.def.takes.flag] = share > 0;
+    it.charge = share;
   }
 
   /** Out of its slot, onto the table: over the thing it sat on. */
@@ -422,25 +423,24 @@ export function createObjects(game) {
   function use(it, tip, dt) {
     const { def, flags } = it;
     const { gotchii } = game;
-    if (def.needs && !flags[def.needs]) return;
-    if (def.use.kind === 'feed') {
+    const has = !def.needs || flags[def.needs];
+    /** Without what it needs it does nothing; what it is about is told all the same. */
+    const care = (what) => (has ? gotchii.applyCare({ kind: def.use.kind, tool: it.id, speed: it.speed, ...what }) : events.emit('vain', { kind: def.use.kind, tool: it.id }));
+    if (!def.use.rub) {
       const near = tip.distanceTo(gotchii.mouthWorld(_mouth)) < def.use.reach;
-      // One offer each time it comes near: when he takes nothing (inside-out) the spoon stays full.
-      if (near && !it.offered && gotchii.applyCare({ kind: 'feed', amount: def.use.amount, point: _mouth.clone(), tool: it.id, speed: it.speed }) > 0) {
-        if (def.needs) flags[def.needs] = false;
-        it.charge = 0;
-        it.own.used?.();
-      }
+      // One offer each time it comes near. A spoonful is a deed: it is empty once he has it (`fill`). A candy he takes, or not.
+      if (near && !it.offered && care({ amount: def.use.amount, point: _mouth.clone() }) > 0) it.own.used?.();
       it.offered = near;
       return;
     }
     if (it.speed < MOTION.rubSpeed) return;
     const contact = gotchii.contact(tip, def.tipRadius);
-    if (!contact || (def.use.zone && contact.zone !== def.use.zone)) return;
-    gotchii.applyCare({ kind: def.use.kind, amount: def.use.rate * dt, point: contact.point, tool: it.id, speed: it.speed, ...it.own.how?.() });
-    if (!def.use.lasts) return;
-    it.charge = Math.max(0, it.charge - dt / def.use.lasts);
-    if (it.charge === 0) flags[def.needs] = false;
+    if (!contact) return;
+    // Inside out he has no hair.
+    if (def.use.zone && contact.zone !== def.use.zone) return void (gotchii.flipped && events.emit('vain', { kind: def.use.kind, tool: it.id }));
+    care({ amount: def.use.rate * dt, point: contact.point, ...it.own.how?.() });
+    // It is dry when the game says so.
+    if (has && def.use.lasts) it.charge = Math.max(0, it.charge - dt / def.use.lasts);
   }
 
   /** Far away from him within a moment: pulled off suddenly. */
@@ -709,6 +709,8 @@ export function createObjects(game) {
     },
     /** Cut hair on the table (tufts.js). */
     tufts,
+    /** How full a thing that is dipped is, 0..1, as the game has it: the sponge, the spoon. */
+    fill: (id, share) => void (get(id)?.def.takes && fill(get(id), share)),
     makeRoom,
     spawn,
     unspawn,

@@ -146,6 +146,7 @@ and calls `start({ canvas, link, page, settings, store, isNew, updater, updates 
 | `reset` | `src/core/reset.js` | `gotchii()`, `scene()`: the player's two resets, below |
 | `link`, `page` | `src/host/` | the game itself and what the views share (VIEWS.md parts 7.2 and 7.3): the lamp, the bulb, the radio, the act and what is said are the game's; `isNew`: whether it had no save |
 | `say`, `follow` | `src/views/three/say.js`, `follow.js` | what is done here, said to the game (`say.flush()`: now, before the game is asked something); what the game says, shown here. No package calls the game itself |
+| `desk` | `src/views/three/desk.js` | what a hand does to Gotchii, as sentences (VIEWS.md part 5.3), and how he is, as the game has it: `follow(turn)`, `anew()` |
 | `places` | `src/views/three/places.js` | `go(id, options)`: `Toma goes to <Place>.`; `follow(state)`: the cut to where he is; `settled()` (§10) |
 | `updater` | `src/core/updater.js` | `version`, `on`, `set(on)`, `check()`: auto-update, below |
 | `i18n` | `src/i18n/i18n.js` | `t(key, vars)`, `date(date, options)` (a date in words, options as for `toLocaleDateString`; in French the first of a month is "1er"), `lang`, `langs`, `setLang(lang)` |
@@ -318,7 +319,11 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `refuse` | `{ id, side, why }`: `busy` (it takes a hand that is not free), `full` (no free place to put it down) | controls |
 | `home` | `{ id, nameKey, to }`: a thing carried here found no room and went back by itself to its own place `to`; not when a reset of the player sends it there | objects |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
-| `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him; `speed` as given to `applyCare` | gotchii |
+| `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him, and once when he eats; `speed` as given to `applyCare` | gotchii |
+| `offer` | `{ kind: 'feed', tool }`: a spoonful is at his mouth; whether he has it the game says | gotchii |
+| `vain` | `{ kind, tool }`: a tool on him that can do nothing now, each frame: dry, empty, or he is inside out | objects, gotchii |
+| `flip:ask` | `{}`: the primary action with him in both hands; whether he turns the game says | gotchii |
+| `care:set` | `{ hunger, … }`: `setCare` set these, without a deed | gotchii |
 | `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'tucked' }` (once, §9.7), `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7); `{ how: 'dazzle' }`: a flash in his eyes (§9.8); `{ how: 'mist', strength }`: a puff of spray, `{ how: 'blow', strength }`: wind, each frame, `{ how: 'burn' }`: the sun through a glass (§9.9); `{ how: 'freeze' }`, `{ how: 'doze' }`: a hat over his eyes, `{ how: 'snag' }`: the comb catches (§9.11) | gotchii |
 | `blow` | `{ id, strength }`: the fan runs, each frame (§9.9) | objects |
 | `scorch` | `{ id, on }`: the glass burns the thing `on`, each frame (§9.9) | objects |
@@ -857,13 +862,14 @@ lag. No expression that is plainly an emotion, no text. His sounds (§11) keep t
 **Inside-out** (reversible like a Popple): `flip` runs a short animation in which the outer skin is
 drawn in through a pucker while a smooth lining ball grows out of it (hair, eyes and mouth end up
 inside). Inside-out he breathes slowly: he rests. The trigger is the primary action while he is held
-in two hands, or `gotchii.flip()`. Flipping back is the same action.
+in two hands: he asks (`flip:ask`), and turns when the game says so. Flipping back is the same action.
 
 **Care states** (`src/gotchii/careConfig.js`, the one place for these numbers; all provisional):
-`hunger`, `dirt`, `tangle`, `fatigue`, each 0 (fine) to 1 (worst), rising with time at their own
-rate (a few minutes to full); `fatigue` falls while he is inside-out, and the other three rise at a
-quarter speed then. `wet` (0..1) is a transient surface flag, not a care state: it rises when washed
-and dries by itself or with the towel. **Grossness** (0..1) is derived: a weighted blend of the four
+`hunger`, `dirt`, `tangle`, `fatigue`, each 0 (fine) to 1 (worst). They are the game's (VIEWS.md part 6.1),
+and so is what time and the tools of the desk do to them. `wet` (0..1) is a transient surface flag, not a care state: it rises when washed
+and dries by itself or with the towel. How a number shows is in `src/gotchii/ledger.js`: what the game has, with what a hand is in the middle of,
+eased over 0.3 s, and what time did over as long as it took. What else happens to him in the 3D (the comb, the scissors, a marker, a candy, play, wind and spray, a lullaby, a blanket) goes into one sum there,
+`owe`, which `say.js` reports by the hundredth. Nothing else writes them. **Grossness** (0..1) is derived: a weighted blend of the four
 states, smoothed over a few seconds. It drives the look, both ways: sallow tint and grime patches
 (dirt), matted and drooping hair (tangle), drool and an open mouth (hunger), drooping lids
 (fatigue), and bumps that swell with grossness itself. At 0 he is at his cutest.
@@ -875,7 +881,7 @@ gotchii.care                      // { hunger, dirt, tangle, fatigue }, live num
 gotchii.wet, gotchii.grossness    // 0..1
 gotchii.ink                       // how much marker is on him, in triangles of his skin (§9.6)
 gotchii.flipped, gotchii.asleep   // asleep: inside-out and settled
-gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush' | 'play' | 'draw' (with colour, from: §9.6) | 'mist' | 'air' (§9.9) | 'comb' (with style: §9.11) | 'cut' (only through `trim`);
+gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: 'wash' | 'dry' | 'feed' | 'brush' | 'treat' (§9.10) | 'play' | 'draw' (with colour, from: §9.6) | 'mist' | 'air' (§9.9) | 'comb' (with style: §9.11) | 'cut' (only through `trim`);
                                   // speed: the tool's, cm/s, for the `care` event
 gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   // zone: 'skin' | 'hair' | 'mouth'
 gotchii.mouthWorld(target)        // world Vector3
@@ -888,23 +894,27 @@ gotchii.hit({ point, speed, hard, answers })   // a thing hits him, cm/s; hard: 
 gotchii.cheer(won) → boolean      // a game is over: he bobs up (`felt` `cheer`), or sags; false: he saw nothing of it
 gotchii.mash(side) → boolean       // he hits what lies before him, to the left (−1) or right (1); false: he cannot now
 gotchii.rollTo({ x, z }) → boolean  // he rolls there, or as near as he has a clear way to; false: he stays (held, inside-out, covered, no way)
-gotchii.flip(to) → boolean        // to: true | false | undefined (toggle); returns whether a flip started
-gotchii.setCare(partial)          // debug: set states (also { wet }); grossness follows at once
+gotchii.flip(to) → boolean        // the turn: to: true | false | undefined (toggle); returns whether it started. Outside `follow.js` it is without a deed, and the game is told
+gotchii.lie(to)                   // inside out or not, at once, without a turn: as he is found
+gotchii.setCare(partial)          // debug: set states (also { wet }), at once; the game is told (`care:set`); grossness follows at once
+gotchii.show(facts, { ahead, owe, isWashed, over })   // what the game says he is ({ hunger, …, wet }); `over`: seconds to ease it, 0.3
+gotchii.ahead(changes)            // what a hand is in the middle of (views/three/desk.js)
+gotchii.owe(changes)              // into the sum of what the 3D does to him itself; owes() → what of it is to be reported now, by the hundredth
+gotchii.eat({ tool, amount })     // the game gave him a spoonful: he chews
 gotchii.reset()                   // let go, right side out (at once if he was turning in), clean, dry, back at his spawn
 gotchii.goHome()                  // back at his spawn, as he is; things that lie there make room
 gotchii.neglect(seconds)          // debug: fast-forward the rise of the states
-gotchii.live(seconds, changes)    // so much time went by in the game and did this to him ({ hunger, …, wet }: what is added): it shows over as many seconds (views/three/say.js, after each pulse)
-gotchii.soon()                    // { hunger, dirt, tangle, fatigue, wet } once all of that is shown: what the game has
-gotchii.restsHere                 // whether his rest inside out is the 3D's to give, by the second; not in a terminal's game
+gotchii.live(seconds, facts)      // so much time went by in the game and he is so now ({ hunger, …, wet }): it shows over as many seconds (views/three/desk.js, after each pulse)
 gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z] }
 ```
 
 `flipped` changes, and `flip` is emitted, when the turn starts; during the 1.5 s turn he counts as
 inside-out for `applyCare` and `contact`. `wet`, `grossness`, `flipped` and `asleep` are read-only.
-By the frames alone only his rest inside out and what lulls him change; the rest comes with `live`. `setCare` settles what was still due. At rest his centre is at y = 6.
+By the frames alone only what lulls him, and what a blanket or a costume adds to his rest inside out, change; the rest comes with `live`. `setCare` settles what was still due. At rest his centre is at y = 6.
 
-`applyCare`: `wash` lowers `dirt` and raises `wet`; `dry` lowers `wet`; `air` too; `mist` raises it, to damp; `feed` lowers `hunger`;
-`brush` lowers `tangle`. While inside-out, `feed` and `brush` apply nothing (they return 0). It
+`applyCare`: `wash`, `dry`, `brush` and `feed` change nothing by themselves: they return what the rubbing is worth and are told (`care`, `offer`), and the deed is the game's
+(a wash of the marker's ink takes the ink). The others go into the sum: `air` lowers `wet`; `mist` raises it, to damp; `treat` (a candy) lowers `hunger`;
+`comb` lowers `tangle`. While inside-out, `feed`, `treat` and `brush` apply nothing (they return 0). It
 emits `care` and makes him react at `point`. This call is the only way an object changes him. `play` raises `fatigue` (nothing
 while inside-out). **Mood does not exist yet**: the `care` event of kind `play` is where it will come in; nothing else has to change for it.
 
@@ -938,8 +948,8 @@ while inside-out). **Mood does not exist yet**: the `care` event of kind `play` 
 
 The definitions carry a few more fields (`rest`, `yaw`, `level`, `opening`, `use.lasts`,
 `use.amount`, `use.reach`), described at the top of `defs.js`. An object's origin is the middle of its
-body. The spoon's flag is `loaded`; the bowl gives `food`. A wet sponge runs dry after 10 s of use, and
-the spoon stays full when he takes nothing. Tools start to work 0.25 s after they were taken.
+body. The spoon's flag is `loaded`; the bowl gives `food`. A dip is good for four washes, 4 s of rubbing (`use.lasts`, as the text has it), and
+the spoon stays full when he takes nothing: the game empties both (`objects.fill(id, share)`, 0..1). Tools start to work 0.25 s after they were taken.
 
 Rubbing means the tip is in contact (`gotchii.contact`) and moving faster than a threshold.
 
@@ -1909,6 +1919,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10); the game's own five by one sentence, through every view (VIEWS.md part 10.2) |
 | `src/objects/staged.js`, `src/objects/jar.js`, `src/sound/sweets.js`, `scripts/check-jar.mjs` | placement | staged physics (§8.3) and the jar of candies (§9.10) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
+| `src/gotchii/ledger.js`, `src/views/three/desk.js`, `scripts/check-view-3d.mjs` | core | care: gestures as sentences, and his numbers under the hand (§9.1, VIEWS.md part 5.3), with a real mouse and a real finger |
 | `scripts/check-time.mjs` | core | time in every view: how fast it goes, what it does to him, once; "Let time pass"; a page out of sight (VIEWS.md part 5.1) |
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |
 | `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up; `wallCalendar.js` the calendar in the room, `month.js` what is on its page) |
@@ -1934,7 +1945,7 @@ transform from `gripMatrix × hold.one` every frame and calls `onGrab`, `onHeld`
 press on a `touch` interactable calls `onPoke`; a press on a two-hand thing emits `refuse` (`why`: `'two-hands'`, or `'busy'` when no hand is free); `F` calls `onAction('primary')`; a second press
 drops; `target` is always null, so nothing is outlined; `forceMode`, `setSource` with `script`; no two-hand hold, squeeze or stroke: checks of other
 packages call those callbacks themselves); `gotchii` (a sphere interactable in the skin colour with the full API,
-care numbers that rise, `applyCare` that changes them, contact zones (top `hair`, a low front spot `mouth`,
+care numbers by the same `ledger.js`, `applyCare`, contact zones (top `hair`, a low front spot `mouth`,
 else `skin`), callbacks counted in `game.gotchii.calls`); `objects` (three boxes whose callbacks are
 counted in `game.objects.calls[id]`, also `.calls` on each interactable: `sponge` one hand, `basin` two hands, `towel` either, that fall to the table); `vision`
 (identity chunk, mode state); `sound` (the full API without audio: state, settings and events, the radio's too, which is not saved, and the footsteps' switch; `context` `'none'`, `level` 0); `hud` (nothing visible).
@@ -2191,7 +2202,8 @@ In a pane, where the game is the page's above, only `say`, `endAct`, `giveUp`, `
 its pattern in `src/game/legacy.js` (VIEWS.md part 6.2). What a story sets or has carried out comes back in a turn, in `follow.js`.
 
 - What the game offers is in STORY.md part 5. Things are named after their ids (`controller-2`: `Controller Two`). Moments come from the events
-  `touch`, `grab`, `release`, `care`, `flip` and `land`, collected by `say.js` until the next frame; strokes, presses and care count once, and again after 0.5 s without.
+  `touch`, `grab`, `release` and `land`, collected by `say.js` until the next frame; strokes and presses count once, and again after 0.5 s without. What is done to Gotchii is a sentence
+  of its own (`desk.js`): a full second of rubbing or stroking is one deed.
 - `Gotchii has Pace` is accepted and does nothing.
 
 **Another place is offered, not entered.** `Toma is at the Bed.`, told or in a `then`, moves nobody: a button (`story-go`, "Go to: Bed") asks the player, whether the window is open or not. The

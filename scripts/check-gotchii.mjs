@@ -59,30 +59,57 @@ try {
   let s = await h.game((game) => (game.gotchii.setCare({ hunger: 0, dirt: 0, tangle: 0, fatigue: 0 }), game.time.advance(10), game.gotchii.state()));
   check('by the frames alone nothing rises', Object.values(s.care).every((v) => v === 0), s.care);
   s = await h.game((game) => {
-    game.gotchii.live(20, { hunger: 0.2, dirt: 0.1, wet: 0.4 });
+    game.gotchii.live(20, { hunger: 0.2, dirt: 0.1, tangle: 0, fatigue: 0, wet: 0.4 });
     game.time.advance(10);
     const half = game.gotchii.state();
-    const soon = game.gotchii.soon();
     game.time.advance(15);
-    return { half, soon, whole: game.gotchii.state() };
+    return { half, whole: game.gotchii.state() };
   });
-  check('time that went by shows over as long', near(s.half.care.hunger, 0.1) && near(s.half.wet, 0.2) && near(s.soon.hunger, 0.2) && near(s.whole.care.hunger, 0.2) && near(s.whole.care.dirt, 0.1) && near(s.whole.wet, 0.4) && s.whole.care.tangle === 0, s);
+  check('time that went by shows over as long', near(s.half.care.hunger, 0.1) && near(s.half.wet, 0.2) && near(s.whole.care.hunger, 0.2) && near(s.whole.care.dirt, 0.1) && near(s.whole.wet, 0.4) && s.whole.care.tangle === 0, s);
+  // What the game says, what a hand is in the middle of, what is owed: one number (ledger.js).
+  s = await h.game((game) => {
+    const g = game.gotchii;
+    const dirt = () => +g.care.dirt.toFixed(4);
+    g.setCare({ hunger: 0, dirt: 0.8, tangle: 0, fatigue: 0, wet: 0 });
+    const out = [dirt()];
+    g.ahead({ dirt: -0.2, wet: 0.2 });
+    out.push(dirt());
+    // The deed comes back as the game has it: the picture is there already.
+    g.show({ dirt: 0.55, wet: 0.25 }, { ahead: { dirt: 0.05 } });
+    out.push(dirt());
+    g.show({ dirt: 0.3, wet: 0.25 });
+    out.push(dirt());
+    game.time.advance(0.15);
+    out.push(dirt());
+    game.time.advance(0.2);
+    out.push(dirt());
+    g.owe({ dirt: 0.0268, hunger: -0.4 });
+    out.push(dirt(), g.owes(), g.owes(), dirt());
+    return out;
+  });
+  check('one number of three: the picture stays where a deed meets it, and eases where it does not', JSON.stringify(s.slice(0, 7)) === JSON.stringify([0.8, 0.6, 0.6, 0.6, 0.45, 0.3, 0.3268]), s);
+  check('the sum gives what is to be reported by the hundredth, once, and not under 0', JSON.stringify(s.slice(7)) === JSON.stringify([{ dirt: 0.02 }, {}, 0.3268]), s.slice(7));
   await fresh();
   s = await h.game((game) => (game.gotchii.setCare({ hunger: 0, dirt: 0, tangle: 0, fatigue: 0 }), game.gotchii.neglect(300), game.gotchii.state()));
   check('neglect(300) = 300 s of rise', near(s.care.hunger, 1) && near(s.care.dirt, CARE.rise.dirt * 300), s.care);
   check('grossness follows', s.grossness > 0.6, s.grossness);
 
-  // Care brings each state down, and grossness after it.
+  // Rubbing gives what it is worth, and a candy takes his hunger; what the text has is a deed of the game (check-view-3d.mjs).
   const applied = await h.game((game) => {
     const g = game.gotchii;
     const point = g.center().add({ x: 0, y: 5, z: 4 });
     const out = {};
-    for (const [kind, state] of [['wash', 'dirt'], ['feed', 'hunger'], ['brush', 'tangle']]) {
+    window.__asked = [];
+    game.events.on('offer', ({ tool }) => window.__asked.push(tool));
+    out.spoon = g.applyCare({ kind: 'feed', amount: 0.2, point, tool: 'spoon' });
+    for (const [kind, state] of [['wash', 'dirt'], ['treat', 'hunger'], ['brush', 'tangle']]) {
       const before = g.care[state];
       out[kind] = { returned: g.applyCare({ kind, amount: 0.4, point, tool: 'test' }), fell: before - g.care[state] };
     }
-    out.wetAfterWash = g.wet;
-    out.dry = { returned: g.applyCare({ kind: 'dry', amount: 0.3, point, tool: 'test' }), fell: out.wetAfterWash - g.wet };
+    g.setCare({ wet: 0.4 });
+    out.damp = g.applyCare({ kind: 'brush', amount: 0.4, point, tool: 'test' });
+    out.dry = g.applyCare({ kind: 'dry', amount: 0.3, point, tool: 'test' });
+    out.asked = window.__asked;
     try {
       g.applyCare({ kind: 'nonsense', amount: 1 });
     } catch {
@@ -90,16 +117,18 @@ try {
     }
     return out;
   });
-  // The wash left him damp: the brush takes more (§9.9).
-  for (const [kind, by] of [['wash', 0.4], ['feed', 0.4], ['brush', 0.4 * CARE.wet.eases.times]]) check(`${kind} lowers its state`, near(applied[kind].returned, by) && near(applied[kind].fell, by), applied[kind]);
-  check('wash wets, dry dries', applied.wetAfterWash > 0.3 && near(applied.dry.fell, 0.3), applied);
+  for (const kind of ['wash', 'brush']) check(`${kind} counts, and changes nothing by itself`, near(applied[kind].returned, 0.4) && near(applied[kind].fell, 0), applied[kind]);
+  check('a candy lowers his hunger', near(applied.treat.returned, 0.4) && near(applied.treat.fell, 0.4), applied.treat);
+  check('damp, the brush takes more (§9.9); dry counts', near(applied.damp, 0.4 * CARE.wet.eases.times) && near(applied.dry, 0.3), applied);
+  check('a spoonful is offered, and is his when the game says so', applied.spoon === 0 && applied.asked.join() === 'spoon', applied);
   check('unknown kind throws', applied.unknownThrows);
-  check('care events', (await h.game(() => window.__events.filter((e) => e.name === 'care').map((e) => e.kind).join())) === 'wash,feed,brush,dry');
+  check('care events', (await h.game(() => window.__events.filter((e) => e.name === 'care').map((e) => e.kind).join())) === 'wash,feed,brush,brush,dry');
+  await h.game((game) => game.time.advance(1));
   const falling = await h.game((game) => {
     const g = game.gotchii;
     g.setCare({ hunger: 1, dirt: 1, tangle: 1, fatigue: 1 });
     const from = g.grossness;
-    for (const kind of ['wash', 'feed', 'brush']) g.applyCare({ kind, amount: 1, tool: 'test' });
+    g.show({ hunger: 0, dirt: 0, tangle: 0 }, { over: 0 });
     const atOnce = g.grossness;
     game.time.advance(1);
     const soon = g.grossness;
@@ -187,6 +216,7 @@ try {
     window.__hold.take();
     window.__hold.keep(0.5);
     it.onAction('primary', { sides: ['left', 'right'] });
+    game.time.advance(1 / 60);
     const start = g.state();
     const again = g.flip();
     window.__hold.keep(total);
@@ -195,6 +225,7 @@ try {
     const settled = g.state();
     const refused = [g.applyCare({ kind: 'feed', amount: 0.2 }), g.applyCare({ kind: 'brush', amount: 0.2 })];
     const washed = g.applyCare({ kind: 'wash', amount: 0.1, tool: 'test' });
+    game.time.advance(1);
     const before = { ...g.care };
     game.time.advance(10);
     const after = { ...g.care };
@@ -205,7 +236,7 @@ try {
   check('flips, then sleeps', flip.start.flipped && !flip.start.asleep && flip.again === false && flip.settled.asleep, [flip.start.asleep, flip.settled.asleep]);
   check('flip event', flip.events.length === 1 && flip.events[0].flipped === true, flip.events);
   check('inside-out: feed and brush return 0, wash works', flip.refused.every((v) => v === 0) && near(flip.washed, 0.1), [flip.refused, flip.washed]);
-  check('fatigue falls while asleep', near(flip.before.fatigue - flip.after.fatigue, CARE.insideOut.recovery * 10), flip.after.fatigue);
+  check('he slept: 0.5 less tired at once, the rest comes with the moments of the game', near(flip.before.fatigue, 0.3) && near(flip.after.fatigue, 0.3), [flip.before.fatigue, flip.after.fatigue]);
   check('nothing else changes by the second', near(flip.after.hunger, flip.before.hunger), flip.after.hunger - flip.before.hunger);
   check('inside-out there is only skin', flip.zone === 'skin', flip.zone);
   const back = await h.game((game) => {

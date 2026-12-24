@@ -71,6 +71,12 @@
     margin-top: 9px;
   }
 }
+/* Without a story, what somebody says stands above the button to look aside. */
+@media (min-width: 561px) {
+  #hud .story:has(.story-toggle[hidden]) .story-caption {
+    margin-bottom: 69px;
+  }
+}
 /* On an upright phone a long label of the action button reaches the left corner: the story stands above it. */
 @media (max-width: 560px) {
   #hud .story {

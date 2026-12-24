@@ -10,8 +10,8 @@ export function createReset(game) {
   return {
     /** Fresh, right side out, at his place. */
     gotchii: () => ask('gotchii'),
-    /** The objects of this place, the scene and everything that sounds, as at the start; the hands let the objects go. The game goes back to the device's time. */
-    scene: () => ask('scene'),
+    /** The objects of this place, the scene and everything that sounds, as at the start; the hands let the objects go. The game goes back to the device's time. Gotchii stays as he is. */
+    scene: () => ask('room'),
     /** What the 3D itself does when the game was reset, whoever asked for it (src/views/three/follow.js). */
     show: {
       gotchii() {

@@ -282,7 +282,9 @@ for (const size of [[1280, 800], [390, 844]]) {
       });
       assert.deepEqual(s, { held: 'sponge', opened: true, again: false, unknown: false, now: null });
       await wait(1);
-      const breath = await g((game) => { const a = JSON.stringify(game.state().gotchii); game.time.advance(1); return a !== JSON.stringify(game.state().gotchii); });
+      const breath = await g((game) => { const it = game.interactables.get('gotchii');
+        const him = () => { const all = []; it.object3D.traverseVisible((o) => o.isMesh && all.push([...o.matrix.elements, ...o.geometry.attributes.position.array.slice(0, 90)])); return JSON.stringify(all); };
+        const a = him(); game.time.advance(1); return a !== him(); });
       assert(breath, 'Gotchii goes on');
       const view = await g((game) => game.pipeline.backdrop.camera.position.toArray());
       await page.setViewportSize({ width: size[1], height: size[0] });

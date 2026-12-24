@@ -3435,6 +3435,75 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.deepEqual(await p.ttg(({ link: { state } }) => [state.time.hour, state.time.minute, state.time.device]), [20, 30, false]);
       assert.match(await p.page.locator('body').textContent(), /Evening, 20:30/);
     });
+    await check(`119 washed by hand in the room, he is as clean in the text; turned inside out there, he lies so in the room, and the brush says why it does nothing${tag}`, async () => {
+      await visit('mode=right&fresh=1&lang=en', '__game');
+      const cdp = narrow ? await p.page.context().newCDPSession(p.page) : null;
+      const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      const wait = (s) => p.game((game, s) => void game.time.advance(s), s);
+      const at = (target) => p.game((game, target) => game.debug.screenOf(target), target);
+      const down = async ({ x, y }) => {
+        if (!narrow) await p.page.mouse.move(x, y);
+        await wait(0.5);
+        await (narrow ? finger('touchStart', x, y) : p.page.mouse.down());
+      };
+      const up = () => (narrow ? finger('touchEnd') : p.page.mouse.up());
+      const tap = async (target) => {
+        await down(await at(target));
+        await wait(0.1);
+        await up();
+        await wait(0.8);
+      };
+      /** To and fro over him for so long → his dirt and his tangles in every frame. */
+      const rub = async (seconds) => {
+        const { x, y } = await at('gotchii');
+        const seen = [];
+        await down({ x, y });
+        for (let i = 1; i <= seconds * 60; i++) {
+          const to = [x + Math.sin((i / 60) * 14) * 14, y + Math.cos((i / 60) * 9) * 6];
+          await (narrow ? finger('touchMove', ...to) : p.page.mouse.move(...to));
+          seen.push(await p.game((game) => (game.time.advance(1 / 60), [game.gotchii.care.dirt, game.gotchii.care.tangle])));
+        }
+        await up();
+        await wait(1);
+        return seen;
+      };
+      const facts = () => p.ttg(({ link: { state } }) => state.facts);
+      const dirtOf = (all) => Number(/[\d.]+(?=\.$)/.exec(all.find((fact) => fact.startsWith('Gotchii has Dirt ')))[0]);
+
+      const start = await p.game((game) => game.gotchii.care);
+      assert.deepEqual(start, { hunger: 0.5, dirt: 0.6, tangle: 0.6, fatigue: 0.3 }, 'the same beginning as in the text');
+      await tap('sponge');
+      await tap('basin');
+      await p.game((game) => (window.said = [], game.link.on(({ kind, ok, sentence }) => kind === 'do' && window.said.push([sentence, ok]))));
+      const seen = await rub(1.8);
+      const steps = seen.slice(1).map(([dirt], k) => seen[k][0] - dirt);
+      assert(Math.min(...steps) > -1e-6 && Math.max(...steps) < 0.012, `all along: ${Math.min(...steps)} to ${Math.max(...steps)}`);
+      const shown = await p.game((game) => (game.say.flush(), [window.said, game.gotchii.care.dirt]));
+      assert.deepEqual(shown[0], [['Toma washes Gotchii.', true]]);
+      assert(shown[1] < 0.3 && shown[1] > 0.1, `${shown[1]}`);
+      await agrees(p, '3d');
+      await p.shot(`care-washed${narrow ? '-390x844' : ''}`);
+
+      await visit('view=told&lang=en&fast=1', '__ttg');
+      let all = await facts();
+      assert(all.includes('Gotchii is Washed.') && Math.abs(dirtOf(all) - shown[1]) < 0.011, `${dirtOf(all)} in the text, ${shown[1]} in the room`);
+      const flip = p.page.locator('[data-do="Toma flips Gotchii."]').first();
+      await (narrow ? flip.tap() : flip.click());
+      all = await facts();
+      assert(all.includes('Gotchii is Inside Out.') && all.includes('Gotchii is Asleep.') && all.includes('Gotchii has Fatigue 0.'), all.filter((fact) => fact.startsWith('Gotchii')).join(' '));
+
+      await visit('mode=right&lang=en', '__game');
+      assert.deepEqual(await p.game((game) => [game.gotchii.flipped, game.gotchii.asleep, game.gotchii.care.fatigue]), [true, true, 0], 'found so, without a turn');
+      await tap('brush');
+      await p.game((game) => (window.said = [], window.told = [], game.link.on(({ kind, ok, sentence }) => kind === 'do' && window.said.push([sentence, ok])), game.events.on('story:say', ({ text }) => window.told.push(text))));
+      const brushed = await rub(1);
+      const [said, words] = await p.game(() => [window.said, window.told]);
+      assert.deepEqual([said, words.length, brushed.at(-1)[1]], [[['Toma brushes Gotchii.', false]], 1, brushed[0][1]], JSON.stringify([said, words]));
+      await p.shot(`care-inside-out${narrow ? '-390x844' : ''}`);
+      await agrees(p, '3d');
+      assert.deepEqual(await p.game((game) => game.debug.errors), []);
+      return words[0];
+    });
   } finally {
     await p.close();
   }

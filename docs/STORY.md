@@ -244,9 +244,9 @@ It is one game in every view (VIEWS.md): a text world (`src/story/world/`) under
 What the text says makes a thing so, here and there; what the 3D owns (`src/game/legacy.js`) no story can say, only what is done makes it so. What
 differs between the room in 3D and the views played as text (TOLD.md part 9):
 
-- What is done is a sentence of its own, which the 3D does not say yet, but for the lamp and the radio: `Toma takes the Brush.`, `Toma puts the
-  Brush on the Desk.`, `Toma dips the Sponge in the Basin.`, `Toma looks at the Brush.`, `Toma looks around.`,
-  `Toma flips Gotchii.` A story meant for both listens to what comes with them in both: `Toma grabs the Brush.`,
+- What is done is a sentence of its own in every view: `Toma washes Gotchii.`, `Toma flips Gotchii.`, `Toma pokes the Lamp.` A full second of rubbing is one of them in the 3D, and so is a full second of stroking.
+  Only what the hands take and put down the 3D does not say yet: `Toma takes the Brush.`, `Toma puts the
+  Brush on the Desk.`, `Toma dips the Sponge in the Basin.`, `Toma looks at the Brush.`, `Toma looks around.` A story meant for both listens to what comes with them in both: `Toma grabs the Brush.`,
   `Toma releases the Brush.`, `Brush lands.`, `Sponge is Wet.`, `Gotchii flips.`
 - `Fed lasts an Act.` says that `is Fed` is over, for anything, once the act has ended.
 - Only from the 3D: `Gotchii is Held`, `is Tucked In`, any place but the desk. `Gotchii goes Home` and `Toma looks Left` are
@@ -962,7 +962,8 @@ As built:
 - While a story is loaded nothing about him changes by itself: hunger, dirt, tangle and fatigue do not
   rise, he does not dry, his hair does not grow back nor lose its style.
 - What the player does keeps its effect, also when it takes a while: washing, drying, feeding and
-  brushing, and the rest he finds inside-out, tucked in or by the music box.
+  brushing, and the rest he finds tucked in or by the music box. Turned inside-out he is 0.5 less tired at once; what a longer rest
+  there would add comes with time, so not under a story.
 - What time does to him is a rule of the world (`Ageing`, `Getting Hungry` and the others in `room.story`). A story that does not want what the
   end of an act does switches it off: `Getting Hungry is Off.`
 - The warmth of the hot-water bottle still passes in its few seconds: it is a reaction, not a

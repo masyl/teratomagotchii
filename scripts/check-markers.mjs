@@ -218,6 +218,11 @@ async function suite(size) {
       gotchii.setCare({ dirt: 0.6 });
       wash(behind, 400);
       out.ink.push(play.ink());
+      // The game washes all of it off; the ink that is still on him keeps its own.
+      game.link.control('set', 'Toma holds Sponge. Sponge is Wet, has Water 4.');
+      for (let i = 0; i < 3; i++) game.link.do('Toma washes Gotchii.');
+      game.link.control('set', 'Toma does not hold Sponge. Sponge is not Wet, has Water 0.');
+      game.time.advance(1);
       out.left = play.dirt();
       gotchii.applyCare({ kind: 'dry', amount: 1, point: new V(c.x, c.y, c.z + 7), tool: 'towel', speed: 30 });
       gotchii.applyCare({ kind: 'brush', amount: 1, point: new V(c.x, c.y, c.z + 7), tool: 'brush', speed: 30 });
@@ -253,14 +258,14 @@ async function suite(size) {
     await h.shot(`markers-half-washed${tag}`);
     assert(s.dry === s.start && s.half < s.start, JSON.stringify(s));
     const washed = await g((game) => {
-      for (let k = 0; k < 4 && play.ink() > 0; k++) {
+      for (let k = 0; k < 9 && play.ink() > 0; k++) {
         play.tap('basin');
         const { x, y } = game.debug.screenOf('gotchii');
         const r = innerWidth < 500 ? 46 : 85;
         game.debug.pointer('move', x, y);
         game.time.advance(0.5);
         game.debug.pointer('down', x, y);
-        for (let t = 0; t < 7; t += 1 / 60) {
+        for (let t = k * 4; t < k * 4 + 4; t += 1 / 60) {
           game.debug.pointer('move', x + Math.sin(t * 7) * r, y - r * 0.15 + Math.cos(t * 4.3) * r * 0.7);
           game.time.advance(1 / 60);
         }

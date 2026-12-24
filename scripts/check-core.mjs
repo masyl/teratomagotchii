@@ -461,6 +461,19 @@ check('controls', () => {
   assert.doesNotMatch(core.save().story, /World/);
 });
 
+check('the room starts over, and Gotchii stays as he is', () => {
+  const core = game();
+  for (const text of ['Gotchii has Hunger 0.8, has Dirt 0.12, has Wetness 0.4, is Inside Out.', 'Gotchii has Fatigue 0.7.', 'Lamp is Off.']) assert(core.control('set', text).ok);
+  const him = () => core.state().facts.filter((fact) => fact.startsWith('Gotchii '));
+  const before = him();
+  assert(before.includes('Gotchii is Asleep.'));
+  core.do('Toma takes the Brush.');
+  assert(core.control('reset', 'room').ok);
+  assert.deepEqual([him(), read.is(core.state(), 'Lamp is On'), core.state().hands.right], [before, true, null]);
+  assert(core.control('reset', 'scene').ok);
+  assert.deepEqual([read.value(core.state(), 'Gotchii', 'Hunger'), read.is(core.state(), 'Gotchii is Inside Out')], [0.5, false]);
+});
+
 check('reports: only what the text does not have', () => {
   const core = game();
   const ball = core.report(['Toma holds Ball.', 'Toma grabs Ball.'], { by: '3d' });
@@ -484,39 +497,40 @@ check('reports: only what the text does not have', () => {
     }
   }
   const temporary = LEGACY.filter(({ until }) => until);
-  assert(temporary.every(({ until }) => /^C[45]$/.test(until)));
+  assert(temporary.every(({ until }) => /^(C5|W3)$/.test(until)));
   return `${LEGACY.length} patterns, ${temporary.length} of them for a while`;
 });
 
-check('the 3D beside it: what it does is counted once, and nothing goes by twice', () => {
+check('the 3D beside it: a deed is said in the words of every view, and what the text does not have comes as one sum', () => {
   const numbers = (core) => Object.fromEntries(['Hunger', 'Dirt', 'Tangle', 'Fatigue', 'Wetness'].map((what) => [what, read.value(core.state(), 'Gotchii', what)]));
-  const core = game({ picture: true });
-  // As the 3D says a wash and a meal: the tool in the hand, what came of it, and that it happened. No Action of the text adds its own to that.
-  assert(core.report(['Toma holds Sponge.', 'Sponge is not on Desk.', 'Sponge is Wet.', 'Toma grabs Sponge.'], { hand: 'left' }).ok);
+  const core = game();
+  // The tool in the hand is still reported (until C5), and how much water is in the sponge.
+  assert(core.report(['Toma holds Sponge.', 'Sponge is not on Desk.', 'Sponge is Wet.', 'Sponge has Water 4.', 'Toma grabs Sponge.'], { hand: 'left' }).ok);
   assert.deepEqual([core.state().hands.left, read.is(core.state(), 'Sponge is on Desk')], ['Sponge', false]);
-  const wash = core.report(['Gotchii has Dirt 0.41.', 'Gotchii has Wetness 0.2.', 'Gotchii is Washed.', 'Toma washes Gotchii.']);
-  assert.deepEqual([wash.ok, wash.moments, wash.happened.includes('Washing')], [true, ['Toma washes Gotchii.'], false]);
-  assert(core.report(['Toma does not hold Sponge.', 'Sponge is on Desk.', 'Toma releases Sponge.', 'Toma holds Spoon.', 'Spoon is Loaded.', 'Gotchii has Hunger 0.33.', 'Gotchii is Fed.', 'Toma feeds Gotchii.']).ok);
-  const said = { Hunger: 0.33, Dirt: 0.41, Tangle: 0.6, Fatigue: 0.3, Wetness: 0.2 };
-  assert.deepEqual(numbers(core), said);
-  // Turned inside out he rests there by the second: the text takes nothing off, and does not say that he sleeps.
-  core.report(['Gotchii is Inside Out.', 'Gotchii flips.']);
-  assert.deepEqual([numbers(core), read.is(core.state(), 'Gotchii is Asleep')], [said, false]);
-  assert(core.control('pulse', 15).ok);
-  assert.deepEqual(numbers(core), { Hunger: 0.34, Dirt: 0.42, Tangle: 0.61, Fatigue: 0.3, Wetness: 0 }, 'the text ages him here too; his rest inside out is the picture\'s');
-  core.report(['Gotchii is not Inside Out.', 'Gotchii flips.']);
-  // A period is of the text, in every view: once.
-  core.do('Toma waits.');
-  assert.deepEqual(numbers(core), { Hunger: 0.49, Dirt: 0.52, Tangle: 0.71, Fatigue: 0.45, Wetness: 0 });
-  // The same game without the 3D: the text does it all, at the same pace.
-  const flat = game({ saved: core.save() });
-  flat.control('pulse', 15);
-  assert.deepEqual(numbers(flat), { Hunger: 0.54, Dirt: 0.56, Tangle: 0.75, Fatigue: 0.48, Wetness: 0 });
+  const wash = core.do('Toma washes Gotchii.', { by: '3d', hand: 'left' });
+  assert.deepEqual([wash.ok, wash.moments, wash.happened.includes('Washing'), read.value(core.state(), 'Sponge', 'Water')], [true, ['Toma washes Gotchii.'], true, 3]);
+  assert.deepEqual(numbers(core), { Hunger: 0.5, Dirt: 0.35, Tangle: 0.6, Fatigue: 0.3, Wetness: 0.25 });
+  // The rest of a rub, a wet nose of ink: the sum. Nothing else of the 3D writes his numbers, and none of it says what is done.
+  assert(core.report(['Gotchii gains Dirt 0.03.', 'Gotchii loses Wetness 0.05.']).ok);
+  assert.deepEqual(numbers(core), { Hunger: 0.5, Dirt: 0.38, Tangle: 0.6, Fatigue: 0.3, Wetness: 0.2 });
+  for (const wrong of ['Gotchii has Dirt 0.1.', 'Gotchii is Washed.', 'Toma washes Gotchii.', 'Gotchii is Inside Out.', 'Gotchii flips.', 'Gotchii is Asleep.']) assert.equal(core.report([wrong]).ok, false, wrong);
+  // A candy, which the text does not have before W3.
+  assert(core.report(['Gotchii is Fed.', 'Toma feeds Gotchii.', 'Gotchii loses Hunger 0.12.']).ok);
+  assert.deepEqual([numbers(core).Hunger, read.is(core.state(), 'Gotchii is Fed')], [0.38, true]);
+  // Turned inside out he sleeps, and what time gives him there is the text's, with the 3D open as without it.
+  assert(core.do('Toma flips Gotchii.').ok);
+  const turned = numbers(core);
+  assert.deepEqual([turned.Fatigue, read.is(core.state(), 'Gotchii is Asleep')], [0, true]);
+  core.control('set', 'Gotchii has Fatigue 0.9.');
+  const alike = game({ saved: core.save() });
+  for (const one of [core, alike]) assert(one.control('pulse', 15).ok);
+  assert.deepEqual(numbers(core), numbers(alike));
+  assert(numbers(core).Fatigue < 0.9, 'he rests');
   assert.doesNotMatch(core.save().story, /Picture/);
 });
 
 check('what the 3D has beside the sentences: plain facts under a story, what a control was given', () => {
-  const core = game({ picture: true });
+  const core = game();
   assert.equal(core.state().story, null);
   core.control('open', 'bedtime');
   assert.deepEqual(core.state().story, { lines: 1 });

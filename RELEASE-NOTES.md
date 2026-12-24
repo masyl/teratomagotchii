@@ -2,6 +2,18 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Care is one game
+
+- Washing, drying, brushing and feeding Gotchii by hand in the room are now the same deeds as in the text, from above and on the device. Rub him with the sponge in the room, and the view beside it says "Toma washes Gotchii" for each second of it. Poking, pressing, stroking and turning him inside out too.
+- Under your hand nothing changes: he gets cleaner, drier or less tangled little by little while you rub, not in steps. What you began counts, also when you stop in the middle.
+- A sponge is good for four washes after a dip, about 4 seconds of rubbing. Before, it was 10 seconds in the room.
+- When a tool can do nothing, you are told why: the sponge is dry, the spoon is empty, his hair and his mouth are on the inside.
+- A new game in the room begins with a Gotchii who needs you: hungry, dirty, tangled and a little tired, as in the other views. "Start over" brings that back too. The reset menu of the room is as it was: "Scene" leaves him as he is, "Gotchii" makes him clean and fed.
+- Turned inside out he is much less tired at once, and rests on with time. While a story is on, time stands still, and he only gets the first part.
+- When another view feeds him or turns him, he chews and turns in the room.
+
+Known rough edges: what the hands hold and what is in the sponge or the spoon is still the room's own; that comes next. So a sponge that is wet in the text can be dry in the room. Washing in another view shows no suds in the room. The candies, the comb, the scissors, the markers and the things of the bed are still only in the room; what they do to him shows everywhere. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
+
 ## 2026-12-24 · The calendar on the wall
 
 - The calendar over the desk is in the game itself now, not in the room in 3D alone. Look at it from the desk: it says what day it is in the game, and what is circled, today or the next day that is. They are the same circles as in the calendar's close-up in the room.

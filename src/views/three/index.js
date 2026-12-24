@@ -10,11 +10,21 @@ import './menu.css';
 /** The settings that every view shares go through the page, which tells the others. */
 const SHARED = ['lang', 'vision', 'volume', 'skin'];
 
-/** A press on a thing of the room, where it is on the screen now: the hand comes, presses, and goes back up. */
-function press(game, id) {
-  const { x, y } = game.debug.screenOf(id);
-  const wait = (seconds) => (game.settings.get('paused') ? { advance: seconds } : { wait: 'settled' });
-  return [{ pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, wait(0.12), { pointer: 'up' }, wait(0.5), { wait: 'settled' }];
+const waits = (game) => (seconds) => (game.settings.get('paused') ? { advance: seconds } : { wait: 'settled' });
+/** A press on a thing of the room, or on a point of it, where it is on the screen now: the hand comes, presses for so many seconds, and goes back up. */
+function press(game, target, seconds = 0.12) {
+  const { x, y } = game.debug.screenOf(target);
+  const wait = waits(game);
+  return [{ pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, wait(seconds), { pointer: 'up' }, wait(0.5), { wait: 'settled' }];
+}
+/** Round and round over a point of him for so many seconds, `reach` cm to each side; first the hand gets there and lies still for `rests`. */
+function rub(game, target, seconds, { reach = 1.7, high = 0.5, rests = 0.4 } = {}) {
+  const { x, y } = game.debug.screenOf(target);
+  const wide = reach * Math.abs(game.debug.screenOf([target[0] + 1, target[1], target[2]]).x - x);
+  const wait = waits(game);
+  const steps = [{ pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, ...(rests ? [wait(rests)] : [])];
+  for (let t = 1 / 60; t <= seconds + 1e-6; t += 1 / 60) steps.push({ pointer: 'move', x: x + Math.sin(t * 14) * wide, y: y + (Math.cos(t * 14) - 1) * wide * high }, wait(1 / 60));
+  return [...steps, { pointer: 'up' }, wait(0.8), { wait: 'settled' }];
 }
 
 export async function mount({ root, link, page, settings, ...own }) {
@@ -45,13 +55,27 @@ export async function mount({ root, link, page, settings, ...own }) {
       canvas.remove();
       hud.remove();
     },
-    /** For what is the game's in it already (docs/VIEWS.md part 14.2): the lamp, the radio, the lines, where a story wants him, the end of an act. */
+    /** For what is the game's in it already (docs/VIEWS.md part 14.2): the lamp, the radio, what is done to Gotchii, the lines, where a story wants him, the end of an act. */
     plan(sentence) {
       const click = (name) => [{ click: `[data-ui="${name}"]` }, { wait: 'settled' }];
       const line = /^Toma says (.+)\.$/.exec(sentence)?.[1];
       if (line) return [...(ui('story').getAttribute('aria-expanded') === 'true' ? [] : [{ click: '[data-ui="story"]' }]), { click: `[data-line="${line}"]` }, { wait: 'settled' }];
       if (/^Toma pokes (the )?Lamp\.$/.test(sentence) && game.scenes.current.id === 'desk') return press(game, 'lamp');
       if (/^Toma pokes (the )?Radio\.$/.test(sentence)) return [{ click: '[data-ui="sound"]' }, { click: '[data-ui="sound-radio"]' }, { click: '[data-ui="sound"]' }, { wait: 'settled' }];
+      const deed = /^Toma (washes|dries|brushes|feeds|pokes|presses|strokes) Gotchii\.$/.exec(sentence)?.[1];
+      if (deed) {
+        const { gotchii, objects } = game;
+        // The tool is in a hand already: how it gets there is shown here from C5 on.
+        const tool = { washes: 'sponge', dries: 'towel', brushes: 'brush', feeds: 'spoon' }[deed];
+        if (tool && !objects.get(tool)?.heldBy.length) return null;
+        const { x, y, z } = gotchii.center();
+        if (deed === 'feeds') return press(game, gotchii.mouthWorld(), 0.8);
+        if (deed === 'pokes') return press(game, 'gotchii');
+        if (deed === 'presses') return press(game, 'gotchii', 0.6);
+        if (deed === 'strokes') return rub(game, [x, y, z], 0.7, { reach: 4, rests: 0 });
+        // A little over a second of it is one deed, with what the hand moves by itself as it gets there.
+        return deed === 'brushes' ? rub(game, [x - 2.1, y + 6.4, z + 1.8], 0.8, { high: 0.1 }) : rub(game, [x, y, z], 0.84);
+      }
       if (/^Toma ends (the )?Act\.$/.test(sentence)) return click('story-end-act');
       if (/^Toma gives up\.$/.test(sentence)) return click('story-give-up');
       if (/^Toma stays\.$/.test(sentence)) return click('story-stay');

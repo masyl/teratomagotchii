@@ -20,8 +20,6 @@ export const CARE = {
   },
 
   wet: {
-    /** `wet` gained per unit of `wash`. */
-    perWash: 1,
     /** Drying by itself, per second. */
     drying: 1 / 60,
     /** Damp, between these two, his hair comes undone this many times faster under the brush. */
@@ -102,12 +100,14 @@ export const CARE = {
     doze: { settles: 0.8, rests: 1 / 120 },
   },
 
-  /** What a care gesture does: the state it lowers, and how his body answers at that point. */
+  /** What a care gesture does: the state it changes, or `said` when the text has it (src/story/world/desk.story), and how his body answers at that point. */
   kinds: {
-    wash: { lowers: 'dirt', insideOut: true, dent: 0.7, sway: 1.5 },
-    dry: { lowers: 'wet', insideOut: true, dent: 0.7, sway: 1.5 },
-    feed: { lowers: 'hunger', insideOut: false, dent: 0.35, sway: 0, chew: 1.5 },
-    brush: { lowers: 'tangle', insideOut: false, dent: 0.35, sway: 4 },
+    wash: { said: true, insideOut: true, dent: 0.7, sway: 1.5 },
+    dry: { said: true, insideOut: true, dent: 0.7, sway: 1.5 },
+    feed: { said: true, insideOut: false, dent: 0.35, sway: 0, chew: 1.5 },
+    brush: { said: true, insideOut: false, dent: 0.35, sway: 4 },
+    /** A candy, which the text does not have yet: he eats it all the same. */
+    treat: { as: 'feed', lowers: 'hunger', insideOut: false, dent: 0.35, sway: 0, chew: 1.5 },
     /** The comb: only a little of the tangle goes; what it sets is in `hair`. */
     comb: { lowers: 'tangle', insideOut: false, dent: 0.25, sway: 2 },
     /** Cut hair falls on him; the rest is in `scissors`. */

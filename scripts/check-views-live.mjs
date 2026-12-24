@@ -489,7 +489,7 @@ try {
         await room((game) => (game.time.advance(3), game.say.flush()));
         const numbers = () => Object.fromEntries(['Hunger', 'Dirt', 'Tangle', 'Fatigue', 'Wetness'].map((what) => [what, Number(new RegExp(`Gotchii has ${what} ([\\d.]+)\\.(?:\\n|$)`).exec(core.state().facts.join('\n'))[1])]));
         const before = numbers();
-        assert.deepEqual([before.Fatigue, await room((game) => [game.link.kind, game.gotchii.flipped, game.gotchii.restsHere])], [1, [view === '3d' ? 'remote' : 'parent', true, false]]);
+        assert.deepEqual([before.Fatigue, await room((game) => [game.link.kind, game.gotchii.flipped])], [1, [view === '3d' ? 'remote' : 'parent', true]]);
         reports.length = 0;
         for (let i = 1; i <= 3; i++) {
           const { turn } = core.control('pulse', 15);

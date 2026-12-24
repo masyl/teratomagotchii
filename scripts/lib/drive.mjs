@@ -35,6 +35,15 @@ async function send(h, frame, step, touch) {
     for (const point of others) await page.mouse.move(...point, { steps: 4 });
     return page.mouse.up();
   }
+  if (step.pointer && touch) {
+    // A finger is only there while it is down.
+    if (step.x !== undefined) h.finger = await at([step.x, step.y]);
+    const [x, y] = h.finger;
+    h.cdp ??= await page.context().newCDPSession(page);
+    if (step.pointer === 'move' && !h.isTouching) return undefined;
+    h.isTouching = step.pointer !== 'up';
+    return h.cdp.send('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[step.pointer], touchPoints: step.pointer === 'up' ? [] : [{ x, y }] });
+  }
   if (step.pointer) {
     if (step.x !== undefined) await page.mouse.move(...(await at([step.x, step.y])));
     if (step.pointer !== 'move') await page.mouse[step.pointer]();
