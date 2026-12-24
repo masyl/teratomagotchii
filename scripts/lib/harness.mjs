@@ -72,13 +72,14 @@ async function waitForQuietMachine() {
  * @param {string} [options.deviceTime] what the device's clock says when the browser starts, local time
  * @param {boolean | string[]} [options.places] the desk with two places that only the checks have (lib/places.js), or those of them that are named; dev server only
  * @param {boolean} [options.phone] a touch screen: fingers instead of a mouse, no hover, as on a phone's browser
+ * @param {boolean} [options.near] the near view (src/near) as a player has it. Without it, it is off: the checks point at places of the wide view.
  * @param {string} [options.view] the views to show, "told" or "top,lcd" (docs/VIEWS.md part 8): waits for them instead of the 3D game
  * @param {string} [options.url] load the game from here (lib/site.mjs) instead of a dev server of its own
  * @returns {Promise<{ page, errors: string[], game(fn, arg), ttg(fn, arg), ready(), shot(name), close() }>}
  *   game(fn, arg): runs `fn(game, arg)` in the page (it sees nothing of the caller's scope) and
  *   returns its JSON value; ttg(fn, arg): the same with `window.__ttg`; ready(): waits as the launch does, after a reload. close(): always stops everything, then throws if there were errors.
  */
-export async function launch({ only = [], stub = [], query = '', size = [1280, 800], deviceTime = DEVICE_TIME, places = false, phone = false, view, url } = {}) {
+export async function launch({ only = [], stub = [], query = '', size = [1280, 800], deviceTime = DEVICE_TIME, places = false, phone = false, near = false, view, url } = {}) {
   const cacheDir = join(tmpdir(), `ttg-vite-${process.pid}`);
   let server;
   let browser;
@@ -123,13 +124,14 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
     if (places) await page.route('**/src/scene/defs/index.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: `import { DEFS as all } from '/scripts/lib/places.js'; export const DEFS = all.filter(({ id }) => ${JSON.stringify(places === true ? null : places)}?.includes(id) ?? true);` }));
 
     const renderer = process.env.TTG_RENDERER;
-    if (renderer) {
+    if (renderer || (!near && !process.env.TTG_NEAR)) {
       await page.route('**/src/core/settings.js*', async (route) => {
         const response = await route.fetch();
         const body = await response.text();
         const line = /renderer: ["']\w+["']/;
         if (!line.test(body)) throw new Error('TTG_RENDERER: core/settings.js has no default renderer');
-        await route.fulfill({ response, body: body.replace(line, `renderer: '${renderer}'`) });
+        const own = renderer ? body.replace(line, `renderer: '${renderer}'`) : body;
+        await route.fulfill({ response, body: near || process.env.TTG_NEAR ? own : own.replace(/\bnear: true/, 'near: false') });
       });
     }
 

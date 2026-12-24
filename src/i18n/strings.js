@@ -305,6 +305,11 @@ export const STRINGS = {
     'panel.layer': '{name}: {n}',
     'story.done': 'Done: {name}',
     'story.stay': 'Stay',
+    'near.label': 'Closer for close work',
+    'near.back': 'Step back',
+    'near.closer': 'Closer',
+    'near.left': 'Around him to the left',
+    'near.right': 'Around him to the right',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -608,5 +613,10 @@ export const STRINGS = {
     'panel.layer': '{name}\u00a0: {n}',
     'story.done': 'Fait\u00a0: {name}',
     'story.stay': 'Rester',
+    'near.label': 'Plus près pour les soins fins',
+    'near.back': 'Reculer',
+    'near.closer': 'Plus près',
+    'near.left': 'Autour de lui, vers la gauche',
+    'near.right': 'Autour de lui, vers la droite',
   },
 };

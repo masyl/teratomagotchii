@@ -80,7 +80,7 @@ export function createSources({ game, modes, pairHeld }) {
           const ny = two ? (two.left.ny + two.right.ny) / 2 : p.ny;
           return {
             active: true,
-            ray: pointer.ray(nx, ny),
+            ray: pointer.ray(nx, ny + (p.pointerType === 'touch' ? (game.near?.above ?? 0) : 0)),
             press: p.down || clicks.has(p.pointerId),
             spread: wasHeld ? squeeze : gap,
             coarse: p.pointerType === 'touch',

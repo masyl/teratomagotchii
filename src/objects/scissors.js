@@ -66,7 +66,7 @@ function behave(game, it) {
     if (on && on.id !== 'gotchii') return;
     const contact = gotchii.contact(tip, it.def.tipRadius);
     if (contact?.zone !== 'hair') return;
-    const cut = gotchii.trim({ point: contact.point, by: it.id });
+    const cut = gotchii.trim({ point: contact.point, by: it.id, fine: game.near?.on });
     if (cut > 0.03) objects.tufts.drop(contact.point, { size: Math.min(1.15, 0.7 + cut) });
   }
   return {
@@ -108,5 +108,6 @@ export const SCISSORS = {
   needs: null,
   takes: null,
   gives: null,
+  closeWork: { lift: 0.25 },
   use: { kind: 'cut', own: true, cuts: true },
 };

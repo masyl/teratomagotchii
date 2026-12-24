@@ -99,7 +99,7 @@ export function createObjects(game) {
       /** World position of the working point: what a hand should bring to the target. */
       tipWorld: (target = new THREE.Vector3()) => {
         object3D.updateMatrixWorld(true);
-        return body.localToWorld(target.fromArray(def.tip ?? [0, 0, 0]));
+        return body.localToWorld(target.fromArray((game.near?.on && def.closeWork?.tip) || (def.tip ?? [0, 0, 0])));
       },
       onGrab: () => {
         it.lastTip = null;
@@ -433,7 +433,7 @@ export function createObjects(game) {
       it.offered = near;
       return;
     }
-    if (it.speed < MOTION.rubSpeed) return;
+    if (it.speed < MOTION.rubSpeed * (game.near?.on ? 0.55 : 1)) return; // the same move of the mouse is a smaller one there
     const contact = gotchii.contact(tip, def.tipRadius);
     if (!contact) return;
     // Inside out he has no hair.

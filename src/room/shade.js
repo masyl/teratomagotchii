@@ -21,12 +21,27 @@ const BOXES = [
 /** A point light is stopped by the furniture when its `decay` is one of these: a mark, too small to be seen in its light. */
 export const STOPPED = { sky: 1.001, nightstand: 0.501 };
 
-const uniforms = { uPlanOfWorld: { value: new THREE.Matrix4() }, uFurniture: { value: 1 } };
+/** What the near view (src/near) leaves of the light away from Gotchii, from … to … cm; toward the eye the way counts less, or the tool would be dark; and what he gets more. */
+const DIM = { least: 0.2, from: 9, to: 21, before: 0.35, more: 0.1 };
+const uniforms = {
+  uPlanOfWorld: { value: new THREE.Matrix4() }, uFurniture: { value: 1 },
+  uDimAt: { value: new THREE.Vector3() }, uDimEye: { value: new THREE.Vector3(0, 0, 1) }, uDim: { value: 0 },
+};
 
 const vec = (v) => `vec3(${v.map((n) => n.toFixed(2)).join(', ')})`;
 const HEAD = /* glsl */ `
 uniform mat4 uPlanOfWorld;
 uniform float uFurniture;
+uniform vec3 uDimAt, uDimEye; // the middle of what stays light, and the way from there to the eye
+uniform float uDim; // 0: nothing is darker
+/** What is left of the light at a place, as the camera has it. */
+float dimmed(vec3 at) {
+  if (uDim <= 0.0) return 1.0;
+  vec3 away = cameraPosition + transpose(mat3(viewMatrix)) * at - uDimAt;
+  float before = max(0.0, dot(away, uDimEye));
+  float dark = smoothstep(${DIM.from.toFixed(1)}, ${DIM.to.toFixed(1)}, length(away - before * ${(1 - DIM.before).toFixed(2)} * uDimEye));
+  return 1.0 + uDim * mix(${DIM.more.toFixed(2)}, ${(DIM.least - 1).toFixed(2)}, dark);
+}
 /** How much of a light that is \`far\` cm away toward \`way\` gets by a box, from \`at\`. */
 float pastBox(vec3 at, vec3 way, float far, vec3 low, vec3 high, float soft) {
   vec3 a = (low - at) / way, b = (high - at) / way;
@@ -62,7 +77,7 @@ export const SHADED_LIGHTS = [
 /** For the shader of a material that is lit by the room: its uniforms, and what goes before its \`main\`. */
 export function addShade(shader) {
   Object.assign(shader.uniforms, uniforms);
-  shader.fragmentShader = shader.fragmentShader.replace('void main() {', `${HEAD}\nvoid main() {`);
+  shader.fragmentShader = shader.fragmentShader.replace('void main() {', `${HEAD}\nvoid main() {`).replace('#include <opaque_fragment>', 'outgoingLight *= dimmed(geometryPosition);\n#include <opaque_fragment>');
 }
 
 /** The \`onBeforeCompile\` of \`worldMaterial\`: one function, so they all share their programs. */
@@ -92,6 +107,13 @@ export const shade = {
   },
   set on(on) {
     uniforms.uFurniture.value = on ? 1 : 0;
+  },
+  /** The near view: { at, eye, amount }, world, or null. */
+  dim(to) {
+    uniforms.uDim.value = to?.amount ?? 0;
+    if (!to) return;
+    uniforms.uDimAt.value.copy(to.at);
+    uniforms.uDimEye.value.copy(to.eye).sub(to.at).normalize();
   },
   /** After the room moved. */
   place: (room) => void uniforms.uPlanOfWorld.value.copy(room.matrixWorld).invert(),

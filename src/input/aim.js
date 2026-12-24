@@ -44,7 +44,8 @@ export function createAim(game) {
      * looked through, except those `also(it)` names, and so is what sits in a thing that `sides` hold.
      */
     resolve(intent, also = () => false, sides = []) {
-      const counts = (it) => (isFree(it) && !slots.hosts(it).some(({ heldBy }) => heldBy.some((side) => sides.includes(side)))) || also(it);
+      const counts = (it) => (game.near?.reaches(it) ?? true) && (isFree(it) && !slots.hosts(it).some(({ heldBy }) => heldBy.some((side) => sides.includes(side)))) || also(it);
+      const near = game.near?.on ? game.near : null; // then only he counts
       if (intent.point) {
         const point = Array.isArray(intent.point) ? new THREE.Vector3(...intent.point) : intent.point.clone();
         let it = null;
@@ -57,8 +58,8 @@ export function createAim(game) {
       }
       if (!intent.ray) return null;
       const hit = interactables.pick(intent.ray, counts);
-      const point = hit ? surface(hit.it, intent.ray) : game.scenes.current.raycastSupport(intent.ray, new THREE.Vector3());
-      return point && { it: hit?.it ?? null, point, ray: intent.ray, exact: false };
+      const point = hit ? surface(hit.it, intent.ray) : (near ?? game.scenes.current)[near ? 'beside' : 'raycastSupport'](intent.ray, new THREE.Vector3());
+      return point && { it: hit?.it ?? null, point, ray: intent.ray, exact: false, beside: !!near && !hit };
     },
     /** `point`, or the thing in front of it as the player sees it: hands go around, not through. */
     unblocked(point) {

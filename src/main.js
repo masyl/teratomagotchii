@@ -22,6 +22,7 @@ import { createCloseups } from './closeups/index.js';
 import { createStory } from './story/index.js';
 import { createDesk } from './views/three/desk.js';
 import { createFollow } from './views/three/follow.js';
+import { createNear } from './near/index.js';
 import { createSay } from './views/three/say.js';
 import { createPlaces } from './views/three/places.js';
 
@@ -91,6 +92,7 @@ async function boot(game, canvas) {
   game.hud = await build(game, 'hud');
   game.pipeline.compile({ scene: game.scenes.chunk, hand: game.handLook.chunk, vision: game.vision.chunk });
   game.closeups = createCloseups(game);
+  game.near = createNear(game);
   game.say = createSay(game);
   game.desk = createDesk(game);
   game.places = createPlaces(game);
@@ -121,6 +123,7 @@ function step(dt) {
     outline.update();
     game.grid.update();
     game.scenes.update(dt);
+    game.near.update(dt); // it moves the camera on from where the scene has it
     game.vision.update(dt);
     game.sound.update(dt);
     game.sound.setMuted(game.page.get('mute') || !game.page.audible);
