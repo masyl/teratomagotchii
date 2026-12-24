@@ -4,6 +4,8 @@ What the owner asked is in [DESIGN.md](DESIGN.md) (his words, verbatim, then the
 decisions). This file says how the prototype is built. It is the contract between the packages:
 paths, exported names, signatures, events and data shapes here are binding.
 
+The game taken out of the picture, one core and four views, is contracted in [VIEWS.md](VIEWS.md) (nothing of it is built).
+
 ## 1. What this is
 
 A sandbox to pin down the **visual style** and the **manipulation gameplay**. No story, no

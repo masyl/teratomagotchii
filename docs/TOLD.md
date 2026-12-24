@@ -4,6 +4,8 @@ The second way to play the whole game, side by side with the picture. The owner'
 2026-12-24, with what follows for the story language ([STORY.md](STORY.md)). Part 9, the desk in a
 terminal, is built; the rest is not.
 
+How part 8 is to be built, as one game with four views: [VIEWS.md](VIEWS.md).
+
 ## 1. Why the story language came from interactive fiction
 
 The owner, on his earlier project (Yarn) and what it taught him:
