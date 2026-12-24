@@ -14,7 +14,7 @@ import { launch } from './lib/harness.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, other) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : other);
-const TONES = { porcelain: '#f3dccb', plain: '#e2c4a0', ebony: '#4a2c1e', pink: '#ff9ec4' };
+const TONES = { porcelain: '#f3dccb', plain: '#e2c4a0', ebony: '#4a2c1e', pink: '#e58f98' };
 /** The stage has one light, the desk at night; these are for the parts to be seen in others. */
 const LIGHTS = {
   lamp: {},
