@@ -59,7 +59,7 @@ export function createSkin(at) {
       });
     },
   };
-  inner.set(body.parts.filter(({ kind, seen }) => SHAPES[kind] && ['under', 'deep'].includes(seen)).map((part) => {
+  inner.set(body.parts.filter(({ kind, seen }) => SHAPES[kind] && ['half', 'under', 'deep'].includes(seen)).map((part) => {
     const [x, y, z, dark] = SHAPES[part.kind];
     return { ...part, half: [x, y, z].map((v) => v * part.size), dark };
   }));

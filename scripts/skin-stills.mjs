@@ -6,7 +6,7 @@
  *
  * A shot: words with a colon and commas between them, "slumps,lamp,turn:20,rise:15,close:eye:0.25,tone:#4a2c1e,wet:0.8,inside,bare,level:light,size:800x600".
  *   slumps rises spreads · lamp day behind torch: the light · turn, rise: from where · away: 1 is all of him · close:<part>:<away>, or close:<az>/<el>:<away>, that spot in the middle
- *   tone, wet, dirt, dry, flush · inside · bare: without hair and parts · dent:<az>/<el>:<cm> · level · size · as:<word>, in the name of the picture
+ *   tone, wet, dirt, dry, flush · inside · bare: without hair and parts · dent:<az>/<el>:<cm> · pull:<wide>:<tall> · level · size · as:<word>, in the name of the picture
  * → shots/skin-<n>-<words>.png, and shots/skin-<name>.png with all of them on one sheet.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -27,6 +27,7 @@ const shots = args.map((text) => {
     else if (['wet', 'dirt', 'dry', 'flush'].includes(key)) shot.look[key] = Number(a);
     else if (['inside', 'bare'].includes(key)) shot[key] = true;
     else if (key === 'dent') shot.dent = { at: a.split('/').map(Number), deep: Number(b ?? 1.2) };
+    else if (key === 'pull') shot.pull = { wide: Number(a), tall: Number(b ?? 1) };
     else if (key === 'level') shot.level = a;
     else if (key === 'size') shot.size = a.split('x').map(Number);
     else if (key === 'as') shot.as = a;

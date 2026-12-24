@@ -14,7 +14,7 @@ uniform sampler2D uSky;
 uniform vec4 uFlushed[4];
 uniform vec4 uFlushedWide;
 in vec3 globe; in vec2 stretch; in float thickness; in float wall; in float rim;
-out vec3 vPoint; out vec3 vNormal; out float vAway; out vec3 vGlobe; out vec2 vStretch; out float vThick; out float vWall; out float vRim; out vec4 vSky; out vec2 vPressed; out vec3 vRest;
+out vec3 vPoint; out vec3 vNormal; out float vAway; out vec3 vGlobe; out vec2 vStretch; out float vThick; out float vWall; out float vRim; out vec4 vSky; out vec2 vPressed; out vec3 vRest; out float vPulled;
 void main() {
   vPoint = poseBody(position);
   vNormal = poseNormal(position, normal);
@@ -23,6 +23,9 @@ void main() {
   vec3 s = uPoseScale.xyz;
   float more = length(vec3(s.y * s.z, s.x * s.z, s.x * s.y) * normal);
   vStretch = stretch * sqrt(more);
+  // What he keeps in size he loses across: so the way in which he is drawn out most counts by itself.
+  vec3 along = mix(vec3(1.0), s, sqrt(max(vec3(0.0), 1.0 - normal * normal)));
+  vPulled = max(along.x, max(along.y, along.z));
   vThick = thickness;
   vRest = position;
   vWall = wall;
@@ -48,7 +51,7 @@ void main() {
 
 export const FRAGMENT = /* glsl */ `
 ${LIGHT_GLSL}${OUT_GLSL}${NOISE_GLSL}
-in vec3 vPoint; in vec3 vNormal; in float vAway; in vec3 vGlobe; in vec2 vStretch; in float vThick; in float vWall; in float vRim; in vec4 vSky; in vec2 vPressed; in vec3 vRest;
+in vec3 vPoint; in vec3 vNormal; in float vAway; in vec3 vGlobe; in vec2 vStretch; in float vThick; in float vWall; in float vRim; in vec4 vSky; in vec2 vPressed; in vec3 vRest; in float vPulled;
 uniform samplerCube uRelief;
 uniform samplerCube uFlesh;
 #ifdef MARKED
@@ -142,7 +145,10 @@ void main() {
   float pit = max(0.0, relief.w * 2.0 - 1.0);
   float hill = max(0.0, 1.0 - relief.w * 2.0);
   float drawn = sqrt(max(0.01, vStretch.x * vStretch.y));
-  float taut = clamp((drawn - 1.05) * 1.6, 0.0, 1.0);
+  // Breath alone (some 2 %) is not felt as a pull.
+  float pulled = clamp(max(0.0, vPulled - 1.05) * 2.6 + smoothstep(2.0, 3.4, drawn), 0.0, 1.0);
+  float taut = max(clamp((drawn - 1.05) * 1.6, 0.0, 1.0), pulled);
+  slope *= 1.0 - 0.45 * pulled;
   // Closer than the cube is fine: furrows of a tenth of a millimetre, and the grain in them. They go by where he is, not by the globe.
   float near = (1.0 - smoothstep(0.004, 0.013, fine)) * (1.0 - vWall * 0.85) * (1.0 - 0.6 * taut);
   vec3 grain = vec3(0.0);
@@ -183,7 +189,7 @@ void main() {
   float thin = exp(-vThick * 0.9);
   float pale = clamp(vPressed.x * 0.9, 0.0, 1.0);
   float red = clamp(-vPressed.x * 1.4, 0.0, 0.5) + clamp(vPressed.y, 0.0, 1.0) * 0.8;
-  float more = 0.20 + 0.20 * folded + 0.20 * thin + 0.18 * slack - 0.22 * taut - 0.3 * pale + 0.75 * red + 0.45 * uFlush;
+  float more = 0.20 + 0.20 * folded + 0.20 * thin + 0.18 * slack - 0.22 * taut - 0.24 * pulled - 0.3 * pale + 0.75 * red + 0.45 * uFlush;
   float fat = 0.10 * smoothstep(2.0, 6.0, vThick) + 0.12 * taut;
   #define BLOODY(f) ((f.r - 0.5) * 2.0 * (1.0 - 0.8 * pale) + more)
   #define COLOUR(f) uTone * exp(-((BLOODY(f) > 0.0 ? BLOOD : BLOODLESS) * BLOODY(f) + PIGMENT * (min(f.g, 0.64) - 0.5) * mottled + VEIN * f.b * (2.0 - 0.4 * pale) * (0.35 + 0.65 * light_) + vec3(-0.02, 0.01, 0.12) * fat))
@@ -193,6 +199,9 @@ void main() {
   #endif
   vec3 colour = COLOUR(flesh);
   vec3 colourSoft = COLOUR(fleshSoft);
+  // Drawn thin it lets more of the pale under it through.
+  colour = mix(colour, sqrt(colour) * sqrt(dot(colour, vec3(0.34))) , 0.35 * pulled) * (1.0 + 0.10 * pulled);
+  colourSoft = mix(colourSoft, sqrt(colourSoft) * sqrt(dot(colourSoft, vec3(0.34))), 0.35 * pulled) * (1.0 + 0.10 * pulled);
   // Pressed out of blood it is waxen.
   colour = mix(colour, dot(colour, vec3(0.4, 0.4, 0.2)) * vec3(1.24, 1.02, 0.84), 0.6 * pale);
   colourSoft = mix(colourSoft, dot(colourSoft, vec3(0.4, 0.4, 0.2)) * vec3(1.24, 1.02, 0.84), 0.6 * pale);
@@ -273,15 +282,15 @@ void main() {
   float nh = clamp(dot(n, H), 0.0, 1.0);
   float wideLamp = uLampWide / length(uLampAt - vPoint) * 0.5;
   float grease = clamp(0.35 + 0.9 * (fleshSoft.a - 0.35) + 0.25 * taut + 0.5 * uDirt - 0.7 * dry - 0.4 * dirty, 0.05, 1.0);
-  float rough1 = clamp(0.56 - 0.08 * taut + 0.16 * dry + 0.1 * dirty, 0.3, 0.9);
-  float rough2 = clamp(0.34 - 0.06 * taut + 0.06 * (1.0 - grease), 0.15, 0.7);
+  float rough1 = clamp(0.56 - 0.08 * taut - 0.06 * pulled + 0.16 * dry + 0.1 * dirty, 0.3, 0.9);
+  float rough2 = clamp(0.34 - 0.06 * taut - 0.04 * pulled + 0.06 * (1.0 - grease), 0.15, 0.7);
   float a1 = sqrt(rough1 * rough1 * rough1 * rough1 + lost + wideLamp * wideLamp * 0.25);
   float a2 = sqrt(rough2 * rough2 * rough2 * rough2 + lost + wideLamp * wideLamp * 0.25);
   float mirror = 0.028 + 0.972 * pow(1.0 - vh, 5.0);
   float hide = (1.0 - 0.6 * pit) * (1.0 - 0.75 * grime);
   float s1 = ggx(nh, a1) * smith(nl, nv, a1);
   float s2 = ggx(nh, a2) * smith(nl, nv, a2);
-  vec3 shine = lamp * reach * nl * mirror * (1.0 * s1 + 0.7 * grease * s2) * hide;
+  vec3 shine = lamp * reach * nl * mirror * (1.0 * s1 + 0.7 * grease * s2) * (1.0 + 0.6 * pulled) * hide;
   vec3 R = reflect(-V, n);
   float grazing = 0.028 + (1.0 - 0.028) * pow(1.0 - nv, 5.0) * 0.45;
   #define FREE(d) (smoothstep(-0.25, 0.55, dot(d, bent) - 0.75 + open) * mix(1.0, reach, smoothstep(0.75, 0.97, dot(d, L))))

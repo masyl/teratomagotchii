@@ -1,4 +1,4 @@
-import { createBody, dirOf } from '/src/body/index.js';
+import { applyPose, createBody, dirOf, poseNumbers } from '/src/body/index.js';
 import { FIRST } from '/src/body/first/index.js';
 import { LEVELS } from '/src/views/real/common.js';
 import { createStage } from '/src/views/real/stage.js';
@@ -42,7 +42,7 @@ export function drawSkin(shot) {
   if (shot.dent) {
     const { position, normal } = body.at(shot.dent.at);
     stage.pose({ dents: [{ at: position, normal, deep: shot.dent.deep, wide: 2.6 }] });
-  } else stage.pose({});
+  } else stage.pose(shot.pull ?? {});
   if (shot.close) {
     // The stage looks at his middle; what is asked for is brought there by the camera of this picture alone.
     const spot = shot.close.includes('/') ? body.at(shot.close.split('/').map(Number)) : body.at(body.part(shot.close).dir);
@@ -166,6 +166,26 @@ export function factsOf() {
     const later = red();
     facts.dent = { rest: rest.sum, pressed: pressed.sum, redRest: rest.red, redPressed: pressed.red, redAfter: after.red, redLater: later.red };
 
+    // Pulled wide, the same spot again: paler, and with less of a grain. The stage goes on looking at his middle, so where it is is asked anew.
+    stage.pose({});
+    stage.frame(60);
+    const grain = (at) => {
+      const { all, w, h } = read(stage);
+      const [x, y] = [Math.round(at[0] * w), Math.round(at[1] * h)];
+      let sum = 0;
+      for (let j = y - 14; j <= y + 14; j++) for (let i = x - 14; i <= x + 14; i++) {
+        const k = (j * w + i) * 4;
+        sum += Math.abs(all[k + 1] * 2 - all[k + 5] - all[k - 3]);
+      }
+      return sum / 29 / 29;
+    };
+    const slack = { ...red(), grain: grain(place) };
+    stage.pose({ wide: 1.35 });
+    const moved = seenAt(stage, applyPose([...spot.position], poseNumbers({ wide: 1.35 }, body.box.most[1])));
+    const c = mean(read(stage), ...moved, 0.03);
+    facts.pull = { slack, taut: { sum: total(c), red: c[0] / c[1], grain: grain(moved) } };
+    stage.pose({});
+
     const sparks = () => {
       const { all, w } = read(stage);
       let n = 0;
@@ -224,18 +244,23 @@ export function factsOf() {
 
 /**
  * What a frame costs with the skin alone on the stage, and with the stand-in in its place: the desk, the shadows, the light that spreads and the plainest skin there can be.
- * The two take turns, frame by frame, so that whatever else the card is doing falls on both. Told: the middle one, and the quiet tenth, which others disturb least.
+ * And with the skin without its down. They take turns, frame by frame, so that whatever else the card is doing falls on all of them. Told: the middle one, and the quiet tenth, which others disturb least.
  */
 export function benchSkin() {
   const rows = [];
+  const smooth = (at) => {
+    const skin = createSkin(at);
+    if (skin.object.children[1]) skin.object.children[1].visible = false;
+    return skin;
+  };
   const pixel = new Uint8Array(4);
   for (const level of ['full', 'middle', 'light']) for (const ratio of [1, 2]) for (const [where, away, wet] of [['all of him', 1, 0], ['close', 0.12, 0], ['close and wet', 0.12, 0.8]]) {
-    const two = [plainSkin, createSkin].map((skin) => {
+    const three = [plainSkin, createSkin, smooth].map((skin) => {
       const { stage } = stageOf({ name: 'slumps', bare: true, level, size: [1280, 800], ratio, skin, look: { wet } });
       stage.camera.away = away;
       return { stage, gl: stage.renderer.getContext(), times: [] };
     });
-    for (let i = 0; i < 130; i++) for (const { stage, gl, times } of two) {
+    for (let i = 0; i < 130; i++) for (const { stage, gl, times } of three) {
       const from = performance.now();
       stage.pose({ breath: (i % 10) / 10 });
       stage.frame(1 / 60);
@@ -243,10 +268,10 @@ export function benchSkin() {
       // The first ones make the maps and the shaders.
       if (i >= 10) times.push(performance.now() - from);
     }
-    const size = `${two[1].gl.drawingBufferWidth} × ${two[1].gl.drawingBufferHeight}`;
-    const [plain, real] = two.map(({ times }) => times.sort((a, b) => a - b));
-    for (const { stage } of two) end(stage);
-    const told = (at) => `${real[at].toFixed(1)} ms (stand-in ${plain[at].toFixed(1)}, so ${(real[at] - plain[at]).toFixed(1)} more)`;
+    const size = `${three[1].gl.drawingBufferWidth} × ${three[1].gl.drawingBufferHeight}`;
+    const [plain, real, bald] = three.map(({ times }) => times.sort((a, b) => a - b));
+    for (const { stage } of three) end(stage);
+    const told = (at) => `${real[at].toFixed(1)} ms (without down ${bald[at].toFixed(1)}, stand-in ${plain[at].toFixed(1)})`;
     rows.push(`${level}, ${size}, ${where}: middle ${told(60)}; quiet ${told(12)}`);
   }
   return rows;

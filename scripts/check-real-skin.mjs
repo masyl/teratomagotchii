@@ -47,6 +47,9 @@ try {
     assert(facts.dent.redAfter > facts.dent.redRest * 1.02, `no flush after a dent: ${JSON.stringify(facts.dent)}`);
     assert(facts.dent.redLater < facts.dent.redAfter, JSON.stringify(facts.dent));
     say(`a dent goes pale, flushes when let go, and forgets it: red to green ${['redRest', 'redPressed', 'redAfter', 'redLater'].map((k) => facts.dent[k].toFixed(3)).join(' → ')}`);
+    const { slack, taut } = facts.pull;
+    assert(taut.sum > slack.sum * 1.03 && taut.red < slack.red * 0.97 && taut.grain < slack.grain * 0.9, `pulling him is not felt: ${JSON.stringify(facts.pull)}`);
+    say(`pulled wide he is lighter (${slack.sum.toFixed(0)} → ${taut.sum.toFixed(0)}), less red (${slack.red.toFixed(3)} → ${taut.red.toFixed(3)}) and smoother (${slack.grain.toFixed(2)} → ${taut.grain.toFixed(2)})`);
     assert(facts.dirt < facts.clean * 0.93, JSON.stringify(facts));
     assert(facts.wetSparks > facts.drySparks * 1.3, JSON.stringify(facts));
     say(`dirt darkens (${facts.clean.toFixed(0)} → ${facts.dirt.toFixed(0)}), water sparkles (${facts.drySparks} → ${facts.wetSparks} bright spots)`);
