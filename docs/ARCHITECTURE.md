@@ -1513,7 +1513,7 @@ It is not saved: after a reload the room is there.
   build({ game, narrow }) → { group, parts, update(dt), columns, start() },   // narrow: the upright layout, under 0.9 wide for 1 high;
                                                     //   columns (optional): the parts lie in rows of so many, and ↑ ↓ go from row to row;
                                                     //   start (optional): the index of the part the arrow keys begin at
-  says(game, partId) → text }                       // the line in the corner; partId: the part a hand is on, or null
+  says(game, partId, object) → text }               // the line in the corner; partId: the part a hand is on, or null; object: what `build` gave
 ```
 
 `build` is called at each opening, and again when the window changes between the layouts, so it keeps no state: a part changes the state's owner
@@ -1550,7 +1550,8 @@ volume (`volume`: three quarters of a turn). The line names the station, or says
 
 **The wall calendar.** In the room (`wallCalendar.js`) it hangs at `room.spot('calendar')`, a fixture `calendar` with a small picture of the page; its pick sphere counts only for a ray that
 meets the sheet (`meets`). It can be touched in every scene that plays on the desk (`def.part === 'desk'`). Its close-up (`defs/calendar.js`) has one part per day, whose id is the day it shows, `'YYYY-MM-DD'`. Neither has
-a state: both show `game.clock`, are painted anew when its day or the language changes, and a tap sets it: that day, at the same time of day (`goToDay`).
+a state: both show `game.clock`, are painted anew when its day or the language changes, and a tap has
+Toma turn the calendar to that day, at the same time of day: the sentence `turnTo(id)`, as in every view (docs/VIEWS.md part 10.2). While a story is loaded the game refuses it, and the line says why, on two rows where one is too short.
 `monthPage(date)` in `src/core/month.js` (no three.js: the text goes by it too, docs/VIEWS.md part 16, walls; `src/closeups/month.js` passes it on with the picture) says what is on the page: six weeks from a Sunday on, always with some days of the month before and after, which are paler; a tap on one of those turns the page. `past` days get the X, `today` a
 yellow ground, and `CIRCLED` holds the days of each month with a ring and a word (texts `calendar.<name>`; none after the 28th, and at least three days apart, for the words to have room). A word is wider than its day at
 390 px, so it runs over the neighbours. The line says the day under the finger with its word, else the game's date. `clock=…&closeup=calendar` opens it on a day.
@@ -1767,7 +1768,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `gotchii.turn`, `gotchii.pop` | `turn`: rubber that creaks higher and higher, then the end of it |
 | `lamp.on`, `lamp.off` | `touch` of the lamp (a reset that lights it is silent) |
 | `radio.on`, `radio.off`, `radio.dial`, `radio.knob` | `closeup:use` in the radio's close-up: its switch, a notch of the tuning, of the volume (from the menu it changes without a click) |
-| `calendar.day`, `calendar.page` | `closeup:use` in the calendar's close-up: a day of this month, a day of another one |
+| `calendar.day`, `calendar.page` | `closeup:use` in the calendar's close-up: a day of this month, a day of another one; nothing when the game refuses it |
 | `plate.on`, `plate.off`, `plate.button` | `closeup:use` in the plate's close-up: a light switch, a button beside the dial |
 | `plate.degree` | `temperature` while that close-up is open (a reset is silent) |
 | `closeup.open`, `closeup.close` | the events `closeup:open`, `closeup:close` |

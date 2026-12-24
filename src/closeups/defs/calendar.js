@@ -1,12 +1,14 @@
 import { bar, box, group, panel } from '../../scene/parts.js';
+import { can } from '../../game/read.js';
 import { print, textWidth } from '../../util/pixelFont.js';
 import { pixelTexture, repaint, worldMaterial } from '../../util/pixelTexture.js';
-import { COLUMNS, TOOTH_SIZE, dateOf, drawTooth, goToDay, idOf, monthPage } from '../month.js';
+import { COLUMNS, TOOTH_SIZE, dateOf, drawTooth, idOf, monthPage, turnTo } from '../month.js';
 import { deskWall } from '../stage.js';
 
 /**
  * The wall calendar from close by (docs/ROOM.md part 4): the page of the month of the game's date. The days before it carry an X, a few are
- * circled with a word or two, and a tap on a day makes it the game's date. It has no state of its own: everything is `game.clock` (ARCHITECTURE §4).
+ * circled with a word or two, and a tap on a day asks the game to make it its date, by the sentence of every view (`turnTo`, docs/VIEWS.md part 10.2). It has no state of
+ * its own: everything is `game.clock` (ARCHITECTURE §4).
  */
 
 const PAPER = '#efe6cf';
@@ -108,6 +110,8 @@ function build({ game, narrow }) {
   let cells = monthPage(clock.now()).cells;
   const look = () => `${idOf(clock.now())} ${i18n.lang}`;
   let shown = look();
+  /** Why the day that was pressed last is not the date, in the game's words, until another one is pointed at: { id, text }, or null. */
+  let refused = null;
 
   /** Each day is a piece of the printed sheet. */
   const parts = cells.map((_, i) => {
@@ -125,8 +129,11 @@ function build({ game, narrow }) {
       front: 0,
       press() {
         const { id, own } = cells[i];
-        goToDay(clock, id);
-        return own ? 'day' : 'page';
+        const isAble = can(game.link.state, turnTo(id)) !== null;
+        refused = null;
+        game.say.flush();
+        game.link.do(turnTo(id)).then(({ ok, refusal }) => ok || (refused = { id, text: refusal }));
+        return !isAble ? 'refused' : own ? 'day' : 'page';
       },
     };
   });
@@ -148,9 +155,15 @@ function build({ game, narrow }) {
     parts,
     columns: COLUMNS,
     start: () => cells.findIndex(({ today }) => today),
+    /** What the line says in the place of a day (id) or of the date (null). */
+    refusal(id) {
+      if (id !== null && id !== refused?.id) refused = null;
+      return refused?.text ?? null;
+    },
     update() {
       if (look() === shown) return;
       shown = look();
+      refused = null;
       cells = monthPage(clock.now()).cells;
       repaint(texture, picture());
     },
@@ -165,8 +178,10 @@ export const calendar = {
   back: deskWall,
   depth: 2,
   build,
-  /** The day a finger is on, with what is written there; else the game's date. */
-  says({ clock, i18n }, id) {
+  /** The day a finger is on, with what is written there; else the game's date. After a press that the game refused: why. */
+  says({ clock, i18n }, id, object) {
+    const refusal = object?.refusal(id);
+    if (refusal) return refusal;
     const text = (date, options) => {
       const said = i18n.date(date, options);
       return said[0].toUpperCase() + said.slice(1);

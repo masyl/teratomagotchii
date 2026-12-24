@@ -155,7 +155,7 @@ export function createCloseups(game) {
       open.object.update?.(dt);
       if (open.closing && open.t === 0) return gone();
       const { left, right } = open.hands.targets;
-      frame.show(open.t === 1 ? { opening: open.stage.opening, says: open.def.says?.(game, (open.hands.focus ?? right ?? left)?.id ?? null) ?? '' } : null);
+      frame.show(open.t === 1 ? { opening: open.stage.opening, says: open.def.says?.(game, (open.hands.focus ?? right ?? left)?.id ?? null, open.object) ?? '' } : null);
       show(stageView());
     },
     /** Run what belongs to the room with the camera where the room left it. */

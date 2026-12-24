@@ -35,6 +35,7 @@ export function createFrame({ i18n }, close) {
       const { left, top, width } = state.opening;
       button.style.left = `${left + width}px`;
       line.style.left = `${left}px`;
+      line.style.maxWidth = `${width - 78}px`; // up to the button
       button.style.top = line.style.top = `${top}px`;
       for (const name of ['title', 'aria-label']) button.setAttribute(name, i18n.t('text.key', { label: i18n.t('closeup.close'), key: 'Esc' }));
       line.textContent = state.says;

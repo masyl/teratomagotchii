@@ -388,6 +388,8 @@ tells is in the story texts, English and French layers.
 | `self` | You | Toi |
 | `look` | Look | Regarder |
 | `more` | Look at a thing… | Regarder une chose… |
+| `page.day` | {day}, circled: {word} | {day}, encerclé : {word} |
+| `page.circled` | Circled: {days} | Encerclés : {days} |
 | `now` | Now | En ce moment |
 | `keys` | Keys: arrows from button to button, Enter to press. O: views and stories. L: language. V: vision. | Touches : les flèches vont d’un bouton à l’autre, Entrée appuie. O : vues et histoires. L : langue. V : vision. |
 
