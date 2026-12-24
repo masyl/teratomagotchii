@@ -534,16 +534,17 @@ In the order of SCENES.md and `src/scene/defs/`. The wall strip shows only what 
 | Place | The ground | The wall strip, left to right | Along the wall, on the back band | Release |
 | --- | --- | --- | --- | --- |
 | Desk | boards, a cutting mat of 92 × 74 px under Gotchii | a poster (a planet with a ring, as the text says and the 3D shows), the bulb on its cord, the calendar, two notes, the story's leaf | the lamp, six books, a mug of pencils, the radio, the cactus | H1; the calendar's page H2 |
-| Bed | the patchwork duvet with the hollow he sits in, the turned-down sheet as the near edge; seen from the pillow | the curtain, the bulb, the story's leaf | the foot board; the nightstand with its lamp and a glass of water | H2; its things H3 |
-| Window | the deep sill, painted wood, chipped | the lower sashes, with the sky of the period and roofs (the weather is the 3D alone); curtains left and right; the story's leaf on the frame | the handle of the sash, the geranium | H2 |
-| Mirror | the lid of the trunk, with its straps and corners | the lower part of the mirror in the wardrobe's open door, with stickers and photos **of Gotchii** along its edges; the story's leaf on the door | the foot of the frame; no clothes are seen in the wardrobe | H2 |
-| Floor | the rug, its fringe as the near edge | the bottom of the door with its gap of light, the story's leaf on the door | the small TV, off; a floor cushion | H2 |
+| Bed | the patchwork duvet with the hollow he sits in, the turned-down sheet as the near edge; seen from the pillow | the curtain, the bulb, the story's leaf | the foot board, which is the back band here; the nightstand with its lamp and a glass of water | H2; its things H3 |
+| Window | the deep sill, painted wood, chipped | the lower sashes, with the sky of the period and roofs (the weather is the 3D alone); curtains left and right; the story's leaf on the frame | the geranium at the left; the handle of the sash | H2 |
+| Mirror | the lid of the trunk, with its straps and corners | the lower part of the mirror in the wardrobe's open door, with stickers and photos **of Gotchii** along its edges; the story's leaf on the door | nothing: the foot of the frame stands on it. The wardrobe's closed door left and right; no clothes are seen | H2 |
+| Floor | the rug, its fringe as the near edge | the bottom of the door with its gap of light, the story's leaf on the door | a floor cushion at the left, the small TV, off, at the right | H2 |
 
-- **The mirror** shows Gotchii, two thirds as high and the other way round, what lies on the trunk and the tips of the hands when they come within 32 px of it. The upper part of its glass is fogged from edge to edge:
-  one level bank, its lower edge a dither. Never a shape in it. In H1 it shows nothing else; what it mirrors comes with H2.
+- **The mirror** shows Gotchii, two thirds as high and the other way round (his back), what lies on the trunk and the tips of the hands when they come within 32 px of it: 20 px of a hand from its foremost pixel, never a forearm. The upper part of its
+  glass is fogged from edge to edge: one level bank, whole over the upper 22 % of the strip, its lower edge a dither that ends at half its height. Never a shape in it, and nothing through it. The strip is 46 px high at least, less than he is even in it: his hair is lost in the fog.
+  No other thing that shines (the TV, the panes at night, the glass of water) shows anything of who is before it.
 - **The poster, the photos, the notes, the calendar's picture** never show a person, nor a shape that can be taken for one.
 - **The story's leaf** is pinned up while a story is on: a box for each of its beats, ticked when it is done. Pressed, it tells the story and what is to be done. `shown()` reads the beats from it.
-- **Light.** By day the ground is lit evenly, with the window's patch of sun on it as now. After dusk the second set of colours, and the first inside a round of light with a dithered edge: the desk lamp's round is 328 × 232 px
+- **Light.** By day the ground is lit evenly, with the window's patch of sun on it, which comes from another side at each place: from the left at the desk, the bed and the rug, from the right before the mirror, from behind through two sashes on the sill. After dusk the street lies cold on the sill's far edge. After dusk the second set of colours, and the first inside a round of light with a dithered edge: the desk lamp's round is 328 × 232 px
   about Gotchii (upright 248 × 244), the nightstand's covers the bed but for its lower left, the bulb's the whole place, dimmer at the corners. The hands are lit and dark with what they are over, pixel by pixel. The panel is always lit.
 
 ### 11.3 Squares and slots
@@ -657,7 +658,7 @@ Drawn by the view in its own pixels (`hands.js`), as one round shape in the four
 | the sponge, the towel, the brush on Gotchii, moving | rubbing | `Toma washes Gotchii.` (`dries`, `brushes`), as in 5.3: a meter of contact, one sentence for each full second |
 | the full spoon at his mouth | feeding | `Toma feeds Gotchii.` once each time it comes |
 | full hand, anywhere else | puts it down | `Toma puts the <Prop> on the <Place>.` |
-| on the wall: poster, notes, books, pencils, cactus, curtain, stickers, TV | a finger on it | nothing: a line of the view's own, no fact in it |
+| on the wall: poster, notes, books, pencils, cactus, curtain, stickers, photos, wardrobe, geranium, handle, foot board, cushion, TV | a finger on it | nothing: a line of the view's own, no fact in it |
 | on the calendar | opens its page | nothing (11.6) |
 | on the story's leaf | tells it | nothing |
 
@@ -692,8 +693,12 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 - The place button has the name of the place and opens the list of the five, as in the 3D's bar; `G` goes to the next. It says `Toma goes to the <Place>.` when `state.actions` has it; refused, the panel says why.
 - **The cut**: the picture goes dark in four steps of the palette in 0.3 s and comes back at the other place in 0.3 s; the hands with what they hold are there at once. It follows `state.here`, whoever asked. A second one replaces the first. None of it with `page.fast`.
 - **A story that asks** (`state.asked`): the place button gets a mark, the place asked for is first in the list and marked, and the panel asks with two buttons, "Go to: Bed" and "Stay".
-- **The calendar** (H2): pressed, it comes off the wall into the hand, 190 × 180 px over the picture: the month of `src/core/month.js`, its circled days, the two arrows. A day pressed says `turnTo(id)` (10.2), as the 3D's close-up does: the date is that day at the same hour,
-  and under a story the game refuses, which the panel says. How: part 16, walls. Arrows and `Enter`, or a tap; `Esc` or a press beside it hangs it back.
+- **The calendar** (H2, `sheet.js`): pressed, it comes off the wall into the hand, over the picture, never over the panel. A day is 26 × 22 px (44 px of the screen each way; 20 px high at least with a mouse, where the picture is low), so the sheet is 190 × 144 px and more; with room,
+  the picture that is printed on it is beside the days (252 × 178) or over them (190 × 224). On a phone on its side it is at the left, and the box of words goes beside it. It is always lit.
+  On it: the month with its year between the two arrows, the weekdays, the days of `monthIn` with those of both neighbours paler, what is over crossed out, today in yellow, the circled days with their word. A free hand holds it, the other one points; a finger's goes away after 0.7 s, so that the month can be read.
+  A day pressed says `turnTo(id)` (10.2), as the 3D's close-up does: the date is that day at the same hour, the sheet stays and shows its month. Under a story it can be read, and a day that is pressed is refused by the game, which the panel says. How: part 16, walls.
+  With keys: arrows by a day and by a week, over the end of a month too, `PageUp` and `PageDown` by a month, `Enter` chooses; `Esc`, the action button or a press beside it hangs it back; so does going elsewhere.
+  Each day is a real button (`data-day`, its name the date with its word, `aria-current` on today), one of them in the round of `Tab`, in a group with the name of the month; so are the arrows, with the names of their months. The panel says which day the hand is on. The page is this view's own state: no turn of the game closes it.
 
 ### 11.7 What moves
 
@@ -714,7 +719,8 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 | `panel.js` | words, lists, the buttons' pictures | built |
 | `sprites.js` | the small signs (`SIGNS`: a hand, a question, z, a drop, a bubble, a note, a mark) | built |
 | `solid.js`, `hands.js`, `him.js`, `things.js`, `wall.js`, `desk.js`, `bed.js` | the painter: shading, the hands, Gotchii, the things, what is on the walls, two scenes | built |
-| `window.js`, `mirror.js`, `floor.js` | the other scenes: ground and wall | built; whole in H2 |
+| `window.js`, `mirror.js`, `floor.js` | the other scenes: ground and wall; what the glass of the mirror shows now (`reflect`) | built |
+| `sheet.js` | the calendar in the hand: where each day is on this page, and the drawing of a month. Pure | built |
 | `grid.js` | the two forms, the table of 11.3, the marks → squares, the slots, the record `ttg:top` | built |
 | `scene.js` | a state and the spots → one picture and the facts read back from it (`shown()`) | built |
 | `reach.js` | the aim: what is under it, what a press and the action do, the next thing for an arrow, the meter of rubbing. Pure, tested under Bun | built |
@@ -798,6 +804,7 @@ The three cross-view checks go through `src/views/index.js`: a view joins them b
 What the 3D does not show yet (`NOT_YET` in `drive.mjs`: the hands and what lies where, but for Toma and Gotchii, until C5) is left out of `agrees()` for it; its `plan()` has what is the game's already, so a
 split with it is driven through the other view until C4 and C5 bring the rest.
 
+`check-view-top.mjs` (part `calendar`) has the page of the month at 1280 × 800, 390 × 844 and 844 × 390, by mouse, keys and finger; `check-calendar.mjs` has it in a split beside the 3D, a day chosen in either.
 `check-view-top.mjs` has more, all of it with real keys, clicks and fingers: `VISITOR` once with the mouse, once by keys alone, once with fingers at 390 × 844, once with fingers at 844 × 390; `PLACES`; nothing on nothing (every free square, in both forms);
 a thing put on a chosen square, found there after a reload, and at its mark after another view moved it; a surface with no room; the slots; the real buttons alone, without the canvas; its table against the 3D's footprints and slots; that no hand comes over his face; and that no picture has a pixel of the skin's ramp outside Gotchii, the hands, the signs of the hand and the buttons that show them; no file, name or text of a figure.
 `touch`: taps are Playwright's; drags and a finger held down are sent to the page as touches of the browser (`Input.dispatchTouchEvent`).
@@ -847,7 +854,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | --- | --- | --- | --- | --- | --- |
 | `top` | T1 (done 2026-12-24) | the first view from above; H1 took its place | `src/views/top/**`, `scripts/check-view-top.mjs` | C1 | `check-view-top` |
 | | H1 (done 2026-12-24) | the desk as in part 11: both hands, the squares, the slots, the panel, the wall within reach (the calendar tells its date); `VISITOR` driven by mouse, keys and fingers. The four other places are there with their ground, their squares and Gotchii, and a plain wall, so that `PLACES` is driven too. The room to walk in is gone | the same; `src/core/squares.js`, `scripts/top-stills.mjs`, `scripts/lib/png.mjs`; and, its square rules alone: `src/world/placement.js` | T1, W1 | `check-view-top`, `check-views-split`, `check-views-save`, `check-core`; for the squares: `check-placement`, `check-slots`, `check-spare`, `check-reach`, `check-integration` |
-| | H2 | the bed, the window, the mirror and the rug drawn whole, their walls, what stands there; the cut; a story that asks; the calendar's page | `src/views/top/**`, `scripts/check-view-top.mjs` | H1 | `check-view-top`, `check-calendar` |
+| | H2 (done 2026-12-24) | the bed, the window, the mirror and the rug drawn whole, their walls, what stands there; the cut; a story that asks; the calendar's page | `src/views/top/**`, `scripts/check-view-top.mjs`; and `scripts/check-calendar.mjs`, `scripts/top-stills.mjs` | H1 | `check-view-top`, `check-calendar` |
 | | H3 | the bed's things and their slots, tucking him in, `BEDTIME` driven; the phone gone through with fingers in both directions; a last pass over all pictures | the same | H2, W2 | `check-view-top` |
 | `lcd` | L1 | the screen, the three buttons, the dial, the bubbles and their sounds; `VISITOR` driven | `src/views/lcd/**`, `scripts/check-view-lcd.mjs` | C1 | `check-view-lcd` |
 | | L2 | the whole shell: pads, lamp, crank, latch, talk, bars, grille | the same | C1 | the same |
@@ -966,7 +973,20 @@ Decided:
 - **What the game does not know yet** (books, pencils, cactus, curtain, glass, street, stickers, door, the nightstand's lamp until the text has it) has a line of the view's own, not kept and not told to other views.
 - **On the wall of the upright desk** there is no room for the poster, the books and the cactus. The pictures are the notes there.
 
-Left for H2: the calendar's page (a press reads it, as in the text; the menu turns it to the next circled day), what the mirror mirrors, the geranium, the TV and the cushion, the photos of Gotchii. For H3: the bed's things in their slots; they have their pictures and squares, and their place in the hand.
+**H2, 2026-12-24: the other places, and the calendar in the hand.** The bed, the window, the trunk and the rug are whole: what 11.2 has stands there and answers to a press, each has its own sun and its own dark, and the mirror mirrors. The calendar comes off the wall (11.6).
+A day chosen here is on the sheet in the room beside it, and the other way round.
+
+Outside the track's own files: `scripts/lib/drive.mjs` (`act` takes `some`: only the steps before a sentence is said), `scripts/check-integration.mjs` (122), `scripts/check-calendar.mjs` (`3d,top`; a day of another month in this view too).
+
+Decided:
+
+- **The calendar asks nothing when it is pressed**; its line ("Today is …") is with the action button while the hand is over it, and in the menu under "Look at …". The menu has one entry for the page instead of the next circled day.
+- **It stays in the hand after a day was chosen**, as the 3D's close-up does, and shows the month of the date whenever the date becomes another one, whoever turned it. What other views do is told in the panel meanwhile.
+- **With both hands full** nothing points: the day has its outline alone, and the page is opened from the menu.
+- **The mirror shows his back**: he sits with his face to the hand. Toma's side of the glass is not drawn dark or empty: the fog is there, and below it the lid, which reaches to it.
+- **Not taken over from the 3D**: the avocado on the sill, whether the TV is on there, its weather, the family photo's back. The game knows nothing of them (10.3).
+
+Left for H3: the bed's things in their slots; they have their pictures and squares, and their place in the hand.
 
 ### lcd
 
@@ -1086,7 +1106,7 @@ Files: those, `scripts/check-calendar.mjs` (it reads the calendar in the text an
 - **At no place**, as the bulb: `Pictures`, `Bin` and `Basket` can be looked at from everywhere, and no view has to show them (`visible` leaves them out).
 
 On the device `Pictures`, `Bin` and `Basket` are under Select with the dial on Toma, as the bulb is. From above the calendar and the pictures are on the wall of the desk and answer to a press; the bin and the basket are in its menu alone.
-The page of the month is for H2, by `monthIn` (K2, below); until then the menu has the next circled day.
+Its page of the month is in H2, by `monthIn` (K2, below).
 
 **K2, 2026-12-24: a day is chosen.** One sentence, `Toma turns the Calendar "2026-12-30".`, and one owner of the date, the Clock. It is done by the code (`turnCalendar` in `src/story/play.js`), since no rule can carry a value
 over; its words are in `world/walls.story`. It moves `Clock has Date` alone: the hour stays, no `Period ends` and no `Day ends` is raised, and his numbers are as they were. The core measures from there how far the
@@ -1095,7 +1115,7 @@ game is ahead of the device, so the day is kept over a reload and time runs on f
 - **Under a story it is refused**, from the moment one is loaded, before its first line too: that is when time stands still (5.1), and the hour of the act is the story's. Before, the 3D's close-up set the date with
   `control('set')` even then, and 11.6 said the same of view 3. Now the page can still be read there, and a tap says in the close-up's line why the day does not change, without the sound of the pen. The jumps of the time selector stay a tool.
 - **One entry in `state.actions`** stands for all the days, since each entry has to be a sentence that can be said as it is: that of the next circled day, with `day`, its name with a blank. A view without a page has something to do with
-  it (the device; the menu of the view from above until H2), a view with a page shows `day` as the button that opens it. `can(state, turnTo(id))` says whether any other day can be chosen, with its name.
+  it (the device), a view with a page shows `day` as the button that opens it. `can(state, turnTo(id))` says whether any other day can be chosen, with its name.
 - **No free hand is asked for**: the 3D does not know yet what the text holds.
 - **The told view**: "Turn the calendar to …" lays the month out under it, a button for each day, what is circled in words, the month before and the one after. A page that is turned is no other day. **The terminal**: `calendar` tells the page;
   then a number is a day of it, `next month` and `last month` turn it, and `turn the calendar to december 30` goes straight there.

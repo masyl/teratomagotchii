@@ -1134,12 +1134,12 @@ if (isAsked('places')) {
         }
         await press(h, 'Escape');
         const looks = [];
-        for (const hour of [6, 9, 12, 16, 19, 21, 23]) {
+        for (const { at: [hour] } of PERIODS) {
           await h.ttg((ttg, at) => ttg.link.control('set', `Clock has Hour ${at}. Bulb is not On.`), hour);
           looks.push(await picture(h, true));
           await h.shot(`top-${place.toLowerCase()}-${await h.ttg((ttg) => ttg.link.state.time.period)}`);
         }
-        assert.equal(new Set(looks).size, 7, `${place}: seven periods`);
+        assert.equal(new Set(looks).size, PERIODS.length, `${place}: seven periods`);
         await agrees(h, 'top');
         await say(h, 'top', 'Toma goes to the Desk.');
       }

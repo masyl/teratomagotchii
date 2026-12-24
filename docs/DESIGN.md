@@ -1200,6 +1200,12 @@ How the view is, is contracted in [VIEWS.md](VIEWS.md) part 11, and built in thr
 16. **Lamp, radio, calendar and pictures are pressed on the wall itself.** Books, pencils, the cactus and the like have a line that only this view has.
 17. **A drag near the lower edge brings the hand down to the finger**, so that what lies there can be reached on a phone.
 
+With the second release the other places are whole and the calendar has its page. Decided with it (provisional too):
+
+18. **The mirror shows Gotchii from behind**, since he sits with his face to the hand; of a hand that comes close, its fingertips and no more. Everything above that is fog.
+19. **Each place has its own light**: the sun comes from behind over the windowsill, from one side elsewhere; at night the street lies cold on the sill and there is a line of light under the door.
+20. **What stands around** (the geranium, the handle of the window, the small television, the cushion, the photos of Gotchii, the wardrobe, the foot of the bed) cannot be moved and says a line when it is touched. The television is off here.
+
 ## 53. The calendar, from above, 2026-12-24
 
 > when in topdown view, I can't reach the calendar
@@ -1213,6 +1219,7 @@ Decisions taken (all provisional):
 5. **While there is a story, the day is the story's.** The calendar can still be read, and says no in words when a day is pressed. In the room in 3D a day could be chosen then until now.
 6. **In the text the page is folded under one button**, so the list stays short on a phone. The month before and the one after can be looked at without changing the day.
 7. **On the device the calendar shows the number of the day**, and can be turned to the next circled day, no other: a whole month cannot be read on its dots.
+8. **From above the calendar comes off the wall into the hand** when it is pressed, large enough for a finger on every day. It is always lit, also in the dark. It stays there after a day was chosen, and goes back on its nail with a press beside it.
 
 ## 54. Nothing of Toma in the mirror, 2026-12-24
 

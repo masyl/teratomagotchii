@@ -3550,6 +3550,49 @@ for (const size of [[1280, 800], [390, 844]]) {
       await agrees(p, 'top');
       assert.deepEqual((await seen()).spots.Brush, Brush);
     });
+    await check(`122 the calendar from above: off the wall by a press, a day chosen is the day in the room, one chosen in the room is the day on the sheet, and under a story neither is${tag}`, async () => {
+      const settled = () => p.ttg((ttg) => ttg.views[0].settled());
+      const press = async (selector) => {
+        await (narrow ? p.page.locator(selector).tap() : p.page.locator(selector).click());
+        await settled();
+      };
+      const takeIt = async () => {
+        const at = await p.ttg((ttg) => (({ layout: { left, top, scale }, camera, targets }) => (([x, y]) => [left + (x - camera[0]) * scale, top + (y - camera[1]) * scale])(targets.find(({ id }) => id === 'calendar').point))(ttg.views[0].now()));
+        await (narrow ? p.page.touchscreen.tap(...at) : p.page.mouse.click(...at));
+        await settled();
+      };
+      const today = () => p.page.locator('.sheet [aria-current="date"]').getAttribute('data-day');
+      const date = () => p.ttg((ttg) => ttg.link.state.time.date);
+      await visit('view=top&fast=1&fresh=1&lang=en', '__ttg');
+      await p.ttg((ttg) => (ttg.link.control('reset', 'scene'), null));
+      await takeIt();
+      const was = await today();
+      assert.equal(was, await date());
+      const next = await p.page.locator('.sheet [data-page="after"]').textContent();
+      await press('.sheet [data-page="after"]');
+      assert.match(await p.page.locator('.sheet').getAttribute('aria-label'), new RegExp(next.trim().split(/\s+/).at(-1)));
+      const id = await p.page.locator('.sheet [data-day$="-20"]').getAttribute('data-day');
+      await press(`.sheet [data-day="${id}"]`);
+      assert.deepEqual([await date(), await today()], [id, id]);
+      await agrees(p, 'top');
+      await p.shot(`calendar-top-integration${narrow ? '-390x844' : ''}`);
+      await visit('mode=right&lang=en&closeup=calendar', '__game');
+      await p.game((game) => (game.time.advance(0.6), null));
+      const [year, month] = id.split('-').map(Number);
+      assert.deepEqual(await p.game((game) => { const now = game.clock.now(); return [now.getFullYear(), now.getMonth() + 1, now.getDate(), game.state().closeup, game.debug.errors]; }), [year, month, 20, 'calendar', []]);
+      const other = `${id.slice(0, 8)}12`;
+      await p.game(async (game, day) => (await game.link.do(`Toma turns Calendar "${day}".`), game.time.advance(0.3), null), other);
+      await visit('view=top&fast=1&lang=en', '__ttg');
+      await takeIt();
+      assert.equal(await today(), other);
+      await p.ttg((ttg) => (ttg.link.control('open', 'visitor'), null));
+      await settled();
+      await press(`.sheet [data-day="${id}"]`);
+      assert.deepEqual([await date(), await today()], [other, other]);
+      assert.match(await p.ttg((ttg) => ttg.views[0].now().told.join(' ')), /^Not now\. While there is a story/);
+      await p.shot(`calendar-top-refused-integration${narrow ? '-390x844' : ''}`);
+      await p.ttg((ttg) => (ttg.link.control('close'), null));
+    });
   } finally {
     await p.close();
   }

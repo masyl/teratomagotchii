@@ -28,7 +28,7 @@ export const STRINGS = {
     'do.day': 'Turn the calendar to this day',
     'do.month': 'Turn the page',
     'do.hang': 'Hang the calendar back up',
-    'do.hang.short': 'Hang up',
+    'do.hang.short': 'Put back',
     'page.menu': 'The calendar: the month, and any day of it',
     'page.day': '{day}, circled: {word}',
     'page.today': '{day}. It is today.',
