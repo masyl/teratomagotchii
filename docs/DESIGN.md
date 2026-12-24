@@ -1295,3 +1295,18 @@ Decisions taken (all provisional):
 
 1. **A night inside out is a whole night.** When a part of the day goes by while he is inside out, he is rested, however tired he was. Turning him gives the first half at once, as before.
 2. **Damp hair comes undone half as fast again**, in every view: wash him, dry him a little, then brush. Dripping wet or dry it is as before.
+
+## 57. The five places, realistic, 2026-12-24
+
+The owner's words:
+
+> start building the 3D Realist Scenes in parallel
+
+Decisions taken (all provisional), contract in [REALROOM.md](REALROOM.md):
+
+1. **The scenes are the five places of the one bedroom**: desk, bed, window, rug by the door, wardrobe mirror. Same plan, things, places and colours as in the 3D, but as the real objects.
+2. **Everything is code**: no photograph, model or texture file from anywhere.
+3. **Light is worked out in the room itself**, with its bounces, when a place loads; a lamp that is switched changes it at once.
+4. **The eye gets used to dark and bright**, so that midnight can be seen and noon does not blind, but night stays darker than day.
+5. **The mirror shows no Toma**: the room, and a bank of fog without a shape, as in the 3D.
+6. **Realistic hands come later.** The things are made so that they can be taken then.
