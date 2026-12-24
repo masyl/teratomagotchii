@@ -9,6 +9,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - "Think aloud" no longer lies over the arrow that looks to the left: it stands beside it. On a phone it is out of the way while the debug panel is open.
 
 Known rough edges: the small menus for the place, the time, the sound, the skin and the reset have no close button: press their button again, or anywhere else. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · Pixels of 1
 
 - The room in 3D has a sixth pixel size: 1 px, the finest. It is in the render settings before 2 px, and the pixel button and `P` come to it after 9 px. Colours, dithering and outlines stay as they are, only finer.
