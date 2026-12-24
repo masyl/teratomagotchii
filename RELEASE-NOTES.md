@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Gotchii's new body, behind the scenes
+
+- Nothing changes on the site with this release.
+- Gotchii has a new body in the making: one stretchy skin round a soft filling, with an eye, a sealed eye, a slit of a mouth, teeth, a nail, a scar, a bone and hair, each at a place of its own and at a depth of its own. All views will be drawn from it, so that an eye that moves will move everywhere.
+- There are three first days to choose from: slumped, upright, spread out. Their shapes are approved; so far they are only seen as plain clay in test pictures.
+- He feels like something between a gel toy and a starch toy: a poke springs back with a late wobble, a long press leaves a dent that fills slowly. This is in numbers only, nobody has touched it yet.
+- Next: the realistic view with real skin, hair and eyes, where the three can be turned.
+- Not verified: how fast the realistic view is with its real materials (measured with stand-ins on one Mac), and any browser but Chrome.
+
 ## 2026-12-24 · From above, only two hands
 
 - The view from above is new. You see what lies before you, close by: the top of the desk from edge to edge, with a strip of the wall behind it. The room that was seen whole, with Toma walking in it, is gone.
