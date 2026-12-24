@@ -76,7 +76,7 @@ vec4 scarAt(vec3 g, float wander) {
     float x = q.x / half_;
     float y = q.y - uScarOwn[i].z * half_ * (x * x - 0.4) - wander * 0.05;
     float along = 1.0 - smoothstep(0.86, 1.0, abs(x));
-    float wide = 0.055 + 0.03 * wander;
+    float wide = 0.075 + 0.035 * wander;
     float line = exp(-square(y / wide)) * along;
     float n = uScarOwn[i].x;
     float s = (x * 0.5 + 0.5) * n;
@@ -164,7 +164,7 @@ void main() {
   vec4 scar = scarAt(g, wander);
   float shine = scar.x;
   h = mix(h, h * 0.35, shine);
-  h += scar.x * (0.010 * wave(q * 7.0) + mix(0.016, -0.012, scar.w)) - 0.012 * scar.z - 0.004 * scar.y;
+  h += scar.x * (0.010 * wave(q * 7.0) + mix(0.022, -0.020, scar.w)) - 0.012 * scar.z - 0.004 * scar.y;
   vec2 mole = moleAt(g, wander);
   h += 0.024 * sqrt(mole.y) * mole.x * (1.0 + 0.4 * wave(q * 22.0));
   oHeight = vec4(h, 0.0, 0.0, 1.0);
@@ -217,13 +217,13 @@ void main() {
   blood += in_ * (cap.kind == 2 ? 0.17 : cap.kind == 1 ? 0.10 : 0.12) * (0.8 + 0.8 * wave(q * 2.0));
   blood += 0.10 * vRim;
   // Pigment: slow, and in fine freckles.
-  float pigment = 0.5 + 0.10 * clouds(q * 0.4 + 40.0, 4) + 0.03 * clouds(q * 9.0, 2);
+  float pigment = 0.5 + 0.12 * clouds(q * 0.4 + 40.0, 4) + 0.035 * clouds(q * 9.0, 2);
   vec3 freckle = points(q * 2.6 + 33.0);
   pigment += 0.075 * step(0.7, freckle.z) * (1.0 - smoothstep(0.05, 0.17, freckle.x));
   float wander = wave(q * 3.0) + 0.5 * wave(q * 8.0);
   vec4 scar = scarAt(g, wander);
-  blood += scar.x * mix(0.35, -0.10, smoothstep(0.1, 0.8, scar.w)) + (scar.y * 0.10 + scar.z * 0.20) * (1.0 - 0.5 * scar.w);
-  pigment -= 0.10 * scar.x * scar.w;
+  blood += scar.x * mix(0.35, -0.22, smoothstep(0.1, 0.8, scar.w)) + 0.16 * smoothstep(0.03, 0.25, scar.x) * (1.0 - smoothstep(0.25, 0.6, scar.x)) + (scar.y * 0.16 + scar.z * 0.26) * (1.0 - 0.5 * scar.w);
+  pigment -= 0.24 * scar.x * scar.w;
   float thread = scar.y * (1.0 - smoothstep(0.15, 0.35, scar.w));
   pigment = max(pigment, thread);
   vec2 mole = moleAt(g, wander);
@@ -280,7 +280,7 @@ export function createBake({ geometry, body, size }) {
   const relief = cube(size);
   const flesh = cube(size);
   const marks = inked.length ? cube(Math.min(size, 1024)) : null;
-  for (const one of [relief, flesh, marks]) if (one) one.texture.anisotropy = 8;
+  for (const one of [relief, flesh, marks]) if (one) one.texture.anisotropy = 4;
   const count = geometry.attributes.position.count;
   const sky = new THREE.WebGLRenderTarget(SKY_WIDE, Math.ceil(count / SKY_WIDE), { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   // The spots alone, without the triangles. It has the skin's own lists: so it goes with it, not before.

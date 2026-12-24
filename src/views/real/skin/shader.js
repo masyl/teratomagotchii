@@ -67,7 +67,9 @@ uniform vec3 uTorchColour;
 const vec3 DIES = vec3(0.8, 2.4, 3.6);
 /** What takes light out of the skin: blood, pigment, a vein seen through it. */
 const vec3 BLOOD = vec3(0.10, 0.92, 0.70);
-const vec3 PIGMENT = vec3(0.55, 1.0, 1.5);
+/** Where it has less than elsewhere it is paler, not yellow. */
+const vec3 BLOODLESS = vec3(0.10, 0.62, 0.95);
+const vec3 PIGMENT = vec3(0.6, 1.0, 1.4);
 const vec3 VEIN = vec3(0.62, 0.20, 0.16);
 
 /** The share of light from \`to\` that hidden things leave, for flesh at p: a sharp edge close under the skin, a blur further in. */
@@ -96,7 +98,7 @@ float smith(float nl, float nv, float a) {
 vec3 turned(vec3 soft, vec3 fine, vec3 to) {
   float a = dot(soft, to), b = dot(fine, to);
   vec3 nl = vec3(mix(a, b, 0.35), mix(a, b, 0.7), mix(a, b, 0.85));
-  vec3 w = vec3(0.10, 0.035, 0.015);
+  vec3 w = vec3(0.07, 0.03, 0.015);
   return max(vec3(0.0), (nl + w) / (1.0 + w));
 }
 
@@ -136,16 +138,24 @@ void main() {
   vec3 slopeSoft = (texture(uRelief, g, 2.6).xyz * 2.0 - 1.0) * ${STEEP.toFixed(2)};
   float pit = max(0.0, relief.w * 2.0 - 1.0);
   float hill = max(0.0, 1.0 - relief.w * 2.0);
-  float near = 1.0 - smoothstep(0.004, 0.012, fine);
+  float drawn = sqrt(max(0.01, vStretch.x * vStretch.y));
+  float taut = clamp((drawn - 1.05) * 1.6, 0.0, 1.0);
+  // Closer than the cube is fine: furrows of a tenth of a millimetre, and the grain in them. They go by where he is, not by the globe.
+  float near = (1.0 - smoothstep(0.004, 0.013, fine)) * (1.0 - vWall * 0.85) * (1.0 - 0.6 * taut);
+  vec3 grain = vec3(0.0);
+  float furrow = 0.0;
   if (near > 0.0) {
-    vec4 a = waves(q * 62.0);
-    vec4 b = waves(q * 141.0);
-    slope += near * (1.0 - vWall * 0.8) * (0.055 * a.yzw + 0.045 * b.yzw * (1.0 - smoothstep(0.002, 0.006, fine)));
+    vec4 b = waves(vRest * 61.0 + 11.0);
+    vec4 a = fields(vRest * 21.0 + 0.35 * b.yzw * 0.3);
+    furrow = near * exp(-a.x * 13.0);
+    grain = near * (0.19 * a.yzw * exp(-a.x * 6.0) + 0.045 * b.yzw * (1.0 - smoothstep(0.003, 0.008, fine)));
+    if (fine < 0.0045) grain += 0.045 * near * waves(vRest * 170.0).yzw * (1.0 - smoothstep(0.002, 0.0045, fine));
+    grain -= N * dot(grain, N);
   }
   // Triangles seen from the side know no slope: never steeper than this.
   #define TILT(s) ((dot(s, gx) * r1 + dot(s, gy) * r2) / det)
   #define BENT(s) normalize(N - TILT(s) * min(1.0, 1.4 / max(1.4, length(TILT(s)))))
-  vec3 n = BENT(slope);
+  vec3 n = normalize(BENT(slope) - grain);
   vec3 soft = BENT(slopeSoft);
   float nv = clamp(dot(n, V), 0.02, 1.0);
   float edge = clamp(dot(N, V), 0.0, 1.0);
@@ -155,8 +165,6 @@ void main() {
   // ─── What colour it has ───
   vec4 flesh = texture(uFlesh, g);
   vec4 fleshSoft = texture(uFlesh, g, 2.6);
-  float drawn = sqrt(max(0.01, vStretch.x * vStretch.y));
-  float taut = clamp((drawn - 1.05) * 1.6, 0.0, 1.0);
   float slack = clamp((0.95 - vStretch.y) * 1.5, 0.0, 1.0);
   float light_ = dot(uTone, vec3(0.3, 0.5, 0.2));
   float lined = smoothstep(0.12, 0.7, vWall);
@@ -165,12 +173,22 @@ void main() {
   float thin = exp(-vThick * 0.9);
   float pale = clamp(vPressed.x * 0.9, 0.0, 1.0);
   float red = clamp(-vPressed.x * 1.4, 0.0, 0.5) + clamp(vPressed.y, 0.0, 1.0) * 0.8;
-  float more = 0.20 + 0.28 * folded + 0.30 * thin + 0.18 * slack - 0.22 * taut - 0.75 * pale + 0.75 * red + 0.45 * uFlush;
+  float more = 0.20 + 0.28 * folded + 0.30 * thin + 0.18 * slack - 0.22 * taut - 0.3 * pale + 0.75 * red + 0.45 * uFlush;
   float fat = 0.10 * smoothstep(2.0, 6.0, vThick) + 0.12 * taut;
-  #define COLOUR(f) uTone * exp(-(BLOOD * ((f.r - 0.5) * 2.0 * (1.0 - 0.8 * pale) + more) + PIGMENT * (f.g - 0.5) * 1.6 + vec3(0.9, 1.15, 1.35) * 13.0 * pow(max(0.0, f.g - 0.62), 1.5) + VEIN * f.b * (2.0 - 0.4 * pale) * (0.35 + 0.65 * light_) + vec3(-0.02, 0.01, 0.12) * fat))
+  #define BLOODY(f) ((f.r - 0.5) * 2.0 * (1.0 - 0.8 * pale) + more)
+  #define COLOUR(f) uTone * exp(-((BLOODY(f) > 0.0 ? BLOOD : BLOODLESS) * BLOODY(f) + PIGMENT * (min(f.g, 0.64) - 0.5) * 1.8 + VEIN * f.b * (2.0 - 0.4 * pale) * (0.35 + 0.65 * light_) + vec3(-0.02, 0.01, 0.12) * fat))
+  #ifndef SPREADS
+  // Nothing spreads its light here: so it is drawn softer.
+  flesh.b = 0.5 * fleshSoft.b;
+  #endif
   vec3 colour = COLOUR(flesh);
   vec3 colourSoft = COLOUR(fleshSoft);
-  colour *= 1.0 - 0.28 * pit;
+  // Pressed out of blood it is waxen.
+  colour = mix(colour, dot(colour, vec3(0.4, 0.4, 0.2)) * vec3(1.24, 1.02, 0.84), 0.6 * pale);
+  colourSoft = mix(colourSoft, dot(colourSoft, vec3(0.4, 0.4, 0.2)) * vec3(1.24, 1.02, 0.84), 0.6 * pale);
+  // What is dark on top (a mole, the grain of a pore) hides the light under it, and is not spread with it.
+  colour *= exp(-vec3(0.62, 1.1, 1.4) * 11.0 * pow(max(0.0, flesh.g - 0.62), 1.5));
+  colour *= (1.0 - 0.28 * pit) * (1.0 - 0.10 * furrow);
   // The lining: wet and pink in everybody, a little of the skin's own tone in it.
   vec3 pink = vec3(0.66, 0.235, 0.20) * mix(vec3(0.62, 0.52, 0.50), vec3(1.0), smoothstep(0.02, 0.5, light_));
   #define LINING(f) pink * exp(-(vec3(0.22, 0.95, 0.80) * (f.r - 0.45) * 2.2 + vec3(0.75, 0.55, 0.30) * f.b * 1.1 + 0.25 * folded))
@@ -184,16 +202,15 @@ void main() {
   #ifdef MARKED
   vec4 ink = texture(uMarks, g);
   colour = colour * (1.0 - ink.a) + colour * ink.rgb * 1.2 + ink.rgb * 0.12 * ink.a;
-  colourSoft = mix(colourSoft, colour, ink.a);
   #endif
 
   // ─── Dirt, dryness, wet ───
   float settle = flesh.a + 0.35 * pit + 0.22 * folded - 0.2 * hill;
   float dirty = uDirt * smoothstep(0.92 - 0.75 * uDirt, 1.25 - 0.62 * uDirt, settle + 0.12) * (1.0 - lined * 0.7);
-  float grime = smoothstep(0.62, 0.9, settle) * dirty;
-  colour = mix(colour, colour * vec3(0.52, 0.40, 0.28), dirty * 0.62);
-  colour = mix(colour, vec3(0.075, 0.052, 0.034), grime * 0.55);
-  colourSoft = mix(colourSoft, colour, dirty * 0.7);
+  float grime = smoothstep(0.55, 0.85, settle) * dirty;
+  colour = mix(colour, colour * vec3(0.50, 0.40, 0.30), dirty * 0.85);
+  colour = mix(colour, vec3(0.075, 0.052, 0.034), grime * 0.7);
+  colourSoft *= 1.0 - 0.35 * dirty;
   float dry = uDry * (1.0 - uWet) * (1.0 - lined);
   float flake = dry * smoothstep(0.50, 0.72, flesh.a + 0.25 * hill);
   colour = mix(colour, mix(colour, vec3(dot(colour, vec3(0.33))), 0.4) * 1.25 + 0.035, flake * 0.5);
@@ -201,11 +218,13 @@ void main() {
   // ─── Light that goes in and comes out ───
   vec3 L = lampFrom(vPoint);
   vec3 lamp = lampLight(vPoint);
-  float reach = lampReaches(vPoint, N);
+  float facing = dot(N, L);
+  // Turned away it needs no look at the shadows.
+  float reach = facing > -0.12 ? lampReaches(vPoint, N) : 0.0;
   #ifdef SPREADS
   vec3 reached = vec3(reach);
   #else
-  vec3 reached = pow(vec3(reach), vec3(0.62, 1.0, 1.15));
+  vec3 reached = pow(vec3(reach), vec3(0.78, 1.0, 1.08));
   #endif
   vec3 bent = length(vSky.xyz) > 1e-3 ? normalize(vSky.xyz) : N;
   vec3 near_ = max(vec3(open), ((open * (2.04 * colourSoft - 0.33) + (-4.8 * colourSoft + 0.64)) * open + (2.76 * colourSoft + 0.69)) * open);
@@ -215,20 +234,22 @@ void main() {
   vec3 around = roomLight(normalize(mix(bent, soft, 0.6))) * near_;
   // Through him: from the lamp, by how much of him is in the way.
   float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  vec3 side = normalize(cross(N, abs(N.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-  vec3 o = (side * cos(turn) + cross(N, side) * sin(turn)) * 0.16;
-  vec3 in_ = vPoint - N * 0.03;
-  float deep = 0.5 * (lampDepth(in_ + o) + lampDepth(in_ - o));
-  float behind = 0.85 * smoothstep(-0.12, 0.75, -dot(N, L));
+  float behind = 0.85 * smoothstep(-0.12, 0.75, -facing);
   vec3 through = vec3(0.0);
-  if (behind > 0.0 && deep < 7.0) through = lamp * behind * exp(-deep * DIES) * past(vPoint, L, deep);
+  if (behind > 0.0) {
+    vec3 side = normalize(cross(N, abs(N.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 o = (side * cos(turn) + cross(N, side) * sin(turn)) * 0.16;
+    vec3 in_ = vPoint - N * 0.03;
+    float deep = 0.5 * (lampDepth(in_ + o) + lampDepth(in_ - o));
+    if (deep < 7.0) through = lamp * behind * exp(-deep * DIES) * past(vPoint, L, deep);
+  }
   // A flashlight held against him: it fills the flesh round it with light.
   if (uTorchColour.r + uTorchColour.g + uTorchColour.b > 0.0) {
     vec3 t = uTorchAt - vPoint;
     float d = length(t);
     through += uTorchColour * exp(-d * vec3(0.34, 1.5, 2.6)) / (0.6 + d * d * 0.15) * past(vPoint, t / max(d, 1e-4), d);
   }
-  vec3 inside = through * mix(vec3(1.0, 0.62, 0.5), vec3(1.0, 0.5, 0.42), lined);
+  vec3 inside = through * mix(vec3(1.0, 0.72, 0.6), vec3(0.5, 0.28, 0.24), lined);
   vec3 lit = lamp * turned(soft, soft, L) * reached + around;
   vec3 litFine = lamp * turned(soft, n, L) * reached + around * (1.0 - 0.35 * pit) * (1.0 + 0.6 * dot(n - soft, bent));
   const float SHOWN = 0.46;
@@ -262,12 +283,12 @@ void main() {
   if (uWet > 0.02 && lined < 0.5) {
     drop = drops(vRest * 2.3, uWet * 0.75);
     if (drop.w <= 0.0) drop = drops(vRest * 5.1 + 40.0, uWet * 0.6);
-    if (drop.w <= 0.0) drop = drops(vRest * 11.0 + 80.0, uWet * 0.45);
+    if (drop.w <= 0.0 && fine < 0.013) drop = drops(vRest * 11.0 + 80.0, uWet * 0.45);
   }
   // The wet film: it fills the pores, and shines sharp.
   float moist = clamp(max(max(lined, 0.75 * vRim * vRim), uWet * smoothstep(0.75 - 0.7 * uWet, 1.1 - 0.7 * uWet, flesh.a + 0.35)), 0.0, 1.0);
   if (moist > 0.01) {
-    vec3 film = normalize(mix(n, soft, mix(0.55, 0.25, lined)));
+    vec3 film = normalize(mix(n, soft, mix(0.55, 0.12, lined)));
     if (drop.w > 0.0) {
       film = normalize(N - drop.xyz + N * dot(drop.xyz, N));
       // The lamp is gathered on its far side, and its edge is dark.
@@ -279,8 +300,8 @@ void main() {
     vec3 F = reflect(-V, film);
     float k = 0.022 + 0.978 * pow(1.0 - clamp(dot(film, V), 0.12, 1.0), 5.0);
     float fh = clamp(dot(film, H), 0.0, 1.0);
-    float af = sqrt(0.0009 + lost * 0.4 + wideLamp * wideLamp * 0.16);
-    vec3 glint = lamp * reach * max(0.0, dot(film, L)) * mirror * ggx(fh, af) * 0.22;
+    float af = sqrt(0.0009 + lost * 0.4 + wideLamp * wideLamp * 0.08);
+    vec3 glint = lamp * reach * max(0.0, dot(film, L)) * mirror * ggx(fh, af) * 0.2;
     shine = mix(shine, shine * 0.5 + glint + k * roomShine(vPoint, F, 0.05) * FREE(F), moist);
     topLight *= 1.0 - 0.12 * moist * (1.0 - lined);
     deepLight *= 1.0 - 0.12 * moist * (1.0 - lined);
@@ -289,7 +310,7 @@ void main() {
   // Down too fine to be seen one by one: it catches light at the edge of him.
   float fuzz = pow(1.0 - edge, 3.2) * (1.0 - lined) * (1.0 - 0.7 * moist);
   float past_ = pow(max(0.0, dot(-L, V)), 3.0);
-  shine += fuzz * 0.12 * (lamp * reach * (0.35 + 0.65 * max(0.0, dot(N, L))) * (1.0 + 2.5 * past_) + around) * mix(vec3(1.0), uTone, 0.5);
+  shine += fuzz * 0.12 * (lamp * reach * (0.35 + 0.65 * max(0.0, dot(N, L))) * (1.0 + 2.5 * past_) + around) * (uTone * 0.9 + 0.12);
 
   // One bad pixel would be spread over many.
   vec3 rest = shine + topLight - deepLight;

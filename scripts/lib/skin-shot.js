@@ -2,7 +2,7 @@ import { createBody, dirOf } from '/src/body/index.js';
 import { FIRST } from '/src/body/first/index.js';
 import { LEVELS } from '/src/views/real/common.js';
 import { createStage } from '/src/views/real/stage.js';
-import { createHair, createParts } from '/src/views/real/standins.js';
+import { createHair, createParts, createSkin as plainSkin } from '/src/views/real/standins.js';
 import { createSkin } from '/src/views/real/skin/index.js';
 
 /** In the page: one picture of the real skin, for scripts/skin-stills.mjs and scripts/check-real-skin.mjs. */
@@ -69,4 +69,185 @@ export function drawSkin(shot) {
   stage.dispose();
   stage.renderer.forceContextLoss();
   return { picture, error, made: Math.round(performance.now() - start) };
+}
+
+// ─── For scripts/check-real-skin.mjs ───
+
+const TONES = ['#f3dccb', '#4a2c1e', '#e58f98'];
+/** The picture as numbers. */
+function read(stage) {
+  const gl = stage.renderer.getContext();
+  const [w, h] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+  const all = new Uint8Array(w * h * 4);
+  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, all);
+  return { all, w, h };
+}
+/** The mean of a square round a place of the picture (0 … 1 each way, up from the bottom), wide: of the picture's height. */
+function mean({ all, w, h }, x = 0.5, y = 0.5, wide = 0.06) {
+  const sum = [0, 0, 0];
+  let n = 0;
+  const r = Math.round((wide * h) / 2);
+  for (let j = Math.round(y * h) - r; j <= Math.round(y * h) + r; j++) for (let i = Math.round(x * w) - r; i <= Math.round(x * w) + r; i++) {
+    const k = (j * w + i) * 4;
+    for (let c = 0; c < 3; c++) sum[c] += all[k + c];
+    n++;
+  }
+  return sum.map((v) => v / n);
+}
+const total = (rgb) => rgb[0] + rgb[1] + rgb[2];
+const end = (stage) => {
+  stage.dispose();
+  stage.renderer.forceContextLoss();
+};
+
+export function tonesOf({ name, inside }) {
+  const told = [];
+  for (const level of ['full', 'middle', 'light']) {
+    const { stage } = stageOf({ name, inside, level, bare: true, size: [640, 480], ratio: 1 });
+    for (const tone of TONES) {
+      stage.look({ tone });
+      stage.frame(0);
+      const picture = read(stage);
+      // A single pixel that is far from all four beside it, in full green or blue, is a fault of the sums.
+      let bad = 0;
+      const { all, w, h } = picture;
+      for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
+        const k = (j * w + i) * 4;
+        const beside = Math.max(all[k + 5], all[k - 3], all[k + 1 + w * 4], all[k + 1 - w * 4]);
+        if (all[k + 1] > beside + 110 || (all[k + 2] > all[k] + 90)) bad++;
+      }
+      told.push({ level, tone, middle: mean(picture, 0.5, 0.48), bad, error: stage.renderer.getContext().getError() });
+    }
+    end(stage);
+  }
+  return told;
+}
+
+/** Where a spot of him is in the picture, 0 … 1 each way, up from the bottom. The stage's own camera is known by what it draws with. */
+function seenAt(stage, position) {
+  let camera = null;
+  const { renderer } = stage;
+  const render = renderer.render;
+  renderer.render = (scene, one) => {
+    if (one.isPerspectiveCamera && one.fov === 26) camera = one;
+    render.call(renderer, scene, one);
+  };
+  stage.frame(0);
+  renderer.render = render;
+  const p = camera.position.clone().set(...position).project(camera);
+  return [p.x * 0.5 + 0.5, p.y * 0.5 + 0.5];
+}
+
+export function factsOf() {
+  const small = { name: 'slumps', bare: true, size: [640, 480], ratio: 1 };
+  const facts = {};
+  {
+    const { stage, body } = stageOf(small);
+    stage.frame(0);
+    const spot = body.at([4, 24]);
+    const place = seenAt(stage, spot.position);
+    const red = () => {
+      const c = mean(read(stage), ...place, 0.03);
+      return { sum: total(c), red: c[0] / c[1] };
+    };
+    const rest = red();
+    const one = read(stage).all;
+    stage.frame(0);
+    const two = read(stage).all;
+    facts.steady = one.reduce((most, v, i) => Math.max(most, Math.abs(v - two[i])), 0);
+    const dents = [{ at: spot.position, normal: spot.normal, deep: 0.7, wide: 2.6 }];
+    stage.pose({ dents });
+    stage.frame(1 / 60);
+    const pressed = red();
+    stage.pose({ dents: [] });
+    stage.frame(1 / 60);
+    const after = red();
+    stage.frame(30);
+    const later = red();
+    facts.dent = { rest: rest.sum, pressed: pressed.sum, redRest: rest.red, redPressed: pressed.red, redAfter: after.red, redLater: later.red };
+
+    const sparks = () => {
+      const { all, w } = read(stage);
+      let n = 0;
+      for (let k = w * 4; k < all.length - w * 4; k += 4) if (total([all[k], all[k + 1], all[k + 2]]) > total([all[k + 8], all[k + 9], all[k + 10]]) + 60) n++;
+      return n;
+    };
+    const whole = () => total(mean(read(stage), 0.45, 0.5, 0.25));
+    facts.clean = whole();
+    facts.drySparks = sparks();
+    stage.look({ dirt: 1 });
+    stage.frame(0);
+    facts.dirt = whole();
+    stage.look({ dirt: 0, wet: 1 });
+    stage.frame(0);
+    facts.wetSparks = sparks();
+    end(stage);
+  }
+  {
+    const { stage, body } = stageOf({ ...small, light: 'torch' });
+    const tooth = body.part('tooth-under');
+    stage.look({ torch: { at: tooth.position.map((v, i) => v - tooth.out[i] * 3.5), colour: [60, 48, 34] } });
+    stage.camera.rise = 60;
+    stage.frame(0);
+    const place = seenAt(stage, tooth.surface);
+    const dark = total(mean(read(stage), ...place, 0.015));
+    stage.kinds[0].inner.set([]);
+    stage.frame(0);
+    facts.torch = { dark, plain: total(mean(read(stage), ...place, 0.015)) };
+    end(stage);
+  }
+  {
+    // One card for all of it: two skins side by side, then both gone, twice.
+    const { stage, body, mesh } = stageOf(small);
+    const inked = createBody({ ...FIRST.slumps, surface: { ...FIRST.slumps.surface, marks: [{ line: [[-10, 5], [20, 5]], wide: 0.6, ink: '#20306a', left: 1 }] } });
+    const place = seenAt(stage, body.at([5, 5]).position);
+    const plain = total(mean(read(stage), ...place, 0.01));
+    const { geometries, textures } = stage.renderer.info.memory;
+    for (let i = 0; i < 2; i++) {
+      stage.swap(inked);
+      stage.pose({});
+      stage.frame(0);
+      if (!i) facts.marked = { plain, ink: total(mean(read(stage), ...place, 0.01)) };
+      stage.swap(body, mesh);
+      stage.pose({});
+      stage.frame(0);
+    }
+    facts.both = Math.abs(total(mean(read(stage), ...place, 0.01)) - plain) < 1 ? 0 : 1;
+    const now = stage.renderer.info.memory;
+    const more = { geometries: now.geometries - geometries, textures: now.textures - textures };
+    facts.left = { ...more, error: stage.renderer.getContext().getError() };
+    end(stage);
+  }
+  facts.shots = Object.keys(FIRST).flatMap((name) => ['lamp', 'day', 'behind'].map((light) => drawSkin({ name, light, turn: light === 'day' ? 20 : 0, rise: 14, away: 1, look: {}, size: [1000, 750] }).picture));
+  return facts;
+}
+
+/**
+ * What a frame costs with the skin alone on the stage. Beside it the same with the stand-in: the desk, the shadows, the light that spreads and the plainest skin there can be,
+ * so that the difference is what the real one costs more.
+ */
+export function benchSkin() {
+  const rows = [];
+  for (const level of ['full', 'middle', 'light']) for (const ratio of [1, 2]) for (const [where, away, wet] of [['all of him', 1, 0], ['close', 0.12, 0], ['close and wet', 0.12, 0.8]]) {
+    const cost = (skin) => {
+      const { stage } = stageOf({ name: 'slumps', bare: true, level, size: [1280, 800], ratio, skin, look: { wet } });
+      const gl = stage.renderer.getContext();
+      stage.camera.away = away;
+      const pixel = new Uint8Array(4);
+      const times = [];
+      for (let i = 0; i < 70; i++) {
+        const from = performance.now();
+        stage.pose({ breath: (i % 10) / 10 });
+        stage.frame(1 / 60);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        times.push(performance.now() - from);
+      }
+      const size = `${gl.drawingBufferWidth} × ${gl.drawingBufferHeight}`;
+      end(stage);
+      return { ms: times.sort((a, b) => a - b)[35], size };
+    };
+    const [empty, skin] = [cost(plainSkin), cost(createSkin)];
+    rows.push(`${level}, ${skin.size}, ${where}: ${skin.ms.toFixed(1)} ms a frame, ${empty.ms.toFixed(1)} with the stand-in: ${(skin.ms - empty.ms).toFixed(1)} ms more`);
+  }
+  return rows;
 }

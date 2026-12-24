@@ -51,6 +51,23 @@ float clouds(vec3 x, int sizes) {
   }
   return sum;
 }
+/** Small fields with furrows between them: x how far from the furrow, yzw the way out of it. */
+vec4 fields(vec3 x) {
+  vec3 i = floor(x - 0.5), f = x - i;
+  vec4 one = vec4(9.0), two = vec4(9.0);
+  // Points that keep to the middle of their cell: the eight nearest are enough.
+  for (int c = 0; c < 8; c++) {
+    vec3 o = vec3(c & 1, (c >> 1) & 1, c >> 2);
+    vec3 d = f - o - 0.16 - 0.68 * random3(i + o);
+    float s = dot(d, d);
+    if (s < one.w) {
+      two = one;
+      one = vec4(d, s);
+    } else if (s < two.w) two = vec4(d, s);
+  }
+  float a = sqrt(one.w), b = sqrt(two.w);
+  return vec4(b - a, two.xyz / b - one.xyz / a);
+}
 /** Loose points, one to a cell: x how far the nearest is, y the second, z a number of the nearest one's own. */
 vec3 points(vec3 x) {
   vec3 i = floor(x), f = x - i;
