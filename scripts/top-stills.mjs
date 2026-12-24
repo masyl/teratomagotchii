@@ -131,7 +131,7 @@ function bed(name) {
   THINGS.Blanket.draw(s, ...blanket, { isHeld: true });
   const grip = handAt(POSES.grip, 'right', [blanket[0] + 33, blanket[1] + 12]);
   drawHand(s, 'right', grip, POSES.grip, { elbow: elbowOf('right', grip, frame) });
-  const stroke = handAt(POSES.stroke, 'left', [his[0] + 10, his[1] + 44]);
+  const stroke = handAt(POSES.stroke, 'left', [his[0] + 2, his[1] + 48]);
   drawHand(s, 'left', stroke, POSES.stroke, { elbow: elbowOf('left', stroke, frame) });
   const light = lightOf(s, frame, [[frame.width - (isWide ? 44 : 30), 30, isWide ? 372 : 205, isWide ? 240 : 330, 0.2]]);
   panel(s, page, frame.height, { told: 'You run your hand over him. He is warm, a little sticky, and he coos.', place: 'Bed', action: page === PAGES.flat ? 'Tuck in' : 'Tuck Gotchii in' });

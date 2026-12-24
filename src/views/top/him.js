@@ -1,4 +1,4 @@
-/** Gotchii from close by: 64 wide on his four squares, a lump of skin with a face, and on it what is so of him. No numbers: more or less of each. */
+/** Gotchii from close by: 60 wide on his four squares, a lump of skin with a face, and on it what is so of him. No numbers: more or less of each. */
 import { dithers } from './screen.js';
 import { shadow, solid } from './solid.js';
 
@@ -168,9 +168,9 @@ function wetness(screen, x, cy, beat, suds, isOn) {
   const many = Math.round(suds * 24);
   for (let i = 0; i < many; i++) {
     const [turn, far] = [i * 2.4, Math.sqrt(i / 24)];
-    const [bx, by] = [x + 25 + Math.cos(turn) * far * 11, cy - 1 + Math.sin(turn) * far * 15];
+    const [bx, by] = [x + 28 + Math.cos(turn) * far * 9, cy - 1 + Math.sin(turn) * far * 15];
     const r = 3.4 - far * 1.7 + ((i * 5) % 3) * 0.4;
-    if (!isOn(bx - 7, by)) continue;
+    if (bx - r < x + 18 || !isOn(bx - 9, by)) continue;
     screen.disc(bx, by, r + 0.9, r + 0.9, 14);
     screen.disc(bx, by, r, r, 7);
     if (r > 1.8) screen.disc(bx + r * 0.3, by + r * 0.3, r * 0.42, r * 0.42, 15);

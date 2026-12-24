@@ -66,7 +66,7 @@ export function drawDesk(s, frame, how) {
     lamp(s, 24, foot, 78, back - 30, how.lamp);
     bulb(s, 200, 14, how.bulb);
   } else {
-    const top = back - 48;
+    const top = Math.max(5, back - 48);
     calendar(s, 78, top, how.month);
     if (how.beats) storyLeaf(s, 124, top - 6, how.beats, how.isOver);
     leaf(s, 163, top - 4, 17, 15, 3, 3);
