@@ -481,14 +481,16 @@ report are true everywhere, and no other view can change them. Each one is a lat
 | The screen | 96 × 64 dots, one colour: dark dots on a grey-green ground. Every dot that is off still shows at 8 %, and a dot that goes off fades over 120 ms (not when `page.fast`). The first toys of the kind had about 32 × 16: this is twelve times the area. |
 | Icons | A row of eight fixed shapes over the dots and one under, lit or ghosted. Light, radio, turn: it is so. Feed, wash, dry, brush, talk: it can be done now. A bar under one: it is what Do does. Under the dots: the seven periods, a story, its act that can end, each hand full. |
 | On the dots | Gotchii, about 40 × 36, in two frames at 2 a second, with what the facts say of him (as in part 11), a mark for each of his four numbers; the line of the place he is at (a desk's edge, a bed's head, a window's cross); every thing of the place at its mark, and what is held in a hand that comes in from the top; an arrow at the one the dial is on, and its name under it, which scrolls when it is too long; a page of four bars for his numbers. |
-| The shell | A squat slab of cream plastic with rounded corners, wider than high, a thermometer's cousin: two screws, a lanyard loop, a speaker grille, a strip of surgical tape with "TOMA" in pen. Drawn in CSS, with every control a real element. Not an egg, not a key ring. |
+| The shell | A squat slab of cream plastic with rounded corners, wider than high, a thermometer's cousin: two screws, a lanyard loop, a speaker grille, a strip of surgical tape with "TOMA" in pen. Drawn in CSS, with every control a real element. Under each its word, with the picture that the glass has for it (the grips have a hand in their rubber). Amber paint shows where a control has moved away from: it is so. Not an egg, not a key ring. |
+| What a control does | Its word is printed on the shell. Under the mouse, or when Tab is on it, a strip out of a label maker says under the device what it is, its key, and what it does now; not under a finger. |
 | Dialogue | **Outside the screen**: bubbles of real text that come out of the speaker grille and pile up beside the device, each with its sound. The lines Toma can say are bubbles that are buttons. The story and its beats are a note stuck beside the device, each beat a checkbox. The last turn stays whole, and four in all; none goes by a timer. What Do does now stands under them. What is said is `aria-live`. |
 | Sounds (`synth.js`) | Toma: `speak()`, square, middle. The narrator and a telling: two soft triangle notes. A refusal: two low buzzes. A beat done: three notes up. Resolved: four. Each control: a click of its own. Gotchii: a short noise chirp. |
-| 390 × 844 | The device at the bottom, 3 px a dot (288 × 192), higher than wide (366 × 498): the controls do not fit beside the screen, so they stand under it. The bubbles in the 300 px over it; the note folded to its title and its boxes, a press opens it. |
+| 390 × 844 | The device at the bottom, 3 px a dot (288 × 192), higher than wide (366 × 528): the controls do not fit beside the screen, so they stand over and under it. The bubbles in the 270 px over it; the note folded to its title and its boxes, a press opens it. |
 | 1280 × 800 | The device left of the middle, 4 px a dot (384 × 256); the bubbles in a column at its right, the note at its left. |
 | Any other size | `fit.js`: the larger of the two shapes that leaves room for the bubbles beside or over it, a whole number of the screen's pixels to a dot. |
 
-Every control shows the fact and never keeps it: a switch moves by itself when a story puts the lamp out.
+Every control shows the fact and never keeps it: a switch moves by itself, with its click, when a story puts the lamp out. One that is pushed and may not go there (both hands full, time that stands still)
+springs back, and the bubble says why. What slides or turns can be pushed by the mouse or a finger, and pressed as well.
 
 | Control | What it is | Does | Key |
 | --- | --- | --- | --- |
@@ -496,19 +498,19 @@ Every control shows the fact and never keeps it: a switch moves by itself when a
 | Dial, pressed | its middle; its ends turn it by one | `Toma looks at <target>.`; on Toma: `Toma looks around.` | `Space` |
 | Select | left rubber button | the next of `actionsOn(state, target)`, what is held first, a look last; on Toma: every action that is of no other target (look around, wait, end the act, give up, stay, the places). Its icon gets the bar, its name is a bubble. | `←` |
 | Do | middle rubber button, larger | does the selected one, or the first when none was selected | `Enter` |
-| Back | right rubber button | closes a choice; else puts down what was taken last | `Backspace` |
-| Left pad, right pad | two grips on the sides, one per hand | empty: `Toma takes <target>.` with that hand. Full: `Toma puts <it> on the <here>.` | `A`, `D` |
-| Talk | a button beside the grille | goes through `state.lines` as bubbles; Do says the one shown | `T` |
+| Back | right rubber button | closes what is open (a choice, the line of Talk, the bars); else puts down what was taken last | `Backspace` |
+| Left pad, right pad | two grips on the sides, one per hand | empty: `Toma takes <target>.` with that hand. Full: `Toma puts <it> on the <here>.`, and it stays pressed in as long as it holds. With the dial on Toma, or on what the other hand holds, the device says why nothing is taken | `A`, `D` |
+| Talk | a button beside the grille | goes through `state.lines`: the bubble of the one shown is lit; Do says it. The dial, Select and Back leave it. A small lamp beside its word: there is something to say | `T` |
 | Lamp | a slide switch on the top, `role="switch"` | `Toma pokes the Lamp.` when moved; the nightstand lamp when at the bed | `K` |
 | Radio | a thumbwheel with a click | click: `Toma pokes the Radio.`; turned: `Tuning` | `R`, `Shift+R` |
 | Place | a slider with five notches at the left, `role="slider"` | `Toma goes to the <Place>.`; refused, it springs back | `1` to `5` |
-| Crank | a small folding crank, lower right | one press is one whole turn: `Toma waits.`, or in the epilogue `Toma ends the Act.` | `W` |
-| Latch | a lever on the back, seen at the edge | `Toma flips Gotchii.` | `F` |
-| Bars | a small square button | the page of his four numbers, while held or toggled | `B` |
-| Grille | the speaker | sound on or off (`page.set('mute')`) | `M` |
+| Crank | a small folding crank, lower right; folded in while time stands still | one press, or once round by hand, is one whole turn (a ratchet: not back, and less than a round is none): `Toma waits.`, or in the epilogue `Toma ends the Act.` | `W` |
+| Latch | a lever on the back, seen at the upper edge, `role="switch"`: to the right while he is inside out | `Toma flips Gotchii.` | `F` |
+| Bars | a small square button | the page of his four numbers: while it is held (from 0.35 s on), or from one press to the next of anything, or to the next deed; it stays down as long | `B` |
+| Grille | the speaker, `role="switch"`; a plate closes its holes | sound on or off (`page.set('mute')`) | `M` |
 | Pinhole | a recessed dot | the page menu | `O` |
 
-Every action is reachable: the dial and Select go through all of `state.actions`, Talk through all of `state.lines`. The other controls are shortcuts.
+Every action is reachable: the dial and Select go through all of `state.actions`, Talk through all of `state.lines`. The other controls are shortcuts, and `plan()` takes them where they are shorter.
 
 ## 13. Proof
 
@@ -546,7 +548,7 @@ The facts a view draws, read back from what it drew (its nodes, its sprites, its
 hand holds, each thing of the place, `Lamp is On`, `Radio is On`, `Gotchii is Inside Out`, `is Tucked In`, the act's phase and its beats done, and
 his four numbers as bands (`low` under 0.3, `high` from 0.7).
 
-As sentences, exactly these; `visible(state)` of `read.js` gives them for a state, sorted, and `agrees()` of `drive.mjs` compares. A view may say more, never less:
+As sentences, exactly these; `visible(state)` of `read.js` gives them for a state, sorted, and `agrees()` of `drive.mjs` compares. A view may say more, never less, but for a page that the player lays over the picture (the bars of view 4): while it is up it shows what is on it, and the next press or deed takes it away:
 
 | Sentence | When |
 | --- | --- |
@@ -676,9 +678,6 @@ Decided:
 everything is on the two shapes, and how large: pure), `dots.js` and `font.js` (the painter and its capitals), `scene.js`, `gotchii.js`, `things.js` (what is drawn), `shell.js`, `icons.js`, `style.js`
 (the plastic), `bubbles.js`, `sounds.js`, `strings.js`. `check-view-lcd.mjs` plays `VISITOR` with the keys at 1280 × 800 in English, with a finger at 390 × 844 in French, and beside the told view at both sizes.
 
-Moulded on the shell and closed, for L2 and L3: both pads, Talk, the lamp's switch, the radio, the place slider, the crank, the latch, the bars. Their keys do nothing yet. The grille and
-`M` do nothing either: the sound is in the page menu.
-
 Decided:
 
 - **`shown()` is read back from the dots.** Whatever is painted has a name (`p.part(name, …)`), and counts as shown while four in ten of its dots are still lit: a thing that is painted over is not shown.
@@ -687,11 +686,28 @@ Decided:
 - **What a held thing can do is on both**: the sponge on the dial washes Gotchii, and so does Gotchii on the dial.
 - **Taking what is held already** (`Toma takes Sponge.` with the sponge in a hand, which does nothing) is the last of its deeds.
 - **A deed is shown in 0.45 to 1.5 s**, longer than the 0.4 s of part 11, and nobody waits for it: the next press ends it, and what was still to be said is laid out at once.
-- **The line of what Toma can say** is pressed itself, by the mouse, a finger or Tab and Enter, until Talk is there.
+- **The line of what Toma can say** can be pressed itself, by the mouse, a finger or Tab and Enter; Talk and Do are the device's own way.
 - **A refusal of another view** is not shown here.
 - **The drawings of the other places** (bed, window, mirror, floor) are there, and are only seen by the check until W1.
 - **A pane that does not have the keys** is planned with presses on its controls, not with keys.
 - **Whether the folded note is open** is not kept: it is where a paper lies, not a setting.
+
+**L2, 2026-12-24: the shell.** `controls.js` (the grips, the switch, the latch, Talk, the crank, the button of the bars, the grille: what a hand does to them, and where the facts put them), `controls-style.js`
+(how they look), `units.js` (the unit and the light that both sheets share), `bars.js` (the page of the four numbers), `gripOf`, `lampOf`, `latchOf`, `crankOf`, `nextLine` in `model.js` (what each asks for: pure).
+`check-view-lcd.mjs` goes through every control by its key, the mouse and a finger, pushes and turns those that move, and plays `VISITOR` once more with the shell's own controls.
+
+Moulded on the shell and still closed, for L3: the place slider and the radio, with the keys `1` to `5`, `R`, `Shift+R`; the switch is the desk lamp's everywhere, since the nightstand lamp is not in the text yet.
+
+Decided:
+
+- **A grip on what the other hand holds** takes nothing: the world would let it, and nothing would happen (the condition that `Taking` lacks). The device says that the other hand has it.
+- **The crank folds in while time stands still**, and comes out when it can be turned, for `Toma waits.` or `Toma ends the Act.`: that is how it tells that the act can end.
+- **Turning on** goes on: twice round is two periods.
+- **The page of the bars is no setting**: like the note, whether it is up is not kept. Another view's deed takes it away too, so that what happens is seen; a pulse does not.
+- **A bar is lit by whole tenths**, so that a band begins exactly at its mark; under it, where the middle and the high one begin. A number in the high band has a mark that blinks.
+- **Muting cuts off** what still sounds. The click of the grille is heard while it is open.
+- **What moves by itself is heard**: the switch, the latch and the grips, whoever did it.
+- **The device is taller than in L1** (172 × 134 and 122 × 176 dots), for the words; on a phone the bubbles stand closer for it.
 ### live
 
 **V1, 2026-12-24: the terminal, live.** All of part 9, and `check-views-live.mjs`, which types in a real terminal (`Bun.spawn({ terminal })`), presses in the page, stops the terminal

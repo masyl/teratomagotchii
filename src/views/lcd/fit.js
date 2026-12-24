@@ -3,37 +3,37 @@
 /** For each layout: how large the body is, how far things stand out of it (left, top, right, bottom), and where each part is: [x, y, width, height]. */
 export const LAYOUTS = {
   wide: {
-    size: [172, 126],
+    size: [172, 134],
     out: [3, 9, 5, 4],
     parts: {
-      loop: [4, -10, 22, 18], lamp: [34, -4.5, 22, 7], latch: [116, -3.5, 16, 6],
-      glass: [23, 8, 108, 88],
-      'pad-left': [-2.5, 18, 9, 34], 'pad-right': [165.5, 14, 9, 34], place: [8, 58, 11, 42],
-      grille: [136, 12, 24, 24], tape: [133, 42, 31, 10.5], talk: [138, 57, 17, 10], radio: [138, 71, 17, 9],
-      dial: [160, 57, 15, 42],
-      select: [42, 100, 17, 17], do: [66, 98, 22, 21], back: [95, 100, 17, 17], bars: [24, 103, 12, 11], crank: [137, 85, 20, 31],
-      pinhole: [120, 103, 11, 11],
-      'screw-a': [8, 11, 7, 7], 'screw-b': [159, 111, 7, 7],
+      loop: [4, -10, 22, 18], lamp: [38, -7, 32, 17], latch: [83, -9, 34, 19],
+      glass: [23, 12.5, 108, 88],
+      'pad-left': [-2.5, 17, 9.5, 38], 'pad-right': [165, 14, 9.5, 38], place: [8, 62, 11, 42],
+      grille: [137, 12, 24, 24], tape: [133, 43, 31, 10.5], talk: [137.5, 58, 17, 11], radio: [138, 77, 17, 9],
+      dial: [160, 61, 15, 42],
+      select: [42, 104.5, 17, 17], do: [66, 102.5, 22, 21], back: [95, 104.5, 17, 17], bars: [22.5, 106.5, 13, 12.5], crank: [134, 91, 24, 24],
+      pinhole: [118, 106.5, 11, 11],
+      'screw-a': [8, 11, 7, 7], 'screw-b': [159, 118, 7, 7],
     },
   },
   tall: {
-    size: [122, 166],
+    size: [122, 176],
     out: [1.5, 8, 3, 4],
     parts: {
-      loop: [3, -9, 20, 16], lamp: [30, -4.5, 20, 7], latch: [84, -3.5, 16, 6],
-      grille: [66, 4.5, 27, 12], tape: [22, 4.5, 33, 11], talk: [97, 5.5, 14, 11],
-      glass: [8.5, 19.5, 105, 87.5],
-      'pad-left': [-1, 36, 7, 40], 'pad-right': [116, 36, 7, 40],
-      place: [6, 110, 11, 41], dial: [106, 111, 18, 41],
-      select: [21, 113, 19, 19], do: [46, 110, 26, 25], back: [78, 113, 19, 19],
-      bars: [23, 142.5, 14, 13], radio: [42, 142.5, 19, 13], crank: [66, 140, 24, 18], pinhole: [92, 141.5, 13, 13],
-      'screw-a': [7, 7, 7, 7], 'screw-b': [106, 156.5, 7, 7],
+      loop: [3, -9, 20, 16], lamp: [25, -6.5, 32, 15], latch: [68, -8, 34, 16.5],
+      tape: [17, 10.5, 32, 11], grille: [56, 10, 24, 11], talk: [90, 10, 17, 11],
+      glass: [8.5, 26.5, 105, 87.5],
+      'pad-left': [-1, 43, 7.5, 42], 'pad-right': [115.5, 43, 7.5, 42],
+      place: [6, 117, 11, 41], dial: [106, 118, 18, 41],
+      select: [21, 120, 19, 19], do: [46, 117, 26, 25], back: [78, 120, 19, 19],
+      bars: [21, 150, 14, 13], radio: [39, 150, 17, 13], crank: [60, 148, 21, 21], pinhole: [86, 150, 13, 13],
+      'screw-a': [6, 12, 7, 7], 'screw-b': [106, 165, 7, 7],
     },
   },
 };
 
 /** Room beside the device for what is said and for the note, px; over it, when it stands under them. */
-const [TALK, NOTE, ABOVE] = [270, 200, 230];
+const [TALK, NOTE, ABOVE] = [270, 200, 220];
 
 /** The largest device that goes into an area: → { layout, unit, columns }. dense: the px of the screen for one of the page, so that a dot is a whole number of them. */
 export function fit(width, height, dense = 1) {

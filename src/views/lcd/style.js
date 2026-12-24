@@ -1,8 +1,6 @@
 /** How the device looks. Every length on it is in units of one dot of its screen (`--u`), every colour a name of shell.js that went through the vision. */
-const u = (n) => `calc(var(--u) * ${n})`;
-/** Light comes from the upper left, over everything alike. */
-const RAISED = `inset ${u(0.25)} ${u(0.3)} ${u(0.2)} rgb(255 255 255 / 0.65), inset ${u(-0.25)} ${u(-0.35)} ${u(0.4)} rgb(70 50 20 / 0.3)`;
-const SUNK = `inset ${u(0.35)} ${u(0.6)} ${u(0.8)} rgb(60 42 14 / 0.5), inset ${u(-0.2)} ${u(-0.3)} ${u(0.25)} rgb(255 255 255 / 0.55), ${u(0.15)} ${u(0.25)} 0 rgb(255 255 255 / 0.6), ${u(-0.12)} ${u(-0.15)} 0 rgb(80 60 30 / 0.25)`;
+import { CONTROLS_STYLE } from './controls-style.js';
+import { SUNK, u } from './units.js';
 
 /** The grain of a table top, long and dark, drawn by the browser: black and white over the table's own colour. */
 const turbulence = (frequency, seed, matrix) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="580"><filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${frequency}" numOctaves="4" seed="${seed}" stitchTiles="stitch"/><feColorMatrix values="${matrix}"/></filter><rect width="900" height="580" filter="url(#f)"/></svg>`)}")`;
@@ -92,9 +90,6 @@ export const STYLE = `
 .options { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ─── The rest of the face ─── */
-.grille i { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, var(--bezel-low) 0 ${u(0.72)}, rgb(90 66 28 / 0.55) ${u(0.78)} ${u(0.95)}, transparent ${u(1.05)}), radial-gradient(circle at 56% 62%, rgb(255 255 255 / 0.85) 0 ${u(0.95)}, transparent ${u(1.1)}); background-size: ${u(3)} ${u(3)}; }
-.device[data-layout='wide'] .grille i { clip-path: circle(50%); }
-.device[data-layout='tall'] .grille i { clip-path: inset(0 round ${u(6)}); }
 .tape { rotate: -2.5deg; filter: drop-shadow(${u(0.2)} ${u(0.5)} ${u(0.3)} rgb(50 34 8 / 0.45)); }
 .tape::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.5) 0 1px, rgb(120 110 90 / 0.14) 1px 3px), repeating-linear-gradient(0deg, rgb(255 255 255 / 0.45) 0 1px, rgb(120 110 90 / 0.16) 1px 3px), linear-gradient(175deg, var(--tape), var(--tape) 60%, var(--tape-low));
   clip-path: polygon(0 0, 1.5% 8%, 0 17%, 2% 26%, 0.4% 36%, 1.8% 47%, 0 58%, 1.6% 68%, 0.3% 79%, 2% 90%, 0.5% 100%, 99% 100%, 100% 91%, 98.4% 81%, 99.7% 70%, 98% 60%, 100% 49%, 98.3% 38%, 99.6% 28%, 98% 18%, 100% 8%, 99% 0); }
@@ -117,16 +112,8 @@ export const STYLE = `
 .cover { border-radius: ${u(2.6)}; background: var(--grain), linear-gradient(160deg, var(--cream), var(--low)); box-shadow: inset 0 0 0 max(1px, ${u(0.25)}) rgb(90 68 34 / 0.55), inset ${u(0.35)} ${u(0.45)} 0 ${u(0.25)} rgb(255 255 255 / 0.6), ${u(0.15)} ${u(0.3)} 0 rgb(255 255 255 / 0.65); display: grid; place-items: center; }
 .cover > i:not([class]) { display: block; width: ${u(6)}; height: ${u(6)}; color: rgb(110 84 44 / 0.4); filter: drop-shadow(${u(0.15)} ${u(0.3)} 0 rgb(255 255 255 / 0.8)); }
 .cover > i svg { display: block; width: 100%; height: 100%; }
-.pad-left, .pad-right, .lamp, .latch { background: var(--grain), linear-gradient(160deg, var(--cream), var(--low) 80%); box-shadow: ${RAISED}, 0 ${u(1)} 0 var(--deep), 0 ${u(1.8)} 0 var(--dark), ${u(1)} ${u(3)} ${u(3)} rgb(0 0 0 / 0.4); }
-.pad-left > i:not([class]), .pad-right > i:not([class]) { display: none; }
-.lamp > i:not([class]), .latch > i:not([class]) { display: none; }
-.bar-marks { display: flex; align-items: end; gap: ${u(0.7)}; height: 46%; }
-.bar-marks b { width: ${u(1)}; background: rgb(110 84 44 / 0.38); box-shadow: ${u(0.15)} ${u(0.25)} 0 rgb(255 255 255 / 0.8); }
-.bar-marks b:nth-child(1) { height: 45%; } .bar-marks b:nth-child(2) { height: 100%; } .bar-marks b:nth-child(3) { height: 70%; } .bar-marks b:nth-child(4) { height: 30%; }
 .place { grid-auto-flow: row; padding: ${u(2)} 0; border-radius: ${u(5)}; }
 .place b { width: ${u(3.4)}; height: ${u(0.9)}; border-radius: ${u(0.5)}; background: rgb(110 84 44 / 0.36); box-shadow: ${u(0.15)} ${u(0.25)} 0 rgb(255 255 255 / 0.8); }
-.crank { border-radius: ${u(9)}; }
-.crank .hub { width: ${u(9)}; aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 max(1px, ${u(0.25)}) rgb(90 68 34 / 0.45), inset ${u(0.3)} ${u(0.4)} 0 ${u(0.25)} rgb(255 255 255 / 0.6), ${u(0.15)} ${u(0.3)} 0 rgb(255 255 255 / 0.65), 0 0 0 ${u(1.6)} rgb(110 84 44 / 0.1); }
 
 /* ─── What is said ─── */
 .said { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; overflow: hidden auto; scrollbar-width: none; padding: 22px 22px 22px 26px; }
@@ -177,8 +164,9 @@ html[lang='fr'] .bubble.offer span::before { content: '«\\00a0'; } html[lang='f
 [data-columns='2'][data-fold] .said { padding: 14px 6px 8px 12px; font-size: 13px; gap: 7px; } [data-columns='2'][data-fold] .log, [data-columns='2'][data-fold] .offers { gap: 7px; }
 [data-columns='2'][data-fold] .bubble { padding: 7px 9px; border-radius: 12px; } [data-columns='2'][data-fold] .bubble.offer { padding-left: 26px; } [data-columns='2'][data-fold] .bubble.offer::before { left: 8px; }
 [data-columns='2'][data-fold] .choice { flex-wrap: wrap; border-radius: 14px; }
-[data-columns='1'] .said { grid-row: 2; padding: 8px 14px 9px; width: 100%; max-width: 560px; justify-self: center; gap: 7px; box-sizing: border-box; font-size: 14px; }
-[data-columns='1'] .log { gap: 7px; }
+[data-columns='1'] .said { grid-row: 2; padding: 8px 14px 5px; width: 100%; max-width: 560px; justify-self: center; gap: 5px; box-sizing: border-box; font-size: 14px; line-height: 1.3; }
+[data-columns='1'] .log { gap: 6px; } [data-columns='1'] .said p + p { margin-top: 2px; }
+[data-columns='1'] .choice { padding: 3px 12px 3px 4px; }
 /* One line of them, that a finger moves. */
 [data-columns='1'] .offers { gap: 8px; flex: none; flex-direction: row; margin: 0 -14px; padding: 0 14px 4px; overflow: auto hidden; scrollbar-width: none; }
 [data-columns='1'] .offers > * { flex: none; max-width: calc(100vw - 28px); }
@@ -200,20 +188,20 @@ html[lang='fr'] .bubble.offer span::before { content: '«\\00a0'; } html[lang='f
 [data-columns='1'] .note h2 button { padding-right: 76px; }
 [data-columns='2'][data-fold] .note { margin: 8px 6px 0 6px; padding: 2px 10px 8px; font-size: 12px; }
 [data-columns='2'][data-fold] .note h2 { font-size: 13px; }
-[data-columns='1'] .bubble { padding: 7px 12px; }
-[data-columns='1'] .bubble.offer { padding: 9px 12px 9px 32px; }
+[data-columns='1'] .bubble { padding: 5px 12px; }
+[data-columns='1'] .bubble.offer { padding: 7px 12px 7px 32px; min-height: 40px; }
 /* Under the bubbles, the tail comes down to the grille. */
 [data-columns='1'] .bubble::before { left: 58%; bottom: -11px; width: 14px; height: 12px; clip-path: polygon(0 0, 100% 0, 78% 100%); }
 [data-columns='1'] .bubble::after { left: calc(58% + 3px); bottom: -5px; width: 8px; height: 7px; clip-path: polygon(0 0, 100% 0, 78% 100%); }
 [data-columns='1'] .bubble.told::before { left: 58%; bottom: -9px; }
-[data-columns='1'] .bubble.offer::before { left: 12px; bottom: auto; top: 13px; width: 12px; height: 14px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+[data-columns='1'] .bubble.offer::before { left: 12px; bottom: auto; top: 11px; width: 12px; height: 14px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 
 @media (prefers-reduced-motion: no-preference) {
   .lcd-view:not([data-fast]) .log .bubble { animation: lcd-out 170ms cubic-bezier(0.2, 1.5, 0.5, 1); transform-origin: 0 100%; }
   [data-columns='1'] .log .bubble { transform-origin: 58% 100%; }
   .lcd-view:not([data-fast]) .log .bubble.refused { animation: lcd-out 120ms, lcd-shake 260ms 60ms; }
 }
-.lcd-view[data-fast] :is(.cap, .ridges) { transition: none; }
+.lcd-view[data-fast] .ridges { transition: none; }
 @keyframes lcd-out { from { scale: 0.3; opacity: 0; } }
 @keyframes lcd-shake { 0%, 100% { translate: 0; } 25% { translate: -5px; } 60% { translate: 5px; } }
-`;
+${CONTROLS_STYLE}`;

@@ -66,8 +66,8 @@ export function createBubbles({ say, onLine }) {
       place();
     },
     clear: () => log.replaceChildren(),
-    /** Draws the lines and the note of a state; the same ones stay the same nodes. */
-    draw(state) {
+    /** Draws the lines and the note of a state; the same ones stay the same nodes. line: the one that Talk has brought up, by name, or null. */
+    draw(state, line = null) {
       log.setAttribute('aria-label', say('log'));
       offers.setAttribute('aria-label', say('lines'));
       note.setAttribute('aria-label', say('note'));
@@ -83,7 +83,15 @@ export function createBubbles({ say, onLine }) {
           }),
         );
         if (focused) offers.querySelector('button')?.focus({ preventScroll: true });
+        offers.scrollLeft = 0;
         place();
+      }
+      for (const button of offers.children) {
+        const isUp = button.dataset.do === `Toma says ${line}.`;
+        if (isUp === button.classList.contains('up')) continue;
+        button.classList.toggle('up', isUp);
+        // Where they stand in one row, it comes to its middle.
+        if (isUp) offers.scrollLeft = button.offsetLeft - offers.offsetLeft - (offers.clientWidth - button.offsetWidth) / 2;
       }
       const { act } = state;
       const wrote = JSON.stringify([act, say('done')]);

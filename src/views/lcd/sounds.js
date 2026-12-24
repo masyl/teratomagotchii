@@ -38,6 +38,7 @@ export function createSounds(page) {
     resolved: () => run([[523, 110], [659, 110], [784, 110], [1047, 320]], { type: 'square', gain: 0.08 }),
     ended: () => run([[392, 160], [330, 160], [262, 300]], { type: 'triangle', gain: 0.14 }),
   };
+  const snap = (freq) => synth.noise({ ms: 12, band: 3600, gain: 0.26 }) + synth.tone({ freq, ms: 14, type: 'square', gain: 0.05 });
   /** The controls: rubber gives a dull thump and a small dome's snap, the dial a tick of its ridges. */
   const CONTROLS = {
     dial: () => synth.tone({ freq: 1900, ms: 9, type: 'square', gain: 0.05 }) + synth.noise({ ms: 12, band: 3200, gain: 0.12 }),
@@ -46,6 +47,19 @@ export function createSounds(page) {
     do: () => synth.noise({ ms: 34, band: 420, gain: 0.26 }) + synth.tone({ freq: 440, ms: 46, slide: 660, type: 'square', gain: 0.05 }),
     back: () => synth.noise({ ms: 20, band: 700, gain: 0.18 }) + synth.tone({ freq: 520, ms: 50, slide: 330, type: 'square', gain: 0.045 }),
     line: () => synth.tone({ freq: 740, ms: 30, type: 'triangle', gain: 0.1 }),
+    // The shell: hard plastic snaps twice, metal rings, rubber gives way, a ratchet ticks round and falls in.
+    'pad-left': () => synth.noise({ ms: 60, band: 260, gain: 0.3 }) + synth.tone({ freq: 210, slide: 150, ms: 70, type: 'triangle', gain: 0.12 }),
+    'pad-right': () => synth.noise({ ms: 60, band: 300, gain: 0.3 }) + synth.tone({ freq: 236, slide: 168, ms: 70, type: 'triangle', gain: 0.12 }),
+    lamp: () => { snap(1350); later(38, () => snap(2100)); },
+    latch: () => { synth.noise({ ms: 26, band: 2300, gain: 0.24 }); synth.tone({ freq: 1180, ms: 150, type: 'triangle', gain: 0.07 }); synth.tone({ freq: 1760, ms: 110, type: 'sine', gain: 0.05 }); },
+    talk: () => { synth.noise({ ms: 18, band: 1100, gain: 0.18 }); return run([[587, 45], [784, 60]], { type: 'square', gain: 0.045 }); },
+    ratchet: () => synth.noise({ ms: 9, band: 2700, gain: 0.2 }) + synth.tone({ freq: 1500, ms: 8, type: 'square', gain: 0.03 }),
+    'crank-end': () => synth.noise({ ms: 40, band: 600, gain: 0.3 }) + synth.tone({ freq: 300, slide: 190, ms: 60, type: 'triangle', gain: 0.14 }),
+    crank: () => { for (let i = 0; i < 8; i++) later(i * 62, CONTROLS.ratchet); later(520, CONTROLS['crank-end']); },
+    bars: () => { synth.noise({ ms: 20, band: 1300, gain: 0.18 }); return run([[988, 34], [1319, 46]], { type: 'square', gain: 0.035 }); },
+    grille: () => synth.noise({ ms: 90, band: 1900, gain: 0.16 }) + synth.tone({ freq: 460, ms: 26, type: 'triangle', gain: 0.1 }),
+    pinhole: () => synth.tone({ freq: 2640, ms: 14, type: 'sine', gain: 0.09 }) + synth.noise({ ms: 10, band: 5200, gain: 0.12 }),
+    jam: () => synth.noise({ ms: 46, band: 380, gain: 0.3 }) + synth.tone({ freq: 132, ms: 50, type: 'square', gain: 0.05 }),
   };
   /** Gotchii: a short chirp of noise, gliding or not, and what a deed does to him. */
   const chirp = (band, ms = 70, gain = 0.14) => synth.noise({ ms, band, gain });
@@ -93,6 +107,8 @@ export function createSounds(page) {
       return queue.length > 0;
     },
     control: (id) => void CONTROLS[id]?.(),
+    /** Whatever still sounds is cut off. */
+    silence: () => synth.close(),
     deed(name, isRefused) {
       if (isRefused) return;
       HIS[name]?.();

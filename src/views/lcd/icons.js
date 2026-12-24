@@ -20,6 +20,9 @@ const SHAPES = {
   story: '<path fill-rule="evenodd" d="M4 3h16v18H4zM7 6.5V8h10V6.5zM7 10.5V12h10v-1.5zM7 14.5V16h6v-1.5z"/>',
   over: '<path d="M3.5 12.5l2.3-2.3 4.2 4.3L18.6 5l2.4 2.2L10.1 19.3z"/>',
   left: '<path d="M8 2.5h2.2v8h.8V3.5h2.2v7h.8V5h2.2v11c0 3.5-1.8 5.5-5 5.5H9.5c-2.2 0-3.3-1-4.2-3L3 13.2l2-1 2.2 2.3V4H8z" transform="translate(24 0) scale(-1 1)"/>',
+  sound: '<path d="M3 9h4l5-4.5v15L7 15H3z"/><path d="M15 8.5a5 5 0 0 1 0 7M17.8 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  clock: '<path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zm0 2.6a6.9 6.9 0 1 0 0 13.8 6.9 6.9 0 0 0 0-13.8z"/><path d="M10.9 7h2.2v4.4l3 1.8-1.1 1.9-4.1-2.5z"/>',
+  bars: '<path d="M3 13h3.4v8H3zM8.2 5h3.4v16H8.2zM13.4 9.5h3.4V21h-3.4zM18.6 15H22v6h-3.4z"/>',
   right: '<path d="M8 2.5h2.2v8h.8V3.5h2.2v7h.8V5h2.2v11c0 3.5-1.8 5.5-5 5.5H9.5c-2.2 0-3.3-1-4.2-3L3 13.2l2-1 2.2 2.3V4H8z"/>',
 };
 

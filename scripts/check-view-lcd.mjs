@@ -6,10 +6,11 @@
  */
 import assert from 'node:assert/strict';
 import { createCore } from '../src/game/core.js';
-import { is, plain, visible } from '../src/game/read.js';
+import { can, is, plain, visible } from '../src/game/read.js';
 import { missing } from '../src/views/lcd/font.js';
 import { fit, LAYOUTS } from '../src/views/lcd/fit.js';
-import { deedsOf, planOf, putDown, targetsOf } from '../src/views/lcd/model.js';
+import { drawBars } from '../src/views/lcd/bars.js';
+import { crankOf, deedsOf, gripOf, lampOf, latchOf, nextLine, planOf, putDown, targetsOf } from '../src/views/lcd/model.js';
 import { drawScene, lasts } from '../src/views/lcd/scene.js';
 import { STRINGS } from '../src/views/lcd/strings.js';
 import { agrees, drive } from './lib/drive.mjs';
@@ -57,37 +58,86 @@ await check('every name can be written on the dots, in both languages', () => {
   }
 });
 
-await check('everything that can be done or said has a way, in every state of the story', () => {
+await check('everything that can be done or said has a way, in every state of the story, whatever is open on the device', () => {
   let count = 0;
   for (const state of [newGame().state(), ...reference(VISITOR)]) {
     const held = Object.values(state.hands).filter(Boolean);
+    // The dial and Select alone go through all that can be done, Talk through all that can be said.
+    const through = new Set(targetsOf(state).flatMap((on) => deedsOf(state, on).map(({ sentence }) => sentence)));
+    assert.deepEqual(state.actions.map(({ sentence }) => sentence).filter((one) => !through.has(one)), []);
+    const spoken = state.lines.reduce((names) => [...names, nextLine(state, names.at(-1))], [null]).slice(1);
+    assert.deepEqual(spoken, state.lines.map(({ name }) => name));
     for (const on of targetsOf(state)) {
-      for (const sentence of [...state.actions.map((one) => one.sentence), ...state.lines.map(({ name }) => `Toma says ${name}.`)]) {
-        const ui = { target: on, chosen: null, held };
-        const plan = planOf(state, ui, sentence);
-        assert(plan, `no way to "${sentence}" from ${on}`);
-        assert.equal(plain(sentenceOf(state, ui, plan)), plain(sentence), `from ${on}: ${JSON.stringify(plan)}`);
-        count += 1;
+      const last = deedsOf(state, on).at(-1)?.sentence ?? null;
+      const opened = [{ chosen: null, line: null, page: null }, { chosen: last, line: null, page: null }, { chosen: null, line: null, page: 'bars' }, ...state.lines.slice(-1).map(({ name }) => ({ chosen: null, line: name, page: null }))];
+      for (const more of opened) {
+        for (const sentence of [...state.actions.map((one) => one.sentence), ...state.lines.map(({ name }) => `Toma says ${name}.`)]) {
+          const ui = { target: on, held, ...more };
+          const plan = planOf(state, ui, sentence);
+          const from = `from ${on}, ${JSON.stringify(more)}: ${JSON.stringify(plan)}`;
+          assert(plan, `no way to "${sentence}" ${from}`);
+          const done = sentenceOf(state, ui, plan);
+          assert.equal(plain(done.sentence), plain(sentence), from);
+          // A grip takes with the hand that the game would have taken.
+          if (done.hand && sentence.startsWith('Toma takes')) assert.equal(done.hand, state.hands.right ? 'left' : 'right', from);
+          count += 1;
+        }
       }
     }
   }
   return `${count} plans`;
 });
-/** What the presses of a plan say, done by hand here. */
+/** What the presses of a plan say, done by hand here: { sentence, hand }. */
 function sentenceOf(state, ui, plan) {
   const at = { ...ui };
   const targets = targetsOf(state);
+  const close = () => Object.assign(at, { chosen: null, line: null, page: null });
   for (const step of plan) {
-    if (step.line) return `Toma says ${step.line}.`;
     const deeds = deedsOf(state, at.target);
-    if (step === 'next' || step === 'previous') Object.assign(at, { target: targets[(targets.indexOf(at.target) + (step === 'next' ? 1 : -1) + targets.length) % targets.length], chosen: 0 });
-    else if (step === 'select') at.chosen = ((at.chosen ?? 0) + 1) % deeds.length;
-    else if (step === 'do') return deeds[at.chosen ?? 0].sentence;
-    else if (step === 'back') return putDown(state, at.held.at(-1));
-    else if (step === 'look') return at.target === 'Toma' ? 'Toma looks around.' : `Toma looks at ${at.target}.`;
+    const chosen = Math.max(0, deeds.findIndex(({ sentence }) => sentence === at.chosen));
+    if (step === 'next' || step === 'previous') {
+      close();
+      at.target = targets[(targets.indexOf(at.target) + (step === 'next' ? 1 : -1) + targets.length) % targets.length];
+    } else if (step === 'select') Object.assign(at, { chosen: deeds[(chosen + 1) % deeds.length].sentence, line: null });
+    else if (step === 'talk') Object.assign(at, { chosen: null, line: nextLine(state, at.line) });
+    else if (step === 'do') return { sentence: at.line ? `Toma says ${at.line}.` : deeds[chosen].sentence };
+    else if (step === 'back' && (at.chosen !== null || at.line || at.page)) close();
+    else if (step === 'back') return { sentence: putDown(state, at.held.at(-1)) };
+    else if (step === 'look') return { sentence: at.target === 'Toma' ? 'Toma looks around.' : `Toma looks at ${at.target}.` };
+    else return { left: () => gripOf(state, 'left', at.target), right: () => gripOf(state, 'right', at.target), lamp: () => lampOf(state), latch: () => latchOf(state), crank: () => crankOf(state) }[step]();
   }
-  return '';
+  return { sentence: '' };
 }
+
+await check('the shell: what each control asks for, and when the device says why not', () => {
+  const core = newGame();
+  assert.deepEqual(gripOf(core.state(), 'left', 'Toma'), { why: 'bare' });
+  assert.deepEqual(gripOf(core.state(), 'left', 'Sponge'), { sentence: 'Toma takes Sponge.', hand: 'left' });
+  assert.equal(can(core.state(), gripOf(core.state(), 'left', 'Lamp').sentence), null, 'the game says why not');
+  core.do('Toma takes Sponge.', { hand: 'left' });
+  assert.deepEqual(gripOf(core.state(), 'right', 'Sponge'), { why: 'other' });
+  assert.deepEqual(gripOf(core.state(), 'left', 'Brush'), { sentence: 'Toma puts Sponge on Desk.', hand: 'left' });
+  assert.equal(crankOf(core.state()).sentence, 'Toma waits.');
+  assert.equal(crankOf(reference(VISITOR).at(-2)).sentence, 'Toma ends Act.');
+  assert.equal(nextLine(core.state(), null), null);
+});
+
+await check('the page of the bars: each number in its band, a bar that begins a band at its mark, both languages', () => {
+  for (const lang of ['en', 'fr']) {
+    const say = (name) => STRINGS[lang][name];
+    for (const text of Object.keys(STRINGS.en).filter((name) => name.startsWith('bar.')).map(say)) assert.deepEqual(missing(text), [], text);
+    const core = newGame();
+    for (const number of [0, 0.02, 0.29, 0.3, 0.55, 0.69, 0.7, 1]) {
+      core.control('tell', `Gotchii has Hunger ${number}, has Dirt ${number}, has Tangle ${number}, has Fatigue ${number}.`);
+      for (const beat of [0, 1]) {
+        const p = drawBars({ state: core.state(), say, beat });
+        assert.deepEqual(p.seen().sort(), visible(core.state()).filter((fact) => fact.startsWith('Gotchii has')));
+        const cells = Array.from({ length: 10 }, (_, i) => p.get(42 + i * 5, 8)).filter(Boolean).length;
+        assert.equal(cells, number > 0 ? Math.max(1, Math.floor(number * 10 + 1e-9)) : 0, `${number}`);
+      }
+    }
+  }
+});
 
 await check('the dots show each state: every place, both hands full, every band, inside out, tucked in', () => {
   const core = newGame();
@@ -194,6 +244,28 @@ const layout = (h, least) =>
       if (node.closest('[popover]')) continue;
       if (width < min || height < min) wrong.push(`${node.dataset.ui ?? node.dataset.do} is ${Math.round(width)} × ${Math.round(height)}`);
     }
+    // What is under the middle of a control is that control, and so is what is under what moves on it.
+    for (const node of document.querySelectorAll('.device button')) {
+      if (node.closest('[popover]')) continue;
+      const part = node.closest('.part');
+      for (const seen of [node, ...part.querySelectorAll(':scope > .cap, .grip, .knob, .tip, .grasp, .hub')]) {
+        const { left, top, right, bottom } = box(seen);
+        if (seen !== node && part.matches('.dial')) continue;
+        const under = document.elementFromPoint((left + right) / 2, (top + bottom) / 2)?.closest('button');
+        if (under !== node) wrong.push(`${node.dataset.ui} is not under ${seen.className || 'its middle'}: ${under?.dataset.ui}`);
+      }
+      if (!node.getAttribute('aria-label') && !node.textContent) wrong.push(`${node.dataset.ui} has no name`);
+    }
+    for (const node of document.querySelectorAll('.device .legend, .device .label')) {
+      const { left, right, top, bottom } = box(node);
+      const mine = node.closest('.part');
+      for (const other of parts) {
+        if (other === mine) continue;
+        const q = box(other);
+        if (Math.min(right, q.right) - Math.max(left, q.left) > 1.5 && Math.min(bottom, q.bottom) - Math.max(top, q.top) > 1.5) wrong.push(`"${node.textContent}" lies over ${other.dataset.part}`);
+      }
+      if (parseFloat(getComputedStyle(node).fontSize) < 9) wrong.push(`"${node.textContent}" is too small`);
+    }
     const [talk, device] = [box(document.querySelector('.said')), box(document.querySelector('.device'))];
     if (Math.min(talk.right, device.right) - Math.max(talk.left, device.left) > 1 && Math.min(talk.bottom, device.bottom) - Math.max(talk.top, device.top) > 1) wrong.push('the bubbles lie over the device');
     return wrong;
@@ -248,6 +320,200 @@ const layout = (h, least) =>
       await key(h, 'Backspace');
       assert.deepEqual((await stateOf(h)).hands, { left: null, right: 'Brush' });
       await key(h, 'Backspace');
+    });
+
+    const part = (name) => h.page.locator(`[data-part="${name}"]`);
+    const isOn = (name) => part(name).evaluate((node) => node.classList.contains('on'));
+    /** Every control stands where the game is. */
+    const stands = async () => {
+      const state = await stateOf(h);
+      const wanted = { lamp: is(state, 'Lamp is On'), latch: is(state, 'Gotchii is Inside Out'), 'pad-left': Boolean(state.hands.left), 'pad-right': Boolean(state.hands.right), talk: state.lines.length > 0, crank: Boolean(can(state, crankOf(state).sentence)) };
+      for (const [name, on] of Object.entries(wanted)) assert.equal(await isOn(name), on, `${name} says ${!on}`);
+      for (const name of ['lamp', 'latch']) assert.equal(await h.page.locator(`[data-ui="lcd-${name}"]`).getAttribute('aria-checked'), String(wanted[name]));
+      for (const name of ['pad-left', 'pad-right']) assert.equal(await h.page.locator(`[data-ui="lcd-${name}"]`).getAttribute('aria-pressed'), String(wanted[name]));
+      await agrees(h, 'lcd');
+    };
+
+    await check('the shell by its keys and by the mouse: the grips, the lamp, the latch, the crank', async () => {
+      for (const go of [(name, code) => key(h, code), (name) => click(h, name)]) {
+        await stands();
+        await dialTo(h, 'Brush');
+        await go('pad-left', 'KeyA');
+        await stands();
+        assert.deepEqual((await stateOf(h)).hands, { left: 'Brush', right: null });
+        // The hand beside it does not take what this one holds, and says so.
+        const turn = (await stateOf(h)).turn;
+        await go('pad-right', 'KeyD');
+        assert.match(await last(h).innerText(), /other hand/);
+        assert.equal((await stateOf(h)).turn, turn);
+        await dialTo(h, 'Radio');
+        await go('pad-right', 'KeyD');
+        assert.match(await last(h).innerText(), /radio stays on the desk/);
+        await dialTo(h, 'Towel');
+        await go('pad-right', 'KeyD');
+        assert.deepEqual((await stateOf(h)).hands, { left: 'Brush', right: 'Towel' });
+        await stands();
+        // Both hands full: the switch is pushed, refused, and stands where the lamp is.
+        await go('lamp', 'KeyK');
+        assert.equal(await last(h).getAttribute('data-kind'), 'refused');
+        await stands();
+        await go('latch', 'KeyF');
+        assert.equal(await isOn('latch'), true);
+        await stands();
+        await go('latch', 'KeyF');
+        await go('pad-left', 'KeyA');
+        assert.deepEqual((await stateOf(h)).hands, { left: null, right: 'Towel' });
+        await go('pad-right', 'KeyD');
+        await go('lamp', 'KeyK');
+        assert.equal(await isOn('lamp'), false);
+        await stands();
+        await go('lamp', 'KeyK');
+        await dialTo(h, 'Toma');
+        await go('pad-left', 'KeyA');
+        assert.match(await last(h).innerText(), /Turn the dial to a thing/);
+        const { period } = (await stateOf(h)).time;
+        await go('crank', 'KeyW');
+        assert.notEqual((await stateOf(h)).time.period, period);
+        await go('talk', 'KeyT');
+        assert.match(await last(h).innerText(), /nothing to say/);
+        await stands();
+      }
+      assert.equal(await h.page.evaluate(() => document.activeElement === document.body), true, 'no control keeps the keys');
+    });
+
+    await check('a control goes by itself when something else moves what it stands for', async () => {
+      await h.ttg((ttg) => ttg.link.control('tell', 'Lamp is Off.'));
+      assert.equal(await isOn('lamp'), false);
+      await stands();
+      await h.ttg((ttg) => ttg.link.control('tell', 'Lamp is On. Gotchii is Inside Out.'));
+      await stands();
+      await h.ttg((ttg) => ttg.link.control('tell', 'Gotchii is not Inside Out.'));
+      await dialTo(h, 'Lamp');
+      await key(h, 'Enter');
+      assert.equal(await isOn('lamp'), false, 'done with the dial');
+      await key(h, 'Enter');
+      await stands();
+    });
+
+    /** Drags from one place of a part to others, as shares of its width and height. */
+    const drag = async (name, ...points) => {
+      const box = await part(name).boundingBox();
+      const at = ([x, y]) => [box.x + box.width * x, box.y + box.height * y];
+      await h.page.mouse.move(...at(points[0]));
+      await h.page.mouse.down();
+      for (const point of points.slice(1)) await h.page.mouse.move(...at(point), { steps: 5 });
+      await h.page.mouse.up();
+      await settled(h);
+    };
+    const round = (from, to) => Array.from({ length: Math.floor(Math.abs(to - from) / 15) + 1 }, (_, i) => ((from + Math.sign(to - from) * i * 15) * Math.PI) / 180).map((angle) => [0.5 + 0.35 * Math.cos(angle), 0.5 + 0.35 * Math.sin(angle)]);
+
+    await check('pushed and turned with the mouse: the switch, the latch, the crank and its ratchet', async () => {
+      const lit = async () => is(await stateOf(h), 'Lamp is On');
+      const turnOf = async () => (await stateOf(h)).turn;
+      await drag('lamp', [0.75, 0.3], [0.2, 0.3]);
+      assert.equal(await lit(), false);
+      await drag('lamp', [0.25, 0.3], [0.35, 0.3]);
+      assert.equal(await lit(), false, 'not far enough: it springs back');
+      await stands();
+      await drag('lamp', [0.25, 0.3], [0.9, 0.3]);
+      assert.equal(await lit(), true);
+      await drag('lamp', [0.75, 0.3], [0.2, 0.3], [0.75, 0.3]);
+      assert.equal(await lit(), true, 'back where it was: nothing');
+      await drag('latch', [0.35, 0.3], [0.8, 0.3]);
+      assert.equal(is(await stateOf(h), 'Gotchii is Inside Out'), true);
+      await stands();
+      await drag('latch', [0.65, 0.3], [0.2, 0.3]);
+      assert.equal(is(await stateOf(h), 'Gotchii is Inside Out'), false);
+      let turn = await turnOf();
+      await drag('crank', ...round(-60, 200));
+      assert.equal(await turnOf(), turn, 'less than a round is none');
+      await drag('crank', ...round(-60, -500));
+      assert.equal(await turnOf(), turn, 'it does not turn back');
+      const { period } = (await stateOf(h)).time;
+      await drag('crank', ...round(-60, 330));
+      assert.equal(await turnOf(), turn + 1);
+      assert.notEqual((await stateOf(h)).time.period, period);
+      turn = await turnOf();
+      await drag('crank', ...round(-60, 690));
+      assert.equal(await turnOf(), turn + 2, 'twice round');
+      await stands();
+    });
+
+    await check('the bars: a press keeps them, holding shows them as long, the next press of anything takes them away', async () => {
+      const shown = () => h.ttg((ttg) => ttg.views[0].shown());
+      const bands = async () => visible(await stateOf(h)).filter((fact) => fact.startsWith('Gotchii has'));
+      const up = async (isUp) => {
+        assert.equal(await isOn('bars'), isUp);
+        assert.equal(await h.page.locator('[data-ui="lcd-bars"]').getAttribute('aria-pressed'), String(isUp));
+        if (!isUp) return agrees(h, 'lcd');
+        assert.deepEqual((await shown()).filter((fact) => fact.startsWith('Gotchii has')), await bands());
+        return assert.equal((await shown()).some((fact) => fact.startsWith('Toma is')), false);
+      };
+      await click(h, 'bars');
+      await up(true);
+      await h.shot('lcd-bars');
+      await click(h, 'bars');
+      await up(false);
+      await key(h, 'KeyB');
+      await up(true);
+      await key(h, 'KeyB');
+      await up(false);
+      await h.page.keyboard.down('KeyB');
+      await up(true);
+      await h.page.waitForTimeout(420);
+      await h.page.keyboard.up('KeyB');
+      await up(false);
+      const box = await part('bars').boundingBox();
+      await h.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await h.page.mouse.down();
+      await up(true);
+      await h.page.waitForTimeout(420);
+      await h.page.mouse.up();
+      await up(false);
+      await key(h, 'KeyB', 'ArrowDown');
+      await up(false);
+      await key(h, 'KeyB', 'Backspace');
+      await up(false);
+      await key(h, 'KeyB');
+      await h.ttg((ttg) => ttg.link.control('pulse', 15));
+      await up(true);
+      await h.ttg((ttg) => ttg.link.do('Toma strokes Gotchii.', { by: 'told' }));
+      await up(false);
+      await h.page.locator('[data-ui="lcd-bars"]').focus();
+      await key(h, 'Enter');
+      await up(true);
+      await key(h, 'Space');
+      await up(false);
+      await h.page.evaluate(() => document.activeElement.blur());
+    });
+
+    await check('the grille closes and opens the sound, for the page and its menu too; the strip says what is under the mouse', async () => {
+      const muted = () => h.page.evaluate(() => window.__ttg.page.get('mute'));
+      const was = await muted();
+      await click(h, 'grille');
+      assert.equal(await muted(), !was);
+      assert.equal(await isOn('grille'), was);
+      await key(h, 'KeyM');
+      assert.equal(await muted(), was);
+      await h.page.evaluate((mute) => window.__ttg.page.set('mute', !mute), was);
+      assert.equal(await isOn('grille'), was, 'changed elsewhere');
+      await key(h, 'KeyM');
+      const strip = h.page.locator('[data-ui="lcd-strip"]');
+      await part('crank').hover();
+      assert.match(await strip.innerText(), /^time\s+W\s+Let time pass$/i);
+      await dialTo(h, 'Sponge');
+      await part('pad-right').hover();
+      assert.match(await strip.innerText(), /^right hand\s+D\s+Take the sponge$/i);
+      for (const name of ['pad-left', 'lamp', 'latch', 'talk', 'crank', 'bars', 'grille', 'pinhole', 'dial', 'select', 'do', 'back']) {
+        await part(name).hover();
+        assert.equal(await strip.evaluate((node) => node.classList.contains('shown')), true, name);
+        const { left, right, bottom } = await strip.evaluate((node) => node.getBoundingClientRect().toJSON());
+        assert(left >= 0 && right <= 1280 && bottom <= 800, `${name}: the strip is cut off`);
+      }
+      await h.page.mouse.move(5, 5);
+      assert.equal(await strip.evaluate((node) => node.classList.contains('shown')), false);
+      // As a screen reader finds them.
+      for (const [role, name] of [['switch', 'Lamp'], ['switch', 'Inside out'], ['switch', 'Sound'], ['button', 'Right hand: Take the sponge'], ['button', 'Time: Let time pass'], ['button', 'Talk'], ['button', 'Vitals']]) assert.equal(await h.page.getByRole(role, { name, exact: true }).count(), 1, name);
     });
 
     await check('by the mouse: the three buttons, the dial pressed, dragged and with the wheel; the keys stay free', async () => {
@@ -335,11 +601,37 @@ const layout = (h, least) =>
     await check('a story by its keys to the half, a reload, taken away and put back, and to its end', async () => {
       await h.ttg((ttg) => ttg.link.control('open', 'visitor'));
       const half = 11;
+      // Talk goes through the lines and round again, Back closes, the dial leaves it; Do says the one that is shown.
+      const said = () => h.page.locator('.offer.up').evaluateAll((all) => all.map((node) => node.dataset.do));
+      assert.deepEqual(await said(), []);
+      await key(h, 'KeyT');
+      assert.deepEqual(await said(), ['Toma says Steps On The Stairs.']);
+      assert.match(await choice(h), /^“Wait/);
+      await key(h, 'KeyT');
+      assert.deepEqual(await said(), ['Toma says You Smell.']);
+      await key(h, 'KeyT');
+      assert.deepEqual(await said(), ['Toma says Steps On The Stairs.']);
+      await h.shot('lcd-talk');
+      await key(h, 'Backspace');
+      assert.deepEqual(await said(), []);
+      await key(h, 'KeyT', 'ArrowDown');
+      assert.deepEqual(await said(), []);
+      await key(h, 'KeyT', 'ArrowLeft');
+      assert.deepEqual(await said(), []);
+      await stands();
       await drive(h, 'lcd', VISITOR, { to: 4 });
+      // Time stands still: the crank is folded, by the key, pressed and turned.
+      const { turn, time } = await stateOf(h);
+      assert.equal(await isOn('crank'), false);
+      for (const go of [() => key(h, 'KeyW'), () => click(h, 'crank'), () => drag('crank', ...round(-60, 400))]) {
+        await go();
+        assert.match(await last(h).innerText(), /Time waits until the story is over/);
+      }
+      assert.deepEqual((await stateOf(h)).time, time);
+      assert.equal((await stateOf(h)).turn, turn + 3, 'asked once each');
       assert.equal(await h.page.locator('[data-ui="lcd-note"]').isVisible(), true);
       await h.shot('lcd-story');
-      const said = await h.page.evaluate(() => [...document.querySelectorAll('.log .bubble')].length);
-      assert(said >= 4, 'the last four stay');
+      assert((await h.page.locator('.log .bubble').count()) >= 4, 'the last four stay');
       await drive(h, 'lcd', VISITOR, { from: 4, to: half });
       assert.equal(await h.page.locator('[data-beat="Scrubbed"]').getAttribute('aria-checked'), 'true');
       const was = (await stateOf(h)).facts;
@@ -358,6 +650,7 @@ const layout = (h, least) =>
       assert.equal(await h.page.locator('.note .over').isVisible(), true);
       await h.shot('lcd-story-over');
       assert.deepEqual(await layout(h, 36), []);
+      assert.equal(await isOn('crank'), true, 'the crank is out: the act can end');
       const end = await drive(h, 'lcd', VISITOR, { from: VISITOR.steps.length - 1 });
       assert.equal(end.act.phase, 'open');
       assert.equal(await h.page.locator('[data-ui="lcd-note"]').isVisible(), false);
@@ -391,6 +684,77 @@ const layout = (h, least) =>
       await h.shot('lcd-phone-over');
       assert.deepEqual(await layout(h, 32), []);
       await drive(h, 'lcd', VISITOR, { touch: true, from: VISITOR.steps.length - 2 });
+    });
+  } finally {
+    await h.close();
+  }
+}
+
+// ─── The same, with the controls of the shell wherever there is one, the mute kept over a reload ───
+{
+  const h = await launch({ view: 'lcd', query: 'fast=1&fresh=1&story=visitor', size: [390, 844], phone: true });
+  const tap = async (name) => {
+    await h.page.locator(`[data-ui="lcd-${name}"]`).tap();
+    await settled(h);
+  };
+  const on = async (thing) => {
+    for (let i = 0; i < 20 && (await target(h)) !== thing; i++) await tap('next');
+    assert.equal(await target(h), thing);
+  };
+  try {
+    await check('a phone, in English: the story with the grips, Talk, the bars, the crank', async () => {
+      const states = reference(VISITOR);
+      for (const [i, step] of VISITOR.steps.entries()) {
+        const [, verb, thing] = /^Toma (\w+) (?:the )?(.+?)(?: (?:on|in) .+)?\.$/.exec(step);
+        if (verb === 'says') {
+          for (let n = 0; n < 5 && (await h.page.locator('.offer.up').getAttribute('data-do').catch(() => null)) !== `Toma says ${thing}.`; n++) {
+            await tap('talk');
+            const { left, right } = await h.page.locator('.offer.up').evaluate((node) => node.getBoundingClientRect().toJSON());
+            assert(left >= 0 && right <= 390, `the line that is shown is in sight: ${left} to ${right}`);
+          }
+          await tap('do');
+        } else if (verb === 'takes') {
+          await on(thing);
+          await tap('pad-right');
+        } else if (verb === 'puts') await tap('pad-right');
+        else if (verb === 'ends') await tap('crank');
+        else {
+          await on(verb === 'dips' ? thing : 'Gotchii');
+          await tap('do');
+        }
+        assert.deepEqual((await stateOf(h)).facts, [...states[i + 1].facts], step);
+        await agrees(h, 'lcd');
+        if (i === 12) {
+          await tap('bars');
+          await h.shot('lcd-phone-bars');
+          assert.deepEqual(await layout(h, 32), []);
+        }
+      }
+    });
+    await check('by a finger: the lamp, the latch, the grille, a crank that is turned; nothing scrolls away', async () => {
+      await tap('lamp');
+      assert.equal(is(await stateOf(h), 'Lamp is On'), false);
+      await tap('latch');
+      assert.equal(is(await stateOf(h), 'Gotchii is Inside Out'), true);
+      await tap('grille');
+      await h.shot('lcd-phone-shell');
+      await agrees(h, 'lcd');
+      const { x, y, width, height } = await h.page.locator('[data-part="crank"]').boundingBox();
+      const { turn } = await stateOf(h);
+      const session = await h.page.context().newCDPSession(h.page);
+      const touch = (type, angle) => session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + width / 2 + 24 * Math.cos((angle * Math.PI) / 180), y: y + height / 2 + 24 * Math.sin((angle * Math.PI) / 180) }] });
+      await touch('touchStart', -60);
+      for (let angle = -40; angle <= 320; angle += 20) await touch('touchMove', angle);
+      await touch('touchEnd');
+      await settled(h);
+      assert.equal((await stateOf(h)).turn, turn + 1, 'one round');
+      assert.equal(await h.page.evaluate(() => document.querySelector('.lcd-view').scrollTop + scrollY), 0);
+      const mute = await h.page.evaluate(() => window.__ttg.page.get('mute'));
+      await h.page.goto(h.page.url().replace('fresh=1&', '').replace(/&?mute=\d/, ''));
+      await h.ready();
+      assert.equal(await h.page.evaluate(() => window.__ttg.page.get('mute')), mute);
+      assert.equal(await h.page.locator('[data-part="grille"]').evaluate((node) => node.classList.contains('on')), !mute);
+      assert.deepEqual(await layout(h, 32), []);
     });
   } finally {
     await h.close();
@@ -433,7 +797,25 @@ const layout = (h, least) =>
         look: await heard(() => h.page.keyboard.press('Space')),
         refused: await heard(() => h.page.keyboard.press('Backspace')),
         line: await heard(() => h.page.locator('.offer').first().click()),
+        talk: await heard(() => h.page.keyboard.press('KeyT')),
+        bars: await heard(() => h.page.keyboard.press('KeyB')),
+        lamp: await heard(() => h.page.keyboard.press('KeyK')),
+        latch: await heard(() => h.page.keyboard.press('KeyF')),
+        stuck: await heard(() => h.page.keyboard.press('KeyW')),
+        grille: [...(await heard(() => h.page.keyboard.press('KeyM'))), ...(await heard(() => h.page.keyboard.press('KeyM')))],
+        pinhole: await heard(async () => {
+          await h.page.keyboard.press('o');
+          await h.page.keyboard.press('o');
+        }),
       };
+      await dialTo(h, 'Brush');
+      all.left = await heard(() => h.page.keyboard.press('KeyA'));
+      await dialTo(h, 'Towel');
+      all.right = await heard(() => h.page.keyboard.press('KeyD'));
+      await key(h, 'KeyA', 'KeyD', 'KeyF');
+      // What moves by itself is heard too.
+      const told = await heard(() => h.ttg((ttg) => ttg.link.control('tell', 'Lamp is On.')));
+      assert.deepEqual(told, ['noise', 'square 1350', 'noise', 'square 2100'], 'the switch clicks by itself');
       for (const [name, sounds] of Object.entries(all)) assert(sounds.length, `${name} is silent`);
       assert(new Set(Object.values(all).map(String)).size === Object.keys(all).length, 'each has a sound of its own');
       assert(all.line.filter((each) => each.startsWith('square')).length >= 10, 'Toma has a voice');
@@ -445,6 +827,24 @@ const layout = (h, least) =>
       assert(poked.some((each) => each.startsWith('sawtooth')), 'he squeaks');
       await h.page.evaluate(() => window.__ttg.page.set('mute', true));
       assert.deepEqual(await heard(() => h.page.keyboard.press('ArrowDown')), []);
+    });
+
+    await check('the crank: a whole round with its ticks, once the time runs', async () => {
+      await h.page.evaluate(() => window.__ttg.page.set('mute', false));
+      await h.ttg((ttg) => ttg.link.control('close'));
+      await settled(h);
+      await h.page.evaluate(() => (window.__heard.length = 0));
+      const turned = () => h.page.locator('.arm').evaluate((node) => getComputedStyle(node).rotate);
+      const before = await turned();
+      await h.page.keyboard.press('KeyW');
+      await h.page.waitForTimeout(200);
+      assert.notEqual(await turned(), before, 'it moves');
+      await settled(h);
+      await h.page.waitForTimeout(500);
+      assert.equal(await turned(), '360deg');
+      assert((await h.page.evaluate(() => window.__heard.filter((one) => one === 'square 1500').length)) === 8, 'eight ticks');
+      await h.page.evaluate(() => window.__ttg.page.set('mute', true));
+      await h.ttg((ttg) => ttg.link.control('open', 'visitor'));
     });
 
     await check('nobody waits: a deed is shown while it is done, and the next press goes on at once', async () => {

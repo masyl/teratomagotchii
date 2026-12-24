@@ -407,10 +407,37 @@ The device: `src/views/lcd/strings.js`. The names of things and deeds are those 
 | `lines` | What Toma can say | Ce que Toma peut dire |
 | `note` | The story | L’histoire |
 | `done` | Done | Fait |
-| `over` | The act can end when you want: turn the dial to Toma, then press Do. | L’acte peut finir quand tu veux : tourne la molette jusqu’à Toma, puis appuie sur Faire. |
+| `over` | The act can end when you want: turn the crank. | L’acte peut finir quand tu veux : tourne la manivelle. |
 | `empty` | Your hands are empty. | Tu n’as rien dans les mains. |
 | `nothing` | nothing to do with it | rien à faire avec |
 | `menu` | menu | menu |
+| `quote` | “{text}” | « {text} » |
+| `left` | Left hand | Main gauche |
+| `right` | Right hand | Main droite |
+| `lamp` | Lamp | Lampe |
+| `latch` | Inside out | À l’envers |
+| `talk` | Talk | Parler |
+| `crank` | Time | Temps |
+| `bars` | Vitals | Bilan |
+| `grille` | Sound | Son |
+| `dial.what` | choose a thing; press the middle to look at it | choisir une chose ; appuyer au milieu pour la regarder |
+| `select.what` | what else can be done with it | ce qu’on peut en faire d’autre |
+| `back.what` | close the choice | fermer le choix |
+| `talk.what` | go through what Toma can say | passer d’une phrase de Toma à l’autre |
+| `crank.what` | it stands still until the story is over | il est arrêté jusqu’à la fin de l’histoire |
+| `bars.what` | how Gotchii is, while it is held or until the next press | comment va Gotchii, tant qu’on appuie ou jusqu’à la prochaine touche |
+| `bars.close` | back to the picture | revenir à l’image |
+| `grille.what` | close the speaker | fermer le haut-parleur |
+| `grille.open` | open the speaker | ouvrir le haut-parleur |
+| `menu.what` | views, stories, language, vision, sound | vues, histoires, langue, vision, son |
+| `space` | Space | Espace |
+| `silent` | Toma has nothing to say just now. | Toma n’a rien à dire pour le moment. |
+| `bare` | Turn the dial to a thing first. This hand takes it then. | Tourne d’abord la molette jusqu’à une chose. Cette main la prendra. |
+| `other` | Your other hand holds that. | Ton autre main tient déjà ça. |
+| `bar.Hunger` | hunger | faim |
+| `bar.Dirt` | dirt | saleté |
+| `bar.Tangle` | tangles | nœuds |
+| `bar.Fatigue` | fatigue | fatigue |
 
 The view from above: `src/views/top/strings.js`. All else in its box is what the game and the teller say.
 

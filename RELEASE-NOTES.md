@@ -2,6 +2,18 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The device, its shell
+
+- The controls on the device's shell work now. Each has its word printed under it, moves like the real thing, clicks, and has a key. With the mouse, a strip under the device says what the control is, its key, and what it does now.
+- The rubber grips at the sides are Toma's hands (A and D). Turn the dial to a thing and squeeze one: that hand takes it, and the grip stays pressed in as long as it holds. Squeeze again to put it down.
+- The switch on top is the lamp (K), the lever beside it turns Gotchii inside out and back (F). Press them or push them over. They always show how things are: put the lamp out with the dial and the switch goes too.
+- The crank is time (W). Press it, or turn it once round with the mouse or a finger, and the next part of the day comes. While a story is under way time stands still and the crank is folded in; when the act can end it comes out, and one turn ends it.
+- Talk (T) goes through what Toma can say, and Do says the one that is lit. The small lamp beside it is lit when there is something to say. The bubbles can still be pressed.
+- Vitals (B) shows how hungry, dirty, tangled and tired Gotchii is, in four bars. Hold it for a look, or press it and it stays until the next press of anything.
+- The speaker closes and opens the sound (M). The small hole is the menu (O), as before.
+
+Known rough edges: the slider at the left and the radio are still closed. The switch is refused when both hands are full, like everything that needs a free hand. The strip that explains a control does not come up under a finger. On a phone the device is a little higher, so there is a little less room for what is said. Nobody has heard the sounds. Checked in a desktop Chrome at desktop and phone sizes, in English and French, with the mouse, the keys and simulated fingers; not on a real phone, not in Safari or Firefox, not with a real screen reader.
+
 ## 2026-12-24 · The room from above
 
 - The room can be seen from above, in pixel art. Choose "From above" in the "Views" menu of the told view (key O), or put `?view=top` at the end of the address. It is the same game as the told view: with `?view=told,top` both show the same thing at the same time.

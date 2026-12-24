@@ -31,6 +31,9 @@ export const deedOf = (state, { target, chosen }) => {
   return deeds.find(({ sentence }) => sentence === chosen) ?? deeds[0] ?? null;
 };
 
+/** Whether something is open that Back closes before it puts anything down. */
+export const isOpen = ({ chosen, line, page }) => chosen !== null || Boolean(line) || Boolean(page);
+
 /** Looking at what the dial is on. */
 export const lookAt = (target) => (target === TOMA ? 'Toma looks around.' : `Toma looks at the ${target}.`);
 /** Putting a thing down where Toma is, as the world says it when it can be done. */
@@ -39,6 +42,26 @@ export const putDown = (state, thing) => {
   return can(state, said)?.sentence ?? said;
 };
 
+/**
+ * What the shell's own controls ask for, the dial being on `target`: { sentence, hand }, or { why } when the device itself says why not (a key of strings.js).
+ * A grip takes with its hand, and puts down what that hand holds. The world would let a hand take what the other one holds, and nothing would happen: the grip says so.
+ */
+export function gripOf(state, hand, target) {
+  const held = state.hands[hand];
+  if (held) return { sentence: putDown(state, held), hand };
+  if (target === TOMA) return { why: 'bare' };
+  if (Object.values(state.hands).includes(target)) return { why: 'other' };
+  const said = `Toma takes the ${target}.`;
+  return { sentence: can(state, said)?.sentence ?? said, hand };
+}
+const asked = (state, said) => ({ sentence: can(state, said)?.sentence ?? said });
+export const lampOf = (state) => asked(state, 'Toma pokes the Lamp.');
+export const latchOf = (state) => asked(state, 'Toma flips Gotchii.');
+/** A turn of the crank: the act that can end does, else time goes by. */
+export const crankOf = (state) => asked(state, can(state, 'Toma ends the Act.') ? 'Toma ends the Act.' : 'Toma waits.');
+/** The line that Talk goes on to from the one that is shown (its name, or null). */
+export const nextLine = (state, line) => state.lines[(state.lines.findIndex(({ name }) => name === line) + 1) % state.lines.length]?.name ?? null;
+
 /** The shortest way round from one place on a ring to another: so many steps on, or back when it is negative. */
 export function turns(from, to, count) {
   const on = (to - from + count) % count;
@@ -46,12 +69,16 @@ export function turns(from, to, count) {
 }
 
 /**
- * The presses that make the device say a sentence from where it stands (docs/VIEWS.md part 13.2): names of what is pressed, `next`, `previous`, `look`, `select`,
- * `do`, `back`, or `{ line }` for a bubble; null when it has no way. ui: { target, chosen, held }, held being what was taken, the last one last.
+ * The presses that make the device say a sentence from where it stands (docs/VIEWS.md part 13.2), the fewest: names of what is pressed, `next`, `previous`, `look`,
+ * `select`, `do`, `back`, `talk`, `left`, `right` (the grips), `lamp`, `latch`, `crank`; null when it has no way.
+ * ui: { target, chosen, line, page, held }: what Select chose, the line that Talk shows, the page over the picture, what was taken, the last one last.
  */
 export function planOf(state, ui, sentence) {
-  const line = state.lines.find(({ name }) => plain(`Toma says ${name}.`) === plain(sentence));
-  if (line) return [{ line: line.name }];
+  const line = state.lines.findIndex(({ name }) => plain(`Toma says ${name}.`) === plain(sentence));
+  if (line >= 0) {
+    const from = state.lines.findIndex(({ name }) => name === ui.line);
+    return [...Array(from < 0 ? line + 1 : (line - from + state.lines.length) % state.lines.length).fill('talk'), 'do'];
+  }
   const wanted = can(state, sentence)?.sentence;
   if (!wanted) return null;
   const targets = targetsOf(state);
@@ -60,7 +87,10 @@ export function planOf(state, ui, sentence) {
     return Array(Math.abs(steps)).fill(steps < 0 ? 'previous' : 'next');
   };
   const last = ui.held.at(-1);
-  if (last && plain(putDown(state, last)) === plain(wanted)) return ui.chosen === null ? ['back'] : ['back', 'back'];
+  if (last && plain(putDown(state, last)) === plain(wanted) && !isOpen(ui)) return ['back'];
+  const own = { lamp: lampOf(state), latch: latchOf(state), crank: crankOf(state), left: state.hands.left ? gripOf(state, 'left') : {}, right: state.hands.right ? gripOf(state, 'right') : {} };
+  const control = Object.keys(own).find((name) => own[name].sentence === wanted);
+  if (control) return [control];
   const looked = targets.find((target) => plain(lookAt(target)) === plain(wanted));
   if (looked) return [...to(looked), 'look'];
   const ways = targets.flatMap((target) => {
@@ -68,8 +98,14 @@ export function planOf(state, ui, sentence) {
     const at = deeds.findIndex(({ sentence: one }) => one === wanted);
     if (at < 0) return [];
     const from = target === ui.target ? deeds.indexOf(deedOf(state, ui)) : 0;
-    return [[...to(target), ...Array((at - from + deeds.length) % deeds.length).fill('select'), 'do']];
+    const selects = Array((at - from + deeds.length) % deeds.length).fill('select');
+    // While Talk shows a line, Do says it: that is closed first, unless the dial or Select does.
+    return [[...(ui.line && target === ui.target && !selects.length ? ['back'] : []), ...to(target), ...selects, 'do']];
   });
+  // The hand that takes when nobody names one: the right, or the left when it is full.
+  const hand = state.hands.right ? 'left' : 'right';
+  const thing = targets.find((target) => gripOf(state, hand, target).sentence === wanted);
+  if (thing && !state.hands[hand]) ways.push([...to(thing), hand]);
   return ways.sort((a, b) => a.length - b.length)[0] ?? null;
 }
 

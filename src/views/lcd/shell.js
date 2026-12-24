@@ -1,14 +1,15 @@
 /**
  * The object: a slab of cream plastic with everything on it in its place, in units of one dot of its screen, so that it stays one thing at every size.
- * What a release still owes has its place moulded and closed with a cover (docs/VIEWS.md part 12).
+ * What a release still owes has its place moulded and closed with a cover (docs/VIEWS.md part 12). What moves on it beside the dial and the three buttons is in controls.js.
  */
+import { createControls } from './controls.js';
 import { seen } from '../shared/vision.js';
 import { LAYOUTS } from './fit.js';
 import { createRow, OVER, shape, UNDER } from './icons.js';
 import { make, svg } from './make.js';
 
 /** What is moulded and still closed: which picture its cover has. */
-const COVERED = { lamp: 'light', latch: 'turn', 'pad-left': 'left', 'pad-right': 'right', place: null, talk: 'talk', radio: 'radio', bars: null, crank: null };
+const COVERED = { place: null, radio: 'radio' };
 
 const COLOURS = {
   cream: '#e6dbc0', high: '#f8f1df', low: '#cbbc99', deep: '#a08f6d', dark: '#6b5d45', stain: '#c9a35c',
@@ -16,6 +17,7 @@ const COLOURS = {
   bezel: '#30332f', 'bezel-high': '#4d514a', 'bezel-low': '#171916', print: '#b9bda8', lcd: '#a9b592', 'lcd-high': '#bcc6a4', 'lcd-low': '#8a9775', ink: '#1a2620',
   metal: '#b5b1a4', 'metal-high': '#efece0', 'metal-low': '#6c675b', tape: '#ebe8dc', 'tape-low': '#cfcabb', pen: '#2a3a6e',
   table: '#54392e', 'table-low': '#1e161b', paper: '#fdf8ea', 'paper-low': '#e2d7bd', word: '#2b2230', soft: '#6a5b62', note: '#f2d978', 'note-low': '#d9b94f',
+  amber: '#eda32f', 'amber-low': '#a4611a', strip: '#24345c', 'strip-low': '#151f3b',
   cord: '#8c3b3f', good: '#3f7a56', bad: '#a13b2b',
 };
 /** The colours of all of it on an element, as Toma sees them. */
@@ -53,7 +55,10 @@ const LOOP = '<svg viewBox="0 0 66 54" aria-hidden="true"><path class="cord-shad
 const NAME = '<svg viewBox="0 0 132 44" aria-hidden="true"><g><path d="M14 12.5c7-1.5 15-1.5 23-2M26 11c-.5 8-.2 15 .5 22.5"/><path d="M53 11.5c-7 .5-11 6-10.5 12 .5 6.5 5 10 10 9.5 6-.5 10-6 9-12.5-.7-6-5-9.5-10.5-9"/><path d="M68 33.5c.5-8 1.5-15 3-22 3 6 5 10 8 14.5 2.5-5 4.5-9.5 7.5-15 1.5 7 2.5 14 3.5 21.5"/><path d="M96 33c3-8 6-14.5 9.5-22 4 7 7 14 10 21.5M99 25.5c5-1 9-1 13.5-.5"/></g></svg>';
 const WEAR = '<svg class="wear" viewBox="0 0 172 124" preserveAspectRatio="none" aria-hidden="true"><path d="M12 113l9-4M15 116l5-2M150 6l12 3M132 119l14-2M133 121l6-1M27 5l7 1"/><path class="light" d="M12 113.5l9-4M150 6.5l12 3M132 119.5l14-2"/></svg>';
 
-/** say: page.t(STRINGS); menu: the page's; on: { select, do, back, next, previous, look, turn(steps) } → the parts that change. */
+/** The key of each part, as it is written on the strip. */
+const KEYS = { dial: '↑ ↓', select: '←', do: '↵', back: '⌫', 'pad-left': 'A', 'pad-right': 'D', talk: 'T', lamp: 'K', latch: 'F', crank: 'W', bars: 'B', grille: 'M', pinhole: 'O' };
+
+/** say: page.t(STRINGS); menu: the page's; on: { select, do, back, next, previous, look, turn(steps), pin } and those of controls.js → the parts that change. */
 export function createShell({ page, say, menu, on }) {
   const device = make('div', { class: 'device', 'data-ui': 'lcd-device' });
   const parts = {};
@@ -64,9 +69,9 @@ export function createShell({ page, say, menu, on }) {
   };
 
   // ─── The body ───
-  const back = ['loop', 'lamp', 'latch', 'pad-left', 'pad-right'].map((name) => (name === 'loop' ? put(name, [svg(LOOP)]) : put(name, [make('i', {}, [shape(COVERED[name])])], { class: 'cover', 'aria-hidden': 'true' })));
+  put('loop', [svg(LOOP)], { 'aria-hidden': 'true' });
   const body = make('div', { class: 'body' }, [svg(WEAR), make('div', { class: 'seam' })]);
-  const plugs = Object.keys(COVERED).filter((name) => !parts[name]).map((name) => put(name, name === 'place' ? [1, 2, 3, 4, 5].map(() => make('b')) : name === 'crank' ? [make('i', { class: 'hub' })] : name === 'bars' ? [make('i', { class: 'bar-marks' }, [make('b'), make('b'), make('b'), make('b')])] : [make('i', {}, [shape(COVERED[name])])], { class: 'cover', 'aria-hidden': 'true' }));
+  const plugs = Object.keys(COVERED).map((name) => put(name, name === 'place' ? [1, 2, 3, 4, 5].map(() => make('b')) : [make('i', {}, [shape(COVERED[name])])], { class: 'cover', 'aria-hidden': 'true' }));
 
   // ─── The glass ───
   const canvas = make('canvas', { class: 'dots', role: 'img' });
@@ -90,15 +95,38 @@ export function createShell({ page, say, menu, on }) {
   const options = make('div', { class: 'options' });
   const wheel = make('div', { class: 'wheel', role: 'listbox', tabindex: '0', 'data-ui': 'lcd-dial' }, [options, make('i', { class: 'ridges' })]);
   put('dial', [wheel, button('previous', () => on.previous(), [], { tabindex: '-1' }), button('look', () => on.look(), [], { tabindex: '-1' }), button('next', () => on.next(), [], { tabindex: '-1' })]);
-  put('grille', Array.from({ length: 1 }, () => make('i')), { 'aria-hidden': 'true' });
+  const controls = createControls({ put, button, fast: page.fast, on });
+  Object.assign(labels, controls.labels);
   put('tape', [svg(NAME)], { 'aria-hidden': 'true' });
   const menuLabel = make('span', { class: 'label', 'aria-hidden': 'true' });
   put('pinhole', [menu, menuLabel]);
+  menu.querySelector('[data-ui="page-menu-open"]').addEventListener('click', () => on.pin());
   put('screw-a', [make('i')], { 'aria-hidden': 'true' });
   put('screw-b', [make('i')], { 'aria-hidden': 'true' });
 
-  device.append(...back, body, ...plugs, ...['glass', 'grille', 'tape', 'screw-a', 'screw-b', 'dial', 'select', 'do', 'back', 'pinhole'].map((name) => parts[name]));
+  /** A strip out of a label maker: what the control under the mouse is, its key, and what it does now. */
+  const strip = make('div', { class: 'strip', 'aria-hidden': 'true', 'data-ui': 'lcd-strip' });
+  // In the order in which Tab goes through them.
+  device.append(parts.loop, body, ...plugs, ...['glass', 'tape', 'screw-a', 'screw-b', 'dial', 'select', 'do', 'back', 'pad-left', 'pad-right', 'talk', 'crank', 'latch', 'lamp', 'bars', 'grille', 'pinhole'].map((name) => parts[name]), strip);
   device.style.setProperty('--grain', grainOf());
+
+  // ─── The strip ───
+  let words = {};
+  let pointedAt = null;
+  function point(name) {
+    pointedAt = KEYS[name] ? name : null;
+    strip.classList.toggle('shown', pointedAt !== null);
+    if (pointedAt === null) return;
+    const { title, what } = words[name];
+    strip.replaceChildren(make('b', { text: title }), make('kbd', { text: name === 'dial' ? `${KEYS.dial} ${say('space')}` : KEYS[name] }), ...(what ? [make('span', { text: what })] : []));
+  }
+  const partOf = (event) => event.target.closest?.('.part')?.dataset.part ?? null;
+  device.addEventListener('pointerover', (event) => event.pointerType === 'mouse' && point(partOf(event)));
+  device.addEventListener('pointerleave', () => point(null));
+  device.addEventListener('focusin', (event) => event.target.matches(':focus-visible') && point(partOf(event)));
+  device.addEventListener('focusout', () => point(null));
+  // A finger that stays on a control asks for no menu.
+  device.addEventListener('contextmenu', (event) => event.preventDefault());
 
   // ─── The dial, dragged or with a mouse's wheel ───
   let grip = null;
@@ -148,9 +176,15 @@ export function createShell({ page, say, menu, on }) {
     under,
     wheel,
     roll,
-    /** layout: 'wide' or 'tall'; unit: the px of one dot. */
-    place(layout, unit) {
+    show: controls.show,
+    wind: controls.wind,
+    jam: controls.jam,
+    hold: controls.hold,
+    /** layout: 'wide' or 'tall'; unit: the px of one dot; height: of the view, px. */
+    place(layout, unit, height) {
       const { size, out, parts: where } = LAYOUTS[layout];
+      // Under the device where there is room for it, else over the lowest part of its glass.
+      strip.classList.toggle('inside', (height - (size[1] + out[1] + out[3]) * unit) / 2 < 44);
       device.dataset.layout = layout;
       device.style.setProperty('--u', `${unit}px`);
       device.style.width = `${size[0] * unit}px`;
@@ -158,12 +192,17 @@ export function createShell({ page, say, menu, on }) {
       device.style.margin = [1, 2, 3, 0].map((side) => `${out[side] * unit}px`).join(' ');
       for (const [name, [x, y, w, h]] of Object.entries(where)) Object.assign(parts[name].style, { left: `${x * unit}px`, top: `${y * unit}px`, width: `${w * unit}px`, height: `${h * unit}px` });
     },
-    /** The words on it and for who cannot see it. targets: [[id, name]], and which of them the dial is on. */
-    name({ targets, target, screen }) {
-      for (const id of ['select', 'do', 'back']) {
-        labels[id].textContent = say(id);
-        buttons[id].setAttribute('aria-label', say(id));
-      }
+    /**
+     * The words on it and for who cannot see it. targets: [[id, name]], and which of them the dial is on; what: { part: what it does now, or null }, for the
+     * strip, and for the names of those that say it: the grips and the crank.
+     */
+    name({ targets, target, screen, what }) {
+      const titles = { 'pad-left': 'left', 'pad-right': 'right', pinhole: 'menu' };
+      words = Object.fromEntries(Object.keys(KEYS).map((id) => [id, { title: say(titles[id] ?? id), what: what[id] ?? null }]));
+      for (const id of Object.keys(labels)) labels[id].textContent = say(id);
+      for (const id of ['select', 'do', 'back', 'lamp', 'latch', 'talk', 'bars', 'grille']) buttons[id].setAttribute('aria-label', say(id));
+      for (const id of ['pad-left', 'pad-right', 'crank']) buttons[id].setAttribute('aria-label', what[id] ? `${words[id].title}: ${what[id]}` : words[id].title);
+      if (pointedAt) point(pointedAt);
       for (const id of ['next', 'previous', 'look']) buttons[id].setAttribute('aria-label', say(id));
       menuLabel.textContent = say('menu');
       canvas.setAttribute('aria-label', `${say('screen')}: ${screen}`);

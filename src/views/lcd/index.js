@@ -1,15 +1,17 @@
 /**
  * View 4: a small plastic device with a screen of liquid crystal (docs/VIEWS.md part 12). The dial chooses a thing, Select what to do with it, Do does it;
- * what is said comes out of its speaker as bubbles beside it. It keeps nothing of the game: where the dial stands, what Select chose, what was taken last.
+ * what is said comes out of its speaker as bubbles beside it; the controls on its shell are short ways (controls.js). It keeps nothing of the game: where the dial
+ * stands, what Select chose, which line Talk shows, whether the page of the bars is up, what was taken last.
  */
 import { can, is, nameOf } from '../../game/read.js';
 import { createStatus } from '../shared/status.js';
+import { drawBars } from './bars.js';
 import { bubblesOf, createBubbles, opening } from './bubbles.js';
 import { createDots } from './dots.js';
 import { fit } from './fit.js';
 import { UNDER } from './icons.js';
 import { make } from './make.js';
-import { deedOf, deedsOf, iconOf, lookAt, planOf, putDown, targetsOf, TOMA } from './model.js';
+import { crankOf, deedOf, deedsOf, gripOf, iconOf, isOpen, lampOf, latchOf, lookAt, nextLine, planOf, putDown, targetsOf, TOMA } from './model.js';
 import { drawScene, isLong, lasts } from './scene.js';
 import { createShell, inkOf, paint } from './shell.js';
 import { createSounds } from './sounds.js';
@@ -25,7 +27,7 @@ export async function mount({ root, link, page }) {
   const sounds = createSounds(page);
   const menu = page.menu();
   const bubbles = createBubbles({ say, onLine: (name) => press('line', () => ask(`Toma says ${name}.`)) });
-  const shell = createShell({ page, say, menu, on: { select, do: act, back, look, next: () => turn(1), previous: () => turn(-1), turn } });
+  const shell = createShell({ page, say, menu, on: { select, do: act, back, look, next: () => turn(1), previous: () => turn(-1), turn, talk, bars, grille, left: () => grip('left'), right: () => grip('right'), lamp, latch, crank, tick: () => sounds.control('ratchet'), pin: () => sounds.control('pinhole') } });
   /** What is so now in words, for who cannot see the dots. */
   const status = createStatus(page);
   status.element.classList.add('unseen');
@@ -37,10 +39,12 @@ export async function mount({ root, link, page }) {
 
   await link.ready;
   let state = link.state;
-  /** Where the dial stands, what Select chose (null: the first deed), what was taken, the last one last. */
-  const ui = { target: targetsOf(state).includes('Gotchii') ? 'Gotchii' : TOMA, chosen: null, held: [state.hands.left, state.hands.right].filter(Boolean) };
+  /** Where the dial stands, what Select chose (null: the first deed), the line that Talk shows, by name, the page over the picture ('bars'), what was taken, the last one last. */
+  const ui = { target: targetsOf(state).includes('Gotchii') ? 'Gotchii' : TOMA, chosen: null, line: null, page: null, held: [state.hands.left, state.hands.right].filter(Boolean) };
   /** The deed that is being shown: { name, start, hand, before, thing }, or null. */
   let deed = null;
+  /** The control of the shell that asked last, until its answer comes: it has made its sound. */
+  let own = null;
   let painter = null;
   const sent = new Set();
 
@@ -49,49 +53,75 @@ export async function mount({ root, link, page }) {
   let clock = performance.now();
   function drawDots() {
     const t = deed ? (clock - deed.start) / lasts(deed.name) : 0;
-    painter = drawScene({ state, target: ui.target, beat: page.fast ? 0 : Math.floor(clock / BEAT) % 2, scroll: page.fast ? 0 : Math.floor(clock / SCROLL), deed: deed && { ...deed, t: Math.min(1, Math.max(0, t)) } });
+    painter = ui.page === 'bars' && !deed ? drawBars({ state, say, beat: page.fast ? 0 : Math.floor(clock / BEAT) % 2 }) : drawScene({ state, target: ui.target, beat: page.fast ? 0 : Math.floor(clock / BEAT) % 2, scroll: page.fast ? 0 : Math.floor(clock / SCROLL), deed: deed && { ...deed, t: Math.min(1, Math.max(0, t)) } });
     dots.show(painter.bits);
   }
   let named = '';
   function draw() {
     const targets = targetsOf(state);
     if (!targets.includes(ui.target)) Object.assign(ui, { target: targets.includes('Gotchii') ? 'Gotchii' : TOMA, chosen: null });
+    const line = state.lines.find(({ name }) => name === ui.line) ?? null;
+    if (!line) ui.line = null;
     const deeds = deedsOf(state, ui.target);
     const now = deedOf(state, ui);
     if (ui.chosen !== null && now?.sentence !== ui.chosen) ui.chosen = null;
     const [icon, able] = [iconOf(now), new Set(state.actions.map(iconOf))];
     const isSo = { light: is(state, 'Lamp is On'), radio: is(state, 'Radio is On'), turn: is(state, 'Gotchii is Inside Out'), talk: state.lines.length > 0 };
-    for (const id of ['feed', 'wash', 'dry', 'brush', 'light', 'radio', 'turn', 'talk']) shell.over.set(id, { lit: isSo[id] ?? able.has(id), chosen: id === icon });
+    for (const id of ['feed', 'wash', 'dry', 'brush', 'light', 'radio', 'turn', 'talk']) shell.over.set(id, { lit: isSo[id] ?? able.has(id), chosen: id === (line ? 'talk' : icon) });
     const under = { [state.time.period]: true, story: state.act.phase !== 'open', over: state.act.phase === 'epilogue', left: Boolean(state.hands.left), right: Boolean(state.hands.right) };
     for (const id of UNDER) shell.under.set(id, { lit: Boolean(under[id]) });
-    const from = JSON.stringify([targets.map((id) => nameOf(state, id)), ui.target, say('dial')]);
+    shell.show({
+      'pad-left': under.left, 'pad-right': under.right, lamp: isSo.light, latch: isSo.turn, talk: isSo.talk, crank: can(state, crankOf(state).sentence) !== null,
+      bars: ui.page === 'bars', grille: !page.get('mute'),
+    });
+    const does = ({ sentence }) => (sentence && can(state, sentence)?.text) || null;
+    const words = {
+      targets: targets.map((id) => [id, nameOf(state, id)]), target: ui.target, screen: nameOf(state, ui.target),
+      what: {
+        dial: say('dial.what'), select: say('select.what'), do: line ? say('quote', { text: line.text }) : (now?.text ?? say('nothing')),
+        back: isOpen(ui) ? say('back.what') : ui.held.length ? does({ sentence: putDown(state, ui.held.at(-1)) }) : null,
+        'pad-left': does(gripOf(state, 'left', ui.target)), 'pad-right': does(gripOf(state, 'right', ui.target)), lamp: does(lampOf(state)), latch: does(latchOf(state)),
+        crank: does(crankOf(state)) ?? say('crank.what'), talk: say('talk.what'), bars: say(ui.page ? 'bars.close' : 'bars.what'),
+        grille: say(page.get('mute') ? 'grille.open' : 'grille.what'), pinhole: say('menu.what'),
+      },
+    };
+    const from = JSON.stringify([words, say('dial')]);
     if (from !== named) {
       named = from;
-      shell.name({ targets: targets.map((id) => [id, nameOf(state, id)]), target: ui.target, screen: nameOf(state, ui.target) });
+      shell.name(words);
     }
-    bubbles.choose(now && { text: now.text, at: deeds.indexOf(now) + 1, of: deeds.length });
-    bubbles.draw(state);
+    if (line) bubbles.choose({ text: say('quote', { text: line.text }), at: state.lines.indexOf(line) + 1, of: state.lines.length });
+    else bubbles.choose(now && { text: now.text, at: deeds.indexOf(now) + 1, of: deeds.length });
+    bubbles.draw(state, ui.line);
     status.draw(state);
     drawDots();
   }
 
   // ─── What is asked of it ───
 
-  /** The player goes on: whatever is still being said or shown is over. */
+  /** The player goes on: whatever is still being said or shown is over, and the picture is back. */
   function press(sound, fn) {
     sounds.hush();
     sounds.control(sound);
     fn();
+    if (!ui.page) return;
+    ui.page = null;
+    draw();
   }
-  function ask(sentence) {
-    const asking = link.do(sentence).finally(() => sent.delete(asking));
+  /** What the device says itself, in the place of an answer. */
+  function refuse(key) {
+    bubbles.begin();
+    tell([{ kind: 'refused', lines: [say(key)] }]);
+  }
+  function ask(sentence, hand) {
+    const asking = link.do(sentence, hand ? { hand } : {}).finally(() => sent.delete(asking));
     sent.add(asking);
   }
   function turn(steps) {
     const targets = targetsOf(state);
     const at = targets.indexOf(ui.target);
     ui.target = targets[(((at + steps) % targets.length) + targets.length) % targets.length];
-    ui.chosen = null;
+    Object.assign(ui, { chosen: null, line: null, page: null });
     shell.roll(steps);
     sounds.control('dial');
     draw();
@@ -99,14 +129,15 @@ export async function mount({ root, link, page }) {
   function select() {
     press('select', () => {
       const deeds = deedsOf(state, ui.target);
-      if (!deeds.length) return;
+      ui.line = null;
+      if (!deeds.length) return draw();
       ui.chosen = deeds[(deeds.indexOf(deedOf(state, ui)) + 1) % deeds.length].sentence;
-      draw();
+      return draw();
     });
   }
   function act() {
     press('do', () => {
-      const now = deedOf(state, ui);
+      const now = ui.line ? { sentence: `Toma says ${ui.line}.` } : deedOf(state, ui);
       if (now) ask(now.sentence);
     });
   }
@@ -115,15 +146,60 @@ export async function mount({ root, link, page }) {
   }
   function back() {
     press('back', () => {
-      if (ui.chosen !== null) {
-        ui.chosen = null;
+      if (isOpen(ui)) {
+        Object.assign(ui, { chosen: null, line: null, page: null });
         return draw();
       }
       const last = ui.held.at(-1);
-      if (last) return ask(putDown(state, last));
-      bubbles.begin();
-      return tell([{ kind: 'refused', lines: [say('empty')] }]);
+      return last ? ask(putDown(state, last)) : refuse('empty');
     });
+  }
+
+  // The controls of the shell. Each asks, and goes where the answer says it is; one that may not go there is pushed a little and springs back.
+  function work(name, { sentence, hand, why }, { sound = name, isMoved = false } = {}) {
+    const isAble = !why && can(state, sentence) !== null;
+    press(isAble ? sound : 'jam', () => {
+      if (!isMoved && !isAble) shell.jam(name);
+      if (!isMoved && isAble && name === 'crank') shell.wind();
+      if (why) return refuse(why);
+      own = name;
+      return ask(sentence, hand);
+    });
+  }
+  function grip(hand) {
+    work(`pad-${hand}`, gripOf(state, hand, ui.target));
+  }
+  function lamp() {
+    work('lamp', lampOf(state));
+  }
+  function latch() {
+    work('latch', latchOf(state));
+  }
+  /** isTurned: by a hand that went round with it, and heard its ticks. */
+  function crank(isTurned) {
+    work('crank', crankOf(state), isTurned ? { sound: 'crank-end', isMoved: true } : {});
+  }
+  function talk() {
+    press('talk', () => {
+      if (!state.lines.length) {
+        shell.jam('talk');
+        return refuse('silent');
+      }
+      Object.assign(ui, { chosen: null, line: nextLine(state, ui.line) });
+      return draw();
+    });
+  }
+  function bars(isShown) {
+    ui.page = isShown ? 'bars' : null;
+    sounds.control('bars');
+    draw();
+  }
+  /** Its click is heard while it is open: before it closes, after it opens. */
+  function grille() {
+    const isOff = page.get('mute');
+    if (!isOff) sounds.control('grille');
+    page.set('mute', !isOff);
+    if (isOff) sounds.control('grille');
   }
 
   // ─── What comes back ───
@@ -139,6 +215,7 @@ export async function mount({ root, link, page }) {
   }
   function begin() {
     deed = null;
+    Object.assign(ui, { chosen: null, line: null, page: null });
     sounds.hush();
     bubbles.clear();
     bubbles.begin();
@@ -154,7 +231,16 @@ export async function mount({ root, link, page }) {
     if (answer.ok && answer.kind === 'control' && ['open', 'close', 'reset', 'back', 'lang'].includes(answer.sentence)) return begin();
     // What another view asked for and did not get is that one's to say.
     const isMine = answer.by === null || answer.by === 'lcd';
+    // A control that is moved by something else, a story or the dial, makes its sound all the same.
+    if (answer.ok) {
+      const moves = { lamp: (one) => is(one, 'Lamp is On'), latch: (one) => is(one, 'Gotchii is Inside Out'), 'pad-left': (one) => Boolean(one.hands.left), 'pad-right': (one) => Boolean(one.hands.right) };
+      for (const [name, at] of Object.entries(moves)) if (at(before) !== at(state) && !(isMine && own === name)) sounds.control(name);
+    }
+    if (isMine) own = null;
     if (answer.kind === 'do' && (answer.ok || isMine)) {
+      // What is done is seen: the picture is back. A line that was shown gives way to the next deed.
+      ui.page = null;
+      if (answer.ok) ui.line = null;
       const name = answer.ok ? answer.action : 'refused';
       if (!page.fast && lasts(name)) deed = { name, start: performance.now(), hand: answer.hand ?? 'right', before, thing: /^Toma (?:takes|puts) (.+?)(?: on .+)?\.$/.exec(answer.sentence)?.[1] ?? null };
       sounds.deed(name, !answer.ok);
@@ -171,11 +257,15 @@ export async function mount({ root, link, page }) {
 
   // ─── The keys ───
 
-  const KEYS = { ArrowDown: ['dial', () => turn(1)], ArrowUp: ['dial', () => turn(-1)], Space: ['dial', look], ArrowLeft: ['select', select], Enter: ['do', act], Backspace: ['back', back] };
+  /** The part that goes down with each key, and what it does. */
+  const KEYS = { ArrowDown: ['dial', () => turn(1)], ArrowUp: ['dial', () => turn(-1)], Space: ['dial', look], ArrowLeft: ['select', select], Enter: ['do', act], Backspace: ['back', back], KeyA: ['pad-left', () => grip('left')], KeyD: ['pad-right', () => grip('right')], KeyT: ['talk', talk], KeyK: ['lamp', lamp], KeyF: ['latch', latch], KeyW: ['crank', () => crank(false)], KeyB: ['bars', () => shell.hold.down()], KeyM: ['grille', grille] };
   const TURNS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft']);
   function onKeyDown(event) {
     if (event.defaultPrevented) return;
-    if (page.key(event)) return event.preventDefault();
+    if (page.key(event)) {
+      if (event.code === 'KeyO') sounds.control('pinhole');
+      return event.preventDefault();
+    }
     const key = KEYS[event.code];
     if (!key || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return undefined;
     // A button that has the keys is pressed by them itself.
@@ -185,8 +275,12 @@ export async function mount({ root, link, page }) {
     shell.push(key[0], true);
     return key[1]();
   }
-  const onKeyUp = ({ code }) => KEYS[code] && shell.push(KEYS[code][0], false);
-  const letGo = () => ['dial', 'select', 'do', 'back'].forEach((name) => shell.push(name, false));
+  function onKeyUp({ code }) {
+    if (!KEYS[code]) return;
+    shell.push(KEYS[code][0], false);
+    if (code === 'KeyB') shell.hold.up();
+  }
+  const letGo = () => Object.keys(KEYS).forEach((code) => onKeyUp({ code }));
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', onKeyUp);
   addEventListener('blur', letGo);
@@ -199,7 +293,7 @@ export async function mount({ root, link, page }) {
     box.dataset.layout = layout;
     box.dataset.columns = columns;
     box.toggleAttribute('data-fold', columns === 1 || root.clientWidth < 700);
-    shell.place(layout, unit);
+    shell.place(layout, unit, root.clientHeight);
     dots.resize(Math.round(unit * dense));
   }
   const watch = new ResizeObserver(resize);
@@ -234,7 +328,8 @@ export async function mount({ root, link, page }) {
     page.on(({ key }) => {
       if (key === 'vision') colour();
       // A pane hears of the language before the game's turn says it.
-      if (key === 'lang') draw();
+      if (key === 'lang' || key === 'mute') draw();
+      if (key === 'mute' && page.get('mute')) sounds.silence();
     }),
     () => ['keydown', 'keyup', 'blur'].forEach((type, i) => removeEventListener(type, [onKeyDown, onKeyUp, letGo][i])),
     () => watch.disconnect(),
@@ -245,7 +340,7 @@ export async function mount({ root, link, page }) {
   ];
 
   /** The key or the finger for each press of a plan. */
-  const PRESSES = { next: ['ArrowDown', 'next'], previous: ['ArrowUp', 'previous'], look: ['Space', 'look'], select: ['ArrowLeft', 'select'], do: ['Enter', 'do'], back: ['Backspace', 'back'] };
+  const PRESSES = { next: ['ArrowDown', 'next'], previous: ['ArrowUp', 'previous'], look: ['Space', 'look'], select: ['ArrowLeft', 'select'], do: ['Enter', 'do'], back: ['Backspace', 'back'], talk: ['KeyT', 'talk'], left: ['KeyA', 'pad-left'], right: ['KeyD', 'pad-right'], lamp: ['KeyK', 'lamp'], latch: ['KeyF', 'latch'], crank: ['KeyW', 'crank'] };
   return {
     unmount() {
       offs.forEach((off) => off());
@@ -255,13 +350,13 @@ export async function mount({ root, link, page }) {
       const steps = planOf(state, ui, sentence);
       // A finger has no keys, nor has a pane that is not the one in use: there the controls themselves are pressed.
       const isPressed = page.touch || !document.hasFocus();
-      return steps && [...steps.map((one) => (one.line ? { click: `[data-do="Toma says ${one.line}."]` } : isPressed ? { click: `[data-ui="lcd-${PRESSES[one][1]}"]` } : { press: PRESSES[one][0] })), { wait: 'settled' }];
+      return steps && [...steps.map((one) => (isPressed ? { click: `[data-ui="lcd-${PRESSES[one][1]}"]` } : { press: PRESSES[one][0] })), { wait: 'settled' }];
     },
     async settled() {
       while (sent.size) await Promise.all(sent);
       while (deed || (!page.fast && sounds.isSaying)) await new Promise(requestAnimationFrame);
     },
-    /** Read back from the dots that can still be made out, the shapes over and under them, and the note. */
+    /** Read back from the dots that can still be made out, the shapes over and under them, and the note. While the page of the bars is up, no more of the place than it shows. */
     shown() {
       const phase = shell.under.isLit('over') ? 'epilogue' : shell.under.isLit('story') ? 'stage' : 'open';
       const facts = [...painter.seen(), ...(shell.over.isLit('light') ? ['Lamp is On.'] : []), ...(shell.over.isLit('radio') ? ['Radio is On.'] : []), `Act has Phase "${phase}".`, ...bubbles.beatsShown()];
