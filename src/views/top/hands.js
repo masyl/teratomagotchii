@@ -92,6 +92,8 @@ export function drawHand(screen, side, at, pose, { elbow = null, fade = [30, 46]
   const all = [...parts.flatMap(({ from, to }) => [from, to]), [...end, 0, 13]];
   const box = [Math.floor(Math.min(...all.map(([x, , , r]) => x - r))), Math.floor(Math.min(...all.map(([, y, , r]) => y - r))), Math.ceil(Math.max(...all.map(([x, , , r]) => x + r))), Math.ceil(Math.max(...all.map(([, y, , r]) => y + r)))];
   const clip = [Math.max(-2, box[0]), Math.max(-2, box[1]), Math.min(screen.width + 1, box[2]), Math.min(screen.height + 1, box[3])];
+  // Drawn back, out of the picture.
+  if (clip[2] <= clip[0] || clip[3] <= clip[1]) return;
   const along = (x, y) => ((x - wrist[0]) * way[0] + (y - wrist[1]) * way[1]) / length;
   const share = (x, y) => Math.min(1, Math.max(0, 1 - (along(x, y) - fade[0]) / fade[1]));
   if (ground) {

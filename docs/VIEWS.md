@@ -601,7 +601,7 @@ localStorage['ttg:top'] = { format: 1, wide: { Desk: { Brush: { c, r, quarter } 
 
 - The state always wins: an entry of a thing that is not there, or that does not fit any more, is dropped. What has none goes to the nearest free squares to its mark.
 - **What another view, the terminal or a story puts down** goes to the nearest free squares to its mark (`belongs at`, or the spare mark given out by the core), and slides in from the near edge. What it takes goes up into that hand.
-- Put down in one form, the thing loses its entry for that place in the other form. A game at its turn 0, and the turn of `control('reset')`, clear the record.
+- Put down in one form, the thing loses its entry for that place in the other form. A page that was opened with `fresh=1`, and the turn of `control('reset', 'scene')`, clear the record.
 - Should another view bring more than the squares can take, it stands on the back band at its mark's column, and is taken from there.
 
 ### 11.4 The hands

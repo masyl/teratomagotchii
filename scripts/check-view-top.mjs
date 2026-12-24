@@ -362,6 +362,8 @@ async function pure() {
     let [same, all] = [0, 0];
     for (let y = 0; y < 140; y++) for (let x = 0; x < 121; x++) if (right.get(x, y) !== CLEAR) (all += 1), (same += left.get(120 - x, y) !== CLEAR || left.get(119 - x, y) !== CLEAR ? 1 : 0);
     assert(same / all > 0.97, `${same} of ${all}`);
+    // Drawn back out of the picture, on every side of it, is nothing to draw.
+    for (const at of [[60, 400], [60, -400], [-400, 60], [500, 60]]) assert.doesNotThrow(() => drawHand(createScreen(121, 140), 'right', at, POSES.rest, { elbow: [at[0], at[1] + 90] }));
     const skins = ['beige', 'ebony', '#336699'].map((skin) => palettes({ skin, vision: 'toma' }).day.slice(8, 12).join());
     assert.equal(new Set(skins).size, 3);
     for (const skin of ['beige', 'ebony', '#336699', 'none']) for (const vision of ['toma', 'full', 'mono']) for (const { id: period } of PERIODS) for (const set of Object.values(palettes({ skin, vision, period }))) {
@@ -436,10 +438,24 @@ const colours = (h) => h.page.evaluate(() => {
   const { width, height } = canvas.getBoundingClientRect();
   return { count: new Set(new Uint32Array(data.buffer)).size, canvases: all.length, size: [width / canvas.width, height / canvas.height] };
 });
-const picture = (h) => h.page.evaluate(() => document.querySelector('.top canvas').toDataURL());
+/** What is seen now, as a number; of the scene alone, without the words, when that is asked. */
+const picture = async (h, isScene = false) => {
+  const { layout: { window: { width, height } } } = await now(h);
+  return h.page.evaluate(([w, d]) => {
+    const canvas = document.querySelector('.top canvas');
+    let sum = 7;
+    for (const one of new Uint32Array(canvas.getContext('2d').getImageData(0, 0, w ?? canvas.width, d ?? canvas.height).data.buffer)) sum = (Math.imul(sum, 31) + one) >>> 0;
+    return sum;
+  }, isScene ? [width, height] : []);
+};
 const TO_BED = { story: 'bedtime', steps: ['Toma says Good Night.', 'Toma pokes the Lamp.', 'Toma goes to the Bed.'] };
 const SHUT = 'Going To The Floor is Off, has Refusal "Not while they are at the door."';
 
+/** The page once more, as he left it. */
+async function again(h) {
+  await h.page.goto(h.page.url().replace('&fresh=1', ''));
+  await h.ready();
+}
 /** A page of its own for each part, closed whatever happens. */
 async function page(options, fn) {
   const h = await launch({ view: 'top', ...options });
@@ -491,8 +507,7 @@ if (isAsked('mouse')) {
     });
     await check('a reload finds everything where it lay; what another view moves goes to its mark, and to a free place', async () => {
       const was = await spots(h);
-      await h.page.reload();
-      await h.ready();
+      await again(h);
       assert.deepEqual(await spots(h), was);
       // The sponge where the brush belongs; then somebody else puts the brush down.
       await say(h, 'top', 'Toma takes the Sponge.');
@@ -503,7 +518,8 @@ if (isAsked('mouse')) {
       const all = await spots(h);
       alone('wide', all, 'by another view');
       assert.deepEqual(all.Sponge, Sponge, 'the sponge stays');
-      assert(Math.abs(all.Brush.c - 18) + Math.abs(all.Brush.r - 7) <= 5, `near its mark: ${JSON.stringify(all.Brush)}`);
+      const { Brush, ...others } = all;
+      assert.deepEqual(Brush, freeAt('wide', others, 'Brush', [20.5 * SQUARE, 8 * SQUARE]), 'the free place that is nearest to its mark');
       await agrees(h, 'top');
       await h.ttg((ttg) => ttg.link.control('reset', 'scene'));
       assert.deepEqual((await spots(h)).Brush, { c: 18, r: 7, quarter: 0 }, 'started over, it is where it belongs');
@@ -512,9 +528,10 @@ if (isAsked('mouse')) {
       const slots = { Towel: [['basin.edge', 'Basin', [-22, 16]], ['gotchii.top', 'Gotchii', null]], Brush: [['gotchii.side', 'Gotchii', [48, 8]]], Spoon: [['bowl.mush', 'Bowl', [0, -6]]], Sponge: [['basin.rim', 'Basin', [26, 14]], ['basin.water', 'Basin', [0, -10]]] };
       const seen = [];
       for (const [thing, all] of Object.entries(slots)) for (const [slot, host, by] of all) {
-        // Over the water, over the mush and on him a use comes first: `Q` lays it there.
-        const isLaid = ['basin.water', 'bowl.mush', 'gotchii.top'].includes(slot);
+        // On him a use comes first, and over the water and the mush the first time: `Q` lays it there all the same.
+        const isLaid = ['bowl.mush', 'gotchii.top'].includes(slot);
         await click(h, await over(h, thing));
+        if (slot === 'basin.rim') await click(h, await over(h, 'Basin', [0, -10]));
         await h.page.mouse.move(...(await over(h, host, by ?? [0, -30])));
         if (isLaid) await press(h, 'KeyQ');
         else {
@@ -557,7 +574,7 @@ if (isAsked('mouse')) {
       await settled(h);
       assert.deepEqual(await said(h), ['top Toma brushes Gotchii.']);
       // The dry sponge: refused once, and told why.
-      await say(h, 'top', 'Toma puts the Brush on the Desk.');
+      await h.ttg((ttg) => ttg.link.control('reset', 'scene'));
       await say(h, 'top', 'Toma takes the Sponge.');
       await listen(h);
       await click(h, at);
@@ -653,7 +670,9 @@ if (isAsked('mouse')) {
       await agrees(h, 'top');
     });
     await check('time that goes by itself disturbs nothing; what another view did is told, what it was refused is not', async () => {
+      // Started over he stays where he is.
       await h.ttg((ttg) => ttg.link.control('reset', 'scene'));
+      await say(h, 'top', 'Toma goes to the Desk.');
       await press(h, 'KeyM');
       const before = await now(h);
       assert.equal(before.open, 'list');
@@ -691,7 +710,7 @@ if (isAsked('mouse')) {
       await press(h, 'KeyL');
       assert.equal(await h.ttg((ttg) => ttg.link.state.lang), 'fr');
       assert.match(await told(h), /Le bureau de Toma/);
-      assert.equal(await h.page.locator('[data-ui="action"]').textContent(), 'Regarder autour');
+      assert.equal(await h.page.locator('[data-ui="action"]').textContent(), 'Regarder la lampe');
       const was = await picture(h);
       await press(h, 'KeyV');
       assert.notEqual(await picture(h), was);
@@ -716,13 +735,21 @@ if (isAsked('mouse')) {
   });
   await page({ query: 'fast=1&fresh=1&grid=1' }, async (h) => {
     await check('grid=1 draws the squares, and only grid=1', async () => {
-      const withGrid = await picture(h);
+      const shown = async () => {
+        await h.page.mouse.move(...(await square(h, 13, 1)));
+        await settled(h);
+        return picture(h, true);
+      };
       await say(h, 'top', 'Toma takes the Brush.');
-      await h.page.mouse.move(...(await square(h, 13, 1)));
+      const withGrid = await shown();
       await h.shot('top-grid');
-      await h.page.goto(h.page.url().replace('&grid=1', ''));
+      const without = h.page.url().replace('&grid=1', '');
+      await h.page.reload();
       await h.ready();
-      assert.notEqual(await picture(h), withGrid);
+      assert.equal(await shown(), withGrid);
+      await h.page.goto(without);
+      await h.ready();
+      assert.notEqual(await shown(), withGrid);
     });
   });
 }
@@ -736,8 +763,7 @@ if (isAsked('keys')) {
       await h.shot('top-story');
       assert.equal((await now(h)).used, 'keys');
       const [was, lay] = [await facts(h), await spots(h)];
-      await h.page.reload();
-      await h.ready();
+      await again(h);
       assert.deepEqual([await facts(h), await spots(h)], [was, lay], 'found again');
       await agrees(h, 'top');
       await h.ttg(async (ttg) => {

@@ -82,7 +82,9 @@ export async function mount({ root, link, page }) {
     // Not allowed: things lie where they belong each time.
   }
   const record = createSpots(storage);
-  if (state.turn === 0) record.clear();
+  // The page was opened with `fresh`: the address does not have it any more, once it is done.
+  const opened = performance.getEntriesByType('navigation')[0]?.name;
+  if (opened && new URL(opened).searchParams.get('fresh') === '1') record.clear();
   const hasGrid = new URLSearchParams(location.search).get('grid') === '1';
   const now = () => performance.now();
 
@@ -444,6 +446,10 @@ export async function mount({ root, link, page }) {
   /** What is under a finger is what is seen there now. */
   const seenAt = ([x, y]) => [x + camera[0], y + camera[1]];
 
+  /** The hand stays above a finger that moves; near the lower edge it comes down to it, for what lies there. And back: where the finger is for a hand. */
+  const overFinger = ([x, y]) => [x, y - Math.min(ABOVE, Math.max(0, layout.window.height - y))];
+  const underHand = ([x, y]) => [x, y <= layout.window.height - 2 * ABOVE ? y + ABOVE : (y + layout.window.height) / 2];
+
   function onDown(event) {
     if (event.button > 0) return;
     const isFinger = event.pointerType === 'touch';
@@ -495,7 +501,7 @@ export async function mount({ root, link, page }) {
     }
     if (gesture?.isMine) moveRub(dx, dy);
     else if (!gesture) {
-      aimAt(sceneAt(layout, isFinger ? [at[0], at[1] - ABOVE] : at));
+      aimAt(sceneAt(layout, isFinger ? overFinger(at) : at));
       // A tool carried over him rubs, a full spoon feeds, each time it comes.
       const isWork = does.kind === 'rub' || (does.kind === 'feed' && can(state, does.sentence));
       if (isWork && down.isFinger && !down.isOnHim && !sent.size) {
@@ -703,7 +709,8 @@ export async function mount({ root, link, page }) {
     for (const target of sorted) {
       const point = pointOn(ctx, target, heldBy(workingHand(state, mode, target)));
       const what = doing(ctx, targets, workingHand(state, mode, targetAt(targets, point)), point);
-      const add = (sentence, text) => entries.push({ id: target.id, sentence, text });
+      // Two pictures on one wall are one thing to look at.
+      const add = (sentence, text) => entries.some((one) => one.text === text) || entries.push({ id: target.id, sentence, text });
       if (what.kind === 'touch') for (const each of ['strokes', 'pokes', 'presses']) add(`Toma ${each} Gotchii.`, can(state, `Toma ${each} Gotchii.`)?.text ?? nameOf(state, 'Gotchii'));
       else add(null, [nameHere(target), textOf(what)].filter(Boolean).join('. '));
     }
@@ -1017,7 +1024,7 @@ export async function mount({ root, link, page }) {
     const from = Object.fromEntries([...Object.keys(wereSpots).map((thing) => [thing, wereAt(thing)]), ...holds(before).filter(Boolean).map((thing) => [thing, toolWas(thing)])]);
     state = turn.state;
     const isMine = turn.by === ME;
-    if (turn.ok && turn.kind === 'control' && ['reset', 'back', 'open'].includes(turn.sentence) && (turn.sentence === 'reset' || state.turn === 0)) record.clear();
+    if (turn.ok && turn.kind === 'control' && turn.sentence === 'reset' && turn.arg === 'scene') record.clear();
     // What a hand has taken has no place of its own any more, in no form.
     for (const thing of holds(state)) if (thing && !holds(before).includes(thing)) record.take(state, thing);
     if (putting && isMine) {
@@ -1275,9 +1282,10 @@ export async function mount({ root, link, page }) {
     if (isSeen) return [];
     // A drag beside him carries the picture along; it ends where the point can be seen.
     const share = [point[0] / layout.scene.width, point[1] / layout.scene.height];
-    const end = [clamp(share[0] * layout.window.width, 6, layout.window.width - 6), clamp(share[1] * layout.window.height + ABOVE, 6, layout.window.height - 4)];
+    const [endX, endY] = underHand([share[0] * layout.window.width, share[1] * layout.window.height]);
+    const end = [clamp(endX, 6, layout.window.width - 6), clamp(endY, 6, layout.window.height - 1)];
     const start = [[8, layout.window.height - 8], [layout.window.width - 8, layout.window.height - 8], [8, layout.window.height / 2]].find((p) => targetAt(targets, [p[0] + camera[0], p[1] + camera[1]])?.thing !== 'Gotchii');
-    const aimThen = sceneAt(layout, [end[0], end[1] - ABOVE]);
+    const aimThen = sceneAt(layout, overFinger(end));
     cameraThen = cameraAt(layout, aimThen);
     return [{ drag: [start, end].map(([a, b]) => [layout.left + a * layout.scale, layout.top + b * layout.scale]) }, { wait: 'settled' }];
   }
