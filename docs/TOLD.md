@@ -71,3 +71,37 @@ what came of it. The session's notes on what it asks:
   somewhere, through the door (the same road an agent takes); or the world's rules are made to run
   without the picture, so the game plays whole in the terminal. The second is the true told game,
   and asks that what a thing is and does be kept apart from how it is drawn.
+
+## 6. Text is the game; the rest is added to it (a founding rule, from the owner)
+
+> I believe the game should be at least equivalent if played fully in text. And this constraint is
+> important. It would ensure that we remain accessible and easy to support accessibility. If a game
+> can be played fully in the terminal as text, [...] this means that every sort of graphical or audio
+> interface becomes an augmentation over the actual game being played. It is the same as [...] the
+> concept in web development, where we build progressive enhancement over basic features.
+
+- The game that is played is the one in text. The picture, the hands, the sounds are added over it
+  and may be taken away without anything of the game being lost.
+- So nothing of the game may exist in the picture alone: no state, no action, no outcome that the
+  text does not have. Whatever is drawn or heard shows something the text already says.
+- This is the test of every new thing: can it be played in the terminal?
+
+What it asks of the code as it stands (the session's reading, for the owner and the main track):
+
+- Today it is built the other way round. The rules of Gotchii, of the objects and of where things
+  lie are written inside the packages that draw them, and the story listens to them.
+- For the rule to hold, what a thing is and does must be able to run without its picture. The
+  shortest road the session sees: the world itself becomes sentences and rules, in the layer at the
+  bottom of the pile, and the packages show it and play into it.
+
+```
+Brushing
+    when { Toma brushes Gotchii. }
+    then { Gotchii loses Tangle 0.2. Gotchii purrs. }
+```
+
+  Then the terminal needs the engine and the text and nothing else, the picture is a view of the
+  same facts, and how care works can be read and tuned like a story, which is where the owner wanted
+  the rules to live from the first day ("a scripting language over the physical world").
+- This turns over how the game is built, and is for the main track to plan: it cannot be done from
+  the story branch alone.
