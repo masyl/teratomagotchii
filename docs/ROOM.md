@@ -69,7 +69,8 @@ A closeup scene should be like a modal overlay that covers about 80%"
 
 **The wall calendar.** One month page. The days before the current game date carry an X. A few
 days are circled with a word or two (appointments and small events, EN and FR). Tapping a day sets
-the game date to that day; the X marks follow.
+the game date to that day; the X marks follow. Not while there is a story: then the day is the
+story's, and the calendar says so (since 2026-12-24, in every view: VIEWS.md part 10.2).
 
 **The thermostat and the light switches.** One wall plate beside the door: switches that flip the
 room's lights on and off, and a thermostat that changes the room temperature. The temperature is

@@ -192,6 +192,10 @@ bun scripts/tell.mjs visitor --lang fr    in French
 bun scripts/tell.mjs visitor < commands.txt
 ```
 
+At the desk, without a story, `calendar` tells the page of the month: what day it is and which days are circled. Then `30` is that
+day of it, `next month` and `last month` turn the page, and `turn the calendar to december 30` goes there at once. In French:
+`calendrier`, `mois suivant`, `mois précédent`, `mettre le calendrier au 30 décembre`.
+
 `visitor.story` is a story for the desk alone: two ways into it, three beats, a few things to say on the way.
 A real transcript, its commands typed through a pipe:
 

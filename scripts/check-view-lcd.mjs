@@ -670,6 +670,17 @@ for (const [size, phone, lang, words] of [[[1280, 800], false, 'en', /Today is \
       assert.match(said.replace(/\s+/g, ' '), words);
       await agrees(h, 'lcd');
       await h.shot(`lcd-calendar-${size[0]}`);
+      // To the next circle and on: there is no choosing any day on 96 by 64 dots (docs/VIEWS.md part 12).
+      const day = () => h.ttg((ttg) => ttg.link.state.time.date);
+      assert.equal(await day(), '2026-12-23', 'a look turns nothing');
+      for (const next of ['2026-12-25', '2027-01-02']) {
+        await act(h, 'lcd', `Toma turns Calendar "${next}".`, { touch: phone });
+        assert.equal(await day(), next);
+        await agrees(h, 'lcd');
+        await h.shot(`lcd-calendar-${next.slice(-2)}-${size[0]}`);
+      }
+      const offered = await h.ttg((ttg) => { ttg.link.control('open', 'visitor'); return ttg.views[0].plan('Toma turns Calendar "2027-01-06".'); });
+      assert.equal(offered, null, 'not while there is a story');
     });
   } finally {
     await h.close();

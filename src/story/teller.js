@@ -7,6 +7,8 @@
  */
 import { parse, remember, sentence, thingId, verbBase } from './lang.js';
 import { STRINGS } from '../i18n/strings.js';
+import { turnTo } from '../core/month.js';
+import { dayIn, monthIn } from './today.js';
 
 /** What the teller itself says. The same keys in both languages. */
 export const TOLD = {
@@ -44,6 +46,12 @@ export const TOLD = {
     menuHelp: 'Help',
     menuQuit: 'Stop playing',
     bye: 'Goodbye.',
+    page: '{title}. Today is {today}.',
+    circled: 'Circled: {days}.',
+    days: 'Type a day of this month, 1 to {last}, or another date. `next month` ({after}) and `last month` ({before}) turn the page.',
+    noDay: 'There is no “{text}” on the calendar.',
+    nextMonth: 'next month, next page, month after',
+    lastMonth: 'last month, previous month, month before, previous page',
     help: [
       'Type a command, or the number of something in the last list. Nothing is in a hurry.',
       'do: the list of all that can be done now. 0 does the same.',
@@ -51,6 +59,7 @@ export const TOLD = {
       'take the brush, put the brush, use the brush on Gotchii, or just: brush Gotchii.',
       'say: what Toma can say. Give its number, or the first words of it.',
       'beats: where the story is. end: end the act. give up: leave the story. wait: let time pass.',
+      'calendar: the page of the month. turn the calendar to 30, or to December 30: that day.',
       'help: this. quit: stop.',
     ],
     commands: { do: 'do, actions, menu', say: 'say, talk', beats: 'beats, story', end: 'end, end the act', giveUp: 'give up', help: 'help', quit: 'quit, exit, bye' },
@@ -93,6 +102,12 @@ export const TOLD = {
     menuHelp: 'Aide',
     menuQuit: 'Arrêter de jouer',
     bye: 'Au revoir.',
+    page: '{title}. Aujourd’hui, c’est le {today}.',
+    circled: 'Encerclés : {days}.',
+    days: 'Écris un jour de ce mois, de 1 à {last}, ou une autre date. `mois suivant` ({after}) et `mois précédent` ({before}) tournent la page.',
+    noDay: 'Il n’y a pas de « {text} » au calendrier.',
+    nextMonth: 'mois suivant, prochain mois, mois prochain, page suivante',
+    lastMonth: 'mois précédent, mois dernier, mois passé, page précédente',
     help: [
       'Écris une commande, ou le numéro de quelque chose dans la dernière liste. Rien ne presse.',
       'faire : la liste de tout ce qui peut être fait maintenant. 0 fait de même.',
@@ -100,6 +115,7 @@ export const TOLD = {
       'prendre la brosse, poser la brosse, utiliser la brosse sur Gotchii, ou simplement : brosser Gotchii.',
       'dire : ce que Toma peut dire. Donne son numéro, ou ses premiers mots.',
       'étapes : où en est l’histoire. finir : finir l’acte. abandonner : quitter l’histoire. attendre : laisser passer le temps.',
+      'calendrier : la page du mois. mettre le calendrier au 30, ou au 30 décembre : ce jour-là.',
       'aide : ceci. quitter : arrêter.',
     ],
     commands: { do: 'faire, fais, actions, menu', say: 'dire, dis, parler', beats: 'étapes, histoire', end: 'finir, fin, finir l’acte', giveUp: 'abandonner', help: 'aide', quit: 'quitter, arrêter' },
@@ -112,6 +128,8 @@ export const TOLD = {
 
 /** The Actions of the code that are commands of their own here. */
 const BELOW = new Set(['Ending The Act', 'Giving Up']);
+/** The Action that is there for every day: it opens the page of the month. */
+const TURNING = 'Turning The Calendar';
 const ARTICLES = new Set(['the', 'a', 'an', 'le', 'la', 'les', 'l', 'un', 'une', 'du', 'de', 'des', 'd']);
 /** The words of what was typed, however it was written: no capitals, accents, articles nor punctuation. */
 const wordsOf = remember((text) =>
@@ -164,6 +182,9 @@ export function createTeller(play, { lang = 'en' } = {}) {
   /** The thing last named, which `it` stands for. */
   let lastThing = null;
   let isOver = false;
+  /** The page of the calendar that was told last, by a day of its month, until something else is typed; and while that is being answered. */
+  let page = null;
+  let turned = null;
 
   function list(title, items) {
     last = items;
@@ -215,7 +236,7 @@ export function createTeller(play, { lang = 'en' } = {}) {
     const names = new Map(play.deeds().map(({ name, text }) => [name, text]));
     // The end of the act and giving up have their place below.
     for (const each of play.actions().filter(({ name }) => !BELOW.has(name))) {
-      const item = { label: each.text, run: () => answer(play.do(each.sentence, { by: each.name })) };
+      const item = each.day ? { label: each.day, run: () => month() } : { label: each.text, run: () => answer(play.do(each.sentence, { by: each.name })) };
       if (!each.object) items.push(item);
       else if (open.has(each.name)) open.get(each.name).push(item);
       else {
@@ -235,6 +256,60 @@ export function createTeller(play, { lang = 'en' } = {}) {
       { label: words.menuQuit, run: quit },
     ];
     return list(title, [...own.slice(0, play.lines().length), ...items.map((item) => (item.group?.length === 1 ? item.group[0] : item)), ...own.slice(play.lines().length)]);
+  }
+
+  // ─── The calendar ───
+
+  const canTurn = () => play.actions().some(({ name }) => name === TURNING);
+  /** The days of a month, so that a number that is typed next is one of them. */
+  const offer = (days) => (last = days.map(({ id, text }) => ({ label: text, run: () => turn(id) })));
+  const daysOf = (id) => monthIn(lang, play.time().date, id).cells.filter(({ own }) => own);
+  function turn(id) {
+    const done = play.do(turnTo(id));
+    if (done.ok) offer(daysOf(id));
+    return answer(done);
+  }
+  /** The page of a month in words: what day it is, what is circled; then a number that is typed is a day of it. id: any day of it. */
+  function month(id = turned ?? play.time().date) {
+    const { date } = play.time();
+    // Not from here, or not now: the game says why.
+    if (!canTurn()) return turn(date);
+    const { title, before, after } = monthIn(lang, date, id);
+    const days = daysOf(id);
+    page = id;
+    offer(days);
+    return [
+      say('page', { title: capital(title), today: dayIn(lang, date) }),
+      say('circled', { days: days.filter(({ word }) => word).map(({ day, word }) => `${day} ${word}`).join(', ') }),
+      say('days', { last: days.length, before: before.title, after: after.title }),
+    ];
+  }
+  /** The names of the months, in the game's language and in English. */
+  const months = [lang, 'en'].map((one) => Array.from({ length: 12 }, (_, i) => wordsOf(new Date(2026, i, 1, 12).toLocaleDateString(one, { month: 'long' }))[0]));
+  const isAsked = (key, typed) => [...listOf(words[key]), ...listOf(TOLD.en[key])].some((one) => same(wordsOf(one), typed));
+  /** `30`, `December 30`, `30 décembre 2027`, a month alone, or nothing: the page as it is. A month without its year is the nearest one of that name. */
+  function toDay(typed) {
+    if (!typed.length) return month();
+    const from = turned ?? play.time().date;
+    const beside = monthIn(lang, from);
+    if (isAsked('nextMonth', typed)) return month(beside.after.id);
+    if (isAsked('lastMonth', typed)) return month(beside.before.id);
+    if (!canTurn()) return turn(from);
+    const found = { month: [], day: [], year: [], other: [] };
+    for (const word of typed) {
+      const at = months.map((all) => all.indexOf(word)).find((i) => i >= 0);
+      const number = Number(/^(\d+)(?:st|nd|rd|th|er)?$/.exec(word)?.[1]);
+      if (at !== undefined) found.month.push(at);
+      else found[number >= 1 && number <= 31 ? 'day' : number >= 1000 && number <= 9999 ? 'year' : 'other'].push(number);
+    }
+    const [y, m] = from.split('-').map(Number);
+    const [at = m - 1] = found.month;
+    const [year = y + Math.round((m - 1 - at) / 12)] = found.year;
+    const isDate = !found.other.length && [found.month, found.day, found.year].every(({ length }) => length < 2) && (found.month.length || !found.year.length);
+    const days = isDate ? daysOf(`${year}-${String(at + 1).padStart(2, '0')}-01`) : [];
+    if (isDate && !found.day.length) return month(days[0].id);
+    const there = days.find(({ day }) => day === found.day[0]);
+    return there ? turn(there.id) : [say('noDay', { text: typed.join(' ') })];
   }
 
   // ─── What is done to things ───
@@ -270,7 +345,7 @@ export function createTeller(play, { lang = 'en' } = {}) {
     const [deed] = parse(each.deed).statements;
     const needs = each.needs.flatMap((need) => parse(need).statements);
     const tools = needs.filter((need) => !need.not && need.verb === 'holds' && need.object !== 'Nothing').map(({ object }) => object);
-    return { verb: verbBase(deed.verb), object: deed.object, open: thingId(deed.object ?? '') === 'something', where: deed.where, tools, fact: deed };
+    return { verb: each.name === TURNING ? null : verbBase(deed.verb), object: deed.object, open: thingId(deed.object ?? '') === 'something', where: deed.where, tools, fact: deed };
   }
 
   /** What was typed after the verb → { things: the two names, wrong: what is no thing here, unclear: [names] }. */
@@ -299,6 +374,7 @@ export function createTeller(play, { lang = 'en' } = {}) {
   function perform(asked, thing) {
     const sentences = asked.map((each) => ({ each, text: sentence(each.open ? { ...each.fact, object: thing } : each.fact) }));
     const able = sentences.length > 1 ? play.actions() : [];
+    if (sentences[0].each.name === TURNING) return month();
     const { each, text } = sentences.find((one) => able.some(({ name, sentence: now }) => name === one.each.name && now === one.text)) ?? sentences.find((one) => play.reaches(one.text)) ?? sentences[0];
     return answer(play.do(text, { by: each.name }));
   }
@@ -328,6 +404,7 @@ export function createTeller(play, { lang = 'en' } = {}) {
       }
     }
     found.sort((a, b) => b.least - a.least);
+    if (found[0]?.each.name === TURNING) return toDay(found[0].rest.filter((word) => !between.has(word)));
     let refused = null;
     for (const { least } of found) {
       const level = found.filter((one) => one.least === least).map((one) => ({ ...one, ...readThings(one.rest) }));
@@ -367,6 +444,7 @@ export function createTeller(play, { lang = 'en' } = {}) {
   function enter(text) {
     if (isOver) return [];
     const typed = wordsOf(text);
+    [turned, page] = [page, null];
     if (!typed.length || same(typed, ['0'])) return menu();
     if (typed.length === 1 && /^\d+$/.test(typed[0])) {
       const item = last[Number(typed[0]) - 1];
@@ -385,6 +463,8 @@ export function createTeller(play, { lang = 'en' } = {}) {
     if (using) return use(typed.slice(using.length));
     const done = command(typed);
     if (done) return done;
+    // With the page open, a date alone is enough.
+    if (isAsked('nextMonth', typed) || isAsked('lastMonth', typed) || (turned && typed.some((word) => months.flat().includes(word)))) return toDay(typed);
     const saying = start(commands.say);
     if (saying) return typed.length > saying.length ? speak(typed.slice(saying.length)) : lines();
     return [say('unknown', { text: String(text).trim() }), ...menu()];

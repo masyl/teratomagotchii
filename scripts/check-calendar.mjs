@@ -3,10 +3,11 @@
  * The wall calendar and its close-up (docs/ROOM.md part 4, ARCHITECTURE §10.2): what the page of a month holds, touched on the
  * wall in every mode and both renderers, days tapped with the mouse, a finger and the keys, the X's that follow, the neighbours'
  * days that turn the page, both languages, a reload, a reset and midnight; then read in the views without the 3D, by their own
- * keys and fingers (check-view-lcd.mjs has the device); at 1280x800 and 390x844. Shots: shots/calendar-*.png.
+ * keys and fingers (check-view-lcd.mjs has the device); chosen in the room beside the text and the other way round; at 1280x800 and 390x844. Shots: shots/calendar-*.png.
  */
 import assert from 'node:assert/strict';
 import { CIRCLED, dateOf, monthPage } from '../src/closeups/month.js';
+import { turnTo } from '../src/core/month.js';
 import { act, agrees } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
 
@@ -33,6 +34,32 @@ await check('the page: every month of eight years whole, in its weeks, with days
     }
   }
 });
+
+/**
+ * What is drawn on a day, read off the sheet itself: the pen of the X on a diagonal clear of the figures, and the circle. By the
+ * colours of defs/calendar.js.
+ */
+const DRAWN = (game) => {
+  const { parts } = game.closeups.current;
+  const { image } = parts[0].object3D.material.map;
+  const { data, width } = image.getContext('2d').getImageData(0, 0, image.width, image.height);
+  const is = (hex) => { const v = parseInt(hex, 16); return (i) => data[i] === v >> 16 && data[i + 1] === ((v >> 8) & 255) && data[i + 2] === (v & 255); };
+  const [pen, pale, ink, today] = ['a5483c', 'c79a86', '27447c', 'f2c94c'].map(is);
+  return parts.map(({ id, object3D }) => {
+    const { uv } = object3D.geometry.attributes;
+    const us = [0, 1, 2, 3].map((k) => uv.getX(k) * image.width);
+    const vs = [0, 1, 2, 3].map((k) => (1 - uv.getY(k)) * image.height);
+    const n = { pen: 0, pale: 0, ink: 0, today: 0 };
+    for (let y = Math.round(Math.min(...vs)) + 1; y < Math.max(...vs) - 1.5; y++) for (let x = Math.round(Math.min(...us)) + 1; x < Math.max(...us) - 1.5; x++) {
+      const i = (y * width + x) * 4;
+      if (pen(i)) n.pen++;
+      else if (pale(i)) n.pale++;
+      else if (ink(i)) n.ink++;
+      else if (today(i)) n.today++;
+    }
+    return { id, ...n };
+  });
+};
 
 for (const size of [[1280, 800], [390, 844]]) {
   const narrow = size[0] < size[1];
@@ -61,31 +88,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     assert.equal(await current(), 'calendar');
   };
   const away = async () => { await page.mouse.move(size[0] / 2, size[1] - 3); await wait(0.5); };
-  /**
-   * What is drawn on a day, read off the sheet itself: the pen of the X on a diagonal clear of the figures, and the circle. By the
-   * colours of defs/calendar.js.
-   */
-  const drawn = () => g((game) => {
-    const { parts } = game.closeups.current;
-    const { image } = parts[0].object3D.material.map;
-    const { data, width } = image.getContext('2d').getImageData(0, 0, image.width, image.height);
-    const is = (hex) => { const v = parseInt(hex, 16); return (i) => data[i] === v >> 16 && data[i + 1] === ((v >> 8) & 255) && data[i + 2] === (v & 255); };
-    const [pen, pale, ink, today] = ['a5483c', 'c79a86', '27447c', 'f2c94c'].map(is);
-    return parts.map(({ id, object3D }) => {
-      const { uv } = object3D.geometry.attributes;
-      const us = [0, 1, 2, 3].map((k) => uv.getX(k) * image.width);
-      const vs = [0, 1, 2, 3].map((k) => (1 - uv.getY(k)) * image.height);
-      const n = { pen: 0, pale: 0, ink: 0, today: 0 };
-      for (let y = Math.round(Math.min(...vs)) + 1; y < Math.max(...vs) - 1.5; y++) for (let x = Math.round(Math.min(...us)) + 1; x < Math.max(...us) - 1.5; x++) {
-        const i = (y * width + x) * 4;
-        if (pen(i)) n.pen++;
-        else if (pale(i)) n.pale++;
-        else if (ink(i)) n.ink++;
-        else if (today(i)) n.today++;
-      }
-      return { id, ...n };
-    });
-  });
+  const drawn = () => g(DRAWN);
   const crossed = async () => (await drawn()).filter(({ pen }) => pen > 8).map(({ id }) => id);
   const days = (month, from, to) => Array.from({ length: to - from + 1 }, (_, i) => `${month}-${String(from + i).padStart(2, '0')}`);
 
@@ -223,6 +226,38 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.equal(await current(), null);
     });
 
+    await check(say('under a story the day is the story’s: a tap is refused in words, in both languages, without the pen; and none of his numbers moves with a day'), async () => {
+      await set(2026, 11, 16, 12, 20);
+      await open();
+      const care = () => g((game) => Object.values(game.link.state.facts.filter((fact) => /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness) /.test(fact))).map((fact) => Math.round(Number(/([\d.]+)\.$/.exec(fact)[1]) * 100) / 100));
+      const was = await care();
+      await click('2026-12-28');
+      await click('2026-12-16');
+      const next = await care();
+      next.forEach((value, i) => assert(Math.abs(value - was[i]) < 0.02, JSON.stringify([was, next])));
+      await g(async (game) => { await game.link.control('open', 'visitor'); game.time.advance(0.3); });
+      assert.equal(await current(), 'calendar');
+      const played = () => g((game) => game.sound.played.filter((id) => id.startsWith('calendar.')).length);
+      const before = await played();
+      for (const [lang, words] of [['en', "Not now. While there is a story, the day is the story's."], ['fr', "Pas maintenant. Tant qu'il y a une histoire, le jour est le sien."]]) {
+        await g((game, lang) => { game.i18n.setLang(lang); game.time.advance(0.1); }, lang);
+        await click('2026-12-30');
+        assert.equal(await line(), words);
+        const [box, button] = await Promise.all(['closeup-says', 'closeup-close'].map((ui) => page.locator(`[data-ui="${ui}"]`).boundingBox()));
+        assert(box.x + box.width <= button.x && box.x >= 0, JSON.stringify([box, button]));
+        await h.shot(`calendar-refused-${lang}${tag}`);
+      }
+      assert.deepEqual([await now(), await played()], [[2026, 12, 16, 12], before]);
+      await page.mouse.move(...(await place('2026-12-29')));
+      await wait(0.3);
+      assert.equal(await line(), '29 décembre');
+      await g(async (game) => { game.i18n.setLang('en'); await game.link.control('close'); game.time.advance(0.3); });
+      await click('2026-12-30');
+      assert.deepEqual(await now(), [2026, 12, 30, 12]);
+      await page.keyboard.press('Escape');
+      await wait(0.5);
+    });
+
     await check(say('two fingers in both hands: each hand its day'), async () => {
       const s = await g((game) => {
         game.controls.setMode('both');
@@ -309,6 +344,66 @@ for (const size of [[1280, 800], [390, 844]]) {
   }
 }
 
+// The room beside the text: one date (docs/VIEWS.md part 10.2).
+for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
+  const h = await launch({ view: '3d,told', query: 'fast=1&fresh=1', size, phone });
+  try {
+    await check(`3d,told: a day chosen in one shows in the other (${size.join('x')})`, async () => {
+      const pane = (id) => h.page.locator(`.panes iframe[data-view="${id}"]`);
+      const told = h.page.frameLocator('.panes iframe[data-view="told"]');
+      const room = async (fn, arg) => (await (await pane('3d').elementHandle()).contentFrame()).evaluate(({ source, given }) => (0, eval)(`(${source})`)(window.__game, given), { source: String(fn), given: arg });
+      const settle = () => room((game) => game.time.advance(0.5));
+      /** A real press in the room's own pane, on a part of the close-up or on a thing of the room. */
+      const press = async (id) => {
+        const at = await room((game, one) => { const { x, y } = game.debug.screenOf(game.closeups.current ? game.closeups.at(one) : one); return [x, y]; }, id);
+        const { x, y } = await pane('3d').boundingBox();
+        const point = [at[0] + x + 2, at[1] + y + 2];
+        if (phone) await h.page.touchscreen.tap(...point);
+        else {
+          await h.page.mouse.move(...point);
+          await settle();
+          await h.page.mouse.down();
+          await settle();
+          await h.page.mouse.up();
+        }
+        await settle();
+        await h.page.waitForTimeout(200);
+        await settle();
+      };
+      const line = () => h.page.frameLocator('.panes iframe[data-view="3d"]').locator('[data-ui="closeup-says"]').textContent();
+      /** The day in yellow on the sheet in the room (a circle's words reach over the days beside it). */
+      const sheet = async () => (await room(DRAWN)).reduce((best, one) => (one.today > best.today ? one : best)).id;
+      const chosen = () => told.locator('.page [aria-current="date"]').getAttribute('data-do');
+      await room((game) => (game.closeups.open('calendar'), game.time.advance(0.6)));
+      await told.locator('[data-page="open"]').click();
+      assert.equal(await chosen(), turnTo('2026-12-23'));
+
+      await press('2026-12-30');
+      assert.equal(await chosen(), turnTo('2026-12-30'), 'pressed in the room, told in the text');
+      assert.match(await told.locator('[role="log"]').textContent(), /You turn the calendar\. It is Wednesday, December 30 now\./);
+      await told.locator('[data-page="after"]').click();
+      await told.locator(`[data-do='${turnTo('2027-01-11')}']`).click();
+      await h.page.waitForTimeout(200);
+      await settle();
+      assert.equal(await sheet(), '2027-01-11', 'pressed in the text, on the sheet in the room');
+      await h.shot(`calendar-split-${size[0]}`);
+      await agrees(h, 'told');
+      await agrees(h, '3d');
+      // Under a story neither has it.
+      await h.ttg((ttg) => void ttg.link.control('open', 'visitor'));
+      await settle();
+      await press('2027-01-20');
+      assert.match(await line(), /^Not now\. While there is a story/);
+      assert.equal(await told.locator('[data-page="open"]').count(), 0);
+      assert.match(await told.locator('[role="log"]').textContent(), /Not now\. While there is a story/);
+      assert.equal(await h.ttg((ttg) => ttg.link.state.time.date), '2027-01-11');
+      assert.deepEqual(await room((game) => game.debug.errors), []);
+    });
+  } finally {
+    await h.close();
+  }
+}
+
 // In the text and from above (docs/VIEWS.md part 16, walls).
 for (const [size, lang, words] of [
   [[1280, 800], 'en', [/Today is Wednesday, December 23\./, /The next day with a circle is Friday, December 25\./, /“His bath”/, /planet with a ring/]],
@@ -326,6 +421,11 @@ for (const [size, lang, words] of [
         await h.shot(`calendar-${view}-${size[0]}`);
         await act(h, view, 'Toma looks at the Pictures.', { touch: phone });
         assert.match(await log(), words[3]);
+        for (const id of view === 'told' ? ['2026-12-25', '2027-02-03'] : ['2026-12-25', '2027-01-02']) {
+          await act(h, view, turnTo(id), { touch: phone });
+          assert.equal(await h.ttg((ttg) => ttg.link.state.time.date), id, `turned in the view "${view}"`);
+          await agrees(h, view);
+        }
       });
     } finally {
       await h.close();

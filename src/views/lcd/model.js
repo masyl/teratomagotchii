@@ -12,7 +12,7 @@ export function targetsOf(state) {
 
 const verbOf = (sentence) => /^Toma (\w+)/.exec(sentence)?.[1] ?? '';
 /** What comes first when a thing is turned to: what the hands are ready for, then what is gentle, what it is, and last what undoes. */
-const RANK = { looks: 90, puts: 70, gives: 75, flips: 60, waits: 30, takes: 20, strokes: 25, dips: 15, ends: 1, stays: 2, goes: 35 };
+const RANK = { looks: 90, puts: 70, gives: 75, flips: 60, waits: 30, takes: 20, strokes: 25, dips: 15, ends: 1, stays: 2, goes: 35, turns: 95 };
 /** The world lets him take what he holds already, which does nothing: the very last. */
 const isHeld = (state, { name, object }) => name === 'Taking' && Object.values(state.hands).includes(object);
 const rankOf = (state, action) => (action.name === 'Looking Around' ? 5 : isHeld(state, action) ? 99 : (RANK[verbOf(action.sentence)] ?? (action.with ? 10 : 40)));

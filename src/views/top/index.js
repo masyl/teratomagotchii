@@ -1177,7 +1177,7 @@ export async function mount({ root, link, page }) {
       }
       const rows = listOf(entries, layout, isTouch);
       for (let first = 0; endOf(rows, first) <= index; first = endOf(rows, first)) add({ click: '[data-ui="list-more"]' });
-      add({ click: `[data-do="${goal}"]` });
+      add({ click: `[data-do=${JSON.stringify(goal)}]` });
     };
     if (/^Toma (goes to|stays)/.test(goal)) {
       const entries = placeEntries();

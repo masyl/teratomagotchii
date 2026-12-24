@@ -3435,7 +3435,51 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.deepEqual(await p.ttg(({ link: { state } }) => [state.time.hour, state.time.minute, state.time.device]), [20, 30, false]);
       assert.match(await p.page.locator('body').textContent(), /Evening, 20:30/);
     });
-    await check(`119 the desk from above in first person: his hands take what the room had, put it on the square that is pressed, and it is there again after the room${tag}`, async () => {
+    await check(`119 a day chosen on the calendar of the text is the day in the room, one chosen in the room is the day of the text, and under a story neither is${tag}`, async () => {
+      const turnTo = (id) => `Toma turns Calendar "${id}".`;
+      const press = (locator) => (narrow ? locator.tap() : locator.click());
+      /** A day of the room's close-up, with a finger or the mouse; what its line says then, and the game's date and hour. */
+      const choose = async (id) => {
+        const { x, y } = await p.game((game, day) => game.debug.screenOf(game.closeups.at(day)), id);
+        if (narrow) await p.page.touchscreen.tap(x, y);
+        else {
+          await p.page.mouse.move(x, y);
+          await p.game((game) => (game.time.advance(0.5), null));
+          await p.page.mouse.down();
+          await p.game((game) => (game.time.advance(0.1), null));
+          await p.page.mouse.up();
+        }
+        await p.game((game) => (game.time.advance(0.8), null));
+        return { says: await p.page.locator(ui('closeup-says')).textContent(), ...(await p.game((game) => ({ date: game.link.state.time.date, hour: game.link.state.time.hour, played: game.sound.played.at(-1) }))) };
+      };
+      await visit('view=told&fresh=1&fast=1&lang=en', '__ttg');
+      const { hour } = await p.ttg((ttg) => ttg.link.state.time);
+      const needs = () => p.ttg((ttg) => ttg.link.state.facts.filter((fact) => /^Gotchii has/.test(fact)));
+      const was = await needs();
+      await press(p.page.locator('.side [data-page="open"]'));
+      await press(p.page.locator('.side [data-page="after"]'));
+      await press(p.page.locator(`.side [data-do='${turnTo('2027-01-20')}']`));
+      assert.deepEqual([await p.ttg((ttg) => [ttg.link.state.time.date, ttg.link.state.time.hour]), await needs()], [['2027-01-20', hour], was]);
+      await p.shot(`calendar-told-integration${narrow ? '-390x844' : ''}`);
+      await visit('mode=right&lang=en&closeup=calendar', '__game');
+      await p.game((game) => (game.time.advance(0.6), null));
+      assert.deepEqual(await p.game((game) => { const now = game.clock.now(); return [now.getFullYear(), now.getMonth() + 1, now.getDate(), game.state().closeup, game.closeups.current.parts.some(({ id }) => id === '2027-01-20')]; }), [2027, 1, 20, 'calendar', true]);
+      const chosen = await choose('2027-01-28');
+      assert.deepEqual([chosen.date, chosen.hour, chosen.played], ['2027-01-28', hour, 'calendar.day']);
+      await p.game(async (game) => {
+        await game.link.control('open', 'visitor');
+        game.time.advance(0.3);
+      });
+      const refused = await choose('2027-01-12');
+      assert.deepEqual([refused.date, refused.says], ['2027-01-28', "Not now. While there is a story, the day is the story's."]);
+      await p.shot(`calendar-refused-integration${narrow ? '-390x844' : ''}`);
+      await visit('view=told&fast=1&lang=en', '__ttg');
+      assert.equal(await p.page.locator('.side [data-page="open"]').count(), 0);
+      await p.ttg((ttg) => (ttg.link.control('close'), null));
+      await press(p.page.locator('.side [data-page="open"]'));
+      assert.equal(await p.page.locator('.side [aria-current="date"]').getAttribute('data-do'), turnTo('2027-01-28'));
+    });
+    await check(`120 the desk from above in first person: his hands take what the room had, put it on the square that is pressed, and it is there again after the room${tag}`, async () => {
       const seen = () => p.ttg((ttg) => (({ layout: { left, top, scale, scene }, camera, spots, hands, targets }) => ({ left, top, scale, scene, camera, spots, hands, targets }))(ttg.views[0].now()));
       const press = async ([x, y]) => {
         const { left, top, scale, camera } = await seen();
