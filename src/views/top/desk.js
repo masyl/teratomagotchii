@@ -1,13 +1,50 @@
 /** The desk from above, its top from edge to edge: the wall's front with what hangs and stands there, the wood, the mat. */
 import { books, bulb, cactus, calendar, lamp, leaf, paper, pencils, poster, radio, rail, storyLeaf } from './wall.js';
+import { BACK, EDGE } from './grid.js';
 import { dithers } from './screen.js';
 
-/** The desk goes on so far behind the first row of squares: there stand the things along the wall. */
-export const BACK = 20;
-/** Its near edge, and what is seen of the front under it. */
-export const EDGE = 10;
+/** How high the leaf of the story is, for so many beats. */
+export const leafHigh = (beats) => 9 + Math.ceil(beats.length / 3) * 10;
 
-/** frame: { width, height, x, y, columns, rows }: the picture, and where the squares begin in it. how: { lamp, bulb, radio, beat, beats, month } */
+/**
+ * What hangs on the wall and stands along it: [{ id, thing: what it is in the game, boxes: where a finger finds it, the first one first, at }]. Every place has
+ * such a list. frame: the scene of layoutOf (grid.js), how: as for drawDesk.
+ */
+export function deskWall({ width, x: gx, y: gy, columns }, { beats = null } = {}) {
+  const back = gy - BACK;
+  const foot = gy - 5;
+  const all = [];
+  const add = (id, thing, at, ...boxes) => all.push({ id, thing, at, boxes });
+  if (columns > 16) {
+    // More room than the squares need goes to both sides, the lamp and the cactus with it.
+    const dx = gx - 21;
+    const lampAt = Math.max(18, 24 + dx);
+    const cactusAt = Math.min(width - 18, 396 + dx);
+    add('lamp', 'Lamp', [lampAt, foot, 78 + dx, back - 30], [56 + dx, back - 46, 45, 32], [lampAt - 14, foot - 40, 34, 42]);
+    add('poster', 'Pictures', [110 + dx, back - 45], [110 + dx, back - 45, 30, 32]);
+    add('books', null, [148 + dx, foot], [148 + dx, foot - 34, 50, 34]);
+    add('bulb', 'Bulb', [200 + dx, 14], [190 + dx, 1, 22, 24]);
+    add('calendar', 'Calendar', [212 + dx, back - 46], [213 + dx, back - 46, 37, 43]);
+    add('pencils', null, [264 + dx, foot], [252 + dx, foot - 36, 22, 36]);
+    add('notes', 'Pictures', [274 + dx, back - 45], [276 + dx, back - 45, 30, 29]);
+    add('radio', 'Radio', [318 + dx, foot], [295 + dx, foot - 33, 46, 34]);
+    if (beats) add('story', null, [344 + dx, back - 45], [343 + dx, back - 47, 36, leafHigh(beats) + 3]);
+    add('cactus', null, [cactusAt, foot], [cactusAt - 14, foot - 42, 28, 43]);
+  } else {
+    const dx = gx - 1;
+    const top = Math.max(5, back - 48);
+    add('lamp', 'Lamp', [Math.max(14, 14 + dx), foot, 50 + dx, top + 10], [28 + dx, top - 6, 45, 30], [2 + dx, foot - 34, 26, 36]);
+    add('calendar', 'Calendar', [78 + dx, top], [78 + dx, top, 36, 42]);
+    add('pencils', null, [122 + dx, foot], [111 + dx, foot - 28, 22, 28]);
+    if (beats) add('story', null, [122 + dx, top - 4], [121 + dx, Math.max(0, top - 6), 36, leafHigh(beats) + 3]);
+    add('notes', 'Pictures', [161 + dx, top - 4], [159 + dx, Math.max(0, top - 5), 22, 22]);
+    add('radio', 'Radio', [158 + dx, foot], [135 + dx, foot - 33, 46, 34]);
+    add('bulb', 'Bulb', [187 + dx, 10], [Math.min(width - 22, 178 + dx), 0, 22, 22]);
+  }
+  return all;
+}
+
+/** frame: the scene of layoutOf (grid.js): the picture, and where the squares begin in it. how: { lamp, bulb, radio, beat, beats, isOver, month } */
 export function drawDesk(s, frame, how) {
   const { width, height, x: gx, y: gy, columns } = frame;
   const back = gy - BACK;
@@ -52,29 +89,27 @@ export function drawDesk(s, frame, how) {
   s.rect(0, height - EDGE + 4, width, EDGE - 4, 1);
   s.rect(0, height - EDGE + 4, width, 1, 0);
 
-  const foot = gy - 5;
-  if (isWide) {
-    poster(s, 110, back - 45);
-    calendar(s, 212, back - 46, how.month);
-    leaf(s, 274, back - 45, 17, 15, 3, 3);
-    leaf(s, 284, back - 34, 21, 17, 6, 3);
-    if (how.beats) storyLeaf(s, 350, back - 43, how.beats, how.isOver);
-    books(s, 148, foot, 6);
-    pencils(s, 264, foot);
-    radio(s, 318, foot, how.radio, how.beat);
-    cactus(s, 396, foot);
-    lamp(s, 24, foot, 78, back - 30, how.lamp);
-    bulb(s, 200, 14, how.bulb);
-  } else {
-    const top = Math.max(5, back - 48);
-    calendar(s, 78, top, how.month);
-    if (how.beats) storyLeaf(s, 124, top - 6, how.beats, how.isOver);
-    leaf(s, 163, top - 4, 17, 15, 3, 3);
-    pencils(s, 122, foot);
-    radio(s, 158, foot, how.radio, how.beat);
-    lamp(s, 14, foot, 50, top + 10, how.lamp);
-    bulb(s, 186, 10, how.bulb);
-  }
+  drawWall(s, deskWall(frame, how), how);
+}
+
+/** What is on a wall, each at its place. */
+export function drawWall(s, wall, how) {
+  const draw = {
+    poster: ([x, y]) => poster(s, x, y),
+    calendar: ([x, y]) => calendar(s, x, y, how.month),
+    notes: ([x, y]) => {
+      leaf(s, x, y, 17, 15, 3, 3);
+      if (wall.some(({ id }) => id === 'poster')) leaf(s, x + 10, y + 11, 21, 17, 6, 3);
+    },
+    story: ([x, y]) => storyLeaf(s, x, y, how.beats, how.isOver),
+    books: ([x, foot]) => books(s, x, foot, 6),
+    pencils: ([x, foot]) => pencils(s, x, foot),
+    radio: ([x, foot]) => radio(s, x, foot, how.radio, how.beat),
+    cactus: ([x, foot]) => cactus(s, x, foot),
+    lamp: (at) => lamp(s, ...at, how.lamp),
+    bulb: ([x, y]) => bulb(s, x, y, how.bulb),
+  };
+  for (const { id, at } of wall) draw[id]?.(at);
 }
 
 /** The mat that he sits on: [x, y] the top left of his squares. */

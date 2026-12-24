@@ -14,6 +14,15 @@ async function frameOf({ page }, at) {
 }
 const inView = (frame, fn, arg) => frame.evaluate(({ source, arg: given }) => (0, eval)(`(${source})`)(window.__ttg.views[0], given), { source: String(fn), arg });
 
+/** A finger that goes over the screen, as Chrome gets it: playwright's own only taps. */
+const fingers = new WeakMap();
+async function finger(page, type, points) {
+  if (!fingers.has(page)) fingers.set(page, await page.context().newCDPSession(page));
+  for (const [x, y] of points) await fingers.get(page).send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+}
+/** Points on the way from one to the next. */
+const between = ([x0, y0], [x1, y1], count = 4) => Array.from({ length: count }, (_, i) => [x0 + ((x1 - x0) * (i + 1)) / count, y0 + ((y1 - y0) * (i + 1)) / count]);
+
 /** One step, as the player's hand does it. Coordinates are those of the view's own area. */
 async function send(h, frame, step, touch) {
   const { page } = h;
@@ -30,11 +39,21 @@ async function send(h, frame, step, touch) {
   if (step.tap) return touch ? page.touchscreen.tap(...(await at(step.tap))) : page.mouse.click(...(await at(step.tap)));
   if (step.drag) {
     const [first, ...others] = await Promise.all(step.drag.map(at));
+    if (touch) {
+      await finger(page, 'touchStart', [first]);
+      let from = first;
+      for (const point of others) {
+        await finger(page, 'touchMove', between(from, point));
+        from = point;
+      }
+      return finger(page, 'touchEnd', [from]);
+    }
     await page.mouse.move(...first);
     await page.mouse.down();
     for (const point of others) await page.mouse.move(...point, { steps: 4 });
     return page.mouse.up();
   }
+  if (step.pointer && touch) return finger(page, { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[step.pointer], [step.x === undefined ? [0, 0] : await at([step.x, step.y])]);
   if (step.pointer) {
     if (step.x !== undefined) await page.mouse.move(...(await at([step.x, step.y])));
     if (step.pointer !== 'move') await page.mouse[step.pointer]();

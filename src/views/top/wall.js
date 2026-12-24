@@ -57,14 +57,18 @@ export function calendar(s, x, y, month = null) {
   }
 }
 
-/** A picture of a crater moon over hills. */
+/** A picture of a planet with a ring, over hills. */
 export function poster(s, x, y) {
   s.box(x, y, 30, 38, 13, 0);
-  s.disc(x + 17, y + 12, 7, 7, 3);
-  s.disc(x + 15, y + 10, 1.6, 1.6, 2);
-  s.disc(x + 20, y + 14, 1.2, 1.2, 2);
+  for (const [i, j] of [[4, 5], [8, 21], [25, 4], [26, 21], [12, 3], [3, 14]]) s.put(x + i, y + j, 15);
+  const ring = (from, to) => { for (let a = from; a < to; a += 3) s.rect(Math.round(x + 14.5 + Math.cos((a * Math.PI) / 180) * 12), Math.round(y + 12 + Math.sin((a * Math.PI) / 180) * 3.4 - Math.cos((a * Math.PI) / 180) * 3), 2, 1, 7); };
+  ring(180, 360);
+  s.disc(x + 15, y + 12, 7, 7, 3);
+  s.disc(x + 17, y + 14, 5, 5, 2);
+  s.rect(x + 10, y + 9, 9, 1, 2);
+  s.rect(x + 9, y + 13, 7, 1, 2);
+  ring(0, 180);
   for (let i = 1; i < 29; i++) s.rect(x + i, y + 25 + Math.round(Math.sin(i / 5) * 2.5), 1, 12 - Math.round(Math.sin(i / 5) * 2.5), 12);
-  for (const [i, j] of [[4, 5], [8, 14], [25, 5], [5, 20], [26, 20]]) s.put(x + i, y + j, 15);
   s.rect(x + 5, y + 33, 20, 1, 14);
   s.rect(x + 9, y + 35, 12, 1, 14);
   s.rect(x + 12, y - 1, 6, 3, 7);

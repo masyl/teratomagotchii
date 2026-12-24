@@ -28,21 +28,23 @@ function lock(screen, x, y, angle, long, wide, curl, [fill, light]) {
   for (const [px, py, r] of points.slice(2, Math.floor(long * 0.62))) screen.put(Math.floor(px - r * 0.4), Math.floor(py), light);
 }
 
+/** tangle: 0..1. The more of it, the wilder the locks and the more knots. */
 function hair(screen, x, y, tangle, beat) {
-  const isKnotted = tangle === 'high';
+  const isKnotted = tangle >= 0.7;
+  const isSmooth = tangle < 0.1;
+  const knots = isSmooth ? 0 : tangle < 0.4 ? 1 : isKnotted ? 3 : 2;
   TUFTS.forEach(({ at, way, wide, many, long }, n) => {
     for (let k = 0; k < many; k++) {
       // From the outer locks to the middle ones, which lie over them.
       const i = k % 2 ? many - 1 - (k >> 1) : k >> 1;
       const part = many > 1 ? i / (many - 1) - 0.5 : 0;
-      const wild = tangle === 'low' ? 0 : ((((i * 7 + n * 5) % 11) / 11 - 0.5) * (isKnotted ? 130 : 52));
+      const wild = isSmooth ? 0 : (((i * 7 + n * 5) % 11) / 11 - 0.5) * (isKnotted ? 130 : 20 + tangle * 70);
       const sway = Math.sin(beat * 1.6 + n * 2 + i) * 2;
       const [rx, ry] = [x + at[0] + part * 12, y + at[1] + Math.abs(part) * 5];
       lock(screen, rx, ry, way + part * wide + wild * 0.35 + sway, long * (isKnotted ? 0.8 : 1) - Math.abs(part) * 4, 2.5, wild + part * 30, i % 3 === 1 ? [2, 3] : [1, 2]);
     }
-    if (tangle === 'low') return;
     // Knots.
-    for (let i = 0; i < (isKnotted ? 3 : 1); i++) {
+    for (let i = 0; i < knots; i++) {
       const [kx, ky] = [x + at[0] + Math.sin(((way + i * 50 - 40) * Math.PI) / 180) * 9, y + at[1] - Math.cos(((way + i * 50 - 40) * Math.PI) / 180) * 9];
       screen.disc(kx, ky, 3.6, 3.2, 0);
       screen.disc(kx, ky, 2.6, 2.2, 1);
@@ -77,13 +79,31 @@ function eye(screen, cx, cy, r, look, lid) {
   }
 }
 
+/** A blanket up to his chin, its hem folded over, tucked in at both sides. */
+function blanket(screen, x, cy) {
+  const edge = (px) => cy + 17 + 3 * ((px - x) / 40) ** 2;
+  solid(screen, [x - 44, cy + 12, x + 44, cy + 34], (px, py) => {
+    const [dx, down] = [(px - x) / 43, py - edge(px)];
+    if (Math.abs(dx) >= 1 || down < 0 || py > cy + 33 - 5 * dx * dx) return null;
+    return Math.sqrt(1 - dx * dx) * 12 + Math.min(4, down) * 0.8 + Math.sin(px / 4.5) * 0.5;
+  }, { ramp: [4, 5, 5, 6], steps: [0.3, 0.6, 0.98] });
+  for (let px = x - 38; px < x + 38; px++) {
+    const y = Math.round(edge(px));
+    screen.rect(px, y + 1, 1, 3, 7);
+    screen.put(px, y + 4, 0);
+    if (px % 6 === 0) screen.rect(px, y + 9, 2, 2, 6);
+  }
+}
+
+const AMOUNT = { low: 0.1, middle: 0.5, high: 0.85 };
 /**
- * him: { bands: { Hunger, Dirt, Tangle, Fatigue: 'low' | 'middle' | 'high' }, wet, insideOut, asleep }; [x, y]: the middle of his squares; look: [x, y], -1..1,
- * where he looks; squash: 0..1, how flat he is pressed; suds: 0..1. → { box: [x, y, wide, high], face: the part of him that nothing should cover, mouth }
+ * him: { bands: { Hunger, Dirt, Tangle, Fatigue: 'low' | 'middle' | 'high' }, amounts: { Dirt, Tangle } 0..1, or as the bands say; wet, insideOut, asleep, tucked };
+ * [x, y]: the middle of his squares; look: [x, y], -1..1, where he looks; squash: 0..1, how flat he is pressed; swell: 0..1, on his way inside out; suds: 0..1,
+ * side: 'right' or 'left', where they are. → { box: [x, y, wide, high], face: the part of him that nothing should cover, null when he has none; mouth }
  */
-export function drawHim(screen, x, y, him, { beat = 0, look = [0, 0], squash = 0, chew = false, isBlinking = false, suds = 0 } = {}) {
+export function drawHim(screen, x, y, him, { beat = 0, look = [0, 0], squash = 0, swell = 0, chew = false, isBlinking = false, suds = 0, side = 'right' } = {}) {
   const breath = Math.sin(beat * 1.1) * 0.5;
-  const [rx, ry] = [RX * (1 + squash * 0.12), RY * (1 - squash * 0.3) + breath];
+  const [rx, ry] = [RX * (1 + squash * 0.12 - swell * 0.2), RY * (1 - squash * 0.3 + swell * 0.12) + breath];
   const cy = y + 2 + squash * 6 - breath;
   shadow(screen, x + 3, y + RY - 1, RX + 3, 11);
   const { insideOut } = him;
@@ -98,9 +118,10 @@ export function drawHim(screen, x, y, him, { beat = 0, look = [0, 0], squash = 0
   const box = [Math.round(x - rx), Math.round(cy - ry), Math.round(rx * 2), Math.round(ry * 2)];
   const isOn = (px, py) => height(px, py) !== null;
   const { Hunger, Dirt, Tangle, Fatigue } = him.bands;
+  const { Dirt: dirt = AMOUNT[Dirt], Tangle: tangle = AMOUNT[Tangle] } = him.amounts ?? {};
 
-  if (Dirt !== 'low') {
-    for (const [dx, dy, across, down] of DIRT.slice(0, Dirt === 'high' ? 8 : 4)) {
+  if (dirt >= 0.1) {
+    for (const [dx, dy, across, down] of DIRT.slice(0, Math.min(8, Math.ceil(dirt * 9)))) {
       for (let j = -down; j <= down; j++) {
         for (let i = -across; i <= across; i++) {
           const [px, py] = [Math.round(x + dx + i), Math.round(cy + dy + j)];
@@ -117,7 +138,7 @@ export function drawHim(screen, x, y, him, { beat = 0, look = [0, 0], squash = 0
       screen.put(Math.round(x + i), py, 4);
       if (i % 4 === 0) screen.rect(Math.round(x + i), py - 2, 1, 5, 4);
     }
-    return { box, face: box, mouth: [x, cy + 8] };
+    return { box, face: null, mouth: [x, cy + 8] };
   }
 
   // A few pores, a mole.
@@ -126,7 +147,7 @@ export function drawHim(screen, x, y, him, { beat = 0, look = [0, 0], squash = 0
   // His cheeks.
   for (const side of [-19, 17]) for (let j = -3; j <= 3; j++) for (let i = -5; i <= 5; i++) if ((i / 5) ** 2 + (j / 3) ** 2 < 1 && dithers(x + side + i, Math.round(cy) + 6 + j, 0.5)) screen.put(x + side + i, Math.round(cy) + 6 + j, 6);
 
-  hair(screen, x, cy, Tangle, beat);
+  hair(screen, x, cy, tangle, beat);
   const lid = isBlinking || him.asleep ? 1 : { low: 0, middle: 0.3, high: 0.52 }[Fatigue];
   eye(screen, x - 9.5, cy - 3, 8, look, lid);
   eye(screen, x + 10.5, cy - 2, 5.6, look, lid);
@@ -152,11 +173,12 @@ export function drawHim(screen, x, y, him, { beat = 0, look = [0, 0], squash = 0
       screen.disc(mx - 5.5, my + 2 + long, 1.4, 1.4, 15);
     }
   }
-  if (him.wet) wetness(screen, x, cy, beat, suds, isOn);
+  if (him.wet || suds) wetness(screen, x, cy, beat, suds, isOn, side === 'left' ? -1 : 1);
+  if (him.tucked) blanket(screen, x, cy);
   return { box, face: [x - 20, Math.round(cy - 13), 40, 30], mouth: [mx, my + 2] };
 }
 
-function wetness(screen, x, cy, beat, suds, isOn) {
+function wetness(screen, x, cy, beat, suds, isOn, side) {
   for (const [i, [dx, dy]] of [[-25, -2], [21, -6], [-16, 13], [9, 14], [26, 8], [-3, -16]].entries()) {
     const py = Math.round(cy + dy + ((beat + i * 1.3) % 3));
     if (!isOn(x + dx, py)) continue;
@@ -168,9 +190,9 @@ function wetness(screen, x, cy, beat, suds, isOn) {
   const many = Math.round(suds * 24);
   for (let i = 0; i < many; i++) {
     const [turn, far] = [i * 2.4, Math.sqrt(i / 24)];
-    const [bx, by] = [x + 28 + Math.cos(turn) * far * 9, cy - 1 + Math.sin(turn) * far * 15];
+    const [bx, by] = [x + side * (28 + Math.cos(turn) * far * 9), cy - 1 + Math.sin(turn) * far * 15];
     const r = 3.4 - far * 1.7 + ((i * 5) % 3) * 0.4;
-    if (bx - r < x + 18 || !isOn(bx - 9, by)) continue;
+    if (side * (bx - x) - r < 18 || !isOn(bx - side * 9, by)) continue;
     screen.disc(bx, by, r + 0.9, r + 0.9, 14);
     screen.disc(bx, by, r, r, 7);
     if (r > 1.8) screen.disc(bx + r * 0.3, by + r * 0.3, r * 0.42, r * 0.42, 15);

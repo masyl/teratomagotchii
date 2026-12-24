@@ -1,17 +1,15 @@
 import * as THREE from 'three';
+import { lean, nearest, rectOf as rectAt, sizeOf, takenBy } from '../core/squares.js';
 
 /**
  * Where a thing rests (ARCHITECTURE §8.1): an invisible grid on the surface of the scene, and the nearest free
  * squares for a whole footprint. Rules, no physics. Nothing is booked: which squares are taken is read from where
- * the things are, or are on their way to (`it.spot`), so it is never out of date.
+ * the things are, or are on their way to (`it.spot`), so it is never out of date. The rules of the squares themselves are
+ * in core/squares.js, which the view from above has too; here is what the 3D adds: the things, the camera.
  */
 
 /** Side of a square when the scene does not say, cm. */
 const CELL = 3.8;
-/** A footprint may be this much larger than its squares, cm. */
-const SLACK = 0.1;
-/** Turning a long thing the other way counts as this much farther away, cm. */
-const TURN_COST = 6;
 const QUARTER = Math.PI / 2;
 
 /** The grid of a scene: its own, or one over its bounds. */
@@ -20,22 +18,6 @@ export function surfaceOf({ surface, def, bounds }) {
   if (own) return own;
   const { minX, maxX, minZ, maxZ } = bounds;
   return { cell: CELL, x: minX, z: minZ, cols: Math.floor((maxX - minX) / CELL), rows: Math.floor((maxZ - minZ) / CELL), props: [] };
-}
-
-/** Squares a footprint takes, [along x, along z], lying in quarter turn `quarter`. */
-function sizeOf({ half }, cell, quarter) {
-  const n = half.map((h) => Math.max(1, Math.ceil((2 * h - 2 * SLACK) / cell)));
-  return quarter % 2 ? [n[1], n[0]] : n;
-}
-
-/** The part of `turn` (away from its quarter turn) that keeps the footprint inside its squares. */
-function lean({ half: [hx, hz] }, cell, turn) {
-  const [w, d] = [hx, hz].map((h) => (Math.ceil((2 * h - 2 * SLACK) / cell) * cell) / 2);
-  for (let a = Math.min(Math.abs(turn), 0.35); a > 0.01; a -= 0.02) {
-    const [c, s] = [Math.cos(a), Math.sin(a)];
-    if (c * hx + s * hz <= w && s * hx + c * hz <= d) return a * Math.sign(turn);
-  }
-  return 0;
 }
 
 export function createPlacement(game) {
@@ -54,10 +36,7 @@ export function createPlacement(game) {
   }
 
   /** The squares under a footprint: [first column, first row, columns, rows]. */
-  function rectOf(footprint, { x, z, yaw }, grid) {
-    const [w, d] = sizeOf(footprint, grid.cell, footprint.round ? 0 : Math.abs(Math.round(yaw / QUARTER)));
-    return [Math.round((x - grid.x) / grid.cell - w / 2), Math.round((z - grid.z) / grid.cell - d / 2), w, d];
-  }
+  const rectOf = (footprint, { x, z, yaw }, grid) => rectAt(footprint, { x, z, quarter: Math.round(yaw / QUARTER) }, grid);
 
   /** The squares any part of a fixed prop is over. */
   function propRect({ at, half }, grid) {
@@ -70,17 +49,14 @@ export function createPlacement(game) {
   function squares({ except = null, also = [], only = null } = {}) {
     const current = game.scenes.current;
     const grid = surfaceOf(current);
-    const taken = new Array(grid.cols * grid.rows).fill(null);
-    const mark = ([c, r, w, d], id) => {
-      for (let j = Math.max(0, r); j < Math.min(grid.rows, r + d); j++) for (let i = Math.max(0, c); i < Math.min(grid.cols, c + w); i++) taken[j * grid.cols + i] = id;
-    };
-    for (const prop of grid.props ?? []) mark(propRect(prop, grid), prop.id);
+    const entries = (grid.props ?? []).map((prop) => [propRect(prop, grid), prop.id]);
     for (const it of interactables.list()) {
       if (it === except || (only && !only(it))) continue;
       const spot = standing(it);
-      if (spot) mark(rectOf(it.footprint, spot, grid), it.id);
+      if (spot) entries.push([rectOf(it.footprint, spot, grid), it.id]);
     }
-    for (const { it, spot } of also) mark(rectOf(it.footprint, spot, grid), it.id);
+    for (const { it, spot } of also) entries.push([rectOf(it.footprint, spot, grid), it.id]);
+    const taken = takenBy(grid, entries);
     return { grid, taken };
   }
 
@@ -140,7 +116,7 @@ export function createPlacement(game) {
       const { footprint } = it;
       const { grid, taken } = squares({ except: it, also, only });
       const { bounds } = game.scenes.current;
-      const { cell, cols, rows } = grid;
+      const { cell } = grid;
       const asked = Math.round(yaw / QUARTER);
       ray.origin.fromArray((game.scenes.current.def?.camera ?? game.config.camera).position);
       const others = interactables.list().flatMap((other) => {
@@ -152,34 +128,13 @@ export function createPlacement(game) {
         return [{ x: front.x, y: front.y, z: front.z, r: other.pickRadius }];
       });
       for (const place of also ?? []) others.push(ballOf(place.it, place.spot));
-      let best = null;
-      const hidden = []; // those that are not in clear view
-      for (const turned of footprint.round || footprint.half[0] === footprint.half[1] ? [0] : [0, 1]) {
-        const quarter = footprint.round ? 0 : asked + turned;
-        const [w, d] = sizeOf(footprint, cell, Math.abs(quarter));
-        const hx = footprint.half[quarter % 2 ? 1 : 0];
-        for (let r = 0; r + d <= rows; r++) {
-          const cz = grid.z + (r + d / 2) * cell;
-          if (cz - (d * cell) / 2 < bounds.minZ - 0.01 || cz + (d * cell) / 2 > bounds.maxZ + 0.01) continue;
-          const width = seen(cz);
-          for (let c = 0; c + w <= cols; c++) {
-            const cx = grid.x + (c + w / 2) * cell;
-            const far = Math.hypot(cx - x, cz - z) + turned * TURN_COST;
-            if ((best && far >= best.far - 1e-6) || Math.abs(cx) + hx > width) continue;
-            if (cx - (w * cell) / 2 < bounds.minX - 0.01 || cx + (w * cell) / 2 > bounds.maxX + 0.01) continue;
-            let free = true;
-            for (let j = r; free && j < r + d; j++) for (let i = c; free && i < c + w; i++) free = !taken[j * cols + i];
-            if (!free) continue;
-            const place = { far, x: cx, z: cz, quarter, turned };
-            if (far < 0.01 || !others.some((other) => hides(ballOf(it, place), other))) best = place;
-            else hidden.push(place);
-          }
-        }
-      }
-      if (!best) {
-        hidden.sort((a, b) => a.far - b.far);
-        best = hidden.find((place) => reachable(ballOf(it, place), others)) ?? (reach ? null : hidden[0]);
-      }
+      const fits = ({ x: cx, z: cz, w, d, quarter }) => {
+        if (cz - (d * cell) / 2 < bounds.minZ - 0.01 || cz + (d * cell) / 2 > bounds.maxZ + 0.01) return false;
+        if (Math.abs(cx) + footprint.half[quarter % 2 ? 1 : 0] > seen(cz)) return false;
+        return cx - (w * cell) / 2 >= bounds.minX - 0.01 && cx + (w * cell) / 2 <= bounds.maxX + 0.01;
+      };
+      const clear = (place) => !others.some((other) => hides(ballOf(it, place), other));
+      const best = nearest({ grid, taken, footprint, aim: { x, z }, quarter: asked, fits, clear, reachable: (place) => reachable(ballOf(it, place), others), reach });
       if (!best) return null;
       const own = footprint.round ? yaw : best.quarter * QUARTER + (best.turned ? 0 : lean(footprint, cell, yaw - asked * QUARTER));
       return { x: best.x, z: best.z, yaw: own };

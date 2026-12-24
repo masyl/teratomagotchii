@@ -1,4 +1,4 @@
-/** The sounds of the view from above, over the shared synthesiser: a step, a click, what each deed sounds like. */
+/** The sounds of the view from above, over the shared synthesiser: a click, what each deed sounds like. */
 import { createSynth } from '../shared/synth.js';
 
 /** The voices of the box: Toma's, everything else that is told, a refusal's. */
@@ -38,7 +38,6 @@ export function createSounds(page) {
   const put = (place) => (noise({ ms: place === 'Bed' || place === 'Floor' ? 90 : 40, gain: 0.09, band: SOFT[place] }), run(place === 'Window' ? [392, 294] : [294, 220], 50, { type: 'triangle', gain: 0.09 }));
   const click = () => noise({ ms: 18, gain: 0.16, band: 1900 });
   return {
-    step: () => noise({ ms: 24, gain: 0.03, band: 320 }),
     move: () => tone({ freq: 660, ms: 22, gain: 0.03 }),
     open: () => run([440, 660], 32, { gain: 0.04 }),
     close: () => tone({ freq: 392, ms: 34, gain: 0.04 }),
@@ -52,9 +51,10 @@ export function createSounds(page) {
       else if (place) put(place);
       else (DEEDS[name] ?? click)();
     },
-    /** Gotchii goes up on Toma's head, and down from it. */
-    up: () => tone({ freq: 230, slide: 430, ms: 90, type: 'sine', gain: 0.07 }),
-    down: () => (tone({ freq: 300, slide: 150, ms: 90, type: 'sine', gain: 0.08 }), noise({ ms: 40, gain: 0.05, band: 300 })),
+    /** The sponge is wrung out: drops in the basin's water, or on the mat. */
+    squeeze: () => (noise({ ms: 180, gain: 0.08, band: 700 }), [150, 230, 340].forEach((at, i) => later(at, () => tone({ freq: 700 + i * 160, slide: 1200, ms: 40, type: 'sine', gain: 0.06 })))),
+    /** While a tool or the hand is on him: one short stroke of it. */
+    rubbed: (thing) => noise({ ms: 90, gain: 0.05, band: { Sponge: 900, Towel: 2200, Brush: 3400 }[thing] ?? 420 }),
     /** → how long it speaks, ms. */
     speak: (text, voice) => synth.speak(text, VOICES[voice]),
     end() {

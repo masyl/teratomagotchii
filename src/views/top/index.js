@@ -1,585 +1,581 @@
 /**
- * View 3, the room from above (docs/VIEWS.md part 11): Toma walks through it in sixteen colours, and what he faces is what he does something with. It
- * keeps nothing of the game: where he stands, what is open in the box and what is moving can all be made again from a State.
+ * View 3, from above (docs/VIEWS.md part 11): one place at a time, close by, and Toma's two hands, which are the cursor. It keeps nothing of the game: where
+ * the hands are, what is open in the panel and what is moving can all be made again from a State. Only where on a place things lie is its own (grid.js).
  */
-import { can, is, nameOf, plain } from '../../game/read.js';
+import { can, is, nameOf, plain, value } from '../../game/read.js';
 import { createStatus } from '../shared/status.js';
-import { scaleFor } from '../shared/pixels.js';
 import { lines, placeLines, storyLines } from '../shared/told.js';
-import { endOf, firstFor, lettersOf, listHigh, pagesOf, paintIdle, paintList, paintStrip, paintTell, roomIn, rowsOf, TELL } from './box.js';
-import { actionsAt, lying, takenBy } from './marks.js';
-import { mixed, packed, palettes } from './palette.js';
-import { createPicture, moveOf, RIDES } from './picture.js';
-import { isFree, keyOf, MARKS, next, pathTo, placeOf, reaching, sameTile, STANDS, standsAt, TILE, tilesOf } from './plan.js';
-import { HEIGHT, WIDTH } from './room.js';
+import { aimOf, cameraAt, createSpots, kindOf, layoutOf, sceneAt, SQUARE, squaresOf } from './grid.js';
+import { mixPose, POSES } from './hands.js';
+import { isDark } from './light.js';
+import { CLEAR, mixed, packed, palettes } from './palette.js';
+import { endOf, firstFor, lettersOf, listOf, pagesOf, paintPanel } from './panel.js';
+import { cornerOf, doing, elbowOf, handFor, nextTarget, other, pointOn, puttingDown, restOf, targetAt, targetsOf, TOOLS, workingHand } from './reach.js';
+import { createScene, wallOf } from './scene.js';
 import { createScreen } from './screen.js';
 import { createSounds } from './sounds.js';
 import { STRINGS } from './strings.js';
-import { isDark } from './light.js';
 import { STYLE } from './style.js';
 
 /** This view, as whoever asked for a turn. */
 const ME = 'top';
-/** One tile takes so long, ms; what is done, so long. */
-const STEP = 210;
-const DEED = 420;
-/** To stand before another place for so long is to stop there: who walks by one press after the other does not. */
-const STOP = 220;
-/** Gotchii gets up on Toma's head in so long, and down again. */
-const HOP = 260;
-/** The colours of the next period come in so many steps, one every so many ms. */
+const PLACES = ['Desk', 'Bed', 'Window', 'Mirror', 'Floor'];
+/** Held still for so long a touch is a press, ms; moved by so much it is a stroke, px of the view. */
+const HOLD = 350;
+const MOVED = 5;
+/** With `page.fast` a way of so many px over him is one full second of rubbing. */
+const RUB = 48;
+/** Rubbing goes on for so long after the last movement, ms. */
+const STILL = 160;
+/** A finger's drag has the hand so far above it, px. */
+const ABOVE = 25;
+/** How long the pictures of a deed are, ms. */
+const LASTS = { poke: 260, press: 450, stroke: 1000, rub: 1000, feed: 700, dip: 460, wring: 620 };
+const SLIDE = 180;
+const SHAKE = 300;
+/** The colours of the next period come in so many steps, one every so many ms; from place to place it is dark in so many, and light again. */
 const FADE = { steps: 6, ms: 90 };
-/** Twice a second everybody breathes. */
+const CUT = { steps: 4, ms: 300 };
+/** Twice a second he breathes. */
 const BEAT = 500;
-/** The strip under the picture, in its pixels; the box is that far from the picture's edge. */
-const STRIP = 24;
-const MARGIN = 6;
-/** The buttons for a finger: so high at the bottom, so wide at a side, px. */
-const PADS = 200;
-const SIDE = 130;
 /** So many turns stay in the log. */
 const KEPT = 200;
-const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
-const ARROWS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
-const clamp = (value, least, most) => Math.min(most, Math.max(least, value));
+const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+const WAYS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+const MODES = ['left', 'right', 'both'];
+/** What is seen of a deed, by the name of its action. */
+const MOVES = { Soaking: 'dip', Loading: 'dip', Washing: 'rub', Drying: 'rub', Brushing: 'rub', Feeding: 'feed', Stroking: 'stroke', Poking: 'poke', Pressing: 'press' };
+const clamp = (number, least, most) => Math.min(most, Math.max(least, number));
+const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function make(tag, { text, ...rest } = {}, children = []) {
   const node = document.createElement(tag);
-  for (const [name, value] of Object.entries(rest)) node.setAttribute(name, value);
+  for (const [name, given] of Object.entries(rest)) node.setAttribute(name, given);
   if (text !== undefined) node.textContent = text;
   node.append(...children);
   return node;
 }
 
-/** A canvas that shows a screen of palette numbers. */
-function createSurface(className) {
-  const canvas = make('canvas', { class: className, 'aria-hidden': 'true' });
-  const context = canvas.getContext('2d');
-  let image = null;
-  return {
-    canvas,
-    /** x, y, wide, high: the part of the screen that is seen; light: 1 where the first colours hold, else the second; without it, the first. */
-    show(screen, [x, y, wide, high], [day, dark], light) {
-      if (canvas.width !== wide || canvas.height !== high || !image) {
-        canvas.width = wide;
-        canvas.height = high;
-        image = context.createImageData(wide, high);
-      }
-      const to = new Uint32Array(image.data.buffer);
-      for (let j = 0; j < high; j++) {
-        for (let i = 0; i < wide; i++) {
-          const at = (y + j) * screen.width + x + i;
-          const colour = screen.data[at];
-          to[j * wide + i] = colour > 15 ? 0 : light && !light[at] ? dark[colour] : day[colour];
-        }
-      }
-      context.putImageData(image, 0, 0);
-    },
-    place(left, top, wide, high) {
-      Object.assign(canvas.style, { left: `${left}px`, top: `${top}px`, width: `${wide}px`, height: `${high}px` });
-    },
-  };
-}
-
 export async function mount({ root, link, page }) {
   const say = page.t(STRINGS);
   const sounds = createSounds(page);
-  const picture = createPicture();
-  const views = page.menu();
-  const status = createStatus(page);
-  const [roomSurface, stripSurface, boxSurface] = [createSurface('room'), createSurface(''), createSurface('')];
-  const over = make('nav', { class: 'over' });
-  const viewBox = make('div', { class: 'view' }, [roomSurface.canvas, over]);
-  const strip = make('div', { class: 'strip' }, [stripSurface.canvas, make('div', { class: 'views' }, [views])]);
-  const choices = make('div', { role: 'group' });
-  const box = make('div', { class: 'box', 'data-ui': 'box' }, [boxSurface.canvas, choices]);
-  const pads = make('div', { class: 'pads', hidden: '' });
+  const scene = createScene();
+  const canvas = make('canvas', { 'aria-hidden': 'true' });
+  const context = canvas.getContext('2d');
+  /** Takes the presses on the picture of the place. */
+  const field = make('div', { class: 'place', 'data-ui': 'field' });
+  const views = make('div', { class: 'views' }, [page.menu()]);
+  const buttons = make('div', { class: 'buttons' });
+  const choices = make('div', { class: 'buttons', role: 'group' });
+  const reach = make('nav', { class: 'reach' });
   const log = make('div', { role: 'log', 'aria-live': 'polite' });
-  const read = make('div', { class: 'read' }, [log, status.element]);
-  const main = make('main', { class: 'top' }, [viewBox, strip, box, pads, read]);
+  const status = createStatus(page);
+  const main = make('main', { class: 'top' }, [canvas, field, buttons, views, choices, reach, make('div', { class: 'read' }, [log, status.element])]);
   root.append(make('style', { text: STYLE }), main);
 
   await link.ready;
   let state = link.state;
-  let things = lying(state);
+  let storage = null;
+  try {
+    storage = localStorage;
+  } catch {
+    // Not allowed: things lie where they belong each time.
+  }
+  const record = createSpots(storage);
+  if (state.turn === 0) record.clear();
+  const hasGrid = new URLSearchParams(location.search).get('grid') === '1';
+  const now = () => performance.now();
 
-  // ─── What it looks like: the colours, and what goes where ───
+  // ─── The colours ───
 
-  /** The room's two sets as numbers, and those of everything around it. */
-  let colours;
   let pageColours;
-  /** The sets that are shown, as '#rrggbb', and the period they are of; from: the ones before, while they change; since: from when on. */
+  let colours;
+  /** The two sets of the place, as '#rrggbb', and the period they are of; fade: from which ones, while they change. */
   let sets;
   let painted = null;
   let fade = null;
   function paint() {
     const { page: own, day, dark } = palettes({ skin: page.get('skin'), vision: page.get('vision'), period: state.time.period });
-    pageColours = [packed(own), packed(own)];
+    pageColours = packed(own);
     own.forEach((hex, i) => main.style.setProperty(`--p${i}`, hex));
     const { period } = state.time;
-    // By day the picture has no dark of its own: it comes from the day's colours, and goes to them from what most of the room was.
     const from = () => (isDark(painted) && isDark(period) ? sets : isDark(painted) && !is(state, 'Bulb is On') ? [sets[1], sets[1]] : [sets[0], sets[0]]);
-    fade = painted !== null && painted !== period && !page.fast ? { from: from(), since: performance.now(), step: 0 } : null;
+    fade = painted !== null && painted !== period && !page.fast ? { from: from(), since: now(), step: 0 } : null;
     painted = period;
     sets = [day, dark];
     colours = (fade?.from ?? sets).map(packed);
   }
-  /** One step on, when it is time for one. → whether the colours changed */
   function blend() {
     if (!fade) return false;
-    const step = Math.min(FADE.steps, Math.floor((performance.now() - fade.since) / FADE.ms));
+    const step = Math.min(FADE.steps, Math.floor((now() - fade.since) / FADE.ms));
     if (step === fade.step) return false;
     fade.step = step;
     colours = sets.map((set, i) => packed(set.map((hex, n) => mixed(fade.from[i][n], hex, step / FADE.steps))));
     if (step === FADE.steps) fade = null;
     return true;
   }
-  paint();
 
-  /**
-   * scale; view: [left, top, wide, high] in px of the screen; seen: what is seen of the room at once, in its own pixels; isOver: the box is over the
-   * picture, else it has a place of its own; boxAt: [left, bottom] px, and boxWide in pixels; isLarge: rows for a finger; most: so high can a list be, in pixels.
-   */
-  let where;
+  // ─── What there is, and where ───
+
+  let layout;
   let isTouch = null;
-  function arrange() {
-    const { width, height } = main.getBoundingClientRect();
-    isTouch = page.touch;
-    const isOwn = height >= width * 1.2 && height >= 560;
-    let scale = scaleFor(width, height, { fit: [WIDTH, HEIGHT + STRIP] });
-    if (isOwn) scale = Math.max(2, Math.floor(width / 195));
-    const padsHigh = isTouch && isOwn ? Math.min(PADS, Math.floor(height * 0.26)) : 0;
-    const under = STRIP * scale + (isOwn ? (TELL + 4) * scale + padsHigh : 0);
-    const seen = [Math.min(WIDTH, Math.max(1, Math.floor(width / scale))), Math.min(HEIGHT, Math.max(1, Math.floor((height - under) / scale)))];
-    const [wide, high] = [seen[0] * scale, seen[1] * scale];
-    const left = Math.floor((width - wide) / 2);
-    const top = Math.max(0, Math.floor((height - high - under) / 2));
-    const stripWide = Math.max(1, Math.min(WIDTH, Math.floor(width / scale)));
-    const boxWide = Math.max(60, isOwn ? stripWide - 2 : Math.min(seen[0] - MARGIN * 2, 296));
-    where = { scale, left, top, wide, high, seen, isOwn, stripWide, boxWide, isLarge: isTouch, most: isOwn ? clamp(seen[1] - 20, TELL, 156) : clamp(Math.floor(seen[1] * 0.4), TELL, 96) };
-    main.style.setProperty('--s', scale);
-    Object.assign(viewBox.style, { left: `${left}px`, top: `${top}px`, width: `${wide}px`, height: `${high}px` });
-    const stripLeft = Math.floor((width - stripWide * scale) / 2);
-    Object.assign(strip.style, { left: `${stripLeft}px`, top: `${top + high}px`, width: `${stripWide * scale}px`, height: `${STRIP * scale}px` });
-    stripSurface.place(0, 0, stripWide * scale, STRIP * scale);
-    where.boxLeft = isOwn ? stripLeft + scale : left + Math.floor((seen[0] - boxWide) / 2) * scale;
-    where.boxTop = top + high + (STRIP + 2) * scale;
-    layPads(padsHigh, width, height);
+  let ctx;
+  let targets;
+  function look() {
+    ctx = { state, scene: layout.scene, spots: record.of(state, layout.form), wall: wallOf(state, layout.scene) };
+    targets = targetsOf(ctx);
+    layReach();
   }
 
-  // ─── The buttons for a finger ───
-
-  /** high: what they have for themselves at the bottom; else they are at the picture's sides, when there is room; else only B and the menu, in its corner. */
-  function layPads(high, width, height) {
-    pads.hidden = !isTouch;
-    pads.replaceChildren();
-    if (!isTouch) return;
-    const add = (id, text, label, [x, y, w, h], listen) => {
-      const node = make('button', { type: 'button', 'data-pad': id, 'aria-label': label, tabindex: '-1', text });
-      Object.assign(node.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
-      node.addEventListener('mousedown', (event) => event.preventDefault());
-      listen(node);
-      pads.append(node);
-    };
-    const tap = (fn) => (node) => node.addEventListener('click', fn);
-    /** Held down, he goes on. A press without a finger (a screen reader's) is one tile. */
-    const hold = (way) => (node) => {
-      node.addEventListener('pointerdown', (event) => {
-        node.setPointerCapture(event.pointerId);
-        node.setAttribute('data-down', '');
-        press(way);
-      });
-      for (const type of ['pointerup', 'pointercancel']) {
-        node.addEventListener(type, () => {
-          node.removeAttribute('data-down');
-          letGo(way);
-        });
-      }
-      node.addEventListener('click', ({ detail }) => {
-        if (detail) return;
-        press(way);
-        letGo(way);
-      });
-    };
-    const isFull = high > 0 || where.left >= SIDE;
-    if (!isFull) {
-      const [x, y] = [where.left + where.wide - 118, where.top + 6];
-      add('b', 'B', say('b'), [x, y, 44, 44], tap(pressB));
-      add('menu', say('menu'), say('menu'), [x + 50, y, 62, 44], tap(pressMenu));
-      return;
-    }
-    const least = high ? height - high : height - 230;
-    const tall = high || 220;
-    const size = Math.floor(Math.min((tall - 14) / 3, high ? 60 : (where.left - 12) / 3));
-    const [x, y] = [high ? 14 : 6, least + Math.floor((tall - size * 3) / 2)];
-    const hub = make('div', { class: 'hub' });
-    Object.assign(hub.style, { left: `${x + size - 3}px`, top: `${y + size - 3}px`, width: `${size + 6}px`, height: `${size + 6}px` });
-    add('up', '▲', say('up'), [x + size, y, size, size], hold('up'));
-    add('left', '◀', say('left'), [x, y + size, size, size], hold('left'));
-    add('right', '▶', say('right'), [x + size * 2, y + size, size, size], hold('right'));
-    add('down', '▼', say('down'), [x + size, y + size * 2, size, size], hold('down'));
-    pads.append(hub);
-    const right = width - (high ? 14 : 6);
-    if (high) {
-      add('a', 'A', say('a'), [right - 76, y, 76, 76], tap(pressA));
-      add('b', 'B', say('b'), [right - 156, y + 34, 70, 70], tap(pressB));
-      add('menu', say('menu'), say('menu'), [right - 116, y + size * 3 - 44, 92, 44], tap(pressMenu));
-    } else {
-      add('menu', say('menu'), say('menu'), [right - 84, y - 60, 84, 44], tap(pressMenu));
-      add('a', 'A', say('a'), [right - 76, y, 76, 76], tap(pressA));
-      add('b', 'B', say('b'), [right - 100, y + 84, 70, 70], tap(pressB));
-    }
+  /** The hand of the mode, the point of the scene that it is at, what an arrow took it to, and what a press would do there. */
+  let mode = 'right';
+  let aim = [0, 0];
+  let on = null;
+  let side = 'right';
+  let does = { kind: 'none', side: 'right', target: null };
+  /** Whether the pointer or the keys brought the hand here; before that it only lies there. */
+  let isAiming = false;
+  /** What was used last: plan() answers in it. */
+  let used = 'mouse';
+  function aimAt(point, id = null) {
+    aim = [clamp(point[0], 0, layout.scene.width - 1), clamp(point[1], 0, layout.scene.height - 1)];
+    on = id;
+    side = workingHand(state, mode, targetAt(targets, aim));
+    does = doing(ctx, targets, side, aim);
   }
-
-  // ─── Toma, and where he is ───
-
-  const toma = { tile: [...(STANDS[state.here] ?? STANDS.Desk).first], way: (STANDS[state.here] ?? STANDS.Desk).way, from: null, since: 0, steps: 0 };
-  /** The ways he still has to go, and what he does when he is there. */
-  let path = [];
-  let arrive = null;
-  /** The ways that are held down, the last one first. */
-  const held = [];
-  /** A way that was pressed and let go while he was between two tiles. */
-  let wanted = null;
-  const taken = () => takenBy(things);
-  const facing = () => next(toma.tile, toma.way);
-  const isWalking = () => Boolean(toma.from) || path.length > 0;
-  /** He stands before another place since then, and has not said so yet: { place, since }. */
-  let stops = null;
-  /** The place he last asked to go to by standing there. Refused, he is told once, until he has left its tiles. */
-  let tried = null;
-  /** Whether he is walked, by a tap or a list, and not by a key held down. */
-  let isLed = false;
-  /** Between two places Gotchii rides on Toma's head; at the one where they are he sits on his mark. The game has him at a place all the time. */
-  const isAway = (tile) => standsAt(tile) !== state.here;
-  const rides = () => isAway(toma.tile) || (Boolean(toma.from) && isAway(toma.from));
-  /** His way up or down: { isUp, since, from: [x, y] }. */
-  let hop = null;
-  let wasRiding = false;
-  function lift() {
-    const isUp = rides();
-    if (isUp === wasRiding) return;
-    wasRiding = isUp;
-    if (page.fast) return;
-    const [left, top, wide, high] = shownSpots.Gotchii ?? [0, 0, 0, 0];
-    hop = { isUp, since: now(), from: [left + wide / 2, top + high] };
-    if (isUp) sounds.up();
-    else sounds.down();
-  }
-
-  /** One tile on, or only a turn when something stands there. → whether he goes */
-  function step(way) {
-    toma.way = way;
-    const to = next(toma.tile, way);
-    if (!isFree(to, taken())) return false;
-    stops = null;
-    toma.from = toma.tile;
-    toma.tile = to;
-    toma.since = performance.now();
-    toma.steps += 1;
-    if (page.fast) land();
-    return true;
-  }
-  /** He is on the tile he went to. */
-  function land() {
-    toma.from = null;
-    if (toma.steps % 2) sounds.step();
-    const place = standsAt(toma.tile);
-    if (place !== tried) tried = null;
-    if (!place || place === state.here || place === tried) return stepAside();
-    // With a way still held he goes by: only stopping somewhere is going there. So is to have something to do there.
-    const on = page.fast || open.kind || arrive ? null : (held[0] ?? wanted);
-    if (path.length || (on && isFree(next(toma.tile, on), taken()))) return undefined;
-    stops = { place, since: now() };
-    if (page.fast || isLed) stop();
-    return undefined;
-  }
-  /** He stops before another place, and that is going there: said even when the way is shut, since the game knows why. */
-  function stop() {
-    if (!stops) return;
-    const { place } = stops;
-    stops = null;
-    tried = place;
-    held.length = 0;
-    deed(can(state, `Toma goes to ${place}.`)?.sentence ?? `Toma goes to ${place}.`);
-  }
-  /** On the rug something can be put where he stands, Gotchii first of all: one step off it, and he looks at it. */
-  function stepAside() {
-    if (toma.from || path.length || !taken().has(keyOf(...toma.tile))) return;
-    const tile = toma.tile;
-    const away = reaching(tile, state.here).find((spot) => isFree(spot.tile, taken()));
-    if (!away) return;
-    const way = pathTo(tile, (one) => sameTile(one, away.tile), taken());
-    if (way) walk({ path: way, way: away.way }, arrive);
-  }
-  /** Goes on, when there is somewhere to go; then does what he came for. */
-  function goOn() {
-    while (!toma.from) {
-      if (path.length) {
-        isLed = true;
-        if (step(path.shift())) {
-          if (page.fast) continue;
-          return;
-        }
-        path = [];
-        arrive = null;
-        return;
-      }
-      if (arrive) {
-        const then = arrive;
-        arrive = null;
-        then();
-        return;
-      }
-      const way = held[0] ?? wanted;
-      wanted = null;
-      isLed = false;
-      if (way && !page.fast && open.kind === null) step(way);
-      return;
-    }
-  }
-  /** The nearest place from which he reaches one of these tiles: { path, way, tile }, or null. */
-  function wayTo(tiles, place, from = toma.tile, shut = taken()) {
-    const spots = tiles.flatMap((tile) => reaching(tile, place).filter((spot) => isFree(spot.tile, taken())).map((spot) => ({ ...spot, isThere: standsAt(spot.tile) === place && spot.way === STANDS[place]?.way })));
-    const best = spots.map((spot) => ({ ...spot, path: pathTo(from, (tile) => sameTile(tile, spot.tile), shut) })).filter((spot) => spot.path);
-    return best.sort((a, b) => b.isThere - a.isThere || a.path.length - b.path.length)[0] ?? null;
-  }
-  function walk(way, then) {
-    path = [...way.path];
-    // The tile he is on its way to is done first.
-    arrive = () => {
-      if (way.way) toma.way = way.way;
-      draw();
-      then?.();
-    };
-    goOn();
-    draw();
-  }
-  /** Walks up to a thing and does what A does. */
-  function visit(tiles, place, isThing = false) {
-    const way = wayTo(tiles, place);
-    const was = state.here;
-    if (!way) return;
-    // At another place the going comes first, and its answer: refused, that is what there is to read; and to have come is all there is to do with a bed.
-    walk(way, () => answered(() => {
-      if (place && (state.here !== place || (!isThing && was !== place))) return;
-      if (open.kind === 'tell' && !open.isLight) return;
-      useWhatIsThere();
-    }));
-  }
+  const heldBy = (hand) => state.hands[hand];
+  const goTo = (target) => {
+    isAiming = true;
+    aimAt(pointOn(ctx, target, heldBy(workingHand(state, mode, target))), target.id);
+  };
 
   // ─── What is asked of the game ───
 
   /** What was asked for here and has not come back. */
   const sent = new Set();
-  function deed(sentence) {
-    const asking = link.do(sentence).finally(() => sent.delete(asking));
+  function ask(sentence, hand) {
+    const asking = link.do(sentence, hand ? { hand } : {}).finally(() => sent.delete(asking));
     sent.add(asking);
+    return asking;
   }
-  /** Does it when the game has answered everything: at once, when nothing was asked. */
-  function answered(then) {
-    if (!sent.size) return then();
-    waiting += 1;
-    return Promise.all(sent).then(() => {
-      waiting -= 1;
-      return answered(then);
-    });
+  /** Where the thing goes that is being put down: { thing, spot }. */
+  let putting = null;
+  /** The wet sponge was squeezed: then the action puts it down. */
+  let isWrung = false;
+
+  /** Does what a press does here, but for what is done to him by moving. */
+  function act(what) {
+    const { kind, sentence, target } = what;
+    if (kind === 'put') {
+      if (sent.size) return;
+      putting = { thing: what.thing, spot: what.spot };
+      ask(sentence, what.side);
+    } else if (kind === 'full') {
+      shake(what.side);
+      sounds.refuse();
+      tell([{ text: say('full', { thing: nameOf(state, what.thing) }), voice: 'no' }]);
+    } else if (kind === 'own') tell([{ text: say(`own.${target.id}.line`), voice: 'told' }]);
+    else if (kind === 'story') tellStory();
+    else if (sentence && !sent.size) ask(sentence, what.side);
   }
-  let waiting = 0;
-  /** What the hands took, the last one last: B puts that down first. */
-  let order = [state.hands.right, state.hands.left].filter(Boolean);
 
-  // ─── The box ───
+  // ─── What is done to him by moving: rubbing, stroking, pressing ───
 
-  /** The thing whose button was pressed last. */
-  let visited = null;
-  /** kind: null (closed), 'tell' or 'list'. */
-  let open = { kind: null };
-  const CLOSED = { kind: null };
   /**
-   * chunks: [{ text, voice }]. The newest is what is shown, whichever view asked for it; the log has the rest. isLight: it can be walked away from
-   * before it is read; asks: after it comes the question whether he goes where the story wants him.
+   * What is seen of a hand at work: { kind, side, since, lasts, by: [x, y], isAuto: it moves by itself, isMine: rubbing that counts }.
+   * With isMine: { sentence, moved: since when it moved last, way: px so far, isSent }.
    */
-  function tell(chunks, { isLight = false, asks = false } = {}) {
+  let gesture = null;
+  /** The seconds that he was rubbed with this, and with what. */
+  let meter = { of: '', seconds: 0 };
+  let ticked = 0;
+  function rubbing(sentence, kind, isAuto) {
+    if (meter.of !== sentence) meter = { of: sentence, seconds: 0 };
+    gesture = { kind, side: does.side, since: now(), lasts: Infinity, by: [0, 0], isAuto, isMine: true, sentence, moved: isAuto ? now() : -Infinity, way: 0, isSent: false };
+    ticked = now();
+  }
+  const canDo = () => can(state, gesture.sentence);
+  function rubbed() {
+    gesture.isSent = true;
+    meter.seconds = 0;
+    ask(gesture.sentence, gesture.side);
+  }
+  /** One frame of it. */
+  function rub() {
+    const time = now();
+    const passed = Math.min(0.1, (time - ticked) / 1000);
+    ticked = time;
+    if (!gesture?.isMine) return;
+    if (gesture.isAuto) {
+      const part = (time - gesture.since) / 1000;
+      gesture.by = gesture.kind === 'stroke' ? [Math.sin(part * 5) * 9, Math.cos(part * 5) * 2] : [Math.sin(part * 9) * 7, Math.sin(part * 4.5) * 6];
+    }
+    if (!gesture.isAuto && time - gesture.moved > STILL) return;
+    if (gesture.kind === 'rub' && !canDo()) {
+      // Asked once for each touch, for the refusal.
+      if (!gesture.isSent) rubbed();
+      if (gesture.isAuto) gesture = null;
+      return;
+    }
+    const before = meter.seconds;
+    meter.seconds += passed;
+    if (Math.floor(before * 3) !== Math.floor(meter.seconds * 3)) sounds.rubbed(gesture.kind === 'rub' ? kindOf(heldBy(gesture.side) ?? '') : null);
+    if (meter.seconds < 1) return;
+    const isOver = gesture.isAuto && !gesture.isHeld;
+    rubbed();
+    if (isOver) gesture = null;
+  }
+  /** The pointer moved by so much while it is down on him. */
+  function moveRub(dx, dy) {
+    gesture.by = [gesture.by[0] + dx, gesture.by[1] + dy];
+    gesture.moved = now();
+    gesture.way += Math.hypot(dx, dy);
+    if (gesture.kind === 'stroke') return;
+    if (page.fast && gesture.way >= RUB && !gesture.isSent) rubbed();
+  }
+
+  /** What is down on the picture: { at: [x, y] of the window, since, isFinger, hasMoved, isTaken: something came of it already, hold: a timer }. */
+  let down = null;
+  let holding = 0;
+  /** Begins what a press on him begins; it ends in lift(). isKey: Enter, which cannot move. */
+  function touch(isKey) {
+    if (does.kind === 'rub') return rubbing(does.sentence, 'rub', isKey);
+    const { side: hand } = does;
+    holding = setTimeout(() => {
+      holding = 0;
+      if (!down || down.hasMoved) return;
+      down.isTaken = true;
+      if (isKey) {
+        stroke(true);
+        if (gesture) gesture.isHeld = true;
+      } else {
+        gesture = { kind: 'press', side: hand, since: now(), lasts: Infinity, by: [0, 0] };
+        ask('Toma presses Gotchii.', hand);
+      }
+      draw();
+    }, HOLD);
+    return undefined;
+  }
+  function stroke(isAuto) {
+    ask('Toma strokes Gotchii.', does.side);
+    if (page.fast && isAuto) return;
+    rubbing('Toma strokes Gotchii.', 'stroke', isAuto);
+  }
+  /** The pointer, or the key, is up again. → whether something is still to be done for a short press */
+  function lift() {
+    clearTimeout(holding);
+    holding = 0;
+    const was = down;
+    down = null;
+    if (!was) return false;
+    if (gesture?.isMine && gesture.kind === 'rub') {
+      // A press without a movement is one full second by itself.
+      if (page.fast) {
+        if (!was.hasMoved && !gesture.isSent) rubbed();
+        gesture = null;
+      } else if (!was.hasMoved && !gesture.isSent) Object.assign(gesture, { isAuto: true, isHeld: false, moved: now(), since: now() });
+      else gesture = null;
+      return false;
+    }
+    if (gesture && (gesture.isMine || gesture.kind === 'press')) gesture = null;
+    return !was.isTaken && !was.hasMoved;
+  }
+
+  // ─── The panel: what is told, and lists ───
+
+  /** kind: null, 'tell' or 'list'. */
+  const CLOSED = { kind: null };
+  let open = CLOSED;
+  /** chunks: [{ text, voice }]; the newest is what is shown, whichever view asked for it, and the log has the rest. asks: after it comes the question whether he goes where the story wants him. */
+  function tell(chunks, { asks = false } = {}) {
     if (!chunks.length) return;
-    open = { kind: 'tell', chunks, isLight, asks, pages: pagesOf(chunks, where.boxWide) };
+    open = { kind: 'tell', chunks, asks, pages: pagesOf(chunks, layout.words) };
     turnTo(0);
   }
   function turnTo(n) {
     const texts = open.pages[n];
     const length = lettersOf(texts);
-    Object.assign(open, { page: n, length, letters: page.fast ? length : 0, since: performance.now(), lasts: sounds.speak(texts.map(({ text }) => text).join(' '), texts[0].voice) });
+    Object.assign(open, { page: n, length, letters: page.fast ? length : 0, since: now(), lasts: sounds.speak(texts.map(({ text }) => text).join(' '), texts[0].voice) });
   }
   const isTyping = () => open.kind === 'tell' && open.letters < open.length;
-  /** A on what is told: all the letters, the next page, or done. */
+  /** Whether something comes after what is told now. */
+  const hasMore = () => open.kind === 'tell' && (open.page < open.pages.length - 1 || (open.asks && Boolean(state.asked)));
+  /** All the letters, the next page, the question, or done. */
   function readOn() {
     if (isTyping()) open.letters = open.length;
     else if (open.page < open.pages.length - 1) turnTo(open.page + 1);
-    else if (open.asks && state.asked) list(answers(), nameOf(state, state.asked));
+    else if (open.asks && state.asked) list(answers(), say('place'));
     else close();
   }
   function close() {
     const hadKeys = choices.contains(document.activeElement);
     open = CLOSED;
-    // Whoever came by Tab goes back to the thing it was about.
-    if (hadKeys) (over.querySelector(`[data-thing="${visited}"]`) ?? over.firstElementChild ?? main).focus({ preventScroll: true });
+    if (hadKeys) buttons.querySelector('[data-ui="menu"]')?.focus({ preventScroll: true });
   }
-  /** entries: [{ text, sentence } or { text, id, run }] */
-  function list(entries, title) {
+  /** entries: [{ text, sentence } or { text, id, run }]; of: what opened it. */
+  function list(entries, title, of = null) {
     if (!entries.length) return;
     sounds.open();
-    open = { kind: 'list', entries, title, index: 0, first: 0 };
+    open = { kind: 'list', entries, title, of, index: 0, first: 0 };
     measure();
   }
   function measure() {
     if (open.kind === 'tell') {
       const at = open.page / open.pages.length;
-      open.pages = pagesOf(open.chunks, where.boxWide);
+      open.pages = pagesOf(open.chunks, layout.words);
       open.page = Math.min(open.pages.length - 1, Math.floor(at * open.pages.length));
       open.length = lettersOf(open.pages[open.page]);
       open.letters = open.length;
     }
     if (open.kind !== 'list') return;
-    open.rows = rowsOf(open.entries, where.boxWide, where.isLarge);
-    open.high = listHigh(open.rows, where.most);
-    open.first = firstFor(open.rows, open.first, open.index, roomIn(open.high));
+    open.list = listOf(open.entries, layout, isTouch);
+    open.first = firstFor(open.list, open.first, open.index);
   }
   function choose(index) {
     const { sentence, run } = open.entries[index];
     close();
     if (run) run();
-    else deed(sentence);
+    else ask(sentence);
     draw();
   }
   function select(index) {
     open.index = (index + open.entries.length) % open.entries.length;
-    open.first = firstFor(open.rows, open.first, open.index, roomIn(open.high));
+    open.first = firstFor(open.list, open.first, open.index);
     sounds.move();
   }
   /** The next part of a long list, or the one before. */
   function turnList(by) {
-    open.first = by > 0 ? endOf(open.rows, open.first, roomIn(open.high)) : firstFor(open.rows, 0, Math.max(0, open.first - 1), roomIn(open.high));
+    open.first = by > 0 ? endOf(open.list, open.first) : firstFor(open.list, 0, Math.max(0, open.first - 1));
     open.index = open.first;
     sounds.move();
+    draw();
+  }
+  function shut() {
+    sounds.close();
+    close();
     draw();
   }
 
   const quoted = (text) => (page.get('lang') === 'fr' ? `« ${text} »` : `“${text}”`);
   const entryOf = ({ sentence, text }) => ({ sentence, text });
-  /** What there is to answer to a story that wants him somewhere: go there, when there is a way, or stay. */
-  const answers = () => (state.asked ? [`Toma goes to ${state.asked}.`, 'Toma stays.'].map((sentence) => can(state, sentence)).filter(Boolean).map(entryOf) : []);
-  /** What A gives at a tile. */
-  function entriesAt(tile) {
-    const { names, actions } = actionsAt(state, things, tile);
-    if (!names.length) return { title: '', entries: [entryOf(can(state, 'Toma looks around.') ?? { sentence: 'Toma looks around.', text: '' })] };
-    // Out of reach: the game says so.
-    if (!actions.length) return { title: '', entries: [{ sentence: `Toma looks at ${names[0]}.`, text: '' }] };
-    return { title: nameOf(state, names[0]), entries: actions.map(entryOf) };
-  }
-  /** What he can walk up to: what lies about, the nearest first, and of every place its own furniture, where nothing lies before it. */
-  const targets = () => [
-    ...[...things].reverse().map(({ thing, tiles, place }) => ({ thing, tiles, place })),
-    ...Object.keys(STANDS).map((place) => ({ thing: null, place, tiles: tilesOf(place).filter((tile) => !things.some(({ tiles }) => tiles.some((one) => sameTile(one, tile)))) })),
-  ];
-  /** What he can say, what his hands hold, the story, time; and whatever is nowhere in the picture, such as the bulb. */
-  function menuEntries() {
-    const inHands = [...order].reverse().flatMap((thing) => state.actions.filter(({ sentence }) => [`Toma puts ${thing} on ${state.here}.`, `Toma looks at ${thing}.`].includes(sentence)));
+  const actionsLike = (pattern) => state.actions.filter(({ sentence }) => pattern.test(sentence));
+  const goSentence = (place) => `Toma goes to ${place}.`;
+  /** Where a story wants him, and to stay: both in words. */
+  const answers = () => (state.asked ? [can(state, goSentence(state.asked)), can(state, 'Toma stays.')].filter(Boolean).map(entryOf) : []);
+  /** The other places. Where the way is shut it is there as well: asked, the game says why. */
+  function placeEntries() {
     const asked = answers();
-    const own = ['Toma goes to', 'Toma stays.', 'Toma waits.', 'Toma ends Act.', 'Toma gives up.', 'Toma looks around.'].flatMap((start) => state.actions.filter(({ sentence }) => sentence.startsWith(start) && !asked.some((one) => one.sentence === sentence)));
-    const seen = new Set([...targets().filter(({ tiles, place }) => place === state.here && wayTo(tiles, place)).flatMap(({ tiles }) => tiles.flatMap((tile) => actionsAt(state, things, tile).actions)), ...inHands, ...own, ...asked].map(({ sentence }) => sentence));
-    const others = state.actions.filter(({ sentence }) => !seen.has(sentence) && !/^Toma (takes|puts)\b/.test(sentence));
+    const others = PLACES.filter((place) => place !== state.here).map((place) => ({ sentence: goSentence(place), text: can(state, goSentence(place))?.text ?? upper(nameOf(state, place)) }));
+    return [...asked, ...others.filter(({ sentence }) => !asked.some((one) => one.sentence === sentence))];
+  }
+  const lineEntries = () => state.lines.map(({ name, text }) => ({ sentence: `Toma says ${name}.`, text: quoted(text || name) }));
+  const storyEntry = () => (state.act.phase === 'open' ? [] : [{ id: 'story', text: say('story'), run: tellStory }]);
+  const openPage = () => page.key(new KeyboardEvent('keydown', { code: 'KeyO' }));
+  /** What he can say, the story, time, what is done to Gotchii; and in a list of its own, all there is to look at. */
+  function menuEntries() {
+    const looks = actionsLike(/^Toma looks at /);
+    const own = actionsLike(/^Toma (?!looks at |takes |puts |goes to |stays|ends )/);
     return [
-      ...asked,
-      ...state.lines.map(({ name, text }) => ({ sentence: `Toma says ${name}.`, text: quoted(text || name) })),
-      ...own.filter(({ sentence }) => sentence === 'Toma ends Act.').map(entryOf),
-      ...(state.act.phase === 'open' ? [] : [{ id: 'story', text: say('story'), run: tellStory }]),
-      ...inHands.map(entryOf),
-      ...own.filter(({ sentence }) => sentence !== 'Toma ends Act.').map(entryOf),
-      ...others.map(entryOf),
-      { id: 'help', text: say('help'), run: () => tell([hint()]) },
-      { id: 'page', text: say('page'), run: () => page.key(new KeyboardEvent('keydown', { code: 'KeyO' })) },
+      ...lineEntries(),
+      ...actionsLike(/^Toma ends /).map(entryOf),
+      ...storyEntry(),
+      ...own.map(entryOf),
+      ...(looks.length ? [{ id: 'looks', text: say('looks'), run: () => list(looks.map(entryOf), say('looks'), 'menu') }] : []),
+      { id: 'help', text: say('help'), run: () => tell(hint()) },
+      { id: 'page', text: say('page'), run: openPage },
     ];
   }
-  const hint = () => ({ text: say(page.touch ? 'hint.touch' : 'hint.keys'), voice: 'asks' });
+  const hint = () => (page.touch ? ['hint.touch'] : ['hint.mouse', 'hint.keys']).map((key) => ({ text: say(key), voice: 'asks' }));
   function tellStory() {
     tell(storyLines(state).map((text) => ({ text, voice: 'told' })));
   }
-  function useWhatIsThere() {
-    const { entries, title } = entriesAt(facing());
-    if (entries.length > 1) list(entries, title);
-    else if (entries.length) deed(entries[0].sentence);
+  const openPlaces = () => (open.kind === 'list' && open.of === 'place' ? shut() : (list(placeEntries(), say('place'), 'place'), draw()));
+  const openMenu = () => (open.kind === 'list' && open.of === 'menu' ? shut() : (list(menuEntries(), say('menu'), 'menu'), draw()));
+  function openLines() {
+    if (open.kind === 'list' && open.of === 'lines') return shut();
+    list([...lineEntries(), ...actionsLike(/^Toma ends /).map(entryOf), ...storyEntry()], say('menu'), 'lines');
+    return draw();
+  }
+
+  // ─── What the player does ───
+
+  function useHand(next) {
+    mode = next;
+    sounds.move();
+    aimAt(aim, on);
+    refresh();
+  }
+  const nextHand = () => useHand(MODES[(MODES.indexOf(mode) + 1) % MODES.length]);
+
+  /** What the action button does now: { id, text, short, run } or null. */
+  function actionNow() {
+    const held = heldBy(side);
+    const target = does.target ?? targetAt(targets, aim);
+    if (mode === 'both' && target?.thing === 'Gotchii' && !heldBy('left') && !heldBy('right')) {
+      const flip = can(state, 'Toma flips Gotchii.');
+      if (flip) return { id: 'flip', text: flip.text, short: say('do.flip.short'), run: () => ask(flip.sentence) };
+    }
+    if (held) {
+      const thing = nameOf(state, held);
+      if (kindOf(held) === 'Sponge' && is(state, 'Sponge is Wet') && !isWrung) return { id: 'squeeze', text: say('do.squeeze', { thing }), short: say('do.squeeze.short'), run: squeeze };
+      return { id: 'put', text: say('do.put', { thing }), short: say('do.put.short'), run: putDown };
+    }
+    const looks = (target?.thing && can(state, `Toma looks at ${target.thing}.`)) || can(state, 'Toma looks around.');
+    return looks && { id: 'look', text: looks.text, short: say('do.look.short'), run: () => ask(looks.sentence) };
+  }
+  function pressAction() {
+    if (open.kind === 'list') return shut();
+    if (!sent.size) actionNow()?.run();
+    return draw();
+  }
+  /** Puts down what is held, whatever else could be done here. */
+  function putDown() {
+    const hand = heldBy(side) ? side : ['right', 'left'].find(heldBy);
+    if (hand) act(puttingDown(ctx, hand, aim));
+  }
+  function squeeze() {
+    isWrung = true;
+    sounds.squeeze();
+    show('wring', side);
+  }
+
+  /** The point of the window under an event, in pixels of the view. */
+  const windowPoint = ({ clientX, clientY }) => (({ left, top }) => [(clientX - left) / layout.scale, (clientY - top) / layout.scale])(field.getBoundingClientRect());
+  /** What is under a finger is what is seen there now. */
+  const seenAt = ([x, y]) => [x + camera[0], y + camera[1]];
+
+  function onDown(event) {
+    if (event.button > 0) return;
+    const isFinger = event.pointerType === 'touch';
+    used = isFinger ? 'finger' : 'mouse';
+    isAiming = true;
+    if (!event.isPrimary) return;
+    const at = windowPoint(event);
+    if (open.kind === 'list') {
+      // A press beside a list closes it, and is no more than that.
+      down = { at, isTaken: true, isFinger };
+      return shut();
+    }
+    // Over the picture the words are gone once they were read.
+    if (layout.panel.kind === 'side' && open.kind === 'tell' && !hasMore() && !isTyping()) close();
+    field.setPointerCapture?.(event.pointerId);
+    aimAt(isFinger ? seenAt(at) : sceneAt(layout, at));
+    down = { at, last: at, since: now(), isFinger, hasMoved: false, isTaken: false };
+    if (['touch', 'rub'].includes(does.kind) && !sent.size) touch(false);
+    else if (!isFinger) {
+      down.isTaken = true;
+      act(does);
+    }
+    return draw();
+  }
+  function onMove(event) {
+    if (event.isPrimary === false) return;
+    const isFinger = event.pointerType === 'touch';
+    if (isFinger && !down) return;
+    used = isFinger ? 'finger' : 'mouse';
+    const at = windowPoint(event);
+    if (!down) {
+      isAiming = true;
+      aimAt(sceneAt(layout, at));
+      return page.fast ? draw() : undefined;
+    }
+    if (!down.last) return;
+    const [dx, dy] = [at[0] - down.last[0], at[1] - down.last[1]];
+    if (!down.hasMoved && Math.hypot(at[0] - down.at[0], at[1] - down.at[1]) < MOVED) return;
+    down.last = at;
+    if (!down.hasMoved) {
+      down.hasMoved = true;
+      // The bare hand on him, moving: it strokes him.
+      if (holding) {
+        clearTimeout(holding);
+        holding = 0;
+        down.isTaken = true;
+        stroke(false);
+      }
+    }
+    if (gesture?.isMine) moveRub(dx, dy);
+    else if (!gesture) {
+      aimAt(sceneAt(layout, isFinger ? [at[0], at[1] - ABOVE] : at));
+      // A tool carried over him rubs, a full spoon feeds, each time it comes.
+      const isWork = does.kind === 'rub' || (does.kind === 'feed' && can(state, does.sentence));
+      if (isWork && down.isFinger && !down.isOnHim && !sent.size) {
+        if (does.kind === 'rub') rubbing(does.sentence, 'rub', false);
+        else act(does);
+      }
+      down.isOnHim = isWork;
+    }
+    // Away from him the rubbing is over.
+    if (gesture?.isMine && !isOnHim(isFinger ? seenAt(at) : sceneAt(layout, at))) {
+      if (page.fast && !gesture.isSent && gesture.kind === 'rub') rubbed();
+      gesture = null;
+    }
+    if (page.fast) draw();
+  }
+  const isOnHim = ([x, y]) => (([hx, hy]) => x > hx - 34 && x < hx + 98 && y > hy - 34 && y < hy + 90)(cornerOf(ctx, 'Gotchii') ?? [-999, -999]);
+  /** A finger's tap is done with its last event: a list that opens under it must not be pressed by it. */
+  let tapped = false;
+  function onUp(event) {
+    if (event.isPrimary === false || !down) return;
+    const { isFinger } = down;
+    const isShort = lift();
+    if (isShort && does.kind === 'touch') ask('Toma pokes Gotchii.', does.side);
+    else tapped = isShort && isFinger;
+    if (!isFinger) aimAt(sceneAt(layout, windowPoint(event)));
+    draw();
+  }
+  function onClick() {
+    if (!tapped) return;
+    tapped = false;
+    act(does);
     draw();
   }
 
-  // ─── What the player does: the same for a key, a button and a finger ───
-
-  /** What is asked for while he walks waits until he is there. */
-  function pressA() {
-    if (stops) {
-      stop();
-      return draw();
-    }
-    if (open.kind === 'tell') readOn();
-    else if (open.kind === 'list') choose(open.index);
-    else if (isWalking()) {
-      // Before another place that is going there, as it is while he stands.
-      if (!arrive) arrive = pressA;
-    } else if (!sent.size) useWhatIsThere();
-    return draw();
+  /** Enter, or a button of `reach`: what a press does where the hand is. */
+  function pressHere() {
+    if (['touch', 'rub'].includes(does.kind)) {
+      if (sent.size) return;
+      down = { since: now(), hasMoved: false, isTaken: false };
+      touch(true);
+    } else act(does);
   }
-  function pressB() {
-    if (stops) {
-      stop();
-      return answered(pressB);
+  function onEnter() {
+    if (open.kind === 'list') choose(open.index);
+    else if (open.kind === 'tell' && (hasMore() || (!isAiming && !page.fast))) readOn();
+    else {
+      isAiming = true;
+      pressHere();
     }
-    // What he brought is put down at once: that he has come needs no reading.
-    if (open.isLight && order.length) close();
-    if (open.kind === 'tell') readOn();
-    else if (open.kind === 'list') {
-      sounds.close();
-      close();
-    } else if (order.length && !sent.size) {
-      const sentence = `Toma puts ${order.at(-1)} on ${state.here}.`;
-      const place = STANDS[state.here];
-      const isThere = !place || place.tiles.some((tile) => sameTile(tile, toma.tile));
-      // From across the room he walks back to the place first.
-      const back = isThere ? null : pathTo(toma.tile, (tile) => place.tiles.some((one) => sameTile(one, tile)), taken());
-      if (back) walk({ path: back, way: place.way }, () => deed(sentence));
-      else deed(sentence);
-    }
-    return draw();
-  }
-  function pressMenu() {
-    if (open.kind === 'tell' && !open.isLight && (isTyping() || open.page < open.pages.length - 1)) readOn();
-    else if (open.kind === 'list') {
-      sounds.close();
-      close();
-    } else list(menuEntries(), say('menu'));
     draw();
   }
-  function press(way) {
+  function onEnterUp() {
+    const isShort = lift();
+    if (isShort && does.kind === 'touch') ask('Toma pokes Gotchii.', does.side);
+    draw();
+  }
+  function onArrow(way, isStep) {
     if (open.kind === 'list') {
       if (way === 'up') select(open.index - 1);
       if (way === 'down') select(open.index + 1);
       return draw();
     }
-    // What is told is read to its end; walking away then closes it.
-    if (open.kind === 'tell') {
-      if (!open.isLight && (isTyping() || open.page < open.pages.length - 1)) return undefined;
-      close();
+    isAiming = true;
+    if (isStep) aimAt([aim[0] + WAYS[way][0] * SQUARE, aim[1] + WAYS[way][1] * SQUARE]);
+    else {
+      const from = targets.find(({ id }) => id === on)?.point ?? aim;
+      const target = nextTarget(targets, from, way, on);
+      if (target) goTo(target);
+      else sounds.bump();
     }
-    if (!held.includes(way)) held.unshift(way);
-    isLed = false;
-    path = [];
-    arrive = null;
-    if (toma.from) wanted = way;
-    else if (!step(way) && !page.fast) sounds.bump();
     return draw();
   }
-  function letGo(way) {
-    if (held.includes(way)) held.splice(held.indexOf(way), 1);
-  }
+  const goNext = (by) => ask(goSentence(PLACES[(PLACES.indexOf(state.here) + by + PLACES.length) % PLACES.length]));
 
+  const KEYS = {
+    Enter: onEnter, NumpadEnter: onEnter, KeyF: pressAction, Space: pressAction, KeyQ: () => (putDown(), draw()), KeyT: openLines, KeyM: openMenu, KeyG: () => goNext(1), KeyB: () => openPlaces(),
+    Digit1: () => useHand('left'), Digit2: () => useHand('right'), Digit3: () => useHand('both'), Escape: () => open.kind === 'list' && shut(),
+  };
+  /** After a press with the pointer the keys are the hand's again, not the button's that was pressed. */
+  let isPressed = false;
   function onKey(event) {
     const { target, code } = event;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -590,169 +586,70 @@ export async function mount({ root, link, page }) {
     // A button that has the keys takes these itself.
     const isButton = target instanceof HTMLButtonElement && main.contains(target);
     if (isButton && ['Enter', 'Space', 'NumpadEnter'].includes(code)) return;
-    const does = KEYS[code] ? () => !event.repeat || open.kind === 'list' ? press(KEYS[code]) : undefined : { KeyZ: pressA, Space: pressA, KeyX: pressB, Enter: pressMenu, NumpadEnter: pressMenu, Escape: () => open.kind === 'list' && pressB() }[code];
-    if (does && !event.shiftKey) {
+    if (ARROWS[code]) {
+      used = 'keys';
       event.preventDefault();
-      if (KEYS[code] || !event.repeat) does();
+      onArrow(ARROWS[code], event.shiftKey);
+    } else if (code === 'KeyG' && event.shiftKey) {
+      event.preventDefault();
+      if (!event.repeat) goNext(-1);
+    } else if (KEYS[code] && !event.shiftKey) {
+      used = 'keys';
+      event.preventDefault();
+      if (!event.repeat) KEYS[code]();
     } else if (page.key(event)) event.preventDefault();
   }
-  const onKeyUp = ({ code }) => KEYS[code] && letGo(KEYS[code]);
-  const onBlur = () => held.splice(0);
+  const onKeyUp = ({ code }) => ['Enter', 'NumpadEnter'].includes(code) && down && !down.at && onEnterUp();
+  const onBlur = () => {
+    if (down) lift();
+    draw();
+  };
 
-  /** Where a point of the page is in the room, in its pixels. */
-  function pointIn({ clientX, clientY }) {
-    const { left, top } = viewBox.getBoundingClientRect();
-    const [x, y] = camera();
-    return [Math.floor((clientX - left) / where.scale) + x, Math.floor((clientY - top) / where.scale) + y];
+  // ─── The buttons: real ones, over their pictures ───
+
+  const put = (node, [x, y, wide, high]) => {
+    const { scale, left, top } = layout;
+    Object.assign(node.style, { left: `${left + x * scale}px`, top: `${top + y * scale}px`, width: `${wide * scale}px`, height: `${high * scale}px` });
+  };
+  function addButton(id, listen) {
+    const node = make('button', { type: 'button', 'data-ui': id });
+    node.addEventListener('mousedown', (event) => event.preventDefault());
+    node.addEventListener('click', listen);
+    buttons.append(node);
+    return node;
   }
-  function onTap(event) {
-    if (open.isLight) close();
-    if (open.kind === 'tell') return pressA();
-    if (open.kind === 'list') return pressB();
-    const [x, y] = pointIn(event);
-    const isOn = ([left, top, wide, high], more) => x >= left - more && x < left + wide + more && y >= top - more && y < top + high + more;
-    const found = [0, 3].map((more) => [...things].reverse().find(({ thing }) => shownSpots[thing] && isOn(shownSpots[thing], more))).find(Boolean);
-    if (found) return visit(found.tiles, found.place, true);
-    const tile = [Math.floor(x / TILE), Math.floor(y / TILE)];
-    if (isFree(tile, taken())) {
-      const way = pathTo(toma.tile, (one) => sameTile(one, tile), taken());
-      if (way) walk({ path: way }, null);
-      return undefined;
+  const nodes = {
+    left: addButton('hand-left', () => useHand('left')),
+    right: addButton('hand-right', () => useHand('right')),
+    both: addButton('hand-both', () => useHand('both')),
+    hands: addButton('hands', nextHand),
+    action: addButton('action', pressAction),
+    place: addButton('place', openPlaces),
+    menu: addButton('menu', openMenu),
+    next: addButton('box-next', () => {
+      if (open.kind === 'tell') readOn();
+      draw();
+    }),
+  };
+  function layButtons() {
+    for (const [id, node] of Object.entries(nodes)) {
+      const at = layout.buttons[id];
+      node.hidden = !at;
+      if (at) put(node, at);
     }
-    // Furniture: up to it, and what there is to do with it.
-    const place = placeOf(tile);
-    if (place) visit(tilesOf(place), place);
-    else visit([tile], null);
-    return undefined;
+    // Without a button of its own it is in the menu, and stays there for who reads the page aloud.
+    views.classList.toggle('away', !layout.buttons.views);
+    put(views, layout.buttons.views ?? [0, 0, 1, 1]);
+    put(field, [0, 0, layout.window.width, layout.window.height]);
   }
 
-  // ─── What is drawn ───
-
-  /** What is being done, for as long as it is seen: { how, tool, thing, since }. */
-  let move = null;
-  let shownFacts = [];
-  let shownSpots = {};
-  let shownStrip = [];
-  let boxHigh = 0;
-  const now = () => performance.now();
-  /** Where his feet are, px. */
-  function feet() {
-    const part = toma.from ? clamp((now() - toma.since) / STEP, 0, 1) : 1;
-    const [x, y] = toma.from ? [0, 1].map((i) => toma.from[i] + (toma.tile[i] - toma.from[i]) * part) : toma.tile;
-    return { x: Math.round(x * TILE) + 8, y: Math.round(y * TILE) + TILE, way: toma.way, step: toma.from ? (toma.steps % 2) * 2 + (part < 0.55 ? 1 : 0) : 0 };
-  }
-  /** The top left of what is seen of the room, when his feet are there: he stays in the middle, and the picture ends where the room does. */
-  const cameraAt = ({ x, y }, [wide, high]) => [clamp(Math.round(x - wide / 2), 0, WIDTH - wide), clamp(Math.round(y - 12 - high / 2), 0, HEIGHT - high)];
-  const camera = () => cameraAt(feet(), where.seen);
-
-  function draw() {
-    if (!where) return;
-    if (painted !== state.time.period) paint();
-    lift();
-    const beat = page.fast ? 0 : Math.floor(now() / BEAT);
-    const person = feet();
-    const at = move ? clamp((now() - move.since) / DEED, 0, 1) : 0;
-    const front = open.kind === null && !isWalking() ? things.findLast(({ tiles }) => tiles.some((tile) => sameTile(tile, facing()))) : null;
-    const [x, y] = cameraAt(person, where.seen);
-    const part = hop ? clamp((now() - hop.since) / HOP, 0, 1) : 1;
-    const ride = wasRiding ? { at: hop ? part : 1, from: hop?.from ?? [person.x, person.y] } : null;
-    const lands = !wasRiding && hop ? { at: part, from: hop.from } : null;
-    const { facts, spots, screen, light } = picture.draw(state, { ride, lands, view: [x, y, ...where.seen], toma: person, things, beat, move: move && { ...move, at }, mark: front?.thing ?? null, isBlinking: !page.fast && now() % 4300 < 130 });
-    roomSurface.show(screen, [x, y, ...where.seen], colours, light);
-    roomSurface.place(0, 0, where.wide, where.high);
-    shownFacts = facts;
-    if (JSON.stringify([spots, x, y, where.scale]) !== overDrawn) layOver(spots, x, y);
-    shownSpots = spots;
-    const inFront = actionsAt(state, things, facing()).names[0];
-    drawStrip(inFront ? nameOf(state, inFront) : '');
-    drawBox(beat, person.y - y);
-  }
-
-  /** Where a story wants him, in words. */
-  const askedFor = () => (state.asked ? (can(state, `Toma goes to ${state.asked}.`)?.text ?? nameOf(state, state.asked)) : '');
-  let stripDrawn = '';
-  function drawStrip(facingName) {
-    const wanted = state.asked ? (where.stripWide > 300 ? askedFor() : nameOf(state, state.asked)) : '';
-    const from = JSON.stringify([state.hands, state.act, state.lang, facingName, wanted, where.stripWide]);
-    if (from === stripDrawn) return;
-    stripDrawn = from;
-    const s = createScreen(where.stripWide, STRIP);
-    shownStrip = paintStrip(s, { state, names: (thing) => nameOf(state, thing), facing: facingName, asked: wanted });
-    stripSurface.show(s, [0, 0, s.width, s.height], pageColours);
-  }
-
-  /** A button over each thing, for who has no pointer: it takes no press of a finger away from the picture. */
-  let overDrawn = '';
-  function layOver(spots, x, y) {
-    overDrawn = JSON.stringify([spots, x, y, where.scale]);
-    over.setAttribute('aria-label', say('things'));
-    const wanted = things.filter(({ place }) => place === state.here);
-    const nodes = new Map([...over.children].map((node) => [node.dataset.thing, node]));
-    for (const { thing } of wanted) {
-      const node = nodes.get(thing) ?? make('button', { type: 'button', 'data-thing': thing });
-      if (!nodes.has(thing)) {
-        node.addEventListener('click', () => {
-          if (open.kind !== null) close();
-          visited = thing;
-          const found = things.find((one) => one.thing === thing);
-          if (found) visit(found.tiles, found.place, true);
-        });
-        over.append(node);
-      }
-      nodes.delete(thing);
-      node.textContent = nameOf(state, thing);
-      const [left, top, wide, high] = spots[thing] ?? [0, 0, 1, 1];
-      Object.assign(node.style, { left: `${(left - x) * where.scale}px`, top: `${(top - y) * where.scale}px`, width: `${wide * where.scale}px`, height: `${high * where.scale}px` });
-    }
-    nodes.forEach((node) => {
-      const hadKeys = node === document.activeElement;
-      node.remove();
-      if (hadKeys) over.firstElementChild?.focus({ preventScroll: true });
-    });
-  }
-
-  let boxDrawn = '';
-  function drawBox(beat, feetAt) {
-    const { scale, boxWide, isOwn } = where;
-    const high = open.kind === 'list' ? open.high : TELL;
-    box.hidden = open.kind === null && !isOwn;
-    const inFront = actionsAt(state, things, facing()).names[0];
-    const from = JSON.stringify([open.kind, open.page, open.letters, open.index, open.first, open.kind === 'list' ? open.entries.map(({ text }) => text) : open.pages, high, boxWide, scale, open.kind ? beat % 2 : inFront, open.kind ? null : state.asked, state.lang]);
-    if (!box.hidden && (from !== boxDrawn || choicesOf !== open)) {
-      boxDrawn = from;
-      const s = createScreen(boxWide, high);
-      let rows = [];
-      if (open.kind === 'tell') paintTell(s, open.pages[open.page], open.letters, { isLast: open.page === open.pages.length - 1, beat });
-      else if (open.kind === 'list') rows = paintList(s, open);
-      else paintIdle(s, inFront ? `► ${nameOf(state, inFront)}` : '', state.asked ? `► ${askedFor()}` : '');
-      boxSurface.show(s, [0, 0, boxWide, high], pageColours);
-      boxSurface.place(0, 0, boxWide * scale, high * scale);
-      Object.assign(box.style, { width: `${boxWide * scale}px`, height: `${high * scale}px` });
-      layChoices(rows, high);
-    }
-    // Under him (over his shoes at most), or over his head when he stands where it would be; with a place of its own, a long list grows over the picture.
-    const isLow = feetAt - 6 > where.seen[1] - high - MARGIN;
-    const corner = isTouch && where.left < SIDE ? 48 : 0;
-    const top = isOwn ? where.boxTop + (TELL - high) * scale : where.top + corner * Number(isLow) + (isLow ? MARGIN : where.seen[1] - high - MARGIN) * scale;
-    Object.assign(box.style, { left: `${where.boxLeft}px`, top: `${Math.max(0, top)}px` });
-    boxHigh = high;
-  }
-
-  /** The real buttons of the box, over what is drawn: an entry each, or the one that goes on. */
+  /** The buttons of a list, over its rows. */
   let choicesOf = null;
-  function layChoices(rows, high) {
-    const { scale, boxWide } = where;
-    const put = (node, [x, y, w, h]) => Object.assign(node.style, { left: `${x * scale}px`, top: `${y * scale}px`, width: `${w * scale}px`, height: `${h * scale}px` });
+  function layChoices({ rows, less, more }) {
     if (choicesOf !== open) {
-      const hadKeys = choices.contains(document.activeElement) || over.contains(document.activeElement);
+      const hadKeys = choices.contains(document.activeElement) || buttons.contains(document.activeElement);
       choicesOf = open;
       choices.replaceChildren();
-      if (open.kind === 'tell') {
-        const node = make('button', { type: 'button', 'data-ui': 'box-next', text: say('next') });
-        node.addEventListener('mousedown', (event) => event.preventDefault());
-        node.addEventListener('click', pressA);
-        choices.append(node);
-      }
       if (open.kind === 'list') {
         const mine = open;
         choices.setAttribute('aria-label', open.title);
@@ -764,6 +661,11 @@ export async function mount({ root, link, page }) {
             select(i);
             draw();
           });
+          node.addEventListener('pointermove', ({ pointerType }) => {
+            if (pointerType === 'touch' || open !== mine || open.index === i) return;
+            open.index = i;
+            draw();
+          });
           node.addEventListener('click', () => open === mine && choose(i));
           choices.append(node);
         });
@@ -773,51 +675,309 @@ export async function mount({ root, link, page }) {
           node.addEventListener('click', () => open === mine && turnList(by));
           choices.append(node);
         }
+        // Whoever plays with Tab and Enter stays in what has opened.
+        if (hadKeys) choices.querySelector('button')?.focus({ preventScroll: true });
       }
-      // Whoever plays with Tab and Enter stays in what has opened.
-      if (hadKeys) choices.querySelector('button')?.focus({ preventScroll: true });
     }
-    if (open.kind === 'tell') put(choices.firstElementChild, [0, 0, boxWide, high]);
     if (open.kind !== 'list') return;
-    const seen = new Map(rows.map((row) => [row.index, row]));
+    const seen = new Map(rows.map(({ index, box }) => [index, box]));
     for (const node of choices.querySelectorAll('[data-index]')) {
-      const row = seen.get(Number(node.dataset.index));
-      node.classList.toggle('away', !row);
+      const box = seen.get(Number(node.dataset.index));
+      node.classList.toggle('away', !box);
       // The arrows at the right have their own place.
-      if (row) put(node, [4, row.y, boxWide - 28, row.high]);
+      if (box) put(node, [box[0], box[1], box[2] - (less || more ? 24 : 0), box[3]]);
       else node.removeAttribute('style');
     }
-    const end = endOf(open.rows, open.first, roomIn(open.high));
-    const arrows = { 'list-less': [open.first > 0, 0], 'list-more': [end < open.rows.length, high - 20] };
-    for (const [ui, [isThere, y]] of Object.entries(arrows)) {
+    for (const [ui, at] of [['list-less', less], ['list-more', more]]) {
       const node = choices.querySelector(`[data-ui="${ui}"]`);
-      node.hidden = !isThere;
-      put(node, [boxWide - 24, y, 24, 20]);
+      node.hidden = !at;
+      if (at) put(node, at);
     }
+  }
+
+  /** What there is within reach as buttons in the order of reading, for who has no pointer and sees no picture: each says what a press on it does. */
+  let reachOf = '';
+  function layReach() {
+    const entries = [];
+    const sorted = [...targets].sort((a, b) => Math.round((a.point[1] - b.point[1]) / 40) || a.point[0] - b.point[0]);
+    for (const target of sorted) {
+      const point = pointOn(ctx, target, heldBy(workingHand(state, mode, target)));
+      const what = doing(ctx, targets, workingHand(state, mode, targetAt(targets, point)), point);
+      const add = (sentence, text) => entries.push({ id: target.id, sentence, text });
+      if (what.kind === 'touch') for (const each of ['strokes', 'pokes', 'presses']) add(`Toma ${each} Gotchii.`, can(state, `Toma ${each} Gotchii.`)?.text ?? nameOf(state, 'Gotchii'));
+      else add(null, [nameHere(target), textOf(what)].filter(Boolean).join('. '));
+    }
+    for (const { sentence, text } of [...lineEntries(), ...placeEntries()]) entries.push({ id: null, sentence, text });
+    const key = JSON.stringify([entries, state.lang]);
+    if (key === reachOf) return;
+    reachOf = key;
+    const was = [...reach.children].indexOf(document.activeElement);
+    reach.setAttribute('aria-label', say('things'));
+    reach.replaceChildren(
+      ...entries.map(({ id, sentence, text }) => {
+        const node = make('button', { type: 'button', text: upper(text), ...(id ? { 'data-thing': id } : {}), ...(sentence ? { 'data-say': sentence } : {}) });
+        const target = () => targets.find((one) => one.id === id);
+        node.addEventListener('focus', () => {
+          if (id && target()) goTo(target());
+          draw();
+        });
+        node.addEventListener('click', () => {
+          if (open.kind === 'list') close();
+          if (id && target()) goTo(target());
+          if (sentence) ask(sentence, id ? does.side : undefined);
+          else {
+            pressHere();
+            lift();
+          }
+          draw();
+        });
+        return node;
+      }),
+    );
+    if (was >= 0) reach.children[Math.min(was, reach.childElementCount - 1)]?.focus({ preventScroll: true });
+  }
+  function nameHere(target) {
+    if (!target) return '';
+    return upper(target.thing && state.texts[target.thing] ? nameOf(state, target.thing) : say(`own.${target.id}`));
+  }
+  /** What a press does, in words. */
+  function textOf({ kind, sentence, thing }) {
+    if (kind === 'touch') return say('do.touch');
+    if (kind === 'story') return say('do.story');
+    if (kind === 'own') return say('do.own');
+    if (kind === 'put') return say('do.put', { thing: nameOf(state, thing) });
+    if (kind === 'rub') return `${can(state, sentence)?.text ?? ''}${can(state, sentence) ? '. ' : ''}${say('do.rub')}`;
+    return can(state, sentence)?.text ?? '';
+  }
+
+  // ─── What moves ───
+
+  /** Where each hand is now: { at, pose, tool, lift }, on its way to where it has to be. */
+  const hands = { left: null, right: null };
+  /** Where things are still on their way to: { thing: { from: [dx, dy], since } }. */
+  const moving = new Map();
+  let shaking = { left: 0, right: 0 };
+  let camera = [0, 0];
+  let drops = [];
+  let chewing = 0;
+  let cut = null;
+  function shake(hand) {
+    if (!page.fast) shaking[hand] = now() + SHAKE;
+  }
+  /** What is seen of a deed that takes its time by itself. */
+  function show(kind, hand, more = {}) {
+    if (!page.fast) gesture = { kind, side: hand, since: now(), lasts: LASTS[kind], by: [0, 0], isAuto: ['rub', 'stroke'].includes(kind), ...more };
+  }
+  const partOf = (one) => clamp((now() - one.since) / one.lasts, 0, 1);
+
+  /** Where a hand belongs now. */
+  function wanted(hand) {
+    const works = hand === side;
+    const deed = gesture && gesture.side === hand ? { kind: gesture.kind, by: gesture.by, part: Number.isFinite(gesture.lasts) ? partOf(gesture) : 0.5 } : null;
+    const busy = handFor(ctx, side, aim, does, null).at;
+    if (!isAiming && !deed) return restOf(ctx, hand);
+    if (mode === 'both' && !heldBy('left') && !heldBy('right')) {
+      const sign = hand === 'left' ? -1 : 1;
+      if (does.target?.thing === 'Gotchii') return handFor(ctx, hand, aim, does, deed ?? { kind: 'cup' });
+      return works ? handFor(ctx, hand, aim, does, deed) : handFor(ctx, hand, [aim[0] + sign * 48, aim[1] + 4], null, null);
+    }
+    if (!works && !deed) return restOf(ctx, hand, busy);
+    return handFor(ctx, hand, aim, does.side === hand ? does : { target: null }, deed);
+  }
+  let moved = 0;
+  function moveHands() {
+    const time = now();
+    const passed = Math.min(100, time - moved);
+    moved = time;
+    const [near, turn] = page.fast ? [1, 1] : [1 - Math.exp(-passed / 28), 1 - Math.exp(-passed / 45)];
+    let isMoving = false;
+    for (const hand of ['left', 'right']) {
+      const to = wanted(hand);
+      const pose = POSES[to.pose];
+      const was = hands[hand];
+      if (!was) {
+        hands[hand] = { at: to.at, pose, tool: to.tool, lift: 0 };
+        continue;
+      }
+      const ease = (from, end) => from.map((number, i) => (Math.abs(end[i] - number) < 0.4 ? end[i] : number + (end[i] - number) * near));
+      const at = ease(was.at, to.at);
+      const tool = to.tool && (was.tool ? ease(was.tool, to.tool) : to.tool);
+      const isFar = Math.hypot(at[0] - to.at[0], at[1] - to.at[1]) > 0.5;
+      if (isFar || was.to !== to.pose) isMoving = true;
+      const left = was.to === to.pose ? (was.left ?? 0) * (1 - turn) : 1;
+      hands[hand] = { at, tool, to: to.pose, left: left < 0.03 ? 0 : left, pose: left < 0.03 ? pose : mixPose(was.pose, pose, turn), lift: heldBy(hand) && !(does.target?.thing === 'Gotchii') ? 4 : isFar ? 3 : 0 };
+      if (left >= 0.03) isMoving = true;
+    }
+    const wantedCamera = cameraAt(layout, aim);
+    const isEased = !page.fast && used !== 'mouse';
+    camera = isEased ? camera.map((number, i) => (Math.abs(wantedCamera[i] - number) < 1 ? wantedCamera[i] : Math.round(number + (wantedCamera[i] - number) * Math.max(near * 0.5, 1 / Math.abs(wantedCamera[i] - number))))) : wantedCamera;
+    return isMoving || camera.some((number, i) => number !== wantedCamera[i]);
+  }
+
+  /** Drops that fall from the sponge, a note of suds. */
+  function dropsNow() {
+    if (gesture?.kind !== 'wring' && !(gesture?.kind === 'rub' && kindOf(heldBy(gesture.side) ?? '') === 'Sponge')) return [];
+    const tool = hands[gesture.side]?.tool;
+    if (!tool) return [];
+    const time = (now() - gesture.since) / 1000;
+    const isWring = gesture.kind === 'wring';
+    return Array.from({ length: isWring ? 6 : 3 }, (_, i) => {
+      const at = (time * (isWring ? 2.4 : 1.6) + i * 0.37) % 1;
+      return { kind: isWring || i % 2 ? 'drop' : 'bubble', x: tool[0] + 8 + ((i * 17) % 34), y: tool[1] + 26 + at * at * 22 };
+    });
+  }
+
+  // ─── What is drawn ───
+
+  let image = null;
+  let panelScreen = null;
+  let panelOf = '';
+  let panelAt = { rows: [], words: null };
+  let shownFacts = [];
+  let shownFace = null;
+  let last = null;
+
+  const textsNow = (action) => {
+    const [, , wide, high] = layout.buttons.action;
+    const isLong = wide >= 90 || high >= 40;
+    return { action: action ? (isLong ? action.text : action.short) : '', place: upper(nameOf(state, state.here).replace(/^(the|le|la|l’|l')\s*/i, '')), menu: say('menu'), views: say('views') };
+  };
+  function drawPanel(beat) {
+    const action = actionNow();
+    const target = isAiming ? does.target : null;
+    const texts = textsNow(action);
+    const told = open.kind === 'tell' ? { page: open.pages[open.page], letters: open.letters, isLast: !hasMore() } : null;
+    const idle = target ? { name: nameHere(target), does: textOf(does) } : null;
+    const shownList = open.kind === 'list' ? { list: open.list, first: open.first, index: open.index } : null;
+    const wordsLow = layout.panel.kind === 'side' && aim[1] - camera[1] < layout.window.height / 3 && isAiming;
+    const isSaid = open.kind === 'list' && layout.panel.kind === 'side' ? null : idle;
+    const key = JSON.stringify([layout, mode, texts, state.asked, told && [told, beat % 2], isSaid, shownList && [open.first, open.index, open.entries.length, open.title], wordsLow]);
+    nodes.next.hidden = open.kind !== 'tell';
+    if (key === panelOf && choicesOf === open) return;
+    panelOf = key;
+    panelScreen.clear(CLEAR);
+    panelAt = paintPanel(panelScreen, layout, { mode, texts, asks: Boolean(state.asked), isActing: Boolean(action), told, idle: isSaid, list: shownList, beat, wordsLow });
+    if (open.kind === 'tell' && panelAt.words) put(nodes.next, panelAt.words);
+    for (const [id, text] of Object.entries({ left: say('left'), right: say('right'), both: say('both'), hands: say(mode), action: action?.text ?? '', place: `${say('place')}. ${say('place.now', { place: nameOf(state, state.here) })}`, menu: say('menu'), next: say('next') })) {
+      if (nodes[id].textContent !== text) nodes[id].textContent = text;
+    }
+    for (const id of MODES) nodes[id].setAttribute('aria-pressed', String(mode === id));
+    nodes.place.toggleAttribute('data-asks', Boolean(state.asked));
+    layChoices(panelAt);
+  }
+
+  function draw() {
+    if (!layout) return false;
+    if (painted !== state.time.period) paint();
+    const time = now();
+    const beat = page.fast ? 0 : Math.floor(time / BEAT);
+    const isMoving = moveHands();
+    const order = [other(side), side];
+    const shift = (hand) => (shaking[hand] > time ? Math.sin(((shaking[hand] - time) / SHAKE) * Math.PI * 6) * 3 : 0);
+    const drawnHands = order.map((hand) => {
+      const { at, pose, tool, lift: up } = hands[hand];
+      const by = shift(hand);
+      return { side: hand, at: [Math.round(at[0] + by), Math.round(at[1])], pose, tool: tool && [Math.round(tool[0] + by), Math.round(tool[1])], lift: up, elbow: elbowOf(layout.scene, hand, at) };
+    });
+    const his = cornerOf(ctx, 'Gotchii') ?? [0, 0];
+    const busy = hands[side].at;
+    const far = [busy[0] - his[0] - 32, busy[1] - his[1] - 32];
+    const isNear = isAiming && Math.hypot(...far) < 130;
+    const isRub = gesture?.kind === 'rub';
+    const tool = isRub ? kindOf(heldBy(gesture.side) ?? '') : null;
+    const him = {
+      look: isNear ? [clamp(far[0] / 50, -1, 1), clamp(far[1] / 50, -1, 1)] : [0, 0],
+      squash: gesture?.kind === 'press' ? 1 : gesture?.kind === 'poke' ? Math.sin(partOf(gesture) * Math.PI) * 0.4 : 0,
+      chew: chewing > time,
+      isBlinking: !page.fast && time % 4300 < 130,
+      suds: tool === 'Sponge' && is(state, 'Sponge is Wet') ? 1 : 0,
+      side: isRub ? gesture.side : 'right',
+      less: isRub && gesture.isMine && canDo() ? { [tool === 'Brush' ? 'Tangle' : 'Dirt']: tool === 'Towel' ? 0 : meter.seconds * (steps[gesture.sentence] ?? 0.25) } : {},
+    };
+    const shifts = Object.fromEntries([...moving].map(([thing, { from, since }]) => (([part]) => [thing, from.map((number) => number * (1 - part))])([1 - (1 - clamp((time - since) / SLIDE, 0, 1)) ** 2])));
+    const { screen, light, facts, face } = scene.draw({ ctx, hands: drawnHands, does: isAiming && !gesture ? does : null, him, moved: shifts, drops: dropsNow(), beat, grid: hasGrid });
+    shownFacts = facts;
+    shownFace = face;
+    drawPanel(beat);
+    lay(screen, light);
+    return isMoving;
+  }
+  /** Numbers → colours, once for the whole page: the place in the colours of its light, the panel over it in its own. */
+  function lay(screen, light) {
+    const { width, height, window: seen } = layout;
+    const to = new Uint32Array(image.data.buffer);
+    let [day, dark] = colours;
+    let [from, lit, [cx, cy]] = [screen.data, light, camera];
+    if (cut) {
+      const part = clamp((now() - cut.since) / CUT.ms, 0, 2);
+      const share = Math.round((part < 1 ? part : 2 - part) * CUT.steps) / CUT.steps;
+      if (part < 1) [from, lit, [cx, cy]] = [cut.data, cut.light, cut.camera];
+      if (share > 0) [day, dark] = sets.map((set) => packed(set.map((hex) => mixed(hex, sets[1][12], share))));
+    }
+    const { width: across } = layout.scene;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const over = panelScreen.data[y * width + x];
+        if (over !== CLEAR) to[y * width + x] = pageColours[over];
+        else if (x < seen.width && y < seen.height) {
+          const at = (y + cy) * across + x + cx;
+          to[y * width + x] = (lit[at] ? day : dark)[from[at]];
+        }
+      }
+    }
+    last = { data: screen.data, light, camera: [...camera] };
+    context.putImageData(image, 0, 0);
+  }
+
+  function arrange() {
+    const { width, height } = main.getBoundingClientRect();
+    isTouch = page.touch;
+    const form = layout?.form;
+    const was = layout && [aim[0] / layout.scene.width, aim[1] / layout.scene.height];
+    layout = layoutOf({ width: Math.max(1, width), height: Math.max(1, height), isTouch });
+    if (form !== layout.form || canvas.width !== layout.width || canvas.height !== layout.height) {
+      [canvas.width, canvas.height] = [layout.width, layout.height];
+      image = context.createImageData(layout.width, layout.height);
+      panelScreen = createScreen(layout.width, layout.height);
+      [hands.left, hands.right, cut] = [null, null, null];
+    }
+    Object.assign(canvas.style, { left: `${layout.left}px`, top: `${layout.top}px`, width: `${layout.width * layout.scale}px`, height: `${layout.height * layout.scale}px` });
+    look();
+    aimAt(was ? [was[0] * layout.scene.width, was[1] * layout.scene.height] : [layout.scene.width * 0.7, layout.scene.height * 0.8]);
+    camera = cameraAt(layout, aim);
+    layButtons();
+  }
+  function refresh() {
+    panelOf = '';
+    choicesOf = null;
+    measure();
+    draw();
   }
 
   /** One frame: what moves goes on; nothing is drawn while nothing changes. */
   let frame = 0;
-  let last = '';
+  let soFar = '';
+  let wasMoving = false;
   function run() {
     frame = requestAnimationFrame(run);
     const time = now();
-    if (toma.from && time - toma.since >= STEP) {
-      land();
-      goOn();
-    } else if (!toma.from) goOn();
-    if (stops && !toma.from && time - stops.since >= STOP) stop();
-    if (hop && time - hop.since >= HOP) hop = null;
-    if (move && time - move.since >= DEED) move = null;
+    if (gesture?.isMine) rub();
+    else if (gesture && partOf(gesture) >= 1) gesture = null;
+    if (gesture?.isAuto && !gesture.isMine) gesture.by = [Math.sin((time - gesture.since) / 110) * 7, Math.sin((time - gesture.since) / 220) * 5];
+    for (const [thing, { since }] of moving) if (time - since >= SLIDE) moving.delete(thing);
+    if (cut && time - cut.since >= CUT.ms * 2) cut = null;
     if (isTyping()) open.letters = Math.min(open.length, Math.floor(((time - open.since) / Math.max(1, open.lasts)) * open.length) + 1);
-    const so = [Boolean(toma.from) && Math.floor((time - toma.since) / 26), move && Math.floor((time - move.since) / 33), Math.floor(time / BEAT), time % 4300 < 130, open.letters, toma.tile, toma.way].join();
-    if (!blend() && so === last && !hop) return;
-    last = so;
-    draw();
+    const isBusy = wasMoving || gesture || moving.size || cut || Math.max(shaking.left, shaking.right) > time || chewing > time;
+    const so = [isBusy && Math.floor(time / 30), Math.floor(time / BEAT), time % 4300 < 130, open.letters, open.page, aim, mode].join();
+    if (!blend() && so === soFar) return;
+    soFar = so;
+    wasMoving = draw();
   }
 
   // ─── What comes from the game ───
 
+  /** What the last such turn changed of him, for what the rubbing takes in advance. */
+  const steps = {};
   function noteTurn(turn) {
     const texts = lines(turn, page);
     if (!texts.length) return;
@@ -827,8 +987,6 @@ export async function mount({ root, link, page }) {
   /** The places whose description he was given already, since this view is here: coming back, he is only told that he goes. */
   const known = new Set();
   const isGoing = ({ action }) => /^Going To The /.test(action ?? '');
-  /** Whether a turn is no more than going somewhere. */
-  const isOnlyGoing = (turn) => turn.ok && isGoing(turn) && turn.telling.every(({ kind }) => kind === 'told' || kind === 'place');
   /** What is told of a turn, each with the voice that says it. */
   function chunksOf(turn) {
     if (!turn.ok) return lines(turn, page).map((text) => ({ text, voice: 'no' }));
@@ -845,39 +1003,41 @@ export async function mount({ root, link, page }) {
     const told = [...placeLines(state), ...storyLines(state)];
     log.replaceChildren(make('div', {}, told.map((text) => make('p', { text }))));
     status.draw(state);
-    order = [state.hands.right, state.hands.left].filter(Boolean);
-    move = null;
     known.clear();
     known.add(state.here);
     const asks = state.asked ? lines({ ok: true, telling: [{ kind: 'asked', name: state.asked, text: nameOf(state, state.asked) }], state }, page) : [];
     // Of the place only what it is: the rest is in the picture.
-    tell([{ text: placeLines(state)[0], voice: 'told' }, ...storyLines(state).map((text) => ({ text, voice: 'told' })), hint(), ...asks.map((text) => ({ text, voice: 'asks' }))], { asks: asks.length > 0 });
+    tell([{ text: placeLines(state)[0], voice: 'told' }, ...storyLines(state).map((text) => ({ text, voice: 'told' })), ...hint(), ...asks.map((text) => ({ text, voice: 'asks' }))], { asks: asks.length > 0 });
   }
-  function standAt(place) {
-    if (!STANDS[place]) return;
-    toma.from = null;
-    path = [];
-    arrive = null;
-    stops = null;
-    tried = null;
-    [toma.tile, toma.way] = [[...STANDS[place].first], STANDS[place].way];
-  }
+
+  const holds = (one) => ['left', 'right'].map((hand) => one.hands[hand]);
   function onTurn(turn) {
-    const before = state;
+    const [before, wereSpots, wereAt] = [state, ctx.spots, (thing) => cornerOf(ctx, thing)];
+    const toolWas = (thing) => ['left', 'right'].map((hand) => (before.hands[hand] === thing ? hands[hand]?.tool : null)).find(Boolean);
+    const from = Object.fromEntries([...Object.keys(wereSpots).map((thing) => [thing, wereAt(thing)]), ...holds(before).filter(Boolean).map((thing) => [thing, toolWas(thing)])]);
     state = turn.state;
     const isMine = turn.by === ME;
-    const wereThings = things;
-    things = lying(state);
-    const holds = [state.hands.right, state.hands.left].filter(Boolean);
-    order = [...order.filter((thing) => holds.includes(thing)), ...holds.filter((thing) => !order.includes(thing))];
-    overDrawn = '';
+    if (turn.ok && turn.kind === 'control' && ['reset', 'back', 'open'].includes(turn.sentence) && (turn.sentence === 'reset' || state.turn === 0)) record.clear();
+    // What a hand has taken has no place of its own any more, in no form.
+    for (const thing of holds(state)) if (thing && !holds(before).includes(thing)) record.take(state, thing);
+    if (putting && isMine) {
+      if (turn.ok && holds(before).includes(putting.thing) && !holds(state).includes(putting.thing)) record.put(state, layout.form, putting.thing, putting.spot);
+      putting = null;
+    }
+    if (!is(state, 'Sponge is Wet') || turn.action === 'Soaking') isWrung = false;
+    if (before.here !== state.here && !page.fast && last) cut = { since: now(), data: Uint8Array.from(last.data), light: last.light, camera: last.camera };
+    look();
     if (turn.sentence === 'pulse') {
+      aimAt(aim, on);
       status.draw(state);
       return draw();
     }
+    // Under the hand, once the thing is gone, is the place where it lay.
+    if (!down && on && !targets.some(({ id }) => id === on)) on = null;
+    aimAt(aim, on);
     if (turn.ok && turn.kind === 'control') {
       if (['open', 'close', 'reset', 'back', 'lang'].includes(turn.sentence)) {
-        if (turn.sentence !== 'lang') standAt(state.here);
+        if (turn.sentence !== 'lang') [gesture, putting] = [null, null];
         begin();
         return draw();
       }
@@ -888,64 +1048,65 @@ export async function mount({ root, link, page }) {
     if (!turn.ok && !isMine) return draw();
     if (open.kind === 'list') close();
     const sounded = turn.telling.some(({ kind }) => kind === 'resolved') ? sounds.resolved : turn.telling.some(({ kind }) => kind === 'beat') ? sounds.beat : null;
-    if (!turn.ok) sounds.refuse();
-    else if (sounded) sounded();
-    else if (turn.action) sounds.deed(turn.action);
-    if (turn.ok) act(turn, before, wereThings, isMine);
-    tell(chunksOf(turn), { isLight: isOnlyGoing(turn), asks: turn.telling.some(({ kind }) => kind === 'asked') });
-    if (!isWalking()) stepAside();
+    if (!turn.ok) {
+      sounds.refuse();
+      shake(turn.hand ?? side);
+    } else {
+      if (sounded) sounded();
+      else if (turn.action) sounds.deed(turn.action);
+      picture(turn, before, from, isMine);
+    }
+    tell(chunksOf(turn), { asks: turn.telling.some(({ kind }) => kind === 'asked') });
     return draw();
   }
-  /** What is seen of a deed: its movement, and, when it was asked for elsewhere, Toma on his way to where it is done. */
-  function act(turn, before, wereThings, isMine) {
-    const how = moveOf(turn.action);
-    const [, object, , second] = /^Toma \w+(?: at)? ([^.]+?)(?: (in|on) ([^.]+))?\.$/.exec(turn.sentence) ?? [];
-    const tool = how === 'take' || how === 'put' || how === 'dip' ? object : turn.hand && how !== 'click' ? before.hands[turn.hand] : null;
-    const thing = how === 'dip' ? second : object;
-    if (before.here !== state.here && !(standsAt(toma.tile) === state.here)) {
-      const way = page.fast ? null : pathTo(toma.tile, (tile) => sameTile(tile, STANDS[state.here]?.first ?? tile), taken());
-      if (way) walk({ path: way, way: STANDS[state.here].way }, null);
-      else standAt(state.here);
-    } else if (!isMine && !isWalking()) {
-      const target = [...things, ...wereThings].find((one) => one.thing === thing);
-      const way = target && wayTo(target.tiles, target.place);
-      if (way) walk(way, null);
+  /** What is seen of a deed: things on their way, the hand at work, also when it was asked for elsewhere. */
+  function picture(turn, before, from, isMine) {
+    for (const what of ['Dirt', 'Tangle']) {
+      const by = (value(before, 'Gotchii', what) ?? 0) - (value(state, 'Gotchii', what) ?? 0);
+      if (by > 0 && turn.kind === 'do') steps[turn.sentence] = by;
     }
-    if (page.fast || !how) return;
-    // What was taken is not there any more, and is seen leaving from where it was.
-    if (how === 'take' && !things.some((one) => one.thing === thing)) {
-      const was = wereThings.find((one) => one.thing === thing);
-      if (was) move = { how, tool, thing, since: now(), was };
-      return;
+    if (page.fast) return;
+    if (before.here === state.here) {
+      for (const hand of ['left', 'right']) {
+        const thing = state.hands[hand];
+        // It goes up into the hand from where it lay.
+        if (thing && !holds(before).includes(thing) && from[thing] && hands[hand]) hands[hand].tool = from[thing];
+      }
+      for (const thing of holds(before)) {
+        if (!thing || holds(state).includes(thing) || !ctx.spots[thing]) continue;
+        const to = cornerOf(ctx, thing);
+        const start = from[thing] ?? [to[0], layout.scene.height];
+        moving.set(thing, { from: [start[0] - to[0], start[1] - to[1]], since: now() });
+      }
     }
-    move = { how, tool, thing, since: now() };
+    const kind = MOVES[turn.action];
+    if (!kind) return;
+    if (kind === 'feed') chewing = now() + 1300;
+    if (gesture?.isMine) return;
+    if (gesture?.kind === 'press' && isMine) return;
+    if (!isMine) {
+      // Somebody else had it done: the hand goes there.
+      const thing = kind === 'dip' ? (turn.action === 'Soaking' ? 'Basin' : 'Bowl') : 'Gotchii';
+      const target = targets.find((one) => one.thing === thing);
+      if (target) {
+        const hand = turn.hand ?? ['right', 'left'].find((one) => TOOLS[kindOf(state.hands[one] ?? '')]);
+        isAiming = true;
+        aimAt(pointOn(ctx, target, Boolean(hand)), target.id);
+      }
+    }
+    show(kind, turn.hand ?? side);
   }
 
   // ─── To the page, and away again ───
 
-  // The last event of a tap: a list that opens under the finger must not be pressed by it.
-  viewBox.addEventListener('click', (event) => {
-    if (event.target.closest('button')) return;
-    onTap(event);
-    draw();
-  });
-  // Which first pointer it is changes what is on the page: buttons for a finger.
   const onPointer = () => {
     if (page.touch === isTouch) return;
     arrange();
     refresh();
   };
-  // After a press the keys are his again, not the button's of the page menu.
-  let isPressed = false;
-  const onDown = () => (isPressed = true);
+  const onAnyDown = () => (isPressed = true);
   const onTab = ({ code }) => code === 'Tab' && (isPressed = false);
   views.addEventListener('toggle', () => isPressed && setTimeout(() => views.contains(document.activeElement) && document.activeElement.blur()), true);
-  function refresh() {
-    [overDrawn, stripDrawn, boxDrawn] = ['', '', ''];
-    choicesOf = null;
-    measure();
-    draw();
-  }
   function name() {
     log.setAttribute('aria-label', say('log'));
     main.setAttribute('aria-label', say('title'));
@@ -955,12 +1116,19 @@ export async function mount({ root, link, page }) {
     refresh();
   });
 
+  paint();
   arrange();
   name();
   begin();
   draw();
   observer.observe(main);
-  const listens = [['keydown', onKey], ['keyup', onKeyUp], ['blur', onBlur], ['pointerdown', onDown, true], ['keydown', onTab, true], ['pointerup', onPointer]];
+  for (const [type, fn] of [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onBlur], ['click', onClick]]) field.addEventListener(type, fn);
+  // The right button goes on to the next hand.
+  field.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    if (event.pointerType !== 'touch') nextHand();
+  });
+  const listens = [['keydown', onKey], ['keyup', onKeyUp], ['blur', onBlur], ['pointerdown', onAnyDown, true], ['keydown', onTab, true], ['pointerup', onPointer]];
   for (const [type, fn, capture = false] of listens) addEventListener(type, fn, capture);
   const offs = [
     link.on(onTurn),
@@ -978,121 +1146,171 @@ export async function mount({ root, link, page }) {
 
   // ─── For the checks: what makes this view say a sentence ───
 
-  /** Where the first px of the view's area is for something in the room, seen from a tile. */
-  function pointOf([x, y], tile) {
-    const [left, top] = cameraAt({ x: tile[0] * TILE + 8, y: tile[1] * TILE + TILE }, where.seen);
-    const [wide, high] = where.seen;
-    const isSeen = x - left >= 3 && x - left < wide - 3 && y - top >= 3 && y - top < high - 3;
-    return isSeen ? [where.left + (x - left + 0.5) * where.scale, where.top + (y - top + 0.5) * where.scale] : null;
-  }
   function plan(asked) {
     const line = state.lines.find(({ name: each }) => plain(`Toma says ${each}.`) === plain(asked));
-    const wanted = line ? `Toma says ${line.name}.` : (can(state, asked)?.sentence ?? plain(asked));
-    const isFinger = page.touch;
-    const steps = [];
-    const add = (...more) => more.forEach((one) => steps.push(one, ...(page.fast ? [] : [{ wait: 'settled' }])));
-    if (open.kind === 'tell') for (let i = open.page; i < open.pages.length; i++) add(isFinger ? { click: '[data-ui="box-next"]' } : { press: 'KeyZ' });
-    if (open.kind === 'list' || (open.kind === 'tell' && open.asks && answers().length)) add(isFinger ? { click: '[data-pad="b"]' } : { press: 'KeyX' });
+    const goal = line ? `Toma says ${line.name}.` : (can(state, asked)?.sentence ?? plain(asked));
+    const by = page.touch ? 'finger' : used;
+    const all = [];
+    const add = (...more) => more.forEach((one) => all.push(one));
+    const done = () => [...all, { wait: 'settled' }];
+    if (open.kind === 'list') add(by === 'keys' ? { press: 'Escape' } : { click: `[data-ui="${open.of === 'place' ? 'place' : 'menu'}"]` });
+    if (open.kind === 'list' && by !== 'keys' && open.of !== 'place' && open.of !== 'menu') add({ click: '[data-ui="menu"]' });
+    // By keys what is told is read to its end first.
+    if (by === 'keys' && open.kind === 'tell') for (let i = open.page; i < open.pages.length - 1; i++) add(...(page.fast ? [] : [{ wait: 'settled' }]), { press: 'Enter' });
+    const asks = open.kind === 'tell' && open.asks && answers().length;
+    if (by === 'keys' && asks) add({ press: 'Enter' }, { press: 'Escape' });
 
-    /** Chooses one of these entries, the list open. */
+    /** Chooses one of these entries, their list open. */
     const pick = (entries) => {
-      const index = entries.findIndex(({ sentence }) => sentence === wanted);
-      if (!isFinger) {
+      const index = entries.findIndex(({ sentence }) => sentence === goal);
+      if (by === 'keys') {
         for (let i = 0; i < index; i++) add({ press: 'ArrowDown' });
-        return add({ press: 'KeyZ' });
+        add({ press: 'Enter' });
+        return;
       }
-      const rows = rowsOf(entries, where.boxWide, where.isLarge);
-      const room = roomIn(listHigh(rows, where.most));
-      for (let first = 0; endOf(rows, first, room) <= index; first = endOf(rows, first, room)) add({ click: '[data-ui="list-more"]' });
-      return add({ click: `[data-do="${wanted}"]` });
+      const rows = listOf(entries, layout, isTouch);
+      for (let first = 0; endOf(rows, first) <= index; first = endOf(rows, first)) add({ click: '[data-ui="list-more"]' });
+      add({ click: `[data-do="${goal}"]` });
     };
-
-    if (order.length && wanted === `Toma puts ${order.at(-1)} on ${state.here}.`) {
-      add(isFinger ? { click: '[data-pad="b"]' } : { press: 'KeyX' });
-      return [...steps, { wait: 'settled' }];
+    if (/^Toma (goes to|stays)/.test(goal)) {
+      const entries = placeEntries();
+      if (!entries.some(({ sentence }) => sentence === goal)) return null;
+      add(by === 'keys' ? { press: 'KeyB' } : { click: '[data-ui="place"]' });
+      pick(entries);
+      return done();
     }
-    /** The point of a tile that is tapped, and whether a thing would take the tap when he stands on a tile. */
-    const middle = ([x, y]) => [x * TILE + 8, y * TILE + 12];
-    const isOver = (point, tile) => things.some(({ thing }) => isIn(spotFrom(thing, tile), point));
-    /** Walks by taps, along the floor, until a point of the room is seen, and taps it; spot(tile): the point, when he stands there. → whether there is a way */
-    const tapOn = (spot, end, own, shut) => {
-      let from = toma.tile;
-      for (let i = 0; i < 6 && !pointOf(spot(from), from); i++) {
-        const path_ = pathTo(from, (one) => sameTile(one, end), shut) ?? pathTo(from, (one) => sameTile(one, end), taken());
-        const on = path_?.map(((at) => (each) => (at = next(at, each)))(from)).findLast((one) => pointOf(middle(one), from) && [null, own, state.here].includes(standsAt(one)) && !isOver(middle(one), from));
-        if (!on || sameTile(on, from)) return false;
-        add({ tap: pointOf(middle(on), from) });
-        from = on;
+    if (!line) {
+      const how = planHand(goal, by);
+      if (how) {
+        add(...how);
+        return done();
       }
-      const point = pointOf(spot(from), from);
-      if (point) add({ tap: point });
-      return Boolean(point);
-    };
-    /** Round the tiles of the other places: one press after the other he stops at every tile, and to stop before a place is to go there. */
-    const around = (own) => new Set([...taken(), ...Object.keys(STANDS).filter((one) => one !== own && one !== state.here).flatMap((one) => STANDS[one].tiles).map((one) => keyOf(...one))]);
-
-    const goal = Object.keys(STANDS).find((place) => wanted === `Toma goes to ${place}.`);
-    if (goal && standsAt(toma.tile) !== goal) {
-      const shut = around(goal);
-      const isThere = (one) => standsAt(one) === goal && !sameTile(one, MARKS['Floor Middle'].tile) && !(isFinger && isOver(middle(one), toma.tile));
-      const path_ = pathTo(toma.tile, isThere, shut) ?? pathTo(toma.tile, isThere, taken());
-      if (!path_) return null;
-      const end = path_.reduce(next, toma.tile);
-      if (!isFinger) path_.forEach((each) => add({ press: ARROWS[each] }));
-      else if (!tapOn(() => middle(end), end, goal, shut)) return null;
-      return [...steps, { wait: 'settled' }];
-    }
-    // Walking up to a bed is going there, not looking at it: of the other places, what the menu has.
-    for (const { thing, tiles, place } of line ? [] : targets().filter((one) => one.place === state.here)) {
-      const shut = around(place);
-      const way = wayTo(tiles, place, toma.tile, shut) ?? wayTo(tiles, place);
-      if (!way) continue;
-      const tile = tiles.find((one) => sameTile(one, next(way.tile, way.way)));
-      const { entries } = entriesAt(tile);
-      if (!entries.some(({ sentence }) => sentence === wanted)) continue;
-      if (isFinger) {
-        const middleOf = ([left, top, wide, high]) => [Math.round(left + wide / 2), Math.round(top + high / 2)];
-        if (!tapOn((from) => (thing ? middleOf(spotFrom(thing, from)) : [tile[0] * TILE + 8, tile[1] * TILE + 8]), way.tile, place, shut)) return null;
-      } else {
-        for (const each of way.path) add({ press: ARROWS[each] });
-        const facesIt = way.path.length ? way.path.at(-1) === way.way : toma.way === way.way;
-        if (!facesIt) add({ press: ARROWS[way.way] });
-        add({ press: 'KeyZ' });
-      }
-      if (entries.length > 1) pick(entries);
-      return [...steps, { wait: 'settled' }];
     }
     const entries = menuEntries();
-    if (!entries.some(({ sentence }) => sentence === wanted)) return null;
-    add(isFinger ? { click: '[data-pad="menu"]' } : { press: 'Enter' });
-    pick(entries);
-    return [...steps, { wait: 'settled' }];
+    const isIn = entries.some(({ sentence }) => sentence === goal);
+    const looks = isIn ? null : actionsLike(/^Toma looks at /).map(entryOf);
+    if (!isIn && !looks.some(({ sentence }) => sentence === goal)) return null;
+    add(by === 'keys' ? { press: 'KeyM' } : { click: '[data-ui="menu"]' });
+    if (isIn) pick(entries);
+    else {
+      const index = entries.findIndex(({ id }) => id === 'looks');
+      if (by === 'keys') {
+        for (let i = 0; i < index; i++) add({ press: 'ArrowDown' });
+        add({ press: 'Enter' });
+      } else {
+        const rows = listOf(entries, layout, isTouch);
+        for (let first = 0; endOf(rows, first) <= index; first = endOf(rows, first)) add({ click: '[data-ui="list-more"]' });
+        add({ click: '[data-entry="looks"]' });
+      }
+      pick(looks);
+    }
+    return done();
   }
-  /** Where a thing is in the picture when Toma stands on a tile: Gotchii is on his head, or on his mark. */
-  function spotFrom(thing, tile) {
-    const spot = shownSpots[thing] ?? [0, 0, 0, 0];
-    if (thing !== 'Gotchii') return spot;
-    const [x, y] = isAway(tile) ? [tile[0] * TILE + 8, tile[1] * TILE + TILE + RIDES] : things.find((one) => one.thing === thing).at;
-    return [x - spot[2] / 2, y - spot[3], spot[2], spot[3]];
+
+  /** With the hand on the picture: which hand, where, and how it moves there. */
+  function planHand(goal, by) {
+    const isPut = /^Toma puts (.+) on /.exec(goal);
+    // What takes goes to the right hand, or to the left one when that is full; what is done with a thing, to the hand that has it.
+    const free = ['right', 'left'].find((hand) => !heldBy(hand));
+    const hand = isPut ? ['right', 'left'].find((one) => heldBy(one) === isPut[1]) : /^Toma (takes|pokes|strokes|presses|looks)/.test(goal) ? free : ['right', 'left'].find((one) => does_(goal, one));
+    if (!hand) return null;
+    const steps_ = [];
+    if (mode !== hand) steps_.push(by === 'keys' ? { press: hand === 'left' ? 'Digit1' : 'Digit2' } : layout.buttons[hand] ? { click: `[data-ui="hand-${hand}"]` } : null);
+    if (steps_[0] === null) steps_.splice(0, 1, ...Array.from({ length: (MODES.indexOf(hand) - MODES.indexOf(mode) + 3) % 3 }, () => ({ click: '[data-ui="hands"]' })));
+    const kinds = { 'Toma strokes Gotchii.': 'stroke', 'Toma presses Gotchii.': 'press', 'Toma pokes Gotchii.': 'poke' };
+    const wants = (what) => (kinds[goal] ? what.kind === 'touch' : what.sentence === goal && what.side === hand);
+    if (isPut) {
+      if (by === 'keys') return [...steps_, { press: 'KeyQ' }];
+      const [w, h] = squaresOf(heldBy(hand));
+      const home = aimOf(state, layout.form, heldBy(hand));
+      const points = [[home[0] + layout.scene.x, home[1] + layout.scene.y]];
+      for (let r = 0; r < layout.scene.rows; r++) for (let c = 0; c < layout.scene.columns; c++) points.push([layout.scene.x + (c + w / 2) * SQUARE, layout.scene.y + (r + h / 2) * SQUARE]);
+      const at = points.find((point) => wants(doing(ctx, targets, hand, point)) && targetAt(targets, point)?.thing !== 'Gotchii');
+      if (!at) return null;
+      return [...steps_, ...pointTo(at, by), ...pressAt(at, 'put')];
+    }
+    const target = targets.find((one) => wants(doing(ctx, targets, hand, pointOn(ctx, one, heldBy(hand)))));
+    if (!target) return null;
+    const at = pointOn(ctx, target, heldBy(hand));
+    const kind = kinds[goal] ?? doing(ctx, targets, hand, at).kind;
+    if (by === 'keys') {
+      const way = wayTo(target.id);
+      if (!way || kind === 'press') return null;
+      steps_.push(...way.map((each) => ({ press: `Arrow${upper(each)}` })));
+      return [...steps_, ...(kind === 'stroke' ? [{ down: 'Enter' }, { wait: 'settled' }, { up: 'Enter' }] : [{ press: 'Enter' }])];
+    }
+    return [...steps_, ...pointTo(at, by), ...pressAt(at, kind)];
   }
-  const isIn = ([left, top, wide, high] = [0, 0, 0, 0], [x, y]) => x >= left - 3 && x < left + wide + 3 && y >= top - 3 && y < top + high + 3;
+  const does_ = (goal, hand) => heldBy(hand) && targets.some((one) => doing(ctx, targets, hand, pointOn(ctx, one, heldBy(hand))).sentence === goal);
+  /** The arrows from what the hand is on to a thing: the shortest way, as onArrow goes. */
+  function wayTo(id) {
+    const from = targets.find((one) => one.id === on)?.point ?? aim;
+    const seen = new Set([on]);
+    let front = [{ from, id: on, way: [] }];
+    if (on === id) return [];
+    while (front.length) {
+      const nextFront = [];
+      for (const one of front) {
+        for (const way of Object.keys(WAYS)) {
+          const target = nextTarget(targets, one.from, way, one.id);
+          if (!target || seen.has(target.id)) continue;
+          if (target.id === id) return [...one.way, way];
+          seen.add(target.id);
+          nextFront.push({ from: target.point, id: target.id, way: [...one.way, way] });
+        }
+      }
+      front = nextFront;
+    }
+    return null;
+  }
+  /** Where on the page a point of the scene is, px, the picture being at cam. */
+  const onPage = ([x, y], cam) => [layout.left + (x - cam[0] + 0.0) * layout.scale, layout.top + (y - cam[1]) * layout.scale];
+  let cameraThen = [0, 0];
+  /** Brings the hand to a point, and with it the part of the picture that has it. */
+  function pointTo(point, by) {
+    cameraThen = cameraAt(layout, by === 'mouse' ? point : aim);
+    const [x, y] = [point[0] - cameraThen[0], point[1] - cameraThen[1]];
+    if (by === 'mouse') return (([px, py]) => [{ pointer: 'move', x: px, y: py }])(onPage(point, cameraThen));
+    const isSeen = x > 3 && y > 3 && x < layout.window.width - 3 && y < layout.window.height - 3 && !(open.kind === 'tell' && panelAt.words && layout.panel.kind === 'side' && isInBox(panelAt.words, [x, y]));
+    if (isSeen) return [];
+    // A drag beside him carries the picture along; it ends where the point can be seen.
+    const share = [point[0] / layout.scene.width, point[1] / layout.scene.height];
+    const end = [clamp(share[0] * layout.window.width, 6, layout.window.width - 6), clamp(share[1] * layout.window.height + ABOVE, 6, layout.window.height - 4)];
+    const start = [[8, layout.window.height - 8], [layout.window.width - 8, layout.window.height - 8], [8, layout.window.height / 2]].find((p) => targetAt(targets, [p[0] + camera[0], p[1] + camera[1]])?.thing !== 'Gotchii');
+    const aimThen = sceneAt(layout, [end[0], end[1] - ABOVE]);
+    cameraThen = cameraAt(layout, aimThen);
+    return [{ drag: [start, end].map(([a, b]) => [layout.left + a * layout.scale, layout.top + b * layout.scale]) }, { wait: 'settled' }];
+  }
+  const isInBox = ([x, y, w, h], [px, py]) => px >= x - 2 && px < x + w + 2 && py >= y - 2 && py < y + h + 2;
+  function pressAt(point, kind) {
+    const [x, y] = onPage(point, cameraThen);
+    const step = 26 * layout.scale;
+    if (kind === 'rub') return [{ drag: [[x, y], [x + step, y], [x - step * 0.6, y], [x + step * 0.6, y]] }];
+    if (kind === 'stroke') return [{ drag: [[x, y], [x + step * 0.5, y], [x - step * 0.3, y]] }];
+    return kind === 'press' ? [{ pointer: 'down', x, y }, { wait: 'settled' }, { pointer: 'up' }] : [{ tap: [x, y] }];
+  }
 
   return {
     unmount() {
       cancelAnimationFrame(frame);
+      clearTimeout(holding);
       observer.disconnect();
       for (const [type, fn, capture = false] of listens) removeEventListener(type, fn, capture);
       offs.forEach((off) => off());
       sounds.end();
-      views.remove();
       root.replaceChildren();
     },
     plan,
     async settled() {
-      while (sent.size || waiting || (!page.fast && (isWalking() || arrive || stops || move || hop || fade || isTyping()))) await (sent.size ? Promise.all(sent) : new Promise((done) => setTimeout(done, 16)));
+      const isBusy = () => holding || (!page.fast && ((gesture && !(down && gesture.isMine) && !(down && gesture.kind === 'press')) || moving.size || cut || fade || isTyping() || wasMoving));
+      while (sent.size || isBusy()) await (sent.size ? Promise.all(sent) : new Promise((done) => setTimeout(done, 16)));
     },
-    shown: () => [...new Set([...shownFacts, ...shownStrip])].sort(),
-    /** For the checks: where he is, who is on his head, what is open. */
-    now: () => ({ tile: [...toma.tile], way: toma.way, rides: rides(), isBetween: Boolean(toma.from), feet: [feet().x, feet().y], gotchii: shownSpots.Gotchii, open: open.kind, page: open.page, pages: open.pages?.length, entries: open.entries?.map(({ text, sentence }) => sentence ?? text), index: open.index, scale: where.scale, seen: where.seen, boxHigh, box: open.kind === 'tell' ? open.pages[open.page].map(({ text }) => text) : null }),
+    shown: () => [...new Set(shownFacts)].sort(),
+    /** For the checks: what is open, where the hands are and what they would do, where everything lies. */
+    now: () => ({
+      mode, side, aim: [...aim], on, does: { ...does, target: does.target?.id ?? null }, action: actionNow()?.id ?? null, meter: meter.seconds, gesture: gesture?.kind ?? null, camera: [...camera], used,
+      open: open.kind, page: open.page, pages: open.pages?.length, entries: open.entries?.map(({ text, sentence }) => sentence ?? text), index: open.index, told: open.kind === 'tell' ? open.pages[open.page].map(({ text }) => text) : null,
+      spots: ctx.spots, layout, targets: targets.map(({ id, thing, boxes, point }) => ({ id, thing, boxes, point })), hands: Object.fromEntries(Object.entries(hands).map(([hand, each]) => [hand, { at: each.at, tool: each.tool }])), face: shownFace,
+    }),
   };
 }

@@ -2,10 +2,11 @@
  * What lies about and what a hand takes, from close by. Each is drawn into its squares, [x, y] their top left, 16 px a square: { squares: [across, down],
  * draw(screen, x, y, how) }. Nothing here knows of the game: `how` says what is so (wet, full, lit).
  */
-import { dithers, parseRows } from './screen.js';
+import { kindOf, SQUARE, squaresOf } from './grid.js';
+import { CLEAR } from './palette.js';
+import { createScreen, dithers } from './screen.js';
 import { shadow, solid } from './solid.js';
 
-const SQUARE = 16;
 /** The height of a slab with round corners and a soft edge, for solid(). */
 const slab = (x, y, wide, high, { corner = 5, edge = 4, thick = 5 } = {}) => (px, py) => {
   const [dx, dy] = [Math.max(x + corner - px, px - (x + wide - corner), 0), Math.max(y + corner - py, py - (y + high - corner), 0)];
@@ -286,11 +287,126 @@ export const THINGS = {
   },
 };
 
-export const PLANT = {
-  /** Small things along the walls, as rows of characters. */
-  cactus: parseRows([
-    '......0000......', '.....0eeee0.....', '....0efeeed0....', '....0eeefed0....', '.00.0efeeed0....', '0ee00eeeefd0.00.', '0efe0efeeed00ee0', '0eee0eeefed0efd0', '.0eeeefeeeeeeed0', '..000eeeefed000.', '....0efeeed0....', '....0eeefed0....',
-    '..000000000000..', '.066666666665 0.'.replace(' ', ''), '.05555555555540.'.slice(0, 16), '..055555555540..', '..055555555540..', '...0555555540...', '...0555555540...', '....00000000....',
-  ]),
+/** What has no picture of its own: a parcel in brown paper. */
+const PARCEL = {
+  draw(s, x, y) {
+    solid(s, [x + 2, y + 5, x + 30, y + 30], slab(x + 2, y + 5, 28, 24, { corner: 3, edge: 4, thick: 4 }), { ramp: [0, 1, 2, 3], steps: [0.2, 0.55, 0.96] });
+    s.rect(x + 15, y + 5, 2, 24, 7);
+    s.rect(x + 2, y + 15, 28, 2, 7);
+    s.disc(x + 13, y + 14, 3, 2.2, 7);
+    s.disc(x + 19, y + 14, 3, 2.2, 7);
+    s.rect(x + 15, y + 15, 2, 2, 5);
+  },
 };
-export const SIZE = (thing) => THINGS[thing].squares.map((n) => n * SQUARE);
+
+/** How a thing looks in a slot: { at: from the upper left of its host's squares to where this is drawn, draw(screen, x, y, how) }. */
+const SLOTTED = {
+  // It floats: its lower half is under the water.
+  'basin.water': {
+    at: [16, 10],
+    draw(s, x, y) {
+      THINGS.Sponge.draw(s, x, y, { wet: true, isHeld: true });
+      for (let j = 17; j < 40; j++) for (let i = 0; i < 52; i++) if (s.get(x + i, y + j) !== CLEAR) s.put(x + i, y + j, j < 27 && dithers(x + i, y + j, 0.4 - (j - 17) * 0.03) ? 1 : j < 27 ? 14 : CLEAR);
+      for (const [i, j, wide] of [[1, 17, 12], [17, 18, 9], [30, 17, 13], [6, 22, 16], [27, 24, 12]]) s.rect(x + i, y + j, wide, 1, 15);
+    },
+  },
+  'basin.rim': { at: [40, 38], draw: (s, x, y, how) => THINGS.Sponge.draw(s, x, y, { ...how, isHeld: true }) },
+  // Over the rim, one end in the water.
+  'basin.edge': {
+    at: [0, 34],
+    draw(s, x, y) {
+      const wide = 40;
+      const height = (px, py) => {
+        const [dx, dy] = [(px - x) / wide, py - y - Math.sin(((px - x) / wide) * 1.3) * 9];
+        if (dx < 0.02 || dx > 0.98 || dy < 0 || dy > 34 + Math.sin(px * 0.5) * 1) return null;
+        // Highest where it goes over the rim.
+        return 9 - Math.abs(dy - 12) * 0.35 + Math.sin(px * 0.55 + dy * 0.05) * 0.7;
+      };
+      solid(s, [x, y, x + wide, y + 46], height, { ramp: [5, 6, 7, 7], steps: [0.4, 0.68, 0.92] });
+      for (const down of [22, 25, 31]) for (let i = 2; i < wide - 2; i++) {
+        const py = Math.round(y + down + Math.sin((i / wide) * 1.3) * 9);
+        if (s.get(x + i, py) !== CLEAR && s.get(x + i, py) !== 0) s.put(x + i, py, 5);
+      }
+    },
+  },
+  'bowl.mush': {
+    at: [0, 0],
+    draw(s, x, y) {
+      // Its bowl is in the mush, the handle over the rim, toward the hand.
+      const way = [[30, 25], [40, 29], [50, 36], [61, 46]];
+      for (const [thick, colour, off] of [[6, 0, -1], [4, 14, 0], [1, 15, 0]]) for (let i = 0; i < 3; i++) s.line(x + way[i][0] + off, y + way[i][1] + off, x + way[i + 1][0] + off, y + way[i + 1][1] + off, colour, thick);
+      s.disc(x + 29, y + 26, 8, 4.6, 2);
+      s.disc(x + 28, y + 25, 6.4, 3.2, 3);
+      s.rect(x + 24, y + 23, 5, 1, 7);
+    },
+  },
+  // Over the crown of him, down to his eyes.
+  'gotchii.top': {
+    at: [6, -8],
+    draw(s, x, y) {
+      const [cx, cy] = [x + 26, y + 25];
+      const height = (px, py) => {
+        const [dx, dy] = [(px - cx) / 27, (py - cy) / 25];
+        const hem = 27 - 6 * dx * dx + Math.sin(px * 0.6) * 0.8;
+        return dx * dx + dy * dy >= 1 || py - y > hem ? null : Math.sqrt(1 - dx * dx - dy * dy) * 15 + Math.sin(px / 3.2) * 0.5;
+      };
+      solid(s, [cx - 28, cy - 26, cx + 28, cy + 6], height, { ramp: [5, 6, 7, 7], steps: [0.34, 0.6, 0.9] });
+      for (let i = -25; i <= 25; i++) for (const up of [4, 7]) {
+        const py = Math.round(y + 26 - 6 * (i / 27) ** 2 - up);
+        if (![CLEAR, 0].includes(s.get(cx + i, py))) s.put(cx + i, py, 5);
+      }
+    },
+  },
+};
+
+/** What lies under a thing on its squares: the middle, how far across and down. */
+const SHADES = {
+  Sponge: [27, 26, 24, 8], Towel: [29, 38, 25, 11], Brush: [42, 24, 39, 7], Spoon: [33, 20, 30, 5], Blanket: [27, 27, 25, 8], Pillow: [36, 50, 33, 12], Bottle: [27, 25, 24, 7],
+  Rabbit: [18, 27, 16, 6], Musicbox: [25, 27, 24, 6], Flashlight: [18, 24, 16, 5], Basin: [45, 61, 39, 22], Bowl: [37, 48, 29, 16],
+};
+export function shade(s, thing, x, y, quarter = 0) {
+  const [cx, cy, rx, ry] = SHADES[kindOf(thing)] ?? [18, 26, 16, 6];
+  const [, down] = squaresOf(thing);
+  if (quarter) shadow(s, x + (down * SQUARE) / 2 + 3, y + cx, ry + 6, rx);
+  else shadow(s, x + cx, y + cy, rx, ry);
+}
+
+/** Around the squares of a thing a picture can go so far beyond them. */
+const PAD = 26;
+const drawn = new Map();
+/**
+ * The picture of a thing by itself, kept: { width, height, data, at: from the upper left of its squares (or its host's) to the upper left of the picture }.
+ * how: { wet, full, lit, beat, isHeld, quarter: 1 when it lies turned, slot, flip: as in the left hand }
+ */
+export function pictureOf(thing, { quarter = 0, slot = null, flip = false, beat = 0, ...how } = {}) {
+  const kind = kindOf(thing);
+  // The water moves in three steps, the steam over the mush in nine.
+  const step = kind === 'Basin' ? Math.round(Math.sin(beat)) : kind === 'Bowl' ? ((beat % 9) + 9) % 9 : 0;
+  const key = JSON.stringify([kind, quarter, slot, flip, how, step]);
+  const known = drawn.get(key);
+  if (known) return known;
+  const [w, d] = squaresOf(thing).map((n) => n * SQUARE + PAD * 2);
+  const s = createScreen(w, d);
+  const { at, draw } = SLOTTED[slot] ?? { at: [0, 0], draw: (THINGS[kind] ?? PARCEL).draw };
+  draw(s, PAD, PAD, { ...how, beat: kind === 'Basin' ? step * 1.57 : step });
+  let picture = { width: w, height: d, data: s.data };
+  // Turned about its other diagonal, the light still comes from the upper left.
+  if (quarter % 2) picture = { width: d, height: w, data: Uint8Array.from({ length: w * d }, (_, i) => s.data[(i % d) * w + Math.floor(i / d)]) };
+  if (flip) picture = { ...picture, data: Uint8Array.from(picture.data, (_, i) => picture.data[i - (i % picture.width) + picture.width - 1 - (i % picture.width)]) };
+  picture.at = [at[0] - PAD, at[1] - PAD];
+  drawn.set(key, picture);
+  return picture;
+}
+
+/** The outline of a picture, a dithered line of one pixel, at [x, y] of its squares. */
+export function outline(s, picture, x, y, colour = 7) {
+  const [left, top] = [x + picture.at[0], y + picture.at[1]];
+  const isIn = (i, j) => i >= 0 && j >= 0 && i < picture.width && j < picture.height && picture.data[j * picture.width + i] !== CLEAR;
+  for (let j = -1; j <= picture.height; j++) {
+    for (let i = -1; i <= picture.width; i++) {
+      if (isIn(i, j) || !(isIn(i - 1, j) || isIn(i + 1, j) || isIn(i, j - 1) || isIn(i, j + 1))) continue;
+      if ((left + i + top + j) % 4 < 2) s.put(left + i, top + j, colour);
+    }
+  }
+}
+export const lay = (s, picture, x, y) => s.draw(picture, x + picture.at[0], y + picture.at[1]);

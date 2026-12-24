@@ -1,9 +1,25 @@
 /** The bed from above, seen from its pillow: the duvet from edge to edge with the hollow he sits in, its foot board, the wall and the nightstand behind it. */
-import { bulb, paper, storyLeaf } from './wall.js';
+import { drawWall, leafHigh } from './desk.js';
+import { paper } from './wall.js';
 import { dithers } from './screen.js';
 import { shadow } from './solid.js';
 
 const PATCH = [46, 40];
+
+/** As deskWall. The lamp on the nightstand is a thing of the game when the world has it. */
+export function bedWall({ width, y: gy, columns }, { beats = null } = {}) {
+  const isWide = columns > 16;
+  const board = gy - 14;
+  const all = [];
+  const add = (id, thing, at, ...boxes) => all.push({ id, thing, at, boxes });
+  add('curtain', null, null, [0, 4, isWide ? 84 : 40, board - 18]);
+  if (beats) add('story', null, [isWide ? Math.round(width / 2) + 49 : 52, Math.max(4, board - 52)], [isWide ? Math.round(width / 2) + 48 : 51, Math.max(2, board - 54), 36, leafHigh(beats) + 3]);
+  add('bulb', 'Bulb', [isWide ? Math.round(width / 2) - 27 : 112, 13], [isWide ? Math.round(width / 2) - 38 : 101, 0, 22, 23]);
+  const stand = width - (isWide ? 62 : 48);
+  add('nightlamp', 'Nightstand Lamp', null, [stand + 7, board - 54, 30, 34]);
+  add('glass', null, null, [Math.min(width - 22, stand + 38), board - 38, 22, 24]);
+  return all;
+}
 
 /** frame, how: as for the desk; how.night: the lamp on the nightstand; hollow: [x, y], the middle of his squares */
 export function drawBed(s, frame, how, hollow) {
@@ -93,8 +109,7 @@ export function drawBed(s, frame, how, hollow) {
   for (let x = 6; x < width; x += 23) s.line(x, height - 8, x + 9, height - 2, 14);
 
   nightstand(s, width - (isWide ? 62 : 48), board, how.night);
-  if (how.beats) storyLeaf(s, isWide ? 262 : 52, Math.max(6, board - 52), how.beats, how.isOver);
-  bulb(s, isWide ? 186 : 112, 13, how.bulb);
+  drawWall(s, bedWall(frame, how), how);
 }
 
 /** Its top and front beside the foot of the bed, 58 wide, with the small lamp and a glass of water. */
