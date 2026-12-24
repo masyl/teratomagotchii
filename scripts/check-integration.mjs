@@ -3383,7 +3383,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       await visit('view=told', '__ttg');
       assert.deepEqual(await p.ttg((ttg) => ttg.link.state.facts), end.facts);
     });
-    await check(`117 from place to place in every view: by the bar of the room, by a button of the text, on foot from above, on the device, and the room is where he is${tag}`, async () => {
+    await check(`117 from place to place in every view: by the bar of the room, by a button of the text, from above, on the device, and the room is where he is${tag}`, async () => {
       const at = () => p.ttg((ttg) => ttg.link.state.facts.filter((fact) => /^(Toma is a(t|sked)|Gotchii is on)\b/.test(fact)));
       const press = (locator) => (narrow ? locator.tap() : locator.click());
       await visit('mode=right', '__game');
@@ -3434,6 +3434,35 @@ for (const size of [[1280, 800], [390, 844]]) {
       await visit('view=told&lang=en', '__ttg');
       assert.deepEqual(await p.ttg(({ link: { state } }) => [state.time.hour, state.time.minute, state.time.device]), [20, 30, false]);
       assert.match(await p.page.locator('body').textContent(), /Evening, 20:30/);
+    });
+    await check(`119 the desk from above in first person: his hands take what the room had, put it on the square that is pressed, and it is there again after the room${tag}`, async () => {
+      const seen = () => p.ttg((ttg) => (({ layout: { left, top, scale, scene }, camera, spots, hands, targets }) => ({ left, top, scale, scene, camera, spots, hands, targets }))(ttg.views[0].now()));
+      const press = async ([x, y]) => {
+        const { left, top, scale, camera } = await seen();
+        const at = [left + (x - camera[0]) * scale, top + (y - camera[1]) * scale];
+        await (narrow ? p.page.touchscreen.tap(...at) : p.page.mouse.click(...at));
+        await p.ttg((ttg) => ttg.views[0].settled());
+      };
+      const facts = () => p.ttg((ttg) => ttg.link.state.facts.filter((fact) => /^(Toma holds|Brush is (on|in))/.test(fact)));
+      await visit('view=top&fast=1&fresh=1', '__ttg');
+      await press((await seen()).targets.find(({ id }) => id === 'Brush').point);
+      assert.deepEqual(await facts(), ['Toma holds Brush.']);
+      assert.notEqual((await seen()).hands.right.tool, null);
+      await p.shot(`top-hands-brush${narrow ? '-390x844' : ''}`);
+      const { scene } = await seen();
+      const [c, r] = narrow ? [1, 11] : [15, 1];
+      await press([scene.x + (c + 1) * 16, scene.y + (r + 0.5) * 16]);
+      assert.deepEqual(await facts(), ['Brush is on Desk.']);
+      const { Brush } = (await seen()).spots;
+      assert(Math.abs(Brush.c - c) <= 4 && Math.abs(Brush.r - r) <= 2, JSON.stringify(Brush));
+      await p.shot(`top-hands-put${narrow ? '-390x844' : ''}`);
+      await visit('mode=right', '__game');
+      await p.game((game) => (game.time.advance(0.5), null));
+      await agrees(p, '3d');
+      assert.deepEqual(await p.game((game) => [game.link.state.facts.includes('Brush is on Desk.'), game.debug.errors]), [true, []]);
+      await visit('view=top&fast=1', '__ttg');
+      await agrees(p, 'top');
+      assert.deepEqual((await seen()).spots.Brush, Brush);
     });
   } finally {
     await p.close();

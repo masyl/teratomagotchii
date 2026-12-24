@@ -754,6 +754,7 @@ its owner does (falling, settling). All callbacks are optional.
 
 Where a thing rests is a rule, not physics (docs/PLACEMENT.md). The surface of a scene carries an invisible grid of small squares
 (3.8 cm on the desk). A thing takes the whole squares under its footprint, and no two things share one. Nothing piles up.
+The rules of the squares themselves are in `src/core/squares.js`, which the view from above has too.
 
 ```js
 placement.find(it, { x, z, yaw }, { also, only, reach } = {}) → { x, z, yaw } | null   // the nearest free place; changes nothing
@@ -1921,7 +1922,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 | `src/host/**`, `src/views/index.js`, `src/views/shared/**`, `src/views/told/**`, `src/views/three/**`, `scripts/check-view-told.mjs` | core | the host, the views and what they share (VIEWS.md parts 7 and 8) |
 | `src/views/lcd/**`, `scripts/check-view-lcd.mjs` | lcd | the device: its dots, its shell and its bubbles (VIEWS.md part 12) |
-| `src/views/top/**`, `scripts/check-view-top.mjs` | top | the view from above. Part 11 of VIEWS.md is its design: one place close by, Toma's two hands, squares. Until its release H1: a room to walk in (VIEWS.md part 16) |
+| `src/views/top/**`, `src/core/squares.js`, `scripts/check-view-top.mjs`, `scripts/top-stills.mjs`, `scripts/lib/png.mjs` | top | the view from above: one place close by, Toma's two hands, squares (VIEWS.md part 11; what is built of it: part 16). `squares.js`: the rules of the squares, for it and for `src/world/placement.js` (§8.1) |
 | `src/host/links/remote.js`, `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `scripts/check-views-live.mjs` | live | the game of a terminal, and its pages (VIEWS.md part 9) |
 | `src/game/**`, `scripts/check-core.mjs`, `scripts/lib/playthrough.mjs`, `drive.mjs`, `texts.mjs` | core | the game without a picture (VIEWS.md parts 4 to 6 and 13) |
 

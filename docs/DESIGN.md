@@ -1162,7 +1162,7 @@ Decisions taken for going from place to place in every view (all provisional):
 
 Decisions taken for time as one thing in every view (all provisional):
 
-1. **There is one hour**, the game's: the bar, the daylight, the calendar and the text show it, the room from above and the device its part of the day. Without a story it goes with the device's clock; under a story it stands still.
+1. **There is one hour**, the game's: the bar, the daylight, the calendar and the text show it, the view from above and the device its part of the day. Without a story it goes with the device's clock; under a story it stands still.
 2. **Without a story he gets hungry, dirty, tangled and tired as fast as before**, and by the same rule in every view.
 3. **A page that is out of sight ages nobody**, as before. Its clock is right again as soon as it is seen.
 4. **"Let time pass" is the first entry of the time selector.** It goes to the next period, and Gotchii feels it; the jumps to a period move the clock alone. While a story holds the time it cannot be pressed and says so.
@@ -1180,7 +1180,7 @@ The owner's words:
 
 What follows from it, for the whole game: nothing ever shows or tells what Toma looks like. Only his hands and forearms are seen, in the skin that the player chose.
 
-How the view will be is contracted in [VIEWS.md](VIEWS.md) part 11, and built in three releases (its part 14.3). Until the first of them the game has the room that he walks through. Decisions taken for it (all provisional):
+How the view is, is contracted in [VIEWS.md](VIEWS.md) part 11, and built in three releases (its part 14.3). With the first one the desk is whole, and the room that he walked through is gone. The other places have their ground, a strip of their wall, their squares and Gotchii; what else stands there and the calendar's page come with the second one (until then a press on the calendar reads it), the bed's things with the third. Decisions taken for it (all provisional):
 
 1. **One place at a time, close by**: the desk's top from edge to edge, a strip of the wall behind it. The bed, the windowsill, the trunk before the mirror and the rug the same way. No room, no walking: from place to place is a short darkness, as in 3D.
 2. **The style stays**: the same sixteen colours, dark outlines, dots for shades, lamplight, paper on the wall, letters. Things are drawn larger and richer, all in one size of pixel.
@@ -1195,6 +1195,10 @@ How the view will be is contracted in [VIEWS.md](VIEWS.md) part 11, and built in
 11. **A finger that drags has the hand above it**, so that it does not cover what the hand does. A drag carries; only a tap puts down.
 12. **The mirror is fogged from edge to edge above**, a level bank without a shape in it. It shows Gotchii and the tips of the hands. The poster and the photos show no person.
 13. **The story is a leaf pinned to the wall**, with a box for each thing to do.
+14. **On Gotchii the bare hand does three things**: a short touch pokes him, held still it presses him flat, moving it strokes him. With a tool, moving rubs: the dirt, the water or the knots go little by little under it, and each full second counts once.
+15. **What has no room is not put down.** The hand shakes, keeps the thing, and the panel says so.
+16. **Lamp, radio, calendar and pictures are pressed on the wall itself.** Books, pencils, the cactus and the like have a line that only this view has.
+17. **A drag near the lower edge brings the hand down to the finger**, so that what lies there can be reached on a phone.
 
 ## 53. The calendar, from above, 2026-12-24
 
