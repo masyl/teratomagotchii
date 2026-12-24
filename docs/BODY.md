@@ -493,6 +493,31 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 
 ### body-skin
 
+`src/views/real/skin/`: `index.js` (`createSkin`), `shader.js` (how it is lit), `bake.js` (its maps), `lines.js` (veins, pen lines), `down.js`, `noise.js`. `spread`: 0.30, 0.12, 0.06 cm.
+
+- **Maps** over the globe, as cubes of 2048, 1024 or 512 by the level, so there is no seam and they stretch with him: the slope of pores, lines, goose-flesh, scar, lids and lips; blood, pigment, veins, and where dirt settles; ink, only when the recipe has `marks`. And for every point of the mesh how much of the room it sees. Made on the card the first time that he is drawn.
+- **Close up**, skin lines and grain come from the shader, at the place where he is at rest.
+- **Both outputs**: `oLight` is the soft light alone; `oShine` is the shine **and** the difference between the fine picture and the soft one, below zero too. So pores and moles stay sharp when the light is spread.
+- **Colour** is the player's tone, out of which blood, pigment and veins take light: it holds for any tone. A dent (part 3.4) presses the blood out, and the spot flushes for some 5 s after.
+- **Pulled** he is paler, shinier and smoother: a little by the area that the spot has at rest, much by the way in which the pose draws it most (from 5 % on), and as much where the recipe itself draws the skin to more than twice.
+- **Down**: ribbons of 0.5 to 1.8 mm, three for every four of `level.hairs`. None inside out; it lies flat when wet.
+
+**More than part 8 asks for**
+
+| What | |
+| --- | --- |
+| `skin.inner.set([{ position, across, up, out, half: [x, y, z], dark }])` | what is hidden in him, at most 12, at rest, `half` in cm, `dark` 0 … 1: ellipsoids that darken the light going through him. By itself it takes the `half`, `under` and `deep` parts of the body; `parts` may hand over better ones |
+| `look.dry` | 0 … 1; without it, it follows from `dirt` and `wet` |
+| `look.torch = { at: [x, y, z], colour: [r, g, b] }` | a flashlight held against him |
+
+**Scripts**: `bun scripts/check-real-skin.mjs` (`--bench`: what it costs), `bun scripts/skin-stills.mjs` (any picture of it; its words are at the top of the file).
+
+**Known edges**
+
+- Of `marks` only pen lines are drawn: no stickers, no tattoos.
+- Filling the picture from close by at twice the density it goes over its budget, most of all when wet.
+- The edge of the lids shows the triangles of the mesh from close by. Making the mesh a third as coarse there (`src/body/mesh.js`) cures it.
+
 ### body-hair
 
 ### body-parts
