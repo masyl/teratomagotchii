@@ -318,8 +318,8 @@ for (const [lang, size, phone] of [['en', [1280, 800], false], ['fr', [390, 844]
       await h.page.keyboard.press('o');
       assert.equal(await menu(h, 'show-told').isVisible(), true);
       assert.equal(await menu(h, 'show-told').getAttribute('aria-pressed'), 'true');
-      assert.equal(await menu(h, 'beside-3d').count(), 0, 'the 3D opens alone');
-      assert.match(await text(h, '[data-ui="page-menu-list"]'), /game of its own/);
+      assert.equal(await menu(h, 'beside-3d').isVisible(), true, 'the 3D stands beside it like any other');
+      assert.doesNotMatch(await text(h, '[data-ui="page-menu-list"]'), /game of its own/);
       await h.shot('told-menu');
       const ink = () => h.page.evaluate(() => getComputedStyle(document.querySelector('.told')).getPropertyValue('--accent'));
       const was = await ink();
@@ -537,10 +537,10 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
 
 // ─── Behind the page: time by itself, another tab of the link, what is not there yet ───
 {
-  const h = await launch({ view: 'told,3d,lcd', query: 'fast=1&fresh=1' });
+  const h = await launch({ view: 'told,3d,3d,lcd', query: 'fast=1&fresh=1' });
   try {
-    await check('the 3D stays out of a split, and a page with link=1 says that there is none yet', async () => {
-      assert.deepEqual(await h.ttg((ttg) => ttg.ids), ['told', 'lcd']);
+    await check('a split has the 3D once, and a page with link=1 says that there is none yet', async () => {
+      assert.deepEqual(await h.ttg((ttg) => ttg.ids), ['told', '3d', 'lcd']);
       await h.page.goto(h.page.url().replace(/\?.*/, '?view=told&link=1'));
       await h.ready();
       assert.match(await h.page.locator('body').innerText(), /cannot be reached/);

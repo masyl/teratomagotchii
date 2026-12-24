@@ -425,11 +425,12 @@ await run({ query: 'story=bedtime' }, async ({ g, ui, reload }) => {
       { period, cares },
     );
 
-  await check('the end of an act: not fed in it, he is hungrier; fed, he is not', async () => {
+  await check('the end of an act: a period went by, and not fed in it, he is hungrier still', async () => {
+    const PERIOD = ['Getting Hungry', 'Getting Dirty', 'Getting Tangled', 'Getting Tired', 'Drying Off'];
     await g((game) => (game.time.advance(0.1), game.story.tell('Night Falls when { Day ends. } then { Toma has Nights 1 more. }')));
-    assert.deepEqual(await act('noon'), { fed: 'Gotchii is not Fed.', happened: ['No Supper'], gained: 0.2, after: 'Gotchii is not Fed.' });
-    assert.deepEqual(await act('noon', ['feed']), { fed: 'Gotchii is Fed.', happened: [], gained: 0, after: 'Gotchii is not Fed.' });
-    assert.deepEqual((await act('night', ['wash'])).happened, ['No Supper', 'Night Falls'], 'the day ends with the night');
+    assert.deepEqual(await act('noon'), { fed: 'Gotchii is not Fed.', happened: [...PERIOD, 'No Supper'], gained: 0.35, after: 'Gotchii is not Fed.' });
+    assert.deepEqual(await act('noon', ['feed']), { fed: 'Gotchii is Fed.', happened: PERIOD, gained: 0.15, after: 'Gotchii is not Fed.' });
+    assert.deepEqual((await act('night', ['wash'])).happened, [...PERIOD, 'No Supper', 'Night Falls'], 'the day ends with the night');
     assert.equal(await g((game) => game.story.ask('Toma has Nights')), 'Toma has Nights 1.');
   });
 

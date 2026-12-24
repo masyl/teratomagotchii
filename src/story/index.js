@@ -1,219 +1,169 @@
+import { stories } from '../game/texts.js';
+import { nameOf } from '../views/three/names.js';
 import { createAccess } from './access.js';
 import { createActView } from './act.js';
-import { bindGame } from './bindings.js';
-import { createEngine } from './engine.js';
 import { sentence } from './lang.js';
 import { createPanel } from './panel.js';
-import bedtime from './stories/bedtime.story?raw';
-import example from './stories/example.story?raw';
 import { createWindow } from './window.js';
 
 /**
- * The door of the story (`game.story`, docs/STORY.md part 6, ARCHITECTURE §16): the engine, what the game offers it, the
- * window in which Toma talks to himself, and the button that asks before he goes to another place. A story goes in and
- * comes out as text only.
+ * The door of the story in the 3D (`game.story`, docs/STORY.md part 6, ARCHITECTURE §16): the window in which Toma talks to himself, the act, the buttons
+ * that ask before he goes to another place, and what the test panel and the checks do to the text. The game itself is behind `game.link`
+ * (docs/VIEWS.md part 7.2): all of this shows its State, and asks it. In a pane, where the game is the page's above, the text is out of reach: there is no
+ * panel, and only what a player does is there.
  */
-
-/** What `story=<name>` in the address can load. */
-const STORIES = { example, bedtime };
-
 export function createStory(game) {
-  const { clock } = game;
-  /** What goes back with the story: the clock, and what was done for Gotchii in the act. */
-  const outside = {
-    take: () => ({ time: clock.now().getTime(), cared: world.cared }),
-    give({ time, cared }) {
-      clock.set(new Date(time));
-      world.setCared(cared);
-    },
-  };
-  const engine = createEngine({ language: () => game.i18n.lang, outside });
-  /** The id of the place the story asks him to go to: the player decides (`accept`). Not saved. */
-  let pending = null;
-  let started = false;
-  /** Whether there is a story. */
-  let isLoaded = false;
-  let panel = null;
+  const { link, clock } = game;
+  const { play } = link.core ?? {};
+  /** The place he is on his way to because a story asked: it does not ask again before he is there. */
+  let going = null;
+  let shown = null;
   const access = createAccess();
-  const view = createWindow(game, access, { lines: () => engine.lines?.() ?? [], say: (name) => story.say(name), accept: () => story.accept() });
 
-  function ask(id) {
-    pending = id;
-    view.prompt(id);
-  }
-
-  const world = bindGame(game, engine, {
-    pending: () => pending,
-    /** `Toma is at the Bed.`: asked, not done. */
-    travel(id) {
-      // On the way to another place, back here is a move too.
-      if (id !== (game.scenes.heading ?? game.scenes.current.id)) ask(id);
-    },
-    say(line) {
-      game.events.emit('story:say', line);
-      view.said(line);
-    },
-  });
-
-  /** A text that is refused leaves nothing behind, neither a prompt nor a pace. */
-  function whole(receive) {
-    const before = pending;
-    const answer = receive();
-    if (!answer.ok) {
-      if (pending !== before) ask(before);
-      world.repace(isLoaded);
-    }
-    return answer;
-  }
-
-  /** The lines the story has, on offer or not: without any there is no window. */
-  const review = () => view.setAvailable(engine.ask('Something is a Line') !== '');
-
-  /** While a story is loaded time stands still, and nothing about Gotchii changes by itself (docs/STORY.md part 9.6): nobody is hurried. */
-  function holdTime() {
-    const before = isLoaded;
-    isLoaded = engine.layers().some(({ kind }) => kind === 'story');
-    if (isLoaded && !before) world.setCared([]); // his act begins
-    if (!isLoaded && before) {
-      // Taken away: nothing of it stays on the screen.
-      ask(null);
-      view.clear();
-    }
-    clock.hold(isLoaded);
-    world.repace(isLoaded);
-  }
-
-  const following = () => clock.periods[(clock.periods.findIndex(({ id }) => id === clock.period()) + 1) % clock.periods.length];
-  /** On to the next period of the day; from the night, to the dawn that follows. */
-  function nextPeriod() {
-    const { at } = following();
-    const now = clock.now();
-    const then = new Date(now);
-    then.setHours(...at, 0, 0);
-    if (then <= now) then.setDate(then.getDate() + 1);
-    clock.set(then);
-  }
-
-  /** What the act was when last told: `story:act` says when it is another. */
-  let told = '';
-  function tellAct({ phase, story: name }) {
-    const now = JSON.stringify([phase, name]);
-    if (now === told) return;
-    const first = !told;
-    told = now;
-    if (!first) game.events.emit('story:act', { phase, story: name });
-  }
-
-  engine.on((event) => {
-    if (event.type === 'moment') return;
-    panel?.refresh();
-    if (event.type === 'told' || event.type === 'loaded') holdTime();
-    if (event.type === 'line') view.said({ who: 'Toma', text: event.text });
-    if (event.type !== 'rule' && event.type !== 'line') world.repace(isLoaded);
-    review();
-  });
-  game.events.on('lang', review);
-  game.events.on('scene', ({ id }) => id === pending && ask(null));
-
-  /** The story the address asks for, for a game that has none. */
-  function start() {
-    started = true;
-    holdTime(); // also when the story that stopped it is not there any more
-    const name = game.settings.get('story');
-    if (!name || engine.export().trim()) return;
-    if (!Object.hasOwn(STORIES, name)) return console.warn(`[ttg] story: no story "${name}"`);
-    const { refused } = story.load(STORIES[name]);
-    if (refused.length) console.warn(`[ttg] story "${name}" refused:`, refused);
-  }
+  /** Has something done, as a sentence → the Turn; from a pane, once it is there. */
+  const ask = (text) => {
+    game.say.flush();
+    return link.core ? link.core.do(text, { by: '3d' }) : link.do(text);
+  };
+  /** The id of the place the game asks for. */
+  const askedFor = () => (link.state.asked ? (game.scenes.list().find((id) => nameOf(id) === link.state.asked) ?? null) : null);
+  const pending = () => ((id) => (id === going ? null : id))(askedFor());
 
   const story = {
-    engine,
-    tell: (text, options) => whole(() => engine.tell(text, options)),
-    load: (text) =>
-      whole(() => {
-        ask(null); // where the story before it wanted him
-        return engine.load(text);
-      }),
-    forget: engine.forget,
-    ask: engine.ask,
-    layers: engine.layers,
-    move: engine.move,
-    remove: engine.remove,
-    export: engine.export,
-    report: engine.report,
-    words: engine.words,
-    bind: engine.bind,
+    /** What a player does, in a pane too. */
+    say: (name) => ask(`Toma says ${name}.`),
+    endAct: () => ask('Toma ends Act.'),
+    giveUp: () => ask('Toma gives up.'),
     /** The lines on offer now, as sentences. */
-    lines: () => (engine.lines?.() ?? []).map(({ name, text }) => sentence({ subject: name, verb: 'has', object: 'Text', value: text })).join('\n'),
-    say: (name) => engine.say(name),
-    /** The act (docs/STORY.md part 9.4): where it is, and what the player and the tests do to it. */
-    act: engine.act,
-    endAct() {
-      const answer = engine.endAct(['Act ends.', ...(following() === clock.periods[0] ? ['Day ends.'] : [])]);
-      if (!answer.ok) return answer;
-      world.setCared([]);
-      nextPeriod();
-      return answer;
-    },
-    giveUp() {
-      const answer = engine.giveUp();
-      if (answer.ok) ask(null);
-      return answer;
-    },
-    stories: engine.stories,
-    begin: engine.begin,
-    resolve: engine.resolve,
-    tick: engine.tick,
-    rollback(to) {
-      const answer = engine.rollback(to);
-      if (answer.ok) ask(null);
-      return answer;
-    },
-    why: engine.why,
-    nextPeriod,
-    /** The stories that come with the game, as text to `load`, by name. */
-    texts: STORIES,
+    lines: () => link.state.lines.map(({ name, text }) => sentence({ subject: name, verb: 'has', object: 'Text', value: text })).join('\n'),
+    /** The act (docs/STORY.md part 9.4): where it is. */
+    act: () => link.state.act,
     /** The id of the place he is asked to go to, or null. */
-    pending: () => pending,
+    pending,
     /** Go there → whether there was a place to go to. */
     accept() {
-      const id = pending;
+      const id = pending();
       if (!id) return false;
-      ask(null);
-      game.scenes.goTo(id).catch((err) => console.warn(`[ttg] story: going to "${id}" failed`, err));
+      going = id;
+      prompt();
+      game.scenes.goTo(id).catch((err) => {
+        going = null;
+        prompt();
+        console.warn(`[ttg] story: going to "${id}" failed`, err);
+      });
       return true;
     },
-    decline: () => ask(null),
-    /** Part of the scene's reset: what happened while playing is forgotten, the story stays. Or only a part of it: 'session', 'played'. */
-    reset(what) {
-      if (what) return engine.reset(what);
-      world.reset();
-      ask(null);
+    decline: () => ask('Toma stays.'),
+    /** Nothing of what was said stays on the screen: part of the scene's reset. */
+    clear() {
+      going = null;
       view.clear();
-      engine.reset();
     },
     /** Once a frame, after everything that can happen in it. */
     update(dt) {
-      if (!started) start();
-      for (const text of world.moments(dt)) engine.moment(text);
-      engine.update();
+      prompt();
       view.update(dt);
-      const act = engine.act();
-      tellAct(act);
-      actView.update(act);
-      panel.update(dt);
+      actView.update(link.state.act);
+      panel?.update(dt);
     },
+    ...(play && textOf()),
   };
 
+  const view = createWindow(game, access, { lines: () => link.state.lines, say: story.say, accept: story.accept, stay: story.decline });
   const actView = createActView(game, access, story);
-  panel = createPanel(game, story);
-  game.store.register('story', {
-    version: 1,
-    save: () => ({ ...engine.save(), cared: world.cared }),
-    load(data) {
-      engine.restore(data);
-      world.setCared(Array.isArray(data.cared) ? data.cared : []);
-    },
+  const panel = play && createPanel(game, story);
+
+  function prompt() {
+    const id = pending();
+    if (id === shown) return;
+    shown = id;
+    view.prompt(id);
+  }
+  /** The lines the story has, on offer or not: without any there is no window. */
+  const review = () => view.setAvailable(link.state.story?.lines > 0);
+
+  let had = link.state.story !== null;
+  const phaseOf = ({ act: { phase, story: name } }) => JSON.stringify([phase, name]);
+  let told = phaseOf(link.state);
+  link.on(() => {
+    const { state } = link;
+    if (!state.asked) going = null;
+    // Taken away: nothing of it stays on the screen.
+    if (had && !state.story) view.clear();
+    had = state.story !== null;
+    prompt();
+    review();
+    panel?.refresh();
+    if (phaseOf(state) === told) return;
+    told = phaseOf(state);
+    game.events.emit('story:act', { phase: state.act.phase, story: state.act.story });
   });
+  game.events.on('lang', review);
+  game.events.on('story:say', view.said);
+  // On the way he went elsewhere: it asks again.
+  game.events.on('scene', ({ id }) => id !== going && (going = null));
+  prompt();
+  review();
   return story;
+
+  /** What only the page that holds the game can do to its text. Every change of it is a turn, which all views hear. */
+  function textOf() {
+    const { engine } = play;
+    const change = (name, fn) => {
+      game.say.flush();
+      return play.apply(name, fn);
+    };
+    return {
+      /** A sentence or more, into the story; with no story, plain facts are said as a rule says them. */
+      tell(text, options) {
+        game.say.flush();
+        return { refused: [], ...play.tell(text, options) };
+      },
+      /** A story in the place of the one there was; '' takes it away. What was played stays. */
+      load(text) {
+        game.say.flush();
+        const before = going;
+        going = null; // where the story before it wanted him
+        const answer = { refused: [], ...(text.trim() ? play.open(text) : play.close()) };
+        if (!answer.ok) going = before;
+        return answer;
+      },
+      forget: (text, options) => change('forget', () => engine.forget(text, options)),
+      move: (name, place) => change('move', () => engine.move(name, place)),
+      remove: (name) => change('remove', () => engine.remove(name)),
+      ask(text) {
+        game.say.flush();
+        return engine.ask(text);
+      },
+      layers: () => engine.layers().filter(({ kind }) => kind !== 'ground'),
+      export: () => engine.export({ own: true }),
+      report: engine.report,
+      words: engine.words,
+      stories: engine.stories,
+      begin: (name) => change('begin', () => engine.begin(name)),
+      resolve: () => change('resolve', () => engine.resolve()),
+      tick: (name, done) => change('tick', () => engine.tick(name, done)),
+      rollback: (to) => change('back', () => engine.rollback(to)),
+      why: engine.why,
+      /** The stories that come with the game, as text to `load`, by name. */
+      texts: stories,
+      /** On to the next period of the day; from the night, to the dawn that follows. */
+      nextPeriod() {
+        const { at } = clock.periods[(clock.periods.findIndex(({ id }) => id === clock.period()) + 1) % clock.periods.length];
+        const now = clock.now();
+        const then = new Date(now);
+        then.setHours(...at, 0, 0);
+        if (then <= now) then.setDate(then.getDate() + 1);
+        clock.set(then);
+      },
+      /** What was played is forgotten ('played'), or what happened ('session'); the story and the time stay. */
+      reset: (what) =>
+        change('reset', () => {
+          const now = play.now();
+          engine.reset(what);
+          play.setClock(now);
+          return { ok: true, happened: engine.update() };
+        }),
+    };
+  }
 }

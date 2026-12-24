@@ -92,6 +92,10 @@ export function actionsOn(state, thing) {
 /** The name of a thing in the player's language, as in the middle of a sentence. */
 export const nameOf = (state, thing) => state.texts[thing]?.text ?? thing;
 
+const two = (number) => String(number).padStart(2, '0');
+/** A Date, local, as the clock says it: `Clock has Date "2026-12-24". Clock has Hour 20. Clock has Minute 30.` */
+export const timeSaid = (date) => `Clock has Date "${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}". Clock has Hour ${date.getHours()}. Clock has Minute ${date.getMinutes()}.`;
+
 /** How gross he is, 0..1, from his four numbers. */
 export const grossness = (state) => Object.entries(CARE.grossness.weights).reduce((sum, [what, share]) => sum + share * (value(state, 'Gotchii', what) ?? 0), 0);
 

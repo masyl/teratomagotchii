@@ -24,6 +24,8 @@ export function createSound(game) {
   const stored = settings.get('sound');
   const volume = Number(settings.get('volume'));
   const engine = createEngine();
+  /** Whether the page is silent, or another pane of it is the one in use. */
+  let isMuted = false;
 
   /** Make what is heard follow what is on; before the first gesture, do nothing. */
   const allowed = () => engine.state !== 'none' || navigator.userActivation?.hasBeenActive !== false;
@@ -58,8 +60,14 @@ export function createSound(game) {
     setVolume(v) {
       if (!Number.isFinite(v) || clamp(v) === sound.volume) return;
       sound.volume = clamp(v);
-      engine.setVolume(sound.volume);
+      if (!isMuted) engine.setVolume(sound.volume);
       changed('volume', sound.volume);
+    },
+    /** Nothing is heard for a while; the volume stays what it is. */
+    setMuted(on) {
+      if (isMuted === !!on) return;
+      isMuted = !!on;
+      engine.setVolume(isMuted ? 0 : sound.volume);
     },
     /** The radio on the desk (radio/index.js). */
     radio: createRadio(game, () => apply()),

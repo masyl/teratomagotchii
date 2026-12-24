@@ -7,7 +7,6 @@ import { createPointer } from './core/pointer.js';
 import { createReset } from './core/reset.js';
 import { createSkin } from './core/skin.js';
 import { createTime } from './core/time.js';
-import { createUpdater } from './core/updater.js';
 import { Hand } from './hands/Hand.js';
 import { createI18n } from './i18n/i18n.js';
 import { Pipeline } from './render/Pipeline.js';
@@ -21,6 +20,8 @@ import { createShadows } from './world/shadows.js';
 import { createSlots } from './world/slots.js';
 import { createCloseups } from './closeups/index.js';
 import { createStory } from './story/index.js';
+import { createFollow } from './views/three/follow.js';
+import { createSay } from './views/three/say.js';
 
 /** Boot, package loading with stubs, and the frame loop (ARCHITECTURE §2, §4). */
 
@@ -88,8 +89,12 @@ async function boot(game, canvas) {
   game.hud = await build(game, 'hud');
   game.pipeline.compile({ scene: game.scenes.chunk, hand: game.handLook.chunk, vision: game.vision.chunk });
   game.closeups = createCloseups(game);
+  game.say = createSay(game);
   game.story = createStory(game);
+  game.follow = createFollow(game, game.say);
   await game.store.restore();
+  game.follow.begin();
+  await game.say.begin();
   game.room.refresh(); // for the time that was saved
   if (game.settings.get('look')) game.scenes.look(game.settings.get('look'), { duration: 0 }).catch((err) => console.warn(`[ttg] ${err.message}`));
   if (game.settings.get('closeup')) game.closeups.open(game.settings.get('closeup'));
@@ -114,18 +119,20 @@ function step(dt) {
     game.scenes.update(dt);
     game.vision.update(dt);
     game.sound.update(dt);
+    game.sound.setMuted(game.page.get('mute') || !game.page.audible);
   });
+  game.say.update(dt);
   game.story.update(dt);
   game.hud.update(dt);
 }
 
 /**
  * Starts the game on a canvas and a HUD layer that are in the page, and gives it once it runs, or once it could not start (`game.ready` says which).
- * link, page: the game of the text and what the views share (docs/VIEWS.md part 7); settings, store: those of the page. The HUD package finds its layer
- * by its id (`#hud`).
+ * link, page: the game of the text and what the views share (docs/VIEWS.md part 7); settings, store, updater: those of the page; isNew: whether there was no saved game; updates: where the
+ * updater says that a new version comes. The HUD package finds its layer by its id (`#hud`).
  */
-export async function start({ canvas, link, page, settings, store }) {
-  game = { config: CONFIG, settings, store, link, page };
+export async function start({ canvas, link, page, settings, store, isNew, updater, updates }) {
+  game = { config: CONFIG, settings, store, isNew, link, page, updater };
   window.__game = game;
   const ready = installDebug(game, canvas);
 
@@ -133,7 +140,7 @@ export async function start({ canvas, link, page, settings, store }) {
   game.clock = createClock(game);
   game.time = createTime({ step, render: () => game.pipeline.render() });
   game.reset = createReset(game);
-  game.updater = createUpdater(game);
+  updates.on('update', (release) => game.events.emit('update', release));
   game.i18n = createI18n(game);
   game.skin = createSkin(game);
   game.world = new THREE.Scene();

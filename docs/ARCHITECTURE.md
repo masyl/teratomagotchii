@@ -5,7 +5,7 @@ decisions). This file says how the prototype is built. It is the contract betwee
 paths, exported names, signatures, events and data shapes here are binding.
 
 The game taken out of the picture, one core and four views, is contracted in [VIEWS.md](VIEWS.md); its part 16 says what is built. What this file says is about the 3D view, the default, unless it names
-another. The page is started by `src/host/index.js`; `?view=told` shows the game told in text, without three.js, with a state of its own until the 3D joins it.
+another. The page is started by `src/host/index.js`; `?view=told` shows the game told in text, without three.js: the same game, each view shows what is done in another.
 
 ## 1. What this is
 
@@ -73,17 +73,17 @@ URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (de
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `nightstand=0|1` (the lamp beside the bed), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
 `grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `musicbox=stopped` (wound, its crank stopped, §9.7), `tucked=1` (the blanket is tucked in as soon as it is around him, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`, `story=example|bedtime` (a story to begin with, when the saved game has none, §16). Settings (language, vision, mode, density,
-skin, forearms, lamp, bulb, nightstand, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels, `views`, `mute`) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+skin, forearms, nightstand, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels, `views`, `mute`) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
-(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `nightstand`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
-ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station`, `dial`, `radiovolume` (what the address says of the radio, else undefined), `closeup` (an id, or undefined), `look` (a name, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `story` (a name, or undefined), `stub`, `only`
+(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `nightstand`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
+ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `lamp`, `bulb`, `radio` (what the address says is on or off: the game takes it at the start and keeps it; `settings.asked(key)` is the address's word alone), `station`, `dial`, `radiovolume` (what the address says of the radio, else undefined), `closeup` (an id, or undefined), `look` (a name, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `story` (a name, or undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
 Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
 `mute`, default false), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
-Without an address, a story is begun from the page menu (key O), in every view but the 3D.
+Without an address, a story is begun from the page menu (key O; in the 3D also the ☰ at the end of the bar).
 
 `launch({ view: 'told' })` opens other views than the 3D and waits for them; `h.ttg(fn, arg)` then runs in the page with `window.__ttg`, and `h.ready()` waits again after a reload.
 
@@ -130,7 +130,7 @@ then leaves the address, what is played from there replaces the saved state, and
 ## 4. Boot, the `game` context and the frame
 
 `index.html` loads `src/host/index.js`, which makes the settings, the store and the link (VIEWS.md part 8) and mounts the view; for the 3D, `src/views/three/index.js` makes `#view` and `#hud`
-and calls `start({ canvas, link, page, settings, store })` of `src/main.js`. That builds one object, `game`, passes it to every factory and exposes it as
+and calls `start({ canvas, link, page, settings, store, isNew, updater, updates })` of `src/main.js`. That builds one object, `game`, passes it to every factory and exposes it as
 `window.__game`. Fields, in creation order:
 
 | Field | Module | What |
@@ -141,6 +141,8 @@ and calls `start({ canvas, link, page, settings, store })` of `src/main.js`. Tha
 | `clock` | `src/core/clock.js` | the game's date and time, below |
 | `time` | `src/core/time.js` | `now`, `paused`, `pause()`, `resume()`, `advance(seconds, step = 1/60)` |
 | `reset` | `src/core/reset.js` | `gotchii()`, `scene()`: the player's two resets, below |
+| `link`, `page` | `src/host/` | the game itself and what the views share (VIEWS.md parts 7.2 and 7.3): the lamp, the bulb, the radio, the act and what is said are the game's; `isNew`: whether it had no save |
+| `say`, `follow` | `src/views/three/say.js`, `follow.js` | what is done here, said to the game (`say.flush()`: now, before the game is asked something); what the game says, shown here. No package calls the game itself |
 | `updater` | `src/core/updater.js` | `version`, `on`, `set(on)`, `check()`: auto-update, below |
 | `i18n` | `src/i18n/i18n.js` | `t(key, vars)`, `date(date, options)` (a date in words, options as for `toLocaleDateString`; in French the first of a month is "1er"), `lang`, `langs`, `setLang(lang)` |
 | `skin` | `src/core/skin.js` | the one skin colour, below |
@@ -232,16 +234,19 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `objects`: where each one of the current place lies and its turn, or the slot it is in, its flags (`wet`, `loaded`), what is left in the sponge; which ones are tried on the desk (§9.5); `at`, that place, and `elsewhere`, the same for the things of the other places, by place; `carried` on one that lies at a place that is not its own (§9.4) | database |
 | `scene`: the id of the current scene | database |
 | `clock`: how far the game's time is from the device's, ms | database |
-| `radio`: on or off, where the dial stands, its volume | database |
+| `radio`: where the dial stands, its volume | database |
+| `game`: the game of the text, the lamp, the bulb, the radio on or off, the story and its act among it (VIEWS.md part 4.6); the host writes it | database |
+| `three`: what the 3D and the game last agreed on (VIEWS.md part 8) | database |
 | `plant`: how much water the geranium has, how far it has grown, and up to which time of the game's clock (§10.6) | database |
-| language, vision, mode, density, skin, forearms, lamp, bulb, nightstand, daylight, the small TV, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
+| language, vision, mode, density, skin, forearms, nightstand, daylight, the small TV, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
 | the hands and what they hold, an open close-up, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
 
 What is held is saved as lying at the free place nearest to where it is, what is falling as lying where it goes. What is loaded goes through
 placement (§8.1), so a save in which things lie on each other is sorted out; a slot that is unknown, shut or taken means the nearest free place. A thing that was never moved is saved
 as such, and starts from the scene's spawn, which depends on the shape of the window.
 
-**Resets** (`src/core/reset.js`; the HUD's Reset menu, §11). Each acts at once and saves.
+**Resets** (`src/core/reset.js`; the HUD's Reset menu, §11). Each asks the game (`link.control('reset', …)`); what is listed here is `reset.show`, which follows whoever asked, "Start over" of
+the page menu in another view too. Each acts at once and saves.
 
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn; things that lie there move to the nearest free place.
 - `reset.scene()`: `closeups.reset()` (an open one closes at once), `objects.reset()`, `scenes.reset()`, `sound.reset()`, `clock.reset()`. Every object of the current place back where it was at the start in its first state, also one that was carried to another place; what was carried here goes home (§9.4). Those of the other places stay as they were left
@@ -252,7 +257,7 @@ as such, and starts from the scene's spawn, which depends on the shape of the wi
 `reset.scene()`. That holds for everything that sounds: a later switch or source goes back to its default in
 `sound.reset()`, or in its own package's `reset()` called there.
 
-**Auto-update** (`src/core/updater.js`). An open game reloads itself when a new version is released. There is one updater per page: main's with the 3D, the host's without it or when the 3D cannot be loaded.
+**Auto-update** (`src/core/updater.js`). An open game reloads itself when a new version is released. There is one updater per page, the host's; the 3D gets it as `game.updater`, and passes its news on as the event `update`.
 
 ```js
 updater.version    // '<commit>-<time of the build>', a new one for every build; 'dev' on the dev server
@@ -889,7 +894,7 @@ gotchii.reset()                   // let go, right side out (at once if he was t
 gotchii.goHome()                  // back at his spawn, as he is; things that lie there make room
 gotchii.neglect(seconds)          // debug: fast-forward the rise of the states
 gotchii.timeScale                 // debug: multiplier of the rise, default 1
-gotchii.drift                     // 1, or 0 while a story is loaded: whether his states rise, he dries and his hair changes by themselves (§16)
+gotchii.drift                     // 1, or 0 while a story is loaded or the terminal holds the game: whether his states rise, he dries and his hair changes by themselves (§16)
 gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z] }
 ```
 
@@ -1363,8 +1368,8 @@ room.plan                   // the numbers of src/room/plan.js: { minX, maxX, mi
 room.spot('calendar')       // a place on a wall for a thing of another package: { name, wall, size: [w, h], group }. What is added to
                             //   `group` hangs there: its origin is the middle of the spot on the wall, +X right, +Y up, +Z into the room
 room.lights.names           // ['bulb', 'lamp', 'daylight', 'nightstand']; an unknown name throws in get and set
-room.lights.get(name)       // whether it is lit (`daylight`: whether it is let in, at night too): the setting of the same name, the only place where that is kept
-room.lights.set(name, on)   // persists; shows at once in the world and on the hands; emits 'light', and 'lamp' for the lamp
+room.lights.get(name)       // whether it is lit (`daylight`: whether it is let in, at night too): the setting of the same name; of the lamp and the bulb, the game's fact (`link`)
+room.lights.set(name, on)   // persists (say.js tells the game of the lamp and the bulb); shows at once in the world and on the hands; emits 'light', and 'lamp' for the lamp
 room.lights.state()         // { bulb, lamp, daylight, nightstand }
 room.lightAt(point, eye)    // the light of the room at a point of the world, for what is not lit by three.js: { strength (linear, a white surface; the mean of one that looks up and one that looks to `eye`), color, from }.
                             //   As three.js draws it, with the furniture in the way; without the desk lamp and the sun
@@ -1665,6 +1670,7 @@ sound.isOn(id), sound.set(id, on), sound.toggle(id)
 sound.effects, sound.setEffects(on)
 sound.volume               // 0..1; of everything
 sound.setVolume(v)
+sound.setMuted(is)          // the page's mute, or a pane that is not in use: main says it each frame. The setting stays
 sound.radio                // the desk radio, below
 sound.footsteps            // somebody in the house, below
 sound.reset()              // no ambience, the radio off, the effects and the footsteps on, the default volume
@@ -1677,8 +1683,8 @@ sound.thunders             // for the checks, real package only: the last thunde
 
 A change persists and emits `sound`.
 
-**The radio** (`src/sound/radio/`) is part of the game's state: it is saved in the database (§4), not in the settings. Its
-URL parameters overrule what was saved until the player changes it, and are not saved.
+**The radio** (`src/sound/radio/`) is part of the game's state: it is saved in the database (§4), not in the settings. Whether it is on is the
+game's fact `Radio is On`, `radio=` in the address with it; `station=`, `dial=` and `radiovolume=` overrule what was saved until the player changes it, and are not saved.
 
 ```js
 sound.radio.stations       // ids along the dial, in order: 'jazz' (smooth jazz), 'rock', 'bossa' (bossa nova), 'funk', 'lofi' (lo-fi hip hop)
@@ -2158,7 +2164,8 @@ was not read: the grids above were worked out from first principles.
 ## 16. The story (`src/story/`)
 
 `game.story` puts the story language ([STORY.md](STORY.md)) over the game: the storyteller, through an agent, reads and changes the world in text, and Toma talks
-to himself. main creates it after `closeups` and before `store.restore()`, and updates it each frame just before the HUD. Without a story nothing of it shows.
+to himself. main creates it after `closeups` and before `store.restore()`, and updates it each frame just before the HUD, after `say.update`. Without a story nothing of it shows. It is the door over the game of
+the page: the story, the act and what is said are in the core (VIEWS.md part 4), and every view has the same.
 
 ```js
 story.tell(text, { layer, strict })   // → { ok, accepted, refused: [{ line, column, text, why }], fresh, happened }: all of it or nothing
@@ -2166,49 +2173,44 @@ story.forget(text, { layer }), story.load(text)   // the same answer
 story.ask(text), story.lines(), story.export(), story.words()   // → text in the language; lines(): the lines on offer, `Not Looking Good has Text "…".`
 story.say(name)           // Toma says that line → { ok, why, happened }
 story.layers(), story.move(name, place), story.remove(name), story.report()
-story.bind(pattern, { read, set, run })   // what a package offers, below
 story.pending()           // the id of the place he is asked to go to, or null
 story.accept()            // go there → whether there was one
-story.decline()           // stay
+story.decline()           // stay: `Toma stays.`
 story.reset()             // what happened while playing is forgotten (Session, what the rules remember, the sentences said, the prompt); the story stays
 story.engine              // the engine itself, for the checks
 ```
 
-**What a package offers** is bound where it is built, or lazily: `story` exists after all packages. A pattern is one plain sentence, in which `Something` stands for any thing.
+In a pane, where the game is the page's above, only `say`, `endAct`, `giveUp`, `lines`, `act`, `pending`, `accept`, `decline`, `clear` and `update` are there: the text is out of reach.
 
-```js
-game.story.bind('Kettle is Hot', { read: () => kettle.hot, set: ({ not }) => kettle.heat(!not) });
-```
+**What a package offers** a story is a fact of the text world (`src/story/world/`), or, while the package owns it, a report: a line in `picture()` of `src/views/three/say.js` or an event it listens to, with
+its pattern in `src/game/legacy.js` (VIEWS.md part 6.2). What a story sets or has carried out comes back in a turn, in `follow.js`.
 
-- `read()` → `true` or `false` (said or denied), a number or a text (the value), nothing (not known), or, with one `Something`, a list of names or of `[name, value]`.
-- `set({ subject, verb, object, not, value })` makes it so; an Error in plain English refuses the sentence, and its message is the reason given. `run` (the same) is a command: done, not kept.
-- With none of the three it is a moment. `X is Off` is `X is On` with `not`: only `is On` is bound.
-- What the game itself offers is in `bindings.js` (STORY.md part 5). Things are named after their ids (`controller-2`: `Controller Two`). Moments come from the events
-  `touch`, `grab`, `release`, `care`, `flip` and `land`, collected until the next `update`; strokes, presses and care count once, and again after 0.5 s without.
-- `Gotchii has Pace` is `gotchii.timeScale`, which is not saved with him: the story keeps it and sets it again.
+- What the game offers is in STORY.md part 5. Things are named after their ids (`controller-2`: `Controller Two`). Moments come from the events
+  `touch`, `grab`, `release`, `care`, `flip` and `land`, collected by `say.js` until the next frame; strokes, presses and care count once, and again after 0.5 s without.
+- `Gotchii has Pace` is `gotchii.timeScale`, which `follow.js` sets after each turn.
 
 **Another place is offered, not entered.** `Toma is at the Bed.`, told or in a `then`, moves nobody: a button (`story-go`, "Go to: Bed") asks the player, whether the window is open or not. The
-click, or `accept()`, does `scenes.goTo`. Meanwhile the world says `Toma is asked to Bed.` A newer place replaces it; being there, a reset, a reload, another
+click, or `accept()`, does `scenes.goTo`; a second button (`story-stay`, "Stay"), or `decline()`, says no. Meanwhile the world says `Toma is asked to Bed.`, after a reload too. A newer place replaces it; being there, a reset, another
 story loaded or the story taken away takes it away. With the story what was said last goes too.
 
 **The window** (`window.js`): the last 6 sentences and a button for each line on offer. The button in the lower left corner (`story`) and the key `T` open and close it (not from a text field, an open popover or a
-close-up). Both are there only while the story has a Line. Anything said while it is closed shows for 6 s in its place. `data-ui`: `story`, `story-window`, `story-said`, `story-lines` (each button with `data-line`), `story-caption`, `story-go`.
+close-up). Both are there only while the story has a Line. Anything said while it is closed shows for 6 s in its place. `data-ui`: `story`, `story-window`, `story-said`, `story-lines` (each button with `data-line`), `story-caption`, `story-go`, `story-stay`.
 
 | Event | Payload |
 | --- | --- |
-| `story:say` | `{ who, text }`: somebody says something (`Toma says "…".`); a line the player picks does not emit it |
+| `story:say` | `{ who, text }`: somebody says something, a line the player picks among it; `follow.js` emits it from the turn, whichever view asked |
 
-- **Saved**: the record `story` in the database, version 1: the story as text, the Session as text, what the rules remember. Not what was said, nor the prompt. `reset.scene()` calls `story.reset()`.
+- **Saved** in the record `game`, by the host (VIEWS.md part 4.6). Not what was said. `reset.scene()` starts the act anew and calls `story.clear()`.
 - **`story=example`** in the address loads `stories/example.story` at the first frame, if the saved game has no story. From then on it is the saved one.
 
 | File | What | Check |
 | --- | --- | --- |
 | `lang.js` | text to statements and back | `check-story-lang.mjs` (no browser) |
 | `engine.js` | layers, rules, bindings; nothing of the game | `check-story-engine.mjs` (no browser) |
-| `index.js`, `bindings.js`, `window.js`, `story.css`, `stories/` | the door, what the game offers, the window, the example | `check-story.mjs` (shot: `shots/story-window.png`) |
+| `index.js`, `window.js`, `story.css`, `stories/` | the door, the window, the example | `check-story.mjs` (shot: `shots/story-window.png`) |
 
 **The act** (STORY.md part 9). A Story takes the stage with a line, its Beats tick as they happen, and the player ends the act. The engine keeps where it is and binds
-`Something is Begun`, `is Done`, `is Resolved`, `is Played` and `has Plays` itself, so a package must not bind these. It moves no clock: `index.js` does.
+`Something is Begun`, `is Done`, `is Resolved`, `is Played` and `has Plays` itself, so nothing else may say these. It moves no clock: `play.js` does.
 
 ```js
 story.act()               // → { phase: 'open' | 'stage' | 'epilogue', story, text, ending, beats: [{ name, text, done }] }; story: its name or null
@@ -2227,10 +2229,10 @@ story.texts               // { example, bedtime }: the stories that come with th
 | --- | --- |
 | `story:act` | `{ phase, story }`: the act went to another phase or story (told in the story's `update`, once a frame at most; not for what a reload brings back) |
 
-- **Time stands still** while there is a story layer: `index.js` calls `clock.hold(true)`, and `hold(false)` without one. `clock.hold` freezes `now()`; `set`, `setTime` and `reset` still move it, `isDevice` is false meanwhile,
+- **Time stands still** while there is a story layer: `follow.js` calls `clock.hold(true)`, and `hold(false)` without one. `clock.hold` freezes `now()`; `set`, `setTime` and `reset` still move it, `isDevice` is false meanwhile,
   and the clock's record then has `held` too, the time it stands at. So whatever goes by `clock.now()` (the daylight, the plant, the calendar) waits as well; the frame's time (`game.time`) goes on.
   Gotchii's `drift` is 0 meanwhile, unless the story says a Pace above 0: only the player and the story change his condition.
-- **What a story can ask for** is what the packages bind: a beat is only a `when`. A package whose things should make a beat binds them with `read`.
+- **What a story can ask for** is what the text world or a report says: a beat is only a `when`.
 - **On the screen** (`act.js`): `story-act`, with `story-act-title`, `story-give-up`, `story-beats` (each with `data-beat` and `aria-checked`), `story-ending`, `story-end-act`. It is the first child of
   `#hud`, so everything else that opens in that corner is over it. On the stage it is clear of the desk lamp: to the right of it from 360 to 480 px wide and on
   an upright screen from 721 px.
@@ -2238,7 +2240,7 @@ story.texts               // { example, bedtime }: the stories that come with th
 - **For a screen reader and the keyboard** (`access.js`): `story-live`, a live region that is not seen, says what happens; while a button of the story has the focus, Tab, Space and Enter are its own and not
   the hands' (Escape gives them back). STORY.md part 9.8.
 - **The test panel** (`panel.js`) puts itself last in the debug panel, `story-panel`, from outside `Hud.js`; it uses the door and `game.clock` only. It is looked at again at each event of the story and every 0.25 s while open.
-- **Saved** in the same record, version 1: `act` (the story on the stage, its beats that are done, what was played) and `marks` (what `rollback` goes back to), and `cared` (what was done for Gotchii in the act: `Gotchii is Fed.`). A record without them is an older one.
+- **Saved** in the same record: `act` (the story on the stage, its beats that are done, what was played) and `marks` (what `rollback` goes back to). A record `story` of version 1 is read once, when there is no `game` yet.
 - **`story=bedtime`** loads `stories/bedtime.story`: from the desk to the bed, with the lamp and the blanket.
 
 | File | What | Check |
@@ -2246,7 +2248,7 @@ story.texts               // { example, bedtime }: the stories that come with th
 | `act.js`, `access.js`, `panel.js`, `stories/bedtime.story` | the act on the screen, for a screen reader, the test panel, a story with beats | `check-story-act.mjs` (shots: `shots/story-act-*.png`, `shots/story-panel*.png`) |
 
 **The game played as text** (TOLD.md part 9). `scripts/tell.mjs` plays the desk in a terminal, with the engine and text alone: no page, no three.js, no package of the picture.
-The 3D uses none of it; `src/game/core.js` makes the game of the other views from it (VIEWS.md part 4). `engine.perform`, `actions`, `deeds`, `facts`, `texts`, `lay`, `enact`, `value`, `keep`, `mark` and `back` serve it; a package has no use for them. The words `Begun`, `Done`,
+`src/game/core.js` makes the game of all the views from it (VIEWS.md part 4). `engine.perform`, `actions`, `deeds`, `facts`, `texts`, `lay`, `enact`, `value`, `keep`, `mark` and `back` serve it; a package has no use for them. The words `Begun`, `Done`,
 `Resolved`, `Played` and `Plays` belong to the engine only for what a text calls a Story or a Beat.
 
 ```js

@@ -2,7 +2,7 @@ import './story.css';
 
 /**
  * The window in which Toma talks to himself (docs/STORY.md part 4b): what was said lately, and under it the lines he can
- * say now. Beside it, on their own: the button that asks before he goes to another place, and, while the window is
+ * say now. Beside it, on their own: the buttons that ask before he goes to another place, and, while the window is
  * closed, the last thing said, for a few seconds. Plain DOM in the look of the HUD, under #hud.
  */
 
@@ -18,11 +18,14 @@ export function el(name, className, ui) {
   return node;
 }
 
-/** lines() → [{ name, text }] on offer; say(name); accept(): go to the place that is asked for. */
-export function createWindow(game, access, { lines, say, accept }) {
+/** lines() → [{ name, text }] on offer; say(name); accept(): go to the place that is asked for; stay(): or not. */
+export function createWindow(game, access, { lines, say, accept, stay }) {
   const { i18n, events } = game;
   const root = el('div', 'story');
-  const prompt = el('button', 'story-go', 'story-go');
+  const prompt = el('div', 'story-prompt');
+  const go = el('button', 'story-go', 'story-go');
+  const no = el('button', '', 'story-stay');
+  prompt.append(go, no);
   const caption = el('p', 'story-caption', 'story-caption');
   const panel = el('div', 'story-window', 'story-window');
   const log = el('div', 'story-said', 'story-said');
@@ -56,7 +59,8 @@ export function createWindow(game, access, { lines, say, accept }) {
     panel.setAttribute('aria-label', i18n.t('story.talk'));
     toggle.title = i18n.t('text.key', { label, key: 'T' });
     toggle.setAttribute('aria-expanded', String(open));
-    if (asked) prompt.textContent = i18n.t('story.go', { place: i18n.t(`scene.${asked}`) });
+    no.textContent = i18n.t('story.stay');
+    if (asked) go.textContent = i18n.t('story.go', { place: i18n.t(`scene.${asked}`) });
   }
 
   function setOpen(to) {
@@ -78,7 +82,8 @@ export function createWindow(game, access, { lines, say, accept }) {
   }
 
   toggle.addEventListener('click', () => setOpen(!open));
-  prompt.addEventListener('click', accept);
+  go.addEventListener('click', accept);
+  no.addEventListener('click', stay);
   // A control keeps no focus: Space and Tab are the hands' keys.
   root.addEventListener('pointerdown', (e) => e.preventDefault());
   root.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -115,7 +120,7 @@ export function createWindow(game, access, { lines, say, accept }) {
     prompt(id) {
       asked = id;
       access.redraw(root, dress);
-      if (id) access.speak(prompt.textContent);
+      if (id) access.speak(go.textContent);
     },
     clear() {
       log.replaceChildren();

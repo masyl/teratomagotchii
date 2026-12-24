@@ -415,7 +415,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.deepEqual([await radio(), await current()], [{ on: false, station: 'lofi', dial: 0.9, volume: 1 }, 'radio']);
       await g((game) => game.store.save());
       await load('');
-      assert.deepEqual(await radio(), kept, 'the address is not saved');
+      assert.deepEqual(await radio(), { ...kept, on: false }, 'the knobs of the address are not saved; that it is off is the game’s from then on');
       return out;
     });
   } finally {

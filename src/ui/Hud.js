@@ -236,7 +236,7 @@ export class Hud {
       'div.bar',
       {},
       el('div.hands', {}, modes, lock),
-      el('div.tools', {}, el('div.group.time', {}, ...this._place(), this._time()), el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), this._render(), this._resets())),
+      el('div.tools', {}, el('div.group.time', {}, ...this._place(), this._time()), el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), this._render(), this._resets(), game.page.menu())),
     );
   }
 

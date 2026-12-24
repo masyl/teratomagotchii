@@ -1,3 +1,4 @@
+import { is } from '../../game/read.js';
 import { clamp } from '../../util/math.js';
 import { glide } from '../voice.js';
 import { between, radio as setOf } from './set.js';
@@ -5,7 +6,7 @@ import { createStation } from './station.js';
 import { STYLES } from './styles/index.js';
 
 /**
- * The radio on the desk: whether it is on, where its dial stands and how loud it is set, which is part of the game's saved
+ * The radio on the desk: whether it is on, which the game says, where its dial stands and how loud it is set, which is part of the 3D's saved
  * state (ARCHITECTURE §4, §11). The stations go on broadcasting while nobody listens. `apply()` makes what is heard follow.
  */
 const IDS = STYLES.map(({ id }) => id);
@@ -29,16 +30,15 @@ const clock = () => performance.now() / 1000;
 const placeOf = (id) => (IDS.indexOf(id) + 0.5) / IDS.length;
 const number = (value) => (Number.isFinite(value) ? clamp(value) : undefined);
 
-export function createRadio({ settings, events, store }, apply) {
+export function createRadio({ settings, events, store, link }, apply) {
   /** By id; each is made when it is first heard, and is another one in every game. */
   const stations = new Map();
   /** What the page's address says, until the player changes it; it is not saved. `saved` is what it stands before. */
   const address = {
-    on: settings.get('radio'),
     dial: number(settings.get('dial')) ?? (IDS.includes(settings.get('station')) ? placeOf(settings.get('station')) : undefined),
     volume: number(settings.get('radiovolume')),
   };
-  const saved = { on: false, dial: placeOf(IDS[0]), volume: VOLUME };
+  const saved = { dial: placeOf(IDS[0]), volume: VOLUME };
   let tuning = false;
   /** What the knobs move in each voice that plays: its id → (seconds) => void. */
   const wired = new Map();
@@ -71,7 +71,8 @@ export function createRadio({ settings, events, store }, apply) {
   const radio = {
     /** The ids of the stations along the dial. */
     stations: IDS,
-    on: address.on ?? saved.on,
+    /** The game's (docs/VIEWS.md part 6.1): it follows a change made here. */
+    on: is(link.state, 'Radio is On'),
     /** Where the dial stands, 0..1, and the volume knob, 0..1. */
     dial: address.dial ?? saved.dial,
     volume: address.volume ?? saved.volume,
@@ -88,7 +89,7 @@ export function createRadio({ settings, events, store }, apply) {
     placeOf,
     set(on) {
       if (radio.on === !!on) return;
-      put('on', !!on);
+      radio.on = !!on;
       tuning = false;
       changed();
     },
@@ -114,7 +115,7 @@ export function createRadio({ settings, events, store }, apply) {
     },
     /** One further along the dial, and around. */
     next: () => radio.tune(IDS[(IDS.indexOf(radio.station) + 1) % IDS.length]),
-    /** Off, at the first station, the volume in the middle. */
+    /** Off, at the first station, the volume in the middle. (A story that has it on puts it on again.) */
     reset() {
       radio.set(false);
       radio.tune(IDS[0]);
@@ -155,9 +156,9 @@ export function createRadio({ settings, events, store }, apply) {
   store.register('radio', {
     version: 2,
     save: () => Object.fromEntries(Object.keys(saved).map((key) => [key, address[key] === undefined ? radio[key] : saved[key]])),
-    load({ on, dial, volume }) {
-      if (typeof on !== 'boolean' || ![dial, volume].every((x) => Number.isFinite(x) && x === clamp(x))) throw new Error(`no such radio: ${on}, ${dial}, ${volume}`);
-      Object.assign(saved, { on, dial, volume });
+    load({ dial, volume }) {
+      if (![dial, volume].every((x) => Number.isFinite(x) && x === clamp(x))) throw new Error(`no such radio: ${dial}, ${volume}`);
+      Object.assign(saved, { dial, volume });
       for (const key of Object.keys(saved)) radio[key] = address[key] ?? saved[key];
     },
   });

@@ -13,13 +13,13 @@ const PULSE = 15;
 /** The longest message, bytes: a whole story is one. */
 const LONGEST = 1 << 20;
 /** What a page may ask for beside what Toma does. The pulse is for whoever holds the game: here. */
-const CONTROLS = ['lang', 'open', 'close', 'reset', 'tell', 'back'];
+const CONTROLS = ['lang', 'open', 'close', 'reset', 'tell', 'back', 'set'];
 
 const isText = (value) => typeof value === 'string';
 /** The three things that can be asked, each with what else its message may hold, and how it is asked of the game. */
 const ASKED = {
   do: { also: ['hand'], fits: ({ do: said, hand }) => isText(said) && [undefined, null, 'left', 'right'].includes(hand), ask: (core, { do: said, hand = null }, by) => core.do(said, { hand, by }) },
-  report: { also: [], fits: ({ report }) => Array.isArray(report) && report.every(isText), ask: (core, { report }, by) => core.report(report, { by }) },
+  report: { also: ['hand'], fits: ({ report, hand }) => Array.isArray(report) && report.every(isText) && [undefined, null, 'left', 'right'].includes(hand), ask: (core, { report, hand = null }, by) => core.report(report, { hand, by }) },
   control: {
     also: ['arg'],
     fits: ({ control, arg }) => CONTROLS.includes(control) && (control === 'close' ? arg === undefined || arg === null : isText(arg)),

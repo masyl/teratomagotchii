@@ -2,7 +2,7 @@
  * The game played as text alone (docs/TOLD.md part 9, docs/VIEWS.md parts 4 and 5): the engine over a text world, what Toma does as sentences, and
  * what came of it. Nothing of the page nor of the picture, and no language of its own: what is told to the player is written in the world and in the story.
  *
- * What the browser game gives a story through bindings.js, a text world says itself, as facts and Actions; the few things that a text cannot
+ * What the picture knows by itself, a text world says, as facts and Actions; the few things that a text cannot
  * do are done here: numbers that stay from 0 to 1, the clock, which hand holds what, going where a story asks, the end of an act, letting time pass.
  */
 import { PERIODS } from '../core/clock.js';
@@ -15,6 +15,8 @@ const HANDS = [['right', 'Right Hand'], ['left', 'Left Hand']];
 const MOMENTS = ['pokes', 'strokes', 'presses', 'grabs', 'releases', 'takes', 'looks at', 'goes to'].map((verb) => `Toma ${verb} Something`);
 MOMENTS.push(...['washes', 'dries', 'feeds', 'brushes', 'flips'].map((verb) => `Toma ${verb} Gotchii`));
 MOMENTS.push('Toma puts Something', 'Toma dips Something', 'Toma looks around', 'Toma waits', 'Toma stays', 'Gotchii flips', 'Something lands');
+// The 3D view carries these out; elsewhere nothing comes of them.
+MOMENTS.push('Toma looks Left', 'Toma looks Right', 'Toma looks Front', 'Gotchii goes Home');
 MOMENTS.push('Act ends', 'Period ends', 'Day ends', 'Moment passes');
 /** What a story hears of and cannot say, as in the browser (docs/STORY.md part 5). A null stands for any thing. */
 const REPORTED = [
@@ -29,13 +31,14 @@ const two = (number) => String(number).padStart(2, '0');
 const all = (texts) => [texts].flat().join('\n\n');
 
 /**
- * world: the text that lies under the story, or a list of them, lowest first; lang: 'en' or 'fr'.
+ * world: the text that lies under the story, or a list of them, lowest first; lang: 'en' or 'fr'; roams: a view takes Toma to a place by itself, so a
+ * story can ask for one that no Action goes to.
  *
  * Everything that is done answers { ok, why, refusal, telling, changed, happened, action, hand, moments }. refusal: why not, in the words of the world,
  * '' when it has none. changed: the sentences that have become so, without the clock and the hands. action: the Action that happened or refused. hand: the
  * one that did it, or null. moments: what happened and is gone, as sentences. telling, in the order it came:
  *   { kind: 'place', name, text, things: [names], holds: [names], hands: how many he has }   what he sees around him
- *   { kind: 'told', text }                                          what happens
+ *   { kind: 'told', text, by }                                      what happens; by: 'Narrator' when a story says it, not a text of the world
  *   { kind: 'said', who, text }                                     somebody says something
  *   { kind: 'story', text, beats: [{ text, done }] }                a story takes the stage
  *   { kind: 'beat', text, done, of }                                a beat is done, the so manieth of so many
@@ -44,7 +47,7 @@ const all = (texts) => [texts].flat().join('\n\n');
  *   { kind: 'asked', name, text }                                   the story asks him to go to a place: its name in the world, and in words
  *   { kind: 'trouble', text }                                       a rule asked for what cannot be here
  */
-export function createPlay({ world, lang = 'en' }) {
+export function createPlay({ world, lang = 'en', roams = false }) {
   const engine = createEngine({ language: () => lang });
   let telling = [];
   let moments = [];
@@ -64,17 +67,25 @@ export function createPlay({ world, lang = 'en' }) {
       },
     });
   }
+  // His numbers: a number, or it is refused.
+  for (const what of ['Hunger', 'Dirt', 'Tangle', 'Fatigue', 'Wetness']) {
+    engine.bind(`Gotchii has ${what}`, {
+      set({ not, value }) {
+        if (not || typeof value !== 'number') throw new Error(`\`${what}\` needs a number from 0 to 1`);
+      },
+    });
+  }
   engine.bind('Something says', {
     run({ subject, value }) {
       if (typeof value !== 'string') throw new Error(`what ${subject} says has to follow, between quotes`);
-      telling.push(thingId(subject) === 'narrator' ? { kind: 'told', text: value } : { kind: 'said', who: subject, text: value });
+      telling.push(thingId(subject) === 'narrator' ? { kind: 'told', text: value, by: 'Narrator' } : { kind: 'said', who: subject, text: value });
     },
   });
-  // The clock is facts like others: Date, Hour, Minute. Another hour begins at its beginning.
+  // The clock is facts like others: Date, Hour, Minute. Another hour begins at its beginning, or as far in it as was said: 10.25 is a quarter past ten.
   const within = (word, least, below) => ({
     set({ not, value }) {
       if (not || typeof value !== 'number' || value < least || value >= below) throw new Error(`\`${word}\` goes from ${least} to ${below - 1}`);
-      if (word === 'Hour') engine.keep('Clock has Minute 0.');
+      if (word === 'Hour') engine.keep(`Clock has Minute ${Math.floor(round(value % 1) * 60)}.`);
     },
   });
   engine.bind('Clock has Hour', within('Hour', 0, 24));
@@ -115,8 +126,6 @@ export function createPlay({ world, lang = 'en' }) {
   });
   engine.bind('Toma has Free Hands', { read: (now) => handsOf(now.value('Toma', 'Hands')).filter(([, name]) => !now.things(name, 'holds').length).length });
 
-  // They are about the picture alone.
-  for (const text of ['Toma looks Left', 'Toma looks Right', 'Toma looks Front', 'Gotchii goes Home']) engine.bind(text, { run() {} });
   for (const text of MOMENTS) engine.bind(text);
 
   const laid = engine.lay(all(world));
@@ -141,7 +150,7 @@ export function createPlay({ world, lang = 'en' }) {
       const places = facts('Something is a Place').map(({ subject }) => subject);
       if (!places.some(isThere)) throw new Error(`there is no place called \`${object}\` in this world: there is ${places.map((name) => `\`${name}\``).join(', ')}`);
       if (isOwn(rule) || isThere(place())) return void unask();
-      const leads = engine.deeds().some(({ deed }) => ((fact) => verbId(fact.verb) === 'go to' && isThere(fact.object))(parse(deed).statements[0]));
+      const leads = roams || engine.deeds().some(({ deed }) => ((fact) => verbId(fact.verb) === 'go to' && isThere(fact.object))(parse(deed).statements[0]));
       if (!leads) throw new Error(`there is no place called \`${object}\` that Toma can go to in this world`);
       if (asked() && isThere(asked())) return;
       unask();
@@ -365,6 +374,17 @@ export function createPlay({ world, lang = 'en' }) {
       return { ...told, why: told.refused[0]?.why ?? null };
     }, { kind: 'control', sentence: 'open' });
   }
+  /** What is told by an agent: with no story to put them in, plain facts are said as a rule says them. options: of `engine.tell`. */
+  function tell(text, options) {
+    return turn(() => {
+      const wrong = reserved(text);
+      if (wrong.length) return { ok: false, why: wrong[0].why, refused: wrong };
+      const { statements, errors } = parse(text);
+      const isPlain = !options && !errors.length && statements.length > 0 && statements.every(({ kind }) => kind === 'fact');
+      const answer = isPlain && !hasStory() ? engine.enact(text) : engine.tell(text, options);
+      return { ...answer, why: answer.refused[0]?.why ?? null };
+    }, { kind: 'control', sentence: 'tell' });
+  }
   /** Whether a story is loaded: a layer of the world is none. */
   const hasStory = () => engine.layers().some(({ kind }) => kind === 'story');
   function close() {
@@ -377,6 +397,9 @@ export function createPlay({ world, lang = 'en' }) {
     open,
     close: () => turn(() => (close(), { ok: true, happened: engine.update() }), { kind: 'control', sentence: 'close' }),
     hasStory,
+    tell,
+    /** The story that is loaded: { lines: how many it has, on offer or not }, or null. */
+    story: () => (hasStory() ? { lines: facts('Something is a Line').length } : null),
     do: act,
     say,
     endAct: () => perform(OWN[2]),
@@ -384,12 +407,14 @@ export function createPlay({ world, lang = 'en' }) {
     /** Whatever else has something happen through the engine, told to those who listen like all the rest: name, and a function that gives { ok, why, happened }. */
     apply: (name, happen, kind = 'control') => turn(happen, { kind, sentence: name }),
     /** Carries out what a package of the picture says is so (docs/VIEWS.md part 6.2). */
-    report: (sentences) =>
+    report: (sentences, { hand = null } = {}) =>
       turn(() => {
         reporting = true;
+        wanted = hand;
         try {
           return engine.enact(sentences.join('\n'));
         } finally {
+          wanted = null;
           reporting = false;
         }
       }, { kind: 'report', sentence: sentences.join(' ') }),

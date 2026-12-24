@@ -308,7 +308,7 @@ export function createGotchii(game) {
     radius: RADIUS,
     care,
     timeScale: 1,
-    /** 1, or 0 while a story is loaded: his states rise, he dries and his hair changes by themselves, or not (story/bindings.js). */
+    /** 1, or 0 while a story is loaded: his states rise, he dries and his hair changes by themselves, or not (src/views/three/follow.js). */
     drift: 1,
     get wet() {
       return wet;

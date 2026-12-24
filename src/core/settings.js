@@ -19,10 +19,6 @@ const DEFAULTS = {
   skin: 'beige',
   /** Whether the arms show; without them the hands dissolve at the wrist. */
   forearms: true,
-  /** Whether the desk lamp is lit. */
-  lamp: true,
-  /** Whether the bulb on the ceiling is lit. */
-  bulb: true,
   /** Whether the daylight comes in at the window. */
   daylight: true,
   /** Whether the lamp on the nightstand is lit. */
@@ -44,7 +40,7 @@ const DEFAULTS = {
   temperature: 20,
   /** The views that the page shows, by id (views/index.js). */
   views: ['3d'],
-  /** Whether the flat views are silent. */
+  /** Whether the page is silent. */
   mute: false,
 };
 
@@ -70,7 +66,7 @@ function readUrl(search) {
   if (q.has('sound')) out.sound = list('sound');
   if (q.has('texels')) out.texels = list('texels');
   if (q.get('volume')) out.volume = Number(q.get('volume'));
-  // Not settings, but where the saved state of the radio is overruled (sound/radio/index.js).
+  // Not settings, but where the saved game (`radio`, with `lamp` and `bulb`: host/index.js) and the radio's own state (sound/radio/index.js) are overruled.
   if (q.get('radio')) out.radio = q.get('radio') !== '0';
   if (q.get('station')) out.station = q.get('station');
   // The date and time the game's clock starts from, over the saved one (core/clock.js): '2026-12-23T06:10' is local.
@@ -101,6 +97,7 @@ function readUrl(search) {
  * get(key): the URL's value, else the stored one, else the default. The owner of a key checks the
  * value (a URL or an old store can hold anything).
  * set(key, value): takes over from the URL's value and is stored; URL values never are.
+ * asked(key): the URL's value alone.
  * defaultOf(key): what a reset goes back to.
  */
 export function createSettings(search = location.search) {
@@ -108,6 +105,7 @@ export function createSettings(search = location.search) {
   const stored = readStored();
   return {
     get: (key) => url[key] ?? stored[key] ?? DEFAULTS[key],
+    asked: (key) => url[key],
     defaultOf: (key) => DEFAULTS[key],
     set(key, value) {
       delete url[key];

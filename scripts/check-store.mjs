@@ -70,7 +70,7 @@ const start = await desk();
 try {
   await check('starting stores the game state only, no setting', async () => {
     await g((game) => game.store.save().then(() => null));
-    assert.deepEqual(Object.keys(await records()).sort(), ['clock', 'gotchii', 'objects', 'pane', 'plant', 'radio', 'scene', 'story', 'tufts']);
+    assert.deepEqual(Object.keys(await records()).sort(), ['clock', 'game', 'gotchii', 'objects', 'pane', 'plant', 'radio', 'scene', 'three', 'tufts']);
     assert.equal(await g(() => localStorage.getItem('ttg:settings')), null);
   });
 
@@ -159,9 +159,9 @@ try {
   });
 
   const broken = {
-    'no data': { gotchii: { data: null }, objects: { data: undefined }, scene: { data: 7 }, radio: { data: null } },
-    'wrong numbers': { gotchii: { data: { care: { hunger: 'x' }, wet: NaN } }, objects: { data: { bowl: { spot: ['a', 1, 2], flags: {}, charge: 0 } } }, scene: { data: { id: 'attic' } }, radio: { data: { on: true, dial: 1.2, volume: 0.6 } } },
-    'another version': { gotchii: { version: 0 }, objects: { version: 99 }, scene: { version: 'x' }, radio: { version: 0 } },
+    'no data': { gotchii: { data: null }, objects: { data: undefined }, scene: { data: 7 }, radio: { data: null }, game: { data: 7 }, three: { data: null } },
+    'wrong numbers': { gotchii: { data: { care: { hunger: 'x' }, wet: NaN } }, objects: { data: { bowl: { spot: ['a', 1, 2], flags: {}, charge: 0 } } }, scene: { data: { id: 'attic' } }, radio: { data: { dial: 1.2, volume: 0.6 } }, game: { data: { format: 9 } }, three: { data: { Hunger: 'x' } } },
+    'another version': { gotchii: { version: 0 }, objects: { version: 99 }, scene: { version: 'x' }, radio: { version: 0 }, game: { version: 0 }, three: { version: 2 } },
   };
   for (const [name, change] of Object.entries(broken)) {
     await check(`broken records (${name}): a clean start`, async () => {
@@ -188,6 +188,56 @@ try {
     await g((game) => (game.gotchii.setCare({ dirt: 0.4 }), null));
     await reload();
     assert.equal((await desk()).care.dirt, 0.4);
+  });
+
+  // Saves as the 3D wrote them while it still had a game of its own (lib/old-saves.json, taken from that release): hungry, dirty, the lamp out by its
+  // setting, the radio on; the one at twenty past nine in the morning, the other with the bedtime story under way.
+  const before = JSON.parse(await Bun.file(new URL('./lib/old-saves.json', import.meta.url)).text());
+  /** The page as such a save left it, opened with this release: in the room, or in the told view first, which then makes the game of it. */
+  const openOld = async ({ settings, records: left }, isTold = false) => {
+    await g((game) => game.store.save().then(() => (IDBDatabase.prototype.transaction = new Proxy(IDBDatabase.prototype.transaction, { apply: (f, self, args) => (args[2] ? (() => { throw new Error('planted'); })() : f.apply(self, args)) }), null)));
+    await g(async (_, { settings, left }) => {
+      const wait = (r) => new Promise((yes, no) => ((r.onsuccess = () => yes(r.result)), (r.onerror = () => no(r.error))));
+      const db = await wait(indexedDB.open('ttg'));
+      const table = db.transaction('state', 'readwrite').objectStore('state');
+      await wait(table.clear());
+      for (const record of left) await wait(table.put(record));
+      db.close();
+      localStorage.setItem('ttg:settings', settings);
+    }, { settings, left });
+    const { origin } = new URL(h.page.url());
+    if (isTold) {
+      await h.page.goto(`${origin}/?paused=1&view=told`);
+      await h.page.waitForFunction(() => window.__ttg?.ready);
+      const facts = await h.page.evaluate(() => window.__ttg.ready.then(() => [...window.__ttg.link.state.facts]));
+      assert.deepEqual(['Gotchii has Hunger 0.8.', 'Clock has Hour 9.', 'Radio is On.', 'Lamp is On.'].map((fact) => facts.includes(fact)), [true, true, true, false]);
+    }
+    await open(`${origin}/?paused=1`);
+  };
+  const found = () => g((game) => {
+    const { care } = game.gotchii;
+    return { him: [care.hunger, care.dirt, care.tangle, care.fatigue].map((x) => Math.round(x * 100) / 100), lamp: game.scenes.lampOn, radio: game.sound.radio.on, facts: [...game.link.state.facts], errors: game.debug.errors, settings: localStorage.getItem('ttg:settings') };
+  });
+  for (const [name, isTold] of [['the room', false], ['the told view, then the room', true]]) {
+    await check(`a save from before the views were one game, opened in ${name}: he, the time, the lamp and the radio are as they were`, async () => {
+      await openOld(before.plain, isTold);
+      for (const again of [false, true]) {
+        if (again) await reload();
+        const s = await found();
+        assert.deepEqual([s.him, s.lamp, s.radio, s.errors], [[0.8, 0.62, 0.43, 0.34], false, true, []]);
+        assert.deepEqual(['Gotchii has Hunger 0.8.', 'Gotchii has Dirt 0.62.', 'Clock has Hour 9.', 'Radio is On.', 'Lamp is On.'].map((fact) => s.facts.includes(fact)), [true, true, true, true, false]);
+        assert.equal(await g((game) => game.clock.period()), 'morning');
+        assert.equal(JSON.parse(s.settings ?? '{}').lamp, undefined, 'the lamp is no setting any more');
+      }
+    });
+  }
+  await check('a save from before with a story under way: the story is there and its act begins anew, at the time it stood still at', async () => {
+    await openOld(before.story);
+    const s = await found();
+    assert.deepEqual([s.him, s.lamp, s.radio, s.errors], [[0.8, 0.62, 0.43, 0.34], false, true, []]);
+    // Of the act itself nothing is taken over (docs/VIEWS.md part 4.6).
+    assert.deepEqual(await g((game) => [game.story.act().phase, game.link.state.lines.map(({ name }) => name)]), ['open', ['Good Night']]);
+    assert.deepEqual(await g((game) => [game.clock.now().getHours(), game.clock.now().getMinutes(), game.link.state.time.hour, game.link.state.time.minute]), [22, 30, 22, 30]);
   });
 
   await check('without a database the game starts and plays', async () => {

@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · One game
+
+- The room in 3D is now a view of the same game as the others. Put the lamp out in the room, and it is out in the text, from above and on the device; turn the radio on in the text, and it plays in the room. How Gotchii is, the time, the story and what Toma says are one as well.
+- The bar of the room has a new button at its end, with three lines (key O too): it opens the menu of the views. Another view can stand beside the room: `?view=3d,told`, `?view=3d,top` or `?view=3d,lcd`. On a phone they are one above the other. Only the one in use makes sound.
+- A story can be begun from that menu in the room too, and "Start over" is there. A story begun in one view can be gone on with in another.
+- When a story asks Toma to go somewhere, there is now "Stay" beside "Go to: Bed". The question is still there when the page is opened again.
+- The game in the terminal can be seen in the room: `bun scripts/tell.mjs visitor --serve`, then http://localhost:5211/?link=1.
+- What you had is kept: how Gotchii is, the time, the lamps, the radio and the story. An act that was under way begins again, once.
+
+Known rough edges: what Toma's hands hold and where the sponge, the towel, the brush and the spoon lie are not shared yet: a sponge taken in the text stays on the desk in the room, and a wash in the room shows in the text as a cleaner Gotchii, not as hands that wash. So change views between two gestures, not with a tool in the hand. The bedtime story is played in the room; the other views have no bed yet. The end of an act now makes Gotchii as hungry and tired in the room as in the other views, a little more than before. With the terminal, he changes in the room in small steps of 15 seconds. Beside another view on a phone, the bar of the room covers the head of the lamp. When the room is one of several views, the debug panel has no part for the story. In a wide window the button "Think aloud" covers the arrow that looks to the left. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not in Safari or Firefox. Nobody has listened to whether only the view in use is heard.
 ## 2026-12-24 · The device, its shell
 
 - The controls on the device's shell work now. Each has its word printed under it, moves like the real thing, clicks, and has a key. With the mouse, a strip under the device says what the control is, its key, and what it does now.

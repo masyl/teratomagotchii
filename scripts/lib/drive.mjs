@@ -45,15 +45,26 @@ async function send(h, frame, step, touch) {
   throw new Error(`no such step: ${JSON.stringify(step)}`);
 }
 
+/** Gives a pane the keys, as a player does it. */
+async function useKeys({ page }, at) {
+  const active = () => page.evaluate(() => [...document.querySelectorAll('.panes iframe')].findIndex((frame) => frame.hasAttribute('data-active')));
+  for (let left = await page.evaluate(() => window.__ttg.panes.length); left > 0 && (await active()) !== at; left--) await page.keyboard.press('Shift+O');
+}
+
 /** The game of the page, and what one view shows of it. */
 const stateOf = ({ page }) => page.evaluate(() => JSON.parse(JSON.stringify(window.__ttg.link.state)));
+
+/** What a view does not show yet, by its id: what the hands of the 3D hold and what lies there is its own until C5 (docs/VIEWS.md part 14.2). */
+const NOT_YET = { '3d': /^((Left|Right) Hand holds|(?!Toma ).+ (is on|is in|is at)) / };
 
 /** Whether what it shows is at least what docs/VIEWS.md part 13.3 asks. */
 export async function agrees(h, id) {
   const at = await h.page.evaluate((name) => window.__ttg.ids.indexOf(name), id);
   assert(at >= 0, `the view ${id} is not in this page`);
-  const [state, shown] = [await stateOf(h), await inView(await frameOf(h, at), (view) => view.shown())];
-  const missing = visible(state).filter((fact) => !shown.includes(fact));
+  const frame = await frameOf(h, at);
+  await inView(frame, (view) => view.settled());
+  const [state, shown] = [await stateOf(h), await inView(frame, (view) => view.shown())];
+  const missing = visible(state).filter((fact) => !shown.includes(fact) && !NOT_YET[id]?.test(fact));
   // Of what it says as well, nothing may be false: a band, a place, a beat that is not so.
   const wrong = shown.filter((fact) => /^(Toma is at|Act has Phase|Gotchii has|Lamp is|Radio is|(Left|Right) Hand|.+ is Done)/.test(fact) && !visible(state).includes(fact));
   assert.deepEqual([missing, wrong], [[], []], `${id} shows another game`);
@@ -67,15 +78,18 @@ export async function drive(h, id, playthrough, { from = 0, to = playthrough.ste
   const at = await h.page.evaluate((name) => window.__ttg.ids.indexOf(name), id);
   assert(at >= 0, `the view ${id} is not in this page`);
   const frame = await frameOf(h, at);
-  const { time, lang } = await stateOf(h);
+  const { time, lang, facts: found } = await stateOf(h);
+  // The story does not say how tired he is: he is as he was (in a game that began in the 3D he is not).
+  const first = found.filter((fact) => fact.startsWith('Gotchii has Fatigue')).join(' ');
   const { date, hour, minute } = from ? { date: '2026-12-23', hour: 22, minute: 30 } : time;
   const [year, month, day] = date.split('-').map(Number);
-  const states = reference(playthrough, { lang, today: new Date(year, month - 1, day, hour, minute) });
+  const states = reference(playthrough, { lang, today: new Date(year, month - 1, day, hour, minute), first });
   const compare = async (i) => {
     const state = await stateOf(h);
     const where = i ? `after "${playthrough.steps[i - 1]}"` : 'before the first step';
     // The clock is told by `time`; a page that began at another minute than the reference is no other game.
-    const facts = (all) => all.facts.filter((fact) => from === 0 || !fact.startsWith('Clock has'));
+    // The room in 3D says two things more than the text has (src/game/legacy.js).
+    const facts = (all) => all.facts.filter((fact) => !/^(Nightstand Lamp is On|Radio has Station)/.test(fact) && (from === 0 || !fact.startsWith('Clock has')));
     assert.deepEqual(facts(state), [...facts(states[i])], `the facts, ${where}`);
     assert.deepEqual(state.act, JSON.parse(JSON.stringify(states[i].act)), `the act, ${where}`);
     if (from === 0) assert.deepEqual(state.time, { ...states[i].time }, `the time, ${where}`);
@@ -83,6 +97,7 @@ export async function drive(h, id, playthrough, { from = 0, to = playthrough.ste
     return state;
   };
   let state = await compare(from);
+  await useKeys(h, at);
   for (let i = from; i < to; i++) {
     const sentence = playthrough.steps[i];
     const steps = await inView(frame, (view, said) => view.plan(said), sentence);

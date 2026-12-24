@@ -1117,11 +1117,10 @@ He writes 3 and lists 4: all four are built, one release after another. The cont
 Decisions taken for the first release (all provisional):
 
 1. **The told view comes first**, in the page, with a button for everything Toma can do or say. The view from above and the device say what they will be.
-2. **The room in 3D opens alone for now**, since it still plays a game of its own, and the menu says so. Its bar has no way to the other views yet: `?view=told` is typed in the address.
-3. **Two hands in a page, one in the terminal.**
-4. **"Let time pass"** moves the clock to the next period of the day, and Gotchii gets a little hungrier, dirtier, more tangled and tired. A story that is under way refuses it.
-5. **The page menu begins the stories**, by the names they give themselves. One that cannot be played to its end in text yet is listed as coming.
-6. **The told view puts what is held first**, with all that can be done with it; what can only be looked at is folded under one button, but for Gotchii. The keys follow the thing they were on.
+2. **Two hands in a page, one in the terminal.**
+3. **"Let time pass"** moves the clock to the next period of the day, and Gotchii gets a little hungrier, dirtier, more tangled and tired. A story that is under way refuses it.
+4. **The page menu begins the stories**, by the names they give themselves. One that cannot be played to its end in text yet is listed as coming.
+5. **The told view puts what is held first**, with all that can be done with it; what can only be looked at is folded under one button, but for Gotchii. The keys follow the thing they were on.
 
 Decisions taken for the game that runs in the terminal and in the page at once (all provisional):
 
@@ -1149,3 +1148,12 @@ Decisions taken for the room seen from above (all provisional):
 4. **Toma's face is never clear**: from the front his hair is over his eyes. Whether that is right is question 2 of VIEWS.md part 15.
 5. **Gotchii is larger than a tile**, so that his hunger, his dirt, his knots and his tiredness can each be seen.
 6. **Nothing in the box goes by itself**, and a story's things to do are boxes under the picture.
+
+Decisions taken for the room in 3D as a view of the same game (all provisional):
+
+1. **The three-line button at the end of its bar** opens the menu of the other views, as the key O does.
+2. **What is done in one view shows in the others**: the lamp, the bulb, the radio, how Gotchii is, inside out, the time, the story and what Toma says. What lies on the desk and what the hands hold does not yet.
+3. **A story asks, and he can say no**: beside "Go to: Bed" there is "Stay". The question waits, also when the page is opened again.
+4. **The end of an act costs what a period costs**: a Gotchii that was not fed is as hungry after it in the room as in the other views.
+5. **A game that begins in the room begins with a clean and fed Gotchii**, as it always did; one that begins in another view, with one who needs care.
+6. **Only the view that is in use is heard** when several are side by side.

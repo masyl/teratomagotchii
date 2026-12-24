@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 import { installOverlap } from './lib/overlap.mjs';
-import { drive } from './lib/drive.mjs';
+import { agrees, drive } from './lib/drive.mjs';
 import { VISITOR } from './lib/playthrough.mjs';
 import { serveSite } from './lib/site.mjs';
 
@@ -713,7 +713,7 @@ async function suite(h, size, narrow) {
       g((game) => {
         game.time.advance(0.6);
         const { lamp, controls } = game.state();
-        return [lamp, JSON.parse(localStorage.getItem('ttg:settings'))?.lamp ?? true, controls.targets.right, controls.holding.right];
+        return [lamp, game.link.state.facts.includes('Lamp is On.'), controls.targets.right, controls.holding.right];
       });
     await h.page.mouse.move(x, y);
     assert.deepEqual(await read(), [true, true, 'lamp', null]);
@@ -2716,7 +2716,7 @@ try {
     assert.deepEqual([s.after.sources.left, s.pose], ['idle', 'rest']);
   });
 
-  await check('9 both languages, no raw key; settings persist, the URL wins without being stored', async () => {
+  await check('9 both languages, no raw key; settings persist, the URL wins without being stored; what it says of the lamp and the radio is the game’s and stays', async () => {
     const texts = () => g(() => [...document.querySelectorAll('#hud *')].flatMap((n) => [n.children.length ? '' : n.textContent, n.title, n.getAttribute('aria-label') ?? '']).filter(Boolean));
     await h.page.keyboard.press('h');
     const seen = {};
@@ -2755,7 +2755,9 @@ try {
     await g((game) => game.store.save());
     assert.deepEqual(await read(), ['en', 'full', 'both', 9, true, true, 'custom', ['rain', 'birds'], true, 0.2, true, true, ['stable', false, true, []]]);
     await open('');
-    assert.deepEqual(await read(), stored);
+    // The lamp and the radio are the game's, which keeps what the address said of them (docs/VIEWS.md part 8); the rest are settings.
+    const [lamp, radio] = [5, 10];
+    assert.deepEqual(await read(), stored.map((value, i) => (i === lamp || i === radio ? true : value)));
   });
 } finally {
   await h.close();
@@ -3336,33 +3338,53 @@ try {
   site.close();
 }
 
-// The same game told (docs/VIEWS.md): its story from the first line to the end, between two visits to the room, which plays a game of its own for now.
+// One game, told and in the room (docs/VIEWS.md): what is done in the one is found in the other, and a story played as text to its end is over in the room.
 for (const size of [[1280, 800], [390, 844]]) {
   const narrow = size[0] < 720;
+  const tag = narrow ? ' (390x844)' : '';
   const p = await launch({ size, phone: narrow, query: 'mode=right&fresh=1' });
   try {
-    await check(`the told view plays a story to its end, and the room is found as it was left${narrow ? ' (390x844)' : ''}`, async () => {
-      const room = () => p.game((game) => [game.scenes.lampOn, game.gotchii.care.hunger, game.interactables.get('sponge').object3D.position.toArray().map((v) => +v.toFixed(1))]);
-      await p.game(async (game) => {
-        game.scenes.setLamp(false);
-        game.time.advance(0.5);
-        await game.store.save();
-      });
-      const was = await room();
-      const address = p.page.url().replace(/\?.*/, '');
-      await p.page.goto(`${address}?view=told&story=visitor&paused=1&fast=1`);
-      await p.page.waitForFunction(() => window.__ttg?.ready);
-      await p.ttg((ttg) => ttg.ready.then(() => null));
+    const address = p.page.url().replace(/\?.*/, '');
+    const visit = async (query, key) => {
+      await p.page.goto(`${address}?${query}&paused=1`);
+      await p.page.waitForFunction((name) => window[name]?.ready, key);
+      await p.page.evaluate((name) => window[name].ready.then(() => null), key);
+    };
+    await check(`115 the lamp put out by hand in the room is out in the text, and lit from there it is lit in the room${tag}`, async () => {
+      await p.game((game) => game.time.advance(0.5));
+      const { x, y } = await p.game((game) => game.debug.screenOf('lamp'));
+      if (narrow) await p.page.touchscreen.tap(x, y);
+      else {
+        await p.page.mouse.move(x, y);
+        await p.game((game) => game.time.advance(0.5));
+        await p.page.mouse.down();
+        await p.game((game) => game.time.advance(0.12));
+        await p.page.mouse.up();
+      }
+      await p.game((game) => (game.time.advance(1), game.gotchii.setCare({ hunger: 0.8 }), game.time.advance(0.3)));
+      assert.equal(await p.game((game) => game.scenes.lampOn), false);
+      await agrees(p, '3d');
+      await visit('view=told&fast=1', '__ttg');
+      const facts = await p.ttg((ttg) => ttg.link.state.facts);
+      assert.deepEqual([facts.includes('Lamp is On.'), facts.includes('Gotchii has Hunger 0.8.')], [false, true]);
+      const button = p.page.locator('[data-do="Toma pokes Lamp."]');
+      await (narrow ? button.tap() : button.click());
+      await agrees(p, 'told');
+      await visit('mode=right', '__game');
+      assert.deepEqual(await p.game((game) => [game.scenes.lampOn, Math.round(game.gotchii.care.hunger * 10)]), [true, 8]);
+      await agrees(p, '3d');
+    });
+    await check(`116 the told view plays a story to its end, and the room is as it left it${tag}`, async () => {
+      await visit('view=told&story=visitor&fast=1', '__ttg');
       const end = await drive(p, 'told', VISITOR, { touch: narrow });
       assert.equal(end.time.period, 'dawn');
       await p.shot(`views-told${narrow ? '-390x844' : ''}`);
-      await p.page.goto(`${address}?mode=right&paused=1`);
-      await p.page.waitForFunction(() => window.__game?.ready);
-      await p.game((game) => game.ready.then(() => null));
-      assert.deepEqual(await room(), was);
-      await p.page.goto(`${address}?view=told&paused=1`);
-      await p.page.waitForFunction(() => window.__ttg?.ready);
-      await p.ttg((ttg) => ttg.ready.then(() => null));
+      await visit('mode=right', '__game');
+      await p.game((game) => game.time.advance(0.5));
+      assert.deepEqual(await p.game((game) => [game.clock.period(), game.story.act().phase, game.debug.errors]), ['dawn', 'open', []]);
+      await agrees(p, '3d');
+      await p.shot(`views-room-after${narrow ? '-390x844' : ''}`);
+      await visit('view=told', '__ttg');
       assert.deepEqual(await p.ttg((ttg) => ttg.link.state.facts), end.facts);
     });
   } finally {

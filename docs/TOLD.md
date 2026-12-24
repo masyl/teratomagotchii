@@ -181,8 +181,7 @@ reads best, and what a script can drive.
 4. **Checks that play stories in text**: a story is played from its beginning to its resolution by
    a script of commands, and by a walk through every choice, in milliseconds, with no browser.
 
-**What it does not touch**: the packages of the picture game. In the browser the 3D's story keeps
-talking to them through the bindings; joining the two is VIEWS.md part 14.2.
+**What it does not touch**: the packages of the picture game. How the 3D shows the same game is VIEWS.md parts 6 and 14.2.
 
 ### 9.1 As built: how to play
 
@@ -302,11 +301,11 @@ out while a story stands still (it is given once, as he turns); the stations of 
 
 ```
 bun run build                             once, and after each change of the game
-bun scripts/tell.mjs visitor --serve      the game in the terminal, and at http://localhost:5211/?link=1&view=told
+bun scripts/tell.mjs visitor --serve      the game in the terminal, and at http://localhost:5211/?link=1
 ```
 
 The terminal prints the address; open it in a browser on the same machine. It is one game: what is typed shows in the page, and what is pressed in the
-page is told in the terminal, which then shows its prompt again. Several pages can be open, and one page can show several views (`&view=told,top`).
+page is told in the terminal, which then shows its prompt again. The page opens in the view it was last left with, the room in 3D at first (`&view=told` for the text). Several pages can be open, and one page can show several views (`&view=told,top`).
 
 | Option | |
 | --- | --- |

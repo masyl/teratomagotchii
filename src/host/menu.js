@@ -12,7 +12,7 @@ export const WIDE = 700;
 export const mostPanes = (width) => (width < WIDE ? 2 : 4);
 
 const STYLE = `
-  [data-ui='page-menu'] { display: inline-block; font: 13px/1.4 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+  [data-ui='page-menu'] { display: inline-block; pointer-events: auto; font: 13px/1.4 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
   [data-ui='page-menu'] button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); padding: 6px 10px; min-height: 36px; cursor: pointer; text-align: left; }
   [data-ui='page-menu'] button:hover { border-color: var(--accent); }
   [data-ui='page-menu'] button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -70,13 +70,12 @@ export function createMenu(page, { view, pane }) {
     }
   };
 
-  /** The views with this pane's exchanged for another: one that stands apart is shown alone. */
-  const inPlace = (id) => (VIEWS[id].apart || pane === null ? [id] : shared.views.map((each, i) => (i === pane ? id : each)));
+  /** The views with this pane's exchanged for another. */
+  const inPlace = (id) => (pane === null ? [id] : shared.views.map((each, i) => (i === pane ? id : each)));
 
-  /** The stories to begin. The 3D plays none of them here while it stands apart. */
+  /** The stories to begin. */
   function drawStories() {
     const { stories } = shared;
-    if (VIEWS[view].apart) return;
     const all = stories.list(page.get('lang'));
     // What was done is lost: in the story under way, or in the room when the one that is loaded starts over.
     const press = (name, isLoaded = false) => () => {
@@ -101,9 +100,8 @@ export function createMenu(page, { view, pane }) {
     list.replaceChildren();
     const ids = Object.keys(VIEWS);
     const isOpen = (id) => shared.views.includes(id);
-    const note = ids.some((id) => VIEWS[id].apart) ? say('menu.apart') : null;
-    section(say('menu.show'), ids.map((id) => button(`show-${id}`, viewName(say, id), () => shared.show(inPlace(id)), { pressed: id === view, disabled: isOpen(id) })), note);
-    const others = VIEWS[view].apart || shared.views.length >= mostPanes(shared.width()) ? [] : ids.filter((id) => !isOpen(id) && !VIEWS[id].apart);
+    section(say('menu.show'), ids.map((id) => button(`show-${id}`, viewName(say, id), () => shared.show(inPlace(id)), { pressed: id === view, disabled: isOpen(id) })));
+    const others = shared.views.length >= mostPanes(shared.width()) ? [] : ids.filter((id) => !isOpen(id));
     const beside = others.map((id) => button(`beside-${id}`, viewName(say, id), () => shared.show([...shared.views, id])));
     if (beside.length) section(say('menu.beside'), beside);
     if (pane !== null) section('', [button('close-pane', say('menu.close'), () => shared.show(shared.views.filter((_, i) => i !== pane)))]);

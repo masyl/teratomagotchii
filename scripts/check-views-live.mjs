@@ -123,7 +123,7 @@ const get = (port, path, host = `localhost:${port}`) => raw(port, `GET ${path} H
       assert.deepEqual(same, { turn: turn.turn });
       assert.deepEqual(turn.turn.state, plain(core.state()));
       b.ask({ id: 7, control: 'reset', arg: 'nothing' });
-      b.ask({ id: 8, report: ['Toma holds Sponge.'] });
+      b.ask({ id: 8, report: ['Toma pokes Lamp.'], hand: 'left' });
       await until('two refusals', () => b.heard.at(-1).re === 8);
       assert.deepEqual(b.heard.slice(-2).map(({ re, turn: { ok, kind, by } }) => [re, ok, kind, by]), [[7, false, 'control', null], [8, false, 'report', null]]);
       core.do('Toma puts the Sponge on the Desk.');
@@ -276,7 +276,7 @@ try {
     try {
       let all;
       await check('it says where the page is, and the page plays its game', async () => {
-        assert.match(tty.text, /^The game is also at http:\/\/localhost:\d+\/\?link=1&view=told\n/);
+        assert.match(tty.text, /^The game is also at http:\/\/localhost:\d+\/\?link=1\n/);
         assert.match(tty.text, /Your hands are free\./);
         assert.equal(await h.ttg((ttg) => [ttg.link.kind, typeof ttg.link.core].join()), 'remote,undefined');
         assert.equal(await h.ttg(({ link }) => [link.state, link.state.facts, link.state.act.beats].every(Object.isFrozen)), true);
@@ -439,6 +439,32 @@ try {
         await notice(h).waitFor();
         assert.equal(await notice(h).count(), 1);
         await h.shot('live-panes-lost');
+        await h.page.goto('about:blank');
+        unreached(h);
+      });
+    } finally {
+      await h.close();
+    }
+  }
+
+  // ─── The room in 3D, which opens by itself ───
+  {
+    const tty = await start({ save: join(temp, 'room.json') });
+    const h = await launch({ url: tty.url, query: 'link=1' });
+    try {
+      await check('the 3D plays the terminal’s game: the lamp from both sides', async () => {
+        await h.game((game) => game.time.advance(0.5));
+        assert.deepEqual(await h.game((game) => [game.link.kind, game.scenes.lampOn, game.debug.errors]), ['remote', true, []]);
+        await tty.type('poke lamp');
+        await until('the lamp out in the room', () => h.game((game) => !game.scenes.lampOn));
+        const from = tty.text.length;
+        await h.game((game) => game.debug.click('lamp'));
+        await until('the lamp lit in the game', async () => (await stateOf(h)).facts.includes('Lamp is On.'));
+        await until('the terminal to tell it', () => tty.text.length > from);
+        assert.equal(await h.game((game) => game.scenes.lampOn), true);
+        await until('him as he is', () => h.game((game) => Math.abs(game.gotchii.care.hunger - Number(/Gotchii has Hunger (\d+(?:\.\d+)?)/.exec(game.link.state.facts.join(' '))[1])) < 0.02));
+        assert.equal(await tty.quit(), 0);
+        await notice(h).waitFor();
         await h.page.goto('about:blank');
         unreached(h);
       });

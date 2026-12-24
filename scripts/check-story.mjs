@@ -58,8 +58,9 @@ await run({}, async ({ h, g, ui, tell, ask, advance, reload }) => {
       game.objects.get('sponge').flags.wet = true;
       return [game.state(), game.story.ask('Gotchii')];
     });
-    for (const line of ['Gotchii has Hunger 0.42.', 'Gotchii has Wetness 0.3.', 'Gotchii is not Inside Out.', 'Gotchii is not Held.', `Gotchii has Grossness ${Math.round(state.gotchii.grossness * 100) / 100}.`]) assert(text.split('\n').includes(line), `${line}\n${text}`);
-    assert.equal(await ask('Lamp is Lit'), state.lamp ? 'Lamp is Lit.' : 'Lamp is not Lit.');
+    for (const line of ['Gotchii has Hunger 0.42.', 'Gotchii has Wetness 0.3.', 'Gotchii is on Desk.']) assert(text.split('\n').includes(line), `${line}\n${text}`);
+    assert.deepEqual([await ask('Gotchii is Inside Out'), await ask('Gotchii is Held')], ['Gotchii is not Inside Out.', 'Gotchii is not Held.']);
+    assert.equal(await ask('Lamp is Lit'), state.lamp ? 'Lamp is On.' : 'Lamp is Off.');
     assert.equal(await ask('Radio is On'), state.radio.on ? 'Radio is On.' : 'Radio is Off.');
     assert.equal(await ask('Clock has Hour'), 'Clock has Hour 22.');
     assert.equal(await ask('Clock has Period'), `Clock has Period "${state.clock.period}".`);
@@ -90,9 +91,9 @@ await run({}, async ({ h, g, ui, tell, ask, advance, reload }) => {
   await check('what the world only reports is refused with the reason, and nothing of that text is kept', async () => {
     const { ok, refused } = await tell('Lamp is Lit. Toma holds the Sponge.');
     assert.equal(ok, false);
-    assert.deepEqual(refused.map(({ why }) => why), ['the story cannot make Toma hold Sponge']);
+    assert.deepEqual(refused.map(({ why }) => why), ['the story cannot say this: only what is done makes it so']);
     assert.equal(await g((game) => game.scenes.lampOn), false);
-    assert.match((await tell('Gotchii has Grossness 0.')).refused[0].why, /cannot make Gotchii have Grossness/);
+    assert.match((await tell('Gotchii has Grossness 0.')).refused[0].why, /cannot say this/);
     assert.match((await tell('Gotchii has Hunger.')).refused[0].why, /needs a number from 0 to 1/);
   });
 
@@ -166,7 +167,7 @@ await run({}, async ({ h, g, ui, tell, ask, advance, reload }) => {
     await ui('reset').click();
     await ui('reset-scene').click();
     assert.equal(await ask('Toma has Guilt'), 'Toma does not have Guilt.');
-    assert.equal(await g((game) => game.story.layers().find(({ kind }) => kind === 'session').sentences), 0);
+    assert.equal(await ask('Gotchii has Baths'), 'Gotchii does not have Baths.');
     assert.equal(await g((game) => game.story.export()), before);
   });
   assert.deepEqual(await g((game) => [game.debug.errors, Object.values(game.loaded)]), [[], Array(8).fill('real')]);
@@ -179,7 +180,7 @@ await run({ query: 'story=example' }, async ({ h, g, ui, advance, offers, said, 
     // What the address loaded is all of it.
     const loaded = await g((game) => game.story.export());
     assert.match(loaded, /Not Looking Good/);
-    assert.deepEqual((await g((game, text) => game.story.engine.load(text), EXAMPLE)).refused, []);
+    assert.deepEqual((await g((game, text) => game.story.load(text), EXAMPLE)).refused, []);
     assert.equal(await g((game) => game.story.export()), loaded);
     await advance(0.1);
     assert(await ui('story').isVisible());
@@ -264,7 +265,7 @@ await run({ places: true }, async ({ g, ui, tell, ask, advance, reload }) => {
   const at = () => g((game) => [game.scenes.current.id, game.story.pending()]);
 
   await check('another place is asked, not entered', async () => {
-    assert.equal(await ask('Something is a Place'), 'Desk is Place.\nBed is Place.\nFloor is Place.');
+    assert.equal(await ask('Something is a Place'), 'Desk is Place.\nBed is Place.\nWindow is Place.\nMirror is Place.\nFloor is Place.');
     assert.equal((await tell('Toma is at the Bed.')).ok, true);
     await advance(2);
     assert.deepEqual(await at(), ['desk', 'bed']);
@@ -296,14 +297,16 @@ await run({ places: true }, async ({ g, ui, tell, ask, advance, reload }) => {
     assert.equal(await ask('Toma is at Something'), 'Toma is at Bed.');
   });
 
-  await check('a rule asks too; going there by himself, or a reload, takes the prompt away', async () => {
+  await check('a rule asks too; going there by himself takes the prompt away, a reload does not', async () => {
     assert.equal((await tell('Homesick when { Toma is Tired. } then { Toma is at the Desk. } Toma is Tired.')).ok, true);
     assert.deepEqual(await at(), ['bed', 'desk']);
     await g((game) => (game.scenes.goTo('desk'), game.time.advance(1.2)));
     assert.deepEqual(await at(), ['desk', null]);
     await tell('Toma is at the Floor.');
     await reload();
-    assert.deepEqual([await at(), await ui('story-go').isVisible()], [['desk', null], false]);
+    assert.deepEqual([await at(), await ui('story-go').isVisible()], [['desk', 'floor'], true]);
+    await ui('story-stay').click();
+    assert.deepEqual([await at(), await ui('story-go').isVisible(), await ask('Toma is asked to Something')], [['desk', null], false, '']);
   });
 
   await check('the prompt goes with its story: taken away, or another one loaded; a text that is refused leaves it', async () => {

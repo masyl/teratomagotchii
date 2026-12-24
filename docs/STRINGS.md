@@ -304,6 +304,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `panel.layers` | Layers, the top one first | Couches, la plus haute d’abord |
 | `panel.layer` | {name}: {n} | {name} : {n} |
 | `story.done` | Done: {name} | Fait : {name} |
+| `story.stay` | Stay | Rester |
 
 ## The views
 
@@ -322,7 +323,6 @@ the languages from the table above.
 | `menu.show` | Show | Montrer |
 | `menu.beside` | Show beside it | Montrer à côté |
 | `menu.close` | Close this pane | Fermer ce volet |
-| `menu.apart` | The room in 3D still plays a game of its own: it opens alone, and what is done there does not show in the other views yet. | La chambre en 3D joue encore une partie à elle : elle s’ouvre seule, et ce qu’on y fait ne paraît pas encore dans les autres vues. |
 | `menu.sound` | Sound | Son |
 | `menu.on` | On | Activé |
 | `menu.off` | Off | Coupé |

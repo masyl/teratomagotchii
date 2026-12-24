@@ -4,7 +4,7 @@
  */
 import { parse, thingId, verbId } from '../story/lang.js';
 import { createPlay } from '../story/play.js';
-import { legacyOf } from './legacy.js';
+import { legacyOf, PICTURE } from './legacy.js';
 
 const FORMAT = 2;
 const LANGS = ['en', 'fr'];
@@ -35,13 +35,15 @@ const wholeMinute = (date) => Math.floor(date.getTime() / MINUTE) * MINUTE;
 /**
  * world: [text, …] the text world, lowest first; stories: { name: text } that `open` knows by name; saved: what save() gave, or null for a new game (one
  * of the 3D game as it was before this, the record `story`, gives its story text and what was played); today: the device's date and time now, or
- * whatever a new game is to start at. Throws on a save it cannot read.
+ * whatever a new game is to start at; picture: the 3D is one of the views, which still does some of the game itself (legacy.js). Throws on a save it
+ * cannot read.
  */
-export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date() }) {
+export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date(), picture = false }) {
   const born = Date.now();
   /** The device's time, as `today` has it. */
   const device = () => new Date(today.getTime() + Date.now() - born);
-  const play = createPlay({ world: hands === 2 ? world : [...world, `Hands { Toma has Hands ${hands}. }`], lang: LANGS.includes(lang) ? lang : LANGS[0] });
+  const ground = [...world, ...(hands === 2 ? [] : [`Hands { Toma has Hands ${hands}. }`]), ...(picture ? [PICTURE] : [])];
+  const play = createPlay({ world: ground, lang: LANGS.includes(lang) ? lang : LANGS[0], roams: picture });
   const { engine } = play;
   let language = LANGS.includes(lang) ? lang : LANGS[0];
 
@@ -81,6 +83,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       hands: play.hands(),
       actions: play.actions(),
       lines: play.lines(),
+      story: play.story(),
       act: play.act(),
       time: play.time(),
     });
@@ -88,6 +91,8 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   let last = null;
   /** Who is asking, while something is asked. */
   let who = null;
+  /** What a control is given beside its name. */
+  let given = null;
   const listeners = new Set();
   /** Turns to tell: one that is asked for by a listener waits until everybody has heard the one before it. */
   const waiting = [];
@@ -100,7 +105,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     const { kind, sentence: said, hand, ok, why, refusal, action, telling: told, moments, happened } = answer;
     const changed = differences(before.facts, state.facts);
     if (said !== 'pulse' && !play.hasStory() && changed.some(({ was, now }) => /^Clock has/.test(was ?? now))) measure();
-    last = freeze({ turn: turns, kind, by: who, sentence: said, hand, ok, why, refusal, action, telling: said === 'pulse' ? [] : told, moments, changed, happened, state });
+    last = freeze({ turn: turns, kind, by: who, sentence: said, arg: given, hand, ok, why, refusal, action, telling: said === 'pulse' ? [] : told, moments, changed, happened, state });
     waiting.push(last);
     if (telling) return;
     telling = true;
@@ -121,13 +126,13 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   });
 
   /** Has something asked for by somebody → its Turn. */
-  function asking(by, ask) {
-    const before = who;
-    who = by ?? null;
+  function asking(by, ask, arg = null) {
+    const before = [who, given];
+    [who, given] = [by ?? null, arg];
     try {
       ask();
     } finally {
-      who = before;
+      [who, given] = before;
     }
     return last;
   }
@@ -135,13 +140,6 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
 
   // ─── What can be asked beside what Toma does (part 4.5) ───
 
-  /** What is told by an agent: with no story to put them in, plain facts are said as a rule says them. */
-  function tell(text) {
-    const { statements, errors } = parse(text);
-    const isPlain = !errors.length && statements.length > 0 && statements.every(({ kind }) => kind === 'fact');
-    const answer = isPlain && !play.hasStory() ? engine.enact(text) : engine.tell(text);
-    return { ...answer, why: answer.refused[0]?.why ?? null };
-  }
   /** Whether the story itself says what time it is. */
   function saysHour() {
     const said = parse(engine.export({ own: true })).statements.flatMap((one) => (one.kind === 'layer' ? one.statements : [one]));
@@ -176,7 +174,8 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       setTime(to);
       return engine.enact('Moment passes.');
     },
-    tell,
+    /** Plain facts, said as a rule says them whatever story is loaded: a tool of a view, that no sentence of Toma's stands for. */
+    set: (text) => engine.enact(text),
     back: (to) => engine.rollback(to),
   };
 
@@ -184,21 +183,22 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     state: () => state,
     /** Has Toma do what a sentence says. hand: which hand does it, 'left' or 'right'; by: the id of whoever asks. */
     do: (said, { hand = null, by } = {}) => asking(by, () => (typeof said === 'string' ? play.do(said, { hand }) : refuse('do', String(said), 'a sentence is missing'))),
-    /** What the 3D says that only it knows: sentences, all of them or none. */
-    report: (sentences, { by } = {}) =>
+    /** What the 3D says that only it knows: sentences, all of them or none. hand: the one that took what they say is held. */
+    report: (sentences, { hand = null, by } = {}) =>
       asking(by, () => {
         const strange = sentences.find((each) => !legacyOf(each));
-        if (strange === undefined && sentences.length) play.report(sentences);
+        if (strange === undefined && sentences.length) play.report(sentences, { hand });
         else refuse('report', sentences.join(' '), strange === undefined ? 'there is nothing in it' : `\`${strange}\` is not for a view to say: the text has it`);
       }),
     control: (name, arg, { by } = {}) =>
       asking(by, () => {
         if (name === 'close') play.close();
+        else if (name === 'tell') play.tell(arg);
         else if (name !== 'open') play.apply(name, Object.hasOwn(CONTROLS, name) ? () => CONTROLS[name](arg) : () => ({ ok: false, why: `there is no control "${name}"` }));
         else if (Object.hasOwn(stories, arg)) play.open(stories[arg]);
         else if (/[{.]/.test(arg ?? '')) play.open(arg);
         else refuse('control', 'open', `there is no story called "${arg}"`);
-      }),
+      }, arg ?? null),
     /** fn(turn) for every turn, in order → off. */
     on(fn) {
       listeners.add(fn);

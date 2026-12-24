@@ -1,10 +1,11 @@
+import { is } from '../game/read.js';
 import { clamp } from '../util/math.js';
 
 /** Stub sound: which ambiences are on, the radio, whether there are effects and footsteps, and how loud, kept, stored and announced; nothing is heard. */
 const AMBIENCES = ['rain', 'storm', 'birds', 'tv', 'fan'];
 const STATIONS = ['jazz', 'rock', 'bossa', 'funk', 'lofi'];
 
-export function createSound({ settings, events }) {
+export function createSound({ settings, events, link }) {
   const stored = settings.get('sound');
   const volume = Number(settings.get('volume'));
   const announce = () => events.emit('sound', { active: [...sound.active], effects: sound.effects, footsteps: footsteps.on, volume: sound.volume });
@@ -12,7 +13,7 @@ export function createSound({ settings, events }) {
   const placeOf = (id) => (STATIONS.indexOf(id) + 0.5) / STATIONS.length;
   const radio = {
     stations: STATIONS,
-    on: !!settings.get('radio'),
+    on: is(link.state, 'Radio is On'),
     dial: settings.get('dial') ?? placeOf(STATIONS.includes(settings.get('station')) ? settings.get('station') : STATIONS[0]),
     volume: settings.get('radiovolume') ?? 0.6,
     get station() {
@@ -94,6 +95,7 @@ export function createSound({ settings, events }) {
       footsteps.set(settings.defaultOf('footsteps'));
       sound.setVolume(settings.defaultOf('volume'));
     },
+    setMuted() {},
     state: () => ({ context: 'none', active: [...sound.active], effects: sound.effects, footsteps: footsteps.on, volume: sound.volume, level: 0 }),
     update() {},
   };

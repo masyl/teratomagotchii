@@ -303,6 +303,7 @@ export const STRINGS = {
     'panel.layers': 'Layers, the top one first',
     'panel.layer': '{name}: {n}',
     'story.done': 'Done: {name}',
+    'story.stay': 'Stay',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -604,5 +605,6 @@ export const STRINGS = {
     'panel.layers': 'Couches, la plus haute d’abord',
     'panel.layer': '{name}\u00a0: {n}',
     'story.done': 'Fait\u00a0: {name}',
+    'story.stay': 'Rester',
   },
 };

@@ -34,6 +34,7 @@ export function createStore({ settings }) {
   let db = null;
   let records = new Map();
   let restored = false;
+  let restoring = null;
   let pending = Promise.resolve();
 
   const late = new Promise((_, reject) => setTimeout(() => reject(new Error('the database does not answer')), PATIENCE));
@@ -73,6 +74,23 @@ export function createStore({ settings }) {
     }
   }
 
+  async function start() {
+    await opened;
+    if (settings.get('fresh')) {
+      records.clear();
+      // Once: the next reload finds what was played since.
+      const url = new URL(location.href);
+      url.searchParams.delete('fresh');
+      history.replaceState(history.state, '', url);
+    }
+    for (const key of parts.keys()) take(key);
+    restored = true;
+    if (!db) return;
+    setInterval(store.save, EVERY);
+    addEventListener('pagehide', store.save);
+    document.addEventListener('visibilitychange', () => document.hidden && store.save());
+  }
+
   const store = {
     /**
      * part: { version, save() → plain data, load(data) }. `save` changes nothing in the game (it runs
@@ -89,23 +107,8 @@ export function createStore({ settings }) {
       const record = settings.get('fresh') ? null : records.get(key);
       return record?.version === version ? record.data : null;
     },
-    /** The one that starts the game only, once, after every package is built and before the first frame. */
-    async restore() {
-      await opened;
-      if (settings.get('fresh')) {
-        records.clear();
-        // Once: the next reload finds what was played since.
-        const url = new URL(location.href);
-        url.searchParams.delete('fresh');
-        history.replaceState(history.state, '', url);
-      }
-      for (const key of parts.keys()) take(key);
-      restored = true;
-      if (!db) return;
-      setInterval(store.save, EVERY);
-      addEventListener('pagehide', store.save);
-      document.addEventListener('visibilitychange', () => document.hidden && store.save());
-    },
+    /** The one that starts the game only, after every package is built and before the first frame. It happens once, whoever asks. */
+    restore: () => (restoring ??= start()),
     /** Write what changed now; resolves once it, and what was being written, is in the database. */
     save() {
       if (!restored || !db) return Promise.resolve();

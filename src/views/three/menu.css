@@ -1,0 +1,40 @@
+/*
+ * The page's own menu (src/host/menu.js) in the 3D's bar: one more button, its three lines alone (the word stays its name), and its list with buttons
+ * like the others. `--ink` is the outline here, and the text of the menu everywhere else.
+ */
+#hud [data-ui='page-menu'] button {
+  --ink: #1b1620;
+}
+#hud .bar [data-ui='page-menu-open'] {
+  padding: 0;
+  font-size: 0;
+}
+#hud .bar [data-ui='page-menu-open']::before {
+  content: '☰';
+  font-size: 18px;
+  line-height: 1;
+}
+#hud [data-ui='page-menu-list'] .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 3px;
+}
+#hud [data-ui='page-menu-list'] button {
+  min-width: 0;
+  min-height: 36px;
+}
+/* So that there is room for it: on the narrowest phone, and on one held sideways, where the bar is one row (src/ui/hud.css). */
+@media (max-width: 340px) {
+  #hud .bar .group:last-child button {
+    min-width: 36px;
+  }
+  #hud [data-ui='density'] .label {
+    display: none;
+  }
+}
+@media (max-height: 480px) and (min-width: 640px) {
+  #hud .bar button {
+    min-width: 36px;
+  }
+}

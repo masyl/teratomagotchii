@@ -59,10 +59,10 @@ product), made in code, with every text in English and French.
 | `src/story/play.js`, `teller.js`, `engine.js`, `lang.js` | the story language, and the game over it; the core is built on `createPlay` | no |
 | `src/host/index.js` | the page's entry (`index.html` loads it) | no |
 | `src/host/page.js`, `menu.js`, `stories.js`, `panes.js`, `links/local.js`, `links/parent.js`, `links/remote.js` | shared page parts, the page menu, panes, the three links | no |
-| `src/views/index.js` | the registry `VIEWS`: `{ told, '3d', top, lcd }`, each `{ load: () => import(…), nameKey }` and, where it holds, `stub: true` (it only says what it will be), `owns: true` (it has settings and records of its own: `mount` gets `settings` and `store` too), `apart: true` (it still plays a game of its own: it opens alone). A track that builds a view takes its `stub` out. `viewsOf(asked, most)` → the ids that can be shown together | no |
+| `src/views/index.js` | the registry `VIEWS`: `{ told, '3d', top, lcd }`, each `{ load: () => import(…), nameKey }` and, where it holds, `stub: true` (it only says what it will be), `owns: true` (it has settings and records of its own: `mount` gets more, 7.1; there is one of it in a page). A track that builds a view takes its `stub` out. `viewsOf(asked, most)` → the ids that can be shown together | no |
 | `src/views/shared/` | `synth.js`, `vision.js`, `pixels.js`, `strings.js`, `told.js`, `status.js`, `paper.js`, `stub.js` (part 7.4) | no |
 | `src/views/told/`, `src/views/top/`, `src/views/lcd/` | views 1, 3 and 4 | no |
-| `src/views/three/` | view 2: `index.js` (mount), `follow.js`, `say.js` and one adapter per place | yes |
+| `src/views/three/` | view 2: `index.js` (mount), `follow.js` (turns → packages), `say.js` (events → sentences and reports), `names.js`, `menu.css` and one adapter per place | yes |
 | `src/main.js` | the 3D game's boot, as now, called by `src/views/three/index.js` | yes |
 | `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `scripts/lib/texts.mjs` | the terminal; the same texts read from disk | no |
 
@@ -75,14 +75,16 @@ the picture. `check-core.mjs` reads the import graph and fails otherwise.
 
 ```js
 // src/game/core.js
-createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date() }) → core
+createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date(), picture = false }) → core
 //   world: [text, …] the text world, lowest first; stories: { name: text } that `open` knows by name
 //   saved: what core.save() gave, or null for a new game (a record `story` of the 3D from before, format 1: its story text and what was played);
 //     throws on what it cannot read. today: the device's time now, where a new game's Clock starts
 //   hands: another number is laid over the world as `Toma has Hands <n>.`
+//   picture: the 3D is one of the views. The layer `Picture World` (legacy.js) switches off what the 3D still does by the second (`Ageing` and
+//     the like), and a story can ask for a place that no Action goes to, since the 3D has its own way there
 core.state()                              → State
 core.do(sentence, { hand, by } = {})      → Turn    // what Toma does, part 4.4
-core.report(sentences, { by } = {})       → Turn    // what a 3D package says, part 6.2
+core.report(sentences, { by, hand } = {}) → Turn    // what a 3D package says, part 6.2
 core.control(name, arg, { by } = {})      → Turn    // part 4.5
 core.on(fn(turn))                         → off     // every turn, in order
 core.save()                               → Saved   // plain JSON
@@ -109,16 +111,18 @@ State = {
   lines: [{ name: 'You Smell', text: 'Phew. You smell like a wet dog.' }, …],                                // on offer now
   act: { phase: 'open' | 'stage' | 'epilogue', story, text, ending, beats: [{ name, text, done }] },
   time: { date: '2026-12-24', hour: 20, minute: 30, period: 'evening' },
+  story: { lines: 5 },               // the story that is loaded: how many lines it has, on offer or not; null without one
 }
 
 Turn = {
   turn: 13, kind: 'do' | 'report' | 'control', by: 'top' | null,
   sentence: 'Toma washes Gotchii.',  // what was asked; for a control: its name
+  arg: 'scene' | null,               // for a control: what came with its name
   hand: 'right' | 'left' | null,     // the hand that took, let go, or held the tool; else the free one that did it; null when it takes none
   ok: true, why: null,               // why: for a developer, as today
   refusal: '',                       // why not, for the player, in `lang`
   action: 'Washing',                 // the Action that happened, or the one that refused, or null
-  telling: [ … ],                    // as play.js gives it: place, told, said, story, beat, resolved, ended, asked, trouble
+  telling: [ … ],                    // as play.js gives it: place, told, said, story, beat, resolved, ended, asked, trouble. A `told` that a story says has `by: 'Narrator'`
   moments: ['Toma takes Sponge.', 'Toma grabs Sponge.'],   // what happened and is gone, in order, the deed itself first
   changed: [{ was: 'Gotchii has Dirt 0.6.', now: 'Gotchii has Dirt 0.35.' }, …],   // by thing, verb and thing; was or now is null
   happened: ['Washing', 'Washed In Part'],            // the rules, in order
@@ -146,6 +150,7 @@ nameOf(state, thing)                  → state.texts[thing]?.text ?? thing
 grossness(state)                      → 0..1, from his four numbers (weights of careConfig.js); no longer a fact
 plain('Toma takes the Sponge.')       → 'Toma takes Sponge.'            // as the state writes it: compare sentences this way, or with can()
 bandOf(0.7)                           → 'low' | 'middle' | 'high'       // under 0.3, from 0.7
+timeSaid(date)                        → 'Clock has Date "2026-12-24". Clock has Hour 20. Clock has Minute 30.'
 visible(state)                        → the least that shown() holds (13.3), sorted
 ```
 
@@ -176,6 +181,7 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | `'reset', 'gotchii'` | as today: his five numbers at 0, right side out, awake | the 3D's Reset menu |
 | `'pulse', seconds` | lets time run (5.1); refused while a story is loaded | the host of the core alone |
 | `'tell', text` | `engine.tell`: for an agent, the test panel and the checks. With no story loaded, plain facts are said as a rule says them and go to the Session | the door |
+| `'set', text` | plain facts are so, whatever story is loaded, and go to the Session: what is so without a deed of Toma's | the host (4.6), the 3D (the lamp of the ceiling, the time), the terminal's own game |
 | `'back', 'act' \| 'line'` | `engine.rollback` | the test panel |
 
 ### 4.6 The save
@@ -185,7 +191,7 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | What | `Saved = { format: 2, story, session, rules, act, marks, ahead }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it. |
 | Where | The document that holds the core writes it: record `game` of the database `ttg` (`src/core/store.js`, which has no three.js; `store.peek(key, version)` reads it before the core is made), after every turn that was not refused and when the page is hidden. With the terminal holding the core: the file `.ttg/save.json` at the root of the repository (ignored by git), or the one of `--save`; `--fresh` starts without it. The terminal without `--serve` saves nothing, as today. |
 | Time, hands | Facts of the Session, so they are in it. |
-| Old saves | The records `gotchii`, `objects`, `scene`, `clock`, `radio` stay for what the 3D still owns. Of the record `story`, the first boot from C2 on, when there is no record `game`, takes the story text and what was played (`createCore` does it already); the rest of a game saved before this starts as new. No other import. Until C2 the 3D keeps that record for itself. |
+| Old saves | The records `gotchii`, `objects`, `scene`, `clock`, `radio` stay for what the 3D still owns. Of the record `story`, the first boot without a record `game` takes the story text and what was played; an act that was under way begins anew. The same boot takes from the 3D's records how he is (`gotchii`), the time (`clock`) and whether the radio is on (`radio`), and from the old settings `lamp` and `bulb`, which then go. Without them, a game that begins with the 3D among its views begins with the numbers of its new Gotchii, all at 0. |
 | "Is there a story" | A layer of the world is not a story: `state.act` and the 3D's story window look at the story layers only. |
 
 ## 5. Time, hands, gestures, place
@@ -267,7 +273,7 @@ A view has its own table from mark to picture (`src/views/top/marks.js`, the `sp
 ### 6.1 Each fact
 
 "Report": the 3D package owns it and says it through `core.report` (6.2); it is true in every view, and only the 3D can change it.
-The core track's releases are C1 to C5; the others are in part 14. From C2 on the 3D and the other views are one game; a fact not moved yet is, until its release, as today in the 3D and as the text says elsewhere.
+The core track's releases are C1 to C5; the others are in part 14. The 3D and the other views are one game. A fact that has not moved yet is done by both until its release: the 3D does it in its own way and reports what came of it (`until` in 6.2); what a view does with the text is so in the text. His numbers and inside out go both ways, so what is done in one shows in the other. What is done with the four props of the desk (held, wet, loaded) does not show in the 3D before C5, and the 3D does not take it back.
 
 | Fact | Owner now | Saved now | Owner after | Moves in | Deleted then |
 | --- | --- | --- | --- | --- | --- |
@@ -279,7 +285,7 @@ The core track's releases are C1 to C5; the others are in part 14. From C2 on th
 | `Toma holds <desk prop>`, `grabs`, `releases`, `<prop> lands`; `<prop> is on the Desk` | `controls` (holds), `objects` | record `objects` | text (`Taking`, `Putting Down`) and the core (hands) | C5 | binding `Toma holds Something` and the moments from `grab`, `release`, `land` for the sponge, towel, brush, spoon |
 | `Sponge is Wet`, `Spoon is Loaded` | `objects` (`flags`, `charge`, `fill`) | record `objects` | text (`Soaking`, `Loading`, `Wrung Out`) | C5 | `meet()` for them; `charge`, `use.lasts`, `fill`, the flags in the record |
 | `Toma pokes/strokes/presses Gotchii`, `washes`, `dries`, `feeds`, `brushes` | `controls` (`touch`), `gotchii` (`care`) | no | text (the Actions) | C4 | the moments from `touch` and `care`, and their 0.5 s rest |
-| `Lamp is Lit/On`, `Bulb is Lit/On` | `room.lights` | settings `lamp`, `bulb` | text | C2 | the four bindings; the two settings (the URL's `lamp=`, `bulb=` then tell the fact at a new game) |
+| `Lamp is Lit/On`, `Bulb is Lit/On` | `room.lights` | settings `lamp`, `bulb` | text | C2 | the four bindings; the two settings (the address's `lamp=`, `bulb=` tell the fact each time the game is made: part 8) |
 | `Radio is On` | `sound.radio` | record `radio` | text | C2 | its binding; `on` in the record |
 | `Radio has Station`, the dial, its volume | `sound.radio` | record `radio` | text (`Station`); the volume stays a taste of the page | W3 | `station`, `dial` in the record |
 | `Clock has Hour`, `has Period`, the date | `core/clock.js` | record `clock` | the core (5.1) | C3 | bindings; the record `clock`; `hold` |
@@ -292,21 +298,24 @@ The core track's releases are C1 to C5; the others are in part 14. From C2 on th
 | `Toma holds <thing>`, `grabs`, `releases`, `lands`, `<thing> is <Flag>` of every other object | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
 | `Gotchii is Held` | `controls` | no | stays a report | | |
 | `Toma looks Left/Right/Front`, `Gotchii goes Home` | `scenes`, `gotchii` | no | a moment that the 3D carries out; nothing elsewhere | C2 | bindings |
-| `<Anyone> says "…"` | `story/index.js` | no | `turn.telling` | C2 | binding; the event `story:say` is emitted by the 3D view from the turn |
+| `<Anyone> says "…"` | `story/index.js` | no | `turn.telling` | C2 | binding; the event `story:say` is emitted by `follow.js` from the turn, for the lines a player picks too |
 
-At the end `src/story/bindings.js` is gone, and `src/story/index.js` is the door over `core.play` (it exists with a local link only).
+There is no `src/story/bindings.js`: a row that names a binding means, from C2 on, its lines in `src/views/three/say.js` and `follow.js` and its pattern in `legacy.js`. `src/story/index.js` is the door: what a player does
+(`say`, `endAct`, `giveUp`, `accept`, `decline`) goes over the link, in a pane too; what works on the text (`tell`, `load`, `why`, …) is over `core.play` and is there with a local link only.
 
 ### 6.2 Reports
 
 ```js
 // src/game/legacy.js
-export const LEGACY = [{ pattern: 'Toma holds Something', except: ['Sponge', 'Towel', 'Brush', 'Spoon'] }, …];
+export const LEGACY = [{ pattern: 'Toma holds Something', except: ['Sponge', 'Towel', 'Brush', 'Spoon'] }, { pattern: 'Toma holds Sponge', until: 'C5' }, …];
+export const PICTURE = 'Picture World { Ageing is Off. … }'   // the layer of `picture` (4.1); it goes with the patterns of C4
 link.report(['Toma holds Ball.', 'Toma grabs Ball.'])     // refused, whole, when one sentence fits no pattern
 ```
 
 A report is kept in the Session (a fact), raised (a moment) or carried out (`Gotchii gains`, `loses`); `Toma holds` goes through the hands of 5.2.
-One 3D view per game for now: a second one is refused by the host, since both would report. A release that moves a fact into
-text takes its pattern out in the same commit. `check-core.mjs` fails when a pattern fits a sentence that a rule of the world makes so.
+One 3D view in a page: a second one is left out by `viewsOf`, since both would report. A release that moves a fact into
+text takes its pattern out in the same commit. `check-core.mjs` fails when a pattern fits a sentence that a rule of the world makes so, unless it has an `until`:
+the release up to which both make it so.
 `gains` and `loses` are left out of that: they add up, whoever says them.
 
 ## 7. The view interface
@@ -315,8 +324,10 @@ text takes its pattern out in the same commit. `check-core.mjs` fails when a pat
 
 ```js
 // src/views/<dir>/index.js
-export function mount({ root, link, page }) → view      // may be async; the 3D gets settings and store too (`owns` in the registry)
+export function mount({ root, link, page }) → view      // may be async; the 3D gets settings, store, isNew, updates and updater too (`owns` in the registry)
 //   root: an empty <div> that fills the view's area; link: 7.2; page: 7.3
+//   isNew: whether there was no saved game; updates: an events object that says `update` when a new version comes
+view.notices                   → true          // it says `Updating…` itself; without it the host does
 view.unmount()                                 // takes everything away: nodes, listeners, sound, frames
 view.plan(sentence)        → Step[] | null     // 13.2: the inputs that make this view say it, from where it stands now
 view.settled()             → Promise           // nothing is being shown or sent any more
@@ -334,14 +345,14 @@ link.kind                        // 'local' | 'parent' | 'remote'
 link.ready      → Promise<State>
 link.state                       // the last State, at once (for `can` in a frame)
 link.do(sentence, { hand } = {})  → Promise<Turn>
-link.report(sentences)            → Promise<Turn>      // the 3D alone
+link.report(sentences, { hand })  → Promise<Turn>      // the 3D alone
 link.control(name, arg)           → Promise<Turn>
 link.on(fn(turn))                 → off                // every turn, whoever asked, in order, the answer to one's own `do` included
 link.do(…, { by }), report, control // by: who asks; the id of the view by itself. A Turn of a link is as frozen as the core gives it
 link.core                         // the core itself: local only, for the door and the checks; undefined otherwise
 ```
 
-Over a WebSocket (`/link`, one JSON message each): `{ id, by, do, hand }`, `{ id, by, report }`, `{ id, by, control, arg }` go up (`by`: the id of a view, or null);
+Over a WebSocket (`/link`, one JSON message each): `{ id, by, do, hand }`, `{ id, by, report, hand }`, `{ id, by, control, arg }` go up (`by`: the id of a view, or null);
 `{ hello: State }` at the start, then `{ turn: Turn }` come down, to everyone. The page that asked gets it with `re: id`; the others do not, since each page counts its own.
 A `do` never fails: when nobody can answer, it gives a refused Turn, which everybody who listens hears too.
 
@@ -364,12 +375,12 @@ page.shared                            // what the panes have in common: for src
 answers the key `O` by opening it (`page.key`). Every entry is a real `<button>`, `data-menu="<id>"`: `show-<view>`, `beside-<view>`, `close-pane`, `lang-<id>`,
 `vision-<id>`, `story-<name>`, `story-none`, `mute`, `quieter`, `louder`, `reset`, `done`; the button that opens it is `data-ui="page-menu-open"`. Its list is a popover: the browser lays it over
 everything, whatever the view does with `transform` or `overflow`. The stories are those of `src/game/texts.js`, by the names they give themselves in their own text
-(`src/host/stories.js`); the one that is loaded is marked, another is asked twice while one is on the stage, and the loaded one always, since it starts over, and one that text cannot play to its end yet is there and cannot be pressed. A change of views stores them and loads the page anew. Until C2 the menu says that
-the 3D plays a game of its own, and opens it alone.
+(`src/host/stories.js`); the one that is loaded is marked, another is asked twice while one is on the stage, and the loaded one always, since it starts over, and one that text cannot play to its end yet is there and cannot be pressed. A change of views stores them and loads the page anew.
+In the 3D it is the ☰ at the end of the bar (`src/views/three/menu.css`: 36 px at least).
 
 | Shared, in every view | The 3D's own |
 | --- | --- |
-| language (`L`), vision (`V`), views (`O`), volume and mute, "Start over", "Updating…" and the reload (`src/core/updater.js`, run by the host) | the hand modes and their lock, pixel density, forearms, skin, renderer, ambiences, effects, footsteps, the place button, the time selector, the looks, Reset › Gotchii, the debug panel and the story's test panel, the action button, Toma's window and the act (`window.js`, `act.js`, fed from turns) |
+| language (`L`), vision (`V`), views (`O`), volume and mute, "Start over", "Updating…" and the reload (`src/core/updater.js`, run by the host) | the hand modes and their lock, pixel density, forearms, skin, renderer, ambiences, effects, footsteps, the place button, the time selector, the looks, Reset › Gotchii, the debug panel and the story's test panel, the action button, Toma's window and the act (`window.js`, `act.js`, fed from the State) |
 
 The 3D's `lang` and `vision` buttons stay in its bar and call `page.set`. The game's language is one for all views: `page.set('lang')` makes the host call `control('lang')`.
 
@@ -391,25 +402,26 @@ The 3D's `lang` and `vision` buttons stay in its bar and call `page.set`. The ga
 | | |
 | --- | --- |
 | Entry | `index.html` loads `src/host/index.js`. It makes the settings, the store, the link and the page, then mounts. `<canvas id="view">` and `<div id="hud">` are made by `src/views/three/index.js`, in `root`. The settings, the store and the updater are one each per page. |
-| Which views | `view=3d`, `view=top,told` in the address (not stored), else the setting `views`, else `['3d']`. Ids: `told`, `3d`, `top`, `lcd`. Changed in `page.menu()`, which stores it. Until C2 `3d` is alone when it is first, and left out behind another. |
+| Which views | `view=3d`, `view=top,told` in the address (not stored), else the setting `views`, else `['3d']`. Ids: `told`, `3d`, `top`, `lcd`. Changed in `page.menu()`, which stores it. |
 | One view | Mounted in the page itself, in a `root` that fills it. The 3D page is then as today: `window.__game`, `game.ready`, `#view`, `#hud`. |
 | Several | The page holds the core and one `<iframe src="?view=<id>&pane=<n>">` each (n from 0); a pane's host makes a parent link (`window.parent.__ttg.link`) and no core. Two: side by side when the page is wider than high, stacked when upright (a phone). Three or four: two by two; on a page under 700 px wide, two at most. |
 | Pointer and keys | A pointer acts on the pane under it. Keys go to the pane that has the focus: a press or a tap in it gives it, a frame of 2 px shows it, `Shift+O` goes to the next pane. The page itself binds no other key. Only that pane is `audible`. |
 | The link | `link=1` in the address: remote, to `ws://<this host>/link` (part 9). In a pane: parent. Else local, with `createCore` and `src/game/texts.js`. |
-| Save, update, reset | The host of the core saves (4.6). The updater runs in the top page: it saves, then reloads. (With the 3D the one of `src/main.js` does it, which has its notice in the HUD; the host's takes over when the 3D cannot be loaded.) "Start over" is the page's; the 3D's resets stay in its bar: Scene is `control('reset', 'scene')` and then what it does today to what the 3D owns, Gotchii is `control('reset', 'gotchii')`. |
-| `story=<name>` | `control('open', name)` when the saved game has no story. `fresh=1` starts without the record `game`. |
+| Save, update, reset | The host of the core saves (4.6). The one updater is the host's, in the top page: it saves, then reloads. The 3D shows the notice in its HUD (`notices`), else the host does. "Start over" is the page's; the 3D's resets stay in its bar: Scene is `control('reset', 'scene')` and then what it does today to what the 3D owns, Gotchii is `control('reset', 'gotchii')`. |
+| `story=<name>` | `control('open', name)` when the saved game has no story. `fresh=1` starts without the record `game`. `lamp=`, `bulb=`, `radio=` and `clock=` are said to the game when it is made; they are the game's from then on (the 3D alone forgets `clock=` at the next visit). |
 | For the checks | `window.__ttg = { link, page, ids, views: [view, …], panes: [contentWindow, …], ready }`: `ids` of the views in order, `ready` once they are mounted. In the 3D, `window.__game` as today, with `game.link` and `game.page`. |
-| `src/main.js` | Two edits: its body is `export async function start({ canvas, link, page, settings, store })`, with the settings and the store of the host; the HUD package finds `#hud` by its id. It still imports three.js at its top; only `src/views/three/index.js` imports it. |
+| The 3D's record | `three`, version 1: `{ Hunger, Dirt, Tangle, Fatigue, Wetness, inside, lead, said }`: what the 3D and the game last agreed on. At the next start, what differs from it was changed by another view, and shows. It goes with C5. |
+| `src/main.js` | Its body is `export async function start({ canvas, link, page, settings, store, isNew, updater, updates })`, with those of the host; the HUD package finds `#hud` by its id. It still imports three.js at its top; only `src/views/three/index.js` imports it. |
 
 ## 9. The terminal, live
 
 ```
 bun scripts/tell.mjs [story] [--lang fr]                 for its player as today: one hand, nothing saved, nothing served; it plays the whole text world as it grows
 bun scripts/tell.mjs [story] --serve [--port 5211] [--fresh] [--save <file>]
-    The game is also at http://localhost:5211/?link=1&view=told     (it says so; `bun run build` first, or it says that and ends)
+    The game is also at http://localhost:5211/?link=1     (it says so; `bun run build` first, or it says that and ends)
 ```
 
-- `view=told` is in that address while the default view, the 3D, is `apart` (8): `?link=1` alone would open a room with a game of its own. `tell.mjs` leaves it out by itself once it no longer is.
+- Without `view=` it is the view the page was last left with, the 3D at first. The 3D takes his numbers and the time from the terminal, where he ages by the pulse, and reports what is done to him.
 - `scripts/lib/serve.mjs`: `serve({ core, dist, port, pulse }) → { url, port, stop() }` with `Bun.serve`: the files of `dist/`, and the WebSocket `/link` of 7.2. `pulse`: the seconds between two pulses, for a check.
 - It listens on 127.0.0.1 alone, answers to the names `localhost` and `127.0.0.1` alone, and takes a WebSocket only from a page of its own origin. A message that is not of 7.2 (a pulse is none) closes the socket.
 - A page that loses the terminal says so (`data-ui="lost"`), refuses what is asked, tries again every second, and is loaded anew as soon as it answers.
@@ -536,11 +548,13 @@ with the reference. A view that cannot plan a sentence fails. All run with `fast
 | `check-core.mjs` | the core: both playthroughs by `do`, every choice of lines, save and load, time, hands, reports, the import graph | no |
 | `check-view-told.mjs`, `check-view-3d.mjs`, `check-view-top.mjs`, `check-view-lcd.mjs` | `drive` of `VISITOR` (and `BEDTIME` once W2 is in) at 1280 × 800 and, with fingers, at 390 × 844; `shown()`; unmount and mount; the page menu reachable; the strings' key sets | yes |
 | `check-views-save.mjs` | a third of `VISITOR` in each of `3d`, `told`, `top`, `lcd` in turn, a reload between: the facts hold across | yes |
-| `check-views-split.mjs` | `view=3d,told`, then every pair: driven through one, both `shown()` agree with the state after every step; upright, they are stacked | yes |
+| `check-views-split.mjs` | `view=3d,told`; the page menu from the 3D's bar, and the keys given back to the hands; then every pair: driven through one, both `shown()` agree with the state after every step; upright, they are stacked | yes |
 | `check-views-live.mjs` | `tell.mjs visitor --serve` and a page with `link=1`: a step typed, a step in the page, in turn; the terminal's lines and the page's facts agree | yes |
 | `check-story-told.mjs` | the terminal alone, one hand: every assertion as it was before the two hands; it takes the world from `scripts/lib/texts.mjs` (`alone`) | no |
 
 The three cross-view checks go through `src/views/index.js`: a view joins them by being there. One that is still a stub is left out.
+What the 3D does not show yet (`NOT_YET` in `drive.mjs`: the hands and what lies where, until C5) is left out of `agrees()` for it; its `plan()` has what is the game's already, so a
+split with it is driven through the other view until C4 and C5 bring the rest.
 
 ### 13.3 `shown()`
 
@@ -576,7 +590,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 
 | Release | The rows of 6.1 | Files owned | Checks |
 | --- | --- | --- | --- |
-| **C2** One game | the act, what is said, `asked`, the five Places as facts, the looks; lamp, bulb, radio on. The 3D takes the core's link: `view=3d,told` is one game from here on. | `src/views/three/**` (`follow.js`: turns to packages; `say.js`: events to sentences and reports), `src/story/index.js`, `bindings.js`, `window.js`, `act.js`, `access.js`, `panel.js`, `src/room/index.js`, `src/sound/radio/index.js`, `src/ui/Hud.js` (one line: the page menu), `check-story.mjs`, `check-story-act.mjs`, `check-lamp.mjs`, `check-views-split.mjs` | those, `check-core`, `check-radio`, `smoke` |
+| **C2** One game (done 2026-12-24) | the act, what is said, `asked`, the five Places as facts, the looks; lamp, bulb, radio on. The 3D takes the core's link: `view=3d,told` is one game from here on. | `src/views/three/**` (`follow.js`: turns to packages; `say.js`: events to sentences and reports), `src/story/index.js`, `bindings.js`, `window.js`, `act.js`, `access.js`, `panel.js`, `src/room/index.js`, `src/sound/radio/index.js`, `src/ui/Hud.js` (one line: the page menu), `check-story.mjs`, `check-story-act.mjs`, `check-lamp.mjs`, `check-views-split.mjs` | those, `check-core`, `check-radio`, `smoke` |
 | **C3** Time | the Clock, `Pace`, the pulse, ageing; "Let time pass"; without a story the daylight and his states go as fast as before | `src/core/clock.js`, `reset.js`, `src/gotchii/index.js` (`age`, `dry`), `src/ui/Hud.js` (the time selector), `check-clock.mjs`, `check-daylight.mjs`, `check-plant.mjs`, `check-calendar.mjs` | those, `check-gotchii`, `check-story-act` |
 | **C4** Care | his five numbers, inside out, asleep, fed and the others; the touches and the care gestures (5.3) | `src/gotchii/index.js`, `src/objects/index.js` (`use`), `src/views/three/desk.js`, `check-gotchii.mjs`, `check-view-3d.mjs` | those, `check-objects`, `check-dress`, `check-bed` |
 | **C5** Props and hands | what the hands hold, the four props of the desk, wet and loaded; the save in two views | `src/input/GrabSystem.js`, `src/objects/index.js`, `check-objects.mjs`, `check-store.mjs`, `check-controls.mjs`, `check-views-save.mjs` | those, `check-carry`, `check-slots`, `check-integration` |
@@ -595,7 +609,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | `told` | V2 | the told view whole: beats, groups, a screen reader gone through | `src/views/told/**`, `scripts/check-view-told.mjs` | C1 | `check-view-told` |
 | `places` | W1 | `Going`, `Following`, `asked` answered by a sentence, the 3D's cut driven by the fact | `world/room.story`, `src/views/three/places.js`, `src/scene/index.js`, `src/objects/travel.js`, `scripts/check-places.mjs`, `check-scene.mjs`, `check-carry.mjs`; and, their lines about places alone: `src/story/index.js`, `window.js`, `src/gotchii/index.js` (the `scene` listener) | C2 | those, `check-core`, `check-view-3d` |
 | `radio` | W3 | the stations in text; the jar; rest inside out; damp hair | `world/radio.story`, `world/desk.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `src/closeups/defs/` (the radio's), `src/objects/jar.js`, `scripts/check-radio.mjs`, `check-jar.mjs` | C2 (the jar and the rest: C4) | those, `check-core` |
-| `bed` | W2 | `bed.story`; `bedtime.story` to its end in text and in the 3D | `world/bed.story`, `src/views/three/bed.js`, `src/objects/bed.js`, `tuck.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js`, `src/gotchii/comfort.js`, `src/story/stories/bedtime.story`, `scripts/check-bed.mjs`, `check-nightlamp.mjs`, `BEDTIME` in `playthrough.mjs`; and, one row each: `src/room/index.js` (the nightstand lamp), `src/story/bindings.js` (`Tucked In`), `src/host/stories.js` (`bedtime` out of `COMING`: the menu lets it be begun), and its line in the menu check of `check-view-told.mjs` | C5; W1 to get there in views 1, 3, 4 | those, `check-core`, `check-view-3d` |
+| `bed` | W2 | `bed.story`; `bedtime.story` to its end in text and in the 3D | `world/bed.story`, `src/views/three/bed.js`, `src/objects/bed.js`, `tuck.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js`, `src/gotchii/comfort.js`, `src/story/stories/bedtime.story`, `scripts/check-bed.mjs`, `check-nightlamp.mjs`, `BEDTIME` in `playthrough.mjs`; and, one row each: `src/room/index.js` (the nightstand lamp), `src/views/three/say.js` and `src/game/legacy.js` (`Tucked In`), `src/host/stories.js` (`bedtime` out of `COMING`: the menu lets it be begun), and its line in the menu check of `check-view-told.mjs` | C5; W1 to get there in views 1, 3, 4 | those, `check-core`, `check-view-3d` |
 
 ```
 C1 ──┬── T1 ─────────────────── T2 (W1) ── T3 (W2)
@@ -628,16 +642,11 @@ Each track writes here what it built and what it decided where this document lea
 
 ### core
 
-**C1, 2026-12-24: the core, the host, the told view.** Everything of parts 4, 5.1, 5.2, 5.4, 7 and 8, with these limits: the 3D (the default) keeps its own state and
-is `apart`; `top` is a stub over `shared/stub.js`; `links/remote.js` is a stub whose `ready` is refused, and `?link=1` says so; there is no `Going` yet, so a
-story that asks for another place is told that Toma cannot go there; `asked` and `Toma stays.` work as soon as an Action goes to a place (`check-core.mjs` lays one).
-`LEGACY` is written whole, and nothing reports yet. The page menu is in no bar of the 3D yet: `?view=told` in the address leads out of it.
+**C1, 2026-12-24: the core, the host, the told view.** Everything of parts 4, 5.1, 5.2, 5.4, 7 and 8, without `Going`: a
+story that asks for another place is told that Toma cannot go there, unless the 3D is there; `asked` and `Toma stays.` work as soon as an Action goes to a place (`check-core.mjs` lays one).
 
 Touched beside the files that part 14.1 gives it: `src/story/lang.js` (`is Mark of`), `src/story/index.js` (one line: it does not redraw for a moment), `stories/visitor.story`,
 `src/core/store.js` (`peek`), `settings.js`, `updater.js` (`VERSION`), `scripts/lib/harness.mjs` (`view`), `check-story-engine.mjs`, `check-story-lang.mjs`, `check-integration.mjs`.
-
-Left to C2 by it: `apart` and the menu's `menu.apart` out; the page menu's line in `Hud.js`; the core of a page with the 3D saved, pulsed and given `story=` (`isApart` in
-`src/host/index.js`); the import of the record `story`; the updater of `src/main.js` given to the host; settings and store of a 3D in a pane.
 
 Decided:
 
@@ -649,6 +658,30 @@ Decided:
 - **The log of the told view starts again** with the place when a story is opened, closed or started over, and when the language changes. What Toma looks at is one
   group, the last.
 - **A view is chosen by loading the page anew.** That is what frees the 3D.
+
+**C2, 2026-12-24: one game.** The 3D plays the game of the core. `src/views/three/say.js` says what is done in it, `follow.js` shows every turn, `src/story/index.js` is the door over the link, and
+`src/story/bindings.js` is gone. The core's own: the act, what is said, what is asked, the five Places, the looks, the lamp, the bulb, the radio on or off. `apart` is gone, the
+page menu is the ☰ of the 3D's bar, the host saves and pulses the game with the 3D too, runs the one updater, and mounts a 3D in a pane. `?view=3d,told` is one game, and so is the 3D over a terminal.
+
+Three kinds of fact in `say.js`: *switches* (lamp, bulb, radio: the picture shows the press at once, the sentence follows), *numbers* (his five, inside out, the time: each side hears of the other's
+change alone, compared with what they last agreed on) and *facts of the picture* (who holds what, where they are, asleep, tucked in: said when it differs from what was said before).
+
+Touched beside the files that part 14.2 gives it: `src/game/core.js`, `legacy.js`, `read.js`, `src/story/play.js`, `src/host/**`, `src/views/index.js`, `src/views/shared/strings.js`, `src/main.js`, `src/core/reset.js`,
+`settings.js`, `store.js`, `src/sound/index.js`, `src/stubs/sound.js`, `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `drive.mjs`, `playthrough.mjs`, and the checks `core`, `store`, `closeups`, `view-told`, `views-live`, `integration`.
+
+Decided:
+
+- **`control('set')`** for what is so without a deed: the bulb has no Action yet, and the 3D's clock runs by itself until C3.
+- **A new game begins as its views show him**: at 0 with the 3D among them, as before; at 0.5, 0.6, 0.6, 0.3 (5.1) without it. One beginning for all comes with C4.
+- **`State.story`**, so that a view in a pane knows whether a story is loaded, and whether its button is to be there, without the text.
+- **What was asked stays over a reload**, as it is in the State; so Toma's prompt has a second button, "Stay" (`story-stay`).
+- **The end of an act is a period in the 3D too**: its rules (`Getting Hungry` and the others) add to what the act did.
+- **`Gotchii has Grossness` is no fact** any more (`grossness(state)`), and his five numbers refuse what is not a number.
+- **A 3D in a pane** has no test panel for the story, since the text is out of its reach.
+
+Left by it: to C3 the 3D's clock, `Pace`, `drift` (`follow.js`: `time`, `pace`; `say.js`: `sayTime`, `lead`); to C4 the numbers and what is done to him (`PICTURE`, the patterns `until: 'C4'`, `NUMBERS`,
+`CARES`); to C5 the props and hands (`until: 'C5'`, `DESK`, `NOT_YET`, the record `three`); to W1 the prompt's cut (`accept` calls `scenes.goTo`, `roams` in `play.js`); to W2 `Tucked In` and `BEDTIME` in text.
+
 ### top
 
 **T1, 2026-12-24: the desk, seen from above.** All of part 11 for the desk, and the whole room drawn: Toma walks round the bed, the window, the wardrobe and the rug, and can look at each
@@ -713,10 +746,7 @@ Decided:
 **V1, 2026-12-24: the terminal, live.** All of part 9, and `check-views-live.mjs`, which types in a real terminal (`Bun.spawn({ terminal })`), presses in the page, stops the terminal
 and starts it again. It builds the game first, and keeps its saves in a directory of its own.
 
-Touched beside the files that part 14.3 gives it: `src/host/index.js` (who asks, on the remote link; the page takes the language of the game it finds; the 3D that is `apart` keeps its
-local link with `link=1` too), `src/views/shared/strings.js` (`host.noLink`, `host.lost`).
-
-Left to C2 by it: with `apart` gone, `?link=1` opens the 3D with a remote link, where `link.core` is undefined.
+Touched beside the files that part 14.3 gives it: `src/host/index.js` (who asks, on the remote link; the page takes the language of the game it finds), `src/views/shared/strings.js` (`host.noLink`, `host.lost`).
 
 Decided:
 
@@ -728,7 +758,7 @@ Decided:
 - **The end of what is typed ends the game** with `--serve` too: a terminal in the background, with nothing to read, serves nothing.
 ### told
 
-**The stories in the page menu, 2026-12-24.** `src/host/stories.js` and a section of `menu.js`, in every view that has the page menu; hidden in the 3D while it is `apart`.
+**The stories in the page menu, 2026-12-24.** `src/host/stories.js` and a section of `menu.js`, in every view that has the page menu.
 `shared.stories = { list(lang), isUnderWay(), begin(name) }`, over the link alone, so it is the same in a pane and against a terminal. Decided:
 
 - **A story is called what its own text calls it**: the `Text` of its Story, in the player's language; one without a Story by the first thing Toma can say in it. Nothing else has to be

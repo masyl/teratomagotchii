@@ -36,9 +36,10 @@ export const VISITOR = {
   ],
 };
 
-/** The game alone, a new one, with its story opened → its State before the first step, then after each. Throws when a step is refused. */
-export function reference({ story, steps }, { lang = 'en', today = TODAY } = {}) {
+/** The game alone, a new one, with its story opened → its State before the first step, then after each. Throws when a step is refused. first: what is so before the story, as sentences. */
+export function reference({ story, steps }, { lang = 'en', today = TODAY, first = '' } = {}) {
   const core = createCore({ world, stories, lang, today });
+  if (first) core.control('set', first);
   core.control('open', story);
   return [core.state(), ...steps.map((step) => {
     const { ok, why, state } = core.do(step);

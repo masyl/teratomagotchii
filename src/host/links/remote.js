@@ -94,7 +94,7 @@ export function createRemoteLink(url, { by = null } = {}) {
       return state;
     },
     do: (sentence, { hand, by: who } = {}) => ask('do', sentence, { do: sentence, hand, by: who }),
-    report: (sentences, { by: who } = {}) => ask('report', sentences.join(' '), { report: sentences, by: who }),
+    report: (sentences, { hand, by: who } = {}) => ask('report', sentences.join(' '), { report: sentences, hand, by: who }),
     control: (name, arg, { by: who } = {}) => ask('control', name, { control: name, arg, by: who }),
     on(fn) {
       listeners.add(fn);

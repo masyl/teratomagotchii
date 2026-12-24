@@ -190,7 +190,8 @@ Decisions taken (all provisional):
    suddenly change setup without the user understanding that this is what was going to happen [...]
    it's a prompt, it's a button that would appear somewhere in the UI". When the story says
    `Toma is at the Nursery.`, a button "Go to: Nursery" appears; the cut happens when the player
-   presses it. Until then the world says `Toma is asked to the Nursery.`
+   presses it. Until then the world says `Toma is asked to the Nursery.` A second button, "Stay", says no; without an answer the
+   question is still there after a reload.
 5. **The window** is plain for now: his last sentences, and under them the lines on offer. A button in
    the corner opens and closes it, and so does key `T`. It is not in the look of the picture yet.
 6. **Text in two languages**: a line's `Text` and what he says are in the story, so the French ones are
@@ -204,7 +205,7 @@ others of the place), each place by its name (`Desk`).
 
 **Reported** (the world says them):
 
-- `Gotchii has Hunger 0.42.` and the same for `Dirt`, `Tangle`, `Fatigue`, `Wetness`, `Grossness`
+- `Gotchii has Hunger 0.42.` and the same for `Dirt`, `Tangle`, `Fatigue`, `Wetness`
   (two decimals)
 - `Gotchii is Inside Out.` `Gotchii is Asleep.` `Gotchii is Held.` `Gotchii is Tucked In.` (both ends of the
   blanket around him)
@@ -216,7 +217,7 @@ others of the place), each place by its name (`Desk`).
 - `Desk is a Place.` for every place; `Toma is asked to the Bed.` while a change of place is offered
 - `Clock has Hour 22.` `Clock has Period "night".`
 
-**Settable** (saying it makes it so): the six numbers of Gotchii except `Grossness`,
+**Settable** (saying it makes it so): the five numbers of Gotchii,
 `Gotchii is Inside Out`, `Lamp is Lit`, `Bulb is Lit`, `Radio is On`, `Toma is at <Place>`,
 `Clock has Hour`, and `Gotchii has Pace 2` (how fast his states rise; 1 is normal; when the story says
 none they do not rise, part 9.6).
@@ -227,21 +228,20 @@ for `dries`, `feeds`, `brushes`; `Gotchii flips.` `Sponge lands.`
 `Act ends.` `Day ends.` (part 9.7)
 
 **Commands** (said in a `then`, or told): `Toma looks Left.` (`Right`, `Front`), `Gotchii goes
-Home.`, `Gotchii gains Hunger 0.2.` and `Gotchii loses Hunger 0.2.` (any of his numbers except
-`Grossness`, never beyond 0 and 1), and `<Anyone> says "text".`, which shows the line for a few seconds.
+Home.`, `Gotchii gains Hunger 0.2.` and `Gotchii loses Hunger 0.2.` (any of his numbers,
+never beyond 0 and 1), and `<Anyone> says "text".`, which shows the line for a few seconds.
 
-Each package can add to this list where it is built (`game.story.bind`, ARCHITECTURE §16).
+It is one game in every view (VIEWS.md): a text world (`src/story/world/`) under the story, and what the 3D says of its own things.
+What the text says makes a thing so, here and there; what the 3D owns (`src/game/legacy.js`) no story can say, only what is done makes it so. What
+differs between the room in 3D and the views played as text (TOLD.md part 9):
 
-**In the game played as text** (`src/story/world/desk.story`, TOLD.md part 9) the same sentences are said by the
-text of the world, and the story hears and sets the same ones. What differs:
-
-- What is done is a sentence of its own, which the browser does not say: `Toma takes the Brush.`, `Toma puts the
+- What is done is a sentence of its own, which the 3D does not say yet, but for the lamp and the radio: `Toma takes the Brush.`, `Toma puts the
   Brush on the Desk.`, `Toma dips the Sponge in the Basin.`, `Toma looks at the Brush.`, `Toma looks around.`,
   `Toma flips Gotchii.` A story meant for both listens to what comes with them in both: `Toma grabs the Brush.`,
   `Toma releases the Brush.`, `Brush lands.`, `Sponge is Wet.`, `Gotchii flips.`
 - `Fed lasts an Act.` says that `is Fed` is over, for anything, once the act has ended.
-- Not there: `Gotchii has Grossness`, `is Held`, `is Tucked In`, any place but the desk, `Gotchii goes Home` and
-  `Toma looks Left` (accepted, without effect).
+- Only from the 3D: `Gotchii is Held`, `is Tucked In`, any place but the desk. `Gotchii goes Home` and `Toma looks Left` are
+  accepted everywhere, and carried out by the 3D.
 
 ## 6. The door
 
@@ -867,7 +867,7 @@ It is hidden behind an open close-up. "Give up" asks nothing before it does it.
 
 The calls that change something answer `{ ok, why, happened }`, as `say` does.
 
-All of it is saved with the story's record and comes back after a reload. "Reset › Scene" opens the
+All of it is saved with the game and comes back after a reload. "Reset › Scene" opens the
 act anew and forgets what was played.
 
 ### 9.5 The test panel
@@ -927,7 +927,7 @@ As built:
 - While a story is loaded (there is at least one story layer, on or off), the game's clock stands
   still. It stops at the time it shows when the story is loaded, and a reload finds it there.
 - It moves only when the story says so (`Clock has Hour 10.`), when the player ends the act (to the
-  next period), when the test panel or the clock in the bar sets it, with a roll back, and with
+  next period; what a period does to Gotchii comes with it, in every view), when the test panel or the clock in the bar sets it, with a roll back, and with
   "Reset › Scene" (to the device's time, where it stands still again).
 - With the story taken away it runs again from where it stood. Without a story it runs as before.
 - Nothing in an act waits for the player for a limited time: lines, beats, the offer to go to another

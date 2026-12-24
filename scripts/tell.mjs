@@ -18,7 +18,6 @@ import { createInterface } from 'node:readline';
 import { createCore } from '../src/game/core.js';
 import { createPlay } from '../src/story/play.js';
 import { createTeller, TOLD } from '../src/story/teller.js';
-import { DEFAULT_VIEWS, VIEWS } from '../src/views/index.js';
 import { lines, placeLines, storyLines } from '../src/views/shared/told.js';
 import { isBuilt, PORT, serve } from './lib/serve.mjs';
 import { alone, stories, world } from './lib/texts.mjs';
@@ -119,8 +118,7 @@ if (isServed) {
   } catch (err) {
     stop(err.code === 'EADDRINUSE' ? `Port ${port} is taken already, by another game maybe: --port <number> for another one.` : err.message);
   }
-  // The view that opens by itself may still play a game of its own (src/views/index.js).
-  note('at', { url: `${server.url}?link=1${VIEWS[DEFAULT_VIEWS[0]].apart ? '&view=told' : ''}` });
+  note('at', { url: `${server.url}?link=1` });
 }
 
 // ─── The prompt ───

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { is } from '../game/read.js';
 import { WORLD_LAYER } from '../render/layers.js';
 import { group } from '../scene/parts.js';
 import { buildBed } from './bed.js';
@@ -39,11 +40,15 @@ const LAMP_REACH = 62;
 const NIGHT_LIGHT = 13;
 const NIGHT_REACH = 240;
 
-/** The lights that can be let in or kept out. The state of each is the setting of the same name. */
+/**
+ * The lights that can be let in or kept out. The lamp and the bulb are the game's (docs/VIEWS.md part 6.1), which follows a change made here; the state of
+ * the others is the setting of the same name.
+ */
 const LIGHTS = ['bulb', 'lamp', 'daylight', 'nightstand'];
+const OF_THE_GAME = { bulb: 'Bulb is On', lamp: 'Lamp is On' };
 
 export function createRoom(game) {
-  const { settings, events, world, clock } = game;
+  const { settings, events, world, clock, link } = game;
   const root = group('room');
   const temperature = createTemperature(game);
   const telly = createTelly(game);
@@ -135,16 +140,19 @@ export function createRoom(game) {
     return of[name];
   };
 
+  /** How the two of the game are here, from how it is found. */
+  const lit = Object.fromEntries(Object.entries(OF_THE_GAME).map(([name, fact]) => [name, is(link.state, fact)]));
   const lights = {
     names: LIGHTS,
     get(name) {
       if (!LIGHTS.includes(name)) throw new Error(`room: no light "${name}"`);
-      return settings.get(name) !== false;
+      return lit[name] ?? settings.get(name) !== false;
     },
-    /** Persists; emits 'light', and 'lamp' too for the desk lamp. */
+    /** Persists, by the game or by the settings; emits 'light', and 'lamp' too for the desk lamp. */
     set(name, on) {
       if (lights.get(name) === !!on) return;
-      settings.set(name, !!on);
+      if (name in lit) lit[name] = !!on;
+      else settings.set(name, !!on);
       shine?.[name](!!on);
       events.emit('light', { name, on: !!on });
       if (name === 'lamp') events.emit('lamp', { on: !!on });
@@ -219,9 +227,9 @@ export function createRoom(game) {
     },
     /** The furniture in the way of the daylight (shade.js). */
     shade,
-    /** The lights, the temperature and the small TV as at the start; nobody is at the door. */
+    /** The daylight, the light on the nightstand, the temperature and the small TV as at the start; nobody is at the door. The lamp and the bulb begin anew with the game. */
     reset() {
-      for (const name of LIGHTS) lights.set(name, settings.defaultOf(name));
+      for (const name of LIGHTS) if (!(name in lit)) lights.set(name, settings.defaultOf(name));
       temperature.reset();
       telly.reset();
       doorstep.reset();

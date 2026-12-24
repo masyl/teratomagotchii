@@ -8,6 +8,7 @@ import { createSettings } from '../core/settings.js';
 import { createStore } from '../core/store.js';
 import { createUpdater, VERSION } from '../core/updater.js';
 import { createCore } from '../game/core.js';
+import { timeSaid } from '../game/read.js';
 import { stories, world } from '../game/texts.js';
 import { VIEWS, viewsOf } from '../views/index.js';
 import { paper } from '../views/shared/paper.js';
@@ -61,16 +62,20 @@ async function openPage() {
   const asked = settings.get('view');
   const ids = viewsOf(asked?.length ? asked : settings.get('views'), mostPanes(innerWidth));
   const isAlone = ids.length === 1;
-  /** The 3D plays a game of its own for now: the one behind it neither runs nor is saved. */
-  const isApart = Boolean(VIEWS[ids[0]].apart);
+  /** Whether one of them has records of its own: the store gives them back once it has built what they are for. */
+  const isOwning = ids.some((id) => VIEWS[id].owns);
   const store = createStore({ settings });
+  /** From here on what changes is written. */
+  const restored = () => store.restore().then(() => store.save());
   let panes = null;
 
   let core = null;
+  let isNew = false;
   let link;
-  if (settings.get('link') && !isApart) link = createRemoteLink(`ws://${location.host}/link`, { by: isAlone ? ids[0] : null });
+  if (settings.get('link')) link = createRemoteLink(`ws://${location.host}/link`, { by: isAlone ? ids[0] : null });
   else {
-    core = createGame(isApart ? null : await store.peek(RECORD.key, RECORD.version));
+    const made = await createGame(store, { picture: isOwning });
+    ({ core, isNew } = made);
     link = createLocalLink(core, { by: isAlone ? ids[0] : null });
   }
 
@@ -95,12 +100,16 @@ async function openPage() {
     width: () => innerWidth,
   });
   const page = createPage({ shared, view: ids[0] });
-  const ttg = { link, page, ids, views: [], panes: [], select: (n) => panes?.mark(n) };
+  const updates = createEvents();
+  /** For the view that has settings and records of its own, here or in a pane. */
+  const own = { settings, store, isNew, updates, updater: createUpdater({ config: CONFIG, settings, store, events: updates }) };
+  const ttg = { link, page, ids, own, views: [], panes: [], select: (n) => panes?.mark(n) };
   window.__ttg = ttg;
   followLang(link, page);
 
-  if (core && !isApart) keep(core, store);
-  if (!isApart) createUpdater({ config: CONFIG, settings, store, events: createEventsFor(page) });
+  if (core) keep(core, store);
+  // A view that has a notice of its own shows it.
+  updates.on('update', () => ttg.views.some((view) => view?.notices) || showNotice(page));
 
   ttg.ready = (async () => {
     try {
@@ -112,36 +121,75 @@ async function openPage() {
     // A game that was there before the page has its own language.
     page.set('lang', link.state.lang);
     if (isAlone) {
-      const view = await mount(ids[0], { link, page, settings, store });
+      if (!isOwning) restored();
+      const view = await mount(ids[0], { link, page, ...own });
       if (view) ttg.views = [view];
-      // The 3D asks for new releases itself; when it could not even be loaded, somebody else has to.
-      else if (isApart) createUpdater({ config: CONFIG, settings, store, events: createEventsFor(page) });
-      return;
+      return void restored();
     }
+    if (!isOwning) restored();
     paper(root, page);
     panes = createPanes({ root, views: ids, name: (id) => viewName(page.t(SHARED), id) });
     ttg.panes = panes.windows;
     addEventListener('keydown', nextPane(page));
     await panes.ready;
     ttg.views = panes.windows.map((window) => window.__ttg?.views[0] ?? null);
+    restored();
     if (document.hasFocus()) panes.select(0);
   })();
 }
 
-/** The game as it was saved; a new one when there is none, or none that can be read. */
-function createGame(saved) {
-  const options = { world, stories, lang: settings.get('lang'), today: new Date() };
-  let core;
-  try {
-    core = createCore({ ...options, saved });
-  } catch (err) {
-    console.warn('[ttg] the saved game is ignored:', err);
-    core = createCore(options);
+/**
+ * The game as it was saved; a new one when there is none, or none that can be read. picture: the 3D is one of the views (src/game/legacy.js). What the
+ * address says of it is told to it: the lamp, the bulb, the radio, the time, and the story when there is none.
+ */
+async function createGame(store, { picture }) {
+  const options = { world, stories, lang: settings.get('lang'), today: new Date(), picture };
+  const make = (saved) => {
+    try {
+      return saved && createCore({ ...options, saved });
+    } catch (err) {
+      console.warn('[ttg] the saved game is ignored:', err);
+      return null;
+    }
+  };
+  const found = make(await store.peek(RECORD.key, RECORD.version));
+  // Of a game from before this record: its story and what was played.
+  const core = found ?? make(await store.peek('story', 1)) ?? createCore(options);
+  const left = found ? {} : await leftByRoom(store, picture);
+  const said = [...(left.said ?? [])];
+  for (const [name, thing] of [['lamp', 'Lamp'], ['bulb', 'Bulb'], ['radio', 'Radio']]) {
+    const isOn = settings.asked(name) ?? left[name];
+    if (isOn !== undefined) said.push(`${thing} is ${isOn ? 'On' : 'Off'}.`);
   }
-  return core;
+  const time = settings.get('clock') ?? left.time;
+  if (time && !Number.isNaN(time.getTime())) said.push(timeSaid(time));
+  if (said.length) core.control('set', said.join(' '));
+  // They are the game's now, not settings.
+  for (const name of ['lamp', 'bulb']) if (settings.asked(name) === undefined && settings.get(name) !== undefined) settings.set(name, undefined);
+  const story = settings.get('story');
+  if (story && !core.play.hasStory() && !core.control('open', story).ok) console.warn(`[ttg] story: no story "${story}"`);
+  return { core, isNew: !found };
 }
 
-/** Saves the game after every turn that changed something, opens the story of the address, and lets time go on. */
+/** What the room in 3D has of a game that is not saved as one yet: how he is, the time, the lights and the radio, by its own records (docs/VIEWS.md part 6.1). */
+async function leftByRoom(store, picture) {
+  if (settings.get('fresh')) return picture ? { said: [howHeIs({})] } : {};
+  const [him, clock, radio] = [await store.peek('gotchii', 1), await store.peek('clock', 1), await store.peek('radio', 2)];
+  return {
+    // A new Gotchii of the room is clean and fed; the one of the text is not.
+    said: him?.care || picture ? [howHeIs(him ?? {})] : [],
+    lamp: settings.get('lamp'),
+    bulb: settings.get('bulb'),
+    radio: typeof radio?.on === 'boolean' ? radio.on : undefined,
+    time: clock && Number.isFinite(clock.held ?? clock.ahead) ? new Date(clock.held ?? Date.now() + clock.ahead) : undefined,
+  };
+}
+function howHeIs({ care = {}, wet = 0, flipped = false }) {
+  const of = (value) => (value >= 0 && value <= 1 ? Math.round(value * 100) / 100 : 0);
+  return `Gotchii has Hunger ${of(care.hunger)}, has Dirt ${of(care.dirt)}, has Tangle ${of(care.tangle)}, has Fatigue ${of(care.fatigue)}, has Wetness ${of(wet)}, is ${flipped === true ? '' : 'not '}Inside Out.`;
+}
+
+/** Saves the game after every turn that changed something, and lets time go on. */
 function keep(core, store) {
   let data = core.save();
   let isOld = false;
@@ -155,14 +203,11 @@ function keep(core, store) {
     // It was read before the game was made (`store.peek`).
     load() {},
   });
-  store.restore().then(() => store.save());
   core.on(({ ok }) => {
     if (!ok) return;
     isOld = true;
     store.save();
   });
-  const story = settings.get('story');
-  if (story && !core.play.hasStory()) core.control('open', story);
 
   if (settings.get('paused')) return;
   let last = performance.now();
@@ -186,17 +231,13 @@ function followLang(link, page) {
   link.on(({ state }) => page.set('lang', state.lang));
 }
 
-function createEventsFor(page) {
-  const events = createEvents();
-  events.on('update', () => {
-    const notice = document.createElement('div');
-    notice.setAttribute('role', 'status');
-    notice.dataset.ui = 'update';
-    notice.style.cssText = 'position: fixed; z-index: 10; left: 50%; top: 12px; translate: -50% 0; padding: 8px 14px; color: #120f16; background: #f3ece6;';
-    notice.textContent = page.t(SHARED)('update.notice');
-    document.body.append(notice);
-  });
-  return events;
+function showNotice(page) {
+  const notice = document.createElement('div');
+  notice.setAttribute('role', 'status');
+  notice.dataset.ui = 'update';
+  notice.style.cssText = 'position: fixed; z-index: 10; left: 50%; top: 12px; translate: -50% 0; padding: 8px 14px; color: #120f16; background: #f3ece6;';
+  notice.textContent = page.t(SHARED)('update.notice');
+  document.body.append(notice);
 }
 
 // ─── A pane ───
@@ -216,7 +257,7 @@ async function openPane() {
   addEventListener('pointerdown', () => above.select(pane), true);
   addEventListener('focus', () => above.select(pane));
   addEventListener('keydown', nextPane(page), true);
-  ttg.ready = mount(id, { link, page }).then((view) => void (view && (ttg.views = [view])));
+  ttg.ready = mount(id, { link, page, ...above.own }).then((view) => void (view && (ttg.views = [view])));
 }
 
 /** Shift+O: the keys go to the next pane. */
