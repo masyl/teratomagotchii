@@ -20,6 +20,8 @@ const HANDS = ['left', 'right'];
 const TEXELS = { objects: 'texelObjects', hands: 'texelHands', gotchii: 'texelGotchii' };
 /** How many things the shader and the atlas are made for: the next one up when there are more. */
 const ROOM = [9, 12, 16, 20, 25];
+/** The most pixels the atlas of the things may have (12 bytes each). Small pixels on a large screen would need more: then the things are on the screen's grid. */
+const ATLAS = 40e6;
 /** cm a thing is drawn nearer against the room: its grid and the table's do not meet on the same pixels. */
 const SEAT = 0.4;
 /** Debug tints by grid. */
@@ -247,7 +249,9 @@ export function withStableRenderer(pipeline, game) {
     renderer.setSize(...css, false);
     const tile = css.map((v) => tileSize(v / pipeline.pixel.size));
     parts.tile = tile;
-    parts.tiles.setSize(tile[0] * parts.columns, tile[1] * Math.ceil(parts.count / parts.columns));
+    const atlas = [tile[0] * parts.columns, tile[1] * Math.ceil(parts.count / parts.columns)];
+    parts.tooLarge = Math.max(...atlas) > renderer.capabilities.maxTextureSize || atlas[0] * atlas[1] > ATLAS;
+    parts.tiles.setSize(...(parts.tooLarge ? [1, 1] : atlas));
     parts.handTiles.setSize(tile[0] * 2, tile[1]);
     parts.markTiles.setSize(tile[0] * 2, tile[1]);
     // At once: a depth texture that is read before its target is drawn would keep the old size.
@@ -375,12 +379,13 @@ export function withStableRenderer(pipeline, game) {
     // The things are looked up in every frame: a scene or a package adds and removes them when it likes.
     const { own, others } = ownThings(game.interactables.list(), world, ROOM.at(-1));
     // With a close-up open the room is only its backdrop, and what stands in the close-up does not move over the screen.
-    const objects = pipeline.backdrop ? [] : own.filter((it) => options[groupOf(it)]);
+    let objects = pipeline.backdrop ? [] : own.filter((it) => options[groupOf(it)]);
     if (!parts || objects.length > parts.count) {
       drop();
       parts = make(ROOM.find((n) => n >= objects.length));
       fit();
     }
+    if (parts.tooLarge) objects = [];
     undress();
     const { uniforms: u } = parts;
     const placed = new Set();

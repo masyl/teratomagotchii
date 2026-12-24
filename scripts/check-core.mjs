@@ -685,11 +685,12 @@ check('the text world: its files, and nothing said in one language alone', () =>
   for (const name of Object.keys(en)) if (en[name].description) assert.notEqual(fr[name].description, en[name].description, name);
 });
 
-check('nothing of the game, the host or the flat views reaches three.js', () => {
-  const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|game\/|host\/|views\/|story\/|i18n\/|gotchii\/careConfig\.js|vision\/modes\.js))/;
-  const DOOR = 'src/views/three/index.js';
+check('nothing of the game, the host, the body or the flat views reaches three.js', () => {
+  const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|body\/|game\/|host\/|views\/|story\/|i18n\/|gotchii\/careConfig\.js|vision\/modes\.js))/;
+  // The two views that draw with it: each is loaded when it is asked for.
+  const DOORS = ['src/views/three/index.js', 'src/views/real/index.js'];
   const files = (dir) => readdirSync(dir).flatMap((name) => ((path) => (statSync(path).isDirectory() ? files(path) : [path]))(join(dir, name)));
-  const starts = ['src/game', 'src/host', 'src/views'].flatMap((dir) => files(join(root, dir))).filter((path) => path.endsWith('.js') && !relative(root, path).startsWith('src/views/three/'));
+  const starts = ['src/game', 'src/host', 'src/body', 'src/views'].flatMap((dir) => files(join(root, dir))).filter((path) => path.endsWith('.js') && !DOORS.some((door) => relative(root, path).startsWith(dirname(door))));
   const seen = new Map(starts.map((path) => [path, [relative(root, path)]]));
   for (const [path, way] of seen) {
     const text = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
@@ -699,7 +700,7 @@ check('nothing of the game, the host or the flat views reaches three.js', () => 
       if (!name.endsWith('.js')) continue;
       const to = join(dirname(path), name);
       const short = relative(root, to);
-      if (short === DOOR) continue;
+      if (DOORS.includes(short)) continue;
       assert(existsSync(to), short);
       assert.doesNotMatch(short, PICTURE, [...way, short].join(' > '));
       if (!seen.has(to)) seen.set(to, [...way, short]);

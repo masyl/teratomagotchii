@@ -14,6 +14,30 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: what the hands hold and what is in the sponge or the spoon is still the room's own; that comes next. So a sponge that is wet in the text can be dry in the room. Washing in another view shows no suds in the room. The candies, the comb, the scissors, the markers and the things of the bed are still only in the room; what they do to him shows everywhere. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
 
+## 2026-12-24 · Settings with a heading
+
+- The settings (the ☰ button, in every view) have a title and a button to close them at the top. Both stay in sight while the list is scrolled. "Close" is gone from the bottom.
+- The rendering menu of the room in 3D has a title and a close button too.
+- "Think aloud" no longer lies over the arrow that looks to the left: it stands beside it. On a phone it is out of the way while the debug panel is open.
+
+Known rough edges: the small menus for the place, the time, the sound, the skin and the reset have no close button: press their button again, or anywhere else. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not in Safari or Firefox.
+
+## 2026-12-24 · Pixels of 1
+
+- The room in 3D has a sixth pixel size: 1 px, the finest. It is in the render settings before 2 px, and the pixel button and `P` come to it after 9 px. Colours, dithering and outlines stay as they are, only finer.
+- The size you had chosen stays. In the address it is `px=6`.
+- It works in both renderers. On a very large window the stable renderer then keeps the things on the screen's pixels, not on pixels of their own, to spare the graphics memory.
+
+Known rough edges: on a screen of double density one of these pixels is still two by two of the screen's own. Low-poly shapes and coarse textures show more plainly at this size. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · Gotchii's new body, behind the scenes
+
+- Nothing changes on the site with this release.
+- Gotchii has a new body in the making: one stretchy skin round a soft filling, with an eye, a sealed eye, a slit of a mouth, teeth, a nail, a scar, a bone and hair, each at a place of its own and at a depth of its own. All views will be drawn from it, so that an eye that moves will move everywhere.
+- There are three first days to choose from: slumped, upright, spread out. Their shapes are approved; so far they are only seen as plain clay in test pictures.
+- He feels like something between a gel toy and a starch toy: a poke springs back with a late wobble, a long press leaves a dent that fills slowly. This is in numbers only, nobody has touched it yet.
+- Next: the realistic view with real skin, hair and eyes, where the three can be turned.
+- Not verified: how fast the realistic view is with its real materials (measured with stand-ins on one Mac), and any browser but Chrome.
+
 ## 2026-12-24 · From above, only two hands
 
 - The view from above is new. You see what lies before you, close by: the top of the desk from edge to edge, with a strip of the wall behind it. The room that was seen whole, with Toma walking in it, is gone.

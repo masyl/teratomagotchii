@@ -20,9 +20,16 @@
   gap: 9px;
   padding: 3px;
 }
+#hud [data-ui='page-menu-list'] h2 {
+  color: var(--paper);
+}
 #hud [data-ui='page-menu-list'] button {
   min-width: 0;
   min-height: 36px;
+}
+#hud [data-ui='page-menu-list'] header button {
+  min-width: 36px;
+  font-size: 18px;
 }
 /* So that there is room for it: on the narrowest phone, and on one held sideways, where the bar is one row (src/ui/hud.css). */
 @media (max-width: 340px) {

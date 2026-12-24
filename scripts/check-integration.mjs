@@ -73,8 +73,8 @@ const install = (game) => {
 
 const TOOLS = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar'];
 const NONE = { left: null, right: null };
-/** CSS px per pixel at the five densities. */
-const STEPS = [2, 3, 4, 6, 9];
+/** CSS px per pixel at the six densities. */
+const STEPS = [2, 3, 4, 6, 9, 1];
 const AMBIENCES = ['rain', 'storm', 'birds', 'tv', 'fan'];
 const ui = (name) => `[data-ui="${name}"]`;
 /** Two boxes of the page share a point. */
@@ -115,7 +115,7 @@ async function suite(h, size, narrow) {
       await h.shot(`density-${step + 1}${narrow ? '-390x844' : ''}`);
     }
     const sizes = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < STEPS.length; i++) {
       await h.page.keyboard.press('p');
       sizes.push((await read()).size);
     }
@@ -376,7 +376,7 @@ async function suite(h, size, narrow) {
   const unfocused = () => g(() => document.activeElement === document.body);
   const isOpen = (id) => h.page.locator(ui(`${id}-menu`)).isVisible();
 
-  await check(`11 the density button goes around the five${tag}`, async () => {
+  await check(`11 the density button goes around the six${tag}`, async () => {
     await g((game) => (play.fresh('right'), game.pipeline.setDensity(0)));
     const read = () => g((game) => ({ ...game.pipeline.pixel, hand: game.pipeline.sizes.hand, scene: game.pipeline.sizes.scene }));
     const at = (step) => {
@@ -384,7 +384,7 @@ async function suite(h, size, narrow) {
       return { step, size: STEPS[step], hand: res, scene: res };
     };
     assert.deepEqual(await read(), at(0));
-    for (const step of [1, 2, 3, 4, 0, 1]) {
+    for (const step of [1, 2, 3, 4, 5, 0, 1]) {
       await h.page.click(ui('density'));
       assert.deepEqual(await read(), at(step));
       assert.equal(parseInt(await h.page.textContent(ui('density')), 10), STEPS[step]);

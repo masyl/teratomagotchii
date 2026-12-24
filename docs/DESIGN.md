@@ -122,6 +122,7 @@ Clarification on the pixel size difference.
 
 1. **The five densities** are 2, 3, 4, 6 and 9 CSS px per pixel. The game starts at 3. One button in the
    bar goes around them and shows the size; key P does the same. The choice is remembered.
+   *2026-12-24, the owner: "add the 1px mode for tge 3d pixel version": a sixth, 1 CSS px per pixel, comes before 2.*
 2. **Ambient sounds** can be mixed: each of the five is its own on/off, with one volume for all. They are
    synthesised, with no audio files. All are off at the start; the choice is remembered. A browser lets
    sound start only after a first click, touch or key.
@@ -1238,3 +1239,43 @@ Decisions taken (all provisional):
 4. **The X-ray is Gotchii's**: a round lump with a tooth, and a second one beside it. A tooth alone could have been Toma's.
 5. **His clothes hang in covers**, all of one size, over shut boxes: no coat, length, colour or shoe is seen.
 6. **Kept, since they show nobody**: the house, the sea, the stickers (the eye is a printed one with a green lid), the planet, the landscape and the blank notes on the walls.
+
+## 55. A realistic Gotchii, and one body for every view, 2026-12-24
+
+The owner's words:
+
+> in parallel, start work on a super realistic rendering for gotchii. A model that would be the "most detailed and accurate" in full resolution and could even be used for ray-tracing rendering or RTX. it would be the one from which the other representations are down-scaled from. hair and flesh should feel real. this implies a new 3D-Realism view.
+
+> The current Gotchii representation is too cute and symetrical by default. the naked Gotchii should be more jumbled and body parts like eyes and mouth should be under developped by default. The final concept will be that Toma can actually reshape him a little every day... push an eye high on his head, squeeze himmto be taller, shape ears (like playdough with a little more constraints). thos will be the prototype phase after the 3D  realism) He also has extra body parts, hair and orifices than can more around when reshaping. Toma will also cloth him, apply make up, draw with pens or apply kids tatoos. Finally, he will alsonhave the option to accessorize him with jewelery and plug in random small objects on him like a mr. potato head. Tona has a potato head tou, with parts he can use
+
+> one stretchy skin. Orifices can be added or sceales back. Body parts like teeth, bones, eyes, etc are positionned according to coordinates like points on a globle and how deep they are inset. parts can also be outside or inside him on a "gradient". Closer to 100% meaning near the center inside. Closer to 0% mean on the surface.
+
+> He is maleable only when in deep sleep and hot. You need to put him to sleep and under a lamp or use a source of heat source like a hot water bag or hot pad. but as you stretch and shape him he starts waking up.
+
+> he can sleep in any configuration and be awake in any configuration.
+
+On new parts:
+
+> slowly by themselves, and resorb by themselves. The cycle of comming and going parts will be a gameplay element you can learn to affect/control
+
+On the first clay pictures:
+
+> the first image i see are too irregular. The sweet spot we need to target is closer the big sqeeze toys you can buy at dollar stores. A sort of middle ground between those filled with gel and those filled with starch.
+
+On the shapes made after that, and on the half-open eye:
+
+> Yes, that's it
+
+> Good enough for now. We can tweak it later
+
+What he chose among offered answers, and the contract that follows: [BODY.md](BODY.md) parts 1.2 and 2 to 8.
+
+Decisions taken (all provisional):
+
+1. **He is stored as what was done to him**: a list of soft strokes on a filled ball. Each keeps his volume and cannot push the skin through itself. Old strokes are put together so that he stays small to save.
+2. **A hole is a patch of the one skin that goes inside**, never a gap in it. So it can be opened and sealed as often as one likes, and what is drawn beside it stays.
+3. **Three first days**: slumped, upright, spread out. Their outlines are approved. In each the open eye, the sealed one, the slit, the odd tooth, the nail, the scar and the hair ended up elsewhere.
+4. **Between gel and starch, in numbers**: a poke springs back within a third of a second and wobbles late; a long press leaves about half its dent, which fills in some ten seconds.
+5. **The realistic view is called "Up close" (« De tout près »)**. It shows him alone on the desk at night, and nothing is played there yet.
+6. **It is drawn with WebGL2**, which every browser has, on phones too; the newest way (WebGPU) is still missing in some.
+7. **Shaping, being hot, waking by being shaped, parts that come and go**: written down as rules with numbers to try (BODY.md part 5), none of it built. Sleep and inside out become two things there; today they are one.

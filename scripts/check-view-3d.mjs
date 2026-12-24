@@ -134,7 +134,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       goesOn(series, 'dirt', -1);
       assert.deepEqual(await told(), ['The sponge is dry. Dip it in the basin first.']);
       const [words, aside] = await Promise.all(['story-caption', 'turn-left'].map((name) => h.page.locator(`[data-ui="${name}"]`).boundingBox()));
-      assert(words.y + words.height <= aside.y, `the words are over the button to look aside: ${JSON.stringify([words, aside])}`);
+      assert(words.y + words.height <= aside.y || words.x >= aside.x + aside.width, `the words are over the button to look aside: ${JSON.stringify([words, aside])}`);
       // In the language of the page, also when it changes while he plays.
       const speak = async () => {
         const button = h.page.locator('[data-ui="lang"]');
