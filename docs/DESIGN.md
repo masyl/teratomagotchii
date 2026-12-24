@@ -1279,3 +1279,11 @@ Decisions taken (all provisional):
 5. **The realistic view is called "Up close" (« De tout près »)**. It shows him alone on the desk at night, and nothing is played there yet.
 6. **It is drawn with WebGL2**, which every browser has, on phones too; the newest way (WebGPU) is still missing in some.
 7. **Shaping, being hot, waking by being shaped, parts that come and go**: written down as rules with numbers to try (BODY.md part 5), none of it built. Sleep and inside out become two things there; today they are one.
+
+## 56. What the desk still lacked as text, 2026-12-24
+
+No new words of the owner. It is release W3 of [VIEWS.md](VIEWS.md) part 14.3, and serves what he asked for in part 51: one game in every view.
+
+Decisions taken (all provisional):
+
+1. **A night inside out is a whole night.** When a part of the day goes by while he is inside out, he is rested, however tired he was. Turning him gives the first half at once, as before.

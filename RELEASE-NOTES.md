@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · A night inside out
+
+- Leave Gotchii inside out while you let time pass, and he has slept: he is rested, however tired he was, and you are told so. Before, only the turn itself did him good when time went by in one step.
+- Under a story he rests that way when the act ends. By the minute he rests as before.
+
+Known rough edges: how much good it does him is a guess, for you to try. Checked in the text and on a desktop Chrome; no new sound.
+
 ## 2026-12-24 · Care is one game
 
 - Washing, drying, brushing and feeding Gotchii by hand in the room are now the same deeds as in the text, from above and on the device. Rub him with the sponge in the room, and the view beside it says "Toma washes Gotchii" for each second of it. Poking, pressing, stroking and turning him inside out too.

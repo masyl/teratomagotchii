@@ -221,6 +221,12 @@ Desk World {
     Waking Up
         when { Gotchii is not Inside Out. }
         then { Gotchii is not Asleep. }
+    // A whole period of it does more than the turn itself: he gets up rested. (While no story is loaded, he rests by the moment: room.story.)
+    Sleeping On
+        when { Period ends. Gotchii is Inside Out. }
+        then { Gotchii loses Fatigue 1. }
+    Slept On has Telling "Gotchii has slept all that time. He is rested."
+        when { Toma waits. Gotchii is Inside Out. }
 
     // ─── The lamp and the radio ───
     Putting The Lamp Out is an Action, has Text "Put the lamp out", has Words "turn off, turn … off, switch off, switch … off, put out, put … out, touch, poke",
@@ -356,6 +362,7 @@ Desk World In French {
         has Telling "Il grince comme du caoutchouc, de plus en plus aigu, et pop : une boule lisse qui respire lentement."
     Turning Back has Text "Remettre Gotchii à l'endroit", has Words "retourner, retourne, remettre … à l'endroit, remets … à l'endroit",
         has Telling "Il grince, et pop, le revoilà : les yeux, la dent, les cheveux. Il cligne des yeux."
+    Slept On has Telling "Gotchii a dormi tout ce temps-là. Il est reposé."
     Putting The Lamp Out has Text "Éteindre la lampe", has Words "éteindre, éteins, toucher, touche",
         has Telling "Clic. La lampe est éteinte.",
         has Refusal "Ta main est pleine. Pose d'abord ce que tu tiens."
