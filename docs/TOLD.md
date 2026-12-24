@@ -269,7 +269,7 @@ Goodbye.
 
 | File | What |
 | --- | --- |
-| `src/story/world/room.story`, `desk.story` | the text world, in the order of `world/index.js`: Toma, the clock, the five places, what a period does; then the things of the desk, their descriptions, what each action needs, does and tells; the French layers have only the texts |
+| `src/story/world/room.story`, `desk.story`, `walls.story` | the text world, in the order of `world/index.js`: Toma, the clock, the five places, what a period does; then the things of the desk, their descriptions, what each action needs, does and tells; the French layers have only the texts |
 | `src/story/play.js` | the engine over a world, which hand holds what, the clock, waiting, going where a story asks: what Toma does as sentences, and what came of it (a list of what to tell) |
 | `src/story/teller.js` | what is typed, and the lines that answer; it finds an Action by its texts and its sentence, so those of a story work at once |
 | `scripts/tell.mjs`, `scripts/lib/texts.mjs` | the prompt; the texts read from disk (`alone`: the world with one hand) |

@@ -56,9 +56,9 @@ await check('the map: every place can be walked to, every mark has a place in th
     }
   }
   const home = lying(fresh);
-  assert.equal(home.length, 9);
-  // What is at home lies before a tile of its own: what he faces is never in doubt.
-  const tiles = home.flatMap((one) => one.tiles.map(String));
+  assert.equal(home.length, 10);
+  // What lies at home lies before a tile of its own: what he faces is never in doubt. The calendar hangs behind one of them.
+  const tiles = home.filter(({ thing }) => thing !== 'Calendar').flatMap((one) => one.tiles.map(String));
   assert.equal(new Set(tiles).size, tiles.length);
 });
 await check('the colours: sixteen, and sixteen after dusk, for every skin and every vision', () => {

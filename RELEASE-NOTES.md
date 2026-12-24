@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The calendar on the wall
+
+- The calendar over the desk is in the game itself now, not in the room in 3D alone. Look at it from the desk: it says what day it is in the game, and what is circled, today or the next day that is. They are the same circles as in the calendar's close-up in the room.
+- In the text and in the terminal, "look at the calendar" does it. On the device it hangs on the wall behind Gotchii, and the dial finds it. In the view from above it is in the list of what is before the brush.
+- The posters and notes, the bin and the laundry basket can be looked at too, by their buttons in the text, in the terminal, in the menu of the view from above, and on the device with the dial on Toma.
+- In English and in French. The calendar in the room in 3D is as it was.
+
+Known rough edges: outside the room in 3D the calendar can only be read, its days are not turned. On the device it is too small to show a date. The view from above is being made anew: there the calendar shares its list with the brush for now, a click on it opens that list (beside another view on a phone the B button can lie over it), and what else hangs on the wall is in the menu alone. The posters, the bin and the basket are not drawn on the device. Checked in a desktop Chrome at desktop and phone sizes, with keys, the mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
+
 ## 2026-12-24 · Only his hands
 
 - Nothing in the game changes yet. This release is the plan for a new view from above. The one that is there, with the room that Toma walks through, stays until the next release of it.

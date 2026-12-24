@@ -102,6 +102,14 @@ all provisional. How it is built is in [ARCHITECTURE.md](ARCHITECTURE.md) §16. 
     refused with the text of `Out Of Reach`, whatever the rule says. A place itself can be looked at, and gone to, from anywhere.
 19. **A place has marks**: `Desk Left is a Mark of the Desk.` says where on a place something can lie, and `Sponge belongs at
     Desk Left.` what is at home there. The text gives no coordinates: each view knows where its marks are.
+20. **A rule tells of a thing**: `Calendar Seen tells of Today.` says what the `…` in that rule's `Telling` stands for: the
+    `Text` of the thing, in the player's language. It is for what only the code can name, such as a date (part 5), and
+    works for any thing. Without it `…` is the thing an Action is done to.
+
+    ```
+    Calendar Seen tells of Today, has Telling "Today is …."
+        when { Toma looks at the Calendar. }
+    ```
 
 Names and verbs do not care about upper or lower case beyond the first letter of a word, nor about
 the number of spaces. There is no other punctuation, no formula and no template code.
@@ -243,6 +251,14 @@ differs between the room in 3D and the views played as text (TOLD.md part 9):
 - `Fed lasts an Act.` says that `is Fed` is over, for anything, once the act has ended.
 - Only from the 3D: `Gotchii is Held`, `is Tucked In`, any place but the desk. `Gotchii goes Home` and `Toma looks Left` are
   accepted everywhere, and carried out by the 3D.
+
+What the calendar on the wall says, wherever the world of the text is laid (`src/story/today.js`; the circled days are those
+of `src/core/month.js`, the same as on the close-up):
+
+- `Today is Circled.`
+- the `Text` of `Today` ("Wednesday, December 23", « mercredi 23 décembre »), of `Circled Day` (today when it is circled,
+  else the next one that is) and of `Circled Word` (what is written beside it). A story uses them by rule 20. They are words
+  and no facts: nothing in the state differs between the two languages.
 
 ## 6. The door
 

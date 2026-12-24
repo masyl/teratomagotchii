@@ -13,7 +13,7 @@ import { drawBars } from '../src/views/lcd/bars.js';
 import { crankOf, deedsOf, gripOf, lampOf, latchOf, nextLine, planOf, putDown, targetsOf } from '../src/views/lcd/model.js';
 import { drawScene, lasts } from '../src/views/lcd/scene.js';
 import { STRINGS } from '../src/views/lcd/strings.js';
-import { agrees, drive } from './lib/drive.mjs';
+import { act, agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
 import { reference, TODAY, VISITOR } from './lib/playthrough.mjs';
 import { serveSite } from './lib/site.mjs';
@@ -654,6 +654,22 @@ const layout = (h, least) =>
       const end = await drive(h, 'lcd', VISITOR, { from: VISITOR.steps.length - 1 });
       assert.equal(end.act.phase, 'open');
       assert.equal(await h.page.locator('[data-ui="lcd-note"]').isVisible(), false);
+    });
+  } finally {
+    await h.close();
+  }
+}
+
+// ─── The calendar on the wall, in both sizes ───
+for (const [size, phone, lang, words] of [[[1280, 800], false, 'en', /Today is \w+, December 23\..*circle is \w+, December 25\..*“His bath”/], [[390, 844], true, 'fr', /Aujourd'hui, c'est le \S+ 23 décembre\..*encerclé est le \S+ 25 décembre\..*Son bain/]]) {
+  const h = await launch({ view: 'lcd', query: `fast=1&fresh=1&lang=${lang}`, size, phone });
+  try {
+    await check(`the calendar is on the dial and tells its day, at ${size.join('x')}`, async () => {
+      await act(h, 'lcd', 'Toma looks at the Calendar.', { touch: phone });
+      const said = await h.page.locator('.log .bubble:not(.old)').evaluateAll((all) => all.map((node) => node.textContent).join(' '));
+      assert.match(said.replace(/\s+/g, ' '), words);
+      await agrees(h, 'lcd');
+      await h.shot(`lcd-calendar-${size[0]}`);
     });
   } finally {
     await h.close();

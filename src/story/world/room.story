@@ -11,7 +11,7 @@ Room World {
     // ─── The places. A mark is where something lies, and never moves: the middle is for Gotchii, the spare ones for what is brought along ───
     Desk is a Place,
         has Text "the desk",
-        has Description "Toma's desk, against the wall. A lamp bends over the middle of it, where Gotchii sits. Books, a pot of pencils and a cactus stand at the back.",
+        has Description "Toma's desk, against the wall. A lamp bends over the middle of it, where Gotchii sits. Books, a pot of pencils and a cactus stand at the back. A calendar hangs on the wall over it.",
         has Refusal "The desk stays where it is."
     Desk Middle is a Mark of the Desk.
     Desk Spare One is a Mark of the Desk.
@@ -198,7 +198,7 @@ Room World In French {
     Left Hand has Text "la main gauche".
 
     Desk has Text "le bureau",
-        has Description "Le bureau de Toma, contre le mur. Une lampe se penche sur le milieu, là où Gotchii est assis. Des livres, un pot de crayons et un cactus au fond.",
+        has Description "Le bureau de Toma, contre le mur. Une lampe se penche sur le milieu, là où Gotchii est assis. Des livres, un pot de crayons et un cactus au fond. Un calendrier est accroché au mur, juste au-dessus.",
         has Refusal "Le bureau reste où il est."
     Bed has Text "le lit",
         has Words "couette",

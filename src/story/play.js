@@ -8,6 +8,7 @@
 import { PERIODS } from '../core/clock.js';
 import { createEngine } from './engine.js';
 import { parse, sentence, thingId, verbId } from './lang.js';
+import { bindToday } from './today.js';
 
 /** The hand that takes when none is said, first. */
 const HANDS = [['right', 'Right Hand'], ['left', 'Left Hand']];
@@ -99,6 +100,8 @@ export function createPlay({ world, lang = 'en' }) {
     },
   });
   engine.bind('Clock has Period', { read: (now) => periodAt(now.value('Clock', 'Hour') ?? 0) });
+
+  bindToday(engine, () => lang);
 
   // Which hand holds what: `Toma holds the Sponge.` is said by the rules, the hand by the code, with it.
   const handsOf = (count) => HANDS.slice(0, count ?? 1);
@@ -219,7 +222,7 @@ export function createPlay({ world, lang = 'en' }) {
     if (type === 'line') telling.push({ kind: 'said', who: 'Toma', text: words });
     if (type === 'action' && deed === 'look around') telling.push(around());
     if (type === 'action' || type === 'rule') {
-      const told = type === 'rule' && isAction(name) ? '' : filled(text(name, 'Telling'), object);
+      const told = type === 'rule' && isAction(name) ? '' : filled(text(name, 'Telling'), facts(`${name} tells of Something`)[0]?.object ?? object);
       if (told) telling.push({ kind: 'told', text: told });
     }
     // What he sees there is looked at once all that comes of it has happened.

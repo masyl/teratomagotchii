@@ -45,6 +45,7 @@ export const MARKS = {
   'Desk Spare One': { at: [119, 64], tile: [7, 5] },
   'Desk Spare Two': { at: [168, 62], tile: [10, 5] },
   'Desk Spare Three': { at: [184, 62], tile: [11, 5] },
+  'Desk Wall': { at: [148, 32], tile: [10, 5] },
   'Bed Middle': { at: [62, 180], tile: [5, 10], also: [[5, 9]] },
   'Bed Spare One': { at: [84, 150], tile: [5, 8] },
   'Bed Spare Two': { at: [84, 186], tile: [5, 11] },

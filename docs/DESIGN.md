@@ -1195,3 +1195,13 @@ How the view will be is contracted in [VIEWS.md](VIEWS.md) part 11, and built in
 11. **A finger that drags has the hand above it**, so that it does not cover what the hand does. A drag carries; only a tap puts down.
 12. **The mirror is fogged from edge to edge above**, a level bank without a shape in it. It shows Gotchii and the tips of the hands. The poster and the photos show no person.
 13. **The story is a leaf pinned to the wall**, with a box for each thing to do.
+
+## 53. The calendar, from above, 2026-12-24
+
+> when in topdown view, I can't reach the calendar
+
+Decisions taken (all provisional):
+
+1. **The calendar is a thing of every view**: looked at from the desk, it says what day it is and which day is circled, today or next. It cannot be taken. Its days are turned in the room in 3D, and from above once that view has its page (part 52, 9).
+2. **One list of circled days** for the picture and the words, so that no two views say another day.
+3. **The posters and notes, the bin and the laundry basket have a line of their own**, from wherever Toma is. Nothing can be done with them yet.
