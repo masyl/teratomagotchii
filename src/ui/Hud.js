@@ -448,6 +448,7 @@ export class Hud {
     return this._popover(
       'render',
       { name: () => this._pair('render.label', now()), children: [icon('grid')] },
+      el('header', {}, this._text('h2', () => this._t('render.label')), this._button('render-close', { name: () => this._t('debug.close'), onClick: () => this.setMenu(null) }, icon('close'))),
       this._text('h2', () => this._t('renderer.label')),
       el('div.choices', {}, ...this._renderers('render')),
       this._text('h2', () => this._t('pixel.label')),

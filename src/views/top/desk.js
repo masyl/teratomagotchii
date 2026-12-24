@@ -96,7 +96,7 @@ export function drawDesk(s, frame, how) {
 export function drawWall(s, wall, how) {
   const draw = {
     poster: ([x, y]) => poster(s, x, y),
-    calendar: ([x, y]) => calendar(s, x, y, how.month),
+    calendar: ([x, y]) => calendar(s, x, y, how.month, how.isAway),
     notes: ([x, y]) => {
       leaf(s, x, y, 17, 15, 3, 3);
       if (wall.some(({ id }) => id === 'poster')) leaf(s, x + 10, y + 11, 21, 17, 6, 3);

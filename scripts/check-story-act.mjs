@@ -378,12 +378,15 @@ await run({}, async ({ g, ui, reload }) => {
   await check('Gotchii: what the player does and what the story says still change him', async () => {
     const applied = await g((game) => {
       const { gotchii } = game;
-      const point = gotchii.center().clone();
       return ['wash', 'feed', 'brush', 'dry'].map((kind) => {
         gotchii.setCare({ hunger: 0.5, dirt: 0.5, tangle: 0.5, wet: kind === 'dry' ? 0.5 : 0 });
         const read = () => ({ ...gotchii.care, wet: gotchii.wet });
         const before = read();
-        gotchii.applyCare({ kind, amount: 0.2, point, tool: 'check', speed: 10 });
+        const [tool, more, verb] = { wash: ['Sponge', 'Sponge is Wet, has Water 4.', 'washes'], feed: ['Spoon', 'Spoon is Loaded.', 'feeds'], brush: ['Brush', '', 'brushes'], dry: ['Towel', '', 'dries'] }[kind];
+        game.link.control('set', `Toma holds ${tool}. ${more}`);
+        game.link.do(`Toma ${verb} Gotchii.`);
+        game.link.control('set', `Toma does not hold ${tool}.`);
+        game.time.advance(0.5);
         const after = read();
         return Object.keys(before).filter((name) => Math.abs(after[name] - before[name]) > 0.05).join(' ');
       });
@@ -391,8 +394,9 @@ await run({}, async ({ g, ui, reload }) => {
     assert.deepEqual(applied, ['dirt wet', 'hunger', 'tangle', 'wet']);
     assert.equal(await g((game) => (game.story.tell('Gotchii has Hunger 0.8.'), game.time.advance(5), game.story.ask('Gotchii has Hunger'))), 'Gotchii has Hunger 0.8.');
     // Turned inside-out he rests, as ever.
-    await g((game) => (game.gotchii.flip(true), game.time.advance(3)));
-    assert.deepEqual(await drift(), { ...STILL, fatigue: -1 });
+    // Time stands still under a story, and so does what a moment would do: it is his falling asleep that does him good.
+    assert.deepEqual(await g((game) => (game.gotchii.setCare({ fatigue: 0.8 }), game.gotchii.flip(true), game.time.advance(3), [+game.gotchii.care.fatigue.toFixed(3), game.story.ask('Gotchii is Asleep')])), [0.3, 'Gotchii is Asleep.']);
+    assert.deepEqual(await drift(), STILL);
     await g((game) => (game.gotchii.flip(false), game.time.advance(3)));
   });
 
@@ -413,12 +417,17 @@ await run({ query: 'story=bedtime' }, async ({ g, ui, reload }) => {
         clock.setTime(...clock.periods.find(({ id }) => id === period).at);
         gotchii.setCare({ hunger: 0.5, dirt: 0.5 });
         story.begin('Tuck Him In');
-        for (const kind of cares) gotchii.applyCare({ kind, amount: 0.1, point: gotchii.center().clone(), tool: 'check', speed: 10 });
-        game.time.advance(0.1);
+        for (const said of cares) {
+          game.link.control('set', 'Toma holds Spoon. Toma holds Sponge. Spoon is Loaded. Sponge is Wet, has Water 4.');
+          game.link.do(said);
+          game.link.control('set', 'Toma does not hold Spoon. Toma does not hold Sponge.');
+        }
+        game.time.advance(0.5);
         story.resolve();
         const before = gotchii.care.hunger;
         const fed = story.ask('Gotchii is Fed');
         const { happened } = story.endAct();
+        game.time.advance(0.5);
         return { fed, happened, gained: +(gotchii.care.hunger - before).toFixed(4), after: story.ask('Gotchii is Fed') };
       },
       { period, cares },
@@ -428,14 +437,14 @@ await run({ query: 'story=bedtime' }, async ({ g, ui, reload }) => {
     const PERIOD = ['Getting Hungry', 'Getting Dirty', 'Getting Tangled', 'Getting Tired', 'Drying Off'];
     await g((game) => (game.time.advance(0.1), game.story.tell('Night Falls when { Day ends. } then { Toma has Nights 1 more. }')));
     assert.deepEqual(await act('noon'), { fed: 'Gotchii is not Fed.', happened: [...PERIOD, 'No Supper'], gained: 0.35, after: 'Gotchii is not Fed.' });
-    assert.deepEqual(await act('noon', ['feed']), { fed: 'Gotchii is Fed.', happened: PERIOD, gained: 0.15, after: 'Gotchii is not Fed.' });
-    assert.deepEqual((await act('night', ['wash'])).happened, [...PERIOD, 'No Supper', 'Night Falls'], 'the day ends with the night');
+    assert.deepEqual(await act('noon', ['Toma feeds Gotchii.']), { fed: 'Gotchii is Fed.', happened: PERIOD, gained: 0.15, after: 'Gotchii is not Fed.' });
+    assert.deepEqual((await act('night', ['Toma washes Gotchii.'])).happened, [...PERIOD, 'No Supper', 'Night Falls'], 'the day ends with the night');
     assert.equal(await g((game) => game.story.ask('Toma has Nights')), 'Toma has Nights 1.');
   });
 
   await check('what was done for him is kept by a reload, and goes with a roll back and a reset', async () => {
     const cared = () => g((game) => game.story.ask('Gotchii is Fed. Gotchii is Washed. Gotchii is Dried. Gotchii is Brushed.'));
-    const feed = () => g((game) => (game.gotchii.setCare({ hunger: 0.5 }), game.gotchii.applyCare({ kind: 'feed', amount: 0.1, point: game.gotchii.center().clone(), tool: 'check', speed: 10 }), void game.time.advance(0.1)));
+    const feed = () => g((game) => (game.gotchii.setCare({ hunger: 0.5 }), game.link.control('set', 'Toma holds Spoon. Spoon is Loaded.'), game.link.do('Toma feeds Gotchii.'), game.link.control('set', 'Toma does not hold Spoon.'), void game.time.advance(0.1)));
     const [none, fed] = ['not ', ''].map((not) => `Gotchii is ${not}Fed.\nGotchii is not Washed.\nGotchii is not Dried.\nGotchii is not Brushed.`);
     assert.equal(await cared(), none);
     await feed();
@@ -451,7 +460,7 @@ await run({ query: 'story=bedtime' }, async ({ g, ui, reload }) => {
 
   await check('gains and loses, within what the state allows', async () => {
     const steps = await g((game) => {
-      const tell = (text) => (game.story.tell(text), +game.gotchii.care.hunger.toFixed(4));
+      const tell = (text) => (game.story.tell(text), game.time.advance(0.5), +game.gotchii.care.hunger.toFixed(4));
       game.gotchii.setCare({ hunger: 0.5 });
       const all = [tell('Gotchii gains Hunger 0.2.'), tell('Gotchii loses Hunger 0.4.'), tell('Gotchii loses Hunger 0.9.'), tell('Gotchii gains Hunger 3.')];
       return [...all, game.story.tell('Gotchii gains Hunger.').ok, game.story.tell('Gotchii gains Wetness 0.3. Gotchii gains Dirt 0.1. Gotchii gains Tangle 0.1. Gotchii gains Fatigue 0.1.').ok];

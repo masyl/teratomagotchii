@@ -87,7 +87,8 @@ export function write(screen, text, x, y, colour) {
 export function wrap(text, width) {
   const lines = [];
   let line = '';
-  for (const word of text.split(' ')) {
+  // In French a sign with a space before it stays with its word.
+  for (const word of text.replace(/ (?=[:;!?»](?: |$|[.,]))|(?<=«) /g, '\u00a0').split(' ')) {
     const longer = line ? `${line} ${word}` : word;
     if (line && widthOf(longer) > width) {
       lines.push(line);

@@ -4,9 +4,9 @@ import { shadow, solid } from './solid.js';
 
 /** His body about its middle: half of it across and down, and where it is not round. */
 const [RX, RY] = [30, 25];
-const lump = (angle) => 1 + 0.035 * Math.sin(3 * angle + 0.6) + 0.03 * Math.sin(2 * angle + 2.1) + 0.014 * Math.sin(7 * angle);
+export const lump = (angle) => 1 + 0.035 * Math.sin(3 * angle + 0.6) + 0.03 * Math.sin(2 * angle + 2.1) + 0.014 * Math.sin(7 * angle);
 /** The roots of his three patches of hair, from his middle, and which way each grows: [x, y, angle, how many, long]. */
-const TUFTS = [
+export const TUFTS = [
   { at: [-20, -13], way: -62, wide: 74, many: 6, long: 14 },
   { at: [3, -22], way: 4, wide: 96, many: 8, long: 17 },
   { at: [23, -11], way: 58, wide: 66, many: 5, long: 13 },
@@ -15,7 +15,7 @@ const TUFTS = [
 const DIRT = [[-19, 12, 6, 4], [17, 14, 7, 4], [-6, -13, 5, 3], [24, 1, 4, 5], [-26, 0, 3, 5], [3, 21, 7, 2], [12, -14, 4, 3], [-13, 19, 5, 2]];
 
 /** One lock: a curved wedge that ends in a point, with a dark line around it. */
-function lock(screen, x, y, angle, long, wide, curl, [fill, light]) {
+export function lock(screen, x, y, angle, long, wide, curl, [fill, light]) {
   const points = [];
   for (let i = 0; i <= long; i++) {
     const a = ((angle + curl * (i / long)) * Math.PI) / 180;
@@ -205,4 +205,35 @@ function wetness(screen, x, cy, beat, suds, isOn, side) {
     screen.disc(bx, by, r, r, 7);
     if (r > 1.8) screen.disc(bx + r * 0.3, by + r * 0.3, r * 0.42, r * 0.42, 15);
   }
+}
+
+/**
+ * He from behind and so much smaller, as a mirror behind him has it: [x, foot]: the middle of his lower edge. No face; his hair, his dirt, the blanket when he
+ * is tucked in.
+ */
+export function drawHisBack(screen, x, foot, him, { scale = 2 / 3, beat = 0 } = {}) {
+  const [rx, ry] = [RX * scale, RY * scale];
+  const cy = foot - ry;
+  const height = (px, py) => {
+    const [dx, dy] = [(px - x) / rx, (py - cy) / ry];
+    const d = Math.hypot(dx / (1 + dy * 0.07), dy) / (him.insideOut ? 1 : lump(Math.atan2(dy, -dx)));
+    return d >= 1 ? null : Math.sqrt(1 - d * d) * 23 * scale;
+  };
+  solid(screen, [x - rx * 1.12, cy - ry * 1.1, x + rx * 1.12, cy + ry * 1.1], height, { ramp: him.insideOut ? [4, 5, 6, 7] : [8, 9, 10, 11], steps: [0.3, 0.52, 0.955], band: 0.12 });
+  const isOn = (px, py) => height(px + 0.5, py + 0.5) !== null;
+  const { Dirt = AMOUNT[him.bands.Dirt], Tangle = AMOUNT[him.bands.Tangle] } = him.amounts ?? {};
+  if (Dirt >= 0.1) for (const [dx, dy, across, down] of DIRT.slice(0, Math.min(8, Math.ceil(Dirt * 9)))) {
+    const [mx, my, w, d] = [x - dx * scale, cy + (dy - 2) * scale, across * scale, down * scale];
+    for (let py = Math.floor(my - d); py <= my + d; py++) for (let px = Math.floor(mx - w); px <= mx + w; px++) if (((px - mx) / w) ** 2 + ((py - my) / d) ** 2 < 1 && isOn(px, py) && dithers(px, py, 0.7)) screen.put(px, py, 1);
+  }
+  if (him.insideOut) {
+    for (let i = -16; i <= 16; i++) screen.put(Math.round(x + i), Math.round(cy + 3 + (1 - (i / 17) ** 2) * 4), 4);
+    return;
+  }
+  for (const { at, way, wide, many, long } of TUFTS) for (let k = 0; k < many; k += 1) {
+    const part = many > 1 ? k / (many - 1) - 0.5 : 0;
+    const wild = Tangle < 0.1 ? 0 : (((k * 7) % 11) / 11 - 0.5) * 80 * Tangle;
+    lock(screen, x - (at[0] + part * 12) * scale, cy + (at[1] + Math.abs(part) * 5) * scale, -(way + part * wide) + wild * 0.4 + Math.sin(beat * 1.6 + k) * 2, long * scale - Math.abs(part) * 3, 1.7, -wild, k % 3 === 1 ? [2, 3] : [1, 2]);
+  }
+  if (him.tucked) for (let py = Math.round(cy - 1); py <= foot; py++) for (let px = Math.floor(x - rx - 2); px <= x + rx + 2; px++) if (isOn(px, py) || (py > cy + 2 && isOn(px, py - 3))) screen.put(px, py, dithers(px, py, 0.4) ? 14 : 13);
 }

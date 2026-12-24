@@ -1149,7 +1149,7 @@ Decisions taken for the room in 3D as a view of the same game (all provisional):
 2. **What is done in one view shows in the others**: the lamp, the bulb, the radio, how Gotchii is, inside out, the time, the story and what Toma says. What lies on the desk and what the hands hold does not yet.
 3. **A story asks, and he can say no**: beside "Go to: Bed" there is "Stay". The question waits, also when the page is opened again.
 4. **The end of an act costs what a period costs**: a Gotchii that was not fed is as hungry after it in the room as in the other views.
-5. **A game that begins in the room begins with a clean and fed Gotchii**, as it always did; one that begins in another view, with one who needs care.
+5. **Every game begins with a Gotchii who needs care**, whatever the view: hungry, dirty, tangled, a little tired.
 6. **Only the view that is in use is heard** when several are side by side.
 
 Decisions taken for going from place to place in every view (all provisional):
@@ -1169,6 +1169,15 @@ Decisions taken for time as one thing in every view (all provisional):
 4. **"Let time pass" is the first entry of the time selector.** It goes to the next period, and Gotchii feels it; the jumps to a period move the clock alone. While a story holds the time it cannot be pressed and says so.
 5. **A story that is taken away leaves its hour**, and time runs on from there.
 6. **The speed buttons of the debug panel are gone**; its +1 min and +5 min stay.
+
+Decisions taken for care as sentences (all provisional):
+
+1. **What a hand does to Gotchii in the room is the same deed as in the other views**: each full second of rubbing is one wash, one drying or one brushing, a spoonful is one meal. Between two of them his looks go on changing under the hand, as before.
+2. **What was begun counts**: when the sponge leaves in the middle of a wash, what it did stays. Less than a sixth of a second of it is lost.
+3. **A dip is good for four washes**, as in the text; before, it lasted 10 seconds.
+4. **What does nothing says why**: a dry sponge, an empty spoon, a brush on him inside out. It is said once each time the tool comes to him.
+5. **Turned inside out he is much less tired at once**, and the rest comes with time. While a story holds the time, only the first.
+6. **"Start over" puts Gotchii back to how a game begins**, in every view. The reset menu of the room is as it was: "Scene" leaves him as he is, "Gotchii" makes him clean and fed.
 
 ## 52. From above, only his hands, 2026-12-24
 
@@ -1201,6 +1210,12 @@ How the view is, is contracted in [VIEWS.md](VIEWS.md) part 11, and built in thr
 16. **Lamp, radio, calendar and pictures are pressed on the wall itself.** Books, pencils, the cactus and the like have a line that only this view has.
 17. **A drag near the lower edge brings the hand down to the finger**, so that what lies there can be reached on a phone.
 
+With the second release the other places are whole and the calendar has its page. Decided with it (provisional too):
+
+18. **The mirror shows Gotchii from behind**, since he sits with his face to the hand; of a hand that comes close, its fingertips and no more. Everything above that is fog.
+19. **Each place has its own light**: the sun comes from behind over the windowsill, from one side elsewhere; at night the street lies cold on the sill and there is a line of light under the door.
+20. **What stands around** (the geranium, the handle of the window, the small television, the cushion, the photos of Gotchii, the wardrobe, the foot of the bed) cannot be moved and says a line when it is touched. The television is off here.
+
 ## 53. The calendar, from above, 2026-12-24
 
 > when in topdown view, I can't reach the calendar
@@ -1214,6 +1229,7 @@ Decisions taken (all provisional):
 5. **While there is a story, the day is the story's.** The calendar can still be read, and says no in words when a day is pressed. In the room in 3D a day could be chosen then until now.
 6. **In the text the page is folded under one button**, so the list stays short on a phone. The month before and the one after can be looked at without changing the day.
 7. **On the device the calendar shows the number of the day**, and can be turned to the next circled day, no other: a whole month cannot be read on its dots.
+8. **From above the calendar comes off the wall into the hand** when it is pressed, large enough for a finger on every day. It is always lit, also in the dark. It stays there after a day was chosen, and goes back on its nail with a press beside it.
 
 ## 54. Nothing of Toma in the mirror, 2026-12-24
 
@@ -1271,7 +1287,15 @@ Decisions taken (all provisional):
 6. **It is drawn with WebGL2**, which every browser has, on phones too; the newest way (WebGPU) is still missing in some.
 7. **Shaping, being hot, waking by being shaped, parts that come and go**: written down as rules with numbers to try (BODY.md part 5), none of it built. Sleep and inside out become two things there; today they are one.
 
-## 56. The five places, realistic, 2026-12-24
+## 56. What the desk still lacked as text, 2026-12-24
+
+No new words of the owner. It is release W3 of [VIEWS.md](VIEWS.md) part 14.3, and serves what he asked for in part 51: one game in every view.
+
+Decisions taken (all provisional):
+
+1. **A night inside out is a whole night.** When a part of the day goes by while he is inside out, he is rested, however tired he was. Turning him gives the first half at once, as before.
+
+## 57. The five places, realistic, 2026-12-24
 
 The owner's words:
 

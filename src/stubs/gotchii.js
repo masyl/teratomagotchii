@@ -1,6 +1,6 @@
 import * as THREE from 'three';
+import { createLedger } from '../gotchii/ledger.js';
 import { PALETTE } from '../palette.js';
-import { clamp } from '../util/math.js';
 import { worldMaterial } from '../util/pixelTexture.js';
 
 /**
@@ -35,6 +35,8 @@ export function createGotchii(game) {
   };
   let speed = 0;
   let flippedFor = 0;
+  const ledger = createLedger({ isFast: () => game.page?.fast });
+  const { now } = ledger;
 
   const it = interactables.add({
     id: 'gotchii',
@@ -49,7 +51,7 @@ export function createGotchii(game) {
     onGrab: count('onGrab'),
     onRelease: count('onRelease'),
     onHeld: count('onHeld'),
-    onAction: count('onAction', (name) => name === 'primary' && gotchii.flip()),
+    onAction: count('onAction', (name) => name === 'primary' && events.emit('flip:ask', {})),
     onPoke: count('onPoke'),
     onStroke: count('onStroke'),
     onPress: count('onPress'),
@@ -57,12 +59,8 @@ export function createGotchii(game) {
 
   /** The states' rise over `dt` seconds. */
   function age(dt) {
-    const { care } = gotchii;
-    for (const [name, rate] of Object.entries(RATES)) {
-      const change = gotchii.flipped ? (name === 'fatigue' ? -RECOVERY : rate * FLIPPED_RATE) : rate;
-      care[name] = clamp(care[name] + change * dt);
-    }
-    gotchii.wet = clamp(gotchii.wet - DRYING * dt);
+    for (const [name, rate] of Object.entries(RATES)) ledger.owe(name, (gotchii.flipped ? (name === 'fatigue' ? -RECOVERY : rate * FLIPPED_RATE) : rate) * dt);
+    ledger.owe('wet', -DRYING * dt);
   }
 
   const dress = () => object.material.color.set(gotchii.flipped ? PALETTE.lining : skin.hex);
@@ -71,8 +69,20 @@ export function createGotchii(game) {
   const gotchii = {
     calls,
     radius: RADIUS,
-    care: { hunger: 0, dirt: 0, tangle: 0, fatigue: 0 },
-    wet: 0,
+    get care() {
+      const { wet, ...states } = now;
+      return states;
+    },
+    get wet() {
+      return now.wet;
+    },
+    show: ledger.show,
+    ahead: ledger.ahead,
+    live: ledger.live,
+    owes: ledger.owes,
+    owe(changes) {
+      for (const [name, by] of Object.entries(changes)) ledger.owe(name, by);
+    },
     flipped: false,
     get asleep() {
       return gotchii.flipped && flippedFor >= SLEEP_AFTER;
@@ -95,17 +105,20 @@ export function createGotchii(game) {
       return { point: surface, normal, zone, depth };
     },
     applyCare({ kind, amount, tool, speed }) {
-      const { care } = gotchii;
-      const name = { wash: 'dirt', feed: 'hunger', brush: 'tangle' }[kind];
-      if (!name && kind !== 'dry') throw new Error(`applyCare: unknown kind "${kind}"`);
-      if (gotchii.flipped && (kind === 'feed' || kind === 'brush')) return 0;
-      const applied = Math.min(amount, name ? care[name] : gotchii.wet);
-      if (name) care[name] -= applied;
-      else gotchii.wet -= applied;
-      if (kind === 'wash') gotchii.wet = clamp(gotchii.wet + amount);
-      events.emit('care', { kind, amount: applied, tool, speed });
+      if (!['wash', 'dry', 'brush', 'feed', 'treat'].includes(kind)) throw new Error(`applyCare: unknown kind "${kind}"`);
+      if (gotchii.flipped && ['feed', 'treat', 'brush'].includes(kind)) {
+        events.emit('vain', { kind, tool });
+        return 0;
+      }
+      if (kind === 'feed') {
+        events.emit('offer', { kind, tool });
+        return 0;
+      }
+      const applied = kind === 'treat' ? -ledger.owe('hunger', -amount) : amount;
+      events.emit('care', { kind: kind === 'treat' ? 'feed' : kind, amount: applied, tool, speed });
       return applied;
     },
+    eat: ({ tool, amount = 0 } = {}) => events.emit('care', { kind: 'feed', amount, tool }),
     flip(to = !gotchii.flipped) {
       if (to === gotchii.flipped) return false;
       gotchii.flipped = to;
@@ -114,9 +127,11 @@ export function createGotchii(game) {
       events.emit('flip', { flipped: to });
       return true;
     },
-    setCare({ wet, ...states }) {
-      for (const [name, value] of Object.entries(states)) if (name in gotchii.care) gotchii.care[name] = clamp(value);
-      if (wet !== undefined) gotchii.wet = clamp(wet);
+    setCare: (numbers) => events.emit('care:set', ledger.set(numbers)),
+    lie(to) {
+      gotchii.flipped = to;
+      flippedFor = to ? SLEEP_AFTER : 0;
+      dress();
     },
     reset() {
       if (it.heldBy.length) game.controls?.drop('all');
@@ -125,12 +140,8 @@ export function createGotchii(game) {
       object.position.set(x, y + RADIUS, z);
     },
     neglect: (seconds) => age(seconds),
-    live(seconds, changes) {
-      for (const [name, much] of Object.entries(changes)) gotchii.setCare({ [name]: (name === 'wet' ? gotchii.wet : gotchii.care[name]) + much });
-    },
-    soon: () => ({ ...gotchii.care, wet: gotchii.wet }),
     state: () => ({
-      care: { ...gotchii.care },
+      care: gotchii.care,
       wet: gotchii.wet,
       grossness: gotchii.grossness,
       flipped: gotchii.flipped,
@@ -139,6 +150,7 @@ export function createGotchii(game) {
       position: object.position.toArray(),
     }),
     update(dt) {
+      ledger.update(dt);
       if (gotchii.flipped) flippedFor += dt;
       const floor = (scenes.current.supportAt(object.position.x, object.position.z) ?? 0) + RADIUS;
       if (it.heldBy.length || object.position.y <= floor) speed = 0;

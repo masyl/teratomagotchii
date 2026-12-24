@@ -1,7 +1,9 @@
 /** The windowsill from above, deep, of painted wood: the lower sashes behind it, with the sky of the hour, curtains at both sides. */
 import { drawWall, leafHigh } from './desk.js';
 import { BACK, EDGE } from './grid.js';
+import { isDark } from './light.js';
 import { dithers } from './screen.js';
+import { geranium } from './wall.js';
 
 /** The sky from far to near, the roofs, the windows across the street that are lit. */
 const SKY = {
@@ -24,7 +26,10 @@ export function windowWall(frame, { beats = null } = {}) {
   const all = [];
   const add = (id, thing, at, ...boxes) => all.push({ id, thing, at, boxes });
   add('curtain', null, null, [0, 0, Math.max(22, drape), back - 4], [width - Math.max(22, drape), 0, Math.max(22, drape), back - 4]);
-  add('street', null, null, [drape + 6, 4, Math.round(width * 0.42) - drape, back - 14]);
+  add('geranium', null, null, [drape + 3, gy - 45, 36, 44]);
+  const post = Math.round(width / 2);
+  add('handle', null, null, [post - 9, back - 20, 26, 22]);
+  add('street', null, null, [drape + 41, 4, post - drape - 52, back - 14]);
   const mid = Math.round(width * 0.72);
   if (beats) add('story', null, [mid - 17, Math.max(5, back - 46)], [mid - 18, Math.max(3, back - 48), 36, leafHigh(beats) + 3]);
   return all;
@@ -35,17 +40,37 @@ export function drawWindow(s, frame, how) {
   const back = gy - BACK;
   const { sky, roofs, lit } = SKY[how.period] ?? SKY.evening;
   for (let y = 0; y < back; y++) for (let x = 0; x < width; x++) s.put(x, y, dithers(x, y, y / back) ? sky[1] : sky[0]);
+  if (how.period === 'evening' || how.period === 'night') {
+    for (let i = 0; i < width / 9; i++) s.put(Math.floor(chance(i, 2) * width), Math.floor(chance(i, 6) * back * 0.6), i % 4 ? 14 : 7);
+  } else for (const [part, high, long] of [[0.24, 0.2, 40], [0.58, 0.34, 54], [0.83, 0.14, 34]]) {
+    // Clouds, drawn out along the roofs.
+    for (let k = 0; k < long; k++) s.rect(Math.round(width * part) + k, Math.round(back * high - Math.sin((k / long) * Math.PI) * (3 + 2 * Math.sin(k / 5))), 1, Math.round(2 + Math.sin((k / long) * Math.PI) * 4), how.period === 'dawn' || how.period === 'dusk' ? 5 + (k % 2) : 7);
+  }
   // Roofs, one behind the other, a wire with birds on it.
+  const tops = new Array(width).fill(back);
   for (const [n, up, colour] of [[1, 26, roofs === 12 ? 13 : 14], [2, 14, roofs]]) {
     for (let x = -20, i = 0; x < width; i++) {
       const wide = 34 + Math.floor(chance(i, n) * 40);
       const high = up + Math.floor(chance(i, n + 5) * 14);
       const top = back - high;
-      for (let k = 0; k < wide; k++) s.rect(x + k, top - Math.round(Math.min(k, wide - k) * 0.35), 1, back, colour);
+      for (let k = 0; k < wide; k++) {
+        const y = top - Math.round(Math.min(k, wide - k) * 0.35);
+        s.rect(x + k, y, 1, back, colour);
+        if (x + k >= 0 && x + k < width) tops[x + k] = Math.min(tops[x + k], y - (k > 5 && k < 16 ? 9 : 0));
+      }
       s.rect(x + 8, top - 9, 5, 9, colour);
       if (lit && n === 2) for (let w = 0; w < 3; w++) if (chance(i * 3 + w, 9) > 0.45) s.rect(x + 7 + w * 9, top + 4 + Math.floor(chance(i + w, 4) * 3), 3, 4, 3);
       x += wide;
     }
+  }
+  // The moon, where there is the most sky: over one half of the street in the evening, over the other one at night.
+  if (how.period === 'evening' || how.period === 'night') {
+    const [from, to] = how.period === 'evening' ? [0.56, 0.8] : [0.32, 0.46];
+    const sky_ = (x) => Math.min(...tops.slice(x - 6, x + 7));
+    let mx = Math.round(width * from);
+    for (let x = mx; x < width * to; x++) if (sky_(x) > sky_(mx)) mx = x;
+    const my = Math.min(9, sky_(mx) - 6);
+    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) if (Math.hypot(i, j) <= 5.4 && Math.hypot(i - 3, j + 1) >= 4.2) s.put(mx + i, my + j, 7);
   }
   const wire = (x) => Math.round(9 + Math.sin((x / width) * Math.PI) * 5);
   for (let x = 0; x < width; x++) s.put(x, wire(x), 12);
@@ -96,6 +121,9 @@ export function drawWindow(s, frame, how) {
   s.remap(0, back, width, 4, { 7: 6, 6: 5, 15: 14, 3: 2, 2: 1 });
   s.remap(0, back + 4, width, 4, { 7: 6, 6: 5, 15: 14, 3: 2, 2: 1 }, 0.5);
   s.rect(0, back, width, 1, 0);
+  // After dusk the lamps of the street lie on its far edge, cold, a pane on each side of the post.
+  if (isDark(how.period)) for (let y = back + 2; y < back + 34; y++) for (let x = drape; x < width - drape; x++) if (Math.abs(x - post) > 7 && dithers(x, y, 0.8 - (y - back) / 40)) s.remap(x, y, 1, 1, { 7: 15, 6: 14, 5: 13 });
+  geranium(s, drape + 21, gy - 2);
   s.rect(0, height - EDGE, width, 2, 15);
   s.rect(0, height - EDGE + 2, width, 1, 6);
   s.rect(0, height - EDGE + 3, width, 1, 0);

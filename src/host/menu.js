@@ -21,7 +21,10 @@ const STYLE = `
   [data-ui='page-menu'] [popover] { margin: auto; box-sizing: border-box; width: min(400px, calc(100vw - 16px)); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow: auto; padding: 14px; color: var(--ink); background: var(--ground); border: 2px solid var(--line); }
   [data-ui='page-menu'] [popover]::backdrop { background: rgb(0 0 0 / 0.5); }
   [data-ui='page-menu'] h3 { font: inherit; color: var(--soft); margin: 12px 0 4px; }
-  [data-ui='page-menu'] h3:first-child { margin-top: 0; }
+  [data-ui='page-menu'] header { position: sticky; top: -14px; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: -14px -14px 12px; padding: 8px 8px 8px 14px; background: var(--ground); border-bottom: 2px solid var(--line); }
+  [data-ui='page-menu'] header h2 { font: inherit; color: var(--ink); margin: 0; }
+  [data-ui='page-menu'] header button { min-width: 36px; padding: 0; font-size: 16px; line-height: 1; text-align: center; }
+  [data-ui='page-menu'] header + h3 { margin-top: 0; }
   [data-ui='page-menu'] p { color: var(--soft); margin: 6px 0 0; }
   [data-ui='page-menu'] .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }`;
 
@@ -97,7 +100,15 @@ export function createMenu(page, { view, pane }) {
     const focused = document.activeElement?.dataset?.menu;
     opener.textContent = `☰ ${say('menu.open')}`;
     list.setAttribute('aria-label', say('menu.title'));
-    list.replaceChildren();
+    // Its heading stays in sight while the list is scrolled.
+    const heading = document.createElement('header');
+    const title = document.createElement('h2');
+    title.textContent = say('menu.title');
+    const done = button('done', '✕', () => list.hidePopover());
+    done.title = say('menu.done');
+    done.setAttribute('aria-label', say('menu.done'));
+    heading.append(title, done);
+    list.replaceChildren(heading);
     const ids = Object.keys(VIEWS);
     const isOpen = (id) => shared.views.includes(id);
     section(say('menu.show'), ids.map((id) => button(`show-${id}`, viewName(say, id), () => shared.show(inPlace(id)), { pressed: id === view, disabled: isOpen(id) })));
@@ -128,7 +139,6 @@ export function createMenu(page, { view, pane }) {
         isSure = true;
         draw();
       }),
-      button('done', say('menu.done'), () => list.hidePopover()),
     ], `${say('update.version')} ${shared.version}`);
     if (focused) list.querySelector(`[data-menu="${focused}"]:not(:disabled)`)?.focus();
   }
@@ -155,7 +165,7 @@ export function createMenu(page, { view, pane }) {
     toggle() {
       if (isShown()) return list.hidePopover();
       list.showPopover();
-      list.querySelector('button:not(:disabled)').focus();
+      list.querySelector('.row button:not(:disabled)').focus();
     },
   };
 }

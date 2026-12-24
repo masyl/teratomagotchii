@@ -10,6 +10,44 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Next: the desk, the bed, the window, the rug and the mirror are built in it, each with its things.
 
 Known rough edges: the things on the five places are missing, the furniture is simple, the street is empty. Not verified: any browser but Chrome, a real phone, and how fast it is together with Gotchii's real skin and hair, which are still being made.
+## 2026-12-24 · A night inside out
+
+- Leave Gotchii inside out while you let time pass, and he has slept: he is rested, however tired he was, and you are told so. Before, only the turn itself did him good when time went by in one step.
+- Under a story he rests that way when the act ends. By the minute he rests as before.
+
+Known rough edges: how much good it does him is a guess, for you to try. Checked in the text and on a desktop Chrome; no new sound.
+
+## 2026-12-24 · The calendar in your hand, and the other places from above
+
+- In the view from above, a press on the calendar takes it off the wall. You see the whole month close by: its name and year, the weekdays, the days that are over crossed out, today in yellow, the circled days with what is written beside them, and the first and last days of the months around it.
+- Point at a day and press it, and it is that day. With a finger every day is large enough, on a phone upright, on its side, and in half a screen. With the keys: arrows by a day or a week, Page Up and Page Down by a month, Enter to choose, Escape to hang it back. A screen reader finds a button with a name for each day.
+- A day that you choose from above is the day in the room beside it, and the other way round. While there is a story the calendar can be read, and says why the day cannot be changed.
+- The bed, the windowsill, the trunk and the rug are finished. The geranium, the handle of the window, the small television, a cushion, two photos of Gotchii, the wardrobe and the foot of the bed are there, and all of them have something to say when you touch them.
+- The mirror shows something now, under its fog: Gotchii from behind, what lies on the trunk, and your fingertips when they come close. Nothing more.
+- Each place has its own light. In the morning the sun falls through both halves of the window onto the sill; at night there is a moon over the roofs, and light under the door.
+- In French, a colon or a closing quotation mark no longer begins a line in this view.
+
+Known rough edges: the hand that points covers part of the days below the one it is on (a finger's hand goes away after a moment). With both hands full nothing points, and the calendar is opened from the menu. The television is always off here, whatever it does in the room in 3D, and the avocado on the sill is in the room alone. What belongs to the bed comes with the next release. There are new sounds for paper and pen, which nobody has heard. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not with a real screen reader, not in Safari or Firefox.
+
+## 2026-12-24 · Care is one game
+
+- Washing, drying, brushing and feeding Gotchii by hand in the room are now the same deeds as in the text, from above and on the device. Rub him with the sponge in the room, and the view beside it says "Toma washes Gotchii" for each second of it. Poking, pressing, stroking and turning him inside out too.
+- Under your hand nothing changes: he gets cleaner, drier or less tangled little by little while you rub, not in steps. What you began counts, also when you stop in the middle.
+- A sponge is good for four washes after a dip, about 4 seconds of rubbing. Before, it was 10 seconds in the room.
+- When a tool can do nothing, you are told why: the sponge is dry, the spoon is empty, his hair and his mouth are on the inside.
+- A new game in the room begins with a Gotchii who needs you: hungry, dirty, tangled and a little tired, as in the other views. "Start over" brings that back too. The reset menu of the room is as it was: "Scene" leaves him as he is, "Gotchii" makes him clean and fed.
+- Turned inside out he is much less tired at once, and rests on with time. While a story is on, time stands still, and he only gets the first part.
+- When another view feeds him or turns him, he chews and turns in the room.
+
+Known rough edges: what the hands hold and what is in the sponge or the spoon is still the room's own; that comes next. So a sponge that is wet in the text can be dry in the room. Washing in another view shows no suds in the room. The candies, the comb, the scissors, the markers and the things of the bed are still only in the room; what they do to him shows everywhere. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
+
+## 2026-12-24 · Settings with a heading
+
+- The settings (the ☰ button, in every view) have a title and a button to close them at the top. Both stay in sight while the list is scrolled. "Close" is gone from the bottom.
+- The rendering menu of the room in 3D has a title and a close button too.
+- "Think aloud" no longer lies over the arrow that looks to the left: it stands beside it. On a phone it is out of the way while the debug panel is open.
+
+Known rough edges: the small menus for the place, the time, the sound, the skin and the reset have no close button: press their button again, or anywhere else. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not in Safari or Firefox.
 
 ## 2026-12-24 · Pixels of 1
 
@@ -18,6 +56,7 @@ Known rough edges: the things on the five places are missing, the furniture is s
 - It works in both renderers. On a very large window the stable renderer then keeps the things on the screen's pixels, not on pixels of their own, to spare the graphics memory.
 
 Known rough edges: on a screen of double density one of these pixels is still two by two of the screen's own. Low-poly shapes and coarse textures show more plainly at this size. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · Gotchii's new body, behind the scenes
 
 - Nothing changes on the site with this release.
@@ -39,6 +78,7 @@ Known rough edges: on a screen of double density one of these pixels is still tw
 - Which hand works is kept, and `mode=left`, `right` or `both` in the address says it. `grid=1` draws the squares. Both as in the room.
 
 Known rough edges: a press on the calendar reads it, and the menu turns it to the next circled day; its page with all the days comes with the next release. The mirror is fogged and shows nothing yet, and the geranium, the small TV and what belongs to the bed come with the next releases. Where a thing lies on the desk is known to this view alone: in another view it lies near its usual place, and "Start over" pressed while this view is not shown does not tidy its desk. On a phone on its side the picture slides with the hand, and an open list lies over Gotchii. On the upright desk there is no room for the poster, the books and the cactus. Checked in a desktop Chrome at desktop and phone sizes, with keys, the mouse and simulated fingers; not on a real phone, not in Safari or Firefox, and not with a real screen reader. The new sounds of taking, rubbing and squeezing have not been heard by anybody.
+
 ## 2026-12-24 · No shape in the fog
 
 - The fog on the mirror no longer has the shape of a head and shoulders. It is a bank from one edge of the glass to the other, with a soft, uneven lower edge. What Toma looks like is for you to imagine.
@@ -55,6 +95,7 @@ Known rough edges: the bank hides more of the room than the old fog did: the des
 - The check had failed since there is one time for all views: his numbers no longer move by themselves every second, but when the game says that time went by, every 15 seconds, and then show little by little. The game was right.
 
 Known rough edges: none new. The check says itself that time went by; that a page does so every 15 seconds is checked in the room, not with a close-up open.
+
 ## 2026-12-24 · Choosing a day on the calendar
 
 - A day can be chosen on the calendar in the text and in the terminal too, not in the room in 3D alone. It is one date: choose a day in the text, and the calendar of the room beside it shows it, and the other way round.
@@ -84,6 +125,7 @@ Known rough edges: outside the room in 3D the calendar can only be read, its day
 - The calendar on the wall will be within reach.
 
 Known rough edges: until that release the view from above still shows Toma. The fog on the mirror of the room in 3D still has the shape of a head and shoulders; it has to lose it.
+
 ## 2026-12-24 · One time
 
 - There is one clock now. The bar of the room, the daylight, the calendar and the text all show the same hour, and the room from above and the device the same part of the day. Without a story it runs with the clock of your device, and Gotchii gets hungry, dirty, tangled and tired as fast as before. Under a story it stands still, as before.
@@ -94,6 +136,7 @@ Known rough edges: until that release the view from above still shows Toma. The 
 - The debug panel has no buttons for the speed of time any more; +1 min and +5 min are still there. A story that says `Gotchii has Pace` is still accepted, but it does nothing now.
 
 Known rough edges: the clock moves in steps of 15 seconds, so a new minute can show up to 15 seconds late, and in the room Gotchii looks up to 15 seconds behind how he is in the text. What went by since the last step is lost when the page is closed. `clock=` in the address now stays the game's time, until it is set again. How fast he rests inside out is still counted by the room itself, faster under a blanket; the other views do not know the blanket yet. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not in Safari or Firefox, and nobody has left it open for hours.
+
 ## 2026-12-24 · From place to place
 
 - Toma can go to the desk, the bed, the window, the mirror and the rug in every view now, and Gotchii always comes along. It is the same game: go to the bed in the text, and the room beside it goes dark and lights up again at the bed.
@@ -116,6 +159,7 @@ Known rough edges: apart from the room in 3D, there is nothing to use yet at the
 - What you had is kept: how Gotchii is, the time, the lamps, the radio and the story. An act that was under way begins again, once.
 
 Known rough edges: what Toma's hands hold and where the sponge, the towel, the brush and the spoon lie are not shared yet: a sponge taken in the text stays on the desk in the room, and a wash in the room shows in the text as a cleaner Gotchii, not as hands that wash. So change views between two gestures, not with a tool in the hand. The bedtime story is played in the room; the other views have no bed yet. The end of an act now makes Gotchii as hungry and tired in the room as in the other views, a little more than before. With the terminal, he changes in the room in small steps of 15 seconds. Beside another view on a phone, the bar of the room covers the head of the lamp. When the room is one of several views, the debug panel has no part for the story. In a wide window the button "Think aloud" covers the arrow that looks to the left. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not in Safari or Firefox. Nobody has listened to whether only the view in use is heard.
+
 ## 2026-12-24 · The device, its shell
 
 - The controls on the device's shell work now. Each has its word printed under it, moves like the real thing, clicks, and has a key. With the mouse, a strip under the device says what the control is, its key, and what it does now.

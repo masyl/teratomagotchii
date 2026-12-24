@@ -91,7 +91,7 @@ export const OBJECT_DEFS = [
     needs: 'wet',
     takes: { from: 'basin', flag: 'wet' },
     gives: null,
-    use: { kind: 'wash', rate: 0.25, zone: null, rub: true, lasts: 10 },
+    use: { kind: 'wash', rate: 0.25, zone: null, rub: true, lasts: 4 },
     fits: [
       { slot: 'basin.water', where: ['content'], content: true, at: [0.8, 1.7, -0.6], turn: [3, 24, 4], pick: { at: [0, 0, 0], radius: 3.8 } },
       { slot: 'basin.rim', where: ['side', 'near'], reach: 2.5, at: [2, 4.5, -5.4], turn: [30, 0, 0], pick: { at: [0, 0, 0], radius: 3.8 } },
