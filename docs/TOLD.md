@@ -315,7 +315,7 @@ page is told in the terminal, which then shows its prompt again. Several pages c
 | `--save my.json` | another file than `.ttg/save.json`; two games at once need a port and a file each |
 | `--lang fr` | the language to begin with; the page can change it for both |
 
-- **It is saved** after everything that happens, and goes on at the next start, with its story: to play another one, add `--fresh`.
+- **It is saved** after everything that happens, and goes on at the next start, with its story: to play another one, add `--fresh`, or begin it from the page menu (key O).
 - **Toma has two hands** here, since the page has.
 - **Time** goes on by itself only while a page is open and no story is loaded.
 - `quit`, Ctrl+D or Ctrl+C stops it. The page then says that the terminal has stopped, and goes on by itself when it is started again.

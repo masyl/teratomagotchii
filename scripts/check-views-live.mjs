@@ -414,6 +414,25 @@ try {
         await agrees(h, 'top');
         await h.shot('live-panes');
       });
+      await check('a story is begun and taken away from the page menu: the terminal tells it', async () => {
+        const frame = h.page.frameLocator('.panes iframe').first();
+        const choose = async (id) => {
+          await frame.locator('[data-ui="page-menu-open"]').click();
+          await frame.locator(`[data-menu="${id}"]`).click();
+        };
+        let from = tty.text.length;
+        await choose('story-visitor');
+        await tty.after(from, 'On the desk:');
+        assert.match(await tty.type('say 2'), /1\. Wait\. Is that somebody/);
+        await tty.type('2');
+        await until('the story in the page', async () => (await stateOf(h)).act.phase === 'stage');
+        await agrees(h, 'top');
+        from = tty.text.length;
+        await choose('story-none');
+        await frame.locator('[data-menu="story-none"]').click();
+        await tty.after(from, 'On the desk:');
+        assert.deepEqual([(await stateOf(h)).act.phase, (await stateOf(h)).lines], ['open', []]);
+      });
       await check('both panes say that it stopped, once', async () => {
         assert.equal(await tty.quit(), 0);
         await notice(h).waitFor();

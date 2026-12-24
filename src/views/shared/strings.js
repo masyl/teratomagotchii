@@ -61,6 +61,9 @@ export const SHARED = {
     'act.epilogue': 'over: the act can end',
     'beat.done': 'done',
     'beat.todo': 'to do',
+    'menu.story': 'Begin a story',
+    'menu.story.none': 'No story',
+    'menu.story.sure': 'Leave the story under way for “{name}”: press again',
   },
   fr: {
     ...ofGame('fr'),
@@ -117,5 +120,8 @@ export const SHARED = {
     'act.epilogue': 'finie : l’acte peut se terminer',
     'beat.done': 'fait',
     'beat.todo': 'à faire',
+    'menu.story': 'Commencer une histoire',
+    'menu.story.none': 'Aucune histoire',
+    'menu.story.sure': 'Laisser l’histoire en cours pour « {name} » : appuie encore',
   },
 };

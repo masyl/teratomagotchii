@@ -5,12 +5,20 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 ## 2026-12-24 · The terminal and the page, one game
 
 - The game can be played in a terminal and in the browser at the same time. On the machine that has the game's files: `bun run build`, then `bun scripts/tell.mjs visitor --serve`. It prints an address, http://localhost:5211/?link=1&view=told; open it in a browser. What you type shows in the page, and what you press in the page is told in the terminal.
-- It is saved after everything that happens, and goes on at the next start. `--fresh` starts a new game, `--lang fr` plays in French, `--port` and `--save` take another port and another file.
+- It is saved after everything that happens, and goes on at the next start. `--fresh` starts a new game (the page menu begins another story too), `--lang fr` plays in French, `--port` and `--save` take another port and another file.
 - `quit` stops it. The page then says that the terminal has stopped, and goes on by itself when you start it again.
 - Several views can show the terminal's game side by side: add `,top` to the address, or use the "Views" menu.
 - Only that machine can reach it, and only its own page. Nothing changes on the public site.
 
 Known rough edges: the room in 3D still plays a game of its own, so it does not show the terminal's; the view from above and the device only say in words what they will show. While the terminal is stopped, its notice covers the title and the "Views" button on a phone's screen. When the terminal comes back the page is loaded anew, so its list of what happened starts again. Two terminals that share one saved file overwrite each other: give the second one `--save`. Checked on a Mac in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, not on Windows or Linux, and nobody has tried a real screen reader.
+
+## 2026-12-24 · The stories in the menu
+
+- In the told view, the "Views" menu (key O) lists the stories: press one to begin it, "No story" to take it away. Nothing has to be typed in the address any more. The one that is loaded is marked.
+- A story begins in the room as it is: what you hold stays in your hands. While one is under way, another is asked for twice, since what was done in the first is lost.
+- "Tuck him in" is in the list as coming: the bed cannot be reached in text yet.
+
+Known rough edges: "Oh, you don't look so good…" is the small example of the story language. It has two things to say and no ending, so time stands still until you wait or take it away. The room in 3D does not have this menu yet. Checked in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, nor on a real phone.
 
 ## 2026-12-24 · The game told, in the page
 
