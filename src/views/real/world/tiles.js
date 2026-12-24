@@ -24,9 +24,9 @@ vec3 wood(vec2 p, vec2 cm, float turns, int seed) {
   float late = smoothstep(0.25, 0.92, ring) * (1.0 - smoothstep(0.93, 1.0, ring));
   float fine = rough(q * vec2(cm.x * 0.5, cm.y * 14.0), ivec2(cm.x * 0.5, cm.y * 14.0), 3, seed + 9);
   ivec2 per = ivec2(cm.x * 1.2, cm.y * 17.0);
-  float pores = 0.8 * scratches(q * vec2(per), per, seed + 11, 0.3 + 0.55 * late, 0.0, 0.03, 0.10);
+  float pores = 0.42 * scratches(q * vec2(per), per, seed + 11, 0.3 + 0.55 * late, 0.0, 0.03, 0.10);
   per = ivec2(cm.x * 2.1, cm.y * 26.0);
-  pores = max(pores, 0.6 * scratches(q * vec2(per), per, seed + 12, 0.7, 0.0, 0.03, 0.12));
+  pores = max(pores, 0.3 * scratches(q * vec2(per), per, seed + 12, 0.7, 0.0, 0.03, 0.12));
   return vec3(clamp(late + 0.35 * fine, 0.0, 1.0), pores, slow);
 }`;
 
@@ -43,7 +43,7 @@ void paint(vec2 p, inout Paint s) {
   vec3 w = wood(q, vec2(104.0, 52.0), 34.0, 21 + int(board) * 31);
   vec3 pale = mix(hex(0xb48a5c), hex(0xa67846), h.y), dark = mix(hex(0x7d5430), hex(0x6b4426), h.z);
   s.tint = mix(pale, dark, 0.75 * w.x) * (1.0 + 0.45 * w.z + 0.16 * (h.y - 0.5));
-  s.tint = mix(s.tint, hex(0x2e1a0e), 0.6 * w.y);
+  s.tint = mix(s.tint, hex(0x2e1a0e), 0.42 * w.y);
   s.rough = 0.40 + 0.12 * w.x + 0.10 * w.z;
   s.high = -0.012 * w.y + 0.003 * w.x;
   // Where two boards meet: a gap that has filled with what fell on the table.
@@ -182,7 +182,8 @@ void paint(vec2 p, inout Paint s) {
   vec2 q = p / 20.0;
   float slow = rough(q * 12.0, ivec2(12), 3, 3);
   float fine = scratches(q * 14.0, ivec2(14), 13, 0.5, 0.0, 6.28, 0.008);
-  float hole = (1.0 - smoothstep(0.05, 0.12, cells(q * 22.0, ivec2(22), 9, 1.0).x)) * step(0.86, cells(q * 22.0, ivec2(22), 9, 1.0).z);
+  vec4 c = cells(q * 22.0, ivec2(22), 9, 1.0);
+  float hole = (1.0 - smoothstep(0.02, 0.02 + 0.5 * max(0.0, c.z - 0.86), c.x)) * step(0.95, c.z);
   s.tint = vec3(0.985 + 0.02 * slow) * (1.0 - 0.55 * hole - 0.10 * fine);
   s.rough = 0.10 + 0.05 * slow + 0.18 * fine + 0.3 * hole;
   s.high = 0.012 * slow - 0.006 * hole;
@@ -198,7 +199,7 @@ void paint(vec2 p, inout Paint s) {
   float slow = rough(q * vec2(8.0, 5.0), ivec2(8, 5), 4, 3);
   float runs = rough(q * vec2(34.0, 5.0), ivec2(34, 5), 2, 5);
   vec4 c = cells(q * 46.0, ivec2(46), 7, 1.0);
-  float speck = (1.0 - smoothstep(0.10, 0.26 * c.z, c.x)) * step(0.72, c.z);
+  float speck = (1.0 - smoothstep(0.02, 0.05 + 0.45 * fract(c.z * 37.0) * c.z, c.x)) * step(0.80, c.z) * (0.35 + 0.65 * fract(c.z * 91.0));
   float line = 1.0 - smoothstep(0.0, 0.03, cells(q * 9.0 + 0.1 * slow, ivec2(9), 15, 1.0).w);
   s.tint = vec3(0.92 + 0.20 * slow + 0.12 * runs) * mix(vec3(1.0), vec3(0.45, 0.36, 0.30), 0.75 * speck) * (1.0 - 0.14 * line);
   s.rough = 0.13 + 0.06 * slow + 0.10 * speck;
@@ -216,8 +217,8 @@ void paint(vec2 p, inout Paint s) {
   float slow = rough(q * 6.0, ivec2(6), 4, 5);
   float fine = max(scratches(q * 22.0, ivec2(22), 13, 0.8, 0.0, 6.28, 0.010), scratches(q * 9.0, ivec2(9), 17, 0.6, 0.2, 1.2, 0.006));
   s.tint = vec3(0.97 + 0.03 * slow) * (1.0 - 0.10 * smoothstep(0.1, 0.5, slow));
-  s.rough = 0.20 + 0.05 * drawn + 0.12 * slow + 0.22 * fine;
-  s.high = 0.0009 * drawn + 0.010 * slow - 0.0016 * fine;
+  s.rough = 0.20 + 0.05 * drawn + 0.12 * slow + 0.14 * fine;
+  s.high = 0.0009 * drawn + 0.010 * slow - 0.0006 * fine;
   s.other = 0.5 + 0.5 * slow;
 }`,
   },
@@ -304,6 +305,48 @@ void paint(vec2 p, inout Paint s) {
   s.high = 0.012 * top + 0.0015 * twist + 0.012 * slow + 0.004 * fluff;
   s.deep = 0.45 + 0.55 * smoothstep(-0.1, 0.75, top);
   s.other = step(across, up);
+}`,
+  },
+  /** The patchwork of the bed, as in the 3D: squares of 9 cm in four blues, two in sixteen yellow, two pink; printed, sewn by hand along the seams. */
+  quilt: {
+    cm: [36, 36], px: [2048, 2048],
+    glsl: /* glsl */ `
+void paint(vec2 p, inout Paint s) {
+  vec2 q = p / 9.0; ivec2 c = ivec2(floor(q)); vec2 f = (q - vec2(c)) * 9.0;
+  int big = ((c.x >> 1) + 2 * (c.y >> 1)) & 3;
+  vec3 h = rand(c, 31);
+  vec3 blue = big == 0 ? hex(0x7288ad) : big == 1 ? hex(0x8d9dbd) : big == 2 ? hex(0x7f8fb8) : hex(0x94a5b9);
+  bool gold = (c.x == 1 && c.y == 1) || (c.x == 2 && c.y == 2), pink = (c.x == 3 && c.y == 0) || (c.x == 0 && c.y == 3);
+  vec3 ground = gold ? hex(0xd3be7c) : pink ? hex(0xc9a3ad) : blue * (0.9 + 0.2 * h.x);
+  // Prints, small and faded: dots, a check, stripes, sprigs, or none.
+  int print_ = int(h.y * 5.0); vec3 ink = mix(ground, h.z > 0.5 ? hex(0xe6e0d6) : hex(0x4c5a80), 0.55);
+  float on = 0.0;
+  if (print_ == 0) { vec2 g = f / 0.9; g.x += 0.5 * mod(floor(g.y), 2.0); on = 1.0 - smoothstep(0.15, 0.20, length(fract(g) - 0.5)); }
+  else if (print_ == 1) { vec2 g = step(0.5, fract(f / 0.75)); on = 0.35 * (g.x + g.y); }
+  else if (print_ == 2) on = 0.7 * step(0.72, fract(f.x / 0.6));
+  else if (print_ == 3) {
+    vec2 g = f / 1.5; g.x += 0.5 * mod(floor(g.y), 2.0); vec2 o = (fract(g) - 0.5) * 1.5;
+    float a = atan(o.y, o.x), r = length(o);
+    on = 1.0 - smoothstep(0.20, 0.24, r / (0.75 + 0.35 * cos(5.0 * a)));
+    ground = mix(ground, h.z > 0.5 ? hex(0xd3be7c) : hex(0xc9a3ad), 0.0); ink = mix(ink, hex(0xd8c890), 1.0 - step(0.075, r));
+  }
+  // The weave, 24 threads to the cm.
+  vec2 t = p * 24.0; vec2 k = floor(t), w = fract(t) - 0.5; float over = mod(k.x + k.y, 2.0);
+  float top = max((0.5 + 0.5 * cos(6.28318 * w.x)) * (over > 0.5 ? 1.0 : 0.6), (0.5 + 0.5 * cos(6.28318 * w.y)) * (over > 0.5 ? 0.6 : 1.0));
+  float slow = rough(p / 36.0 * 9.0, ivec2(9), 4, 7), fade = rough(p / 36.0 * 40.0, ivec2(40), 3, 17);
+  s.tint = mix(ground, ink, on * (0.85 + 0.5 * fade)) * (0.84 + 0.14 * top + 0.10 * slow);
+  // The seam, puckered; and stitches a hand made 0.6 cm beside it.
+  vec2 e2 = min(f, 9.0 - f); float e = min(e2.x, e2.y), run = e2.x < e2.y ? f.y : f.x;
+  float pucker = bumps(vec2(run * 1.7 + float(c.x * 7 + c.y * 13), e * 0.8), ivec2(4096), 5);
+  float seam = 1.0 - smoothstep(0.02, 0.10, e);
+  s.tint *= 1.0 - 0.55 * seam;
+  float stitch = (1.0 - smoothstep(0.025, 0.045, abs(e - 0.6 - 0.05 * sin(run * 2.1)))) * step(0.42, fract(run / 0.55 + h.x)) * step(0.55, max(e2.x, e2.y));
+  s.tint = mix(s.tint, hex(0xe4dccb), 0.85 * stitch);
+  float valley = exp(-abs(e - 0.6) / 0.16);
+  s.rough = 0.88;
+  s.high = 0.005 * top + 0.02 * slow - 0.10 * seam - 0.07 * valley + 0.05 * stitch + 0.10 * pucker * exp(-e / 0.9);
+  s.deep = (0.6 + 0.4 * top) * (1.0 - 0.6 * seam) * (1.0 - 0.25 * valley);
+  s.other = 0.5 + 0.5 * slow;
 }`,
   },
   /** The ground of terry cloth, and what is between the loops: the loops themselves are fibres (fuzz.js). */
@@ -414,12 +457,18 @@ ${HEAD}
 ${glsl}
 Paint fresh() { return Paint(vec3(1.0), 0.5, 0.0, 1.0, 0.0); }
 void main() {
-  vec2 p = vUv * uCm;
-  Paint s = fresh(), x = fresh(), y = fresh();
-  paint(p, s);
-  paint(p + vec2(uStep.x, 0.0), x);
-  paint(p + vec2(0.0, uStep.y), y);
-  vec2 slope = vec2(x.high - s.high, y.high - s.high) / uStep;
+  // Four looks inside a texel: what is thinner than one gets paler, not jagged; and the slope is between them.
+  vec2 p = vUv * uCm, half_ = 0.25 * uStep;
+  Paint s = Paint(vec3(0.0), 0.0, 0.0, 0.0, 0.0);
+  vec2 slope = vec2(0.0);
+  for (int i = 0; i < 4; i++) {
+    vec2 o = vec2(i & 1, i >> 1) * 2.0 - 1.0;
+    Paint one = fresh();
+    paint(p + o * half_, one);
+    s.tint += 0.25 * clamp(one.tint, 0.0, 1.0); s.rough += 0.25 * one.rough; s.deep += 0.25 * one.deep; s.other += 0.25 * one.other;
+    slope += o * one.high;
+  }
+  slope /= uStep;
   vec2 tilt = -slope / sqrt(1.0 + dot(slope, slope));
   oTint = vec4(clamp(s.tint, 0.0, 1.0), clamp(s.rough, 0.03, 1.0));
   oForm = vec4(tilt * 0.5 + 0.5, clamp(s.deep, 0.0, 1.0), clamp(s.other, 0.0, 1.0));

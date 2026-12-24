@@ -31,7 +31,7 @@ export const WORLD_LEVELS = {
 };
 
 /** The light for which a picture is exposed as it is: the desk under its lamp. */
-const EASY = 1.35;
+const EASY = 1.2;
 /** How far the eye follows the light: 1 would make midnight as bright as noon. */
 const FOLLOWS = 0.84;
 /** How far it gets used to the colour of a light: a lamp stays warm, and a grey morning blue. */
@@ -185,7 +185,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     if (fast) renderer.readRenderTargetPixels(meter.target, 0, 0, 2, 1, out);
     else await renderer.readRenderTargetPixelsAsync(meter.target, 0, 0, 2, 1, out).catch(() => {});
     if (gone) return;
-    const much = Math.max(1e-4, 0.35 * out[0] + 0.55 * out[1] + 0.1 * out[2] + 0.004 * light.uKeyColour.value[0].y);
+    const much = Math.max(1e-4, 0.35 * out[0] + 0.55 * out[1] + 0.1 * out[2] + (place.sunny ?? 0.05) * light.uKeyColour.value[0].y);
     eye.from = [...out].slice(0, 4);
     const c = [4, 5, 6].map((i) => Math.max(out[i], 1e-5));
     const mean = 0.25 * c[0] + 0.6 * c[1] + 0.15 * c[2];

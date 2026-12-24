@@ -16,6 +16,13 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: with a finger there is no hovering, so the first stroke is still done from afar unless you press "Closer" first. The brush is large: it hides what it brushes until it has passed. The brush and the comb still work on a whole patch of hair, not on single locks. On his top the hand comes from above and covers part of the wall, and at the mirror part of the reflection. The hand can pass through things beside him while you are near. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new.
 
+## 2026-12-24 · What the realistic things are made of, behind the scenes
+
+- Nothing changes on the site with this release.
+- The realistic room has its materials: terry cloth with loops, knitted wool with loose hairs, the bed's patchwork with its stitches, a sponge with pores, plush, bristles, cane, leaves and earth, glass, water that climbs at its edge, chipped enamel, glaze, scratched steel, old plastic, leather, paper and tape. Cloth can be wet.
+- A corner of the desk with a thing of each was built to judge them, by the evening lamp and in the morning sun.
+
+Known rough edges: glass does not bend what is behind it, and shining things do not show each other; in the morning sun a tumbler still looks a little like metal, and writing on sunlit paper is pale. Not verified: any browser but Chrome, and a real phone.
 ## 2026-12-24 · Damp hair
 
 - Damp hair comes undone faster in every view, not only in the room: brush him after a wash, once the worst of the water is off, and half as much again comes out. You are told so.

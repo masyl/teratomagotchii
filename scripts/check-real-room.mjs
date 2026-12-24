@@ -24,7 +24,8 @@ for (const file of [...files('src/views/real/world'), ...files('src/views/real')
   }
 }
 
-const PLACES = ['desk', 'bed', 'window', 'floor', 'mirror'];
+/** The five places; `proof` and `samples` have every material and helper in them. */
+const PLACES = process.argv.includes('--bench') ? ['desk', 'bed', 'window', 'floor', 'mirror'] : ['desk', 'bed', 'window', 'floor', 'mirror', 'proof', 'samples'];
 /** What the simple room and its light may be at most: [MB without the pictures, triangles]. */
 const MOST = { full: [330, 260e3], middle: [130, 240e3], light: [45, 220e3] };
 const game = await launch({ view: 'told', size: [900, 600] });
@@ -65,6 +66,7 @@ try {
       const found = await placeOf(id);
       // One thing by the 3D's own definition: its place, its state, in a hand and gone.
       const { OBJECT_DEFS } = await import('/src/objects/defs.js');
+      const { MADE_OF } = await import('/src/views/real/world/materials.js');
       const { flat } = await import('/src/views/real/world/shapes.js');
       const built = found.build;
       const place = id !== 'desk' ? found : { ...found, *build(kit, w) {
@@ -74,7 +76,7 @@ try {
         kit.put(flat([4, 4]), kit.make('foam'), { parent: object, turn: [-90, 0, 0] });
         kit.thing(OBJECT_DEFS.find((one) => one.id === 'sponge'), { object, show: (own) => seen.push(own.wet ?? 0) });
       } };
-      const world = createWorld({ place, size, level: LEVELS[size], body, makers: [createSkin, createParts, createHair], look, state: { hour: 22.5, lamp: true, bulb: true, nightstand: true } });
+      const world = createWorld({ place, size, level: LEVELS[size], body, makers: [createSkin, createParts, createHair], look, state: { flags: { samples: { names: Object.keys(MADE_OF).filter((name) => !['water', 'glow', 'wallpaper'].includes(name)) } }, hour: 22.5, lamp: true, bulb: true, nightstand: true } });
       world.renderer.debug.onShaderError = (gl, program, vertex, fragment) => wrong.push([vertex, fragment].map((s) => gl.getShaderInfoLog(s)).join('\n').slice(0, 500));
       world.size(bench ? 1280 : 480, bench ? 800 : 300, bench ? 2 : 1);
       const start = performance.now();
@@ -166,8 +168,8 @@ try {
     assert(one.lit[0] > 25 && one.lit[0] < 215, `${id}: ${one.lit[0]} is not a lit picture`);
     assert(one.lit[1] - one.lit[2] > 60, `${id}: nothing is to be seen`);
     assert(one.samplers <= 16, `${id}: ${one.samplers} pictures in one shader; phones have 16`);
-    assert(mb < MOST[size][0], `${id}: ${mb} MB`);
-    assert(one.triangles < MOST[size][1], `${id}: ${one.triangles} triangles`);
+    assert(mb < MOST[size][0] * (id === 'samples' ? 1.5 : 1), `${id}: ${mb} MB`);
+    assert(id === 'proof' || id === 'samples' || one.triangles < MOST[size][1], `${id}: ${one.triangles} triangles`);
     if (!bench) {
       assert(one.dark < one.lit[0] * 0.55, `${id}: without lamps it is ${one.dark}, with them ${one.lit[0]}`);
       assert(one.apart > 8, `${id}: the morning looks like the night`);
