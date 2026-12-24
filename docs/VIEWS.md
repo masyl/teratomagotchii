@@ -701,7 +701,7 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
   On it: the month with its year between the two arrows, the weekdays, the days of `monthIn` with those of both neighbours paler, what is over crossed out, today in yellow, the circled days with their word. A free hand holds it, the other one points; a finger's goes away after 0.7 s, so that the month can be read.
   A day pressed says `turnTo(id)` (10.2), as the 3D's close-up does: the date is that day at the same hour, the sheet stays and shows its month. Under a story it can be read, and a day that is pressed is refused by the game, which the panel says. How: part 16, walls.
   With keys: arrows by a day and by a week, over the end of a month too, `PageUp` and `PageDown` by a month, `Enter` chooses; `Esc`, the action button or a press beside it hangs it back; so does going elsewhere.
-  Each day is a real button (`data-day`, its name the date with its word, `aria-current` on today), one of them in the round of `Tab`, in a group with the name of the month; so are the arrows, with the names of their months. The panel says which day the hand is on. The page is this view's own state: no turn of the game closes it.
+  Each day is a real button (`data-day`, its name the date with its word, `aria-current` on today), one of them in the round of `Tab`, in a group with the name of the month; so are the arrows, with the names of their months. Opened from an unseen button, the focus goes to today and along with the arrow keys, `Enter` or `Space` chooses, and it comes back when the sheet is hung up. The panel says which day the hand is on. The page is this view's own state: no turn of the game closes it.
 
 ### 11.7 What moves
 
@@ -987,7 +987,7 @@ Decided:
 - **The calendar asks nothing when it is pressed**; its line ("Today is …") is with the action button while the hand is over it, and in the menu under "Look at …". The menu has one entry for the page instead of the next circled day.
 - **It stays in the hand after a day was chosen**, as the 3D's close-up does, and shows the month of the date whenever the date becomes another one, whoever turned it. What other views do is told in the panel meanwhile.
 - **With both hands full** nothing points: the day has its outline alone, and the page is opened from the menu.
-- **The mirror shows his back**: he sits with his face to the hand. Toma's side of the glass is not drawn dark or empty: the fog is there, and below it the lid, which reaches to it.
+- **The mirror shows his back**: he sits with his face to the hand. The hoops of the trunk are left out of the glass: with him between them they were two legs under a body. Toma's side of the glass is not drawn dark or empty: the fog is there, and below it the lid, which reaches to it.
 - **Not taken over from the 3D**: the avocado on the sill, whether the TV is on there, its weather, the family photo's back. The game knows nothing of them (10.3).
 
 Left for H3: the bed's things in their slots; they have their pictures and squares, and their place in the hand.

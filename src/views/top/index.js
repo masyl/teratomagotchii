@@ -437,7 +437,8 @@ export async function mount({ root, link, page }) {
   function takeSheet() {
     if (sheet && !sheet.isLeaving) return;
     const { date } = state.time;
-    const isByKeys = document.activeElement instanceof HTMLButtonElement && main.contains(document.activeElement) && !isPressed;
+    // A press with the pointer gives no button the focus: who has it came with the keys, or has the page read to him.
+    const isByKeys = document.activeElement instanceof HTMLButtonElement && main.contains(document.activeElement);
     sheet = { month: date, on: date, tip: null, pressed: -Infinity, since: now(), isLeaving: false };
     if (open.kind === 'tell') close();
     sounds.page();
@@ -521,8 +522,7 @@ export async function mount({ root, link, page }) {
           if (used === 'finger' && isReading()) (pointAt(id()), (sheet.pressed = now()), draw());
         });
         node.addEventListener('focus', () => {
-          // A press with the pointer has said already where the hand is.
-          if (isReading() && !isPressed) (pointAt(id()), draw());
+          if (isReading()) (pointAt(id()), draw());
         });
         node.addEventListener('click', () => {
           if (!isReading()) return;

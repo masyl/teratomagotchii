@@ -60,16 +60,9 @@ export function drawMirror(s, frame, how) {
   s.rect(left - 5, back - 6, wide + 10, 5, 2);
   s.rect(left - 5, back - 6, wide + 10, 1, 3);
   s.box(left, -2, wide, back - 4, 14, 0);
-  // What is before it: the leather of the lid, a hoop, darker the farther away it is.
+  // What is before it: the leather of the lid, darker the farther away it is. Not its hoops: with him between them they are two legs under a body.
   const foot = back - 8;
   for (let y = 0; y <= foot; y++) for (let x = left + 1; x < left + wide - 1; x++) s.put(x, y, (foot - y) < back * 0.3 ? (dithers(x, y, 0.3) ? 1 : 4) : dithers(x, y, 0.5) ? 13 : 4);
-  for (const x of hoopsOf(frame)) for (let y = Math.round(back * 0.2); y <= foot; y++) {
-    const at = Math.round(width / 2 + (x - width / 2) * SMALL * (1 - (foot - y) * 0.004));
-    if (at < left + 8 || at > left + wide - 8) continue;
-    s.rect(at - 6, y, 12, 1, 0);
-    s.rect(at - 5, y, 10, 1, 2);
-    s.put(at + 4, y, 3);
-  }
   s.rect(left + 1, foot, wide - 2, 1, 0);
   for (let y = 0; y <= foot; y++) for (let x = left + 1; x < left + wide - 1; x++) if (isFogged(back, x, y)) s.put(x, y, 15);
   // Stickers down one edge: a fried egg, a fish, a moon.

@@ -3550,7 +3550,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       await agrees(p, 'top');
       assert.deepEqual((await seen()).spots.Brush, Brush);
     });
-    await check(`122 the calendar from above: off the wall by a press, a day chosen is the day in the room, one chosen in the room is the day on the sheet, and under a story neither is${tag}`, async () => {
+    await check(`122 the calendar from above: off the wall by a press, a day chosen is the day in the room, the day of the game there is the day on the sheet, and under a story none is chosen${tag}`, async () => {
       const settled = () => p.ttg((ttg) => ttg.views[0].settled());
       const press = async (selector) => {
         await (narrow ? p.page.locator(selector).tap() : p.page.locator(selector).click());

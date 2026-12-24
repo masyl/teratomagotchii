@@ -87,6 +87,9 @@ async function pure() {
     for (const text of said) for (const line of wrap(text, 170)) assert(widthOf(line) <= 170, line);
   });
 
+  await check('in French no line begins with a colon or a closing mark, and none ends with an opening one', () => {
+    for (let width = 60; width < 200; width += 3) for (const line of wrap('À côté, au stylo : « Son bain ». Vraiment ? Non ; « Maman : nuit », plutôt !', width)) assert.doesNotMatch(line, /^[:;!?»]|«$/, `${width}: ${line}`);
+  });
   await check('the page: whole pixels, everything in it, nothing over anything else, room for a finger', () => {
     const table = PAGES.map(([width, height]) => layoutOf({ width, height, isTouch: width < 900 })).map(({ scale, width, height, scene, panel }) => [scale, width, height, scene.form, scene.wall, scene.x, scene.y, panel.kind]);
     assert.deepEqual(table, [[3, 426, 266, 'wide', 52, 21, 72, 'under'], [2, 195, 422, 'upright', 68, 1, 88, 'under'], [2, 422, 195, 'wide', 52, 0, 72, 'side'], [2, 320, 400, 'upright', 46, 64, 66, 'under'], [2, 195, 210, 'upright', 46, 1, 66, 'small']]);
@@ -1322,7 +1325,28 @@ if (isAsked('calendar')) for (const [size, lang, phone] of [[[1280, 800], 'en', 
         assert.equal(await date(), '2026-12-26');
         await press(h, 'Escape');
         assert.equal(await sheet(), null);
-        // From the menu, with the keys: the focus goes into the month and comes back.
+        // By the unseen buttons, as who hears the page read: the focus goes into the month, along with the arrows, and comes back.
+        const focus = () => h.page.evaluate(() => (({ dataset: { day, thing } }) => day ?? thing ?? null)(document.activeElement));
+        await h.page.locator('.top .reach [data-thing="calendar"]').focus();
+        await listen(h);
+        await press(h, 'Enter');
+        assert.equal(await focus(), '2026-12-26');
+        for (const [key, id] of [['ArrowRight', '2026-12-27'], ['PageDown', '2027-01-27'], ['ArrowDown', '2027-02-03'], ['ArrowLeft', '2027-02-02']]) {
+          await press(h, key);
+          assert.deepEqual([await focus(), await on()], [id, id], key);
+        }
+        assert.deepEqual(await said(h), []);
+        await press(h, 'Enter');
+        assert.deepEqual([await said(h), await focus()], [['top Toma turns Calendar "2027-02-02".'], '2027-02-02'], 'once');
+        await press(h, 'ArrowRight', 'Space');
+        assert.deepEqual([await said(h), await focus()], [['top Toma turns Calendar "2027-02-02".', 'top Toma turns Calendar "2027-02-03".'], '2027-02-03'], 'Space presses it too');
+        await press(h, 'Shift+Tab');
+        assert.equal(await h.page.evaluate(() => document.activeElement.dataset.page), 'after');
+        await press(h, 'Enter');
+        assert.equal(await h.page.locator('.top .sheet').getAttribute('aria-label').then((text) => /March 2027/.test(text)), true);
+        await press(h, 'Escape');
+        assert.deepEqual([await sheet(), await focus()], [null, 'calendar']);
+        await h.page.evaluate(() => document.activeElement.blur());
         await say(h, 'top', 'Toma turns the Calendar "2026-12-25".');
       }
       await h.ttg((ttg) => void ttg.link.control('open', 'visitor'));

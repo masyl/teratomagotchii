@@ -287,12 +287,15 @@ export function photo(s, x, y, isNear = false) {
     s.disc(x + 7.6, y + 7.4, 1.6, 1.6, 0);
     s.rect(x + 12, y + 10, 3, 3, 7);
   } else {
-    s.disc(x + 9.5, y + 10, 5, 4, 1);
-    s.disc(x + 9.5, y + 9.6, 4, 3, 3);
-    for (const [i, up] of [[6, 2], [7, 3], [9, 3], [11, 3], [12, 2]]) s.rect(x + i, y + 7 - up, 1, up, 1);
-    s.put(x + 8, y + 9, 0);
-    s.put(x + 11, y + 9, 0);
-    s.rect(x + 9, y + 11, 2, 1, 0);
+    // As flat as he is, wider than the picture is high; one large eye, one small one, the tooth: nobody else looks like that.
+    s.disc(x + 9.5, y + 10.4, 7.4, 4.4, 1);
+    s.disc(x + 9.5, y + 10, 6.6, 3.8, 3);
+    for (const [i, up] of [[3, 2], [5, 3], [9, 2], [10, 3], [14, 3], [15, 2]]) s.rect(x + i, y + 8 - up, 1, up, 1);
+    s.box(x + 5, y + 7, 5, 5, 7, 1);
+    s.rect(x + 7, y + 9, 2, 2, 0);
+    s.rect(x + 12, y + 9, 2, 2, 0);
+    s.rect(x + 9, y + 12, 4, 1, 0);
+    s.rect(x + 11, y + 12, 2, 2, 7);
   }
   s.rect(x + 4, y + 17, 9, 1, 14);
 }
