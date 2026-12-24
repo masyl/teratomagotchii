@@ -22,6 +22,7 @@ import { createCloseups } from './closeups/index.js';
 import { createStory } from './story/index.js';
 import { createFollow } from './views/three/follow.js';
 import { createSay } from './views/three/say.js';
+import { createPlaces } from './views/three/places.js';
 
 /** Boot, package loading with stubs, and the frame loop (ARCHITECTURE §2, §4). */
 
@@ -90,6 +91,7 @@ async function boot(game, canvas) {
   game.pipeline.compile({ scene: game.scenes.chunk, hand: game.handLook.chunk, vision: game.vision.chunk });
   game.closeups = createCloseups(game);
   game.say = createSay(game);
+  game.places = createPlaces(game);
   game.story = createStory(game);
   game.follow = createFollow(game, game.say);
   await game.store.restore();

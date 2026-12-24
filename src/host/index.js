@@ -140,7 +140,7 @@ async function openPage() {
 
 /**
  * The game as it was saved; a new one when there is none, or none that can be read. picture: the 3D is one of the views (src/game/legacy.js). What the
- * address says of it is told to it: the lamp, the bulb, the radio, the time, and the story when there is none.
+ * address says of it is told to it: the lamp, the bulb, the radio, the time, the place, and the story when there is none.
  */
 async function createGame(store, { picture }) {
   const options = { world, stories, lang: settings.get('lang'), today: new Date(), picture };
@@ -164,6 +164,7 @@ async function createGame(store, { picture }) {
   const time = settings.get('clock') ?? left.time;
   if (time && !Number.isNaN(time.getTime())) said.push(timeSaid(time));
   if (said.length) core.control('set', said.join(' '));
+  goTo(core, settings.get('scene') ?? left.place);
   // They are the game's now, not settings.
   for (const name of ['lamp', 'bulb']) if (settings.asked(name) === undefined && settings.get(name) !== undefined) settings.set(name, undefined);
   const story = settings.get('story');
@@ -171,15 +172,24 @@ async function createGame(store, { picture }) {
   return { core, isNew: !found };
 }
 
-/** What the room in 3D has of a game that is not saved as one yet: how he is, the time, the lights and the radio, by its own records (docs/VIEWS.md part 6.1). */
+/** Toma goes to the place that is called so in the address (`bed`), as he always does: by the sentence. */
+function goTo(core, id) {
+  if (!id) return;
+  const place = core.state().facts.flatMap((fact) => /^(.+) is Place\.$/.exec(fact)?.[1] ?? []).find((name) => name.toLowerCase() === id);
+  if (!place) console.warn(`[ttg] scene: no place "${id}"`);
+  else if (core.state().here !== place) core.do(`Toma goes to ${place}.`);
+}
+
+/** What the room in 3D has of a game that is not saved as one yet: how he is, where, the time, the lights and the radio, by its own records (docs/VIEWS.md part 6.1). */
 async function leftByRoom(store, picture) {
   if (settings.get('fresh')) return picture ? { said: [howHeIs({})] } : {};
-  const [him, clock, radio] = [await store.peek('gotchii', 1), await store.peek('clock', 1), await store.peek('radio', 2)];
+  const [him, clock, radio, scene] = [await store.peek('gotchii', 1), await store.peek('clock', 1), await store.peek('radio', 2), await store.peek('scene', 1)];
   return {
     // A new Gotchii of the room is clean and fed; the one of the text is not.
     said: him?.care || picture ? [howHeIs(him ?? {})] : [],
     lamp: settings.get('lamp'),
     bulb: settings.get('bulb'),
+    place: scene?.id,
     radio: typeof radio?.on === 'boolean' ? radio.on : undefined,
     time: clock && Number.isFinite(clock.held ?? clock.ahead) ? new Date(clock.held ?? Date.now() + clock.ahead) : undefined,
   };

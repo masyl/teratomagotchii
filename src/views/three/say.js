@@ -5,7 +5,7 @@
  * Three kinds:
  * - What is the game's already (the lamp, the bulb, the radio): the picture shows a press at once, and the sentence that goes with it follows.
  * - What both can change for now (his five numbers, inside out): each side hears of the other's change, and of nothing else.
- * - What is only so in the picture (who holds what, where they are, asleep, tucked in): said when it is another than what was said before. What another
+ * - What is only so in the picture (who holds what, where a thing of the desk lies, asleep, tucked in): said when it is another than what was said before. What another
  *   view does with the things of the desk is not taken back by it, and does not show here before their release.
  */
 import { is, value } from '../../game/read.js';
@@ -18,7 +18,7 @@ const NUMBERS = { Hunger: 'hunger', Dirt: 'dirt', Tangle: 'tangle', Fatigue: 'fa
 const DESK = ['sponge', 'towel', 'brush', 'spoon'];
 const FLAGS = { wet: 'Wet', loaded: 'Loaded' };
 /** The sentences of the third kind. */
-const OURS = /^(Toma (is at|holds) .+|Gotchii is (Asleep|Held|Tucked In|on .+)|(Sponge|Towel|Brush|Spoon) is (Wet|Loaded|on .+)|Nightstand Lamp is On|Radio has Station .+)\.$/;
+const OURS = /^(Toma holds .+|Gotchii is (Asleep|Held|Tucked In)|(Sponge|Towel|Brush|Spoon) is (Wet|Loaded|on .+)|Nightstand Lamp is On|Radio has Station .+)\.$/;
 
 /** Of these, those of the things of the desk. */
 const OF_DESK = /^(Toma holds )?(Sponge|Towel|Brush|Spoon)\b/;
@@ -137,11 +137,8 @@ export function createSay(game) {
   /** The third kind, as it is in the picture now: sentence → the one hand that holds it. */
   function picture() {
     const all = new Map();
-    const here = nameOf(scenes.current.id);
     const put = (text, hand = null) => all.set(text, hand);
     const held = (name, { length, 0: side }) => put(`Toma holds ${name}.`, length === 1 ? side : null);
-    if (here) put(`Toma is at ${here}.`);
-    if (here) put(`Gotchii is on ${here}.`);
     if (gotchii.asleep) put('Gotchii is Asleep.');
     if (gotchii.tucked) put('Gotchii is Tucked In.');
     const him = game.interactables.get('gotchii')?.heldBy ?? [];
@@ -177,7 +174,7 @@ export function createSay(game) {
       }
     }
     const shown = picture();
-    const gone = [...said].filter((text) => !shown.has(text) && !/^(Toma is at|Radio has) /.test(text)).map(denied);
+    const gone = [...said].filter((text) => !shown.has(text) && !/^Radio has /.test(text)).map(denied);
     const fresh = [...shown.keys()].filter((text) => !said.has(text));
     const moments = [...happened];
     happened = new Set();
@@ -198,7 +195,7 @@ export function createSay(game) {
     version: 1,
     save: () => ({ ...agreed, said: [...said] }),
     load(data) {
-      if (!Object.keys(NUMBERS).every((what) => Number.isFinite(data[what])) || typeof data.inside !== 'boolean' || !data.said?.every?.((text) => OURS.test(text))) throw new Error('three: not what it was');
+      if (!Object.keys(NUMBERS).every((what) => Number.isFinite(data[what])) || typeof data.inside !== 'boolean' || !Array.isArray(data.said)) throw new Error('three: not what it was');
       left = data;
     },
   });
@@ -252,7 +249,8 @@ export function createSay(game) {
       const isShown = game.isNew || Boolean(settings.get('link')) || (!left && !(await store.peek('gotchii', 1)));
       isReady = true;
       this.again();
-      if (left) said = new Set(left.said);
+      // (One of before may hold what the game says by itself now.)
+      if (left) said = new Set(left.said.filter((text) => OURS.test(text)));
       agreed = theirs(link.state);
       const own = isShown ? readings() : left;
       if (own) put(Object.fromEntries(Object.entries(agreed).filter(([what, to]) => to !== own[what])));

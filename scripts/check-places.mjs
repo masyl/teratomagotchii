@@ -1,11 +1,16 @@
 #!/usr/bin/env bun
 /**
  * Going from place to place (ARCHITECTURE §10), with the two places of lib/places.js: the control in the bar and the key, the cut, what comes along,
- * the objects of each place, a reload, the address. Every package real, at 1280x800 and 390x844. → shots/places-*.png
+ * the objects of each place, a reload, the address. Then the game's own five places as one sentence (docs/VIEWS.md part 10.2): the cut comes of the
+ * fact, a story asks and shuts a way, and every view goes round with its own keys, clicks and fingers beside another. Every package real, at 1280x800
+ * and 390x844. → shots/places-*.png
  */
 import assert from 'node:assert/strict';
+import { VIEWS } from '../src/views/index.js';
+import { agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
 import { installOverlap } from './lib/overlap.mjs';
+import { PLACES } from './lib/playthrough.mjs';
 
 const ui = (name) => `[data-ui="${name}"]`;
 const near = (a, b, eps = 1e-3) => a.every((v, i) => Math.abs(v - b[i]) < eps);
@@ -289,6 +294,160 @@ for (const size of [[1280, 800], [390, 844]]) {
   }
 }
 
+// ─── One sentence, in every view (docs/VIEWS.md part 10.2) ───
+
+let count = 0;
+async function check(name, fn) {
+  await fn();
+  count += 1;
+  console.log(`ok  ${name}`);
+}
+for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
+  const where = size.join('x');
+  const h = await launch({ size, phone, query: 'mode=right&footsteps=0&fresh=1&lang=en' });
+  const { page, game: g } = h;
+  const press = (name) => (phone ? page.locator(ui(name)).tap() : page.locator(ui(name)).click());
+  const facts = (fits) => g((game, fits) => game.link.state.facts.filter((fact) => new RegExp(fits).test(fact)), fits);
+  const HERE = '^(Toma is at|Gotchii is on|Toma is asked)';
+  const listen = () => g((game) => {
+    const isHeard = Boolean(window.turns);
+    window.turns = [];
+    if (!isHeard) game.link.on(({ kind, by, sentence, ok }) => window.turns.push({ kind, by, sentence, ok }));
+  });
+  const goes = () => g(() => window.turns.filter(({ sentence }) => /goes to|Toma is at|Gotchii is on/.test(sentence)));
+  try {
+    await check(`the bar at ${where}: said as a sentence, the picture follows, and nothing of it is reported`, async () => {
+      await listen();
+      await press('place');
+      await press('place-window');
+      assert.deepEqual(await facts(HERE), ['Gotchii is on Window.', 'Toma is at Window.'], 'so at once');
+      assert.deepEqual(await heading(h), ['window', 'desk'], 'the picture is on its way');
+      await advance(h, 0.2);
+      assert.deepEqual(await heading(h), ['window', 'desk']);
+      await advance(h, 1);
+      assert.deepEqual(await heading(h), ['window', 'window']);
+      assert.deepEqual(await goes(), [{ kind: 'do', by: '3d', sentence: 'Toma goes to Window.', ok: true }]);
+      await agrees(h, '3d');
+      await h.shot(`places-window-${where}`);
+    });
+    await check(`the key twice at ${where}: two places on, each a sentence`, async () => {
+      await listen();
+      await page.keyboard.press('g');
+      await page.keyboard.press('g');
+      await advance(h, 1.2);
+      assert.deepEqual([await heading(h), await facts(HERE)], [['floor', 'floor'], ['Gotchii is on Floor.', 'Toma is at Floor.']]);
+      assert.deepEqual((await goes()).map(({ sentence }) => sentence), ['Toma goes to Mirror.', 'Toma goes to Floor.']);
+    });
+    await check(`another view goes elsewhere while the picture is on its way (${where})`, async () => {
+      await g((game) => (game.link.do('Toma goes to the Bed.', { by: 'told' }), game.time.advance(0.2), game.link.do('Toma goes to the Desk.', { by: 'told' }), null));
+      await advance(h, 1.2);
+      assert.deepEqual([await heading(h), await facts(HERE)], [['desk', 'desk'], ['Gotchii is on Desk.', 'Toma is at Desk.']]);
+      await agrees(h, '3d');
+    });
+    await check(`a story asks: "Go to" says the sentence, "Stay" the other (${where})`, async () => {
+      const asks = 'Come is a Line, has Text "Come." when { Toma is at the Desk. } then { Toma is at the Bed. }';
+      assert.equal(await g((game, text) => game.story.load(text).ok, asks), true);
+      await g((game) => (game.story.say('Come'), game.time.advance(0.1), null));
+      assert.deepEqual(await facts(HERE), ['Gotchii is on Desk.', 'Toma is asked to Bed.', 'Toma is at Desk.']);
+      await press('story-stay');
+      await advance(h, 0.2);
+      assert.deepEqual([await facts(HERE), await page.locator(ui('story-go')).isVisible()], [['Gotchii is on Desk.', 'Toma is at Desk.'], false]);
+      await g((game) => (game.story.say('Come'), game.time.advance(0.1), null));
+      await h.shot(`places-asked-${where}`);
+      await listen();
+      await press('story-go');
+      assert.deepEqual([await facts(HERE), await page.locator(ui('story-go')).isVisible()], [['Gotchii is on Bed.', 'Toma is at Bed.'], false]);
+      await advance(h, 1.2);
+      assert.deepEqual(await heading(h), ['bed', 'bed']);
+      assert.deepEqual((await goes()).map(({ sentence, by }) => [sentence, by]), [['Toma goes to Bed.', '3d']]);
+    });
+    await check(`a story shuts a way: the picture stays, and says why (${where})`, async () => {
+      assert.equal(await g((game) => game.story.load('Going To The Floor is Off, has Refusal "Not while they are at the door."').ok), true);
+      await press('place');
+      await press('place-floor');
+      await advance(h, 0.6);
+      assert.deepEqual([await heading(h), await facts('^Toma is at')], [['bed', 'bed'], ['Toma is at Bed.']]);
+      assert.equal(await page.locator(ui('story-caption')).textContent(), 'Not while they are at the door.');
+      await h.shot(`places-shut-${where}`);
+      await g((game) => (game.story.load(''), null));
+    });
+    await check(`Reset › Scene without a story is of the place he is at; a story starts over where it began (${where})`, async () => {
+      await g((game) => (game.reset.scene(), game.time.advance(1.2), null));
+      assert.deepEqual([await heading(h), await facts(HERE)], [['bed', 'bed'], ['Gotchii is on Bed.', 'Toma is at Bed.']]);
+      await g((game) => (game.story.load(game.story.texts.bedtime), game.time.advance(0.1), null));
+      await g((game) => (game.reset.scene(), null));
+      await advance(h, 1.2);
+      assert.deepEqual([await heading(h), await facts(HERE)], [['desk', 'desk'], ['Gotchii is on Desk.', 'Toma is at Desk.']]);
+      assert.deepEqual(await g((game) => game.link.state.lines.map(({ name }) => name)), ['Good Night']);
+      await g((game) => (game.story.load(''), null));
+    });
+    await check(`left at the window, moved in the text, opened again: the room is where the text has him (${where})`, async () => {
+      await g(async (game) => {
+        const there = game.scenes.goTo('window');
+        game.time.advance(1.2);
+        await there;
+        const him = game.interactables.get('gotchii');
+        him.onRelease({ spot: game.placement.find(him, { x: 8, z: -4 }) });
+        game.time.advance(1);
+        await game.store.save();
+      });
+      await reload(h, '&footsteps=0');
+      assert.deepEqual([await heading(h), await facts(HERE)], [['window', 'window'], ['Gotchii is on Window.', 'Toma is at Window.']]);
+      const things = () => g((game) => game.objects.list.map(({ id }) => id).sort());
+      const window = await things();
+      await page.goto(`${new URL(page.url()).origin}/?view=told&paused=1`);
+      await page.waitForFunction(() => window.__ttg?.ready);
+      await h.ttg(async (ttg) => (await ttg.ready, await ttg.link.do('Toma goes to the Bed.'), await ttg.own.store.save()));
+      await reload(h, '&footsteps=0');
+      assert.deepEqual([await heading(h), await facts(HERE)], [['bed', 'bed'], ['Gotchii is on Bed.', 'Toma is at Bed.']]);
+      assert(!(await things()).some((id) => window.includes(id)), 'the things of the bed are there, and those of the window are not');
+      const [him, home] = await g((game) => [game.interactables.get('gotchii').object3D.position.toArray(), game.scenes.current.spawns.gotchii]);
+      assert(Math.hypot(him[0] - home[0], him[2] - home[2]) < 6, `he sits at his own spot of the bed, not where he was at the window: ${him}`);
+      await agrees(h, '3d');
+    });
+  } finally {
+    await h.close();
+  }
+}
+
+// The cut of another view's going, as it is seen: beside the told view, with the fade.
+{
+  const h = await launch({ view: '3d,told', query: 'fresh=1&lang=en&footsteps=0' });
+  const room = (fn) => h.page.evaluate((source) => (0, eval)(`(${source})`)(window.__ttg.panes[0].__game), String(fn));
+  try {
+    await check('a button of the told view: the room beside it fades out, and in at the bed', async () => {
+      await h.page.frameLocator('.panes iframe[data-view="told"]').locator('[data-do="Toma goes to Bed."]').click();
+      assert.deepEqual(await room((game) => [game.scenes.heading, game.scenes.current.id]), ['bed', 'desk']);
+      await room((game) => (game.time.advance(0.3), null));
+      await h.shot('places-told-fading');
+      await room((game) => (game.time.advance(1), null));
+      assert.deepEqual(await room((game) => [game.scenes.heading, game.scenes.current.id]), ['bed', 'bed']);
+      await agrees(h, '3d');
+      await agrees(h, 'told');
+      await h.shot('places-told-bed');
+    });
+  } finally {
+    await h.close();
+  }
+}
+
+// Every view that is built goes round the room by its own inputs, beside the 3D; the 3D beside the told view.
+for (const id of Object.keys(VIEWS).filter((each) => !VIEWS[each].stub)) {
+  const other = id === '3d' ? 'told' : '3d';
+  for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
+    const h = await launch({ view: `${id},${other}`, query: 'fast=1&fresh=1', size, phone });
+    try {
+      await check(`${id} at ${size.join('x')}: round the five places${id === '3d' ? '' : ', the brush carried to the bed and back'}, and ${other} shows the same`, async () => {
+        await drive(h, id, PLACES, { to: id === '3d' ? PLACES.going : 9, others: [other], touch: phone });
+        await h.shot(`places-${id}-${size[0]}`);
+        if (id !== '3d') await drive(h, id, PLACES, { from: 9, others: [other], touch: phone });
+      });
+    } finally {
+      await h.close();
+    }
+  }
+}
+
 // The game's own list, while it has the desk only: no control, and the key does nothing.
 const h = await launch({});
 try {
@@ -305,4 +464,4 @@ try {
 } finally {
   await h.close();
 }
-console.log('check-places ok');
+console.log(`check-places ok, ${count} checks of the sentence`);

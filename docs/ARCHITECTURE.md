@@ -72,7 +72,7 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `nightstand=0|1` (the lamp beside the bed), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
-`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `musicbox=stopped` (wound, its crank stopped, §9.7), `tucked=1` (the blanket is tucked in as soon as it is around him, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`, `story=example|bedtime` (a story to begin with, when the saved game has none, §16). Settings (language, vision, mode, density,
+`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one: `Toma goes to` it, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `musicbox=stopped` (wound, its crank stopped, §9.7), `tucked=1` (the blanket is tucked in as soon as it is around him, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`, `story=example|bedtime` (a story to begin with, when the saved game has none, §16). Settings (language, vision, mode, density,
 skin, forearms, nightstand, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels, `views`, `mute`) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `nightstand`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
@@ -143,6 +143,7 @@ and calls `start({ canvas, link, page, settings, store, isNew, updater, updates 
 | `reset` | `src/core/reset.js` | `gotchii()`, `scene()`: the player's two resets, below |
 | `link`, `page` | `src/host/` | the game itself and what the views share (VIEWS.md parts 7.2 and 7.3): the lamp, the bulb, the radio, the act and what is said are the game's; `isNew`: whether it had no save |
 | `say`, `follow` | `src/views/three/say.js`, `follow.js` | what is done here, said to the game (`say.flush()`: now, before the game is asked something); what the game says, shown here. No package calls the game itself |
+| `places` | `src/views/three/places.js` | `go(id, options)`: `Toma goes to <Place>.`; `follow(state)`: the cut to where he is; `settled()` (§10) |
 | `updater` | `src/core/updater.js` | `version`, `on`, `set(on)`, `check()`: auto-update, below |
 | `i18n` | `src/i18n/i18n.js` | `t(key, vars)`, `date(date, options)` (a date in words, options as for `toLocaleDateString`; in French the first of a month is "1er"), `lang`, `langs`, `setLang(lang)` |
 | `skin` | `src/core/skin.js` | the one skin colour, below |
@@ -229,11 +230,10 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 
 | What | Where |
 | --- | --- |
-| `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits (on the table, or `slot`: on the pillow), `heat` (how warm his skin is, §9.7) | database |
+| `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits (`at`, the place, and there on the table, or `slot`: on the pillow; at another place than the game has him now he is at its spawn), `heat` (how warm his skin is, §9.7) | database |
 | `objects`: where each one of the current place lies and its turn, or the slot it is in, its flags (`wet`, `loaded`), what is left in the sponge; which ones are tried on the desk (§9.5); `at`, that place, and `elsewhere`, the same for the things of the other places, by place; `carried` on one that lies at a place that is not its own (§9.4) | database |
-| `scene`: the id of the current scene | database |
 | `radio`: where the dial stands, its volume | database |
-| `game`: the game of the text, the lamp, the bulb, the radio on or off, the story and its act among it (VIEWS.md part 4.6); the host writes it | database |
+| `game`: the game of the text, where Toma is, the lamp, the bulb, the radio on or off, the story and its act among it (VIEWS.md part 4.6); the host writes it | database |
 | `three`: what the 3D and the game last agreed on (VIEWS.md part 8) | database |
 | `plant`: how much water the geranium has, how far it has grown, and up to which time of the game's clock (§10.6) | database |
 | language, vision, mode, density, skin, forearms, nightstand, daylight, the small TV, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
@@ -1315,7 +1315,8 @@ A scene is a place in the one bedroom (§10.1): a view, the things to touch ther
 scenes.current            // { id, def, handLamp ({ name, position, target, angle, … } in the world), group (the part of the room) and what else it gives (the desk: lamp: { group, head }, radio), fixtures, bounds, spawns, seats, rest, supportAt(x, z) → y | null,
                           //   raycastSupport(ray, target) → Vector3 | null }
 scenes.list()             // ids
-scenes.goTo(id, { fade = 0.4 } = {}) → Promise   // fade out (pipeline.setFade), swap, fade in; what is held goes along; emits 'scene:leave' and 'scene'
+scenes.goTo(id, { fade } = {}) → Promise   // asks the game: `Toma goes to Bed.` (`game.places`); the cut comes of its answer. Resolves when it is over, or when he may not go
+scenes.cutTo(id, { fade = 0.4 } = {}) → Promise  // the picture alone, for `game.places`: fade out (pipeline.setFade), swap, fade in; what is held goes along; emits 'scene:leave' and 'scene'
 scenes.next(step = 1, { fade } = {}) → Promise   // to the next place of the list; it goes around
 scenes.heading            // the id of where we are, or are on the way to while it gets dark
 scenes.look(nameOrAngles, { duration = 0.6 } = {}) → Promise   // look-around: turns the camera only
@@ -1328,9 +1329,10 @@ scenes.params             // live numbers of the look (levels, dither, grain)
 ```
 
 **A new place** is a file with its definition, its line in `defs/index.js` and its name `scene.<id>` in the strings (those of docs/SCENES.md are there). The control in the bar (§11), the key, the cut, the
-saved place and `scene=<id>` follow from the list. World coordinates in a definition are the place's own: `at` says where its origin is in the plan, and the surface is y = 0.
+first place and `scene=<id>` follow from the list. In the text it is a Place with its marks, its way, its following and its putting down (`src/story/world/room.story`), under the name of `src/views/three/names.js`. World coordinates in a definition are the place's own: `at` says where its origin is in the plan, and the surface is y = 0.
 
-**Changing place.** The hands keep what they hold (§9.4), in the mode it asks for, and put down only what does not travel (`travels`, §8): Gotchii. While it gets dark they can still put a thing down, which then stays; in the dark, `controls.forget()` drops whatever they were about to do. Gotchii comes along as he is (his care, wet,
+**Changing place.** Where Toma is, is a fact of the game (`state.here`). `src/views/three/places.js` has the picture cut to it, whoever asked: the bar, `G`, a story's button, or another view. The game is ahead of the picture by the fade.
+The hands keep what they hold (§9.4), in the mode it asks for, and put down only what does not travel (`travels`, §8): Gotchii. While it gets dark they can still put a thing down, which then stays; in the dark, `controls.forget()` drops whatever they were about to do. Gotchii comes along as he is (his care, wet,
 inside-out, ink), at the new place's spawn, out of the hands that held him. The other objects stay (§9.4). The hands appear there instead of flying. An open close-up closes. A cut to the same place keeps what is held.
 
 `spawns` and `rest` follow the window's shape when they are read. `raycastSupport` returns the point where
@@ -1897,10 +1899,11 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/pane.js`, `scripts/check-pane.mjs` | objects | the fog on the glass of the window (§10.6) |
 | `src/room/plant.js`, `scripts/check-plant.mjs` | objects | the geranium on the windowsill (§10.6) |
 | `src/objects/onGlass.js`, `scripts/check-onglass.mjs` | objects | the places on the wardrobe mirror for photos (§9.8) |
+| `src/views/three/places.js` | places | the cut that follows from where the game has Toma (§10) |
 | `src/objects/travel.js`, `scripts/check-carry.mjs` | objects | what the hands carry to another place, and where a thing is then (§9.4) |
 | `scripts/check-spare.mjs` | objects | the room each place has for what is carried to it, and the home slots of the upright layout (§8.1, §10) |
 | `src/ui/whereabouts.js`, `scripts/check-whereabouts.mjs` | hud | what lies at another place than its own, in the place menu, and the line when one went home (§11) |
-| `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |
+| `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10); the game's own five by one sentence, through every view (VIEWS.md part 10.2) |
 | `src/objects/staged.js`, `src/objects/jar.js`, `src/sound/sweets.js`, `scripts/check-jar.mjs` | placement | staged physics (§8.3) and the jar of candies (§9.10) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
 | `scripts/check-time.mjs` | core | time in every view: how fast it goes, what it does to him, once; "Let time pass"; a page out of sight (VIEWS.md part 5.1) |
@@ -2189,7 +2192,7 @@ its pattern in `src/game/legacy.js` (VIEWS.md part 6.2). What a story sets or ha
 - `Gotchii has Pace` is accepted and does nothing.
 
 **Another place is offered, not entered.** `Toma is at the Bed.`, told or in a `then`, moves nobody: a button (`story-go`, "Go to: Bed") asks the player, whether the window is open or not. The
-click, or `accept()`, does `scenes.goTo`; a second button (`story-stay`, "Stay"), or `decline()`, says no. Meanwhile the world says `Toma is asked to Bed.`, after a reload too. A newer place replaces it; being there, a reset, another
+click, or `accept()`, does `scenes.goTo`, which says `Toma goes to Bed.`; a second button (`story-stay`, "Stay"), or `decline()`, says no. Meanwhile the world says `Toma is asked to Bed.`, after a reload too. A newer place replaces it; being there, a reset, another
 story loaded or the story taken away takes it away. With the story what was said last goes too.
 
 **The window** (`window.js`): the last 6 sentences and a button for each line on offer. The button in the lower left corner (`story`) and the key `T` open and close it (not from a text field, an open popover or a

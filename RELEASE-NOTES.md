@@ -12,6 +12,17 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The debug panel has no buttons for the speed of time any more; +1 min and +5 min are still there. A story that says `Gotchii has Pace` is still accepted, but it does nothing now.
 
 Known rough edges: the clock moves in steps of 15 seconds, so a new minute can show up to 15 seconds late. What went by since the last step is lost when the page is closed. `clock=` in the address now stays the game's time, until it is set again. How fast he rests inside out is still counted by the room itself, faster under a blanket; the other views do not know the blanket yet. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not in Safari or Firefox, and nobody has left it open for hours.
+## 2026-12-24 · From place to place
+
+- Toma can go to the desk, the bed, the window, the mirror and the rug in every view now, and Gotchii always comes along. It is the same game: go to the bed in the text, and the room beside it goes dark and lights up again at the bed.
+- In the text, press "Go to the bed". From above, walk there: where Toma stops, he is; walking past a place with a key held down does not count. On the device, turn the dial to the place and press Do. In the room, nothing looks new: the button of the places and the key G.
+- What Toma holds comes along, and can be put down at the other place: the brush on the bed, on the windowsill, on the trunk by the mirror, on the rug. It stays there until it is fetched. What lies at another place cannot be reached, and the game says so.
+- When a story asks Toma to come somewhere, going there in any view answers it. The bedtime story can be followed in the text as far as the bed. A story can also close a way, and say why.
+- Starting a story over brings Toma and Gotchii back to where it begins.
+- The place you were at is kept from before.
+- From above, a list that was closed and opened again at once did not take a press of the finger or the mouse. It does now.
+
+Known rough edges: apart from the room in 3D, there is nothing to use yet at the bed, the window, the mirror and the rug: you can look, stroke Gotchii, use what you brought, and put it down. So the bedtime story still ends in the room only. What the hands hold is still not shared with the room: a brush carried to the bed in the text is not seen there in 3D. From above, putting something down away from the desk has no movement and no sound of its own. The slider of the places on the device is still closed; the dial goes everywhere. From above, walking along the desk one step at a time makes Toma stop at the desk. Nobody has heard the sounds. Checked in a desktop Chrome at desktop and phone sizes, with keys, the mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
 
 ## 2026-12-24 · One game
 

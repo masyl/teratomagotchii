@@ -55,7 +55,7 @@ async function useKeys({ page }, at) {
 const stateOf = ({ page }) => page.evaluate(() => JSON.parse(JSON.stringify(window.__ttg.link.state)));
 
 /** What a view does not show yet, by its id: what the hands of the 3D hold and what lies there is its own until C5 (docs/VIEWS.md part 14.2). */
-const NOT_YET = { '3d': /^((Left|Right) Hand holds|(?!Toma ).+ (is on|is in|is at)) / };
+const NOT_YET = { '3d': /^((Left|Right) Hand holds|(?!Toma |Gotchii ).+ (is on|is in|is at)) / };
 
 /** Whether what it shows is at least what docs/VIEWS.md part 13.3 asks. */
 export async function agrees(h, id) {
@@ -65,9 +65,23 @@ export async function agrees(h, id) {
   await inView(frame, (view) => view.settled());
   const [state, shown] = [await stateOf(h), await inView(frame, (view) => view.shown())];
   const missing = visible(state).filter((fact) => !shown.includes(fact) && !NOT_YET[id]?.test(fact));
-  // Of what it says as well, nothing may be false: a band, a place, a beat that is not so.
-  const wrong = shown.filter((fact) => /^(Toma is at|Act has Phase|Gotchii has|Lamp is|Radio is|(Left|Right) Hand|.+ is Done)/.test(fact) && !visible(state).includes(fact));
+  // Of what it says as well, nothing may be false: a band, a place, a beat that is not so. (What is so at another place it may show.)
+  const wrong = shown.filter((fact) => /^(Toma is at|Act has Phase|Gotchii has|Lamp is|Radio is|(Left|Right) Hand|.+ is Done)/.test(fact) && !visible(state).includes(fact) && !state.facts.includes(fact));
   assert.deepEqual([missing, wrong], [[], []], `${id} shows another game`);
+}
+
+async function play(h, frame, id, sentence, touch) {
+  const steps = await inView(frame, (view, said) => view.plan(said), sentence);
+  assert(steps, `${id} has no way to do "${sentence}"`);
+  for (const step of steps) await send(h, frame, step, touch);
+  await inView(frame, (view) => view.settled());
+}
+/** One sentence through a view's own inputs, whatever the game is at. */
+export async function act(h, id, sentence, { touch = false } = {}) {
+  const at = await h.page.evaluate((name) => window.__ttg.ids.indexOf(name), id);
+  const frame = await frameOf(h, at);
+  await useKeys(h, at);
+  await play(h, frame, id, sentence, touch);
 }
 
 /**
@@ -79,8 +93,8 @@ export async function drive(h, id, playthrough, { from = 0, to = playthrough.ste
   assert(at >= 0, `the view ${id} is not in this page`);
   const frame = await frameOf(h, at);
   const { time, lang, facts: found } = await stateOf(h);
-  // The story does not say how tired he is: he is as he was (in a game that began in the 3D he is not).
-  const first = found.filter((fact) => fact.startsWith('Gotchii has Fatigue')).join(' ');
+  // He is as he was, where no story says otherwise: a game that began in the 3D has other numbers for him.
+  const first = found.filter((fact) => (playthrough.story ? /^Gotchii has Fatigue/ : /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness) /).test(fact)).join(' ');
   const { date, hour, minute } = from ? { date: '2026-12-23', hour: 22, minute: 30 } : time;
   const [year, month, day] = date.split('-').map(Number);
   const states = reference(playthrough, { lang, today: new Date(year, month - 1, day, hour, minute), first });
@@ -89,7 +103,15 @@ export async function drive(h, id, playthrough, { from = 0, to = playthrough.ste
     const where = i ? `after "${playthrough.steps[i - 1]}"` : 'before the first step';
     // The clock is told by `time`; a page that began at another minute than the reference is no other game.
     // The room in 3D says two things more than the text has (src/game/legacy.js).
-    const facts = (all) => all.facts.filter((fact) => !/^(Nightstand Lamp is On|Radio has Station)/.test(fact) && (from === 0 || !fact.startsWith('Clock has')));
+    // Without a story nothing holds his needs still while the page is driven: they are compared as numbers.
+    const needs = /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness) ([\d.]+)\.$/;
+    const facts = (all) => all.facts.filter((fact) => !/^(Nightstand Lamp is On|Radio has Station)/.test(fact) && (from === 0 || !fact.startsWith('Clock has')) && (playthrough.story || !needs.test(fact)));
+    if (!playthrough.story) {
+      const numbers = (all) => all.facts.flatMap((fact) => (needs.test(fact) ? [fact.match(needs).slice(1)] : []));
+      const [has, wants] = [numbers(state), new Map(numbers(states[i]))];
+      assert.equal(has.length, wants.size, `his needs, ${where}`);
+      for (const [name, value] of has) assert(Math.abs(value - wants.get(name)) < 0.05, `${name} is ${value} and not ${wants.get(name)}, ${where}`);
+    }
     assert.deepEqual(facts(state), [...facts(states[i])], `the facts, ${where}`);
     assert.deepEqual(state.act, JSON.parse(JSON.stringify(states[i].act)), `the act, ${where}`);
     if (from === 0) assert.deepEqual(state.time, { ...states[i].time }, `the time, ${where}`);
@@ -100,10 +122,7 @@ export async function drive(h, id, playthrough, { from = 0, to = playthrough.ste
   await useKeys(h, at);
   for (let i = from; i < to; i++) {
     const sentence = playthrough.steps[i];
-    const steps = await inView(frame, (view, said) => view.plan(said), sentence);
-    assert(steps, `${id} has no way to do "${sentence}"`);
-    for (const step of steps) await send(h, frame, step, touch);
-    await inView(frame, (view) => view.settled());
+    await play(h, frame, id, sentence, touch);
     state = await compare(i + 1);
   }
   return state;

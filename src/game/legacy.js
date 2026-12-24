@@ -20,8 +20,6 @@ export const LEGACY = [
   { pattern: 'Gotchii is Tucked In' },
   { pattern: 'Gotchii gains Something' },
   { pattern: 'Gotchii loses Something' },
-  { pattern: 'Toma is at Something' },
-  { pattern: 'Gotchii is on Something' },
   { pattern: 'Nightstand Lamp is On' },
   { pattern: 'Radio has Station' },
   ...['pokes', 'strokes', 'presses'].map((verb) => ({ pattern: `Toma ${verb} Something`, except: ['Gotchii', 'Lamp', 'Radio'] })),

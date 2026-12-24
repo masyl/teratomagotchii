@@ -33,7 +33,8 @@ Room World {
         has Words "windowsill, sill",
         has Description "The window, with a sill deep enough to sit on. A geranium stands there. Outside, wet roofs, a wire with birds on it, and nobody.",
         has Refusal "The window stays where it is."
-    Window Middle is a Mark of the Window.
+    // Where things lie there, when that is not the place's own name.
+    Window Middle is a Mark of the Window, has Text "the windowsill".
     Window Spare One is a Mark of the Window.
     Window Spare Two is a Mark of the Window.
     Window Spare Three is a Mark of the Window.
@@ -43,7 +44,7 @@ Room World {
         has Words "wardrobe",
         has Description "The tall mirror on the open door of the wardrobe, over a trunk, half covered with stickers. Where a face would be, the glass is fogged.",
         has Refusal "The mirror stays where it is."
-    Mirror Middle is a Mark of the Mirror.
+    Mirror Middle is a Mark of the Mirror, has Text "the trunk".
     Mirror Spare One is a Mark of the Mirror.
     Mirror Spare Two is a Mark of the Mirror.
     Mirror Spare Three is a Mark of the Mirror.
@@ -59,6 +60,72 @@ Room World {
     Floor Spare Three is a Mark of the Floor.
 
     Toma is at the Desk.
+
+    // ─── Going from place to place. What the hands hold comes along, and so does he, whoever or whatever brought Toma there.
+    // What lies at another place is out of reach: the code sees to it, for every Action (docs/STORY.md rule 18) ───
+    Going To The Desk is an Action, has Text "Go to the desk", has Words "go, walk",
+        has Telling "You go to the desk, Gotchii with you.",
+        has Refusal "You are there already."
+        when { Toma goes to the Desk. Toma is not at the Desk. }
+        then { Toma is at the Desk. }
+    Going To The Bed is an Action, has Text "Go to the bed", has Words "go, walk",
+        has Telling "You go to the bed, Gotchii with you.",
+        has Refusal "You are there already."
+        when { Toma goes to the Bed. Toma is not at the Bed. }
+        then { Toma is at the Bed. }
+    Going To The Window is an Action, has Text "Go to the window", has Words "go, walk",
+        has Telling "You go to the window, Gotchii with you.",
+        has Refusal "You are there already."
+        when { Toma goes to the Window. Toma is not at the Window. }
+        then { Toma is at the Window. }
+    Going To The Mirror is an Action, has Text "Go to the mirror", has Words "go, walk",
+        has Telling "You go to the mirror, Gotchii with you.",
+        has Refusal "You are there already."
+        when { Toma goes to the Mirror. Toma is not at the Mirror. }
+        then { Toma is at the Mirror. }
+    Going To The Floor is an Action, has Text "Go to the rug", has Words "go, walk",
+        has Telling "You go down to the rug by the door, Gotchii with you.",
+        has Refusal "You are there already."
+        when { Toma goes to the Floor. Toma is not at the Floor. }
+        then { Toma is at the Floor. }
+    Following To The Desk
+        when { Toma is at the Desk. Gotchii is not on the Desk. }
+        then { Gotchii is on the Desk. }
+    Following To The Bed
+        when { Toma is at the Bed. Gotchii is not on the Bed. }
+        then { Gotchii is on the Bed. }
+    Following To The Window
+        when { Toma is at the Window. Gotchii is not on the Window. }
+        then { Gotchii is on the Window. }
+    Following To The Mirror
+        when { Toma is at the Mirror. Gotchii is not on the Mirror. }
+        then { Gotchii is on the Mirror. }
+    Following To The Floor
+        when { Toma is at the Floor. Gotchii is not on the Floor. }
+        then { Gotchii is on the Floor. }
+    Out Of Reach has Refusal "You cannot get to … from here."
+
+    // ─── Putting down, away from the desk ───
+    Putting Down On The Bed is an Action, has Text "Put … on the bed", has Words "put, put down, put … down, drop, leave, release",
+        has Telling "You put … on the bed.",
+        has Refusal "You do not hold …."
+        when { Toma puts Something on the Bed. It is a Prop. Toma holds It. }
+        then { Toma does not hold It. It is on the Bed. Toma releases It. It lands. }
+    Putting Down On The Window is an Action, has Text "Put … on the windowsill", has Words "put, put down, put … down, drop, leave, release",
+        has Telling "You put … on the windowsill.",
+        has Refusal "You do not hold …."
+        when { Toma puts Something on the Window. It is a Prop. Toma holds It. }
+        then { Toma does not hold It. It is on the Window. Toma releases It. It lands. }
+    Putting Down On The Mirror is an Action, has Text "Put … on the trunk", has Words "put, put down, put … down, drop, leave, release",
+        has Telling "You put … on the trunk.",
+        has Refusal "You do not hold …."
+        when { Toma puts Something on the Mirror. It is a Prop. Toma holds It. }
+        then { Toma does not hold It. It is on the Mirror. Toma releases It. It lands. }
+    Putting Down On The Floor is an Action, has Text "Put … on the rug", has Words "put, put down, put … down, drop, leave, release",
+        has Telling "You put … on the rug.",
+        has Refusal "You do not hold …."
+        when { Toma puts Something on the Floor. It is a Prop. Toma holds It. }
+        then { Toma does not hold It. It is on the Floor. Toma releases It. It lands. }
 
     Bulb is Lit,
         has Text "the bulb",
@@ -149,6 +216,37 @@ Room World In French {
         has Words "plancher, porte, tapis près de la porte",
         has Description "Le tapis près de la porte, usé au milieu, avec un coussin et une petite télé à côté. Un trait de lumière passe sous la porte.",
         has Refusal "Le tapis reste où il est."
+
+    Going To The Desk has Text "Aller au bureau", has Words "aller, va, marcher, marche",
+        has Telling "Tu vas au bureau, Gotchii avec toi.",
+        has Refusal "Tu y es déjà."
+    Going To The Bed has Text "Aller au lit", has Words "aller, va, marcher, marche",
+        has Telling "Tu vas au lit, Gotchii avec toi.",
+        has Refusal "Tu y es déjà."
+    Going To The Window has Text "Aller à la fenêtre", has Words "aller, va, marcher, marche",
+        has Telling "Tu vas à la fenêtre, Gotchii avec toi.",
+        has Refusal "Tu y es déjà."
+    Going To The Mirror has Text "Aller au miroir", has Words "aller, va, marcher, marche",
+        has Telling "Tu vas au miroir, Gotchii avec toi.",
+        has Refusal "Tu y es déjà."
+    Going To The Floor has Text "Aller sur le tapis", has Words "aller, va, marcher, marche",
+        has Telling "Tu vas t'asseoir sur le tapis près de la porte, Gotchii avec toi.",
+        has Refusal "Tu y es déjà."
+    Out Of Reach has Refusal "D'ici, tu ne peux pas atteindre …."
+    Window Middle has Text "le rebord de la fenêtre".
+    Mirror Middle has Text "le coffre".
+    Putting Down On The Bed has Text "Poser … sur le lit", has Words "poser, pose, mettre, mets, lâcher, lâche, laisser, laisse",
+        has Telling "Tu poses … sur le lit.",
+        has Refusal "Tu ne tiens pas …."
+    Putting Down On The Window has Text "Poser … sur le rebord de la fenêtre", has Words "poser, pose, mettre, mets, lâcher, lâche, laisser, laisse",
+        has Telling "Tu poses … sur le rebord de la fenêtre.",
+        has Refusal "Tu ne tiens pas …."
+    Putting Down On The Mirror has Text "Poser … sur le coffre", has Words "poser, pose, mettre, mets, lâcher, lâche, laisser, laisse",
+        has Telling "Tu poses … sur le coffre.",
+        has Refusal "Tu ne tiens pas …."
+    Putting Down On The Floor has Text "Poser … sur le tapis", has Words "poser, pose, mettre, mets, lâcher, lâche, laisser, laisse",
+        has Telling "Tu poses … sur le tapis.",
+        has Refusal "Tu ne tiens pas …."
 
     Bulb has Text "l'ampoule",
         has Description "Une ampoule nue au bout d'un long fil, haut au-dessus du bureau. Trop haut pour la toucher.",

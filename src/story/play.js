@@ -31,13 +31,12 @@ const two = (number) => String(number).padStart(2, '0');
 const all = (texts) => [texts].flat().join('\n\n');
 
 /**
- * world: the text that lies under the story, or a list of them, lowest first; lang: 'en' or 'fr'; roams: a view takes Toma to a place by itself, so a
- * story can ask for one that no Action goes to.
+ * world: the text that lies under the story, or a list of them, lowest first; lang: 'en' or 'fr'.
  *
  * Everything that is done answers { ok, why, refusal, telling, changed, happened, action, hand, moments }. refusal: why not, in the words of the world,
  * '' when it has none. changed: the sentences that have become so, without the clock and the hands. action: the Action that happened or refused. hand: the
  * one that did it, or null. moments: what happened and is gone, as sentences. telling, in the order it came:
- *   { kind: 'place', name, text, things: [names], holds: [names], hands: how many he has }   what he sees around him
+ *   { kind: 'place', name, text, things: [names], holds: [names], hands: how many he has }   what he sees around him: when he looks, and where he has just gone
  *   { kind: 'told', text, by }                                      what happens; by: 'Narrator' when a story says it, not a text of the world
  *   { kind: 'said', who, text }                                     somebody says something
  *   { kind: 'story', text, beats: [{ text, done }] }                a story takes the stage
@@ -47,7 +46,7 @@ const all = (texts) => [texts].flat().join('\n\n');
  *   { kind: 'asked', name, text }                                   the story asks him to go to a place: its name in the world, and in words
  *   { kind: 'trouble', text }                                       a rule asked for what cannot be here
  */
-export function createPlay({ world, lang = 'en', roams = false }) {
+export function createPlay({ world, lang = 'en' }) {
   const engine = createEngine({ language: () => lang });
   let telling = [];
   let moments = [];
@@ -124,6 +123,8 @@ export function createPlay({ world, lang = 'en', roams = false }) {
         const id = free.includes(wanted) ? wanted : free[0];
         if (!id) return;
         engine.keep(`${Object.fromEntries(HANDS)[id]} holds ${object}.`);
+        // What is in a hand lies nowhere.
+        for (const { subject, verb, object: at } of lying()) if (thingId(subject) === thingId(object)) engine.keep(`${subject} is not ${verb.slice(3)} ${at}.`);
         used = id;
       }
     },
@@ -143,9 +144,7 @@ export function createPlay({ world, lang = 'en', roams = false }) {
   // Going there is what a rule of the world does. What a story says of it only asks: Toma goes, or stays (docs/STORY.md part 4b).
   const asked = () => facts('Toma is asked to Something')[0]?.object ?? null;
   const unask = () => asked() && engine.keep(`Toma is not asked to ${asked()}.`);
-  /** While a report is carried out: the picture says where he is, it does not ask. */
-  let reporting = false;
-  const isOwn = (rule) => reporting || (Boolean(rule) && own.has(thingId(rule)));
+  const isOwn = (rule) => Boolean(rule) && own.has(thingId(rule));
   engine.bind('Toma is at Something', {
     keeps: isOwn,
     set({ object, not }, rule) {
@@ -154,7 +153,7 @@ export function createPlay({ world, lang = 'en', roams = false }) {
       const places = facts('Something is a Place').map(({ subject }) => subject);
       if (!places.some(isThere)) throw new Error(`there is no place called \`${object}\` in this world: there is ${places.map((name) => `\`${name}\``).join(', ')}`);
       if (isOwn(rule) || isThere(place())) return void unask();
-      const leads = roams || engine.deeds().some(({ deed }) => ((fact) => verbId(fact.verb) === 'go to' && isThere(fact.object))(parse(deed).statements[0]));
+      const leads = engine.deeds().some(({ deed }) => ((fact) => verbId(fact.verb) === 'go to' && isThere(fact.object))(parse(deed).statements[0]));
       if (!leads) throw new Error(`there is no place called \`${object}\` that Toma can go to in this world`);
       if (asked() && isThere(asked())) return;
       unask();
@@ -163,6 +162,28 @@ export function createPlay({ world, lang = 'en', roams = false }) {
     },
   });
 
+  // ─── What is within reach ───
+
+  /** What lies where: the facts that put a thing in, on or at a place. */
+  function lying() {
+    const places = new Set(facts('Something is a Place').map(({ subject }) => thingId(subject)));
+    return ['on', 'in', 'at'].flatMap((prep) => facts(`Something is ${prep} Something`)).filter(({ object }) => places.has(thingId(object)));
+  }
+  /**
+   * What keeps a deed from being done from where Toma is: the thing in it that lies at another place, or the other place that something is put on. A place
+   * itself can be seen from anywhere, and gone to. → (its sentence, taken apart) → the name of that thing, or null
+   */
+  function reach() {
+    const here = thingId(place() ?? '');
+    const places = new Set(facts('Something is a Place').map(({ subject }) => thingId(subject)));
+    const far = new Set(lying().filter(({ object }) => thingId(object) !== here).map(({ subject }) => thingId(subject)));
+    return ({ object, where }) => {
+      if (object && far.has(thingId(object))) return object;
+      return where && (far.has(thingId(where)) || (places.has(thingId(where)) && thingId(where) !== here)) ? where : null;
+    };
+  }
+  const deedOf = (said) => parse(said).statements[0];
+
   // ─── What came of it ───
   const text = (name, what = 'Text') => String(valueOf(name, what) ?? '');
   /** The name of a thing in the player's language, as in the middle of a sentence. */
@@ -170,6 +191,8 @@ export function createPlay({ world, lang = 'en', roams = false }) {
   const filled = (words, object) => (object ? words.replace('…', () => nameOf(object)) : words);
   const holds = () => facts('Toma holds Something').map(({ object }) => object);
   const place = () => facts('Toma is at Something')[0]?.object;
+  /** Where things lie at a place, in words: the windowsill of the window. */
+  const surfaceOf = (name) => text(`${name} Middle`) || nameOf(name);
 
   let before = engine.act();
   const beatsOf = ({ beats }) => beats.map(({ name, text: label, done }) => ({ text: label || name, done }));
@@ -199,6 +222,8 @@ export function createPlay({ world, lang = 'en', roams = false }) {
       const told = type === 'rule' && isAction(name) ? '' : filled(text(name, 'Telling'), object);
       if (told) telling.push({ kind: 'told', text: told });
     }
+    // What he sees there is looked at once all that comes of it has happened.
+    if (type === 'action' && deed === 'go to') telling.push({ kind: 'place' });
     if (type === 'action' && deed === 'look at') telling.push({ kind: 'told', text: text(object, 'Description') });
   });
   const isAction = (name) => facts(`${name} is an Action`).length > 0;
@@ -206,7 +231,7 @@ export function createPlay({ world, lang = 'en', roams = false }) {
   function around() {
     const here = place();
     const things = facts(`Something is on ${here}`).map(({ subject }) => nameOf(subject));
-    return { kind: 'place', name: nameOf(here), text: text(here, 'Description'), things, holds: holds().map(nameOf), hands: handsOf(valueOf('Toma', 'Hands')).length };
+    return { kind: 'place', name: surfaceOf(here), text: text(here, 'Description'), things, holds: holds().map(nameOf), hands: handsOf(valueOf('Toma', 'Hands')).length };
   }
 
   /** The clock and the hands are told apart from what changed. */
@@ -221,6 +246,7 @@ export function createPlay({ world, lang = 'en', roams = false }) {
     const was = new Set(session());
     const last = engine.report().refused.at(-1);
     const answer = happen();
+    for (const each of telling) if (each.kind === 'place' && !each.name) Object.assign(each, around());
     const refused = engine.report().refused;
     // What a rule asked for and could not have.
     for (const { rule, why } of refused.slice(refused.indexOf(last) + 1)) if (rule) telling.push({ kind: 'trouble', text: why });
@@ -277,6 +303,10 @@ export function createPlay({ world, lang = 'en', roams = false }) {
       deed = fact?.kind === 'fact' ? verbId(fact.verb) : null;
       wanted = hand;
       const before = hands();
+      const isDeed = (each) => (by === undefined || each.name === by) && ((one) => verbId(one.verb) === deed && [thingId(fact.object ?? ''), 'something'].includes(thingId(one.object ?? '')) && thingId(one.where ?? '') === thingId(fact.where ?? ''))(deedOf(each.deed));
+      const away = isPlain ? reach()(fact) : null;
+      const action = away && engine.deeds().find(isDeed)?.name;
+      if (action) return { ok: false, why: `\`${away}\` is not where Toma is`, action, hand, refusal: filled(text('Out Of Reach', 'Refusal'), away) };
       const isFree = (need) => /^Toma has Free Hands\b/.test(need);
       const answer = engine.perform(said, { by, against: (needs) => (hand && before[hand] && needs.find(isFree)) || null });
       wanted = null;
@@ -413,13 +443,11 @@ export function createPlay({ world, lang = 'en', roams = false }) {
     /** Carries out what a package of the picture says is so (docs/VIEWS.md part 6.2). */
     report: (sentences, { hand = null } = {}) =>
       turn(() => {
-        reporting = true;
         wanted = hand;
         try {
           return engine.enact(sentences.join('\n'));
         } finally {
           wanted = null;
-          reporting = false;
         }
       }, { kind: 'report', sentence: sentences.join(' ') }),
     /** fn(the answer, with `kind` and `sentence`) after everything that was asked → off. */
@@ -450,9 +478,12 @@ export function createPlay({ world, lang = 'en', roams = false }) {
     },
     /** What Toma can do now: { name (of the Action), sentence, object (when it is for any thing), with (what has to be held for it), text }. */
     actions() {
+      const far = reach();
       const tools = new Map(engine.deeds().map(({ name, needs }) => [name, needs.map(toolOf).find(Boolean) ?? null]));
-      return [...engine.actions().map((each) => ({ ...each, with: tools.get(each.name) })), ...OWN.filter(doable).map(({ name, sentence: said }) => ({ name, sentence: said, object: null, with: null }))].map((each) => ({ ...each, text: filled(text(each.name), each.object) || each.sentence }));
+      return [...engine.actions().filter(({ sentence: said }) => !far(deedOf(said))).map((each) => ({ ...each, with: tools.get(each.name) })), ...OWN.filter(doable).map(({ name, sentence: said }) => ({ name, sentence: said, object: null, with: null }))].map((each) => ({ ...each, text: filled(text(each.name), each.object) || each.sentence }));
     },
+    /** Whether what a sentence names is where Toma is, or in his hands. */
+    reaches: (said) => reach()(deedOf(said)) === null,
     /** The lines on offer now: { name, text }. */
     lines: engine.lines,
     act: engine.act,

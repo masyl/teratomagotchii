@@ -36,6 +36,7 @@ export function createFollow(game, say) {
     say.quietly(() => lights(state));
     if (kind === 'control' && sentence === 'pulse') say.age(state, arg);
     say.follow(state);
+    game.places.follow(state);
     if (isAnew) {
       say.again();
       say.flush();

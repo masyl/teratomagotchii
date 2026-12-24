@@ -97,7 +97,9 @@ all provisional. How it is built is in [ARCHITECTURE.md](ARCHITECTURE.md) §16. 
         then { Toma holds It. }
     ```
 
-    Used by the game played as text ([TOLD.md](TOLD.md) part 9) and by its views ([VIEWS.md](VIEWS.md)). The 3D does not do Actions yet.
+    Used by the game played as text ([TOLD.md](TOLD.md) part 9) and by its views ([VIEWS.md](VIEWS.md)). The 3D does the going from place to place by them; what else is done there with
+    the hands it still reports. An Action only gets to what is where Toma is, or in his hands: at a thing of another place it is
+    refused with the text of `Out Of Reach`, whatever the rule says. A place itself can be looked at, and gone to, from anywhere.
 19. **A place has marks**: `Desk Left is a Mark of the Desk.` says where on a place something can lie, and `Sponge belongs at
     Desk Left.` what is at home there. The text gives no coordinates: each view knows where its marks are.
 
@@ -190,7 +192,7 @@ Decisions taken (all provisional):
    suddenly change setup without the user understanding that this is what was going to happen [...]
    it's a prompt, it's a button that would appear somewhere in the UI". When the story says
    `Toma is at the Nursery.`, a button "Go to: Nursery" appears; the cut happens when the player
-   presses it. Until then the world says `Toma is asked to the Nursery.` A second button, "Stay", says no; without an answer the
+   presses it (or goes there by any other way: `Toma goes to the Nursery.`). Until then the world says `Toma is asked to the Nursery.` A second button, "Stay", says no; without an answer the
    question is still there after a reload.
 5. **The window** is plain for now: his last sentences, and under them the lines on offer. A button in
    the corner opens and closes it, and so does key `T`. It is not in the look of the picture yet.
@@ -212,13 +214,13 @@ others of the place), each place by its name (`Desk`).
 - `Gotchii is Fed.` `Gotchii is Washed.` `Gotchii is Dried.` `Gotchii is Brushed.`: done at least once in
   this act; no longer so once it has ended
 - `Toma holds the Sponge.` `Sponge is Wet.` `Spoon is Loaded.`
-- `Toma is at the Desk.`
+- `Toma is at the Desk.`, and `Gotchii is on the Desk.`: he is where Toma is
 - `Lamp is Lit.` `Bulb is Lit.` `Radio is On.` (`Lamp is On.` and `Bulb is On.` are the same, so `Lamp is Off.` puts it out)
 - `Desk is a Place.` for every place; `Toma is asked to the Bed.` while a change of place is offered
 - `Clock has Hour 22.` `Clock has Period "night".`
 
 **Settable** (saying it makes it so): the five numbers of Gotchii,
-`Gotchii is Inside Out`, `Lamp is Lit`, `Bulb is Lit`, `Radio is On`, `Toma is at <Place>`,
+`Gotchii is Inside Out`, `Lamp is Lit`, `Bulb is Lit`, `Radio is On`, `Toma is at <Place>` (which asks, part 4b),
 `Clock has Hour`. (`Gotchii has Pace 2` from an older story is accepted and does nothing.)
 
 **For a moment** (what happens): `Toma pokes Gotchii.` `Toma strokes Gotchii.` `Toma presses

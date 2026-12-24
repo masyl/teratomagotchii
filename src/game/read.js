@@ -91,6 +91,8 @@ export function actionsOn(state, thing) {
 
 /** The name of a thing in the player's language, as in the middle of a sentence. */
 export const nameOf = (state, thing) => state.texts[thing]?.text ?? thing;
+/** What things lie on at a place, in words: the windowsill of the window. */
+export const surfaceOf = (state, place) => state.texts[`${place} Middle`]?.text ?? nameOf(state, place);
 
 const two = (number) => String(number).padStart(2, '0');
 /** A Date, local, as the clock says it: `Clock has Date "2026-12-24". Clock has Hour 20. Clock has Minute 30.` */

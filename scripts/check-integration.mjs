@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 import { installOverlap } from './lib/overlap.mjs';
-import { agrees, drive } from './lib/drive.mjs';
+import { act as actIn, agrees, drive } from './lib/drive.mjs';
 import { VISITOR } from './lib/playthrough.mjs';
 import { serveSite } from './lib/site.mjs';
 
@@ -3383,7 +3383,29 @@ for (const size of [[1280, 800], [390, 844]]) {
       await visit('view=told', '__ttg');
       assert.deepEqual(await p.ttg((ttg) => ttg.link.state.facts), end.facts);
     });
-    await check(`117 "Let time pass" in the bar: the hour, the light at the window and Gotchii go on once, and the text shows the same${tag}`, async () => {
+    await check(`117 from place to place in every view: by the bar of the room, by a button of the text, on foot from above, on the device, and the room is where he is${tag}`, async () => {
+      const at = () => p.ttg((ttg) => ttg.link.state.facts.filter((fact) => /^(Toma is a(t|sked)|Gotchii is on)\b/.test(fact)));
+      const press = (locator) => (narrow ? locator.tap() : locator.click());
+      await visit('mode=right', '__game');
+      await p.game((game) => (game.story.load(''), game.time.advance(0.3), null));
+      await press(p.page.locator(ui('place')));
+      await press(p.page.locator(ui('place-window')));
+      await p.game((game) => (game.time.advance(1.2), null));
+      assert.equal(await p.game((game) => game.scenes.current.id), 'window');
+      await agrees(p, '3d');
+      for (const [id, place] of [['told', 'Mirror'], ['top', 'Floor'], ['lcd', 'Bed']]) {
+        await visit(`view=${id}&fast=1`, '__ttg');
+        await actIn(p, id, `Toma goes to the ${place}.`, { touch: narrow });
+        await agrees(p, id);
+        assert.deepEqual(await at(), [`Gotchii is on ${place}.`, `Toma is at ${place}.`]);
+        await visit('mode=right', '__game');
+        await p.game((game) => (game.time.advance(0.5), null));
+        assert.deepEqual(await p.game((game) => [game.scenes.current.id, game.debug.errors]), [place.toLowerCase(), []]);
+        await agrees(p, '3d');
+        await p.shot(`views-place-${place.toLowerCase()}${narrow ? '-390x844' : ''}`);
+      }
+    });
+    await check(`118 "Let time pass" in the bar: the hour, the light at the window and Gotchii go on once, and the text shows the same${tag}`, async () => {
       await visit('mode=right&fresh=1&lang=en', '__game');
       const press = async (name) => (narrow ? p.page.locator(ui(name)).tap() : p.page.locator(ui(name)).click());
       const look = () =>

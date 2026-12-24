@@ -2,7 +2,7 @@
  * What Toma can say and do now, as real buttons, with the story and what is so (docs/VIEWS.md part 9). A node stays the same one as long as what it stands
  * for is there: neither a finger on its way down, nor the keys, nor a screen reader loses its place when something else changes.
  */
-import { nameOf, visible } from '../../game/read.js';
+import { nameOf, surfaceOf, visible } from '../../game/read.js';
 import { SHARED } from '../shared/strings.js';
 import { createStatus } from '../shared/status.js';
 import { groupsOf } from './groups.js';
@@ -86,7 +86,7 @@ export function createList(page, { ask }) {
     if (id === 'here') {
       const things = [...new Set(entries.map((each) => each.thing))];
       const items = things.map((each) => node(`thing ${each}`, 'li', {}, entries.filter((one) => one.thing === each).map(entry)));
-      return part(id, 'h3', shared('status.at', { place: nameOf(state, state.here) }), [node('things', 'ul', { role: 'list', class: 'things' }, items)]);
+      return part(id, 'h3', shared('status.at', { place: surfaceOf(state, state.here) }), [node('things', 'ul', { role: 'list', class: 'things' }, items)]);
     }
     if (id !== 'look') return part(id, 'h3', name ?? say(id), entries.map(entry), { class: 'row' });
     const opener = node('more', 'button', { type: 'button', 'data-more': '', 'aria-expanded': isOpen, 'aria-controls': 'told-more', text: say('more') });

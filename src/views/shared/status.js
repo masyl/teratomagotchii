@@ -2,7 +2,7 @@
  * What is so now, in a few words: where, the time, the hands, Gotchii, the story. For the told view and for the views that are not built yet.
  * Each fact is a node of its own that carries it, so what is shown can be read back from the page (docs/VIEWS.md part 13.3).
  */
-import { nameOf, visible } from '../../game/read.js';
+import { nameOf, surfaceOf, visible } from '../../game/read.js';
 import { SHARED } from './strings.js';
 
 const two = (number) => String(number).padStart(2, '0');
@@ -49,7 +49,7 @@ export function createStatus(page) {
         ...take(/^Gotchii is Inside Out\.$/, word('status.inside')),
         ...take(/^Gotchii is Tucked In\.$/, word('status.tucked')),
       ]);
-      row(say('status.at', { place: nameOf(state, state.here) }), take(/^(.+) is (?:on|in|at) /, ([, thing]) => nameOf(state, thing)));
+      row(say('status.at', { place: surfaceOf(state, state.here) }), take(/^(.+) is (?:on|in|at) /, ([, thing]) => nameOf(state, thing)));
       row(say('status.room'), [...take(/^Lamp is On\.$/, word('status.lamp')), ...take(/^Radio is On\.$/, word('status.radio'))]);
       row(say('status.story'), [
         ...take(/^Act has Phase /, () => `${state.act.phase === 'open' ? '' : `${state.act.text || state.act.story}, `}${say(`act.${state.act.phase}`)}`),

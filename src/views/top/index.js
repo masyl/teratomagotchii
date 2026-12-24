@@ -10,7 +10,7 @@ import { endOf, firstFor, lettersOf, listHigh, pagesOf, paintIdle, paintList, pa
 import { actionsAt, lying, takenBy } from './marks.js';
 import { packed, palettes } from './palette.js';
 import { createPicture, MOVES } from './picture.js';
-import { isFree, next, pathTo, placeOf, reaching, sameTile, STANDS, standsAt, TILE, tilesOf } from './plan.js';
+import { isFree, keyOf, next, pathTo, placeOf, reaching, sameTile, STANDS, standsAt, TILE, tilesOf } from './plan.js';
 import { HEIGHT, WIDTH } from './room.js';
 import { createScreen } from './screen.js';
 import { createSounds } from './sounds.js';
@@ -232,7 +232,10 @@ export async function mount({ root, link, page }) {
     toma.from = null;
     if (toma.steps % 2) sounds.step();
     const place = standsAt(toma.tile);
-    const going = place && place !== state.here && !path.length ? can(state, `Toma goes to ${place}.`) : null;
+    // With a way still held he goes by: only stopping somewhere is going there.
+    const on = page.fast || open.kind ? null : (held[0] ?? wanted);
+    const goesBy = path.length > 0 || (on && isFree(next(toma.tile, on), taken()));
+    const going = place && place !== state.here && !goesBy ? can(state, `Toma goes to ${place}.`) : null;
     if (!going) return;
     held.length = 0;
     deed(going.sentence);
@@ -262,9 +265,9 @@ export async function mount({ root, link, page }) {
     }
   }
   /** The nearest place from which he reaches one of these tiles: { path, way, tile }, or null. */
-  function wayTo(tiles, place, from = toma.tile) {
+  function wayTo(tiles, place, from = toma.tile, shut = taken()) {
     const spots = tiles.flatMap((tile) => reaching(tile, place).filter((spot) => isFree(spot.tile, taken())).map((spot) => ({ ...spot, isThere: standsAt(spot.tile) === place && spot.way === STANDS[place]?.way })));
-    const best = spots.map((spot) => ({ ...spot, path: pathTo(from, (tile) => sameTile(tile, spot.tile), taken()) })).filter((spot) => spot.path);
+    const best = spots.map((spot) => ({ ...spot, path: pathTo(from, (tile) => sameTile(tile, spot.tile), shut) })).filter((spot) => spot.path);
     return best.sort((a, b) => b.isThere - a.isThere || a.path.length - b.path.length)[0] ?? null;
   }
   function walk(way, then) {
@@ -593,7 +596,7 @@ export async function mount({ root, link, page }) {
     box.hidden = open.kind === null && !isOwn;
     const inFront = actionsAt(state, things, facing()).names[0];
     const from = JSON.stringify([open.kind, open.page, open.letters, open.index, open.first, open.kind === 'list' ? open.entries.map(({ text }) => text) : open.pages, high, boxWide, scale, open.kind ? beat % 2 : inFront, state.lang]);
-    if (!box.hidden && from !== boxDrawn) {
+    if (!box.hidden && (from !== boxDrawn || choicesOf !== open)) {
       boxDrawn = from;
       const s = createScreen(boxWide, high);
       let rows = [];
@@ -867,19 +870,24 @@ export async function mount({ root, link, page }) {
       return [...steps, { wait: 'settled' }];
     }
     for (const { thing, tiles, place } of line ? [] : targets()) {
-      const way = wayTo(tiles, place);
+      // One press after the other he stops at every tile, and to stop before a place is to go there: round the tiles of the others, where there is a way.
+      const others = Object.keys(STANDS).filter((one) => one !== place && one !== state.here).flatMap((one) => STANDS[one].tiles);
+      const shut = new Set([...taken(), ...others.map((one) => keyOf(...one))]);
+      const way = wayTo(tiles, place, toma.tile, shut) ?? wayTo(tiles, place);
       if (!way) continue;
       const tile = tiles.find((one) => sameTile(one, next(way.tile, way.way)));
       const { entries } = entriesAt(tile);
       if (!entries.some(({ sentence }) => sentence === wanted)) continue;
+      // There by stopping: nothing more is pressed.
+      const isGoing = wanted === `Toma goes to ${place}.` && way.path.length > 0 && standsAt(way.tile) === place;
       if (isFinger) {
         const [left, top, wide, high] = thing ? shownSpots[thing] : [tile[0] * TILE, tile[1] * TILE, TILE, TILE];
         const middle = [Math.round(left + wide / 2), Math.round(top + high / 2)];
         // Out of sight: along the floor until it is seen.
         let from = toma.tile;
         for (let i = 0; i < 6 && !pointOf(middle, from); i++) {
-          const path_ = pathTo(from, (one) => sameTile(one, way.tile), taken());
-          const on = path_.map(((at) => (each) => (at = next(at, each)))(from)).findLast((one) => pointOf([one[0] * TILE + 8, one[1] * TILE + 12], from) && !things.some(({ thing: other }) => isIn(shownSpots[other], [one[0] * TILE + 8, one[1] * TILE + 12])));
+          const path_ = pathTo(from, (one) => sameTile(one, way.tile), shut) ?? pathTo(from, (one) => sameTile(one, way.tile), taken());
+          const on = path_.map(((at) => (each) => (at = next(at, each)))(from)).findLast((one) => pointOf([one[0] * TILE + 8, one[1] * TILE + 12], from) && [null, place, state.here].includes(standsAt(one)) && !things.some(({ thing: other }) => isIn(shownSpots[other], [one[0] * TILE + 8, one[1] * TILE + 12])));
           if (!on || sameTile(on, from)) return null;
           add({ tap: pointOf([on[0] * TILE + 8, on[1] * TILE + 12], from) });
           from = on;
@@ -890,10 +898,10 @@ export async function mount({ root, link, page }) {
       } else {
         for (const each of way.path) add({ press: ARROWS[each] });
         const facesIt = way.path.length ? way.path.at(-1) === way.way : toma.way === way.way;
-        if (!facesIt) add({ press: ARROWS[way.way] });
-        add({ press: 'KeyZ' });
+        if (!facesIt && !isGoing) add({ press: ARROWS[way.way] });
+        if (!isGoing) add({ press: 'KeyZ' });
       }
-      if (entries.length > 1) pick(entries);
+      if (entries.length > 1 && !isGoing) pick(entries);
       return [...steps, { wait: 'settled' }];
     }
     const entries = menuEntries();

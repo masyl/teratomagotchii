@@ -290,8 +290,9 @@ Decided while building it (all provisional):
 - **Numbers are told in words** (`There is still dirt on him.`). `play.js` gives what changed as sentences beside them.
 - **A story is refused** where the browser would refuse it (`Toma holds the Spoon.`), and also when it calls a Line, a
   Beat or a Story by the name of a rule of the world (`Washing`), which would take that action away.
-- **Another place** a story asks for (`Toma is at the Bed.`) is told as something that cannot be here, and the story goes on: the
-  places are there to look at, and nothing goes to them yet.
+- **Going from place to place** (`go to the bed`) takes Gotchii along, and what is held. A story that says `Toma is at the Bed.` asks: `go to
+  the bed` or `stay` answers. What lies at another place is out of reach, and says so. The bed, the window, the mirror and the rug
+  have nothing to use yet; things can be put down there.
 
 Not in it, of what the picture's desk has: carrying Gotchii, the basin and the bowl; where on the desk a
 thing lies; one thing left in or over another; washing off ink; brushing hair that is damp; rest while he stays inside
