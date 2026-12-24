@@ -13,7 +13,7 @@ export { BARE };
 /** The scenes that are built, each in a chunk of its own. A place without one is the bare room there. */
 const BUILT = import.meta.glob('../places/*/index.js');
 export async function placeOf(id) {
-  if (id === 'proof') return (await import('./proof.js')).place;
+  if (id === 'proof' || id === 'samples') return (await import('./proof.js'))[id];
   const load = BUILT[`../places/${id}/index.js`];
   return load ? (await load()).place : BARE[id];
 }

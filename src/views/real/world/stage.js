@@ -31,7 +31,7 @@ export const WORLD_LEVELS = {
 };
 
 /** The light for which a picture is exposed as it is: the desk under its lamp. */
-const EASY = 1.35;
+const EASY = 1.2;
 /** How far the eye follows the light: 1 would make midnight as bright as noon. */
 const FOLLOWS = 0.84;
 /** How far it gets used to the colour of a light: a lamp stays warm, and a grey morning blue. */
@@ -108,7 +108,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
   const work = [];
   const does = (name, steps, first = false) => {
     const old = work.findIndex((one) => one.name === name);
-    if (old >= 0) work.splice(old, 1);
+    if (old >= 0) work.splice(old, 1)[0].steps.return();
     work[first ? 'unshift' : 'push']({ name, steps });
   };
   function labour(most) {
@@ -185,7 +185,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     if (fast) renderer.readRenderTargetPixels(meter.target, 0, 0, 2, 1, out);
     else await renderer.readRenderTargetPixelsAsync(meter.target, 0, 0, 2, 1, out).catch(() => {});
     if (gone) return;
-    const much = Math.max(1e-4, 0.35 * out[0] + 0.55 * out[1] + 0.1 * out[2] + 0.004 * light.uKeyColour.value[0].y);
+    const much = Math.max(1e-4, 0.35 * out[0] + 0.55 * out[1] + 0.1 * out[2] + (place.sunny ?? 0.05) * light.uKeyColour.value[0].y);
     eye.from = [...out].slice(0, 4);
     const c = [4, 5, 6].map((i) => Math.max(out[i], 1e-5));
     const mean = 0.25 * c[0] + 0.6 * c[1] + 0.15 * c[2];
@@ -556,11 +556,13 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
         'veil and picture, no him': (() => { people.visible = false; const t = median(() => draw(camera, view, target, { probing: true }), target); people.visible = true; return t; })(),
         'shadows of the room': median(() => { world.refresh(); stale.probe = stale.sum = false; renew(); }, shadows.room),
       };
+      let steps = null; // given back after it was measured: the card skips what nobody can look at any more
       if (tree) out['a step of rays'] = median(() => {
-        const steps = volumes.near.bake(sources.all.lamp, tree, { slices: 1 });
+        steps?.return();
+        steps = volumes.near.bake(sources.all.lamp, tree, { slices: 1 });
         for (let i = 0; i < 4; i++) steps.next();
-        steps.return();
       }, volumes.near.sum) / 4;
+      steps?.return();
       return out;
     },
     /** What is on the card now, bytes. */
@@ -573,7 +575,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     },
     dispose() {
       gone = true;
-      work.length = 0;
+      for (const { steps } of work.splice(0)) steps.return();
       empty();
       roomRoot.userData.free?.();
       clear(root);

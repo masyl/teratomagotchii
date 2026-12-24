@@ -1312,3 +1312,5 @@ Decisions taken (all provisional), contract in [REALROOM.md](REALROOM.md):
 4. **The eye gets used to dark and bright**, so that midnight can be seen and noon does not blind, but night stays darker than day.
 5. **The mirror shows no Toma**: the room, and a bank of fog without a shape, as in the 3D.
 6. **Realistic hands come later.** The things are made so that they can be taken then.
+7. **The eye minds the sun** at the desk, the window and the rug, as a photograph is exposed for the sunny part; not at the bed and the mirror, where no sun lies near him.
+8. **The materials were judged on one corner of the desk** with a thing of each, by lamp and in the morning sun. It is for the workshop only: no player gets there.

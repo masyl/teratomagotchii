@@ -128,7 +128,8 @@ void main() {
     float wide = 0.0;
     float in_ = 1.0;
     vec3 to = sun ? uKeyAt[k].xyz : normalize(uKeyAt[k].xyz - p);
-    if (dot(n, to) < -0.15) in_ = 0.0;
+    // What looks away: is there light on the other side of it? Cloth, paper and leaves let some through.
+    if (dot(n, to) < -0.05) in_ = mapLight(uStill, k, uStillView[k], p + to * 0.7, to, sun, false, turn * 6.2831853, wide);
     else {
       in_ = mapLight(uStill, k, uStillView[k], p, n, sun, false, turn * 6.2831853, wide);
       // His map only where his shadow can be: behind him as the light sees it.
@@ -160,7 +161,9 @@ void main() {
     ivec2 t = clamp(c + ivec2(i, j), ivec2(0), most);
     float d2 = float(i * i + j * j);
     float gap = abs(farOf(texelFetch(uDepth, t, 0).r) - here);
-    vec4 k = exp(k2 * d2) * exp(-gap / (0.02 + 0.0015 * here + min(rise, 0.3) * 3.0));
+    // Even over four by four, where the sixteen turns repeat, for what is soft.
+    float all4 = (abs(i) == 2 ? 0.5 : 1.0) * (abs(j) == 2 ? 0.5 : 1.0);
+    vec4 k = mix(exp(k2 * d2), vec4(all4), smoothstep(vec4(0.9), vec4(1.6), s)) * exp(-gap / (0.02 + 0.0015 * here + min(rise, 0.3) * 3.0));
     sum += texelFetch(uVeil, t, 0) * k; all += k;
   }
   o = sum / all;

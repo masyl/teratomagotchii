@@ -10,12 +10,13 @@ import { windowsill } from '../../../scene/defs/window.js';
  *
  *   third   the lamp that casts shadows here besides the sun and the bulb: 'lamp' or 'nightstand'
  *   near    the box in which light is worked out finely: what the front view shows of the place, and a hand over it
+ *   sunny   how much the eye minds the sun where he does not lie in it: little where no sun ever gets into the picture
  *   probe   from where shining things see the room: a hand over his head
  */
 export const BARE = {
   desk: { id: 'desk', def: desk, third: 'lamp', near: { from: [-63, -5, -45], to: [63, 47, 27] }, probe: [2, 15, 4] },
-  bed: { id: 'bed', def: bed, third: 'nightstand', near: { from: [-48, -6, -36], to: [48, 40, 36] }, probe: [0, 18, 6] },
+  bed: { id: 'bed', def: bed, third: 'nightstand', near: { from: [-48, -6, -36], to: [48, 40, 36] }, probe: [0, 18, 6], sunny: 0.004 },
   window: { id: 'window', def: windowsill, third: 'lamp', near: { from: [-48, -5, -20], to: [40, 45, 24] }, probe: [0, 16, 6] },
   floor: { id: 'floor', def: floor, third: 'lamp', near: { from: [-48, -2, -50], to: [48, 42, 36] }, probe: [0, 16, 4] },
-  mirror: { id: 'mirror', def: mirror, third: 'nightstand', near: { from: [-50, -5, -34], to: [40, 45, 28] }, probe: [0, 16, 4] },
+  mirror: { id: 'mirror', def: mirror, third: 'nightstand', near: { from: [-50, -5, -34], to: [40, 45, 28] }, probe: [0, 16, 4], sunny: 0.004 },
 };

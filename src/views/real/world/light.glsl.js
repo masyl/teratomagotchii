@@ -84,14 +84,19 @@ vec3 roomMirror(vec3 p, vec3 d, float rough_) {
   vec3 a = (uProbeTo - p) / d, b = (uProbeFrom - p) / d;
   vec3 t = max(a, b);
   vec3 far = p + d * max(0.0, min(t.x, min(t.y, t.z)));
+  // What looks down sees what it stands on (y = 0: the table, the bed, the sill), long before the floor of the room.
+  if (d.y < -0.001 && p.y > 0.0) {
+    vec3 on = p - d * (p.y / d.y), side = min(on - uNearFrom, uNearFrom + uNearSize - on);
+    far = mix(far, on, smoothstep(-2.0, 2.0, min(side.x, side.z)));
+  }
   vec3 way = mix(far - uProbeAt, d, smoothstep(0.5, 1.0, rough_));
   return textureLod(uProbe, vec3(way.x, way.yz), 5.0 * sqrt(clamp(rough_, 0.0, 1.0)) * sqrt(clamp(rough_, 0.0, 1.0))).rgb;
 }
 float farOf(float depth) { return 2.0 * uClip.x * uClip.y / (uClip.y + uClip.x - (depth * 2.0 - 1.0) * (uClip.y - uClip.x)); }
 /** How open a spot is and how much of the keys comes to it, from the half-size picture: of the four spots round this one those that are as far away as it is. */
-vec4 veil(float away) {
+vec4 veilOf(vec2 spot, float away) {
   if (uVeiled < 0.5) return vec4(1.0);
-  vec2 at = gl_FragCoord.xy * uVeilSize.zw * uVeilSize.xy - 0.5;
+  vec2 at = spot * uVeilSize.zw * uVeilSize.xy - 0.5;
   ivec2 c = ivec2(floor(at));
   vec2 f = at - vec2(c);
   ivec2 most = ivec2(uVeilSize.xy) - 1;
@@ -114,6 +119,7 @@ vec4 veil(float away) {
   }
   return all > 0.004 ? sum / all : best;
 }
+vec4 veil(float away) { return veilOf(gl_FragCoord.xy, away); }
 `;
 
 /** What a surface sends to the eye. */
@@ -153,10 +159,9 @@ vec2 envShare(float rough_, float nv) {
   float a = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
   return vec2(-1.04, 1.04) * a + r.zw;
 }
-vec3 surfaceLight(Surf s, vec3 p, float away) {
+vec3 surfaceLight(Surf s, vec3 p, vec4 seen) {
   vec3 v = normalize(cameraPosition - p);
   float nv = clamp(dot(s.n, v), 0.02, 1.0);
-  vec4 seen = veil(away);
   float open = min(seen.x, 1.0) * s.deep;
   vec3 f0 = mix(vec3(s.shine), s.tint, s.metal);
   vec3 body = s.tint * (1.0 - s.metal);
@@ -198,11 +203,13 @@ vec3 surfaceLight(Surf s, vec3 p, float away) {
     vec3 light = keyLight(i, p, to, wide);
     float in_ = i == 0 ? seen.y : i == 1 ? seen.z : seen.w;
     float nl = dot(s.n, to);
-    if (s.through != vec3(0.0)) sum += s.through * light * clamp(-dot(s.flat_, to) * 0.8 + 0.2, 0.0, 1.0);
+    // What is soft throws no hard shadow on itself where it turns away from a lamp.
+    if (uKeyColour[i].w < 3.5) in_ = max(in_, 0.6 * min(1.0, 3.0 * s.soft) * smoothstep(0.10, -0.10, dot(s.flat_, to)));
+    if (s.through != vec3(0.0)) sum += s.through * light * in_ * clamp(-dot(s.flat_, to), 0.0, 1.0);
     if (in_ <= 0.001) continue;
     light *= in_ * mix(1.0, s.deep, 0.7);
     // A wide lamp still reaches a little past the edge.
-    float round_ = 0.5 * wide + 0.5 * s.soft;
+    float round_ = 0.15 * wide + 0.5 * s.soft;
     float fall = clamp((nl + round_) / ((1.0 + round_) * (1.0 + round_)), 0.0, 1.0);
     sum += body * light * fall * under;
     vec3 h = normalize(v + to);

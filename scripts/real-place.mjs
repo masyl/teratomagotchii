@@ -80,8 +80,10 @@ try {
           run(i);
           if (target && !target.isWebGLArrayRenderTarget && !target.isWebGL3DRenderTarget) world.renderer.readRenderTargetPixels(target, 0, 0, 1, 1, pixel);
           else {
-            if (!target) world.renderer.setRenderTarget(null);
-            gl.readPixels(0, 0, 1, 1, target ? (target.texture.format === 1028 ? gl.RED : gl.RGBA) : gl.RGBA, target ? (target.texture.type === 1016 ? gl.HALF_FLOAT : gl.FLOAT) : gl.UNSIGNED_BYTE, target ? new (target.texture.type === 1016 ? Uint16Array : Float32Array)(4) : pixel);
+            // A layer of a volume or of the shadows: read from what was drawn last, or the card need not have finished it.
+            const last = world.renderer.getRenderTarget();
+            const [format, type] = last ? [last.texture.format === 1028 ? gl.RED : gl.RGBA, last.texture.type] : [gl.RGBA, 1009];
+            gl.readPixels(0, 0, 1, 1, format, { 1016: gl.HALF_FLOAT, 1015: gl.FLOAT }[type] ?? gl.UNSIGNED_BYTE, new ({ 1016: Uint16Array, 1015: Float32Array }[type] ?? Uint8Array)(4));
           }
           times.push(performance.now() - from);
         }

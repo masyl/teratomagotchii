@@ -89,12 +89,12 @@ export const place = {
 | `kit.make(name, more)` | a material: part 5 |
 | `kit.thing(definition, { object, show(own, state) })` | a thing of the shared game. `definition`: **the 3D's own object** (`src/objects/`): id, `rest`, `footprint`, `grab`; there is no second table. `object`: a group whose origin is that of the 3D's thing: hands and marks count on it. `show` is called when its flags change |
 | `kit.every((seconds, world) => …)` | before every frame: the second hand of a clock, what glows by a lamp (`world.sources.now.lamp`: 0..1) |
-| `kit.level` | `WORLD_LEVELS[size]`; `dense` 1, 0.6, 0.3: how many fibres and turns of a shape |
+| `kit.level` | `WORLD_LEVELS[size]`; `dense` 1, 0.6, 0.3: how many fibres; use it for the turns of small shapes too |
 | `kit.state` | the facts of part 2 as they are now |
 
 **`still` is what light bounces from.** Its `shape` is a box or two in the place of the real shape: the rays go through every triangle, and the whole room has 800. Give it to what is bigger than a hand and stays (a table, a trunk, a wall), never to things of `kit.thing`. `tint` is the colour in linear light; without it that of the material.
 
-**Shapes** (`world/shapes.js`), all with uv in cm: `block` (round edges), `turned` (on a wheel; `bend` for what is not quite round), `pipe`, `cut` (a flat outline), `sheet` (cloth and paper, both sides and a hem), `strip` (a moulding), `flat`, `carve` (moves points: dents, sagging), `merge`. Those with edges carry the attribute `edge`: where paint wears off (`edges: true` in the material).
+**Shapes** (`world/shapes.js`), all with uv in cm: `block` (round edges), `turned` (on a wheel; `bend` for what is not quite round), `pipe`, `cut` (a flat outline), `sheet` (cloth and paper, both sides and a hem), `strip` (a moulding), `flat`, `ball`, `lump` (a cushion, a sponge: fine enough to be carved), `carve` (moves points: dents, sagging), `folds` (how a cloth lies folded, for `sheet`), `merge`. Those with edges carry the attribute `edge`: where paint wears off (`edges: true` in the material).
 
 ### 3.4 What of the simple room can be left out
 
@@ -109,7 +109,7 @@ At `full`, 1280 × 800 at twice the density (2560 × 1600), of 16 ms:
 | | ms | |
 | --- | --- | --- |
 | Gotchii: skin, hair, parts | 6.5 | BODY.md 7.5, at this size |
-| the room as it is: veil 2, picture 5 to 6, spread and finish 1.5 | 8 | measured 7.6 to 9.6 with the stand-in in him, other work running on the machine |
+| the room as it is: veil 2, picture 5 to 6, spread and finish 1.5 | 8 | veil and picture alone measured 6.4 to 8.5; a whole frame with the stand-in as Gotchii 8.4 to 12.3, always with other work on the machine: on a quiet one nobody has measured |
 | **what a scene adds** | **1.5** | |
 
 | A scene may add | full | middle | light |
@@ -144,7 +144,7 @@ In half the size of the picture: how open a spot is (hollows, contact) and how m
 
 ### 4.5 What shining things show
 
-One cube at `probe`, of the empty room, made anew when a light or a thing has changed; the lights themselves are discs in the shader, so they glint sharply. Gotchii is a ball of his colour in it, and keeps light off what lies round him. **Anything that would need a true mirror** (the wardrobe's) is the scene's own work, with the fog of `src/room/glass.js`.
+One cube at `probe`, of the empty room, made anew when a light or a thing has changed; the lights themselves are discs in the shader, so they glint sharply. What looks down meets what the place stands on (y = 0 inside `near`), so a pot shows the table before it with what lies there, and not the sun two hands further. Gotchii is a ball of his colour in it, and keeps light off what lies round him. **Anything that would need a true mirror** (the wardrobe's) is the scene's own work, with the fog of `src/room/glass.js`.
 
 ### 4.6 Gotchii
 
@@ -152,7 +152,7 @@ His shaders call the names of `LIGHT_GLSL`; the stage puts the room's light behi
 
 ### 4.7 The eye and the picture
 
-A look at his spot on the card says how bright it is there and in what colour. The eye follows by 84 %, so that night stays darker than noon, and gets used to half of the colour. The same curve as in body's stage, a glare round what is too bright, a far blur, a fine grain. `renderer.toneMapping` stays off; only the last pass encodes.
+`sunny` in `bare.js`: how much the eye minds sun beside him (a sunny desk gets a shorter exposure; the bed, where no sun lies near, does not). A look at his spot on the card says how bright it is there and in what colour. The eye follows by 84 %, so that night stays darker than noon, and gets used to half of the colour. The same curve as in body's stage, a glare round what is too bright, a far blur, a fine grain. `renderer.toneMapping` stays off; only the last pass encodes.
 
 ## 5. Materials
 
@@ -163,7 +163,13 @@ A look at his spot on the card says how bright it is there and in what colour. T
 | Wood, walls | `planks` (the desk's), `wood`, `boards` (the floor), `paint`, `iron` (painted), `wallpaper`, `plaster` |
 | Hard | `enamel`, `glaze`, `steel`, `brass`, `plastic` (old cream, yellowing), `newPlastic`, `rubber`, `glass`, `glow` (shines by itself) |
 | Paper | `paper`, `cardboard`, `tape` |
-| Soft | `cotton`, `curtain`, `terry`, `wool`, `plush`, `leather`, `foam`, `soil` |
+| Soft | `cotton`, `quilt` (the bed's patchwork), `curtain`, `terry`, `wool`, `plush`, `leather`, `foam` (sponge) |
+| Grown | `cane`, `bristle`, `leaf`, `soil` |
+| Wet | `water` (by `water()` of `soft.js`); any other with `wet` |
+
+`wallpaper` alone is masks, not colours: `shell.js` has the paper of the walls.
+
+`paper`, `leaf`, `curtain` let light through from behind. A sheet that lies on a table takes `through: 0`, or the sun on the table shines up through it and washes out what is written on it. A pane has two sides in one piece (`coat: 1`); of a vessel every side is a shape: `coat: 0`, and its inner side throws back a tenth where water touches it (`tumbler` in `proof.js`).
 
 ### 5.1 What can be changed
 
@@ -175,9 +181,20 @@ A look at his spot on the card says how bright it is there and in what colour. T
 - **A tile of one's own**: `tile: { name, cm: [w, h], px: [w, h], glsl }` with `void paint(vec2 p, inout Paint s)`, p in cm; it must repeat. Its sizes are powers of 2 that fit the cm: 20 texels a cm for what is looked at closely.
 - Every other text of GLSL makes another shader to compile, 30 to 100 ms: prefer uniforms.
 
-### 5.3 Fibres
+### 5.3 Soft, loose, woven, wet (`world/soft.js`)
 
-What is soft is not soft by its colour. `fibre: [length, half its width, how much it bends, how dark its root is]` in cm, on an instanced ribbon: loops of a towel, bristles, the fluff of plush and wool. They keep their coverage when they are thinner than a pixel.
+What is soft is not soft by its colour: it has fibres that stand off it, and they take the light of the skin they grow on.
+
+| | |
+| --- | --- |
+| `coated(kit, geometry, 'terry' \| 'wool' \| 'plush' \| 'cotton', { more, how, place })` | a shape in that cloth **with its fibres**. `more`: for the material, `how`: for the fibres, `place`: as in `kit.put`. → `{ mesh, hairs, set }`; `set({ wet })` also lays the loops flat |
+| `fibres(kit, geometry, material, { per, lean, comb, vary, clump, pieces, keep, spots })` | the same with a material of one's own, made with `fibre: [length, half its width, how much it bends, how dark its root is]`, cm. `per`: on a cm². `spots`: `[{ p, n, uv, long }]` instead of an even spread: tufts of a brush |
+| `wicker(line, { stakes, thick })` | cane woven round stakes: `{ weave, rim, floor }` |
+| `leaf({ long, wide, curl, cup })`, `LEAF` | a leaf from its foot, and what its material needs |
+| `water(kit, { radius, y, deep, colour, murk, bend })` | water in a vessel, or a puddle: it climbs at its edge, takes its colour by its depth; `set({ ripple })`. What lies in it is made with `water: y` and `wetTo: [y, 0.3]`, in the world's height |
+| `chance(seed)` | the same chance every time |
+
+`kit.level.dense` thins them out and makes them wider by itself. They are thinner than a pixel and keep their coverage. Six triangles each: `terry` has 200 to a cm², `plush` 380, `cotton` 12, `wool` 26. **Give them to what is looked at from close**; from 60 cm away the tile alone is enough.
 
 ## 6. The bench
 
@@ -193,9 +210,14 @@ One command, one large picture in `shots/`, headless Chrome on the real card. `-
 
 **Look at it**: at least by lamp at night and in the morning sun, whole and from close (`--away 0.4`, `--camera`). What looks like plastic is redone. Everything a scene builds must hold at `light` too.
 
+Two more places, for the bench alone (`world/proof.js`, a good place to copy from): `proof`, fourteen things of all materials on a corner of the desk; `samples`, materials on a ball and on a shape: `--state '{"flags":{"samples":{"names":["terry","wool"],"wet":1}}}' --body none`.
+
 ## 7. What is not there yet
 
-- Fibres, water, a sponge, terry, wicker, bristles, leaves and the quilt as finished helpers, each on a ball and on a real shape; one corner of the desk with them all as proof.
+- In direct sun ink on paper is pale, and strong colours turn a little neon: give what lies in the sun a duller `colour`.
+- Glass bends nothing behind it, and what stands in water is only lifted, not broken at the surface.
+- Light that glass and water gather on a table (caustics).
+- Shining things show the place as it is from one spot, `probe`: what lies on the table is in it as if it were flat, and sits a little wrong when it is tall or close.
 - `light` was seen in a phone's size, not on a phone.
 - The street has no life: no car, no snow, no rain on the pane.
 - Gaps for `body`: `LIGHT_GLSL` has no place for a second lamp and `roomLight(n)` no point; the curve and the spread are copied from its `stage.js` and belong in `common.js`; an instanced mesh of his (lashes, stubble) throws no shadow here.
@@ -203,6 +225,10 @@ One command, one large picture in `shots/`, headless Chrome on the real card. `-
 ## 8. As built
 
 ### real-room
+
+- **The base, 2026-12-24**: `world/`: the stage, the light, the shell of the room, the simple furniture, 19 tiles, the bench and its check. Seen at morning, noon, evening and night in all five places.
+- **The mirror in small things, 2026-12-24**: what shines shows the table it stands on in the right place; light that is given up half way leaves nothing on the card, and the check closes a place in the middle of it.
+- **The materials, 2026-12-24**: `soft.js`, all materials looked at on a ball and on a shape by lamp and in the morning sun, and the corner of the desk (`shots/real-proof-evening-lamp.png`, `real-proof-morning-none.png`). It has 1.5 million triangles and takes 13 to 19 ms with nothing else in the picture: seven times what a scene may add; its things are there to be looked at, not to be copied whole.
 
 ### desk
 
