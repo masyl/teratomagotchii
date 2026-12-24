@@ -377,9 +377,9 @@ export async function mount({ root, link, page }) {
     if (!names.length) return { title: '', entries: [entryOf(can(state, 'Toma looks around.') ?? { sentence: 'Toma looks around.', text: '' })] };
     return { title: nameOf(state, names[0]), entries: actions.map(entryOf) };
   }
-  /** What he can walk up to: what lies about, and of every place its own furniture, where nothing lies before it. */
+  /** What he can walk up to: what lies about, the nearest first, and of every place its own furniture, where nothing lies before it. */
   const targets = () => [
-    ...things.map(({ thing, tiles, place }) => ({ thing, tiles, place })),
+    ...[...things].reverse().map(({ thing, tiles, place }) => ({ thing, tiles, place })),
     ...Object.keys(STANDS).map((place) => ({ thing: null, place, tiles: tilesOf(place).filter((tile) => !things.some(({ tiles }) => tiles.some((one) => sameTile(one, tile)))) })),
   ];
   /** What he can say, what his hands hold, the story, time; and whatever is nowhere in the picture, such as the bulb. */

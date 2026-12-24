@@ -2,10 +2,12 @@
 /**
  * The wall calendar and its close-up (docs/ROOM.md part 4, ARCHITECTURE §10.2): what the page of a month holds, touched on the
  * wall in every mode and both renderers, days tapped with the mouse, a finger and the keys, the X's that follow, the neighbours'
- * days that turn the page, both languages, a reload, a reset and midnight; at 1280x800 and 390x844. Shots: shots/calendar-*.png.
+ * days that turn the page, both languages, a reload, a reset and midnight; then read in the views without the 3D, by their own
+ * keys and fingers (check-view-lcd.mjs has the device); at 1280x800 and 390x844. Shots: shots/calendar-*.png.
  */
 import assert from 'node:assert/strict';
 import { CIRCLED, dateOf, monthPage } from '../src/closeups/month.js';
+import { act, agrees } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
 
 let count = 0;
@@ -133,6 +135,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       for (const [day, name] of [[24, 'December 24'], [9, 'December 9'], [10, 'December 10'], [1, 'December 1'], [31, 'December 31']]) {
         const id = `2026-12-${String(day).padStart(2, '0')}`;
         await click(id);
+        assert.deepEqual(await page.evaluate(() => (({ time, texts }) => [time.date, texts.Today.text.replace(/^\w+, /, '')])(window.__ttg.link.state)), [id, name], 'the text tells the same day');
         assert.deepEqual(await now(), [2026, 12, day, 12]);
         assert.equal(await line(), name);
         assert.deepEqual(await crossed(), day > 1 ? days('2026-12', 1, day - 1) : []);
@@ -303,6 +306,30 @@ for (const size of [[1280, 800], [390, 844]]) {
     });
   } finally {
     await h.close();
+  }
+}
+
+// In the text and from above (docs/VIEWS.md part 16, walls).
+for (const [size, lang, words] of [
+  [[1280, 800], 'en', [/Today is Wednesday, December 23\./, /The next day with a circle is Friday, December 25\./, /“His bath”/, /planet with a ring/]],
+  [[390, 844], 'fr', [/Aujourd'hui, c'est le mercredi 23 décembre\./, /encerclé est le vendredi 25 décembre\./, /«\s?Son bain\s?»/, /planète à anneau/]],
+]) {
+  for (const view of ['told', 'top']) {
+    const phone = size[0] < size[1];
+    const h = await launch({ view, size, phone, query: `fast=1&fresh=1&lang=${lang}` });
+    try {
+      await check(`read in the view "${view}", and the posters looked at (${size.join('x')})`, async () => {
+        const log = async () => (await h.page.locator('[role="log"]').first().textContent()).replace(/\s+/g, ' ');
+        await act(h, view, 'Toma looks at the Calendar.', { touch: phone });
+        for (const said of words.slice(0, 3)) assert.match(await log(), said);
+        await agrees(h, view);
+        await h.shot(`calendar-${view}-${size[0]}`);
+        await act(h, view, 'Toma looks at the Pictures.', { touch: phone });
+        assert.match(await log(), words[3]);
+      });
+    } finally {
+      await h.close();
+    }
   }
 }
 console.log(`calendar ok, ${count} checks`);

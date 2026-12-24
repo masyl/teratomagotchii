@@ -1548,7 +1548,7 @@ volume (`volume`: three quarters of a turn). The line names the station, or says
 **The wall calendar.** In the room (`wallCalendar.js`) it hangs at `room.spot('calendar')`, a fixture `calendar` with a small picture of the page; its pick sphere counts only for a ray that
 meets the sheet (`meets`). It can be touched in every scene that plays on the desk (`def.part === 'desk'`). Its close-up (`defs/calendar.js`) has one part per day, whose id is the day it shows, `'YYYY-MM-DD'`. Neither has
 a state: both show `game.clock`, are painted anew when its day or the language changes, and a tap sets it: that day, at the same time of day (`goToDay`).
-`monthPage(date)` in `month.js` says what is on the page: six weeks from a Sunday on, always with some days of the month before and after, which are paler; a tap on one of those turns the page. `past` days get the X, `today` a
+`monthPage(date)` in `src/core/month.js` (no three.js: the text goes by it too, docs/VIEWS.md part 16, walls; `src/closeups/month.js` passes it on with the picture) says what is on the page: six weeks from a Sunday on, always with some days of the month before and after, which are paler; a tap on one of those turns the page. `past` days get the X, `today` a
 yellow ground, and `CIRCLED` holds the days of each month with a ring and a word (texts `calendar.<name>`; none after the 28th, and at least three days apart, for the words to have room). A word is wider than its day at
 390 px, so it runs over the neighbours. The line says the day under the finger with its word, else the game's date. `clock=…&closeup=calendar` opens it on a day.
 
@@ -2266,5 +2266,5 @@ const teller = createTeller(play, { lang }); teller.start(), teller.enter('brush
 
 | File | What | Check |
 | --- | --- | --- |
-| `world/index.js`, `world/room.story`, `world/desk.story`, `play.js`, `teller.js`, `stories/visitor.story` | the desk as text, what is done in it, what is typed and told, a story for it | `check-story-told.mjs` (no browser) |
+| `world/index.js`, `world/room.story`, `world/desk.story`, `world/walls.story`, `today.js`, `play.js`, `teller.js`, `stories/visitor.story` | the desk as text, what is done in it, what is typed and told, a story for it | `check-story-told.mjs` (no browser) |
 | `scripts/tell.mjs --serve`, `scripts/lib/serve.mjs`, `src/host/links/remote.js` | the same game in the terminal and in pages at once, over `createCore`, saved in `.ttg/save.json` (VIEWS.md part 9) | `check-views-live.mjs` (shots: `shots/live-*.png`) |

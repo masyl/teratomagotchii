@@ -120,6 +120,19 @@ const RADIO = [
   '.##.......#..',
 ];
 const NOTES = [['.##', '.#.', '##.'], ['.#.', '.##', '##.']];
+/** On its nail, too small to read: the picture, and the days. */
+const CALENDAR = [
+  '.....#.....',
+  '###########',
+  '#####o#####',
+  '###########',
+  '#ooooooooo#',
+  '#o#o#o#o#o#',
+  '#ooooooooo#',
+  '#o#o#o#o#o#',
+  '#ooooooooo#',
+  '###########',
+];
 /** What has no picture here yet: a small parcel tied with string. */
 const PARCEL = ['..##.##..', '...###...', '#########', '#ooo#ooo#', '#ooo#ooo#', '#########', '#ooo#ooo#', '#ooo#ooo#', '#########'];
 
@@ -133,6 +146,7 @@ const PICTURES = {
   Bowl: () => BOWL,
   Lamp: () => LAMP,
   Radio: () => RADIO,
+  Calendar: () => CALENDAR,
 };
 export const pictureOf = (state, thing) => (PICTURES[thing] ?? (() => PARCEL))(state);
 

@@ -13,6 +13,8 @@ const DESK = {
   'Far Left': [8, 26], 'Back Left': [20, 37], Left: [7, 45], 'Front Left': [19, 53],
   'Far Right': [88, 26], 'Back Right': [78, 38], Right: [88, 43], 'Front Right': [79, 53],
   'Spare One': [6, 53], 'Spare Two': [91, 53], 'Spare Three': [91, 11],
+  // On the wall behind him, between the hands.
+  Wall: [58, 13],
 };
 const ELSEWHERE = { 'Spare One': [12, 51], 'Spare Two': [84, 51], 'Spare Three': [84, 32] };
 /** For what has no mark: nothing at a place goes unseen. */

@@ -8,9 +8,11 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCore } from '../src/game/core.js';
+import { CIRCLED } from '../src/core/month.js';
 import { CARE } from '../src/gotchii/careConfig.js';
 import { LEGACY, legacyOf } from '../src/game/legacy.js';
 import * as read from '../src/game/read.js';
+import { STRINGS } from '../src/i18n/strings.js';
 import { parse, sentence } from '../src/story/lang.js';
 import { WORLD } from '../src/story/world/index.js';
 import { reference, TODAY, VISITOR } from './lib/playthrough.mjs';
@@ -51,7 +53,7 @@ check('a new game: its state', () => {
   assert.throws(() => 'use strict' && state.facts.push('Lamp is Off.'), TypeError, 'nobody changes it');
   const spots = read.thingsAt(state, 'Desk');
   const marks = spots.map((thing) => read.markOf(state, thing));
-  assert.deepEqual([spots.length, new Set(marks).size, marks.includes(null)], [9, 9, false], 'everything has a mark of its own');
+  assert.deepEqual([spots.length, new Set(marks).size, marks.includes(null)], [10, 10, false], 'everything has a mark of its own');
   for (const place of ['Desk', 'Bed', 'Window', 'Mirror', 'Floor']) assert(read.marksOf(state, place).length >= 4, place);
 });
 
@@ -382,6 +384,46 @@ check('starting over: without a story where he is, with one where it began', () 
   assert.deepEqual(core.state().act.beats.map(({ done }) => done), [true, true, false]);
   const { here, lines } = core.control('reset', 'scene').state;
   assert.deepEqual([here, lines.map(({ name }) => name)], ['Desk', ['Good Night']]);
+});
+
+check('the calendar: today, the day that is circled now or next, in both languages, from the desk alone', () => {
+  const on = (date, lang) => game({ lang, today: new Date(`${date}T12:00:00`) });
+  const told = (core) => core.do('Toma looks at the Calendar.').telling.map(({ text }) => text).slice(1);
+  const said = {
+    en: {
+      '2026-12-23': ['Today is Wednesday, December 23.', 'The next day with a circle is Friday, December 25.', 'Beside it, in pen: “His bath”.'],
+      '2026-12-25': ['Today is Friday, December 25.', 'The day is circled. Beside it, in pen: “His bath”.'],
+      '2026-12-26': ['Today is Saturday, December 26.', 'The next day with a circle is Saturday, January 2.', 'Beside it, in pen: “Rent”.'],
+    },
+    fr: {
+      '2027-01-01': ["Aujourd'hui, c'est le vendredi 1er janvier.", 'Le prochain jour encerclé est le samedi 2 janvier.', 'À côté, au stylo\u00a0: «\u00a0Loyer\u00a0».'],
+      '2027-02-11': ["Aujourd'hui, c'est le jeudi 11 février.", 'Ce jour-là est encerclé. À côté, au stylo\u00a0: «\u00a0Maman\u00a0: nuit\u00a0».'],
+    },
+  };
+  for (const [lang, days] of Object.entries(said)) for (const [date, words] of Object.entries(days)) assert.deepEqual(told(on(date, lang)), words);
+  // Every circled day of the one list, on its day.
+  for (const [day, name] of Object.entries(CIRCLED)) for (const lang of ['en', 'fr']) {
+    const core = on(`2026-10-${day.padStart(2, '0')}`, lang);
+    assert(read.is(core.state(), 'Today is Circled'));
+    assert(told(core)[1].includes(STRINGS[lang][`calendar.${name}`]), `${lang} ${day}`);
+  }
+  // It goes by the Clock, whoever sets it, and the words by the language.
+  const core = on('2026-12-23', 'en');
+  for (let i = 0; i < 8 && core.state().time.date === '2026-12-23'; i++) assert(core.do('Toma waits.').ok);
+  assert.equal(told(core)[0], 'Today is Thursday, December 24.');
+  core.control('set', 'Clock has Date "2027-08-01".');
+  core.control('lang', 'fr');
+  assert.deepEqual([told(core)[0], core.state().texts.Today.text], ["Aujourd'hui, c'est le dimanche 1er août.", 'dimanche 1er août']);
+  assert.equal(core.do('Toma takes the Calendar.').refusal, 'Le calendrier reste sur son clou.');
+  assert(core.state().facts.includes('Calendar is at Desk.'));
+  assert(!core.state().facts.some((fact) => /tells of|vendredi|août/.test(fact)), 'neither a rule nor words are facts');
+  core.do('Toma goes to the Bed.');
+  assert.equal(core.do('Toma looks at the Calendar.').refusal, "D'ici, tu ne peux pas atteindre le calendrier.");
+  // A story has it too: what a blank stands for, and what day it is.
+  const own = on('2026-12-25', 'en');
+  assert(own.control('open', 'Letter is on the Desk, has Text "the letter". Found tells of the Letter, has Telling "Under it lies …." when { Toma looks at the Calendar. Today is Circled. }').ok);
+  assert.equal(told(own).at(-1), 'Under it lies the letter.');
+  assert.equal(own.control('tell', 'Today has Text "a good day".').ok, false, 'the day is the clock’s');
 });
 
 check('controls', () => {

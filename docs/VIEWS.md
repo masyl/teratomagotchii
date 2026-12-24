@@ -303,6 +303,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Gotchii is Held` | `controls` | no | stays a report | | |
 | `Toma looks Left/Right/Front`, `Gotchii goes Home` | `scenes`, `gotchii` | no | a moment that the 3D carries out; nothing elsewhere | C2 | bindings |
 | `<Anyone> says "…"` | `story/index.js` | no | `turn.telling` | C2 | binding; the event `story:say` is emitted by `follow.js` from the turn, for the lines a player picks too |
+| `Today is Circled`; the `Text` of `Today`, `Circled Day`, `Circled Word` | the core (`src/story/today.js`), read from the Clock and `src/core/month.js`: words, no facts, but for the first | no | the same | K1 (done) | |
 
 There is no `src/story/bindings.js`: a row that names a binding means, from C2 on, its lines in `src/views/three/say.js` and `follow.js` and its pattern in `legacy.js`. `src/story/index.js` is the door: what a player does
 (`say`, `endAct`, `giveUp`, `accept`, `decline`) goes over the link, in a pane too; what works on the text (`tell`, `load`, `why`, …) is over `core.play` and is there with a local link only.
@@ -447,6 +448,7 @@ bun scripts/tell.mjs [story] --serve [--port 5211] [--fresh] [--save <file>]
 | `world/desk.story` | as today, with marks and free hands | C1 |
 | `world/bed.story` | the bed | W2 |
 | `world/radio.story` | the stations | W3 |
+| `world/walls.story` | the calendar on the wall over the desk, and what is only there to be looked at: the posters and notes, the bin, the laundry basket | K1 (done 2026-12-24) |
 | `world/index.js` | `export const WORLD = ['room', 'desk', …]`: the order of the pile | C1; a track adds its line at the end |
 
 Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib/texts.mjs` read the list.
@@ -455,9 +457,9 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 
 | | Things | Actions and rules |
 | --- | --- | --- |
-| Everywhere | Toma, Left Hand, Right Hand, Clock, Gotchii, Bulb | take, put down (one Action per place), look, look around, wait, end the act, give up, stay, the lines; ageing at `Period ends` |
+| Everywhere | Toma, Left Hand, Right Hand, Clock, Gotchii, Bulb, Pictures, Bin, Basket | take, put down (one Action per place), look, look around, wait, end the act, give up, stay, the lines; ageing at `Period ends` |
 | Travelling | `Desk`, `Bed`, `Window`, `Mirror`, `Floor` | `Going To The Bed`: `when { Toma goes to the Bed. Toma is not at the Bed. }` `then { Toma is at the Bed. }`, one per place, so a story can shut one way (`Going To The Floor is Off.`) and say why (its `Refusal`); what the hands hold comes along; `Following To The Bed` puts Gotchii on the place Toma is at, whatever brought him. `Putting Down On The Bed`, one per place. What lies at another place is out of reach for every Action (`Out Of Reach has Refusal`), so `state.actions` never has it; a place itself can be looked at from anywhere. A story that says `Toma is at the Bed.` still only asks (`state.asked`). |
-| Desk | sponge, towel, brush, spoon, basin, bowl, lamp, radio | as built, plus: his rest inside out (`Fatigue` falls at `Period ends` while he is so, more than the 0.5 of the turn), brushing damp hair, `Jar` and one candy as a feed |
+| Desk | sponge, towel, brush, spoon, basin, bowl, lamp, radio, calendar | as built (looking at the calendar tells the day by the Clock, and what is circled today or next), plus: his rest inside out (`Fatigue` falls at `Period ends` while he is so, more than the 0.5 of the turn), brushing damp hair, `Jar` and one candy as a feed |
 | Bed | blanket, pillow, hot-water bottle, plush rabbit, music box, flashlight, nightstand lamp | `Covering` (`Blanket is on Gotchii`), `Tucking The Left End`, `Tucking The Right End` (a free hand each) → `Gotchii is Tucked In`; taking the blanket undoes it; pillow under him; bottle beside him (`Gotchii is Warm`); rabbit beside him; `Winding` the music box (it plays for 3 Actions, `Fatigue` falls); flashlight and nightstand lamp on and off. `bedtime.story` plays to its end. |
 | Radio | `Radio has Station "jazz"` | `Tuning`: the next of the five stations |
 | Window, Mirror, Floor | the place, its description, what is seen from it | going there and looking; their objects are not in text |
@@ -466,7 +468,7 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 
 The objects of the windowsill, the mirror and the rug (mister, magnifier, fan, snow globe, hat, sock, comb, scissors, camera and photos,
 markers and paper, ball, controllers, the small TV and its game), the fort and the shadow puppets, what Gotchii wears and his hairdo, ink on him, his
-warmth as a number, the calendar, the wall plate and the thermostat, the weather, the daylight's picture, the plant, footsteps and notes under the door,
+warmth as a number, the calendar's close-up (turning its days: the date it shows is the Clock's), the wall plate and the thermostat, the weather, the daylight's picture, the plant, footsteps and notes under the door,
 the ambiences, the radio's dial between stations, close-ups, the looks to the sides, the hand modes; **where on a surface a thing lies and the slots**
 (a sponge left in the water, a towel on him); **carrying the basin, the bowl, the pillow or Gotchii**. They work in the 3D as today; the facts they
 report are true everywhere, and no other view can change them. Each one is a later release of its own: its text, and its report deleted.
@@ -614,6 +616,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | `places` | W1 (done 2026-12-24) | `Going`, `Following`, `asked` answered by a sentence, the 3D's cut driven by the fact | `world/room.story`, `src/views/three/places.js`, `src/scene/index.js`, `src/objects/travel.js`, `scripts/check-places.mjs`, `check-scene.mjs`, `check-carry.mjs`; and, their lines about places alone: `src/story/index.js`, `window.js`, `src/gotchii/index.js` (the `scene` listener) | C2 | those, `check-core`, `check-view-3d` |
 | `radio` | W3 | the stations in text; the jar; rest inside out; damp hair | `world/radio.story`, `world/desk.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `src/closeups/defs/` (the radio's), `src/objects/jar.js`, `scripts/check-radio.mjs`, `check-jar.mjs` | C2 (the jar and the rest: C4) | those, `check-core` |
 | `bed` | W2 | `bed.story`; `bedtime.story` to its end in text and in the 3D | `world/bed.story`, `src/views/three/bed.js`, `src/objects/bed.js`, `tuck.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js`, `src/gotchii/comfort.js`, `src/story/stories/bedtime.story`, `scripts/check-bed.mjs`, `check-nightlamp.mjs`, `BEDTIME` in `playthrough.mjs`; and, one row each: `src/room/index.js` (the nightstand lamp), `src/views/three/say.js` and `src/game/legacy.js` (`Tucked In`), `src/host/stories.js` (`bedtime` out of `COMING`: the menu lets it be begun), and its line in the menu check of `check-view-told.mjs` | C5; W1 to get there in views 1, 3, 4 | those, `check-core`, `check-view-3d` |
+| `calendar` | K1 (done 2026-12-24) | the calendar can be looked at from the desk in every view and tells the day and what is circled; the posters and notes, the bin, the basket | `world/walls.story`, `src/story/today.js`, `src/core/month.js`, `scripts/check-calendar.mjs`; lines in others: part 16, walls | C3, W1 | `check-calendar`, `check-core`, `check-story-told`, `check-view-told`, `check-view-top`, `check-view-lcd`, `check-places` |
 
 ```
 C1 ──┬── T1 ─────────────────── T2 (W1) ── T3 (W2)
@@ -834,5 +837,19 @@ twice the same had dead buttons); `scripts/lib/drive.mjs`, `playthrough.mjs` (`P
 
 For T2: the names of the actions are `Putting Down On The Bed` and so on, and `MOVES` and the sounds know `Putting Down` alone, so nothing is seen or heard of the others yet. For L3 the same, and the slider of the places is still shut
 (the dial and Do go everywhere). For W2: `BEDTIME` is told as far as the bed, and `bedtime` is still in `COMING`. For C5: what the hands carry goes along in the 3D by `travel.js` and in the text by the fact, each for itself.
+### walls
+
+**K1, 2026-12-24: the calendar.** `Calendar` is a thing of the shared world, at the Desk, on its mark `Desk Wall`; every view has it through the same facts. `world/walls.story` has its words, `src/story/today.js`
+the day and the circled days, from the one list in `src/core/month.js` (`src/closeups/month.js` passes it on, with the tooth). The 3D shows and turns it as before.
+
+Files: those, `scripts/check-calendar.mjs` (it reads the calendar in the text and from above too); and, for this alone: `src/story/engine.js`, `play.js` (`tells of`, STORY.md rule 20), `src/i18n/i18n.js` (`dateIn`), `world/room.story` (the Desk's `Description`), `src/views/shared/told.js`,
+`src/views/lcd/scene.js`, `things.js`, `src/views/top/plan.js`, `sprites.js`, `index.js` (the mark, its picture, and `targets` with the nearest first: the calendar can be under a button), and the checks `core`, `story-told`, `view-lcd`, `view-top`. Decided:
+
+- **`is at`, not `is on`**: it hangs over the desk and does not lie on it. So the terminal and the page do not count it among what lies there; the `Description` of the Desk names it.
+- **On the device** it hangs on the wall behind Gotchii, 11 × 10 dots, too small for a date: looking tells it.
+- **At no place**, as the bulb: `Pictures`, `Bin` and `Basket` can be looked at from everywhere, and no view has to show them (`visible` leaves them out).
+
+For H2, from above: the calendar is where the wall had it painted, before the brush's tile, and only that; it needs a spot and a page of the month of its own (`monthPage` of `src/core/month.js`). `Pictures`, `Bin` and
+`Basket` are in that view's menu, and their pictures there answer to nothing yet. On the device they are under Select with the dial on Toma, as the bulb is.
 ### bed
 ### radio

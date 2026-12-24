@@ -1175,3 +1175,13 @@ Decisions taken for time as one thing in every view (all provisional):
 4. **"Let time pass" is the first entry of the time selector.** It goes to the next period, and Gotchii feels it; the jumps to a period move the clock alone. While a story holds the time it cannot be pressed and says so.
 5. **A story that is taken away leaves its hour**, and time runs on from there.
 6. **The speed buttons of the debug panel are gone**; its +1 min and +5 min stay.
+
+## The calendar, from above, 2026-12-24
+
+> when in topdown view, I can't reach the calendar
+
+Decisions taken (all provisional):
+
+1. **The calendar is a thing of every view**: looked at from the desk, it says what day it is and which day is circled, today or next. It cannot be taken. Turning its days stays in the room in 3D.
+2. **One list of circled days** for the picture and the words, so that no two views say another day.
+3. **The posters and notes, the bin and the laundry basket have a line of their own**, from wherever Toma is. Nothing can be done with them yet.

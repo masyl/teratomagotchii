@@ -351,6 +351,8 @@ export const PROPS = {
 0222255222220
 0111144111110
 .00000000000.`.replaceAll(' ', '')),
+  // As it is painted on the wall (room.js).
+  Calendar: cut(Array.from({ length: 20 }, (_, y) => (y % 19 ? `0${(y < 6 ? '5' : y > 7 && y % 3 === 2 ? '71' : '7').repeat(13).slice(0, 13)}0` : '0'.repeat(15))).join('\n')),
 };
 
 /** Small signs over the picture. */

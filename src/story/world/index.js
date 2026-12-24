@@ -2,4 +2,5 @@
 export const WORLD = [
   'room',
   'desk',
+  'walls',
 ];

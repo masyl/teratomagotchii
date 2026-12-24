@@ -85,6 +85,8 @@ const NONE = 'nothing';
 const PLACED = new Set(['is in', 'is on', 'is at']);
 const RESERVED = new Set(['world', 'session', 'moment']);
 const BEAT = 'is beat of';
+/** What the `…` in the texts of a rule stands for (docs/STORY.md rule 20). */
+const ABOUT = verbId('tells of');
 /** The thing an Action is done to, in the rest of its rule. */
 const IT = 'it';
 /** How many lines of an act can be taken back. */
@@ -808,7 +810,7 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
   function allFacts() {
     refresh();
     readWorld();
-    const isWord = ({ v, o }) => (v === 'have' && WORDY.has(o)) || (v === 'is' && KINDS.has(o)) || v === BEAT;
+    const isWord = ({ v, o }) => (v === 'have' && WORDY.has(o)) || (v === 'is' && KINDS.has(o)) || v === BEAT || v === ABOUT;
     return facts((fact) => !fact.not && !isWord(fact)).map((fact) => sentence(tidy(fact))).sort();
   }
   /** The words of every thing that has some, in the language of now: name → { text, description }. A rule is no thing. */

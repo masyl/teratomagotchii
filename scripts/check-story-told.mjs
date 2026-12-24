@@ -57,6 +57,16 @@ await check('the desk alone: looking', () => {
   assert.match(type('look'), /On the desk: Gotchii, the sponge, the towel, the spoon,.*\nYou hold the brush\./);
 });
 
+await check('the desk alone: the calendar', () => {
+  const { log, type } = game();
+  assert.match(log[0].join('\n'), /A calendar hangs on the wall/);
+  assert.doesNotMatch(log[0].join('\n'), /On the desk: .*calendar/, 'it hangs there, and does not lie on it');
+  assert.match(type('look at the calendar'), /^A calendar from the drugstore.*\nToday is \w+, December 24\.\nThe next day with a circle is \w+, December 25\.\nBeside it, in pen: “His bath”\.$/);
+  assert.match(type('x date'), /Today is/);
+  assert.equal(type('take calendar'), 'The calendar stays on its nail.');
+  assert.match(game({ lang: 'fr' }).type('regarde le calendrier'), /Aujourd'hui, c'est le \S+ 24 décembre\./);
+});
+
 await check('the desk alone: washing him until he is clean, and drying him', () => {
   const { type, is, number } = game();
   assert.equal(number('Dirt'), '0.6');

@@ -1,5 +1,11 @@
 import { STRINGS } from './strings.js';
 
+/** A date in words; `options` as for toLocaleDateString. In French the first of a month is "1er", which the browser does not know. */
+export function dateIn(lang, date, options) {
+  const text = date.toLocaleDateString(lang, options);
+  return lang === 'fr' ? text.replace(/(?<!\S)1(?=\s\p{L})/u, '1er') : text;
+}
+
 /** Text by key in the current language. `t` of a missing key returns the key and warns once. */
 export function createI18n({ settings, events }) {
   const langs = Object.keys(STRINGS);
@@ -17,11 +23,7 @@ export function createI18n({ settings, events }) {
       }
       return text.replace(/\{(\w+)\}/g, (all, name) => vars[name] ?? all);
     },
-    /** A date in words; `options` as for toLocaleDateString. In French the first of a month is "1er", which the browser does not know. */
-    date(date, options) {
-      const text = date.toLocaleDateString(i18n.lang, options);
-      return i18n.lang === 'fr' ? text.replace(/(?<!\S)1(?=\s\p{L})/u, '1er') : text;
-    },
+    date: (date, options) => dateIn(i18n.lang, date, options),
     setLang(lang) {
       if (!langs.includes(lang) || lang === i18n.lang) return;
       i18n.lang = lang;
