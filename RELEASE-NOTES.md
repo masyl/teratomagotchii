@@ -2,19 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
-## 2026-12-24 · From above, the whole room
+## 2026-12-24 · Only his hands
 
-- In the view from above (`?view=top`), Gotchii comes along where you can see it: when Toma leaves a place he hops on Toma's head, and he is set down where they stop. What Toma holds is at his sides meanwhile.
-- The brush, the sponge, the towel and the spoon can be taken to the bed, the window, the mirror and the rug, used there, put down with a movement and a sound, and fetched again. Tap or click a thing at another place: Toma walks there first, then you choose what to do.
-- When a story wants Toma somewhere, a sign with a question mark hangs over that place, and the box asks: go there, or stay here. Walking there is an answer too. On a phone the sign waits at the edge of the picture when the place is out of sight.
-- When a story closes a way, Toma is told why when he gets there. Before, nothing was said.
-- What a place is, is told the first time you come. You can walk on while the letters are still coming, and X puts down what you brought at once.
-- Every part of the day has its own light: a fresh morning, a white noon, a golden afternoon, a violet dusk, a blue evening, a darker night and a grey dawn. The sun on the floor moves with it, and the lamps light the room from dusk to dawn.
-- Walking along the desk one step after the other no longer makes Toma stop there at each step.
-- The trunk by the mirror is longer, so that things lie beside Gotchii and not behind him. The rug can be looked at, and Toma steps aside when Gotchii is set down where he stands.
+- Nothing in the game changes yet. This release is the plan for a new view from above. The one that is there, with the room that Toma walks through, stays until the next release of it.
+- You will see one place at a time, close by and from above: the top of the desk with a strip of the wall behind it, later the bed, the windowsill, the trunk before the mirror and the rug.
+- Of Toma you will only see his two hands and his forearms, in every view. What he looks like is for you to imagine.
+- Things will be put down on invisible squares, as in the room in 3D, and Gotchii will be more than twice as large.
+- The calendar on the wall will be within reach.
 
-Known rough edges: the bed, the window, the mirror and the rug still have nothing of their own to use, so the bedtime story ends after its second thing to do in this view; the blanket comes next. When something is brought to a place where other things lie, those may change places: the spots are given out by name. Gotchii hides most of Toma's head while he rides. On the windowsill he hangs over the edge a little. At dusk the sun's light ends in the middle of the room without touching what stands there. Nobody has heard the new sounds. Checked in a desktop Chrome at desktop and phone sizes, with keys, the mouse and simulated fingers, in English and French; not on a real phone, not in Safari or Firefox, not with a real screen reader.
-
+Known rough edges: until that release the view from above still shows Toma. The fog on the mirror of the room in 3D still has the shape of a head and shoulders; it has to lose it.
 ## 2026-12-24 · One time
 
 - There is one clock now. The bar of the room, the daylight, the calendar and the text all show the same hour, and the room from above and the device the same part of the day. Without a story it runs with the clock of your device, and Gotchii gets hungry, dirty, tangled and tired as fast as before. Under a story it stands still, as before.

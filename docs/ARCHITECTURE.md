@@ -24,6 +24,9 @@ narration, no guided mini-game, no win or lose.
 - **Vision**: the world is authored in full colour and shown colour-deficient by default (§11).
 - Vanilla JS modules, Vite, three.js 0.186. Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included. No framework, no physics engine (a small simulation of its own for loose pieces: §8.3), no asset files.
 
+**Toma is never shown and never described**, in any view (the owner, DESIGN.md part 52): only his two hands and forearms, in the skin of the player's setting. No body, hair, face, clothes,
+shadow or silhouette, in no picture, text, icon, reflection, photo or sound. The player makes his own picture of him.
+
 ## 2. Run and verify
 
 | Command | What it does |
@@ -1918,7 +1921,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 | `src/host/**`, `src/views/index.js`, `src/views/shared/**`, `src/views/told/**`, `src/views/three/**`, `scripts/check-view-told.mjs` | core | the host, the views and what they share (VIEWS.md parts 7 and 8) |
 | `src/views/lcd/**`, `scripts/check-view-lcd.mjs` | lcd | the device: its dots, its shell and its bubbles (VIEWS.md part 12) |
-| `src/views/top/**`, `scripts/check-view-top.mjs` | top | the room from above (VIEWS.md part 11): `index.js` keys, fingers, walking, the box; `picture.js` a state → one picture of palette numbers; `plan.js` tiles, places, marks; `light.js` lamps and sun, `palette.js` the colours of each period |
+| `src/views/top/**`, `scripts/check-view-top.mjs` | top | the view from above. Part 11 of VIEWS.md is its design: one place close by, Toma's two hands, squares. Until its release H1: a room to walk in (VIEWS.md part 16) |
 | `src/host/links/remote.js`, `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `scripts/check-views-live.mjs` | live | the game of a terminal, and its pages (VIEWS.md part 9) |
 | `src/game/**`, `scripts/check-core.mjs`, `scripts/lib/playthrough.mjs`, `drive.mjs`, `texts.mjs` | core | the game without a picture (VIEWS.md parts 4 to 6 and 13) |
 
