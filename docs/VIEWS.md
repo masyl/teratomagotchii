@@ -66,8 +66,10 @@ product), made in code, with every text in English and French.
 | `src/main.js` | the 3D game's boot, as now, called by `src/views/three/index.js` | yes |
 | `src/core/squares.js` | the rules of the squares on which things lie, for the 3D and for view 3 (11.3) | no |
 | `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `scripts/lib/texts.mjs` | the terminal; the same texts read from disk | no |
+| `src/body/` | Gotchii's body, from which every view is to draw him (BODY.md) | no |
+| `src/views/real/` | the view `real`, begun, not registered yet (BODY.md parts 7 and 8) | yes |
 
-`src/game/`, `src/host/`, `src/views/shared|told|top|lcd/` must never import `three`, `src/main.js` nor a package of
+`src/game/`, `src/host/`, `src/body/`, `src/views/shared|told|top|lcd/` must never import `three`, `src/main.js` nor a package of
 the picture. `check-core.mjs` reads the import graph and fails otherwise.
 
 ## 4. The core
@@ -310,6 +312,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Toma looks Left/Right/Front`, `Gotchii goes Home` | `scenes`, `gotchii` | no | a moment that the 3D carries out; nothing elsewhere | C2 | bindings |
 | `<Anyone> says "…"` | `story/index.js` | no | `turn.telling` | C2 | binding; the event `story:say` is emitted by `follow.js` from the turn, for the lines a player picks too |
 | `Today is Circled`; the `Text` of `Today`, `Circled Day`, `Circled Word` | the core (`src/story/today.js`), read from the Clock and `src/core/month.js`: words, no facts, but for the first | no | the same | K1 (done) | |
+| Gotchii's shape and his parts (BODY.md part 6) | each view has its own drawing | nowhere | the core: `state.body` | B4 of BODY.md | what each view draws him from, one view at a time (B5 to B7) |
 
 There is no `src/story/bindings.js`: a row that names a binding means, from C2 on, its lines in `src/views/three/say.js` and `follow.js` and its pattern in `legacy.js`. `src/story/index.js` is the door: what a player does
 (`say`, `endAct`, `giveUp`, `accept`, `decline`) goes over the link, in a pane too; what works on the text (`tell`, `load`, `why`, …) is over `core.play` and is there with a local link only.
@@ -859,6 +862,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | `bed` | W2 | `bed.story`; `bedtime.story` to its end in text and in the 3D | `world/bed.story`, `src/views/three/bed.js`, `src/objects/bed.js`, `tuck.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js`, `src/gotchii/comfort.js`, `src/story/stories/bedtime.story`, `scripts/check-bed.mjs`, `check-nightlamp.mjs`, `BEDTIME` in `playthrough.mjs`; and, one row each: `src/room/index.js` (the nightstand lamp), `src/views/three/say.js` and `src/game/legacy.js` (`Tucked In`), `src/host/stories.js` (`bedtime` out of `COMING`: the menu lets it be begun), and its line in the menu check of `check-view-told.mjs` | C5; W1 to get there in views 1, 3, 4 | those, `check-core`, `check-view-3d` |
 | `calendar` | K1 (done 2026-12-24) | the calendar can be looked at from the desk in every view and tells the day and what is circled; the posters and notes, the bin, the basket | `world/walls.story`, `src/story/today.js`, `src/core/month.js`, `scripts/check-calendar.mjs`; lines in others: part 16, walls | C3, W1 | `check-calendar`, `check-core`, `check-story-told`, `check-view-told`, `check-view-top`, `check-view-lcd`, `check-places` |
 | | K2 (done 2026-12-24) | a day is chosen by one sentence in every view, and refused under a story; the page in words in the told view and the terminal | `play.js` (`Turning The Calendar`), `world/walls.story`, `src/story/today.js` (`monthIn`), `src/core/month.js`, `src/closeups/defs/calendar.js`; lines in others: part 16, walls | K1, C3 | `check-core`, `check-calendar`, `check-clock`, `check-story-told`, `check-view-told`, `check-view-lcd`, `check-integration` |
+| `body` | B1 (done 2026-12-24) | Gotchii's body as one recipe from which every view is to be drawn, and its contract, [BODY.md](BODY.md): nothing of it is on the site yet. The fifth view, `real`, and what comes after it: BODY.md part 9 | `src/body/**`, `src/views/real/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `real-bench.mjs`, `scripts/lib/clay.mjs` | | `check-body`, `check-body-gl` |
 
 ```
 C1 ──┬── T1 ── H1 (W1) ── H2 ── H3 (W2)
@@ -1126,3 +1130,8 @@ Files besides those of 14.3: `src/game/read.js` (`can`), `src/story/teller.js`, 
   the room shows a person: the one with the star is turned round, the X-ray is Gotchii's. From above the wardrobe is a closed board beside the glass. The text of the basket (`walls.story`) says that there are clothes in it, not which.
 - **Behind a close-up time goes on as in the room.** `scripts/check-closeups.mjs` says a pulse while the radio's close-up is open, and holds each of his four numbers against `CARE.rise` one and five
   seconds later, to the hundredth that the core keeps of what a pulse does. Between two pulses, once what the last one did has shown, his numbers stand still: a check that waits a second and looks for a change needs a pulse first (5.1).
+
+### body
+
+**B1, 2026-12-24.** Everything is in [BODY.md](BODY.md): its part 6 says how the shared game will own Gotchii's shape, its part 5.4 what changes here when sleep and inside out are two facts (6.1, 13.3).
+This document speaks of four views; `real` is a fifth, which shows him alone and plays nothing. It is not in `src/views/index.js` until B2 registers it. Like the 3D it draws with three.js and is loaded when it is asked for; `check-core.mjs` knows it as the second view that may, and keeps `src/body/` free of it (one repair of that check, in `core`'s file).
