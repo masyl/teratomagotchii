@@ -621,11 +621,7 @@ export function createGotchii(game) {
         ledger.owe('dirt', inkDirt() - inked);
       }
       if (kind === 'comb') amount = combed(point, style, amount);
-      if (kind === 'brush') {
-        if (point) hair.hairdo.loosen((amount / 0.25) * CARE.hair.brush, dirAt(point));
-        const { from: least, to: most, times } = CARE.wet.eases;
-        if (now.wet > least && now.wet < most) amount *= times;
-      }
+      if (kind === 'brush' && point) hair.hairdo.loosen((amount / 0.25) * CARE.hair.brush, dirAt(point));
       // What the text has too (`said`) is a deed once there is enough of it: src/views/three/desk.js counts, from the event.
       let applied = amount;
       if (rule.raises) applied = ledger.owe(rule.raises, clamp((rule.most ?? 1) - now[rule.raises], 0, amount));

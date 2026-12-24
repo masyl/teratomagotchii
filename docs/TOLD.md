@@ -299,7 +299,7 @@ Decided while building it (all provisional):
   have nothing to use yet; things can be put down there.
 
 Not in it, of what the picture's desk has: carrying Gotchii, the basin and the bowl; where on the desk a
-thing lies; one thing left in or over another; washing off ink; brushing hair that is damp; rest by the moment while a
+thing lies; one thing left in or over another; washing off ink; rest by the moment while a
 story stands still (inside out he gets half as he turns, and is rested when the act ends); the stations of the radio; the jar of candies; grossness.
 
 ### 9.3 The terminal and the page at once

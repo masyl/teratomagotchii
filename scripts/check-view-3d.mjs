@@ -175,6 +175,29 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await agrees(h, '3d');
     });
 
+    await check(`damp, more comes undone under the brush: the picture goes there evenly, and the text says it (${where})`, async () => {
+      const hair = await h.game((game) => {
+        const { x, y, z } = game.gotchii.center();
+        return game.debug.screenOf([x - 2.1, y + 6.4, z + 1.8]);
+      });
+      const fell = {};
+      for (const [how, wet] of [['dry', 0], ['damp', 0.4]]) {
+        await fresh({ tangle: 0.9, wet });
+        await tap('brush');
+        const brushed = await rub(hair, 1.7, phone ? [11, 2] : [18, 3]);
+        goesOn(brushed, 'tangle', -1);
+        const said = await deeds();
+        assert(said.length >= 1 && said.every((each) => each === 'Toma brushes Gotchii.'), said.join(' '));
+        const { Tangle, Wetness } = await facts();
+        near(Tangle, brushed.at(-1).tangle, 0.011, `${how}: his tangle`);
+        assert.equal(Wetness, wet);
+        fell[how] = 0.9 - Tangle;
+      }
+      assert(fell.damp > 1.3 * fell.dry && fell.damp < 1.7 * fell.dry, JSON.stringify(fell));
+      await agrees(h, '3d');
+      return JSON.stringify(fell);
+    });
+
     await check(`the spoon: a spoonful is one deed, the empty one says why not (${where})`, async () => {
       await fresh({ hunger: 0.8 });
       await tap('spoon');

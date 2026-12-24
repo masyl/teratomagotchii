@@ -188,8 +188,15 @@ Desk World {
         has Refusal "You need the brush in your hand."
         when { Toma brushes Gotchii. Toma holds the Brush. Gotchii is not Inside Out. }
         then { Gotchii loses Tangle 0.25, is Brushed. }
+    // Damp, neither dry nor dripping, half as much again: `CARE.wet.eases` of src/gotchii/careConfig.js.
+    Brushed Damp has Telling "His hair is damp, and more of it comes undone."
+        when { Toma brushes Gotchii. Gotchii has Wetness more than 0.04. Gotchii has Wetness less than 0.6. }
+        then { Gotchii loses Tangle 0.125. }
     Brushed In Part has Telling "The brush still catches in knots."
-        when { Toma brushes Gotchii. Gotchii has Tangle at least 0.1. }
+        when { Toma brushes Gotchii. Gotchii has Tangle at least 0.225. }
+    // Each of the three is read where `Brushed Damp` has got to: told one after another they have to make sense.
+    Brushed Nearly has Telling "The last knots give way."
+        when { Toma brushes Gotchii. Gotchii has Tangle at least 0.1. Gotchii has Tangle less than 0.225. }
     Brushed Smooth has Telling "His hair stands up, free of knots."
         when { Toma brushes Gotchii. Gotchii has Tangle less than 0.1. }
 
@@ -346,7 +353,9 @@ Desk World In French {
     Brushing has Text "Brosser Gotchii", has Words "brosser, brosse, peigner, peigne, coiffer, coiffe",
         has Telling "Les poils de la brosse passent dans ses cheveux. Il ronronne.",
         has Refusal "Il te faut la brosse en main."
+    Brushed Damp has Telling "Ses cheveux sont humides, et ils se démêlent mieux."
     Brushed In Part has Telling "La brosse accroche encore dans les nœuds."
+    Brushed Nearly has Telling "Les derniers nœuds cèdent."
     Brushed Smooth has Telling "Ses cheveux se dressent, sans un nœud."
 
     Stroking has Text "Caresser Gotchii", has Words "caresser, caresse, flatter, flatte",

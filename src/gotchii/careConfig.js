@@ -22,7 +22,7 @@ export const CARE = {
   wet: {
     /** Drying by itself, per second. */
     drying: 1 / 60,
-    /** Damp, between these two, his hair comes undone this many times faster under the brush. */
+    /** Damp, between these two, his hair comes undone this many times faster under the brush (`Brushed Damp` of src/story/world/desk.story) and sets faster under the comb. */
     eases: { from: 0.04, to: 0.6, times: 1.5 },
   },
 
