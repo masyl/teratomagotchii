@@ -3183,7 +3183,7 @@ for (const size of [[1280, 800], [390, 844]]) {
   const open = (query) => launch({ size, query: `mode=right&lang=en&footsteps=0${query}` });
   let p = await open('');
   try {
-    await check(`91 without a story nothing of it shows, T does nothing, the clock runs${tag}`, async () => {
+    await check(`110 without a story nothing of it shows, T does nothing, the clock runs${tag}`, async () => {
       await p.game((game) => game.time.advance(0.5));
       await p.page.keyboard.press('t');
       await p.game((game) => game.time.advance(0.2));
@@ -3196,7 +3196,7 @@ for (const size of [[1280, 800], [390, 844]]) {
   }
   p = await open('&story=bedtime');
   try {
-    await check(`92 bedtime: T, the line, the lamp, "Go to: Bed", the blanket tucked in, "End the act"${tag}`, async () => {
+    await check(`111 bedtime: T, the line, the lamp, "Go to: Bed", the blanket tucked in, "End the act"${tag}`, async () => {
       const advance = (seconds) => p.game((game, s) => void game.time.advance(s), seconds);
       const done = () => p.game((game) => game.story.act().beats.map((beat) => beat.done));
       const tap = async (target, settle = 0.8) => {
