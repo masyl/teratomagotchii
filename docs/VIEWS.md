@@ -66,8 +66,10 @@ product), made in code, with every text in English and French.
 | `src/main.js` | the 3D game's boot, as now, called by `src/views/three/index.js` | yes |
 | `src/core/squares.js` | the rules of the squares on which things lie, for the 3D and for view 3 (11.3) | no |
 | `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `scripts/lib/texts.mjs` | the terminal; the same texts read from disk | no |
+| `src/body/` | Gotchii's body, from which every view is to draw him (BODY.md) | no |
+| `src/views/real/` | the view `real`, begun, not registered yet (BODY.md parts 7 and 8) | yes |
 
-`src/game/`, `src/host/`, `src/views/shared|told|top|lcd/` must never import `three`, `src/main.js` nor a package of
+`src/game/`, `src/host/`, `src/body/`, `src/views/shared|told|top|lcd/` must never import `three`, `src/main.js` nor a package of
 the picture. `check-core.mjs` reads the import graph and fails otherwise.
 
 ## 4. The core
