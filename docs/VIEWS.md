@@ -209,6 +209,7 @@ Act ends.  Day ends.                                         // as today, with i
 
 Getting Hungry  when { Period ends. }  then { Gotchii gains Hunger 0.15. }      // and Dirt 0.1, Tangle 0.1, Fatigue 0.15
 Drying Off      when { Period ends. }  then { Gotchii loses Wetness 1. }
+Sleeping On     when { Period ends. Gotchii is Inside Out. }  then { Gotchii loses Fatigue 1. }   // desk.story
 
 Ageing             when { A Moment passes. }  then { … }   // 15 s at the rates of careConfig.js: Hunger 0.05, Dirt 0.04167, Tangle 0.03571, Fatigue 0.03125, Wetness 0.25 less
 Ageing Inside Out  // a quarter of the first three (0.0125, 0.01042, 0.00893), no Fatigue, Wetness 0.25 less
@@ -974,7 +975,7 @@ Decided:
 - **What the hand did counts, also between two deeds**: what a meter holds when the tool leaves goes into the sum, so nobody sees his dirt come back; less than 0.15 of a deed is let go (0.04 of dirt at most, eased).
 - **Four washes in a sponge**, by the text, where it was 10 s: a dip takes 4 s of rubbing now. A dry sponge, an empty spoon, and a brush, a spoon on him inside out are said once for each contact, and Toma says why not, in the line of what is said.
 - **The ink on him holds its own dirt**: a wash that takes the dirt lower than the ink that is still there leaves that much, by the sum. Damp hair fills the brush's meter one and a half times as fast.
-- **Turning in takes 0.5 of his fatigue at once**, as in the other views, and the rest comes by the pulse. Under a story no moment passes, so there he rests by falling asleep alone.
+- **Turning in takes 0.5 of his fatigue at once**, as in the other views, and the rest comes by the pulse. Under a story no moment passes, so there he rests by falling asleep, and by the end of the act (`Sleeping On`, W3).
 - **He chews and turns in the 3D when another view feeds or flips him.** Suds of a wash done elsewhere are not shown.
 - **Without a deed** (`gotchii.setCare`, `flip()`: the debug panel, the checks) goes by `control('set', …)`.
 
@@ -1164,6 +1165,10 @@ Files besides those of 14.3: `src/game/read.js` (`can`), `src/story/teller.js`, 
 ### bed
 ### radio
 
+**W3, 2026-12-24, his rest inside out.** `Sleeping On` (`desk.story`): a `Period ends` while he is inside out takes all of his fatigue, on top of the half that the turn took; `Slept On` tells it when Toma waits.
+All of it, not a little more: a period is hours long, and the pulse (`Resting`, a quarter every 15 s) has him rested after a minute. `Resting` is what 10.2 left to be done in text beside it, and C4 had built it.
+A story that wants him tired at its next act says so there. Checked by `scripts/check-desk-told.mjs`, which has what the desk does as text for this track.
+
 ### mirror
 
 - **The mirror of the 3D has the bank of 11.2**, since 2026-12-24: `src/room/glass.js`, ARCHITECTURE.md 10.4. There what is before the fog stays clear, however high it is held. The clothes hang in covers, and no photo in
@@ -1175,3 +1180,7 @@ Files besides those of 14.3: `src/game/read.js` (`can`), `src/story/teller.js`, 
 
 **B1, 2026-12-24.** Everything is in [BODY.md](BODY.md): its part 6 says how the shared game will own Gotchii's shape, its part 5.4 what changes here when sleep and inside out are two facts (6.1, 13.3).
 This document speaks of four views; `real` is a fifth, which shows him alone and plays nothing. It is not in `src/views/index.js` until B2 registers it. Like the 3D it draws with three.js and is loaded when it is asked for; `check-core.mjs` knows it as the second view that may, and keeps `src/body/` free of it (one repair of that check, in `core`'s file).
+
+### real-room
+
+**The room, 2026-12-24.** The view `real` gets the same five places as the 3D, made realistic: everything is in [REALROOM.md](REALROOM.md). What this document says of a view holds (7.1: it tells the shared game what is done and shows what it is told); one rule of the 3D and of the drawn views does not: `real` has no low resolution, no reduced palette and no outline. It reads the plan of the room, the definitions of places and things and the hours of the day from the 3D's own files and nothing else of it; `check-real-room.mjs` holds that. Nothing is registered or loaded yet.
