@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · What the realistic things are made of, behind the scenes
+
+- Nothing changes on the site with this release.
+- The realistic room has its materials: terry cloth with loops, knitted wool with loose hairs, the bed's patchwork with its stitches, a sponge with pores, plush, bristles, cane, leaves and earth, glass, water that climbs at its edge, chipped enamel, glaze, scratched steel, old plastic, leather, paper and tape. Cloth can be wet.
+- A corner of the desk with a thing of each was built to judge them, by the evening lamp and in the morning sun.
+
+Known rough edges: glass does not bend what is behind it, and shining things do not show each other; in the morning sun a tumbler still looks a little like metal, and writing on sunlit paper is pale. Not verified: any browser but Chrome, and a real phone.
+
 ## 2026-12-24 · The realistic room, behind the scenes
 
 - Nothing changes on the site with this release.

@@ -267,6 +267,59 @@ export function flat([w, h], { from = [0, 0], cells = [1, 1] } = {}) {
   return geometry;
 }
 
+/** A ball, uv in cm: whole turns of a tile meet at its back. */
+export function ball(r, { sides = 48 } = {}) {
+  const geometry = new THREE.SphereGeometry(r, sides, Math.round(sides / 1.6));
+  const { uv } = geometry.attributes;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.round(2 * Math.PI * r), uv.getY(i) * Math.PI * r);
+  return geometry;
+}
+
+/** A cushion, a sponge, a stone: a block cut finely enough to be carved. `round`: of its edges, cm; `cell`: how fine, cm; `move(p, n)`: as in `carve`. uv: cm of each side. */
+export function lump([w, h, d], round, { cell = 0.25, move = null } = {}) {
+  const cells = [w, h, d].map((v) => Math.max(2, Math.round(v / cell)));
+  const geometry = new THREE.BoxGeometry(w, h, d, ...cells);
+  const { position, normal, uv } = geometry.attributes;
+  const half = new THREE.Vector3(w, h, d).multiplyScalar(0.5);
+  const within = half.clone().subScalar(round).max(new THREE.Vector3(1e-3, 1e-3, 1e-3));
+  const [p, q] = [new THREE.Vector3(), new THREE.Vector3()];
+  const edge = [];
+  for (let i = 0; i < position.count; i++) {
+    p.fromBufferAttribute(position, i);
+    const side = Math.abs(normal.getX(i)) > 0.5 ? [p.z, p.y] : Math.abs(normal.getY(i)) > 0.5 ? [p.x, p.z] : [p.x, p.y];
+    uv.setXY(i, side[0] + w, side[1] + d + h);
+    q.copy(p).clamp(within.clone().negate(), within);
+    p.sub(q);
+    const l = p.length();
+    edge.push(Math.min(1, Math.max(0, (l / round - 1) * 2.6)));
+    if (l > 1e-6) p.multiplyScalar(Math.min(1, round / l));
+    p.add(q);
+    position.setXYZ(i, p.x, p.y, p.z);
+  }
+  smoothen(geometry);
+  if (move) carve(geometry, move);
+  return finish(geometry, edge);
+}
+
+/**
+ * How a cloth lies in folds, for `sheet`: `layers` of `run` cm on top of each other, `gap` between them. → { long, at(u, v), layer(v) }: `sheet([w, long], …, at)`.
+ * sag(u, z, layer): cm that it lies higher or lower.
+ */
+export function folds({ run, layers = 2, gap = 1, sag = () => 0 }) {
+  const r = gap / 2, bow = Math.PI * r, long = layers * run + (layers - 1) * bow;
+  const layer = (v) => Math.min(layers - 1, Math.max(0, Math.floor((v + long / 2) / (run + bow))));
+  return {
+    long, layer,
+    at(u, v) {
+      const k = layer(v);
+      const t = v + long / 2 - k * (run + bow), way = k % 2 ? -1 : 1;
+      const [a, z] = t <= run ? [0, t - run / 2] : [(t - run) / r, run / 2 + r * Math.sin((t - run) / r)];
+      const y = k * gap + r * (1 - Math.cos(a));
+      return [u + 0.05 * Math.sin(v * 0.9 + k), y + sag(u, way * z, k + a / Math.PI), way * z];
+    },
+  };
+}
+
 const KEEP = { position: 3, normal: 3, uv: 2, edge: 1 };
 /** Many shapes as one: [[geometry, { at, turn (degrees), size }], …]. The single ones are freed. */
 export function merge(parts) {

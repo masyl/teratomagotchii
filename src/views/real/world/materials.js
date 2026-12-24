@@ -17,9 +17,11 @@ in float edge;
 #endif
 out vec3 vPoint; out vec3 vNormal; out vec2 vUv; out vec3 vLocal; out float vEdge; out float vAway;
 #ifdef FIBRES
+in vec3 skin;             // which way the skin looks there
+in vec2 root;             // uv where it grows, so that a print goes on through it
 uniform vec4 uFibre;      // length, half its width, how much it bends, how dark its root is
 uniform float uPixel;     // cm that a spot of the picture is wide, at 1 cm
-out float vCover; out float vAlong;
+out float vCover; out float vAlong; out vec3 vRoot; out vec3 vLean;
 #endif
 uniform float uUnderWater; // what lies under this height (world y) is seen higher than it is; −1e4: no water
 //BEFORE
@@ -45,15 +47,28 @@ void main() {
   vAlong = t;
   a += normalize(cross(way, cameraPosition - a)) * position.x * shown;
   vec4 p = vec4(a, 1.0);
-  out_ = vec3(0.0, 1.0, 0.0);
+  // The veil knows the skin it grows on, not the hair.
+  vec4 foot = viewMatrix * at * vec4(0.0, 0.0, 0.0, 1.0);
+  float footFar = -foot.z;
+  foot = projectionMatrix * foot;
+  vRoot = vec3(foot.xy / foot.w * 0.5 + 0.5, footFar);
+  out_ = vec3(0.0);
 #else
   //SHAPE
   vec4 p = at * vec4(here, 1.0);
 #endif
   if (p.y < uUnderWater) p.y = uUnderWater - (uUnderWater - p.y) * 0.72;
   vPoint = p.xyz;
+#ifdef FIBRES
+  vNormal = mat3(modelMatrix) * skin; vLean = normalize(way);
+#else
   vNormal = mat3(at) * out_;
+#endif
+#ifdef FIBRES
+  vUv = root; vLocal = vec3(0.0);
+#else
   vUv = uv; vLocal = here;
+#endif
   vec4 seen = viewMatrix * p;
   vAway = -seen.z;
   gl_Position = projectionMatrix * seen;
@@ -65,7 +80,7 @@ ${OUT_GLSL}
 ${NOISE_GLSL}
 in vec3 vPoint; in vec3 vNormal; in vec2 vUv; in vec3 vLocal; in float vEdge; in float vAway;
 #ifdef FIBRES
-in float vCover; in float vAlong; uniform vec4 uFibre;
+in float vCover; in float vAlong; in vec3 vRoot; in vec3 vLean; uniform vec4 uFibre;
 #endif
 uniform sampler2D uTint; uniform sampler2D uForm; uniform vec2 uTile; uniform sampler2D uClouds;
 uniform vec3 uColour, uUnder, uFuzz, uThrough, uGlow;
@@ -94,7 +109,10 @@ void main() {
   at.cloud = clouds(at.cm + vLocal.yy * 0.37, 61.0);
   at.fine = clouds(at.cm + vLocal.yy * 0.21, 7.3);
   Surf s;
-  vec3 flat_ = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
+  vec3 flat_ = normalize(vNormal);
+#ifndef FIBRES
+  flat_ *= gl_FrontFacing ? 1.0 : -1.0;
+#endif
   s.flat_ = flat_;
   s.tint = tint.rgb * uColour;
   s.rough = clamp(tint.a * uLook.x + uLook.y + 0.10 * (at.cloud.r - 0.5), 0.03, 1.0);
@@ -123,6 +141,13 @@ void main() {
   s.tint = mix(s.tint, vec3(0.42, 0.39, 0.35), dust * 0.55);
   s.rough = mix(s.rough, 0.95, dust); s.coat *= 1.0 - 0.8 * dust; s.metal *= 1.0 - 0.7 * dust;
   float wet = max(uWet.x, 1.0 - smoothstep(0.0, max(uWet.z, 0.01), vPoint.y - uWet.y - 0.5 * uWet.z * (at.fine.r - 0.5)));
+#ifdef GRAIN
+  // Close to: the fibres of the wood, finer than its picture.
+  vec4 fibre = clouds(at.cm * vec2(0.06, 1.0), 2.3), long_ = clouds(at.cm * vec2(0.03, 0.31) + 3.7, 2.9);
+  float grain_ = (fibre.r + long_.g - 1.0) * smoothstep(90.0, 25.0, vAway);
+  s.tint *= 1.0 + 0.34 * grain_; s.rough += 0.10 * grain_;
+  tilt.y += 0.16 * (fibre.b - 0.5) * smoothstep(60.0, 20.0, vAway);
+#endif
   //SURFACE
   if (wet > 0.0) {
     // Water fills the pores: darker, deeper in colour, and with a skin of its own.
@@ -145,12 +170,17 @@ void main() {
   s.rough = sqrt(sqrt(clamp(rough2 * rough2 + min(0.6 * (dot(nx, nx) + dot(ny, ny)), 0.18), 0.0, 1.0)));
   float cover = 1.0;
 #ifdef FIBRES
-  s.n = flat_; s.rough = 0.8; s.coat = 0.0;
+  s.n = normalize(flat_ + 0.7 * vLean); s.rough = 0.8; s.coat = 0.0;
   s.tint *= mix(1.0 - uFibre.w, 1.0, vAlong);
   s.deep = mix(1.0 - 0.7 * uFibre.w, 1.0, vAlong);
   cover = vCover;
 #endif
-  vec3 light = surfaceLight(s, vPoint, vAway);
+#ifdef FIBRES
+  vec4 seen = veilOf(vRoot.xy / uVeilSize.zw, vRoot.z);
+#else
+  vec4 seen = veil(vAway);
+#endif
+  vec3 light = surfaceLight(s, vPoint, seen);
   //LAST
 #ifdef BLENDED
   oLight = vec4(0.0, 0.0, 0.0, cover);
@@ -178,7 +208,7 @@ void main() {
   vec3 n = normalize(flat_ + uMore.x * 0.02 * (at.cloud.rgb - 0.5));
   float nv = clamp(dot(n, v), 0.02, 1.0);
   float f = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
-  f = f * 2.0 / (1.0 + f);
+  if (uMore.y > 0.5) f = f * 2.0 / (1.0 + f);
   float dirt = clamp(uAge.y * 0.10 * at.fine.b + uAge.z * 0.35 * smoothstep(0.55, 0.9, at.cloud.a * 0.6 + at.fine.r * 0.5), 0.0, 1.0);
   vec3 tint = uColour;
   float cover = 0.0; vec3 light = vec3(0.0); float rough_ = uLook.y;
@@ -223,7 +253,7 @@ export const BLENDS = {
 
 /**
  * What a thing can be made of. tile: of TILES. colour, under (what shows where it is worn off): sRGB. rough: [times, plus]. bump: times. shine: 0.04 for most things.
- * age: [worn edges, dust, grime, yellowing]. drinks: how much darker water makes it. fuzz, through: times its colour.
+ * age: [worn edges, dust, grime, yellowing]. drinks: how much darker water makes it. fuzz, through: times its colour. A sheet that lies on something: through 0.
  */
 export const MADE_OF = {
   planks: { tile: 'planks', coat: 0.35, coatRough: 0.36, age: [0, 0.25, 0.5, 0], drinks: 0.9 },
@@ -244,15 +274,34 @@ export const MADE_OF = {
   cardboard: { tile: 'cardboard', colour: '#b08b60', age: [0, 0.3, 0.5, 0], drinks: 1 },
   tape: { tile: 'plastic', colour: '#d9c48a', bump: 0.6, rough: [0.7, 0], through: 0.3, age: [0, 0.1, 0.8, 0.5], drinks: 0 },
   cotton: { tile: 'cotton', colour: '#cfc6d4', fuzz: 0.35, soft: 0.25, shine: 0.02, age: [0, 0.05, 0.3, 0.05], drinks: 1 },
+  /** The patchwork of the bed: its colours are the tile's. */
+  quilt: { tile: 'quilt', fuzz: 0.25, soft: 0.25, shine: 0.02, tint: [0.2, 0.26, 0.42], age: [0, 0.05, 0.3, 0.05], drinks: 1 },
   curtain: { tile: 'cotton', colour: '#4d7f83', fuzz: 0.3, soft: 0.3, shine: 0.02, through: 0.32, age: [0, 0.2, 0.3, 0.1], drinks: 1 },
   terry: { tile: 'terry', colour: '#e3cf9d', fuzz: 0.6, soft: 0.45, shine: 0.015, age: [0, 0, 0.25, 0.05], drinks: 1 },
   wool: { tile: 'wool', colour: '#8c3f4b', fuzz: 0.6, soft: 0.45, shine: 0.015, age: [0, 0.05, 0.3, 0], drinks: 1 },
   plush: { tile: 'terry', colour: '#b9a48c', fuzz: 0.9, soft: 0.6, shine: 0.015, age: [0, 0.05, 0.6, 0.1], drinks: 1 },
-  leather: { tile: 'leather', colour: '#7a4a30', shine: 0.045, coat: 0.25, coatRough: 0.4, age: [0.55, 0.2, 0.6, 0], under: '#b98f68', drinks: 0.8 },
+  leather: { tile: 'leather', scale: 0.42, bump: 0.4, colour: '#7a4a30', shine: 0.045, coat: 0.25, coatRough: 0.4, age: [0.55, 0.2, 0.6, 0], under: '#b98f68', drinks: 0.8 },
   foam: { tile: 'foam', colour: '#edc64a', soft: 0.5, shine: 0.02, fuzz: 0.25, through: 0.10, age: [0, 0, 0.25, 0.1], drinks: 0.9 },
+  /** Old piano-white and tortoise bristles, cane, and what grows. */
+  bristle: { tile: 'plastic', colour: '#cbb48a', soft: 0.3, through: 0.15, rough: [0.4, 0.2], age: [0, 0, 0, 0], drinks: 0.6 },
+  cane: { tile: 'wood', scale: 0.32, colour: '#b98f58', bump: 0.7, coat: 0.15, coatRough: 0.4, soft: 0.1, age: [0, 0.3, 0.5, 0.2], drinks: 0.8 },
+  leaf: { tile: 'paper', colour: '#4a6e3c', bump: 0.6, shine: 0.05, rough: [0.55, 0.05], through: 0.35, soft: 0.2, age: [0, 0.25, 0.1, 0], side: THREE.DoubleSide, drinks: 0.2 },
   soil: { tile: 'soil', bump: 1.4, age: [0, 0, 0, 0], drinks: 1 },
-  /** Seen through; rough: [how much its edge darkens, roughness]. */
-  glass: { kind: 'pane', tile: null, colour: '#cfe0d8', rough: [0.5, 0.02], age: [0, 0.3, 0.3, 0] },
+  /** Seen through; coat 1: one flat piece for a pane that has two sides; 0: a vessel, whose every side is a shape. rough: [how much its edge darkens, roughness]. */
+  glass: { kind: 'pane', tile: null, colour: '#cfe0d8', coat: 1, rough: [0.3, 0.02], age: [0, 0.3, 0.3, 0] },
+  /** The skin of water, and its colour by its depth: soft.js `water`. */
+  water: {
+    kind: 'pane', tile: null, colour: '#8fb0a8', rough: [0, 0.03], bump: 0, age: [0, 0.12, 0, 0], own: `
+      uniform vec2 uDeep; uniform float uTime, uRipple;
+      vec2 swell(vec2 q) { vec2 s = vec2(0.0); for (int i = 0; i < 5; i++) { float a = float(i) * 2.4 + 0.4, k = 1.3 + 0.7 * float(i); vec2 w = vec2(cos(a), sin(a)); s += w * cos(dot(q, w) * k + uTime * (1.6 + 0.5 * float(i))) / (1.0 + float(i) * 0.6); } return s; }`,
+    surface: `
+      vec2 lean = swell(vPoint.xz) * uRipple * 0.12;
+      n = normalize(flat_ + vec3(-lean.x, 0.0, -lean.y)); nv = clamp(dot(n, v), 0.02, 1.0);
+      f = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
+      float far = uDeep.x / max(0.35, sqrt(1.0 - (1.0 - nv * nv) / 1.77));
+      float dim = 1.0 - exp(-far * uDeep.y);
+      light += tint * dim * roomDiffuse(vPoint, vec3(0.0, 1.0, 0.0)); cover = dim;`,
+  },
   /** Shines by itself; rough: [how bright its rim is]. */
   glow: { kind: 'glow', tile: null, colour: '#d8cfc0', rough: [0.8, 0] },
 };
@@ -301,7 +350,7 @@ export function createMaterials(gpu, tiles, room) {
     };
     const material = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, uniforms, side: m.side ?? (m.fibre ? THREE.DoubleSide : THREE.FrontSide),
-      defines: { ...(m.edges && { EDGES: 1 }), ...(m.fibre && { FIBRES: 1 }), ...(m.blended && { BLENDED: 1 }) },
+      defines: { ...(m.edges && { EDGES: 1 }), ...(m.fibre && { FIBRES: 1 }), ...(m.blended && { BLENDED: 1 }), ...(['planks', 'wood'].includes(m.tile) && { GRAIN: 1 }) },
       vertexShader: VERTEX.replace('//BEFORE', () => m.before ?? '').replace('//SHAPE', () => m.shape ?? ''),
       fragmentShader: HEAD + (m.kind === 'pane' ? READ + PANE : m.kind === 'glow' ? READ + GLOW : READ + BODY).replace('//OWN', () => m.own ?? '').replace('//SURFACE', () => m.surface ?? '').replace('//LAST', () => m.last ?? ''),
       ...(m.fibre && { alphaToCoverage: true }), ...((m.kind === 'pane' || m.blended) && BLENDS), ...m.blend,
@@ -309,7 +358,10 @@ export function createMaterials(gpu, tiles, room) {
     material.name = name;
     /** For the rays: its colour on the whole (trace.js). */
     material.userData.tint = m.tint ?? colour.toArray().map((v) => v * (TONE[m.tile] ?? 0.85));
+    const { uFuzz, uThrough } = uniforms;
+    if (m.kind !== 'pane' && m.kind !== 'glow' && !m.colour) uFuzz.value.setScalar(0.45 * (m.fuzz ?? 0)), uThrough.value.setScalar(0.45 * (m.through ?? 0));
     material.set = (change) => {
+      if (change.water !== undefined) uniforms.uUnderWater.value = change.water;
       if (change.wet !== undefined) uniforms.uWet.value.x = change.wet;
       if (change.wetTo) [uniforms.uWet.value.y, uniforms.uWet.value.z] = change.wetTo;
       if (change.glow) uniforms.uGlow.value.set(...change.glow);
