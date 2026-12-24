@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * The place before the wardrobe mirror (ARCHITECTURE §10.4), every package real, at both sizes: the view, that the glass really shows
- * Gotchii and the hands (in both renderers, at all five pixel sizes), that it is fogged where Toma is, for the eye and for a photo, the
+ * Gotchii and the hands (in both renderers, at all five pixel sizes), that a bank of fog without a shape hides where Toma is, for the eye and for a photo, the
  * camera at home there, the resets, a reload, and what the reflection costs. → shots/mirror-*.png
  *   --cost   only the cost
  */
@@ -50,6 +50,26 @@ const install = (game) => {
         [span[0], span[1], span[2], span[3]] = [Math.min(span[0], i), Math.min(span[1], j), Math.max(span[2], i), Math.max(span[3], j)];
       }
       return { n, at: [x / n, y / n], span };
+    },
+    /**
+     * The fog alone: everything but the glass is gone, and what is behind it all is white, then black. → for each pixel how much of that
+     * the glass lets through, 0..1; `take`: what makes the picture, as rows of [r, g, b, …] of `per` numbers.
+     */
+    fog(take) {
+      const gone = [];
+      game.world.traverse((o) => (o.isMesh || o.isPoints || o.isLine) && o !== glass && o.visible && gone.push(o));
+      const { background } = game.world;
+      try {
+        for (const o of gone) o.visible = false;
+        const [white, black] = ['#ffffff', '#000000'].map((color) => {
+          game.world.background = background.clone().set(color);
+          return take();
+        });
+        return white.map((v, i) => v - black[i]);
+      } finally {
+        for (const o of gone) o.visible = true;
+        game.world.background = background;
+      }
     },
     async go(id) {
       const there = game.scenes.goTo(id, { fade: 0 });
@@ -181,11 +201,101 @@ async function suite(size) {
       wall.visible = false;
       const after = game.debug.pixels();
       desk.visible = wall.visible = true;
+      // Beside him, under the bank, the room is seen.
       const { n } = m.apart(before, after, before.h * 0.55);
-      return { face: read(before, x, y), leaks: diff(read(before, x, y), read(after, x, y)), chest: diff(read(before, x, y - 22), read(after, x, y - 22)), beside: n };
+      const low = Math.round(y - m.image(game.camera.position.clone().add(new m.V(0, -12, 0)))[1]);
+      return { face: read(before, x, y), leaks: diff(read(before, x, y), read(after, x, y)), chest: diff(read(before, x, y - low), read(after, x, y - low)), beside: n };
     });
     assert(s.leaks < 14 && s.chest < 14 && s.beside > 150 && Math.max(...s.face) > 60, JSON.stringify(s));
     passed(`fogged where he would be${tag}`, s);
+
+    // --- The bank has no shape: whole from side to side over the place of his head, an uneven edge under it, and no trace of where he is ---
+    for (const renderer of ['stable', 'classic']) for (const look of ['front', 'left', 'right']) {
+      s = await g(async (game, [renderer, look]) => {
+        game.pipeline.setRenderer(renderer);
+        m.fresh();
+        await game.scenes.look(look, { duration: 0 });
+        game.time.advance(0.3);
+        const { V, glass } = m;
+        const [w, h] = game.pipeline.sizes.scene;
+        const eye = game.camera.position.clone();
+        const clear = m.fog(() => Array.from({ length: w * h }, ((picture) => (_, i) => (picture.data[i * 4] + picture.data[i * 4 + 1] + picture.data[i * 4 + 2]) / 765)(game.debug.pixels())));
+        // Every other centimetre across the glass and up it: how high over his eyes the line through there is at his distance.
+        const { width, height } = glass.geometry.parameters;
+        const from = glass.worldToLocal(eye.clone());
+        const columns = [];
+        for (let x = -width / 2 + 1; x < width / 2; x += 1) {
+          const column = [];
+          for (let y = -height / 2 + 1; y < height / 2; y += 0.5) {
+            const p = glass.localToWorld(new V(x, y, 0)).project(game.camera);
+            const [px, py] = [Math.floor(((p.x + 1) / 2) * w), Math.floor(((p.y + 1) / 2) * h)];
+            if (p.z < 1 && px >= 0 && px < w && py >= 0 && py < h) column.push([(y - from.y) * 2, clear[py * w + px]]);
+          }
+          if (column.length && column[0][0] < -40 && column.at(-1)[0] > -9) columns.push([x, column]); // seen from under the bank to his head
+        }
+        const all = columns.flatMap(([, column]) => column);
+        const over = all.filter(([high]) => high > -9);
+        const under = all.filter(([high]) => high < -38);
+        const mean = (list) => list.reduce((sum, [, v]) => sum + v, 0) / list.length;
+        // Where each column is half clear.
+        const edge = columns.map(([, column]) => column.filter(([high, v]) => high > -45 && high < 0 && v > 0.45).reduce((top, [high]) => Math.max(top, high), -45));
+        // How alike it is on both sides of the middle, −1..1.
+        const half = edge.reduce((a, b) => a + b, 0) / edge.length;
+        const alike = edge.reduce((sum, v, i) => sum + (v - half) * (edge.at(-1 - i) - half), 0) / edge.reduce((sum, v) => sum + (v - half) ** 2, 0);
+        await game.scenes.look('front', { duration: 0 });
+        game.time.advance(0.3);
+        return { alike: +alike.toFixed(2), columns: columns.length, over: Math.max(...over.map(([, v]) => v)), under: +mean(under).toFixed(2), edge: [Math.min(...edge), Math.max(...edge)], uneven: new Set(edge).size };
+      }, [renderer, look]);
+      const note = `${renderer}, ${look}${tag}: ${JSON.stringify(s)}`;
+      if (look !== 'front' && !s.columns) continue; // on a narrow screen a look to the side can have next to nothing of the glass
+      assert(s.columns > 0 && s.over < 0.36 && s.under > 0.8, note);
+      assert(s.edge[0] > -34 && s.edge[1] < -12, note);
+      // From the front all of it is in view.
+      if (look === 'front') assert(s.columns > 28 && s.edge[1] - s.edge[0] > 4 && s.uneven > 6 && s.alike < 0.3, note);
+      passed(`the bank has no shape: ${renderer}, ${look}${tag}`, s);
+    }
+    await g((game) => (game.pipeline.setRenderer('stable'), game.time.advance(0.1)));
+    // The same for a photo, from where the camera is held and from elsewhere: and Toma farther to one side changes no pixel of it.
+    s = await g(async (game) => {
+      const { takePicture, pixelsOf } = await import('/src/render/snapshot.js');
+      const { V, glass } = m;
+      m.fresh();
+      const size = 32;
+      const out = [];
+      const eye = glass.worldToLocal(game.camera.position.clone());
+      for (const from of [[0, 13, 18], [-6, 8, 11], [6, 17, 2], [9, 22, 12], [-14, 30, 20]]) {
+        const lens = game.camera.clone();
+        lens.position.set(...from);
+        lens.lookAt(0, 24, -30);
+        lens.fov = 56;
+        lens.aspect = 1;
+        lens.updateProjectionMatrix();
+        lens.updateMatrixWorld();
+        const take = () => takePicture(game, { matrix: lens.matrixWorld.clone(), fov: 56, size });
+        const clear = m.fog(() => pixelsOf(take()).map(([r, g, b]) => (r + g + b) / 765));
+        const at = glass.worldToLocal(lens.position.clone());
+        const { width, height } = glass.geometry.parameters;
+        let [over, n, under] = [0, 0, null]; // null: what is under the bank is not in the picture
+        for (let x = -width / 2 + 1.5; x < width / 2 - 1; x += 1) for (let y = -height / 2 + 1; y < height / 2; y += 1) {
+          const p = glass.localToWorld(new V(x, y, 0)).project(lens);
+          const [px, py] = [Math.floor(((p.x + 1) / 2) * size), Math.floor(((1 - p.y) / 2) * size)];
+          if (px < 0 || px >= size || py < 0 || py >= size) continue;
+          const high = at.y + ((y - at.y) * (at.z + eye.z)) / at.z - eye.y;
+          const v = clear[py * size + px];
+          if (high > -6) (over = Math.max(over, v)), n++;
+          else if (high < -42) under = +Math.max(under, v).toFixed(2);
+        }
+        const here = take();
+        const x = game.camera.position.x;
+        game.camera.position.x = x + 14;
+        const aside = take();
+        game.camera.position.x = x;
+        out.push({ from, over: +over.toFixed(2), n, under, same: here === aside });
+      }
+      return out;
+    });
+    assert(s.every(({ over, n, under, same }) => n > 60 && over < 0.36 && (under === null || under > 0.8) && same) && s.filter(({ under }) => under).length >= 3, JSON.stringify(s));
+    passed(`nor in a photo, from anywhere${tag}`, s);
 
     // --- The camera at home: framed, a photo of him before the glass, fogged where Toma stands ---
     s = await g((game) => {
@@ -210,7 +320,7 @@ async function suite(size) {
     s = await g(async (game) => {
       const { takePicture, pixelsOf } = await import('/src/render/snapshot.js');
       const size = 32;
-      // A lens beside him, straight at the glass; then the same with the desk's end of the room gone.
+      // A lens beside him, straight at the glass; then the same with the desk's end of the room gone, and without Gotchii, who is only in the glass there.
       const lens = game.camera.clone();
       lens.position.set(9, 22, 12);
       lens.lookAt(0, 24, -30);
@@ -224,6 +334,10 @@ async function suite(size) {
       for (const o of hidden) o.visible = false;
       const b = take();
       for (const o of hidden) o.visible = true;
+      const him = game.interactables.get('gotchii').object3D;
+      him.visible = false;
+      const c = take();
+      him.visible = true;
       // Where his head is in that picture.
       const head = m.glass.worldToLocal(game.camera.position.clone());
       head.z *= -1;
@@ -231,7 +345,7 @@ async function suite(size) {
       const [cx, cy] = [((at.x + 1) / 2) * size, ((1 - at.y) / 2) * size].map(Math.floor);
       const change = (x, y) => Math.max(...a[y * size + x].map((v, i) => Math.abs(v - b[y * size + x][i])));
       let n = 0;
-      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) n += change(x, y) > 40;
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) n += Math.max(...a[y * size + x].map((v, i) => Math.abs(v - c[y * size + x][i]))) > 40;
       // Shown big, for the eye.
       const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
       a.forEach((c, i) => { const c2 = canvas.getContext('2d'); c2.fillStyle = `rgb(${c})`; c2.fillRect(i % size, Math.floor(i / size), 1, 1); });
@@ -239,11 +353,11 @@ async function suite(size) {
       Object.assign(canvas.style, { position: 'fixed', left: '10px', top: '180px', width: '320px', imageRendering: 'pixelated', zIndex: 99 });
       document.body.append(canvas);
       window.shown = canvas;
-      return { at: [cx, cy], face: a[cy * size + cx], leak: change(cx, cy), elsewhere: n, again: hands.w };
+      return { at: [cx, cy], face: a[cy * size + cx], leak: change(cx, cy), him: n, again: hands.w };
     });
     await h.shot(`mirror-picture${tag}`);
     await g(() => window.shown.remove());
-    assert(s.at.every((v) => v > 2 && v < 30) && s.leak <= 24 && s.elsewhere > 12 && Math.max(...s.face) > 60, JSON.stringify(s));
+    assert(s.at.every((v) => v > 2 && v < 30) && s.leak <= 24 && s.him > 6 && Math.max(...s.face) > 60, JSON.stringify(s));
     passed(`a photo of the glass is fogged where he stands${tag}`, s);
 
     // --- The light of the room is in the glass ---

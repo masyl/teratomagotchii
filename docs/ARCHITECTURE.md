@@ -1129,7 +1129,7 @@ Definitions in `src/objects/mirror.js`; they are at home at the place `mirror` (
   looks at him. It goes a part of the way with the pointer.
 - **The picture is taken** by a press on him, or by the primary action wherever it is held. It waits until the camera is in its place, 0.7 s at most (a finger lands at once).
 - **`takePicture(game, { matrix, fov, size, hide })`** (`src/render/snapshot.js`) draws the world from the lens at 32 × 32 with the scene chunk of the composite, so it has the game's own light
-  steps and colours; what is seen in the mirror too, fogged where Toma is (§10.4); no hands, no outline, no vision, and without what is in `hide`. → text of 2048 characters, 4 bits for each channel. Both renderers give the same picture.
+  steps and colours; what is seen in the mirror too, with its bank of fog (§10.4); no hands, no outline, no vision, and without what is in `hide`. → text of 2048 characters, 4 bits for each channel. Both renderers give the same picture.
 - **The flash** is one point light of the world (`camera-flash`), always there and dark but for a moment: a light that comes and goes would recompile the materials, and one inside the camera would take it
   off its own pixel grid (§15). The picture is taken in its light, before he blinks.
 - **`gotchii.dazzle()`**, when he is in the lens and near: he blinks, squints for a while (`felt` `dazzle`) and `soothe` is told of a slightly worse mood. Inside-out or under a blanket: nothing.
@@ -1153,7 +1153,7 @@ objects.discard(id)                      // gone for good
   things need the room, or on the pile. With no room at all it is out of sight but kept in the record, and comes back at the next load or reset with room for it. It stays when the camera leaves.
 - **It is where it was left**: with several places (§9.5), a photo waits in the place where it lies, also when that is not the home of the camera.
 - **On the mirror** (`src/objects/onGlass.js`, checked by `scripts/check-onglass.mjs`): seven places along the edges of the glass, `glass-1` … `glass-7`, fixtures of the place `mirror`, each with the slot `photo`.
-  They cover the painted stickers and photos, but not the family; the middle stays free. They are found (`meets`) only while a hand holds a photo: the nearest free one within 10 cm of where the pointer meets the glass, so nothing else can be
+  They cover the painted stickers and photos, but not the one that is turned round; the middle stays free. They are found (`meets`) only while a hand holds a photo: the nearest free one within 10 cm of where the pointer meets the glass, so nothing else can be
   done to them, and with all seven taken a press puts the photo on the trunk. `act` `stick` and `peel`. A stuck photo is a thing like before: it can be taken, written on where it hangs, seen through the magnifying glass, and is in other photos;
   only no pile starts on it (`over` is shut). It hangs there after a trip, a reload and both resets.
 - With `casts()` false (in a slot) a thing has no shadow of its own on the table. `def.sounds` names the sounds of a kind (`photo.grab` for all twelve).
@@ -1577,7 +1577,7 @@ Seen from the pillow, over the foot board to the desk at the other end of the ro
 
 ### 10.4 The wardrobe mirror (`src/scene/defs/mirror.js`, `src/room/wardrobe.js`, `src/room/glass.js`)
 
-The place `mirror`: Toma sits before the open wardrobe with his back to the desk. The lid of the trunk is the table, the tall glass stands behind it, the clothes are on its left,
+The place `mirror`: Toma sits before the open wardrobe with his back to the desk. The lid of the trunk is the table, the tall glass stands behind it, the covers with the clothes are on its left,
 the nightstand and the bed on its right. At home here: the objects of `src/objects/mirror.js`. A new one needs `home: 'mirror'` and nothing else (§9.4). Checked by `scripts/check-mirror.mjs`;
 with `--cost` it only measures.
 
@@ -1592,11 +1592,15 @@ with `--cost` it only measures.
 - It costs two passes over the world and one over the glass: some 230 draw calls and 50 000 triangles more (340 and 98 000 in all) at 1280×800 and 3 px. On the owner's Mac a frame takes
   about 2 to 3 ms more, in either renderer: 4.4 instead of 2.7 in the stable one, 3.5 instead of 1.8 in the classic one, up to 5.9 while the machine is busy.
 
-**The fog.** Toma is never in the glass. Where he would be, the glass is fogged: a head and shoulders with a soft edge, around the mirror image of his head, which is where the eye is. The fog is a film that is
-lit by the room, so it is grey in the dark and white by day. What stands before him by more than 12 cm (Gotchii, the hands, the table) is not fogged. For a photo (§9.8) the lens is the eye and
-`toma` stays where the player's eye is, so the fog is where he sits, as the camera sees it. The hands and the camera are not in a photo, nor in the glass on it.
+**The fog.** Nothing in the glass has Toma's shape, and nothing says where he is. A bank of fog goes from one edge of the glass to the other. How thick it is depends on two things only, for every place across the
+glass alike: how high the line through that point is at Toma's distance (whole down to 16 cm under his eyes, gone at 32, so the place of his head is always in it; `BANK`), and how far behind the glass that line ends
+(it begins at 50 cm and is whole at 74; `BEHIND`), so Gotchii, the lid and the hands are before it, also when they are held high. Its lower edge is soft and hangs 5 cm more or less (`edge`), by waves that are fixed to
+the glass, not alike on both sides of its middle and not tied to who looks. The fog is lit by the room, so it is grey in the dark and white by day and in a flash. For a photo (§9.8) the lens is the eye and `toma`
+stays where the player's eye is, of which only height and distance from the glass count. The hands and the camera are not in a photo, nor in the glass on it.
 
-**The stickers and photos** (`STUCK` in `wardrobe.js`) lie on the glass, along its edges. They leave the middle free, where the fog and Gotchii are. The player's photos go over them (§9.8).
+**The stickers and photos** (`STUCK` in `wardrobe.js`) lie on the glass, along its edges. They leave the middle free. The player's photos go over them (§9.8). **None of them shows a person**, nor do the pictures on the
+walls: a house, the sea, an X-ray of Gotchii with his second tooth, and one photo that is turned round, with a star over it. **The clothes in the wardrobe hang in covers** of one size, over shut boxes, so neither
+size nor colour of anything he wears is seen (`cover`).
 
 ### 10.5 The rug by the door (`src/scene/defs/floor.js`, `src/room/corner.js`, `src/room/door.js`)
 

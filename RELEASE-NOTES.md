@@ -14,6 +14,16 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Which hand works is kept, and `mode=left`, `right` or `both` in the address says it. `grid=1` draws the squares. Both as in the room.
 
 Known rough edges: a press on the calendar reads it, and the menu turns it to the next circled day; its page with all the days comes with the next release. The mirror is fogged and shows nothing yet, and the geranium, the small TV and what belongs to the bed come with the next releases. Where a thing lies on the desk is known to this view alone: in another view it lies near its usual place, and "Start over" pressed while this view is not shown does not tidy its desk. On a phone on its side the picture slides with the hand, and an open list lies over Gotchii. On the upright desk there is no room for the poster, the books and the cactus. Checked in a desktop Chrome at desktop and phone sizes, with keys, the mouse and simulated fingers; not on a real phone, not in Safari or Firefox, and not with a real screen reader. The new sounds of taking, rubbing and squeezing have not been heard by anybody. The fog on the mirror of the room in 3D still has the shape of a head and shoulders; it has to lose it.
+## 2026-12-24 · No shape in the fog
+
+- The fog on the mirror no longer has the shape of a head and shoulders. It is a bank from one edge of the glass to the other, with a soft, uneven lower edge. What Toma looks like is for you to imagine.
+- Gotchii and the hands are before the fog and as clear as ever, also when you hold something up. Photos that you take of the mirror have the same bank.
+- The family photo with the star over a face is gone. In its place hangs a photo turned round, its back to you, with the star over it.
+- The X-ray on the mirror is plainly Gotchii's now: a round lump, a tooth, and a second one.
+- The clothes in the wardrobe hang in covers, all of one size, and there are shut boxes where the shoes stood.
+
+Known rough edges: the bank hides more of the room than the old fog did: the desk with its lamp is no longer seen behind you. The two teeth on the X-ray are only a few pixels large. Photos that you took before keep the old fog. The view from above has its old wardrobe and its old Toma until it is made anew. One sock still lies on the bed. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · Gotchii goes on behind the radio
 
 - Nothing changes in the game. The check of the close-ups looks at him again while the close-up of the radio is open: he gets hungry, dirty, tangled and tired there as fast as in the room.

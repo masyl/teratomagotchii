@@ -6,14 +6,17 @@ import { worldMaterial } from '../util/pixelTexture.js';
 /**
  * A mirror (ARCHITECTURE §10.4). Before the world is drawn, what it shows is drawn as the eye sees it in the glass: the room, then
  * the hands in their own look, on the screen's own pixels, so that a pixel in the mirror is a pixel of the picture. The
- * glass then lies in the room like everything else and takes the look of the scene. It never shows Toma: it is fogged where he would be.
+ * glass then lies in the room like everything else and takes the look of the scene. It never shows Toma, nor anything with his shape: a bank of fog
+ * from edge to edge lies over the height where his head would be.
  */
 
 /** What the glass keeps of the light. */
 const CLEAR = 0.93;
 const FOG = '#c3ccd6';
-/** Things this much nearer than Toma's head are before him: they are not fogged, cm. */
-const BEFORE = 12;
+/** How thick the bank is, 0..1; how far under Toma's eyes it is whole, and where it ends, cm at his distance. */
+const BANK = { thick: 0.92, whole: 16, ends: 32 };
+/** How far behind the glass it begins, and where it is whole, cm: Gotchii, the lid and the hands are before it. */
+const BEHIND = [50, 74];
 const nearest = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, colorSpace: THREE.NoColorSpace };
 
 /** The near plane of the picture lies in the glass, so the depths are not those of the pipeline (`uNear`, `uFar`). */
@@ -47,22 +50,18 @@ void main() {
   vGlass = position.xy;`;
 const GLASS = /* glsl */ `varying vec2 vGlass;
 uniform sampler2D tMirror;
-uniform vec3 uViewer, uToma; // who looks, and the middle of Toma's head, in the frame of the glass
-uniform float uTomaDepth;    // how far off his image is in the picture, cm
+uniform vec3 uViewer, uToma; // who looks, and Toma's eyes, in the frame of the glass
 float glassHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-/** Head and shoulders, cm from the middle of his head: below 0 inside. */
-float figure(vec2 p) {
-  float head = (length(p / vec2(10.0, 13.0)) - 1.0) * 10.0;
-  float trunk = (length((p + vec2(0.0, 50.0)) / vec2(26.0, 34.0)) - 1.0) * 26.0;
-  return min(head, trunk);
-}
+/** How far down the bank hangs at a place across the glass, cm more or less: slow waves that are not the same on both sides of the middle, and do not follow who looks. */
+float edge(float x) { return 2.8 * sin(x * 0.17 + 0.3) + 1.6 * sin(x * 0.61 - 0.5) + 0.9 * sin(x * 1.37 + 3.0); }
 /** x: how fogged the glass is there; y: a faint gleam. */
 vec2 glass(float seen) {
-  // Where the line through this point of the glass passes his image.
-  vec2 there = uViewer.xy + (vGlass - uViewer.xy) * (uViewer.z + uToma.z) / uViewer.z;
-  vec2 cell = floor(vGlass / 1.6);
-  float d = figure(there - uToma.xy) + (glassHash(cell) - 0.5) * 3.0;
-  float fog = 0.9 * (1.0 - smoothstep(-1.0, 8.0, d)) * step(uTomaDepth - ${BEFORE.toFixed(1)}, seen);
+  // How high the line through this point of the glass is at Toma's distance, and how far behind the glass it ends. Only the height counts, never the
+  // side: so there is no shape in it, from wherever one looks.
+  float high = uViewer.y + (vGlass.y - uViewer.y) * (uViewer.z + uToma.z) / uViewer.z - uToma.y;
+  float behind = uViewer.z * (seen * gl_FragCoord.w - 1.0);
+  high += edge(vGlass.x) + (glassHash(floor(vGlass / 1.6)) - 0.5) * 3.0;
+  float fog = ${BANK.thick.toFixed(2)} * smoothstep(-${BANK.ends.toFixed(1)}, -${BANK.whole.toFixed(1)}, high) * smoothstep(${BEHIND[0].toFixed(1)}, ${BEHIND[1].toFixed(1)}, behind);
   float slant = vGlass.x + vGlass.y * 0.5;
   float gleam = step(abs(mod(slant + 9.0, 47.0) - 5.0), 1.7) + step(abs(mod(slant + 9.0, 47.0) - 10.0), 0.6);
   return vec2(fog, gleam * 0.018);
@@ -71,7 +70,7 @@ vec2 glass(float seen) {
 /** `size`: [w, h] cm. → a mesh that faces +Z, and `draw`, for `pipeline.mirrors` (ARCHITECTURE §5). */
 export function createGlass(game, [width, height]) {
   const { pipeline, world } = game;
-  const uniforms = { tMirror: { value: null }, uViewer: { value: new THREE.Vector3(0, 0, 1) }, uToma: { value: new THREE.Vector3(0, 0, 1) }, uTomaDepth: { value: 0 } };
+  const uniforms = { tMirror: { value: null }, uViewer: { value: new THREE.Vector3(0, 0, 1) }, uToma: { value: new THREE.Vector3(0, 0, 1) } };
   const material = worldMaterial({ color: FOG });
   // The fog is lit by the room like any surface; what is seen in the glass is light already.
   material.onBeforeCompile = (shader) => {
@@ -94,7 +93,6 @@ export function createGlass(game, [width, height]) {
   const plane = new THREE.Plane();
   const view = new THREE.Matrix4();
   const v = new THREE.Vector3();
-  const ahead = new THREE.Vector3();
   const color = new THREE.Color();
 
   let quad = null;
@@ -190,7 +188,7 @@ export function createGlass(game, [width, height]) {
     mesh,
     /** Whether what it shows is drawn at all: off, the glass is dark (for measuring what it costs). */
     on: true,
-    /** Draws what `eye`, a camera, sees in the glass. `toma`: where his head is; `picture`: a photo is taken, without the hands. */
+    /** Draws what `eye`, a camera, sees in the glass. `toma`: where his eyes are; `picture`: a photo is taken, without the hands. */
     draw(eye, { size = pipeline.sizes.scene, toma = eye.position, picture = false } = {}) {
       const rect = this.on && mesh.visible ? shownBy(eye, size) : null;
       if (!rect) return false;
@@ -237,10 +235,7 @@ export function createGlass(game, [width, height]) {
 
       uniforms.tMirror.value = p.out.texture;
       mesh.worldToLocal(uniforms.uViewer.value.setFromMatrixPosition(eye.matrixWorld));
-      const head = mesh.worldToLocal(uniforms.uToma.value.copy(toma));
-      // His image: as far behind the glass as he is before it.
-      v.set(head.x, head.y, -head.z).applyMatrix4(mesh.matrixWorld).sub(ahead.setFromMatrixPosition(eye.matrixWorld));
-      uniforms.uTomaDepth.value = v.dot(ahead.set(0, 0, -1).transformDirection(eye.matrixWorld));
+      mesh.worldToLocal(uniforms.uToma.value.copy(toma));
       return true;
     },
   };
