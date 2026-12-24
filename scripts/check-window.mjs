@@ -310,6 +310,7 @@ async function suite(size) {
           return out;
         });
         await h.shot(`handfan-him${suffix}`);
+        // (All of it is the fan's: by the frames alone he does not dry.)
         assert(s.dries > 0.17 && s.blown > 0.5 && s.felt, JSON.stringify(s));
         assert(s.cools[1] > 2 * s.cools[0] && s.cools[0] > 0.05, JSON.stringify(s));
         assert.deepEqual(s.covered, [true, 0]);

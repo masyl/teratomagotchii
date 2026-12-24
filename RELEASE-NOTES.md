@@ -4,14 +4,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 ## 2026-12-24 · One time
 
-- There is one clock now. The bar of the room, the daylight, the calendar, the text, the room from above and the device all show the same hour. Without a story it runs with the clock of your device, and Gotchii gets hungry, dirty, tangled and tired as fast as before. Under a story it stands still, as before.
+- There is one clock now. The bar of the room, the daylight, the calendar and the text all show the same hour, and the room from above and the device the same part of the day. Without a story it runs with the clock of your device, and Gotchii gets hungry, dirty, tangled and tired as fast as before. Under a story it stands still, as before.
 - The time menu of the room has a new first entry, "Let time pass". It goes to the next part of the day, and Gotchii gets a little hungrier, dirtier, more tangled and tired, as it does in the other views. While a story holds the time it cannot be pressed, and says so. The other entries still move the clock alone.
 - In the text, from above and on the device, Gotchii now changes exactly as fast as in the room: his hair got tangled a little too fast there, and inside out he got hungry too slowly.
 - A page that was hidden for a while shows the right time as soon as it is seen again. Gotchii does not get older while it is hidden.
 - When a story is closed, time goes on from the hour of the story.
 - The debug panel has no buttons for the speed of time any more; +1 min and +5 min are still there. A story that says `Gotchii has Pace` is still accepted, but it does nothing now.
 
-Known rough edges: the clock moves in steps of 15 seconds, so a new minute can show up to 15 seconds late. What went by since the last step is lost when the page is closed. `clock=` in the address now stays the game's time, until it is set again. How fast he rests inside out is still counted by the room itself, faster under a blanket; the other views do not know the blanket yet. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not in Safari or Firefox, and nobody has left it open for hours.
+Known rough edges: the clock moves in steps of 15 seconds, so a new minute can show up to 15 seconds late, and in the room Gotchii looks up to 15 seconds behind how he is in the text. What went by since the last step is lost when the page is closed. `clock=` in the address now stays the game's time, until it is set again. How fast he rests inside out is still counted by the room itself, faster under a blanket; the other views do not know the blanket yet. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not in Safari or Firefox, and nobody has left it open for hours.
 ## 2026-12-24 · From place to place
 
 - Toma can go to the desk, the bed, the window, the mirror and the rug in every view now, and Gotchii always comes along. It is the same game: go to the bed in the text, and the room beside it goes dark and lights up again at the bed.

@@ -1169,7 +1169,7 @@ Decisions taken for going from place to place in every view (all provisional):
 
 Decisions taken for time as one thing in every view (all provisional):
 
-1. **There is one hour**, the game's, and the bar, the daylight, the calendar, the text, the room from above and the device all show it. Without a story it goes with the device's clock; under a story it stands still.
+1. **There is one hour**, the game's: the bar, the daylight, the calendar and the text show it, the room from above and the device its part of the day. Without a story it goes with the device's clock; under a story it stands still.
 2. **Without a story he gets hungry, dirty, tangled and tired as fast as before**, and by the same rule in every view.
 3. **A page that is out of sight ages nobody**, as before. Its clock is right again as soon as it is seen.
 4. **"Let time pass" is the first entry of the time selector.** It goes to the next period, and Gotchii feels it; the jumps to a period move the clock alone. While a story holds the time it cannot be pressed and says so.

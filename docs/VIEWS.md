@@ -688,10 +688,11 @@ once more, by the boot that has no record `game` yet, and never written. What ti
 what a pulse did to `gotchii.live`, which shows it over as many seconds, grows his hair and wears his hairdo by them, and is never reported back (`gotchii.soon()` is what he will be when all of it is shown).
 
 Measured against the 3D before it, by the same script on both, from 0.1 (wet from 1), right side out: 91 s of real time make 0.4 / 0.35 / 0.31 / 0.29 / 0 (hunger, dirt, tangle, fatigue, wet); before, 0.4 / 0.35 /
-0.32 / 0.29 / 0. By the 15 s, inside out too, they are the same numbers of `careConfig.js`; the picture comes to them a pulse later (up to 15 s), since it shows what went by over the next one: `check-core.mjs` and `check-time.mjs` hold the text to them.
+0.32 / 0.29 / 0. By the 15 s, inside out too, they are the same numbers of `careConfig.js`: `check-core.mjs` and `check-time.mjs` hold the text to them, `check-views-live.mjs` a game of the terminal.
+The picture goes as fast but comes a pulse later, up to 15 s, since it shows what went by over the next fifteen: at those 91 s he looks 0.355 / 0.314 / 0.283 / 0.263 / 0 where he looked 0.404 / 0.354 / 0.317 / 0.290 / 0.
 
 Touched beside the files that part 14.2 gives it: `src/game/core.js`, `legacy.js`, `src/story/play.js`, `src/story/world/room.story`, `src/host/index.js`, `src/main.js`, `src/views/three/follow.js`, `say.js`,
-`src/room/plant.js` (one line: a reset finds the clock put back already), `src/stubs/gotchii.js`, `src/ui/hud.css`, and the checks `time` (new), `core`, `gotchii`, `objects`, `hud`, `phone`, `store`, `story`, `story-act`, `dress`, `bed`, `window`, `view-told`, `integration`.
+`src/room/plant.js` (one line: a reset finds the clock put back already), `src/stubs/gotchii.js`, `src/ui/hud.css`, and the checks `time` (new), `core`, `gotchii`, `objects`, `hud`, `phone`, `store`, `story`, `story-act`, `dress`, `bed`, `window`, `view-told`, `views-live`, `integration`.
 
 Decided:
 

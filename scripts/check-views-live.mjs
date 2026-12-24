@@ -473,6 +473,45 @@ try {
     }
   }
 
+  // ─── Time, over the terminal: once, in the room alone and beside the text ───
+  for (const view of ['3d', '3d,told']) {
+    const core = createCore({ world, stories, today: TODAY });
+    const reports = [];
+    core.on(({ kind, sentence }) => kind === 'report' && reports.push(sentence));
+    core.control('set', 'Gotchii has Hunger 0.1, has Dirt 0.1, has Tangle 0.1, has Fatigue 1, has Wetness 1, is Inside Out.');
+    core.control('set', 'Gotchii has Fatigue 1.'); // falling asleep took half of it
+    // (The check says the pulses itself.)
+    const server = serve({ core, dist: join(root, 'dist'), port: 0, pulse: 1000 });
+    const h = await launch({ url: server.url, view, query: 'link=1' });
+    try {
+      await check(`inside out he rests once, and the rest of time does its own once too (link=1, view=${view})`, async () => {
+        const room = (fn, arg) => h.page.evaluate(({ source, given }) => (0, eval)(`(${source})`)(window.__game ?? window.__ttg.panes[0].__game, given), { source: String(fn), given: arg });
+        await room((game) => (game.time.advance(3), game.say.flush()));
+        const numbers = () => Object.fromEntries(['Hunger', 'Dirt', 'Tangle', 'Fatigue', 'Wetness'].map((what) => [what, Number(new RegExp(`Gotchii has ${what} ([\\d.]+)\\.(?:\\n|$)`).exec(core.state().facts.join('\n'))[1])]));
+        const before = numbers();
+        assert.deepEqual([before.Fatigue, await room((game) => [game.link.kind, game.gotchii.flipped, game.gotchii.restsHere])], [1, [view === '3d' ? 'remote' : 'parent', true, false]]);
+        reports.length = 0;
+        for (let i = 1; i <= 3; i++) {
+          const { turn } = core.control('pulse', 15);
+          await until('the pulse in the room', () => room((game, n) => game.link.state.turn >= n, turn));
+          await room((game) => game.time.advance(15.1, 1 / 30));
+          const shown = await room((game) => game.gotchii.care.fatigue);
+          assert(Math.abs(numbers().Fatigue - (1 - 0.25 * i)) < 1e-9 && Math.abs(shown - (1 - 0.25 * i)) < 0.0051, `${i}: ${numbers().Fatigue} in the game, ${shown} in the room`);
+        }
+        const [after, shown] = [numbers(), await room((game) => ({ Hunger: game.gotchii.care.hunger, Dirt: game.gotchii.care.dirt, Tangle: game.gotchii.care.tangle, Wetness: game.gotchii.wet }))];
+        for (const [what, rate] of Object.entries({ Hunger: 0.0125, Dirt: 0.01042, Tangle: 0.00893, Wetness: -0.25 })) {
+          const to = before[what] + rate * 3;
+          assert(Math.abs(after[what] - to) < 0.0051 && Math.abs(shown[what] - to) < 0.0101, `${what}: ${after[what]}, ${shown[what]} in the room, not ${to}`);
+        }
+        assert.deepEqual(reports, [], 'the room says nothing back');
+        return JSON.stringify(after);
+      });
+    } finally {
+      await h.close();
+      server.stop();
+    }
+  }
+
   await check('it says why it cannot begin', () => {
     const run = (...args) => {
       const { status, stderr } = spawnSync('bun', ['scripts/tell.mjs', ...args], { cwd: root, encoding: 'utf8', input: '' });
