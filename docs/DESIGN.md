@@ -1314,3 +1314,19 @@ Decisions taken (all provisional), contract in [REALROOM.md](REALROOM.md):
 6. **Realistic hands come later.** The things are made so that they can be taken then.
 7. **The eye minds the sun** at the desk, the window and the rug, as a photograph is exposed for the sunny part; not at the bed and the mirror, where no sun lies near him.
 8. **The materials were judged on one corner of the desk** with a thing of each, by lamp and in the morning sun. It is for the workshop only: no player gets there.
+
+## 58. Near him for fine work, 2026-12-24
+
+The owner's words:
+
+> When doing closeup work on gotchi, like cutting hair, brushing hair, drawing on him, the camera should be closer to him to make the interaction more precise and not be bothered by the rest of the scene.
+
+Decisions taken (all provisional), contract in [ARCHITECTURE.md](ARCHITECTURE.md) §10.7:
+
+1. **The room's own camera comes near**, by itself, as soon as a tool for fine work is over him. It is not a panel: he and everything on him go on.
+2. **The tools are the brush, the comb, the scissors and the markers.** Tried and left in the wide view: the sponge and the towel (the hand lies over them, and they go to and fro to the basin) and the magnifying glass (it is a view from near itself).
+3. **The picture never moves during a stroke.** A stroke that begins in the wide view is finished there.
+4. **He is turned on his mat** when one goes around him, in eight steps; the camera stays before him.
+5. **The rest of the room is dark and out of reach** meanwhile, and the other hand is out of the picture.
+6. **From near a line is a third as wide, and a snip takes a lock or two.** The brush and the comb still work on a whole patch of hair.
+7. **Step back** (a button, or Esc) goes back with the tool still in the hand. It comes near again when the tool leaves him and comes back. A switch in the rendering menu puts all of it off.

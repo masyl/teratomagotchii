@@ -91,5 +91,6 @@ export const COMB = {
   needs: null,
   takes: null,
   gives: null,
+  closeWork: { lift: 0.2 },
   use: { kind: 'comb', rate: 1, zone: 'hair', rub: true },
 };

@@ -11,6 +11,20 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: the music itself is heard in the room only; the other views tell of it. From above and on the device, the radio's own wheel is still to come: it is in the list of what can be done. Nobody has listened to it since the change; the checks measure that it plays, and which station. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
 
+## 2026-12-24 · Closer for close work
+
+- Bring the brush, the comb, the scissors or a marker over Gotchii, and you come closer to him. He fills most of the picture, the rest of the room goes dark and cannot be touched, and the hand that does not work goes away.
+- It is still the room: he breathes, blinks and watches the tool. He only keeps a little calmer.
+- The picture never moves while you brush, cut or draw. The tip of the tool stays under the mouse; under a finger it is a little above it, so that you see what you do.
+- Everything is finer from there: a marker draws a line a third as wide as before, and the scissors take a lock or two instead of a whole patch.
+- The arrows at the sides (or ← and →) go around him, so you can cut and draw at his back too.
+- "Step back" (the × at the top right, or Esc) goes back to the room with the tool still in your hand, "Closer" goes in again. Putting the tool down, going to another place or opening a close-up goes back too.
+- It works at all five places, with either hand, by day and at night. At the mirror his reflection stays in the picture as long as you work low enough on him.
+- A switch in the rendering menu, "Closer for close work", turns it off.
+- Lines you drew before are still there, as wide as they were.
+
+Known rough edges: with a finger there is no hovering, so the first stroke is still done from afar unless you press "Closer" first. The brush is large: it hides what it brushes until it has passed. The brush and the comb still work on a whole patch of hair, not on single locks. On his top the hand comes from above and covers part of the wall, and at the mirror part of the reflection. The hand can pass through things beside him while you are near. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new.
+
 ## 2026-12-24 · Glaze and glass show the right table, behind the scenes
 
 - Nothing changes on the site with this release.
@@ -26,6 +40,7 @@ Known rough edges: in direct sun, ink on paper is pale and strong colours turn a
 - A corner of the desk with a thing of each was built to judge them, by the evening lamp and in the morning sun.
 
 Known rough edges: glass does not bend what is behind it, and shining things show each other only roughly; in the morning sun a tumbler and a glazed pot still look like metal, and writing on sunlit paper is pale. Not verified: any browser but Chrome, and a real phone.
+
 ## 2026-12-24 · Damp hair
 
 - Damp hair comes undone faster in every view, not only in the room: brush him after a wash, once the worst of the water is off, and half as much again comes out. You are told so.
