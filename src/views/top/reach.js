@@ -112,7 +112,7 @@ const putOf = (ctx, side, aim) => {
 /**
  * What a press of a hand at a point does → { kind, side, target, sentence?, … }:
  *   take · switch · look: said at once; dip: the tool goes in; rub: as long as it is rubbed; feed; touch: the bare hand on Gotchii, by how it moves;
- *   put: { thing, spot }; full: there is no room to put it; own: a line of the view (`target.id`); story: the leaf; none
+ *   page: the calendar comes off the wall; put: { thing, spot }; full: there is no room to put it; own: a line of the view (`target.id`); story: the leaf; none
  */
 export function doing(ctx, targets, side, aim) {
   const { state } = ctx;
@@ -135,6 +135,7 @@ export function doing(ctx, targets, side, aim) {
   // What the text knows nothing of (the lamp on the nightstand, when the 3D is not there) has only a line of the view's.
   if (!thing || !state.texts[thing]) return { kind: 'own', side, target };
   if (thing === 'Gotchii') return { kind: 'touch', side, target };
+  if (thing === 'Calendar') return { kind: 'page', side, target };
   if (SWITCHES.includes(thing)) return { kind: 'switch', side, target, sentence: `Toma pokes ${thing}.` };
   if (target.kind === 'thing' && is(state, `${thing} is a Prop`)) return { kind: 'take', side, target, sentence: `Toma takes ${thing}.` };
   return { kind: 'look', side, target, sentence: `Toma looks at ${thing}.` };

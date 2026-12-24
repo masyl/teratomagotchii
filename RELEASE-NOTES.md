@@ -8,6 +8,17 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Under a story he rests that way when the act ends. By the minute he rests as before.
 
 Known rough edges: how much good it does him is a guess, for you to try. Checked in the text and on a desktop Chrome; no new sound.
+## 2026-12-24 · The calendar in your hand, and the other places from above
+
+- In the view from above, a press on the calendar takes it off the wall. You see the whole month close by: its name and year, the weekdays, the days that are over crossed out, today in yellow, the circled days with what is written beside them, and the first and last days of the months around it.
+- Point at a day and press it, and it is that day. With a finger every day is large enough, on a phone upright, on its side, and in half a screen. With the keys: arrows by a day or a week, Page Up and Page Down by a month, Enter to choose, Escape to hang it back. A screen reader finds a button with a name for each day.
+- A day that you choose from above is the day in the room beside it, and the other way round. While there is a story the calendar can be read, and says why the day cannot be changed.
+- The bed, the windowsill, the trunk and the rug are finished. The geranium, the handle of the window, the small television, a cushion, two photos of Gotchii, the wardrobe and the foot of the bed are there, and all of them have something to say when you touch them.
+- The mirror shows something now, under its fog: Gotchii from behind, what lies on the trunk, and your fingertips when they come close. Nothing more.
+- Each place has its own light. In the morning the sun falls through both halves of the window onto the sill; at night there is a moon over the roofs, and light under the door.
+- In French, a colon or a closing quotation mark no longer begins a line in this view.
+
+Known rough edges: the hand that points covers part of the days below the one it is on (a finger's hand goes away after a moment). With both hands full nothing points, and the calendar is opened from the menu. The television is always off here, whatever it does in the room in 3D, and the avocado on the sill is in the room alone. What belongs to the bed comes with the next release. There are new sounds for paper and pen, which nobody has heard. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not with a real screen reader, not in Safari or Firefox.
 
 ## 2026-12-24 · Care is one game
 

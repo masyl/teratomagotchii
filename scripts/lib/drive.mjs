@@ -95,18 +95,19 @@ export async function agrees(h, id) {
   assert.deepEqual([missing, wrong], [[], []], `${id} shows another game`);
 }
 
-async function play(h, frame, id, sentence, touch) {
-  const steps = await inView(frame, (view, said) => view.plan(said), sentence);
+async function play(h, frame, id, sentence, touch, some = (steps) => steps) {
+  const plan = await inView(frame, (view, said) => view.plan(said), sentence);
+  const steps = plan && some(plan);
   assert(steps, `${id} has no way to do "${sentence}"`);
   for (const step of steps) await send(h, frame, step, touch);
   await inView(frame, (view) => view.settled());
 }
-/** One sentence through a view's own inputs, whatever the game is at. */
-export async function act(h, id, sentence, { touch = false } = {}) {
+/** One sentence through a view's own inputs, whatever the game is at. some: which of the steps are done, for what comes before the sentence is said. */
+export async function act(h, id, sentence, { touch = false, some } = {}) {
   const at = await h.page.evaluate((name) => window.__ttg.ids.indexOf(name), id);
   const frame = await frameOf(h, at);
   await useKeys(h, at);
-  await play(h, frame, id, sentence, touch);
+  await play(h, frame, id, sentence, touch, some);
 }
 
 /**

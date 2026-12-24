@@ -9,13 +9,15 @@ import { createCore } from '../src/game/core.js';
 import { nameOf } from '../src/game/read.js';
 import { cameraAt, layoutOf, layOut } from '../src/views/top/grid.js';
 import { lay, pictureOf } from '../src/views/top/things.js';
-import { drawHand, POSES } from '../src/views/top/hands.js';
+import { drawHand, handAt, POSES } from '../src/views/top/hands.js';
 import { drawHim } from '../src/views/top/him.js';
 import { palettes } from '../src/views/top/palette.js';
 import { listOf, pagesOf, paintPanel } from '../src/views/top/panel.js';
 import { doing, elbowOf, handFor, restOf, targetsOf } from '../src/views/top/reach.js';
 import { createScene, wallOf } from '../src/views/top/scene.js';
 import { createScreen } from '../src/views/top/screen.js';
+import { paintSheet, sheetOf } from '../src/views/top/sheet.js';
+import { monthIn } from '../src/story/today.js';
 import { stories, world } from './lib/texts.mjs';
 import { writePng } from './lib/png.mjs';
 
@@ -24,12 +26,12 @@ const only = process.argv[2] ?? '';
 const out = process.argv[3] ?? join(root, 'shots');
 mkdirSync(out, { recursive: true });
 
-const PAGES = { '': [1280, 800], '-390': [390, 844], '-844': [844, 390], '-pane': [640, 800], '-large': [1920, 1080] };
+const PAGES = { '': [1280, 800], '-390': [390, 844], '-844': [844, 390], '-pane': [640, 800], '-half': [386, 418], '-large': [1920, 1080] };
 
 /**
  * One picture. said: what was done before it; set: facts; aim: { on: a thing or an id of the wall, by: [x, y] beside where it is } or [x, y] of the scene; gesture: as handFor takes it.
  */
-function still(name, size, { story = null, said = [], set = '', at = 'evening', aim, side = 'right', gesture = null, both = false, him = {}, told, list = null, skin = 'beige', vision = 'toma', grid = false, beat = 1, spots: kept = {}, lang = 'en' }) {
+function still(name, size, { story = null, said = [], set = '', at = 'evening', aim, side = 'right', gesture = null, both = false, him = {}, told, list = null, skin = 'beige', vision = 'toma', grid = false, beat = 1, spots: kept = {}, lang = 'en', sheet = null }) {
   if (!name.startsWith(only)) return;
   const hours = { dawn: 6, morning: 9, noon: 12, afternoon: 16, dusk: 18, evening: 20, night: 23 };
   const core = createCore({ world, stories, lang, today: new Date(2026, 11, 24, hours[at], 30) });
@@ -41,7 +43,7 @@ function still(name, size, { story = null, said = [], set = '', at = 'evening', 
   }
   const state = core.state();
   const [width, height] = PAGES[size];
-  const layout = layoutOf({ width, height, isTouch: size === '-390' || size === '-844' });
+  const layout = layoutOf({ width, height, isTouch: ['-390', '-844', '-half'].includes(size) });
   const { scene } = layout;
   const spots = layOut(state, layout.form, kept);
   const ctx = { state, scene, spots, wall: wallOf(state, scene) };
@@ -53,25 +55,37 @@ function still(name, size, { story = null, said = [], set = '', at = 'evening', 
   const busy = handFor(ctx, side, point, does, gesture);
   const idle = both ? handFor(ctx, other, point, does, gesture) : restOf(ctx, other, busy.at);
   const hands = [[other, idle], [side, busy]].map(([each, hand]) => ({ side: each, at: hand.at, tool: hand.tool, pose: POSES[hand.pose], elbow: elbowOf(scene, each, hand.at) }));
-  const { screen: picture, light } = createScene().draw({ ctx, hands, does, him, beat, grid });
+  const [cx, cy] = cameraAt(layout, point);
+  // sheet: the day that the hand is on.
+  const leaf = sheet && sheetOf(layout);
+  if (leaf) {
+    const month = monthIn(lang, state.time.date, sheet);
+    const [bx, by, bw, bh] = leaf.cells[month.cells.findIndex(({ id }) => id === sheet)];
+    Object.assign(hands[1], { at: handAt(POSES.point, side, [cx + leaf.box[0] + bx + bw * 0.62, cy + leaf.box[1] + by + bh * 0.8], 'point'), pose: POSES.point, tool: null });
+    Object.assign(hands[0], { at: handAt(POSES.grip, other, [cx + leaf.box[0] + leaf.box[2] * 0.16, cy + leaf.box[1] + leaf.box[3] - 5]), pose: POSES.grip });
+    for (const hand of hands) hand.elbow = elbowOf(scene, hand.side, hand.at);
+    leaf.drawn = { picture: paintSheet(leaf, month, sheet), at: [cx + leaf.box[0], cy + leaf.box[1]], over: side };
+  }
+  const { screen: picture, light } = createScene().draw({ ctx, hands, does, him, beat, grid, sheet: leaf?.drawn ?? null });
   const page = createScreen(layout.width, layout.height);
   const lit = new Uint8Array(layout.width * layout.height).fill(1);
-  const [cx, cy] = cameraAt(layout, point);
   for (let y = 0; y < layout.window.height; y++) for (let x = 0; x < layout.window.width; x++) {
     page.put(x, y, picture.get(x + cx, y + cy));
     lit[y * page.width + x] = light[(y + cy) * scene.width + x + cx];
   }
   const texts = { action: told ? 'Put the sponge down' : 'Look around', place: nameOf(state, state.here).replace(/^the (.)/, (_, c) => c.toUpperCase()), menu: 'Menu', views: 'Views' };
-  const pages = told ? pagesOf([{ text: told, voice: 'told' }], layout.words) : [];
+  const seen = leaf?.words ? { ...layout, words: leaf.words, isBeside: true } : layout;
+  const pages = told ? pagesOf([{ text: told, voice: 'told' }], seen.words) : [];
   const rows = list && { list: listOf(list.map((text) => ({ text })), layout, size !== ''), first: 0, index: 1 };
-  const { words } = paintPanel(page, layout, { mode: both ? 'both' : side, texts, told: told ? { page: pages[0], letters: 999, isLast: pages.length < 2 } : null, idle: told ? null : { name: 'Gotchii', does: 'Stroke, poke or press him' }, list: rows, beat });
+  const { words } = paintPanel(page, seen, { mode: both ? 'both' : side, texts, told: told ? { page: pages[0], letters: 999, isLast: pages.length < 2 } : null, idle: told ? null : { name: 'Gotchii', does: 'Stroke, poke or press him' }, list: rows, beat });
   for (const [x, y, w, h] of [words, rows && [rows.list.x, rows.list.y, rows.list.width, rows.list.high]].filter(Boolean)) for (let j = y; j < y + h; j++) lit.fill(1, j * page.width + x, j * page.width + x + w);
   const { day, dark } = palettes({ skin, vision, period: state.time.period });
   writePng(join(out, `hands-${name}${size}.png`), page, [day, dark], { light: lit, scale: layout.scale });
 }
 
+for (const [size, lang, on, at] of [['', 'en', '2026-12-30', 'evening'], ['-390', 'fr', '2026-12-28', 'night'], ['-844', 'en', '2026-12-25', 'noon'], ['-half', 'fr', '2026-12-25', 'noon'], ['-pane', 'en', '2027-01-16', 'dusk']]) still('month', size, { lang, at, sheet: on, aim: { on: 'calendar' }, told: size === '-pane' ? null : lang === 'en' ? 'You turn the calendar. It is Friday, December 25 now. The day is circled. Beside it, in pen: “His bath”.' : 'Pas maintenant. Tant qu’il y a une histoire, le jour est le sien.' });
 const WASH = { story: 'visitor', said: ['Toma says Steps On The Stairs.', 'Toma takes Sponge.', 'Toma dips Sponge in Basin.', 'Toma washes Gotchii.'], aim: { on: 'Gotchii', by: [10, 0] }, gesture: { kind: 'rub', by: [2, 3], part: 0 }, him: { look: [0.75, 0.35], suds: 1 }, told: 'The sponge squelches over him, in suds. Grey water runs down. There is still dirt on him.' };
-for (const size of Object.keys(PAGES)) still('desk', size, WASH);
+for (const size of Object.keys(PAGES)) if (size !== '-half') still('desk', size, WASH);
 still('desk-noon', '', { at: 'noon', aim: { on: 'Brush' } });
 still('desk-noon', '-390', { at: 'noon', aim: { on: 'Towel' }, skin: 'ebony' });
 still('desk-morning', '', { at: 'morning', said: ['Toma takes Brush.'], aim: { on: 'Gotchii', by: [20, -10] }, gesture: { kind: 'rub', by: [-8, 2] }, skin: 'ebony' });
@@ -87,6 +101,11 @@ for (const place of ['Bed', 'Window', 'Mirror', 'Floor']) {
   still(place.toLowerCase(), '', { at: { Bed: 'night', Window: 'morning', Mirror: 'evening', Floor: 'dusk' }[place], said: [`Toma goes to ${place}.`], aim: { on: 'Gotchii', by: [16, 20] }, gesture: { kind: 'stroke', by: [0, 0] } });
   still(place.toLowerCase(), '-390', { at: { Bed: 'noon', Window: 'dusk', Mirror: 'noon', Floor: 'evening' }[place], said: ['Toma takes Brush.', `Toma goes to ${place}.`], aim: { on: 'Gotchii', by: [16, 0] }, gesture: { kind: 'rub', by: [0, 0] } });
 }
+for (const [size, at] of [['', 'night'], ['', 'noon'], ['-390', 'night'], ['-844', 'dusk'], ['-half', 'evening']]) for (const place of ['Bed', 'Window', 'Mirror', 'Floor']) {
+  still(`${place.toLowerCase()}-${at}`, size, { at, said: ['Toma takes Towel.', ['Toma takes Brush.', 'left'], `Toma goes to ${place}.`, `Toma puts Towel on ${place}.`, `Toma puts Brush on ${place}.`], aim: { on: { Bed: 'footboard', Window: 'handle', Mirror: 'glass-mirror', Floor: 'telly' }[place] } });
+}
+still('mirror-tips', '', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [260, 70], him: {} });
+still('mirror-tips', '-390', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [66, 84], skin: 'ebony' });
 /** Everything there is of him, of the things and of the hands, on one sheet. */
 function sheet() {
   if (!'sheet'.startsWith(only)) return;

@@ -2,9 +2,16 @@
 import { drawWall, leafHigh } from './desk.js';
 import { BACK, EDGE } from './grid.js';
 import { dithers } from './screen.js';
-import { rail } from './wall.js';
+import { cushion, rail, telly } from './wall.js';
 
 const doorOf = ({ width, columns }) => (columns > 16 ? { left: Math.round(width / 2) - 92, wide: 184 } : { left: Math.round(width / 2) - 54, wide: 108 });
+
+/** Where that stands which is beside the door, where nothing is put down. */
+const asideOf = (frame) => {
+  const { left, wide } = doorOf(frame);
+  const y = frame.y - 5;
+  return frame.columns > 16 ? { cushion: [Math.round(left * 0.55), y], telly: [left + wide + Math.round((frame.width - left - wide) * 0.42), y] } : { cushion: [17, y], telly: [frame.width - 19, y] };
+};
 
 /** As deskWall. */
 export function floorWall(frame, { beats = null } = {}) {
@@ -12,6 +19,9 @@ export function floorWall(frame, { beats = null } = {}) {
   const { left, wide } = doorOf(frame);
   const all = [];
   const add = (id, thing, at, ...boxes) => all.push({ id, thing, at, boxes });
+  const { telly: tv, cushion: pad } = asideOf(frame);
+  add('cushion', null, null, [pad[0] - 17, pad[1] - 23, 34, 24]);
+  add('telly', null, null, [tv[0] - 19, tv[1] - 34, 38, 35]);
   add('door', null, null, [left, 2, beats ? wide - 48 : wide, back - 2]);
   if (beats) add('story', null, [left + wide - 42, Math.max(6, back - 44)], [left + wide - 43, Math.max(4, back - 46), 36, leafHigh(beats) + 3]);
   return all;
@@ -79,5 +89,8 @@ export function drawFloor(s, frame, how) {
     s.rect(x, height - EDGE, 2, 7 + ((x * 7) % 3), 7);
     s.rect(x + 2, height - EDGE, 1, 6 + ((x * 7) % 3), 6);
   }
+  const aside = asideOf(frame);
+  cushion(s, ...aside.cushion);
+  telly(s, ...aside.telly);
   drawWall(s, floorWall(frame, how), how);
 }

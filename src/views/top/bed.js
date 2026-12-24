@@ -16,6 +16,7 @@ export function bedWall({ width, y: gy, columns }, { beats = null } = {}) {
   if (beats) add('story', null, [isWide ? Math.round(width / 2) + 49 : 52, Math.max(4, board - 52)], [isWide ? Math.round(width / 2) + 48 : 51, Math.max(2, board - 54), 36, leafHigh(beats) + 3]);
   add('bulb', 'Bulb', [isWide ? Math.round(width / 2) - 27 : 112, 13], [isWide ? Math.round(width / 2) - 38 : 101, 0, 22, 23]);
   const stand = width - (isWide ? 62 : 48);
+  add('footboard', null, null, [isWide ? 90 : 4, board - 13, stand - (isWide ? 96 : 10), 22]);
   add('nightlamp', 'Nightstand Lamp', null, [stand + 7, board - 54, 30, 34]);
   add('glass', null, null, [Math.min(width - 22, stand + 38), board - 38, 22, 24]);
   return all;
@@ -90,20 +91,6 @@ export function drawBed(s, frame, how, hollow) {
       if (lit < -0.12 && dithers(x, y, -lit * 1.9)) s.remap(x, y, 1, 1, { 13: 12, 14: 13, 15: 14, 5: 4, 6: 5, 3: 2 });
       if (lit > 0.26 && dithers(x, y, (lit - 0.2) * 1.5)) s.remap(x, y, 1, 1, { 12: 13, 13: 14, 14: 15, 4: 5, 5: 6 });
     }
-  }
-  const folds = new Set();
-  // Folds that run into it: short, soft, only a shade darker.
-  for (const [angle, from, to] of [[204, 60, 88], [157, 62, 92], [-26, 60, 90], [20, 62, 94], [118, 50, 72], [62, 50, 74]]) {
-    for (let d = from; d < to; d += 0.5) {
-      const bend = angle + Math.sin((d - from) / 14) * 7;
-      const [x, y] = [cx + Math.cos((bend * Math.PI) / 180) * d, cy + Math.sin((bend * Math.PI) / 180) * d * 0.76];
-      const wide = Math.max(1, Math.round(4 * (1 - (d - from) / (to - from))));
-      for (let k = 0; k < wide; k++) folds.add(`${Math.round(x)} ${Math.round(y) + k}`);
-    }
-  }
-  for (const spot of folds) {
-    const [x, y] = spot.split(' ').map(Number);
-    if (dithers(x, y, 0.5)) s.remap(x, y, 1, 1, { 13: 12, 14: 13, 15: 14, 5: 4, 6: 5 });
   }
   // Its near end is turned down: the sheet.
   s.rect(0, height - 11, width, 1, 12);

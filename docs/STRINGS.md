@@ -469,6 +469,14 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `do.rub` | Hold and rub | Tiens et frotte |
 | `do.story` | Read what is left to do | Lire ce qui reste à faire |
 | `do.own` | Have a look | Y jeter un œil |
+| `do.page` | Take it off the wall: the month, and every day of it | Le décrocher : le mois, et chacun de ses jours |
+| `do.day` | Turn the calendar to this day | Mettre le calendrier à ce jour |
+| `do.month` | Turn the page | Tourner la page |
+| `do.hang` | Hang it back up | Le raccrocher |
+| `do.hang.short` | Put back | Ranger |
+| `page.menu` | The calendar: the month, and any day of it | Le calendrier : le mois, et n’importe quel jour |
+| `page.day` | {day}, circled: {word} | {day}, encerclé : {word} |
+| `page.today` | {day}. It is today. | {day}. C’est aujourd’hui. |
 | `full` | There is no room left here. You keep {thing} in your hand. | Il n’y a plus de place ici. Tu gardes {thing} dans ta main. |
 | `story` | The story: what is left to do | L’histoire : ce qui reste à faire |
 | `looks` | Look at … | Regarder… |
@@ -495,4 +503,18 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `own.nightlamp.line` | Its shade is a little warm. | Son abat-jour est un peu chaud. |
 | `own.door` | the door | la porte |
 | `own.door.line` | Closed. There is light under it. | Fermée. Il y a de la lumière dessous. |
+| `own.geranium` | the geranium | le géranium |
+| `own.geranium.line` | It has two dry leaves and a new one. It is doing its best. | Deux feuilles sèches et une nouvelle. Il fait de son mieux. |
+| `own.handle` | the window handle | la poignée de la fenêtre |
+| `own.handle.line` | Cold. The window sticks when it rains, and it often rains. | Froide. La fenêtre colle quand il pleut, et il pleut souvent. |
+| `own.telly` | the small television | la petite télévision |
+| `own.telly.line` | Off. It gets one channel, and that one only when somebody holds the antenna. | Éteinte. Elle capte une seule chaîne, et seulement si quelqu’un tient l’antenne. |
+| `own.cushion` | the cushion | le coussin |
+| `own.cushion.line` | Flat in the middle. There are crumbs under it. | Tout plat au milieu. Il y a des miettes dessous. |
+| `own.photos` | the photos | les photos |
+| `own.photos.line` | Two photos of Gotchii. In one he is out of focus, in the other he is too close. | Deux photos de Gotchii. Sur l’une il est flou, sur l’autre il est trop près. |
+| `own.wardrobe` | the wardrobe door | la porte de la garde-robe |
+| `own.wardrobe.line` | It does not close any more. Something soft is in the way. | Elle ne ferme plus. Quelque chose de mou la bloque. |
+| `own.footboard` | the foot of the bed | le pied du lit |
+| `own.footboard.line` | Good solid wood. Everybody has bumped into it once. | Du bon bois solide. Tout le monde s’y est cogné une fois. |
 | `own.story` | the note about the story | le mot sur l’histoire |

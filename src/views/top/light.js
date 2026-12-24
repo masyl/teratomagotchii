@@ -35,20 +35,48 @@ const SUN = {
 };
 const PANES = [16, 66, 116, 166];
 const PANE = 42;
-/** Whether the sun falls on a pixel of the ground. */
-export function isSunny({ width, wall }, period, x, y) {
+/**
+ * The window is somewhere else at each place. The sill has it behind: two panes that lie toward the hand, long: how many px, lean: px to the right for each px
+ * down. The others have it at their left or right hand; panes: which of them come so far; from: where they begin; lean: more slope.
+ */
+const SILL = {
+  dawn: { long: 128, lean: 0.85, share: 0.5 },
+  morning: { long: 112, lean: 0.5, share: 1 },
+  noon: { long: 70, lean: 0.06, share: 1 },
+  afternoon: { long: 112, lean: -0.5, share: 1 },
+  dusk: { long: 134, lean: -0.9, share: 0.6 },
+};
+const FROM = {
+  Bed: { isRight: false, panes: [8, 58, 108], from: -0.02, lean: 0.22 },
+  Mirror: { isRight: true, panes: [30, 80], from: 0, lean: 0.12 },
+  Floor: { isRight: false, panes: [64, 114, 164], from: 0.06, lean: -0.04 },
+};
+function isOnSill({ width, wall }, { long, lean, share }, x, y) {
+  const down = y - wall + 18;
+  if (down < 0 || down > long) return false;
+  const at = Math.abs(x - down * lean - width / 2);
+  return at > 7 && at < width * 0.36 && dithers(x, y, share * Math.min(1, 1.6 - (1.6 * down) / long));
+}
+/** Whether the sun falls on a pixel of the ground of a place. */
+export function isSunny(scene, period, x, y, place = 'Desk') {
+  const { width, wall } = scene;
   const sun = SUN[period];
   if (!sun || y < wall) return false;
-  const [from, long] = [sun.start * width, sun.long * width];
+  if (place === 'Window') return isOnSill(scene, SILL[period], x, y);
+  const { isRight = false, panes = PANES, from: more = 0, lean = 0 } = FROM[place] ?? {};
+  if (isRight) x = width - 1 - x;
+  const [from, long] = [(sun.start + more) * width, sun.long * width];
   if (x < from || x >= from + long) return false;
-  const v = y - wall - (x - from) * sun.slope;
-  return PANES.some((pane) => v >= pane && v < pane + PANE) && dithers(x, y, sun.share * Math.min(1, 0.1 + (4 * (x - from)) / long, 1.5 - (1.4 * (x - from)) / long));
+  const v = y - wall - (x - from) * (sun.slope + lean);
+  return panes.some((pane) => v >= pane && v < pane + PANE) && dithers(x, y, sun.share * Math.min(1, 0.1 + (4 * (x - from)) / long, 1.5 - (1.4 * (x - from)) / long));
 }
 const SUNLIT = { 0: 0, 1: 2, 2: 3, 3: 7, 4: 5, 5: 6, 6: 7, 12: 13, 13: 14, 14: 15 };
 /** Lays the sun of the day on the ground, under all that lies there. */
-export function sunOn(s, scene, period) {
+export function sunOn(s, scene, period, place = 'Desk') {
   if (isDark(period) || !SUN[period]) return;
-  for (let y = scene.wall; y < scene.height; y++) for (let x = 0; x < scene.width; x++) if (isSunny(scene, period, x, y)) s.remap(x, y, 1, 1, SUNLIT);
+  for (let y = scene.wall; y < scene.height; y++) for (let x = 0; x < scene.width; x++) if (isSunny(scene, period, x, y, place)) s.remap(x, y, 1, 1, SUNLIT);
+    // White paint is no lighter in the sun: it is the rest that is in the shade.
+    else if (place === 'Window' && dithers(x, y, 0.4)) s.remap(x, y, 1, 1, { 7: 6 });
 }
 
 /** on: { period, lamp, bulb, night }: which lamps are lit → the mask of a scene (grid.js). */
@@ -61,7 +89,7 @@ export function lightOf(scene, place, on) {
     for (let x = 0; x < width; x++) {
       let light = 0;
       for (const [px, py, rx, ry, edge] of pools) light = Math.max(light, (1 - Math.hypot((x - px) / rx, (y - py) / ry)) / edge);
-      mask[y * width + x] = light >= 1 || (light > 0 && dithers(x, y, light)) || isSunny(scene, on.period, x, y) ? 1 : 0;
+      mask[y * width + x] = light >= 1 || (light > 0 && dithers(x, y, light)) || isSunny(scene, on.period, x, y, place) ? 1 : 0;
     }
   }
   return mask;
