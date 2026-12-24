@@ -238,7 +238,7 @@ export function createNear(game) {
       // Everything as for the right hand: for the left one the world is seen in a mirror.
       const { x, y, z } = (k < 1 ? ahead(_v) : _v.copy(at)).sub(middle).normalize();
       _n.set(x * s, y, z);
-      const { lift = 0.3, roll = 0 } = it.def.closeWork;
+      const { lift = 0.3 } = it.def.closeWork;
       own.matrixWorld.extractBasis(_x, _y, _z); // as it will be seen: one turn of the hand on the way in, not several
       _x.x *= s;
       _y.x *= s;
@@ -259,7 +259,6 @@ export function createNear(game) {
       const { rotation = [0, 0, 0] } = it.grab.hold?.one ?? {};
       _x.set(1, 0, 0).applyEuler(_e.set(...rotation.map(degToRad))).applyQuaternion(_r); // its handle, as it stands otherwise
       _q.setFromUnitVectors(_x, _to).multiply(_r);
-      if (roll) _q.premultiply(_r.setFromAxisAngle(_to, degToRad(roll)));
       return quaternionToFacing(_q);
     },
     /** Where a hand waits that has nothing to do. */

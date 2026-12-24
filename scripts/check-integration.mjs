@@ -3711,5 +3711,68 @@ for (const size of [[1280, 800], [390, 844]]) {
     await p.close();
   }
 }
+
+// The near view, as a player has it (check-near goes through all of it).
+for (const size of [[1280, 800], [390, 844]]) {
+  const narrow = size[0] < size[1];
+  const tag = narrow ? ' (390x844)' : '';
+  const p = await launch({ size, phone: narrow, near: true, query: 'mode=right&fresh=1&lang=fr&footsteps=0' });
+  try {
+    await check(`124 closer for close work: over him with the brush the camera comes, his hair is brushed there, "Reculer" goes back, and the wide view is the same as before${tag}`, async () => {
+      const cdp = narrow ? await p.page.context().newCDPSession(p.page) : null;
+      const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      const wait = (s) => p.game((game, s) => void game.time.advance(s), s);
+      const at = (target) => p.game((game, target) => game.debug.screenOf(target), target);
+      const view = () => p.game((game) => [...game.camera.position.toArray(), ...game.camera.quaternion.toArray(), game.camera.fov].map((v) => +v.toFixed(4)));
+      const move = (x, y) => (narrow ? finger('touchMove', x, y) : p.page.mouse.move(x, y));
+      const down = async (x, y) => {
+        if (!narrow) await p.page.mouse.move(x, y);
+        await wait(0.5);
+        await (narrow ? finger('touchStart', x, y) : p.page.mouse.down());
+      };
+      const up = () => (narrow ? finger('touchEnd') : p.page.mouse.up());
+      const wide = await view();
+      const brush = await at('brush');
+      await down(brush.x, brush.y);
+      await wait(0.1);
+      await up();
+      await wait(0.8);
+      assert.equal(await p.game((game) => game.state().controls.holding.right), 'brush');
+      if (narrow) await p.page.locator('[data-ui="near-closer"]').tap();
+      else {
+        const him = await at('gotchii');
+        await p.page.mouse.move(him.x, him.y);
+      }
+      await wait(1.5);
+      assert.deepEqual(await p.game((game) => [game.near.on, game.near.amount]), [true, 1]);
+      const tangle = () => p.game((game) => game.gotchii.care.tangle);
+      const was = await tangle();
+      const near = await view();
+      const { x, y } = await at('gotchii');
+      await down(x - 20, y - 60);
+      for (let i = 0; i < 90; i++) {
+        await move(x - 20 + Math.sin(i / 5) * 40, y - 60 + Math.cos(i / 7) * 10);
+        await wait(1 / 60);
+      }
+      assert.deepEqual(await view(), near, 'the picture stands still under the brush');
+      await p.shot(`near-integration${narrow ? '-390x844' : ''}`);
+      await up();
+      await wait(1);
+      const brushed = await tangle();
+      assert(brushed < was - 0.05, `${was} → ${brushed}`);
+      const back = p.page.locator('[data-ui="near-close"]');
+      assert.equal(await back.getAttribute('aria-label'), 'Reculer (Esc)');
+      await (narrow ? back.tap() : back.click());
+      await wait(1);
+      assert.deepEqual([await view(), await p.game((game) => [game.near.on, game.state().controls.holding.right])], [wide, [false, 'brush']]);
+      assert.equal(await p.page.locator('[data-ui="near-closer"]').textContent(), 'Plus près');
+      await agrees(p, '3d');
+      assert.deepEqual(await p.game((game) => game.debug.errors), []);
+      return { tangle: [was, brushed].map((v) => +v.toFixed(2)) };
+    });
+  } finally {
+    await p.close();
+  }
+}
 console.log(failed.length ? `${failed.length} of ${count} failed` : `integration ok, ${count} checks`);
 process.exitCode = failed.length ? 1 : 0;
