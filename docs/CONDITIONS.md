@@ -19,6 +19,38 @@ Nothing here is built.
 
 Caring for Gotchii is Toma caring for himself, seen from outside. This is the theme of the game.
 
+## 1b. Two healths, each his own (a precision from the owner)
+
+> While Gotchii is a visual manifestation, it's more of a symbolic mechanic. [...] Gotchii and Toma
+> still both have their own health independent of each other's. They could often be in sync [...]
+> but they could also sometimes not be in sync. And one would foreshadow what would happen to the
+> other. Let's say if you have a cold, if you don't try to do preventive measures, Gotchii will get
+> the cold. If Gotchii is puking [...] there's a good chance you're gonna get this if you don't
+> start maybe wearing a mask or cleaning your hands
+
+> it becomes sort of a dynamic where one affects the others, and the best situation is when both
+> are healthy, and both address their condition as they appear
+
+- Toma and Gotchii each have their own conditions. Often the same, not always.
+- What one has, the other may catch at the next seam, unless something was done about it (a mask,
+  washed hands). So what one has foretells the other, and prevention is play.
+- The good state is both well, each condition seen to as it comes.
+
+## 1c. Nothing is cured
+
+> basically none of the conditions that he's going to have are going to be curable in any ways. They
+> might just come and pass. [...] for gameplay purposes [...] he would not have all of them at the
+> same time, but he potentially has all of them.
+
+> by default, his vision is fairly bad and changing, meaning he just doesn't see the correct colors.
+> And his vision might sometimes go a little bit blurry. [...] if he takes pills, it could affect his
+> visions. If he puts in eye drops, it does help. But at some point, vision problems come back.
+
+- A condition is never gone for good. Care eases it for a time; it comes back.
+- So no story may end on a cure. An ending is "eased", "over for now", "he got through today".
+- His sight is one of them, and the picture itself shows it: colours that are off, a blur that comes
+  and goes; drops help for a while, pills change it.
+
 ## 2. Conditions come and go
 
 > the game would cycle through different conditions that either Toma or Gotchii are experiencing
@@ -74,4 +106,15 @@ The Soup
 - A condition that makes the hands harder to steer meets the rule that the game must be playable by
   players who themselves steer with difficulty (STORY.md, CAST.md part 7). Each such condition needs
   a way to be softened or switched off by the player, without closing the stories that use it.
-- Whether Toma and Gotchii always have the same conditions at once, or each may have his own.
+
+How catching one from the other would be written:
+
+```
+He Catches My Cold
+    when { Toma ends the Act. Toma has a Cold. Toma does not wear the Mask. }
+    then { Gotchii has a Cold. }
+
+Drops Wear Off
+    when { Toma ends the Day. }
+    then { Toma has Blurry Sight. }
+```
