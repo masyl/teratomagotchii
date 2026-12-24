@@ -201,7 +201,8 @@ export function createVolume(gpu, { from, size, cell, rays = 64, turns = 2, boun
       let previous = null;
       const rounds = coarse || straight ? 1 : bounces;
       const target = volume(count);
-      for (let b = 0; b < rounds; b++) {
+      // Whoever stops half way gives back what it was working in.
+      try { for (let b = 0; b < rounds; b++) {
         const last = b === rounds - 1;
         const into = last ? target : spare[b % 2];
         const old = straight ? null : coarse ? coarse.layers.get(source.id) : previous;
@@ -223,10 +224,10 @@ export function createVolume(gpu, { from, size, cell, rays = 64, turns = 2, boun
         even.uniforms.uLayer.value = z;
         gpu.draw(even, smooth, z);
       }
-      target.dispose();
       const id = straight ? `${source.id}:straight` : source.id;
       layers.get(id)?.dispose();
       layers.set(id, smooth);
+      } finally { target.dispose(); }
     },
     /** The sum of all sources: list: [[id, [r, g, b]], …]. */
     add(list) {

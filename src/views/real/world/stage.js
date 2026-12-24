@@ -108,7 +108,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
   const work = [];
   const does = (name, steps, first = false) => {
     const old = work.findIndex((one) => one.name === name);
-    if (old >= 0) work.splice(old, 1);
+    if (old >= 0) work.splice(old, 1)[0].steps.return();
     work[first ? 'unshift' : 'push']({ name, steps });
   };
   function labour(most) {
@@ -556,11 +556,13 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
         'veil and picture, no him': (() => { people.visible = false; const t = median(() => draw(camera, view, target, { probing: true }), target); people.visible = true; return t; })(),
         'shadows of the room': median(() => { world.refresh(); stale.probe = stale.sum = false; renew(); }, shadows.room),
       };
+      let steps = null; // given back after it was measured: the card skips what nobody can look at any more
       if (tree) out['a step of rays'] = median(() => {
-        const steps = volumes.near.bake(sources.all.lamp, tree, { slices: 1 });
+        steps?.return();
+        steps = volumes.near.bake(sources.all.lamp, tree, { slices: 1 });
         for (let i = 0; i < 4; i++) steps.next();
-        steps.return();
       }, volumes.near.sum) / 4;
+      steps?.return();
       return out;
     },
     /** What is on the card now, bytes. */
@@ -573,7 +575,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     },
     dispose() {
       gone = true;
-      work.length = 0;
+      for (const { steps } of work.splice(0)) steps.return();
       empty();
       roomRoot.userData.free?.();
       clear(root);
