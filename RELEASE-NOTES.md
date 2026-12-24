@@ -14,6 +14,19 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: what the hands hold and what is in the sponge or the spoon is still the room's own; that comes next. So a sponge that is wet in the text can be dry in the room. Washing in another view shows no suds in the room. The candies, the comb, the scissors, the markers and the things of the bed are still only in the room; what they do to him shows everywhere. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
 
+## 2026-12-24 · From above, only two hands
+
+- The view from above is new. You see what lies before you, close by: the top of the desk from edge to edge, with a strip of the wall behind it. The room that was seen whole, with Toma walking in it, is gone.
+- Of Toma there are only his two hands and forearms, in the skin you chose. They are the cursor: point at a thing and the hand reaches for it, click and it takes it. What he looks like is for you to imagine.
+- Things are put down on invisible squares, by the same rules as in the room in 3D: never on something else, always on the nearest free place. The sponge goes into the water or on the rim of the basin, the towel over the rim or over Gotchii, the spoon into the bowl, the brush beside him. A faint outline shows where a thing would go in, or be of use. Everything lies where you left it after a reload. When there is no room, the hand keeps the thing.
+- Gotchii is much larger. He breathes, blinks and looks at your hand; you see that he is hungry, dirty, tangled or tired. Rub him with the sponge, the towel or the brush; with a bare hand touch him, hold to press him flat, or stroke him. With both hands he can be turned inside out.
+- The lamp, the radio, the calendar and the pictures are on the wall and within reach: press them. The books, the pencils and the cactus have something to say too. A story hangs on the wall as a note with a box for each thing to do.
+- The bed, the windowsill, the trunk before the mirror and the rug are seen the same way. They are simple for now: the ground, the wall, Gotchii and what you carry there.
+- It is played with the mouse, with the keys alone (arrows, Enter, Q, 1 2 3, G, M), or with a finger, on a phone upright or on its side. A screen reader finds a button for everything within reach.
+- Which hand works is kept, and `mode=left`, `right` or `both` in the address says it. `grid=1` draws the squares. Both as in the room.
+
+Known rough edges: a press on the calendar reads it, and the menu turns it to the next circled day; its page with all the days comes with the next release. The mirror is fogged and shows nothing yet, and the geranium, the small TV and what belongs to the bed come with the next releases. Where a thing lies on the desk is known to this view alone: in another view it lies near its usual place, and "Start over" pressed while this view is not shown does not tidy its desk. On a phone on its side the picture slides with the hand, and an open list lies over Gotchii. On the upright desk there is no room for the poster, the books and the cactus. Checked in a desktop Chrome at desktop and phone sizes, with keys, the mouse and simulated fingers; not on a real phone, not in Safari or Firefox, and not with a real screen reader. The new sounds of taking, rubbing and squeezing have not been heard by anybody.
+
 ## 2026-12-24 · No shape in the fog
 
 - The fog on the mirror no longer has the shape of a head and shoulders. It is a bank from one edge of the glass to the other, with a soft, uneven lower edge. What Toma looks like is for you to imagine.

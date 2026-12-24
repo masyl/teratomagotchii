@@ -1,0 +1,305 @@
+/**
+ * Where everything is in the view from above (docs/VIEWS.md parts 11.1 and 11.3): how the page is divided, the squares, what each thing takes of them, the
+ * slots, and where on a place each thing lies. Pure: no page, no picture; the rules of the squares are those of the 3D (core/squares.js).
+ *
+ * All lengths are in the view's own pixels. A spot is { c, r, quarter }: the upper left square of a thing and how it lies; or { slot: 'basin.water' }: it is
+ * in another thing; or { c, r, quarter, slot: 'gotchii.side' }: beside him, on squares of its own; or { band: x }: along the wall, when nothing else is free.
+ */
+import { is, markOf, thingsAt } from '../../game/read.js';
+import { isFree, nearest, sizeOf, takenBy } from '../../core/squares.js';
+
+export const SQUARE = 16;
+/** The band along the wall behind the first row of squares, and what is seen before the last one. */
+export const BACK = 20;
+export const EDGE = 10;
+const MOST_WALL = 96;
+export const FORMS = {
+  wide: { cols: 24, rows: 9, least: [384, 266], scene: 226 },
+  upright: { cols: 12, rows: 14, least: [192, 400], scene: 300 },
+};
+
+// ─── What a thing takes ───
+
+/** Squares, across and down. What is not in the table is a parcel. */
+const SIZES = {
+  Gotchii: [4, 4], Basin: [5, 5], Bowl: [4, 4], Sponge: [3, 2], Towel: [3, 3], Brush: [5, 2], Spoon: [5, 2],
+  Blanket: [3, 2], Pillow: [4, 4], Bottle: [3, 2], Rabbit: [2, 2], Musicbox: [3, 2], Flashlight: [2, 2],
+};
+const PARCEL = [2, 2];
+/** What stays where it stands, and what is on the wall or along it and takes no squares. */
+const STAYS = ['Gotchii', 'Basin', 'Bowl'];
+export const WALL = ['Lamp', 'Radio', 'Calendar', 'Bulb', 'Nightstand Lamp'];
+
+/** The name in the tables of a thing of the game: `Music Box` → `Musicbox`. */
+const kinds = new Map(Object.keys(SIZES).map((name) => [name.toLowerCase(), name]));
+export const kindOf = (thing) => kinds.get(thing.replaceAll(' ', '').toLowerCase()) ?? null;
+export const squaresOf = (thing, quarter = 0) => (([w, d]) => (quarter % 2 ? [d, w] : [w, d]))(SIZES[kindOf(thing)] ?? PARCEL);
+const footprintOf = (thing) => ({ half: squaresOf(thing).map((n) => (n * SQUARE) / 2), round: ['Gotchii', 'Basin', 'Bowl'].includes(kindOf(thing)) });
+
+/**
+ * What can go into what, the first one wins. host: the thing that has the slot; at: the point of it that is aimed at, px from the upper left of the host's
+ * squares; beside: it stands on squares of its own at the host's side; open(state): whether it takes anything now.
+ */
+export const SLOTS = {
+  'basin.water': { host: 'Basin', at: [40, 28] },
+  'basin.rim': { host: 'Basin', at: [66, 54] },
+  'basin.edge': { host: 'Basin', at: [18, 56] },
+  'bowl.mush': { host: 'Bowl', at: [32, 26] },
+  'gotchii.top': { host: 'Gotchii', at: [32, 6], open: (state) => !is(state, 'Gotchii is Inside Out') },
+  'gotchii.side': { host: 'Gotchii', beside: true },
+};
+export const FITS = {
+  Sponge: ['basin.water', 'basin.rim'],
+  Towel: ['basin.edge', 'gotchii.top'],
+  Brush: ['gotchii.side'],
+  Spoon: ['bowl.mush'],
+};
+/** So near has the aim to be. */
+export const NEAR = 20;
+
+// ─── Where things are at home ───
+
+/** The upper left square of each thing, by place and form. What a place has not in here goes to a spare mark. */
+export const HOMES = {
+  wide: {
+    Desk: { Gotchii: [10, 3], Basin: [2, 0], Bowl: [18, 0], Sponge: [2, 6], Towel: [6, 6], Brush: [17, 7], Spoon: [17, 5] },
+    Bed: { Gotchii: [10, 3], Pillow: [16, 0], Rabbit: [7, 2], Musicbox: [2, 3], Flashlight: [21, 6], Bottle: [4, 6], Blanket: [15, 6] },
+  },
+  upright: {
+    Desk: { Gotchii: [4, 5], Basin: [0, 0], Bowl: [8, 0], Sponge: [0, 5], Towel: [0, 8], Brush: [6, 12], Spoon: [7, 10] },
+    Bed: { Gotchii: [4, 5], Pillow: [0, 0], Rabbit: [10, 3], Musicbox: [8, 0], Flashlight: [0, 8], Bottle: [0, 5], Blanket: [7, 10] },
+  },
+};
+const HIS = { wide: [10, 3], upright: [4, 5] };
+const SPARE = { wide: { one: [8, 1], two: [15, 1], three: [17, 6] }, upright: { one: [6, 2], two: [10, 7], three: [3, 12] } };
+
+export const homeOf = (form, place, thing) => (kindOf(thing) === 'Gotchii' ? HIS[form] : (HOMES[form][place]?.[kindOf(thing)] ?? null));
+/** The middle of where a thing belongs at a place, px from where the squares begin. */
+export function aimOf(state, form, thing) {
+  const home = homeOf(form, state.here, thing);
+  if (home) return (([w, d]) => [(home[0] + w / 2) * SQUARE, (home[1] + d / 2) * SQUARE])(squaresOf(thing));
+  const spare = /Spare (\w+)$/.exec(markOf(state, thing) ?? '')?.[1].toLowerCase();
+  const [c, r] = SPARE[form][spare] ?? HIS[form];
+  return [(c + 0.5) * SQUARE, (r + 0.5) * SQUARE];
+}
+
+export const gridOf = (form) => ({ cell: SQUARE, x: 0, z: 0, cols: FORMS[form].cols, rows: FORMS[form].rows });
+const rect = (thing, { c, r, quarter }) => [c, r, ...squaresOf(thing, quarter)];
+/** Who has each square. spots: { thing: spot }. */
+export const squares = (form, spots, but = null) =>
+  takenBy(gridOf(form), Object.entries(spots).flatMap(([thing, spot]) => (thing === but || spot.c === undefined ? [] : [[rect(thing, spot), thing]])));
+
+/** The two ways to lie beside him: [c, r, quarter] of the places next to his squares, the right one first. */
+function besides(form, spots, thing) {
+  const his = spots.Gotchii;
+  if (!his) return [];
+  const [w, d] = squaresOf(thing, 1);
+  const { rows } = gridOf(form);
+  const r = Math.max(0, Math.min(rows - d, his.r));
+  return [{ c: his.c + squaresOf('Gotchii')[0], r, quarter: 1 }, { c: his.c - w, r, quarter: 1 }];
+}
+
+/**
+ * The slot that would take a thing that is aimed at a point (px from where the squares begin), → { slot, spot, at: its point } or null.
+ */
+export function slotAt(state, form, spots, thing, [x, y]) {
+  for (const slot of FITS[kindOf(thing)] ?? []) {
+    const { host, at, beside, open } = SLOTS[slot];
+    const there = spots[host];
+    if (!there || there.c === undefined || (open && !open(state))) continue;
+    if (beside) {
+      const taken = squares(form, spots, thing);
+      for (const spot of besides(form, spots, thing)) {
+        const [c, r, w, d] = rect(thing, spot);
+        const isNear = x >= c * SQUARE && x < (c + w) * SQUARE && y >= there.r * SQUARE && y < (r + d) * SQUARE;
+        if (isNear && isFree(gridOf(form), taken, [c, r, w, d])) return { slot, spot: { ...spot, slot }, at: [(c + w / 2) * SQUARE, (r + d / 2) * SQUARE] };
+      }
+      continue;
+    }
+    if (Object.entries(spots).some(([other, spot]) => other !== thing && spot.slot === slot)) continue;
+    const point = [there.c * SQUARE + at[0], there.r * SQUARE + at[1]];
+    if (Math.hypot(x - point[0], y - point[1]) <= NEAR) return { slot, spot: { slot }, at: point };
+  }
+  return null;
+}
+
+/** The free squares nearest to where the middle of a thing is, → a spot, or null when there is no room. */
+export function freeAt(form, spots, thing, [x, y]) {
+  const place = nearest({ grid: gridOf(form), taken: squares(form, spots, thing), footprint: footprintOf(thing), aim: { x, z: y } });
+  return place && { c: place.c, r: place.r, quarter: place.quarter };
+}
+
+/** Whether a spot of the record still holds, among those that are there. */
+function holds(state, form, spots, thing, spot) {
+  if (!spot || typeof spot !== 'object') return false;
+  const { slot } = spot;
+  if (slot !== undefined) {
+    if (!(FITS[kindOf(thing)] ?? []).includes(slot)) return false;
+    const { host, open, beside } = SLOTS[slot];
+    if (!spots[host] || (open && !open(state))) return false;
+    if (!beside) return !Object.values(spots).some((other) => other.slot === slot);
+    if (!besides(form, spots, thing).some(({ c, r }) => c === spot.c && r === spot.r) || spot.quarter !== 1) return false;
+  }
+  const { c, r, quarter } = spot;
+  return [c, r, quarter].every(Number.isInteger) && [0, 1].includes(quarter) && isFree(gridOf(form), squares(form, spots), rect(thing, spot));
+}
+
+/** What lies at the place he is at, but for what is on the wall and what stands along it. */
+export const lying = (state) => thingsAt(state, state.here).filter((thing) => !WALL.includes(thing));
+
+/**
+ * Where everything at the place lies → { thing: spot }. No two things share a square. kept: { thing: spot }, where they lay until now; what has none, or one
+ * that does not hold any more, goes to the nearest free squares to where it belongs.
+ */
+export function layOut(state, form, kept = {}) {
+  const spots = {};
+  const things = lying(state);
+  const isFixed = (thing) => STAYS.includes(kindOf(thing));
+  // What stays, then what has a place, then the others by name.
+  for (const thing of things.filter(isFixed)) {
+    const home = homeOf(form, state.here, thing);
+    const at = home && { c: home[0], r: home[1], quarter: 0 };
+    spots[thing] = at && isFree(gridOf(form), squares(form, spots), rect(thing, at)) ? at : (freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: 0 });
+  }
+  for (const thing of things.filter((one) => !isFixed(one))) if (holds(state, form, spots, thing, kept[thing])) spots[thing] = tidy(kept[thing]);
+  for (const thing of things) if (!spots[thing]) spots[thing] = freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: aimOf(state, form, thing)[0] };
+  return spots;
+}
+const tidy = ({ c, r, quarter, slot }) => (c === undefined ? { slot } : slot ? { c, r, quarter, slot } : { c, r, quarter });
+
+// ─── The record ───
+
+export const RECORD = 'ttg:top';
+const FORMAT = 1;
+const empty = (mode = 'right') => ({ format: FORMAT, mode, wide: {}, upright: {} });
+export const MODES = ['left', 'right', 'both'];
+
+/**
+ * Where things lie, and which hand works, kept in the browser: createSpots(storage) → { of(state, form) → { thing: spot }, put(state, form, thing, spot),
+ * take(state, thing), clear(), mode, use(mode) }. The state always wins over it; without it, or with one that cannot be read, everything lies where it belongs.
+ */
+export function createSpots(storage) {
+  let record = empty();
+  try {
+    const found = JSON.parse(storage?.getItem(RECORD) ?? 'null');
+    if (found?.format === FORMAT) record = { ...empty(MODES.includes(found.mode) ? found.mode : undefined), ...Object.fromEntries(Object.keys(FORMS).map((form) => [form, Object(found[form])])), format: FORMAT };
+  } catch {
+    // One that cannot be read is as none.
+  }
+  let written = '';
+  const write = () => {
+    const text = JSON.stringify(record);
+    if (text === written) return;
+    written = text;
+    try {
+      storage?.setItem(RECORD, text);
+    } catch {
+      // Full, or not allowed: the game goes on without it.
+    }
+  };
+  return {
+    of(state, form) {
+      const spots = layOut(state, form, record[form][state.here]);
+      record[form][state.here] = Object.fromEntries(Object.entries(spots).filter(([thing, spot]) => !STAYS.includes(kindOf(thing)) && spot.band === undefined));
+      write();
+      return spots;
+    },
+    /** It was put there by the player's hand: in the other form its place is no longer known. */
+    put(state, form, thing, spot) {
+      record[form][state.here] = { ...record[form][state.here], [thing]: spot };
+      for (const other of Object.keys(FORMS)) if (other !== form) delete record[other][state.here]?.[thing];
+      write();
+    },
+    /** What is in a hand lies nowhere. */
+    take(state, thing) {
+      for (const form of Object.keys(FORMS)) delete record[form][state.here]?.[thing];
+      write();
+    },
+    clear() {
+      record = empty(record.mode);
+      write();
+    },
+    get mode() {
+      return record.mode;
+    },
+    use(mode) {
+      record.mode = mode;
+      write();
+    },
+  };
+}
+
+// ─── The page ───
+
+/**
+ * How a page of so many px of the screen is divided, in pixels of the view. isTouch: a button is at least 44 px of the screen.
+ * → { form, scale, left, top: px of the screen that are left over; width, height: of the page;
+ *     scene: { width, height, x, y, form, columns, rows, wall }: the whole picture of a place, and where the squares begin in it;
+ *     window: { width, height }: how much of it is seen; panel: { kind: 'under' | 'small' | 'side', x, y, width, height }; words: [x, y, width, lines];
+ *     buttons: { left, right, both or hands, action, place, menu, views }: [x, y, width, height] }
+ */
+export function layoutOf({ width: across, height: down, isTouch = false }) {
+  const form = across >= 768 && across >= 0.9 * down ? 'wide' : 'upright';
+  const { least, scene: lowest, cols, rows } = FORMS[form];
+  const scale = Math.max(2, Math.floor(Math.min(across / least[0], down / least[1])));
+  const [width, height] = [Math.max(1, Math.floor(across / scale)), Math.max(1, Math.floor(down / scale))];
+  const finger = isTouch ? Math.ceil(44 / scale) : 0;
+  let panel;
+  let words;
+  let buttons;
+  const three = (x, y, w, h, over) => Object.fromEntries(['left', 'right', 'both'].map((id, i) => [id, over ? [x, y + i * (h + 1), w, h] : [x + i * (w + 1), y, w, h]]));
+  if (form === 'wide' && height < least[1]) {
+    panel = { kind: 'side', x: width - 38, y: 0, width: 38, height };
+    const step = height / 7;
+    const at = (i) => [panel.x + 1, Math.floor(i * step) + 1, 36, Math.floor(step) - 1];
+    buttons = Object.fromEntries(['left', 'right', 'both', 'action', 'place', 'menu', 'views'].map((id, i) => [id, at(i)]));
+    words = [11, 6, panel.x - 22, 2];
+  } else if (form === 'wide') {
+    const row = Math.max(16, finger);
+    const high = Math.max(40, row * 2 + 8);
+    panel = { kind: 'under', x: 0, y: height - high, width, height: high };
+    const x = width - 120;
+    const y = panel.y + 4;
+    buttons = { ...three(4, y, 25, high - 7), action: [x, y, 117, row], place: [x, y + row + 1, 39, high - 8 - row], menu: [x + 39, y + row + 1, 39, high - 8 - row], views: [x + 78, y + row + 1, 39, high - 8 - row] };
+    words = [90, panel.y + 5, x - 98, Math.floor((high - 6) / 11)];
+  } else {
+    const isSmall = height < 300;
+    const high = isSmall ? 52 : 100;
+    panel = { kind: isSmall ? 'small' : 'under', x: 0, y: height - high, width, height: high };
+    if (isSmall) {
+      const y = panel.y + 28;
+      const wide = width - 6 - 28 - 46 - 38 - 3;
+      buttons = { hands: [3, y, 28, 23], action: [32, y, wide, 23], place: [33 + wide, y, 46, 23], menu: [80 + wide, y, 38, 23] };
+      words = [7, panel.y + 4, width - 14, 2];
+    } else {
+      const y = panel.y + 52;
+      const third = Math.floor((width - 6) / 3);
+      buttons = { ...three(3, y, 28, 23), action: [92, y, width - 95, 23], place: [3, y + 24, third, 23], menu: [3 + third, y + 24, third, 23], views: [3 + third * 2, y + 24, width - 6 - third * 2, 23] };
+      words = [7, panel.y + 5, width - 14, 4];
+    }
+  }
+  const seen = { width: panel.kind === 'side' ? panel.x : width, height: panel.kind === 'side' ? height : panel.y };
+  const whole = { width: Math.max(least[0], seen.width), height: Math.max(lowest, seen.height) };
+  const wall = Math.min(MOST_WALL, whole.height - BACK - rows * SQUARE - EDGE);
+  return {
+    form,
+    scale,
+    left: Math.floor((across - width * scale) / 2),
+    top: Math.floor((down - height * scale) / 2),
+    width,
+    height,
+    scene: { ...whole, form, wall, x: Math.floor((whole.width - cols * SQUARE) / 2), y: wall + BACK, columns: cols, rows },
+    window: seen,
+    panel,
+    words,
+    buttons,
+  };
+}
+
+/** The upper left of what is seen of a scene, when the working hand aims at a point of it: the whole picture goes by while the hand goes from edge to edge. */
+export const cameraAt = ({ scene, window }, [x, y]) => [
+  Math.round((Math.min(scene.width, Math.max(0, x)) / scene.width) * (scene.width - window.width)),
+  Math.round((Math.min(scene.height, Math.max(0, y)) / scene.height) * (scene.height - window.height)),
+];
+/** The point of the scene under a point of the window, the picture being where that aim has it. */
+export const sceneAt = ({ scene, window }, [x, y]) => [(x * scene.width) / window.width, (y * scene.height) / window.height];

@@ -1,0 +1,184 @@
+/**
+ * A state, and where things and hands are, → one picture of the place in palette numbers, the light over it, and the facts that were laid down in it
+ * (docs/VIEWS.md parts 11.2 and 11.7). Pure. Of Toma it draws his two hands with their forearms, and nothing else.
+ */
+import { dateOf, monthPage } from '../../core/month.js';
+import { bandOf, is, value } from '../../game/read.js';
+import { bedWall, drawBed } from './bed.js';
+import { deskWall, drawDesk, drawMat } from './desk.js';
+import { drawFloor, floorWall } from './floor.js';
+import { FITS, kindOf, SLOTS, SQUARE, squares, squaresOf } from './grid.js';
+import { drawHand } from './hands.js';
+import { drawHim } from './him.js';
+import { lightOf, sunOn } from './light.js';
+import { drawMirror, mirrorWall } from './mirror.js';
+import { cornerOf, hintOf } from './reach.js';
+import { createScreen, dithers } from './screen.js';
+import { SIGNS } from './sprites.js';
+import { lay, outline, pictureOf, shade } from './things.js';
+import { write } from './font.js';
+import { drawWindow, windowWall } from './window.js';
+
+const NUMBERS = ['Hunger', 'Dirt', 'Tangle', 'Fatigue'];
+
+/** The five places. wall(scene, { beats }): what is on it and where; draw(screen, scene, how, his middle): its ground and its wall. */
+const PLACES = {
+  Desk: { wall: deskWall, draw: (s, scene, how, [x, y]) => (drawDesk(s, scene, how), sunOn(s, scene, how.period), drawMat(s, x - 32, y - 32)) },
+  Bed: { wall: bedWall, draw: (s, scene, how, [x, y]) => (drawBed(s, scene, how, [x, y + 4]), sunOn(s, scene, how.period)) },
+  Window: { wall: windowWall, draw: (s, scene, how) => (drawWindow(s, scene, how), sunOn(s, scene, how.period)) },
+  Mirror: { wall: mirrorWall, draw: (s, scene, how) => (drawMirror(s, scene, how), sunOn(s, scene, how.period)) },
+  Floor: { wall: floorWall, draw: (s, scene, how) => (drawFloor(s, scene, how), sunOn(s, scene, how.period)) },
+};
+/** A place the view has no picture of is as the desk, with nothing on it. */
+const placeOf = (name) => PLACES[name] ?? PLACES.Desk;
+
+/** The boxes of the story's leaf: whether each beat is done; null while no story is on. */
+export const beatsOf = ({ act }) => (act.phase === 'open' ? null : act.beats.map(({ done }) => done));
+/** What is on the wall of the place, its boxes as far as they are in the picture. */
+export const wallOf = (state, scene) => placeOf(state.here).wall(scene, { beats: beatsOf(state) }).map((it) => ({ ...it, boxes: it.boxes.map((box) => inside(box, scene)) }));
+const inside = ([x, y, w, h], { width, height }) => (([left, top]) => [left, top, Math.min(width, x + w) - left, Math.min(height, y + h) - top])([Math.max(0, x), Math.max(0, y)]);
+
+/** What is so of him, as drawHim wants it. less: { Dirt, Tangle }: what the rubbing took already, and the game does not know yet. */
+export function himOf(state, less = {}) {
+  const number = (what) => value(state, 'Gotchii', what) ?? 0;
+  return {
+    bands: Object.fromEntries(NUMBERS.map((what) => [what, bandOf(number(what))])),
+    amounts: { Dirt: Math.max(0, number('Dirt') - (less.Dirt ?? 0)), Tangle: Math.max(0, number('Tangle') - (less.Tangle ?? 0)) },
+    wet: is(state, 'Gotchii has Wetness more than 0'),
+    insideOut: is(state, 'Gotchii is Inside Out'),
+    asleep: is(state, 'Gotchii is Asleep'),
+    tucked: is(state, 'Gotchii is Tucked In'),
+  };
+}
+const howOf = (state, thing) => (thing === 'Sponge' ? { wet: is(state, 'Sponge is Wet') } : thing === 'Spoon' ? { full: is(state, 'Spoon is Loaded') } : thing === 'Flashlight' ? { lit: is(state, 'Flashlight is On') } : {});
+
+export function createScene() {
+  let ground = null;
+  let groundOf = '';
+  let mask = null;
+  let maskOf = '';
+  let screen = null;
+
+  return {
+    /**
+     * ctx: as in reach.js. hands: [{ side, at, pose: numbers, tool: [x, y] or null, lift, elbow }], the one that works last. does: what a press would do (reach.js),
+     * for the outline. him: what drawHim takes beside the state: { look, squash, suds, …, less }. moved: { thing: [dx, dy] }: where a thing is still on its way.
+     * drops: [{ kind, x, y }]: what flies about. beat: twice a second. grid: draws the squares.
+     */
+    draw({ ctx, hands, does = null, him = {}, moved = {}, drops = [], beat = 0, grid = false }) {
+      const { state, scene, spots, wall } = ctx;
+      const facts = [];
+      const { period } = state.time;
+      const beats = beatsOf(state);
+      const lit = { lamp: is(state, 'Lamp is On'), radio: is(state, 'Radio is On'), bulb: is(state, 'Bulb is On'), night: is(state, 'Nightstand Lamp is On') };
+      const his = cornerOf(ctx, 'Gotchii') ?? [scene.x, scene.y];
+      const middle = [his[0] + 32, his[1] + 32];
+      const how = { ...lit, beat: lit.radio ? beat : 0, beats, isOver: state.act.phase === 'epilogue', period, month: null };
+      const key = JSON.stringify([state.here, scene, how, middle, state.time.date]);
+      if (key !== groundOf) {
+        groundOf = key;
+        ground = ground?.width === scene.width && ground.height === scene.height ? ground : createScreen(scene.width, scene.height);
+        placeOf(state.here).draw(ground, scene, { ...how, month: monthPage(dateOf(state.time.date)) }, middle);
+      }
+      const lightKey = JSON.stringify([state.here, scene, period, lit]);
+      if (lightKey !== maskOf) {
+        maskOf = lightKey;
+        mask = lightOf(scene, state.here, { period, ...lit });
+      }
+      if (screen?.width !== scene.width || screen.height !== scene.height) screen = createScreen(scene.width, scene.height);
+      const s = screen;
+      s.copy(ground);
+      facts.push(`Toma is at ${state.here}.`, `Act has Phase "${state.act.phase}".`);
+      if (beats) facts.push(...state.act.beats.filter(({ done }) => done).map(({ name }) => `${name} is Done.`));
+
+      // What is on the wall is part of the ground; what is on elsewhere comes in from there: a tune, a glow in the corner.
+      const isHere = (thing) => state.facts.find((fact) => new RegExp(`^${thing} is (on|in|at) ${state.here}\\.$`).test(fact));
+      for (const { thing } of wall) if (thing && isHere(thing)) facts.push(isHere(thing));
+      const note = (x, y, n) => s.draw(SIGNS.note, x + (n % 2) * 3, y - (n % 4) * 3);
+      if (lit.radio) {
+        const radio = wall.find(({ id }) => id === 'radio');
+        if (radio) {
+          note(radio.at[0] - 14, scene.wall - 30, beat);
+          note(radio.at[0] + 2, scene.wall - 26, beat + 2);
+        } else note(scene.width - 12, 18, beat);
+        facts.push('Radio is On.');
+      }
+      if (lit.lamp) {
+        if (!wall.some(({ id }) => id === 'lamp')) for (let y = 0; y < 30; y++) for (let x = scene.width - 34 + y; x < scene.width; x++) if (dithers(x, y, 0.5 * (1 - Math.hypot(scene.width - x, y) / 36))) s.put(x, y, 3);
+        facts.push('Lamp is On.');
+      }
+
+      // ─── What lies there: the shadows first, then from far to near, what is in a slot after its host ───
+      const at = (thing) => (([x, y], [dx, dy]) => [Math.round(x + dx), Math.round(y + dy)])(cornerOf(ctx, thing), moved[thing] ?? [0, 0]);
+      const nearEdge = (thing) => cornerOf(ctx, thing)[1] + squaresOf(thing, spots[thing].quarter)[1] * SQUARE;
+      const order = Object.keys(spots).filter((thing) => !spots[thing].slot || spots[thing].c !== undefined).sort((a, b) => nearEdge(a) - nearEdge(b));
+      const guests = Object.keys(spots).filter((thing) => !order.includes(thing));
+      const place = (thing) => {
+        const [x, y] = at(thing);
+        const { slot, c, quarter } = spots[thing];
+        const pose = slot && c === undefined ? { slot } : { quarter };
+        lay(s, pictureOf(thing, { ...howOf(state, thing), ...pose, beat }), x, y);
+        if (isHere(thing)) facts.push(isHere(thing));
+      };
+      for (const thing of order) if (kindOf(thing) !== 'Gotchii') shade(s, thing, ...at(thing), spots[thing].quarter);
+      let drawnHim = null;
+      for (const thing of order) {
+        if (kindOf(thing) === 'Gotchii') {
+          const is_ = himOf(state, him.less);
+          drawnHim = drawHim(s, middle[0], middle[1], is_, { ...him, beat });
+          if (is_.asleep) s.draw(SIGNS.z, middle[0] + 24 + (beat % 3) * 3, middle[1] - 30 - (beat % 3) * 6);
+          facts.push(...NUMBERS.map((what) => `Gotchii has ${what} "${is_.bands[what]}".`));
+          if (is_.insideOut) facts.push('Gotchii is Inside Out.');
+          if (is_.tucked) facts.push('Gotchii is Tucked In.');
+          if (isHere(thing)) facts.push(isHere(thing));
+        } else place(thing);
+        for (const guest of guests) if (SLOTS[spots[guest].slot].host === thing) place(guest);
+      }
+
+      if (grid) drawGrid(s, ctx, does);
+
+      // ─── The outline where a slot or a use waits, then the hands, each over what it holds ───
+      for (const { side, at: back, pose, tool, lift = 0, elbow } of hands) {
+        const held = state.hands[side];
+        if (held && does?.side === side) {
+          const hint = hintOf(ctx, does, tool);
+          if (hint) outline(s, pictureOf(hint.thing, { ...howOf(state, held), ...(hint.slot ? { slot: hint.slot } : { quarter: hint.quarter ?? 0, isHeld: Boolean(hint.isHeld), flip: Boolean(hint.isHeld) && side === 'left' }) }), ...hint.at);
+        }
+        if (held && tool) {
+          shade(s, held, tool[0] + 4 + lift, tool[1] + 5 + lift);
+          lay(s, pictureOf(held, { ...howOf(state, held), isHeld: true, flip: side === 'left' }), ...tool);
+          facts.push(`${side === 'left' ? 'Left' : 'Right'} Hand holds ${held}.`);
+        }
+        drawHand(s, side, back, pose, { elbow, ground: 4 + Math.round(lift) });
+      }
+      for (const { kind, x, y } of drops) if (SIGNS[kind]) s.draw(SIGNS[kind], Math.round(x), Math.round(y));
+      return { screen: s, light: mask, facts, face: drawnHim?.face ?? null, mouth: drawnHim?.mouth ?? null };
+    },
+  };
+}
+
+/** The squares, for who builds the game: free ones, taken ones with the first letter of what is there, the slots, and where the held thing would go. */
+function drawGrid(s, { scene, spots }, does) {
+  const taken = squares(scene.form, spots);
+  for (let r = 0; r < scene.rows; r++) {
+    for (let c = 0; c < scene.columns; c++) {
+      const [x, y] = [scene.x + c * SQUARE, scene.y + r * SQUARE];
+      const thing = taken[r * scene.columns + c];
+      for (let i = 0; i < SQUARE; i += 2) (s.put(x + i, y, thing ? 5 : 15), s.put(x, y + i, thing ? 5 : 15));
+      if (thing) write(s, thing[0], x + 6, y + 5, 0);
+    }
+  }
+  const open = new Set(Object.values(FITS).flat());
+  for (const slot of open) {
+    const { host, at } = SLOTS[slot];
+    if (!at || !spots[host] || spots[host].c === undefined) continue;
+    const [x, y] = [scene.x + spots[host].c * SQUARE + at[0], scene.y + spots[host].r * SQUARE + at[1]];
+    s.rect(x - 3, y, 7, 1, 5);
+    s.rect(x, y - 3, 1, 7, 5);
+  }
+  if (does?.kind === 'put' && does.spot.c !== undefined) {
+    const [w, d] = squaresOf(does.thing, does.spot.quarter).map((n) => n * SQUARE);
+    const [x, y] = [scene.x + does.spot.c * SQUARE, scene.y + does.spot.r * SQUARE];
+    for (const [i, j, a, b] of [[0, 0, w, 1], [0, d - 1, w, 1], [0, 0, 1, d], [w - 1, 0, 1, d]]) s.rect(x + i, y + j, a, b, 7);
+  }
+}
