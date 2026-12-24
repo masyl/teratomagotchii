@@ -23,6 +23,22 @@ const DARK = {
   cloth: ['#2b1c42', '#5a3a63', '#7d6b93', '#a9a7cc'],
   night: ['#0e1130', '#223365', '#3b5f8c', '#7a9fc4'],
 };
+/**
+ * What a period does to the colours: `day`: the light that comes in everywhere; `dark`: what is left where neither a lamp nor the sun falls, in the
+ * periods that have such a place (light.js). times: the share of red, green and blue that is left; to, share: the colour that is mixed in, and how much.
+ */
+const PERIODS = {
+  dawn: { dark: { from: 0.45, times: [0.86, 0.86, 1], to: '#8d7fb0', share: 0.16 } },
+  morning: { day: { times: [0.99, 1.01, 1], to: '#e4f4f4', share: 0.1 } },
+  noon: { day: { times: [1.06, 1.06, 1.05], to: '#fffbe8', share: 0.07 } },
+  afternoon: { day: { times: [1.03, 0.93, 0.78], to: '#ff9f4a', share: 0.12 } },
+  dusk: { dark: { from: 0.3, times: [1, 0.84, 0.96], to: '#b04a72', share: 0.2 } },
+  evening: {},
+  night: { dark: { from: 0, times: [0.7, 0.74, 0.86], to: '#0e1130', share: 0.12 } },
+};
+/** The darkest of the night blues is around the room as well, where the page begins: it is the same all day. */
+const STAYS = 12;
+
 /** What the dark leaves of a colour of the skin: the share of it, and what it goes to. */
 const DUSK = { keep: 0.42, to: [58, 58, 118], share: 0.36 };
 
@@ -36,11 +52,24 @@ export function skinRamp(skin) {
   return [deep, dark, base, light];
 }
 
-/** { day, dark }: sixteen '#rrggbb' each, as Toma sees them. */
-export function palettes({ skin, vision }) {
+export const mixed = (a, b, share) => (([from, to]) => hexOf(from.map((v, i) => v + (to[i] - v) * share)))([channels(a), channels(b)]);
+const tinted = (hex, { times, to, share }) => mixed(hexOf(channels(hex).map((v, i) => v * times[i])), to, share);
+
+/**
+ * Sixteen '#rrggbb' each, as Toma sees them. page: what is no part of the room (the box, the strip, the buttons), the same at every hour; day: the room in
+ * the light of the period, or of a lamp; dark: the room away from it.
+ */
+export function palettes({ skin, vision, period = 'evening' }) {
   const ramp = skinRamp(skin);
-  const set = ({ wood, cloth, night }, own) => [...wood, ...cloth, ...own, ...night].map((hex) => seen(hex, vision));
-  return { day: set(DAY, ramp), dark: set(DARK, ramp.map(dusky)) };
+  const all = ({ wood, cloth, night }, own) => [...wood, ...cloth, ...own, ...night];
+  const [day, dark] = [all(DAY, ramp), all(DARK, ramp.map(dusky))];
+  const { day: light, dark: rest } = PERIODS[period] ?? {};
+  const sets = {
+    page: day,
+    day: light ? day.map((hex, i) => (i === STAYS ? hex : tinted(hex, light))) : day,
+    dark: rest ? dark.map((hex, i) => tinted(mixed(hex, day[i], rest.from), rest)) : dark,
+  };
+  return Object.fromEntries(Object.entries(sets).map(([name, set]) => [name, set.map((hex) => seen(hex, vision))]));
 }
 
 /** Colours → what an ImageData holds, one number each (little endian, as every machine that runs a browser). */

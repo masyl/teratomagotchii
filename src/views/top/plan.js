@@ -11,7 +11,7 @@ export const SOLID = {
   desk: [4, 3, 10, 3],
   bin: [14, 4, 1, 1],
   wardrobe: [15, 3, 4, 2],
-  trunk: [15, 5, 2, 1],
+  trunk: [15, 5, 4, 1],
   sill: [1, 3, 1, 7],
   bed: [1, 8, 5, 6],
   nightstand: [6, 12, 2, 2],
@@ -24,7 +24,7 @@ const row = (x, y, length) => Array.from({ length }, (_, i) => [x + i, y]);
 const column = (x, y, length) => Array.from({ length }, (_, i) => [x, y + i]);
 export const STANDS = {
   Desk: { way: 'up', tiles: row(4, 6, 10), first: [8, 6] },
-  Mirror: { way: 'up', tiles: row(15, 6, 2), first: [15, 6] },
+  Mirror: { way: 'up', tiles: row(15, 6, 4), first: [15, 6] },
   Window: { way: 'left', tiles: column(2, 3, 5), first: [2, 5] },
   Bed: { way: 'left', tiles: column(6, 8, 4), first: [6, 9] },
   // The rug itself, around what is on its middle.
@@ -47,20 +47,20 @@ export const MARKS = {
   'Desk Spare Three': { at: [184, 62], tile: [11, 5] },
   'Bed Middle': { at: [62, 180], tile: [5, 10], also: [[5, 9]] },
   'Bed Spare One': { at: [84, 150], tile: [5, 8] },
-  'Bed Spare Two': { at: [84, 192], tile: [5, 11] },
+  'Bed Spare Two': { at: [84, 186], tile: [5, 11] },
   'Bed Spare Three': { at: [40, 150], tile: [5, 8] },
-  'Window Middle': { at: [27, 92], tile: [1, 5] },
+  'Window Middle': { at: [25, 92], tile: [1, 5] },
   'Window Spare One': { at: [27, 72], tile: [1, 4] },
   'Window Spare Two': { at: [27, 110], tile: [1, 6] },
   'Window Spare Three': { at: [27, 126], tile: [1, 7] },
-  'Mirror Middle': { at: [256, 90], tile: [15, 5], also: [[16, 5]] },
-  'Mirror Spare One': { at: [246, 88], tile: [15, 5] },
-  'Mirror Spare Two': { at: [266, 88], tile: [16, 5] },
-  'Mirror Spare Three': { at: [256, 86], tile: [16, 5] },
+  'Mirror Middle': { at: [257, 88], tile: [15, 5], also: [[16, 5]] },
+  'Mirror Spare One': { at: [279, 86], tile: [17, 5] },
+  'Mirror Spare Two': { at: [295, 86], tile: [18, 5] },
+  'Mirror Spare Three': { at: [287, 80], tile: [18, 5] },
   'Floor Middle': { at: [248, 172], tile: [15, 10] },
-  'Floor Spare One': { at: [216, 160], tile: [13, 9] },
-  'Floor Spare Two': { at: [280, 160], tile: [17, 9] },
-  'Floor Spare Three': { at: [216, 188], tile: [13, 11] },
+  'Floor Spare One': { at: [223, 160], tile: [13, 9] },
+  'Floor Spare Two': { at: [273, 160], tile: [17, 9] },
+  'Floor Spare Three': { at: [223, 186], tile: [13, 11] },
 };
 /** What each place itself is: the tiles that answer for it when nothing lies there. */
 export const PLACE_TILES = { Desk: 'desk', Mirror: 'wardrobe', Window: 'sill', Bed: 'bed' };
@@ -70,6 +70,9 @@ export const tilesOf = (place) => {
   const [x, y, wide, high] = place === 'Mirror' ? SOLID.trunk : (SOLID[PLACE_TILES[place]] ?? [0, 0, 0, 0]);
   return Array.from({ length: wide * high }, (_, i) => [x + (i % wide), y + Math.floor(i / wide)]);
 };
+
+/** Where the sign hangs that says a story wants him there, px: its point. */
+export const ASKS = { Desk: [144, 50], Mirror: [257, 66], Window: [26, 74], Bed: [62, 156], Floor: [248, 150] };
 
 export const keyOf = (x, y) => `${x},${y}`;
 const isIn = ([x, y, wide, high], [tx, ty]) => tx >= x && ty >= y && tx < x + wide && ty < y + high;
@@ -87,6 +90,9 @@ export const next = ([x, y], way) => [x + WAYS[way][0], y + WAYS[way][1]];
 export const placeOf = (tile) => Object.keys(PLACE_TILES).find((place) => isIn(SOLID[PLACE_TILES[place]], tile)) ?? (isIn(SOLID.trunk, tile) ? 'Mirror' : null);
 /** The place on whose standing tiles this one is, or null: the floor between belongs to no place. */
 export const standsAt = (tile) => Object.keys(STANDS).find((place) => STANDS[place].tiles.some((one) => sameTile(one, tile))) ?? null;
+
+/** The place that a tile is a part of, furniture or not: the rug is floor that he walks on. */
+export const groundOf = (tile) => placeOf(tile) ?? (STANDS.Floor.tiles.some((one) => sameTile(one, tile)) ? 'Floor' : null);
 
 /** The shortest way over free tiles, as ways to go; null when there is none. to(tile) → whether it is there. */
 export function pathTo(from, to, taken) {

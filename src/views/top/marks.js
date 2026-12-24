@@ -1,6 +1,6 @@
 /** What of a state is to be seen in the room, and where: from a thing to its mark (docs/VIEWS.md part 5.4), its picture's foot and the tile that he faces. */
 import { actionsOn, markOf } from '../../game/read.js';
-import { MARKS, placeOf, sameTile, STANDS } from './plan.js';
+import { groundOf, MARKS, sameTile, STANDS } from './plan.js';
 
 /** What lies at a place: { thing, place, fact, at: [x, y], tiles }, the farther ones first. fact: the state's own sentence. */
 export function lying(state) {
@@ -31,7 +31,7 @@ const isLook = ({ sentence }) => /^Toma looks\b/.test(sentence);
  */
 export function actionsAt(state, things, tile) {
   const here = things.filter(({ tiles }) => tiles.some((one) => sameTile(one, tile))).reverse();
-  const names = here.length ? here.map(({ thing }) => thing) : [placeOf(tile)].filter(Boolean);
+  const names = here.length ? here.map(({ thing }) => thing) : [groundOf(tile)].filter(Boolean);
   const all = [...new Set(names.flatMap((name) => actionsOn(state, name)))];
   const held = Object.values(state.hands);
   const rank = (action) => (isLook(action) ? 2 : action.with && held.includes(action.with) ? 0 : 1);

@@ -74,10 +74,12 @@ export function paintTell(s, page, letters, { isLast, beat }) {
   else s.draw(SIGNS.mark, s.width - 16, s.height - 12 + (beat % 2));
 }
 
-/** What can be done when nothing is told: the name of what he faces. */
-export function paintIdle(s, text) {
+/** What can be done when nothing is told: where a story wants him, and the name of what he faces. */
+export function paintIdle(s, text, asked) {
   frame(s);
-  if (text) write(s, fit(text, s.width - PAD * 2), PAD, Math.floor(s.height / 2) - 4, 14);
+  const y = Math.floor(s.height / 2) - 4;
+  if (asked) write(s, fit(asked, s.width - PAD * 2), PAD, y - 7, 3);
+  if (text) write(s, fit(text, s.width - PAD * 2), PAD, asked ? y + 7 : y, 14);
 }
 
 /** → the rows that are seen: [{ index, y, high }]. */
@@ -105,11 +107,12 @@ export function paintList(s, { rows, first, index }) {
   return seen;
 }
 
-/** What the strip under the picture says: the two hands, and the story with a box for each beat. → the facts it shows */
-export function paintStrip(s, { state, names, facing }) {
+/** What the strip under the picture says: the two hands, and the story with a box for each beat. asked: where the story wants him, in words. → the facts it shows */
+export function paintStrip(s, { state, names, facing, asked = '' }) {
   s.clear(12);
   s.rect(0, 0, s.width, 1, 13);
   const facts = [];
+  let colour = 14;
   const half = Math.min(118, Math.floor(s.width * 0.42));
   [['right', 2], ['left', 13]].forEach(([hand, y]) => {
     const thing = state.hands[hand];
@@ -120,17 +123,22 @@ export function paintStrip(s, { state, names, facing }) {
   const { phase, beats, text, story } = state.act;
   facts.push(`Act has Phase "${phase}".`);
   let x = half + 4;
+  const room = s.width - x - 62;
+  // What a story asks comes before what he faces.
+  if (asked) [facing, colour] = [asked, 3];
   if (phase !== 'open') {
     // A box for every beat, ticked when it is done; a line under them all once the act can end.
     const y = 14;
+    // On a phone there is no room beside the boxes: the place is told in the title's.
+    const isTitle = asked && s.width <= 300;
     beats.forEach(({ name, done }, i) => {
       write(s, done ? '☑' : '☐', x + i * 10, y, done ? 3 : 14);
       if (done) facts.push(`${name} is Done.`);
     });
     if (phase === 'epilogue') s.rect(x, y + 9, beats.length * 10 - 3, 1, 3);
-    write(s, fit(text || story, s.width - x - 62), x, 4, 7);
+    write(s, fit(isTitle ? `► ${asked}` : text || story, room), x, 4, isTitle ? 3 : 7);
     x += beats.length * 10 + 8;
-    if (facing && s.width > 300) write(s, fit(`► ${facing}`, s.width - x - 62), x, 14, 14);
-  } else if (facing) write(s, fit(`► ${facing}`, s.width - x - 62), x, 8, 14);
+    if (facing && s.width > 300) write(s, fit(`► ${facing}`, s.width - x - 62), x, 14, colour);
+  } else if (facing) write(s, fit(`► ${facing}`, room), x, 8, colour);
   return facts;
 }

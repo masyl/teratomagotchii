@@ -2,19 +2,20 @@
  * View 3, the room from above (docs/VIEWS.md part 11): Toma walks through it in sixteen colours, and what he faces is what he does something with. It
  * keeps nothing of the game: where he stands, what is open in the box and what is moving can all be made again from a State.
  */
-import { can, nameOf, plain } from '../../game/read.js';
+import { can, is, nameOf, plain } from '../../game/read.js';
 import { createStatus } from '../shared/status.js';
 import { scaleFor } from '../shared/pixels.js';
 import { lines, placeLines, storyLines } from '../shared/told.js';
 import { endOf, firstFor, lettersOf, listHigh, pagesOf, paintIdle, paintList, paintStrip, paintTell, roomIn, rowsOf, TELL } from './box.js';
 import { actionsAt, lying, takenBy } from './marks.js';
-import { packed, palettes } from './palette.js';
-import { createPicture, MOVES } from './picture.js';
-import { isFree, keyOf, next, pathTo, placeOf, reaching, sameTile, STANDS, standsAt, TILE, tilesOf } from './plan.js';
+import { mixed, packed, palettes } from './palette.js';
+import { createPicture, moveOf, RIDES } from './picture.js';
+import { isFree, keyOf, MARKS, next, pathTo, placeOf, reaching, sameTile, STANDS, standsAt, TILE, tilesOf } from './plan.js';
 import { HEIGHT, WIDTH } from './room.js';
 import { createScreen } from './screen.js';
 import { createSounds } from './sounds.js';
 import { STRINGS } from './strings.js';
+import { isDark } from './light.js';
 import { STYLE } from './style.js';
 
 /** This view, as whoever asked for a turn. */
@@ -22,6 +23,12 @@ const ME = 'top';
 /** One tile takes so long, ms; what is done, so long. */
 const STEP = 210;
 const DEED = 420;
+/** To stand before another place for so long is to stop there: who walks by one press after the other does not. */
+const STOP = 220;
+/** Gotchii gets up on Toma's head in so long, and down again. */
+const HOP = 260;
+/** The colours of the next period come in so many steps, one every so many ms. */
+const FADE = { steps: 6, ms: 90 };
 /** Twice a second everybody breathes. */
 const BEAT = 500;
 /** The strip under the picture, in its pixels; the box is that far from the picture's edge. */
@@ -98,11 +105,34 @@ export async function mount({ root, link, page }) {
 
   // ─── What it looks like: the colours, and what goes where ───
 
+  /** The room's two sets as numbers, and those of everything around it. */
   let colours;
+  let pageColours;
+  /** The sets that are shown, as '#rrggbb', and the period they are of; from: the ones before, while they change; since: from when on. */
+  let sets;
+  let painted = null;
+  let fade = null;
   function paint() {
-    const sets = palettes({ skin: page.get('skin'), vision: page.get('vision') });
-    colours = [packed(sets.day), packed(sets.dark)];
-    sets.day.forEach((hex, i) => main.style.setProperty(`--p${i}`, hex));
+    const { page: own, day, dark } = palettes({ skin: page.get('skin'), vision: page.get('vision'), period: state.time.period });
+    pageColours = [packed(own), packed(own)];
+    own.forEach((hex, i) => main.style.setProperty(`--p${i}`, hex));
+    const { period } = state.time;
+    // By day the picture has no dark of its own: it comes from the day's colours, and goes to them from what most of the room was.
+    const from = () => (isDark(painted) && isDark(period) ? sets : isDark(painted) && !is(state, 'Bulb is On') ? [sets[1], sets[1]] : [sets[0], sets[0]]);
+    fade = painted !== null && painted !== period && !page.fast ? { from: from(), since: performance.now(), step: 0 } : null;
+    painted = period;
+    sets = [day, dark];
+    colours = (fade?.from ?? sets).map(packed);
+  }
+  /** One step on, when it is time for one. → whether the colours changed */
+  function blend() {
+    if (!fade) return false;
+    const step = Math.min(FADE.steps, Math.floor((performance.now() - fade.since) / FADE.ms));
+    if (step === fade.step) return false;
+    fade.step = step;
+    colours = sets.map((set, i) => packed(set.map((hex, n) => mixed(fade.from[i][n], hex, step / FADE.steps))));
+    if (step === FADE.steps) fade = null;
+    return true;
   }
   paint();
 
@@ -214,12 +244,35 @@ export async function mount({ root, link, page }) {
   const taken = () => takenBy(things);
   const facing = () => next(toma.tile, toma.way);
   const isWalking = () => Boolean(toma.from) || path.length > 0;
+  /** He stands before another place since then, and has not said so yet: { place, since }. */
+  let stops = null;
+  /** The place he last asked to go to by standing there. Refused, he is told once, until he has left its tiles. */
+  let tried = null;
+  /** Whether he is walked, by a tap or a list, and not by a key held down. */
+  let isLed = false;
+  /** Between two places Gotchii rides on Toma's head; at the one where they are he sits on his mark. The game has him at a place all the time. */
+  const isAway = (tile) => standsAt(tile) !== state.here;
+  const rides = () => isAway(toma.tile) || (Boolean(toma.from) && isAway(toma.from));
+  /** His way up or down: { isUp, since, from: [x, y] }. */
+  let hop = null;
+  let wasRiding = false;
+  function lift() {
+    const isUp = rides();
+    if (isUp === wasRiding) return;
+    wasRiding = isUp;
+    if (page.fast) return;
+    const [left, top, wide, high] = shownSpots.Gotchii ?? [0, 0, 0, 0];
+    hop = { isUp, since: now(), from: [left + wide / 2, top + high] };
+    if (isUp) sounds.up();
+    else sounds.down();
+  }
 
   /** One tile on, or only a turn when something stands there. → whether he goes */
   function step(way) {
     toma.way = way;
     const to = next(toma.tile, way);
     if (!isFree(to, taken())) return false;
+    stops = null;
     toma.from = toma.tile;
     toma.tile = to;
     toma.since = performance.now();
@@ -232,18 +285,38 @@ export async function mount({ root, link, page }) {
     toma.from = null;
     if (toma.steps % 2) sounds.step();
     const place = standsAt(toma.tile);
-    // With a way still held he goes by: only stopping somewhere is going there.
-    const on = page.fast || open.kind ? null : (held[0] ?? wanted);
-    const goesBy = path.length > 0 || (on && isFree(next(toma.tile, on), taken()));
-    const going = place && place !== state.here && !goesBy ? can(state, `Toma goes to ${place}.`) : null;
-    if (!going) return;
+    if (place !== tried) tried = null;
+    if (!place || place === state.here || place === tried) return stepAside();
+    // With a way still held he goes by: only stopping somewhere is going there. So is to have something to do there.
+    const on = page.fast || open.kind || arrive ? null : (held[0] ?? wanted);
+    if (path.length || (on && isFree(next(toma.tile, on), taken()))) return undefined;
+    stops = { place, since: now() };
+    if (page.fast || isLed) stop();
+    return undefined;
+  }
+  /** He stops before another place, and that is going there: said even when the way is shut, since the game knows why. */
+  function stop() {
+    if (!stops) return;
+    const { place } = stops;
+    stops = null;
+    tried = place;
     held.length = 0;
-    deed(going.sentence);
+    deed(can(state, `Toma goes to ${place}.`)?.sentence ?? `Toma goes to ${place}.`);
+  }
+  /** On the rug something can be put where he stands, Gotchii first of all: one step off it, and he looks at it. */
+  function stepAside() {
+    if (toma.from || path.length || !taken().has(keyOf(...toma.tile))) return;
+    const tile = toma.tile;
+    const away = reaching(tile, state.here).find((spot) => isFree(spot.tile, taken()));
+    if (!away) return;
+    const way = pathTo(tile, (one) => sameTile(one, away.tile), taken());
+    if (way) walk({ path: way, way: away.way }, arrive);
   }
   /** Goes on, when there is somewhere to go; then does what he came for. */
   function goOn() {
     while (!toma.from) {
       if (path.length) {
+        isLed = true;
         if (step(path.shift())) {
           if (page.fast) continue;
           return;
@@ -260,6 +333,7 @@ export async function mount({ root, link, page }) {
       }
       const way = held[0] ?? wanted;
       wanted = null;
+      isLed = false;
       if (way && !page.fast && open.kind === null) step(way);
       return;
     }
@@ -282,9 +356,16 @@ export async function mount({ root, link, page }) {
     draw();
   }
   /** Walks up to a thing and does what A does. */
-  function visit(tiles, place) {
+  function visit(tiles, place, isThing = false) {
     const way = wayTo(tiles, place);
-    if (way) walk(way, () => useWhatIsThere());
+    const was = state.here;
+    if (!way) return;
+    // At another place the going comes first, and its answer: refused, that is what there is to read; and to have come is all there is to do with a bed.
+    walk(way, () => answered(() => {
+      if (place && (state.here !== place || (!isThing && was !== place))) return;
+      if (open.kind === 'tell' && !open.isLight) return;
+      useWhatIsThere();
+    }));
   }
 
   // ─── What is asked of the game ───
@@ -295,6 +376,16 @@ export async function mount({ root, link, page }) {
     const asking = link.do(sentence).finally(() => sent.delete(asking));
     sent.add(asking);
   }
+  /** Does it when the game has answered everything: at once, when nothing was asked. */
+  function answered(then) {
+    if (!sent.size) return then();
+    waiting += 1;
+    return Promise.all(sent).then(() => {
+      waiting -= 1;
+      return answered(then);
+    });
+  }
+  let waiting = 0;
   /** What the hands took, the last one last: B puts that down first. */
   let order = [state.hands.right, state.hands.left].filter(Boolean);
 
@@ -305,10 +396,13 @@ export async function mount({ root, link, page }) {
   /** kind: null (closed), 'tell' or 'list'. */
   let open = { kind: null };
   const CLOSED = { kind: null };
-  /** chunks: [{ text, voice }]. The newest is what is shown, whichever view asked for it; the log has the rest. */
-  function tell(chunks) {
+  /**
+   * chunks: [{ text, voice }]. The newest is what is shown, whichever view asked for it; the log has the rest. isLight: it can be walked away from
+   * before it is read; asks: after it comes the question whether he goes where the story wants him.
+   */
+  function tell(chunks, { isLight = false, asks = false } = {}) {
     if (!chunks.length) return;
-    open = { kind: 'tell', chunks, pages: pagesOf(chunks, where.boxWide) };
+    open = { kind: 'tell', chunks, isLight, asks, pages: pagesOf(chunks, where.boxWide) };
     turnTo(0);
   }
   function turnTo(n) {
@@ -321,6 +415,7 @@ export async function mount({ root, link, page }) {
   function readOn() {
     if (isTyping()) open.letters = open.length;
     else if (open.page < open.pages.length - 1) turnTo(open.page + 1);
+    else if (open.asks && state.asked) list(answers(), nameOf(state, state.asked));
     else close();
   }
   function close() {
@@ -371,10 +466,14 @@ export async function mount({ root, link, page }) {
 
   const quoted = (text) => (page.get('lang') === 'fr' ? `« ${text} »` : `“${text}”`);
   const entryOf = ({ sentence, text }) => ({ sentence, text });
+  /** What there is to answer to a story that wants him somewhere: go there, when there is a way, or stay. */
+  const answers = () => (state.asked ? [`Toma goes to ${state.asked}.`, 'Toma stays.'].map((sentence) => can(state, sentence)).filter(Boolean).map(entryOf) : []);
   /** What A gives at a tile. */
   function entriesAt(tile) {
     const { names, actions } = actionsAt(state, things, tile);
     if (!names.length) return { title: '', entries: [entryOf(can(state, 'Toma looks around.') ?? { sentence: 'Toma looks around.', text: '' })] };
+    // Out of reach: the game says so.
+    if (!actions.length) return { title: '', entries: [{ sentence: `Toma looks at ${names[0]}.`, text: '' }] };
     return { title: nameOf(state, names[0]), entries: actions.map(entryOf) };
   }
   /** What he can walk up to: what lies about, and of every place its own furniture, where nothing lies before it. */
@@ -385,10 +484,12 @@ export async function mount({ root, link, page }) {
   /** What he can say, what his hands hold, the story, time; and whatever is nowhere in the picture, such as the bulb. */
   function menuEntries() {
     const inHands = [...order].reverse().flatMap((thing) => state.actions.filter(({ sentence }) => [`Toma puts ${thing} on ${state.here}.`, `Toma looks at ${thing}.`].includes(sentence)));
-    const own = ['Toma goes to', 'Toma stays.', 'Toma waits.', 'Toma ends Act.', 'Toma gives up.', 'Toma looks around.'].flatMap((start) => state.actions.filter(({ sentence }) => sentence.startsWith(start)));
-    const seen = new Set([...targets().filter(({ tiles, place }) => wayTo(tiles, place)).flatMap(({ tiles }) => tiles.flatMap((tile) => actionsAt(state, things, tile).actions)), ...inHands, ...own].map(({ sentence }) => sentence));
+    const asked = answers();
+    const own = ['Toma goes to', 'Toma stays.', 'Toma waits.', 'Toma ends Act.', 'Toma gives up.', 'Toma looks around.'].flatMap((start) => state.actions.filter(({ sentence }) => sentence.startsWith(start) && !asked.some((one) => one.sentence === sentence)));
+    const seen = new Set([...targets().filter(({ tiles, place }) => place === state.here && wayTo(tiles, place)).flatMap(({ tiles }) => tiles.flatMap((tile) => actionsAt(state, things, tile).actions)), ...inHands, ...own, ...asked].map(({ sentence }) => sentence));
     const others = state.actions.filter(({ sentence }) => !seen.has(sentence) && !/^Toma (takes|puts)\b/.test(sentence));
     return [
+      ...asked,
       ...state.lines.map(({ name, text }) => ({ sentence: `Toma says ${name}.`, text: quoted(text || name) })),
       ...own.filter(({ sentence }) => sentence === 'Toma ends Act.').map(entryOf),
       ...(state.act.phase === 'open' ? [] : [{ id: 'story', text: say('story'), run: tellStory }]),
@@ -414,14 +515,25 @@ export async function mount({ root, link, page }) {
 
   /** What is asked for while he walks waits until he is there. */
   function pressA() {
+    if (stops) {
+      stop();
+      return draw();
+    }
     if (open.kind === 'tell') readOn();
     else if (open.kind === 'list') choose(open.index);
     else if (isWalking()) {
-      if (!arrive) arrive = useWhatIsThere;
+      // Before another place that is going there, as it is while he stands.
+      if (!arrive) arrive = pressA;
     } else if (!sent.size) useWhatIsThere();
-    draw();
+    return draw();
   }
   function pressB() {
+    if (stops) {
+      stop();
+      return answered(pressB);
+    }
+    // What he brought is put down at once: that he has come needs no reading.
+    if (open.isLight && order.length) close();
     if (open.kind === 'tell') readOn();
     else if (open.kind === 'list') {
       sounds.close();
@@ -435,10 +547,10 @@ export async function mount({ root, link, page }) {
       if (back) walk({ path: back, way: place.way }, () => deed(sentence));
       else deed(sentence);
     }
-    draw();
+    return draw();
   }
   function pressMenu() {
-    if (open.kind === 'tell' && (isTyping() || open.page < open.pages.length - 1)) readOn();
+    if (open.kind === 'tell' && !open.isLight && (isTyping() || open.page < open.pages.length - 1)) readOn();
     else if (open.kind === 'list') {
       sounds.close();
       close();
@@ -453,10 +565,11 @@ export async function mount({ root, link, page }) {
     }
     // What is told is read to its end; walking away then closes it.
     if (open.kind === 'tell') {
-      if (isTyping() || open.page < open.pages.length - 1) return undefined;
+      if (!open.isLight && (isTyping() || open.page < open.pages.length - 1)) return undefined;
       close();
     }
     if (!held.includes(way)) held.unshift(way);
+    isLed = false;
     path = [];
     arrive = null;
     if (toma.from) wanted = way;
@@ -493,12 +606,13 @@ export async function mount({ root, link, page }) {
     return [Math.floor((clientX - left) / where.scale) + x, Math.floor((clientY - top) / where.scale) + y];
   }
   function onTap(event) {
+    if (open.isLight) close();
     if (open.kind === 'tell') return pressA();
     if (open.kind === 'list') return pressB();
     const [x, y] = pointIn(event);
     const isOn = ([left, top, wide, high], more) => x >= left - more && x < left + wide + more && y >= top - more && y < top + high + more;
     const found = [0, 3].map((more) => [...things].reverse().find(({ thing }) => shownSpots[thing] && isOn(shownSpots[thing], more))).find(Boolean);
-    if (found) return visit(found.tiles, found.place);
+    if (found) return visit(found.tiles, found.place, true);
     const tile = [Math.floor(x / TILE), Math.floor(y / TILE)];
     if (isFree(tile, taken())) {
       const way = pathTo(toma.tile, (one) => sameTile(one, tile), taken());
@@ -533,12 +647,17 @@ export async function mount({ root, link, page }) {
 
   function draw() {
     if (!where) return;
+    if (painted !== state.time.period) paint();
+    lift();
     const beat = page.fast ? 0 : Math.floor(now() / BEAT);
     const person = feet();
     const at = move ? clamp((now() - move.since) / DEED, 0, 1) : 0;
     const front = open.kind === null && !isWalking() ? things.findLast(({ tiles }) => tiles.some((tile) => sameTile(tile, facing()))) : null;
-    const { facts, spots, screen, light } = picture.draw(state, { toma: person, things, beat, move: move && { ...move, at }, mark: front?.thing ?? null, isBlinking: !page.fast && now() % 4300 < 130 });
     const [x, y] = cameraAt(person, where.seen);
+    const part = hop ? clamp((now() - hop.since) / HOP, 0, 1) : 1;
+    const ride = wasRiding ? { at: hop ? part : 1, from: hop?.from ?? [person.x, person.y] } : null;
+    const lands = !wasRiding && hop ? { at: part, from: hop.from } : null;
+    const { facts, spots, screen, light } = picture.draw(state, { ride, lands, view: [x, y, ...where.seen], toma: person, things, beat, move: move && { ...move, at }, mark: front?.thing ?? null, isBlinking: !page.fast && now() % 4300 < 130 });
     roomSurface.show(screen, [x, y, ...where.seen], colours, light);
     roomSurface.place(0, 0, where.wide, where.high);
     shownFacts = facts;
@@ -549,14 +668,17 @@ export async function mount({ root, link, page }) {
     drawBox(beat, person.y - y);
   }
 
+  /** Where a story wants him, in words. */
+  const askedFor = () => (state.asked ? (can(state, `Toma goes to ${state.asked}.`)?.text ?? nameOf(state, state.asked)) : '');
   let stripDrawn = '';
   function drawStrip(facingName) {
-    const from = JSON.stringify([state.hands, state.act, state.lang, facingName, where.stripWide]);
+    const wanted = state.asked ? (where.stripWide > 300 ? askedFor() : nameOf(state, state.asked)) : '';
+    const from = JSON.stringify([state.hands, state.act, state.lang, facingName, wanted, where.stripWide]);
     if (from === stripDrawn) return;
     stripDrawn = from;
     const s = createScreen(where.stripWide, STRIP);
-    shownStrip = paintStrip(s, { state, names: (thing) => nameOf(state, thing), facing: facingName });
-    stripSurface.show(s, [0, 0, s.width, s.height], colours);
+    shownStrip = paintStrip(s, { state, names: (thing) => nameOf(state, thing), facing: facingName, asked: wanted });
+    stripSurface.show(s, [0, 0, s.width, s.height], pageColours);
   }
 
   /** A button over each thing, for who has no pointer: it takes no press of a finger away from the picture. */
@@ -573,7 +695,7 @@ export async function mount({ root, link, page }) {
           if (open.kind !== null) close();
           visited = thing;
           const found = things.find((one) => one.thing === thing);
-          if (found) visit(found.tiles, found.place);
+          if (found) visit(found.tiles, found.place, true);
         });
         over.append(node);
       }
@@ -595,15 +717,15 @@ export async function mount({ root, link, page }) {
     const high = open.kind === 'list' ? open.high : TELL;
     box.hidden = open.kind === null && !isOwn;
     const inFront = actionsAt(state, things, facing()).names[0];
-    const from = JSON.stringify([open.kind, open.page, open.letters, open.index, open.first, open.kind === 'list' ? open.entries.map(({ text }) => text) : open.pages, high, boxWide, scale, open.kind ? beat % 2 : inFront, state.lang]);
+    const from = JSON.stringify([open.kind, open.page, open.letters, open.index, open.first, open.kind === 'list' ? open.entries.map(({ text }) => text) : open.pages, high, boxWide, scale, open.kind ? beat % 2 : inFront, open.kind ? null : state.asked, state.lang]);
     if (!box.hidden && (from !== boxDrawn || choicesOf !== open)) {
       boxDrawn = from;
       const s = createScreen(boxWide, high);
       let rows = [];
       if (open.kind === 'tell') paintTell(s, open.pages[open.page], open.letters, { isLast: open.page === open.pages.length - 1, beat });
       else if (open.kind === 'list') rows = paintList(s, open);
-      else paintIdle(s, inFront ? `► ${nameOf(state, inFront)}` : '');
-      boxSurface.show(s, [0, 0, boxWide, high], colours);
+      else paintIdle(s, inFront ? `► ${nameOf(state, inFront)}` : '', state.asked ? `► ${askedFor()}` : '');
+      boxSurface.show(s, [0, 0, boxWide, high], pageColours);
       boxSurface.place(0, 0, boxWide * scale, high * scale);
       Object.assign(box.style, { width: `${boxWide * scale}px`, height: `${high * scale}px` });
       layChoices(rows, high);
@@ -684,11 +806,13 @@ export async function mount({ root, link, page }) {
       land();
       goOn();
     } else if (!toma.from) goOn();
+    if (stops && !toma.from && time - stops.since >= STOP) stop();
+    if (hop && time - hop.since >= HOP) hop = null;
     if (move && time - move.since >= DEED) move = null;
     if (isTyping()) open.letters = Math.min(open.length, Math.floor(((time - open.since) / Math.max(1, open.lasts)) * open.length) + 1);
-    const is = [Boolean(toma.from) && Math.floor((time - toma.since) / 26), move && Math.floor((time - move.since) / 33), Math.floor(time / BEAT), time % 4300 < 130, open.letters, toma.tile, toma.way].join();
-    if (is === last) return;
-    last = is;
+    const so = [Boolean(toma.from) && Math.floor((time - toma.since) / 26), move && Math.floor((time - move.since) / 33), Math.floor(time / BEAT), time % 4300 < 130, open.letters, toma.tile, toma.way].join();
+    if (!blend() && so === last && !hop) return;
+    last = so;
     draw();
   }
 
@@ -700,10 +824,22 @@ export async function mount({ root, link, page }) {
     log.append(make('div', {}, texts.map((text) => make('p', { text }))));
     while (log.childElementCount > KEPT) log.firstElementChild.remove();
   }
+  /** The places whose description he was given already, since this view is here: coming back, he is only told that he goes. */
+  const known = new Set();
+  const isGoing = ({ action }) => /^Going To The /.test(action ?? '');
+  /** Whether a turn is no more than going somewhere. */
+  const isOnlyGoing = (turn) => turn.ok && isGoing(turn) && turn.telling.every(({ kind }) => kind === 'told' || kind === 'place');
   /** What is told of a turn, each with the voice that says it. */
   function chunksOf(turn) {
     if (!turn.ok) return lines(turn, page).map((text) => ({ text, voice: 'no' }));
-    return turn.telling.flatMap((entry) => lines({ ...turn, telling: [entry] }, page).map((text) => ({ text, voice: entry.kind === 'said' ? 'said' : entry.kind === 'asked' ? 'asks' : 'told' })));
+    // The first time he is told what the place is, not that he went: that he has seen.
+    const isNew = isGoing(turn) && !known.has(state.here);
+    const went = isNew ? turn.telling.find(({ kind, by }) => kind === 'told' && !by) : null;
+    return turn.telling.filter((entry) => entry !== went).flatMap((entry) => {
+      // Of a place that he goes to only what it is, and once: the rest is in the picture.
+      if (entry.kind === 'place' && isGoing(turn)) return isNew ? (known.add(state.here), [{ text: entry.text, voice: 'told' }]) : [];
+      return lines({ ...turn, telling: [entry] }, page).map((text) => ({ text, voice: entry.kind === 'said' ? 'said' : entry.kind === 'asked' ? 'asks' : 'told' }));
+    });
   }
   function begin() {
     const told = [...placeLines(state), ...storyLines(state)];
@@ -711,14 +847,19 @@ export async function mount({ root, link, page }) {
     status.draw(state);
     order = [state.hands.right, state.hands.left].filter(Boolean);
     move = null;
+    known.clear();
+    known.add(state.here);
+    const asks = state.asked ? lines({ ok: true, telling: [{ kind: 'asked', name: state.asked, text: nameOf(state, state.asked) }], state }, page) : [];
     // Of the place only what it is: the rest is in the picture.
-    tell([{ text: placeLines(state)[0], voice: 'told' }, ...storyLines(state).map((text) => ({ text, voice: 'told' })), hint()]);
+    tell([{ text: placeLines(state)[0], voice: 'told' }, ...storyLines(state).map((text) => ({ text, voice: 'told' })), hint(), ...asks.map((text) => ({ text, voice: 'asks' }))], { asks: asks.length > 0 });
   }
   function standAt(place) {
     if (!STANDS[place]) return;
     toma.from = null;
     path = [];
     arrive = null;
+    stops = null;
+    tried = null;
     [toma.tile, toma.way] = [[...STANDS[place].first], STANDS[place].way];
   }
   function onTurn(turn) {
@@ -751,12 +892,13 @@ export async function mount({ root, link, page }) {
     else if (sounded) sounded();
     else if (turn.action) sounds.deed(turn.action);
     if (turn.ok) act(turn, before, wereThings, isMine);
-    tell(chunksOf(turn));
+    tell(chunksOf(turn), { isLight: isOnlyGoing(turn), asks: turn.telling.some(({ kind }) => kind === 'asked') });
+    if (!isWalking()) stepAside();
     return draw();
   }
   /** What is seen of a deed: its movement, and, when it was asked for elsewhere, Toma on his way to where it is done. */
   function act(turn, before, wereThings, isMine) {
-    const how = MOVES[turn.action];
+    const how = moveOf(turn.action);
     const [, object, , second] = /^Toma \w+(?: at)? ([^.]+?)(?: (in|on) ([^.]+))?\.$/.exec(turn.sentence) ?? [];
     const tool = how === 'take' || how === 'put' || how === 'dip' ? object : turn.hand && how !== 'click' ? before.hands[turn.hand] : null;
     const thing = how === 'dip' ? second : object;
@@ -850,7 +992,7 @@ export async function mount({ root, link, page }) {
     const steps = [];
     const add = (...more) => more.forEach((one) => steps.push(one, ...(page.fast ? [] : [{ wait: 'settled' }])));
     if (open.kind === 'tell') for (let i = open.page; i < open.pages.length; i++) add(isFinger ? { click: '[data-ui="box-next"]' } : { press: 'KeyZ' });
-    if (open.kind === 'list') add(isFinger ? { click: '[data-pad="b"]' } : { press: 'KeyX' });
+    if (open.kind === 'list' || (open.kind === 'tell' && open.asks && answers().length)) add(isFinger ? { click: '[data-pad="b"]' } : { press: 'KeyX' });
 
     /** Chooses one of these entries, the list open. */
     const pick = (entries) => {
@@ -869,39 +1011,55 @@ export async function mount({ root, link, page }) {
       add(isFinger ? { click: '[data-pad="b"]' } : { press: 'KeyX' });
       return [...steps, { wait: 'settled' }];
     }
-    for (const { thing, tiles, place } of line ? [] : targets()) {
-      // One press after the other he stops at every tile, and to stop before a place is to go there: round the tiles of the others, where there is a way.
-      const others = Object.keys(STANDS).filter((one) => one !== place && one !== state.here).flatMap((one) => STANDS[one].tiles);
-      const shut = new Set([...taken(), ...others.map((one) => keyOf(...one))]);
+    /** The point of a tile that is tapped, and whether a thing would take the tap when he stands on a tile. */
+    const middle = ([x, y]) => [x * TILE + 8, y * TILE + 12];
+    const isOver = (point, tile) => things.some(({ thing }) => isIn(spotFrom(thing, tile), point));
+    /** Walks by taps, along the floor, until a point of the room is seen, and taps it; spot(tile): the point, when he stands there. → whether there is a way */
+    const tapOn = (spot, end, own, shut) => {
+      let from = toma.tile;
+      for (let i = 0; i < 6 && !pointOf(spot(from), from); i++) {
+        const path_ = pathTo(from, (one) => sameTile(one, end), shut) ?? pathTo(from, (one) => sameTile(one, end), taken());
+        const on = path_?.map(((at) => (each) => (at = next(at, each)))(from)).findLast((one) => pointOf(middle(one), from) && [null, own, state.here].includes(standsAt(one)) && !isOver(middle(one), from));
+        if (!on || sameTile(on, from)) return false;
+        add({ tap: pointOf(middle(on), from) });
+        from = on;
+      }
+      const point = pointOf(spot(from), from);
+      if (point) add({ tap: point });
+      return Boolean(point);
+    };
+    /** Round the tiles of the other places: one press after the other he stops at every tile, and to stop before a place is to go there. */
+    const around = (own) => new Set([...taken(), ...Object.keys(STANDS).filter((one) => one !== own && one !== state.here).flatMap((one) => STANDS[one].tiles).map((one) => keyOf(...one))]);
+
+    const goal = Object.keys(STANDS).find((place) => wanted === `Toma goes to ${place}.`);
+    if (goal && standsAt(toma.tile) !== goal) {
+      const shut = around(goal);
+      const isThere = (one) => standsAt(one) === goal && !sameTile(one, MARKS['Floor Middle'].tile) && !(isFinger && isOver(middle(one), toma.tile));
+      const path_ = pathTo(toma.tile, isThere, shut) ?? pathTo(toma.tile, isThere, taken());
+      if (!path_) return null;
+      const end = path_.reduce(next, toma.tile);
+      if (!isFinger) path_.forEach((each) => add({ press: ARROWS[each] }));
+      else if (!tapOn(() => middle(end), end, goal, shut)) return null;
+      return [...steps, { wait: 'settled' }];
+    }
+    // Walking up to a bed is going there, not looking at it: of the other places, what the menu has.
+    for (const { thing, tiles, place } of line ? [] : targets().filter((one) => one.place === state.here)) {
+      const shut = around(place);
       const way = wayTo(tiles, place, toma.tile, shut) ?? wayTo(tiles, place);
       if (!way) continue;
       const tile = tiles.find((one) => sameTile(one, next(way.tile, way.way)));
       const { entries } = entriesAt(tile);
       if (!entries.some(({ sentence }) => sentence === wanted)) continue;
-      // There by stopping: nothing more is pressed.
-      const isGoing = wanted === `Toma goes to ${place}.` && way.path.length > 0 && standsAt(way.tile) === place;
       if (isFinger) {
-        const [left, top, wide, high] = thing ? shownSpots[thing] : [tile[0] * TILE, tile[1] * TILE, TILE, TILE];
-        const middle = [Math.round(left + wide / 2), Math.round(top + high / 2)];
-        // Out of sight: along the floor until it is seen.
-        let from = toma.tile;
-        for (let i = 0; i < 6 && !pointOf(middle, from); i++) {
-          const path_ = pathTo(from, (one) => sameTile(one, way.tile), shut) ?? pathTo(from, (one) => sameTile(one, way.tile), taken());
-          const on = path_.map(((at) => (each) => (at = next(at, each)))(from)).findLast((one) => pointOf([one[0] * TILE + 8, one[1] * TILE + 12], from) && [null, place, state.here].includes(standsAt(one)) && !things.some(({ thing: other }) => isIn(shownSpots[other], [one[0] * TILE + 8, one[1] * TILE + 12])));
-          if (!on || sameTile(on, from)) return null;
-          add({ tap: pointOf([on[0] * TILE + 8, on[1] * TILE + 12], from) });
-          from = on;
-        }
-        const point = pointOf(middle, from);
-        if (!point) return null;
-        add({ tap: point });
+        const middleOf = ([left, top, wide, high]) => [Math.round(left + wide / 2), Math.round(top + high / 2)];
+        if (!tapOn((from) => (thing ? middleOf(spotFrom(thing, from)) : [tile[0] * TILE + 8, tile[1] * TILE + 8]), way.tile, place, shut)) return null;
       } else {
         for (const each of way.path) add({ press: ARROWS[each] });
         const facesIt = way.path.length ? way.path.at(-1) === way.way : toma.way === way.way;
-        if (!facesIt && !isGoing) add({ press: ARROWS[way.way] });
-        if (!isGoing) add({ press: 'KeyZ' });
+        if (!facesIt) add({ press: ARROWS[way.way] });
+        add({ press: 'KeyZ' });
       }
-      if (entries.length > 1 && !isGoing) pick(entries);
+      if (entries.length > 1) pick(entries);
       return [...steps, { wait: 'settled' }];
     }
     const entries = menuEntries();
@@ -909,6 +1067,13 @@ export async function mount({ root, link, page }) {
     add(isFinger ? { click: '[data-pad="menu"]' } : { press: 'Enter' });
     pick(entries);
     return [...steps, { wait: 'settled' }];
+  }
+  /** Where a thing is in the picture when Toma stands on a tile: Gotchii is on his head, or on his mark. */
+  function spotFrom(thing, tile) {
+    const spot = shownSpots[thing] ?? [0, 0, 0, 0];
+    if (thing !== 'Gotchii') return spot;
+    const [x, y] = isAway(tile) ? [tile[0] * TILE + 8, tile[1] * TILE + TILE + RIDES] : things.find((one) => one.thing === thing).at;
+    return [x - spot[2] / 2, y - spot[3], spot[2], spot[3]];
   }
   const isIn = ([left, top, wide, high] = [0, 0, 0, 0], [x, y]) => x >= left - 3 && x < left + wide + 3 && y >= top - 3 && y < top + high + 3;
 
@@ -924,10 +1089,10 @@ export async function mount({ root, link, page }) {
     },
     plan,
     async settled() {
-      while (sent.size || (!page.fast && (isWalking() || arrive || move || isTyping()))) await (sent.size ? Promise.all(sent) : new Promise((done) => setTimeout(done, 16)));
+      while (sent.size || waiting || (!page.fast && (isWalking() || arrive || stops || move || hop || fade || isTyping()))) await (sent.size ? Promise.all(sent) : new Promise((done) => setTimeout(done, 16)));
     },
     shown: () => [...new Set([...shownFacts, ...shownStrip])].sort(),
-    /** For the checks: where he is, what is open. */
-    now: () => ({ tile: [...toma.tile], way: toma.way, open: open.kind, page: open.page, pages: open.pages?.length, entries: open.entries?.map(({ text, sentence }) => sentence ?? text), index: open.index, scale: where.scale, seen: where.seen, boxHigh, box: open.kind === 'tell' ? open.pages[open.page].map(({ text }) => text) : null }),
+    /** For the checks: where he is, who is on his head, what is open. */
+    now: () => ({ tile: [...toma.tile], way: toma.way, rides: rides(), isBetween: Boolean(toma.from), feet: [feet().x, feet().y], gotchii: shownSpots.Gotchii, open: open.kind, page: open.page, pages: open.pages?.length, entries: open.entries?.map(({ text, sentence }) => sentence ?? text), index: open.index, scale: where.scale, seen: where.seen, boxHigh, box: open.kind === 'tell' ? open.pages[open.page].map(({ text }) => text) : null }),
   };
 }

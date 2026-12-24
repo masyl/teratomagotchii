@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * The room from above (docs/VIEWS.md part 11): its map, its letters and its colours without a page; then, with real keys, clicks and fingers, a story to
- * its end in both sizes, walking, the lists, the light, and the same game after it was taken away and put back.
+ * its end in both sizes, walking, the lists, the light, and the same game after it was taken away and put back. And the whole room: from place to place with
+ * what the hands hold, a story that asks and one that shuts a way, the rug, the seven periods.
  * Shots: shots/top-*.png; shots/top-sheet.png has every sprite at 5 px.
  */
 import assert from 'node:assert/strict';
@@ -12,14 +13,16 @@ import { SHARED } from '../src/views/shared/strings.js';
 import { missing, wrap, widthOf } from '../src/views/top/font.js';
 import { lying } from '../src/views/top/marks.js';
 import { palettes } from '../src/views/top/palette.js';
+import { PERIODS } from '../src/core/clock.js';
 import { isFree, MARKS, next, pathTo, reaching, sameTile, STANDS, standsAt } from '../src/views/top/plan.js';
 import { createScreen } from '../src/views/top/screen.js';
 import { drawGotchii } from '../src/views/top/gotchii.js';
 import { drawToma, PROPS, SIGNS } from '../src/views/top/sprites.js';
 import { STRINGS } from '../src/views/top/strings.js';
-import { agrees, drive } from './lib/drive.mjs';
+import { isDark, isSunny, lightOf } from '../src/views/top/light.js';
+import { act as say, agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
-import { VISITOR } from './lib/playthrough.mjs';
+import { PLACES, VISITOR } from './lib/playthrough.mjs';
 import { stories, world } from './lib/texts.mjs';
 
 async function check(name, fn) {
@@ -59,11 +62,24 @@ await check('the map: every place can be walked to, every mark has a place in th
   assert.equal(new Set(tiles).size, tiles.length);
 });
 await check('the colours: sixteen, and sixteen after dusk, for every skin and every vision', () => {
-  for (const skin of ['beige', 'ebony', '#336699', 'none']) for (const vision of ['toma', 'full', 'mono']) for (const set of Object.values(palettes({ skin, vision }))) {
+  for (const skin of ['beige', 'ebony', '#336699', 'none']) for (const vision of ['toma', 'full', 'mono']) for (const { id: period } of PERIODS) for (const set of Object.values(palettes({ skin, vision, period }))) {
     assert.equal(set.length, 16);
     for (const hex of set) assert.match(hex, /^#[0-9a-f]{6}$/);
   }
   for (const [name, { width, height }] of Object.entries({ ...PROPS, ...SIGNS })) assert(width >= 3 && width <= 20 && height <= 21, name);
+});
+await check('the light: every period has its own colours, by day the sun wanders over the floor, by night there is none', () => {
+  const looks = PERIODS.map(({ id: period }) => (({ day, dark }) => (isDark(period) ? dark : day).join())(palettes({ skin: 'beige', vision: 'toma', period })));
+  assert.equal(new Set(looks).size, PERIODS.length);
+  const sun = (period) => Array.from({ length: 320 * 240 }, (_, i) => Number(isSunny(period, i % 320, Math.floor(i / 320))));
+  const share = Object.fromEntries(PERIODS.map(({ id }) => [id, sun(id)]));
+  for (const id of ['evening', 'night']) assert(!share[id].includes(1), id);
+  const suns = ['dawn', 'morning', 'noon', 'afternoon', 'dusk'].map((id) => share[id].join(''));
+  assert.equal(new Set(suns).size, suns.length);
+  for (const id of ['dawn', 'dusk', 'evening', 'night']) {
+    const lit = (more) => lightOf({ period: id, dark: true, ...more }).reduce((sum, one) => sum + one, 0);
+    assert(lit({}) < lit({ lamp: true }) && lit({ lamp: true }) < lit({ lamp: true, bulb: true }), id);
+  }
 });
 
 await check('they move: Toma has four ways and his steps, Gotchii breathes, blinks and shows what he lacks', () => {
@@ -456,6 +472,295 @@ const colours = (h) =>
       await drive(h, 'top', VISITOR, { touch: true });
       assert.equal(await h.ttg((ttg) => ttg.page.touch), true);
       await h.shot('top-phone-end');
+    });
+  } finally {
+    await h.close();
+  }
+}
+
+// ─── The whole room ───
+
+const here = (h) => h.ttg((ttg) => ttg.link.state.here);
+const hands = (h) => h.ttg((ttg) => ttg.link.state.hands);
+const asked = (h) => h.ttg((ttg) => ttg.link.state.asked);
+const shows = async (h, fact) => (await h.ttg((ttg) => ttg.views[0].shown())).includes(fact);
+/** What was asked of the game from now on, by whom. */
+const listen = (h) => h.ttg((ttg) => {
+  if (!window.__said) ttg.link.on(({ sentence, by, ok }) => window.__said.push(`${by} ${sentence}${ok ? '' : ' no'}`));
+  window.__said = [];
+});
+const said = async (h) => (await h.page.evaluate(() => window.__said)).filter((each) => each !== 'null pulse');
+/** Where Gotchii is drawn: over Toma, or on the middle of a place. */
+const footOf = ([left, top, wide, high]) => [left + wide / 2, top + high];
+const isOnHead = ({ gotchii, feet }) => (([x, y]) => Math.abs(x - feet[0]) <= 1 && feet[1] - y > 15 && feet[1] - y < 28)(footOf(gotchii));
+const isOnMark = ({ gotchii }, place) => (([x, y]) => Math.abs(x - MARKS[`${place} Middle`].at[0]) <= 1 && Math.abs(y - MARKS[`${place} Middle`].at[1]) <= 1)(footOf(gotchii));
+/** The story up to where it wants him at the bed. The rest of it needs the blanket. */
+const TO_BED = { story: 'bedtime', steps: ['Toma says Good Night.', 'Toma pokes the Lamp.', 'Toma goes to the Bed.'] };
+const SHUT = 'Going To The Floor is Off, has Refusal "Not while they are at the door."';
+
+{
+  const h = await launch({ view: 'top', query: 'fast=1&fresh=1&story=bedtime' });
+  try {
+    await check('a story asks: it is told, then "go" or "stay", and a sign hangs over the bed until it is answered', async () => {
+      await drive(h, 'top', TO_BED, { to: 2 });
+      assert.equal(await asked(h), 'Bed');
+      assert(await shows(h, 'Toma is asked to Bed.'), 'the sign');
+      for (let i = 0; i < 20 && (await now(h)).open === 'tell'; i++) await press(h, 'KeyZ');
+      assert.deepEqual([(await now(h)).open, (await now(h)).entries], ['list', ['Toma goes to Bed.', 'Toma stays.']]);
+      await h.shot('top-asked');
+      // Closed without an answer it is still asked, and is the first thing in the menu; the page opened anew says it again.
+      await press(h, 'KeyX');
+      assert.deepEqual([(await now(h)).open, await asked(h)], [null, 'Bed']);
+      await press(h, 'Enter');
+      assert.deepEqual((await now(h)).entries.slice(0, 2), ['Toma goes to Bed.', 'Toma stays.']);
+      await press(h, 'KeyX');
+      await h.page.reload();
+      await h.ready();
+      let box = '';
+      for (let i = 0; i < 20 && (await now(h)).open === 'tell'; i++) {
+        box += (await now(h)).box.join(' ');
+        await press(h, 'KeyZ');
+      }
+      assert.match(box, /The story asks you to come here: the bed/);
+      assert.equal((await now(h)).open, 'list');
+      await press(h, 'KeyX');
+      assert(await shows(h, 'Toma is asked to Bed.'));
+    });
+    await check('"stay" takes the sign away; going elsewhere answers too; walking to the bed is going there', async () => {
+      await say(h, 'top', 'Toma stays.');
+      assert.deepEqual([await asked(h), await here(h), await shows(h, 'Toma is asked to Bed.')], [null, 'Desk', false]);
+      await h.ttg((ttg) => ttg.link.control('reset', 'scene'));
+      await say(h, 'top', 'Toma says Good Night.');
+      await say(h, 'top', 'Toma pokes the Lamp.');
+      assert.equal(await asked(h), 'Bed');
+      await say(h, 'top', 'Toma goes to the Mirror.');
+      assert.deepEqual([await asked(h), await here(h)], [null, 'Mirror']);
+      await agrees(h, 'top');
+    });
+  } finally {
+    await h.close();
+  }
+}
+{
+  const h = await launch({ view: 'top', query: 'fast=1&fresh=1&story=bedtime' });
+  try {
+    await check('the story goes on where he went on his feet: both its things are ticked', async () => {
+      const state = await drive(h, 'top', TO_BED);
+      assert.deepEqual([state.asked, state.here, state.act.beats.map(({ done }) => done)], [null, 'Bed', [true, true, false]]);
+      await h.shot('top-asked-done');
+    });
+    await check('from place to place with keys, the brush carried to the bed, left, and fetched back', async () => {
+      await h.page.goto(`${new URL(h.page.url()).origin}/?view=top&fast=1&fresh=1`);
+      await h.ready();
+      await drive(h, 'top', PLACES);
+    });
+    await check('from the desk to a thing on the bed: he goes there first, then its list opens', async () => {
+      await say(h, 'top', 'Toma takes the Brush.');
+      await say(h, 'top', 'Toma goes to the Bed.');
+      await say(h, 'top', 'Toma puts the Brush on the Bed.');
+      await say(h, 'top', 'Toma goes to the Desk.');
+      await hush(h);
+      await listen(h);
+      const spot = await h.page.evaluate(() => (({ left, top, width, height }) => [left + width / 2, top + height / 2])(document.querySelector('.top .view').getBoundingClientRect()));
+      const [x, y] = MARKS['Bed Spare One'].at;
+      await h.page.mouse.click(spot[0] + (x - 160) * 3, spot[1] + (y - 5 - 120) * 3);
+      await settled(h);
+      assert.deepEqual([await said(h), await here(h), (await now(h)).open, (await now(h)).entries], [['top Toma goes to Bed.'], 'Bed', 'list', ['Toma takes Brush.', 'Toma looks at Brush.']]);
+      await agrees(h, 'top');
+      await press(h, 'KeyX');
+    });
+    await check('between two places Gotchii rides on his head, and is at the place that the game says', async () => {
+      await press(h, 'ArrowRight', 'ArrowRight');
+      assert.deepEqual([(await now(h)).rides, await here(h)], [true, 'Bed']);
+      assert(isOnHead(await now(h)), 'drawn over him');
+      await agrees(h, 'top');
+      await h.shot('top-riding');
+      await press(h, 'ArrowLeft', 'ArrowLeft');
+      assert.equal((await now(h)).rides, false);
+      assert(isOnMark(await now(h), 'Bed'), 'drawn in the hollow of the bed');
+      await agrees(h, 'top');
+    });
+    await check('a shut way: he is told why, once, each time he comes; what lies there cannot be had', async () => {
+      for (const each of ['Toma goes to the Desk.', 'Toma takes the Towel.', 'Toma goes to the Floor.', 'Toma puts the Towel on the Floor.', 'Toma goes to the Desk.']) await say(h, 'top', each);
+      await h.ttg((ttg, text) => ttg.link.control('open', text), SHUT);
+      await hush(h);
+      await listen(h);
+      const [x, y] = STANDS.Desk.first;
+      await press(h, ...Array(8 - y).fill('ArrowDown'), ...Array(13 - x).fill('ArrowRight'));
+      assert.deepEqual((await now(h)).box, ['Not while they are at the door.']);
+      await h.shot('top-shut');
+      await agrees(h, 'top');
+      await hush(h);
+      // The towel is before him, and out of reach.
+      await press(h, 'ArrowDown', 'ArrowRight', 'ArrowLeft', 'ArrowDown');
+      assert.deepEqual((await said(h)).filter((each) => /goes/.test(each)), ['top Toma goes to Floor. no']);
+      await press(h, 'KeyZ');
+      assert.match((await now(h)).box.join(' '), /cannot get to the towel from here/);
+      await hush(h);
+      await press(h, ...Array(5).fill('ArrowLeft'), ...Array(5).fill('ArrowRight'));
+      assert.equal((await said(h)).filter((each) => /goes to Floor/.test(each)).length, 2);
+      assert.equal(await here(h), 'Desk');
+      await hush(h);
+      await h.ttg((ttg) => ttg.link.control('close'));
+    });
+    await check('the rug: he never stands in what lies on it, nor in Gotchii; three things on it, each before him', async () => {
+      await hush(h);
+      const view = await h.page.evaluate(() => (({ left, top }) => [left, top])(document.querySelector('.top .view').getBoundingClientRect()));
+      const [x, y] = MARKS['Floor Middle'].tile;
+      await h.page.mouse.click(view[0] + (x * 16 + 8) * 3, view[1] + (y * 16 + 12) * 3);
+      await settled(h);
+      const beside = async () => {
+        const { tile, way } = await now(h);
+        const things = await h.ttg(async (ttg) => (await import('/src/views/top/marks.js')).lying(ttg.link.state).filter(({ place }) => place === 'Floor'));
+        assert(!things.some(({ tiles }) => tiles.some((one) => sameTile(one, tile))), `he stands in something at ${tile}`);
+        return things.filter(({ tiles }) => tiles.some((one) => sameTile(one, next(tile, way)))).map(({ thing }) => thing);
+      };
+      assert.deepEqual([await here(h), await beside()], ['Floor', ['Gotchii']]);
+      for (const thing of ['Brush', 'Sponge']) {
+        const [, at] = (await facts(h)).find((fact) => fact.startsWith(`${thing} is on`)).match(/on (\w+)/);
+        for (const each of [`Toma goes to the ${at}.`, `Toma takes the ${thing}.`, 'Toma goes to the Floor.']) await say(h, 'top', each);
+        await say(h, 'top', `Toma puts the ${thing} on the Floor.`);
+        await beside();
+        await agrees(h, 'top');
+      }
+      await hush(h);
+      await h.shot('top-rug');
+      for (const thing of ['Towel', 'Brush', 'Sponge']) {
+        await say(h, 'top', `Toma takes the ${thing}.`);
+        await say(h, 'top', `Toma puts the ${thing} on the Floor.`);
+        await beside();
+      }
+      await say(h, 'top', 'Toma looks at the Floor.');
+      assert.match((await now(h)).box.join(' '), /The rug by the door/);
+      await hush(h);
+    });
+    await check('seven periods, seven pictures; one that begins by itself is seen too', async () => {
+      const picture = () => h.page.evaluate(() => document.querySelector('.top .room').toDataURL());
+      const seen = [];
+      for (const { id, at } of PERIODS) {
+        await h.ttg((ttg, hour) => ttg.link.control('tell', `Clock has Hour ${hour}. Bulb is Off.`), at[0]);
+        await hush(h);
+        assert.equal(await h.ttg((ttg) => ttg.link.state.time.period), id);
+        const { count } = await colours(h);
+        assert(count <= (isDark(id) ? 32 : 16), `${count} colours at ${id}`);
+        seen.push(await picture());
+        await h.shot(`top-${id}`);
+      }
+      assert.equal(new Set(seen).size, PERIODS.length);
+      await h.ttg((ttg) => ttg.link.control('tell', 'Clock has Hour 10. Clock has Minute 59.'));
+      const before = await picture();
+      await h.ttg((ttg) => ttg.link.control('pulse', 90));
+      assert.equal(await h.ttg((ttg) => ttg.link.state.time.period), 'noon');
+      assert.notEqual(await picture(), before);
+    });
+  } finally {
+    await h.close();
+  }
+}
+{
+  const h = await launch({ view: 'top', query: 'fresh=1' });
+  try {
+    await check('as it moves: Gotchii up on his head and down at the bed; who walks on needs not read where he has come', async () => {
+      await hush(h);
+      await listen(h);
+      await h.page.keyboard.down('ArrowDown');
+      await h.page.waitForFunction(() => window.__ttg.views[0].now().tile[1] >= 9);
+      await h.page.keyboard.up('ArrowDown');
+      await h.page.keyboard.down('ArrowLeft');
+      await h.page.waitForFunction(() => window.__ttg.views[0].now().rides);
+      await h.shot('top-riding-walk');
+      await h.page.waitForFunction(() => window.__ttg.link.state.here === 'Bed');
+      await h.page.keyboard.up('ArrowLeft');
+      assert.deepEqual([(await now(h)).open, (await now(h)).rides], ['tell', false]);
+      await h.shot('top-bed-landing');
+      // Before the letters are all there.
+      await h.page.keyboard.down('ArrowRight');
+      await h.page.waitForFunction(() => window.__ttg.views[0].now().tile[0] >= 8);
+      await h.page.keyboard.up('ArrowRight');
+      await settled(h);
+      assert.deepEqual([(await now(h)).open, await said(h)], [null, ['top Toma goes to Bed.']]);
+      await agrees(h, 'top');
+    });
+    await check('A pressed on the way to the brush on the bed is going there, and nothing is refused', async () => {
+      for (const each of ['Toma goes to the Desk.', 'Toma takes the Brush.', 'Toma goes to the Bed.', 'Toma puts the Brush on the Bed.', 'Toma goes to the Desk.']) await say(h, 'top', each);
+      await hush(h);
+      for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowDown']) await press(h, key);
+      await listen(h);
+      assert.equal((await now(h)).tile[1], 8);
+      await h.page.keyboard.down('ArrowLeft');
+      await h.page.waitForFunction(() => (({ tile, isBetween }) => tile[0] === 6 && isBetween)(window.__ttg.views[0].now()));
+      await h.page.keyboard.press('KeyZ');
+      await h.page.keyboard.up('ArrowLeft');
+      await settled(h);
+      assert.deepEqual([await said(h), await here(h)], [['top Toma goes to Bed.'], 'Bed']);
+      assert(isOnMark(await now(h), 'Bed'));
+      await hush(h);
+    });
+    await check('from the menu of another view he walks there, Gotchii on his head', async () => {
+      await say(h, 'top', 'Toma goes to the Desk.');
+      await hush(h);
+      await h.ttg((ttg) => void ttg.link.do('Toma goes to the Mirror.', { by: 'told' }));
+      await h.page.waitForFunction(() => (({ rides, gotchii, feet }) => rides && feet[1] - gotchii[1] - gotchii[3] > 15 && Math.abs(gotchii[0] + 12 - feet[0]) <= 1)(window.__ttg.views[0].now()));
+      await settled(h);
+      assert(isOnMark(await now(h), 'Mirror'));
+      assert.deepEqual([standsAt((await now(h)).tile), (await now(h)).rides], ['Mirror', false]);
+      await agrees(h, 'top');
+      await hush(h);
+    });
+    await check('one press after the other along the desk is no stop there', async () => {
+      await hush(h);
+      await listen(h);
+      for (let i = 0; i < 20 && (await now(h)).tile[0] > 3; i++) {
+        const [x] = (await now(h)).tile;
+        await h.page.keyboard.press('ArrowLeft');
+        await h.page.waitForFunction((was) => (({ tile, isBetween }) => tile[0] < was && !isBetween)(window.__ttg.views[0].now()), x);
+      }
+      assert.deepEqual((await said(h)).filter((each) => /Desk/.test(each)), []);
+    });
+    await check('the colours of the next period come in steps', async () => {
+      await settled(h);
+      await hush(h);
+      const shades = () => h.page.evaluate(() => [...document.querySelector('.top .room').getContext('2d').getImageData(160, 30, 1, 1).data].join());
+      await h.ttg((ttg) => void ttg.link.control('tell', 'Clock has Hour 12.'));
+      await settled(h);
+      const noon = await shades();
+      await h.ttg((ttg) => void ttg.link.control('tell', 'Clock has Hour 23. Bulb is Off. Lamp is Off.'));
+      const first = await shades();
+      await settled(h);
+      const night = await shades();
+      assert(noon !== night && first !== night, [noon, first, night].join(' | '));
+    });
+  } finally {
+    await h.close();
+  }
+}
+{
+  const h = await launch({ view: 'top', query: 'fast=1&fresh=1&lang=fr&story=bedtime', size: [390, 844], phone: true });
+  try {
+    await check('a phone, in French: asked for elsewhere, the sign is at the edge of what is seen; "Aller au lit" with a finger', async () => {
+      await drive(h, 'top', TO_BED, { to: 2, touch: true });
+      for (let i = 0; i < 20 && (await now(h)).open === 'tell'; i++) await h.page.locator('[data-ui="box-next"]').tap();
+      assert.deepEqual((await now(h)).entries, ['Toma goes to Bed.', 'Toma stays.']);
+      await h.shot('top-phone-asked');
+      await h.page.locator('[data-pad="b"]').tap();
+      await h.shot('top-phone-asked-idle');
+      // At the other end of the desk the bed is out of sight.
+      for (let i = 0; i < 9; i++) await h.page.locator('[data-pad="right"]').tap();
+      assert.deepEqual([(await now(h)).tile, await shows(h, 'Toma is asked to Bed.')], [[13, 6], true]);
+      await h.shot('top-phone-asked-edge');
+      await h.page.locator('[data-pad="menu"]').tap();
+      await h.page.locator('[data-do="Toma goes to Bed."]').tap();
+      await settled(h);
+      assert.deepEqual([await here(h), await asked(h)], ['Bed', null]);
+      await agrees(h, 'top');
+      await h.shot('top-phone-bed');
+    });
+    await check('a phone, in French: round the five places with a finger, the brush carried', async () => {
+      await h.page.goto(`${new URL(h.page.url()).origin}/?view=top&fast=1&fresh=1&lang=fr`);
+      await h.ready();
+      await drive(h, 'top', PLACES, { touch: true, to: 11 });
+      await h.shot('top-phone-window');
+      await drive(h, 'top', PLACES, { touch: true, from: 11 });
     });
   } finally {
     await h.close();

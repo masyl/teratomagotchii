@@ -1,4 +1,5 @@
 /** The bedroom itself, drawn once for each period of the day: the walls' fronts, the floor, what stands along them. Tiles of 16 px; see plan.js. */
+import { isSunny } from './light.js';
 import { parseRows } from './screen.js';
 
 export const WIDTH = 320;
@@ -79,17 +80,16 @@ const GERANIUM = cut(`
 ..05555540..
 ...000000...`.replaceAll(' ', ''));
 
-/** What the pane shows, from its far end to its near one, and the light it lays on the floor. */
+/** What the pane shows, from its far end to its near one; light: whether the sun is up enough to lie on the floor as in the day. */
 const SKY = {
-  dawn: { sky: 6, far: 14, light: 0.35 },
-  morning: { sky: 15, far: 14, light: 1 },
-  noon: { sky: 15, far: 14, light: 1 },
-  afternoon: { sky: 15, far: 14, light: 1 },
-  dusk: { sky: 6, far: 5, light: 0 },
-  evening: { sky: 13, far: 12, light: 0 },
-  night: { sky: 12, far: 12, light: 0 },
+  dawn: { sky: 6, far: 14, light: false },
+  morning: { sky: 15, far: 14, light: true },
+  noon: { sky: 15, far: 14, light: true },
+  afternoon: { sky: 15, far: 14, light: true },
+  dusk: { sky: 6, far: 5, light: false },
+  evening: { sky: 13, far: 12, light: false },
+  night: { sky: 12, far: 12, light: false },
 };
-export const isDark = (period) => ['dusk', 'evening', 'night'].includes(period);
 
 function tiled(s, tile, x, y, w, h) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) s.put(x + i, y + j, tile.data[((y + j) % tile.height) * tile.width + ((x + i) % tile.width)]);
@@ -158,14 +158,9 @@ function window(s, period) {
     s.rect(5, y + 1, 14, 1, 6);
   }
   s.draw(GERANIUM, 17, 49);
+  // By day the sun on the floor is a lighter wood; from dusk to dawn it is one of the lights (light.js).
   if (!light) return;
-  // The light that comes in lies on the floor in two panes.
-  for (const y0 of [84, 114]) {
-    for (let y = 0; y < 25; y++) {
-      const from = 40 + Math.round(y * 0.5);
-      for (let x = from; x < from + 52; x++) s.remap(x, y0 + y, 1, 1, { 2: 3, 1: 2, 3: 7 }, light);
-    }
-  }
+  for (let y = 48; y < 233; y++) for (let x = 33; x < 304; x++) if (isSunny(period, x, y)) s.remap(x, y, 1, 1, { 2: 3, 1: 2, 3: 7 });
 }
 
 function posters(s) {
@@ -265,17 +260,17 @@ function wardrobe(s) {
   s.rect(x + 20, y + 16, 5, 4, 3);
   s.rect(x + 8, y + 59, 4, 4, 6);
   s.disc(x + 24, y + 61, 2, 2, 7);
-  // The trunk before it.
-  shade(s, x - 3, 92, 38, 7);
-  s.rect(x, 74, 32, 23, 0);
-  s.rect(x + 1, 75, 30, 13, 5);
-  s.rect(x + 1, 75, 30, 1, 6);
-  s.rect(x + 1, 89, 30, 7, 4);
-  for (const dx of [5, 24]) {
+  // The trunk before it, as long as the wardrobe is wide: he sits before the glass, and there is room beside him.
+  shade(s, x - 3, 92, 70, 7);
+  s.rect(x, 74, 64, 23, 0);
+  s.rect(x + 1, 75, 62, 13, 5);
+  s.rect(x + 1, 75, 62, 1, 6);
+  s.rect(x + 1, 89, 62, 7, 4);
+  for (const dx of [5, 56]) {
     s.rect(x + dx, 75, 3, 21, 2);
     s.rect(x + dx, 88, 3, 1, 0);
   }
-  s.box(x + 13, 87, 6, 5, 3, 0);
+  s.box(x + 29, 87, 6, 5, 3, 0);
 }
 
 function bin(s) {

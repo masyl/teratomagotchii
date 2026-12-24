@@ -33,6 +33,9 @@ export function createSounds(page) {
     'Putting Down': () => (noise({ ms: 40, gain: 0.1, band: 240 }), run([330, 247], 50)),
     Waiting: () => run([523, 494, 440, 392, 330], 110, { type: 'triangle', gain: 0.09 }),
   };
+  /** What each place sounds like under a thing that is put there; the desk as `Putting Down`. */
+  const SOFT = { Bed: 260, Floor: 340, Window: 900, Mirror: 420 };
+  const put = (place) => (noise({ ms: place === 'Bed' || place === 'Floor' ? 90 : 40, gain: 0.09, band: SOFT[place] }), run(place === 'Window' ? [392, 294] : [294, 220], 50, { type: 'triangle', gain: 0.09 }));
   const click = () => noise({ ms: 18, gain: 0.16, band: 1900 });
   return {
     step: () => noise({ ms: 24, gain: 0.03, band: 320 }),
@@ -43,7 +46,15 @@ export function createSounds(page) {
     refuse: () => run([147, 131], 110, { gain: 0.05 }),
     beat: () => run([523, 659, 784], 80, { type: 'triangle', gain: 0.12 }),
     resolved: () => run([392, 523, 659, 1047], 110, { type: 'triangle', gain: 0.12 }),
-    deed: (name) => (DEEDS[name] ?? click)(),
+    deed(name) {
+      const [, place] = /^Putting Down On The (\w+)$/.exec(name) ?? [];
+      if (/^Going To The /.test(name)) run([330, 440], 70, { type: 'triangle', gain: 0.09 });
+      else if (place) put(place);
+      else (DEEDS[name] ?? click)();
+    },
+    /** Gotchii goes up on Toma's head, and down from it. */
+    up: () => tone({ freq: 230, slide: 430, ms: 90, type: 'sine', gain: 0.07 }),
+    down: () => (tone({ freq: 300, slide: 150, ms: 90, type: 'sine', gain: 0.08 }), noise({ ms: 40, gain: 0.05, band: 300 })),
     /** → how long it speaks, ms. */
     speak: (text, voice) => synth.speak(text, VOICES[voice]),
     end() {

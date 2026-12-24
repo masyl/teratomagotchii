@@ -1148,6 +1148,10 @@ Decisions taken for the room seen from above (all provisional):
 4. **Toma's face is never clear**: from the front his hair is over his eyes. Whether that is right is question 2 of VIEWS.md part 15.
 5. **Gotchii is larger than a tile**, so that his hunger, his dirt, his knots and his tiredness can each be seen.
 6. **Nothing in the box goes by itself**, and a story's things to do are boxes under the picture.
+7. **Gotchii rides on Toma's head** from one place to the next, and is set down where they arrive.
+8. **A story that wants him somewhere hangs a sign there**, and asks in the box: go, or stay. Whoever just walks there has answered.
+9. **A place is described the first time he comes**, and he can walk on without reading it.
+10. **Each of the seven periods has its own colours**: a fresh morning, a white noon, a golden afternoon with the sun moving over the floor; a violet dusk, a blue evening, a darker night, a grey dawn, with the lamps' light in them.
 
 Decisions taken for the room in 3D as a view of the same game (all provisional):
 
