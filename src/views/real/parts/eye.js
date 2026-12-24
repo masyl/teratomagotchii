@@ -62,7 +62,7 @@ in vec3 vPoint; in vec3 vEye; in float vAway;
 flat in vec3 vX; flat in vec3 vY; flat in vec3 vZ;
 uniform mat3 uGaze; uniform float uBall;
 uniform sampler2D uWhite; uniform sampler2D uIris;
-uniform float uPupil; uniform float uCloud; uniform float uGrown; uniform float uShut; uniform float uLid; uniform float uSeed; uniform float uFlush;
+uniform float uPupil; uniform float uCloud; uniform float uGrown; uniform float uShut; uniform float uLid; uniform float uSeed; uniform float uFlush; uniform float uInner;
 uniform vec4 uCorners; uniform vec4 uHeights;
 const float CORNEA = ${CORNEA.toFixed(4)};
 const float IRIS_WIDE = ${(Math.sin(CORNEA) * 0.985).toFixed(4)};
@@ -91,6 +91,7 @@ void main() {
   float corner = 0.0;
   float under = 0.0;
   float near = 9.0;
+  ${bare ? 'float fold = 0.0; float ridge = 0.0;' : ''}
   ${bare ? '' : `
   vec3 d = uGaze * at;
   vec2 s = d.xy / (1.0 + max(d.z, -0.9));
@@ -113,6 +114,12 @@ void main() {
   room = (0.2 + 0.8 * smoothstep(0.0, 0.4, up)) * (0.45 + 0.55 * smoothstep(0.0, 0.25, down));
   float side = clamp((s.x - uCorners.x) / (uCorners.z - uCorners.x), 0.0, 1.0);
   corner = 1.0 - smoothstep(0.0, 0.26, min(side, 1.0 - side));
+  // The fold of pink skin before the inner corner, with a soft edge that stands a little.
+  float toInner = uInner > 0.0 ? 1.0 - side : side;
+  float foldAt = 0.17 + 0.025 * sin(s.y * 21.0 + uSeed) - 0.9 * s.y * s.y;
+  float fold = 1.0 - smoothstep(foldAt - 0.045, foldAt + 0.02, toInner);
+  corner = max(corner, fold);
+  float ridge = exp(-pow((toInner - foldAt) / 0.018, 2.0));
   room *= mix(1.0, 0.55, corner);
   near = min(up, down);
   under = 1.0 - smoothstep(0.0, 0.16, near);
@@ -130,13 +137,14 @@ void main() {
   white *= 0.93 + 0.14 * noise3s(vEye * 5.0 + 9.0);
   float raw = 0.55 + 0.9 * uFlush;
   white = mix(white, white * vec3(1.0, 0.58, 0.5), clamp(drawn.b * 3.6 * raw + 0.5 * corner * corner + 0.16 * under + 0.55 * back, 0.0, 0.85));
+  white = mix(white, ${colour('#b98579')}, fold * 0.55);
   white = mix(white, white * vec3(0.86, 0.62, 0.68), clamp(drawn.g * 1.5, 0.0, 0.6));
   vec3 threads = exp(-vec3(0.55, 3.1, 3.3) * drawn.r * 2.0 * raw);
   float wrap = clamp((dot(n, to) + 0.22) / 1.22, 0.0, 1.0);
   // What the lids let through and throw back is red, and falls on what lies close to them.
   vec3 fromLids = vec3(0.16, 0.045, 0.03) * lamp * clamp(dot(plain, to) + 0.3, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.42, near));
   vec3 onWhite = lamp * wrap * reach + roomLight(n) * room * redRoom + fromLids;
-  vec3 whiteLight = white * onWhite;
+  vec3 whiteLight = white * onWhite * (1.0 + 0.18 * ridge);
 
   // ─── Behind the bulge ───
   vec3 inward = refract(-transpose(eye) * v, bulge, 0.749);
@@ -186,10 +194,10 @@ void main() {
     float fog = clamp(uCloud * (0.35 + 1.1 * smoothstep(0.15, 0.9, patchy)) + 0.10 * (1.0 - uGrown), 0.0, 0.94);
     fog = mix(fog, min(1.0, fog * 1.9), smoothstep(0.6, 1.05, r));
     vec3 milk = ${colour('#b4bcc0')} * (lamp * (0.25 + 0.75 * falls) * reach * 0.55 + roomLight(plain) * room);
-    deep = mix(deep, milk, fog * mix(0.2, 0.5, openIt));
+    deep = mix(deep, milk, fog * mix(0.22, 0.7, openIt));
     // Its edge is no line: the white grows over it, unevenly, most from above and below.
-    float reachIn = 0.05 + 0.055 * abs(at.y) / max(sin(far), 0.1) + 0.05 * (1.0 - uGrown) * noise3(vec3(cos(turn) * 2.0, sin(turn) * 2.0, uSeed));
-    shows = 1.0 - smoothstep(CORNEA - reachIn - 0.05, CORNEA + 0.03, far);
+    float reachIn = 0.02 + 0.05 * abs(at.y) / max(sin(far), 0.1) + 0.05 * (1.0 - uGrown) * noise3(vec3(cos(turn) * 2.0, sin(turn) * 2.0, uSeed));
+    shows = 1.0 - smoothstep(CORNEA - reachIn - 0.05, CORNEA + 0.015, far);
   }
 
   // ─── The water on it ───
@@ -251,7 +259,7 @@ export function createEye(at, part, live, keep) {
     ...shared,
     uMiddle: { value: part.position }, uAcross: { value: part.across }, uUp: { value: part.up }, uBall: { value: ball },
     uGaze: { value: new THREE.Matrix3() }, uPupil: { value: 0.4 }, uShut: { value: 0 },
-    uCloud: { value: part.cloud ?? 0 }, uGrown: { value: grown }, uSeed: { value: dice(seed, id)() * 40 }, uLid: { value: part.lid ?? 0.12 }, uFlush: { value: 0 },
+    uCloud: { value: part.cloud ?? 0 }, uGrown: { value: grown }, uSeed: { value: dice(seed, id)() * 40 }, uLid: { value: part.lid ?? 0.12 }, uFlush: { value: 0 }, uInner: { value: Math.sign(towardMouth(body, part)) },
     uCorners: { value: opening ? [...opening.left.slice(0, 2), ...opening.right.slice(0, 2)] : [-1, 0, 1, 0] },
     uHeights: { value: opening ? [opening.upper, opening.lower, 0.3, 1] : [1, 1, 0.5, 1] },
     uWhite: { value: picture(paintWhite({ size, seed, id, from: CORNEA, raw: 0.35 + 0.5 * (1 - grown) }), false) },
@@ -295,6 +303,12 @@ void main() {
   };
 }
 
+/** Over 0: the mouth is on the right of the eye, as one looks at it. */
+function towardMouth(body, part) {
+  const mouth = body.parts.find(({ kind }) => kind === 'mouth');
+  return (mouth ? mouth.position.reduce((sum, v, a) => sum + (v - part.position[a]) * part.across[a], 0) : 1) || 1;
+}
+
 /** What lies between an eye and its lids: the line of water, and the bit of pink in the inner corner. */
 function wetten(at, part, opening, live, keep) {
   const { body } = at;
@@ -327,35 +341,39 @@ function wetten(at, part, opening, live, keep) {
   });
   const water = sheet(ROWS, COUNT, (i, j) => {
     const t = i / (ROWS - 1);
-    const w = ((0.062 * wet[j]) / (2 * ball)) * (t * 1.25 - 0.25);
-    return spot(ring[j][0] + inward[j][0] * w, ring[j][1] + inward[j][1] * w, ball + 0.006 + 0.06 * Math.min(1, wet[j]) * (1 - t) ** 2.4);
+    const w = (0.024 + 0.066 * wet[j] * (t * 1.3 - 0.3)) / (2 * ball);
+    return spot(ring[j][0] + inward[j][0] * w, ring[j][1] + inward[j][1] * w, ball + 0.006 + 0.05 * Math.min(1, wet[j]) * (1 - t) ** 2.2);
   }, (i) => Math.min(1, ((ROWS - 1 - i) / (ROWS - 1)) * 2.2) * (i === 0 ? 0.6 : 1), { round: true });
   keep.put(water, waterMaterial(at, live), { order: ORDER.wet, name: `${id} water` });
 
   // The wet red edge of the lids: from where it touches the ball up over its rounding, and there it goes over into the skin.
-  const EDGE = [0.53, 0.55, 0.553, 0.558, 0.566, 0.577, 0.592, 0.61, 0.635, 0.665];
+  const EDGE = [0.55, 0.553, 0.558, 0.566, 0.577, 0.592, 0.607, 0.625, 0.645, 0.67];
   const rings = EDGE.map((t) => ringOf(body, id, t, COUNT).map((p) => flatOf(part, p)));
-  const edge = sheet(EDGE.length, COUNT, (i, j) => {
-    const k = (i < 2 ? 1 : 1 - (i - 1) / (EDGE.length - 2)) * (0.016 / (2 * ball));
-    const [x, y, r] = rings[i][j];
-    return spot(x + inward[j][0] * k, y + inward[j][1] * k, i ? r + 0.008 : ball - 0.02);
-  }, (i) => (i < 4 ? 1 : Math.max(0, 1 - (i - 3) / (EDGE.length - 4))), { round: true, flip: true });
-  keep.put(edge, fleshMaterial(at, live, { colour: colour('#b3685c'), blood: colour('#96443c'), grain: 9, bumps: 0.12, tone: keep.tone, own: 0.45, fades: true, wet: 0.7 }), { name: `${id} edge` });
+  const flesh = { colour: colour('#b3685c'), blood: colour('#96443c'), grain: 24, bumps: 0.14, tone: keep.tone, own: 0.45, wet: 0.7 };
+  /** Two rows down onto the ball, then up the rounding, a hair above the skin and a little farther in, so that no triangle of the skin shows before it. */
+  const rounding = (i, j) => {
+    const k = (i < 2 ? [0.05, 0.026][i] : 0.016 * Math.min(1, 1.4 - (i - 2) / 6)) / (2 * ball);
+    const [x, y, r] = rings[Math.max(0, i - 2)][j];
+    return spot(x + inward[j][0] * k, y + inward[j][1] * k, i === 0 ? ball - 0.015 : i === 1 ? ball + 0.012 : r + 0.008);
+  };
+  const FIRM = 7;
+  keep.put(sheet(FIRM + 1, COUNT, rounding, (i) => [0.45, 0.6, 0.75, 0.9][i] ?? 1, { round: true, flip: true }), fleshMaterial(at, live, flesh), { name: `${id} edge` });
+  const LEFT = EDGE.length + 2 - FIRM;
+  keep.put(sheet(LEFT, COUNT, (i, j) => rounding(i + FIRM, j), (i) => 1 - i / (LEFT - 1), { round: true, flip: true }), fleshMaterial(at, live, { ...flesh, fades: true }), { name: `${id} edge, going over into the skin` });
 
   // The inner corner is the one that is nearer to the mouth.
-  const mouth = body.parts.find(({ kind }) => kind === 'mouth');
-  const toMouth = mouth ? mouth.position.reduce((sum, v, a) => sum + (v - part.position[a]) * part.across[a], 0) : 1;
+  const toMouth = towardMouth(body, part);
   const inner = toMouth > 0 ? opening.right : opening.left;
   const lump = dice(seed, `${id} corner`);
   const [a1, a2] = [lump() * 6, lump() * 6];
-  const [wide, high] = [0.2 / (2 * ball), 0.15 / (2 * ball)];
+  const [wide, high] = [0.24 / (2 * ball), 0.15 / (2 * ball)];
   const [cx, cy] = [inner[0] - Math.sign(toMouth) * wide * 0.55, inner[1]];
-  const corner = sheet(14, 36, (i, j) => {
-    const r = i / 13;
-    const a = (j / 36) * Math.PI * 2;
-    const uneven = 1 + 0.12 * Math.sin(a * 3 + a1) + 0.08 * Math.sin(a * 5 + a2);
-    const h = Math.sqrt(Math.max(0, 1 - r * r));
-    return spot(cx + wide * r * uneven * Math.cos(a), cy + high * r * uneven * Math.sin(a), ball - 0.02 + 0.075 * h * (1 + 0.18 * Math.sin(r * 9 + a * 2 + a1)));
-  }, (i) => 0.75 - 0.45 * (i / 13) ** 3, { round: true, flip: true });
-  keep.put(corner, fleshMaterial(at, live, { colour: colour('#b0665c'), blood: colour('#8e3a35'), grain: 22, bumps: 0.4, tone: keep.tone, own: 0.85 }), { name: `${id} corner` });
+  const corner = sheet(16, 48, (i, j) => {
+    const r = i / 15;
+    const a = (j / 48) * Math.PI * 2;
+    const uneven = 1 + 0.07 * Math.sin(a * 2 + a1) + 0.04 * Math.sin(a * 3 + a2);
+    const h = (1 - r * r) ** 1.3;
+    return spot(cx + wide * r * uneven * Math.cos(a), cy + high * r * uneven * Math.sin(a), ball + 0.012 + 0.05 * h * (1 + 0.1 * Math.sin(r * 7 + a * 2 + a1)));
+  }, (i) => Math.min(1, (1 - i / 15) * 2.2), { round: true, flip: true, points: [0] });
+  keep.put(corner, fleshMaterial(at, live, { colour: colour('#b98376'), blood: colour('#9d5a50'), grain: 11, bumps: 0.12, tone: keep.tone, own: 0.9, fades: true }), { name: `${id} corner` });
 }

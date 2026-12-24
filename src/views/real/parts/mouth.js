@@ -1,0 +1,124 @@
+import { ORDER } from '../common.js';
+import { fleshMaterial, sheet, trickle, waterMaterial } from './flesh.js';
+import { colour } from './glsl.js';
+import { createSlitLife, dice } from './life.js';
+import { ringOf } from './living.js';
+
+/**
+ * What lies in a slit (docs/BODY.md part 10, body-parts): the ridge of a gum and the tip of a tongue behind it, wet all over, and spit: a line of it on the lower
+ * edge, a thread or two across, and what has run out at the lower corner. The slit itself, its lips and its lining are the skin's.
+ */
+export function createSlit(at, part, live, keep) {
+  const { body } = at;
+  const cap = body.caps.find(({ id }) => id === part.id);
+  const life = createSlitLife(part, body.recipe.seed);
+  const step = (seconds, look) => live.set(part.id, { part: life(seconds, look) });
+  if (!cap || !(part.open > 0.12)) return { step: () => {} };
+  const random = dice(body.recipe.seed, part.id);
+  const between = (a, b) => a + (b - a) * random();
+  const half = part.size;
+  const high = (part.gape / 2) * part.open;
+  const bow = (x) => (part.curve ?? 0) * half * ((x / half) ** 2 - 0.5);
+  /** x across, y up from its middle, `deep` cm in. */
+  const spot = (x, y, deep) => Array.from(body.many(body.beside(part.id, x, y), Math.max(0.01, (deep / 7) * 100)));
+
+  if (part.kind === 'mouth') {
+    const [t1, t2] = [between(-0.1, 0.1), between(0, 6)];
+    const [wide, tall] = [half * (0.42 + 0.2 * (part.grown ?? 1)), Math.min(half * 0.4, 0.34)];
+    const tongue = sheet(20, 48, (i, j) => {
+      const r = i / 19;
+      const a = (j / 48) * Math.PI * 2;
+      const x = wide * r * Math.cos(a) + t1 * half;
+      const y = tall * r * Math.sin(a) * (1 + 0.12 * Math.sin(a * 2 + t2)) - 0.14;
+      const front = Math.sqrt(1 - r * r);
+      const groove = 0.07 * Math.exp(-(((x - t1 * half) / 0.09) ** 2)) * front;
+      return spot(x, y + bow(x), 0.92 - 0.55 * front + groove);
+    }, (i) => 0.62 - 0.4 * (i / 19) ** 2, { round: true, flip: true, points: [0] });
+    keep.put(tongue, fleshMaterial(at, live, { colour: colour('#b8635c'), blood: colour('#9a4344'), grain: 30, bumps: 0.4, tone: keep.tone, own: 0.92 }), { name: `${part.id} tongue` });
+
+    // The gum behind the upper edge, uneven, with a paler crest where something might come through one day.
+    const [g1, g2] = [between(0, 6), between(0, 6)];
+    const gum = sheet(14, 64, (i, j) => {
+      const u = (j / 63) * 2 - 1;
+      const a = (i / 13) * Math.PI * 1.15 - 0.25;
+      const x = u * half * 0.86;
+      const thick = 0.13 * (1 - u ** 4) * (1 + 0.16 * Math.sin(u * 7 + g1) + 0.1 * Math.sin(u * 15 + g2));
+      const y = high * Math.sqrt(Math.max(0, 1 - u * u)) + 0.115 - thick * Math.cos(a - 0.35) * 1.05;
+      return spot(x, y + bow(x), 0.42 - thick * Math.sin(a));
+    }, (i, j) => 0.75 * (1 - Math.abs((j / 63) * 2 - 1) ** 3 * 0.6));
+    keep.put(gum, fleshMaterial(at, live, { colour: colour('#c68a80'), blood: colour('#ad5a55'), grain: 13, bumps: 0.18, tone: keep.tone, own: 0.85 }), { name: `${part.id} gum` });
+  }
+
+  // ─── Spit ───
+  const water = waterMaterial(at, live);
+  const COUNT = 128;
+  /** Round the slit on the ring `t`, against the clock from its right corner, with the way out of the skin there. */
+  const ring = (t) => ringOf(body, part.id, t, COUNT);
+  const [inner, edge, outer] = [ring(0.5), ring(0.565), ring(0.6)];
+  const lowest = edge.reduce((low, p, i) => (p[1] < edge[low][1] ? i : low), 0);
+  const waves = [between(0, 6), between(0, 6)];
+  const line = Array.from({ length: COUNT / 2 - 7 }, (_, i) => COUNT / 2 + 4 + i);
+  const much = (i) => (0.6 + 0.28 * Math.sin(i * 0.31 + waves[0]) + 0.18 * Math.sin(i * 0.83 + waves[1])) * Math.sin((Math.PI * (i + 0.5)) / line.length) ** 0.4;
+  const path = line.map((j) => {
+    const across = [0, 1, 2].map((a) => outer[j][a] - inner[j][a]);
+    const along = [0, 1, 2].map((a) => edge[(j + 1) % COUNT][a] - edge[j - 1][a]);
+    const n = [across[1] * along[2] - across[2] * along[1], across[2] * along[0] - across[0] * along[2], across[0] * along[1] - across[1] * along[0]];
+    const sign = n.reduce((sum, v, a) => sum + v * (part.out[a] + part.up[a]), 0) < 0 ? -1 : 1;
+    const long = Math.hypot(...n) * sign || 1;
+    return { at: edge[j], normal: n.map((v) => v / long) };
+  });
+  keep.put(trickle(path, (i) => 0.055 * much(i) + 0.004, (i) => 0.026 * much(i)), water, { order: ORDER.wet, name: `${part.id} wet edge` });
+
+  if (part.kind === 'mouth') {
+    // A thread from edge to edge, thick where it clings.
+    for (const where of [between(0.3, 0.42), between(0.62, 0.7)].slice(0, random() < 0.6 ? 2 : 1)) {
+      const j = Math.round((where * COUNT) / 2);
+      const [a, b] = [edge[j], edge[COUNT - j]];
+      const thick = between(0.007, 0.012);
+      const thread = sheet(20, 8, (i, k) => {
+        const t = i / 19;
+        const r = thick * (1 + 3.2 * Math.abs(2 * t - 1) ** 5);
+        const turn = (k / 8) * Math.PI * 2;
+        const sag = 0.02 * Math.sin(t * Math.PI);
+        return a.map((v, c) => v + (b[c] - v) * t + r * (part.across[c] * Math.cos(turn) + part.out[c] * Math.sin(turn)) - part.out[c] * sag);
+      }, () => 1, { round: true });
+      keep.put(thread, water, { order: ORDER.wet, name: `${part.id} thread` });
+    }
+    // Some has run out at the lower corner, straight down the skin, and stopped there.
+    if (!body.inside) {
+      let dir = body.beside(part.id, 0, 0);
+      {
+        const p = edge[lowest];
+        const d = p.map((v, a) => v - part.position[a]);
+        const [x, y] = [part.across, part.up].map((axis) => d.reduce((sum, v, a) => sum + v * axis[a], 0));
+        dir = body.beside(part.id, x * 1.03, y * 1.1);
+      }
+      const run = [];
+      const long = between(0.5, 1.0);
+      const STEPS = 26;
+      const wander = between(0, 6);
+      for (let i = 0; i < STEPS; i++) {
+        const here = body.at(dir);
+        run.push({ at: here.position, normal: here.normal });
+        // Down, as far as the skin lets it.
+        const [e, n] = [-here.east[1], -here.north[1]];
+        const steep = Math.hypot(e, n);
+        if (steep < 0.12) break;
+        const bend = 0.35 * Math.sin(i * 0.4 + wander);
+        const [x, y] = [(e + n * bend) / steep, (n - e * bend) / steep];
+        const next = body.at(dir.map((v, a) => v + (here.east[a] * x + here.north[a] * y) * 0.004));
+        const went = Math.hypot(...next.position.map((v, a) => v - here.position[a])) || 0.02;
+        const k = (0.004 * (long / STEPS)) / went;
+        dir = dir.map((v, a) => v + (here.east[a] * x + here.north[a] * y) * k);
+        const l = Math.hypot(...dir);
+        dir = dir.map((v) => v / l);
+      }
+      if (run.length > 6) {
+        const last = run.length - 1;
+        const w = (i) => 0.03 + 0.016 * Math.sin(i * 0.7 + wander) * (1 - i / last) + 0.026 * Math.exp(-(((i - last * 0.88) / 2.4) ** 2)) - 0.028 * Math.max(0, i - last + 1);
+        keep.put(trickle(run, w, (i) => w(i) * 0.42 * Math.min(1, (last - i) * 0.6 + 0.05)), water, { order: ORDER.wet, name: `${part.id} run out` });
+      }
+    }
+  }
+  return { step };
+}

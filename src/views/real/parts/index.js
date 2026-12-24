@@ -1,6 +1,8 @@
 import { createEye } from './eye.js';
 import { keeper } from './flesh.js';
+import { HARD } from './hard.js';
 import { livingOf } from './living.js';
+import { createSlit } from './mouth.js';
 
 export { withLiving } from './living.js';
 
@@ -13,9 +15,12 @@ export function createParts(at) {
   const live = livingOf(at);
   const keep = keeper(at, live);
   const eyes = [];
+  const slits = [];
   for (const part of body.parts) {
     if (['under', 'deep'].includes(part.seen)) continue;
     if (part.kind === 'eye') eyes.push({ part, step: createEye(at, part, live, keep).step, light: 0.5, left: 0 });
+    else if (part.kind === 'mouth' || part.kind === 'orifice') slits.push(createSlit(at, part, live, keep));
+    else HARD[part.kind]?.(at, part, keep);
   }
   /** How much of the lamp an eye sees, 0 … 1: for its pupil. */
   function lightOn(one, seconds) {
@@ -34,6 +39,8 @@ export function createParts(at) {
   function update(seconds, look) {
     keep.tone.value.set(look.tone);
     for (const one of eyes) one.step(seconds, look, lightOn(one, seconds));
+    for (const one of slits) one.step(seconds, look);
+    keep.wet.value = body.inside ? 1 : look.wet ?? 0;
   }
   update(0, at.look);
   return { object: keep.group, update, dispose: keep.dispose };

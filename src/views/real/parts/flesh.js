@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { LIGHT_GLSL, ORDER, OUT_GLSL, SHADE_FRAGMENT, blendsOver, definesFor } from '../common.js';
+import { LIGHT_GLSL, ORDER, OUT_GLSL, blendsOver, definesFor } from '../common.js';
+import { shadeOf } from '../stage.js';
 import { NOISE_GLSL } from './glsl.js';
 import { POSE_LIVING_GLSL } from './living.js';
 
@@ -77,17 +78,8 @@ void main() {
   });
 }
 
-const shadeMaterial = (at, live) => {
-  const { uniforms, defines } = living(at, live);
-  return new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3, uniforms, defines, side: THREE.DoubleSide,
-    vertexShader: `${POSE_LIVING_GLSL} out vec3 vPoint; void main() { vPoint = poseBody(position); gl_Position = projectionMatrix * viewMatrix * vec4(vPoint, 1.0); }`,
-    fragmentShader: SHADE_FRAGMENT,
-  });
-};
-
-/** A sheet of rows × columns points given by point(i, j) → [x, y, z] (the shape at rest), hollow(i, j) → 0 … 1. round: the last column is the first again. */
-export function sheet(rows, columns, point, hollow = () => 1, { round = false, flip = false } = {}) {
+/** A sheet of rows × columns points given by point(i, j) → [x, y, z] (the shape at rest), hollow(i, j) → 0 … 1. round: the last column is the first again; points: the rows, first or last or both, that are one point. */
+export function sheet(rows, columns, point, hollow = () => 1, { round = false, flip = false, points = [] } = {}) {
   const position = new Float32Array(rows * columns * 3);
   const thick = new Float32Array(rows * columns);
   const index = [];
@@ -102,7 +94,36 @@ export function sheet(rows, columns, point, hollow = () => 1, { round = false, f
   }
   const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(position, 3)).setAttribute('hollow', new THREE.BufferAttribute(thick, 1)).setIndex(index);
   geometry.computeVertexNormals();
+  const normal = geometry.attributes.normal.array;
+  for (const i of points) {
+    const sum = [0, 0, 0];
+    for (let j = 0; j < columns; j++) for (let a = 0; a < 3; a++) sum[a] += normal[(i * columns + j) * 3 + a];
+    const long = Math.hypot(...sum) || 1;
+    for (let j = 0; j < columns; j++) normal.set(sum.map((v) => v / long), (i * columns + j) * 3);
+  }
   return geometry;
+}
+
+/**
+ * A drop or a trickle that lies on something: along `path` ([{ at, normal }, …], the shape at rest), so wide and so high at each of its points, cm.
+ * Its edges are thin. closed: it goes round.
+ */
+export function trickle(path, wide, high, { closed = false } = {}) {
+  const ACROSS = 9;
+  const count = path.length;
+  const side = path.map((_, i) => {
+    const [a, b] = [path[closed ? (i + count - 1) % count : Math.max(0, i - 1)].at, path[closed ? (i + 1) % count : Math.min(count - 1, i + 1)].at];
+    const t = [0, 1, 2].map((k) => b[k] - a[k]);
+    const n = path[i].normal;
+    const v = [t[1] * n[2] - t[2] * n[1], t[2] * n[0] - t[0] * n[2], t[0] * n[1] - t[1] * n[0]];
+    const long = Math.hypot(...v) || 1;
+    return v.map((x) => x / long);
+  });
+  return sheet(ACROSS, count, (j, i) => {
+    const s = (j / (ACROSS - 1)) * 2 - 1;
+    const h = high(i) * (1 - s * s) - 0.002;
+    return path[i].at.map((v, k) => v + side[i][k] * s * wide(i) + path[i].normal[k] * h);
+  }, (j) => 1 - Math.abs((j / (ACROSS - 1)) * 2 - 1), { round: closed });
 }
 
 /** What makes and forgets the meshes of one body: put(geometry, material, { order, shade }) */
@@ -111,12 +132,15 @@ export function keeper(at, live) {
   /** The colour of his skin, for what goes over into it. */
   const tone = { value: new THREE.Color(at.look.tone) };
   const own = new Set();
-  let shade = null;
+  /** 1: all of him is wet, as his inside is. */
+  const wet = { value: at.body.inside ? 1 : 0 };
+  let still = null;
   return {
-    group, own, tone,
-    livingShade() {
-      if (!shade) own.add((shade = shadeMaterial(at, live)));
-      return shade;
+    group, own, tone, wet, live,
+    /** What throws the shadow of a thing whose points only follow the pose. */
+    stillShade() {
+      if (!still) own.add((still = shadeOf(at.shared)));
+      return still;
     },
     put(geometry, material, { order = ORDER.parts, shade: throws = null, name = '' } = {}) {
       const mesh = new THREE.Mesh(geometry, material);

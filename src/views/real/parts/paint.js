@@ -132,11 +132,11 @@ export function paintIris({ size, seed, id, grown }) {
   threads(1100 * many, [2, 5], 0.085, () => between(-0.02, 0.1), (x) => ruff(x) + between(-0.05, 0.12));
   threads(700 * many, [1.4, 3], 0.13, (x) => ruff(x) + between(-0.05, 0.4), () => between(0.6, 1));
   // The ruff itself, and hollows beside it where the threads part.
-  for (let i = 0; i < 260 * many; i++) {
+  for (let i = 0; i < 200 * many; i++) {
     const x = random() * w;
     const long = between(10, 60) * unit_;
-    const off = between(-0.02, 0.02);
-    line([0, 0.5, 1].map((t) => [x + long * t, (ruff(x + long * t) + off + 0.008 * Math.sin(t * 3.14)) * h]), between(3, 12) * unit_, tint(0.06, 0, 0));
+    const off = between(-0.045, 0.045);
+    line([0, 0.5, 1].map((t) => [x + long * t, (ruff(x + long * t) + off + 0.008 * Math.sin(t * 3.14)) * h]), between(3, 12) * unit_, tint(0.035, 0, 0));
   }
   for (let i = 0; i < 46 * many; i++) {
     const x = random() * w;
