@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The stories in the menu
+
+- In the told view, the "Views" menu (key O) lists the stories: press one to begin it, "No story" to take it away. Nothing has to be typed in the address any more. The one that is loaded is marked.
+- A story begins in the room as it is: what you hold stays in your hands. While one is under way, another is asked for twice, since what was done in the first is lost.
+- "Tuck him in" is in the list as coming: the bed cannot be reached in text yet.
+
+Known rough edges: "Oh, you don't look so good…" is the small example of the story language. It has two things to say and no ending, so time stands still until you wait or take it away. The room in 3D does not have this menu yet. Checked in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-24 · The game told, in the page
 
 - The game can be played in the page without its picture. Open it with `?view=told` at the end of the address: what happens is told line by line, and there is a button for everything Toma can do or say. It works with the keyboard alone and with a finger on a phone, in English and French.

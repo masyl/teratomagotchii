@@ -58,7 +58,7 @@ product), made in code, with every text in English and French.
 | `src/story/world/*.story` | the text world, one file per place (part 10) | |
 | `src/story/play.js`, `teller.js`, `engine.js`, `lang.js` | the story language, and the game over it; the core is built on `createPlay` | no |
 | `src/host/index.js` | the page's entry (`index.html` loads it) | no |
-| `src/host/page.js`, `menu.js`, `panes.js`, `links/local.js`, `links/parent.js`, `links/remote.js` | shared page parts, the page menu, panes, the three links | no |
+| `src/host/page.js`, `menu.js`, `stories.js`, `panes.js`, `links/local.js`, `links/parent.js`, `links/remote.js` | shared page parts, the page menu, panes, the three links | no |
 | `src/views/index.js` | the registry `VIEWS`: `{ told, '3d', top, lcd }`, each `{ load: () => import(…), nameKey }` and, where it holds, `stub: true` (it only says what it will be), `owns: true` (it has settings and records of its own: `mount` gets `settings` and `store` too), `apart: true` (it still plays a game of its own: it opens alone). A track that builds a view takes its `stub` out. `viewsOf(asked, most)` → the ids that can be shown together | no |
 | `src/views/shared/` | `synth.js`, `vision.js`, `pixels.js`, `strings.js`, `told.js`, `status.js`, `paper.js`, `stub.js` (part 7.4) | no |
 | `src/views/told/`, `src/views/top/`, `src/views/lcd/` | views 1, 3 and 4 | no |
@@ -170,8 +170,8 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | `control(name, arg)` | Does | Who uses it |
 | --- | --- | --- |
 | `'lang', 'fr'` | the game's language; names and tellings follow | the page menu |
-| `'open', 'visitor'` or a story text | lays a story over the world, in the place of the one there was; refused, that one stays. | `story=` in the address, the terminal, the test panel |
-| `'close'` | takes the story away | the test panel |
+| `'open', 'visitor'` or a story text | lays a story over the world, in the place of the one there was; refused, that one stays. | the page menu, `story=` in the address, the terminal, the test panel |
+| `'close'` | takes the story away | the page menu, the test panel |
 | `'reset', 'scene'` | empties the Session, opens the act anew, the Clock to the device's time, or to the hour that the story itself says; the story stays | the page menu ("Start over") |
 | `'reset', 'gotchii'` | as today: his five numbers at 0, right side out, awake | the 3D's Reset menu |
 | `'pulse', seconds` | lets time run (5.1); refused while a story is loaded | the host of the core alone |
@@ -358,11 +358,12 @@ page.key(event)  → boolean             // the page's keys O, L and V: a view h
 page.shared                            // what the panes have in common: for src/host alone
 ```
 
-`page.menu()` lists: the views (this one, another in its place, another beside it, close this pane), the language, the vision, the sound
+`page.menu()` lists: the views (this one, another in its place, another beside it, close this pane), the stories to begin (and none), the language, the vision, the sound
 (on or off, volume), "Start over" (`control('reset', 'scene')`, asked twice), the version. Each view puts it where it suits it and
 answers the key `O` by opening it (`page.key`). Every entry is a real `<button>`, `data-menu="<id>"`: `show-<view>`, `beside-<view>`, `close-pane`, `lang-<id>`,
-`vision-<id>`, `mute`, `quieter`, `louder`, `reset`, `done`; the button that opens it is `data-ui="page-menu-open"`. Its list is a popover: the browser lays it over
-everything, whatever the view does with `transform` or `overflow`. A change of views stores them and loads the page anew. Until C2 the menu says that
+`vision-<id>`, `story-<name>`, `story-none`, `mute`, `quieter`, `louder`, `reset`, `done`; the button that opens it is `data-ui="page-menu-open"`. Its list is a popover: the browser lays it over
+everything, whatever the view does with `transform` or `overflow`. The stories are those of `src/game/texts.js`, by the names they give themselves in their own text
+(`src/host/stories.js`); the one that is loaded is marked, another is asked twice while one is on the stage, and one that text cannot play to its end yet is there and cannot be pressed. A change of views stores them and loads the page anew. Until C2 the menu says that
 the 3D plays a game of its own, and opens it alone.
 
 | Shared, in every view | The 3D's own |
@@ -584,7 +585,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | `told` | V2 | the told view whole: beats, groups, a screen reader gone through | `src/views/told/**`, `scripts/check-view-told.mjs` | C1 | `check-view-told` |
 | `places` | W1 | `Going`, `Following`, `asked` answered by a sentence, the 3D's cut driven by the fact | `world/room.story`, `src/views/three/places.js`, `src/scene/index.js`, `src/objects/travel.js`, `scripts/check-places.mjs`, `check-scene.mjs`, `check-carry.mjs`; and, their lines about places alone: `src/story/index.js`, `window.js`, `src/gotchii/index.js` (the `scene` listener) | C2 | those, `check-core`, `check-view-3d` |
 | `radio` | W3 | the stations in text; the jar; rest inside out; damp hair | `world/radio.story`, `world/desk.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `src/closeups/defs/` (the radio's), `src/objects/jar.js`, `scripts/check-radio.mjs`, `check-jar.mjs` | C2 (the jar and the rest: C4) | those, `check-core` |
-| `bed` | W2 | `bed.story`; `bedtime.story` to its end in text and in the 3D | `world/bed.story`, `src/views/three/bed.js`, `src/objects/bed.js`, `tuck.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js`, `src/gotchii/comfort.js`, `src/story/stories/bedtime.story`, `scripts/check-bed.mjs`, `check-nightlamp.mjs`, `BEDTIME` in `playthrough.mjs`; and, one row each: `src/room/index.js` (the nightstand lamp), `src/story/bindings.js` (`Tucked In`) | C5; W1 to get there in views 1, 3, 4 | those, `check-core`, `check-view-3d` |
+| `bed` | W2 | `bed.story`; `bedtime.story` to its end in text and in the 3D | `world/bed.story`, `src/views/three/bed.js`, `src/objects/bed.js`, `tuck.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js`, `src/gotchii/comfort.js`, `src/story/stories/bedtime.story`, `scripts/check-bed.mjs`, `check-nightlamp.mjs`, `BEDTIME` in `playthrough.mjs`; and, one row each: `src/room/index.js` (the nightstand lamp), `src/story/bindings.js` (`Tucked In`), `src/host/stories.js` (`bedtime` out of `COMING`: the menu lets it be begun) | C5; W1 to get there in views 1, 3, 4 | those, `check-core`, `check-view-3d` |
 
 ```
 C1 ──┬── T1 ─────────────────── T2 (W1) ── T3 (W2)
@@ -642,6 +643,16 @@ Decided:
 ### lcd
 ### live
 ### told
+
+**The stories in the page menu, 2026-12-24.** `src/host/stories.js` and a section of `menu.js`, in every view that has the page menu; hidden in the 3D while it is `apart`.
+`shared.stories = { list(lang), isUnderWay(), begin(name) }`, over the link alone, so it is the same in a pane and against a terminal. Decided:
+
+- **A story is called what its own text calls it**: the `Text` of its Story, in the player's language; one without a Story by the first thing Toma can say in it. Nothing else has to be
+  written for a new story file to be in the list.
+- **Which one is loaded** is read from the facts of the state: the Story it brings, or the first thing it says. A story laid from a text of somebody's own is not marked.
+- **Beginning a story leaves the room as it is** (`control('open')`): what is in the hands stays there, and what the story says of Gotchii is so. "Start over" is the other way.
+- **`bedtime` is listed as coming** (`COMING`) until W2; `story=bedtime` in the address still opens it.
+
 ### places
 ### bed
 ### radio

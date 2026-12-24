@@ -48,7 +48,8 @@ await check('the strings: the same keys in both languages', () => {
       assert.match(await text(h), /> Take the sponge\n+You take the sponge\./);
       assert.equal(await h.page.evaluate(() => document.activeElement.dataset.do !== undefined), true, 'the keys stay on a button');
       await agrees(h, 'told');
-      await h.ttg((ttg) => ttg.link.do('Toma washes Gotchii.'));
+      // Only what can be done is a button here: a refusal is always somebody else's, in another view.
+      await h.ttg((ttg) => ttg.link.core.do('Toma washes Gotchii.', { by: 'top' }));
       assert.match(await text(h), /The sponge is dry/);
       await press(h, 'Toma waits.');
       assert.match(await text(h), /You let the time go by\.\n+The window turns grey\. It is dawn\./);
@@ -108,8 +109,44 @@ await check('the strings: the same keys in both languages', () => {
       await agrees(h, 'told');
     });
 
+    await check('the stories of the menu: begun, asked twice while one is under way, taken away', async () => {
+      const loaded = () => h.page.locator('[data-menu^="story-"][aria-pressed="true"]').evaluateAll((nodes) => nodes.map((node) => node.dataset.menu));
+      const choose = async (id, ...more) => {
+        await h.page.keyboard.press('o');
+        for (const each of [id, ...more]) await menu(h, each).press('Enter');
+      };
+      await h.page.keyboard.press('o');
+      assert.deepEqual(await h.page.locator('[data-menu^="story-"]').evaluateAll((nodes) => nodes.map((node) => [node.textContent, node.disabled])), [
+        ['Tuck him in (coming)', true],
+        ["Oh, you don't look so good…", false],
+        ['Make him presentable', false],
+        ['No story', false],
+      ]);
+      assert.deepEqual(await loaded(), ['story-none']);
+      await menu(h, 'story-visitor').press('Enter');
+      assert.equal(await menu(h, 'story-visitor').isVisible(), false, 'the menu has done its work');
+      await press(h, 'Toma says You Smell.');
+      assert.equal(await h.ttg((ttg) => ttg.link.state.act.phase), 'stage');
+      await choose('story-example');
+      assert.equal(await h.ttg((ttg) => ttg.link.state.act.phase), 'stage', 'not at the first press');
+      assert.equal(await menu(h, 'story-example').innerText(), "Leave the story under way for “Oh, you don't look so good…”: press again");
+      assert.equal(await h.page.evaluate(() => document.activeElement.dataset.menu), 'story-example', 'the keys stay on it');
+      await h.shot('told-menu-stories');
+      assert.deepEqual(await loaded(), ['story-visitor']);
+      await menu(h, 'story-example').press('Enter');
+      assert.deepEqual(await h.ttg((ttg) => [ttg.link.state.act.phase, ttg.link.state.lines.map(({ name }) => name)]), ['open', ['Not Looking Good']]);
+      await choose('story-none');
+      assert.deepEqual(await h.ttg((ttg) => ttg.link.state.lines), []);
+      await choose('story-visitor');
+      await h.page.keyboard.press('o');
+      assert.deepEqual(await loaded(), ['story-visitor']);
+      // From the room as a new game finds it, for the next check.
+      await menu(h, 'reset').press('Enter');
+      await menu(h, 'reset').press('Enter');
+      await agrees(h, 'told');
+    });
+
     await check('a story to its half, a reload, taken away and put back, and to its end', async () => {
-      await h.ttg((ttg) => ttg.link.control('open', 'visitor'));
       const half = 11;
       await drive(h, 'told', VISITOR, { to: half });
       await h.shot('told-story');

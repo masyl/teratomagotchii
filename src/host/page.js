@@ -19,11 +19,11 @@ const KEYS = {
 };
 
 /**
- * views: what this page shows, by id; show(views): shows others; restart(): starts the game over; isActive(pane): whether that pane is the one in use;
+ * views: what this page shows, by id; show(views): shows others; restart(): starts the game over; stories: those that can be begun (stories.js); isActive(pane): whether that pane is the one in use;
  * next(): the keys go
  * to the next pane; width(): of the whole page, px; version: of the build.
  */
-export function createShared({ settings, views, show, restart, isActive, next, width, version }) {
+export function createShared({ settings, views, show, restart, stories, isActive, next, width, version }) {
   const listeners = new Set();
   let isFinger = matchMedia('(pointer: coarse)').matches;
   let isKnown = false;
@@ -52,6 +52,7 @@ export function createShared({ settings, views, show, restart, isActive, next, w
     views,
     show,
     restart,
+    stories,
     isActive,
     next,
     width,

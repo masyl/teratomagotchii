@@ -362,6 +362,9 @@ the languages from the table above.
 | `act.epilogue` | over: the act can end | finie : l’acte peut se terminer |
 | `beat.done` | done | fait |
 | `beat.todo` | to do | à faire |
+| `menu.story` | Begin a story | Commencer une histoire |
+| `menu.story.none` | No story | Aucune histoire |
+| `menu.story.sure` | Leave the story under way for “{name}”: press again | Laisser l’histoire en cours pour « {name} » : appuie encore |
 
 The told view: `src/views/told/strings.js`. What the terminal says, and this view with it, is in `TOLD` of `src/story/teller.js`; what the game
 tells is in the story texts, English and French layers.

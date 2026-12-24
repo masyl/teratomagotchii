@@ -18,6 +18,7 @@ import { createRemoteLink } from './links/remote.js';
 import { mostPanes } from './menu.js';
 import { createPage, createShared, viewName } from './page.js';
 import { createPanes } from './panes.js';
+import { createStories } from './stories.js';
 
 /** The record of the game in the database. */
 const RECORD = { key: 'game', version: 1 };
@@ -88,6 +89,7 @@ async function openPage() {
       location.reload();
     },
     restart: () => link.control('reset', 'scene'),
+    stories: createStories({ stories, link }),
     isActive: (pane) => pane === null || panes?.active === pane,
     next: () => panes?.select((panes.active + 1) % ids.length),
     width: () => innerWidth,

@@ -83,6 +83,7 @@ The state of the game itself (Gotchii, the objects, the scene) is in the browser
 
 Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
 `mute`, default false), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of a terminal; not built).
+Without an address, a story is begun from the page menu (key O), in every view but the 3D.
 
 `launch({ view: 'told' })` opens other views than the 3D and waits for them; `h.ttg(fn, arg)` then runs in the page with `window.__ttg`, and `h.ready()` waits again after a reload.
 

@@ -43,6 +43,8 @@ export function createMenu(page, { view, pane }) {
   element.append(style, opener, list);
   /** Whether "Start over" was pressed once. */
   let isSure = false;
+  /** The story that was pressed once while another is under way: its name, null for none; undefined when none was pressed. */
+  let sureStory;
 
   const button = (id, text, press, { pressed, disabled = false } = {}) => {
     const node = document.createElement('button');
@@ -71,6 +73,26 @@ export function createMenu(page, { view, pane }) {
   /** The views with this pane's exchanged for another: one that stands apart is shown alone. */
   const inPlace = (id) => (VIEWS[id].apart || pane === null ? [id] : shared.views.map((each, i) => (i === pane ? id : each)));
 
+  /** The stories to begin. The 3D plays none of them here while it stands apart. */
+  function drawStories() {
+    const { stories } = shared;
+    if (VIEWS[view].apart) return;
+    const all = stories.list(page.get('lang'));
+    const press = (name) => () => {
+      if (stories.isUnderWay() && sureStory !== name) {
+        sureStory = name;
+        return draw();
+      }
+      list.hidePopover();
+      return stories.begin(name);
+    };
+    const words = (name, title) => (sureStory === name ? say('menu.story.sure', { name: title }) : title);
+    section(say('menu.story'), [
+      ...all.map(({ name, title, isLoaded, isComing }) => button(`story-${name}`, isComing ? say('view.coming', { name: title }) : words(name, title), press(name), { pressed: isLoaded, disabled: isComing })),
+      button('story-none', words(null, say('menu.story.none')), press(null), { pressed: !all.some(({ isLoaded }) => isLoaded) }),
+    ]);
+  }
+
   function draw() {
     const focused = document.activeElement?.dataset?.menu;
     opener.textContent = `☰ ${say('menu.open')}`;
@@ -84,6 +106,7 @@ export function createMenu(page, { view, pane }) {
     const beside = others.map((id) => button(`beside-${id}`, viewName(say, id), () => shared.show([...shared.views, id])));
     if (beside.length) section(say('menu.beside'), beside);
     if (pane !== null) section('', [button('close-pane', say('menu.close'), () => shared.show(shared.views.filter((_, i) => i !== pane)))]);
+    drawStories();
     section(say('lang.label'), LANGS.map((lang) => button(`lang-${lang}`, say(`lang.${lang}`), () => page.set('lang', lang), { pressed: page.get('lang') === lang })));
     section(say('vision.label'), Object.keys(VISION_MODES).map((mode) => button(`vision-${mode}`, say(`vision.${mode}`), () => page.set('vision', mode), { pressed: page.get('vision') === mode })));
     const volume = page.get('volume');
@@ -114,6 +137,7 @@ export function createMenu(page, { view, pane }) {
   const isShown = () => list.matches(':popover-open');
   list.addEventListener('beforetoggle', ({ newState }) => {
     isSure = false;
+    sureStory = undefined;
     if (newState === 'open') draw();
   });
   // The browser gives the keys back to whatever had them; when that was nothing, they stay on no button that is gone.
