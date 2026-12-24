@@ -8,9 +8,9 @@ const ROUNDS = 14;
 
 /**
  * skin(dir, out): the skin of the body; caps: its caps. edge: the longest side of a triangle, cm; most: no more spots than that (the sides grow).
- * Finer where a lip or a lid turns. → { dirs, points, index, longest }
+ * Finer where a lip or a lid turns; lips: so many times coarser there, for a mesh that only measures. → { dirs, points, index, longest }
  */
-export function weave({ skin, caps, edge, most = 400000 }) {
+export function weave({ skin, caps, edge, most = 400000, lips = 1 }) {
   const start = ball(LEAST);
   const dirs = start.dirs;
   let index = start.index;
@@ -22,8 +22,8 @@ export function weave({ skin, caps, edge, most = 400000 }) {
       const cos = dot(d, cap.dir);
       if (cos < cap.cos) continue;
       const t = Math.sqrt(Math.max(0, 1 - cos * cos)) * (7 / cap.reach);
-      const lip = Math.max(0.018, (cap.type === 'collar' ? cap.wide * 0.35 : Math.max(cap.lip, 0.06) * 0.45));
-      const near = cap.type === 'collar' ? 1 : Math.max(0, 1 - Math.abs(t - RIM) / 0.35);
+      const lip = Math.max(0.018, (cap.type === 'collar' ? cap.wide * 0.35 : Math.max(cap.lip, 0.06) * 0.45) * lips);
+      const near = cap.type === 'collar' ? 1 : Math.min(1, Math.max(0, 1.2 - Math.abs(t - RIM) / 0.3));
       want = Math.min(want, near > 0 ? edge + (Math.min(lip, edge) - edge) * near : edge);
     }
     return want;

@@ -113,7 +113,7 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
   }
   // What the holes and the lying down took or gave goes back into his size.
   for (let i = 0; i < 2; i++) {
-    const rough = weave({ skin, caps, edge: ROUGH });
+    const rough = weave({ skin, caps, edge: ROUGH, lips: 3 });
     size *= Math.cbrt(VOLUME / volumeOf(rough.points, rough.index));
   }
 
@@ -121,7 +121,7 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
   let probe = null;
   const probed = () => {
     if (!probe) {
-      const web = weave({ skin, caps, edge: PROBE });
+      const web = weave({ skin, caps, edge: PROBE, lips: 1.5 });
       probe = { ...web, tree: createTree(web.points, web.index) };
     }
     return probe;
@@ -313,7 +313,7 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
     const up = unit(along(y, out, -dot(y, out)));
     body.parts.push({ depth: 0, turn: 0, grown: 1, ...part, dir, sunk, seen: seenOf(part, inside), position, out, up, across: cross(up, out), surface: under(dir, 0, [0, 0, 0]) });
   }
-  const { points } = weave({ skin, caps, edge: ROUGH });
+  const { points } = weave({ skin, caps, edge: ROUGH, lips: 3 });
   body.box = { least: [0, 1, 2].map((a) => Math.min(...points.map((p) => p[a]))), most: [0, 1, 2].map((a) => Math.max(...points.map((p) => p[a]))) };
   return body;
 }

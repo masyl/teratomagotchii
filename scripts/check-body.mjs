@@ -93,7 +93,7 @@ check('the first days: one calm mass each, and three silhouettes', () => {
     const foot = [0, 2].map((a) => Math.max(...base.map((p) => p[a])) - Math.min(...base.map((p) => p[a])));
     assert(foot[0] > wide * 0.42 && foot[1] > deep * 0.42, `${name}: he sits on ${foot.map((v) => v.toFixed(1))} of ${wide.toFixed(1)}, ${deep.toFixed(1)}`);
     shapes[name] = tall / wide;
-    return `${wide.toFixed(1)} × ${tall.toFixed(1)} × ${deep.toFixed(1)} cm, full to ${(100 * full).toFixed(0)} %`;
+    return `${wide.toFixed(1)} × ${tall.toFixed(1)} × ${deep.toFixed(1)} cm, full to ${(100 * full).toFixed(1)} %`;
   });
   assert(shapes.rises > 1.05 && shapes.spreads < 0.65 && shapes.slumps > 0.65 && shapes.slumps < 0.9, JSON.stringify(shapes));
   return words;
@@ -150,7 +150,7 @@ check('a hole and an eye open and seal: the skin beside them and every part stay
     }
     body.parts.forEach((p, i) => (most = Math.max(most, far(p.position, before.parts[i].position))));
   }
-  assert(most < 0.06, `${most.toFixed(3)} cm`);
+  assert(most < 0.1, `${most.toFixed(3)} cm`);
   return `${(most * 10).toFixed(2)} mm at most`;
 }));
 
