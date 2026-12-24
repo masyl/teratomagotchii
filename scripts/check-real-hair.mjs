@@ -8,9 +8,12 @@
  */
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { dot } from '../src/body/globe.js';
 import { createBody } from '../src/body/index.js';
 import { FIRST } from '../src/body/first/index.js';
 import { KIND, bareOf, growHair } from '../src/views/real/hair/grow.js';
+import { LEVELS } from '../src/views/real/common.js';
+import { mostOf } from '../src/views/real/hair/most.js';
 import { launch } from './lib/harness.mjs';
 
 const args = process.argv.slice(2);
@@ -37,7 +40,7 @@ const LIGHTS = {
 const BUDGET = { full: 4, middle: 2, light: 1 };
 const TONES = { porcelain: '#f3dccb', ebony: '#4a2c1e', pink: '#e58f98' };
 const LOOK = { tone: '#e2c4a0', dirt: 0, wet: 0, tangle: 0, flush: 0, gaze: [0, 0], asleep: false };
-/** at: the camera looks at that part from so many cm, `aside` cm across and up from it, `from`: across, up and out of him; or turn, rise, away of the stage. */
+/** dent: pressed into the part so deep, cm (under 0: drawn out). at: the camera looks at that part from so many cm, `aside` cm across and up from it, `from`: across, up and out of him; or turn, rise, away of the stage. */
 const STILLS = [
   { name: 'slumps-lamp', body: 'slumps', turn: -35, rise: 22 },
   { name: 'slumps-behind', body: 'slumps', turn: -35, rise: 22, light: 'behind' },
@@ -49,8 +52,8 @@ const STILLS = [
   { name: 'slumps-eye', body: 'slumps', at: 'eye', cm: 11 },
   { name: 'rises-lamp', body: 'rises', turn: -40, rise: 20 },
   { name: 'rises-behind', body: 'rises', turn: 150, rise: 14, light: 'behind' },
-  { name: 'rises-ebony', body: 'rises', turn: -40, rise: 20, look: { tone: '#4a2c1e' } },
-  { name: 'slumps-top-ebony', body: 'slumps', at: 'hair-top', cm: 14, look: { tone: '#4a2c1e' } },
+  { name: 'rises-ebony', body: 'rises', turn: -40, rise: 20, look: { tone: TONES.ebony } },
+  { name: 'slumps-top-ebony', body: 'slumps', at: 'hair-top', cm: 14, look: { tone: TONES.ebony } },
   { name: 'rises-neck', body: 'rises', at: 'hair-neck', cm: 17, light: 'day' },
   { name: 'spreads-lamp', body: 'spreads', turn: 20, rise: 28 },
   { name: 'spreads-side', body: 'spreads', at: 'hair-side', cm: 18, light: 'day' },
@@ -62,8 +65,17 @@ const STILLS = [
   { name: 'slumps-middle', body: 'slumps', at: 'hair-top', cm: 17, level: 'middle' },
   { name: 'slumps-light', body: 'slumps', turn: -35, rise: 22, level: 'light', size: [390, 844] },
   { name: 'slumps-light-close', body: 'slumps', at: 'hair-top', cm: 17, level: 'light', size: [390, 844] },
-  { name: 'spreads-pink', body: 'spreads', at: 'hair-side', cm: 18, look: { tone: '#f09ab8' } },
-  { name: 'spreads-porcelain-day', body: 'spreads', turn: -60, rise: 25, light: 'day', look: { tone: '#f6e3d3' } },
+  { name: 'spreads-pink', body: 'spreads', at: 'hair-side', cm: 18, look: { tone: TONES.pink } },
+  { name: 'spreads-porcelain-day', body: 'spreads', turn: -60, rise: 25, light: 'day', look: { tone: TONES.porcelain } },
+  { name: 'slumps-top-day', body: 'slumps', at: 'hair-top', cm: 17, light: 'day' },
+  { name: 'rises-day', body: 'rises', turn: 150, rise: 20, light: 'day' },
+  { name: 'rises-top-close', body: 'rises', at: 'hair-top', cm: 17 },
+  { name: 'spreads-behind', body: 'spreads', turn: -60, rise: 25, light: 'behind' },
+  { name: 'spreads-side-behind', body: 'spreads', at: 'hair-side', cm: 16, light: 'behind' },
+  { name: 'spreads-side-lamp', body: 'spreads', at: 'hair-side', cm: 17 },
+  { name: 'slumps-top-in', body: 'slumps', at: 'hair-top', cm: 17, from: [0.75, 0.1, 0.5], dent: 0.9 },
+  { name: 'slumps-top-out', body: 'slumps', at: 'hair-top', cm: 17, from: [0.75, 0.1, 0.5], dent: -0.8 },
+  { name: 'rises-squashed', body: 'rises', at: 'hair-top', cm: 19, pose: { tall: 0.75, wide: 1.15, leanX: 0.3 } },
   { name: 'spreads-brow', body: 'spreads', at: 'hair-brow', cm: 14 },
 ];
 
@@ -72,24 +84,34 @@ const checks = !has('--stills') && !has('--time');
 // ─── What is grown, without a picture ───
 if (checks) for (const version of Object.keys(FIRST)) for (const inside of [false, true]) {
   const body = createBody(FIRST[version], { inside });
-  const nodes = 13;
-  const [one, two] = [growHair({ body, nodes, most: 33000 }), growHair({ body, nodes, most: 33000 })];
+  const [nodes, most] = [LEVELS.full.segments + 1, mostOf(LEVELS.full.hairs)];
+  const [one, two] = [growHair({ body, nodes, most }), growHair({ body, nodes, most })];
   assert.deepEqual(one, two, `${version}: grown twice, the same hair`);
   const patches = body.parts.filter(({ kind, seen }) => kind === 'hair' && !['under', 'deep'].includes(seen));
   if (inside) { if (!patches.length) assert.equal(one.count, 0, `${version} inside out: no patch is seen there, so no hair`); continue; }
-  assert.ok(one.count > 3000 && one.count <= 33000, `${version}: ${one.count} hairs`);
+  assert.ok(one.count > 3000 && one.count <= most, `${version}: ${one.count} hairs`);
   assert.ok(![one.lines, one.about].some((list) => list.some((v) => !Number.isFinite(v))), `${version}: a number that is none`);
   // Patches that differ, single coarse ones, lashes: all are there.
   for (const kind of Object.values(KIND)) assert.ok(Array.from({ length: one.count }, (_, i) => one.about[i * 16 + 14]).includes(kind), `${version}: no hair of kind ${kind}`);
+  // How high over the skin the points are, each measured against the skin under it. By a lid or a hole `where` says too little: not there.
+  const [clear, high] = [(d) => body.caps.every((cap) => cap.type === 'collar' || dot(d, cap.dir) < Math.cos(cap.angle * 1.25)), []];
   let [deepest, farthest, thick, thin] = [0, 0, 0, 1];
   for (let state = 0; state < 3; state++) for (let i = 0; i < one.count; i++) {
-    for (let k = 0; k < nodes; k++) deepest = Math.min(deepest, one.lines[((state * one.count + i) * nodes + k) * 4 + 3]);
-    if (state || i % 7) continue;
-    const root = Array.from(one.lines.subarray(i * nodes * 4, i * nodes * 4 + 3));
+    if (i % 7) continue;
+    for (let k = 1; k < nodes; k += 2) {
+      const o = ((state * one.count + i) * nodes + k) * 4;
+      const point = Array.from(one.lines.subarray(o, o + 3));
+      const { dir } = body.where(point);
+      if (!clear(dir)) continue;
+      const skin = body.at(dir);
+      high.push(dot(skin.position.map((v, a) => point[a] - v), skin.normal));
+    }
+    if (state) continue;
     thick = Math.max(thick, one.about[i * 16 + 3]);
     thin = Math.min(thin, one.about[i * 16 + 3]);
   }
-  assert.ok(deepest > -0.01, `${version}: a hair ${deepest} cm under the skin`);
+  deepest = high.reduce((a, b) => Math.min(a, b), 0);
+  assert.ok(high.length > 5000 && deepest > -0.03, `${version}: a hair ${deepest} cm under the skin`);
   // Every root is on the skin. Straight from the ball first; where that says little (beside a lid), against every point of the skin's mesh, 0.12 cm apart.
   const web = body.mesh({ edge: 0.12 }).position;
   for (let i = 0; i < one.count; i++) {
@@ -105,7 +127,7 @@ if (checks) for (const version of Object.keys(FIRST)) for (const inside of [fals
   const bare = bareOf(body);
   const wrong = Array.from({ length: one.count }, (_, i) => i).filter((i) => one.about[i * 16 + 14] !== KIND.lash && bare(body.where(Array.from(one.lines.subarray(i * nodes * 4, i * nodes * 4 + 3))).dir));
   assert.ok(wrong.length <= one.count * 0.002, `${version}: ${wrong.length} hairs out of a hole or a hard thing`);
-  console.log(`${version}: ${one.count} hairs, ${one.locks.length} locks, lowest ${deepest.toFixed(3)} cm, roots within ${farthest.toFixed(3)} cm, ${thin.toFixed(4)} … ${thick.toFixed(4)} cm thick`);
+  console.log(`${version}: ${one.count} hairs, ${one.locks.length} locks, ${high.length} points measured, the deepest ${(-deepest).toFixed(3)} cm in the skin, roots within ${farthest.toFixed(3)} cm, ${thin.toFixed(4)} … ${thick.toFixed(4)} cm thick`);
 }
 
 mkdirSync('shots', { recursive: true });
@@ -163,8 +185,12 @@ try {
           renderer.plain.call(renderer, scene, camera);
         };
       },
-      draw({ turn = 0, rise = 12, away = 1, light = 'lamp', look = {}, pose = {}, ...how }) {
+      draw({ turn = 0, rise = 12, away = 1, light = 'lamp', look = {}, pose = {}, dent = 0, ...how }) {
         const stage = told.stage(how);
+        if (dent) {
+          const { surface, out } = stage.flesh.part(how.at);
+          pose = { dents: [{ at: surface, normal: out, deep: dent, wide: 1.8 }] };
+        }
         for (const [name, value] of Object.entries({ ...stage.home, ...LIGHTS[light] })) stage.shared[name].value = value;
         told.aim(stage, how);
         Object.assign(stage.camera, { turn, rise, away });

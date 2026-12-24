@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ORDER, SHADE_FRAGMENT, blendsOver, definesFor } from '../common.js';
 import { growDown } from './down.js';
 import { STATES, growHair } from './grow.js';
+import { downOf, mostOf } from './most.js';
 import { CAST_FRAGMENT, CAST_VERTEX, DOWN_VERTEX, HAIR_FRAGMENT, HAIR_VERTEX, ROOT_FRAGMENT, ROOT_VERTEX, SHADE_VERTEX, WIDE } from './shaders.js';
 import { createSway } from './sway.js';
 
@@ -9,10 +10,6 @@ import { createSway } from './sway.js';
  * Gotchii's hair (docs/BODY.md parts 8 and 10, body-hair): patches, single coarse ones, lashes that are only begun, and the down over all of him.
  * Which hairs there are: grow.js and down.js, once. What changes (pose, light, wet, tangle, dirt, sway): uniforms, so nothing is grown anew.
  */
-
-/** At most how many hairs the patches and the single ones have together, and how many are down: of a level's hairs. */
-const mostOf = (hairs) => Math.round(1700 + 0.2 * hairs);
-const downOf = (hairs) => Math.round(0.45 * hairs);
 
 /** One hair in so many throws its fine shadow on the skin, and that one for all of them. */
 const CAST_EVERY = 4;

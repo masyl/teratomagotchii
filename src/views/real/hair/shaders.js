@@ -141,7 +141,7 @@ vec3 lightOn(vec3 p, vec3 T, vec3 n, float t, float luck, float dark, float thro
   h.rough = mix(mix(0.3, 0.24, uGrease), 0.15, uWet) * mix(1.12, 0.9, luck);
   // Fine hair is no mirror: some hairs carry the light and others not. Wet, or greasy, a few carry it, brighter, and the others are dark.
   float glint = 3.4 * pow(fract(luck * 91.7), 5.0) * smoothstep(-0.2, 0.9, sin(t * 9.0 + luck * 63.0));
-  h.shine = (1.0 + 0.5 * uGrease) * mix(1.0, glint, max(max(uWet, 0.5 * uGrease), 0.55)) * (down ? 0.25 : mix(0.42, 1.35, max(uWet, 0.6 * uGrease)));
+  h.shine = (1.0 + 0.5 * uGrease) * mix(1.0, glint, max(uWet, 0.82)) * (down ? 0.25 : mix(0.95, 1.35, max(uWet, 0.6 * uGrease)));
   h.open = open;
   // No two hairs shine at the same place.
   h.own = (fract(luck * 37.0) - 0.5) * mix(0.22, 0.42, uWet) + 0.06 * sin(t * 14.0 + luck * 40.0);
