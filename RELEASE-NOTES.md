@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The told view, whole
+
+- What can be done is in order now: what you hold and all you can do with it, then Gotchii, then the things on the desk. When a story asks you to come somewhere, that comes first.
+- The list is short: "Look at a thing…" opens the list of everything there is to look at. On a phone it takes about half the scrolling it did.
+- The story's to-do list has boxes that tick, and says how many are done. "End the act" stands under it once the story is over.
+- With the keyboard alone: the arrows go from button to button, Home and End to the first and the last. When a button goes away the keys go on to the next useful one: take the sponge, and you stand on "Dip the sponge in the basin".
+- What Toma can say is told as it changes, so a screen reader reads it out. Marks that are only for the eye are not read. In the menu, pressing the story that is loaded starts it over; it asks twice.
+
+Known rough edges: checked against what the browser hands to a screen reader, in English and French, but nobody has listened to it with a real one. What was laid out under "Look at a thing…" is folded again at the next visit. The told view makes no sound. Checked in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-24 · The terminal and the page, one game
 
 - The game can be played in a terminal and in the browser at the same time. On the machine that has the game's files: `bun run build`, then `bun scripts/tell.mjs visitor --serve`. It prints an address, http://localhost:5211/?link=1&view=told; open it in a browser. What you type shows in the page, and what you press in the page is told in the terminal.

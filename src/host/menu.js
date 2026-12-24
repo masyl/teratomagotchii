@@ -43,7 +43,7 @@ export function createMenu(page, { view, pane }) {
   element.append(style, opener, list);
   /** Whether "Start over" was pressed once. */
   let isSure = false;
-  /** The story that was pressed once while another is under way: its name, null for none; undefined when none was pressed. */
+  /** The story that was pressed once and has to be pressed again: its name, null for none; undefined when none was pressed. */
   let sureStory;
 
   const button = (id, text, press, { pressed, disabled = false } = {}) => {
@@ -78,17 +78,18 @@ export function createMenu(page, { view, pane }) {
     const { stories } = shared;
     if (VIEWS[view].apart) return;
     const all = stories.list(page.get('lang'));
-    const press = (name) => () => {
-      if (stories.isUnderWay() && sureStory !== name) {
+    // What was done is lost: in the story under way, or in the room when the one that is loaded starts over.
+    const press = (name, isLoaded = false) => () => {
+      if ((isLoaded || stories.isUnderWay()) && sureStory !== name) {
         sureStory = name;
         return draw();
       }
       list.hidePopover();
       return stories.begin(name);
     };
-    const words = (name, title) => (sureStory === name ? say('menu.story.sure', { name: title }) : title);
+    const words = (name, title, isLoaded = false) => (sureStory !== name ? title : isLoaded ? say('menu.reset.sure') : say('menu.story.sure', { name: title }));
     section(say('menu.story'), [
-      ...all.map(({ name, title, isLoaded, isComing }) => button(`story-${name}`, isComing ? say('view.coming', { name: title }) : words(name, title), press(name), { pressed: isLoaded, disabled: isComing })),
+      ...all.map(({ name, title, isLoaded, isComing }) => button(`story-${name}`, isComing ? say('view.coming', { name: title }) : words(name, title, isLoaded), press(name, isLoaded), { pressed: isLoaded, disabled: isComing })),
       button('story-none', words(null, say('menu.story.none')), press(null), { pressed: !all.some(({ isLoaded }) => isLoaded) }),
     ]);
   }

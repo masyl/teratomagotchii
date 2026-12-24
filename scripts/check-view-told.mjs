@@ -1,16 +1,20 @@
 #!/usr/bin/env bun
 /**
  * The told view in a page, and the host that shows it (docs/VIEWS.md parts 7, 8 and 13): a story to its end by its own buttons in both sizes, saved and
- * found again, the page menu, two views side by side, and, from a real build, that no three.js is asked for and that a release reloads it.
+ * found again, by the keys alone, in the order that a screen reader has it, the page menu and its stories, two views side by side, and, from a real build, that no three.js is asked for and that a release reloads it.
  * Shots: shots/told-*.png, shots/views-*.png.
  */
 import assert from 'node:assert/strict';
 import { STRINGS as TOLD_VIEW } from '../src/views/told/strings.js';
+import { createCore } from '../src/game/core.js';
+import { plain } from '../src/game/read.js';
+import { groupsOf } from '../src/views/told/groups.js';
 import { SHARED } from '../src/views/shared/strings.js';
 import { agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
-import { VISITOR } from './lib/playthrough.mjs';
+import { reference, VISITOR } from './lib/playthrough.mjs';
 import { serveSite } from './lib/site.mjs';
+import { stories, world } from './lib/texts.mjs';
 
 async function check(name, fn) {
   const note = await fn();
@@ -35,6 +39,239 @@ await check('the strings: the same keys in both languages', () => {
     for (const lang of ['en', 'fr']) for (const [key, value] of Object.entries(strings[lang])) assert(value, `${lang} ${key}`);
   }
 });
+
+await check('the groups: everything that can be done stands in one place, what the hands hold first', () => {
+  const core = createCore({ world, stories });
+  core.control('open', 'visitor');
+  const all = () => {
+    const { asked, end, groups } = groupsOf(core.state());
+    return [...asked, ...end, ...groups.flatMap(({ entries, more = [] }) => [...entries, ...more])].map(({ sentence }) => sentence);
+  };
+  for (const step of [...VISITOR.steps.slice(0, -1), null]) {
+    const listed = all();
+    const { actions, hands } = core.state();
+    const held = Object.values(hands).filter(Boolean).map((thing) => `Toma takes ${thing}.`);
+    assert.deepEqual([...listed].sort(), actions.map(({ sentence }) => sentence).filter((each) => !held.includes(each)).sort(), step ?? 'the end');
+    if (step) core.do(step);
+  }
+  core.do('Toma takes the Sponge.');
+  core.do('Toma takes the Spoon.', { hand: 'left' });
+  const { end, groups } = groupsOf(core.state());
+  assert.deepEqual(end.map(({ sentence }) => sentence), ['Toma ends Act.']);
+  assert.deepEqual(groups.slice(0, 2).map(({ id, thing, entries }) => [id, thing, entries.map(({ sentence }) => sentence)]), [
+    ['held-right', 'Sponge', ['Toma dips Sponge in Basin.', 'Toma washes Gotchii.', 'Toma puts Sponge on Desk.']],
+    ['held-left', 'Spoon', ['Toma dips Spoon in Bowl.', 'Toma puts Spoon on Desk.']],
+  ]);
+});
+
+// ─── The keys, and what a screen reader is given ───
+const focused = (h) => h.page.evaluate(() => document.activeElement.dataset.do ?? document.activeElement.dataset.menu ?? document.activeElement.dataset.ui ?? (document.activeElement.hasAttribute('data-more') ? 'more' : document.activeElement.tagName.toLowerCase()));
+const settled = (h) => h.ttg((ttg) => ttg.views[0].settled());
+/** What the browser gives a screen reader of the page, in its order: [{ role, name, live, expanded, focused }]. */
+async function heard(h) {
+  const client = await h.page.context().newCDPSession(h.page);
+  const { nodes } = await client.send('Accessibility.getFullAXTree');
+  await client.detach();
+  const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+  const all = [];
+  const walk = (node) => {
+    const property = (name) => node.properties?.find((each) => each.name === name)?.value.value;
+    if (!node.ignored) all.push({ role: node.role?.value, name: node.name?.value ?? '', live: property('live'), expanded: property('expanded'), focused: property('focused') });
+    for (const id of node.childIds ?? []) if (byId.has(id)) walk(byId.get(id));
+  };
+  walk(nodes.find(({ parentId }) => !parentId));
+  return all;
+}
+for (const [lang, size, phone] of [['en', [1280, 800], false], ['fr', [390, 844], true]]) {
+  const h = await launch({ view: 'told', query: `fast=1&fresh=1&lang=${lang}`, size, phone });
+  try {
+    if (!phone) {
+      await check('the whole story with the keys alone, begun from the menu', async () => {
+        const { keyboard } = h.page;
+        await h.page.evaluate(() => {
+          window.__pointed = 0;
+          for (const type of ['pointerdown', 'mousedown', 'touchstart']) addEventListener(type, () => (window.__pointed += 1), true);
+        });
+        let pressed = 0;
+        const reach = async (wanted, key = 'Tab') => {
+          for (let i = 0; i < 60 && (await focused(h)) !== wanted; i++, pressed++) await keyboard.press(key);
+          assert.equal(await focused(h), wanted);
+        };
+        await reach('page-menu-open');
+        await keyboard.press('Enter');
+        await reach('story-visitor');
+        await keyboard.press('Enter');
+        assert.equal(await focused(h), 'page-menu-open', 'the keys are back where they were');
+        const states = reference(VISITOR);
+        for (const [i, step] of VISITOR.steps.entries()) {
+          const wanted = plain(step);
+          // Forward, or from the top when it lies before.
+          const place = await h.page.evaluate((sentence) => {
+            const all = [...document.querySelectorAll('.told button')];
+            return all.findIndex((each) => each.dataset.do === sentence) >= all.indexOf(document.activeElement);
+          }, wanted);
+          await reach(wanted, place ? 'Tab' : 'Shift+Tab');
+          await keyboard.press(i % 2 ? 'Space' : 'Enter');
+          await settled(h);
+          assert.deepEqual((await facts(h)).filter((fact) => !fact.startsWith('Clock has Minute')), states[i + 1].facts.filter((fact) => !fact.startsWith('Clock has Minute')), step);
+          const after = { 'Toma takes Sponge.': 'Toma dips Sponge in Basin.', 'Toma puts Sponge on Desk.': 'Toma takes Sponge.', 'Toma feeds Gotchii.': 'Toma dips Spoon in Bowl.', 'Toma washes Gotchii.': wanted }[wanted];
+          if (after) assert.equal(await focused(h), after, `the keys follow the thing, after ${step}`);
+          assert.notEqual(await focused(h), 'body', step);
+          const { beats } = states[i + 1].act;
+          assert.deepEqual(await h.page.locator('[data-beat][data-done]').evaluateAll((nodes) => nodes.map((node) => node.dataset.beat)), beats.filter(({ done }) => done).map(({ name }) => name), 'the boxes');
+          if (beats.length) assert.match(await text(h, '#told-story'), new RegExp(`\\(${beats.filter(({ done }) => done).length} of 3\\)`));
+        }
+        assert.equal(await h.page.evaluate(() => window.__pointed), 0);
+        return `${pressed} times Tab`;
+      });
+
+      await check('the arrows, a key held down, the things to look at', async () => {
+        const { keyboard } = h.page;
+        await h.page.evaluate(() => document.activeElement.blur());
+        await keyboard.press('ArrowDown');
+        assert.equal(await focused(h), await h.page.evaluate(() => document.querySelector('.side button').dataset.do));
+        await keyboard.press('End');
+        assert.equal(await focused(h), 'more');
+        await keyboard.press('ArrowLeft');
+        assert.equal(await focused(h), 'Toma looks at Gotchii.');
+        await keyboard.press('ArrowRight');
+        assert.equal(await h.page.locator('[data-do="Toma looks at Basin."]').isVisible(), false);
+        await keyboard.press('Enter');
+        assert.equal(await focused(h), 'more', 'the keys stay on it');
+        await keyboard.press('ArrowDown');
+        assert.match(await focused(h), /^Toma looks at /);
+        await h.page.locator('[data-do="Toma looks at Basin."]').press('Enter');
+        await settled(h);
+        assert.match(await text(h), /> Look at the basin\n+An enamel basin/);
+        assert.equal(await focused(h), 'Toma looks at Basin.');
+        await h.shot('told-look');
+        await keyboard.press('Home');
+        await keyboard.press('ArrowUp');
+        assert.match(await focused(h), /^Toma/, 'it stays in the list');
+        const lit = async () => (await facts(h)).includes('Lamp is On.');
+        const was = await lit();
+        await h.page.locator('[data-do="Toma pokes Lamp."]').focus();
+        for (let i = 0; i < 4; i++) await keyboard.down('Enter');
+        await keyboard.up('Enter');
+        await settled(h);
+        assert.equal(await lit(), !was, 'once');
+      });
+    }
+
+    await check(`what a screen reader is given, and its order (${lang}, ${size.join('x')})`, async () => {
+      if (phone) {
+        await openMenu(h);
+        await menu(h, 'story-visitor').tap();
+        await h.page.locator('[data-do="Toma says You Smell."]').tap();
+        await h.page.locator('[data-do="Toma takes Sponge."]').tap();
+      } else {
+        await h.page.keyboard.press('o');
+        await menu(h, 'story-visitor').press('Enter');
+        await menu(h, 'story-visitor').press('Enter');
+        await h.page.locator('[data-do="Toma says You Smell."]').press('Enter');
+        assert.equal(await h.page.locator('[data-more]').getAttribute('aria-expanded'), 'true', 'still laid out, from the check before');
+        await h.page.locator('[data-do="Toma takes Sponge."]').press('Enter');
+      }
+      await settled(h);
+      const all = await heard(h);
+      const words = TOLD_VIEW[lang];
+      const headings = all.filter(({ role }) => role === 'heading').map(({ name }) => name);
+      const story = { en: 'The story: Make him presentable (0 of 3)', fr: 'L’histoire : Le rendre présentable (0 sur 3)' }[lang];
+      const held = { en: 'The sponge, in your right hand', fr: "L'éponge, dans ta main droite" }[lang];
+      const place = { en: 'On the desk', fr: 'Sur le bureau' }[lang];
+      assert.deepEqual(headings, [words.title, words.log, words.lines, story, words.do, held, 'Gotchii', place, words.self, words.look, words.now]);
+      const at = (test) => all.findIndex(test);
+      const log = at(({ role }) => role === 'log');
+      assert.deepEqual([all[log].name, all[log].live], [words.log, 'polite']);
+      assert(at(({ role, name }) => role === 'button' && name.includes(SHARED[lang]['menu.open'])) < log && log < at(({ name }) => name === words.lines), 'the page, what happens, what can be done');
+      const buttons = all.filter(({ role }) => role === 'button').map(({ name }) => name);
+      assert.equal(new Set(buttons).size, buttons.length, 'no two buttons are called the same');
+      assert(buttons.every((name) => name.trim() && !/[▸▾>☐]/.test(name)), 'no mark is read out');
+      const items = all.filter(({ role }) => role === 'listitem').length;
+      assert(items >= 3 + 5, 'the beats and the things are lists');
+      const more = all.find(({ role, name }) => role === 'button' && name === words.more);
+      assert.equal(more.expanded, !phone);
+      const basin = { en: 'Look at the basin', fr: 'Regarder la bassine' }[lang];
+      assert.equal(buttons.includes(basin), !phone, 'what is folded away is not read');
+      assert(all.some(({ name }) => name === ` (${SHARED[lang]['beat.todo']})` || name.includes(`(${SHARED[lang]['beat.todo']})`)), 'a beat says how it stands');
+      assert.equal(all.some(({ name }) => /[☐☑]|^> /.test(name)), false);
+      if (!phone) assert.equal(all.find(({ role, focused: has }) => role === 'button' && has)?.name, 'Dip the sponge in the basin');
+      // What is new is added to the log, one turn at a time, and nothing in it is made again.
+      const lines = await h.page.evaluate(async () => {
+        const node = document.querySelector('.told [role="log"]');
+        const seen = [];
+        const watch = new MutationObserver((records) => seen.push(...records.map((each) => [each.type, each.addedNodes.length, each.removedNodes.length])));
+        watch.observe(node, { childList: true, subtree: true, characterData: true });
+        document.querySelector('[data-do="Toma says Hold Still."]').click();
+        await window.__ttg.views[0].settled();
+        watch.disconnect();
+        return { seen, last: [...node.lastElementChild.children].map((each) => each.textContent) };
+      });
+      assert.deepEqual(lines.seen, [['childList', 1, 0]]);
+      assert.equal(lines.last.length, 2, lines.last.join(' | '));
+    });
+
+    if (phone) {
+      await check('a short list on a phone', async () => {
+        const measure = () => h.page.evaluate(() => {
+          const side = document.querySelector('.side');
+          const all = [...side.querySelectorAll('button')].filter((node) => node.getClientRects().length);
+          const [first, last] = [all[0].getBoundingClientRect().top, all.at(-1).getBoundingClientRect().bottom];
+          return { count: all.length, screens: (last - first) / side.clientHeight, least: Math.min(...all.map((node) => node.getBoundingClientRect().height)) };
+        });
+        const folded = await measure();
+        assert(folded.screens < 1.6 && folded.least >= 40, JSON.stringify(folded));
+        assert.deepEqual(await fits(h), { wide: [], small: [] });
+        await h.page.evaluate(() => (document.querySelector('.side').scrollTop = 0));
+        await h.shot('told-phone-list');
+        await h.page.locator('[data-more]').tap();
+        const open = await measure();
+        assert(open.count > folded.count + 10);
+        assert.deepEqual(await fits(h), { wide: [], small: [] });
+        await h.shot('told-phone-look');
+        return `${folded.count} buttons in ${folded.screens.toFixed(2)} of its height, ${open.count} unfolded in ${open.screens.toFixed(2)}`;
+      });
+    }
+  } finally {
+    await h.close();
+  }
+}
+
+// ─── Where a story wants him ───
+{
+  const h = await launch({ view: 'told', query: 'fast=1&fresh=1' });
+  try {
+    await check('a story asks him to come: to go or to stay, side by side, before all the rest', async () => {
+      // Until the world has a way to the bed, the page gets one.
+      await h.page.route('**/world/room.story*', async (route) => {
+        const response = await route.fetch();
+        const body = await response.text();
+        const going = 'Paths { Going To Bed is an Action, has Text "Go to the bed" when { Toma goes to the Bed. Toma is not at the Bed. } then { Toma is at the Bed. } }';
+        const isThere = /goes to the Bed/.test(body);
+        await route.fulfill({ response, body: isThere ? body : `${body.replace('export default', 'const text =').replace(/\n\/\/# source[^]*$/, '')}\n;export default text + ${JSON.stringify(`\n${going}`)};` });
+      });
+      await h.page.goto(h.page.url().replace(/\?.*/, '?view=told&fast=1&fresh=1&paused=1&story=bedtime'));
+      await h.ready();
+      const until = async (sentence) => {
+        await press(h, sentence);
+        await settled(h);
+      };
+      await until('Toma says Good Night.');
+      await until('Toma pokes Lamp.');
+      const asked = () => h.page.locator('[data-group="asked"] button').evaluateAll((nodes) => nodes.map((node) => node.dataset.do));
+      assert.deepEqual((await asked()).sort(), ['Toma goes to Bed.', 'Toma stays.']);
+      assert.match(await text(h), /The story asks you to come here: the bed/);
+      assert.equal(await h.page.evaluate(() => document.querySelector('.side button').closest('[data-group]').dataset.group), 'asked', 'first of all');
+      await h.shot('told-asked');
+      await until('Toma goes to Bed.');
+      assert.equal(await h.ttg((ttg) => ttg.link.state.here), 'Bed');
+      assert.deepEqual(await asked(), []);
+      await agrees(h, 'told');
+    });
+  } finally {
+    await h.close();
+  }
+}
 
 // ─── Wide, in English ───
 {
@@ -138,6 +375,16 @@ await check('the strings: the same keys in both languages', () => {
       await choose('story-none');
       assert.deepEqual(await h.ttg((ttg) => ttg.link.state.lines), []);
       await choose('story-visitor');
+      // The one that is loaded starts over, asked twice.
+      await h.page.locator('[data-do="Toma takes Brush."]').press('Enter');
+      await h.page.locator('[data-do="Toma pokes Lamp."]').press('Enter');
+      await settled(h);
+      const played = await facts(h);
+      assert(!played.includes('Lamp is On.'));
+      await choose('story-visitor');
+      assert.deepEqual([await facts(h), await menu(h, 'story-visitor').innerText()], [played, 'Start over: press again'], 'not at the first press');
+      await menu(h, 'story-visitor').press('Enter');
+      assert.deepEqual(await h.ttg((ttg) => [ttg.link.state.hands, ttg.link.state.lines.length, ttg.link.state.facts.includes('Lamp is On.')]), [{ left: null, right: null }, 2, true]);
       await h.page.keyboard.press('o');
       assert.deepEqual(await loaded(), ['story-visitor']);
       // From the room as a new game finds it, for the next check.
@@ -263,6 +510,26 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
         assert.deepEqual(await h.ttg((ttg) => ttg.ids), ['told', 'top']);
       });
     }
+  } finally {
+    await h.close();
+  }
+}
+
+{
+  const h = await launch({ view: 'told,told', query: 'fast=1&fresh=1' });
+  try {
+    await check('the keys stay in the pane that has them', async () => {
+      const frame = (n) => h.page.frameLocator('.panes iframe').nth(n);
+      const active = () => h.page.evaluate(() => [document.activeElement.src.at(-1), ...window.__ttg.panes.map((pane) => pane.document.activeElement.dataset.do ?? null)]);
+      const button = (n, sentence) => frame(n).locator(`[data-do="${sentence}"]`);
+      await button(1, 'Toma takes Sponge.').click();
+      await button(0, 'Toma takes Brush.').click();
+      await button(0, 'Toma puts Sponge on Desk.').click();
+      await button(0, 'Toma pokes Lamp.').press('Enter');
+      const [at, own] = await active();
+      assert.deepEqual([at, own], ['0', 'Toma pokes Lamp.']);
+      assert.equal(await button(1, 'Toma takes Sponge.').isVisible(), true, 'the other one shows the same');
+    });
   } finally {
     await h.close();
   }

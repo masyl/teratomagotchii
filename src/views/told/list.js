@@ -1,0 +1,187 @@
+/**
+ * What Toma can say and do now, as real buttons, with the story and what is so (docs/VIEWS.md part 9). A node stays the same one as long as what it stands
+ * for is there: neither a finger on its way down, nor the keys, nor a screen reader loses its place when something else changes.
+ */
+import { nameOf, visible } from '../../game/read.js';
+import { SHARED } from '../shared/strings.js';
+import { createStatus } from '../shared/status.js';
+import { groupsOf } from './groups.js';
+import { STRINGS, unbroken } from './strings.js';
+
+/** Makes the children of an element these nodes, in this order, and moves none that is in its place already. */
+function fill(parent, nodes) {
+  const wanted = new Set(nodes);
+  for (const child of [...parent.childNodes]) if (!wanted.has(child)) child.remove();
+  nodes.forEach((node, i) => parent.childNodes[i] !== node && parent.insertBefore(node, parent.childNodes[i] ?? null));
+}
+
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+/** ask(sentence): has Toma do it. → { element, draw(state), plan(sentence), key(event), shown() } */
+export function createList(page, { ask }) {
+  const say = page.t(STRINGS);
+  const shared = page.t(SHARED);
+  const element = document.createElement('div');
+  element.className = 'side';
+  const status = createStatus(page);
+  /** Every node that is shown, by what it stands for. */
+  let nodes = new Map();
+  let used = new Map();
+  /** Whether the things to look at are laid out. */
+  let isOpen = false;
+  let state = null;
+  /** What the buttons, and what is so now, were drawn from. */
+  let drawn = '';
+  let drawnStatus = '';
+
+  /** The node under this name, made at first. attributes: undefined takes one away. */
+  function node(id, tag, { text, ...attributes } = {}, children) {
+    const found = nodes.get(id) ?? document.createElement(tag);
+    used.set(id, found);
+    for (const [name, value] of Object.entries(attributes)) {
+      if (value === undefined) found.removeAttribute(name);
+      else if (found.getAttribute(name) !== String(value)) found.setAttribute(name, value);
+    }
+    if (text !== undefined && found.textContent !== text) found.textContent = text;
+    if (children) fill(found, children);
+    return found;
+  }
+  /** A button that has Toma do this. */
+  function deed(sentence, text, thing) {
+    const button = node(`do ${sentence}`, 'button', { type: 'button', 'data-do': sentence, 'data-thing': thing ?? undefined, text });
+    button.onclick = () => {
+      // Safari gives the keys to no button that is pressed with a pointer.
+      button.focus({ preventScroll: true });
+      ask(sentence);
+    };
+    return button;
+  }
+  const entry = ({ sentence, text, thing }) => deed(sentence, text, thing);
+  /** A heading and what is under it, which has its name for whoever comes in with the keys. */
+  function part(id, level, title, children, attributes = {}) {
+    const heading = node(`${id} title`, level, { id: `told-${id}`, text: title });
+    return [heading, node(id, 'div', { role: 'group', 'aria-labelledby': heading.id, 'data-group': id, ...attributes }, children)];
+  }
+
+  function story({ act }, end) {
+    if (act.phase === 'open') return [];
+    const done = act.beats.filter((beat) => beat.done).length;
+    const beats = act.beats.map((beat) =>
+      node(`beat ${beat.name}`, 'li', { 'data-beat': beat.name, 'data-done': beat.done ? '' : undefined }, [
+        node(`beat ${beat.name} name`, 'span', { text: beat.text || beat.name }),
+        node(`beat ${beat.name} state`, 'span', { class: 'heard', text: ` (${shared(beat.done ? 'beat.done' : 'beat.todo')})` }),
+      ]),
+    );
+    return [
+      node('story title', 'h2', { id: 'told-story', text: say('story', { name: act.text || act.story, done, of: act.beats.length }) }),
+      node('beats', 'ul', { role: 'list', class: 'beats', 'aria-labelledby': 'told-story' }, beats),
+      ...(act.phase === 'epilogue' && act.ending ? [node('ending', 'p', { text: act.ending })] : []),
+      ...(end.length ? [node('end', 'div', { class: 'row first' }, end.map(entry))] : []),
+    ];
+  }
+
+  function group({ id, hand, thing, entries, more }) {
+    const name = thing && nameOf(state, thing);
+    if (hand) return part(id, 'h3', say(`held.${hand}`, { thing: name }), entries.map(entry), { class: 'row held' });
+    if (id === 'here') {
+      const things = [...new Set(entries.map((each) => each.thing))];
+      const items = things.map((each) => node(`thing ${each}`, 'li', {}, entries.filter((one) => one.thing === each).map(entry)));
+      return part(id, 'h3', shared('status.at', { place: nameOf(state, state.here) }), [node('things', 'ul', { role: 'list', class: 'things' }, items)]);
+    }
+    if (id !== 'look') return part(id, 'h3', name ?? say(id), entries.map(entry), { class: 'row' });
+    const opener = node('more', 'button', { type: 'button', 'data-more': '', 'aria-expanded': isOpen, 'aria-controls': 'told-more', text: say('more') });
+    opener.onclick = () => {
+      opener.focus({ preventScroll: true });
+      isOpen = !isOpen;
+      draw(state, true);
+    };
+    const others = node('others', 'div', { id: 'told-more', class: 'row others', hidden: isOpen ? undefined : '' }, more.map(entry));
+    return part(id, 'h3', say('look'), [node('looks', 'div', { class: 'row' }, [...entries.map(entry), ...(more.length ? [opener] : [])]), others]);
+  }
+
+  const buttons = () => [...element.querySelectorAll('button')].filter((button) => button.getClientRects().length);
+
+  /**
+   * Where the keys go when the button that had them is gone: to what can be done with the same thing now, else to the one that has taken its place in the
+   * same group, else to the one at its height in the whole list.
+   */
+  function follow({ button, thing, group: id, inGroup, inList }) {
+    const all = buttons();
+    const near = (list, at) => list[Math.min(at, list.length - 1)];
+    const target = all.includes(button) ? button : (thing && all.find((each) => each.dataset.thing === thing)) || near(all.filter((each) => each.closest('[data-group]')?.dataset.group === id), inGroup) || near(all, inList);
+    if (!target) return;
+    if (document.activeElement !== target) target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'nearest' });
+  }
+
+  function draw(next, isForced = false) {
+    state = next;
+    const lang = page.get('lang');
+    const now = JSON.stringify([lang, state.lang, visible(state), state.time, state.act]);
+    if (now !== drawnStatus) status.draw(state);
+    drawnStatus = now;
+    const from = JSON.stringify([lang, state.lang, state.lines, state.actions, state.act, state.here, state.asked, state.hands, page.touch]);
+    if (from === drawn && !isForced) return;
+    drawn = from;
+
+    const button = element.contains(document.activeElement) ? document.activeElement : null;
+    const id = button?.closest('[data-group]')?.dataset.group;
+    const before = button && { button, thing: button.dataset.thing, group: id, inGroup: buttons().filter((each) => each.closest('[data-group]')?.dataset.group === id).indexOf(button), inList: buttons().indexOf(button) };
+
+    used = new Map();
+    const { asked, end, groups } = groupsOf(state);
+    const quoted = (text) => unbroken(say('quoted', { text }));
+    const all = [
+      ...(asked.length ? part('asked', 'h2', say('asked', { place: nameOf(state, state.asked) }), asked.map(entry), { class: 'row first' }) : []),
+      ...(state.lines.length ? part('lines', 'h2', say('lines'), state.lines.map(({ name, text }) => deed(`Toma says ${name}.`, quoted(text || name))), { class: 'row first' }) : []),
+      ...story(state, end),
+      node('do title', 'h2', { text: say('do') }),
+      ...groups.flatMap(group),
+      node('now title', 'h2', { text: say('now') }),
+      status.element,
+      ...(page.touch ? [] : [node('keys', 'p', { class: 'keys', text: say('keys') })]),
+    ];
+    fill(element, all);
+    nodes = used;
+    // Where another pane has the keys, nothing here takes them.
+    if (before && document.hasFocus()) follow(before);
+  }
+
+  return {
+    element,
+    draw,
+    /** The button that says this sentence, laid out first when it is not in sight. */
+    plan(sentence) {
+      const button = [...element.querySelectorAll('[data-do]')].find((each) => each.dataset.do === sentence);
+      if (!button) return null;
+      return [...(button.closest('[hidden]') ? [{ click: '.side [data-more]' }] : []), { click: `.side [data-do="${sentence}"]` }, { wait: 'settled' }];
+    },
+    /** The arrows go from button to button, Home and End to the first and the last → whether it was one of them. From nowhere, any of them goes to the first. */
+    key(event) {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
+      const all = buttons();
+      const at = document.activeElement;
+      const isIn = element.contains(at);
+      if (!all.length || (!isIn && at !== document.body)) return false;
+      const go = (target) => {
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: 'nearest' });
+        return true;
+      };
+      if (event.key === 'Home') return go(all[0]);
+      if (event.key === 'End') return go(all.at(-1));
+      const way = ARROWS[event.key];
+      if (!way) return false;
+      if (!isIn) return go(all[0]);
+      const i = all.indexOf(at);
+      if (way[0]) return go(all[i + way[0]]);
+      // Up and down: the nearest button of the next row that way.
+      const box = at.getBoundingClientRect();
+      const rows = all.map((button) => ({ button, box: button.getBoundingClientRect() })).filter((each) => (way[1] > 0 ? each.box.top >= box.bottom : each.box.bottom <= box.top));
+      const edge = way[1] > 0 ? Math.min(...rows.map((each) => each.box.top)) : Math.max(...rows.map((each) => each.box.top));
+      const row = rows.filter((each) => Math.abs(each.box.top - edge) < box.height / 2);
+      return go(row.sort((a, b) => Math.abs(a.box.left - box.left) - Math.abs(b.box.left - box.left))[0]?.button);
+    },
+    shown: status.shown,
+  };
+}

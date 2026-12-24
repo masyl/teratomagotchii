@@ -1121,6 +1121,7 @@ Decisions taken for the first release (all provisional):
 3. **Two hands in a page, one in the terminal.**
 4. **"Let time pass"** moves the clock to the next period of the day, and Gotchii gets a little hungrier, dirtier, more tangled and tired. A story that is under way refuses it.
 5. **The page menu begins the stories**, by the names they give themselves. One that cannot be played to its end in text yet is listed as coming.
+6. **The told view puts what is held first**, with all that can be done with it; what can only be looked at is folded under one button, but for Gotchii. The keys follow the thing they were on.
 
 Decisions taken for the game that runs in the terminal and in the page at once (all provisional):
 

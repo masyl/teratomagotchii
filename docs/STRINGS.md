@@ -374,11 +374,18 @@ tells is in the story texts, English and French layers.
 | --- | --- | --- |
 | `title` | Tera Tōma Gotchii, told | Tera Tōma Gotchii, racontée |
 | `log` | What happens | Ce qui se passe |
+| `offers` | What Toma can say: {lines} | Ce que Toma peut dire : {lines} |
+| `canEnd` | The act can end when you want. | L’acte peut finir quand tu veux. |
+| `quoted` | “{text}” | « {text} » |
+| `asked` | The story asks you to come here: {place} | L’histoire te demande de venir ici : {place} |
 | `lines` | Say | Dire |
+| `story` | The story: {name} ({done} of {of}) | L’histoire : {name} ({done} sur {of}) |
 | `do` | Do | Faire |
+| `held.right` | {thing}, in your right hand | {thing}, dans ta main droite |
+| `held.left` | {thing}, in your left hand | {thing}, dans ta main gauche |
+| `go` | Go elsewhere | Aller ailleurs |
+| `self` | You | Toi |
 | `look` | Look | Regarder |
-| `toma` | You | Toi |
+| `more` | Look at a thing… | Regarder une chose… |
 | `now` | Now | En ce moment |
-| `story` | The story | L’histoire |
-| `toDo` | to do | à faire |
-| `done` | done | fait |
+| `keys` | Keys: arrows from button to button, Enter to press. O: views and stories. L: language. V: vision. | Touches : les flèches vont d’un bouton à l’autre, Entrée appuie. O : vues et histoires. L : langue. V : vision. |

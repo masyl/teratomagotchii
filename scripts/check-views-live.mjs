@@ -221,7 +221,8 @@ const TYPED = {
   en: ['say wait', 'take sponge', 'dip sponge in basin', 'wash gotchii', 'wash gotchii', 'put sponge', 'take towel', 'dry gotchii', 'dry gotchii', 'put towel', 'say hold still', 'take spoon', 'dip spoon in bowl', 'feed gotchii', 'dip spoon in bowl', 'feed gotchii', 'put spoon', 'take brush', 'brush gotchii', 'brush gotchii', 'put brush', 'end'],
   fr: ['dire attends', "prendre l'éponge", "tremper l'éponge dans la bassine", 'laver gotchii', 'laver gotchii', "poser l'éponge", 'prendre la serviette', 'sécher gotchii', 'sécher gotchii', 'poser la serviette', 'dire mais tiens', 'prendre la cuillère', 'plonger la cuillère dans le bol', 'nourrir gotchii', 'plonger la cuillère dans le bol', 'nourrir gotchii', 'poser la cuillère', 'prendre la brosse', 'brosser gotchii', 'brosser gotchii', 'poser la brosse', 'finir'],
 };
-const log = (h, frame = h.page) => frame.locator('.told [role="log"]').innerText();
+/** The spaces that do not break, before a French sign, are the page's own. */
+const log = async (h, frame = h.page) => (await frame.locator('.told [role="log"]').innerText()).replaceAll('\u00a0', ' ');
 const stateOf = (h) => h.ttg((ttg) => ttg.link.state);
 const states = ({ time: { date, hour, minute }, lang }) => {
   const [year, month, day] = date.split('-').map(Number);

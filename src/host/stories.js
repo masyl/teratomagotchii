@@ -35,7 +35,10 @@ export function createStories({ stories, link }) {
     list: (lang) => all.map((story) => ({ name: story.name, title: story.titles?.[lang] ?? story.titles?.[''] ?? story.name, isLoaded: isLoaded(story), isComing: COMING.has(story.name) })),
     /** Whether one is on the stage: another in its place loses what was done in it. */
     isUnderWay: () => link.state?.act.phase === 'stage',
-    /** Lays it over the game, from its beginning; null takes away the one there is. */
-    begin: (name) => (name === null ? link.control('close') : link.control('open', name)),
+    /** Lays it over the game as it is; the one that is loaded starts over, room and all, or what it left behind would be in its way. null takes it away. */
+    begin(name) {
+      if (name === null) return link.control('close');
+      return isLoaded(all.find((story) => story.name === name)) ? link.control('reset', 'scene') : link.control('open', name);
+    },
   };
 }

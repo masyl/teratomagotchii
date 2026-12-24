@@ -364,7 +364,7 @@ page.shared                            // what the panes have in common: for src
 answers the key `O` by opening it (`page.key`). Every entry is a real `<button>`, `data-menu="<id>"`: `show-<view>`, `beside-<view>`, `close-pane`, `lang-<id>`,
 `vision-<id>`, `story-<name>`, `story-none`, `mute`, `quieter`, `louder`, `reset`, `done`; the button that opens it is `data-ui="page-menu-open"`. Its list is a popover: the browser lays it over
 everything, whatever the view does with `transform` or `overflow`. The stories are those of `src/game/texts.js`, by the names they give themselves in their own text
-(`src/host/stories.js`); the one that is loaded is marked, another is asked twice while one is on the stage, and one that text cannot play to its end yet is there and cannot be pressed. A change of views stores them and loads the page anew. Until C2 the menu says that
+(`src/host/stories.js`); the one that is loaded is marked, another is asked twice while one is on the stage, and the loaded one always, since it starts over, and one that text cannot play to its end yet is there and cannot be pressed. A change of views stores them and loads the page anew. Until C2 the menu says that
 the 3D plays a game of its own, and opens it alone.
 
 | Shared, in every view | The 3D's own |
@@ -416,7 +416,10 @@ bun scripts/tell.mjs [story] --serve [--port 5211] [--fresh] [--save <file>]
 - The terminal keeps its prompt and its teller, over `core.play`. A turn that a page asked for is printed as its lines (`lines(turn)`), then the prompt again: lines only, nothing redrawn.
 - A page there is any view, or several: `?link=1&view=top,lcd`. Its `state.hands` has two hands: with `--serve` the game is the page's game.
 - The public site never has `link=1`, and an https page cannot reach `ws://localhost`: nothing is served from the public host.
-- The told view in the page (`src/views/told/`): the same lines in a `role="log"` that is `aria-live="polite"`, in the order they came; under it one real `<button>` for every entry of `state.lines` and `state.actions` (those for any thing grouped under the thing), the act's beats as a list, and the page menu. No pointer is needed and nothing is typed. A field to type a command is not in it.
+- The told view in the page (`src/views/told/`): the same lines in a `role="log"` that is `aria-live="polite"`, in the order they came, with what Toma can say each time that is new; after it one real
+  `<button>` for every entry of `state.lines` and `state.actions` (but for taking what a hand holds already: part 16), the act's beats as a list, what is so now, and the page menu. The entries stand in groups: what a story asks (go, stay), the lines, the story, then
+  what each hand holds and all that is done with it, Gotchii, the things of the place, other places, Toma, looking. Looking at one thing is folded under a button, so the list is short on a phone. No pointer is needed and
+  nothing is typed: Tab, or the arrows, Home and End, go from button to button. A field to type a command is not in it.
 
 ## 10. The text world
 
@@ -589,7 +592,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | `told` | V2 | the told view whole: beats, groups, a screen reader gone through | `src/views/told/**`, `scripts/check-view-told.mjs` | C1 | `check-view-told` |
 | `places` | W1 | `Going`, `Following`, `asked` answered by a sentence, the 3D's cut driven by the fact | `world/room.story`, `src/views/three/places.js`, `src/scene/index.js`, `src/objects/travel.js`, `scripts/check-places.mjs`, `check-scene.mjs`, `check-carry.mjs`; and, their lines about places alone: `src/story/index.js`, `window.js`, `src/gotchii/index.js` (the `scene` listener) | C2 | those, `check-core`, `check-view-3d` |
 | `radio` | W3 | the stations in text; the jar; rest inside out; damp hair | `world/radio.story`, `world/desk.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `src/closeups/defs/` (the radio's), `src/objects/jar.js`, `scripts/check-radio.mjs`, `check-jar.mjs` | C2 (the jar and the rest: C4) | those, `check-core` |
-| `bed` | W2 | `bed.story`; `bedtime.story` to its end in text and in the 3D | `world/bed.story`, `src/views/three/bed.js`, `src/objects/bed.js`, `tuck.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js`, `src/gotchii/comfort.js`, `src/story/stories/bedtime.story`, `scripts/check-bed.mjs`, `check-nightlamp.mjs`, `BEDTIME` in `playthrough.mjs`; and, one row each: `src/room/index.js` (the nightstand lamp), `src/story/bindings.js` (`Tucked In`), `src/host/stories.js` (`bedtime` out of `COMING`: the menu lets it be begun) | C5; W1 to get there in views 1, 3, 4 | those, `check-core`, `check-view-3d` |
+| `bed` | W2 | `bed.story`; `bedtime.story` to its end in text and in the 3D | `world/bed.story`, `src/views/three/bed.js`, `src/objects/bed.js`, `tuck.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js`, `src/gotchii/comfort.js`, `src/story/stories/bedtime.story`, `scripts/check-bed.mjs`, `check-nightlamp.mjs`, `BEDTIME` in `playthrough.mjs`; and, one row each: `src/room/index.js` (the nightstand lamp), `src/story/bindings.js` (`Tucked In`), `src/host/stories.js` (`bedtime` out of `COMING`: the menu lets it be begun), and its line in the menu check of `check-view-told.mjs` | C5; W1 to get there in views 1, 3, 4 | those, `check-core`, `check-view-3d` |
 
 ```
 C1 ──┬── T1 ─────────────────── T2 (W1) ── T3 (W2)
@@ -671,8 +674,26 @@ Decided:
 - **A story is called what its own text calls it**: the `Text` of its Story, in the player's language; one without a Story by the first thing Toma can say in it. Nothing else has to be
   written for a new story file to be in the list.
 - **Which one is loaded** is read from the facts of the state: the Story it brings, or the first thing it says. A story laid from a text of somebody's own is not marked.
-- **Beginning a story leaves the room as it is** (`control('open')`): what is in the hands stays there, and what the story says of Gotchii is so. "Start over" is the other way.
+- **Beginning a story leaves the room as it is** (`control('open')`): what is in the hands stays there, and what the story says of Gotchii is so. The one that is loaded already starts over
+  (`control('reset', 'scene')`): what it left behind, such as a feeling of Toma's, would keep some of its lines away.
 - **`bedtime` is listed as coming** (`COMING`) until W2; `story=bedtime` in the address still opens it.
+
+**V2, 2026-12-24: the told view whole.** `index.js` (mount), `log.js` (what happens), `list.js` (the buttons, the beats, the keys), `groups.js` (which entry stands where: pure, checked without a browser),
+`strings.js`, `style.js`. `check-view-told.mjs` plays `VISITOR` with Tab, Enter and Space alone, and reads the browser's accessibility tree in both languages and sizes.
+
+Touched beside the files that part 14.3 gives it: `src/host/index.js`, `page.js`, `menu.js`, `stories.js`, `src/views/shared/strings.js` (the stories); `check-views-live.mjs` (one line: the log has spaces that do not break).
+
+Decided:
+
+- **A button is the same node** as long as its sentence can be done. When the one that has the keys goes away, they go to the first deed with the same thing (the sponge taken: dip it), else to what took its
+  place in the group. Not in a pane that does not have the keys.
+- **A thing that is held cannot be taken again here**, though `state.actions` has it (`Toma takes Sponge.` with the sponge in a hand does nothing). It is the one entry without a button. The repair is a
+  condition of `Taking` in `desk.story`; then the line in `groups.js` goes out.
+- **An Action that two rules offer by the same sentence** is one button.
+- **What is folded away** is laid out by a press, which `plan()` gives as a step of its own. Whether it is laid out is not kept: it is where a menu stands, not a setting.
+- **A refusal of another view or of the terminal** is told without what was asked, since a state has no name for what cannot be done.
+- **Marks for the eye** (`>`, the boxes of the beats, the triangle) are kept from the screen reader; `(done)` and `(to do)` are for it alone.
+- **A key that is held down** does a thing once.
 
 ### places
 ### bed
