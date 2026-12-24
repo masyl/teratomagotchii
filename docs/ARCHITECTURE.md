@@ -707,6 +707,7 @@ In `controls.lateUpdate`, after the hands followed their aims and before what th
 - `controls.state().heldBack` `{ left, right }`: how far each hand is from its aim, cm. It takes 0.1 to 0.4 ms a frame on the owner's Mac.
 - `scripts/check-separation.mjs` measures the vertices of the hands and of the held thing against the meshes: at most 1.2 cm deep at rest, 3 cm on the way at 30 cm/s, the room's props included, no shiver, nothing swung up before it is put down, and every tool reaches
   what it works on. `--off` shows what it finds without all this.
+- **Near Gotchii** (§10.7) a hand goes back 7 cm at most and not aside, so that the tool stays where it is pointed. What stands beside him may show through the hand then.
 
 ## 8. Interactables (`src/world/interactables.js`, foundation)
 

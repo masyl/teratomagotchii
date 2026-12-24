@@ -78,7 +78,7 @@ export function createNear(game) {
   function tool() {
     const held = ['left', 'right'].filter((side) => controls.holding(side));
     const [side] = held;
-    const it = held.length === 1 && controls.sourceOf(side) === 'player' ? controls.holding(side) : null;
+    const it = held.length === 1 && controls.sourceOf?.(side) === 'player' ? controls.holding(side) : null;
     return it?.def?.closeWork ? it : null;
   }
   /** Whether he can be worked on here and now. */
@@ -269,9 +269,9 @@ export function createNear(game) {
 
     update(dt) {
       const held = tool();
-      const working = controls.working('left') ?? controls.working('right');
+      const working = controls.working?.('left') ?? controls.working?.('right'); // (the stub has none)
       const pressed = !!working || (!!held && game.pointer.primary.down);
-      const over = !!held && isHis(controls.target('left') ?? controls.target('right'));
+      const over = !!held && isHis(controls.target?.('left') ?? controls.target?.('right'));
       const can = possible();
       off = can && !over ? off + dt : 0;
       if (!held || off > DWELL) armed = true;
