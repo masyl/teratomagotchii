@@ -31,7 +31,7 @@ product), made in code, with every text in English and French.
 | 3 | Ownership | One owner per fact, in the table of part 6. What a 3D package still owns reaches the core as a report; a binding and its text rule never exist together. | In the engine a binding always wins over a layer. |
 | 4 | The view interface | A view gets a link: the last state, every turn, and `do(sentence)`. All of it is JSON; `do` is asynchronous. | The same view runs in the page, in a pane, and against a terminal. |
 | 5 | The host | `src/host/` boots the core and loads each view with `import()`. One view fills the page; several are panes, each an `<iframe>` of the same page. | The 3D keeps its page untouched (`#view`, `#hud`, `window.__game`); the views cannot break each other's CSS, keys or focus. |
-| 6 | The terminal, live | `bun scripts/tell.mjs --serve` holds the core, serves the built game on localhost and a WebSocket; a page opened there is a remote view. Nothing on the public host. | Measured: `Bun.serve` with a WebSocket under Bun 1.5.0; a turn takes 0.2 ms. |
+| 6 | The terminal, live | `bun scripts/tell.mjs --serve` holds the core, serves the built game on localhost and a WebSocket; a page opened there is a remote view. Nothing on the public host. | Measured: `Bun.serve` with a WebSocket under Bun 1.5.0; a turn of the core takes about 1.5 ms with the desk and the ways to the five places in the text. |
 | 7 | The text world | The five places, travelling, the desk whole, the bed with `bedtime.story`, lamp, bulb, nightstand lamp, the radio and its stations, the day, ageing. The rest is in part 10. | Enough for views 3 and 4 to be a game. |
 | 8 | View 3 | Part 11. | |
 | 9 | View 4 | Part 12. | |
@@ -792,7 +792,7 @@ and the putting down of each place; `src/story/play.js` what is in reach. In the
 the reports `Toma is at` and `Gotchii is on`, and `roams` are gone. `src/objects/travel.js`, `src/story/window.js` and Gotchii's `scene` listener needed no change: they follow the cut.
 
 Corrected in this document: `Going` and putting down are one Action per place, and ask for `is not at` instead of `is a Place` (10.2: only then can one way be shut, and the place he is at is no choice);
-reach (10.2); starting over (4.5); `scene=` (8).
+reach (10.2); starting over (4.5); `scene=` (8); how long a turn takes (part 2).
 
 Decided:
 
@@ -802,6 +802,7 @@ Decided:
 - **What things lie on has its own name** where the place's does not do: `Window Middle has Text "the windowsill"`, `Mirror Middle has Text "the trunk"` (`surfaceOf(state, place)` in `read.js`).
 - **Starting a story over goes back to where it begins**; without a story, "Start over" is of the place where they are.
 - **A view may be ahead of the picture**: the fact is so at once, the 3D fades for 0.4 s and in again. A second going during the fade replaces the first cut.
+- **Starting a story over puts back the things of the place they are at**, in the 3D, and goes to where the story begins; the things there lie as they were left, until the 3D's props are the game's (C5).
 - **In the 3D a refused way is said as Toma's words** (the caption of his window), since that view has no other place for a refusal.
 
 Touched beside the files that part 14.3 gives it: `src/story/play.js`, `teller.js`, `src/game/core.js`, `legacy.js`, `read.js`, `src/host/index.js`, `src/main.js`, `src/core/settings.js` (a comment), `src/views/three/say.js`, `follow.js`, `index.js`;
