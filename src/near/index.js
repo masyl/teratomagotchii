@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { openingOf } from '../closeups/stage.js';
+import { RADIUS } from '../gotchii/shape.js';
 import { shade } from '../room/shade.js';
 import { easing } from '../util/easing.js';
 import { damp, lerp } from '../util/math.js';
@@ -47,8 +48,9 @@ export function createNear(game) {
   let on = false;
   /** How far in the camera is, 0 … 1, before easing. */
   let k = 0;
-  /** After Step back: not again until the tool has left him. */
+  /** After Step back, and at another place: not again until the tool has been off him for a moment. */
   let armed = true;
+  let off = 0; // s it is off him
   let since = 0; // s the tool is over him
   let stale = false; // the camera is not where the scene has it, though the near view is over
   const lean = { az: 0, el: LEAN.level };
@@ -62,8 +64,11 @@ export function createNear(game) {
   const middle = new THREE.Vector3();
   const base = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: 0 };
   const own = new THREE.PerspectiveCamera();
+  /** The camera of the frame before; fov 0: there is none, or it was a cut. */
+  const was = { inverse: new THREE.Matrix4(), fov: 0 };
   const _v = new THREE.Vector3();
   const _plane = new THREE.Plane();
+  const [_ray, _ball] = [new THREE.Ray(), new THREE.Sphere()];
   const [_q, _r, _e] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Euler()];
   const [_n, _to, _x, _y, _z] = Array.from({ length: 5 }, () => new THREE.Vector3());
   const buttons = createNearButtons(game, { back: () => near.stepBack(), closer: () => near.closer() });
@@ -111,13 +116,17 @@ export function createNear(game) {
     since = 0;
     events.emit('near', { on });
   }
+  function disarm() {
+    armed = false;
+    off = 0;
+  }
   /** At once: a cut, a close-up, a reset. */
   function leave() {
     end();
     stale ||= k > 0;
-    k = yaw = 0;
+    k = yaw = was.fov = 0;
     zone.side = zone.up = 0;
-    armed = true;
+    disarm();
     gotchii.turnTo?.(0);
     gotchii.hush?.(0);
     shade.dim(null);
@@ -136,6 +145,7 @@ export function createNear(game) {
     // He is in the middle of what is free, not of the window.
     own.translateY((top + free / 2 - h / 2) * cm + OVER);
     own.fov = 2 * radToDeg(Math.atan((h * cm) / 2 / AWAY));
+    own.updateMatrixWorld();
   }
 
   function show({ position, quaternion, fov }) {
@@ -144,6 +154,25 @@ export function createNear(game) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    // The working hand goes along with the picture, and stays where it is in it: it would come after it otherwise.
+    const it = tool();
+    if (it && was.fov) {
+      const wider = Math.tan(degToRad(fov) / 2) / Math.tan(degToRad(was.fov) / 2);
+      const { at } = game.hands[it.heldBy[0]];
+      camera.localToWorld(at.applyMatrix4(was.inverse).multiply(_v.set(wider, wider, 1)));
+    }
+    was.fov = fov;
+    was.inverse.copy(camera.matrixWorld).invert();
+  }
+
+  /** On the way in: where on him the pointer will be once the camera is there, so that the hand turns once, to where it stays. */
+  function ahead(target) {
+    const [w, h] = pipeline.sizes.css;
+    const { nx, ny } = game.pointer.primary;
+    const half = Math.tan(degToRad(own.fov) / 2);
+    _ray.origin.copy(own.position);
+    _ray.direction.set((nx * half * w) / h, (ny + near.above) * half, -1).transformDirection(own.matrixWorld);
+    return _ray.intersectSphere(_ball.set(middle, RADIUS), target) ?? _ray.closestPointToPoint(middle, target);
   }
 
   const near = {
@@ -167,13 +196,17 @@ export function createNear(game) {
       if (near.amount < 0.5) return k ? { fov: wideFov, away: WIDE } : null;
       return { fov: own.fov, away: AWAY };
     },
+    /** The lens of the view it has left, or null when it is there: for what goes by what the player sees of the table (world/placement.js). */
+    get wide() {
+      return k || stale ? wideFov : null;
+    },
     /** How far he is turned round for the one who works on him, in steps of 45°. */
     get steps() {
       return steps;
     },
     /** Back to the view of the room, with the tool still in the hand. */
     stepBack() {
-      armed = false;
+      disarm();
       end();
     },
     closer() {
@@ -203,10 +236,10 @@ export function createNear(game) {
       if (!on || !at || !it.def?.closeWork) return null;
       const s = side === 'left' ? -1 : 1;
       // Everything as for the right hand: for the left one the world is seen in a mirror.
-      const { x, y, z } = _v.copy(at).sub(middle).normalize();
+      const { x, y, z } = (k < 1 ? ahead(_v) : _v.copy(at)).sub(middle).normalize();
       _n.set(x * s, y, z);
       const { lift = 0.3, roll = 0 } = it.def.closeWork;
-      camera.matrixWorld.extractBasis(_x, _y, _z);
+      own.matrixWorld.extractBasis(_x, _y, _z); // as it will be seen: one turn of the hand on the way in, not several
       _x.x *= s;
       _y.x *= s;
       _x.multiplyScalar(s); // toward the hand's own side
@@ -241,7 +274,8 @@ export function createNear(game) {
       const pressed = !!working || (!!held && game.pointer.primary.down);
       const over = !!held && isHis(controls.target('left') ?? controls.target('right'));
       const can = possible();
-      if (!over || !held) armed = true;
+      off = can && !over ? off + dt : 0;
+      if (!held || off > DWELL) armed = true;
       if (on && (!held || !can)) end();
       else if (!on && held && can && armed && over && !pressed) {
         since += dt;
@@ -265,7 +299,7 @@ export function createNear(game) {
       }
       buttons.show({ near: on, closer: !on && !!held && can });
       gotchii.hush?.(near.amount);
-      if (!k && !stale) return;
+      if (!k && !stale) return void (was.fov = 0);
       const e = near.amount;
       scenes.view(base);
       wideFov = base.fov;

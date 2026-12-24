@@ -1010,7 +1010,7 @@ export function createGotchii(game) {
     body.glow.update(dt);
     const { lean: onIt, shrugs } = CARE.comfort.rabbit;
     const leans = comfort.fort ? null : comfort.wall ?? comfort.company; // in a fort he would lift the blanket
-    against.lerp(leans ? q.set(leans.x, 0, leans.z).multiplyScalar(comfort.wall ? CARE.comfort.wall.lean : onIt) : q.set(0, 0, 0), 1 - Math.exp(-1.8 * dt));
+    against.lerp(leans ? q.set(leans.x, 0, leans.z).applyQuaternion(turnBack.copy(upright).invert()).multiplyScalar(comfort.wall ? CARE.comfort.wall.lean : onIt) : q.set(0, 0, 0), 1 - Math.exp(-1.8 * dt));
     if (comfort.sulk < 0.5) shrugAt = time + 1.5;
     else if (time > shrugAt) {
       // He would have it off.
