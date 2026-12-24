@@ -1,6 +1,6 @@
 import { RADIUS, VOLUME, along, ball, clamp, cross, dirOf, dot, frameAt, length, minus, times, unit } from './globe.js';
 import { createFlesh, solve } from './flesh.js';
-import { createCaps, look, throughCap } from './holes.js';
+import { createCaps, look, seat, throughCap } from './holes.js';
 import { createTree, crossings, measure, volumeOf, weave } from './mesh.js';
 import { KINDS, seenOf, sunkOf } from './parts.js';
 import { overlapping, validate } from './recipe.js';
@@ -18,8 +18,11 @@ export { volumeOf } from './mesh.js';
 
 /** How much of his shape is left inside out: the lining is drawn tight. */
 const INSIDE = 0.55;
-/** How soft he lies down, cm; how much his foot spreads; how far under the flat of it may still go down. */
-const LIE = { soft: 0.55, foot: 0.09, high: 1.6, slope: 0.05 };
+/**
+ * How he lies on a table. soft: how round the edge of his flat underside is, cm; slope: what is under it goes on down by so little; roll: his weight pushes him
+ * out by so much of his width, most at the height `at`, over `over` cm up and down: the soft roll that he sits on.
+ */
+const LIE = { soft: 0.75, slope: 0.05, roll: 0.05, at: 3, over: 2.6 };
 /** The meshes for what he measures himself with: his volume, and where a ray goes in. */
 const ROUGH = 0.8;
 const PROBE = 0.42;
@@ -38,7 +41,7 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
   let [cx, cz, floor, size, drop] = [0, 0, 0, 1, 0];
   /** The height over the floor after he lay down on it, from the one before: always growing, so nothing goes through anything. */
   const down = (h) => LIE.slope * h + (1 - LIE.slope) * LIE.soft * (h > 30 * LIE.soft ? h / LIE.soft : Math.log1p(Math.exp(h / LIE.soft)));
-  const spread = (h) => 1 + LIE.foot * Math.exp(-((h / LIE.high) ** 2));
+  const spread = (h) => 1 + LIE.roll * Math.exp(-(((h - LIE.at) / LIE.over) ** 2));
   function settleDown(p) {
     const h = p[1] - floor;
     const k = lying ? spread(h) * size : size;
@@ -275,10 +278,10 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
     const { east, north } = frameAt(dir, part.turn ?? 0);
     holds.set(part.id, { dir, across: east, up: north });
     const sunk = sunkOf(part, inside);
-    const position = under(dir, sunk, [0, 0, 0]);
-    const step = (side) => minus(under(unit(along(dir, side, 0.01)), Math.max(0, sunk), [0, 0, 0]), under(unit(along(dir, side, -0.01)), Math.max(0, sunk), [0, 0, 0]));
-    const [x, y] = [step(east), step(north)];
-    const out = length(cross(x, y)) > 1e-7 ? unit(cross(x, y)) : unit(minus(under(dir, 0, [0, 0, 0]), position));
+    const at = seat({ dir, east, north, sunk, size: part.size }, flesh);
+    const position = settleDown([...at.middle]);
+    const [x, y] = [at.across, at.up].map((side) => minus(settleDown(along(at.middle, side, 0.01)), settleDown(along(at.middle, side, -0.01))));
+    const out = unit(cross(x, y));
     const up = unit(along(y, out, -dot(y, out)));
     body.parts.push({ depth: 0, turn: 0, grown: 1, ...part, dir, sunk, seen: seenOf(part, inside), position, out, up, across: cross(up, out), surface: under(dir, 0, [0, 0, 0]) });
   }

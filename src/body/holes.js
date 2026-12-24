@@ -15,8 +15,27 @@ const SEALED = 0.12;
 const GAP = 0.03;
 /** From how far behind the middle of an eye its lids are laid on it, of its size. */
 const BEHIND = 0.85;
+/** How far out the skin rises to a lid, of the eye with its lid; and how softly. */
+const WIDE = 1.95;
+const SOFTLY = 0.8;
 
 const slitOf = (part) => ({ half: part.size, gape: part.gape, curve: part.curve ?? 0 });
+
+/**
+ * Where a part sits, before he lies down → { middle, out, across, up, wide, high }: near the skin, straight under its place on it, so that an eye stays behind
+ * its lids and a tooth in its gum however the flesh was dragged; from twice its size down, with the flesh around it. wide, high: how far the skin is drawn out there.
+ */
+export function seat({ dir, east, north, sunk, size }, flesh) {
+  const at = flesh.move(times(dir, RADIUS));
+  const [x, y] = [east, north].map((side) => minus(flesh.move(times(unit(along(dir, side, 1e-3)), RADIUS)), at));
+  const out = unit(cross(x, y));
+  const [wide, high] = [x, y].map((v) => clamp(length(v) / (RADIUS * 1e-3), 0.5, 2.5));
+  const up = unit(along(y, out, -dot(y, out)));
+  const deep = ramp(size, 2 * size, sunk);
+  const straight = along(at, out, -sunk);
+  const middle = deep > 0 ? along(times(straight, 1 - deep), flesh.move(times(dir, RADIUS - sunk)), deep) : straight;
+  return { at, middle, out, up, across: cross(up, out), wide, high };
+}
 
 /** The caps of a recipe's parts; `flesh`: createFlesh(). None for what lies too deep to touch the skin. */
 export function createCaps(parts, flesh, inside) {
@@ -33,26 +52,21 @@ export function createCaps(parts, flesh, inside) {
     const sunk = sunkOf(part);
     if (kind.lids && sunk >= LIDDED * part.size && sunk < part.size) {
       const lid = part.lid ?? 0.12;
-      const middle = flesh.move(times(dir, RADIUS - sunk));
-      const nearEast = flesh.move(times(unit(along(dir, east, 1e-3)), RADIUS));
-      const nearNorth = flesh.move(times(unit(along(dir, north, 1e-3)), RADIUS));
-      const at = flesh.move(times(dir, RADIUS));
-      const [wide, high] = [nearEast, nearNorth].map((near) => clamp(length(minus(near, at)) / (RADIUS * 1e-3), 0.5, 2.5));
+      const { at, middle, out, wide, high } = seat({ dir, east, north, sunk, size: part.size }, flesh);
       const ball = part.size + GAP;
-      const out = unit(cross(minus(nearEast, at), minus(nearNorth, at)));
       // The skin is laid on the ball as seen from a point well behind its middle. So that lids are as wide as the eye, however far the skin is
       // drawn out there: where on the plain skin their edge comes from.
       const behind = along(middle, out, -BEHIND * ball);
       const before = dot(minus(at, behind), out);
       const from = (lateral) => (before * lateral) / (Math.sqrt(1 - lateral * lateral) + BEHIND);
       return [{
-        ...cap, type: 'lids', half: from(0.9) / wide, gape: (2 * from(0.8)) / high, curve: ((part.curve ?? 0) * wide) / high, lid, ball, middle, behind, out,
-        reach: ((part.size + lid) * 1.7) / clamp(Math.min(wide, high), 0.75, 1.35), lip: lid,
+        ...cap, type: 'lids', half: from(0.86) / wide, gape: (2 * from(0.8)) / high, curve: ((part.curve ?? 0) * wide) / high, lid, ball, middle, behind, out,
+        reach: ((part.size + lid) * WIDE) / clamp(Math.min(wide, high), 0.75, 1.35), lip: lid,
       }];
     }
     if (kind.collar && sunk < part.size * 0.9) {
-      const wide = Math.max(0.25, Math.sqrt(Math.max(0, 1 - (sunk / part.size) ** 2))) * part.size * 0.8;
-      return [{ ...cap, type: 'collar', wide, high: kind.collar * part.size, reach: wide * 2.4 }];
+      const wide = Math.max(0.25, Math.sqrt(Math.max(0, 1 - (sunk / part.size) ** 2))) * part.size * 0.62;
+      return [{ ...cap, type: 'collar', wide, high: kind.collar * part.size, reach: wide * 3 }];
     }
     return [];
   }).map((cap) => ({ ...cap, cos: Math.sqrt(1 - (cap.reach / RADIUS) ** 2), angle: Math.asin(cap.reach / RADIUS) }));
@@ -67,7 +81,10 @@ const over = (a, b, k) => {
   return Math.max(a, b) + (h * h * k) / 4;
 };
 
-/** What the skin is at a spot of a cap, beside its place: `wall` 0 outer skin … 1 lining, `rim` 1 on the edge of a hole. */
+/** A sealed one leaves a seam, as fine as a crease: how wide and how deep, cm. */
+const SEAM = { wide: 0.08, deep: 0.05 };
+
+/** What the skin is at a spot of a cap, beside its place: `wall` 0 outer skin … 1 lining, `rim` 1 on the edge of a hole, up to 0.7 on the seam of a sealed one. */
 export const look = { wall: 0, rim: 0 };
 
 /** The skin at the unit vector (dx, dy, dz) of the globe, in `cap` → out, cm, before he lies down. */
@@ -106,16 +123,17 @@ export function throughCap(cap, dx, dy, dz, flesh, out) {
   const qx = lerp(x, lerp(edgeX, x, w), k);
   const qy = lerp(y, lerp(edgeY + bow(edgeX), y, w), k);
   look.wall = k * (outside ? 0.55 * (1 - ramp(0, 0.3, u)) : lerp(1, 0.55, ramp(0.8, 1, t / RIM)));
-  look.rim = Math.exp(-(((t - RIM) / 0.07) ** 2)) * lerp(0.5, 1, k);
+  const seam = (1 - k) * Math.exp(-(((y - bow(x)) / SEAM.wide) ** 2)) * (1 - ramp(0.7, 1.05, Math.abs(x) / half));
+  look.rim = Math.max(k * Math.exp(-(((t - RIM) / 0.07) ** 2)), 0.7 * seam);
 
   if (cap.type === 'hole') {
-    if (outside) return lay(qx, qy, k * cap.lip * roll(u));
+    if (outside) return lay(qx, qy, k * cap.lip * roll(u) - SEAM.deep * seam);
     const b = (1 - t / RIM) * (Math.PI / 2);
     const [sin, cos] = [Math.sin(b), Math.cos(b)];
     // Behind its edge it widens: room for what is put into it.
     const inX = half * lerp(1, 1.12, smooth(sin)) * cos * c;
     const inY = lerp(high, Math.max(high, half * 0.62), smooth(sin)) * cos * s;
-    return lay(lerp(x, inX, k), lerp(y, inY + bow(half * cos * c), k), -k * cap.deep * sin);
+    return lay(lerp(x, inX, k), lerp(y, inY + bow(half * cos * c), k), -k * cap.deep * sin - SEAM.deep * seam);
   }
 
   // The lids. The ball under them stays a ball however the flesh was drawn, so they are laid on it where he is now.
@@ -128,8 +146,8 @@ export function throughCap(cap, dx, dy, dz, flesh, out) {
     const m = BEHIND * ball * dot(cap.out, d);
     /** From behind the eye along d to the ball of that size round its middle. */
     const upTo = (size) => m + Math.sqrt(m * m + size * size - (BEHIND * ball) ** 2);
-    const raised = over(far, upTo(ball + lid), 0.45 * ball);
-    return { d, to: lerp(lerp(raised, far, ramp(0.72, 1, t)), upTo(ball), k * away) };
+    const raised = over(far, upTo(ball + lid), SOFTLY * ball);
+    return { d, to: lerp(lerp(raised, far, ramp(0.6, 1, t)) - SEAM.deep * seam, upTo(ball), k * away) };
   };
   if (outside) {
     // Round at the edge, from the ball up to the top of the lid.
