@@ -32,7 +32,7 @@ export function createNearButtons({ i18n, pipeline }, { back, closer }) {
       const { left, top, width } = openingOf(pipeline.sizes.css);
       for (const button of [close, again]) Object.assign(button.style, { left: `${left + width}px`, top: `${top}px` });
       for (const name of ['title', 'aria-label']) close.setAttribute(name, i18n.t('text.key', { label: i18n.t('near.back'), key: 'Esc' }));
-      again.textContent = i18n.t('near.closer');
+      again.textContent = state.closer ? i18n.t('near.closer') : '';
     },
   };
 }
