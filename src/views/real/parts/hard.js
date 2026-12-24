@@ -171,7 +171,7 @@ function tooth(at, part, keep) {
   const proud = end - level;
   const neck = Math.min(0.8, (level - root) / (end - root));
   if (proud > 0.02) hem(at, part, keep, {
-    count: 84, name: `${part.id} gum`, high: 0.1 * s + 0.025, wide: 0.5 * s + 0.04, colour: colour('#bb5f55'), blood: colour('#97403a'), own: 0.5, stays: 0.3, grain: 12, bumps: 0.07, wet: 0.65, rough: 0.2,
+    count: 84, name: `${part.id} gum`, high: 0.07 * s + 0.02, wide: 0.2 * s + 0.05, colour: colour('#bb5f55'), blood: colour('#97403a'), own: 0.5, stays: 0.3, grain: 12, bumps: 0.07, wet: 0.65, rough: 0.2,
     outline: (j) => { const a = (j / 84) * TAU; const r = shape.wide(a, neck) * 0.96; return [r * Math.cos(a), r * Math.sin(a)]; }, much: (j) => ramp(0, 0.3, proud) * (0.85 + 0.15 * Math.sin((j / 84) * TAU * 3 + gumWave) - 0.1 * Math.cos((j / 84) * TAU * 2)),
   });
   // Where it comes through, it is wet.
@@ -180,7 +180,7 @@ function tooth(at, part, keep) {
     const a = (j / 72) * TAU;
     const r = shape.wide(a, neck) * 0.96;
     const here = at.body.at(at.body.beside(part.id, r * Math.cos(a), r * Math.sin(a)));
-    here.position = lay(r * Math.cos(a), r * Math.sin(a), 0.085 * s + 0.02);
+    here.position = lay(r * Math.cos(a), r * Math.sin(a), 0.06 * s + 0.016);
     const inward = here.position.map((v, k) => part.position[k] - v);
     const n = here.normal.map((v, k) => v - (inward[k] / r) * 0.5);
     const long = Math.hypot(...n);
@@ -189,7 +189,7 @@ function tooth(at, part, keep) {
   const waves = random() * 6;
   const much = (j) => 0.65 + 0.35 * Math.sin((j / 72) * TAU * 2 + waves) * Math.sin((j / 72) * TAU * 5 + waves);
   if (proud > 0.1) keep.put(trickle(path, (j) => 0.034 * much(j), (j) => 0.02 * much(j), { closed: true }), waterMaterial(at, keep.live), { order: ORDER.wet, name: `${part.id} wet` });
-  createStain(at, part, keep, { kind: 'gum', wide: shape.wide(0, 0.4), high: shape.wide(Math.PI / 2, 0.4) });
+  createStain(at, part, keep, { kind: 'gum', wide: shape.wide(0, neck), high: shape.wide(Math.PI / 2, neck), much: ramp(0, 0.3, proud) });
 }
 
 // ─── A bit of nail ───
@@ -260,7 +260,7 @@ function nail(at, part, keep) {
   inFlesh = 0.55 - 0.3 * free;`), { name: part.id });
   // The fold of skin that it comes out of: over its root and along its sides, none at its free edge.
   hem(at, part, keep, {
-    count: 96, closed: false, name: `${part.id} fold`, high: 0.035 + 0.045 * s, wide: 0.13 + 0.13 * s, colour: colour('#b8604f'), blood: colour('#9a4a3e'), own: 0.14, like: [0.68, 0.48, 0.42], stays: 0.45, grain: 24, bumps: 0.14, wet: 0.4, rough: 0.4,
+    count: 96, closed: false, name: `${part.id} fold`, high: 0.022 + 0.03 * s, wide: 0.06 + 0.07 * s, colour: colour('#b8604f'), blood: colour('#9a4a3e'), own: 0.14, like: [0.68, 0.48, 0.42], stays: 0.45, grain: 24, bumps: 0.14, wet: 0.4, rough: 0.4,
     outline: (j) => {
       const a = 0.42 - (j / 95) * (Math.PI + 0.84);
       const one = (v) => Math.sign(v) * Math.abs(v) ** (2 / 2.9);

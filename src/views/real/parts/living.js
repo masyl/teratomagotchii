@@ -1,4 +1,4 @@
-import { POSE_GLSL } from '../common.js';
+import { ORDER, POSE_GLSL } from '../common.js';
 
 /**
  * What lives in the one skin from frame to frame (docs/BODY.md part 10, body-parts): a lid slides down over its eye and up again, it is lifted by the wet bulge
@@ -166,7 +166,8 @@ export const POSE_LIVING_GLSL = POSE_GLSL.replace('vec3 poseBody(', 'vec3 poseSt
 export const withLiving = (create) => (at) => {
   const made = create(at);
   const living = livingOf(at);
-  if (living.count) made.object.traverse(({ material, userData }) => {
+  if (living.count) made.object.traverse(({ material, userData, renderOrder }) => {
+    if (material && renderOrder === ORDER.skin) living.worn = true;
     for (const one of [material, userData.shade]) {
       if (!one?.vertexShader?.includes(POSE_GLSL)) continue;
       one.vertexShader = one.vertexShader.replace(POSE_GLSL, POSE_LIVING_GLSL);

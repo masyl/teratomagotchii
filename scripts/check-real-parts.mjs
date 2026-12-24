@@ -5,6 +5,7 @@
  *   bun scripts/check-real-parts.mjs --time          what a frame of them costs here, ms
  *   bun scripts/check-real-parts.mjs --see <view> …  pictures, to be looked at: <body>:<part or all>:<cm across>:<aside,up>:<light>[:<seconds>[:<name>]]
  *     body: slumps rises spreads, or one of BODIES below; aside,up: degrees off straight in front of the part; light: lamp soft (the lamp, less of it) day back dark; +ebony after the light is another tone (porcelain, pink)
+ *     --still  on a skin that was not wrapped
  *     --size 1200x900  --level full  --look '{"asleep":true}'  --skin plain, or the address of a module that has createSkin
  * → shots/parts-<name>.png
  */
@@ -63,9 +64,10 @@ async function bench({ BODIES, LIGHTS, TONES, skinAt }) {
   const real = skinAt ? await import(skinAt) : null;
   const LOOK = { tone: TONES.plain, dirt: 0, wet: 0, tangle: 0, flush: 0, gaze: [0, 0], asleep: false };
   window.bench = {
-    open({ body: name, level = 'full', look = {}, w = 1200, h = 900, inside = false, skin = 'proof', light = 'lamp', hair = false, parts = true }) {
+    open({ body: name, level = 'full', look = {}, w = 1200, h = 900, inside = false, skin = 'proof', light = 'lamp', hair = false, parts = true, wrapped = true }) {
       const body = createBody(FIRST[name] ?? { ...FIRST.slumps, ...BODIES[name] }, { inside });
-      const makers = [withLiving(real?.createSkin ?? (skin === 'proof' ? createProofSkin : standins.createSkin)), ...(parts ? [createParts] : []), ...(hair ? [withLiving(standins.createHair)] : [])];
+      const plain = real?.createSkin ?? (skin === 'proof' ? createProofSkin : standins.createSkin);
+      const makers = [wrapped ? withLiving(plain) : plain, ...(parts ? [createParts] : []), ...(hair ? [withLiving(standins.createHair)] : [])];
       const stage = createStage({ body, level: LEVELS[level], look: { ...LOOK, ...look }, makers });
       const shared = createShared();
       for (const [key, value] of Object.entries(LIGHTS[light])) stage.shared[key].value = value;
@@ -115,6 +117,26 @@ async function bench({ BODIES, LIGHTS, TONES, skinAt }) {
           for (let i = 0; i < on.length; i += 4) if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) > 24) many++;
           return { many: (many / on.length) * 4000, error: gl.getError() };
         },
+        /** How many spots of a thousand of what the camera sees change in so many seconds. */
+        moves(seconds, look) {
+          const gl = stage.renderer.getContext();
+          const read = () => {
+            stage.pose(REST);
+            stage.frame(0);
+            const all = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+            gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, all);
+            return all;
+          };
+          read();
+          const before = read();
+          for (let t = 0; t < seconds; t += 1 / 30) for (const kind of stage.kinds) kind.update(1 / 30, { ...LOOK, ...look });
+          // The stage's own frame(0) says to every kind how he looks: asleep or not.
+          stage.look({ ...LOOK, ...look });
+          const after = read();
+          let many = 0;
+          for (let i = 0; i < before.length; i += 4) if (Math.abs(before[i] - after[i]) + Math.abs(before[i + 1] - after[i + 1]) + Math.abs(before[i + 2] - after[i + 2]) > 12) many++;
+          return (many / before.length) * 4000;
+        },
         run(seconds) { for (let t = 0; t < seconds; t += 1 / 30) for (const kind of stage.kinds) kind.update(1 / 30, { ...LOOK, ...look }); },
         picture() {
           stage.pose(REST);
@@ -124,6 +146,100 @@ async function bench({ BODIES, LIGHTS, TONES, skinAt }) {
         },
       };
       return stage.kinds.length;
+    },
+    close() {
+      window.now.stage.dispose();
+      const { geometries, textures } = window.now.stage.renderer.info.memory;
+      window.now = null;
+      return { geometries, textures };
+    },
+    /** What the parts themselves draw, without a stage: two bodies at once, one forgotten before the other; nothing by chance; nothing moved. */
+    alone() {
+      const { random } = Math;
+      const scene = new THREE.Scene();
+      const renderer = new THREE.WebGLRenderer({ canvas: document.createElement('canvas') });
+      const camera = new THREE.PerspectiveCamera(26, 1, 1, 200);
+      camera.position.set(0, 6, 40);
+      const shared = createShared();
+      const kinds = [];
+      const told = {};
+      const make = (recipe) => {
+        const body = createBody(recipe);
+        const parts = createParts({ body, mesh: body.mesh({ edge: 0.2 }), shared, level: LEVELS.middle, look: LOOK, seeds: {} });
+        scene.add(parts.object);
+        kinds.push(parts);
+      };
+      try {
+        // three.js names its objects by chance; nobody else may.
+        Math.random = () => {
+          if (!new Error().stack.split('\n')[2].includes('/three/')) throw new Error('by chance');
+          return random();
+        };
+        make(FIRST.slumps);
+        make({ ...FIRST.slumps, ...BODIES.teeth });
+        for (const one of kinds) one.update(0.1, LOOK);
+        renderer.render(scene, camera);
+        told.both = renderer.info.memory.geometries;
+        scene.remove(kinds[0].object);
+        kinds[0].dispose();
+        kinds[1].update(0.1, { ...LOOK, tone: TONES.ebony, wet: 1, asleep: true });
+        renderer.render(scene, camera);
+        told.one = renderer.info.memory.geometries;
+        told.moved = kinds.some(({ object }) => object.position.length() || object.quaternion.w !== 1 || object.scale.x !== 1);
+        told.unculled = kinds.every(({ object }) => { let all = true; object.traverse((mesh) => { if (mesh.isMesh && mesh.frustumCulled) all = false; }); return all; });
+        kinds[1].dispose();
+        told.error = renderer.getContext().getError();
+        told.left = { ...renderer.info.memory };
+      } finally {
+        Math.random = random;
+        renderer.dispose();
+        renderer.forceContextLoss();
+      }
+      return told;
+    },
+    /** How far the eyes, lids and slits went in so many seconds. */
+    life(seconds, look) {
+      const of = (name) => {
+        const { seed, parts } = createBody(FIRST[name]).recipe;
+        return parts.filter(({ kind }) => ['eye', 'mouth'].includes(kind)).map((part) => {
+          const steps = [];
+          const one = part.kind === 'eye' ? createEyeLife(part, seed) : createSlitLife(part, seed);
+          for (let t = 0; t < seconds; t += 1 / 30) {
+            const step = part.kind === 'eye' ? one.step(1 / 30, look, 0.6) : { part: one(1 / 30, look) };
+            steps.push({ ...step, ...(step.gaze && { gaze: [...step.gaze] }) });
+          }
+          return { id: part.id, sealed: part.kind === 'eye' && !(part.open > 0), steps };
+        });
+      };
+      return Object.keys(FIRST).map((name) => [name, of(name), JSON.stringify(of(name)) === JSON.stringify(of(name))]);
+    },
+    /** ms that the parts add to a frame, their shadow with it: the same stage with and without them, by turns, several frames at a time. */
+    time({ w, h, ratio, close, rounds = 30, many = 6 }) {
+      const { stage } = window.now;
+      const gl = stage.renderer.getContext();
+      const pixel = new Uint8Array(4);
+      const parts = stage.kinds.at(-1);
+      stage.size(w, h, ratio);
+      window.now.look(close ? 'eye' : 'all', 4, [0, close ? 0 : 12]);
+      const frames = (on) => {
+        parts.object.visible = on;
+        const from = performance.now();
+        for (let i = 0; i < many; i++) {
+          stage.pose({ ...REST, breath: i / many });
+          stage.frame(1 / 60);
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        }
+        return (performance.now() - from) / many;
+      };
+      for (let i = 0; i < 3; i++) frames(true);
+      const [withIt, more] = [[], []];
+      for (let i = 0; i < rounds; i++) {
+        const [on, off] = i % 2 ? [frames(true), frames(false)] : [frames(false), frames(true)].reverse();
+        withIt.push(on);
+        more.push(on - off);
+      }
+      const middle = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
+      return { all: middle(withIt), parts: middle(more) };
     },
     close() {
       window.now.stage.dispose();
@@ -232,7 +348,7 @@ try {
     for (const view of views) {
       const [body, part = 'all', cm = '5', off = '0,0', lit = 'lamp', seconds = '0', name] = view.split(':');
       const [light, tone = 'plain'] = lit.split('+');
-      const setup = { body, light, w, h, level: flag('level', 'full'), skin: flag('skin', 'proof'), inside: args.includes('--inside'), hair: args.includes('--hair'), look: { tone: TONES[tone], ...JSON.parse(flag('look', '{}')) } };
+      const setup = { body, light, w, h, level: flag('level', 'full'), skin: flag('skin', 'proof'), inside: args.includes('--inside'), wrapped: !args.includes('--still'), hair: args.includes('--hair'), look: { tone: TONES[tone], ...JSON.parse(flag('look', '{}')) } };
       const key = JSON.stringify([setup, seconds]);
       if (open !== key) {
         if (open) await page.evaluate(() => window.bench.close());
@@ -248,11 +364,11 @@ try {
     }
   } else if (args.includes('--time')) {
     const sizes = [['full', 1280, 800, 1], ['full', 1280, 800, 2], ['middle', 1280, 800, 2], ['light', 1280, 800, 2]];
-    for (const body of ['slumps', 'rises', 'spreads']) for (const [level, w, h, ratio] of sizes) for (const away of [1, 0.45]) {
+    for (const body of ['slumps', 'rises', 'spreads']) for (const [level, w, h, ratio] of sizes) for (const close of [false, true]) {
       await page.evaluate((setup) => window.bench.open(setup), { body, level, w, h });
-      const { all, parts, update } = await page.evaluate((how) => window.bench.time(how), { w, h, ratio, away });
+      const { all, parts } = await page.evaluate((how) => window.bench.time(how), { w, h, ratio, close });
       await page.evaluate(() => window.bench.close());
-      console.log(`${body}, ${level}, ${w} × ${h} at ${ratio}×, ${away === 1 ? 'all of him' : 'near'}: the parts ${parts.toFixed(2)} ms of ${all.toFixed(1)} ms, and ${update.toFixed(3)} ms to move them`);
+      console.log(`${body}, ${level}, ${w} × ${h} at ${ratio}×, ${close ? 'his eye across the picture' : 'all of him'}: the parts ${parts.toFixed(2)} ms of ${all.toFixed(1)} ms`);
     }
   } else {
     const open = (setup) => page.evaluate((setup) => void window.bench.open(setup), { w: 600, h: 450, ...setup });
@@ -282,6 +398,25 @@ try {
       await close(what);
     }
     console.log(`ok   ${cases.length} bodies, sides, levels and looks: drawn, posed and forgotten`);
+
+    // On the picture: lids shut, the sealed ball rolls under the skin; on a skin that does not live, the lids and the eye behind them stay.
+    for (const body of FIRST) {
+      const seen = async (part, seconds, look, wrapped = true) => {
+        await open({ body, light: 'day', wrapped });
+        await page.evaluate((part) => window.now.look(part, 5, [0, 0]), part);
+        const many = await page.evaluate(([seconds, look]) => window.now.moves(seconds, look), [seconds, look]);
+        await close(`${body}/${part}`);
+        return many;
+      };
+      const [lids, still] = [await seen('eye', 8, { asleep: true }), await seen('eye', 8, { asleep: true }, false)];
+      const rolls = [];
+      for (const seconds of [3, 6, 9, 12]) rolls.push(await seen('bulge', seconds, {}));
+      assert(lids > 60, `${body}: shut lids change ${lids.toFixed(1)} of a thousand spots`);
+      assert(still < lids / 3, `${body}: on a skin that does not live, sleep changes ${still.toFixed(1)}`);
+      const ball = Math.max(...rolls);
+      assert(ball > 3, `${body}: the sealed eye changes ${ball.toFixed(1)}`);
+      console.log(`ok   ${body}: lids ${lids.toFixed(0)}, on a skin that does not live ${still.toFixed(0)}, the sealed eye ${rolls.map((v) => v.toFixed(0)).join(', ')} of a thousand spots`);
+    }
 
     const alone = await page.evaluate(() => window.bench.alone());
     assert(alone.both > alone.one && alone.one > 0, 'the second body does not outlive the first');

@@ -236,9 +236,11 @@ export function createEye(at, part, live, keep) {
   const lift = (cornea.ahead + cornea.round - 1) * (opening?.ball ?? part.size);
   const step = (seconds, look, light) => {
     const now = life.step(seconds, look, light);
+    // A skin that was not made to live keeps its lids where they are, and the eye does not blink behind them.
+    if (!live.worn) now.shut = 0;
     const [x, y] = now.gaze.map((v) => (v * Math.PI) / 180);
     const ahead = [Math.sin(x) * Math.cos(y), Math.sin(y), Math.cos(x) * Math.cos(y)];
-    live.set(part.id, { shut: now.shut, look: [ahead[0] / (1 + ahead[2]), ahead[1] / (1 + ahead[2])], lift: lift * (part.open > 0 ? 1 : 0.9), wide: CORNEA });
+    live.set(part.id, { shut: now.shut, look: [ahead[0] / (1 + ahead[2]), ahead[1] / (1 + ahead[2])], lift: live.worn ? lift * (part.open > 0 ? 1 : 1.5) : 0, wide: CORNEA });
     return { ...now, turn: [x, y] };
   };
   // A sealed one is only the skin's: what moves under it is done here.

@@ -7,7 +7,8 @@ import { POSE_LIVING_GLSL } from './living.js';
  * What a hard part does to the skin round it: its shadow where it touches, blood in the gum, the small swelling that the skin makes against it. It is laid on the
  * very triangles of the skin, and only multiplies what is there: so it holds for every colour of skin, and has no edge.
  */
-export function createStain(at, part, keep, { kind, wide, high }) {
+export function createStain(at, part, keep, { kind, wide, high, much = 1 }) {
+  if (!(much > 0)) return;
   const { mesh, level, shared } = at;
   const reach = Math.max(wide, high) + 0.7;
   const middle = part.seen === 'outside' ? part.surface : part.position;
@@ -33,13 +34,13 @@ export function createStain(at, part, keep, { kind, wide, high }) {
     glslVersion: THREE.GLSL3, defines: { ...definesFor(level), LIVING: keep.live.count },
     uniforms: {
       ...shared, uLiving: keep.live.uniform, uMiddle: { value: middle }, uAcross: { value: part.across }, uUp: { value: part.up }, uOut: { value: part.out },
-      uSize: { value: [wide, high] }, uReach: { value: reach }, uGrown: { value: part.grown ?? 1 },
+      uSize: { value: [wide, high] }, uReach: { value: reach }, uMuch: { value: much },
     },
     vertexShader: `${POSE_LIVING_GLSL} out vec3 vPoint; out vec3 vNormal; out vec3 vRest; out vec3 vRestNormal;
 void main() { vPoint = poseBody(position); vNormal = poseNormal(position, normal); vRest = position; vRestNormal = normal; gl_Position = projectionMatrix * viewMatrix * vec4(vPoint, 1.0); }`,
     fragmentShader: `${LIGHT_GLSL}${OUT_GLSL}${NOISE_GLSL}
 in vec3 vPoint; in vec3 vNormal; in vec3 vRest; in vec3 vRestNormal;
-uniform vec3 uMiddle; uniform vec3 uAcross; uniform vec3 uUp; uniform vec3 uOut; uniform vec2 uSize; uniform float uReach; uniform float uGrown;
+uniform vec3 uMiddle; uniform vec3 uAcross; uniform vec3 uUp; uniform vec3 uOut; uniform vec2 uSize; uniform float uReach; uniform float uMuch;
 /** How far from the outline of the part, cm; under 0 it is under it. */
 float off(vec2 q) {
   ${kind === 'nail'
@@ -56,7 +57,7 @@ float swell(vec2 q) {
 }
 void main() {
   vec3 q3 = vRest - uMiddle;
-  float fade = 1.0 - smoothstep(uReach - 0.3, uReach, length(q3));
+  float fade = uMuch * (1.0 - smoothstep(uReach - 0.3, uReach, length(q3)));
   vec2 q = vec2(dot(q3, uAcross), dot(q3, uUp));
   float d = off(q);
   vec3 n = normalize(vNormal);
@@ -69,7 +70,7 @@ void main() {
   float ratio = (max(dot(m, to), 0.0) * reach + 0.16) / (max(dot(n, to), 0.0) * reach + 0.16);
   ratio = mix(1.0, clamp(ratio, 0.35, 1.7), fade);
   float touch = exp(-max(d, 0.0) / ${kind === 'nail' ? '0.022' : '0.035'}) * fade;
-  float blood = exp(-pow(max(d, 0.0) / ${kind === 'gum' ? '0.3' : '0.14'}, 2.0)) * fade * ${kind === 'thing' ? '0.25' : kind === 'gum' ? '0.28' : '0.25'};
+  float blood = exp(-pow(max(d, 0.0) / ${kind === 'gum' ? '0.3' : '0.14'}, 2.0)) * fade * ${kind === 'thing' ? '0.25' : kind === 'gum' ? '0.42' : '0.25'};
   vec3 tint = mix(vec3(1.0), vec3(0.94, 0.6, 0.56), blood) * mix(vec3(1.0), vec3(0.5, 0.3, 0.27), touch);
   oLight = vec4(tint * ratio, 1.0);
   oShine = vec4(vec3(mix(1.0, ratio, 0.6) * (1.0 - 0.6 * touch)), 1.0);

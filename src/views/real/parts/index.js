@@ -32,8 +32,11 @@ export function createParts(at) {
     const away = Math.hypot(...to);
     const facing = to.reduce((sum, v, a) => sum + v * out[a], 0) / away;
     const strong = (Math.max(...shared.uLampColour.value) * 900) / (away * away);
+    const window_ = shared.uWindowTo.value;
+    const day = (Math.max(...shared.uWindowColour.value) * Math.max(0, window_.reduce((sum, v, a) => sum + v * out[a], 0))) / Math.hypot(...window_);
     const dark = facing <= 0 || body.rays(position.map((v, a) => v + out[a] * size * 1.3), to).some(({ away: far }) => far > 0.5);
-    one.light = Math.min(1, (dark ? 0.12 : 0.25 + 0.75 * facing) * Math.min(1.2, strong / 2.5));
+    // Twice the light is always one step more, as for a real eye.
+    one.light = Math.min(1, Math.max(0, 0.5 + 0.22 * Math.log2(0.02 + strong * (dark ? 0.04 : 0.25 + 0.75 * facing) + day)));
     return one.light;
   }
   function update(seconds, look) {

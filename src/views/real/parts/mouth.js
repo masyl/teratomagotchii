@@ -12,7 +12,7 @@ export function createSlit(at, part, live, keep) {
   const { body } = at;
   const cap = body.caps.find(({ id }) => id === part.id);
   const life = createSlitLife(part, body.recipe.seed);
-  const step = (seconds, look) => live.set(part.id, { part: life(seconds, look) });
+  const step = (seconds, look) => live.set(part.id, { part: life(seconds, look) * (live.worn ? 1 : 0) });
   if (!cap || !(part.open > 0.12)) return { step: () => {} };
   const random = dice(body.recipe.seed, part.id);
   const between = (a, b) => a + (b - a) * random();

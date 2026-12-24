@@ -56,7 +56,7 @@ export function createEyeLife(eye, seed) {
         nextOwn -= seconds;
         if (nextOwn <= 0) {
           // Mostly a twitch of the eye that one hardly sees; now and then it wanders off, and comes back.
-          const far = random() < 0.3 ? (sealed ? 17 : 7) : sealed ? 6 : 1.4;
+          const far = random() < 0.3 ? (sealed ? 30 : 7) : sealed ? 13 : 1.4;
           const a = random() * Math.PI * 2;
           own = [Math.cos(a) * far, Math.sin(a) * far * 0.6];
           nextOwn = sealed ? between(1.5, 6) : between(0.7, 3.4);
