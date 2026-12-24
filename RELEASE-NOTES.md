@@ -2,6 +2,17 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Choosing a day on the calendar
+
+- A day can be chosen on the calendar in the text and in the terminal too, not in the room in 3D alone. It is one date: choose a day in the text, and the calendar of the room beside it shows it, and the other way round.
+- In the text, press "Turn the calendar to …" at the desk. The month is laid out with a button for each day, the days that are over struck through, and what is circled. The month before and the one after can be looked at without changing the day.
+- In the terminal, type `calendar`, then a day, or `turn the calendar to december 30`.
+- On the device the calendar shows the number of the day now, and Select turns it to the next circled day. The view from above can do that from its list as well, until it has a page of its own.
+- Only the date changes. The hour stays, and Gotchii does not get older by the days that are skipped.
+- While a story is loaded, the day is the story's: the calendar can be read but not turned, and it says so. New in the room in 3D, where a day could be chosen in the middle of a story.
+
+Known rough edges: on the device no other day than the next circled one can be chosen. The time menu of the room can still move the hour in the middle of a story, as a tool of the prototype. When a day is chosen in the text, the line in the room's close-up stays on the day that its hand rests on. Checked in a desktop Chrome at desktop and phone sizes, with keys, the mouse and simulated fingers; not on a real phone, not in Safari or Firefox, and not with a real screen reader. No sound is new, and nobody has heard the sounds.
+
 ## 2026-12-24 · The calendar on the wall
 
 - The calendar over the desk is in the game itself now, not in the room in 3D alone. Look at it from the desk: it says what day it is in the game, and what is circled, today or the next day that is. They are the same circles as in the calendar's close-up in the room.

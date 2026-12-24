@@ -8,12 +8,13 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCore } from '../src/game/core.js';
-import { CIRCLED } from '../src/core/month.js';
+import { CIRCLED, turnTo } from '../src/core/month.js';
 import { CARE } from '../src/gotchii/careConfig.js';
 import { LEGACY, legacyOf } from '../src/game/legacy.js';
 import * as read from '../src/game/read.js';
 import { STRINGS } from '../src/i18n/strings.js';
 import { parse, sentence } from '../src/story/lang.js';
+import { monthIn } from '../src/story/today.js';
 import { WORLD } from '../src/story/world/index.js';
 import { reference, TODAY, VISITOR } from './lib/playthrough.mjs';
 import { stories, world } from './lib/texts.mjs';
@@ -424,6 +425,67 @@ check('the calendar: today, the day that is circled now or next, in both languag
   assert(own.control('open', 'Letter is on the Desk, has Text "the letter". Found tells of the Letter, has Telling "Under it lies …." when { Toma looks at the Calendar. Today is Circled. }').ok);
   assert.equal(told(own).at(-1), 'Under it lies the letter.');
   assert.equal(own.control('tell', 'Today has Text "a good day".').ok, false, 'the day is the clock’s');
+});
+
+check('the calendar turned to a day: the date and nothing else, one entry for every day, no period nor needs of the days between, and back', () => {
+  const core = game();
+  const entry = () => core.state().actions.filter(({ day }) => day);
+  assert.deepEqual(entry(), [{ name: 'Turning The Calendar', sentence: turnTo('2026-12-25'), object: null, with: null, text: 'Turn the calendar to Friday, December 25', day: 'Turn the calendar to …' }]);
+  assert.deepEqual(read.actionsOn(core.state(), 'Calendar').map(({ sentence: said }) => said), ['Toma looks at Calendar.', turnTo('2026-12-25')]);
+  assert.deepEqual([read.can(core.state(), 'Toma turns the Calendar "2027-02-01".')].map(({ sentence: said, text }) => [said, text])[0], [turnTo('2027-02-01'), 'Turn the calendar to Monday, February 1']);
+  const rest = (state) => state.facts.filter((fact) => !/^(Clock has Date|Today is Circled)/.test(fact));
+  const before = core.state();
+  for (const id of ['2026-12-31', '2027-06-02', '2026-12-23', '2024-02-29', '2026-12-23']) {
+    const turn = core.do(`Toma turns the Calendar "${id}".`);
+    assert.deepEqual([turn.ok, turn.action, turn.hand, turn.sentence, turn.moments], [true, 'Turning The Calendar', null, turnTo(id), [turnTo(id)]]);
+    assert(turn.happened.every((name) => name.startsWith('Calendar Turned')), turn.happened.join());
+    assert.equal(turn.state.time.date, id);
+    assert.deepEqual(rest(turn.state), rest(before), id);
+    assert.deepEqual([turn.state.time.hour, turn.state.time.minute, turn.state.time.period], [22, 30, 'night']);
+  }
+  assert(core.state().time.device, 'on the device’s own day again, it is the device’s time');
+  assert.deepEqual(core.do(turnTo('2026-12-25')).telling.map(({ text }) => text), ['You turn the calendar. It is Friday, December 25 now.', 'The day is circled. Beside it, in pen: “His bath”.']);
+  assert.equal(entry()[0].sentence, turnTo('2027-01-02'), 'the next circle, not this one');
+  // Time runs on from there, and only the moment that passes ages him.
+  const twin = game();
+  for (const one of [core, twin]) one.control('pulse', 15);
+  assert.deepEqual(rest(core.state()), rest(twin.state()));
+  assert.equal(core.state().time.date, '2026-12-25');
+  assert.equal(game({ saved: core.save() }).state().time.date, '2026-12-25');
+  // What is no day, from elsewhere, and under a story, before its first line too: refused, and nothing changes.
+  const refused = (one, said, refusal) => {
+    const was = one.state().time;
+    const turn = one.do(said);
+    assert.deepEqual([turn.ok, turn.refusal, turn.moments], [false, refusal, []], said);
+    assert.deepEqual(turn.state.time, was);
+    assert.equal(read.can(one.state(), said), null, said);
+  };
+  for (const none of ['2026-02-30', '2026-13-01', 'tomorrow', '26-1-1']) refused(core, `Toma turns the Calendar "${none}".`, '');
+  refused(core, 'Toma turns the Calendar.', '');
+  core.do('Toma goes to the Bed.');
+  refused(core, turnTo('2026-12-30'), 'You cannot get to the calendar from here.');
+  core.do('Toma goes to the Desk.');
+  core.control('open', 'visitor');
+  for (const step of [null, ...VISITOR.steps]) {
+    if (step) core.do(step);
+    refused(core, turnTo('2026-12-30'), "Not now. While there is a story, the day is the story's.");
+    assert.deepEqual(entry(), []);
+  }
+  core.control('lang', 'fr');
+  refused(core, turnTo('2026-12-30'), "Pas maintenant. Tant qu'il y a une histoire, le jour est le sien.");
+  core.control('close');
+  assert(core.do(turnTo('2027-02-01')).ok);
+  assert.equal(core.state().actions.find(({ day }) => day).text, 'Mettre le calendrier au mardi 2 février');
+});
+
+check('the page of a month in words, for the views: any month beside the date, its circles, its neighbours', () => {
+  const page = monthIn('en', '2026-12-23', '2027-01-31');
+  assert.deepEqual([page.title, page.before, page.after, page.weekdays.join('')], ['January 2027', { id: '2026-12-01', title: 'December 2026', month: 'December' }, { id: '2027-02-01', title: 'February 2027', month: 'February' }, 'SMTWTFS']);
+  const own = page.cells.filter((cell) => cell.own);
+  assert.deepEqual([own.length, own.some(({ past }) => past), page.cells.filter(({ today }) => today).length], [31, false, 0]);
+  assert.deepEqual(own[1], { id: '2027-01-02', day: 2, own: true, past: false, today: false, circled: 'rent', word: 'Rent', text: 'Saturday, January 2', sentence: turnTo('2027-01-02') });
+  assert(monthIn('fr', '2026-12-23', '2026-11-05').cells.filter((cell) => cell.own).every(({ past }) => past));
+  assert.deepEqual(monthIn('fr', '2026-12-23').cells.filter(({ today }) => today).map(({ text }) => text), ['mercredi 23 décembre']);
 });
 
 check('controls', () => {
