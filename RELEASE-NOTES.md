@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-23 · A check of the magnifying glass
+
+- Nothing changes in the game. The check of the magnifying glass has the paper on the table again on a large screen; only a phone has no room for both.
+
 ## 2026-12-23 · Room on the phone
 
 - On an upright phone the desk has room for two things you bring along, the bed for one and the windowsill for one. Before, the pillow, the paper and others found no room or ended up behind Gotchii.

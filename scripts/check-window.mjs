@@ -422,7 +422,7 @@ async function suite(size) {
       });
       await check('magnifier: on its squares, taken by the handle, its glass to the eye, the hand puts it down flat', async () => {
         const s = await g((game) => {
-          game.objects.unspawn('paper'); // on a phone there is no room in view for both (check-spare)
+          if (innerWidth < 500) game.objects.unspawn('paper'); // on a phone there is no room in view for both (check-spare)
           sill.fresh('right');
           const out = { faults: solid.faults() };
           sill.tap('magnifier');
@@ -486,7 +486,7 @@ async function suite(size) {
       });
       await check('magnifier: in the sun a hot spot on him: he warms up and flinches, again and again, and under a blanket not', async () => {
         const s = await g((game) => {
-          game.objects.unspawn('paper');
+          if (innerWidth < 500) game.objects.unspawn('paper');
           sill.fresh('right');
           sill.tap('magnifier');
           const at = sill.aim('gotchii');
