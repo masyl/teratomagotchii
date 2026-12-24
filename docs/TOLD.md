@@ -319,6 +319,6 @@ page is told in the terminal, which then shows its prompt again. The page opens 
 - **Time** goes on by itself only while a page is open and no story is loaded.
 - `quit`, Ctrl+D or Ctrl+C stops it. The page then says that the terminal has stopped, and goes on by itself when it is started again.
 - Only this machine can reach it, and only its own page: no other site that is open in the browser can play or read the game.
-- The room in 3D still plays a game of its own ([VIEWS.md](VIEWS.md) part 14.2), so it does not show this one.
+- The room in 3D shows this game too: its hour, the lamp, the radio, how Gotchii is ([VIEWS.md](VIEWS.md) part 14.2 has what is still its own).
 
 How it is made: VIEWS.md part 9, and `live` in its part 16.

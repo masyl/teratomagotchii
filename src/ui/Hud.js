@@ -8,7 +8,6 @@ const MODES = ['left', 'right', 'both'];
 const SIDES = ['left', 'right'];
 const CARE = ['hunger', 'dirt', 'tangle', 'fatigue'];
 const LOOKS = ['left', 'front', 'right'];
-const SPEEDS = [0, 1, 10, 60];
 const SKIPS = { '1m': 60, '5m': 300 };
 
 /** el('div.row', { id: 'x' }, child, …) → element. */
@@ -275,9 +274,9 @@ export class Hud {
     return this._t('time.now', { period: this._t(`time.${clock.period()}`), time: this._clockTime(now.getHours(), now.getMinutes()) });
   }
 
-  /** The period with the clock time; its menu jumps to a period, or back to the device's time. */
+  /** The period with the clock time; its menu lets time pass to the next period, jumps to one, or goes back to the device's time. */
   _time() {
-    const { clock } = this.game;
+    const { clock, link } = this.game;
     const says = () => this._timeNow();
     const isDark = () => ['night', 'evening'].includes(clock.period());
     const jumps = clock.periods.map(({ id, at }) =>
@@ -287,11 +286,26 @@ export class Hud {
         this._text('span.at', () => this._clockTime(...at)),
       ),
     );
+    // What time does to him comes with this one; a jump is a tool, and changes the clock alone.
+    const waits = () => link.state.actions.some(({ name }) => name === 'Waiting');
+    const next = () => clock.periods[(clock.periods.findIndex(({ id }) => id === clock.period()) + 1) % clock.periods.length].id;
+    const pass = this._button(
+      'time-pass',
+      {
+        text: () => this._t('time.pass'),
+        onClick: () => {
+          this.game.say.flush();
+          link.do('Toma waits.');
+        },
+      },
+      this._text('span.at', () => this._t(waits() ? `time.${next()}` : 'time.held')),
+    );
+    this._bind(waits, (can) => (pass.disabled = !can));
     return this._popover(
       'time',
       { name: () => this._pair('time.label', says()), children: [...this._eitherIcon(isDark, 'moon', 'sun'), this._text('span.label', says)] },
       this._text('h2', () => this._pair('time.label', says())),
-      el('div.periods', {}, ...jumps, this._button('time-device', { text: () => this._t('time.device'), pressed: () => clock.isDevice, onClick: () => clock.reset() })),
+      el('div.periods', {}, pass, ...jumps, this._button('time-device', { text: () => this._t('time.device'), pressed: () => clock.isDevice, onClick: () => clock.reset() })),
     );
   }
 
@@ -542,18 +556,6 @@ export class Hud {
           ),
           slider('care-wet', 'care.wet', { get: () => game.gotchii.wet, set: (wet) => game.gotchii.setCare({ wet }) }),
           slider('care-grossness', 'care.grossness', { get: () => game.gotchii.grossness }),
-          row(
-            'debug.speed',
-            choices(
-              ...SPEEDS.map((n) =>
-                this._button(`speed-${n}`, {
-                  text: () => this._t('unit.times', { n }),
-                  pressed: () => game.gotchii.timeScale === n,
-                  onClick: () => (game.gotchii.timeScale = n),
-                }),
-              ),
-            ),
-          ),
           row(
             'debug.skip',
             choices(

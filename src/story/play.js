@@ -59,11 +59,15 @@ export function createPlay({ world, lang = 'en', roams = false }) {
   engine.alias('Lit', 'On');
   const facts = (text) => parse(engine.ask(text)).statements.filter((fact) => !fact.not);
   const valueOf = engine.value;
+  /** His numbers are whole hundredths. What was less than one is left here and counts the next time, so that small steps add up to what they say. */
+  const left = new Map();
   for (const [verb, sign] of [['gains', 1], ['loses', -1]]) {
     engine.bind(`Gotchii ${verb} Something`, {
       run({ object, value }) {
         if (typeof value !== 'number') throw new Error(`\`${object}\` needs a number from 0 to 1`);
-        engine.keep(`Gotchii has ${object} ${round(clamp((valueOf('Gotchii', object) ?? 0) + sign * Math.max(0, value)))}.`);
+        const to = clamp((valueOf('Gotchii', object) ?? 0) + (left.get(thingId(object)) ?? 0) + sign * Math.max(0, value));
+        left.set(thingId(object), to - round(to));
+        engine.keep(`Gotchii has ${object} ${round(to)}.`);
       },
     });
   }

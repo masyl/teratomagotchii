@@ -253,10 +253,10 @@ for (const size of [[1280, 800], [390, 844]]) {
           return map.image.toDataURL();
         };
         game.closeups.open('calendar');
-        game.clock.set(new Date(2026, 11, 31, 23, 59, 59, 700));
+        game.clock.set(new Date(2026, 11, 31, 23, 59));
         game.time.advance(0.5);
         const before = [game.closeups.current.parts[2].id, wall()];
-        await new Promise((done) => setTimeout(done, 400));
+        await game.link.control('pulse', 60);
         game.time.advance(0.1);
         const after = [game.closeups.current.parts.map(({ id }) => id).includes('2027-01-31'), wall()];
         const cut = game.scenes.goTo('desk');

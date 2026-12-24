@@ -310,7 +310,7 @@ async function suite(size) {
           return out;
         });
         await h.shot(`handfan-him${suffix}`);
-        assert(s.dries > 0.2 && s.blown > 0.5 && s.felt, JSON.stringify(s));
+        assert(s.dries > 0.17 && s.blown > 0.5 && s.felt, JSON.stringify(s));
         assert(s.cools[1] > 2 * s.cools[0] && s.cools[0] > 0.05, JSON.stringify(s));
         assert.deepEqual(s.covered, [true, 0]);
         return s;

@@ -2613,14 +2613,6 @@ try {
     await h.page.click(ui('skip-5m'));
     const gross = await g((game) => (game.time.advance(1), game.gotchii.grossness));
     assert(gross > 0.7, `grossness ${gross}`);
-    await h.page.click(ui('speed-60'));
-    const fast = await g((game) => {
-      game.gotchii.setCare({ hunger: 0 });
-      game.time.advance(1);
-      return game.gotchii.care.hunger;
-    });
-    assert(Math.abs(fast - 0.2) < 0.01, `x60: ${fast}`);
-    await h.page.click(ui('speed-1'));
     await h.page.locator(ui('care-dirt')).fill('0.3');
     assert(Math.abs((await g((game) => game.gotchii.care.dirt)) - 0.3) < 0.02);
     await h.page.click(ui('density-3'));
@@ -3192,8 +3184,8 @@ for (const size of [[1280, 800], [390, 844]]) {
       await p.page.keyboard.press('t');
       await p.game((game) => game.time.advance(0.2));
       for (const name of ['story', 'story-window', 'story-act', 'story-caption', 'story-go']) assert.equal(await p.page.locator(ui(name)).isVisible(), false, name);
-      const s = await p.game((game) => ({ export: game.story.export(), drift: game.gotchii.drift, device: game.clock.isDevice }));
-      assert.deepEqual(s, { export: '', drift: 1, device: true });
+      const s = await p.game((game) => ({ export: game.story.export(), device: game.clock.isDevice }));
+      assert.deepEqual(s, { export: '', device: true });
     });
   } finally {
     await p.close();
@@ -3268,21 +3260,25 @@ for (const size of [[1280, 800], [390, 844]]) {
       const goesOn = () =>
         p.game(async (game) => {
           game.gotchii.setCare({ hunger: 0.4, wet: 0.8 });
+          game.say.flush();
           const at = game.clock.now().getTime();
-          await new Promise((done) => setTimeout(done, 50));
-          game.time.advance(6);
-          return [game.clock.now().getTime() > at, game.gotchii.drift, +(game.gotchii.care.hunger - 0.4).toFixed(3), +(game.gotchii.wet - 0.8).toFixed(2)];
+          for (let i = 0; i < 4; i++) {
+            await game.link.control('pulse', 15);
+            game.time.advance(i ? 5 : 15);
+          }
+          game.time.advance(10);
+          return [game.clock.now().getTime() > at, +(game.gotchii.care.hunger - 0.4).toFixed(2), +(game.gotchii.wet - 0.8).toFixed(2)];
         });
       await p.game((game) => (game.story.tell('Toma is at the Desk. Toma says "Back to the desk.".'), game.time.advance(0.1)));
-      assert.deepEqual([await p.page.locator(ui('story-go')).isVisible(), await goesOn()], [true, [false, 0, 0, 0]]);
+      assert.deepEqual([await p.page.locator(ui('story-go')).isVisible(), await goesOn()], [true, [false, 0, 0]]);
       await p.game((game) => (game.story.load(''), game.time.advance(0.1), game.store.save().then(() => null)));
       const none = [false, false, false, false, false];
-      assert.deepEqual([await shown(), await goesOn()], [none, [true, 1, 0.02, -0.1]]);
+      assert.deepEqual([await shown(), await goesOn()], [none, [true, 0.2, -0.8]]);
       await p.page.goto(p.page.url().replace('&story=bedtime', ''));
       await p.page.waitForFunction(() => window.__game?.ready);
       await p.game((game) => game.ready.then(() => null));
       await p.game((game) => void game.time.advance(0.2));
-      assert.deepEqual([await shown(), await goesOn()], [none, [true, 1, 0.02, -0.1]]);
+      assert.deepEqual([await shown(), await goesOn()], [none, [true, 0.2, -0.8]]);
     });
   } finally {
     await p.close();
@@ -3386,6 +3382,36 @@ for (const size of [[1280, 800], [390, 844]]) {
       await p.shot(`views-room-after${narrow ? '-390x844' : ''}`);
       await visit('view=told', '__ttg');
       assert.deepEqual(await p.ttg((ttg) => ttg.link.state.facts), end.facts);
+    });
+    await check(`117 "Let time pass" in the bar: the hour, the light at the window and Gotchii go on once, and the text shows the same${tag}`, async () => {
+      await visit('mode=right&fresh=1&lang=en', '__game');
+      const press = async (name) => (narrow ? p.page.locator(ui(name)).tap() : p.page.locator(ui(name)).click());
+      const look = () =>
+        p.game((game) => {
+          game.time.advance(3);
+          game.say.flush();
+          const { now, period } = { now: game.clock.now(), period: game.clock.period() };
+          return { hour: [now.getHours(), now.getMinutes()], period, light: game.room.daylight, care: { ...game.gotchii.care }, wet: game.gotchii.wet, hunger: game.link.state.facts.find((fact) => /^Gotchii has Hunger /.test(fact)), errors: game.debug.errors };
+        });
+      await p.game((game) => (game.gotchii.setCare({ hunger: 0.2, dirt: 0.2, tangle: 0.2, fatigue: 0.2, wet: 0.4 }), game.say.flush()));
+      await press('time');
+      await press('time-dusk');
+      await press('time');
+      const before = await look();
+      await p.shot(`time-pass-before${narrow ? '-390x844' : ''}`);
+      await press('time');
+      await press('time-pass');
+      await press('time');
+      const after = await look();
+      await p.shot(`time-pass-after${narrow ? '-390x844' : ''}`);
+      assert.deepEqual([before.hour, before.care.hunger, after.hour, after.period, after.hunger, after.errors], [[18, 0], 0.2, [20, 30], 'evening', 'Gotchii has Hunger 0.35.', []]);
+      for (const [state, to] of Object.entries({ hunger: 0.35, dirt: 0.3, tangle: 0.3, fatigue: 0.35 })) assert(Math.abs(after.care[state] - to) < 0.011, `${state}: ${after.care[state]}, not ${to}`);
+      assert(after.wet < 0.011 && JSON.stringify(after.light) !== JSON.stringify(before.light), JSON.stringify([after.wet, before.light, after.light]));
+      await agrees(p, '3d');
+      await p.game((game) => game.say.flush());
+      await visit('view=told&lang=en', '__ttg');
+      assert.deepEqual(await p.ttg(({ link: { state } }) => [state.time.hour, state.time.minute, state.time.device]), [20, 30, false]);
+      assert.match(await p.page.locator('body').textContent(), /Evening, 20:30/);
     });
   } finally {
     await p.close();

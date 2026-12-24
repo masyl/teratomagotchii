@@ -8,6 +8,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCore } from '../src/game/core.js';
+import { CARE } from '../src/gotchii/careConfig.js';
 import { LEGACY, legacyOf } from '../src/game/legacy.js';
 import * as read from '../src/game/read.js';
 import { parse, sentence } from '../src/story/lang.js';
@@ -37,7 +38,7 @@ check('a new game: its state', () => {
   const state = core.state();
   assert.deepEqual(asJson(state), state, 'plain JSON');
   assert.deepEqual([state.turn, state.lang, state.here, state.asked, state.hands], [0, 'en', 'Desk', null, { left: null, right: null }]);
-  assert.deepEqual(state.time, { date: '2026-12-23', hour: 22, minute: 30, period: 'night' });
+  assert.deepEqual(state.time, { date: '2026-12-23', hour: 22, minute: 30, period: 'night', device: true });
   assert.deepEqual([state.act.phase, state.act.beats, state.lines], ['open', [], []]);
   assert.deepEqual(state.facts, [...state.facts].sort());
   for (const fact of ['Lamp is On.', 'Gotchii has Hunger 0.5.', 'Clock has Period "night".', 'Toma has Free Hands 2.', 'Desk Left is Mark of Desk.', 'Sponge belongs at Desk Left.']) assert(state.facts.includes(fact), fact);
@@ -165,6 +166,70 @@ check('the pulse: time by itself', () => {
   core.control('open', 'visitor');
   const still = core.control('pulse', 15);
   assert.deepEqual([still.ok, still.changed], [false, []]);
+});
+
+check('ageing: as fast as the numbers of careConfig.js, whatever the length of a pulse', () => {
+  const { rise, insideOut, wet } = CARE;
+  const WHAT = { Hunger: 'hunger', Dirt: 'dirt', Tangle: 'tangle', Fatigue: 'fatigue' };
+  const numbers = (core) => Object.fromEntries([...Object.keys(WHAT), 'Wetness'].map((what) => [what, read.value(core.state(), 'Gotchii', what)]));
+  const PULSES = { 'by fifteen seconds': Array(16).fill(15), 'a little early, a little late': Array.from({ length: 16 }, (_, i) => 15 + (i % 2 ? 0.02 : -0.02)), 'second by second': Array(240).fill(1) };
+  for (const [name, all] of Object.entries(PULSES)) {
+    const core = game();
+    core.control('set', 'Gotchii has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 0, has Wetness 0.');
+    const moments = all.flatMap((seconds) => core.control('pulse', seconds).moments);
+    assert.equal(moments.length, 16, name);
+    for (const [what, key] of Object.entries(WHAT)) assert(Math.abs(numbers(core)[what] - rise[key] * 240) <= 0.0051, `${name}: ${what} ${numbers(core)[what]}, not ${rise[key] * 240}`);
+  }
+  const inside = game();
+  inside.control('set', 'Gotchii is Inside Out.');
+  inside.control('set', 'Gotchii has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 1, has Wetness 1.');
+  for (let i = 0; i < 3; i++) inside.control('pulse', 15);
+  assert(Math.abs(numbers(inside).Fatigue - (1 - insideOut.recovery * 45)) < 0.0051 && Math.abs(numbers(inside).Wetness - (1 - wet.drying * 45)) < 0.0051, JSON.stringify(numbers(inside)));
+  for (let i = 0; i < 37; i++) inside.control('pulse', 15);
+  for (const what of ['Hunger', 'Dirt', 'Tangle']) assert(Math.abs(numbers(inside)[what] - rise[WHAT[what]] * insideOut.riseFactor * 600) <= 0.0051, `inside out: ${what} ${numbers(inside)[what]}`);
+  // Whole hundredths stay what a deed makes of them, whatever was left over.
+  inside.control('set', 'Gotchii has Dirt 0.6, is not Inside Out.');
+  for (const said of ['Toma takes the Sponge.', 'Toma dips the Sponge in the Basin.', 'Toma washes Gotchii.']) assert(inside.do(said).ok, said);
+  assert.equal(numbers(inside).Dirt, 0.35);
+});
+
+check('the clock: never behind the device\'s by a pulse, on from where a story left it, and whether it is the device\'s own', () => {
+  const { now } = Date;
+  let gone = 0;
+  Date.now = () => now() + gone * 1000;
+  try {
+    const at = ({ hour, minute, device }) => [hour, minute, device];
+    const core = game();
+    // An hour in which nobody looked: the clock is right again, and he is a moment older.
+    gone = 3600;
+    const turn = core.control('pulse', 15);
+    assert.deepEqual([at(core.state().time), turn.moments.length], [[23, 30, true], 1]);
+    gone += 1200;
+    assert.deepEqual([core.control('pulse', 0).moments, at(core.state().time)], [[], [23, 50, true]]);
+    core.do('Toma waits.');
+    const [hour, minute] = at(core.state().time);
+    assert.deepEqual([hour, minute, core.state().time.device], [6, 10, false]);
+    gone += 600;
+    core.control('pulse', 15);
+    assert.deepEqual(at(core.state().time), [6, 20, false]);
+    // A story holds it, for as long as it takes; without it time goes on from there, after a reload too.
+    core.control('open', 'visitor');
+    const held = at(core.state().time);
+    gone += 7200;
+    assert.deepEqual([at(core.state().time), held[2]], [held, false]);
+    core.control('close');
+    const left = core.state().time;
+    gone += 60;
+    core.control('pulse', 15);
+    const { hour: h, minute: m } = core.state().time;
+    assert.equal(h * 60 + m, left.hour * 60 + left.minute + 1);
+    const again = game({ saved: core.save(), today: new Date(TODAY.getTime() + gone * 1000) }).state().time;
+    assert.deepEqual([again.hour, again.minute], [h, m]);
+    core.control('reset', 'scene');
+    assert.equal(core.state().time.device, true);
+  } finally {
+    Date.now = now;
+  }
 });
 
 check('a story from its line to its end, by sentences', () => {
@@ -324,15 +389,15 @@ check('the 3D beside it: what it does is counted once, and nothing goes by twice
   core.report(['Gotchii is Inside Out.', 'Gotchii flips.']);
   assert.deepEqual([numbers(core), read.is(core.state(), 'Gotchii is Asleep')], [said, false]);
   assert(core.control('pulse', 15).ok);
-  assert.deepEqual(numbers(core), said, 'a moment that passes ages him in the picture alone');
+  assert.deepEqual(numbers(core), { Hunger: 0.34, Dirt: 0.42, Tangle: 0.61, Fatigue: 0.3, Wetness: 0 }, 'the text ages him here too; his rest inside out is the picture\'s');
   core.report(['Gotchii is not Inside Out.', 'Gotchii flips.']);
   // A period is of the text, in every view: once.
   core.do('Toma waits.');
-  assert.deepEqual(numbers(core), { Hunger: 0.48, Dirt: 0.51, Tangle: 0.7, Fatigue: 0.45, Wetness: 0 });
-  // The same game without the 3D: the text does it all.
+  assert.deepEqual(numbers(core), { Hunger: 0.49, Dirt: 0.52, Tangle: 0.71, Fatigue: 0.45, Wetness: 0 });
+  // The same game without the 3D: the text does it all, at the same pace.
   const flat = game({ saved: core.save() });
   flat.control('pulse', 15);
-  assert.deepEqual(numbers(flat), { Hunger: 0.53, Dirt: 0.55, Tangle: 0.74, Fatigue: 0.48, Wetness: 0 });
+  assert.deepEqual(numbers(flat), { Hunger: 0.54, Dirt: 0.56, Tangle: 0.75, Fatigue: 0.48, Wetness: 0 });
   assert.doesNotMatch(core.save().story, /Picture/);
 });
 
@@ -384,7 +449,7 @@ check('the save without a story: as far ahead as it was', () => {
   const later = game({ saved: core.save(), today: new Date(TODAY.getTime() + 60 * 60000) }).state();
   assert.deepEqual([later.time.hour, later.time.minute, later.time.date], [hour + 1, minute, '2026-12-24']);
   const plain = game({ saved: game().save(), today: new Date('2027-01-05T14:20:00') }).state();
-  assert.deepEqual(plain.time, { date: '2027-01-05', hour: 14, minute: 20, period: 'afternoon' });
+  assert.deepEqual(plain.time, { date: '2027-01-05', hour: 14, minute: 20, period: 'afternoon', device: true });
 });
 
 check('a game saved before this: its story, and what was played', () => {

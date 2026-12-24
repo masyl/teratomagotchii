@@ -72,11 +72,11 @@ await run({}, async ({ h, g, ui, tell, ask, advance, reload }) => {
   });
 
   await check('what is told becomes so', async () => {
-    const answer = await tell('Lamp is not Lit. Bulb is not Lit. Radio is On. Clock has Hour 9. Gotchii has Hunger 0.8, has Pace 3, is Inside Out.');
+    const answer = await tell('Lamp is not Lit. Bulb is not Lit. Radio is On. Clock has Hour 9. Gotchii has Hunger 0.8, is Inside Out.');
     assert.deepEqual(answer.refused, []);
     assert.deepEqual(
-      await g((game) => [game.scenes.lampOn, game.room.lights.get('bulb'), game.sound.radio.on, game.clock.now().getHours(), game.gotchii.care.hunger, game.gotchii.timeScale, game.gotchii.flipped]),
-      [false, false, true, 9, 0.8, 3, true],
+      await g((game) => [game.scenes.lampOn, game.room.lights.get('bulb'), game.sound.radio.on, game.clock.now().getHours(), game.gotchii.care.hunger, game.gotchii.flipped]),
+      [false, false, true, 9, 0.8, true],
     );
     await advance(3);
     assert.equal((await tell('You are at the Desk. Radio is Off. Gotchii is not Inside Out. Gotchii has Hunger 0.1 less.')).ok, true);
@@ -154,10 +154,10 @@ await run({}, async ({ h, g, ui, tell, ask, advance, reload }) => {
     assert.equal(await ask('Toma holds Something'), '');
   });
 
-  await check('a reload brings the story, the Session and his pace back', async () => {
-    const read = () => g((game) => [game.story.export(), game.story.ask('Toma has Guilt'), game.gotchii.timeScale]);
+  await check('a reload brings the story and the Session back', async () => {
+    const read = () => g((game) => [game.story.export(), game.story.ask('Toma has Guilt')]);
     const before = await read();
-    assert.deepEqual(before.slice(1), ['Toma has Guilt 1.', 3]);
+    assert.deepEqual(before.slice(1), ['Toma has Guilt 1.']);
     await reload();
     assert.deepEqual(await read(), before);
   });

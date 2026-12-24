@@ -55,16 +55,18 @@ await h.game((game) => {
 });
 
 try {
-  // The states rise, with time and with neglect.
+  // The states rise with the time of the game (check-time.mjs has how fast), and with neglect.
   let s = await h.game((game) => (game.gotchii.setCare({ hunger: 0, dirt: 0, tangle: 0, fatigue: 0 }), game.time.advance(10), game.gotchii.state()));
-  check('states rise with time', Object.entries(CARE.rise).every(([k, rate]) => near(s.care[k], rate * 10)), s.care);
+  check('by the frames alone nothing rises', Object.values(s.care).every((v) => v === 0), s.care);
   s = await h.game((game) => {
-    game.gotchii.timeScale = 10;
-    game.time.advance(3);
-    game.gotchii.timeScale = 1;
-    return game.gotchii.state();
+    game.gotchii.live(20, { hunger: 0.2, dirt: 0.1, wet: 0.4 });
+    game.time.advance(10);
+    const half = game.gotchii.state();
+    const soon = game.gotchii.soon();
+    game.time.advance(15);
+    return { half, soon, whole: game.gotchii.state() };
   });
-  check('timeScale multiplies the rise', near(s.care.hunger, CARE.rise.hunger * 40), s.care.hunger);
+  check('time that went by shows over as long', near(s.half.care.hunger, 0.1) && near(s.half.wet, 0.2) && near(s.soon.hunger, 0.2) && near(s.whole.care.hunger, 0.2) && near(s.whole.care.dirt, 0.1) && near(s.whole.wet, 0.4) && s.whole.care.tangle === 0, s);
   await fresh();
   s = await h.game((game) => (game.gotchii.setCare({ hunger: 0, dirt: 0, tangle: 0, fatigue: 0 }), game.gotchii.neglect(300), game.gotchii.state()));
   check('neglect(300) = 300 s of rise', near(s.care.hunger, 1) && near(s.care.dirt, CARE.rise.dirt * 300), s.care);
@@ -204,7 +206,7 @@ try {
   check('flip event', flip.events.length === 1 && flip.events[0].flipped === true, flip.events);
   check('inside-out: feed and brush return 0, wash works', flip.refused.every((v) => v === 0) && near(flip.washed, 0.1), [flip.refused, flip.washed]);
   check('fatigue falls while asleep', near(flip.before.fatigue - flip.after.fatigue, CARE.insideOut.recovery * 10), flip.after.fatigue);
-  check('the rest rises at a quarter speed', near(flip.after.hunger - flip.before.hunger, CARE.rise.hunger * 10 * CARE.insideOut.riseFactor), flip.after.hunger - flip.before.hunger);
+  check('nothing else changes by the second', near(flip.after.hunger, flip.before.hunger), flip.after.hunger - flip.before.hunger);
   check('inside-out there is only skin', flip.zone === 'skin', flip.zone);
   const back = await h.game((game) => {
     const started = game.gotchii.flip();

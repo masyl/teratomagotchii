@@ -1157,3 +1157,12 @@ Decisions taken for the room in 3D as a view of the same game (all provisional):
 4. **The end of an act costs what a period costs**: a Gotchii that was not fed is as hungry after it in the room as in the other views.
 5. **A game that begins in the room begins with a clean and fed Gotchii**, as it always did; one that begins in another view, with one who needs care.
 6. **Only the view that is in use is heard** when several are side by side.
+
+Decisions taken for time as one thing in every view (all provisional):
+
+1. **There is one hour**, the game's, and the bar, the daylight, the calendar, the text, the room from above and the device all show it. Without a story it goes with the device's clock; under a story it stands still.
+2. **Without a story he gets hungry, dirty, tangled and tired as fast as before**, and by the same rule in every view.
+3. **A page that is out of sight ages nobody**, as before. Its clock is right again as soon as it is seen.
+4. **"Let time pass" is the first entry of the time selector.** It goes to the next period, and Gotchii feels it; the jumps to a period move the clock alone. While a story holds the time it cannot be pressed and says so.
+5. **A story that is taken away leaves its hour**, and time runs on from there.
+6. **The speed buttons of the debug panel are gone**; its +1 min and +5 min stay.

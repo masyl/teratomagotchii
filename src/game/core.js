@@ -9,6 +9,8 @@ import { legacyOf, PICTURE } from './legacy.js';
 const FORMAT = 2;
 const LANGS = ['en', 'fr'];
 const MINUTE = 60000;
+/** The seconds of a `Moment passes.` (docs/VIEWS.md part 5.1). */
+const MOMENT = 15;
 
 /** A fact without its value: what is compared from one turn to the next. */
 function about(text) {
@@ -51,6 +53,8 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   let ahead = 0;
   /** The seconds of the minute, which the facts leave out. */
   let seconds = today.getSeconds();
+  /** The seconds that passed and make no moment yet. */
+  let lived = 0;
   function setTime(date) {
     play.setClock(date);
     seconds = date.getSeconds();
@@ -85,7 +89,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       lines: play.lines(),
       story: play.story(),
       act: play.act(),
-      time: play.time(),
+      time: { ...play.time(), device: !play.hasStory() && ahead === 0 },
     });
   let state = look();
   let last = null;
@@ -101,10 +105,13 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   play.on((answer) => {
     const before = state;
     turns += 1;
+    // How far the clock is ahead counts from where somebody put it, or from where a story left it.
+    const stands = play.time();
+    const isPut = ['date', 'hour', 'minute'].some((word) => stands[word] !== before.time[word]);
+    if (answer.sentence !== 'pulse' && !play.hasStory() && (isPut || before.story)) measure();
     state = look();
     const { kind, sentence: said, hand, ok, why, refusal, action, telling: told, moments, happened } = answer;
     const changed = differences(before.facts, state.facts);
-    if (said !== 'pulse' && !play.hasStory() && changed.some(({ was, now }) => /^Clock has/.test(was ?? now))) measure();
     last = freeze({ turn: turns, kind, by: who, sentence: said, arg: given, hand, ok, why, refusal, action, telling: said === 'pulse' ? [] : told, moments, changed, happened, state });
     waiting.push(last);
     if (telling) return;
@@ -166,13 +173,19 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       return { ok: true };
     },
     reset: (what) => (Object.hasOwn(RESETS, what) ? RESETS[what]() : { ok: false, why: `there is no reset "${what}"` }),
-    /** Lets so many seconds pass, and one moment with them. A period that begins this way is no `Period ends`. */
+    /**
+     * Lets so many seconds pass, and a moment with every fifteen of them. A period that begins this way is no `Period ends`. The clock is never behind the
+     * device's by it: what went by while nobody looked moves the clock alone.
+     */
     pulse(given) {
       if (play.hasStory()) return { ok: false, why: 'time stands still while a story is loaded' };
-      if (!(given > 0)) return { ok: false, why: 'a number of seconds is missing' };
-      const to = new Date(play.now().getTime() + (seconds + given) * 1000);
-      setTime(to);
-      return engine.enact('Moment passes.');
+      if (!(given >= 0)) return { ok: false, why: 'a number of seconds is missing' };
+      setTime(new Date(Math.max(play.now().getTime() + (seconds + given) * 1000, device().getTime() + ahead)));
+      lived += given;
+      const moments = Math.round(lived / MOMENT);
+      lived -= moments * MOMENT;
+      const happened = Array.from({ length: moments }, () => engine.enact('Moment passes.').happened).flat();
+      return { ok: true, happened: moments ? happened : engine.update() };
     },
     /** Plain facts, said as a rule says them whatever story is loaded: a tool of a view, that no sentence of Toma's stands for. */
     set: (text) => engine.enact(text),

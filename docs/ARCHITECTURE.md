@@ -194,19 +194,18 @@ leaves him darker than the hands. No skin or hand colour is in `src/palette.js`.
 **The clock** (`src/core/clock.js`). The date and time in the game, not to be confused with `game.time` (the seconds of the frame loop).
 
 ```js
-clock.now()               // a Date of its own: changing it changes nothing
+clock.now()               // a Date of its own, to the minute: changing it changes nothing
 clock.set(date)           // a valid Date, or it throws
 clock.setTime(hours, minutes = 0)   // the same day at another time
 clock.period()            // 'night' (22 h to 5 h), 'dawn' (5), 'morning' (7), 'noon' (11), 'afternoon' (14), 'dusk' (17), 'evening' (19)
 clock.periods             // [{ id, from: hour, at: [hours, minutes] }] from dawn to night; `at`: where a jump to it goes
 clock.isDevice            // whether it is the device's own time
 clock.reset()             // back to the device's date and time
-clock.hold(on)            // stands still at the time it shows, or runs again from there; the story does it (§16)
-clock.update()            // main only, each frame: emits `clock` when a new minute began
 ```
 
-It is the device's clock and a distance from it, which is all that is saved: it runs at real speed, on a paused page too, and goes on while the game is
-closed. `clock=…` in the address overrules what was saved until it is set, and is not saved. Its texts are the strings `time.*` (§11).
+It only reads the game's own clock (`link.state.time`, VIEWS.md part 5.1), which every view shows; `set`, `setTime` and `reset` ask the game (`link.control('set', …)`), and over a terminal the answer
+comes later. Without a story that clock runs at real speed, by a pulse of the host every 15 s, keeps the distance from the device's that it was given, and goes on while the game is
+closed; with `paused=1` nothing pulses, and a check says `link.control('pulse', 60)`. It is saved with the game (record `game`). `clock=…` in the address sets it. Its texts are the strings `time.*` (§11).
 
 **Saved state** (`src/core/store.js`). What the player changed in the game is kept in IndexedDB (database `ttg`, table
 `state`, one record `{ key, version, data }` per part) and is back before the first frame after a reload.
@@ -233,13 +232,12 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits (on the table, or `slot`: on the pillow), `heat` (how warm his skin is, §9.7) | database |
 | `objects`: where each one of the current place lies and its turn, or the slot it is in, its flags (`wet`, `loaded`), what is left in the sponge; which ones are tried on the desk (§9.5); `at`, that place, and `elsewhere`, the same for the things of the other places, by place; `carried` on one that lies at a place that is not its own (§9.4) | database |
 | `scene`: the id of the current scene | database |
-| `clock`: how far the game's time is from the device's, ms | database |
 | `radio`: where the dial stands, its volume | database |
 | `game`: the game of the text, the lamp, the bulb, the radio on or off, the story and its act among it (VIEWS.md part 4.6); the host writes it | database |
 | `three`: what the 3D and the game last agreed on (VIEWS.md part 8) | database |
 | `plant`: how much water the geranium has, how far it has grown, and up to which time of the game's clock (§10.6) | database |
 | language, vision, mode, density, skin, forearms, nightstand, daylight, the small TV, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
-| the hands and what they hold, an open close-up, looks and cuts, drips, `timeScale`, the debug panel | nowhere |
+| the hands and what they hold, an open close-up, looks and cuts, drips, the debug panel | nowhere |
 
 What is held is saved as lying at the free place nearest to where it is, what is falling as lying where it goes. What is loaded goes through
 placement (§8.1), so a save in which things lie on each other is sorted out; a slot that is unknown, shut or taken means the nearest free place. A thing that was never moved is saved
@@ -249,7 +247,7 @@ as such, and starts from the scene's spawn, which depends on the shape of the wi
 the page menu in another view too. Each acts at once and saves.
 
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn; things that lie there move to the nearest free place.
-- `reset.scene()`: `closeups.reset()` (an open one closes at once), `objects.reset()`, `scenes.reset()`, `sound.reset()`, `clock.reset()`. Every object of the current place back where it was at the start in its first state, also one that was carried to another place; what was carried here goes home (§9.4). Those of the other places stay as they were left
+- `reset.scene()`: `closeups.reset()` (an open one closes at once), `objects.reset()`, `scenes.reset()`, `sound.reset()`; the clock is the game's, and back by then. Every object of the current place back where it was at the start in its first state, also one that was carried to another place; what was carried here goes home (§9.4). Those of the other places stay as they were left
   (the hands let them go), the room's lights lit, the daylight let in, its temperature back at 20 °C, the small TV off, nobody at the door and the notes gone (those of this place, §10.5), the device's date and time, the view to the front, all ambiences off, the radio off, at its first station and its first volume, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
 - Neither touches language, vision, mode, density, skin, forearms, auto-update or the drawn grid.
 
@@ -278,7 +276,6 @@ updater.check()    // ask now
 
 **Frame order** (`dt` in seconds, clamped to 1/20; 0 while paused):
 
-0. `clock.update()`.
 1. `controls.update(dt)`: sample the hand sources, decide verbs, set each hand's aim and pose.
 2. `hands.left.update(dt)`, `hands.right.update(dt)`: follow, blend the pose, skin, place the forearm.
 3. `controls.lateUpdate(dt)`: keep the hands out of things (§7.5), move held interactables onto the grip frames, call `onHeld`.
@@ -299,7 +296,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `pixel` | `{ step, size }` | pipeline |
 | `skin` | `{ tone, hex, shades }` | skin |
 | `forearms` | `{ on }` | look |
-| `clock` | `{ now, period, set }`: the clock was set (`set: true`), or a new minute began | clock |
+| `clock` | `{ now, period, set }`: the clock was set (`set: true`), or a new minute of the game began | clock |
 | `light` | `{ name, on }`: a light of the room (`bulb`, `lamp`, `daylight`, `nightstand`) was switched | room |
 | `daylight` | `room.daylight`, after it followed the clock | room |
 | `lightning` | `{ near, after }`: a lightning at the window, how near (0..1), and in how many seconds its thunder is due | room |
@@ -893,14 +890,15 @@ gotchii.setCare(partial)          // debug: set states (also { wet }); grossness
 gotchii.reset()                   // let go, right side out (at once if he was turning in), clean, dry, back at his spawn
 gotchii.goHome()                  // back at his spawn, as he is; things that lie there make room
 gotchii.neglect(seconds)          // debug: fast-forward the rise of the states
-gotchii.timeScale                 // debug: multiplier of the rise, default 1
-gotchii.drift                     // 1, or 0 while a story is loaded or the terminal holds the game: whether his states rise, he dries and his hair changes by themselves (§16)
+gotchii.live(seconds, changes)    // so much time went by in the game and did this to him ({ hunger, …, wet }: what is added): it shows over as many seconds (views/three/say.js, after each pulse)
+gotchii.soon()                    // { hunger, dirt, tangle, fatigue, wet } once all of that is shown: what the game has
+gotchii.restsHere                 // whether his rest inside out is the 3D's to give, by the second; not in a terminal's game
 gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z] }
 ```
 
 `flipped` changes, and `flip` is emitted, when the turn starts; during the 1.5 s turn he counts as
 inside-out for `applyCare` and `contact`. `wet`, `grossness`, `flipped` and `asleep` are read-only.
-`timeScale` acts on the care states only. At rest his centre is at y = 6.
+By the frames alone only his rest inside out and what lulls him change; the rest comes with `live`. `setCare` settles what was still due. At rest his centre is at y = 6.
 
 `applyCare`: `wash` lowers `dirt` and raises `wet`; `dry` lowers `wet`; `air` too; `mist` raises it, to damp; `feed` lowers `hunger`;
 `brush` lowers `tangle`. While inside-out, `feed` and `brush` apply nothing (they return 0). It
@@ -1276,7 +1274,7 @@ it goes along to another place with him, stays on him there, and is home again a
 
 - **`gotchii.trim`**: every lock within 15 degrees gets 0.55 of its length, 0.1 at the shortest (`long` of each lock in hair.js, so a cut has a shape). Of what comes off, some falls on him (`applyCare` `cut`: dirt) and
   the tangle in it goes; as long as his hair is short it tangles slower, down to a fifth.
-- **It grows back** in 10 minutes (`age`, so `neglect` and `timeScale` drive it). Of the locks cut to the skin a third comes up 5 to 20 degrees outside its patch, never toward his face, and stays there.
+- **It grows back** in 10 minutes (with `live` and `neglect`). Of the locks cut to the skin a third comes up 5 to 20 degrees outside its patch, never toward his face, and stays there.
   Saved with Gotchii (`locks`: only those that are shorter or have moved); Reset › Gotchii gives him all of it, where it was.
 - **Tufts** (`src/objects/tufts.js`, `game.objects.tufts`): each cut drops one on the table around him, 24 at most, on no square of the grid and in nobody's way. Those within 13 cm of him make him dirty
   (`gotchii.litter`). Wiped off (`act` `sweep`) by a bare hand pressed on the table (`controls.touching(side)`), or by the sponge, the towel or the brush carried over them (`controls.over(side)`). The hand
@@ -1807,7 +1805,7 @@ three mode buttons (locked look while forced), the place button (`place`: where 
 shows the size), the forearms button (`forearms`: a hand with or without its arm), the sound button (`sound`), the skin button (`skin`: shows the colour), the rendering button (`render`), the reset button (`reset`), and an action
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
 control mode and each hand's source and holding; vision mode; pixel density; the renderer with all its options (§15);
-Gotchii's four states, wet and grossness as sliders, time speed, skip-ahead buttons (+1 min,
+Gotchii's four states, wet and grossness as sliders, skip-ahead buttons (+1 min,
 +5 min), flip, reset (`debug-reset`: Gotchii and the objects); scene look-around buttons (`look-<name>`); the drawn placement grid (`grid`); the objects to try (`spawn-<id>`, §9.5); the game clock (`clock`: the date, the period with the time, and whether it is the device's time); language; the running `version` and the `auto-update` switch.
 The **notice** (`updating`) shows low in the middle, above the action button, before the game reloads itself.
 In the same spot stands what is written on a held thing (`words`, `src/ui/words.js`): a thing says so with `own.words`, a string key (the notes, §10.5). At the largest pixels the letters on it cannot be read.
@@ -1905,6 +1903,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-places.mjs`, `scripts/lib/places.js` | scene | going from place to place, and the objects of each, on the two places of the checks (§9.4, §10) |
 | `src/objects/staged.js`, `src/objects/jar.js`, `src/sound/sweets.js`, `scripts/check-jar.mjs` | placement | staged physics (§8.3) and the jar of candies (§9.10) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
+| `scripts/check-time.mjs` | core | time in every view: how fast it goes, what it does to him, once; "Let time pass"; a page out of sight (VIEWS.md part 5.1) |
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |
 | `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up; `wallCalendar.js` the calendar in the room, `month.js` what is on its page) |
 | `scripts/check-calendar.mjs` | closeups | the wall calendar and its close-up (§10.2) |
@@ -2187,7 +2186,7 @@ its pattern in `src/game/legacy.js` (VIEWS.md part 6.2). What a story sets or ha
 
 - What the game offers is in STORY.md part 5. Things are named after their ids (`controller-2`: `Controller Two`). Moments come from the events
   `touch`, `grab`, `release`, `care`, `flip` and `land`, collected by `say.js` until the next frame; strokes, presses and care count once, and again after 0.5 s without.
-- `Gotchii has Pace` is `gotchii.timeScale`, which `follow.js` sets after each turn.
+- `Gotchii has Pace` is accepted and does nothing.
 
 **Another place is offered, not entered.** `Toma is at the Bed.`, told or in a `then`, moves nobody: a button (`story-go`, "Go to: Bed") asks the player, whether the window is open or not. The
 click, or `accept()`, does `scenes.goTo`; a second button (`story-stay`, "Stay"), or `decline()`, says no. Meanwhile the world says `Toma is asked to Bed.`, after a reload too. A newer place replaces it; being there, a reset, another
@@ -2229,9 +2228,8 @@ story.texts               // { example, bedtime }: the stories that come with th
 | --- | --- |
 | `story:act` | `{ phase, story }`: the act went to another phase or story (told in the story's `update`, once a frame at most; not for what a reload brings back) |
 
-- **Time stands still** while there is a story layer: `follow.js` calls `clock.hold(true)`, and `hold(false)` without one. `clock.hold` freezes `now()`; `set`, `setTime` and `reset` still move it, `isDevice` is false meanwhile,
-  and the clock's record then has `held` too, the time it stands at. So whatever goes by `clock.now()` (the daylight, the plant, the calendar) waits as well; the frame's time (`game.time`) goes on.
-  Gotchii's `drift` is 0 meanwhile, unless the story says a Pace above 0: only the player and the story change his condition.
+- **Time stands still** while there is a story layer: the game takes no pulse. `clock.set`, `setTime` and `reset` still move it, and `isDevice` is false meanwhile. So whatever goes by `clock.now()` (the daylight, the
+  plant, the calendar) waits as well; the frame's time (`game.time`) goes on. Only the player and the story change Gotchii's condition then.
 - **What a story can ask for** is what the text world or a report says: a beat is only a `when`.
 - **On the screen** (`act.js`): `story-act`, with `story-act-title`, `story-give-up`, `story-beats` (each with `data-beat` and `aria-checked`), `story-ending`, `story-end-act`. It is the first child of
   `#hud`, so everything else that opens in that corner is over it. On the stage it is clear of the desk lamp: to the right of it from 360 to 480 px wide and on

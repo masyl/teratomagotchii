@@ -142,7 +142,8 @@ for (const size of [[390, 844], [844, 390]]) {
           assert(Math.abs((await p.game((game) => game.sound.volume)) - 0.25) < 0.08, 'the volume follows the finger');
         }
         const presses = await p.game((game) => ((window.presses = 0), (window.count ??= game.events.on('pointerdown', () => window.presses++)), window.presses));
-        await p.tap({ x: 30, y: size[1] / 2 });
+        const { y, height } = await p.page.locator(`[data-ui="${menu}-menu"]`).boundingBox();
+        await p.tap({ x: 30, y: upright ? Math.max(size[1] / 2, y + height + 30) : size[1] / 2 });
         assert.equal(await p.menu(), null, `${menu} closes`);
         assert.equal(await p.game(() => window.presses), presses, 'the tap does not reach the room');
       }

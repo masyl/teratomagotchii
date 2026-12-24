@@ -95,7 +95,7 @@ async function boot(game, canvas) {
   await game.store.restore();
   game.follow.begin();
   await game.say.begin();
-  game.room.refresh(); // for the time that was saved
+  game.room.refresh(); // for what was saved: the sounds bring their weather, the plant its last day
   if (game.settings.get('look')) game.scenes.look(game.settings.get('look'), { duration: 0 }).catch((err) => console.warn(`[ttg] ${err.message}`));
   if (game.settings.get('closeup')) game.closeups.open(game.settings.get('closeup'));
   new ResizeObserver(() => game.pipeline.resize()).observe(canvas);
@@ -103,7 +103,6 @@ async function boot(game, canvas) {
 
 /** Steps 1–4 of the frame. */
 function step(dt) {
-  game.clock.update();
   game.controls.update(dt);
   game.hands.left.update(dt);
   game.hands.right.update(dt);
