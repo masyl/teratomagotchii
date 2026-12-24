@@ -8,7 +8,7 @@ import { createStatus } from '../shared/status.js';
 import { drawBars } from './bars.js';
 import { bubblesOf, createBubbles, opening } from './bubbles.js';
 import { createDots } from './dots.js';
-import { fit } from './fit.js';
+import { fit, heightOf } from './fit.js';
 import { UNDER } from './icons.js';
 import { make } from './make.js';
 import { crankOf, deedOf, deedsOf, gripOf, iconOf, isOpen, lampOf, latchOf, lookAt, nextLine, planOf, putDown, targetsOf, TOMA } from './model.js';
@@ -294,7 +294,8 @@ export async function mount({ root, link, page }) {
     box.dataset.layout = layout;
     box.dataset.columns = columns;
     box.toggleAttribute('data-fold', columns === 1 || root.clientWidth < 700);
-    shell.place(layout, unit, root.clientHeight);
+    // In one column it stands at the bottom, else in the middle of its height.
+    shell.place(layout, unit, columns === 1 ? 0 : (root.clientHeight - heightOf(layout) * unit) / 2);
     dots.resize(Math.round(unit * dense));
   }
   const watch = new ResizeObserver(resize);

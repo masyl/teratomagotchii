@@ -32,6 +32,9 @@ export const LAYOUTS = {
   },
 };
 
+/** How high the device is with what stands out of it, in dots. */
+export const heightOf = (layout) => LAYOUTS[layout].size[1] + LAYOUTS[layout].out[1] + LAYOUTS[layout].out[3];
+
 /** Room beside the device for what is said and for the note, px; over it, when it stands under them. */
 const [TALK, NOTE, ABOVE] = [270, 200, 220];
 

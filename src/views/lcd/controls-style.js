@@ -82,9 +82,9 @@ export const CONTROLS_STYLE = `
 .pinhole { cursor: pointer; } .pinhole:is(.down, :has(button:active))::before { scale: 0.8; }
 
 /* ─── The strip of a label maker: what the control under the mouse is, its key, and what it does now ─── */
-.strip { position: absolute; z-index: 3; left: 50%; translate: -50% 0; top: calc(100% + 24px); display: flex; align-items: center; gap: 9px; max-width: calc(100% + 40px); box-sizing: border-box; padding: 5px 12px; border-radius: 3px; pointer-events: none; opacity: 0; transition: opacity 110ms; white-space: nowrap; font-size: 13px; line-height: 1.35; color: var(--paper); background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 30%, rgb(0 0 0 / 0.18)), var(--strip); box-shadow: 0 1px 0 var(--strip-low), 2px 4px 7px rgb(0 0 0 / 0.5); }
+.strip { position: absolute; z-index: 3; left: 50%; translate: -50% 0; top: calc(100% + 24px); display: flex; align-items: center; gap: 9px; max-width: calc(100% - 8px); box-sizing: border-box; padding: 5px 12px; border-radius: 3px; pointer-events: none; opacity: 0; transition: opacity 110ms; white-space: nowrap; font-size: 13px; line-height: 1.35; color: var(--paper); background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 30%, rgb(0 0 0 / 0.18)), var(--strip); box-shadow: 0 1px 0 var(--strip-low), 2px 4px 7px rgb(0 0 0 / 0.5); }
 .strip.shown { opacity: 1; }
-.strip.inside { top: auto; bottom: ${u(35)}; max-width: calc(100% - 16px); }
+.strip.inside { translate: -50% -100%; }
 .strip b { letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 0 0 2px rgb(255 255 255 / 0.55); }
 .strip kbd { flex: none; min-width: 1.5em; box-sizing: border-box; padding: 0 5px; border-radius: 3px; text-align: center; font: inherit; font-size: 12px; color: var(--strip-low); background: var(--paper); box-shadow: 0 1px 0 1px rgb(0 0 0 / 0.35); }
 .strip span { overflow: hidden; text-overflow: ellipsis; }

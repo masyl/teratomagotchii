@@ -892,6 +892,21 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await h.shot(`lcd-pane-${size[0]}`);
       const frame = h.page.frames().find((each) => each.url().includes('view=lcd'));
       assert.deepEqual(await layout({ page: frame }, 20), []);
+      // The strip is in sight here too, over no control.
+      if (!phone) {
+        for (const name of ['pad-left', 'lamp', 'latch', 'talk', 'crank', 'bars', 'grille', 'pinhole', 'dial', 'select', 'do', 'back']) {
+          await frame.locator(`[data-part="${name}"]`).hover();
+          const wrong = await frame.evaluate(() => {
+            const box = (node) => node.getBoundingClientRect();
+            const strip = document.querySelector('[data-ui="lcd-strip"]');
+            const { left, right, top, bottom } = box(strip);
+            if (!strip.classList.contains('shown') || left < 0 || right > innerWidth || top < 0 || bottom > innerHeight) return ['out of sight'];
+            return [...document.querySelectorAll('.device .part:has(button)')].filter((node) => Math.min(right, box(node).right) - Math.max(left, box(node).left) > 1 && Math.min(bottom, box(node).bottom) - Math.max(top, box(node).top) > 1).map((node) => `over ${node.dataset.part}`);
+          });
+          assert.deepEqual(wrong, [], `the strip of ${name}`);
+        }
+        await h.shot('lcd-pane-strip');
+      }
     });
   } finally {
     await h.close();

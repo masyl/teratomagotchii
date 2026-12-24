@@ -180,11 +180,12 @@ export function createShell({ page, say, menu, on }) {
     wind: controls.wind,
     jam: controls.jam,
     hold: controls.hold,
-    /** layout: 'wide' or 'tall'; unit: the px of one dot; height: of the view, px. */
-    place(layout, unit, height) {
+    /** layout: 'wide' or 'tall'; unit: the px of one dot; under: the room under the device, px. */
+    place(layout, unit, under) {
       const { size, out, parts: where } = LAYOUTS[layout];
-      // Under the device where there is room for it, else over the lowest part of its glass.
-      strip.classList.toggle('inside', (height - (size[1] + out[1] + out[3]) * unit) / 2 < 44);
+      // Under the device where there is room for it, else over the lowest part of its glass, where it covers no control.
+      strip.classList.toggle('inside', under < 44);
+      strip.style.top = under < 44 ? `${(where.glass[1] + where.glass[3] - 4) * unit}px` : '';
       device.dataset.layout = layout;
       device.style.setProperty('--u', `${unit}px`);
       device.style.width = `${size[0] * unit}px`;
