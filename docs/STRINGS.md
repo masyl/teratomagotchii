@@ -472,7 +472,7 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `do.page` | Take it off the wall: the month, and every day of it | Le décrocher : le mois, et chacun de ses jours |
 | `do.day` | Turn the calendar to this day | Mettre le calendrier à ce jour |
 | `do.month` | Turn the page | Tourner la page |
-| `do.hang` | Hang the calendar back up | Le raccrocher |
+| `do.hang` | Hang it back up | Le raccrocher |
 | `do.hang.short` | Put back | Ranger |
 | `page.menu` | The calendar: the month, and any day of it | Le calendrier : le mois, et n’importe quel jour |
 | `page.day` | {day}, circled: {word} | {day}, encerclé : {word} |

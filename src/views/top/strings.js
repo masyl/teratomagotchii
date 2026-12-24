@@ -27,7 +27,7 @@ export const STRINGS = {
     'do.page': 'Take it off the wall: the month, and every day of it',
     'do.day': 'Turn the calendar to this day',
     'do.month': 'Turn the page',
-    'do.hang': 'Hang the calendar back up',
+    'do.hang': 'Hang it back up',
     'do.hang.short': 'Put back',
     'page.menu': 'The calendar: the month, and any day of it',
     'page.day': '{day}, circled: {word}',

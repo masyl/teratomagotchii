@@ -1224,6 +1224,27 @@ for (const [part, size] of [['phone', [390, 844]], ['side', [844, 390]]]) {
   });
 }
 
+if (isAsked('calendar')) await page({ query: 'fresh=1', size: [390, 844], phone: true }, async (h) => {
+  await check('as it moves, with a finger: it comes down from the wall, the hand points and goes away again, it goes back up', async () => {
+    await say(h, 'top', 'Toma turns the Calendar "2026-12-25".', { touch: true, some: (steps) => steps.slice(0, steps.findIndex(({ wait }) => wait)) });
+    await h.page.waitForTimeout(900);
+    const { sheet } = await now(h);
+    assert.deepEqual([sheet.on, sheet.over], ['2026-12-23', null]);
+    await h.page.locator('.sheet [data-day="2026-12-25"]').tap();
+    assert.equal((await now(h)).sheet.over, 'right');
+    await h.page.waitForTimeout(350);
+    await h.shot('top-month-pointing');
+    await h.page.waitForTimeout(900);
+    assert.equal((await now(h)).sheet.over, null);
+    await h.shot('top-month-read');
+    await h.page.locator('[data-ui="action"]').tap();
+    await h.page.waitForTimeout(110);
+    await h.shot('top-month-rising');
+    await settled(h);
+    assert.equal((await now(h)).sheet, null);
+    await agrees(h, 'top');
+  });
+});
 if (isAsked('calendar')) for (const [size, lang, phone] of [[[1280, 800], 'en', false], [[390, 844], 'fr', true], [[844, 390], 'fr', true]]) {
   await page({ query: `fast=1&fresh=1&lang=${lang}`, size, phone }, async (h) => {
     const date = () => h.ttg((ttg) => ttg.link.state.time.date);
