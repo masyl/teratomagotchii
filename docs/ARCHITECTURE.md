@@ -189,6 +189,7 @@ clock.period()            // 'night' (22 h to 5 h), 'dawn' (5), 'morning' (7), '
 clock.periods             // [{ id, from: hour, at: [hours, minutes] }] from dawn to night; `at`: where a jump to it goes
 clock.isDevice            // whether it is the device's own time
 clock.reset()             // back to the device's date and time
+clock.hold(on)            // stands still at the time it shows, or runs again from there; the story does it (§16)
 clock.update()            // main only, each frame: emits `clock` when a new minute began
 ```
 
@@ -876,6 +877,7 @@ gotchii.reset()                   // let go, right side out (at once if he was t
 gotchii.goHome()                  // back at his spawn, as he is; things that lie there make room
 gotchii.neglect(seconds)          // debug: fast-forward the rise of the states
 gotchii.timeScale                 // debug: multiplier of the rise, default 1
+gotchii.drift                     // 1, or 0 while a story is loaded: whether his states rise, he dries and his hair changes by themselves (§16)
 gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z] }
 ```
 
@@ -2183,3 +2185,39 @@ close-up). Both are there only while the story has a Line. Anything said while i
 | `lang.js` | text to statements and back | `check-story-lang.mjs` (no browser) |
 | `engine.js` | layers, rules, bindings; nothing of the game | `check-story-engine.mjs` (no browser) |
 | `index.js`, `bindings.js`, `window.js`, `story.css`, `stories/` | the door, what the game offers, the window, the example | `check-story.mjs` (shot: `shots/story-window.png`) |
+
+**The act** (STORY.md part 9). A Story takes the stage with a line, its Beats tick as they happen, and the player ends the act. The engine keeps where it is and binds
+`Something is Begun`, `is Done`, `is Resolved`, `is Played` and `has Plays` itself, so a package must not bind these. It moves no clock: `index.js` does.
+
+```js
+story.act()               // → { phase: 'open' | 'stage' | 'epilogue', story, text, ending, beats: [{ name, text, done }] }; story: its name or null
+story.endAct()            // → { ok, why, happened }; only in the epilogue. The moments `Act ends.` and, before a dawn, `Day ends.`; then the clock goes to the next period
+story.giveUp()            // the same answer, as from all below; only on the stage
+story.begin(name), story.resolve(), story.tick(beat, done = true), story.rollback('act' | 'line')   // for the tests
+story.why(name)           // → { name, kind: 'line' | 'beat' | 'rule' | null, ok, holds, missing, because, why }; without a name: of every line and beat, in a list
+                          // missing: the first sentence of its `when` that is not so; because: 'off' | 'limit' | 'story' | 'done' | 'stage' | 'when' | 'unknown' | null
+story.stories()           // → [{ name, text, plays }]
+story.nextPeriod()        // the clock alone, as the end of an act moves it
+story.reset('session' | 'played')   // a part of reset()
+story.texts               // { example, bedtime }: the stories that come with the game, for `load`
+```
+
+| Event | Payload |
+| --- | --- |
+| `story:act` | `{ phase, story }`: the act went to another phase or story (told in the story's `update`, once a frame at most; not for what a reload brings back) |
+
+- **Time stands still** while there is a story layer: `index.js` calls `clock.hold(true)`, and `hold(false)` without one. `clock.hold` freezes `now()`; `set`, `setTime` and `reset` still move it, `isDevice` is false meanwhile,
+  and the clock's record then has `held` too, the time it stands at. So whatever goes by `clock.now()` (the daylight, the plant, the calendar) waits as well; the frame's time (`game.time`) goes on.
+  Gotchii's `drift` is 0 meanwhile, unless the story says a Pace above 0: only the player and the story change his condition.
+- **What a story can ask for** is what the packages bind: a beat is only a `when`. A package whose things should make a beat binds them with `read`.
+- **On the screen** (`act.js`): `story-act`, with `story-act-title`, `story-give-up`, `story-beats` (each with `data-beat` and `aria-checked`), `story-ending`, `story-end-act`. It is the first child of
+  `#hud`, so everything else that opens in that corner is over it.
+- **For a screen reader and the keyboard** (`access.js`): `story-live`, a live region that is not seen, says what happens; while a button of the story has the focus, Tab, Space and Enter are its own and not
+  the hands' (Escape gives them back). STORY.md part 9.8.
+- **The test panel** (`panel.js`) puts itself last in the debug panel, `story-panel`, from outside `Hud.js`; it uses the door and `game.clock` only. It is looked at again at each event of the story and every 0.25 s while open.
+- **Saved** in the same record, version 1: `act` (the story on the stage, its beats that are done, what was played) and `marks` (what `rollback` goes back to), and `cared` (what was done for Gotchii in the act: `Gotchii is Fed.`). A record without them is an older one.
+- **`story=bedtime`** loads `stories/bedtime.story`: from the desk to the bed, with the lamp and the blanket.
+
+| File | What | Check |
+| --- | --- | --- |
+| `act.js`, `access.js`, `panel.js`, `stories/bedtime.story` | the act on the screen, for a screen reader, the test panel, a story with beats | `check-story-act.mjs` (shots: `shots/story-act-*.png`, `shots/story-panel*.png`) |

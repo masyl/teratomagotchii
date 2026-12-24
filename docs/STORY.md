@@ -8,7 +8,7 @@ may want to change should need a developer.
 It picks up from the last syntax of Yarn (2016): a very small set of rules, each one a sentence long,
 that read like plain English. Every addition has to be one more such rule, or it does not go in.
 
-Part 1 is the owner's intent, in his words where quoted. Parts 2 to 6 are decisions taken to build it,
+Part 1 is the owner's intent, in his words where quoted. Parts 2 to 6 and 9 are decisions taken to build it,
 all provisional. How it is built is in [ARCHITECTURE.md](ARCHITECTURE.md) §16.
 
 ## 1. Intent
@@ -160,7 +160,10 @@ others of the place), each place by its name (`Desk`).
 
 - `Gotchii has Hunger 0.42.` and the same for `Dirt`, `Tangle`, `Fatigue`, `Wetness`, `Grossness`
   (two decimals)
-- `Gotchii is Inside Out.` `Gotchii is Asleep.` `Gotchii is Held.`
+- `Gotchii is Inside Out.` `Gotchii is Asleep.` `Gotchii is Held.` `Gotchii is Tucked In.` (both ends of the
+  blanket around him)
+- `Gotchii is Fed.` `Gotchii is Washed.` `Gotchii is Dried.` `Gotchii is Brushed.`: done at least once in
+  this act; no longer so once it has ended
 - `Toma holds the Sponge.` `Sponge is Wet.` `Spoon is Loaded.`
 - `Toma is at the Desk.`
 - `Lamp is Lit.` `Bulb is Lit.` `Radio is On.` (`Lamp is On.` and `Bulb is On.` are the same, so `Lamp is Off.` puts it out)
@@ -169,14 +172,17 @@ others of the place), each place by its name (`Desk`).
 
 **Settable** (saying it makes it so): the six numbers of Gotchii except `Grossness`,
 `Gotchii is Inside Out`, `Lamp is Lit`, `Bulb is Lit`, `Radio is On`, `Toma is at <Place>`,
-`Clock has Hour`, and `Gotchii has Pace 2` (how fast his states rise; 1 is normal).
+`Clock has Hour`, and `Gotchii has Pace 2` (how fast his states rise; 1 is normal; when the story says
+none they do not rise, part 9.6).
 
 **For a moment** (what happens): `Toma pokes Gotchii.` `Toma strokes Gotchii.` `Toma presses
 Gotchii.` `Toma grabs the Sponge.` `Toma releases the Sponge.` `Toma washes Gotchii.` and the same
 for `dries`, `feeds`, `brushes`; `Gotchii flips.` `Sponge lands.`
+`Act ends.` `Day ends.` (part 9.7)
 
 **Commands** (said in a `then`, or told): `Toma looks Left.` (`Right`, `Front`), `Gotchii goes
-Home.`, and `<Anyone> says "text".`, which shows the line for a few seconds.
+Home.`, `Gotchii gains Hunger 0.2.` and `Gotchii loses Hunger 0.2.` (any of his numbers except
+`Grossness`, never beyond 0 and 1), and `<Anyone> says "text".`, which shows the line for a few seconds.
 
 Each package can add to this list where it is built (`game.story.bind`, ARCHITECTURE §16).
 
@@ -198,6 +204,10 @@ nothing else.
 | `load(text)` | replaces the whole story with that text |
 | `report()` | what happened lately: rules that happened, sentences refused, new words |
 | `words()` | every thing and verb known, and what the code offers, as sentences |
+| `act()`, `endAct()`, `giveUp()` | the act: where it is, ended, its story given up (part 9.4) |
+| `stories()`, `begin(story)`, `resolve()`, `tick(beat, done)` | for the tests: every story with how often it was played; begin one, resolve it, tick or untick a beat |
+| `rollback('act' \| 'line')` | back to how the story stood when the act began, or before the last line said |
+| `why(name)` | whether a line, a beat or another rule can happen now, and what it waits for |
 
 ## 7. Not in this version
 
@@ -205,7 +215,8 @@ nothing else.
 - Arranging the layers by hand inside the game.
 - Other characters answering, and dialogue written as a screenplay.
 - A thing found by a rule and used again in its `then` (`Something` does not carry over).
-- Any story: the repository holds one small example, `src/story/stories/example.story`.
+- Any story of the series: the repository holds two small examples in `src/story/stories/`, `example.story`
+  (lines only) and `bedtime.story` (a story with its beats). `?story=<name>` loads one.
 
 ## 8. The stage, the stories and the day (words settled with the owner, nothing built)
 
@@ -695,9 +706,10 @@ we're designing dream space or if he's looking at a ceiling". A spot declares th
 Marks are not built. The slots between objects are their cousins: a named place too, but one that
 belongs to an object and moves with it.
 
-## 9. The act and its beats (first version, to build)
+## 9. The act and its beats (first version, built)
 
 The smallest playable loop of part 8. The owner agreed on 2026-12-23 to build it ahead of the queue.
+What the session decided while building it is under "As built" at the end of each part.
 Not in it: the schedule and its slots, the programme, the weights, the journal, autoplay, marks.
 
 ### 9.1 In the language
@@ -738,6 +750,19 @@ Not in it: the schedule and its slots, the programme, the weights, the journal, 
 - A French layer gives the texts again, as for a line: `Lights Out has Text "Éteindre la lampe".`
   `Tuck Him In has Ending "…".`
 
+As built:
+
+- A beat happens as soon as its `when` holds while its story is begun, also when it held before the
+  story began (the lamp was out already).
+- Only a Beat may leave out its `then`. A beat that is `Off` is neither shown nor waited for.
+- A story resolved before all its beats have happened (by a rule, or by the test panel) has them all
+  ticked; the `then` of those that had not happened is left out.
+- `is not Begun` and `is not Resolved` can be asked, not said: only the player ends or gives up.
+  Something that is not a Story cannot begin.
+- These words belong to the engine for any thing, not for stories only: `Homework is Done.` is refused.
+- `Plays` is not said of a story that was never played: ask `is not Played`.
+- `is a Beat of` is one verb, written out as `is Beat of`.
+
 ### 9.2 The act
 
 An act goes through: **open** (no story begun: the lines on offer may begin one), **on stage** (a
@@ -749,6 +774,10 @@ night, the dawn of the next day), so the daylight follows. It is offered only in
 button; nothing ends an act by itself. While a story is on the stage the player may also give it up
 (a smaller control): the story is no longer begun, is not played, and the act is open again.
 
+As built: ending the act goes to the time a jump to that period sets (the dawn is at 6:10), and rules
+hear that the story is played once the clock has moved. Giving up leaves what the story had said so
+far, takes back the offer to go to another place, and does not begin a new act.
+
 ### 9.3 On the screen
 
 - While a story is on the stage: its `Text` as a title and its beats under it, each with its
@@ -757,6 +786,9 @@ button; nothing ends an act by itself. While a story is on the stage the player 
   and the button "End the act". The confirmation stays until the act is ended.
 - Same plain look as Toma's window for now (part 4b, 5).
 
+As built: in the upper left corner, under the bar, and lower while the text of a locked mode is there.
+It is hidden behind an open close-up. "Give up" asks nothing before it does it.
+
 ### 9.4 The door
 
 | Call | What it does |
@@ -764,6 +796,8 @@ button; nothing ends an act by itself. While a story is on the stage the player 
 | `act()` | where the act is: `{ phase: 'open' | 'stage' | 'epilogue', story, text, ending, beats: [{ name, text, done }] }` |
 | `endAct()` | ends it (refused unless in the epilogue) |
 | `giveUp()` | leaves the story on the stage unplayed (refused unless one is on the stage) |
+
+The calls that change something answer `{ ok, why, happened }`, as `say` does.
 
 All of it is saved with the story's record and comes back after a reload. "Reset › Scene" opens the
 act anew and forgets what was played.
@@ -792,3 +826,99 @@ changes at a press:
 What the panel does goes through the door (`game.story`), so a test and an agent can do the same:
 `act()`, `endAct()`, `giveUp()`, and for the panel `begin(story)`, `resolve()`, `tick(beat, done)`,
 `rollback('act' | 'line')`, `why(name)`.
+
+As built:
+
+- It is the last section of the debug panel (key `H`): scroll down to it.
+- More calls were needed: `stories()`; `nextPeriod()`, which only moves the clock; `reset('played')` and
+  `reset('session')`, each a part of `reset()`; and `texts`, the stories that come with the game, to
+  `load`. `why()` without a name answers for every line and beat.
+- `endAct()` tells in `happened` which rules the end of the act set off (part 9.7).
+- `begin` is refused while a story is on the stage or resolved: end the act or give it up first.
+- Ticking a beat has it happen, its `then` included. Unticked, it waits for its `when` to become true
+  again; in the epilogue this puts the story back on the stage.
+- Going back restores the Session, what the rules remember, the act, what was played and the clock.
+  It does not touch the story's text, nor what the code owns: the lamp stays as it is, and no rule
+  happens because of it. The last ten lines of the act can be taken back, one at a time.
+- "Forget what was played" leaves the story on the stage where it is. "Empty the Session" also empties
+  what the rules remember (their `Limit`).
+- A layer's switch is told to the story (`Bedtime is Off.`), so it is saved with it.
+
+### 9.6 Time stands still
+
+The owner's words:
+
+> each act happens during a moment of the day, but time does not really pass. If the act happens at
+> 10:15 and there happens to be a clock in the room, it will be 10:15 until the story needs it to move
+> along.
+
+The reason is accessibility: a player who is slow with his input device must never be hurried.
+
+As built:
+
+- While a story is loaded (there is at least one story layer, on or off), the game's clock stands
+  still. It stops at the time it shows when the story is loaded, and a reload finds it there.
+- It moves only when the story says so (`Clock has Hour 10.`), when the player ends the act (to the
+  next period), when the test panel or the clock in the bar sets it, with a roll back, and with
+  "Reset › Scene" (to the device's time, where it stands still again).
+- With the story taken away it runs again from where it stood. Without a story it runs as before.
+- Nothing in an act waits for the player for a limited time: lines, beats, the offer to go to another
+  place and the ending stay until he acts. What Toma said shows for 6 s when his window is closed, and
+  stays in the window.
+
+The owner's words, on Gotchii's condition:
+
+> the initial mechanic of [Gotchii]'s condition worsening was just shallow prototyping. I do believe
+> that the actual condition of [Gotchii] should change only through either player actions or the
+> story moving along, basically.
+
+As built:
+
+- While a story is loaded nothing about him changes by itself: hunger, dirt, tangle and fatigue do not
+  rise, he does not dry, his hair does not grow back nor lose its style.
+- What the player does keeps its effect, also when it takes a while: washing, drying, feeding and
+  brushing, and the rest he finds inside-out, tucked in or by the music box.
+- `Gotchii has Pace 1.` in the story brings the change by itself back, as fast as it says;
+  `Gotchii has Pace 0.` stops everything, his rest included.
+- The warmth of the hot-water bottle still passes in its few seconds: it is a reaction, not a
+  condition, and the story does not know it.
+- Without a story all is as before.
+
+### 9.7 Between two acts
+
+The owner's words:
+
+> have some sort of cause and effect depending on what has happened in the previous sessions. Let's say
+> you forgot to feed him during uh, an act, [Gotchii]'s hunger would rise [...] But the actual trigger
+> is always transitioning between one act or the other, or one day or the other.
+
+As built, it is a rule like any other, on a moment the game says when the player ends the act:
+
+```
+No Supper
+    when { Act ends. Gotchii is not Fed. }
+    then { Gotchii gains Hunger 0.2. }
+```
+
+- **`Act ends.`** at the end of every act, and with it **`Day ends.`** when the next period is the dawn.
+  Both are said before the clock moves, while the story is still `Begun` and `Resolved` and its beats
+  `Done`. A story that a rule begins at that moment does not begin: the last one is still on the stage.
+- Giving a story up is not an end, nor is "next" in the test panel: neither says them.
+- **`Gotchii is Fed.`** (`Washed`, `Dried`, `Brushed`) is so from the first time in the act until its end,
+  after these rules. It is saved, and goes back with a roll back.
+- **`Gotchii gains Hunger 0.2.`** and **`loses`** change a number by that much. `Gotchii has Hunger 0.2
+  more.` (rule 9) does the same.
+- The rule above is in `bedtime.story`. Chance is not built.
+
+### 9.8 Without seeing it, without a mouse
+
+The owner wants the game playable by somebody who is blind, with a screen reader. The story's own part:
+
+- Lines, "Go to", "Give up" and "End the act" are buttons with their text. `T` opens Toma's window and puts
+  the focus on the first line. While a button of the story has the focus, Tab and Shift+Tab go round the
+  story's buttons, Enter and Space press, and Escape gives Tab and Space back to the hands.
+- A beat is a checkbox that is ticked or not, for a screen reader, and has a dot in its box when done.
+- A live region that is not seen says what happens: a story that begins with its beats, a beat that is
+  done, the ending, what is said, and the offer to go to another place.
+- Not there yet: the rest of the bar and the room itself, the lines that come on offer (they are read in
+  the window, not announced), and the names of what the hands can take.

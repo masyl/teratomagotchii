@@ -168,7 +168,8 @@ check('10  a rule has a name, a when and a then', () => {
   assert.deepEqual(meaning(rule), meaning(read(text.replace(/\s+/g, ' ').replace('} then', '}, then'))[0]));
   assert.deepEqual(meaning(rule), meaning(read(text.replace(/\n/g, '\n\n'))[0]));
   assert.equal(read('Bedroom { Wake when { Toma sleeps } then { Lamp is Lit }. Lamp is Old. }')[0].statements.length, 2);
-  fails('Wake when { Toma sleeps. }', '1:27', /no `then/);
+  fails('Wake when { Toma sleeps. }, Lamp is Lit.', '1:29', /no `then/);
+  fails('Wake when { Toma sleeps. } them { Lamp is Lit. }', '1:28', /no `then/);
   fails('Wake when Toma sleeps.', '1:11', /after `when`/);
   fails('Wake when { } then { Lamp is Lit. }', '1:11', /`when` of `Wake` is empty/);
   fails('Wake when { Bed { Toma sleeps. } } then { Lamp is Lit. }', '1:13', /holds only sentences/);
@@ -273,6 +274,32 @@ Episode 2 { A Lamp is not on the Desk.
 Empty { }
 Alone when { Toma sleeps } then { Lamp is not Lit }
 Episode 2 is Off. French speaks "fr".`;
+
+check('16  a beat is of a story, its facts before its `when`, with or without a `then`', () => {
+  const text = `Tuck Him In is a Story, has Text "Tuck him in", has Ending "Asleep."
+    Lights Out
+        is a Beat of the Tuck Him In,
+        has Text "Put the lamp out"
+        when { Lamp is Off. }
+
+    Hush is a Beat of Tuck Him In when { Radio is Off. } then { Toma says "Hush." }`;
+  const all = read(text);
+  assert.deepEqual(all.map((s) => s.kind), ['fact', 'fact', 'fact', 'fact', 'fact', 'rule', 'fact', 'rule']);
+  assert.deepEqual(short(all[3]), ['Lights Out', 'is Beat of', 'Tuck Him In', undefined]);
+  assert.deepEqual([all[5].name, all[5].when.length, all[5].then, all[7].then.length], ['Lights Out', 1, [], 1]);
+  assert.deepEqual(read(`Night { ${text} }`)[0].statements.map(meaning), all.map(meaning));
+  const written = serialize(all);
+  assert.deepEqual(read(written).map(meaning), all.map(meaning));
+  assert.equal(serialize(read(written)), written);
+  assert.deepEqual(only('Hush is not a Beat of Tuck Him In.'), ['Hush', 'not is Beat of', 'Tuck Him In', undefined]);
+  assert.equal(sentence(read('Hush isn\'t a Beat of Tuck Him In')[0]), 'Hush is not Beat of Tuck Him In.');
+  assert.deepEqual(only('This is a Beat.'), ['This', 'is', 'Beat', undefined]);
+  assert.equal(verbId('is Beat of'), verbId('are a beat of'));
+  assert.deepEqual(read('Hush when { Radio is Off. } Lamp is Lit.').map((s) => s.kind), ['rule', 'fact']);
+  assert.deepEqual(read('Hush when { Radio is Off. } the Lamp is Lit.').map((s) => s.kind), ['rule', 'fact']);
+  fails('Hush is a Beat of.', '1:18', /name of a story/);
+  fails('Hush is a Cat of Mother.', '1:15', /should have ended after `Cat`/);
+});
 
 check('round trip', () => {
   const first = read(SAMPLE);

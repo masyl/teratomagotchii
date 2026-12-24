@@ -4,7 +4,7 @@
  *
  * A statement is one of
  *   { kind: 'fact', subject, verb, object, not, value, compare, change }   object is null and value undefined when absent
- *   { kind: 'rule', name, when: [facts], then: [facts] }                  `when` is empty when it is not written
+ *   { kind: 'rule', name, when: [facts], then: [facts] }                  either is empty when it is not written
  *   { kind: 'layer', name, statements: [facts and rules] }
  * and each carries `line`, `column` (from 1) and `text`, the piece of source it was read from.
  *
@@ -14,6 +14,8 @@
  *
  * A text that ends like a sentence (`"Come on."`) ends the one it is in when another thing follows.
  * What is said of a rule can stand before its `when`, commas between (rule 15): it gives the facts, then the rule.
+ * A rule may end after its `when` (rule 16): whether it is a Beat, which alone may, is for the engine to say.
+ * `X is a Beat of Y` is one fact with the verb `is Beat of`: the only verb with a capital in it.
  */
 
 const COMPARATORS = ['more than', 'less than', 'at least', 'at most'];
@@ -294,8 +296,17 @@ function createReader(source, errors) {
 
     let object = null;
     if (isCapital(peek())) {
-      const { line } = peek();
+      let { line } = peek();
       object = readThing(false);
+      // Rule 16: `Lights Out is a Beat of Tuck Him In.`
+      if (verb.id === 'is' && object.toLowerCase() === 'beat' && peek().type === 'word' && peek().value === 'of') {
+        next();
+        while (isLower(peek()) && isArticle(peek())) next();
+        if (!isCapital(peek())) stop(peek(), 'the name of a story has to come after `a Beat of`');
+        verb.label = 'is Beat of';
+        ({ line } = peek());
+        object = readThing(false);
+      }
       // `Lamp is Lit` and, on the next line, `Wake when { … }`: the period was forgotten.
       const last = tokens[at - 1];
       if (last.line > line && opensRule()) stop(last, `is a period missing before ${shown(last)}? A name that comes right before \`when\` or \`then\` has to be on one line`);
@@ -327,7 +338,7 @@ function createReader(source, errors) {
       stop(after, `the sentence should have ended before ${shown(after)}: is a period missing?`);
     }
     // Rule 13: `Off` is `not On`.
-    const off = verb.id === 'is' && object?.toLowerCase() === 'off';
+    const off = verb.label === 'is' && object?.toLowerCase() === 'off';
     return { kind: 'fact', subject, verb: verb.label, object: off ? 'On' : object, not: verb.not !== off, value, compare, change, ...place(from), text: slice(from) };
   }
 
@@ -347,7 +358,7 @@ function createReader(source, errors) {
     return ahead;
   };
 
-  /** From `when`, or from `then` for a rule that has no `when`. */
+  /** From `when`, or from `then` for a rule that has no `when`. After its `when` a rule may end, as a sentence does. */
   function readRule(name, from) {
     const part = (word) => {
       at += beyond();
@@ -360,7 +371,10 @@ function createReader(source, errors) {
     };
     const when = next().value === 'when' ? part('when') : null;
     if (!when) return { kind: 'rule', name, when: [], then: part('then'), ...place(from), text: slice(from) };
-    if (peek(beyond()).type === ',') at += beyond() + 1;
+    const comma = peek(beyond()).type === ',';
+    const after = peek(beyond() + (comma ? 1 : 0));
+    if (!comma && (['.', '}', 'end'].includes(after.type) || isCapital(after) || (isLower(after) && isArticle(after)))) return { kind: 'rule', name, when, then: [], ...place(from), text: slice(from) };
+    if (comma) at += beyond() + 1;
     at += beyond();
     if (!(peek().type === 'word' && peek().value === 'then')) stop(peek(), `the rule \`${name}\` has a \`when\` but no \`then { … }\` after it`);
     next();
@@ -515,7 +529,11 @@ export function serialize(statements, indent = '') {
     last = statement.kind;
     if (statement.kind === 'fact') text += `${indent}${sentence(statement)}\n`;
     else if (statement.kind === 'layer') text += `${indent}${statement.name} ${group(statement.statements, indent)}\n`;
-    else text += `${indent}${statement.name}\n${statement.when.length ? `${inner}when ${group(statement.when, inner)}\n` : ''}${inner}then ${group(statement.then, inner)}\n`;
+    else {
+      text += `${indent}${statement.name}\n`;
+      if (statement.when.length) text += `${inner}when ${group(statement.when, inner)}\n`;
+      if (statement.then.length || !statement.when.length) text += `${inner}then ${group(statement.then, inner)}\n`;
+    }
   }
   return text;
 }

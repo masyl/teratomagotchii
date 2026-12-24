@@ -269,3 +269,38 @@ the code holds; change both together. `{name}` is a placeholder.
 | `story.talk` | Think aloud | Penser tout haut |
 | `story.close` | Close | Fermer |
 | `story.go` | Go to: {place} | Aller : {place} |
+| `story.endAct` | End the act | Finir l’acte |
+| `story.giveUp` | Give up | Abandonner |
+| `panel.act` | The act | L’acte |
+| `panel.phase.open` | Open: no story has begun | Ouvert : aucune histoire commencée |
+| `panel.phase.stage` | On the stage: {name} | En scène : {name} |
+| `panel.phase.epilogue` | Epilogue: {name} | Épilogue : {name} |
+| `panel.resolve` | Resolve now | Résoudre |
+| `panel.begin` | Begin a story | Commencer une histoire |
+| `panel.notPlayed` | {name} (not played) | {name} (pas jouée) |
+| `panel.plays` | {name} (played {n}×) | {name} (jouée {n}×) |
+| `panel.noStory` | The text declares no story | Le texte ne contient aucune histoire |
+| `panel.time` | Moment of the day | Moment de la journée |
+| `panel.next` | Next | Suivant |
+| `panel.back` | Roll back | Revenir en arrière |
+| `panel.back.act` | To the start of the act | Au début de l’acte |
+| `panel.back.line` | Before the last line | Avant la dernière réplique |
+| `panel.reset` | Reset | Réinitialiser |
+| `panel.reset.played` | Forget what was played | Oublier ce qui a été joué |
+| `panel.reset.session` | Empty the Session | Vider la Session |
+| `panel.reset.story` | Take the story away | Retirer l’histoire |
+| `panel.load` | Load: {name} | Charger : {name} |
+| `panel.why` | Why not | Pourquoi pas |
+| `panel.kind.line` | line | réplique |
+| `panel.kind.beat` | beat | étape |
+| `panel.why.ok` | can happen now | possible maintenant |
+| `panel.why.when` | waits for {what} | attend {what} |
+| `panel.why.off` | it is Off | désactivé (Off) |
+| `panel.why.limit` | it has reached its Limit | limite atteinte (Limit) |
+| `panel.why.story` | its story is not on the stage | son histoire n’est pas en scène |
+| `panel.why.done` | done | fait |
+| `panel.why.stage` | another story is on the stage | une autre histoire est en scène |
+| `panel.why.none` | The text has no line and no beat | Le texte n’a ni réplique ni étape |
+| `panel.layers` | Layers, the top one first | Couches, la plus haute d’abord |
+| `panel.layer` | {name}: {n} | {name} : {n} |
+| `story.done` | Done: {name} | Fait : {name} |

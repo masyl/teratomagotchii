@@ -1,6 +1,10 @@
+import { createAccess } from './access.js';
+import { createActView } from './act.js';
 import { bindGame } from './bindings.js';
 import { createEngine } from './engine.js';
 import { sentence } from './lang.js';
+import { createPanel } from './panel.js';
+import bedtime from './stories/bedtime.story?raw';
 import example from './stories/example.story?raw';
 import { createWindow } from './window.js';
 
@@ -11,14 +15,27 @@ import { createWindow } from './window.js';
  */
 
 /** What `story=<name>` in the address can load. */
-const STORIES = { example };
+const STORIES = { example, bedtime };
 
 export function createStory(game) {
-  const engine = createEngine({ language: () => game.i18n.lang });
+  const { clock } = game;
+  /** What goes back with the story: the clock, and what was done for Gotchii in the act. */
+  const outside = {
+    take: () => ({ time: clock.now().getTime(), cared: world.cared }),
+    give({ time, cared }) {
+      clock.set(new Date(time));
+      world.setCared(cared);
+    },
+  };
+  const engine = createEngine({ language: () => game.i18n.lang, outside });
   /** The id of the place the story asks him to go to: the player decides (`accept`). Not saved. */
   let pending = null;
   let started = false;
-  const view = createWindow(game, { lines: () => engine.lines?.() ?? [], say: (name) => story.say(name), accept: () => story.accept() });
+  /** Whether there is a story. */
+  let isLoaded = false;
+  let panel = null;
+  const access = createAccess();
+  const view = createWindow(game, access, { lines: () => engine.lines?.() ?? [], say: (name) => story.say(name), accept: () => story.accept() });
 
   function ask(id) {
     pending = id;
@@ -44,7 +61,7 @@ export function createStory(game) {
     const answer = receive();
     if (!answer.ok) {
       if (pending !== before) ask(before);
-      world.repace();
+      world.repace(isLoaded);
     }
     return answer;
   }
@@ -52,9 +69,41 @@ export function createStory(game) {
   /** The lines the story has, on offer or not: without any there is no window. */
   const review = () => view.setAvailable(engine.ask('Something is a Line') !== '');
 
+  /** While a story is loaded time stands still, and nothing about Gotchii changes by itself (docs/STORY.md part 9.6): nobody is hurried. */
+  function holdTime() {
+    const before = isLoaded;
+    isLoaded = engine.layers().some(({ kind }) => kind === 'story');
+    if (isLoaded && !before) world.setCared([]); // his act begins
+    clock.hold(isLoaded);
+    world.repace(isLoaded);
+  }
+
+  const following = () => clock.periods[(clock.periods.findIndex(({ id }) => id === clock.period()) + 1) % clock.periods.length];
+  /** On to the next period of the day; from the night, to the dawn that follows. */
+  function nextPeriod() {
+    const { at } = following();
+    const now = clock.now();
+    const then = new Date(now);
+    then.setHours(...at, 0, 0);
+    if (then <= now) then.setDate(then.getDate() + 1);
+    clock.set(then);
+  }
+
+  /** What the act was when last told: `story:act` says when it is another. */
+  let told = '';
+  function tellAct({ phase, story: name }) {
+    const now = JSON.stringify([phase, name]);
+    if (now === told) return;
+    const first = !told;
+    told = now;
+    if (!first) game.events.emit('story:act', { phase, story: name });
+  }
+
   engine.on((event) => {
+    panel?.refresh();
+    if (event.type === 'told' || event.type === 'loaded') holdTime();
     if (event.type === 'line') view.said({ who: 'Toma', text: event.text });
-    if (event.type !== 'rule' && event.type !== 'line') world.repace();
+    if (event.type !== 'rule' && event.type !== 'line') world.repace(isLoaded);
     review();
   });
   game.events.on('lang', review);
@@ -63,6 +112,7 @@ export function createStory(game) {
   /** The story the address asks for, for a game that has none. */
   function start() {
     started = true;
+    holdTime(); // also when the story that stopped it is not there any more
     const name = game.settings.get('story');
     if (!name || engine.export().trim()) return;
     if (!Object.hasOwn(STORIES, name)) return console.warn(`[ttg] story: no story "${name}"`);
@@ -86,6 +136,33 @@ export function createStory(game) {
     /** The lines on offer now, as sentences. */
     lines: () => (engine.lines?.() ?? []).map(({ name, text }) => sentence({ subject: name, verb: 'has', object: 'Text', value: text })).join('\n'),
     say: (name) => engine.say(name),
+    /** The act (docs/STORY.md part 9.4): where it is, and what the player and the tests do to it. */
+    act: engine.act,
+    endAct() {
+      const answer = engine.endAct(['Act ends.', ...(following() === clock.periods[0] ? ['Day ends.'] : [])]);
+      if (!answer.ok) return answer;
+      world.setCared([]);
+      nextPeriod();
+      return answer;
+    },
+    giveUp() {
+      const answer = engine.giveUp();
+      if (answer.ok) ask(null);
+      return answer;
+    },
+    stories: engine.stories,
+    begin: engine.begin,
+    resolve: engine.resolve,
+    tick: engine.tick,
+    rollback(to) {
+      const answer = engine.rollback(to);
+      if (answer.ok) ask(null);
+      return answer;
+    },
+    why: engine.why,
+    nextPeriod,
+    /** The stories that come with the game, as text to `load`, by name. */
+    texts: STORIES,
     /** The id of the place he is asked to go to, or null. */
     pending: () => pending,
     /** Go there → whether there was a place to go to. */
@@ -97,8 +174,9 @@ export function createStory(game) {
       return true;
     },
     decline: () => ask(null),
-    /** Part of the scene's reset: what happened while playing is forgotten, the story stays. */
-    reset() {
+    /** Part of the scene's reset: what happened while playing is forgotten, the story stays. Or only a part of it: 'session', 'played'. */
+    reset(what) {
+      if (what) return engine.reset(what);
       world.reset();
       ask(null);
       view.clear();
@@ -110,9 +188,22 @@ export function createStory(game) {
       for (const text of world.moments(dt)) engine.moment(text);
       engine.update();
       view.update(dt);
+      const act = engine.act();
+      tellAct(act);
+      actView.update(act);
+      panel.update(dt);
     },
   };
 
-  game.store.register('story', { version: 1, save: engine.save, load: engine.restore });
+  const actView = createActView(game, access, story);
+  panel = createPanel(game, story);
+  game.store.register('story', {
+    version: 1,
+    save: () => ({ ...engine.save(), cared: world.cared }),
+    load(data) {
+      engine.restore(data);
+      world.setCared(Array.isArray(data.cared) ? data.cared : []);
+    },
+  });
   return story;
 }

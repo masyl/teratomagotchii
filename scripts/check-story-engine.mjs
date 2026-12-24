@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-/** The story engine (docs/STORY.md parts 3, 4, 4b and 6) over a small pretend world. No browser. */
+/** The story engine (docs/STORY.md parts 3, 4, 4b, 6 and 9) over a small pretend world. No browser. */
 import assert from 'node:assert/strict';
 import { createEngine } from '../src/story/engine.js';
 
@@ -18,7 +18,7 @@ function check(name, fn) {
 /** An engine bound to a world small enough to be read here; `calls` is all that the story asked of it. */
 function play() {
   const state = { lang: 'en', lit: false, hunger: 0.42, holds: [], at: 'Front', calls: [] };
-  const engine = createEngine({ language: () => state.lang });
+  const engine = createEngine({ language: () => state.lang, outside: { take: () => state.hour ?? null, give: (hour) => (state.hour = hour) } });
   const called = (kind, f) => state.calls.push([kind, f.subject, f.not ? 'not' : '', f.verb, f.object, f.value].filter((x) => x !== '' && x !== null && x !== undefined).join(' '));
   engine.bind('Lamp is Lit', { read: () => state.lit, set: (f) => (called('set', f), (state.lit = !f.not)) });
   engine.bind('Gotchii has Hunger', {
@@ -295,7 +295,7 @@ check('conditions: comparisons, not, Something, Nothing', () => {
   state.holds = ['Spoon'];
   tell('Cup has Water 3. Door is not Open.');
   const so = (when) => {
-    const { happened } = tell(`Probe when { ${when} } then { Probe is Done. }`);
+    const { happened } = tell(`Probe when { ${when} } then { Probe is Answered. }`);
     engine.forget('Probe');
     return happened.length === 1;
   };
@@ -303,7 +303,7 @@ check('conditions: comparisons, not, Something, Nothing', () => {
     assert(so(yes), yes);
   for (const no of ['Cup has Water 4.', 'Cup has Water more than 3.', 'Cup has Water less than 3.', 'Cup has Tea at least 0.', 'Cup does not have Water.', 'Door is Open.', 'Toma holds Nothing.', 'Something is Open.', 'Nothing has Water.', 'Toma does not hold Something.', 'Toma holds Spoon. Toma holds Fork.'])
     assert(!so(no), no);
-  assert.equal(engine.tell('Probe when { Cup has Water 5 more. } then { Probe is Done. }').ok, false);
+  assert.equal(engine.tell('Probe when { Cup has Water 5 more. } then { Probe is Answered. }').ok, false);
 });
 
 check('new words, and did you mean', () => {
@@ -660,15 +660,261 @@ check('what the world already says may be said', () => {
   assert.match(no.refused[0].why, /cannot make Toma hold Sponge/);
 });
 
+const BED = `Night {
+  Tuck Him In is a Story, has Text "Tuck him in", has Ending "He is asleep."
+  Good Night is a Line, has Text "Time for bed, you."
+      when { Toma is at the Front. Tuck Him In is not Played. }
+      then { Tuck Him In is Begun. Toma says "Settle." Toma has Yawns 1 more. }
+  Lights Out is a Beat of Tuck Him In, has Text "Put the lamp out" when { Lamp is not Lit. }
+  Fed is a Beat of Tuck Him In, has Text "Feed him" when { Gotchii has Hunger less than 0.2. } then { Toma has Pride 1 more. }
+  Sigh when { Tuck Him In is Resolved. } then { Toma has Sighs 1 more. }
+  Sweep is a Story. Broom is a Line, has Text "Sweep." when { Lamp is Lit. } then { Sweep is Begun. }
+  Swept is a Beat of Sweep when { Floor is Clean. }
+}
+French { Tuck Him In has Text "Le border", has Ending "Il dort." Lights Out has Text "Éteindre". }
+French speaks "fr".`;
+/** The pretend world with that story, the lamp lit. */
+function bed() {
+  const all = play();
+  all.state.lit = true;
+  all.tell(BED);
+  const { engine } = all;
+  return { ...all, names: () => engine.lines().map((l) => l.name), done: () => engine.act().beats.filter((b) => b.done).map((b) => b.name) };
+}
+
+check('act: open, then on stage; a beat happens once, only while its story is begun, and stays done', () => {
+  const { engine, state, names, done } = bed();
+  assert.deepEqual(engine.act(), { phase: 'open', story: null, text: '', ending: '', beats: [] });
+  state.lit = false;
+  assert.deepEqual(engine.update(), [], 'not begun');
+  state.lit = true;
+  engine.update();
+  assert.deepEqual(names(), ['Good Night', 'Broom']);
+  assert.deepEqual(engine.say('Good Night'), { ok: true, why: null, happened: ['Good Night'] });
+  const beats = [{ name: 'Lights Out', text: 'Put the lamp out', done: false }, { name: 'Fed', text: 'Feed him', done: false }];
+  assert.deepEqual(engine.act(), { phase: 'stage', story: 'Tuck Him In', text: 'Tuck him in', ending: 'He is asleep.', beats });
+  assert.equal(engine.ask('Tuck Him In is Begun'), 'Tuck Him In is Begun.');
+  assert.deepEqual(engine.update(), []);
+  state.lit = false;
+  assert.deepEqual([engine.update(), done(), engine.ask('Something is Done')], [['Lights Out'], ['Lights Out'], 'Lights Out is Done.']);
+  state.lit = true;
+  assert.deepEqual([engine.update(), done()], [[], ['Lights Out']]);
+  state.lit = false;
+  assert.deepEqual(engine.update(), [], 'once');
+  state.lang = 'fr';
+  assert.deepEqual([engine.act().text, engine.act().ending, engine.act().beats[0].text], ['Le border', 'Il dort.', 'Éteindre']);
+});
+
+check('act: a beat that is so already when its story begins happens at once', () => {
+  const { engine, state, done } = bed();
+  state.lit = false;
+  engine.update();
+  assert.deepEqual(engine.say('Good Night').happened, ['Good Night', 'Lights Out']);
+  assert.deepEqual(done(), ['Lights Out']);
+});
+
+check('act: one story an act, resolved with its last beat; the end counts it as played', () => {
+  const { engine, state, tell, names } = bed();
+  engine.say('Good Night');
+  assert.deepEqual(names(), [], 'no line that begins a story');
+  assert.match(engine.say('Broom').why, /one story an act/);
+  tell('Sweep is Begun.');
+  assert.equal(engine.act().story, 'Tuck Him In', 'does nothing');
+  assert.match(engine.endAct().why, /not resolved/);
+  Object.assign(state, { lit: false, hunger: 0.1 });
+  assert.deepEqual(engine.update(), ['Lights Out', 'Fed', 'Sigh']);
+  assert.equal(engine.act().phase, 'epilogue');
+  assert.equal(engine.ask('Tuck Him In').split('\n').filter((l) => /Begun|Resolved|Played/.test(l)).join(' '), 'Tuck Him In is Begun. Tuck Him In is Resolved.');
+  state.lit = true;
+  assert.deepEqual(names(), [], 'nor in the epilogue');
+  assert.match(engine.begin('Sweep').why, /one story an act/);
+  assert.match(engine.giveUp().why, /resolved already/);
+  assert.equal(engine.endAct().ok, true);
+  engine.update();
+  assert.equal(engine.act().phase, 'open');
+  assert.equal(engine.ask('Tuck Him In is Resolved. Something is Done. Something is Begun. Tuck Him In is Played. Tuck Him In has Plays.'), 'Tuck Him In is not Resolved.\nTuck Him In is Played.\nTuck Him In has Plays 1.');
+  assert.deepEqual(names(), ['Broom']);
+  assert.match(engine.endAct().why, /no story was played/);
+  assert.equal(engine.begin('tuck him in').ok, true);
+  assert.equal(engine.resolve().ok, true);
+  engine.endAct();
+  assert.deepEqual(engine.stories(), [{ name: 'Tuck Him In', text: 'Tuck him in', plays: 2 }, { name: 'Sweep', text: '', plays: 0 }]);
+  assert.equal(engine.ask('Toma has Sighs'), 'Toma has Sighs 2.');
+});
+
+check('act: its end is a moment, heard while the story is still on the stage', () => {
+  const { engine, tell } = bed();
+  engine.bind('Act ends');
+  engine.bind('Day ends');
+  tell('Curtain when { Act ends. Tuck Him In is Begun. Tuck Him In is Resolved. Fed is Done. } then { Toma has Curtains 1 more. } Dusk when { Day ends. } then { Toma has Days 1 more. }');
+  const end = (...moments) => {
+    engine.begin('Tuck Him In');
+    engine.resolve();
+    return engine.endAct(moments).happened;
+  };
+  assert.deepEqual(end('Act ends.'), ['Curtain']);
+  assert.deepEqual(engine.update(), []);
+  assert.deepEqual(end('Act ends.', 'Day ends.'), ['Curtain', 'Dusk']);
+  assert.equal(engine.ask('Toma has Curtains. Toma has Days. Tuck Him In has Plays. Act ends.'), 'Toma has Curtains 2.\nToma has Days 1.\nTuck Him In has Plays 2.\nAct does not end.');
+});
+
+check('act: given up, it is not played, and the act is open again', () => {
+  const { engine, state, names } = bed();
+  assert.match(engine.giveUp().why, /no story/);
+  engine.say('Good Night');
+  state.lit = false;
+  engine.update();
+  assert.equal(engine.giveUp().ok, true);
+  state.lit = true;
+  assert.deepEqual([engine.act().phase, names(), engine.ask('Something is Done')], ['open', ['Good Night', 'Broom'], '']);
+  assert.equal(engine.ask('Tuck Him In is Played'), 'Tuck Him In is not Played.');
+});
+
+check('act: what a text may say of it, and what it may not', () => {
+  const { engine, state, tell } = bed();
+  for (const [text, why] of [['Lights Out is Done.', /cannot make Lights Out be Done/], ['Tuck Him In is Played.', /be Played/], ['Tuck Him In has Plays 3.', /have Plays/], ['Tuck Him In is not Begun.', /only the player/], ['Tuck Him In is not Resolved.', /only the player/]]) {
+    assert.match(engine.tell(text).refused[0].why, why);
+    assert.match(engine.tell(`Bad when { Lamp is Lit. } then { ${text} }`).refused[0].why, why);
+  }
+  assert.match(engine.tell('Moon is Begun.').refused[0].why, /not a Story/);
+  assert.match(engine.tell('Sweep is Resolved.').refused[0].why, /not on the stage/);
+  assert.match(engine.tell('Lonely when { Lamp is Lit. }').refused[0].why, /no `then/);
+  assert.match(engine.load('Lonely when { Lamp is Lit. }').refused[0].why, /no `then/);
+  assert.match(engine.tell('Hollow is a Beat of Sweep then { Bell is Loud. }').refused[0].why, /no `when`/);
+  // A text that is refused has begun nothing.
+  assert.equal(engine.tell('Dance is a Story. Dance is Begun. Gotchii has Hunger 5.').ok, false);
+  assert.equal(engine.act().phase, 'open');
+  // A story without beats is resolved by a rule only; a new one can begin in the text that tells it.
+  tell('Dance is a Story. Dance is Begun. Enough when { Gotchii has Hunger 1. } then { Dance is Resolved. }');
+  engine.update();
+  assert.deepEqual([engine.act().phase, engine.act().story], ['stage', 'Dance']);
+  state.hunger = 1;
+  engine.update();
+  assert.equal(engine.act().phase, 'epilogue');
+  engine.load('Lamp is Old.');
+  assert.deepEqual([engine.act().phase, engine.stories()], ['open', []], 'the story was taken away');
+});
+
+check('act: ticked and unticked by hand, resolved at once', () => {
+  const { engine, state, tell, done } = bed();
+  assert.match(engine.tick('Fed').why, /no story/);
+  engine.begin('Tuck Him In');
+  assert.match(engine.tick('Swept').why, /not a beat of `Tuck Him In`/);
+  assert.deepEqual(engine.tick('Fed').happened, ['Fed']);
+  assert.deepEqual([engine.tick('Fed').happened, done(), engine.ask('Toma has Pride')], [[], ['Fed'], 'Toma has Pride 1.']);
+  state.lit = false;
+  engine.update();
+  assert.equal(engine.act().phase, 'epilogue');
+  engine.tick('Lights Out', false);
+  assert.deepEqual([engine.update(), engine.act().phase, done()], [[], 'stage', ['Fed']], 'it waits for the next time');
+  state.lit = true;
+  engine.update();
+  state.lit = false;
+  assert.deepEqual(engine.update(), ['Lights Out', 'Sigh']);
+  engine.tick('Fed', false);
+  tell('Fed is Off.');
+  engine.update();
+  assert.deepEqual([engine.act().phase, engine.act().beats.length], ['epilogue', 1], 'a beat that is Off is not awaited');
+  assert.match(engine.resolve().why, /already/);
+});
+
+check('act: saved in the middle, and an older saved game', () => {
+  const a = bed();
+  a.engine.begin('Sweep');
+  a.engine.resolve();
+  a.engine.endAct();
+  a.engine.say('Good Night');
+  a.state.lit = false;
+  a.engine.update();
+  const data = JSON.parse(JSON.stringify(a.engine.save()));
+  const b = play();
+  b.engine.restore(data);
+  assert.deepEqual([b.engine.act(), b.engine.stories(), b.engine.save()], [a.engine.act(), a.engine.stories(), a.engine.save()]);
+  assert.deepEqual(b.engine.update(), []);
+  assert.equal(b.engine.rollback('line').ok, true, 'and what one can go back to');
+  assert.deepEqual([b.engine.act().phase, b.engine.stories()[1].plays], ['open', 1]);
+  for (const act of [{ story: 3 }, { story: null, resolved: true, done: [], plays: [] }, 'x']) assert.throws(() => b.engine.restore({ ...data, act }), /act is not in order/);
+  const { act, marks, ...old } = data;
+  b.engine.restore(old);
+  assert.equal(b.engine.act().phase, 'open');
+  a.engine.reset('played');
+  assert.deepEqual([a.engine.act().phase, a.engine.stories()[1].plays], ['stage', 0]);
+  a.engine.reset('session');
+  assert.deepEqual([a.engine.act().phase, a.engine.ask('Toma has Yawns')], ['stage', 'Toma does not have Yawns.']);
+  a.engine.reset();
+  assert.equal(a.engine.act().phase, 'open');
+});
+
+check('rollback: before the last lines, one by one, and to the beginning of the act', () => {
+  const { engine, state, tell, done } = bed();
+  state.hour = 9;
+  engine.reset();
+  tell('Hum is a Line then { Toma has Hums 1 more. } Noise when { Toma has Hums 2. } then { Toma has Noise 1 more. }');
+  assert.match(engine.rollback('line').why, /no line/);
+  assert.match(engine.rollback('week').why, /`act` or/);
+  engine.say('Good Night');
+  state.lit = false;
+  state.hour = 10;
+  engine.say('Hum');
+  assert.deepEqual(engine.say('Hum').happened, ['Hum', 'Noise']);
+  state.hour = 11;
+  assert.deepEqual(engine.rollback('line'), { ok: true, why: null, happened: [] });
+  assert.equal(engine.ask('Toma has Hums. Toma has Noise.'), 'Toma has Hums 1.\nToma does not have Noise.');
+  assert.deepEqual([state.hour, engine.say('Hum').happened], [10, ['Hum', 'Noise']]);
+  engine.rollback('line');
+  engine.rollback('line');
+  assert.deepEqual([engine.ask('Toma has Hums'), engine.act().phase], ['Toma does not have Hums.', 'stage']);
+  engine.rollback('line');
+  assert.deepEqual([state.hour, engine.act().phase, engine.ask('Toma has Yawns'), engine.rollback('line').ok], [9, 'open', 'Toma does not have Yawns.', false]);
+
+  engine.begin('Tuck Him In');
+  engine.resolve();
+  state.hour = 12;
+  engine.endAct();
+  state.hour = 15; // what ends the act moves the clock, and the next one begins there
+  engine.update();
+  engine.begin('Sweep');
+  state.hour = 20;
+  assert.equal(engine.rollback('act').ok, true);
+  assert.deepEqual([engine.act().phase, state.hour, engine.stories().map((s) => s.plays), done()], ['open', 15, [1, 0], []]);
+  assert.deepEqual(engine.update(), []);
+});
+
+check('why: the first sentence that is not so, and what else is in the way', () => {
+  const { engine, state, tell } = bed();
+  state.lit = false;
+  const one = (name) => {
+    const { ok, holds, missing, because, kind } = engine.why(name);
+    return [kind, ok, holds, missing, because];
+  };
+  assert.deepEqual(one('Good Night'), ['line', true, true, null, null]);
+  assert.deepEqual(one('Broom'), ['line', false, false, 'Lamp is Lit.', 'when']);
+  assert.match(engine.why('Broom').why, /waits for `Lamp is Lit\.`/);
+  assert.deepEqual(one('Fed'), ['beat', false, false, 'Gotchii has Hunger less than 0.2.', 'story']);
+  assert.deepEqual(one('Lights Out'), ['beat', false, true, null, 'story']);
+  assert.deepEqual(one('Sigh'), ['rule', false, false, 'Tuck Him In is Resolved.', 'when']);
+  assert.deepEqual(one('Moon'), [null, false, false, null, 'unknown']);
+  state.at = 'Desk';
+  assert.equal(engine.why('Good Night').missing, 'Toma is at Front.', 'the first of them');
+  engine.begin('Tuck Him In');
+  assert.deepEqual(one('Good Night'), ['line', false, false, 'Toma is at Front.', 'stage']);
+  assert.equal(one('Lights Out')[4], 'done');
+  tell('Fed is Off. Good Night has Limit 0.');
+  assert.deepEqual([one('Fed')[4], one('Good Night')[4]], ['off', 'limit']);
+  assert.deepEqual(engine.why().map(({ name }) => name), ['Good Night', 'Lights Out', 'Fed', 'Broom', 'Swept']);
+});
+
 check('fast enough for every frame', () => {
   const { engine, tell } = play();
   for (let i = 0; i < 60; i++) engine.bind(`Thing${i} has Size`, { read: () => i });
+  tell('Tale is a Story. Tale is Begun.');
+  tell(Array.from({ length: 20 }, (_, i) => `Beat${i} is a Beat of Tale when { Thing${i} has Size more than 99. }`).join('\n'));
   tell(Array.from({ length: 60 }, (_, i) => `Rule${i} when { Thing${i} has Size more than 99. Something has Size 7. } then { Bell is Loud. }`).join('\n'));
   engine.update();
   const start = performance.now();
   for (let i = 0; i < 300; i++) engine.update();
   const each = (performance.now() - start) / 300;
-  console.log(`    ${each.toFixed(3)} ms per update, 60 bindings and 60 rules`);
+  console.log(`    ${each.toFixed(3)} ms per update, 60 bindings, 60 rules and 20 beats`);
   assert(each < 3, `${each} ms`);
 });
 

@@ -1,5 +1,5 @@
 /**
- * The story engine (docs/STORY.md parts 3, 4, 4b and 6): layers of facts, rules, what the code offers, the door.
+ * The story engine (docs/STORY.md parts 3, 4, 4b, 6 and 9): layers of facts, rules, what the code offers, the door.
  * Pure JavaScript: the game is reached only through `bind`, and stories come in and go out only as text.
  *
  * What was decided where the document leaves room:
@@ -52,6 +52,15 @@
  *   line happen when it is on offer; when it is not, only `say` refuses, and the others are heard and nothing more.
  * - The line acts first, alone; then the other rules are looked at. It happens once at most until they come to rest.
  * - `line` is emitted before its `then` (what he says comes before what follows), `rule` after, as for any rule.
+ * The act
+ * - `is Begun`, `is Done`, `is Resolved`, `is Played` and `has Plays` are bound here, over any thing: the World says them.
+ *   Begun and Resolved can be said, not denied. In the epilogue the story is both.
+ * - A beat happens as soon as its `when` holds while its story is begun, also when it held before. One that is Off is not awaited.
+ * - A story is resolved with all its beats done: those that had not happened are ticked, and their `then` is left out.
+ * - Unticked by hand, a beat waits for its `when` to become true again; in the epilogue that puts the story back on the stage.
+ * - A story that is in no layer any more leaves the stage, and is not remembered as played.
+ * - What can be gone back to: the beginning of the act, and before each of its last lines. Going back makes no rule happen:
+ *   what holds then counts as having held.
  */
 import { nearest, parse, parseThing, sentence, serialize, thingId, verbBase, verbId } from './lang.js';
 
@@ -64,6 +73,9 @@ const NONE = 'nothing';
 /** The verbs of rule 14, by identity. */
 const PLACED = new Set(['is in', 'is on', 'is at']);
 const RESERVED = new Set(['world', 'session', 'moment']);
+const BEAT = 'is beat of';
+/** How many lines of an act can be taken back. */
+const LINES_BACK = 10;
 
 /** Facts by verb, then by the two things. An entry is { s, v, o, subject, verb, object, not, value }; o is '' for none. */
 function createIndex() {
@@ -86,7 +98,8 @@ const cut = (list) => list.splice(0, Math.max(0, list.length - KEPT));
 /** 0.1 more, three times, is 0.3. */
 const round = (number) => Number(number.toPrecision(12));
 
-export function createEngine({ language = () => 'en' } = {}) {
+/** outside: what goes back with the story and is not in it (the clock): { take() → plain data, give(data) }. */
+export function createEngine({ language = () => 'en', outside = { take: () => null, give() {} } } = {}) {
   const bindings = new Map();
   const aliases = new Map();
   const listeners = new Set();
@@ -116,6 +129,14 @@ export function createEngine({ language = () => 'en' } = {}) {
   /** The lines said in this evaluation. */
   let spoken = new Set();
   const log = { happened: [], refused: [], fresh: [] };
+  /** The act: the id and the name of the story on the stage, its beats that are done (id → name), and what was played (id → { name, count }). */
+  let playing = { story: null, name: null, resolved: false, done: new Map(), plays: new Map() };
+  /** What can be gone back to: the act is null until its first evaluation. */
+  let marks = { act: null, lines: [] };
+  /** Beats ticked by hand, until they have happened. */
+  const forced = new Set();
+  /** The layers of a text that is being carried out, before they are the story's. */
+  let writing = null;
   const complained = new Set();
   const writable = new Map();
   const momentsRead = new Map();
@@ -170,8 +191,9 @@ export function createEngine({ language = () => 'en' } = {}) {
   };
 
   // The words the rules of the language themselves use.
-  for (const text of ['Something is On', 'Something has Limit', 'Something speaks', 'Something is Place', 'Something is Line', 'Something has Text', 'Something says']) declare(parse(text).statements[0]);
+  for (const text of ['Something is On', 'Something has Limit', 'Something speaks', 'Something is Place', 'Something is Line', 'Something has Text', 'Something says', 'Something is a Story', 'Something is a Beat of Story', 'Something has Ending']) declare(parse(text).statements[0]);
   learnThing(declared, 'Off');
+  learnThing(declared, 'Beat');
 
   /** The one plain sentence a caller of the code gives; a mistake there is the developer's, so it throws. */
   function one(text) {
@@ -402,6 +424,7 @@ export function createEngine({ language = () => 'en' } = {}) {
 
   /** Why the code cannot take this fact, or null. */
   function objection(fact, named) {
+    if (fact.v === 'is' && (fact.o === 'begun' || fact.o === 'resolved') && (fact.not || fact.value === false)) return `a story can say that a story is ${fact.object}, not that it is not: only the player ends an act or gives a story up`;
     if (isMoment(fact, named)) return fact.not ? 'what happens for a moment can be said, not denied' : null;
     if (bound(fact, 'set')) return null;
     if (bound(fact, 'run')) return fact.not ? 'a command can be given, not denied' : null;
@@ -493,13 +516,18 @@ export function createEngine({ language = () => 'en' } = {}) {
     const limit = resolve({ s: id, v: 'have', o: 'limit' });
     return Boolean(limit) && !limit.not && typeof limit.value === 'number' && (memory.get(id)?.count ?? 0) >= limit.value;
   }
-  const mayHappen = (id) => !isOff(id) && !isSpent(id);
-
   const isLine = (id) => holds({ s: id, v: 'is', o: 'line', not: false });
-  const onOffer = ({ id, when }) => mayHappen(id) && when.every(holds);
+  /** What keeps a rule from happening whatever its `when` says, or null: 'off', 'limit', 'story' or 'done' (a beat), 'stage' (a line that begins a story). */
+  function obstacle({ id, then }, beats = beatsNow()) {
+    if (isOff(id)) return 'off';
+    if (isSpent(id)) return 'limit';
+    if (beats.all.has(id) && !beats.open.has(id)) return playing.done.has(id) ? 'done' : 'story';
+    return playing.story && then.some(begins) && isLine(id) ? 'stage' : null;
+  }
+  const onOffer = (each, beats) => obstacle(each, beats) === null && each.when.every(holds);
   const isSaid = (id) => [...moments.of('say')].some((fact) => fact.o === id && !fact.not);
-  function textOf(id) {
-    const text = resolve({ s: id, v: 'have', o: 'text' });
+  function textOf(id, what = 'text') {
+    const text = resolve({ s: id, v: 'have', o: what });
     return text && !text.not && text.value !== undefined ? String(text.value) : '';
   }
 
@@ -529,22 +557,28 @@ export function createEngine({ language = () => 'en' } = {}) {
   /** Lets the rules happen until none does. */
   function evaluate() {
     if (evaluating) return []; // told from inside a rule: the passes under way will see it
+    refresh();
+    marks.act ??= snapshot();
     evaluating = true;
     spoken = new Set();
     const names = [];
     try {
       for (let pass = 0; ; pass++) {
         refresh();
+        if (isComplete()) resolveStory();
         if (stale) readWorld();
+        const beats = beatsNow();
         // What Toma says comes first, alone.
-        const due = rules.filter(({ id }) => !spoken.has(id) && isSaid(id) && isLine(id)).filter(onOffer);
+        const due = rules.filter(({ id }) => !spoken.has(id) && isSaid(id) && isLine(id)).filter((each) => onOffer(each, beats));
         for (const each of due.length ? [] : rules) {
-          const now = each.when.every(holds);
-          const past = memory.get(each.id) ?? { name: each.rule.name, count: 0, was: false };
-          memory.set(each.id, past);
-          if (now && !past.was && each.when.length && !isLine(each.id) && mayHappen(each.id)) due.push(each);
+          const { id } = each;
+          const now = (!beats.all.has(id) || beats.open.has(id)) && each.when.every(holds);
+          const past = memory.get(id) ?? { name: each.rule.name, count: 0, was: false };
+          memory.set(id, past);
+          if (forced.has(id) ? beats.open.has(id) : now && !past.was && each.when.length && !isLine(id) && obstacle(each, beats) === null) due.push(each);
           past.was = now;
         }
+        if (!due.length) forced.clear();
         if (!due.length) break;
         if (pass === PASSES) {
           const text = due.map(({ rule }) => rule.name).join(', ');
@@ -552,10 +586,19 @@ export function createEngine({ language = () => 'en' } = {}) {
           break;
         }
         for (const { id, rule, then } of due) {
+          if (isLine(id)) {
+            marks.lines.push(snapshot());
+            if (marks.lines.length > LINES_BACK) marks.lines.shift();
+          }
           if (!memory.has(id)) memory.set(id, { name: rule.name, count: 0, was: false });
           memory.get(id).count += 1;
           names.push(rule.name);
           note(log.happened, rule.name);
+          if (forced.delete(id) || beats.open.has(id)) {
+            playing.done.set(id, rule.name);
+            stale = true;
+            emit({ type: 'act' });
+          }
           if (isLine(id)) {
             spoken.add(id);
             emit({ type: 'line', name: rule.name, text: textOf(id) });
@@ -566,6 +609,7 @@ export function createEngine({ language = () => 'en' } = {}) {
       }
     } finally {
       evaluating = false;
+      forced.clear();
       fade();
     }
     return names;
@@ -596,7 +640,8 @@ export function createEngine({ language = () => 'en' } = {}) {
   function lines() {
     refresh();
     readWorld();
-    return rules.filter((each) => isLine(each.id) && onOffer(each)).map(({ id, rule }) => ({ name: rule.name, text: textOf(id) }));
+    const beats = beatsNow();
+    return rules.filter((each) => isLine(each.id) && onOffer(each, beats)).map(({ id, rule }) => ({ name: rule.name, text: textOf(id) }));
   }
 
   /** Somebody, Toma unless told otherwise, says a line. */
@@ -609,8 +654,8 @@ export function createEngine({ language = () => 'en' } = {}) {
       if (parseThing(by) === null || wild(key(by))) return `\`${by}\` is not the name of somebody who can say a line`;
       if (!line) return `there is no line called \`${name}\`${isRule(id) ? ' in the layers that count now' : ''}`;
       if (!isLine(id)) return `\`${line.rule.name}\` is a rule, not a Line: it happens by itself`;
-      if (isOff(id)) return `\`${line.rule.name}\` is Off`;
-      if (isSpent(id)) return `\`${line.rule.name}\` has reached its Limit`;
+      const because = obstacle(line);
+      if (because) return explain(line, because);
       if (evaluating && (spoken.has(id) || isSaid(id))) return `\`${line.rule.name}\` is being said already`;
       const missing = line.when.find((fact) => !holds(fact));
       return missing ? `\`${line.rule.name}\` is not on offer now: it waits for \`${sentence(tidy(missing))}\`` : null;
@@ -622,6 +667,243 @@ export function createEngine({ language = () => 'en' } = {}) {
     }
     raise(entry({ kind: 'fact', subject: parseThing(by), verb: 'says', object: line.rule.name, not: false }));
     return { ok: true, why: null, happened: evaluate() };
+  }
+
+  // ─── The act ────────────────────────────────────────────────────────────────────────────────────
+
+  const begins = ({ v, o, not, value }) => v === 'is' && o === 'begun' && !not && value !== false;
+  /** Whether anything still calls this a Story, in a layer that counts or not. */
+  const isStory = (id) => {
+    const asked = { s: id, v: 'is', o: 'story' };
+    const said = session.get(id, 'is', 'story') ?? lookUp(writing ?? story, asked, () => true);
+    return Boolean(said) && !said.not;
+  };
+  /** The beats of a story, in the order they are written. */
+  const beatsOf = (story) => {
+    const own = new Set(facts((fact) => !fact.not && fact.o === story, BEAT).map(({ s }) => s));
+    return own.size ? rules.filter(({ id }) => own.has(id) && !isOff(id)) : [];
+  };
+  /** The ids of every beat, and of those that can happen now. */
+  const beatsNow = () => ({
+    all: new Set(facts((fact) => !fact.not, BEAT).map(({ s }) => s)),
+    open: new Set(playing.story && !playing.resolved ? beatsOf(playing.story).filter(({ id }) => !playing.done.has(id)).map(({ id }) => id) : []),
+  });
+  const phase = () => (!playing.story ? 'open' : playing.resolved ? 'epilogue' : 'stage');
+  const changed = () => {
+    stale = true;
+    emit({ type: 'act' });
+  };
+
+  function leaveStage() {
+    Object.assign(playing, { story: null, name: null, resolved: false, done: new Map() });
+  }
+  function isComplete() {
+    if (phase() !== 'stage') return false;
+    const beats = beatsOf(playing.story);
+    return beats.length > 0 && beats.every(({ id }) => playing.done.has(id));
+  }
+  function resolveStory() {
+    for (const { id, rule } of beatsOf(playing.story)) playing.done.set(id, rule.name);
+    playing.resolved = true;
+    changed();
+  }
+
+  bind('Something is Begun', {
+    read: () => (playing.story ? [playing.name] : []),
+    set({ subject }) {
+      const id = key(subject);
+      if (!isStory(id)) throw new Error(`\`${subject}\` is not a Story, so it cannot begin`);
+      // One story an act. One that the text being told takes away is no longer in the way.
+      if (playing.story && isStory(playing.story)) return;
+      Object.assign(playing, { story: id, name: subject, resolved: false, done: new Map() });
+      changed();
+    },
+  });
+  bind('Something is Resolved', {
+    read: () => (playing.resolved ? [playing.name] : []),
+    set({ subject }) {
+      if (key(subject) !== playing.story) throw new Error(`\`${subject}\` is not on the stage, so it cannot be resolved`);
+      if (!playing.resolved) resolveStory();
+    },
+  });
+  bind('Something is Done', { read: () => [...playing.done.values()] });
+  bind('Something is Played', { read: () => [...playing.plays.values()].map(({ name }) => name) });
+  bind('Something has Plays', { read: () => [...playing.plays.values()].map(({ name, count }) => [name, count]) });
+
+  /** In plain English, what `obstacle` found. */
+  function explain({ rule: { name } }, because) {
+    if (because === 'off') return `\`${name}\` is Off`;
+    if (because === 'limit') return `\`${name}\` has reached its Limit`;
+    if (because === 'done') return `\`${name}\` is Done already`;
+    if (because === 'story') return `\`${name}\` is a beat of a story that is not on the stage`;
+    return `\`${name}\` begins a story, and \`${playing.name}\` is on the stage: there is one story an act`;
+  }
+
+  /** Where the act is. */
+  function where() {
+    refresh();
+    const { story: id, name, done } = playing;
+    return {
+      phase: phase(),
+      story: name,
+      text: id ? textOf(id) : '',
+      ending: id ? textOf(id, 'ending') : '',
+      beats: id ? beatsOf(id).map((beat) => ({ name: beat.rule.name, text: textOf(beat.id), done: done.has(beat.id) })) : [],
+    };
+  }
+
+  /** Every story the text declares now. */
+  function stories() {
+    refresh();
+    return facts((fact) => fact.o === 'story' && !fact.not, 'is').map(({ s, subject }) => ({ name: subject, text: textOf(s), plays: playing.plays.get(s)?.count ?? 0 }));
+  }
+
+  /** What was asked of the act: refused with the reason, or done, and then the rules. */
+  function answerTo(asked, why, then) {
+    const refused = evaluating ? 'the rules are happening just now' : why;
+    if (refused) {
+      note(log.refused, { line: 0, column: 0, text: asked, why: refused });
+      return { ok: false, why: refused, happened: [] };
+    }
+    then();
+    return { ok: true, why: null, happened: evaluate() };
+  }
+  const onStage = () => (phase() === 'stage' ? null : phase() === 'open' ? 'no story is on the stage' : `\`${playing.name}\` is resolved already`);
+
+  /** Begins a story whatever its line asks for. */
+  function begin(name) {
+    refresh();
+    readWorld();
+    const id = key(String(name));
+    const found = stories().find((each) => key(each.name) === id);
+    const why = !found ? `there is no story called \`${name}\`${isStory(id) ? ' in the layers that count now' : ''}` : playing.story ? `\`${playing.name}\` is on the stage: there is one story an act` : null;
+    return answerTo(`${name} is Begun.`, why, () => bound({ s: id, v: 'is', o: 'begun' }, 'set').set({ subject: found.name }));
+  }
+  const resolveNow = () => answerTo('The story is Resolved.', onStage(), resolveStory);
+
+  /** Has a beat happen now, its `then` included, or takes its tick away. */
+  function tick(name, done = true) {
+    refresh();
+    readWorld();
+    const id = key(String(name));
+    const beat = playing.story ? beatsOf(playing.story).find((each) => each.id === id) : null;
+    const why = !playing.story ? 'no story is on the stage' : beat ? null : `\`${name}\` is not a beat of \`${playing.name}\``;
+    return answerTo(`${name} is ${done ? '' : 'not '}Done.`, why, () => {
+      if (done === playing.done.has(id)) return;
+      if (done) return void forced.add(id);
+      playing.done.delete(id);
+      playing.resolved = false;
+      memory.set(id, { name: beat.rule.name, count: memory.get(id)?.count ?? 0, was: beat.when.every(holds) });
+      changed();
+    });
+  }
+
+  /**
+   * The player ends the act. First `moments` happen (`Act ends.`), while the story is still Begun and Resolved and its beats Done; then the story is
+   * played, of which the rules hear at the next update, once the game has moved its clock.
+   */
+  function endAct(moments = []) {
+    const why = phase() === 'epilogue' ? null : phase() === 'open' ? 'no story was played in this act' : `\`${playing.name}\` is not resolved yet`;
+    if (why || evaluating) return answerTo('The act ends.', why);
+    for (const text of moments) raise(entry(one(text)));
+    const happened = evaluate();
+    const { story: id, name, plays } = playing;
+    plays.set(id, { name, count: (plays.get(id)?.count ?? 0) + 1 });
+    leaveStage();
+    marks = { act: null, lines: [] };
+    changed();
+    return { ok: true, why: null, happened };
+  }
+  const giveUp = () =>
+    answerTo('The story is given up.', onStage(), () => {
+      leaveStage();
+      changed();
+    });
+
+  /** Whether a line, a beat or another rule can happen now, and what it waits for; without a name, of every line and beat. */
+  function why(name) {
+    refresh();
+    readWorld();
+    const beats = beatsNow();
+    const tell = (each) => {
+      const because = obstacle(each, beats);
+      const missing = each.when.find((fact) => !holds(fact));
+      const waits = missing ? sentence(tidy(missing)) : null;
+      return {
+        name: each.rule.name,
+        kind: beats.all.has(each.id) ? 'beat' : isLine(each.id) ? 'line' : 'rule',
+        ok: !because && !missing,
+        holds: !missing,
+        missing: waits,
+        because: because ?? (missing ? 'when' : null),
+        why: because ? explain(each, because) : missing ? `\`${each.rule.name}\` waits for \`${waits}\`` : null,
+      };
+    };
+    if (name === undefined) return rules.filter(({ id }) => beats.all.has(id) || isLine(id)).map(tell);
+    const id = key(String(name));
+    const found = rules.find((each) => each.id === id);
+    if (found) return tell(found);
+    return { name: String(name), kind: null, ok: false, holds: false, missing: null, because: 'unknown', why: `there is no line, beat or rule called \`${name}\`${isRule(id) ? ' in the layers that count now' : ''}` };
+  }
+
+  // Going back.
+
+  const sessionText = () => serialize(session.all().map((fact) => ({ ...fact, kind: 'fact' })));
+  const remembered = () => [...memory.values()].map(({ name, count, was }) => ({ name, count, was }));
+  const played = () => ({ story: playing.name, resolved: playing.resolved, done: [...playing.done.values()], plays: [...playing.plays.values()].map(({ name, count }) => ({ name, count })) });
+  const snapshot = () => ({ session: sessionText(), rules: remembered(), act: played(), outside: outside.take() });
+
+  /** The data of a snapshot, or of a saved game, as the engine keeps it; throws on what it does not know. */
+  function readBack({ session: text, rules: list, act = { story: null, resolved: false, done: [], plays: [] } }) {
+    const unknown = (what) => new Error(`the saved story cannot be read: ${what}`);
+    if (typeof text !== 'string' || !Array.isArray(list)) throw unknown('a part is missing');
+    for (const rule of list) {
+      if (typeof rule?.name !== 'string' || !Number.isInteger(rule.count) || rule.count < 0 || typeof rule.was !== 'boolean') throw unknown('a rule is not in order');
+    }
+    const fine =
+      (act?.story === null || typeof act?.story === 'string') && typeof act.resolved === 'boolean' && (act.story || !act.resolved) &&
+      Array.isArray(act.done) && act.done.every((name) => typeof name === 'string') &&
+      Array.isArray(act.plays) && act.plays.every((one) => typeof one?.name === 'string' && Number.isInteger(one.count) && one.count > 0);
+    if (!fine) throw unknown('its act is not in order');
+    const said = parse(text);
+    if (said.errors.length) throw unknown(said.errors[0].message);
+    if (said.statements.some((fact) => fact.kind !== 'fact' || misplaced(entry(fact), false) || fact.change)) throw unknown('its session holds more than plain sentences');
+    const index = createIndex();
+    for (const fact of said.statements.map(entry)) if (!bound(fact, 'read')) index.put(fact);
+    return {
+      session: index,
+      memory: new Map(list.map(({ name, count, was }) => [key(name), { name, count, was }])),
+      playing: {
+        story: act.story && key(act.story),
+        name: act.story,
+        resolved: act.resolved,
+        done: new Map(act.done.map((name) => [key(name), name])),
+        plays: new Map(act.plays.map(({ name, count }) => [key(name), { name, count }])),
+      },
+    };
+  }
+
+  /** Back to how the story stood when the act began ('act'), or before the last line said ('line'). The World stays as it is. */
+  function rollback(to) {
+    const why = to !== 'act' && to !== 'line' ? 'one can go back to the `act` or to the `line`' : to === 'line' && !marks.lines.length ? 'no line was said in this act' : null;
+    return answerTo(`Back to the ${to}.`, why, () => {
+      const past = to === 'act' ? marks.act : marks.lines.at(-1);
+      marks.lines = to === 'act' ? [] : marks.lines.slice(0, -1);
+      if (!past) return; // the act has only just begun
+      ({ session, memory, playing } = readBack(past));
+      moments = createIndex();
+      outside.give(past.outside);
+      dirty = stale = true;
+      refresh();
+      prune();
+      readWorld();
+      const beats = beatsNow();
+      for (const { id, rule, when } of rules) {
+        const was = (!beats.all.has(id) || beats.open.has(id)) && when.every(holds);
+        memory.set(id, { name: rule.name, count: memory.get(id)?.count ?? 0, was });
+      }
+      changed();
+    });
   }
 
   // ─── The door ───────────────────────────────────────────────────────────────────────────────────
@@ -744,9 +1026,13 @@ export function createEngine({ language = () => 'en' } = {}) {
   /** Labels of the other names, for did-you-mean. */
   const aliasLabels = new Map();
 
-  /** Forgets what is remembered of rules that are in no layer any more. */
+  /** Forgets what is remembered of rules and stories that are in no layer any more. */
   function prune() {
     for (const id of [...memory.keys()]) if (!isRule(id)) memory.delete(id);
+    for (const id of [...playing.done.keys()]) if (!isRule(id)) playing.done.delete(id);
+    for (const id of [...playing.plays.keys()]) if (!isStory(id)) playing.plays.delete(id);
+    if (playing.story && !isStory(playing.story)) leaveStage();
+    stale = true;
   }
 
   const answer = (refused, fresh, accepted = [], happened = []) => ({
@@ -895,8 +1181,10 @@ export function createEngine({ language = () => 'en' } = {}) {
   }
 
   /** Has the game do what the text asks; returns false, with everything set back, when something is refused. */
-  function carryOut({ orders, refuse, live }) {
+  function carryOut({ layers, orders, refuse, live }) {
     const before = world;
+    const stood = { ...playing, done: new Map(playing.done) };
+    writing = layers;
     const done = [];
     let fine = true;
     for (const { layer, item, setter } of orders.filter((order) => order.setter)) {
@@ -927,6 +1215,8 @@ export function createEngine({ language = () => 'en' } = {}) {
       }
     }
     if (!fine) undo(done, before);
+    if (!fine) playing = stood;
+    writing = null;
     stale = true;
     return fine;
   }
@@ -948,6 +1238,10 @@ export function createEngine({ language = () => 'en' } = {}) {
     readWorld();
     const work = compose(text, { base, layer });
     const fresh = work.freshWords();
+    const isBeat = (id) => [...work.layers.flatMap(({ items }) => items), ...session.all()].some((item) => item.kind !== 'rule' && !item.not && verbId(item.verb) === BEAT && key(item.subject) === id);
+    for (const { rule } of work.accepted) {
+      if (rule && !rule.then.length && !isBeat(key(rule.name))) work.refuse(rule, `the rule \`${rule.name}\` has a \`when\` but no \`then { … }\` after it: only a Beat of a story can leave it out`);
+    }
     if (type === 'told' && !work.refused.length) {
       const told = (id) => {
         const asked = { s: id, v: 'is', o: 'line' };
@@ -964,10 +1258,12 @@ export function createEngine({ language = () => 'en' } = {}) {
       }
     }
     if (work.refused.length || !carryOut(work)) return reject(work.refused, fresh);
+    const isFirst = !story.length;
     // Asked before Session changes, and raised after the listeners have heard, for the rules alone.
     const passed = work.passed.filter(({ layer: from }) => work.live(from));
     commit(work.layers, [...work.retold, ...work.taken]);
     note(log.fresh, ...answer([], fresh).fresh);
+    if ((type === 'loaded' || isFirst) && !playing.story) marks = { act: null, lines: [] };
     emit({ type });
     for (const { item } of passed) raise(entry(item));
     return answer([], fresh, work.accepted.map(written), evaluate());
@@ -1105,40 +1401,41 @@ export function createEngine({ language = () => 'en' } = {}) {
     dirty = stale = true;
   }
 
-  function reset() {
-    session = createIndex();
-    moments = createIndex();
-    memory = new Map();
+  /** Forgets everything that happened while playing; or only 'session' (and what the rules remember), or only what was 'played'. */
+  function reset(what) {
+    if (what !== undefined && what !== 'session' && what !== 'played') throw new Error('`session` or `played` can be forgotten, or everything');
+    if (what !== 'played') {
+      session = createIndex();
+      moments = createIndex();
+      memory = new Map();
+    }
+    if (what !== 'session') playing.plays = new Map();
+    if (!what) {
+      leaveStage();
+      marks = { act: null, lines: [] };
+    }
     complained.clear();
-    dirty = true;
+    dirty = stale = true;
     emit({ type: 'reset' });
   }
 
-  const save = () => ({
-    format: FORMAT,
-    story: exported(),
-    session: serialize(session.all().map((fact) => ({ ...fact, kind: 'fact' }))),
-    rules: [...memory.values()].map(({ name, count, was }) => ({ name, count, was })),
-  });
+  const save = () => ({ format: FORMAT, story: exported(), session: sessionText(), rules: remembered(), act: played(), marks: { act: marks.act, lines: [...marks.lines] } });
 
   function restore(data) {
     const unknown = (what) => new Error(`the saved story cannot be read: ${what}`);
     if (!data || typeof data !== 'object' || data.format !== FORMAT) throw unknown('its format is not known');
-    if (typeof data.story !== 'string' || typeof data.session !== 'string' || !Array.isArray(data.rules)) throw unknown('a part is missing');
-    for (const rule of data.rules) {
-      if (typeof rule?.name !== 'string' || !Number.isInteger(rule.count) || rule.count < 0 || typeof rule.was !== 'boolean') throw unknown('a rule is not in order');
-    }
+    if (typeof data.story !== 'string') throw unknown('a part is missing');
     refresh();
     const work = compose(data.story, { base: [], bindingsApply: false });
     if (work.refused.length) throw unknown(work.refused[0].why);
-    const said = parse(data.session);
-    if (said.errors.length) throw unknown(said.errors[0].message);
-    if (said.statements.some((fact) => fact.kind !== 'fact' || misplaced(entry(fact), false) || fact.change)) throw unknown('its session holds more than plain sentences');
+    // A game saved before there were acts has neither of the two.
+    const { act = null, lines = [] } = data.marks ?? {};
+    if (!Array.isArray(lines)) throw unknown('a part is missing');
+    for (const past of [...(act ? [act] : []), ...lines]) readBack(past);
 
-    session = createIndex();
-    for (const fact of said.statements.map(entry)) if (!bound(fact, 'read')) session.put(fact);
+    ({ session, memory, playing } = readBack(data));
+    marks = { act, lines: [...lines] };
     moments = createIndex();
-    memory = new Map(data.rules.map(({ name, count, was }) => [key(name), { name, count, was }]));
     commit(work.layers);
     stale = true;
     emit({ type: 'loaded' });
@@ -1164,6 +1461,15 @@ export function createEngine({ language = () => 'en' } = {}) {
     reset,
     save,
     restore,
+    act: where,
+    stories,
+    begin,
+    resolve: resolveNow,
+    tick,
+    endAct,
+    giveUp,
+    rollback,
+    why,
     on(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);

@@ -10,16 +10,16 @@ const KEPT = 6;
 /** How long a sentence shows while the window is closed, s. */
 const SHOWN = 6;
 
-function el(name, className, ui) {
+export function el(name, className, ui) {
   const node = document.createElement(name);
-  node.className = className;
+  if (className) node.className = className;
   if (ui) node.setAttribute('data-ui', ui);
   if (name === 'button') node.type = 'button';
   return node;
 }
 
 /** lines() → [{ name, text }] on offer; say(name); accept(): go to the place that is asked for. */
-export function createWindow(game, { lines, say, accept }) {
+export function createWindow(game, access, { lines, say, accept }) {
   const { i18n, events } = game;
   const root = el('div', 'story');
   const prompt = el('button', 'story-go', 'story-go');
@@ -28,8 +28,11 @@ export function createWindow(game, { lines, say, accept }) {
   const log = el('div', 'story-said', 'story-said');
   const offer = el('div', 'story-lines', 'story-lines');
   const toggle = el('button', 'story-toggle', 'story');
+  // The live region says what is said, whether this is open or not.
   log.setAttribute('role', 'log');
-  caption.setAttribute('role', 'status');
+  log.setAttribute('aria-live', 'off');
+  panel.setAttribute('role', 'region');
+  access.join(root);
   panel.append(log, offer);
   root.append(prompt, caption, panel, toggle);
   document.querySelector('#hud').append(root);
@@ -39,6 +42,8 @@ export function createWindow(game, { lines, say, accept }) {
   let asked = null;
   let left = 0;
   let offered = '';
+  /** Opened with the key: the first line takes the focus. */
+  let toFocus = false;
 
   function dress() {
     toggle.hidden = !available;
@@ -48,6 +53,7 @@ export function createWindow(game, { lines, say, accept }) {
     log.hidden = !log.childElementCount;
     const label = i18n.t(open ? 'story.close' : 'story.talk');
     toggle.textContent = label;
+    panel.setAttribute('aria-label', i18n.t('story.talk'));
     toggle.title = i18n.t('text.key', { label, key: 'T' });
     toggle.setAttribute('aria-expanded', String(open));
     if (asked) prompt.textContent = i18n.t('story.go', { place: i18n.t(`scene.${asked}`) });
@@ -59,6 +65,18 @@ export function createWindow(game, { lines, say, accept }) {
     log.scrollTop = log.scrollHeight;
   }
 
+  function fill(now) {
+    offer.replaceChildren(
+      ...now.map((line) => {
+        const button = el('button', 'story-offer');
+        button.dataset.line = line.name;
+        button.textContent = line.text;
+        button.addEventListener('click', () => say(line.name));
+        return button;
+      }),
+    );
+  }
+
   toggle.addEventListener('click', () => setOpen(!open));
   prompt.addEventListener('click', accept);
   // A control keeps no focus: Space and Tab are the hands' keys.
@@ -67,7 +85,9 @@ export function createWindow(game, { lines, say, accept }) {
   addEventListener('keydown', (e) => {
     if (e.code !== 'KeyT' || !available || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target.closest?.('input, select, textarea, [contenteditable]') || game.hud.menu || game.closeups.current) return;
+    if (open && root.contains(document.activeElement)) document.activeElement.blur();
     setOpen(!open);
+    toFocus = open;
   });
   events.on('lang', dress);
   dress();
@@ -86,6 +106,7 @@ export function createWindow(game, { lines, say, accept }) {
       log.append(line);
       while (log.childElementCount > KEPT) log.firstElementChild.remove();
       caption.textContent = line.textContent;
+      access.speak(line.textContent);
       left = SHOWN;
       dress();
       log.scrollTop = log.scrollHeight;
@@ -93,7 +114,8 @@ export function createWindow(game, { lines, say, accept }) {
     /** Ask whether to go to the place `id`; null: no longer. */
     prompt(id) {
       asked = id;
-      dress();
+      access.redraw(root, dress);
+      if (id) access.speak(prompt.textContent);
     },
     clear() {
       log.replaceChildren();
@@ -108,17 +130,10 @@ export function createWindow(game, { lines, say, accept }) {
       if (panel.hidden) return;
       const now = lines();
       const text = JSON.stringify(now);
-      if (text === offered) return;
+      if (text !== offered) access.redraw(offer, () => fill(now));
       offered = text;
-      offer.replaceChildren(
-        ...now.map((line) => {
-          const button = el('button', 'story-offer');
-          button.dataset.line = line.name;
-          button.textContent = line.text;
-          button.addEventListener('click', () => say(line.name));
-          return button;
-        }),
-      );
+      if (toFocus) (offer.firstElementChild ?? toggle).focus();
+      toFocus = false;
     },
   };
 }

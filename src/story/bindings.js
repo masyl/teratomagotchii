@@ -8,6 +8,8 @@ const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 
 const STATES = { hunger: 'Hunger', dirt: 'Dirt', tangle: 'Tangle', fatigue: 'Fatigue', wet: 'Wetness' };
 const TOUCHES = { poke: 'pokes', stroke: 'strokes', press: 'presses' };
 const CARES = { wash: 'washes', dry: 'dries', feed: 'feeds', brush: 'brushes' };
+/** What he is, from then until the act ends. */
+const CARED = { wash: 'Washed', dry: 'Dried', feed: 'Fed', brush: 'Brushed' };
 /** Something that goes on is said again after this long without it, s. */
 const REST = 0.5;
 
@@ -37,7 +39,7 @@ const round = (value) => Math.round(value * 100) / 100;
 /**
  * Gives the engine what the game says, takes, does and what happens in it.
  * travel(id): the story asks him to go there; pending(): the place it asked for; say({ who, text }).
- * → { moments(dt): what happened since the last call, as sentences; repace(); reset() }
+ * → { moments(dt): what happened since the last call, as sentences; repace(); reset(); cared, setCared(list): what was done for him in this act }
  */
 export function bindGame(game, engine, { travel, pending, say }) {
   /** A stub may lack what is read: then the World does not speak of it. */
@@ -67,7 +69,17 @@ export function bindGame(game, engine, { travel, pending, say }) {
       read: () => round(state === 'wet' ? game.gotchii.wet : game.gotchii.care[state]),
       set: (fact) => game.gotchii.setCare({ [state]: clamp(numberOf(fact, 0, 1), 0, 1) }),
     });
+    for (const [verb, sign] of [['gains', 1], ['loses', -1]]) {
+      bind(`Gotchii ${verb} ${name}`, {
+        run(fact) {
+          const now = state === 'wet' ? game.gotchii.wet : game.gotchii.care[state];
+          game.gotchii.setCare({ [state]: clamp(now + sign * Math.max(0, numberOf(fact, 0, 1)), 0, 1) });
+        },
+      });
+    }
   }
+  let cared = new Set();
+  for (const [kind, name] of Object.entries(CARED)) bind(`Gotchii is ${name}`, { read: () => cared.has(kind) });
   bind('Gotchii has Grossness', { read: () => round(game.gotchii.grossness) });
   bind('Gotchii is Inside Out', {
     read: () => game.gotchii.flipped,
@@ -77,6 +89,7 @@ export function bindGame(game, engine, { travel, pending, say }) {
     },
   });
   bind('Gotchii is Asleep', { read: () => game.gotchii.asleep });
+  bind('Gotchii is Tucked In', { read: () => game.gotchii.tucked });
   bind('Gotchii is Held', { read: () => game.gotchii.state().heldBy.length > 0 });
   bind('Gotchii goes Home', { run: () => game.gotchii.goHome() });
 
@@ -84,6 +97,7 @@ export function bindGame(game, engine, { travel, pending, say }) {
   let paced = false;
   function setPace(value) {
     game.gotchii.timeScale = value;
+    game.gotchii.drift = value > 0 ? 1 : 0;
     paced = true;
   }
   bind('Gotchii has Pace', { set: (fact) => setPace(Math.max(0, numberOf(fact))) });
@@ -153,6 +167,8 @@ export function bindGame(game, engine, { travel, pending, say }) {
   for (const verb of Object.values(CARES)) bind(`Toma ${verb} Gotchii`);
   bind('Gotchii flips');
   bind('Something lands');
+  bind('Act ends');
+  bind('Day ends');
 
   let happened = new Set();
   let now = 0;
@@ -169,7 +185,11 @@ export function bindGame(game, engine, { travel, pending, say }) {
     if (verb === 'poke') happened.add(text);
     else once(text);
   });
-  events.on('care', ({ kind }) => CARES[kind] && once(`Toma ${CARES[kind]} Gotchii.`));
+  events.on('care', ({ kind }) => {
+    if (!CARES[kind]) return;
+    cared.add(kind);
+    once(`Toma ${CARES[kind]} Gotchii.`);
+  });
   events.on('grab', ({ id }) => nameOf(id) && happened.add(`Toma grabs ${nameOf(id)}.`));
   events.on('release', ({ id }) => nameOf(id) && happened.add(`Toma releases ${nameOf(id)}.`));
   events.on('land', ({ id }) => nameOf(id) && happened.add(`${nameOf(id)} lands.`));
@@ -183,18 +203,26 @@ export function bindGame(game, engine, { travel, pending, say }) {
       happened = new Set();
       return list;
     },
-    /** His pace as the story says it now; back to normal when it says none any more. */
-    repace() {
+    /** His pace as the story says it now. When it says none, nothing about him changes by itself while there is a story, and without one all is as ever. */
+    repace(isStory) {
       const said = /has Pace ([\d.]+)\.$/.exec(engine.ask('Gotchii has Pace'));
-      if (said) setPace(Number(said[1]));
-      else if (paced) {
+      if (said) return setPace(Number(said[1]));
+      game.gotchii.drift = isStory ? 0 : 1;
+      if (paced) {
         game.gotchii.timeScale = 1;
         paced = false;
       }
     },
+    get cared() {
+      return [...cared];
+    },
+    setCared(kinds) {
+      cared = new Set(kinds);
+    },
     reset() {
       happened.clear();
       seen.clear();
+      cared.clear();
     },
   };
 }
