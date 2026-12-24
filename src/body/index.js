@@ -3,6 +3,7 @@ import { createFlesh, solve } from './flesh.js';
 import { createCaps, look, seat, throughCap } from './holes.js';
 import { createTree, crossings, measure, volumeOf, weave } from './mesh.js';
 import { KINDS, seenOf, sunkOf } from './parts.js';
+import { applyPose, poseFrame, unpose } from './pose.js';
 import { overlapping, validate } from './recipe.js';
 
 /**
@@ -10,7 +11,8 @@ import { overlapping, validate } from './recipe.js';
  * Points are in the body's frame, cm: +X right, +Y up, +Z to the player, the surface he lies on is y = 0, his middle over the origin.
  */
 
-export { DENTS, POSE_GLSL, REST, applyPose, dented, poseNumbers } from './pose.js';
+export { AT_REST, DENTS, POSE_GLSL, REST, applyPose, poseFrame, poseNumbers, pressedAt, unpose } from './pose.js';
+export { MATERIAL, createMotion } from './material.js';
 export { DEG, RADIUS, VOLUME, angle, ball, dirOf, frameAt, placeOf, walk } from './globe.js';
 export { KINDS, SHOWS, seenOf, sunkOf } from './parts.js';
 export { FORMAT, LIMITS, settle, tidy, validate } from './recipe.js';
@@ -26,6 +28,8 @@ const LIE = { soft: 0.75, slope: 0.05, roll: 0.05, at: 3, over: 2.6 };
 /** The meshes for what he measures himself with: his volume, and where a ray goes in. */
 const ROUGH = 0.8;
 const PROBE = 0.42;
+/** In so many pieces a ray is bent. */
+const BENDS = 48;
 
 /**
  * recipe: validated. inside: he is inside out, his lining on the outside, and a part is as deep as it was far from his middle.
@@ -123,10 +127,29 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
     return probe;
   };
   const EPS = 2e-4;
+  const posed = (p, numbers) => (numbers ? applyPose(p, numbers) : p);
   /** Two sides of the skin at `d`, along `frame`, per rad. */
-  function slopes(d, { east, north }) {
-    const step = (side, k) => skin(unit(along(d, side, k)), [0, 0, 0]);
+  function slopes(d, { east, north }, numbers) {
+    const step = (side, k) => posed(skin(unit(along(d, side, k)), [0, 0, 0]), numbers);
     return [east, north].map((side) => times(minus(step(side, EPS), step(side, -EPS)), 1 / (2 * EPS)));
+  }
+
+  /** What a ray meets when he is posed: the ray is bent instead, into the shape at rest, in short pieces. */
+  function bent(tree, from, line, numbers) {
+    const middle = applyPose([0, body.box.most[1] / 2, 0], numbers);
+    const near = dot(minus(middle, from), line);
+    const far = Math.max(...body.box.most.map((v, a) => v - body.box.least[a])) * 1.1;
+    const start = Math.max(0, near - far);
+    const piece = (near + far - start) / BENDS;
+    const found = [];
+    let a = unpose(along(from, line, start), numbers);
+    for (let i = 1; i <= BENDS && piece > 0; i++) {
+      const b = unpose(along(from, line, start + i * piece), numbers);
+      const way = minus(b, a);
+      for (const hit of tree.ray(a, way, 0)) if (hit.away < 1) found.push({ ...hit, away: start + (i - 1 + hit.away) * piece });
+      a = b;
+    }
+    return found;
   }
 
   /** How far it is through him from a spot of the skin, straight in, cm; to the wall of a hole, when that is nearer. */
@@ -173,10 +196,14 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
     /**
      * The one question: the spot at a place ([az, el]) or a unit vector, `depth` % of the way to his middle.
      * → { dir, depth, position, normal, east, north, stretch: [along east, along north, of its area], hole, wall, rim }
+     * numbers: poseNumbers() of the pose he is in; without it: at rest. The stretch is that of the rest.
      * Depth 0 is the skin itself, down into its holes: `hole` names the part whose cap it is in, wall: 0 outer skin … 1 lining, rim: 1 on an edge.
      */
-    at(where, depth = 0) {
-      return fill(where.length === 2 ? dirOf(where) : unit(where), depth, { position: [0, 0, 0] });
+    at(where, depth = 0, numbers = null) {
+      const spot = fill(where.length === 2 ? dirOf(where) : unit(where), depth, { position: [0, 0, 0] });
+      if (!numbers) return spot;
+      const { position, out, across } = poseFrame({ position: spot.position, out: spot.normal, up: spot.north }, numbers);
+      return { ...spot, position, normal: out, east: across, north: cross(out, across) };
     },
     /** Only the positions, of many at once: `dirs` three numbers each, `depth` one number or one each; into `out` (a Float32Array). */
     many(dirs, depth = 0, out = new Float32Array(dirs.length)) {
@@ -199,16 +226,17 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
     /** How much flesh is behind a spot, straight in, cm. */
     thickness: (spot) => thicknessAt(spot.position, spot.normal),
     /** The reverse: where in the flesh a point is → { dir, depth }; under 0 it is out of him. Holes count as flesh. */
-    where(point) {
-      const p = flesh.back(getUp([...point]));
+    where(point, numbers = null) {
+      const p = flesh.back(getUp(numbers ? unpose([...point], numbers) : [...point]));
       const r = length(p);
       return { dir: unit(p), depth: (1 - r / RADIUS) * 100 };
     },
     /** Every spot of the skin that a ray meets, the nearest first → [{ …at(dir), away, into }]; into: it goes into him there. */
-    rays(from, direction) {
+    rays(from, direction, numbers = null) {
       const line = unit(direction);
       const { tree, dirs, index } = probed();
-      return tree.ray(from, line).map(({ face, away, u, v, into }) => {
+      const met = numbers ? bent(tree, from, line, numbers) : tree.ray(from, line);
+      return met.map(({ face, away, u, v, into }) => {
         const [a, b, c] = [0, 1, 2].map((k) => dirs[index[face * 3 + k]]);
         const first = unit([0, 1, 2].map((k) => a[k] * (1 - u - v) + b[k] * u + c[k] * v));
         // Newton, from the triangle onto the skin itself.
@@ -216,22 +244,22 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
         let far = away;
         let best = { d, far, miss: Infinity };
         for (let step = 0; step < 10; step++) {
-          const miss = minus(skin(d, [0, 0, 0]), along(from, line, far));
+          const miss = minus(posed(skin(d, [0, 0, 0]), numbers), along(from, line, far));
           const size = length(miss);
           if (size < best.miss) best = { d, far, miss: size };
           if (size < 1e-6) break;
           const frame = frameAt(d);
-          const [e, n] = slopes(d, frame);
+          const [e, n] = slopes(d, frame, numbers);
           const [x, y, z] = solve([e, n, times(line, -1)], miss);
           const k = Math.min(1, 0.05 / Math.hypot(x, y));
           d = unit(along(along(d, frame.east, -x * k), frame.north, -y * k));
           far -= z * k;
         }
-        return { ...fill(best.d, 0, { position: [0, 0, 0] }), away: best.far, into };
+        return { ...body.at(best.d, 0, numbers), away: best.far, into };
       }).sort((p, q) => p.away - q.away);
     },
     /** The first of them, or null. */
-    hit: (from, direction) => body.rays(from, direction)[0] ?? null,
+    hit: (from, direction, numbers = null) => body.rays(from, direction, numbers)[0] ?? null,
     /**
      * The skin as triangles for a picture. edge: the longest side, cm; most: how many spots at most; thickness: false leaves that out (it is the slow part).
      * → { position, normal, globe (three to a spot), stretch (two: the most, the least), thickness, wall, rim (one), index, count }

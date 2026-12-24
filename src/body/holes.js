@@ -1,4 +1,4 @@
-import { RADIUS, along, clamp, cross, dirOf, dot, frameAt, lerp, length, minus, ramp, smooth, times, unit } from './globe.js';
+import { RADIUS, along, angle, clamp, cross, dirOf, dot, frameAt, lerp, length, minus, ramp, smooth, times, unit } from './globe.js';
 import { KINDS, LIDDED, sunkOf } from './parts.js';
 
 /**
@@ -39,7 +39,7 @@ export function seat({ dir, east, north, sunk, size }, flesh) {
 
 /** The caps of a recipe's parts; `flesh`: createFlesh(). None for what lies too deep to touch the skin. */
 export function createCaps(parts, flesh, inside) {
-  return parts.flatMap((part) => {
+  const caps = parts.flatMap((part) => {
     const kind = KINDS[part.kind];
     const dir = dirOf(part.at);
     const { east, north } = frameAt(dir, part.turn ?? 0);
@@ -69,7 +69,20 @@ export function createCaps(parts, flesh, inside) {
       return [{ ...cap, type: 'collar', wide, high: kind.collar * part.size, reach: wide * 3 }];
     }
     return [];
-  }).map((cap) => ({ ...cap, cos: Math.sqrt(1 - (cap.reach / RADIUS) ** 2), angle: Math.asin(cap.reach / RADIUS) }));
+  }).map((cap) => ({ ...cap, cos: 0, angle: 0 }));
+  // Where two of them would lie over each other, as he is drawn out, each gives way as far as it can.
+  const angleOf = (cap) => Math.asin(Math.min(0.95, cap.reach / RADIUS));
+  caps.forEach((a, i) => {
+    for (const b of caps.slice(i + 1)) {
+      const room = angle(a.dir, b.dir) / (angleOf(a) + angleOf(b));
+      if (room < 1) for (const cap of [a, b]) cap.reach = Math.max(cap.reach * room * 0.999, Math.min(cap.reach, cap.type === 'collar' ? cap.wide * 1.8 : cap.half * 1.3));
+    }
+  });
+  for (const cap of caps) {
+    cap.angle = angleOf(cap);
+    cap.cos = Math.cos(cap.angle);
+  }
+  return caps;
 }
 
 /** The lip: how high the skin stands at `u` (0 at the edge of the hole, 1 at the edge of the cap), of its height. */
@@ -110,7 +123,10 @@ export function throughCap(cap, dx, dy, dz, flesh, out) {
     look.rim = ring;
     return lay(x, y, cap.high * ring * (1 - ramp(0.75, 1, t)));
   }
-  const k = ramp(0, SEALED, cap.open);
+  // It opens in two steps: the skin over it draws together into the slit, then that much of it sinks away.
+  const lids = cap.type === 'lids';
+  const k = ramp(0, lids ? SEALED / 2 : SEALED, cap.open);
+  const sink = lids ? ramp(SEALED / 2, SEALED, cap.open) : k;
   const half = cap.half * lerp(0.8, 1, Math.sqrt(cap.open));
   const high = Math.max(0.012, (cap.gape / 2) * cap.open);
   const edgeX = half * c;
@@ -120,9 +136,10 @@ export function throughCap(cap, dx, dy, dz, flesh, out) {
   const u = outside ? (t - RIM) / (1 - RIM) : 0;
   const w = smooth(u);
   // Between the edge of the hole and the plain skin.
-  const qx = lerp(x, lerp(edgeX, x, w), k);
-  const qy = lerp(y, lerp(edgeY + bow(edgeX), y, w), k);
-  look.wall = k * (outside ? 0.55 * (1 - ramp(0, 0.3, u)) : lerp(1, 0.55, ramp(0.8, 1, t / RIM)));
+  const near = outside ? 1 : t / RIM;
+  const qx = lerp(x, lerp(edgeX * near, x, w), k);
+  const qy = lerp(y, lerp(edgeY * near + bow(edgeX * near), y, w), k);
+  look.wall = sink * (outside ? 0.55 * (1 - ramp(0, 0.3, u)) : lerp(1, 0.55, ramp(0.8, 1, t / RIM)));
   const seam = (1 - k) * Math.exp(-(((y - bow(x)) / SEAM.wide) ** 2)) * (1 - ramp(0.7, 1.05, Math.abs(x) / half));
   look.rim = Math.max(k * Math.exp(-(((t - RIM) / 0.07) ** 2)), 0.7 * seam);
 
@@ -147,29 +164,45 @@ export function throughCap(cap, dx, dy, dz, flesh, out) {
     /** From behind the eye along d to the ball of that size round its middle. */
     const upTo = (size) => m + Math.sqrt(m * m + size * size - (BEHIND * ball) ** 2);
     const raised = over(far, upTo(ball + lid), SOFTLY * ball);
-    return { d, to: lerp(lerp(raised, far, ramp(0.6, 1, t)) - SEAM.deep * seam, upTo(ball), k * away) };
+    return { d, to: lerp(lerp(raised, far, ramp(0.6, 1, t)) - SEAM.deep * seam, upTo(ball), away) };
   };
   if (outside) {
     // Round at the edge, from the ball up to the top of the lid.
-    const { d, to } = push(Math.sqrt(Math.max(0, 1 - ramp(0, 0.26, u))) * (1 - Math.min(1, u / 0.26) ** 2));
+    const { d, to } = push(Math.sqrt(Math.max(0, 1 - ramp(0, 0.26, u))) * (1 - Math.min(1, u / 0.26) ** 2) * k);
     for (let a = 0; a < 3; a++) out[a] = behind[a] + d[a] * to;
     return out;
   }
-  // Under the lids: from their edge round the ball to behind it. While they close, half way between that pocket and the plain lid.
-  const flat = push(0);
-  const [fx, fy] = [lerp(c * RIM * reach, edgeX, k), lerp(s * RIM * reach, edgeY + bow(edgeX), k)];
-  lay(fx, fy, 0);
-  const e = unit(minus(out, behind));
-  const m = BEHIND * ball * dot(cap.out, e);
-  const edge = along(minus(behind, middle), e, m + Math.sqrt(m * m + ball * ball * (1 - BEHIND * BEHIND)));
-  const from = unit(edge);
-  const back = times(cap.out, -1);
+  // Under the lids: from their edge round the ball to behind it. While they close, half way between that pocket and what fills the slit.
+  const flat = push(k);
+  if (!sink) {
+    for (let a = 0; a < 3; a++) out[a] = behind[a] + flat.d[a] * flat.to;
+    return out;
+  }
+  /** From the middle of the eye to where the skin over a spot of the slit lies on the ball. */
+  const onBall = (px, py) => {
+    lay(px, py, 0);
+    const e = unit(minus(out, behind));
+    const m = BEHIND * ball * dot(cap.out, e);
+    return unit(along(minus(behind, middle), e, m + Math.sqrt(m * m + ball * ball * (1 - BEHIND * BEHIND))));
+  };
+  // Behind the eye: straight across from the middle of the slit, wherever on the ball that is.
+  if (!cap.back) {
+    cap.back = times(onBall(0, bow(0)), -1);
+    const right = onBall(half, bow(half));
+    cap.right = unit(along(right, cap.back, -dot(right, cap.back)));
+    cap.above = unit(cross(cap.right, cap.back));
+  }
+  const { back } = cap;
+  const from = onBall(edgeX, edgeY + bow(edgeX));
   const whole = Math.acos(clamp(dot(from, back), -1, 1));
-  const side = unit(along(from, back, -dot(from, back)));
+  // Toward its middle the pocket is round, however narrow the slit.
+  const round = along(times(cap.right, c), cap.above, s);
+  const slit = unit(along(from, back, -dot(from, back)));
+  const side = unit(along(times(round, 1 - smooth(t / RIM)), slit, smooth(t / RIM)));
   const turn = (t / RIM) * whole;
   for (let a = 0; a < 3; a++) {
     const pocket = middle[a] + (back[a] * Math.cos(turn) + side[a] * Math.sin(turn)) * ball;
-    out[a] = lerp(behind[a] + flat.d[a] * flat.to, pocket, k);
+    out[a] = lerp(behind[a] + flat.d[a] * flat.to, pocket, sink);
   }
   return out;
 }

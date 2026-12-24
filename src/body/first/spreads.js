@@ -15,10 +15,10 @@ export default {
   parts: [
     { id: 'eye', kind: 'eye', at: [50, 34], depth: 20, turn: 12, size: 1.2, grown: 0.5, open: 0.34, lid: 0.12, iris: 'green', cloud: 0.35, curve: 0.08, aimX: 10, aimY: -4 },
     { id: 'bulge', kind: 'eye', at: [-26, 48], depth: 24, turn: -15, size: 1.45, grown: 0.2, open: 0, lid: 0.12, iris: 'blue', cloud: 0.85 },
-    { id: 'mouth', kind: 'mouth', at: [16, 0], turn: -58, size: 1.25, open: 0.22, gape: 0.9, deep: 2, lip: 0.14, curve: 0.06, grown: 0.4 },
+    { id: 'mouth', kind: 'mouth', at: [0, 4], turn: -58, size: 1.25, open: 0.22, gape: 0.9, deep: 2, lip: 0.14, curve: 0.06, grown: 0.4 },
     { id: 'tooth', kind: 'tooth', at: [88, 20], depth: 3, turn: -12, size: 0.6, grown: 0.7, shape: 'molar' },
     { id: 'tooth-under', kind: 'tooth', at: [-14, 12], depth: 13, turn: 45, size: 0.45, grown: 0.4, shape: 'shard' },
-    { id: 'nail', kind: 'nail', at: [-76, 22], depth: 1, turn: -60, size: 0.6, grown: 0.45, shape: 'curl' },
+    { id: 'nail', kind: 'nail', at: [-76, 22], depth: 1, turn: -60, size: 0.5, grown: 0.45, shape: 'curl' },
     { id: 'scar', kind: 'scar', at: [-40, 0], turn: 18, size: 3, stitches: 8, age: 0.65, bend: 0.1 },
     { id: 'bone', kind: 'bone', at: [-110, 10], depth: 48, turn: 60, size: 1.6, grown: 0.45, shape: 'splinter' },
     { id: 'hair-side', kind: 'hair', at: [-115, 50], size: 3, length: 2.6, thick: 0.6, comb: -100, grown: 0.55 },

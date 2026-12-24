@@ -99,7 +99,7 @@ function solids(body) {
       list.push({ colour: 'eye', points: fine.dirs.map((d) => put(d, [size, size, size])), index: fine.index, local: fine.dirs, part });
     } else if (kind === 'tooth') list.push({ colour: 'tooth', points: dirs.map((d) => put([d[0] * (d[2] > 0 ? 1 - 0.45 * d[2] : 1), d[1] * (d[2] > 0 ? 1 - 0.45 * d[2] : 1), d[2]], [size * 0.55, size * 0.42, size])), index });
     else if (kind === 'bone') list.push({ colour: 'bone', points: dirs.map((d) => put(d, [size * 0.4, size * 0.4, size])), index });
-    else if (kind === 'nail') list.push({ colour: 'nail', points: dirs.map((d) => put([d[0], d[1], d[2] - 0.9 * d[0] * d[0]], [size * 0.75, size, size * 0.14], size * 0.12)), index });
+    else if (kind === 'nail') list.push({ colour: 'nail', points: dirs.map((d) => put([d[0], d[1], d[2] - 0.9 * d[0] * d[0]], [size * 0.6, size, size * 0.16], size * 0.05)), index, local: dirs, part });
     else if (kind === 'thing') list.push({ colour: 'thing', points: dirs.map((d) => put(d, [size, size, size * 0.3])), index });
   }
   return list;
@@ -166,7 +166,8 @@ export function drawClay(body, { edge = 0.22, size = 420, views = [0, 90, 180, -
     { points: pts, index: mesh.index, colour: COLOURS.skin, soft: true, corner: pts.map((_, i) => [...three(mesh.normal, i), open[i], sun[i], Math.min(1, mesh.wall[i] + 0.35 * mesh.rim[i]), 0, 0]) },
     ...solids(body).map(({ points, index, colour, local, part }) => {
       const mid = points.reduce((s, p) => add(s, p, 1 / points.length), [0, 0, 0]);
-      return { points, index, colour: COLOURS[colour], part, corner: points.map((p, i) => [...unit(add(p, mid, -1)), 0.75, 0.8, 0, local?.[i][0] ?? 0, local?.[i][1] ?? 0]) };
+      const plate = part?.kind === 'nail' ? 4 : 0;
+      return { points, index, colour: COLOURS[colour], part, corner: points.map((p, i) => [...unit(add(unit(add(p, mid, -1)), part?.out ?? [0, 0, 0], plate)), 0.75, 0.8, 0, local?.[i][0] ?? 0, local?.[i][1] ?? 0]) };
     }),
   ];
   const lines = hair ? strands(body) : [];
@@ -223,6 +224,7 @@ export function drawClay(body, { edge = 0.22, size = 420, views = [0, 90, 180, -
         base = base.map((c) => mix(c, 0.4, cloud * 0.35 * ring));
         gloss = 0.6;
       }
+      if (thing.part?.kind === 'nail') base = base.map((c, q) => mix(c, [0.72, 0.62, 0.5][q], step(0.55, 0.62, ly)));
       const facing = dot(n, LAMP);
       const rim = (1 - Math.max(0, dot(n, eye))) ** 3;
       const shine = gloss * Math.max(0, dot(n, half)) ** (thing.soft ? 18 : 90) * lamp;

@@ -15,7 +15,7 @@ export const KINDS = {
   orifice: { lift: 0, most: 0, sizes: [0.12, 1.6], hole: true, more: { open: [0, 1], gape: [0.1, 3], deep: [0.2, 5], lip: [0.03, 0.6], curve: [-0.8, 0.8] } },
   tooth: { lift: 0.45, most: 100, sizes: [0.12, 1.1], collar: 0.3, more: { shape: ['peg', 'molar', 'shard'] } },
   bone: { lift: 0.3, most: 100, sizes: [0.2, 3], collar: 0.15, more: { shape: ['knob', 'splinter', 'rib'] } },
-  nail: { lift: 0.06, most: 100, sizes: [0.12, 0.9], collar: 0.22, more: { shape: ['flat', 'curl'] } },
+  nail: { lift: 0.16, most: 100, sizes: [0.12, 0.9], more: { shape: ['flat', 'curl'] } },
   hair: { lift: 0, most: 100, sizes: [0.3, 5], more: { length: [0.1, 9], thick: [0, 1], comb: [-180, 180] } },
   scar: { lift: 0, most: 0, sizes: [0.2, 6], more: { stitches: [0, 30], age: [0, 1], bend: [-1, 1] } },
   thing: { lift: 0.5, most: 100, sizes: [0.1, 2.2], collar: 0.1, more: { what: ['button', 'bead', 'coin', 'pea', 'marble', 'screw', 'ear', 'hat', 'nose'], how: ['plugged', 'swallowed'] } },

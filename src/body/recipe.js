@@ -9,7 +9,7 @@ export const LIMITS = {
   /** Strokes that are kept one by one. At so many, all but the newest KEPT go into the cast. */
   strokes: 48, kept: 16,
   parts: 48, marks: 200, points: 4000, moles: 60,
-  reach: [1, 60], core: [0, 0.9], broad: [1, 5],
+  reach: [2.5, 60], core: [0, 0.9], broad: [1, 5],
   /** A pull goes at most so many times its reach; a press by so much; a turn by so many degrees. */
   pull: 1.6, press: 1.2, turn: 200,
   sag: [0, 2.5],

@@ -13,7 +13,7 @@ import { DEG, RADIUS, along, clamp, dirOf, dot, times, unit } from './globe.js';
  * (1 to 5): the edge of a hand, that leaves a crease, or a roll between two of them. The vectors are in the body's frame (+Y up, +Z to the player).
  */
 
-export const CAST = { nodes: 35, half: 1.16 * RADIUS };
+export const CAST = { nodes: 25, half: 1.16 * RADIUS };
 /** Whole numbers of the cast in one cm. */
 const CAST_STEP = 1500;
 
