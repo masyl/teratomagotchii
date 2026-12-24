@@ -191,7 +191,7 @@ try {
   await check('exactly one pixel, around the silhouette, never on it, at the five densities', async () => {
     const out = {};
     for (const id of ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'gotchii', 'lamp']) {
-      for (const step of [0, 1, 2, 3, 4]) {
+      for (const step of [0, 1, 2, 3, 4, 5]) {
         const s = await g((game, [id, step]) => {
           const { pipeline } = game;
           o.fresh('right');
