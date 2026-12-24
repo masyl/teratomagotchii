@@ -39,7 +39,7 @@ Followed by gradual additions to each scenes."
 | `bed` | **The bed.** Seen from the pillows: the duvet as the floor of the set, the headboard wall behind us is never seen, the foot of the bed and the room's far wall in front. | Rest, warmth, comfort, bedtime, bad nights. Gotchii's inside-out rest belongs here. | Dark; the bedside lamp's small pool, a night light. |
 | `nightstand` | **The care corner.** The bedside table and a small trolley: pill organiser, tissues, a kidney dish, a clipboard of appointments. | Check-ups and small treatments, on Gotchii and (later) on Toma himself. | Clinical but homemade: one clip-on lamp, white enamel, stickers on the trolley. |
 | `window` | **The windowsill.** A deep sill with the window behind it; the street, the weather and the birds are outside. The ambient sounds (rain, storm, birds) belong to this view. | Fresh air, daylight, watching the world without going into it, growing things. | Daylight that changes with the weather; the only cool light in the room. |
-| `mirror` | **The wardrobe mirror.** The open wardrobe door carries a tall mirror, half covered with stickers and photos, fogged where our face would be. It shows Gotchii and the hands, never Toma. | Dressing up, grooming, portraits, identity. | Warm bulb light, the mirror doubling Gotchii. |
+| `mirror` | **The wardrobe mirror.** The open wardrobe door carries a tall mirror, half covered with stickers and photos, its upper part under a bank of fog without a shape. It shows Gotchii and the hands, never Toma. | Dressing up, grooming, portraits, identity. | Warm bulb light, the mirror doubling Gotchii. |
 | `floor` | **The rug by the door.** Low view, sitting on the floor: the rug, the bottom of the door with its gap, a floor cushion, the old game console and its small TV at the side. | Play, and everything that comes from the house: footsteps stop here, notes slide under the door. | The bulb overhead, a line of light under the door, the TV's flicker. |
 
 Each scene has left and right looks like the desk's. Suggested side views: `bed` → the window on one
@@ -142,7 +142,7 @@ Toma it is noted for that later step.
 | Hat + sock | A full outfit; the photo of it is worth keeping. | Built 2026-12-23; the photo of it is an ordinary photo. |
 | Scissors + sock or hat | Cut eye holes; the costume now fits. It cannot be undone. | The hat: built 2026-12-23 (only Reset › Scene brings a whole one). The sock has its hole from the start. |
 | Scissors + gauze | Cut the gauze to length; a neat end instead of a trailing one. | Waits for the gauze. |
-| Camera + mirror | A photo that would include Toma: it comes out fogged where he stands. | Built 2026-12-23. |
+| Camera + mirror | A photo that would include Toma: the glass in it has the same bank of fog, and nothing of him. | Built 2026-12-23. |
 | Camera + markers | Write and draw on the developed photo; stick it on the mirror. | Built 2026-12-23, both halves. |
 | Markers + gauze | Draw a face on his bandage. | Waits for the gauze. |
 | Rubber ball + door gap (floor) | Rolled under the door it is gone. Later, footsteps, and it rolls back. | Built 2026-12-23. |
@@ -204,8 +204,9 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | --- | --- | --- |
 | 4.0 (the place released 2026-12-23, with the instant camera, the wool hat, the sock and the comb) | The `mirror` scene with **wool hat, sock, comb**; the mirror shows Gotchii and the hands | Dressing him, the sleeping bag, hair styles |
 | 4.1 (released 2026-12-23) | Hair scissors | Haircuts, hair that grows back, clean-up |
-| 4.2 | Instant camera (released 2026-12-23, at the mirror since 4.0; a photo of the glass is fogged where Toma is. Photos can be stuck on the mirror since 2026-12-23) | Portraits kept and stuck on the mirror: a record of how he was cared for |
+| 4.2 | Instant camera (released 2026-12-23, at the mirror since 4.0; a photo of the glass has the same bank of fog, without a shape. Photos can be stuck on the mirror since 2026-12-23) | Portraits kept and stuck on the mirror: a record of how he was cared for |
 | 4.3 (released 2026-12-23) | The sock puppet | One hand as a character (the first use of a hand with its own mind) |
+| 4.4 (released 2026-12-24) | The fog without a shape, the clothes in covers, no photo with a person | Nothing in the place tells what Toma looks like |
 
 ### Stage 5: the rug by the door
 
@@ -227,7 +228,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 ## 7. Open questions for the owner
 
 1. Are warmth, mood and health the right three new states, or should Gotchii keep only the four he has for now?
-2. Is the fogged mirror (never showing Toma) the right way to keep him unseen, or should there be no mirror at all?
+2. Is the mirror under a bank of fog (never showing Toma, nor a shape of him) the right way to keep him unseen, or should there be no mirror at all?
 3. How gross may the care corner go (the nail, the loose tooth, the kidney dish collection)?
 4. Should the scenes be free to visit from the start, or unlocked one at a time?
 5. Which scene first? The track starts with the bed because it needs the fewest new mechanics.

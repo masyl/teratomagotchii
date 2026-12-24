@@ -690,10 +690,10 @@ The words it was built from (docs/SCENES.md; the first is the owner's, from part
 Decisions taken (all provisional):
 
 1. **The mirror really reflects**: Gotchii's back, both hands with what they hold, the desk far behind with its lamp, in the light of the hour. It is not a picture.
-2. **The fog has a shape**: a head and shoulders, not only the face. A round patch looked like a stain; this one says that somebody sits there. What is in front of him stays clear.
-3. **The open door is folded back all the way**, beside the opening, so that the glass faces us and the clothes show next to it.
+2. **The fog has no shape**: a bank from edge to edge over the height of his head (part 54). What is in front of it stays clear.
+3. **The open door is folded back all the way**, beside the opening, so that the glass faces us and the open wardrobe shows next to it.
 4. **An old trunk is the table**, before the mirror. The wardrobe became a little narrower to make room.
-5. **On the glass**: small invented stickers and photos along the edges, among them a family of three where a star is stuck over the smallest one's face, and an X-ray. The story of that photo is open.
+5. **On the glass**: small invented stickers and photos along the edges, among them a photo that is turned round, with a star over it, and an X-ray of Gotchii. None shows a person (part 54).
 6. **The eye gets used to the dark there**: the bulb is far away, so the picture is brightened. The lights themselves are the same.
 7. **The camera lives there now**, beside him. The photos the player takes can be stuck on the mirror (part 30); the mirror is ready for the hat, the sock, the comb and the scissors, which are not built.
 
@@ -726,7 +726,7 @@ The words it was built from ([SCENES.md](SCENES.md), parts 5.2 and 6; a plan, no
 Decisions taken (all provisional):
 
 1. **Seven places, along the edges of the glass.** The middle stays free for Gotchii's image and the fog. A photo goes to the nearest free place; there is no free choice of the spot.
-2. **They go over the old stickers and photos**, which are still there when one is taken off. Only the family photo is never covered.
+2. **They go over the old stickers and photos**, which are still there when one is taken off. Only the photo that is turned round is never covered.
 3. **No tape is asked for**: a photo sticks by itself, and comes off whole.
 4. **"Reset › Scene" leaves them up**, as it leaves every photo. A full mirror takes no eighth: the photo goes on the trunk.
 5. **They can be written on where they hang.**
@@ -1162,7 +1162,7 @@ Decisions taken for going from place to place in every view (all provisional):
 
 Decisions taken for time as one thing in every view (all provisional):
 
-1. **There is one hour**, the game's: the bar, the daylight, the calendar and the text show it, the room from above and the device its part of the day. Without a story it goes with the device's clock; under a story it stands still.
+1. **There is one hour**, the game's: the bar, the daylight, the calendar and the text show it, the view from above and the device its part of the day. Without a story it goes with the device's clock; under a story it stands still.
 2. **Without a story he gets hungry, dirty, tangled and tired as fast as before**, and by the same rule in every view.
 3. **A page that is out of sight ages nobody**, as before. Its clock is right again as soon as it is seen.
 4. **"Let time pass" is the first entry of the time selector.** It goes to the next period, and Gotchii feels it; the jumps to a period move the clock alone. While a story holds the time it cannot be pressed and says so.
@@ -1180,7 +1180,7 @@ The owner's words:
 
 What follows from it, for the whole game: nothing ever shows or tells what Toma looks like. Only his hands and forearms are seen, in the skin that the player chose.
 
-How the view will be is contracted in [VIEWS.md](VIEWS.md) part 11, and built in three releases (its part 14.3). Until the first of them the game has the room that he walks through. Decisions taken for it (all provisional):
+How the view is, is contracted in [VIEWS.md](VIEWS.md) part 11, and built in three releases (its part 14.3). With the first one the desk is whole, and the room that he walked through is gone. The other places have their ground, a strip of their wall, their squares and Gotchii; what else stands there and the calendar's page come with the second one (until then a press on the calendar reads it), the bed's things with the third. Decisions taken for it (all provisional):
 
 1. **One place at a time, close by**: the desk's top from edge to edge, a strip of the wall behind it. The bed, the windowsill, the trunk before the mirror and the rug the same way. No room, no walking: from place to place is a short darkness, as in 3D.
 2. **The style stays**: the same sixteen colours, dark outlines, dots for shades, lamplight, paper on the wall, letters. Things are drawn larger and richer, all in one size of pixel.
@@ -1195,6 +1195,10 @@ How the view will be is contracted in [VIEWS.md](VIEWS.md) part 11, and built in
 11. **A finger that drags has the hand above it**, so that it does not cover what the hand does. A drag carries; only a tap puts down.
 12. **The mirror is fogged from edge to edge above**, a level bank without a shape in it. It shows Gotchii and the tips of the hands. The poster and the photos show no person.
 13. **The story is a leaf pinned to the wall**, with a box for each thing to do.
+14. **On Gotchii the bare hand does three things**: a short touch pokes him, held still it presses him flat, moving it strokes him. With a tool, moving rubs: the dirt, the water or the knots go little by little under it, and each full second counts once.
+15. **What has no room is not put down.** The hand shakes, keeps the thing, and the panel says so.
+16. **Lamp, radio, calendar and pictures are pressed on the wall itself.** Books, pencils, the cactus and the like have a line that only this view has.
+17. **A drag near the lower edge brings the hand down to the finger**, so that what lies there can be reached on a phone.
 
 ## 53. The calendar, from above, 2026-12-24
 
@@ -1209,3 +1213,19 @@ Decisions taken (all provisional):
 5. **While there is a story, the day is the story's.** The calendar can still be read, and says no in words when a day is pressed. In the room in 3D a day could be chosen then until now.
 6. **In the text the page is folded under one button**, so the list stays short on a phone. The month before and the one after can be looked at without changing the day.
 7. **On the device the calendar shows the number of the day**, and can be turned to the next circled day, no other: a whole month cannot be read on its dots.
+
+## 54. Nothing of Toma in the mirror, 2026-12-24
+
+The owner's words (all of them in part 52):
+
+> The player is supposed to no know what Toma actually looks like... and use his imagination to build an image on him in his mind.
+> And we only see his hands.
+
+Decisions taken (all provisional):
+
+1. **A bank of fog without a shape** lies over the upper part of the glass, from edge to edge. Its lower edge is soft and hangs unevenly, not the same on both sides. It is the same wherever Toma sits, and in a photo.
+2. **Gotchii and the hands are before it** and stay clear, also when they are held up. Under the bank the dark end of the room can still be seen; the desk with its lamp, which was beside the old fog, cannot.
+3. **The family photo is gone.** It showed the hair, skin and coats of two grown-ups and the body of a small one, a star over his face or not. In its place hangs a photo turned round, its back to us, with the star over it. Who is on it stays open.
+4. **The X-ray is Gotchii's**: a round lump with a tooth, and a second one beside it. A tooth alone could have been Toma's.
+5. **His clothes hang in covers**, all of one size, over shut boxes: no coat, length, colour or shoe is seen.
+6. **Kept, since they show nobody**: the house, the sea, the stickers (the eye is a printed one with a green lid), the planet, the landscape and the blank notes on the walls.

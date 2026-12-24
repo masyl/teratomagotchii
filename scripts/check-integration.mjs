@@ -2894,6 +2894,48 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.notEqual(await p.game((game) => game.scenes.current.id), 'mirror');
     });
 
+    await check(`120 the fog on the mirror has no shape: at the height of Toma's head nothing behind it shows from edge to edge, and Gotchii under it is clear${tag}`, async () => {
+      const read = await p.game(async (game) => {
+        const there = game.scenes.goTo('mirror', { fade: 0 });
+        game.time.advance(0.1);
+        await there;
+        play.fresh('right');
+        game.time.advance(1);
+        const { mesh } = game.pipeline.mirrors[0];
+        const V = game.camera.position.constructor;
+        const eye = mesh.worldToLocal(game.camera.position.clone());
+        /** What changes at some heights over and under his eyes, at his distance: the most in each column of the glass. */
+        const columns = (a, b, heights) => {
+          const out = [];
+          for (let x = -14.5; x <= 14.5; x += 1) {
+            let most = 0;
+            for (const high of heights) {
+              const at = mesh.localToWorld(new V(x, eye.y + high / 2, 0)).project(game.camera);
+              const i = (Math.floor(((at.y + 1) / 2) * a.h) * a.w + Math.floor(((at.x + 1) / 2) * a.w)) * 4;
+              for (let c = 0; c < 3; c++) most = Math.max(most, Math.abs(a.data[i + c] - b.data[i + c]));
+            }
+            out.push(most);
+          }
+          return out;
+        };
+        const without = (objects) => {
+          const a = game.debug.pixels();
+          for (const o of objects) o.visible = false;
+          const b = game.debug.pixels();
+          for (const o of objects) o.visible = true;
+          return [a, b];
+        };
+        const room = without([game.room.part('desk').group, game.room.group.getObjectByName('wall-desk')]);
+        const him = without([game.interactables.get('gotchii').object3D]);
+        const head = [-10, -6, -2, 2, 6, 10];
+        return { head: Math.max(...columns(...room, head)), him: columns(...him, [-46, -42, -38, -34]).filter((v) => v > 24).length, over: Math.max(...columns(...him, head)), errors: game.debug.errors };
+      });
+      assert(read.head <= 14 && read.him >= 5 && read.over <= 14, JSON.stringify(read));
+      assert.deepEqual(read.errors, []);
+      await p.shot(`play-fog${tag ? '-390x844' : ''}`);
+      return read;
+    });
+
     await check(`90 dressing him: the wool hat on right with two hands and in the glass, over his eyes with one, and home after a reset${tag}`, async () => {
       await p.game(async (game) => {
         const there = game.scenes.goTo('mirror', { fade: 0 });
@@ -3383,7 +3425,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       await visit('view=told', '__ttg');
       assert.deepEqual(await p.ttg((ttg) => ttg.link.state.facts), end.facts);
     });
-    await check(`117 from place to place in every view: by the bar of the room, by a button of the text, on foot from above, on the device, and the room is where he is${tag}`, async () => {
+    await check(`117 from place to place in every view: by the bar of the room, by a button of the text, from above, on the device, and the room is where he is${tag}`, async () => {
       const at = () => p.ttg((ttg) => ttg.link.state.facts.filter((fact) => /^(Toma is a(t|sked)|Gotchii is on)\b/.test(fact)));
       const press = (locator) => (narrow ? locator.tap() : locator.click());
       await visit('mode=right', '__game');
@@ -3478,6 +3520,35 @@ for (const size of [[1280, 800], [390, 844]]) {
       await p.ttg((ttg) => (ttg.link.control('close'), null));
       await press(p.page.locator('.side [data-page="open"]'));
       assert.equal(await p.page.locator('.side [aria-current="date"]').getAttribute('data-do'), turnTo('2027-01-28'));
+    });
+    await check(`121 the desk from above in first person: his hands take what the room had, put it on the square that is pressed, and it is there again after the room${tag}`, async () => {
+      const seen = () => p.ttg((ttg) => (({ layout: { left, top, scale, scene }, camera, spots, hands, targets }) => ({ left, top, scale, scene, camera, spots, hands, targets }))(ttg.views[0].now()));
+      const press = async ([x, y]) => {
+        const { left, top, scale, camera } = await seen();
+        const at = [left + (x - camera[0]) * scale, top + (y - camera[1]) * scale];
+        await (narrow ? p.page.touchscreen.tap(...at) : p.page.mouse.click(...at));
+        await p.ttg((ttg) => ttg.views[0].settled());
+      };
+      const facts = () => p.ttg((ttg) => ttg.link.state.facts.filter((fact) => /^(Toma holds|Brush is (on|in))/.test(fact)));
+      await visit('view=top&fast=1&fresh=1', '__ttg');
+      await press((await seen()).targets.find(({ id }) => id === 'Brush').point);
+      assert.deepEqual(await facts(), ['Toma holds Brush.']);
+      assert.notEqual((await seen()).hands.right.tool, null);
+      await p.shot(`top-hands-brush${narrow ? '-390x844' : ''}`);
+      const { scene } = await seen();
+      const [c, r] = narrow ? [1, 11] : [15, 1];
+      await press([scene.x + (c + 1) * 16, scene.y + (r + 0.5) * 16]);
+      assert.deepEqual(await facts(), ['Brush is on Desk.']);
+      const { Brush } = (await seen()).spots;
+      assert(Math.abs(Brush.c - c) <= 4 && Math.abs(Brush.r - r) <= 2, JSON.stringify(Brush));
+      await p.shot(`top-hands-put${narrow ? '-390x844' : ''}`);
+      await visit('mode=right', '__game');
+      await p.game((game) => (game.time.advance(0.5), null));
+      await agrees(p, '3d');
+      assert.deepEqual(await p.game((game) => [game.link.state.facts.includes('Brush is on Desk.'), game.debug.errors]), [true, []]);
+      await visit('view=top&fast=1', '__ttg');
+      await agrees(p, 'top');
+      assert.deepEqual((await seen()).spots.Brush, Brush);
     });
   } finally {
     await p.close();

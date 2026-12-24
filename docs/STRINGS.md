@@ -442,25 +442,57 @@ The device: `src/views/lcd/strings.js`. The names of things and deeds are those 
 | `bar.Tangle` | tangles | nœuds |
 | `bar.Fatigue` | fatigue | fatigue |
 
-The view from above: `src/views/top/strings.js`. All else in its box is what the game and the teller say.
+The view from above: `src/views/top/strings.js`. All else in its panel is what the game and the teller say. `own.…` are the names and lines of what the game knows nothing of.
 
 | Key | English | Français |
 | --- | --- | --- |
-| `title` | The room from above | La chambre vue de haut |
+| `title` | Seen from above: what lies before you, and your two hands | Vu de haut : ce qu’il y a devant toi, et tes deux mains |
 | `log` | What happens | Ce qui se passe |
-| `things` | What is here | Ce qu’il y a ici |
+| `things` | Within reach | À portée de main |
 | `next` | Go on | Continuer |
 | `more` | Further down the list | Plus bas dans la liste |
 | `less` | Further up the list | Plus haut dans la liste |
-| `up` | Up | Haut |
-| `down` | Down | Bas |
-| `left` | Left | Gauche |
-| `right` | Right | Droite |
-| `a` | A: do | A : faire |
-| `b` | B: put down, or close | B : poser, ou fermer |
+| `left` | Left hand | Main gauche |
+| `right` | Right hand | Main droite |
+| `both` | Both hands | Les deux mains |
 | `menu` | Menu | Menu |
+| `views` | Views | Vues |
+| `place` | Go somewhere else | Aller ailleurs |
+| `place.now` | You are at: {place} | Tu es ici : {place} |
+| `do.put` | Put {thing} down | Poser {thing} |
+| `do.put.short` | Put down | Poser |
+| `do.squeeze` | Squeeze {thing} | Tordre {thing} |
+| `do.squeeze.short` | Squeeze | Tordre |
+| `do.look.short` | Look | Voir |
+| `do.flip.short` | Turn | Tourner |
+| `do.touch` | Poke, press, or stroke him | Le toucher, le presser ou le caresser |
+| `do.rub` | Hold and rub | Tiens et frotte |
+| `do.story` | Read what is left to do | Lire ce qui reste à faire |
+| `do.own` | Have a look | Y jeter un œil |
+| `full` | There is no room left here. You keep {thing} in your hand. | Il n’y a plus de place ici. Tu gardes {thing} dans ta main. |
 | `story` | The story: what is left to do | L’histoire : ce qui reste à faire |
+| `looks` | Look at … | Regarder… |
 | `help` | How to play | Comment jouer |
 | `page` | Views, language, sound | Vues, langue, son |
-| `hint.keys` | Arrows: walk. Z: do something with what is in front of you. X: put down. Enter: what you can say, and the rest. | Flèches : marcher. Z : faire quelque chose avec ce qui est devant toi. X : poser. Entrée : ce que tu peux dire, et le reste. |
-| `hint.touch` | Tap the floor to walk there, and a thing to do something with it. B puts down. Menu: what you can say, and the rest. | Touche le plancher pour y aller, et une chose pour t’en servir. B : poser. Menu : ce que tu peux dire, et le reste. |
+| `hint.mouse` | Your hand goes where the mouse goes. Click to take, use or put down; hold and rub to wash, dry, brush or stroke. Right click: the other hand. | Ta main suit la souris. Clique pour prendre, utiliser ou poser ; tiens et frotte pour laver, sécher, brosser ou caresser. Clic droit : l’autre main. |
+| `hint.touch` | Tap a thing to take it, and a free spot to put it down. Drag over Gotchii to stroke or rub him. Menu: what you can say, and the rest. | Touche une chose pour la prendre, et une place libre pour la poser. Glisse sur Gotchii pour le caresser ou le frotter. Menu : ce que tu peux dire, et le reste. |
+| `hint.keys` | Keys: arrows go from thing to thing, Enter does it (held: rubs), Q puts down, 1 2 3 choose the hand, G goes elsewhere, M is the menu. | Touches : les flèches vont de chose en chose, Entrée agit (tenue : frotte), Q pose, 1 2 3 choisissent la main, G va ailleurs, M ouvre le menu. |
+| `own.books` | the books | les livres |
+| `own.books.line` | Six books. One is overdue since before you were born. | Six livres. L’un d’eux est en retard depuis avant ta naissance. |
+| `own.pencils` | the pencils | les crayons |
+| `own.pencils.line` | Chewed, every one of them. Not all by you. | Mordillés, tous. Pas seulement par toi. |
+| `own.cactus` | the cactus | le cactus |
+| `own.cactus.line` | You touch it. It is a cactus. | Tu le touches. C’est bien un cactus. |
+| `own.curtain` | the curtain | le rideau |
+| `own.curtain.line` | Heavy, and a bit dusty. It smells of the street. | Lourd, et un peu poussiéreux. Il sent la rue. |
+| `own.glass` | the glass of water | le verre d’eau |
+| `own.glass.line` | Water from yesterday, with a hair in it. His. | De l’eau d’hier, avec un poil dedans. Un des siens. |
+| `own.street` | the street | la rue |
+| `own.street.line` | Roofs, and three pigeons on a wire. They look back. | Des toits, et trois pigeons sur un fil. Ils te regardent aussi. |
+| `own.stickers` | the stickers | les autocollants |
+| `own.stickers.line` | An egg, a fish and a moon. They were there when the wardrobe came. | Un œuf, un poisson et une lune. Ils étaient déjà là quand la garde-robe est arrivée. |
+| `own.nightlamp` | the lamp on the nightstand | la lampe de chevet |
+| `own.nightlamp.line` | Its shade is a little warm. | Son abat-jour est un peu chaud. |
+| `own.door` | the door | la porte |
+| `own.door.line` | Closed. There is light under it. | Fermée. Il y a de la lumière dessous. |
+| `own.story` | the note about the story | le mot sur l’histoire |
