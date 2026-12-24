@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Gotchii's pose on the graphics card (docs/BODY.md 3.4): POSE_GLSL puts every spot where applyPose() puts it.
+ * And the light that skin, hair and parts share (src/views/real/common.js) compiles, has a value for every uniform, and lights a ball.
  *   bun scripts/check-body-gl.mjs             that, in headless Chrome, WebGL2, without three.js and without a picture
  *   bun scripts/check-body-gl.mjs --bench     and what frames of the view `real` would cost here, with stand-ins of the same weight: the budget of BODY.md 7.5
  */
@@ -58,6 +59,62 @@ try {
   });
   assert(off.moved > 1.2 && off.most < 1e-4, JSON.stringify(off));
   console.log(`ok  the pose on the graphics card is the pose: ${off.count} spots, moved by up to ${off.moved.toFixed(2)} cm, ${(off.most * 1e4).toFixed(2)} µm apart at most`);
+
+  const light = await game.page.evaluate(async () => {
+    const { LEVELS, LIGHT_GLSL, POSE_GLSL, createShared } = await import('/src/views/real/common.js');
+    const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+    const gl = canvas.getContext('webgl2');
+    gl.getExtension('EXT_color_buffer_float');
+    const program = gl.createProgram();
+    // Left half: the light on a ball. Right half: what a wet ball shows of the room.
+    const fragment = `#define SHADE_TAPS ${LEVELS.full.taps}\n${LIGHT_GLSL}
+      out vec4 c;
+      void main() {
+        vec2 q = fract(gl_FragCoord.xy / vec2(32.0, 64.0)) * 2.0 - 1.0;
+        vec3 n = vec3(q, sqrt(max(0.0, 1.0 - dot(q, q))));
+        vec3 p = vec3(0.0, 6.0, 0.0) + n * 7.0;
+        c = vec4(gl_FragCoord.x < 32.0 ? lampLight(p) * max(0.0, dot(n, lampFrom(p))) * lampReaches(p, n) + roomLight(n) + lampDepth(p) : roomShine(p, reflect(vec3(0.0, 0.0, -1.0), n), 0.02), 1.0);
+      }`;
+    for (const [type, text] of [[gl.VERTEX_SHADER, `${POSE_GLSL} const vec2 at[3] = vec2[3](vec2(-1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0)); void main() { gl_Position = vec4(at[gl_VertexID] + 0.0 * poseBody(vec3(0.0)).xy, 0.0, 1.0); }`], [gl.FRAGMENT_SHADER, fragment]]) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, `#version 300 es\nprecision highp float;\n${text}`);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    gl.useProgram(program);
+    const missing = [];
+    for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
+      const { name, type } = gl.getActiveUniform(program, i);
+      const shared = createShared()[name.replace('[0]', '')];
+      const at = gl.getUniformLocation(program, name);
+      if (!shared) missing.push(name);
+      else if (type === gl.FLOAT) gl.uniform1f(at, shared.value);
+      else if (type === gl.FLOAT_VEC3) gl.uniform3fv(at, shared.value);
+      else if (type === gl.FLOAT_VEC4) gl.uniform4fv(at, shared.value);
+      else if (type === gl.FLOAT_MAT4) gl.uniformMatrix4fv(at, false, shared.value);
+    }
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, 64, 64);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.bindVertexArray(gl.createVertexArray());
+    gl.viewport(0, 0, 64, 64);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const all = new Float32Array(64 * 64 * 4);
+    gl.readPixels(0, 0, 64, 64, gl.RGBA, gl.FLOAT, all);
+    const at = (x, y) => all[(y * 64 + x) * 4];
+    let [bright, bad] = [0, 0];
+    for (let y = 8; y < 56; y++) for (let x = 36; x < 60; x++) bright = Math.max(bright, at(x, y));
+    for (const v of all) if (!Number.isFinite(v)) bad++;
+    return { missing, error: gl.getError(), bad, lit: at(9, 48), dark: at(28, 10), bright };
+  });
+  assert.deepEqual([light.missing, light.error, light.bad], [[], 0, 0]);
+  assert(light.lit > 0.8 && light.lit < 4 && light.dark < light.lit / 8 && light.bright > 6, JSON.stringify(light));
+  console.log(`ok  the light that the view real shares: a ball from ${light.dark.toFixed(2)} to ${light.lit.toFixed(2)}, the lamp in a wet one ${light.bright.toFixed(1)}`);
 
   if (bench) {
     const LEVELS = {

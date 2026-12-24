@@ -2,7 +2,7 @@ import { clamp, unit } from './globe.js';
 import { DENTS } from './pose.js';
 
 /**
- * What he is made of, as motion (docs/BODY.md part 4): between a toy filled with gel and one filled with starch. Squeezed here, he swells there, at once; let go,
+ * What he is made of, as motion (docs/BODY.md part 3.6): between a toy filled with gel and one filled with starch. Squeezed here, he swells there, at once; let go,
  * most of it comes back soon, the rest stays as a dent and fills slowly; and at the end he wobbles a little, once or twice, later than one expects.
  * Pure: no clock, `step(seconds)` says how much time went by. The same numbers at every frame rate.
  */

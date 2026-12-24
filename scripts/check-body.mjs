@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Gotchii's body as numbers (docs/BODY.md part 10): the three first days and bodies that were worked harder: volume, no fold through itself, every part where
+ * Gotchii's body as numbers (docs/BODY.md part 9): the three first days and bodies that were worked harder: volume, no fold through itself, every part where
  * its rules put it, holes that open and seal without moving anything, position and inverse, rays, poses, the material, JSON, speed. No browser.
  */
 import assert from 'node:assert/strict';
