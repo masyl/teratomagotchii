@@ -19,7 +19,7 @@ const IRIS_AT = 0.795;
 
 /** The two colours of the threads, and that of the specks: deep, high, specks. */
 const IRIS = {
-  brown: ['#22120a', '#7a4a24', '#2c1408'], grey: ['#2b343a', '#94a0a2', '#6d5433'], green: ['#2a3222', '#8b9060', '#6b451c'],
+  brown: ['#2e190d', '#96592b', '#341809'], grey: ['#2b343a', '#94a0a2', '#6d5433'], green: ['#2a3222', '#8b9060', '#6b451c'],
   blue: ['#22303f', '#83a0b4', '#7b6a4c'], milk: ['#6c7276', '#b9bcb6', '#8d8372'],
 };
 
@@ -192,7 +192,9 @@ void main() {
     deep *= 1.0 - smoothstep(0.98, 1.14, r);
     // Clouds: in the bulge, not on the iris; so they are lit as it is.
     float patchy = noise3s(vEye * 3.3 + uSeed * 1.3);
-    float fog = clamp(uCloud * (0.5 + 1.2 * smoothstep(0.15, 0.9, patchy)) + 0.10 * (1.0 - uGrown), 0.0, 0.94);
+    float fog = clamp(uCloud * (0.5 + 1.2 * smoothstep(0.15, 0.9, patchy)) + 0.06 * (1.0 - uGrown), 0.0, 0.94);
+    // A little of it is hardly there; much of it hides everything.
+    fog *= mix(0.45, 1.0, smoothstep(0.1, 0.7, uCloud));
     fog = mix(fog, min(1.0, fog * 1.9), smoothstep(0.6, 1.05, r));
     vec3 milk = ${colour('#bcc6ca')} * (lamp * (0.25 + 0.75 * falls) * reach * 0.7 + roomLight(plain) * room);
     deep = mix(deep, milk, fog * mix(0.08 + 0.45 * uCloud, 0.78, openIt));

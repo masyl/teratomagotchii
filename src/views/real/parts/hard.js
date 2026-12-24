@@ -109,7 +109,7 @@ const TEETH = {
     // Broken off aslant, with a chip out of it.
     top: (x, y) => {
       const u = x / s;
-      return s * (0.72 + 0.42 * u + 0.05 * Math.sin(u * 13 + r) + 0.025 * Math.sin(u * 29) - 0.22 * Math.exp(-(((u - 0.2) / 0.1) ** 2)) - 0.18 * (y / s));
+      return s * (0.72 + 0.42 * u + 0.045 * Math.sin(u * 9 + r) + 0.012 * Math.sin(u * 17 + (y / s) * 5) - 0.2 * Math.exp(-(((u - 0.2) / 0.15) ** 2)) - 0.18 * (y / s));
     },
     round: 9,
   }),
