@@ -4,6 +4,7 @@
  *
  * A statement is one of
  *   { kind: 'fact', subject, verb, object, not, value, compare, change }   object is null and value undefined when absent
+ *     and, when it says where (rule 17), prep ('in', 'on' or 'at') and where, the third thing
  *   { kind: 'rule', name, when: [facts], then: [facts] }                  either is empty when it is not written
  *   { kind: 'layer', name, statements: [facts and rules] }
  * and each carries `line`, `column` (from 1) and `text`, the piece of source it was read from.
@@ -20,6 +21,8 @@
 
 const COMPARATORS = ['more than', 'less than', 'at least', 'at most'];
 const ARTICLES = new Set(['the', 'a', 'an']);
+/** Rule 17: what can come between the second thing and the one that says where. */
+const WHERE = ['in', 'on', 'at'];
 
 // ─── Words ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -82,8 +85,21 @@ function readVerb(written) {
   return { id: [plain(words[0]), ...rest].join(' '), label: [third(words[0]), ...rest].join(' '), not };
 }
 
+/** Remembers what a function of one text answers: the same few words are looked at again and again. */
+export function remember(fn) {
+  const known = new Map();
+  return (label) => {
+    let id = known.get(label);
+    if (id === undefined) {
+      if (known.size > 5000) known.clear();
+      known.set(label, (id = fn(label)));
+    }
+    return id;
+  };
+}
+
 /** The identity of a verb, however it is conjugated. */
-export const verbId = (label) => readVerb(String(label).trim().split(/\s+/)).id;
+export const verbId = remember((label) => readVerb(String(label).trim().split(/\s+/)).id);
 
 /** The verb after "make somebody …": hold, be on, have. */
 export function verbBase(label) {
@@ -108,7 +124,7 @@ function cleanName(label) {
 }
 
 /** The identity of a thing: case and spaces do not count. */
-export const thingId = (label) => cleanName(label).toLowerCase();
+export const thingId = remember((label) => cleanName(label).toLowerCase());
 
 /** The changes of one letter (added, left out, replaced, swapped with its neighbour) between two words. */
 function distance(a, b) {
@@ -254,7 +270,7 @@ function createReader(source, errors) {
     throw { wrong: true, token, message: token.type === 'sign' ? strange(token) : message };
   };
   const slice = (from) => source.slice(from.start, tokens[at - 1].end);
-  const place = (token) => ({ line: token.line, column: token.column });
+  const spot = (token) => ({ line: token.line, column: token.column });
 
   /** A name. A whole number belongs to it only at the start of a sentence, before a verb or a brace (`Episode 2 is Off.`). */
   function readThing(first) {
@@ -312,6 +328,18 @@ function createReader(source, errors) {
       if (last.line > line && opensRule()) stop(last, `is a period missing before ${shown(last)}? A name that comes right before \`when\` or \`then\` has to be on one line`);
     } else if (isDigits(peek())) stop(peek(), `${shown(peek())} cannot start a name: a thing starts with a capital letter`);
 
+    // Rule 17: `Toma puts the Brush on the Desk.`
+    let place = null;
+    if (object && verb.id !== 'is' && isLower(peek()) && WHERE.includes(peek().value)) {
+      let ahead = 1;
+      while (isLower(peek(ahead)) && isArticle(peek(ahead))) ahead++;
+      if (isCapital(peek(ahead))) {
+        const prep = next().value;
+        for (; ahead > 1; ahead--) next();
+        place = { prep, where: readThing(false) };
+      }
+    }
+
     if ((compare = comparator())) {
       next();
       next();
@@ -339,7 +367,7 @@ function createReader(source, errors) {
     }
     // Rule 13: `Off` is `not On`.
     const off = verb.label === 'is' && object?.toLowerCase() === 'off';
-    return { kind: 'fact', subject, verb: verb.label, object: off ? 'On' : object, not: verb.not !== off, value, compare, change, ...place(from), text: slice(from) };
+    return { kind: 'fact', subject, verb: verb.label, object: off ? 'On' : object, not: verb.not !== off, value, compare, change, ...place, ...spot(from), text: slice(from) };
   }
 
   /** { … }, already standing on the brace. */
@@ -370,16 +398,16 @@ function createReader(source, errors) {
       return list;
     };
     const when = next().value === 'when' ? part('when') : null;
-    if (!when) return { kind: 'rule', name, when: [], then: part('then'), ...place(from), text: slice(from) };
+    if (!when) return { kind: 'rule', name, when: [], then: part('then'), ...spot(from), text: slice(from) };
     const comma = peek(beyond()).type === ',';
     const after = peek(beyond() + (comma ? 1 : 0));
-    if (!comma && (['.', '}', 'end'].includes(after.type) || isCapital(after) || (isLower(after) && isArticle(after)))) return { kind: 'rule', name, when, then: [], ...place(from), text: slice(from) };
+    if (!comma && (['.', '}', 'end'].includes(after.type) || isCapital(after) || (isLower(after) && isArticle(after)))) return { kind: 'rule', name, when, then: [], ...spot(from), text: slice(from) };
     if (comma) at += beyond() + 1;
     at += beyond();
     if (!(peek().type === 'word' && peek().value === 'then')) stop(peek(), `the rule \`${name}\` has a \`when\` but no \`then { … }\` after it`);
     next();
     const then = part('then');
-    return { kind: 'rule', name, when, then, ...place(from), text: slice(from) };
+    return { kind: 'rule', name, when, then, ...spot(from), text: slice(from) };
   }
 
   /** One sentence (several facts when commas keep the subject), one rule or one layer. */
@@ -395,7 +423,7 @@ function createReader(source, errors) {
       const statements = readGroup('layer');
       if (where === 'layer') return fail(from, `the layer \`${name}\` is inside another one: layers are piled, not nested`);
       if (where !== 'top') return fail(from, `a \`${where}\` holds only sentences, not the group \`${name}\``);
-      return list.push({ kind: 'layer', name, statements, ...place(from), text: slice(from) });
+      return list.push({ kind: 'layer', name, statements, ...spot(from), text: slice(from) });
     }
     const addRule = () => {
       at += beyond();
@@ -505,10 +533,11 @@ function quoted(text) {
 }
 
 /** One fact as one line, with its period. */
-export function sentence({ subject, verb, object, not, value, compare, change }) {
+export function sentence({ subject, verb, object, prep, where, not, value, compare, change }) {
   if (not && object && verbId(verb) === 'is' && thingId(object) === 'on') return sentence({ subject, verb, object: 'Off', value, compare, change });
   const words = [subject, not ? denied(verb) : verb];
   if (object) words.push(object);
+  if (where) words.push(prep, where);
   if (compare) words.push(compare);
   if (typeof value === 'string') words.push(quoted(value));
   else if (typeof value === 'number') words.push(digits(value));

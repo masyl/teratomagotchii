@@ -1,7 +1,8 @@
 # The game told: playing in text alone
 
 The second way to play the whole game, side by side with the picture. The owner's words, spoken on
-2026-12-24, with what follows for the story language ([STORY.md](STORY.md)). Nothing here is built.
+2026-12-24, with what follows for the story language ([STORY.md](STORY.md)). Part 9, the desk in a
+terminal, is built; the rest is not.
 
 ## 1. Why the story language came from interactive fiction
 
@@ -145,7 +146,7 @@ What stays in code for good: how things look, move and sound; the pointer and th
 that finds where a thing fits. What the text must then say about place is only where a thing is
 (which spot, which mark), not its coordinates.
 
-## 9. The proof: the desk, played in a terminal (to build after the act, on the story branch)
+## 9. The proof: the desk, played in a terminal (built, on the story branch)
 
 Agreed by the owner on 2026-12-24, with the form it takes:
 
@@ -178,3 +179,115 @@ reads best, and what a script can drive.
 
 **What it does not touch**: the packages of the picture game. In the browser the story keeps
 talking to them through the bindings as today; joining the two is part 8, for the main track.
+
+### 9.1 As built: how to play
+
+```
+bun scripts/tell.mjs                      the desk alone
+bun scripts/tell.mjs visitor              a story of src/story/stories/, by its name, or a file
+bun scripts/tell.mjs visitor --lang fr    in French
+bun scripts/tell.mjs visitor < commands.txt
+```
+
+`visitor.story` is a story for the desk alone: two ways into it, three beats, a few things to say on the way.
+A real transcript, its commands typed through a pipe:
+
+```
+Toma's desk, against the wall. A lamp bends over the middle of it, where Gotchii sits. Books, a pot of pencils and a cactus stand at the back.
+On the desk: Gotchii, the sponge, the towel, the brush, the spoon, the basin, the bowl, the lamp, the radio.
+Your hand is free.
+The lamp is lit.
+Type what you want to do, or `do` for a list. `help` says more.
+What Toma can say:
+1. Wait. Is that somebody on the stairs?
+2. Phew. You smell like a wet dog.
+
+> say
+What Toma can say:
+1. Wait. Is that somebody on the stairs?
+2. Phew. You smell like a wet dog.
+
+> 2
+Toma: “Phew. You smell like a wet dog.”
+Story: Make him presentable.
+To do: Feed him until he is no longer hungry.
+To do: Wash him clean.
+To do: Brush the knots out of his hair.
+Toma: “If anybody came in now, I'd die. Let's fix you up.”
+What Toma can say:
+1. Hold still, will you.
+2. Nearly there. You're doing great.
+
+> take sponge
+You take the sponge.
+
+> wash gotchii
+The sponge is dry. Dip it in the basin first.
+
+> use sponge on basin
+The sponge drinks the water and comes out heavy, dripping.
+
+> wash gotchii
+The sponge squelches over him, in suds. Grey water runs down.
+There is still dirt on him.
+
+> take brush
+Your hand is full. Put down what you hold first.
+
+> do
+What you can do:
+1. Say: “Hold still, will you.”
+2. Say: “Nearly there. You're doing great.”
+3. Look around
+4. Look at …
+5. Put the sponge on the desk
+6. Dip the sponge in the basin
+7. Wash Gotchii
+8. Turn Gotchii inside out
+9. Hear where the story is
+10. Give up
+11. Help
+12. Stop playing
+
+> quit
+Goodbye.
+```
+
+- **To type**: `do` lists what can be done now (`0` or an empty line does too), `look`, `look at brush`, `take brush`,
+  `put brush`, `use brush on gotchii`, `brush gotchii`, `say` and a number or the first words of a line, `beats`, `end`,
+  `give up`, `help`, `quit`. In French: `faire`, `regarder`, `prendre`, `poser`, `utiliser … sur …`, `brosser
+  gotchii`, `dire`, `étapes`, `finir`, `abandonner`, `aide`, `quitter`, with or without accents; the English ones work too.
+- **A number** picks from the last list shown. Every command is in the list of `do`, so the whole game can be played
+  with numbers. `Take …` in it opens a list of its own.
+- The lines that Toma can say are listed by themselves whenever they change.
+- Only lines are printed. The end of the input ends the game. Nothing depends on how fast one types, and nothing is saved.
+
+### 9.2 As built: how it is made
+
+| File | What |
+| --- | --- |
+| `src/story/world/desk.story` | the text world: the things, their descriptions, what each action needs, does and tells; the French layer has only the texts |
+| `src/story/play.js` | the engine over a world: what Toma does as sentences, and what came of it (a list of what to tell) |
+| `src/story/teller.js` | what is typed, and the lines that answer; it finds an Action by its texts and its sentence, so those of a story work at once |
+| `scripts/tell.mjs` | the prompt |
+| `scripts/check-story-told.mjs` | the checks: every choice of lines of `visitor.story`, played to its end, in under a second |
+
+What the language got for it, an Action and what is told of it, is in STORY.md (rules 17 and 18, part 3).
+
+Decided while building it (all provisional):
+
+- **One hand**, and what is in it has to be put down before taking, stroking, or touching the lamp. The basin and the
+  bowl stay where they are.
+- **A dip, not a place**: `put sponge in basin` wets the sponge, which stays in the hand. A dip is good for four washes.
+- **One action is one step**, not a time: a wash takes 0.25 of his dirt, a spoonful 0.2 of his hunger, a stroke of the
+  brush 0.25 of his tangles, a rub 0.35 of what is wet. They are numbers in the text.
+- **He begins** a little hungry, dirty and tangled (0.5, 0.6, 0.6), so that there is something to do. It is evening;
+  the end of an act goes to the next period.
+- **Numbers are told in words** (`There is still dirt on him.`). `play.js` gives what changed as sentences beside them.
+- **A story is refused** where the browser would refuse it (`Toma holds the Spoon.`), and also when it calls a Line, a
+  Beat or a Story by the name of a rule of the world (`Washing`), which would take that action away.
+- **Another place** a story asks for (`Toma is at the Bed.`) is told as something that cannot be here, and the story goes on.
+
+Not in it, of what the picture's desk has: carrying Gotchii, the basin and the bowl; two hands; where on the desk a
+thing lies; one thing left in or over another; washing off ink; brushing hair that is damp; rest while he stays inside
+out (it is given once, as he turns); the stations of the radio; the jar of candies; grossness.

@@ -1,0 +1,338 @@
+#!/usr/bin/env bun
+/** The game played as text (docs/TOLD.md part 9): the desk, a story from its line to its end, every choice of lines, in English and French. No browser. */
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { parse } from '../src/story/lang.js';
+import { createPlay } from '../src/story/play.js';
+import { createTeller, TOLD } from '../src/story/teller.js';
+
+let count = 0;
+async function check(name, fn) {
+  try {
+    await fn();
+    count += 1;
+    console.log(`ok  ${name}`);
+  } catch (err) {
+    process.exitCode = 1;
+    console.error(`FAIL  ${name}\n${err.stack}`);
+  }
+}
+
+const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
+const read = (path) => readFileSync(at(`src/story/${path}`), 'utf8');
+const world = read('world/desk.story');
+const visitor = read('stories/visitor.story');
+
+/** A game at its first prompt; `type` gives what is answered as one text, `log` is all that was printed. */
+function game({ story, lang = 'en' } = {}) {
+  const play = createPlay({ world, lang });
+  let opening = [];
+  if (story) {
+    const { ok, refused, telling } = play.open(story);
+    assert.deepEqual([ok, refused], [true, []]);
+    opening = telling;
+  }
+  const teller = createTeller(play, { lang });
+  const log = [teller.start(opening)];
+  const type = (text) => {
+    log.push(teller.enter(text));
+    return log.at(-1).join('\n');
+  };
+  const is = (text) => play.engine.ask(text) === text;
+  return { play, teller, log, type, is, number: (what) => play.engine.ask(`Gotchii has ${what}`).match(/[\d.]+(?=\.$)/)?.[0] };
+}
+
+await check('the desk alone: looking', () => {
+  const { log, type } = game();
+  const first = log[0].join('\n');
+  assert.match(first, /Toma's desk/);
+  assert.match(first, /On the desk: Gotchii, the sponge, .*the radio\./);
+  assert.match(first, /Your hand is free\.\nThe lamp is lit\./);
+  assert.equal(type('look'), log[0].slice(0, -1).join('\n'), 'the same without the hint');
+  for (const text of ['look at brush', 'LOOK AT THE BRUSH.', 'x brush', 'examine  the   Brush', 'look brush']) assert.match(type(text), /^A flat wooden brush/, text);
+  assert.match(type('look at mush'), /^A bowl of mush/);
+  assert.match(type('look at him'), /a little hungry\.\nHe is filthy.*\nHis hair hangs in knots/);
+  type('take brush');
+  assert.match(type('look'), /On the desk: Gotchii, the sponge, the towel, the spoon,.*\nYou hold the brush\./);
+});
+
+await check('the desk alone: washing him until he is clean, and drying him', () => {
+  const { type, is, number } = game();
+  assert.equal(number('Dirt'), '0.6');
+  assert.match(type('wash gotchii'), /You need the sponge in your hand, and wet/);
+  type('take the sponge');
+  assert.match(type('wash gotchii'), /The sponge is dry\. Dip it in the basin first/);
+  assert.equal(number('Dirt'), '0.6', 'a refusal changes nothing');
+  type('use sponge on basin');
+  assert.equal(is('Sponge is Wet.'), true);
+  let washes = 0;
+  while (number('Dirt') !== '0') {
+    assert.match(type('wash gotchii'), /squelches/);
+    assert((washes += 1) < 10);
+  }
+  assert.deepEqual([washes, is('Gotchii is Washed.'), number('Wetness')], [3, true, '0.75']);
+  assert.match(type('wash him'), /The sponge is dry again/);
+  assert.match(type('wash him'), /The sponge is dry\./);
+  assert.match(type('put the sponge on the desk'), /You put the sponge on the desk/);
+  assert.equal(is('Sponge is on Desk.'), true);
+  type('take towel');
+  while (number('Wetness') !== '0') type('dry gotchii');
+  assert.match(type('look at gotchii'), /He is clean/);
+});
+
+await check('the desk alone: feeding, brushing, hands, the lamp and the radio', () => {
+  const { type, is, number } = game();
+  type('take spoon');
+  type('dip spoon in bowl');
+  assert.match(type('use spoon on gotchii'), /slurps/);
+  assert.deepEqual([number('Hunger'), is('Spoon is Loaded.'), is('Gotchii is Fed.')], ['0.3', false, true]);
+  assert.match(type('take brush'), /Your hand is full/);
+  assert.match(type('stroke gotchii'), /Your hand is full/);
+  type('put spoon');
+  type('take brush');
+  assert.match(type('brush gotchii'), /purrs/);
+  assert.equal(number('Tangle'), '0.35');
+  type('drop the brush');
+  assert.match(type('stroke him'), /coos/);
+  assert.match(type('poke gotchii'), /squeaks/);
+  assert.match(type('turn off the lamp'), /The lamp is out/);
+  assert.equal(is('Lamp is Off.'), true);
+  assert.match(type('turn lamp off'), /It is so already/);
+  assert.match(type('look'), /The lamp is out\. It is dim/);
+  assert.match(type('use lamp'), /The lamp is lit/);
+  assert.match(type('turn on the radio'), /music/);
+  assert.match(type('turn gotchii inside out'), /smooth ball/);
+  assert.equal(number('Fatigue'), '0');
+  type('take brush');
+  assert.match(type('brush gotchii'), /He is inside out/);
+  assert.match(type('turn gotchii back'), /He blinks/);
+});
+
+await check('what cannot be done says why, and what is not understood shows what can be', () => {
+  const { type, play } = game();
+  assert.match(type('take the lamp'), /^The lamp stays on the desk\.$/);
+  assert.match(type('take the kite'), /There is no “kite” here/);
+  assert.match(type('put the brush'), /You do not hold the brush/);
+  assert.equal(type('brush the lamp'), 'That would do nothing.');
+  assert.match(type('sing a song'), /I do not know how to “sing a song”\.\nWhat you can do:\n1\. /);
+  assert.match(type('99'), /There is no number 99/);
+  assert.match(type(''), /^What you can do:/);
+  assert.match(type('take'), /1\. Take the sponge/);
+  assert.match(type('3'), /You take the brush/);
+  assert.equal(type('end'), 'No story is under way.');
+  assert.equal(type('say'), 'Toma has nothing to say just now.');
+  const { ok, why, refusal } = play.do('Toma takes the Kite.');
+  assert.deepEqual([ok, why, refusal], [false, 'there is no `Kite` here', '']);
+  assert.match(play.do('Toma eats the Brush.').why, /no Action/);
+  assert.match(type('take'), /^Your hand is full/);
+  assert.match(type('put'), /You put the brush on the desk/, 'there is only that to put');
+  assert.equal(type('put'), 'You cannot do that now.');
+  assert.match(type('look at the towel'), /folded in four/);
+  assert.match(type('take it'), /You take the towel/);
+  assert.equal(type('quit'), 'Goodbye.');
+  assert.equal(type('look'), '');
+});
+
+await check('actions(): sentences that all can be done; what changed comes back as sentences', () => {
+  const { play } = game();
+  const taken = play.do('Toma takes the Sponge.');
+  assert.deepEqual([taken.ok, taken.telling, taken.changed], [true, [{ kind: 'told', text: 'You take the sponge.' }], ['Toma holds Sponge.', 'Sponge is not on Desk.']]);
+  const inHand = play.actions();
+  assert(inHand.some(({ text }) => text === 'Put the sponge on the desk') && !inHand.some(({ text }) => /^Take/.test(text)));
+  for (const { sentence, text } of inHand) assert(text && !text.includes('…'), sentence);
+  for (const { sentence, name } of game().play.actions()) assert.equal(game().play.do(sentence, { by: name }).ok, true, sentence);
+});
+
+const EN = [
+  'say', '1', 'take sponge', 'dip sponge in basin', 'wash gotchii', 'wash gotchii', 'put sponge', 'say hold still', 'take spoon', 'fill spoon', 'feed gotchii', 'fill spoon', 'feed gotchii',
+  'put spoon', 'take brush', 'brush gotchii', 'end', 'brush gotchii', 'beats', 'say sorry', 'end', 'say', 'quit',
+];
+const FR = [
+  'dire', '1', 'prendre l’éponge', 'tremper l’éponge dans la bassine', 'laver gotchii', 'lave gotchii', 'poser l’éponge', 'dire mais tiens-toi', 'prends la cuillere', 'remplir la cuillère', 'nourrir gotchii',
+  'remplis la cuillère', 'donner à manger à Gotchii', 'pose la cuillère', 'prendre la brosse', 'brosser gotchii', 'finir', 'utiliser la brosse sur Gotchii', 'étapes', 'dire pardon', 'finir', 'dire', 'quitter',
+];
+
+await check('a story from its line to its end, in English', () => {
+  const { type, log, play, number, teller } = game({ story: visitor });
+  const said = EN.map(type);
+  const text = said.join('\n');
+  assert.match(log[0].join('\n'), /What Toma can say:\n1\. Wait\. Is that somebody/);
+  assert.match(said[1], /Story: Make him presentable\.\nTo do: Feed him.*\nTo do: Wash him clean\.\nTo do: Brush/);
+  for (const [i, part] of [/Wash him clean\. 1 of 3/, /Feed him.*2 of 3/, /Brush.*3 of 3/].entries()) assert.match(text, part, String(i));
+  assert.match(said[16], /not over yet/);
+  assert.match(said[17], /He is fed, clean and combed.*\nThe steps go past.*\nToma: “…They didn't even come in\.”\nThe act can end when you want: `end`\.\nWhat Toma can say:\n1\. Sorry I snapped/s);
+  assert.match(said[20], /The act is over\. Time moves on: night\./);
+  assert.deepEqual([play.act().phase, play.engine.ask('Make Him Presentable has Plays'), number('Hunger')], ['open', 'Make Him Presentable has Plays 1.', '0.6']);
+  assert.equal(play.engine.ask('Gotchii is Fed'), 'Gotchii is not Fed.', 'what lasts an Act is over');
+  assert.equal(teller.isOver, true);
+  assert.deepEqual(play.engine.report().refused.filter(({ rule }) => rule), []);
+});
+
+await check('the same story, in French: commands and texts', () => {
+  const { type, log, play } = game({ story: visitor, lang: 'fr' });
+  const said = FR.map(type);
+  assert.match(log[0].join('\n'), /Sur le bureau : Gotchii, l'éponge, la serviette/);
+  assert.match(said[1], /Histoire : Le rendre présentable\.\nÀ faire : Le nourrir/);
+  assert.match(said[5], /Il est propre.*\nFait : Le laver pour de bon\. 1 sur 3\./s);
+  assert.match(said[16], /pas finie/);
+  assert.match(said[17], /Il est nourri, propre et coiffé/);
+  assert.match(said[20], /L’acte est fini\. Le temps passe : nuit\./);
+  assert.equal(play.engine.ask('Make Him Presentable has Plays'), 'Make Him Presentable has Plays 1.');
+  assert.doesNotMatch(log.flat().join('\n'), /\b(the|you|your|hand)\b/i, 'no English in it');
+  // The same in the engine, whatever the language.
+  const english = game({ story: visitor });
+  EN.forEach(english.type);
+  assert.equal(play.engine.save().session, english.play.engine.save().session);
+});
+
+await check('the same story, by numbers alone', () => {
+  const { teller, type, play } = game({ story: visitor });
+  let shown = [];
+  const enter = (text) => {
+    const answer = type(text);
+    if (/^1\. /m.test(answer)) shown = answer.split('\n').filter((line) => /^\d+\. /.test(line));
+    return answer;
+  };
+  /** By the list of all that can be done, and the list that one of them opens. */
+  const pick = (...labels) => {
+    enter('0');
+    for (const label of labels) {
+      const line = shown.find((one) => one.includes(label));
+      assert(line, `${label} in ${shown.join(' / ')}`);
+      enter(line.match(/^\d+/)[0]);
+    }
+  };
+  const care = [['Take …', 'the sponge'], ['Dip the sponge'], ['Wash'], ['Wash'], ['Put the sponge'], ['Take …', 'the spoon'], ['Dip the spoon'], ['Feed'], ['Dip the spoon'], ['Feed'], ['Put the spoon'], ['Take …', 'the brush'], ['Brush'], ['Brush']];
+  for (const labels of [['Phew'], ['Look around'], ['Look at …', 'Gotchii'], ['Nearly there'], ...care, ['Hear where'], ['End the act'], ['Help'], ['Stop playing']]) pick(...labels);
+  assert.equal(play.engine.ask('Make Him Presentable is Played'), 'Make Him Presentable is Played.');
+  assert.equal(teller.isOver, true);
+});
+
+await check('every choice of lines, and every order of the beats', () => {
+  const CARE = {
+    wash: ['take sponge', 'dip sponge', 'wash gotchii', 'wash gotchii', 'put sponge'],
+    feed: ['take spoon', 'fill spoon', 'feed gotchii', 'fill spoon', 'feed gotchii', 'put spoon'],
+    brush: ['take brush', 'brush gotchii', 'brush gotchii', 'put brush'],
+  };
+  const { play, type } = game({ story: visitor });
+  /** Tries every way from here: any line on offer, any care not given yet (or, `inOrder`, the next one only), and the end of the act. */
+  function walk({ inOrder }) {
+    const seen = { ways: 0, ended: 0, endings: new Set() };
+    const from = performance.now();
+    (function go(way, left) {
+      const here = play.mark();
+      const step = (name, texts, rest = left) => {
+        texts.forEach(type);
+        go([...way, name], rest);
+        play.back(here);
+      };
+      assert.equal(play.engine.report().refused.filter(({ rule }) => rule).length, 0, way.join(', '));
+      const { phase } = play.act();
+      const lines = play.lines();
+      if (phase === 'open' && way.length) return;
+      assert(phase !== 'open' || lines.length, 'there is a way in');
+      for (const { text } of lines) step(text, [`say ${text}`]);
+      if (phase === 'stage') for (const care of inOrder ? left.slice(0, 1) : left) step(care, CARE[care], left.filter((one) => one !== care));
+      if (phase === 'epilogue') {
+        seen.ways += 1;
+        seen.endings.add(play.engine.ask('Toma feels Something'));
+        assert.match(type('end'), /The act is over/);
+        assert.equal(play.engine.ask('Make Him Presentable is Played'), 'Make Him Presentable is Played.', way.join(', '));
+        play.back(here);
+      }
+    })([], Object.keys(CARE));
+    seen.ms = performance.now() - from;
+    return seen;
+  }
+  const before = play.engine.save();
+  const lines = walk({ inOrder: true });
+  console.log(`    every choice of lines: ${lines.ways} ways to the end, in ${lines.ms.toFixed(0)} ms`);
+  const all = walk({ inOrder: false });
+  console.log(`    with every order of the beats: ${all.ways} ways, in ${all.ms.toFixed(0)} ms`);
+  assert.deepEqual([lines.ways, all.ways], [20, 120]);
+  for (const { endings } of [lines, all]) assert.deepEqual([...endings].sort(), ['', 'Toma feels Cross.', 'Toma feels Kind.']);
+  assert(lines.ms < 1000, `${lines.ms} ms`);
+  assert.equal(play.engine.save().session, before.session, 'back where it began');
+});
+
+await check('giving up, and what a story asks for that is not here', () => {
+  const { type } = game({ story: read('stories/bedtime.story') });
+  type('1');
+  assert.match(type('turn off the lamp'), /Done: Put the lamp out\. 1 of 3\.\nToma: “Dark enough.*\n\(The story asked for something that cannot be here: there is no place called `Bed`/);
+  assert.match(type('beats'), /To do: Take him to the bed/);
+  assert.match(type('give up'), /You leave the story there/);
+  assert.equal(type('give up'), 'No story is under way.');
+  const other = game({ story: read('stories/example.story') });
+  other.type('1');
+  assert.match(other.type('1'), /Sleep it off/);
+  assert.match(other.type('look at gotchii'), /inside out/);
+  assert.match(other.type('stroke gotchii'), /You're so warm/);
+});
+
+await check('what the browser refuses is refused here, and the names of the world stay its own', () => {
+  const refused = (story) => game().play.open(story).refused.map(({ why }) => why).join();
+  for (const text of ['Toma holds the Spoon.', 'You hold the Spoon.', 'Gotchii is Fed.', 'Cheat when { Lamp is On. } then { Sponge is Wet. }']) assert.match(refused(text), /cannot say this/, text);
+  assert.equal(refused('Toma does not hold the Spoon. Desk is a Place. Lamp is Lit. Gotchii has Hunger 0.9. Homework is Done.'), '');
+  assert.match(refused('Washing is a Beat of Tale when { Lamp is On. }'), /name of a rule of the world/);
+  assert.match(refused('Tale is a Story. Tale is Played.'), /be Played/);
+});
+
+await check('a story can add an Action, and it can be typed at once', () => {
+  const { type } = game({ story: 'Extra { Kissing is an Action, has Text "Kiss Gotchii", has Words "kiss, smooch", has Telling "Mwah." when { Toma kisses Gotchii. } then { Gotchii is Kissed. } }' });
+  assert.equal(type('kiss gotchii'), 'Mwah.');
+  assert.equal(type('smooch him'), 'Mwah.');
+  assert.match(type('do'), /Kiss Gotchii/);
+});
+
+await check('both languages say everything', () => {
+  const shape = (value) => (Array.isArray(value) ? value.length : typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shape(v)])) : 'text');
+  assert.deepEqual(shape(TOLD.fr), shape(TOLD.en));
+  for (const source of [world, visitor]) {
+    const [english, french] = parse(source).statements.filter(({ kind }) => kind === 'layer');
+    const said = (layer, what) => layer.statements.filter((one) => one.object === what).map(({ subject }) => subject);
+    for (const what of ['Text', 'Telling', 'Refusal', 'Description', 'Ending']) {
+      assert.deepEqual(said(english, what).filter((name) => name !== 'Gotchii' && !said(french, what).includes(name)), [], what);
+    }
+    const speaking = (layer) => layer.statements.filter(({ kind, then }) => kind === 'rule' && then.some(({ verb }) => verb === 'says')).map(({ name }) => name);
+    assert.deepEqual(speaking(french), speaking(english));
+  }
+});
+
+/** scripts/tell.mjs with this typed into it → { code, out, err }. */
+function run(args, input) {
+  return new Promise((done) => {
+    const child = spawn(process.execPath, [at('scripts/tell.mjs'), ...args], { stdio: ['pipe', 'pipe', 'pipe'] });
+    let out = '';
+    let err = '';
+    child.stdout.setEncoding('utf8').on('data', (text) => (out += text));
+    child.stderr.setEncoding('utf8').on('data', (text) => (err += text));
+    child.on('close', (code) => done({ code, out, err }));
+    child.stdin.end(input);
+  });
+}
+const transcript = (log, typed) => log.map((lines, i) => `${i ? `> ${typed[i - 1]}\n` : ''}${lines.join('\n')}\n\n`).join('');
+
+await check('driven through a pipe: the same transcript, line by line, and nothing but lines', async () => {
+  for (const [lang, typed] of [['en', EN], ['fr', FR]]) {
+    const { type, log } = game({ story: visitor, lang });
+    typed.forEach(type);
+    const { code, out, err } = await run(['visitor', '--lang', lang], `${typed.join('\n')}\n`);
+    assert.deepEqual([code, err], [0, '']);
+    assert.equal(out, transcript(log, typed));
+    assert.doesNotMatch(out, /\x1b|\r/, 'nothing that moves the cursor');
+  }
+});
+
+await check('through a pipe: the desk alone, a file, the end of the input, and mistakes', async () => {
+  const { type, log } = game();
+  type('take brush');
+  assert.deepEqual(await run([], 'take brush'), { code: 0, out: transcript(log, ['take brush']), err: '' }, 'it ends with the input');
+  assert.match((await run([at('src/story/stories/visitor.story')], '')).out, /Phew/);
+  const nowhere = await run(['nowhere'], '');
+  assert.deepEqual([nowhere.code, /There is no story "nowhere"/.test(nowhere.err)], [1, true]);
+  assert.equal((await run(['--lang', 'xx'], '')).code, 1);
+});
+
+console.log(process.exitCode ? 'story told: some checks FAILED' : `story told: ${count} checks passed`);

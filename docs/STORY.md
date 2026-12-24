@@ -75,6 +75,30 @@ all provisional. How it is built is in [ARCHITECTURE.md](ARCHITECTURE.md) §16.
         then { Toma says "…Let's see what is wrong with you." Toma wants to go to the Nursery. }
     ```
 
+(Rule 16, a story has beats, is in part 9.1.)
+
+17. **Where, after the second thing**: `Toma puts the Brush on the Desk.` After a verb other than `is`, a
+    sentence may end with `in`, `on` or `at` and a third thing. In a `when`, one that does not say where
+    accepts any place.
+18. **A rule that is an Action says what can be done.** The first sentence of its `when` is what is done,
+    the others are what it needs; its `then` is what comes of it. When the first one says `Something`,
+    `It` is that thing in the rest of the rule.
+
+    ```
+    Washing is an Action,
+        has Text "Wash Gotchii",
+        has Telling "The sponge squelches over him.",
+        has Refusal "You need the sponge in your hand."
+        when { Toma washes Gotchii. Toma holds the Sponge. Sponge is Wet. }
+        then { Gotchii loses Dirt 0.25, is Washed. }
+
+    Taking is an Action, has Text "Take …", has Telling "You take …."
+        when { Toma takes Something. It is a Prop. Toma holds Nothing. }
+        then { Toma holds It. }
+    ```
+
+    Used by the game played as text ([TOLD.md](TOLD.md) part 9). The browser game does not do Actions yet.
+
 Names and verbs do not care about upper or lower case beyond the first letter of a word, nor about
 the number of spaces. There is no other punctuation, no formula and no template code.
 
@@ -97,6 +121,26 @@ the number of spaces. There is no other punctuation, no formula and no template 
   changed about it while playing.
 - **A name with a number in it is written in words**: `Room Two`, not `Room 2`, which is the thing
   `Room` with the value 2. (`Episode 2 is Off.` at the start of a sentence is still read as a name.)
+
+- **An Action** (rule 18) happens only when Toma does it, never because its `when` holds, nor because a rule
+  says the same sentence. What he does is then a fact for a moment, which other rules hear after the Action
+  did its work: `when { Toma washes Gotchii. Gotchii has Dirt less than 0.1. }` sees the dirt that is left.
+  Of several Actions for one sentence, the first whose needs are met happens (`Toma pokes the Lamp.` puts it
+  out or on). A story may bring Actions of its own.
+- **What the player is told** is written beside the rule, so a French layer gives the words again without the
+  rule. All of it is optional:
+
+  | Of | Sentence | What it is |
+  | --- | --- | --- |
+  | a thing | `has Text "the brush"` | its name, as in the middle of a sentence |
+  | a thing | `has Description "…"` | what is told when he looks at it; without one it cannot be looked at |
+  | an Action | `has Text "Take …"` | its name in a list |
+  | any rule | `has Telling "…"` | told when it happens. A rule with a Telling may leave out its `then`, as an Action may |
+  | an Action, a thing, a word | `has Refusal "…"` | why not. When something should *be* what it is not (`Sponge is Wet`), the Refusal of that word (`Wet has Refusal "The sponge is dry."`), or else of the thing; in every other case, or without these, the Action's |
+  | an Action, a thing | `has Words "take, pick … up"` | other ways to type it, commas between |
+
+  In the texts of an Action for `Something`, `…` is the place of the thing's name. `Narrator says "…"` is told
+  as it is, with nobody's name before it. Only the game played as text shows these; the picture does not.
 
 ## 4. Layers
 
@@ -186,6 +230,17 @@ Home.`, `Gotchii gains Hunger 0.2.` and `Gotchii loses Hunger 0.2.` (any of his 
 
 Each package can add to this list where it is built (`game.story.bind`, ARCHITECTURE §16).
 
+**In the game played as text** (`src/story/world/desk.story`, TOLD.md part 9) the same sentences are said by the
+text of the world, and the story hears and sets the same ones. What differs:
+
+- What is done is a sentence of its own, which the browser does not say: `Toma takes the Brush.`, `Toma puts the
+  Brush on the Desk.`, `Toma dips the Sponge in the Basin.`, `Toma looks at the Brush.`, `Toma looks around.`,
+  `Toma flips Gotchii.` A story meant for both listens to what comes with them in both: `Toma grabs the Brush.`,
+  `Toma releases the Brush.`, `Brush lands.`, `Sponge is Wet.`, `Gotchii flips.`
+- `Fed lasts an Act.` says that `is Fed` is over, for anything, once the act has ended.
+- Not there: `Gotchii has Grossness`, `is Held`, `is Tucked In`, any place but the desk, `Gotchii goes Home` and
+  `Toma looks Left` (accepted, without effect).
+
 ## 6. The door
 
 One object, `game.story`. Story content goes in and comes out as text in the language, and as
@@ -209,14 +264,21 @@ nothing else.
 | `rollback('act' \| 'line')` | back to how the story stood when the act began, or before the last line said |
 | `why(name)` | whether a line, a beat or another rule can happen now, and what it waits for |
 
+The engine under it (`story.engine`) has a few more, for the game played as text; they are not on the door yet:
+`perform(sentence)` does what an Action says, or tells what it needs; `actions()` is what can be done now, as
+sentences; `deeds()` every Action, doable or not; `value(thing, what)`, `keep(sentence)`, `mark()` and `back(mark)`
+are for the code around it.
+
 ## 7. Not in this version
 
 - The MCP connection (the main track builds it over part 6).
 - Arranging the layers by hand inside the game.
 - Other characters answering, and dialogue written as a screenplay.
-- A thing found by a rule and used again in its `then` (`Something` does not carry over).
-- Any story of the series: the repository holds two small examples in `src/story/stories/`, `example.story`
-  (lines only) and `bedtime.story` (a story with its beats). `?story=<name>` loads one.
+- A thing found by a rule and used again in its `then` (`Something` does not carry over, except in an
+  Action, rule 18).
+- Any story of the series: the repository holds small examples in `src/story/stories/`, `example.story`
+  (lines only) and `bedtime.story` (a story with its beats), which `?story=<name>` loads, and `visitor.story`
+  (a story for the desk alone), which is played in the terminal.
 
 ## 8. The stage, the stories and the day (words settled with the owner, nothing built)
 
@@ -744,8 +806,8 @@ Not in it: the schedule and its slots, the programme, the weights, the journal, 
 - The player ends the act. Then the story is no longer begun nor resolved, its beats are no longer
   done, and `<Story> is Played.` stays, with `<Story> has Plays 2.` counting. A line that begins a
   story usually asks for `<Story> is not Played.`
-- `Begun`, `Done`, `Resolved`, `Played` and `Plays` belong to the engine: a story text may read
-  them, and may say `is Begun` and `is Resolved`; the others are refused, as what the code only
+- `Begun`, `Done`, `Resolved`, `Played` and `Plays` belong to the engine when they are said of a Story or a
+  Beat: a story text may read them, and may say `is Begun` and `is Resolved`; the others are refused, as what the code only
   reports.
 - A French layer gives the texts again, as for a line: `Lights Out has Text "Éteindre la lampe".`
   `Tuck Him In has Ending "…".`
@@ -754,12 +816,12 @@ As built:
 
 - A beat happens as soon as its `when` holds while its story is begun, also when it held before the
   story began (the lamp was out already).
-- Only a Beat may leave out its `then`. A beat that is `Off` is neither shown nor waited for.
+- A Beat may leave out its `then` (and so may an Action, and a rule with a Telling: part 3). A beat that is `Off` is neither shown nor waited for.
 - A story resolved before all its beats have happened (by a rule, or by the test panel) has them all
   ticked; the `then` of those that had not happened is left out.
-- `is not Begun` and `is not Resolved` can be asked, not said: only the player ends or gives up.
-  Something that is not a Story cannot begin.
-- These words belong to the engine for any thing, not for stories only: `Homework is Done.` is refused.
+- `is not Begun` and `is not Resolved` can be asked of a story, not said: only the player ends or gives up.
+- Of anything that no text calls a Story or a Beat these words are free, like any other: `Homework is Done.`
+  So a story whose name is misspelt in `<Story> is Begun.` is no longer refused; the name is reported as new.
 - `Plays` is not said of a story that was never played: ask `is not Played`.
 - `is a Beat of` is one verb, written out as `is Beat of`.
 

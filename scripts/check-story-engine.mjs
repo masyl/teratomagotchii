@@ -776,7 +776,7 @@ check('act: what a text may say of it, and what it may not', () => {
     assert.match(engine.tell(text).refused[0].why, why);
     assert.match(engine.tell(`Bad when { Lamp is Lit. } then { ${text} }`).refused[0].why, why);
   }
-  assert.match(engine.tell('Moon is Begun.').refused[0].why, /not a Story/);
+  assert.match(engine.tell('Lights Out is Begun.').refused[0].why, /not a Story/);
   assert.match(engine.tell('Sweep is Resolved.').refused[0].why, /not on the stage/);
   assert.match(engine.tell('Lonely when { Lamp is Lit. }').refused[0].why, /no `then/);
   assert.match(engine.load('Lonely when { Lamp is Lit. }').refused[0].why, /no `then/);
@@ -793,6 +793,78 @@ check('act: what a text may say of it, and what it may not', () => {
   assert.equal(engine.act().phase, 'epilogue');
   engine.load('Lamp is Old.');
   assert.deepEqual([engine.act().phase, engine.stories()], ['open', []], 'the story was taken away');
+});
+
+check('act: its words are free for whatever is neither a Story nor a Beat', () => {
+  const { engine, state, tell, names } = bed();
+  tell('Homework is Done. Moon is Begun. Match is not Resolved. Record is Played, has Plays 3.');
+  assert.equal(engine.ask('Homework is Done. Moon is Begun. Match is Resolved. Record has Plays'), 'Homework is Done.\nMoon is Begun.\nMatch is not Resolved.\nRecord has Plays 3.');
+  assert.deepEqual([engine.act().phase, engine.ask('Something is Done')], ['open', 'Homework is Done.']);
+  // In rules too: they are asked, said, denied, and hold no line back.
+  tell('Homework is not Done. Study is a Line, has Text "Study." when { Homework is not Done. } then { Homework is Done. Moon is not Begun. Match is Begun. }');
+  engine.say('Good Night');
+  assert.deepEqual(names(), ['Study'], 'its `Begun` begins no story');
+  assert.equal(engine.say('Study').ok, true);
+  assert.equal(engine.ask('Homework is Done. Moon is Begun. Match is Begun'), 'Homework is Done.\nMoon is not Begun.\nMatch is Begun.');
+  assert.equal(engine.act().story, 'Tuck Him In');
+  // They stay with the story, saved and restored.
+  const other = play();
+  other.engine.restore(JSON.parse(JSON.stringify(engine.save())));
+  assert.equal(other.engine.ask('Homework is Done'), 'Homework is Done.');
+  // Of what is a Story or a Beat, whichever comes first in the text, only the engine speaks.
+  assert.match(engine.tell('Chore is Done. Chore is a Beat of Sweep when { Lamp is Lit. }').refused[0].why, /cannot make Chore be Done/);
+  assert.match(engine.tell('New { Tale is Played. Tale is a Story. }').refused[0].why, /be Played/);
+  tell('Homework is a Story.');
+  assert.equal(engine.ask('Homework is Done'), 'Homework is not Done.', 'from then on');
+  assert.equal(state.calls.some((call) => /Done|Begun/.test(call)), false);
+});
+
+const HANDS = `Shed {
+  Hammer is a Tool. Saw is a Tool. Nail is Bent.
+  Picking is an Action when { Toma takes Something. It is a Tool. Toma has Hands more than 0. }
+      then { Toma carries It. It is Gone. Toma has Hands 1 less. }
+  Laying is an Action when { Toma lays Something on the Bench. Toma carries It. } then { Toma does not carry It. Toma has Hands 1 more. }
+  Open Door is an Action when { Toma pushes the Door. Door is not Open. } then { Door is Open. }
+  Shut Door is an Action when { Toma pushes the Door. Door is Open. } then { Door is not Open. }
+  Looking is an Action when { Toma looks around. }
+  Creak when { Toma pushes the Door. Door is Open. } then { Toma has Creaks 1 more. }
+  Heavy when { Toma lays the Hammer on the Bench. } then { Bench is Dented. }
+  Elsewhere when { Toma lays the Hammer on the Floor. } then { Floor is Dented. }
+  Toma has Hands 1.
+}`;
+
+check('actions: a sentence is done by its Action, or refused with what it needs', () => {
+  const { engine, tell } = play();
+  tell(HANDS);
+  assert.deepEqual(engine.actions().map(({ sentence }) => sentence), ['Toma takes Hammer.', 'Toma takes Saw.', 'Toma pushes Door.', 'Toma looks around.']);
+  assert.deepEqual(engine.perform('Toma takes the Hammer.'), { ok: true, why: null, action: 'Picking', missing: null, happened: ['Picking'] });
+  assert.equal(engine.ask('Toma carries Something. Hammer is Gone. Toma has Hands. Toma takes Hammer'), 'Toma carries Hammer.\nHammer is Gone.\nToma has Hands 0.\nToma does not take Hammer.');
+  const { ok, action, missing } = engine.perform('Toma takes the Saw.');
+  assert.deepEqual([ok, action, missing], [false, 'Picking', 'Toma has Hands more than 0.']);
+  assert.equal(engine.perform('Toma takes the Nail.').missing, 'Nail is Tool.');
+  assert.match(engine.perform('Toma eats the Nail.').why, /no Action for `Toma eats Nail\.`/);
+  assert.match(engine.perform('Toma lays the Hammer on the Floor.').why, /no Action/);
+  for (const text of ['Toma does not take the Saw.', 'Toma takes Something.', 'Toma takes', 'Saw is a Tool. Nail is a Tool.', 'Saw', '']) assert.equal(engine.perform(text).ok, false, text);
+  assert.deepEqual(engine.perform('Toma lays the Hammer on the Bench.').happened, ['Laying', 'Heavy'], 'where it is laid counts');
+  assert.equal(engine.ask('Floor is Dented'), 'Floor is not Dented.');
+});
+
+check('actions: of two for one sentence the one that can happen does, once; a rule sees what it did', () => {
+  const { engine, tell } = play();
+  tell(HANDS);
+  assert.deepEqual(engine.perform('Toma pushes the Door.').happened, ['Open Door', 'Creak']);
+  assert.deepEqual(engine.perform('Toma pushes the Door.').happened, ['Shut Door']);
+  assert.equal(engine.perform('Toma pushes the Door.', { by: 'Shut Door' }).missing, 'Door is Open.');
+  // Said by a rule, it is only heard; switched off or used up, it is not there to be done.
+  tell('Wind when { Bell is Loud. } then { Toma pushes the Door. }');
+  engine.bind('Toma pushes Something');
+  tell('Bell is Loud.');
+  assert.equal(engine.ask('Door is Open'), 'Door is not Open.');
+  tell('Open Door has Limit 1. Picking is Off.');
+  assert.match(engine.perform('Toma pushes the Door.').why, /Limit/);
+  assert.match(engine.perform('Toma takes the Saw.').why, /is Off/);
+  assert.deepEqual(engine.actions().map(({ name }) => name), ['Looking']);
+  assert.deepEqual(engine.deeds()[0], { name: 'Picking', deed: 'Toma takes Something.', needs: ['It is Tool.', 'Toma has Hands more than 0.'] });
 });
 
 check('act: ticked and unticked by hand, resolved at once', () => {

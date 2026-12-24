@@ -53,7 +53,8 @@
  * - The line acts first, alone; then the other rules are looked at. It happens once at most until they come to rest.
  * - `line` is emitted before its `then` (what he says comes before what follows), `rule` after, as for any rule.
  * The act
- * - `is Begun`, `is Done`, `is Resolved`, `is Played` and `has Plays` are bound here, over any thing: the World says them.
+ * - `is Begun`, `is Done`, `is Resolved`, `is Played` and `has Plays` are bound here, over what a layer, Session or the text being
+ *   told calls a Story or a Beat: the World says them. Of any other thing they are words like others.
  *   Begun and Resolved can be said, not denied. In the epilogue the story is both.
  * - A beat happens as soon as its `when` holds while its story is begun, also when it held before. One that is Off is not awaited.
  * - A story is resolved with all its beats done: those that had not happened are ticked, and their `then` is left out.
@@ -61,6 +62,12 @@
  * - A story that is in no layer any more leaves the stage, and is not remembered as played.
  * - What can be gone back to: the beginning of the act, and before each of its last lines. Going back makes no rule happen:
  *   what holds then counts as having held.
+ * Actions (rule 18)
+ * - The first sentence of the `when` of an Action is what is done; the others are what it needs. It happens only through `perform`:
+ *   the same moment said by a rule or by the game is heard by the other rules, and does not do it.
+ * - `Something` in that first sentence is whatever is named; `It` is that thing in the rest of the rule. Elsewhere `It` is a name like others.
+ * - Of several Actions for the same sentence, the first that can happen now does, alone; then the other rules are looked at.
+ * - One whose needs do not speak of `It` can be done to anything, so `actions` does not list it.
  */
 import { nearest, parse, parseThing, sentence, serialize, thingId, verbBase, verbId } from './lang.js';
 
@@ -74,6 +81,8 @@ const NONE = 'nothing';
 const PLACED = new Set(['is in', 'is on', 'is at']);
 const RESERVED = new Set(['world', 'session', 'moment']);
 const BEAT = 'is beat of';
+/** The thing an Action is done to, in the rest of its rule. */
+const IT = 'it';
 /** How many lines of an act can be taken back. */
 const LINES_BACK = 10;
 
@@ -128,6 +137,8 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
   let passing = [];
   /** The lines said in this evaluation. */
   let spoken = new Set();
+  /** The Action that is to happen in the next evaluation: { id, rule, then, object }. */
+  let doing = null;
   const log = { happened: [], refused: [], fresh: [] };
   /** The act: the id and the name of the story on the stage, its beats that are done (id → name), and what was played (id → { name, count }). */
   let playing = { story: null, name: null, resolved: false, done: new Map(), plays: new Map() };
@@ -137,6 +148,8 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
   const forced = new Set();
   /** The layers of a text that is being carried out, before they are the story's. */
   let writing = null;
+  /** The ids that the text being read calls a Story or a Beat. */
+  let coming = new Set();
   const complained = new Set();
   const writable = new Map();
   const momentsRead = new Map();
@@ -159,7 +172,7 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
     const id = thingId(label);
     return aliases.get(id) ?? id;
   };
-  const keys = (fact) => ({ s: key(fact.subject), v: verbId(fact.verb), o: fact.object ? key(fact.object) : '' });
+  const keys = (fact) => ({ s: key(fact.subject), v: verbId(fact.verb), o: fact.object ? key(fact.object) : '', ...(fact.where && { w: key(fact.where) }) });
   const entry = (fact) => ({ ...keys(fact), ...fact, object: fact.object ?? null, not: Boolean(fact.not) });
   const thingLabel = (id, label) => known.things.get(id) ?? label;
   /** A fact with every word as it was first written. */
@@ -168,6 +181,7 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
     subject: thingLabel(fact.s, fact.subject),
     verb: known.verbs.get(fact.v) ?? fact.verb,
     object: fact.object ? thingLabel(fact.o, fact.object) : null,
+    ...(fact.where && { where: thingLabel(fact.w, fact.where) }),
   });
 
   const learnThing = (words, label) => {
@@ -177,6 +191,7 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
   const learnFact = (words, fact) => {
     learnThing(words, fact.subject);
     if (fact.object) learnThing(words, fact.object);
+    if (fact.where) learnThing(words, fact.where);
     const v = fact.v ?? verbId(fact.verb);
     if (!words.verbs.has(v)) words.verbs.set(v, fact.verb);
   };
@@ -191,9 +206,10 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
   };
 
   // The words the rules of the language themselves use.
-  for (const text of ['Something is On', 'Something has Limit', 'Something speaks', 'Something is Place', 'Something is Line', 'Something has Text', 'Something says', 'Something is a Story', 'Something is a Beat of Story', 'Something has Ending']) declare(parse(text).statements[0]);
+  for (const text of ['Something is On', 'Something has Limit', 'Something speaks', 'Something is Place', 'Something is Line', 'Something has Text', 'Something says', 'Something is a Story', 'Something is a Beat of Story', 'Something has Ending', 'Something is an Action', 'Something has Description', 'Something has Telling', 'Something has Refusal', 'Something has Words']) declare(parse(text).statements[0]);
   learnThing(declared, 'Off');
   learnThing(declared, 'Beat');
+  learnThing(declared, 'It');
 
   /** The one plain sentence a caller of the code gives; a mistake there is the developer's, so it throws. */
   function one(text) {
@@ -207,11 +223,16 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
 
   const slot = (s, v, o) => `${v}|${s}|${o}`;
 
+  /** The binding of this pattern, unless it is not for the thing `s`. */
+  function offered(s, subject, v, object) {
+    const binding = bindings.get(slot(subject, v, object));
+    return binding && (!binding.over || wild(s) || binding.over(s)) ? binding : null;
+  }
   /** The most precise binding for a fact that can do this (`read`, `set` or `run`). */
   function bound({ s, v, o }, able) {
     for (const subject of [s, ANY]) {
       for (const object of o ? [o, ANY] : ['']) {
-        const binding = bindings.get(slot(subject, v, object));
+        const binding = offered(s, subject, v, object);
         if (binding?.[able]) return binding;
       }
     }
@@ -222,15 +243,16 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
   function isMoment(fact, named = isRule) {
     if (fact.v === 'say' && fact.o && named(fact.o)) return true;
     if (bound(fact, 'read') || bound(fact, 'set') || bound(fact, 'run')) return false;
-    return [fact.s, ANY].some((s) => (fact.o ? [fact.o, ANY] : ['']).some((o) => bindings.has(slot(s, fact.v, o))));
+    return [fact.s, ANY].some((s) => (fact.o ? [fact.o, ANY] : ['']).some((o) => offered(fact.s, s, fact.v, o)));
   }
 
-  function bind(pattern, { read, set, run } = {}) {
+  /** over(id): for a pattern of the engine's own, which things it is about. */
+  function bind(pattern, { read, set, run, over } = {}) {
     const fact = one(pattern);
     const ids = keys(fact);
     if (fact.not || fact.value !== undefined || ids.s === NONE || ids.o === NONE) throw new Error(`[story] "${pattern}": a pattern has no \`not\`, no value and no \`Nothing\``);
     if (read && ids.s === ANY && ids.o === ANY) throw new Error(`[story] "${pattern}": a pattern that is read can have \`Something\` in one place only`);
-    bindings.set(slot(ids.s, ids.v, ids.o), { ...ids, fact, read, set, run });
+    bindings.set(slot(ids.s, ids.v, ids.o), { ...ids, fact, read, set, run, over });
     declare(fact);
     // From now on the World says it, not what a rule once said.
     for (const said of session.all()) if (bound(said, 'read')) session.drop(said.s, said.v, said.o);
@@ -280,8 +302,8 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
 
   /** What `set` and `run` are given. */
   const given = (fact) => {
-    const { subject, verb, object, not, value } = tidy(fact);
-    return { subject, verb, object, not, value };
+    const { subject, verb, object, not, value, prep, where } = tidy(fact);
+    return { subject, verb, object, not, value, ...(where && { prep, where }) };
   };
 
   // ─── The pile ───────────────────────────────────────────────────────────────────────────────────
@@ -313,7 +335,11 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
           if (!bound(fact, 'read')) layer.index.put(fact);
         }
       }
-      for (const fact of session.all()) learnFact(known, fact);
+      for (const fact of session.all()) {
+        learnFact(known, fact);
+        // Of what has become a Story or a Beat, the World speaks from now on.
+        if (bound(fact, 'read')) session.drop(fact.s, fact.v, fact.o);
+      }
     }
     const now = story.map((layer) => `${layer.id}:${isOn(layer)}:${tongue(layer)}:${counts(layer)}`).join('|');
     if (!dirty && now === signature) return;
@@ -359,7 +385,8 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
 
   // ─── Asking ─────────────────────────────────────────────────────────────────────────────────────
 
-  function agrees(fact, { value, compare }) {
+  function agrees(fact, { value, compare, w, prep }) {
+    if (w !== undefined && (!fact.w || (w !== ANY && (fact.w !== w || fact.prep !== prep)))) return false;
     if (value === undefined) return true;
     if (!compare) return fact.value === value || (typeof value === 'boolean' && fact.value === undefined && value);
     if (typeof fact.value !== 'number') return false;
@@ -382,6 +409,14 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
       so = Boolean(fact) && !fact.not && agrees(fact, asked);
     }
     return so !== asked.not;
+  }
+
+  /** The value of `<thing> has <what>` when it is so, for the code. */
+  function valueOf(thing, what) {
+    refresh();
+    readWorld();
+    const fact = resolve({ s: key(thing), v: 'have', o: key(what) });
+    return fact && !fact.not ? fact.value : undefined;
   }
 
   function ask(text) {
@@ -424,7 +459,7 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
 
   /** Why the code cannot take this fact, or null. */
   function objection(fact, named) {
-    if (fact.v === 'is' && (fact.o === 'begun' || fact.o === 'resolved') && (fact.not || fact.value === false)) return `a story can say that a story is ${fact.object}, not that it is not: only the player ends an act or gives a story up`;
+    if (fact.v === 'is' && (fact.o === 'begun' || fact.o === 'resolved') && (fact.not || fact.value === false) && inAct(fact.s)) return `a story can say that a story is ${fact.object}, not that it is not: only the player ends an act or gives a story up`;
     if (isMoment(fact, named)) return fact.not ? 'what happens for a moment can be said, not denied' : null;
     if (bound(fact, 'set')) return null;
     if (bound(fact, 'run')) return fact.not ? 'a command can be given, not denied' : null;
@@ -449,6 +484,8 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
   function keep(fact) {
     learnFact(known, fact);
     session.put(fact);
+    // The words of the act mean something else for a Story and a Beat.
+    if ((fact.v === 'is' && fact.o === 'story') || fact.v === BEAT) dirty = true;
     if (!places(fact) || !isPlace(fact.o)) return;
     for (const v of PLACED) {
       for (const other of facts((it) => elsewhere(it, fact) && isPlace(it.o), v)) {
@@ -517,6 +554,7 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
     return Boolean(limit) && !limit.not && typeof limit.value === 'number' && (memory.get(id)?.count ?? 0) >= limit.value;
   }
   const isLine = (id) => holds({ s: id, v: 'is', o: 'line', not: false });
+  const isAction = (id) => holds({ s: id, v: 'is', o: 'action', not: false });
   /** What keeps a rule from happening whatever its `when` says, or null: 'off', 'limit', 'story' or 'done' (a beat), 'stage' (a line that begins a story). */
   function obstacle({ id, then }, beats = beatsNow()) {
     if (isOff(id)) return 'off';
@@ -568,14 +606,16 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
         if (isComplete()) resolveStory();
         if (stale) readWorld();
         const beats = beatsNow();
-        // What Toma says comes first, alone.
-        const due = rules.filter(({ id }) => !spoken.has(id) && isSaid(id) && isLine(id)).filter((each) => onOffer(each, beats));
+        // What Toma does or says comes first, alone.
+        const done = doing;
+        doing = null;
+        const due = done ? [done] : rules.filter(({ id }) => !spoken.has(id) && isSaid(id) && isLine(id)).filter((each) => onOffer(each, beats));
         for (const each of due.length ? [] : rules) {
           const { id } = each;
           const now = (!beats.all.has(id) || beats.open.has(id)) && each.when.every(holds);
           const past = memory.get(id) ?? { name: each.rule.name, count: 0, was: false };
           memory.set(id, past);
-          if (forced.has(id) ? beats.open.has(id) : now && !past.was && each.when.length && !isLine(id) && obstacle(each, beats) === null) due.push(each);
+          if (forced.has(id) ? beats.open.has(id) : now && !past.was && each.when.length && !isLine(id) && !isAction(id) && obstacle(each, beats) === null) due.push(each);
           past.was = now;
         }
         if (!due.length) forced.clear();
@@ -585,7 +625,7 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
           complain(text, `these rules set each other off without end: stopped after ${PASSES} rounds`);
           break;
         }
-        for (const { id, rule, then } of due) {
+        for (const { id, rule, then, object } of due) {
           if (isLine(id)) {
             marks.lines.push(snapshot());
             if (marks.lines.length > LINES_BACK) marks.lines.shift();
@@ -603,12 +643,14 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
             spoken.add(id);
             emit({ type: 'line', name: rule.name, text: textOf(id) });
           }
+          if (done) emit({ type: 'action', name: rule.name, object });
           for (const fact of then) act(fact, rule);
           emit({ type: 'rule', name: rule.name });
         }
       }
     } finally {
       evaluating = false;
+      doing = null;
       forced.clear();
       fade();
     }
@@ -669,15 +711,97 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
     return { ok: true, why: null, happened: evaluate() };
   }
 
+  // ─── Actions ────────────────────────────────────────────────────────────────────────────────────
+
+  /** The rules that are an Action, each with what is done, whether to any thing, and what it needs. */
+  const deeds = () => rules.filter(({ id, when }) => when.length && isAction(id)).map((each) => ({ ...each, deed: each.when[0], open: each.when[0].o === ANY, needs: each.when.slice(1) }));
+  /** A sentence of an Action with the thing it is done to in the place of `It`. */
+  const filled = (fact, it) => (it ? { ...fact, ...(fact.s === IT && { s: it.id, subject: it.label }), ...(fact.o === IT && { o: it.id, object: it.label }) } : fact);
+  /** What keeps an Action from happening to this thing: { because } or { missing }, or null. */
+  function hindrance(each, it) {
+    const because = obstacle(each);
+    if (because) return { because };
+    const missing = lacking(each, it);
+    return missing ? { missing } : null;
+  }
+  const lacking = ({ needs }, it) => needs.map((fact) => filled(fact, it)).find((fact) => !holds(fact));
+
+  /**
+   * Does what one sentence says (`Toma takes the Brush.`), by the Action there is for it → { ok, why, action, missing, happened }: the name of the
+   * Action, and the sentence that is not so and that it needs, each null when there is none. by: that Action and no other, by its name.
+   */
+  function perform(text, { by } = {}) {
+    refresh();
+    readWorld();
+    const refuse = (why, action = null, missing = null) => {
+      note(log.refused, { line: 0, column: 0, text: String(text).trim(), why });
+      return { ok: false, why, action, missing, happened: [] };
+    };
+    const { statements, errors } = parse(text);
+    if (errors.length) return refuse(errors[0].message);
+    if (statements.length !== 1 || statements[0].kind !== 'fact') return refuse('one sentence says one thing to do');
+    const asked = entry(statements[0]);
+    if (asked.not || misplaced(asked, false) || wild(asked.w)) return refuse('what is done has to be said plainly, with its things named');
+    if (evaluating) return refuse('the rules are happening just now');
+    const it = asked.o ? { id: asked.o, label: thingLabel(asked.o, asked.object) } : null;
+    const able = deeds().filter(({ id, deed, open }) => (by === undefined || id === key(by)) && deed.s === asked.s && deed.v === asked.v && (open ? asked.o : deed.o === asked.o) && deed.w === asked.w && deed.prep === asked.prep);
+    if (!able.length) return refuse(`there is no Action for \`${sentence(tidy(asked))}\``);
+    const found = able.map((each) => ({ each, against: hindrance(each, each.open ? it : null) }));
+    const { each, against } = found.find(({ against: none }) => !none) ?? found[0];
+    const { name } = each.rule;
+    if (against?.because) return refuse(explain(each, against.because), name);
+    if (against) {
+      const missing = sentence(tidy(against.missing));
+      return refuse(`\`${name}\` needs \`${missing}\``, name, missing);
+    }
+    const thing = each.open ? it : null;
+    raise(asked);
+    doing = { id: each.id, rule: each.rule, then: each.then.map((fact) => filled(fact, thing)), object: thing?.label ?? null };
+    return { ok: true, why: null, action: name, missing: null, happened: evaluate() };
+  }
+
+  /** What can be done now, in the order of the rules: { name, sentence, object }, `object` being the thing when the Action is for any. */
+  function actions() {
+    refresh();
+    readWorld();
+    const beats = beatsNow();
+    const offer = (each, it = null) => {
+      if (lacking(each, it)) return [];
+      const deed = it ? { ...each.deed, o: it.id, object: it.label } : each.deed;
+      return [{ name: each.rule.name, sentence: sentence(tidy(deed)), object: it?.label ?? null }];
+    };
+    return deeds().flatMap((each) => {
+      if (obstacle(each, beats)) return [];
+      if (!each.open) return offer(each);
+      if (!each.needs.some(({ s, o }) => s === IT || o === IT)) return [];
+      return [...known.things].flatMap(([id, label]) => offer(each, { id, label }));
+    });
+  }
+
+  /** Every Action in force, whether it can be done now or not, as sentences: { name, deed, needs }. */
+  function allDeeds() {
+    refresh();
+    return deeds().map(({ rule, deed, needs }) => ({ name: rule.name, deed: sentence(tidy(deed)), needs: needs.map((fact) => sentence(tidy(fact))) }));
+  }
+
+  /** The code says a fact as a rule would: it is kept in Session. For a world without packages, whose state is there. */
+  function keepSaid(text) {
+    refresh();
+    keep(entry(one(text)));
+  }
+
   // ─── The act ────────────────────────────────────────────────────────────────────────────────────
 
-  const begins = ({ v, o, not, value }) => v === 'is' && o === 'begun' && !not && value !== false;
+  const begins = ({ s, v, o, not, value }) => v === 'is' && o === 'begun' && !not && value !== false && isStory(s);
   /** Whether anything still calls this a Story, in a layer that counts or not. */
   const isStory = (id) => {
     const asked = { s: id, v: 'is', o: 'story' };
     const said = session.get(id, 'is', 'story') ?? lookUp(writing ?? story, asked, () => true);
     return Boolean(said) && !said.not;
   };
+  const isBeat = (id) => [...session.of(BEAT), ...(writing ?? story).flatMap(({ items }) => items)].some((item) => item.kind !== 'rule' && !item.not && verbId(item.verb) === BEAT && key(item.subject) === id);
+  /** Whether the words of the act (`Begun`, `Done`, `Resolved`, `Played`, `Plays`) belong to the engine for this thing. */
+  const inAct = (id) => coming.has(id) || isStory(id) || isBeat(id);
   /** The beats of a story, in the order they are written. */
   const beatsOf = (story) => {
     const own = new Set(facts((fact) => !fact.not && fact.o === story, BEAT).map(({ s }) => s));
@@ -709,6 +833,7 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
   }
 
   bind('Something is Begun', {
+    over: inAct,
     read: () => (playing.story ? [playing.name] : []),
     set({ subject }) {
       const id = key(subject);
@@ -720,15 +845,16 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
     },
   });
   bind('Something is Resolved', {
+    over: inAct,
     read: () => (playing.resolved ? [playing.name] : []),
     set({ subject }) {
       if (key(subject) !== playing.story) throw new Error(`\`${subject}\` is not on the stage, so it cannot be resolved`);
       if (!playing.resolved) resolveStory();
     },
   });
-  bind('Something is Done', { read: () => [...playing.done.values()] });
-  bind('Something is Played', { read: () => [...playing.plays.values()].map(({ name }) => name) });
-  bind('Something has Plays', { read: () => [...playing.plays.values()].map(({ name, count }) => [name, count]) });
+  bind('Something is Done', { over: inAct, read: () => [...playing.done.values()] });
+  bind('Something is Played', { over: inAct, read: () => [...playing.plays.values()].map(({ name }) => name) });
+  bind('Something has Plays', { over: inAct, read: () => [...playing.plays.values()].map(({ name, count }) => [name, count]) });
 
   /** In plain English, what `obstacle` found. */
   function explain({ rule: { name } }, because) {
@@ -889,21 +1015,29 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
     return answerTo(`Back to the ${to}.`, why, () => {
       const past = to === 'act' ? marks.act : marks.lines.at(-1);
       marks.lines = to === 'act' ? [] : marks.lines.slice(0, -1);
-      if (!past) return; // the act has only just begun
-      ({ session, memory, playing } = readBack(past));
-      moments = createIndex();
-      outside.give(past.outside);
-      dirty = stale = true;
-      refresh();
-      prune();
-      readWorld();
-      const beats = beatsNow();
-      for (const { id, rule, when } of rules) {
-        const was = (!beats.all.has(id) || beats.open.has(id)) && when.every(holds);
-        memory.set(id, { name: rule.name, count: memory.get(id)?.count ?? 0, was });
-      }
-      changed();
+      if (past) goBack(past); // else the act has only just begun
     });
+  }
+  function goBack(past) {
+    ({ session, memory, playing } = readBack(past));
+    moments = createIndex();
+    outside.give(past.outside);
+    dirty = stale = true;
+    refresh();
+    prune();
+    readWorld();
+    const beats = beatsNow();
+    for (const { id, rule, when } of rules) {
+      const was = (!beats.all.has(id) || beats.open.has(id)) && when.every(holds);
+      memory.set(id, { name: rule.name, count: memory.get(id)?.count ?? 0, was });
+    }
+    changed();
+  }
+  /** For whoever tries several ways from one point: how the story stands, and back to it. The story's text has to be the same. */
+  const mark = () => ({ ...snapshot(), marks: { act: marks.act, lines: [...marks.lines] } });
+  function back(past) {
+    goBack(past);
+    marks = { act: past.marks.act, lines: [...past.marks.lines] };
   }
 
   // ─── The door ───────────────────────────────────────────────────────────────────────────────────
@@ -922,6 +1056,7 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
     if (asking) return fact.change ? `\`${fact.change}\` after a number changes it: compare with \`more than\` or \`less than\`` : null;
     if (fact.compare) return `\`${fact.compare}\` only asks: it belongs in a \`when\``;
     if (wild(fact.s) || wild(fact.o)) return `\`${wild(fact.s) ? fact.subject : fact.object}\` only asks: name the thing, or put the sentence in a \`when\``;
+    if (wild(fact.w)) return `\`${fact.where}\` only asks: name the thing, or put the sentence in a \`when\``;
     return fact.change && fact.not ? 'a change cannot be denied' : null;
   }
 
@@ -979,10 +1114,11 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
       };
       for (const item of flat) {
         for (const fact of item.kind === 'rule' ? [...item.when, ...item.then] : [item]) {
-          const { s, v, o } = keys(fact);
+          const { s, v, o, w } = keys(fact);
           meet('thing', s, fact.subject, fact);
           meet('verb', v, fact.verb, fact);
           meet('thing', o, fact.object, fact);
+          meet('thing', w, fact.where, fact);
         }
       }
       return fresh;
@@ -1236,11 +1372,28 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
   function receive(text, { base, layer, strict = false, type }) {
     refresh();
     readWorld();
-    const work = compose(text, { base, layer });
+    coming = inTheAct(text);
+    try {
+      return accept(compose(text, { base, layer }), { strict, type });
+    } finally {
+      coming = new Set();
+    }
+  }
+
+  /** The ids that a text calls a Story or a Beat, wherever in it. */
+  function inTheAct(text) {
+    const flat = parse(text).statements.flatMap((statement) => (statement.kind === 'layer' ? statement.statements : [statement]));
+    const said = flat.flatMap((statement) => (statement.kind === 'rule' ? statement.then : [statement])).filter((fact) => fact.kind === 'fact' && !fact.not).map(entry);
+    return new Set(said.filter(({ v, o }) => v === BEAT || (v === 'is' && o === 'story')).map(({ s }) => s));
+  }
+
+  /** The rest of `receive`: a text that was read, checked and then carried out. */
+  function accept(work, { strict, type }) {
     const fresh = work.freshWords();
-    const isBeat = (id) => [...work.layers.flatMap(({ items }) => items), ...session.all()].some((item) => item.kind !== 'rule' && !item.not && verbId(item.verb) === BEAT && key(item.subject) === id);
+    const calls = (id, v, o) => [...work.layers.flatMap(({ items }) => items), ...session.all()].some((item) => item.kind !== 'rule' && !item.not && verbId(item.verb) === v && (!o || (item.object && key(item.object) === o)) && key(item.subject) === id);
     for (const { rule } of work.accepted) {
-      if (rule && !rule.then.length && !isBeat(key(rule.name))) work.refuse(rule, `the rule \`${rule.name}\` has a \`when\` but no \`then { … }\` after it: only a Beat of a story can leave it out`);
+      const id = rule && key(rule.name);
+      if (rule && !rule.then.length && !calls(id, BEAT) && !calls(id, 'is', 'action') && !calls(id, 'have', 'telling')) work.refuse(rule, `the rule \`${rule.name}\` has a \`when\` but no \`then { … }\` after it: only a Beat of a story, an Action or a rule with a Telling can leave it out`);
     }
     if (type === 'told' && !work.refused.length) {
       const told = (id) => {
@@ -1451,6 +1604,11 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
     lines,
     say,
     ask,
+    value: valueOf,
+    perform,
+    actions,
+    deeds: allDeeds,
+    keep: keepSaid,
     layers,
     move,
     remove,
@@ -1469,6 +1627,8 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
     endAct,
     giveUp,
     rollback,
+    mark,
+    back,
     why,
     on(fn) {
       listeners.add(fn);

@@ -336,4 +336,14 @@ check('a thing alone, and did you mean', () => {
   assert.deepEqual(['Kichen', 'Dekk', 'Tōma', 'Gotchi', 'Moon', 'Kitchen'].map((w) => nearest(w, words)), ['Kitchen', 'Desk', 'Toma', 'Gotchii', undefined, undefined]);
 });
 
+check('rule 17: where, after the second thing', () => {
+  const [fact] = read('Toma puts the Brush on the Desk.');
+  assert.deepEqual([fact.verb, fact.object, fact.prep, fact.where, sentence(fact)], ['puts', 'Brush', 'on', 'Desk', 'Toma puts Brush on Desk.']);
+  assert.equal(serialize(read('Toma does not put the Hot Sponge in the Tin Basin, sees Mother at the Door "today".')), 'Toma does not put Hot Sponge in Tin Basin.\nToma sees Mother at Door "today".\n');
+  assert.equal(read('Toma puts Something on the Desk.')[0].where, 'Desk');
+  assert.equal('where' in read('Toma puts the Brush.')[0], false);
+  assert.equal(parse('Brush is a Tool on the Desk.').errors.length, 1, 'not after `is`');
+  assert.equal(parse('Toma puts the Brush on the desk.').errors.length, 1);
+});
+
 console.log(process.exitCode ? 'story language: some checks FAILED' : `story language: ${count} checks passed`);

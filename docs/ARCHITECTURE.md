@@ -2221,3 +2221,20 @@ story.texts               // { example, bedtime }: the stories that come with th
 | File | What | Check |
 | --- | --- | --- |
 | `act.js`, `access.js`, `panel.js`, `stories/bedtime.story` | the act on the screen, for a screen reader, the test panel, a story with beats | `check-story-act.mjs` (shots: `shots/story-act-*.png`, `shots/story-panel*.png`) |
+
+**The game played as text** (TOLD.md part 9). `scripts/tell.mjs` plays the desk in a terminal, with the engine and text alone: no page, no three.js, no package of the picture.
+The browser game loads none of it. `engine.perform`, `actions`, `deeds`, `value`, `keep`, `mark` and `back` serve it; a package has no use for them. The words `Begun`, `Done`,
+`Resolved`, `Played` and `Plays` belong to the engine only for what a text calls a Story or a Beat.
+
+```js
+const play = createPlay({ world, lang })   // world: the text at the bottom of the pile
+play.open(story)                           // → the answer below, with refused: [{ line, column, text, why }]
+play.do('Toma takes the Brush.'), play.say(name), play.endAct(), play.giveUp()   // → { ok, why, refusal, telling, changed, happened }
+play.actions(), play.lines(), play.act()   // what can be done and said now, and where the act is
+play.mark(), play.back(mark)               // to try several ways from one point
+const teller = createTeller(play, { lang }); teller.start(), teller.enter('brush gotchii')   // → lines of text
+```
+
+| File | What | Check |
+| --- | --- | --- |
+| `world/desk.story`, `play.js`, `teller.js`, `stories/visitor.story` | the desk as text, what is done in it, what is typed and told, a story for it | `check-story-told.mjs` (no browser) |
