@@ -143,5 +143,30 @@ Not Hungry
     then { Mom says "…All right, love." Mom does not offer Cookies. }
 ```
 
-To settle: whether a message exchange shows on the phone's own close-up or in Toma's window; how
-long an offer stands when he says nothing (the door closes by itself?).
+An offer waits as long as it takes (it follows from the rule of time below): the door stays ajar
+and his mother waits until Toma answers. Saying nothing is an answer only when the player picks
+it: a story that wants silence to be possible offers it as a line.
+
+To settle: whether a message exchange shows on the phone's own close-up or in Toma's window.
+
+## 7. Time does not hurry the player (a rule of the whole game)
+
+> I hope that a lot of kids playing would be themselves dealing with handicap, meaning that their
+> gameplay sessions might be slower because they use input devices, or they use text to speech, or
+> they use different ways to look at the screen [...] So any kind of game mechanics that requires
+> like time sensitive stuff, where the player needs to hurry, I would consider them to be very,
+> very much optional.
+
+> the only time limit that matters would be whether you have enough time in the day to go through
+> the stories, but at some point, the stories have to expire because the next day is going to happen.
+
+> each act happens during a moment of the day, but time does not really pass. If the act happens at
+> 10:15 and there happens to be a clock in the room, it will be 10:15 until the story needs it to
+> move along.
+
+- During an act the game's time stands still. It moves when the story says so, and when the act
+  ends.
+- Nothing in a story waits on the player's speed: no countdown, no offer that lapses, no line that
+  goes away because he was slow. A mechanic against the clock is an exception a story must ask for,
+  and one a player can do without.
+- The one limit is the day itself: what was not played by its end is autoplayed (STORY.md part 8).
