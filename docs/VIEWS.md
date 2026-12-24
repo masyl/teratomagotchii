@@ -1087,3 +1087,8 @@ Toma, as the bulb is. For H1 and H2: `Toma looks at the Calendar.` and `Toma loo
 says that the poster has a planet with a ring, as in the 3D, where part 11 has a moon over hills: one of the two has to give.
 ### bed
 ### radio
+
+### mirror
+
+- **Behind a close-up time goes on as in the room.** `scripts/check-closeups.mjs` says a pulse while the radio's close-up is open, and holds each of his four numbers against `CARE.rise` one and five
+  seconds later, to the hundredth that the core keeps of what a pulse does. Between two pulses, once what the last one did has shown, his numbers stand still: a check that waits a second and looks for a change needs a pulse first (5.1).

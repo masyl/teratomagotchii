@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Gotchii goes on behind the radio
+
+- Nothing changes in the game. The check of the close-ups looks at him again while the close-up of the radio is open: he gets hungry, dirty, tangled and tired there as fast as in the room.
+- The check had failed since there is one time for all views: his numbers no longer move by themselves every second, but when the game says that time went by, every 15 seconds, and then show little by little. The game was right.
+
+Known rough edges: none new. The check says itself that time went by; that a page does so every 15 seconds is checked in the room, not with a close-up open.
+
 ## 2026-12-24 · The calendar on the wall
 
 - The calendar over the desk is in the game itself now, not in the room in 3D alone. Look at it from the desk: it says what day it is in the game, and what is circled, today or the next day that is. They are the same circles as in the calendar's close-up in the room.
