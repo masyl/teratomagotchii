@@ -390,6 +390,28 @@ tells is in the story texts, English and French layers.
 | `now` | Now | En ce moment |
 | `keys` | Keys: arrows from button to button, Enter to press. O: views and stories. L: language. V: vision. | Touches : les flèches vont d’un bouton à l’autre, Entrée appuie. O : vues et histoires. L : langue. V : vision. |
 
+The device: `src/views/lcd/strings.js`. The names of things and deeds are those of the world's texts.
+
+| Key | English | French |
+| --- | --- | --- |
+| `screen` | The screen of the device | L’écran de l’appareil |
+| `dial` | Dial | Molette |
+| `next` | Turn the dial on | Tourner la molette |
+| `previous` | Turn the dial back | Tourner la molette dans l’autre sens |
+| `look` | Press the dial: look at it | Appuyer sur la molette : regarder |
+| `select` | Select | Choix |
+| `do` | Do | Faire |
+| `back` | Back | Retour |
+| `choice` | What Do does now | Ce que Faire fait maintenant |
+| `log` | What is said | Ce qui se dit |
+| `lines` | What Toma can say | Ce que Toma peut dire |
+| `note` | The story | L’histoire |
+| `done` | Done | Fait |
+| `over` | The act can end when you want: turn the dial to Toma, then press Do. | L’acte peut finir quand tu veux : tourne la molette jusqu’à Toma, puis appuie sur Faire. |
+| `empty` | Your hands are empty. | Tu n’as rien dans les mains. |
+| `nothing` | nothing to do with it | rien à faire avec |
+| `menu` | menu | menu |
+
 The view from above: `src/views/top/strings.js`. All else in its box is what the game and the teller say.
 
 | Key | English | Français |

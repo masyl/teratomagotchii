@@ -12,6 +12,17 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: only the desk can be used for now. You can walk around the bed, the window, the mirror and the rug and look at them, but not yet do anything there. When a tool is not ready, a dry sponge for example, "Wash" is simply not in the list, and nothing says why. The radio only shows its notes, no music is heard in this view. The steps, the letters and the other sounds were made without anybody listening to them. On a phone the name of a long story is cut short under the picture; the menu tells it whole. On a phone held sideways the box covers the lower part of the room. Checked in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, nor on a real phone, and nobody has tried it with a real screen reader.
 
+## 2026-12-24 · The device
+
+- A third way to play the same game: a small plastic device with a screen of 96 by 64 grey dots. Open it with `?view=lcd`, or from the "Views" menu of the told view. It goes on with the game you have there, and can stand beside it.
+- Turn the dial at its right edge to a thing, and press Do. What is likeliest is ready; Select goes through everything else that can be done with it. Back puts down what you took last. Press the middle of the dial to look at the thing.
+- With the keyboard: up and down turn the dial, Space looks, left arrow is Select, Enter is Do, Backspace is Back. With the mouse, the dial can also be dragged or turned with the wheel.
+- Everything that is said comes out of the speaker as bubbles beside the device, with a sound for each: Toma, the narrator, a refusal, a beat done. What Toma can say is a bubble with a dashed edge: press it. The story is a note stuck beside the device, with boxes that tick.
+- Gotchii shows on the dots how he is: hungry, dirty, tangled, tired, wet, inside out.
+- On a phone the device stands upright, and the note is folded; press it to open it.
+
+Known rough edges: the other controls (the grips for each hand, the switch of the lamp, the radio, the talk button, the slider, the crank, the lever, the bars) are on the shell and do nothing yet; what they will do can be done with the dial already. Only the desk can be reached. On a phone, only the last few things that were said are in sight. Nobody has heard the sounds. Checked in a desktop Chrome at desktop and phone sizes, in English and French; not on a real phone, not in Safari or Firefox, not with a real screen reader.
+
 ## 2026-12-24 · The told view, whole
 
 - What can be done is in order now: what you hold and all you can do with it, then Gotchii, then the things on the desk. When a story asks you to come somewhere, that comes first.
@@ -103,6 +114,7 @@ Known rough edges: photos and notes are not listed, they have no home. With many
 - Your hands take the light of the place where you are. In a dark room they are dark too, instead of glowing over the desk or the bed.
 
 Known rough edges: the switches on the wall do not work this lamp, only a touch does. Your hand does not get darker in the shadow of something, nor when it goes to a dark corner of the same place. With all the lights off at the desk the hands are hard to see. Nobody has heard the click at the bed; it is the one of the desk lamp. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · The sock puppet
 
 - At the mirror, take the sock and press "Put it on your hand". That hand is now a puppet with a mind of its own: it turns to Gotchii, talks to him, waits for his answer, nibbles at him and sometimes looks at you.
@@ -115,6 +127,7 @@ Known rough edges: the puppet is as big as Toma's hand, larger than Gotchii; on 
 ## 2026-12-23 · A check for the footsteps at the door
 
 - Nothing changes in the game. A new check has the heard footsteps, not only the silent ones, stop behind the door with the feet in the light, at desktop and phone sizes. Nobody has listened to them yet.
+
 ## 2026-12-23 · Tucking Gotchii in
 
 - With one hand, put the blanket around Gotchii's head. Then touch him low on his left side, and low on his right: each touch tucks that end in, up to the chin. His face stays out.
@@ -140,11 +153,13 @@ Known rough edges: in the classic renderer small patches of the dark checks turn
 
 Known rough edges: footsteps come every three to seven minutes, so a note takes patience, and whoever brings back the ball brings none. There are eight different notes, and they do not yet answer what you do. Gotchii does not react to who is there. On a phone Gotchii
 hides part of the gap. Nobody has heard the new sounds, and nobody has played it with real fingers. Checked in a desktop Chrome at desktop and phone sizes, in both renderers.
+
 ## 2026-12-23 · Shadows of the furniture
 
 - By day the light from the window no longer shines through the furniture. It is dim under the desk and under the bed, the inside of the wardrobe is darker, and the desk throws a shadow on the door that moves with the hour.
 
 Known rough edges: only the big furniture throws a shadow; Gotchii, your hands and the objects do not. The ceiling bulb and the desk lamp still shine through everything. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone. The time to draw a picture was the same on this computer; on a slow phone it was not measured.
+
 ## 2026-12-23 · The pillow as a wall
 
 - Take the pillow and press the button "Stand it up": it stands on its long edge. Put it down beside or behind Gotchii and he leans on it and settles. "Lay it flat" makes it a seat again.
@@ -158,6 +173,7 @@ Known rough edges: behind him only its upper edge shows, over his hair. Where an
 - On a phone, with the desk full, a thing you put down could end up right behind Gotchii, where no finger could take it again (the second controller, the paper, the music box). Now it goes where some part of it can still be touched, or stays in your hands, as when there is no room.
 
 Known rough edges: on a phone's desk there is less room than it seemed: the second controller, the sheet of paper and the pillow stay in your hands there while everything else is out. Something may still stand half behind him. The rubber ball, thrown, finds its own place and may still stop behind him. Checked in a desktop Chrome at phone and desktop sizes, not on a real phone.
+
 ## 2026-12-23 · Shadow puppets
 
 - Cover Gotchii with the blanket, take the flashlight in one hand, switch it on, and drive the other hand to the bed in front of him. It makes a rabbit, and the rabbit's shadow is on the blanket. Click for a dog, click again for a cat.
@@ -174,12 +190,14 @@ Known rough edges: it wants the dark to look its best, with the lamps off. On a 
 - Reset › Scene, at the windowsill, brings back the small plant of the start.
 
 Known rough edges: the arm covers part of the window, and of Gotchii, while you water. On a phone the hand fan stands right before the pot. The spray fogs the glass behind the plant a little. The avocado stone still needs nothing. The two new sounds, the patter on the leaves and the plant standing up, have been heard by nobody. The days were tried by setting the clock, nobody has kept it for a real week. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · Gotchii watches the birds
 
 - On the windowsill by day, with "Birds chirping" switched on in the sound menu, Gotchii looks up at the birds on the wire: for a few seconds at one, then at other things again. When one takes off or comes back he often looks after it.
 - Sweep your hand quickly across the window, or wave it, and the birds are gone. After a while they come back.
 
 Known rough edges: the birds are behind him, so only his eyes go up to their side; he does not turn around. They still sit across the street, not on the sill outside. They leave without a sound of their own. How fast is "fast" was tried with a simulated pointer only, not with a real mouse or finger. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · Stopping the music box
 
 - Touch the crank of the music box while it plays and the tune stops. Touch it again and it goes on where it was. Winding it starts it again too. It stays stopped after a reload.
@@ -193,6 +211,7 @@ Known rough edges: the crank is small, and on a phone the hand covers it while i
 - The first one comes a few seconds after you switch the storm on.
 
 Known rough edges: away from the window you may hear a thunder without having seen its flash. With the game in a hidden tab the rain and the wind go on, but there is no thunder until you come back. Nobody has listened to it next to the picture: the times were checked by a program, in a desktop Chrome at desktop and phone sizes.
+
 ## 2026-12-23 · The ball and the pillow
 
 - When Gotchii sits on the pillow, the rubber ball no longer goes through him. It bounces off him, and rolled against the pillow he sends it back. He does not roll after it from up there.
@@ -205,6 +224,7 @@ Known rough edges: the ball lives on the rug and the pillow on the bed, so one o
 - The softest of the new sounds (the hat, the sock, the comb, wiping hair off the table) are a little louder.
 
 Known rough edges: as below. Nobody has heard the sounds.
+
 ## 2026-12-23 · The ball rolls over paper
 
 - On the rug, the rubber ball now rolls over the sheet of paper and the box of markers, and off them. Before, it often got stuck there and rattled on the spot, with a burst of knocks and no rolling sound.
@@ -223,6 +243,7 @@ Known rough edges: nobody has heard it. Checked in a desktop Chrome at desktop a
 - The fog dries by itself after about four minutes. It is kept when you go to another place or close the game, and Reset › Scene wipes it.
 
 Known rough edges: only the lower part of the window can be fogged; the drops soon run through a drawing; the mister sprays from its place in the hand, so the fog lands a little beside the pointer; the arm covers part of what you draw. The two new sounds, the wet squeak and the drop, have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · Menus and the browser's own bars
 
 - On a phone, a long menu now stops above the browser's address bar and tool bar, and scrolls from there. Before, its last line (the volume, in the sound menu) could still be under them with the phone held sideways.
@@ -238,6 +259,7 @@ Known rough edges: the browser's bars cannot be reproduced here, so this one has
 - Look to the sides: the bed on the left, the desk on the right.
 
 Known rough edges: the glass cannot be touched or fogged, and the plants need nothing yet. The lightning does not go with the thunder. The ball and the sponge are not on the sill: bring them in your hand. There is little room: the basin, the bowl and the pillow find none and stay in your hands; on a wide screen the towel and the paper too, on an upright phone the brush and the spoon instead. Gotchii does not notice the weather or the birds. On a phone the things stand close together, the fan right before the flower pot. Checked in a desktop Chrome at desktop and phone sizes, in both renderers and both visions, at all five pixel sizes; not in Safari or Firefox, nor on a real phone. Nobody has listened to the sounds next to the picture.
+
 ## 2026-12-23 · The ball goes under the door
 
 - On the rug, throw the rubber ball at the door: let go of it while your hand moves fast that way. It rolls over the boards, through the light and under the door, and is gone. Gotchii looks after it.
@@ -246,6 +268,7 @@ Known rough edges: the glass cannot be touched or fogged, and the plants need no
 - It is still out there when you go to another place or close the game, and comes back soon after you return. Reset › Scene fetches it at once.
 
 Known rough edges: the button "Roll it to him" never sends it under the door, only a throw does; Gotchii, the paper and the controllers stand in the way of many throws; with the footsteps switched off the ball comes back without any steps. The two new sounds, the ball rolling off and coming back, have been heard by nobody, nor has anybody heard whether the steps and the ball fit together. Nobody has tried the throw with a real finger. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · Room to tap beside a close-up
 
 - On an upright phone, a close-up (the radio, the calendar, the wall plate) now leaves a strip free under it: a tap there closes it. Before, the panel went almost to the lower edge, and beside the wall plate a tap did nothing. In exchange it is a little wider. On a phone with a low screen the things in it are about 5 % smaller.
@@ -272,6 +295,7 @@ Known rough edges: the hand hides part of his head while it cuts. On a phone his
 
 Known rough edges: he looks at his controller or at you, not at the screen. On a phone your left hand covers part of Gotchii while you play, and the TV stands at the right edge of the picture. The game has no
 levels and keeps no record. Nobody has heard its sounds, and nobody has played it with real fingers: how hard it is was only tried by a program. Checked in a desktop Chrome at desktop and phone sizes.
+
 ## 2026-12-23 · The comb
 
 - A pink comb lies before the wardrobe mirror. Rub it over Gotchii's hair to give him a style: a parting, spikes, or flat. The button (or F) changes which.
@@ -281,6 +305,7 @@ levels and keeps no record. Nobody has heard its sounds, and nobody has played i
 - His style is kept when you come back another day. "Reset › Gotchii" gives him his own hair back.
 
 Known rough edges: the hand hides much of his head while it combs, so you see the style best when you take it away, or in the mirror. The patch low on his left is hard to reach. His mood does not exist yet, so he has no opinion. Nobody has heard its sounds. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not with real fingers, nor in Safari or Firefox.
+
 ## 2026-12-23 · The phone held sideways
 
 - With the phone on its side, the sound and rendering menus ran off the bottom of the screen: the volume, the radio and four switches could not be reached. All menus fit now, and one that is still too long scrolls.
@@ -319,6 +344,7 @@ Known rough edges: it is one shape for all heads and does not slide when he is s
 
 Known rough edges: if you had tried one of these objects on the desk, it is now on the rug, as new, and a drawing on the paper is gone. There is no water on the rug: ink on Gotchii is washed off at the desk, or bring the basin and the sponge. The TV and
 the console do nothing yet, and nothing comes from under the door yet. Checked in a desktop Chrome at desktop and phone sizes, day and night, not with real fingers.
+
 ## 2026-12-23 · A jar of candies
 
 - An open glass jar with twelve striped candies stands on the desk, at the back left beside the books; on a phone, at the back right beside the radio.
@@ -330,6 +356,7 @@ the console do nothing yet, and nothing comes from under the door yet. Checked i
 - When the table is too full for something you took out of another thing (the spoon out of the bowl), it goes back in there instead of staying stuck in your hand.
 
 Known rough edges: the glass is not see-through, the side toward you is simply open; the jar never breaks and has no lid; candies go around things and never move them; on a phone the desk is full, so some roll far, also behind the bowl, and because the jar takes its last free corner, a second object tried there (his game controller, for one) lands behind Gotchii. The sounds have been heard by nobody. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-23 · The magnifying glass burns from higher up
 
 - In the afternoon and morning sun the hot spot of the magnifying glass now burns from the height at which the hand holds it over the desk. Before, it was too weak there, and a photo could hardly be scorched, although the notes said so. Closer is still hotter.
