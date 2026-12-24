@@ -1140,14 +1140,7 @@ Decisions taken for the device (all provisional):
 7. **A control shows how things are and keeps nothing.** It moves by itself when a story moves what it stands for, and springs back when it may not go.
 8. **The crank is time**: once round is the next part of the day, or the end of the act. While a story holds the time it is folded in.
 
-Decisions taken for the room seen from above (all provisional):
-
-1. **The whole room is drawn**, and he can walk in all of it. To stop before a place is to be there; to walk past it is not.
-2. **The furniture is in the room's order, not to its measures**, and the wardrobe with its mirror moved to the top wall, where its front shows.
-3. **Sixteen colours by day.** After dusk a second, bluer sixteen, with the day's where a lamp throws light. The windowpane, the lamp, the bulb and the radio show what they do.
-4. **Toma's face is never clear**: from the front his hair is over his eyes. Whether that is right is question 2 of VIEWS.md part 15.
-5. **Gotchii is larger than a tile**, so that his hunger, his dirt, his knots and his tiredness can each be seen.
-6. **Nothing in the box goes by itself**, and a story's things to do are boxes under the picture.
+The view from above is in part 52.
 
 Decisions taken for the room in 3D as a view of the same game (all provisional):
 
@@ -1175,3 +1168,30 @@ Decisions taken for time as one thing in every view (all provisional):
 4. **"Let time pass" is the first entry of the time selector.** It goes to the next period, and Gotchii feels it; the jumps to a period move the clock alone. While a story holds the time it cannot be pressed and says so.
 5. **A story that is taken away leaves its hour**, and time runs on from there.
 6. **The speed buttons of the debug panel are gone**; its +1 min and +5 min stay.
+
+## 52. From above, only his hands, 2026-12-24
+
+The owner's words:
+
+> After testing, I find the topdown view is somewhat problematic for a very important aspectnof the game.
+> The game is supposed to be "first person", which has major implications from a storyline point of view. The player is supposed to no know what Toma actually looks like... and use his imagination to build an image on him in his mind.
+> Showing the whole room as the scene does not really work. The scene should be toodown, but keep the visual style. you should still have a ssimilar "placement grid" mechanic as the 3d version
+> And we only see his hands.
+
+What follows from it, for the whole game: nothing ever shows or tells what Toma looks like. Only his hands and forearms are seen, in the skin that the player chose.
+
+How the view will be is contracted in [VIEWS.md](VIEWS.md) part 11, and built in three releases (its part 14.3). Until the first of them the game has the room that he walks through. Decisions taken for it (all provisional):
+
+1. **One place at a time, close by**: the desk's top from edge to edge, a strip of the wall behind it. The bed, the windowsill, the trunk before the mirror and the rug the same way. No room, no walking: from place to place is a short darkness, as in 3D.
+2. **The style stays**: the same sixteen colours, dark outlines, dots for shades, lamplight, paper on the wall, letters. Things are drawn larger and richer, all in one size of pixel.
+3. **Gotchii is more than twice as large as before**, so that his hunger, dirt, knots and tiredness are read from his looks.
+4. **The two hands are the cursor**, with their forearms from the bottom edge. The fingertips point; the palm stays below and outside, the tool lies under the hand with its working end out, and a hand never comes over Gotchii's face.
+5. **The same squares as in 3D**, by the same rules: nothing on anything else, the nearest free place, slots first (the spoon in the bowl, the sponge in the water, the towel over him), a faint outline only where a slot or a use waits.
+6. **Where a thing lies is this view's own**, and is found again after a reload. What was put down in another view lies near its usual place.
+7. **Two layouts**, a wide one and an upright one for the phone, as in 3D. On a phone on its side the picture slides with the hand.
+8. **The words and the buttons are beside the picture, never on what the hands do.** The one exception is the box of words on a phone on its side.
+9. **Everything the scene shows answers**: what is only there to be seen has a line of its own. The calendar comes off the wall into the hand, and a day can be chosen as in 3D.
+10. **The keys are those of the 3D** but for two: the arrows take the hand from thing to thing (this view has no looks to the sides), and Tab goes through the buttons of the page.
+11. **A finger that drags has the hand above it**, so that it does not cover what the hand does. A drag carries; only a tap puts down.
+12. **The mirror is fogged from edge to edge above**, a level bank without a shape in it. It shows Gotchii and the tips of the hands. The poster and the photos show no person.
+13. **The story is a leaf pinned to the wall**, with a box for each thing to do.
