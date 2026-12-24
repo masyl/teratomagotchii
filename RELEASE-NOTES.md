@@ -13,6 +13,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - In French, a colon or a closing quotation mark no longer begins a line in this view.
 
 Known rough edges: the hand that points covers part of the days below the one it is on (a finger's hand goes away after a moment). With both hands full nothing points, and the calendar is opened from the menu. The television is always off here, whatever it does in the room in 3D, and the avocado on the sill is in the room alone. What belongs to the bed comes with the next release. There are new sounds for paper and pen, which nobody has heard. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not with a real screen reader, not in Safari or Firefox.
+## 2026-12-24 · Gotchii's new body, behind the scenes
+
+- Nothing changes on the site with this release.
+- Gotchii has a new body in the making: one stretchy skin round a soft filling, with an eye, a sealed eye, a slit of a mouth, teeth, a nail, a scar, a bone and hair, each at a place of its own and at a depth of its own. All views will be drawn from it, so that an eye that moves will move everywhere.
+- There are three first days to choose from: slumped, upright, spread out. Their shapes are approved; so far they are only seen as plain clay in test pictures.
+- He feels like something between a gel toy and a starch toy: a poke springs back with a late wobble, a long press leaves a dent that fills slowly. This is in numbers only, nobody has touched it yet.
+- Next: the realistic view with real skin, hair and eyes, where the three can be turned.
+- Not verified: how fast the realistic view is with its real materials (measured with stand-ins on one Mac), and any browser but Chrome.
 
 ## 2026-12-24 · From above, only two hands
 

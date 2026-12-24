@@ -27,3 +27,6 @@ owner's words), `docs/ROOM.md`, `docs/SCENES.md`, `docs/PLACEMENT.md`, `RELEASE-
 - Every release adds an entry at the top of `RELEASE-NOTES.md`.
 - All sound is synthesised in WebAudio, no audio files. One pixel size for everything.
 - Never read or copy code from the project "Infinite Side Quests".
+- Gotchii's three first-day shapes (`src/body/first/`: slumps, rises, spreads) are approved by the owner as they are
+  in `cb63485` (2026-12-24: "Yes, that's it" on the soft squeeze toy shape). Keep their outline and smoothness; repairs
+  of faults are fine, a new shape needs his word. On the half-open eye: "Good enough for now. We can tweak it later".

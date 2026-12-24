@@ -1,0 +1,275 @@
+import { ball, cross, dot, length, minus, unit } from './globe.js';
+import { RIM } from './holes.js';
+
+/** The one skin as triangles, as fine as asked, and what is measured on them (docs/BODY.md part 3). */
+
+const LEAST = 6;
+const ROUNDS = 14;
+
+/**
+ * skin(dir, out): the skin of the body; caps: its caps. edge: the longest side of a triangle, cm; most: no more spots than that (the sides grow).
+ * Finer where a lip or a lid turns; lips: so many times coarser there, for a mesh that only measures. → { dirs, points, index, longest }
+ */
+export function weave({ skin, caps, edge, most = 400000, lips = 1 }) {
+  const start = ball(LEAST);
+  const dirs = start.dirs;
+  let index = start.index;
+  const points = dirs.map((d) => skin(d, [0, 0, 0]));
+  /** The longest side wanted at a spot. */
+  const wantOf = (d) => {
+    let want = edge;
+    for (const cap of caps) {
+      const cos = dot(d, cap.dir);
+      if (cos < cap.cos) continue;
+      const t = Math.sqrt(Math.max(0, 1 - cos * cos)) * (7 / cap.reach);
+      const lip = Math.max(0.018, (cap.type === 'collar' ? cap.wide * 0.35 : Math.max(cap.lip, 0.06) * 0.45) * lips);
+      const near = cap.type === 'collar' ? 1 : Math.min(1, Math.max(0, 1.2 - Math.abs(t - RIM) / 0.3));
+      want = Math.min(want, near > 0 ? edge + (Math.min(lip, edge) - edge) * near : edge);
+    }
+    return want;
+  };
+  const wants = dirs.map(wantOf);
+  for (let round = 0; round < ROUNDS; round++) {
+    const middles = new Map();
+    const key = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a);
+    const split = (a, b) => {
+      const k = key(a, b);
+      if (!middles.has(k)) middles.set(k, -1);
+    };
+    for (let f = 0; f < index.length; f += 3) {
+      const tri = [index[f], index[f + 1], index[f + 2]];
+      let small = false;
+      if (round < 7) {
+        // A cap that is smaller than the triangle would be stepped over.
+        const mid = unit([0, 1, 2].map((a) => dirs[tri[0]][a] + dirs[tri[1]][a] + dirs[tri[2]][a]));
+        const wide = Math.acos(Math.min(1, dot(mid, dirs[tri[0]])));
+        small = caps.some((cap) => wide > cap.angle * 0.16 && Math.acos(Math.min(1, dot(mid, cap.dir))) < cap.angle + wide);
+      }
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [tri[k], tri[(k + 1) % 3]];
+        if (small || length(minus(points[a], points[b])) > Math.min(wants[a], wants[b])) split(a, b);
+      }
+    }
+    if (!middles.size) break;
+    if (dirs.length + middles.size > most) {
+      // Only as many as there is room for, the longest first.
+      const room = most - dirs.length;
+      if (room < 50) break;
+      const long = [...middles.keys()].map((k) => [k, length(minus(points[Math.floor(k / 4194304)], points[k % 4194304]))]).sort((a, b) => b[1] - a[1]);
+      for (const [k] of long.slice(room)) middles.delete(k);
+    }
+    for (const k of middles.keys()) {
+      const [a, b] = [Math.floor(k / 4194304), k % 4194304];
+      const d = unit([dirs[a][0] + dirs[b][0], dirs[a][1] + dirs[b][1], dirs[a][2] + dirs[b][2]]);
+      middles.set(k, dirs.push(d) - 1);
+      points.push(skin(d, [0, 0, 0]));
+      wants.push(wantOf(d));
+    }
+    const next = [];
+    for (let f = 0; f < index.length; f += 3) {
+      const [a, b, c] = [index[f], index[f + 1], index[f + 2]];
+      const [ab, bc, ca] = [middles.get(key(a, b)) ?? -1, middles.get(key(b, c)) ?? -1, middles.get(key(c, a)) ?? -1];
+      const cut = (ab >= 0) + (bc >= 0) + (ca >= 0);
+      if (cut === 0) next.push(a, b, c);
+      else if (cut === 3) next.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+      else {
+        // Turned so that the first side is cut, and with two, the last one is whole.
+        let [p, q, r, m, n] = [a, b, c, ab, bc];
+        if (cut === 1) {
+          if (bc >= 0) [p, q, r, m] = [b, c, a, bc];
+          else if (ca >= 0) [p, q, r, m] = [c, a, b, ca];
+          next.push(p, m, r, m, q, r);
+        } else {
+          if (ab < 0) [p, q, r, m, n] = [b, c, a, bc, ca];
+          else if (bc < 0) [p, q, r, m, n] = [c, a, b, ca, ab];
+          // p–q cut at m, q–r at n: the shorter of the two diagonals.
+          next.push(m, q, n);
+          if (length(minus(points[m], points[r])) < length(minus(points[p], points[n]))) next.push(p, m, r, m, n, r);
+          else next.push(p, m, n, p, n, r);
+        }
+      }
+    }
+    index = next;
+  }
+  return { dirs, points, index };
+}
+
+/** What the triangles hold, cm³. */
+export function volumeOf(points, index) {
+  let sum = 0;
+  for (let f = 0; f < index.length; f += 3) sum += dot(points[index[f]], cross(points[index[f + 1]], points[index[f + 2]]));
+  return sum / 6;
+}
+
+/** Finds which triangles a ray goes through: boxes in boxes. */
+export function createTree(points, index) {
+  const count = index.length / 3;
+  const order = Uint32Array.from({ length: count }, (_, i) => i);
+  const middle = new Float64Array(count * 3);
+  for (let f = 0; f < count; f++) for (let a = 0; a < 3; a++) middle[f * 3 + a] = (points[index[f * 3]][a] + points[index[f * 3 + 1]][a] + points[index[f * 3 + 2]][a]) / 3;
+  const nodes = [];
+  function build(from, to) {
+    const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (let i = from; i < to; i++) {
+      for (let k = 0; k < 3; k++) {
+        const p = points[index[order[i] * 3 + k]];
+        for (let a = 0; a < 3; a++) {
+          if (p[a] < box[a]) box[a] = p[a];
+          if (p[a] > box[a + 3]) box[a + 3] = p[a];
+        }
+      }
+    }
+    const node = { box, from, to, left: null, right: null };
+    nodes.push(node);
+    if (to - from > 6) {
+      const wide = [0, 1, 2].map((a) => box[a + 3] - box[a]);
+      const a = wide.indexOf(Math.max(...wide));
+      order.subarray(from, to).sort((i, j) => middle[i * 3 + a] - middle[j * 3 + a]);
+      const half = (from + to) >> 1;
+      node.left = build(from, half);
+      node.right = build(half, to);
+    }
+    return node;
+  }
+  const root = build(0, count);
+
+  /** Calls found(triangle, box index order) for every triangle whose box meets `box` (6 numbers). */
+  function near(box, found, node = root) {
+    for (let a = 0; a < 3; a++) if (node.box[a] > box[a + 3] || node.box[a + 3] < box[a]) return;
+    if (!node.left) for (let i = node.from; i < node.to; i++) found(order[i]);
+    else {
+      near(box, found, node.left);
+      near(box, found, node.right);
+    }
+  }
+  const stack = [];
+  /** Every triangle the ray meets → [{ face, away, u, v, into }], the nearest first. into: it goes into the body there. */
+  function ray(from, dir, least = 1e-6) {
+    const hits = [];
+    const inv = dir.map((v) => 1 / (v || 1e-30));
+    stack.length = 0;
+    stack.push(root);
+    while (stack.length) {
+      const node = stack.pop();
+      let lo = least;
+      let hi = Infinity;
+      for (let a = 0; a < 3; a++) {
+        const t1 = (node.box[a] - from[a]) * inv[a];
+        const t2 = (node.box[a + 3] - from[a]) * inv[a];
+        lo = Math.max(lo, Math.min(t1, t2) - 1e-9);
+        hi = Math.min(hi, Math.max(t1, t2) + 1e-9);
+      }
+      if (lo > hi) continue;
+      if (node.left) {
+        stack.push(node.left, node.right);
+        continue;
+      }
+      for (let i = node.from; i < node.to; i++) {
+        const f = order[i];
+        const a = points[index[f * 3]];
+        const e1 = minus(points[index[f * 3 + 1]], a);
+        const e2 = minus(points[index[f * 3 + 2]], a);
+        const p = cross(dir, e2);
+        const det = dot(e1, p);
+        if (Math.abs(det) < 1e-14) continue;
+        const s = minus(from, a);
+        const u = dot(s, p) / det;
+        if (u < 0 || u > 1) continue;
+        const q = cross(s, e1);
+        const v = dot(dir, q) / det;
+        if (v < 0 || u + v > 1) continue;
+        const away = dot(e2, q) / det;
+        if (away > least) hits.push({ face: f, away, u, v, into: det > 0 });
+      }
+    }
+    return hits.sort((a, b) => a.away - b.away);
+  }
+  return { ray, near };
+}
+
+/** The pairs of triangles that go through each other, up to `most` of them: none in a body that holds. */
+export function crossings(points, index, most = 20) {
+  const tree = createTree(points, index);
+  const found = [];
+  const count = index.length / 3;
+  /** Whether the side p–q goes through the triangle a, b, c. */
+  const through = (p, q, a, b, c) => {
+    const e1 = minus(b, a);
+    const e2 = minus(c, a);
+    const n = cross(e1, e2);
+    const dp = dot(n, minus(p, a));
+    const dq = dot(n, minus(q, a));
+    if (dp * dq >= 0) return false;
+    const t = dp / (dp - dq);
+    const x = [0, 1, 2].map((k) => p[k] + (q[k] - p[k]) * t);
+    const inside = (u, v) => dot(cross(minus(v, u), minus(x, u)), n) > 1e-12;
+    return inside(a, b) && inside(b, c) && inside(c, a);
+  };
+  for (let f = 0; f < count && found.length < most; f++) {
+    const one = [0, 1, 2].map((k) => index[f * 3 + k]);
+    const [a, b, c] = one.map((i) => points[i]);
+    const box = [0, 1, 2].map((k) => Math.min(a[k], b[k], c[k])).concat([0, 1, 2].map((k) => Math.max(a[k], b[k], c[k])));
+    tree.near(box, (g) => {
+      if (g <= f) return;
+      const other = [0, 1, 2].map((k) => index[g * 3 + k]);
+      if (other.some((i) => one.includes(i))) return;
+      const [d, e, h] = other.map((i) => points[i]);
+      if (through(a, b, d, e, h) || through(b, c, d, e, h) || through(c, a, d, e, h) || through(d, e, a, b, c) || through(e, h, a, b, c) || through(h, d, a, b, c)) found.push([f, g]);
+    });
+  }
+  return found;
+}
+
+/**
+ * The numbers of each spot of a weave, for a picture: Float32Arrays, three to a spot for position, normal and globe, two for stretch, one for the others.
+ * stretch: the most and the least that the skin is drawn out there, 1: as on the ball.
+ */
+export function measure({ dirs, points, index }) {
+  const n = dirs.length;
+  const normal = new Float32Array(n * 3);
+  const most = new Float64Array(n);
+  const least = new Float64Array(n);
+  const weight = new Float64Array(n);
+  for (let f = 0; f < index.length; f += 3) {
+    const [i, j, k] = [index[f], index[f + 1], index[f + 2]];
+    const e1 = minus(points[j], points[i]);
+    const e2 = minus(points[k], points[i]);
+    const nn = cross(e1, e2);
+    const size = length(nn);
+    // On the ball: the same two sides, 7 cm from the middle.
+    const g1 = minus(dirs[j], dirs[i]).map((v) => v * 7);
+    const g2 = minus(dirs[k], dirs[i]).map((v) => v * 7);
+    const x = unit(g1);
+    const z = unit(cross(g1, g2));
+    const y = cross(z, x);
+    const [a, b, d] = [dot(g1, x), dot(g2, x), dot(g2, y)];
+    let [hi, lo] = [1, 1];
+    if (Math.abs(a * d) > 1e-14) {
+      const fx = e1.map((v) => v / a);
+      const fy = e2.map((v, q) => (v - fx[q] * b) / d);
+      const [E, F, G] = [dot(fx, fx), dot(fx, fy), dot(fy, fy)];
+      const root = Math.sqrt(Math.max(0, ((E - G) / 2) ** 2 + F * F));
+      hi = Math.sqrt((E + G) / 2 + root);
+      lo = Math.sqrt(Math.max(0, (E + G) / 2 - root));
+    }
+    for (const v of [i, j, k]) {
+      // By the angle at the corner, so that how it is cut does not show.
+      const [p, q, r] = v === i ? [i, j, k] : v === j ? [j, k, i] : [k, i, j];
+      const s1 = unit(minus(points[q], points[p]));
+      const s2 = unit(minus(points[r], points[p]));
+      const w = Math.acos(Math.max(-1, Math.min(1, dot(s1, s2))));
+      for (let c = 0; c < 3; c++) normal[v * 3 + c] += (nn[c] / (size || 1)) * w;
+      most[v] += hi * w;
+      least[v] += lo * w;
+      weight[v] += w;
+    }
+  }
+  const stretch = new Float32Array(n * 2);
+  for (let v = 0; v < n; v++) {
+    const l = Math.hypot(normal[v * 3], normal[v * 3 + 1], normal[v * 3 + 2]) || 1;
+    for (let c = 0; c < 3; c++) normal[v * 3 + c] /= l;
+    stretch[v * 2] = most[v] / (weight[v] || 1);
+    stretch[v * 2 + 1] = least[v] / (weight[v] || 1);
+  }
+  return { position: Float32Array.from(points.flat()), globe: Float32Array.from(dirs.flat()), normal, stretch, index: Uint32Array.from(index) };
+}
