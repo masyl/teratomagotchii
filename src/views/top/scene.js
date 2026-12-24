@@ -11,7 +11,7 @@ import { FITS, kindOf, SLOTS, SQUARE, squares, squaresOf } from './grid.js';
 import { drawHand } from './hands.js';
 import { drawHim } from './him.js';
 import { lightOf, sunOn } from './light.js';
-import { drawMirror, mirrorWall } from './mirror.js';
+import { drawMirror, mirrorWall, reflect } from './mirror.js';
 import { cornerOf, hintOf } from './reach.js';
 import { createScreen, dithers } from './screen.js';
 import { SIGNS } from './sprites.js';
@@ -24,10 +24,10 @@ const NUMBERS = ['Hunger', 'Dirt', 'Tangle', 'Fatigue'];
 /** The five places. wall(scene, { beats }): what is on it and where; draw(screen, scene, how, his middle): its ground and its wall. */
 const PLACES = {
   Desk: { wall: deskWall, draw: (s, scene, how, [x, y]) => (drawDesk(s, scene, how), sunOn(s, scene, how.period), drawMat(s, x - 32, y - 32)) },
-  Bed: { wall: bedWall, draw: (s, scene, how, [x, y]) => (drawBed(s, scene, how, [x, y + 4]), sunOn(s, scene, how.period)) },
-  Window: { wall: windowWall, draw: (s, scene, how) => (drawWindow(s, scene, how), sunOn(s, scene, how.period)) },
-  Mirror: { wall: mirrorWall, draw: (s, scene, how) => (drawMirror(s, scene, how), sunOn(s, scene, how.period)) },
-  Floor: { wall: floorWall, draw: (s, scene, how) => (drawFloor(s, scene, how), sunOn(s, scene, how.period)) },
+  Bed: { wall: bedWall, draw: (s, scene, how, [x, y]) => (drawBed(s, scene, how, [x, y + 4]), sunOn(s, scene, how.period, 'Bed')) },
+  Window: { wall: windowWall, draw: (s, scene, how) => (drawWindow(s, scene, how), sunOn(s, scene, how.period, 'Window')) },
+  Mirror: { wall: mirrorWall, draw: (s, scene, how) => (drawMirror(s, scene, how), sunOn(s, scene, how.period, 'Mirror')) },
+  Floor: { wall: floorWall, draw: (s, scene, how) => (drawFloor(s, scene, how), sunOn(s, scene, how.period, 'Floor')) },
 };
 /** A place the view has no picture of is as the desk, with nothing on it. */
 const placeOf = (name) => PLACES[name] ?? PLACES.Desk;
@@ -121,6 +121,11 @@ export function createScene() {
         lay(s, pictureOf(thing, { ...howOf(state, thing), ...pose, beat }), x, y);
         if (isHere(thing)) facts.push(isHere(thing));
       };
+      if (state.here === 'Mirror') reflect(s, scene, {
+        things: [...order, ...guests].filter((thing) => kindOf(thing) !== 'Gotchii').map((thing) => (([x, y]) => ({ picture: pictureOf(thing, { ...howOf(state, thing), quarter: spots[thing].quarter ?? 0, beat }), x, y, foot: spots[thing].c === undefined ? y : nearEdge(thing) }))(at(thing))),
+        gotchii: spots.Gotchii ? { at: middle, him: himOf(state, him.less), beat } : null,
+        hands,
+      });
       for (const thing of order) if (kindOf(thing) !== 'Gotchii') shade(s, thing, ...at(thing), spots[thing].quarter);
       let drawnHim = null;
       for (const thing of order) {

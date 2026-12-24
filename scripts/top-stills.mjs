@@ -101,6 +101,11 @@ for (const place of ['Bed', 'Window', 'Mirror', 'Floor']) {
   still(place.toLowerCase(), '', { at: { Bed: 'night', Window: 'morning', Mirror: 'evening', Floor: 'dusk' }[place], said: [`Toma goes to ${place}.`], aim: { on: 'Gotchii', by: [16, 20] }, gesture: { kind: 'stroke', by: [0, 0] } });
   still(place.toLowerCase(), '-390', { at: { Bed: 'noon', Window: 'dusk', Mirror: 'noon', Floor: 'evening' }[place], said: ['Toma takes Brush.', `Toma goes to ${place}.`], aim: { on: 'Gotchii', by: [16, 0] }, gesture: { kind: 'rub', by: [0, 0] } });
 }
+for (const [size, at] of [['', 'night'], ['', 'noon'], ['-390', 'night'], ['-844', 'dusk'], ['-half', 'evening']]) for (const place of ['Bed', 'Window', 'Mirror', 'Floor']) {
+  still(`${place.toLowerCase()}-${at}`, size, { at, said: ['Toma takes Towel.', ['Toma takes Brush.', 'left'], `Toma goes to ${place}.`, `Toma puts Towel on ${place}.`, `Toma puts Brush on ${place}.`], aim: { on: { Bed: 'footboard', Window: 'handle', Mirror: 'glass-mirror', Floor: 'telly' }[place] } });
+}
+still('mirror-tips', '', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [260, 70], him: {} });
+still('mirror-tips', '-390', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [66, 84], skin: 'ebony' });
 /** Everything there is of him, of the things and of the hands, on one sheet. */
 function sheet() {
   if (!'sheet'.startsWith(only)) return;

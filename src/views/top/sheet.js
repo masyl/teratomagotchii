@@ -12,7 +12,7 @@ const ROWS = 6;
 const DAY = { wide: 26, high: 22, least: [20, 15] };
 /** The edge of the paper beside the days; the head with the name of the month, the row of the weekdays: with room, and at least. */
 const EDGE = 4;
-const HEAD = [22, 16];
+const TITLE = [22, 16];
 const WEEK = [11, 9];
 const FOOT = 13;
 /** The picture that the drugstore printed on it: beside the days or over them. */
@@ -28,8 +28,8 @@ const WORDS = 21;
 export function sheetOf({ window, panel }) {
   const isSide = panel.kind === 'side';
   const wide = Math.max(DAY.least[0], Math.min(DAY.wide, Math.floor((window.width - EDGE * 2) / COLUMNS)));
-  const isLow = window.height < HEAD[0] + WEEK[0] + FOOT + DAY.high * ROWS + 2;
-  const [head, week, foot] = isLow && !isSide ? [HEAD[1], WEEK[1], Math.max(0, Math.min(FOOT, window.height - HEAD[1] - WEEK[1] - DAY.high * ROWS))] : [HEAD[0], WEEK[0], FOOT];
+  const isLow = window.height < TITLE[0] + WEEK[0] + FOOT + DAY.high * ROWS + 2;
+  const [head, week, foot] = isLow && !isSide ? [TITLE[1], WEEK[1], Math.max(0, Math.min(FOOT, window.height - TITLE[1] - WEEK[1] - DAY.high * ROWS))] : [TITLE[0], WEEK[0], FOOT];
   const high = Math.max(DAY.least[1], Math.min(DAY.high, Math.floor((window.height - head - week) / ROWS)));
   const [across, down] = [wide * COLUMNS + EDGE * 2, head + week + high * ROWS + foot];
   const beside = !isSide && window.width >= across + PICTURE.beside + 60 ? PICTURE.beside : 0;

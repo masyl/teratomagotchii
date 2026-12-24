@@ -20,6 +20,7 @@ import { BACK, cameraAt, createSpots, EDGE, FITS, FORMS, freeAt, gridOf, HOMES, 
 import { drawHand, POSES } from '../src/views/top/hands.js';
 import { drawHim } from '../src/views/top/him.js';
 import { isDark, isSunny, lightOf } from '../src/views/top/light.js';
+import { glassOf } from '../src/views/top/mirror.js';
 import { CLEAR, palettes } from '../src/views/top/palette.js';
 import { paintPanel } from '../src/views/top/panel.js';
 import { cornerOf, doing, elbowOf, handFor, hintOf, landing, nextTarget, pointOn, targetsOf } from '../src/views/top/reach.js';
@@ -375,6 +376,8 @@ async function pure() {
   await check('of Toma there is nothing but his hands: no pixel of his skin anywhere else, no name of anything else', () => {
     const isSkin = (colour) => colour >= 8 && colour <= 11;
     let pictures = 0;
+    /** Under its fog the glass shows Gotchii; in the fog nothing is. */
+    const inGlass = ({ scene }, place, x, y) => place === 'Mirror' && (({ box: [gx, , w, h], fog }) => x >= gx && x < gx + w && y > fog && y < h)(glassOf(scene));
     for (const size of [...PAGES, [1920, 1080]]) for (const place of ALL) for (const hour of [9, 23]) for (const story of [null, 'visitor']) {
       const core = coreAt(place, { hour, story });
       if (story) core.do('Toma says Steps On The Stairs.');
@@ -382,7 +385,7 @@ async function pure() {
       const { screen } = createScene().draw({ ctx, hands: [] });
       const [hx, hy] = cornerOf(ctx, 'Gotchii');
       const found = [];
-      for (let y = 0; y < screen.height; y++) for (let x = 0; x < screen.width; x++) if (isSkin(screen.get(x, y)) && !(x >= hx - 6 && x < hx + 70 && y >= hy - 24 && y < hy + 66)) found.push([x, y]);
+      for (let y = 0; y < screen.height; y++) for (let x = 0; x < screen.width; x++) if (isSkin(screen.get(x, y)) && !(x >= hx - 6 && x < hx + 70 && y >= hy - 24 && y < hy + 66) && !inGlass(ctx, place, x, y)) found.push([x, y]);
       assert.deepEqual(found, [], `${size} ${place} ${hour}: skin where there is no hand`);
       // The panel has it only on the buttons of the hands.
       const page = createScreen(layout.width, layout.height);
@@ -401,6 +404,47 @@ async function pure() {
       assert.doesNotMatch(line, /\b(?:HEAD|STANDS|TOMA|WALK)/, `${file}:${i + 1}`);
     }
     return `${pictures} pictures, ${files.length} files`;
+  });
+  await check('the mirror: Gotchii’s back and what lies there, of a hand its tips when it is close, and through the fog nothing at all', () => {
+    let [near, looked] = [0, 0];
+    for (const size of [...PAGES, [1920, 1080]]) for (const more of [[], ['Toma flips Gotchii.']]) {
+      const { ctx } = ctxOf(coreAt('Mirror', { said: more }).state(), size);
+      const { scene } = ctx;
+      const { box: [gx, , w, h], fog } = glassOf(scene);
+      const drawn = (hands, him = {}) => {
+        const s = createScreen(scene.width, scene.height);
+        s.copy(createScene().draw({ ctx, hands, him }).screen);
+        return s;
+      };
+      const none = drawn([]);
+      const glass = (s) => { const all = []; for (let y = 0; y < h; y++) for (let x = gx; x < gx + w; x++) all.push(s.get(x, y)); return all; };
+      assert(more.length || glass(none).some((colour) => colour >= 8 && colour <= 11), `${size}: he is in it`);
+      // The fog is one level bank: the same whatever stands before it.
+      for (let i = 0; i < 40; i++) {
+        const side = i % 2 ? 'left' : 'right';
+        const at = [gx + chance() * w, scene.wall + 4 + chance() * 90];
+        const pose = POSES[Object.keys(POSES)[i % Object.keys(POSES).length]];
+        const alone_ = createScreen(scene.width, scene.height);
+        drawHand(alone_, side, at, pose, { elbow: elbowOf(scene, side, at), ground: 4 });
+        const s = drawn([{ side, at, pose, tool: null, elbow: elbowOf(scene, side, at) }]);
+        const tip = Math.floor(alone_.data.findIndex((colour) => colour !== CLEAR) / scene.width);
+        let [count, low, high] = [0, Infinity, -1];
+        for (let y = 0; y < h; y++) for (let x = gx; x < gx + w; x++) {
+          if (alone_.get(x, y) !== CLEAR || s.get(x, y) === none.get(x, y)) continue;
+          // What his own shade does on the glass is no picture of him.
+          if (s.get(x, y) < 8 || s.get(x, y) > 11) continue;
+          assert(y > fog, `${size}: through the fog at ${x},${y}`);
+          count += 1;
+          [low, high] = [Math.min(low, y), Math.max(high, y)];
+        }
+        if (tip > scene.wall + 32) assert.equal(count, 0, `${size}: a hand that is not near`);
+        assert(high - low <= 20, `${size}: more than tips, ${high - low} px`);
+        near += count ? 1 : 0;
+        looked += 1;
+      }
+    }
+    assert(near > 10, `${near} seen`);
+    return `${looked} hands, ${near} of them near`;
   });
   await check('the hands: every pose is another one, the left is the mirror of the right, the skin is the player’s', () => {
     const drawn = (side, pose) => {
@@ -441,6 +485,13 @@ async function pure() {
       const sun = (period) => Array.from({ length: scene.width * scene.height }, (_, i) => Number(isSunny(scene, period, i % scene.width, Math.floor(i / scene.width)))).join('');
       for (const id of ['evening', 'night']) assert(!sun(id).includes('1'), id);
       assert.equal(new Set(['dawn', 'morning', 'noon', 'afternoon', 'dusk'].map(sun)).size, 5);
+      // Each place has the window somewhere else, and its own sun.
+      const at = (place, period) => Array.from({ length: scene.width * scene.height }, (_, i) => Number(isSunny(scene, period, i % scene.width, Math.floor(i / scene.width), place))).join('');
+      for (const id of ['morning', 'noon', 'afternoon']) assert.equal(new Set(ALL.map((place) => at(place, id))).size, ALL.length, id);
+      for (const place of ALL) {
+        for (const id of ['evening', 'night']) assert(!at(place, id).includes('1'), `${place} ${id}`);
+        assert.equal(new Set(['dawn', 'morning', 'noon', 'afternoon', 'dusk'].map((id) => at(place, id))).size, 5, place);
+      }
       const lit = (place, more) => lightOf(scene, place, { period: 'night', ...more }).reduce((sum, one) => sum + one, 0);
       assert(lit('Desk', {}) < lit('Desk', { lamp: true }) && lit('Desk', { lamp: true }) < lit('Desk', { lamp: true, bulb: true }));
       for (const place of ALL) assert(lit(place, {}) < lit(place, { bulb: true }), place);
@@ -1065,6 +1116,34 @@ if (isAsked('places')) {
         for (const each of ['Toma strokes Gotchii.', 'Toma takes the Brush.', 'Toma goes to the Desk.', 'Toma puts the Brush on the Desk.']) await say(h, 'top', each);
       }
       assert.equal(new Set(seen).size, 4);
+    });
+    await check('everything around answers, at every place: a line of its own, or what the game has to say; the light by the hour', async () => {
+      const seen = [];
+      for (const place of ALL.slice(1)) {
+        await h.ttg((ttg) => ttg.link.control('set', 'Clock has Hour 12.'));
+        await say(h, 'top', `Toma goes to the ${place}.`);
+        const { targets } = await now(h);
+        for (const { id, thing } of targets.filter((one) => one.id !== 'Gotchii' && !['bulb', 'nightlamp'].includes(one.id))) {
+          await press(h, 'Escape');
+          await listen(h);
+          await click(h, await over(h, id));
+          const line = await told(h);
+          assert(line.length > 5, `${place}: ${id} says nothing`);
+          if (!thing && id !== 'story') assert.equal(line, STRINGS.en[`own.${id}.line`].replace(/\s+/g, ' '), id);
+          seen.push(id);
+        }
+        await press(h, 'Escape');
+        const looks = [];
+        for (const hour of [6, 9, 12, 16, 19, 21, 23]) {
+          await h.ttg((ttg, at) => ttg.link.control('set', `Clock has Hour ${at}. Bulb is not On.`), hour);
+          looks.push(await picture(h, true));
+          await h.shot(`top-${place.toLowerCase()}-${await h.ttg((ttg) => ttg.link.state.time.period)}`);
+        }
+        assert.equal(new Set(looks).size, 7, `${place}: seven periods`);
+        await agrees(h, 'top');
+        await say(h, 'top', 'Toma goes to the Desk.');
+      }
+      return seen.join(' ');
     });
     await check('a shut way: the list has it, and the game says why', async () => {
       await h.ttg((ttg, text) => ttg.link.control('open', text), SHUT);
