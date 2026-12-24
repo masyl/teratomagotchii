@@ -149,10 +149,7 @@ function behave(game, it) {
       if (hit.on) wet.add(hit.on);
     }
     // A sponge drinks it.
-    for (const thing of wet) if (thing.def?.takes?.flag === 'wet') {
-      thing.flags.wet = true;
-      thing.charge = Math.min(1, thing.charge + SOAKS);
-    }
+    for (const thing of wet) if (thing.def?.takes?.flag === 'wet') game.props?.soak(SOAKS);
     for (let i = 0; i < PUFF.specks; i++) {
       const direction = scatter(middle);
       spray.emit(nozzle, direction.multiplyScalar(PUFF.speed * (0.45 + 0.55 * rng())), { life: 0.32 + 0.38 * rng(), drag: 5, falls: 0.09 });

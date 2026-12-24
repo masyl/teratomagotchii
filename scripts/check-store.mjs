@@ -70,7 +70,7 @@ const start = await desk();
 try {
   await check('starting stores the game state only, no setting', async () => {
     await g((game) => game.store.save().then(() => null));
-    assert.deepEqual(Object.keys(await records()).sort(), ['game', 'gotchii', 'objects', 'pane', 'plant', 'radio', 'three', 'tufts']);
+    assert.deepEqual(Object.keys(await records()).sort(), ['game', 'gotchii', 'objects', 'pane', 'plant', 'radio', 'tufts']);
     assert.equal(await g(() => localStorage.getItem('ttg:settings')), null);
   });
 
@@ -86,8 +86,7 @@ try {
         it.object3D.quaternion.setFromAxisAngle({ x: 0, y: 1, z: 0 }, 0.4 + i * 0.7);
         it.onRelease({ sides: ['right'] });
       }
-      Object.assign(objects.get('sponge'), { charge: 0.6 }).flags.wet = true;
-      Object.assign(objects.get('spoon'), { charge: 1 }).flags.loaded = true;
+      game.link.control('set', 'Sponge is Wet, has Water 2. Spoon is Loaded.');
       gotchii.flip(true);
       scenes.setLamp(false);
       game.sound.radio.set(true);

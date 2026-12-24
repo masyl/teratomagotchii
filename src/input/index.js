@@ -60,10 +60,20 @@ export function createControls(game) {
     landing: (side) => grabs.landings[side],
     /** The hands `sides` shake: they cannot do that with `it` now (`why`, as in the event `refuse`). */
     refuse: (it, sides, why) => grabs.refuse(it, sides, why),
-    /** Put down near where it is. Without room for it the hand keeps it; `force`: it lets go all the same (a reset, which lays it down). */
-    drop(which, { force = false } = {}) {
-      for (const hold of holds.all()) if (which === 'all' || hold.sides.includes(which)) grabs.release(hold, { force });
+    /** Put down near where it is, or at `spot`. Without room for it the hand keeps it; `force`: it lets go all the same (a reset, which lays it down). */
+    drop(which, { force = false, spot } = {}) {
+      for (const hold of holds.all()) if (which === 'all' || hold.sides.includes(which)) grabs.release(hold, { force, spot });
     },
+    /** What a press of these hands at that point of the picture (CSS px) would do: { kind, it, hands, places }, as in GrabSystem's `decide`. */
+    foresee({ x, y }, sides) {
+      const { clientWidth, clientHeight } = game.pipeline.renderer.domElement;
+      return grabs.foresee(game.pointer.ray((x / clientWidth) * 2 - 1, 1 - (y / clientHeight) * 2), sides);
+    },
+    get isBusy() {
+      return grabs.isBusy;
+    },
+    /** Into that hand at once, as the game has it: what it held is let go, what another hand holds goes over. */
+    give: (it, side) => grabs.give(it, side),
     /** Whatever the hands were about to do is off, and a button that is down is no new press (a cut to another place). */
     forget() {
       if (grabs.intents) grabs.stand(grabs.intents, grabs.kinds);

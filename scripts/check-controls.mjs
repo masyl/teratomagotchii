@@ -388,10 +388,11 @@ try {
     });
     assert(squeezed.squeeze > 0.99 && Math.abs(squeezed.spread - 0.5) < 0.01, JSON.stringify(squeezed));
     assert(Math.abs((await holdError('gotchii')).width - 6.5) < 0.3);
+    // It is a sentence: the game answers, and he turns.
     await h.page.keyboard.press('f');
-    assert.equal(await h.game((g) => g.gotchii.flipped), true);
+    assert.equal(await h.game((g) => (g.time.advance(2.5), g.gotchii.flipped)), true);
     await h.page.keyboard.press('Space');
-    assert.equal(await h.game((g) => g.gotchii.flipped), false);
+    assert.equal(await h.game((g) => (g.time.advance(2.5), g.gotchii.flipped)), false);
     await h.game((g) => g.controls.drop('left'));
     assert.deepEqual((await controls()).holding, EMPTY);
     assert.equal((await log('release')).length, 1);

@@ -565,15 +565,17 @@ check('reports: only what the text does not have', () => {
     }
   }
   const temporary = LEGACY.filter(({ until }) => until);
-  assert(temporary.every(({ until }) => /^(C5|W3)$/.test(until)));
+  assert(temporary.every(({ until }) => until === 'W3'));
   return `${LEGACY.length} patterns, ${temporary.length} of them for a while`;
 });
 
 check('the 3D beside it: a deed is said in the words of every view, and what the text does not have comes as one sum', () => {
   const numbers = (core) => Object.fromEntries(['Hunger', 'Dirt', 'Tangle', 'Fatigue', 'Wetness'].map((what) => [what, read.value(core.state(), 'Gotchii', what)]));
   const core = game();
-  // The tool in the hand is still reported (until C5), and how much water is in the sponge.
-  assert(core.report(['Toma holds Sponge.', 'Sponge is not on Desk.', 'Sponge is Wet.', 'Sponge has Water 4.', 'Toma grabs Sponge.'], { hand: 'left' }).ok);
+  // The things of the desk are no report: they are taken, dipped and put down in the words of every view. The basin and the bowl only the 3D carries.
+  for (const wrong of ['Toma holds Sponge.', 'Sponge is on Bed.', 'Sponge is Wet.', 'Sponge has Water 4.', 'Spoon is Loaded.', 'Toma grabs Sponge.', 'Towel lands.']) assert.equal(core.report([wrong]).ok, false, wrong);
+  assert(core.report(['Toma holds Basin.', 'Basin is not on Desk.']).ok && core.report(['Toma does not hold Basin.', 'Basin is on Desk.']).ok);
+  for (const each of ['Toma takes Sponge.', 'Toma dips Sponge in Basin.']) assert(core.do(each, { by: '3d', hand: 'left' }).ok, each);
   assert.deepEqual([core.state().hands.left, read.is(core.state(), 'Sponge is on Desk')], ['Sponge', false]);
   const wash = core.do('Toma washes Gotchii.', { by: '3d', hand: 'left' });
   assert.deepEqual([wash.ok, wash.moments, wash.happened.includes('Washing'), read.value(core.state(), 'Sponge', 'Water')], [true, ['Toma washes Gotchii.'], true, 3]);

@@ -19,7 +19,6 @@ import { buildBasin, buildBowl, buildBrush, buildSponge, buildSpoon, buildTowel 
  *                of the host that the pointer may be on ('content', 'side', 'near' within `reach` cm), at, turn: how it
  *                lies in the host's frame, content: it lies in what the host gives, pick: { at, radius } its pick sphere
  *                there, hands: only when held in so many }, or with `beside`: a place of the grid next to the host, turned `yaw`
- *   use.lasts    seconds of use before the flag is used up
  *   use.reach    feeding: distance from the tip to the mouth, halfway between the controls' hover (about
  *                2.8) and press (about 0.7)
  */
@@ -91,7 +90,7 @@ export const OBJECT_DEFS = [
     needs: 'wet',
     takes: { from: 'basin', flag: 'wet' },
     gives: null,
-    use: { kind: 'wash', rate: 0.25, zone: null, rub: true, lasts: 4 },
+    use: { kind: 'wash', rate: 0.25, zone: null, rub: true },
     fits: [
       { slot: 'basin.water', where: ['content'], content: true, at: [0.8, 1.7, -0.6], turn: [3, 24, 4], pick: { at: [0, 0, 0], radius: 3.8 } },
       { slot: 'basin.rim', where: ['side', 'near'], reach: 2.5, at: [2, 4.5, -5.4], turn: [30, 0, 0], pick: { at: [0, 0, 0], radius: 3.8 } },
@@ -198,6 +197,9 @@ export const OBJECT_DEFS = [
       slot: 'bowl.mush', where: ['content', 'side', 'near'], reach: 2.5, content: true,
       ...lieBy({ point: [-4.8, 0, 0], at: [-0.8, 1.2, 1.6], x: [0.3, 0.82, -0.49], up: [0, 0.4, 1] }),
       pick: { at: [3.6, 0, 0], radius: 3.4 },
+    }, {
+      // Across the rim, empty, its handle to the front and the left: at home there where the table has no squares to spare. No press leaves it there.
+      slot: 'bowl.rim', where: [], at: [-1.9, 3.7, 1.6], turn: [0, -140, 0], pick: { at: [4.6, 0, 0], radius: 3 },
     }],
   },
   {
@@ -225,7 +227,7 @@ export const OBJECT_DEFS = [
     takes: null,
     gives: 'food',
     opening: { y: 1.6, radius: 4.9, slack: 0.8 },
-    slots: { mush: {} },
+    slots: { mush: {}, rim: {} },
     use: null,
   },
 ];

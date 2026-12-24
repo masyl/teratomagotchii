@@ -311,6 +311,17 @@ export class GrabSystem {
     return takers ? plan('take', { hands: takers, takers }) : plan('refuse');
   }
 
+  /** What a press there would do with these hands, and nothing else: the plan of `decide`. */
+  foresee(ray, sides) {
+    const dips = (it) => sides.some((side) => this.holds.of(side) && dipsIn(this.holds.of(side), it) && !it.heldBy.some((s) => sides.includes(s)));
+    return this.decide({ sides }, this.aim.resolve({ ray }, dips, sides));
+  }
+
+  /** Whether a hand is in the middle of something. */
+  get isBusy() {
+    return this.tasks.length > 0 || this.presses.size > 0;
+  }
+
   /** A new press of `group` at `spot`: carry out the plan. */
   press({ key, sides, intent }, spot, { kind, it, holding, free, hands, takers, lifts, places }) {
     const start = (kind, more) => this.presses.set(key, { key, kind, t: 0, start: spot?.point.clone(), seen: true, sides, it, hands, ...more });
@@ -506,7 +517,9 @@ export class GrabSystem {
     }
     if (far > ARRIVED && t < ARRIVE_AFTER) return false;
     for (const side of sides) this.hover(side, null);
-    this.grab(it, sides);
+    // The game may not have it: then the hand does not close (src/views/three/props.js).
+    if (this.game.props?.mayTake(it, sides) === false) this.refuse(it, sides, 'told');
+    else this.grab(it, sides);
     return true;
   }
 
@@ -552,6 +565,25 @@ export class GrabSystem {
     this.poseHeld(hold);
     it.onGrab?.({ sides: [...sides] });
     this.game.events.emit('grab', { id: it.id, sides: [...sides] });
+  }
+
+  /** The game has `it` in the hand `side`, whoever took it: what that hand held is let go (or stays in the other, when both held it), and what another one holds goes over. */
+  give(it, side) {
+    this.tasks = this.tasks.filter((task) => task.it !== it && !task.sides.includes(side));
+    const other = this.holds.of(side);
+    if (other && other.it !== it) {
+      if (other.sides.length === 2 && other.it.grab.hands !== 'two') this.narrow(other, side === 'left' ? 'right' : 'left');
+      else this.release(other, { force: true });
+    }
+    const hold = this.holds.all().find((each) => each.it === it);
+    if (hold?.sides.length === 2) return this.narrow(hold, side);
+    if (hold) this.holds.letGo(hold);
+    this.grab(it, [side]);
+    // A hand that lies on the table comes up with it.
+    if (!this.intents?.[side].active) {
+      const [x, y, z] = this.game.scenes.current.rest ?? this.game.config.hand.rest;
+      this.aimHeld(this.holds.of(side), new THREE.Vector3(x * signOf(side), y + CARRY, z), false, PALM_ABOVE);
+    }
   }
 
   /**

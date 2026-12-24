@@ -3,24 +3,21 @@
  * (src/game/legacy.js). Once a frame, after everything that can happen in it; whoever asks the game something says first what is new (`flush`).
  *
  * Three kinds:
- * - The lamp, the bulb, the radio: the picture shows a press at once, and the sentence that goes with it follows. What is done to Gotchii: desk.js.
+ * - The lamp, the bulb, the radio: the picture shows a press at once, and the sentence that goes with it follows. What is done to Gotchii: desk.js. What is done
+ *   with the sponge, the towel, the brush and the spoon: props.js.
  * - What the packages do to his numbers that the text does not have (the comb, a marker, a lullaby): one sum, said as `Gotchii loses Tangle 0.03.`
- * - What is only so in the picture (who holds what, where a thing of the desk lies, tucked in): said when it is another than what was said before. What another
- *   view does with the things of the desk is not taken back by it, and does not show here before their release.
+ * - What is only so in the picture (who holds any other thing, where the basin and the bowl stand, tucked in): said when it is another than what was said before.
  */
-import { is, value } from '../../game/read.js';
+import { is } from '../../game/read.js';
 import { parse, sentence } from '../../story/lang.js';
-import { NUMBERS, WATER } from './desk.js';
+import { NUMBERS } from './desk.js';
 import { nameOf } from './names.js';
+import { PROPS } from './props.js';
 
-/** The four things of the desk that the text has too, and what two of them can be. */
-const DESK = ['sponge', 'towel', 'brush', 'spoon'];
-const FLAGS = { wet: 'Wet', loaded: 'Loaded' };
+/** What the text has on the desk and only the hands of the 3D can carry away. */
+const VESSELS = ['basin', 'bowl'];
 /** The sentences of the third kind. */
-const OURS = /^(Toma holds .+|Gotchii is (Held|Tucked In)|(Sponge|Towel|Brush|Spoon) is (Wet|Loaded|on .+)|Nightstand Lamp is On|Radio has Station .+)\.$/;
-
-/** Of these, those of the things of the desk. */
-const OF_DESK = /^(Toma holds )?(Sponge|Towel|Brush|Spoon)\b/;
+const OURS = /^(Toma holds (?!(Sponge|Towel|Brush|Spoon)\.).+|Gotchii is (Held|Tucked In)|(Basin|Bowl) is on .+|Nightstand Lamp is On|Radio has Station .+)\.$/;
 
 const TOUCHES = { poke: 'pokes', stroke: 'strokes', press: 'presses' };
 /** Something that goes on is said again after this long without it, s. */
@@ -36,7 +33,7 @@ function denied(text) {
 }
 
 export function createSay(game) {
-  const { link, events, room, scenes, gotchii, objects, sound, store, settings } = game;
+  const { link, events, room, gotchii, objects, sound } = game;
   /** The sentences of the third kind that are said. */
   let said = new Set();
   /** What happened since the last time, as sentences. */
@@ -90,6 +87,8 @@ export function createSay(game) {
 
   // ─── What happens ───
 
+  /** What the text knows only by what is said here. */
+  const isOther = (id) => !PROPS.includes(id) && nameOf(id) !== null;
   const once = (text) => {
     if (!(now - seen.get(text) < REST)) happened.add(text);
     seen.set(text, now);
@@ -103,16 +102,11 @@ export function createSay(game) {
     else once(text);
   });
   events.on('closeup:use', ({ id, part, how }) => id === 'radio' && part === 'power' && how === 'press' && pressed.push(['Radio', null]));
-  for (const [name, verb] of [['grab', 'grabs'], ['release', 'releases']]) events.on(name, ({ id }) => nameOf(id) && happened.add(`Toma ${verb} ${nameOf(id)}.`));
-  events.on('land', ({ id }) => nameOf(id) && happened.add(`${nameOf(id)} lands.`));
+  for (const [name, verb] of [['grab', 'grabs'], ['release', 'releases']]) events.on(name, ({ id }) => isOther(id) && happened.add(`Toma ${verb} ${nameOf(id)}.`));
+  events.on('land', ({ id }) => isOther(id) && happened.add(`${nameOf(id)} lands.`));
 
   // ─── What is so ───
 
-  /** Where a thing of the desk lies that no hand holds: here, or where it was left. */
-  function placeOf(id) {
-    if (objects.list?.some((it) => it.id === id)) return scenes.current.id;
-    return objects.away?.().find((it) => it.id === id)?.at ?? 'desk';
-  }
   /** The third kind, as it is in the picture now: sentence → the one hand that holds it. */
   function picture() {
     const all = new Map();
@@ -125,13 +119,11 @@ export function createSay(game) {
       held('Gotchii', him);
     }
     const inHand = new Set();
-    for (const { id, heldBy, flags } of objects.list ?? []) {
-      if (heldBy.length && nameOf(id)) held(nameOf(id), heldBy);
+    for (const { id, heldBy } of objects.list ?? []) {
+      if (heldBy.length && isOther(id)) held(nameOf(id), heldBy);
       if (heldBy.length) inHand.add(id);
-      // (The spoon fills by itself where it stands in the bowl: that is no deed of Toma's.)
-      for (const flag in flags) if (flags[flag] && FLAGS[flag] && (flag !== 'loaded' || heldBy.length)) put(`${nameOf(id)} is ${FLAGS[flag]}.`);
     }
-    for (const id of DESK) if (!inHand.has(id) && nameOf(placeOf(id))) put(`${nameOf(id)} is on ${nameOf(placeOf(id))}.`);
+    for (const id of VESSELS) if (!inHand.has(id)) put(`${nameOf(id)} is on ${nameOf(objects.placeOf?.(id) ?? 'desk')}.`);
     if (room.lights.get('nightstand')) put('Nightstand Lamp is On.');
     if (sound.radio.station) put(`Radio has Station "${sound.radio.station}".`);
     return all;
@@ -139,14 +131,8 @@ export function createSay(game) {
 
   /** What the packages did to his numbers since the last time. */
   const sums = () => Object.entries(gotchii.owes()).map(([key, much]) => `Gotchii ${much > 0 ? 'gains' : 'loses'} ${Object.keys(NUMBERS).find((what) => NUMBERS[what] === key)} ${Math.abs(much)}.`);
-  /** Soaked anew: a wet sponge is good for so many washes, which the text counts. */
-  function soaked() {
-    const { charge = 0, flags } = objects.get?.('sponge') ?? {};
-    const washes = Math.ceil(charge * WATER - 0.01);
-    return flags?.wet && washes > (value(link.state, 'Sponge', 'Water') ?? 0) ? [`Sponge has Water ${washes}.`] : [];
-  }
 
-  /** Says what is new. all: the sum too, though it was said just now. */
+  /** Says what is new, and then what was done with the things of the desk. all: the sum too, though it was said just now. */
   function flush(all = true) {
     if (!isReady) return;
     sayPresses();
@@ -157,7 +143,7 @@ export function createSay(game) {
     }
     const shown = picture();
     const gone = [...said].filter((text) => !shown.has(text) && !/^Radio has /.test(text)).map(denied);
-    const fresh = [...[...shown.keys()].filter((text) => !said.has(text)), ...soaked()];
+    const fresh = [...shown.keys()].filter((text) => !said.has(text));
     const moments = [...happened];
     happened = new Set();
     said = new Set(shown.keys());
@@ -169,18 +155,8 @@ export function createSay(game) {
       fresh.splice(0, fresh.length, ...fresh.filter((text) => !taken.slice(0, -1).includes(text)));
     }
     report([...gone, ...fresh, ...numbers, ...moments], { hand: shown.get(taken.at(-1)) ?? null });
+    game.props.tell();
   }
-
-  // What was said when the page was left.
-  let left = null;
-  store.register('three', {
-    version: 1,
-    save: () => ({ said: [...said] }),
-    load(data) {
-      if (!Array.isArray(data.said)) throw new Error('three: not what it was');
-      left = data;
-    },
-  });
 
   return {
     flush,
@@ -195,23 +171,16 @@ export function createSay(game) {
     get isQuiet() {
       return isFollowing;
     },
-    /**
-     * The game has begun anew, or went back: what it says of the picture is compared again. A thing of the desk that another view holds stays in that
-     * hand, though it lies here.
-     */
+    /** The game has begun anew, or went back: what it says of the picture is compared again. */
     again() {
-      const shown = [...picture().keys()];
-      const isKept = (text) => OURS.test(text) && (!OF_DESK.test(text) || shown.includes(text));
-      said = new Set([...link.state.facts.filter(isKept), ...shown.filter((text) => OF_DESK.test(text) && / is on /.test(text))]);
+      said = new Set(link.state.facts.filter((text) => OURS.test(text)));
       happened.clear();
       seen.clear();
     },
-    /** After the records are read: what is so in the picture is compared with what was said when the page was left. */
+    /** After the records are read: what is so in the picture is compared with what the game has of it. */
     begin() {
       isReady = true;
       this.again();
-      // (One of before may hold what the game says by itself now.)
-      if (left) said = new Set(left.said.filter((text) => OURS.test(text)));
       flush();
     },
   };

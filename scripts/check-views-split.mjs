@@ -193,22 +193,24 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
   }
 }
 
-/** The pairs of the views that are built; `told` plays the whole story, the 3D what of it is the game's. */
+/** The pairs of the views that are built. The whole story is played in one of them, and in the room in 3D too where it has room: in half the height of
+ * a phone its bars and the beats of the act lie over Gotchii (alone on the phone it is driven by check-view-3d.mjs). */
 const built = Object.keys(VIEWS).filter((id) => !VIEWS[id].stub);
 const pairs = built.flatMap((a, i) => built.slice(i + 1).map((b) => [a, b]));
 for (const pair of pairs) {
   for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
-    const h = await launch({ view: pair.join(','), query: 'fast=1&fresh=1&story=visitor', size, phone });
-    try {
-      const driver = pair.find((id) => id !== '3d');
-      const others = pair.filter((id) => id !== driver);
-      await check(`${pair.join(' and ')} at ${size.join('x')}: the whole story, played in ${driver}`, async () => {
-        await drive(h, driver, VISITOR, { touch: phone, others });
-        await h.shot(`split-${pair.join('-')}-${size[0]}`);
-        return `${VISITOR.steps.length} steps`;
-      });
-    } finally {
-      await h.close();
+    for (const driver of [pair.find((id) => id !== '3d'), ...pair.filter((id) => id === '3d' && !phone)]) {
+      const h = await launch({ view: pair.join(','), query: 'fast=1&fresh=1&story=visitor', size, phone });
+      try {
+        const others = pair.filter((id) => id !== driver);
+        await check(`${pair.join(' and ')} at ${size.join('x')}: the whole story, played in ${driver}`, async () => {
+          await drive(h, driver, VISITOR, { touch: phone, others });
+          await h.shot(`split-${pair.join('-')}-${driver === '3d' ? 'room-' : ''}${size[0]}`);
+          return `${VISITOR.steps.length} steps`;
+        });
+      } finally {
+        await h.close();
+      }
     }
   }
 }
@@ -216,12 +218,12 @@ for (const pair of pairs) {
 {
   const h = await launch({ view: 'told,3d', query: 'fast=1&fresh=1&story=visitor' });
   try {
-    await check('the line said in the room begins the story, and the act is ended there', async () => {
-      await drive(h, '3d', VISITOR, { to: 1, others: ['told'] });
-      const last = VISITOR.steps.length - 1;
-      await drive(h, 'told', VISITOR, { from: 1, to: last, others: ['3d'] });
-      await drive(h, '3d', VISITOR, { from: last, others: ['told'] });
-      await h.shot('split-story');
+    await check('the whole story, one step in the room and the next in the text: what one takes the other dips, uses and puts down', async () => {
+      for (let i = 0; i < VISITOR.steps.length; i++) {
+        const [driver, other] = i % 2 ? ['told', '3d'] : ['3d', 'told'];
+        await drive(h, driver, VISITOR, { from: i, to: i + 1, others: [other] });
+        if (VISITOR.steps[i] === 'Toma dips the Spoon in the Bowl.') await h.shot('split-story');
+      }
     });
   } finally {
     await h.close();

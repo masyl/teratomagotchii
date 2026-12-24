@@ -24,6 +24,7 @@ import { createDesk } from './views/three/desk.js';
 import { createFollow } from './views/three/follow.js';
 import { createSay } from './views/three/say.js';
 import { createPlaces } from './views/three/places.js';
+import { createProps } from './views/three/props.js';
 
 /** Boot, package loading with stubs, and the frame loop (ARCHITECTURE §2, §4). */
 
@@ -92,6 +93,7 @@ async function boot(game, canvas) {
   game.pipeline.compile({ scene: game.scenes.chunk, hand: game.handLook.chunk, vision: game.vision.chunk });
   game.closeups = createCloseups(game);
   game.say = createSay(game);
+  game.props = createProps(game);
   game.desk = createDesk(game);
   game.places = createPlaces(game);
   game.story = createStory(game);
@@ -99,6 +101,7 @@ async function boot(game, canvas) {
   game.desk.begin();
   await game.store.restore();
   game.follow.begin();
+  game.props.begin();
   game.say.begin();
   game.room.refresh(); // for what was saved: the sounds bring their weather, the plant its last day
   if (game.settings.get('look')) game.scenes.look(game.settings.get('look'), { duration: 0 }).catch((err) => console.warn(`[ttg] ${err.message}`));
@@ -125,6 +128,7 @@ function step(dt) {
     game.sound.update(dt);
     game.sound.setMuted(game.page.get('mute') || !game.page.audible);
   });
+  game.props.update();
   game.desk.update(dt);
   game.say.update(dt);
   game.story.update(dt);

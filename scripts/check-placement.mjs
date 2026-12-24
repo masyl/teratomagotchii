@@ -59,7 +59,7 @@ async function suite(size) {
     });
     assert.deepEqual([layout.faults, layout.bare], [[], []]);
     assert(layout.home.every(([, d]) => d < 0.01), JSON.stringify(layout.home));
-    for (const id of ['lamp', 'radio', 'books', 'gotchii', 'sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar']) assert(suffix && id === 'spoon' ? !layout.squares.taken[id] && layout.spoon === 'bowl.mush' : layout.squares.taken[id] > 0, `${id} has squares`);
+    for (const id of ['lamp', 'radio', 'books', 'gotchii', 'sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar']) assert(suffix && id === 'spoon' ? !layout.squares.taken[id] && layout.spoon === 'bowl.rim' : layout.squares.taken[id] > 0, `${id} has squares`);
     passed(`${tag}: the first layout: each thing at its place, on its own squares`, layout.squares);
 
     // Every thing on every other one, with a click, and on the free table.
@@ -71,6 +71,8 @@ async function suite(size) {
         put.fresh(id === 'gotchii' ? 'both' : 'right');
         put.tap(id);
         if (put.holding().right !== id) { out.faults.push(`${id} was not taken`); continue; }
+        // The spoon that lies across the bowl is in the hand with it.
+        if (game.interactables.get(on).slot?.startsWith(`${id}.`)) continue;
         put.tap(on);
         if (works[id]?.includes(on)) { out.kept.push(`${id}/${on}`); if (put.holding().right) game.controls.drop('all'); game.time.advance(1); }
         if (put.holding().right) out.faults.push(`${id} on ${on}: still in the hand`);
@@ -80,7 +82,7 @@ async function suite(size) {
       return out;
     });
     assert.deepEqual(drops.faults, []);
-    assert.equal(drops.drops, 56);
+    assert.equal(drops.drops, suffix ? 55 : 56);
     passed(`${tag}: every thing dropped on every other one ends beside it`, { drops: drops.drops });
 
     // One after the other, wherever, without putting anything back.
@@ -182,8 +184,7 @@ async function suite(size) {
       await game.store.save();
       const db = await new Promise((ok) => { const r = indexedDB.open('ttg', 1); r.onsuccess = () => ok(r.result); });
       const w = db.transaction('state', 'readwrite');
-      const flags = {};
-      const at = (x, z, yaw = 0.7) => ({ spot: [x, z, yaw], flags, charge: 0 });
+      const at = (x, z, yaw = 0.7) => ({ spot: [x, z, yaw] });
       game.store.save = () => Promise.resolve(); // the page keeps what is written here
       w.objectStore('state').put({ key: 'objects', version: 1, data: { sponge: at(3, 4), basin: at(2, -3), towel: at(5, 2), brush: at(-4, 3), spoon: at(60, 60), bowl: at(1, 1) } });
       await new Promise((ok) => (w.oncomplete = ok));

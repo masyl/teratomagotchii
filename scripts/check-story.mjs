@@ -55,7 +55,7 @@ await run({}, async ({ h, g, ui, tell, ask, advance, reload }) => {
   await check('the world says how things are', async () => {
     const [state, text] = await g((game) => {
       game.gotchii.setCare({ hunger: 0.42, wet: 0.3 });
-      game.objects.get('sponge').flags.wet = true;
+      game.link.control('set', 'Sponge is Wet, has Water 4.');
       return [game.state(), game.story.ask('Gotchii')];
     });
     for (const line of ['Gotchii has Hunger 0.42.', 'Gotchii has Wetness 0.3.', 'Gotchii is on Desk.']) assert(text.split('\n').includes(line), `${line}\n${text}`);
