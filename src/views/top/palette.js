@@ -40,7 +40,7 @@ const PERIODS = {
 const STAYS = 12;
 
 /** What the dark leaves of a colour of the skin: the share of it, and what it goes to. */
-const DUSK = { keep: 0.42, to: [58, 58, 118], share: 0.36 };
+const DUSK = { keep: 0.54, to: [112, 52, 104], share: 0.32 };
 
 const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 const hexOf = (rgb) => `#${rgb.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`;
