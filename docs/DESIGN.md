@@ -1294,6 +1294,7 @@ No new words of the owner. It is release W3 of [VIEWS.md](VIEWS.md) part 14.3, a
 Decisions taken (all provisional):
 
 1. **A night inside out is a whole night.** When a part of the day goes by while he is inside out, he is rested, however tired he was. Turning him gives the first half at once, as before.
+2. **Damp hair comes undone half as fast again**, in every view: wash him, dry him a little, then brush. Dripping wet or dry it is as before.
 
 ## 57. The five places, realistic, 2026-12-24
 

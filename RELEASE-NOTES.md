@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Damp hair
+
+- Damp hair comes undone faster in every view, not only in the room: brush him after a wash, once the worst of the water is off, and half as much again comes out. You are told so.
+- The last knots have a line of their own.
+- Under the brush in the room nothing feels different.
+
+Known rough edges: dripping wet or dry makes no difference between them, and nothing says beforehand that damp is best. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No new sound.
+
 ## 2026-12-24 · The realistic room, behind the scenes
 
 - Nothing changes on the site with this release.
@@ -10,6 +18,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Next: the desk, the bed, the window, the rug and the mirror are built in it, each with its things.
 
 Known rough edges: the things on the five places are missing, the furniture is simple, the street is empty. Not verified: any browser but Chrome, a real phone, and how fast it is together with Gotchii's real skin and hair, which are still being made.
+
 ## 2026-12-24 · A night inside out
 
 - Leave Gotchii inside out while you let time pass, and he has slept: he is rested, however tired he was, and you are told so. Before, only the turn itself did him good when time went by in one step.

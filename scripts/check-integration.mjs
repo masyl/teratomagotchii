@@ -3619,6 +3619,51 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.deepEqual(await p.game((game) => game.debug.errors), []);
       return words[0];
     });
+    await check(`124 damp hair: brushed in the text and by hand in the room, more comes undone than dry, and both have the same number${tag}`, async () => {
+      const tangle = (all) => Number(/[\d.]+(?=\.$)/.exec(all.find((fact) => fact.startsWith('Gotchii has Tangle ')))[0]);
+      const facts = () => p.ttg(({ link }) => link.state.facts);
+      await visit('view=told&fast=1&fresh=1&lang=en', '__ttg');
+      await p.ttg((ttg) => (ttg.link.control('set', 'Gotchii has Tangle 1, has Wetness 0.3.'), null));
+      for (const sentence of ['Toma takes the Brush.', 'Toma brushes Gotchii.']) await actIn(p, 'told', sentence, { touch: narrow });
+      assert(Math.abs(tangle(await facts()) - 0.625) < 0.0051, `${tangle(await facts())}`);
+      assert.match(await p.page.locator('body').textContent(), /His hair is damp, and more of it comes undone\./);
+      await p.shot(`damp-told${narrow ? '-390x844' : ''}`);
+      const was = tangle(await facts());
+
+      await visit('mode=right&lang=en', '__game');
+      const cdp = narrow ? await p.page.context().newCDPSession(p.page) : null;
+      const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      const wait = (s) => p.game((game, s) => void game.time.advance(s), s);
+      const down = async ([x, y]) => {
+        if (!narrow) await p.page.mouse.move(x, y);
+        await wait(0.5);
+        await (narrow ? finger('touchStart', x, y) : p.page.mouse.down());
+      };
+      const up = () => (narrow ? finger('touchEnd') : p.page.mouse.up());
+      const brush = await p.game((game) => (({ x, y }) => [x, y])(game.debug.screenOf('brush')));
+      await down(brush);
+      await wait(0.1);
+      await up();
+      await wait(0.8);
+      await p.game((game) => (window.said = [], game.link.on(({ kind, ok, sentence }) => kind === 'do' && window.said.push([sentence, ok]))));
+      const [x, y] = await p.game((game) => (({ x, y, z }) => (({ x, y }) => [x, y])(game.debug.screenOf([x - 2.1, y + 6.4, z + 1.8])))(game.gotchii.center()));
+      await down([x, y]);
+      for (let i = 1; i <= 1.4 * 60; i++) {
+        const to = [x + Math.sin((i / 60) * 14) * (narrow ? 11 : 18), y + Math.cos((i / 60) * 9) * 2];
+        await (narrow ? finger('touchMove', ...to) : p.page.mouse.move(...to));
+        await wait(1 / 60);
+      }
+      await up();
+      await wait(1);
+      const [said, shown] = await p.game((game) => (game.say.flush(), [window.said, game.gotchii.care.tangle]));
+      assert.deepEqual(said, [['Toma brushes Gotchii.', true]]);
+      const { left, now } = await p.game((game) => ({ left: game.link.state.facts, now: game.debug.errors }));
+      assert(was - tangle(left) >= 0.36 && Math.abs(tangle(left) - shown) < 0.011, `${was} → ${tangle(left)}, ${shown} in the room`);
+      assert.deepEqual(now, []);
+      await agrees(p, '3d');
+      await p.shot(`damp-room${narrow ? '-390x844' : ''}`);
+      return `${was} → ${tangle(left)}`;
+    });
     await check(`123 the calendar from above: off the wall by a press, a day chosen is the day in the room, the day of the game there is the day on the sheet, and under a story none is chosen${tag}`, async () => {
       const settled = () => p.ttg((ttg) => ttg.views[0].settled());
       const press = async (selector) => {

@@ -119,7 +119,7 @@ try {
   });
   for (const kind of ['wash', 'brush']) check(`${kind} counts, and changes nothing by itself`, near(applied[kind].returned, 0.4) && near(applied[kind].fell, 0), applied[kind]);
   check('a candy lowers his hunger', near(applied.treat.returned, 0.4) && near(applied.treat.fell, 0.4), applied.treat);
-  check('damp, the brush takes more (§9.9); dry counts', near(applied.damp, 0.4 * CARE.wet.eases.times) && near(applied.dry, 0.3), applied);
+  check('damp, the brush counts the same, since more comes of the deed (VIEWS.md part 5.3); dry counts', near(applied.damp, 0.4) && near(applied.dry, 0.3), applied);
   check('a spoonful is offered, and is his when the game says so', applied.spoon === 0 && applied.asked.join() === 'spoon', applied);
   check('unknown kind throws', applied.unknownThrows);
   check('care events', (await h.game(() => window.__events.filter((e) => e.name === 'care').map((e) => e.kind).join())) === 'wash,feed,brush,brush,dry');
