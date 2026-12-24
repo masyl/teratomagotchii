@@ -473,6 +473,53 @@ try {
     }
   }
 
+  // ─── Care, over the terminal: a wash by hand ───
+  {
+    const core = createCore({ world, stories, today: TODAY });
+    core.control('set', 'Gotchii has Dirt 0.9, has Wetness 0.');
+    const asked = [];
+    core.on(({ kind, sentence, ok }) => kind === 'do' && asked.push([sentence, ok]));
+    const server = serve({ core, dist: join(root, 'dist'), port: 0, pulse: 1000 });
+    const h = await launch({ url: server.url, view: '3d', query: 'link=1&mode=right' });
+    try {
+      await check('a wash by hand in the room of a page is a deed of the terminal, and he gets cleaner all along (link=1)', async () => {
+        const at = (target) => h.game((game, target) => game.debug.screenOf(target), target);
+        const wait = (seconds) => h.game((game, s) => void game.time.advance(s), seconds);
+        const down = async ({ x, y }) => {
+          await h.page.mouse.move(x, y);
+          await wait(0.5);
+          await h.page.mouse.down();
+        };
+        for (const target of ['sponge', 'basin']) {
+          await down(await at(target));
+          await wait(0.1);
+          await h.page.mouse.up();
+          await wait(0.8);
+        }
+        await until('the sponge is wet', () => core.state().facts.includes('Sponge has Water 4.'));
+        const { x, y } = await at('gotchii');
+        const seen = [];
+        await down({ x, y });
+        for (let i = 1; i <= 168; i++) {
+          await h.page.mouse.move(x + Math.sin((i / 60) * 14) * 14, y + Math.cos((i / 60) * 9) * 6);
+          seen.push(await h.game((game) => (game.time.advance(1 / 60), game.gotchii.care.dirt)));
+        }
+        await h.page.mouse.up();
+        await wait(1);
+        const steps = seen.slice(1).map((dirt, i) => seen[i] - dirt);
+        assert(Math.min(...steps) > -1e-6 && Math.max(...steps) < 0.012, `all along: ${Math.min(...steps)} to ${Math.max(...steps)}`);
+        assert.deepEqual(asked, [['Toma washes Gotchii.', true], ['Toma washes Gotchii.', true]]);
+        const dirt = () => Number(/Gotchii has Dirt ([\d.]+)\.(?:\n|$)/.exec(core.state().facts.join('\n'))[1]);
+        await until('the rest of it is reported', async () => Math.abs(dirt() - (await h.game((game) => (game.time.advance(0.3), game.gotchii.care.dirt)))) < 0.011);
+        assert(dirt() < 0.4, `${dirt()}`);
+        return `${dirt()}`;
+      });
+    } finally {
+      await h.close();
+      server.stop();
+    }
+  }
+
   // ─── Time, over the terminal: once, in the room alone and beside the text ───
   for (const view of ['3d', '3d,told']) {
     const core = createCore({ world, stories, today: TODAY });

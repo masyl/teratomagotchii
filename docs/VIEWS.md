@@ -786,7 +786,8 @@ with the reference. A view that cannot plan a sentence fails. All run with `fast
 | Check | What | Browser |
 | --- | --- | --- |
 | `check-core.mjs` | the core: both playthroughs by `do`, every choice of lines, save and load, time, hands, reports, the import graph | no |
-| `check-view-told.mjs`, `check-view-3d.mjs`, `check-view-top.mjs`, `check-view-lcd.mjs` | `drive` of `VISITOR` (and `BEDTIME` once W2 is in) at 1280 × 800 and, with fingers, at 390 × 844; `shown()`; unmount and mount; the page menu reachable; the strings' key sets | yes |
+| `check-view-told.mjs`, `check-view-top.mjs`, `check-view-lcd.mjs` | `drive` of `VISITOR` (and `BEDTIME` once W2 is in) at 1280 × 800 and, with fingers, at 390 × 844; `shown()`; unmount and mount; the page menu reachable; the strings' key sets | yes |
+| `check-view-3d.mjs` | the care of 5.3 with a real mouse at 1280 × 800 and a real finger at 390 × 844: his numbers in every frame, the sentences, the refusals in both languages, the sum, each deed by `plan()` with `agrees()` after it, a reload. `VISITOR` from C5 on | yes |
 | `check-views-save.mjs` | a third of `VISITOR` in each of `3d`, `told`, `top`, `lcd` in turn, a reload between: the facts hold across | yes |
 | `check-views-split.mjs` | `view=3d,told`; the page menu from the 3D's bar, and the keys given back to the hands; then every pair: driven through one, both `shown()` agree with the state after every step; upright, they are stacked | yes |
 | `check-views-live.mjs` | `tell.mjs visitor --serve` and a page with `link=1`: a step typed, a step in the page, in turn; the terminal's lines and the page's facts agree | yes |

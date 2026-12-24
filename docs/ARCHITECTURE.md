@@ -283,7 +283,7 @@ updater.check()    // ask now
 1. `controls.update(dt)`: sample the hand sources, decide verbs, set each hand's aim and pose.
 2. `hands.left.update(dt)`, `hands.right.update(dt)`: follow, blend the pose, skin, place the forearm.
 3. `controls.lateUpdate(dt)`: keep the hands out of things (§7.5), move held interactables onto the grip frames, call `onHeld`.
-4. `closeups.update(dt)`, then with the room's view of the camera (§10.2): `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), the outline's targets (`src/world/outline.js`), the drawn grid (`src/world/grid.js`), `scenes.update(dt)`, `vision.update(dt)`, `sound.update(dt)`. Last `hud.update(dt)`.
+4. `closeups.update(dt)`, then with the room's view of the camera (§10.2): `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), the outline's targets (`src/world/outline.js`), the drawn grid (`src/world/grid.js`), `scenes.update(dt)`, `vision.update(dt)`, `sound.update(dt)`. Then what was done in the frame is said to the game: `desk.update(dt)` the deeds, `say.update(dt)` the reports, `story.update(dt)`. Last `hud.update(dt)`.
 5. `pipeline.render()`.
 
 `time.advance(s)` runs steps 1–4 `s / step` times, then renders once (deterministic checks). Every
