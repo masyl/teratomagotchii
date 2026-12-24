@@ -12,7 +12,7 @@ export const LOOK = { tone: '#e2c4a0', dirt: 0, wet: 0, tangle: 0, flush: 0, gaz
 export const LIGHTS = {
   lamp: {},
   /** By day: the window is the lamp, wide and white, and all of the sky comes with it. */
-  day: { uLampAt: [46, 34, 26], uLampColour: [6.2, 6.0, 5.7], uLampWide: 17, uWindowTo: [0.74, 0.5, 0.44], uWindowColour: [0.55, 0.62, 0.72] },
+  day: { uLampAt: [46, 34, 26], uLampColour: [11, 10.6, 10], uLampWide: 17, uWindowTo: [0.74, 0.5, 0.44], uWindowColour: [0.55, 0.62, 0.72] },
   behind: { uLampAt: [7, 15, -25], uLampColour: [3.2, 2.6, 1.9] },
   /** A dark room, and a flashlight held against his back. */
   torch: { uLampColour: [0.05, 0.045, 0.04], uWindowColour: [0.02, 0.028, 0.044] },
@@ -36,7 +36,7 @@ export function drawSkin(shot) {
   if (shot.light === 'torch') {
     // On the far side of him from the one who looks.
     const back = body.at([shot.turn + 180, 5]);
-    stage.look({ torch: { at: back.position.map((v, i) => v - back.normal[i] * 0.4), colour: [26, 21, 15] } });
+    stage.look({ torch: { at: back.position.map((v, i) => v - back.normal[i] * 0.4), colour: [420, 340, 240] } });
   }
   Object.assign(stage.camera, { turn: shot.turn, rise: shot.rise, away: shot.away });
   if (shot.dent) {

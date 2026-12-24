@@ -14,7 +14,7 @@ uniform sampler2D uSky;
 uniform vec4 uFlushed[4];
 uniform vec4 uFlushedWide;
 in vec3 globe; in vec2 stretch; in float thickness; in float wall; in float rim;
-out vec3 vPoint; out vec3 vNormal; out float vAway; out vec3 vGlobe; out vec2 vStretch; out float vThick; out float vWall; out float vRim; out vec4 vSky; out vec2 vPressed;
+out vec3 vPoint; out vec3 vNormal; out float vAway; out vec3 vGlobe; out vec2 vStretch; out float vThick; out float vWall; out float vRim; out vec4 vSky; out vec2 vPressed; out vec3 vRest;
 void main() {
   vPoint = poseBody(position);
   vNormal = poseNormal(position, normal);
@@ -24,6 +24,7 @@ void main() {
   float more = length(vec3(s.y * s.z, s.x * s.z, s.x * s.y) * normal);
   vStretch = stretch * sqrt(more);
   vThick = thickness;
+  vRest = position;
   vWall = wall;
   vRim = rim;
   ivec2 at = ivec2(gl_VertexID % textureSize(uSky, 0).x, gl_VertexID / textureSize(uSky, 0).x);
@@ -47,7 +48,7 @@ void main() {
 
 export const FRAGMENT = /* glsl */ `
 ${LIGHT_GLSL}${OUT_GLSL}${NOISE_GLSL}
-in vec3 vPoint; in vec3 vNormal; in float vAway; in vec3 vGlobe; in vec2 vStretch; in float vThick; in float vWall; in float vRim; in vec4 vSky; in vec2 vPressed;
+in vec3 vPoint; in vec3 vNormal; in float vAway; in vec3 vGlobe; in vec2 vStretch; in float vThick; in float vWall; in float vRim; in vec4 vSky; in vec2 vPressed; in vec3 vRest;
 uniform samplerCube uRelief;
 uniform samplerCube uFlesh;
 #ifdef MARKED
@@ -99,6 +100,22 @@ vec3 turned(vec3 soft, vec3 fine, vec3 to) {
   return max(vec3(0.0), (nl + w) / (1.0 + w));
 }
 
+/** The drop that lies at x: xyz how steep it is there, w 1 in its middle … 0 at its edge and beside it. */
+vec4 drops(vec3 x, float many) {
+  vec3 i = floor(x - 0.5);
+  vec4 best = vec4(0.0);
+  for (int c = 0; c < 8; c++) {
+    vec3 at = i + vec3(c & 1, (c >> 1) & 1, c >> 2);
+    vec3 r = random3(at);
+    if (r.z > many) continue;
+    vec3 d = x - (at + 0.5 + (r - 0.5) * 0.5);
+    float wide = 0.16 + 0.30 * fract(r.x * 37.0) * fract(r.y * 23.0);
+    float k = 1.0 - dot(d, d) / (wide * wide);
+    if (k > best.w) best = vec4(-d / wide * 1.05 / (0.35 + 0.65 * sqrt(k)), k);
+  }
+  return best;
+}
+
 void main() {
   vec3 g = normalize(vGlobe);
   vec3 N = normalize(vNormal);
@@ -143,14 +160,14 @@ void main() {
   float slack = clamp((0.95 - vStretch.y) * 1.5, 0.0, 1.0);
   float light_ = dot(uTone, vec3(0.3, 0.5, 0.2));
   float lined = smoothstep(0.12, 0.7, vWall);
-  float open = vSky.w;
+  float open = clamp(vSky.w, 0.0, 1.0);
   float folded = 1.0 - smoothstep(0.25, 0.85, open);
   float thin = exp(-vThick * 0.9);
   float pale = clamp(vPressed.x * 0.9, 0.0, 1.0);
   float red = clamp(-vPressed.x * 1.4, 0.0, 0.5) + clamp(vPressed.y, 0.0, 1.0) * 0.8;
-  float more = 0.10 + 0.28 * folded + 0.30 * thin + 0.18 * slack - 0.22 * taut - 0.75 * pale + 0.75 * red + 0.45 * uFlush;
+  float more = 0.20 + 0.28 * folded + 0.30 * thin + 0.18 * slack - 0.22 * taut - 0.75 * pale + 0.75 * red + 0.45 * uFlush;
   float fat = 0.10 * smoothstep(2.0, 6.0, vThick) + 0.12 * taut;
-  #define COLOUR(f) uTone * exp(-(BLOOD * ((f.r - 0.5) * 2.0 * (1.0 - 0.8 * pale) + more) + PIGMENT * ((f.g - 0.5) * 1.6 + 9.0 * pow(max(0.0, f.g - 0.62), 1.5)) + VEIN * f.b * (0.9 - 0.4 * pale) * (0.35 + 0.65 * light_) + vec3(-0.02, 0.01, 0.12) * fat))
+  #define COLOUR(f) uTone * exp(-(BLOOD * ((f.r - 0.5) * 2.0 * (1.0 - 0.8 * pale) + more) + PIGMENT * (f.g - 0.5) * 1.6 + vec3(0.9, 1.15, 1.35) * 13.0 * pow(max(0.0, f.g - 0.62), 1.5) + VEIN * f.b * (2.0 - 0.4 * pale) * (0.35 + 0.65 * light_) + vec3(-0.02, 0.01, 0.12) * fat))
   vec3 colour = COLOUR(flesh);
   vec3 colourSoft = COLOUR(fleshSoft);
   colour *= 1.0 - 0.28 * pit;
@@ -202,16 +219,14 @@ void main() {
   vec3 o = (side * cos(turn) + cross(N, side) * sin(turn)) * 0.16;
   vec3 in_ = vPoint - N * 0.03;
   float deep = 0.5 * (lampDepth(in_ + o) + lampDepth(in_ - o));
-  float behind = clamp(0.32 - dot(N, L), 0.0, 1.0);
+  float behind = 0.85 * smoothstep(-0.12, 0.75, -dot(N, L));
   vec3 through = vec3(0.0);
   if (behind > 0.0 && deep < 7.0) through = lamp * behind * exp(-deep * DIES) * past(vPoint, L, deep);
-  // And from the room, where he is thin.
-  through += 0.5 * roomLight(-N) * exp(-vThick * DIES * 1.3);
   // A flashlight held against him: it fills the flesh round it with light.
   if (uTorchColour.r + uTorchColour.g + uTorchColour.b > 0.0) {
     vec3 t = uTorchAt - vPoint;
     float d = length(t);
-    through += uTorchColour * exp(-d * DIES * 0.62) / (0.6 + d * d * 0.35) * past(vPoint, t / max(d, 1e-4), d);
+    through += uTorchColour * exp(-d * vec3(0.34, 1.5, 2.6)) / (0.6 + d * d * 0.15) * past(vPoint, t / max(d, 1e-4), d);
   }
   vec3 inside = through * mix(vec3(1.0, 0.62, 0.5), vec3(1.0, 0.5, 0.42), lined);
   vec3 lit = lamp * turned(soft, soft, L) * reached + around;
@@ -221,10 +236,10 @@ void main() {
   vec3 topLight = SHOWN * colour * (litFine + inside);
 
   // ─── What shines on it ───
-  vec3 H = normalize(L + V);
+  vec3 H = normalize(L + V + N * 1e-3);
   float nl = max(0.0, dot(n, L));
-  float vh = max(0.0, dot(V, H));
-  float nh = max(0.0, dot(n, H));
+  float vh = clamp(dot(V, H), 0.0, 1.0);
+  float nh = clamp(dot(n, H), 0.0, 1.0);
   float wideLamp = uLampWide / length(uLampAt - vPoint) * 0.5;
   float grease = clamp(0.35 + 0.9 * (fleshSoft.a - 0.35) + 0.25 * taut + 0.5 * uDirt - 0.7 * dry - 0.4 * dirty, 0.05, 1.0);
   float rough1 = clamp(0.56 - 0.08 * taut + 0.16 * dry + 0.1 * dirty, 0.3, 0.9);
@@ -235,20 +250,35 @@ void main() {
   float hide = (1.0 - 0.6 * pit) * (1.0 - 0.75 * grime);
   float s1 = ggx(nh, a1) * smith(nl, nv, a1);
   float s2 = ggx(nh, a2) * smith(nl, nv, a2);
-  vec3 shine = lamp * reach * nl * mirror * (1.1 * s1 + 0.9 * grease * s2) * hide;
+  vec3 shine = lamp * reach * nl * mirror * (1.0 * s1 + 0.7 * grease * s2) * hide;
   vec3 R = reflect(-V, n);
   float grazing = 0.028 + (1.0 - 0.028) * pow(1.0 - nv, 5.0) * 0.45;
   #define FREE(d) (smoothstep(-0.25, 0.55, dot(d, bent) - 0.75 + open) * mix(1.0, reach, smoothstep(0.75, 0.97, dot(d, L))))
   // The lamp is in it already.
   shine += grazing * hide * FREE(R) * roomShine(vPoint, R, 0.45) * (1.0 - 0.9 * smoothstep(0.55, 0.9, dot(R, L)));
 
+  // Drops, when he was washed: each a small lens.
+  vec4 drop = vec4(0.0);
+  if (uWet > 0.02 && lined < 0.5) {
+    drop = drops(vRest * 2.3, uWet * 0.75);
+    if (drop.w <= 0.0) drop = drops(vRest * 5.1 + 40.0, uWet * 0.6);
+    if (drop.w <= 0.0) drop = drops(vRest * 11.0 + 80.0, uWet * 0.45);
+  }
   // The wet film: it fills the pores, and shines sharp.
   float moist = clamp(max(max(lined, 0.75 * vRim * vRim), uWet * smoothstep(0.75 - 0.7 * uWet, 1.1 - 0.7 * uWet, flesh.a + 0.35)), 0.0, 1.0);
   if (moist > 0.01) {
     vec3 film = normalize(mix(n, soft, mix(0.55, 0.25, lined)));
+    if (drop.w > 0.0) {
+      film = normalize(N - drop.xyz + N * dot(drop.xyz, N));
+      // The lamp is gathered on its far side, and its edge is dark.
+      float far_ = dot(film - N, L);
+      float bend = (1.0 - 0.9 * far_) * (1.0 - 0.30 * smoothstep(0.55, 1.0, 1.0 - drop.w));
+      topLight *= bend;
+      moist = 1.0;
+    }
     vec3 F = reflect(-V, film);
-    float k = 0.022 + 0.978 * pow(1.0 - clamp(dot(film, V), 0.0, 1.0), 5.0);
-    float fh = max(0.0, dot(film, H));
+    float k = 0.022 + 0.978 * pow(1.0 - clamp(dot(film, V), 0.12, 1.0), 5.0);
+    float fh = clamp(dot(film, H), 0.0, 1.0);
     float af = sqrt(0.0009 + lost * 0.4 + wideLamp * wideLamp * 0.16);
     vec3 glint = lamp * reach * max(0.0, dot(film, L)) * mirror * ggx(fh, af) * 0.22;
     shine = mix(shine, shine * 0.5 + glint + k * roomShine(vPoint, F, 0.05) * FREE(F), moist);
@@ -261,6 +291,8 @@ void main() {
   float past_ = pow(max(0.0, dot(-L, V)), 3.0);
   shine += fuzz * 0.12 * (lamp * reach * (0.35 + 0.65 * max(0.0, dot(N, L))) * (1.0 + 2.5 * past_) + around) * mix(vec3(1.0), uTone, 0.5);
 
-  oLight = vec4(deepLight, vAway);
-  oShine = vec4(shine + topLight - deepLight, 1.0);
+  // One bad pixel would be spread over many.
+  vec3 rest = shine + topLight - deepLight;
+  oLight = vec4(any(isnan(deepLight)) ? vec3(0.0) : clamp(deepLight, 0.0, 8.0), vAway);
+  oShine = vec4(any(isnan(rest)) ? vec3(0.0) : clamp(rest, -8.0, 30.0), 1.0);
 }`;

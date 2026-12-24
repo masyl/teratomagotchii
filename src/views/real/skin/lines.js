@@ -64,10 +64,14 @@ export function vessels(body) {
   const amount = surface.veins ?? 0;
   const random = dice(seed + 77);
   const all = [];
-  const trunks = Math.round(4 + amount * 16);
+  const trunks = Math.round(4 + amount * 18);
+  const from = [];
   for (let i = 0; i < trunks; i++) {
     const deep = random();
-    all.push(...grow(random, { dir: anywhere(random), heading: random() * 6.3, long: 4 + 6 * random(), wide: lerp(0.05, 0.13, deep) * (0.7 + 0.6 * random()), deep, red: 0, wander: 0.34, forks: 3 }));
+    // Apart from each other: of some places the one that is farthest from those before.
+    const dir = Array.from({ length: 6 }, () => anywhere(random)).map((d) => [d, Math.max(-1, ...from.map((e) => dot(d, e)))]).sort((a, b) => a[1] - b[1])[0][0];
+    from.push(dir);
+    all.push(...grow(random, { dir, heading: random() * 6.3, long: 5 + 6 * random(), wide: lerp(0.075, 0.2, deep) * (0.7 + 0.6 * random()), deep, red: 0, wander: 0.26, forks: 2, thinner: 0.5 }));
   }
   // Small red ones, close to the skin, where it is thin: round what opens or lifts it, and here and there.
   const near = body.parts.filter(({ kind }) => ['eye', 'mouth', 'tooth', 'scar'].includes(kind));
@@ -82,9 +86,9 @@ export function vessels(body) {
   if (body.inside) {
     for (let i = 0; i < 46; i++) {
       const deep = 0.7 * random();
-      all.push(...grow(random, { dir: anywhere(random), heading: random() * 6.3, long: 3 + 5 * random(), wide: 0.03 + 0.05 * random(), deep, red: 0, wander: 0.55, forks: 3 }));
+      all.push(...grow(random, { dir: anywhere(random), heading: random() * 6.3, long: 3 + 5 * random(), wide: 0.05 + 0.09 * random(), deep, red: 0, wander: 0.4, forks: 3, thinner: 0.5 }));
     }
-    for (let i = 0; i < 260; i++) all.push(...grow(random, { dir: anywhere(random), heading: random() * 6.3, long: 1 + 2.4 * random(), wide: 0.008 + 0.012 * random(), deep: 0, red: 0.5 + 0.5 * random(), wander: 0.8, forks: 3, step: 0.04 }));
+    for (let i = 0; i < 170; i++) all.push(...grow(random, { dir: anywhere(random), heading: random() * 6.3, long: 0.6 + 2 * random(), wide: 0.008 + 0.024 * random() ** 2, deep: 0, red: 0.4 + 0.6 * random(), wander: 0.75, forks: 3, step: 0.035 }));
   }
   return all;
 }

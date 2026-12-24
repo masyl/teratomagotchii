@@ -1,6 +1,10 @@
 /** Noise for the skin, GLSL 3. Whole numbers inside, so that every card gives the same skin. `uSeed`: an int. */
 export const NOISE_GLSL = /* glsl */ `
 uniform int uSeed;
+/** pow() knows no number under 0. */
+float square(float x) {
+  return x * x;
+}
 uvec3 mixed(uvec3 v) {
   v = v * 1664525u + 1013904223u;
   v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;

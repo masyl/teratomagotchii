@@ -3,6 +3,7 @@ import { applyPose } from '../../../body/index.js';
 import { ORDER, definesFor } from '../common.js';
 import { shadeOf } from '../stage.js';
 import { createBake } from './bake.js';
+import { createDown } from './down.js';
 import { FRAGMENT, INNER, VERTEX } from './shader.js';
 
 /** The one skin of the view `real` (docs/BODY.md parts 7.4 and 8; as built: part 10, body-skin). */
@@ -34,12 +35,15 @@ export function createSkin(at) {
     glslVersion: THREE.GLSL3, uniforms: { ...shared, ...own }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
     defines: { ...definesFor(level), ...(level.spread && { SPREADS: 1 }), ...(bake.marks && { MARKED: 1 }) },
   });
-  const object = new THREE.Mesh(geometry, material);
-  object.frustumCulled = false;
-  object.renderOrder = ORDER.skin;
-  object.userData.shade = shadeOf(shared);
+  const skin = new THREE.Mesh(geometry, material);
+  skin.frustumCulled = false;
+  skin.renderOrder = ORDER.skin;
+  skin.userData.shade = shadeOf(shared);
   // The first time that it is drawn there is a card to make the rest of it on.
-  object.onBeforeRender = (renderer) => bake.run(renderer);
+  skin.onBeforeRender = (renderer) => bake.run(renderer);
+  const object = new THREE.Group().add(skin);
+  const down = body.inside ? null : createDown({ body, mesh, shared, level, count: Math.round(level.hairs * 0.75), own });
+  if (down) object.add(down.object);
 
   // ─── What is hidden in him, for a light that goes through ───
   let hidden = [];
@@ -105,6 +109,6 @@ export function createSkin(at) {
     object, update, inner,
     /** How far light goes under the skin before it comes out, cm. */
     spread: [0.30, 0.12, 0.06],
-    dispose: () => [geometry, material, object.userData.shade, bake].forEach((one) => one.dispose()),
+    dispose: () => [geometry, material, skin.userData.shade, bake, down].forEach((one) => one?.dispose()),
   };
 }

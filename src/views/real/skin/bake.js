@@ -77,14 +77,14 @@ vec4 scarAt(vec3 g, float wander) {
     float y = q.y - uScarOwn[i].z * half_ * (x * x - 0.4) - wander * 0.05;
     float along = 1.0 - smoothstep(0.86, 1.0, abs(x));
     float wide = 0.055 + 0.03 * wander;
-    float line = exp(-pow(y / wide, 2.0)) * along;
+    float line = exp(-square(y / wide)) * along;
     float n = uScarOwn[i].x;
     float s = (x * 0.5 + 0.5) * n;
     float at = (floor(s) + 0.5 + 0.22 * sin(floor(s) * 5.1)) / max(n, 1.0) * 2.0 - 1.0;
     float reach = 0.24 + 0.07 * sin(floor(s) * 3.7);
     float dx = (x - at) * half_ - y * 0.12 * sin(floor(s) * 2.3);
-    float tie = n > 0.5 ? exp(-pow(dx / 0.022, 2.0)) * (1.0 - smoothstep(reach - 0.03, reach + 0.02, abs(y))) : 0.0;
-    float hole = n > 0.5 ? exp(-(dx * dx + pow(abs(y) - reach, 2.0)) / 0.0011) : 0.0;
+    float tie = n > 0.5 ? exp(-square(dx / 0.022)) * (1.0 - smoothstep(reach - 0.03, reach + 0.02, abs(y))) : 0.0;
+    float hole = n > 0.5 ? exp(-(dx * dx + square(abs(y) - reach)) / 0.0011) : 0.0;
     all = max(all, vec4(line, tie, hole, uScarOwn[i].y * step(0.001, line + tie + hole)));
   }
   return all;
@@ -111,29 +111,30 @@ float outer(vec3 q) {
   vec3 a = points(bent * 11.0);
   vec3 b = points(bent * 25.0 + 9.0);
   float strong = 0.65 + 0.5 * wave(q * 0.9 + 5.0);
-  h -= 0.0024 * strong * (1.0 - smoothstep(0.0, 0.22, a.y - a.x));
+  h -= 0.0020 * strong * (1.0 - smoothstep(0.0, 0.22, a.y - a.x));
   h -= 0.0011 * strong * (1.0 - smoothstep(0.0, 0.3, b.y - b.x));
   h += 0.0012 * wave(q * 17.0) + 0.0007 * wave(q * 41.0);
   // Pores: each of another width, some of them closed.
   vec3 p = points(q * 7.5 + 50.0);
   float wide = 0.06 + 0.13 * p.z * p.z;
   h -= 0.0075 * (0.25 + 0.75 * p.z) * (1.0 - smoothstep(0.0, wide, p.x));
-  h += 0.0016 * exp(-pow((p.x - wide * 1.5) / 0.09, 2.0));
+  h += 0.0016 * exp(-square((p.x - wide * 1.5) / 0.09));
   // Goose-flesh in patches, and a few small white grains under the skin.
   float cold = smoothstep(0.12, 0.42, wave(q * 0.32 + 3.0));
   vec3 e = points(q * 3.3 + 20.0);
-  h += 0.0058 * cold * (0.4 + 0.6 * e.z) * exp(-pow(e.x / 0.27, 2.0));
+  h += 0.0058 * cold * (0.4 + 0.6 * e.z) * exp(-square(e.x / 0.27));
   vec3 m = points(q * 1.3 + 90.0);
-  h += 0.009 * step(0.72, m.z) * exp(-pow(m.x / 0.075, 2.0));
+  h += 0.009 * step(0.72, m.z) * exp(-square(m.x / 0.075));
   return h;
 }
 float lining(vec3 q) {
-  vec3 bent = q + 0.35 * vec3(wave(q * 0.8), wave(q * 0.8 + 31.0), wave(q * 0.8 + 67.0));
-  float fold = 1.0 - abs(wave(bent * vec3(0.75, 1.5, 0.75)));
-  float h = 0.075 * fold * fold * fold + 0.022 * wave(bent * 2.4);
+  vec3 bent = q + 0.5 * vec3(wave(q * 0.6), wave(q * 0.6 + 31.0), wave(q * 0.6 + 67.0));
+  // Soft swells, and between them a few long folds.
+  float fold = exp(-square(wave(bent * vec3(0.35, 0.7, 0.35)) / 0.10)) * smoothstep(-0.05, 0.3, wave(q * 0.5 + 77.0));
+  float h = -0.04 * fold + 0.05 * wave(bent * 0.8) + 0.010 * wave(bent * 2.2);
   vec3 a = points(q * 4.2);
-  h += 0.008 * exp(-pow(a.x / 0.34, 2.0)) * smoothstep(-0.2, 0.4, wave(q * 0.7 + 8.0));
-  h += 0.0022 * wave(q * 13.0) + 0.0012 * wave(q * 31.0);
+  h += 0.006 * exp(-square(a.x / 0.34)) * smoothstep(-0.2, 0.4, wave(q * 0.7 + 8.0));
+  h += 0.0016 * wave(q * 13.0) + 0.0009 * wave(q * 31.0);
   return h;
 }
 void main() {
@@ -146,7 +147,7 @@ void main() {
   if (vWall < 0.99) skin = in_ < 0.01 ? outer(q) : in_ > 0.99 ? outer(vRest + 40.0) : mix(outer(q), outer(vRest + 40.0), in_);
   if (vWall > 0.01) wet = in_ < 0.01 ? lining(q) : mix(lining(q), lining(vRest + 40.0) * 0.55, in_);
   float h = mix(skin, wet, smoothstep(0.15, 0.6, vWall));
-  float edge = cap.kind == 0 || cap.kind == 1 ? exp(-pow((cap.t - 0.66) / 0.13, 2.0)) * (1.0 - vWall) : 0.0;
+  float edge = cap.kind == 0 || cap.kind == 1 ? exp(-square((cap.t - 0.66) / 0.13)) * (1.0 - vWall) : 0.0;
   if (edge > 0.003) {
     // Toward the slit it lies in fine folds; over an eye they also run along its edge.
     vec3 r = vec3(cap.round * 7.0, cap.t * 5.0);
@@ -211,7 +212,7 @@ void main() {
   float grains = clouds(q * 5.0, 3);
   float blood = 0.5 + uMottle * (0.30 * patches + 0.16 * (marble - 0.3) * where_) + 0.055 * grains;
   vec3 spot = points(q * 1.9 + 70.0);
-  blood += 0.30 * step(0.86, spot.z) * exp(-pow(spot.x / 0.11, 2.0));
+  blood += 0.30 * step(0.86, spot.z) * exp(-square(spot.x / 0.11));
   // Where the skin is opened, closed or lifted, it is a little sore.
   blood += in_ * (cap.kind == 2 ? 0.17 : cap.kind == 1 ? 0.10 : 0.12) * (0.8 + 0.8 * wave(q * 2.0));
   blood += 0.10 * vRim;
@@ -222,7 +223,6 @@ void main() {
   float wander = wave(q * 3.0) + 0.5 * wave(q * 8.0);
   vec4 scar = scarAt(g, wander);
   blood += scar.x * mix(0.35, -0.10, smoothstep(0.1, 0.8, scar.w)) + (scar.y * 0.10 + scar.z * 0.20) * (1.0 - 0.5 * scar.w);
-  blood += 0.10 * exp(-pow(0.0, 2.0)) * smoothstep(0.02, 0.3, scar.x) * (1.0 - scar.x);
   pigment -= 0.10 * scar.x * scar.w;
   float thread = scar.y * (1.0 - smoothstep(0.15, 0.35, scar.w));
   pigment = max(pigment, thread);
@@ -240,9 +240,9 @@ void main() { vSide = side; vOwn = own; vGlobe = dir; gl_Position = onCube(dir);
 const VESSEL = `${NOISE_GLSL}
 in float vSide; in vec4 vOwn; in vec3 vGlobe; out vec4 oFlesh;
 void main() {
-  float k = exp(-vSide * vSide * mix(2.6, 3.4, vOwn.x)) - 0.045;
+  float k = (exp(-vSide * vSide * mix(3.2, 2.4, vOwn.x)) - 0.04) * (1.0 - smoothstep(0.75, 1.0, abs(vSide)));
   float comes = 0.72 + 0.5 * wave(vGlobe * 9.0);
-  oFlesh = vOwn.y > 0.0 ? vec4(0.5 + 0.34 * vOwn.y * max(0.0, k), 0.0, 0.0, 0.0) : vec4(0.0, 0.0, max(0.0, k) * comes * mix(0.95, 0.75, vOwn.x), 0.0);
+  oFlesh = vOwn.y > 0.0 ? vec4(0.5 + 0.34 * vOwn.y * max(0.0, k), 0.0, 0.0, 0.0) : vec4(0.0, 0.0, max(0.0, k) * comes * mix(1.0, 0.9, vOwn.x), 0.0);
 }`;
 /** own: the ink, linear, and how much is left */
 const PEN = `${NOISE_GLSL}
