@@ -375,11 +375,27 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await g((game) => (game.reset.scene(), game.time.advance(1.2), null));
       assert.deepEqual([await heading(h), await facts(HERE)], [['bed', 'bed'], ['Gotchii is on Bed.', 'Toma is at Bed.']]);
       await g((game) => (game.story.load(game.story.texts.bedtime), game.time.advance(0.1), null));
+      // Something of the bed out of its place: the reset is of the place he was at, before it goes where the story begins.
+      const rabbit = () => g((game) => (({ x, z }) => [x, z].map((v) => +v.toFixed(1)))(game.interactables.get('rabbit').object3D.position));
+      const home = await rabbit();
+      await g((game) => {
+        const it = game.interactables.get('rabbit');
+        const { position: { x, z } } = it.object3D;
+        const spots = [[12, 8], [-12, 8], [16, -8], [-16, -8]].map(([dx, dz]) => game.placement.find(it, { x: x + dx, z: z + dz })).filter(Boolean);
+        it.onRelease({ spot: spots.sort((a, b) => Math.hypot(b.x - x, b.z - z) - Math.hypot(a.x - x, a.z - z))[0] });
+        game.time.advance(1);
+      });
+      assert.notDeepEqual(await rabbit(), home);
       await g((game) => (game.reset.scene(), null));
       await advance(h, 1.2);
       assert.deepEqual([await heading(h), await facts(HERE)], [['desk', 'desk'], ['Gotchii is on Desk.', 'Toma is at Desk.']]);
       assert.deepEqual(await g((game) => game.link.state.lines.map(({ name }) => name)), ['Good Night']);
       await g((game) => (game.story.load(''), null));
+      await press('place');
+      await press('place-bed');
+      await advance(h, 1.2);
+      assert.deepEqual(await rabbit(), home, 'the rabbit is back at its own place of the bed');
+      await agrees(h, '3d');
     });
     await check(`left at the window, moved in the text, opened again: the room is where the text has him (${where})`, async () => {
       await g(async (game) => {
@@ -397,7 +413,9 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       const window = await things();
       await page.goto(`${new URL(page.url()).origin}/?view=told&paused=1`);
       await page.waitForFunction(() => window.__ttg?.ready);
-      await h.ttg(async (ttg) => (await ttg.ready, await ttg.link.do('Toma goes to the Bed.'), await ttg.own.store.save()));
+      await h.ttg((ttg) => ttg.ready.then(() => null));
+      await (phone ? page.locator('[data-do="Toma goes to Bed."]').tap() : page.locator('[data-do="Toma goes to Bed."]').click());
+      await h.ttg(async (ttg) => (await ttg.views[0].settled(), await ttg.own.store.save()));
       await reload(h, '&footsteps=0');
       assert.deepEqual([await heading(h), await facts(HERE)], [['bed', 'bed'], ['Gotchii is on Bed.', 'Toma is at Bed.']]);
       assert(!(await things()).some((id) => window.includes(id)), 'the things of the bed are there, and those of the window are not');

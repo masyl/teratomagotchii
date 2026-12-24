@@ -248,7 +248,7 @@ the page menu in another view too. Each acts at once and saves.
 
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn; things that lie there move to the nearest free place.
 - `reset.scene()`: `closeups.reset()` (an open one closes at once), `objects.reset()`, `scenes.reset()`, `sound.reset()`; the clock is the game's, and back by then. Every object of the current place back where it was at the start in its first state, also one that was carried to another place; what was carried here goes home (§9.4). Those of the other places stay as they were left
-  (the hands let them go), the room's lights lit, the daylight let in, its temperature back at 20 °C, the small TV off, nobody at the door and the notes gone (those of this place, §10.5), the device's date and time, the view to the front, all ambiences off, the radio off, at its first station and its first volume, the effects and the footsteps on, the default volume. The current scene stays, and so does Gotchii, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
+  (the hands let them go), the room's lights lit, the daylight let in, its temperature back at 20 °C, the small TV off, nobody at the door and the notes gone (those of this place, §10.5), the device's date and time, the view to the front, all ambiences off, the radio off, at its first station and its first volume, the effects and the footsteps on, the default volume. Without a story the current scene stays; with one, all this is done to it and then Toma goes to the place where the story begins, whose things lie as they were left. Gotchii stays as well, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
 - Neither touches language, vision, mode, density, skin, forearms, auto-update or the drawn grid.
 
 **The rule: what a package adds to its state joins its `reset()`**, and a new package that is part of the scene is called from
@@ -2192,7 +2192,7 @@ its pattern in `src/game/legacy.js` (VIEWS.md part 6.2). What a story sets or ha
 - `Gotchii has Pace` is accepted and does nothing.
 
 **Another place is offered, not entered.** `Toma is at the Bed.`, told or in a `then`, moves nobody: a button (`story-go`, "Go to: Bed") asks the player, whether the window is open or not. The
-click, or `accept()`, does `scenes.goTo`, which says `Toma goes to Bed.`; a second button (`story-stay`, "Stay"), or `decline()`, says no. Meanwhile the world says `Toma is asked to Bed.`, after a reload too. A newer place replaces it; being there, a reset, another
+click, or `accept()`, does `scenes.goTo`, which says `Toma goes to Bed.`; a second button (`story-stay`, "Stay"), or `decline()`, says no. Meanwhile the world says `Toma is asked to Bed.`, after a reload too. A newer place replaces it; going anywhere, a reset, another
 story loaded or the story taken away takes it away. With the story what was said last goes too.
 
 **The window** (`window.js`): the last 6 sentences and a button for each line on offer. The button in the lower left corner (`story`) and the key `T` open and close it (not from a text field, an open popover or a
