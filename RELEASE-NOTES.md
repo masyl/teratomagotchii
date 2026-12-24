@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Loose ends of the story
+
+- On a phone held upright, "Think aloud" stands above the action button. In French it was partly over it ("Penser tout haut"), so a press meant for "Déposer" could open Toma's window. The button that looks to the left is free there too.
+- When you take a story away, or load another one, the "Go to: …" button of the old story goes with it.
+- One French sentence of the terminal game is corrected.
+
+Known rough edges: on a screen wider than 560 px "Think aloud" still covers the button that looks to the left. The clock does not run while a story is loaded, so once it is taken away the game's time is behind by as long as the story was there; the time menu sets it back to the device's time. Checked in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-24 · The story layer
 
 - The game can carry a story, written as plain sentences. Without one it plays exactly as before. To load one, open the game with `?story=bedtime` or `?story=example` at the end of the address. It is saved with the game; to take it away, press "Take the story away" in the debug panel (key H, last section).

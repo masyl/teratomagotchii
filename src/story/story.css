@@ -63,6 +63,15 @@
     margin-top: 9px;
   }
 }
+/* On an upright phone a long label of the action button reaches the left corner: the story stands above it. */
+@media (max-width: 560px) {
+  #hud .story {
+    bottom: calc(81px + env(safe-area-inset-bottom));
+  }
+  #hud .story-window {
+    max-height: calc(60vh - 69px);
+  }
+}
 
 /*
  * The act: the story on the stage and its beats, in the upper left corner under the bar (`--bar`: hud.css). First in #hud: a menu, the

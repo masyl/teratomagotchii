@@ -305,5 +305,18 @@ await run({ places: true }, async ({ g, ui, tell, ask, advance, reload }) => {
     await reload();
     assert.deepEqual([await at(), await ui('story-go').isVisible()], [['desk', null], false]);
   });
+
+  await check('the prompt goes with its story: taken away, or another one loaded; a text that is refused leaves it', async () => {
+    const load = (text) => g((game, text) => game.story.load(text).ok, text);
+    const shows = async () => [(await at())[1], await ui('story-go').isVisible(), await ui('story-caption').isVisible()];
+    const asking = 'Toma is at the Bed. Toma says "Come.".';
+    for (const [text, ok, after] of [['Toma is at the Attic.', false, ['bed', true, true]], ['', true, [null, false, false]], ['Toma is Tired.', true, [null, false, true]], ['Toma is at the Floor.', true, ['floor', true, true]]]) {
+      await load('');
+      assert.equal(await load(asking), true);
+      assert.deepEqual(await shows(), ['bed', true, true]);
+      assert.equal(await load(text), ok);
+      assert.deepEqual(await shows(), after, text);
+    }
+  });
 });
 console.log('check-story ok');

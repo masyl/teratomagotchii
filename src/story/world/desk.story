@@ -255,7 +255,7 @@ Desk World In French {
     Towel has Text "la serviette",
         has Description "Une petite serviette pliée en quatre, rêche d'avoir été trop lavée."
     Brush has Text "la brosse",
-        has Description "Une brosse plate, en bois, à qui il manque quelques poils. Il y a encore de ses cheveux dedans."
+        has Description "Une brosse plate, en bois, à laquelle il manque quelques poils. Il y a encore de ses cheveux dedans."
     Spoon has Text "la cuillère",
         has Description "Une petite cuillère en métal, tordue une fois et redressée."
     Loaded has Refusal "La cuillère est vide. Plonge-la d'abord dans le bol."

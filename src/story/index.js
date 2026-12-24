@@ -74,6 +74,11 @@ export function createStory(game) {
     const before = isLoaded;
     isLoaded = engine.layers().some(({ kind }) => kind === 'story');
     if (isLoaded && !before) world.setCared([]); // his act begins
+    if (!isLoaded && before) {
+      // Taken away: nothing of it stays on the screen.
+      ask(null);
+      view.clear();
+    }
     clock.hold(isLoaded);
     world.repace(isLoaded);
   }
@@ -123,7 +128,11 @@ export function createStory(game) {
   const story = {
     engine,
     tell: (text, options) => whole(() => engine.tell(text, options)),
-    load: (text) => whole(() => engine.load(text)),
+    load: (text) =>
+      whole(() => {
+        ask(null); // where the story before it wanted him
+        return engine.load(text);
+      }),
     forget: engine.forget,
     ask: engine.ask,
     layers: engine.layers,

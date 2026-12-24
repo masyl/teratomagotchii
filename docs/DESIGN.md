@@ -1098,3 +1098,5 @@ Decisions taken (all provisional), besides those in these documents:
 
 1. **No story by itself**: one loads only with `story=…` in the address, or from the test panel.
 2. **The list of beats keeps clear of the desk lamp** on upright phones and tablets: the first thing the bedtime story asks for is to put it out.
+3. **On an upright phone Toma's window and "Think aloud" stand above the action button**: in French, and with the longest labels in English, the two were over each other.
+4. **What a story asks for goes with it**: taken away, or replaced by another, its "Go to: …" goes too.

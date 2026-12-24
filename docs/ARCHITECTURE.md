@@ -2171,7 +2171,8 @@ game.story.bind('Kettle is Hot', { read: () => kettle.hot, set: ({ not }) => ket
 - `Gotchii has Pace` is `gotchii.timeScale`, which is not saved with him: the story keeps it and sets it again.
 
 **Another place is offered, not entered.** `Toma is at the Bed.`, told or in a `then`, moves nobody: a button (`story-go`, "Go to: Bed") asks the player, whether the window is open or not. The
-click, or `accept()`, does `scenes.goTo`. Meanwhile the world says `Toma is asked to Bed.` A newer place replaces it; being there, a reset or a reload takes it away.
+click, or `accept()`, does `scenes.goTo`. Meanwhile the world says `Toma is asked to Bed.` A newer place replaces it; being there, a reset, a reload, another
+story loaded or the story taken away takes it away. With the story what was said last goes too.
 
 **The window** (`window.js`): the last 6 sentences and a button for each line on offer. The button in the lower left corner (`story`) and the key `T` open and close it (not from a text field, an open popover or a
 close-up). Both are there only while the story has a Line. Anything said while it is closed shows for 6 s in its place. `data-ui`: `story`, `story-window`, `story-said`, `story-lines` (each button with `data-line`), `story-caption`, `story-go`.
@@ -2216,6 +2217,7 @@ story.texts               // { example, bedtime }: the stories that come with th
 - **On the screen** (`act.js`): `story-act`, with `story-act-title`, `story-give-up`, `story-beats` (each with `data-beat` and `aria-checked`), `story-ending`, `story-end-act`. It is the first child of
   `#hud`, so everything else that opens in that corner is over it. On the stage it is clear of the desk lamp: to the right of it from 360 to 480 px wide and on
   an upright screen from 721 px.
+- **Toma's window and its button** (`story.css`) are in the lower left corner; up to 560 px wide they stand above the action button, whose longest labels reach that corner.
 - **For a screen reader and the keyboard** (`access.js`): `story-live`, a live region that is not seen, says what happens; while a button of the story has the focus, Tab, Space and Enter are its own and not
   the hands' (Escape gives them back). STORY.md part 9.8.
 - **The test panel** (`panel.js`) puts itself last in the debug panel, `story-panel`, from outside `Hud.js`; it uses the door and `game.clock` only. It is looked at again at each event of the story and every 0.25 s while open.

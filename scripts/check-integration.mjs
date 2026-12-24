@@ -3234,6 +3234,52 @@ for (const size of [[1280, 800], [390, 844]]) {
       await advance(0.2);
       assert.deepEqual(await p.game((game) => [game.story.act().phase, game.clock.period(), game.story.ask('Tuck Him In has Plays')]), ['open', 'dawn', 'Tuck Him In has Plays 1.']);
     });
+    await check(`112 the story's buttons and the action button: never over each other, whatever they say, EN and FR${tag}`, async () => {
+      const over = await p.game(async (game) => {
+        const { STRINGS } = await import('/src/i18n/strings.js');
+        const action = document.querySelector('[data-ui="action"]');
+        const story = document.querySelector('[data-ui="story"]');
+        const [hidden, inside, lang] = [action.hidden, [...action.childNodes], game.i18n.lang];
+        const bad = [];
+        action.hidden = false;
+        for (const each of game.i18n.langs) {
+          game.i18n.setLang(each);
+          const s = story.getBoundingClientRect();
+          for (const [key, text] of Object.entries(STRINGS[each])) {
+            if (!key.startsWith('action.')) continue;
+            action.textContent = text;
+            const a = action.getBoundingClientRect();
+            if (a.left < s.right && a.right > s.left && a.top < s.bottom && a.bottom > s.top) bad.push(`${each} ${key}`);
+          }
+        }
+        action.replaceChildren(...inside);
+        action.hidden = hidden;
+        game.i18n.setLang(lang);
+        return bad;
+      });
+      assert.deepEqual(over, []);
+    });
+    await check(`113 the story taken away with its prompt open: nothing of it is left, and time and Gotchii go on, after a reopening without \`story=\` too${tag}`, async () => {
+      const shown = () => Promise.all(['story', 'story-window', 'story-act', 'story-caption', 'story-go'].map((name) => p.page.locator(ui(name)).isVisible()));
+      const goesOn = () =>
+        p.game(async (game) => {
+          game.gotchii.setCare({ hunger: 0.4, wet: 0.8 });
+          const at = game.clock.now().getTime();
+          await new Promise((done) => setTimeout(done, 50));
+          game.time.advance(6);
+          return [game.clock.now().getTime() > at, game.gotchii.drift, +(game.gotchii.care.hunger - 0.4).toFixed(3), +(game.gotchii.wet - 0.8).toFixed(2)];
+        });
+      await p.game((game) => (game.story.tell('Toma is at the Desk. Toma says "Back to the desk.".'), game.time.advance(0.1)));
+      assert.deepEqual([await p.page.locator(ui('story-go')).isVisible(), await goesOn()], [true, [false, 0, 0, 0]]);
+      await p.game((game) => (game.story.load(''), game.time.advance(0.1), game.store.save().then(() => null)));
+      const none = [false, false, false, false, false];
+      assert.deepEqual([await shown(), await goesOn()], [none, [true, 1, 0.02, -0.1]]);
+      await p.page.goto(p.page.url().replace('&story=bedtime', ''));
+      await p.page.waitForFunction(() => window.__game?.ready);
+      await p.game((game) => game.ready.then(() => null));
+      await p.game((game) => void game.time.advance(0.2));
+      assert.deepEqual([await shown(), await goesOn()], [none, [true, 1, 0.02, -0.1]]);
+    });
   } finally {
     await p.close();
   }
