@@ -67,6 +67,39 @@ await check('the desk alone: the calendar', () => {
   assert.match(game({ lang: 'fr' }).type('regarde le calendrier'), /Aujourd'hui, c'est le \S+ 24 décembre\./);
 });
 
+await check('the desk alone: another day on the calendar, typed', () => {
+  const { type, play } = game();
+  const day = () => play.time().date;
+  assert.match(type('do'), /\d+\. Turn the calendar to …\n/);
+  assert.match(type('calendar'), /^December 2026\. Today is Thursday, December 24\.\nCircled: 2 Rent, 6 Pills, .*25 His bath\.\nType a day of this month, 1 to 31, .*January 2027.*November 2026/);
+  assert.equal(type('30'), 'You turn the calendar. It is Wednesday, December 30 now.');
+  assert.match(type('next month'), /^January 2027\. Today is Wednesday, December 30\./);
+  assert.match(type('next month'), /^February 2027.*\n.*\n.* 1 to 28,/);
+  assert.equal(day(), '2026-12-30', 'a page that is turned is no other day');
+  assert.match(type('last month'), /^January 2027/);
+  assert.match(type('2'), /It is Saturday, January 2 now\.\nThe day is circled\. Beside it, in pen: “Rent”\.$/);
+  for (const [typed, id] of [['turn the calendar to december 30', '2026-12-30'], ['set the date to January 5th', '2027-01-05'], ['12', '2027-01-12'], ['calendar 29 february 2028', '2028-02-29']]) {
+    type(typed);
+    assert.equal(day(), id, typed);
+  }
+  assert.match(type('calendar march 2030'), /^March 2030/);
+  assert.match(type('april 3'), /April 3 now/);
+  for (const none of ['calendar 31', 'calendar february 30', 'calendar 5 6', 'calendar to the moon']) assert.match(type(none), /^There is no “.+” on the calendar\.$/, none);
+  assert.equal(day(), '2030-04-03');
+  assert.match(type('use calendar'), /^April 2030/);
+  type('go to bed');
+  for (const typed of ['calendar', 'turn the calendar to 5', 'next month']) assert.equal(type(typed), 'You cannot get to the calendar from here.');
+  const story = game({ story: visitor });
+  for (const typed of ['calendar', 'turn the calendar to 5']) assert.equal(story.type(typed), "Not now. While there is a story, the day is the story's.");
+  assert.doesNotMatch(story.type('do'), /calendar to/);
+  const french = game({ lang: 'fr' });
+  assert.match(french.type('calendrier'), /^Décembre 2026\. Aujourd’hui, c’est le jeudi 24 décembre\.\nEncerclés : 2 Loyer/);
+  assert.match(french.type('mois suivant'), /^Janvier 2027/);
+  assert.match(french.type('1'), /C'est maintenant le vendredi 1er janvier\.$/);
+  french.type('mettre le calendrier au 14 février');
+  assert.equal(french.play.time().date, '2027-02-14');
+});
+
 await check('the desk alone: washing him until he is clean, and drying him', () => {
   const { type, is, number } = game();
   assert.equal(number('Dirt'), '0.6');

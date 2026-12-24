@@ -259,6 +259,8 @@ of `src/core/month.js`, the same as on the close-up):
 - the `Text` of `Today` ("Wednesday, December 23", « mercredi 23 décembre »), of `Circled Day` (today when it is circled,
   else the next one that is) and of `Circled Word` (what is written beside it). A story uses them by rule 20. They are words
   and no facts: nothing in the state differs between the two languages.
+- `Toma turns the Calendar "2026-12-30".` makes that day the game's date, by the code, and is a moment that a rule of the world can hear
+  (`when { Toma turns the Calendar. }`). It is refused while a story is loaded: the day of an act is what the story says (`Clock has Date "2026-12-30".`).
 
 ## 6. The door
 

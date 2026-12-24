@@ -16,12 +16,19 @@ export const dateOf = (id) => {
   return new Date(y, m - 1, d, 12);
 };
 
+/** Whether a text is a day that there is, 'YYYY-MM-DD'. */
+export const isDay = (id) => typeof id === 'string' && /^\d{4}-\d\d-\d\d$/.test(id) && idOf(dateOf(id)) === id;
+
+/** What Toma does with the calendar, as every view says it: the game's date becomes that day (docs/VIEWS.md part 10.2). */
+export const turnTo = (id) => `Toma turns Calendar "${id}".`;
+
 /**
- * Six weeks from a Sunday on, always with days of the month before and of the one after: a tap on one of those turns the page.
+ * Six weeks from a Sunday on, always with days of the month before and of the one after: a tap on one of those turns the page. shown: a day of the month
+ * that the page is of, when it is not that of `date`.
  * → { cells: [{ id, day, own, past, today, circled }] }: own: of this month; past: before `date`; circled: a name, or null
  */
-export function monthPage(date) {
-  const [year, month] = [date.getFullYear(), date.getMonth()];
+export function monthPage(date, shown = date) {
+  const [year, month] = [shown.getFullYear(), shown.getMonth()];
   const before = new Date(year, month, 1, 12).getDay() || COLUMNS;
   const today = idOf(date);
   return {
@@ -39,12 +46,4 @@ export function circledFrom(date) {
   const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
   while (!CIRCLED[at.getDate()]) at.setDate(at.getDate() + 1);
   return { date: at, circled: CIRCLED[at.getDate()] };
-}
-
-/** The game's date becomes that day; the time of day stays. */
-export function goToDay(clock, id) {
-  const [y, m, d] = id.split('-').map(Number);
-  const now = clock.now();
-  now.setFullYear(y, m - 1, d);
-  clock.set(now);
 }

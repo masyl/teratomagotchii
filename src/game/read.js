@@ -1,6 +1,8 @@
 /** Pure helpers over a State (docs/VIEWS.md part 4.3): what a view asks of it. The same in a page, in a pane and against a terminal. */
+import { isDay } from '../core/month.js';
 import { CARE } from '../gotchii/careConfig.js';
 import { parse, remember, sentence, thingId, verbId } from '../story/lang.js';
+import { dayIn } from '../story/today.js';
 
 /** Other names of the language itself: a light that is lit is on. */
 const SAME = { lit: 'on', you: 'toma' };
@@ -77,8 +79,15 @@ export const plain = (text) => {
 };
 const sameDeed = (a, b) => a && b && keyOf(a) === keyOf(b) && a.w === b.w && a.prep === b.prep;
 
-/** The entry of `state.actions` that does this sentence, or null. */
-export const can = (state, text) => state.actions.find((each) => sameDeed(factOf(each.sentence), factOf(text))) ?? null;
+/**
+ * The entry of `state.actions` that does this sentence, or null. One that is there for every day (it has `day`) comes back as that of the day that was asked for.
+ */
+export function can(state, text) {
+  const asked = factOf(text);
+  const found = state.actions.find((each) => sameDeed(factOf(each.sentence), asked)) ?? null;
+  if (!found?.day) return found;
+  return isDay(asked.value) ? { ...found, sentence: plain(text), text: found.day.replace('…', () => dayIn(state.lang, asked.value)) } : null;
+}
 
 /** The entries of `state.actions` that are done to a thing, or into it, or with it while a hand holds it. */
 export function actionsOn(state, thing) {

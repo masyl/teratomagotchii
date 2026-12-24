@@ -19,6 +19,15 @@ Walls World {
     Calendar Seen Beside tells of Circled Word, has Telling "Beside it, in pen: “…”."
         when { Toma looks at the Calendar. Today is not Circled. }
 
+    // Turned to another day: the code does it (docs/VIEWS.md part 10.2), and nothing but the date changes.
+    Turning The Calendar has Text "Turn the calendar to …",
+        has Words "turn calendar to, turn calendar, set calendar to, set date to, set date, go to date, calendar, turn page",
+        has Refusal "Not now. While there is a story, the day is the story's."
+    Calendar Turned tells of Today, has Telling "You turn the calendar. It is … now."
+        when { Toma turns the Calendar. }
+    Calendar Turned Circled tells of Circled Word, has Telling "The day is circled. Beside it, in pen: “…”."
+        when { Toma turns the Calendar. Today is Circled. }
+
     // At no place: they can be looked at from everywhere, as the bulb.
     Pictures has Text "the posters and notes",
         has Words "poster, notes, picture, drawing",
@@ -42,6 +51,11 @@ Walls World In French {
     Calendar Seen has Telling "Aujourd'hui, c'est le …."
     Calendar Seen Today has Telling "Ce jour-là est encerclé. À côté, au stylo : « … »."
     Calendar Seen Ahead has Telling "Le prochain jour encerclé est le …."
+    Turning The Calendar has Text "Mettre le calendrier au …",
+        has Words "mettre calendrier au, mets calendrier au, mets calendrier, tourner calendrier, tourne calendrier, mettre date au, calendrier, tourner page, tourne page",
+        has Refusal "Pas maintenant. Tant qu'il y a une histoire, le jour est le sien."
+    Calendar Turned has Telling "Tu tournes le calendrier. C'est maintenant le …."
+    Calendar Turned Circled has Telling "Ce jour-là est encerclé. À côté, au stylo : « … »."
     Pictures has Text "les affiches et les notes",
         has Words "affiche, notes, image, dessin",
         has Description "Une affiche avec une planète à anneau, un petit dessin et des notes de la main de Toma. Le ruban adhésif lâche un coin à la fois.",

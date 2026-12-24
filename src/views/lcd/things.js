@@ -120,19 +120,15 @@ const RADIO = [
   '.##.......#..',
 ];
 const NOTES = [['.##', '.#.', '##.'], ['.#.', '.##', '##.']];
-/** On its nail, too small to read: the picture, and the days. */
-const CALENDAR = [
-  '.....#.....',
-  '###########',
-  '#####o#####',
-  '###########',
-  '#ooooooooo#',
-  '#o#o#o#o#o#',
-  '#ooooooooo#',
-  '#o#o#o#o#o#',
-  '#ooooooooo#',
-  '###########',
-];
+/** Three dots wide, five high. */
+const FIGURES = ['####.##.##.####', '.#.##..#..#.###', '###..#####..###', '###..####..####', '#.##.####..#..#', '####..###..####', '####..####.####', '###..#..#..#..#', '####.#####.####', '####.####..####'];
+/** On its nail, as large as it can be there: the bar of the month, and the day it is. */
+function calendarOf(state) {
+  const figures = [...String(Number(state.time.date.slice(-2)))].map((one) => FIGURES[one]);
+  const rows = Array.from({ length: 5 }, (_, y) => figures.map((dots) => dots.slice(y * 3, y * 3 + 3).replaceAll('.', 'o')).join('o'));
+  const side = 'o'.repeat((9 - rows[0].length) / 2);
+  return ['.....#.....', '###########', '###########', '#ooooooooo#', ...rows.map((row) => `#${side}${row}${side}#`), '#ooooooooo#', '###########'];
+}
 /** What has no picture here yet: a small parcel tied with string. */
 const PARCEL = ['..##.##..', '...###...', '#########', '#ooo#ooo#', '#ooo#ooo#', '#########', '#ooo#ooo#', '#ooo#ooo#', '#########'];
 
@@ -146,7 +142,7 @@ const PICTURES = {
   Bowl: () => BOWL,
   Lamp: () => LAMP,
   Radio: () => RADIO,
-  Calendar: () => CALENDAR,
+  Calendar: calendarOf,
 };
 export const pictureOf = (state, thing) => (PICTURES[thing] ?? (() => PARCEL))(state);
 

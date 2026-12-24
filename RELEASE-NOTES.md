@@ -14,6 +14,33 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: what the hands hold and what is in the sponge or the spoon is still the room's own; that comes next. So a sponge that is wet in the text can be dry in the room. Washing in another view shows no suds in the room. The candies, the comb, the scissors, the markers and the things of the bed are still only in the room; what they do to him shows everywhere. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
 
+## 2026-12-24 · No shape in the fog
+
+- The fog on the mirror no longer has the shape of a head and shoulders. It is a bank from one edge of the glass to the other, with a soft, uneven lower edge. What Toma looks like is for you to imagine.
+- Gotchii and the hands are before the fog and as clear as ever, also when you hold something up. Photos that you take of the mirror have the same bank.
+- The family photo with the star over a face is gone. In its place hangs a photo turned round, its back to you, with the star over it.
+- The X-ray on the mirror is plainly Gotchii's now: a round lump, a tooth, and a second one.
+- The clothes in the wardrobe hang in covers, all of one size, and there are shut boxes where the shoes stood.
+
+Known rough edges: the bank hides more of the room than the old fog did: the desk with its lamp is no longer seen behind you. The two teeth on the X-ray are only a few pixels large. Photos that you took before keep the old fog. The view from above has its old wardrobe and its old Toma until it is made anew. One sock still lies on the bed. Checked in a desktop Chrome at desktop and phone sizes, in both renderers; not on a real phone, not in Safari or Firefox.
+
+## 2026-12-24 · Gotchii goes on behind the radio
+
+- Nothing changes in the game. The check of the close-ups looks at him again while the close-up of the radio is open: he gets hungry, dirty, tangled and tired there as fast as in the room.
+- The check had failed since there is one time for all views: his numbers no longer move by themselves every second, but when the game says that time went by, every 15 seconds, and then show little by little. The game was right.
+
+Known rough edges: none new. The check says itself that time went by; that a page does so every 15 seconds is checked in the room, not with a close-up open.
+## 2026-12-24 · Choosing a day on the calendar
+
+- A day can be chosen on the calendar in the text and in the terminal too, not in the room in 3D alone. It is one date: choose a day in the text, and the calendar of the room beside it shows it, and the other way round.
+- In the text, press "Turn the calendar to …" at the desk. The month is laid out with a button for each day, the days that are over struck through, and what is circled. The month before and the one after can be looked at without changing the day.
+- In the terminal, type `calendar`, then a day, or `turn the calendar to december 30`.
+- On the device the calendar shows the number of the day now, and Select turns it to the next circled day. The view from above can do that from its list as well, until it has a page of its own.
+- Only the date changes. The hour stays, and Gotchii does not get older by the days that are skipped.
+- While a story is loaded, the day is the story's: the calendar can be read but not turned, and it says so. New in the room in 3D, where a day could be chosen in the middle of a story.
+
+Known rough edges: on the device no other day than the next circled one can be chosen. The time menu of the room can still move the hour in the middle of a story, as a tool of the prototype. When a day is chosen in the text, the line in the room's close-up stays on the day that its hand rests on. Checked in a desktop Chrome at desktop and phone sizes, with keys, the mouse and simulated fingers; not on a real phone, not in Safari or Firefox, and not with a real screen reader. No sound is new, and nobody has heard the sounds.
+
 ## 2026-12-24 · The calendar on the wall
 
 - The calendar over the desk is in the game itself now, not in the room in 3D alone. Look at it from the desk: it says what day it is in the game, and what is circled, today or the next day that is. They are the same circles as in the calendar's close-up in the room.

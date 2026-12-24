@@ -106,6 +106,7 @@ State = {
   asked: null,                       // the place a story asks him to go to ('Bed'), or null
   hands: { left: null, right: 'Sponge' },
   actions: [{ name: 'Washing', sentence: 'Toma washes Gotchii.', object: null, with: 'Sponge', text: 'Wash Gotchii' }, …],   // doable now
+  //        one stands for every day of the calendar: { …, sentence: 'Toma turns Calendar "2026-12-25".' (the next circled day), day: 'Turn the calendar to …' }
                                      //   object: the thing, for an Action that is for any thing; with: the thing that has to be in the hand for it, or null
   lines: [{ name: 'You Smell', text: 'Phew. You smell like a wet dog.' }, …],                                // on offer now
   act: { phase: 'open' | 'stage' | 'epilogue', story, text, ending, beats: [{ name, text, done }] },
@@ -143,7 +144,7 @@ where(state, 'Sponge')                → { spot: 'Desk' } | { hand: 'left' | 'r
 thingsAt(state, 'Desk')               → ['Basin', 'Bowl', 'Brush', …]   // sorted by name; what a hand holds is not there
 markOf(state, 'Sponge')               → 'Desk Left' | null              // where it lies, part 5.4: its home, or a spare mark of the place it was brought to
 marksOf(state, 'Desk')                → ['Desk Back Left', …]
-can(state, sentence)                  → the entry of state.actions, or null
+can(state, sentence)                  → the entry of state.actions, or null; for a day of the calendar, that entry with the day that was asked for
 actionsOn(state, thing)               → the entries of state.actions that are done to it, or with it while it is held
 nameOf(state, thing)                  → state.texts[thing]?.text ?? thing
 grossness(state)                      → 0..1, from his four numbers (weights of careConfig.js); no longer a fact
@@ -164,9 +165,10 @@ visible(state)                        → the least that shown() holds (13.3), s
 | `Toma waits.` | time goes to the next period (part 5.1); refused while a story is on the stage or resolved |
 | `Toma ends the Act.` | as `endAct()` today; only in the epilogue |
 | `Toma gives up.` | as `giveUp()` today; only on the stage |
+| `Toma turns the Calendar "2026-12-30".` | the game's date is that day, any day there is; from the Desk, and without a story (10.2) |
 
 The 3D has no gesture for looking (the picture is the look): the playthroughs of part 13 hold no `looks`.
-The last four are done by the core, not by a rule; their names in a list, their tellings and refusals are texts of the
+The last five are done by the core, not by a rule; their names in a list, their tellings and refusals are texts of the
 world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like the others.
 
 ### 4.5 Controls (never part of a story)
@@ -437,7 +439,7 @@ bun scripts/tell.mjs [story] --serve [--port 5211] [--fresh] [--save <file>]
 - A page there is any view, or several: `?link=1&view=top,lcd`. Its `state.hands` has two hands: with `--serve` the game is the page's game.
 - The public site never has `link=1`, and an https page cannot reach `ws://localhost`: nothing is served from the public host.
 - The told view in the page (`src/views/told/`): the same lines in a `role="log"` that is `aria-live="polite"`, in the order they came, with what Toma can say each time that is new; after it one real
-  `<button>` for every entry of `state.lines` and `state.actions` (but for taking what a hand holds already: part 16), the act's beats as a list, what is so now, and the page menu. The entries stand in groups: what a story asks (go, stay), the lines, the story, then
+  `<button>` for every entry of `state.lines` and `state.actions` (but for taking what a hand holds already: part 16; the entry of the calendar opens its page, which has a button for each day), the act's beats as a list, what is so now, and the page menu. The entries stand in groups: what a story asks (go, stay), the lines, the story, then
   what each hand holds and all that is done with it, Gotchii, the things of the place, other places, Toma, looking. Looking at one thing is folded under a button, so the list is short on a phone. No pointer is needed and
   nothing is typed: Tab, or the arrows, Home and End, go from button to button. A field to type a command is not in it.
 
@@ -451,7 +453,7 @@ bun scripts/tell.mjs [story] --serve [--port 5211] [--fresh] [--save <file>]
 | `world/desk.story` | as today, with marks and free hands | C1 |
 | `world/bed.story` | the bed | W2 |
 | `world/radio.story` | the stations | W3 |
-| `world/walls.story` | the calendar on the wall over the desk, and what is only there to be looked at: the posters and notes, the bin, the laundry basket | K1 (done 2026-12-24) |
+| `world/walls.story` | the calendar on the wall over the desk, and what is only there to be looked at: the posters and notes, the bin, the laundry basket | K1, K2 (done 2026-12-24) |
 | `world/index.js` | `export const WORLD = ['room', 'desk', …]`: the order of the pile | C1; a track adds its line at the end |
 
 Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib/texts.mjs` read the list.
@@ -462,7 +464,7 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 | --- | --- | --- |
 | Everywhere | Toma, Left Hand, Right Hand, Clock, Gotchii, Bulb, Pictures, Bin, Basket | take, put down (one Action per place), look, look around, wait, end the act, give up, stay, the lines; ageing at `Period ends` |
 | Travelling | `Desk`, `Bed`, `Window`, `Mirror`, `Floor` | `Going To The Bed`: `when { Toma goes to the Bed. Toma is not at the Bed. }` `then { Toma is at the Bed. }`, one per place, so a story can shut one way (`Going To The Floor is Off.`) and say why (its `Refusal`); what the hands hold comes along; `Following To The Bed` puts Gotchii on the place Toma is at, whatever brought him. `Putting Down On The Bed`, one per place. What lies at another place is out of reach for every Action (`Out Of Reach has Refusal`), so `state.actions` never has it; a place itself can be looked at from anywhere. A story that says `Toma is at the Bed.` still only asks (`state.asked`). |
-| Desk | sponge, towel, brush, spoon, basin, bowl, lamp, radio, calendar | as built (looking at the calendar tells the day by the Clock, and what is circled today or next), plus: his rest inside out (`Fatigue` falls at `Period ends` while he is so, more than the 0.5 of the turn), brushing damp hair, `Jar` and one candy as a feed |
+| Desk | sponge, towel, brush, spoon, basin, bowl, lamp, radio, calendar | as built (looking at the calendar tells the day by the Clock, and what is circled today or next; `Turning The Calendar`: `Toma turns the Calendar "2026-12-30".` makes that day the Clock's `Date`, keeps the hour, and raises no `Period ends`, so nothing ages, forward or back; refused in words under any story, whose day it is, and from another place), plus: his rest inside out (`Fatigue` falls at `Period ends` while he is so, more than the 0.5 of the turn), brushing damp hair, `Jar` and one candy as a feed |
 | Bed | blanket, pillow, hot-water bottle, plush rabbit, music box, flashlight, nightstand lamp | `Covering` (`Blanket is on Gotchii`), `Tucking The Left End`, `Tucking The Right End` (a free hand each) → `Gotchii is Tucked In`; taking the blanket undoes it; pillow under him; bottle beside him (`Gotchii is Warm`); rabbit beside him; `Winding` the music box (it plays for 3 Actions, `Fatigue` falls); flashlight and nightstand lamp on and off. `bedtime.story` plays to its end. |
 | Radio | `Radio has Station "jazz"` | `Tuning`: the next of the five stations |
 | Window, Mirror, Floor | the place, its description, what is seen from it | going there and looking; their objects are not in text |
@@ -471,12 +473,12 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 
 The objects of the windowsill, the mirror and the rug (mister, magnifier, fan, snow globe, hat, sock, comb, scissors, camera and photos,
 markers and paper, ball, controllers, the small TV and its game), the fort and the shadow puppets, what Gotchii wears and his hairdo, ink on him, his
-warmth as a number, turning the calendar's days (the date it shows is the Clock's), the wall plate and the thermostat, the weather, the daylight's picture, the plant, footsteps and notes under the door,
+warmth as a number, the wall plate and the thermostat, the weather, the daylight's picture, the plant, footsteps and notes under the door,
 the ambiences, the radio's dial between stations, the looks to the sides; **carrying the basin, the bowl, the pillow or Gotchii**. They work in the 3D as today; the facts they
 report are true everywhere, and no other view can change them. Each one is a later release of its own: its text, and its report deleted.
 
 **Where on a surface a thing lies and the slots** (a sponge left in the water, a towel on him) are no facts: the 3D and view 3 each keep their own (11.3), by the same rules. Both have the left hand, the right hand and both;
-view 3 has the calendar's page from H2 on (11.6), which sets the date by a control as the 3D's does. The other close-ups are the 3D's.
+view 3 has the calendar's page from H2 on (11.6), and the told view has it in words; all of them choose a day by the one sentence of 10.2. The other close-ups are the 3D's.
 
 ## 11. View 3: from above (`src/views/top/`)
 
@@ -686,8 +688,8 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 - The place button has the name of the place and opens the list of the five, as in the 3D's bar; `G` goes to the next. It says `Toma goes to the <Place>.` when `state.actions` has it; refused, the panel says why.
 - **The cut**: the picture goes dark in four steps of the palette in 0.3 s and comes back at the other place in 0.3 s; the hands with what they hold are there at once. It follows `state.here`, whoever asked. A second one replaces the first. None of it with `page.fast`.
 - **A story that asks** (`state.asked`): the place button gets a mark, the place asked for is first in the list and marked, and the panel asks with two buttons, "Go to: Bed" and "Stay".
-- **The calendar** (H2): pressed, it comes off the wall into the hand, 190 × 180 px over the picture: the month of `src/core/month.js`, its circled days, the two arrows. A day pressed sets the date and keeps the hour, by `control('set', …)` as the 3D's close-up does,
-  under a story too. Arrows and `Enter`, or a tap; `Esc` or a press beside it hangs it back.
+- **The calendar** (H2): pressed, it comes off the wall into the hand, 190 × 180 px over the picture: the month of `src/core/month.js`, its circled days, the two arrows. A day pressed says `turnTo(id)` (10.2), as the 3D's close-up does: the date is that day at the same hour,
+  and under a story the game refuses, which the panel says. How: part 16, walls. Arrows and `Enter`, or a tap; `Esc` or a press beside it hangs it back.
 
 ### 11.7 What moves
 
@@ -755,6 +757,9 @@ springs back, and the bubble says why. What slides or turns can be pushed by the
 | Bars | a small square button | the page of his four numbers: while it is held (from 0.35 s on), or from one press to the next of anything, or to the next deed; it stays down as long | `B` |
 | Grille | the speaker, `role="switch"`; a plate closes its holes | sound on or off (`page.set('mute')`) | `M` |
 | Pinhole | a recessed dot | the page menu | `O` |
+
+On its sheet the calendar has the day of the month, and Select has it turned to the next circled day, after the look at it. **Choosing any day is not for 96 × 64 dots**: 31 days of two figures do not fit beside
+each other to be read, and a dial that goes through them day by day is longer than the crank. The page is in the other views, and the date they choose shows here.
 
 Every action is reachable: the dial and Select go through all of `state.actions`, Talk through all of `state.lines`. The other controls are shortcuts, and `plan()` takes them where they are shorter.
 
@@ -850,6 +855,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | `radio` | W3 | the stations in text; the jar; rest inside out; damp hair | `world/radio.story`, `world/desk.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `src/closeups/defs/` (the radio's), `src/objects/jar.js`, `scripts/check-radio.mjs`, `check-jar.mjs` | C2 (the jar and the rest: C4) | those, `check-core` |
 | `bed` | W2 | `bed.story`; `bedtime.story` to its end in text and in the 3D | `world/bed.story`, `src/views/three/bed.js`, `src/objects/bed.js`, `tuck.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js`, `src/gotchii/comfort.js`, `src/story/stories/bedtime.story`, `scripts/check-bed.mjs`, `check-nightlamp.mjs`, `BEDTIME` in `playthrough.mjs`; and, one row each: `src/room/index.js` (the nightstand lamp), `src/views/three/say.js` and `src/game/legacy.js` (`Tucked In`), `src/host/stories.js` (`bedtime` out of `COMING`: the menu lets it be begun), and its line in the menu check of `check-view-told.mjs` | C5; W1 to get there in views 1, 3, 4 | those, `check-core`, `check-view-3d` |
 | `calendar` | K1 (done 2026-12-24) | the calendar can be looked at from the desk in every view and tells the day and what is circled; the posters and notes, the bin, the basket | `world/walls.story`, `src/story/today.js`, `src/core/month.js`, `scripts/check-calendar.mjs`; lines in others: part 16, walls | C3, W1 | `check-calendar`, `check-core`, `check-story-told`, `check-view-told`, `check-view-top`, `check-view-lcd`, `check-places` |
+| | K2 (done 2026-12-24) | a day is chosen by one sentence in every view, and refused under a story; the page in words in the told view and the terminal | `play.js` (`Turning The Calendar`), `world/walls.story`, `src/story/today.js` (`monthIn`), `src/core/month.js`, `src/closeups/defs/calendar.js`; lines in others: part 16, walls | K1, C3 | `check-core`, `check-calendar`, `check-clock`, `check-story-told`, `check-view-told`, `check-view-lcd`, `check-integration` |
 
 ```
 C1 ──┬── T1 ── H1 (W1) ── H2 ── H3 (W2)
@@ -1092,17 +1098,54 @@ For H1: the names of the actions are `Putting Down On The Bed` and so on, and `M
 ### walls
 
 **K1, 2026-12-24: the calendar.** `Calendar` is a thing of the shared world, at the Desk, on its mark `Desk Wall`; every view has it through the same facts. `world/walls.story` has its words, `src/story/today.js`
-the day and the circled days, from the one list in `src/core/month.js` (`src/closeups/month.js` passes it on, with the tooth). The 3D shows and turns it as before.
+the day and the circled days, from the one list in `src/core/month.js` (`src/closeups/month.js` passes it on, with the tooth).
 
 Files: those, `scripts/check-calendar.mjs` (it reads the calendar in the text and from above too); and, for this alone: `src/story/engine.js`, `play.js` (`tells of`, STORY.md rule 20), `src/i18n/i18n.js` (`dateIn`), `world/room.story` (the Desk's `Description`), `src/views/shared/told.js`,
 `src/views/lcd/scene.js`, `things.js`, `src/views/top/plan.js`, `sprites.js`, `index.js` (the mark, its picture, and `targets` with the nearest first: the calendar can be under a button), and the checks `core`, `story-told`, `view-lcd`, `view-top`. Decided:
 
 - **`is at`, not `is on`**: it hangs over the desk and does not lie on it. So the terminal and the page do not count it among what lies there; the `Description` of the Desk names it.
-- **On the device** it hangs on the wall behind Gotchii, 11 × 10 dots, too small for a date: looking tells it.
+- **On the device** it hangs on the wall behind Gotchii, 11 × 11 dots, with the day of the month (since K2); looking tells the rest.
 - **At no place**, as the bulb: `Pictures`, `Bin` and `Basket` can be looked at from everywhere, and no view has to show them (`visible` leaves them out).
 
 Until H1 the view from above has the calendar where it was painted, in the list of what is before the brush, and `Pictures`, `Bin` and `Basket` in its menu alone. On the device those three are under Select with the dial on
-Toma, as the bulb is. For H1 and H2: `Toma looks at the Calendar.` and `Toma looks at the Pictures.` tell what 11.5 would say of them with words of its own; the page of the month is `monthPage` of `src/core/month.js`. The text
+Toma, as the bulb is. For H1 and H2: `Toma looks at the Calendar.` and `Toma looks at the Pictures.` tell what 11.5 would say of them with words of its own; the page of the month is `monthIn` (K2, below). The text
 says that the poster has a planet with a ring, as in the 3D, where part 11 has a moon over hills: one of the two has to give.
+
+**K2, 2026-12-24: a day is chosen.** One sentence, `Toma turns the Calendar "2026-12-30".`, and one owner of the date, the Clock. It is done by the code (`turnCalendar` in `src/story/play.js`), since no rule can carry a value
+over; its words are in `world/walls.story`. It moves `Clock has Date` alone: the hour stays, no `Period ends` and no `Day ends` is raised, and his numbers are as they were. The core measures from there how far the
+game is ahead of the device, so the day is kept over a reload and time runs on from it.
+
+- **Under a story it is refused**, from the moment one is loaded, before its first line too: that is when time stands still (5.1), and the hour of the act is the story's. Before, the 3D's close-up set the date with
+  `control('set')` even then, and 11.6 said the same of view 3. Now the page can still be read there, and a tap says in the close-up's line why the day does not change, without the sound of the pen. The jumps of the time selector stay a tool.
+- **One entry in `state.actions`** stands for all the days, since each entry has to be a sentence that can be said as it is: that of the next circled day, with `day`, its name with a blank. A view without a page has something to do with
+  it (the device; the menu of the old view from above), a view with a page shows `day` as the button that opens it. `can(state, turnTo(id))` says whether any other day can be chosen, with its name.
+- **No free hand is asked for**: the 3D does not know yet what the text holds.
+- **The told view**: "Turn the calendar to …" lays the month out under it, a button for each day, what is circled in words, the month before and the one after. A page that is turned is no other day. **The terminal**: `calendar` tells the page;
+  then a number is a day of it, `next month` and `last month` turn it, and `turn the calendar to december 30` goes straight there.
+- **The device**: 12.
+
+For H2, all of it without three.js:
+
+```js
+import { monthIn } from '../../story/today.js';
+const page = monthIn(state.lang, state.time.date, month);   // month: any day of the month to show; left out, the date's own
+page.title, page.weekdays                    // 'December 2026', seven initials from Sunday
+page.before.id, page.after.id                // what to give as `month` next, for the two arrows: nothing is said to the game
+page.cells                                   // 42: { id, day, own, past, today, circled, word: 'His bath' | null, text: 'Friday, December 25', sentence }
+can(state, cell.sentence)                    // null: not now, or not from here
+link.do(cell.sentence)                       // → turn.refusal in words when it is refused; a day of the month beside it is chosen the same way
+```
+
+After a turn that changes `state.time.date`, show the month of the date again. The entry with `day` in `state.actions` is the page's button; `plan('Toma turns Calendar "…".')` opens the page, turns it to that month and presses the day
+(`src/views/told/list.js` does it).
+
+Files besides those of 14.3: `src/game/read.js` (`can`), `src/story/teller.js`, `src/views/told/list.js`, `strings.js`, `style.js`, `src/views/lcd/model.js`, `things.js`, `src/closeups/index.js`, `frame.js`, `closeups.css` (a line that breaks), `src/sound/foley.js`, `src/views/top/index.js` (one line: a sentence with quotes in the selector of its plan).
 ### bed
 ### radio
+
+### mirror
+
+- **The mirror of the 3D has the bank of 11.2**, since 2026-12-24: `src/room/glass.js`, ARCHITECTURE.md 10.4. There what is before the fog stays clear, however high it is held. The clothes hang in covers, and no photo in
+  the room shows a person: the one with the star is turned round, the X-ray is Gotchii's. What `src/views/top/` painted of the wardrobe before H1 is not touched. The text of the basket (`walls.story`) says that there are clothes in it, not which.
+- **Behind a close-up time goes on as in the room.** `scripts/check-closeups.mjs` says a pulse while the radio's close-up is open, and holds each of his four numbers against `CARE.rise` one and five
+  seconds later, to the hundredth that the core keeps of what a pulse does. Between two pulses, once what the last one did has shown, his numbers stand still: a check that waits a second and looks for a change needs a pulse first (5.1).

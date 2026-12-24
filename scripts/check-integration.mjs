@@ -2894,6 +2894,48 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.notEqual(await p.game((game) => game.scenes.current.id), 'mirror');
     });
 
+    await check(`120 the fog on the mirror has no shape: at the height of Toma's head nothing behind it shows from edge to edge, and Gotchii under it is clear${tag}`, async () => {
+      const read = await p.game(async (game) => {
+        const there = game.scenes.goTo('mirror', { fade: 0 });
+        game.time.advance(0.1);
+        await there;
+        play.fresh('right');
+        game.time.advance(1);
+        const { mesh } = game.pipeline.mirrors[0];
+        const V = game.camera.position.constructor;
+        const eye = mesh.worldToLocal(game.camera.position.clone());
+        /** What changes at some heights over and under his eyes, at his distance: the most in each column of the glass. */
+        const columns = (a, b, heights) => {
+          const out = [];
+          for (let x = -14.5; x <= 14.5; x += 1) {
+            let most = 0;
+            for (const high of heights) {
+              const at = mesh.localToWorld(new V(x, eye.y + high / 2, 0)).project(game.camera);
+              const i = (Math.floor(((at.y + 1) / 2) * a.h) * a.w + Math.floor(((at.x + 1) / 2) * a.w)) * 4;
+              for (let c = 0; c < 3; c++) most = Math.max(most, Math.abs(a.data[i + c] - b.data[i + c]));
+            }
+            out.push(most);
+          }
+          return out;
+        };
+        const without = (objects) => {
+          const a = game.debug.pixels();
+          for (const o of objects) o.visible = false;
+          const b = game.debug.pixels();
+          for (const o of objects) o.visible = true;
+          return [a, b];
+        };
+        const room = without([game.room.part('desk').group, game.room.group.getObjectByName('wall-desk')]);
+        const him = without([game.interactables.get('gotchii').object3D]);
+        const head = [-10, -6, -2, 2, 6, 10];
+        return { head: Math.max(...columns(...room, head)), him: columns(...him, [-46, -42, -38, -34]).filter((v) => v > 24).length, over: Math.max(...columns(...him, head)), errors: game.debug.errors };
+      });
+      assert(read.head <= 14 && read.him >= 5 && read.over <= 14, JSON.stringify(read));
+      assert.deepEqual(read.errors, []);
+      await p.shot(`play-fog${tag ? '-390x844' : ''}`);
+      return read;
+    });
+
     await check(`90 dressing him: the wool hat on right with two hands and in the glass, over his eyes with one, and home after a reset${tag}`, async () => {
       await p.game(async (game) => {
         const there = game.scenes.goTo('mirror', { fade: 0 });
@@ -3435,7 +3477,51 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.deepEqual(await p.ttg(({ link: { state } }) => [state.time.hour, state.time.minute, state.time.device]), [20, 30, false]);
       assert.match(await p.page.locator('body').textContent(), /Evening, 20:30/);
     });
-    await check(`119 washed by hand in the room, he is as clean in the text; turned inside out there, he lies so in the room, and the brush says why it does nothing${tag}`, async () => {
+    await check(`119 a day chosen on the calendar of the text is the day in the room, one chosen in the room is the day of the text, and under a story neither is${tag}`, async () => {
+      const turnTo = (id) => `Toma turns Calendar "${id}".`;
+      const press = (locator) => (narrow ? locator.tap() : locator.click());
+      /** A day of the room's close-up, with a finger or the mouse; what its line says then, and the game's date and hour. */
+      const choose = async (id) => {
+        const { x, y } = await p.game((game, day) => game.debug.screenOf(game.closeups.at(day)), id);
+        if (narrow) await p.page.touchscreen.tap(x, y);
+        else {
+          await p.page.mouse.move(x, y);
+          await p.game((game) => (game.time.advance(0.5), null));
+          await p.page.mouse.down();
+          await p.game((game) => (game.time.advance(0.1), null));
+          await p.page.mouse.up();
+        }
+        await p.game((game) => (game.time.advance(0.8), null));
+        return { says: await p.page.locator(ui('closeup-says')).textContent(), ...(await p.game((game) => ({ date: game.link.state.time.date, hour: game.link.state.time.hour, played: game.sound.played.at(-1) }))) };
+      };
+      await visit('view=told&fresh=1&fast=1&lang=en', '__ttg');
+      const { hour } = await p.ttg((ttg) => ttg.link.state.time);
+      const needs = () => p.ttg((ttg) => ttg.link.state.facts.filter((fact) => /^Gotchii has/.test(fact)));
+      const was = await needs();
+      await press(p.page.locator('.side [data-page="open"]'));
+      await press(p.page.locator('.side [data-page="after"]'));
+      await press(p.page.locator(`.side [data-do='${turnTo('2027-01-20')}']`));
+      assert.deepEqual([await p.ttg((ttg) => [ttg.link.state.time.date, ttg.link.state.time.hour]), await needs()], [['2027-01-20', hour], was]);
+      await p.shot(`calendar-told-integration${narrow ? '-390x844' : ''}`);
+      await visit('mode=right&lang=en&closeup=calendar', '__game');
+      await p.game((game) => (game.time.advance(0.6), null));
+      assert.deepEqual(await p.game((game) => { const now = game.clock.now(); return [now.getFullYear(), now.getMonth() + 1, now.getDate(), game.state().closeup, game.closeups.current.parts.some(({ id }) => id === '2027-01-20')]; }), [2027, 1, 20, 'calendar', true]);
+      const chosen = await choose('2027-01-28');
+      assert.deepEqual([chosen.date, chosen.hour, chosen.played], ['2027-01-28', hour, 'calendar.day']);
+      await p.game(async (game) => {
+        await game.link.control('open', 'visitor');
+        game.time.advance(0.3);
+      });
+      const refused = await choose('2027-01-12');
+      assert.deepEqual([refused.date, refused.says], ['2027-01-28', "Not now. While there is a story, the day is the story's."]);
+      await p.shot(`calendar-refused-integration${narrow ? '-390x844' : ''}`);
+      await visit('view=told&fast=1&lang=en', '__ttg');
+      assert.equal(await p.page.locator('.side [data-page="open"]').count(), 0);
+      await p.ttg((ttg) => (ttg.link.control('close'), null));
+      await press(p.page.locator('.side [data-page="open"]'));
+      assert.equal(await p.page.locator('.side [aria-current="date"]').getAttribute('data-do'), turnTo('2027-01-28'));
+    });
+    await check(`121 washed by hand in the room, he is as clean in the text; turned inside out there, he lies so in the room, and the brush says why it does nothing${tag}`, async () => {
       await visit('mode=right&fresh=1&lang=en', '__game');
       const cdp = narrow ? await p.page.context().newCDPSession(p.page) : null;
       const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
