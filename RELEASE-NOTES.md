@@ -2,13 +2,21 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Glaze and glass show the right table, behind the scenes
+
+- Nothing changes on the site with this release.
+- In the realistic room, a glazed pot, a mug and a tumbler mirror the table they stand on, with what lies before them. Until now they showed a sunny spot further away, and in the morning looked like silver.
+- When the sun moves on, or the place closes, before its light is worked out, nothing is left behind in the graphics memory.
+
+Known rough edges: in direct sun, ink on paper is pale and strong colours turn a little neon; what is mirrored sits a little wrong when it is tall or close. Not verified: any browser but Chrome, a real phone, and the speed on a machine that does nothing else.
+
 ## 2026-12-24 · What the realistic things are made of, behind the scenes
 
 - Nothing changes on the site with this release.
 - The realistic room has its materials: terry cloth with loops, knitted wool with loose hairs, the bed's patchwork with its stitches, a sponge with pores, plush, bristles, cane, leaves and earth, glass, water that climbs at its edge, chipped enamel, glaze, scratched steel, old plastic, leather, paper and tape. Cloth can be wet.
 - A corner of the desk with a thing of each was built to judge them, by the evening lamp and in the morning sun.
 
-Known rough edges: glass does not bend what is behind it, and shining things do not show each other; in the morning sun a tumbler still looks a little like metal, and writing on sunlit paper is pale. Not verified: any browser but Chrome, and a real phone.
+Known rough edges: glass does not bend what is behind it, and shining things show each other only roughly; in the morning sun a tumbler and a glazed pot still look like metal, and writing on sunlit paper is pale. Not verified: any browser but Chrome, and a real phone.
 ## 2026-12-24 · Damp hair
 
 - Damp hair comes undone faster in every view, not only in the room: brush him after a wash, once the worst of the water is off, and half as much again comes out. You are told so.
