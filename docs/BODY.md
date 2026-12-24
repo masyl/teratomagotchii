@@ -495,4 +495,17 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 
 ### body-hair
 
+**BH1.** `createHair(at)` as part 8.1 has it. It also gives `layers: { cast, caster, roots, down, strands }` (each a mesh that can be hidden by itself), `told` (how many hairs, for the checks) and `swayed` (how far the farthest tip is from its place, cm).
+
+**What the stage owes it.** On the stage of B1, what lies over the flesh takes its light away before the spread, and the spread then brings the light of the skin back over the hair: on skin at `full` and `middle` hair is an orange blur. Three lines of the track `body` repair it: in `blendsOver` `blendDstAlpha: THREE.OneMinusSrcAlphaFactor`, so that `oShine.a` holds how much of the flesh is still seen; in the last pass of `stage.js` `light.rgb * shine.a + shine.rgb`; and what is seen through (the films of the parts, their stand-in too) writes `oLight = vec4(0.0)`. The hair sees by `blendsOver` which of the two stages it is on and works on both. `check-real-hair.mjs` serves the three lines changed; `--stage main` leaves them as they are.
+
+- **Grown once** (`grow.js`, `ground.js`): patches → locks → wisps → hairs, thinner and paler to the edge of a patch, a few loose; single coarse ones by holes and anywhere; lashes at an open eye; a brow that is only begun over an open eye which has no patch there. Each hair in three states (combed, tangled, wet) as points in a picture; the same seed gives the same hairs. Roots are on the skin, never in a hole, on a nail or in the scar.
+- **Drawn** (`shaders.js`): ribbons that face the eye. Under a pixel a hair gets paler, not thinner, by how much of the pixel it covers. Light is worked out at the points of a hair: the white shine off it, what goes through it, what comes back out of it with its colour, and what goes from hair to hair; the shadow of hair on hair by how far behind the first one a point is in the map of the shadows. On the skin: a fine shadow of one hair in four, and a follicle at each root, both before the spread.
+- **States**: `tangle` goes over to the tangled lines and is greasy with it; `dirt` greases and clumps; `wet` clumps, darkens and lays it on the skin; all by uniforms.
+- **Sway** (`sway.js`): a spring for each lock, driven by the pose, and by the camera going round him, since that is how he is turned. At most 0.35 cm, and never into the skin.
+- **Down** (`down.js`): 1 to 4 mm, over all of the skin, so more than the table of 8.1 gives to hair. A skin that draws its own short down hides this with `layers.down.visible = false`, or leaves its own out.
+- **Colour**: a dull light brown on fair skin, darker with the darkness of the skin; there is no setting for it.
+- Inside out no first day shows a patch, so there is no hair there.
+- **Known edges**: close up (9 cm) it takes twice its budget at 2x, for the ribbons of the strands fill the picture. The down on skin in the shade can be told apart as strokes when near. Hairs are put in order by their middles, so two that cross near the eye can lie the wrong way round. A lock does not touch another one, nor a part.
+
 ### body-parts
