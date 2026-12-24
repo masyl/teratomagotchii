@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Settings with a heading
+
+- The settings (the ☰ button, in every view) have a title and a button to close them at the top. Both stay in sight while the list is scrolled. "Close" is gone from the bottom.
+- The rendering menu of the room in 3D has a title and a close button too.
+- "Think aloud" no longer lies over the arrow that looks to the left: it stands beside it. On a phone it is out of the way while the debug panel is open.
+
+Known rough edges: the small menus for the place, the time, the sound, the skin and the reset have no close button: press their button again, or anywhere else. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · From above, only two hands
 
 - The view from above is new. You see what lies before you, close by: the top of the desk from edge to edge, with a strip of the wall behind it. The room that was seen whole, with Toma walking in it, is gone.

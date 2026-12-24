@@ -1825,7 +1825,7 @@ In the same spot stands what is written on a held thing (`words`, `src/ui/words.
 room (event `home`), a line in the upper left corner names it and its place, once, for 6 s of game time (`went-home`), all that went in that time together; it looks like the line of a close-up, and hides behind one. On a narrow screen it is under the text of a locked mode.
 
 **Looking aside** (`src/ui/sides.js`): `turn-left` and `turn-right`, one in each lower corner, go to the next of the place's `looks` on that side (left, front, right). One is hidden when there is
-nothing further on its side, both while a close-up is open and in a place without `looks`. The look is not saved.
+nothing further on its side, both while a close-up is open and in a place without `looks`. The look is not saved. In a window wider than 560 px the button of the story stands to the right of `turn-left`'s corner, on a narrower one above it.
 
 The names in brackets are `data-ui` attributes; the checks find each control by them. Six buttons open a
 **popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press, left or right, does not reach the scene).
@@ -1834,7 +1834,7 @@ picker is open, and the next key takes it away and still reaches the hands. `pla
 one toggle per ambience (`sound-<id>`), the radio (`sound-radio`) with its station beside it (`sound-station`: the next one), the effects (`sound-effects`), the footsteps (`sound-footsteps`) and the volume (`sound-volume`). `skin-menu`: one swatch per
 preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `render-menu`: the renderers (`render-classic`, `render-stable`), the five pixel sizes
 (`render-density-1` … `-5`), the forearms (`render-forearms`), and what only the stable renderer has, disabled in the classic one:
-`render-dither`, `render-fine`, `render-texels` (texel shading on everything or nothing). `reset-menu`: `reset-gotchii` and
+`render-dither`, `render-fine`, `render-texels` (texel shading on everything or nothing); its heading has a button that closes it (`render-close`). `reset-menu`: `reset-gotchii` and
 `reset-scene`; a choice acts at once and closes it. On a narrow screen (up to 720 px) the right side of the bar takes two rows, the time stands under them (the other menus open over it), and
 the text of a locked mode goes under all three; the debug panel ends above the lower row with the action button and the arrows. In between, the right side wraps when the window is too narrow for one row, and the panel starts under
 what the bar takes (`--bar`, its height, kept by `Hud.js`).

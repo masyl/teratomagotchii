@@ -320,7 +320,7 @@ the languages from the table above.
 | `view.lcd` | The device | L’appareil |
 | `view.coming` | {name} (coming) | {name} (à venir) |
 | `menu.open` | Views | Vues |
-| `menu.title` | Page | Page |
+| `menu.title` | Settings | Réglages |
 | `menu.show` | Show | Montrer |
 | `menu.beside` | Show beside it | Montrer à côté |
 | `menu.close` | Close this pane | Fermer ce volet |

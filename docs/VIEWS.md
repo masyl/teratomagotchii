@@ -383,7 +383,7 @@ page.shared                            // what the panes have in common: for src
 ```
 
 `page.menu()` lists: the views (this one, another in its place, another beside it, close this pane), the stories to begin (and none), the language, the vision, the sound
-(on or off, volume), "Start over" (`control('reset', 'scene')`, asked twice), the version. Each view puts it where it suits it and
+(on or off, volume), "Start over" (`control('reset', 'scene')`, asked twice), the version. Its heading, "Settings" with the button that closes it (`done`), stays in sight while the list is scrolled. Each view puts it where it suits it and
 answers the key `O` by opening it (`page.key`). Every entry is a real `<button>`, `data-menu="<id>"`: `show-<view>`, `beside-<view>`, `close-pane`, `lang-<id>`,
 `vision-<id>`, `story-<name>`, `story-none`, `mute`, `quieter`, `louder`, `reset`, `done`; the button that opens it is `data-ui="page-menu-open"`. Its list is a popover: the browser lays it over
 everything, whatever the view does with `transform` or `overflow`. The stories are those of `src/game/texts.js`, by the names they give themselves in their own text
