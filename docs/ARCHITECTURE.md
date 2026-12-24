@@ -1909,6 +1909,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/door.js`, `corner.js`, `telly.js`, `doorstep.js`, `src/objects/note.js`, `src/ui/words.js`, `src/sound/telly.js`, `src/sound/doorstep.js`, `src/scene/defs/floor.js`, `scripts/check-floor.mjs`, `scripts/check-telly.mjs`, `scripts/check-doorstep.mjs` | places | the rug by the door (§10.5): the door with its gap, the rug, the cushion, the small TV with its game and their sounds; the place |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 | `src/host/**`, `src/views/index.js`, `src/views/shared/**`, `src/views/told/**`, `src/views/three/**`, `scripts/check-view-told.mjs` | core | the host, the views and what they share (VIEWS.md parts 7 and 8) |
+| `src/views/lcd/**`, `scripts/check-view-lcd.mjs` | lcd | the device: its dots, its shell and its bubbles (VIEWS.md part 12) |
 | `src/host/links/remote.js`, `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `scripts/check-views-live.mjs` | live | the game of a terminal, and its pages (VIEWS.md part 9) |
 | `src/game/**`, `scripts/check-core.mjs`, `scripts/lib/playthrough.mjs`, `drive.mjs`, `texts.mjs` | core | the game without a picture (VIEWS.md parts 4 to 6 and 13) |
 

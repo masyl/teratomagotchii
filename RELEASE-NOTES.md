@@ -2,6 +2,17 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The device
+
+- A third way to play the same game: a small plastic device with a screen of 96 by 64 grey dots. Open it with `?view=lcd`, or from the "Views" menu of the told view. It goes on with the game you have there, and can stand beside it.
+- Turn the dial at its right edge to a thing, and press Do. What is likeliest is ready; Select goes through everything else that can be done with it. Back puts down what you took last. Press the middle of the dial to look at the thing.
+- With the keyboard: up and down turn the dial, Space looks, left arrow is Select, Enter is Do, Backspace is Back. With the mouse, the dial can also be dragged or turned with the wheel.
+- Everything that is said comes out of the speaker as bubbles beside the device, with a sound for each: Toma, the narrator, a refusal, a beat done. What Toma can say is a bubble with a dashed edge: press it. The story is a note stuck beside the device, with boxes that tick.
+- Gotchii shows on the dots how he is: hungry, dirty, tangled, tired, wet, inside out.
+- On a phone the device stands upright, and the note is folded; press it to open it.
+
+Known rough edges: the other controls (the grips for each hand, the switch of the lamp, the radio, the talk button, the slider, the crank, the lever, the bars) are on the shell and do nothing yet; what they will do can be done with the dial already. Only the desk can be reached. On a phone, only the last few things that were said are in sight. Nobody has heard the sounds. Checked in a desktop Chrome at desktop and phone sizes, in English and French; not on a real phone, not in Safari or Firefox, not with a real screen reader.
+
 ## 2026-12-24 · The told view, whole
 
 - What can be done is in order now: what you hold and all you can do with it, then Gotchii, then the things on the desk. When a story asks you to come somewhere, that comes first.

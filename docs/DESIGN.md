@@ -1129,3 +1129,11 @@ Decisions taken for the game that runs in the terminal and in the page at once (
 2. **It is saved in a file of its own**, apart from the games of the browser, and a saved game goes on with its story until `--fresh`.
 3. **Both tell everything**, refusals too, whoever asked. One language for both, changed in the page.
 4. **This machine only**: nobody on the network, and no other site in the browser, can reach it.
+
+Decisions taken for the device (all provisional):
+
+1. **It is a cream slab like a home medical device**, with a strip of surgical tape that says TOMA. On a phone it stands upright, the controls under the screen.
+2. **The screen has 96 × 64 dots**, and shows Gotchii, the things of the place and Toma's hands coming in from the top. Never Toma himself.
+3. **Nothing is told on the screen** but the name of what the dial is on. What is said comes out of the speaker, one bubble after the other, each with its sound; the story is a note stuck beside the device.
+4. **Dial, then Do.** What is likeliest is ready at once; Select goes through the rest.
+5. **The other controls are moulded on the shell and still closed**: they open in the next two releases.
