@@ -107,8 +107,8 @@ export function createSounds(page) {
       return queue.length > 0;
     },
     control: (id) => void CONTROLS[id]?.(),
-    /** Whatever still sounds is cut off. */
-    silence: () => synth.close(),
+    /** Whatever still sounds is cut off, but for the click that did it. */
+    silence: () => later(110, () => page.get('mute') && synth.close()),
     deed(name, isRefused) {
       if (isRefused) return;
       HIS[name]?.();

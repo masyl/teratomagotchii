@@ -825,7 +825,18 @@ const layout = (h, least) =>
         await h.page.keyboard.press('Enter');
       });
       assert(poked.some((each) => each.startsWith('sawtooth')), 'he squeaks');
-      await h.page.evaluate(() => window.__ttg.page.set('mute', true));
+      // Closing the grille cuts off what sounds, but not its own click.
+      await h.page.evaluate(() => {
+        window.__closed = [];
+        const { close } = AudioContext.prototype;
+        AudioContext.prototype.close = function end(...args) {
+          window.__closed.push(performance.now());
+          return close.apply(this, args);
+        };
+        window.__at = performance.now();
+      });
+      assert((await heard(() => h.page.keyboard.press('KeyM'))).length > 0, 'it clicks as it closes');
+      assert(await h.page.evaluate(() => window.__closed.length === 1 && window.__closed[0] - window.__at >= 90));
       assert.deepEqual(await heard(() => h.page.keyboard.press('ArrowDown')), []);
     });
 

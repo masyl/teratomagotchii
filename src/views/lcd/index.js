@@ -191,6 +191,7 @@ export async function mount({ root, link, page }) {
   }
   function bars(isShown) {
     ui.page = isShown ? 'bars' : null;
+    deed = null;
     sounds.control('bars');
     draw();
   }
