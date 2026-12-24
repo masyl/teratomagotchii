@@ -169,4 +169,8 @@ To settle: whether a message exchange shows on the phone's own close-up or in To
 - Nothing in a story waits on the player's speed: no countdown, no offer that lapses, no line that
   goes away because he was slow. A mechanic against the clock is an exception a story must ask for,
   and one a player can do without.
+- Gotchii's condition does not worsen by itself with time (decided by the owner): "the initial
+  mechanic of Gotchii's condition worsening was just shallow prototyping. I do believe that the
+  actual condition of Gotchii should change only through either player actions or the story moving
+  along."
 - The one limit is the day itself: what was not played by its end is autoplayed (STORY.md part 8).
