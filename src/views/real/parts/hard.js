@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LIGHT_GLSL, ORDER, OUT_GLSL, POSE_GLSL, definesFor } from '../common.js';
-import { sheet, trickle, waterMaterial } from './flesh.js';
+import { hem, laidOn, sheet, trickle, waterMaterial } from './flesh.js';
 import { NOISE_GLSL, colour } from './glsl.js';
 import { dice } from './life.js';
 import { createStain } from './stain.js';
@@ -128,10 +128,11 @@ function tooth(at, part, keep) {
   const hollow = (i, j) => {
     const [x, y, z] = point(i, j);
     const about = [0, 1, 2, 3, 4, 5].reduce((sum, k) => sum + shape.top(x + 0.14 * s * Math.cos(k * 1.047), y + 0.14 * s * Math.sin(k * 1.047)) * crown, 0) / 6;
-    return z < shape.top(x, y) * crown - 0.12 * s ? 1 : Math.min(1, Math.max(0.4, 1 - Math.max(0, (about - z) / s) * 4));
+    return 1 - Math.min(0.6, Math.max(0, (about - shape.top(x, y) * crown) / s) * 4) * ramp(0.7, 1, (z - root) / (shape.top(x, y) * crown - root));
   };
   const lean = shape.lean.map((v) => v * (0.7 + 0.6 * random()));
   const geometry = stand(part, ROWS, COLUMNS, point, { hollow, points: [ROWS - 1], lean });
+  const gumWave = random() * 6;
   const gum = part.sunk + 0.24 * s;
   keep.put(geometry, hard(at, keep, { uSize: { value: s }, uGum: { value: gum }, uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 } }, `
   float high = clamp((q.z - uGum) / uSize, 0.0, 1.0);
@@ -157,19 +158,25 @@ function tooth(at, part, keep) {
   mirror = 0.055;
   inFlesh = 0.3;`), { shade: keep.stillShade(), name: part.id });
 
+  hem(at, part, keep, {
+    count: 84, name: `${part.id} gum`, high: 0.1 * s + 0.025, wide: 0.5 * s + 0.04, colour: colour('#c98379'), blood: colour('#b0605a'), own: 0.42, grain: 9, bumps: 0.1, wet: 0.9, rough: 0.12,
+    outline: (j) => { const a = (j / 84) * TAU; const r = shape.wide(a, 0.42) * 0.97; return [r * Math.cos(a), r * Math.sin(a)]; }, much: (j) => 0.85 + 0.15 * Math.sin((j / 84) * TAU * 3 + gumWave) - 0.1 * Math.cos((j / 84) * TAU * 2),
+  });
   // Where it comes through, it is wet.
+  const lay = laidOn(at.body, part);
   const path = Array.from({ length: 72 }, (_, j) => {
     const a = (j / 72) * TAU;
-    const r = shape.wide(a, 0.42) * 1.07;
+    const r = shape.wide(a, 0.42) * 0.97;
     const here = at.body.at(at.body.beside(part.id, r * Math.cos(a), r * Math.sin(a)));
+    here.position = lay(r * Math.cos(a), r * Math.sin(a), 0.085 * s + 0.02);
     const inward = here.position.map((v, k) => part.position[k] - v);
-    const n = here.normal.map((v, k) => v + (inward[k] / r) * 0.4);
+    const n = here.normal.map((v, k) => v - (inward[k] / r) * 0.5);
     const long = Math.hypot(...n);
     return { at: here.position, normal: n.map((v) => v / long) };
   });
   const waves = random() * 6;
   const much = (j) => 0.65 + 0.35 * Math.sin((j / 72) * TAU * 2 + waves) * Math.sin((j / 72) * TAU * 5 + waves);
-  keep.put(trickle(path, (j) => 0.05 * much(j), (j) => 0.022 * much(j), { closed: true }), waterMaterial(at, keep.live), { order: ORDER.wet, name: `${part.id} wet` });
+  keep.put(trickle(path, (j) => 0.034 * much(j), (j) => 0.02 * much(j), { closed: true }), waterMaterial(at, keep.live), { order: ORDER.wet, name: `${part.id} wet` });
   createStain(at, part, keep, { kind: 'gum', wide: shape.wide(0, 0.4), high: shape.wide(Math.PI / 2, 0.4) });
 }
 
@@ -196,7 +203,7 @@ function nail(at, part, keep) {
     const top = j < HALF;
     const u = top ? (j / (HALF - 1)) * 2 - 1 : 1 - ((j - HALF) / (HALF - 1)) * 2;
     // Rounded at the root, uneven at the free edge.
-    const narrow = v < -0.2 ? Math.sqrt(Math.max(0, 1 - ((-0.2 - v) / 0.8) ** 2.6)) : 1 - 0.08 * ramp(0.2, 1, v) - 0.42 * ramp(0.7, 1, v) ** 2;
+    const narrow = v < -0.2 ? Math.sqrt(Math.max(0, 1 - ((-0.2 - v) / 0.8) ** 2.6)) : 1 - 0.08 * ramp(0.2, 1, v) - 0.16 * ramp(0.35, 0.6, v) - 0.3 * ramp(0.75, 1, v) ** 2;
     const x = u * wide * narrow;
     const ragged = v > 0.5 ? ((v - 0.5) / 0.5) * (0.05 * Math.sin(u * 2.3 + r1) + 0.012 * Math.sin(u * 9 + r2)) * s : 0;
     let y = v * long + ragged;
@@ -216,14 +223,14 @@ function nail(at, part, keep) {
   };
   const geometry = sheet(ROWS, HALF * 2, point, () => 1, { round: true });
   geometry.setAttribute('local', new THREE.Float32BufferAttribute(local, 3));
-  keep.put(geometry, hard(at, keep, { uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 }, uFree: { value: curl ? 0.3 : 0.52 } }, `
+  keep.put(geometry, hard(at, keep, { uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 }, uFree: { value: curl ? 0.3 : 0.62 } }, `
   float free = smoothstep(-0.05, 0.05, q.y - uFree - 0.07 * (1.0 - q.x * q.x) + 0.05 * (noise3(vec3(q.x * 4.0, uSeed, 0.0)) - 0.5));
   float moon = 1.0 - smoothstep(-0.03, 0.09, q.y + 0.68 + 0.5 * q.x * q.x);
   // The flesh under it shows: pink, paler where it was pressed, the pale moon at its root.
   vec3 bed = mix(uTone * vec3(1.0, 0.62, 0.56), ${colour('#c98a7c')}, 0.45);
   bed *= 0.9 + 0.2 * noise3s(vec3(q.x * 3.0, q.y * 2.0, uSeed));
   bed = mix(bed, mix(uTone, ${colour('#e2cfc0')}, 0.6), moon * 0.6);
-  vec3 plate = ${colour('#cbbd98')} * (0.86 + 0.2 * noise3s(vec3(q.x * 6.0, q.y * 2.0, uSeed + 3.0)));
+  vec3 plate = mix(uTone, ${colour('#e6d6b8')}, 0.62) * (0.86 + 0.2 * noise3s(vec3(q.x * 6.0, q.y * 2.0, uSeed + 3.0)));
   base = mix(bed, plate, free);
   // The line where it leaves the flesh, and what gathers under it.
   base *= 1.0 - 0.34 * exp(-pow((q.y - uFree - 0.07 * (1.0 - q.x * q.x) - 0.02) / 0.05, 2.0)) * (0.6 + 0.6 * noise3(vec3(q.x * 9.0, uSeed, 1.0)));
@@ -236,7 +243,17 @@ function nail(at, part, keep) {
   soft = 0.35;
   clear = 0.2 + 0.6 * free;
   mirror = 0.04;
-  inFlesh = 0.55 * (1.0 - free);`), { shade: keep.stillShade(), name: part.id });
+  inFlesh = 0.55 - 0.3 * free;`), { shade: keep.stillShade(), name: part.id });
+  // The fold of skin that it comes out of: over its root and along its sides, none at its free edge.
+  hem(at, part, keep, {
+    count: 96, closed: false, name: `${part.id} fold`, high: 0.055 + 0.05 * s, wide: 0.24 + 0.12 * s, colour: colour('#c98a7a'), blood: colour('#b87468'), own: 0.22, grain: 16, bumps: 0.12, wet: 0.35, rough: 0.3,
+    outline: (j) => {
+      const a = 0.42 - (j / 95) * (Math.PI + 0.84);
+      const one = (v) => Math.sign(v) * Math.abs(v) ** (2 / 2.9);
+      return [wide * 0.86 * one(Math.cos(a)), long * 0.86 * one(Math.sin(a))];
+    },
+    much: (j) => ramp(0, 0.24, Math.min(j, 95 - j) / 95) * (1 + 0.1 * Math.sin(j * 0.21 + r2)),
+  });
   createStain(at, part, keep, { kind: 'nail', wide: wide * 0.88, high: long * 0.88 });
 }
 
@@ -292,7 +309,7 @@ const plastic = (hex) => `base = ${colour(hex)} * (0.95 + 0.1 * noise3s(q * 9.0)
 const THINGS = {
   button: { turned: [[0, 0.1], [0.62, 0.1], [0.72, 0.2], [0.9, 0.2], [1, 0.1], [1, -0.06], [0.9, -0.12], [0, -0.12]], look: `${plastic('#7d2f2a')} vec2 hole = abs(q.xy / uSize) - 0.2; float in_ = length(hole); base *= smoothstep(0.09, 0.13, in_) * 0.95 + 0.05; mirror *= smoothstep(0.09, 0.13, in_);` },
   bead: { turned: [[0.24, 0.4], [0.45, 0.62], [0.75, 0.5], [0.95, 0.15], [0.95, -0.15], [0.75, -0.5], [0.45, -0.62], [0.24, -0.4], [0.24, 0.4]], look: plastic('#2f6f86') },
-  coin: { turned: [[0, 0.05], [0.84, 0.05], [0.88, 0.09], [0.98, 0.09], [1, 0.05], [1, -0.05], [0.98, -0.09], [0, -0.09]], look: `float r = length(q.xy) / uSize; base = ${colour('#b9854a')}; mirror = 0.55; rough = 0.16 + 0.1 * noise3s(q * 11.0); base *= 0.7 + 0.3 * smoothstep(0.35, 0.6, noise3s(q * 7.0)); bump = (vec3(noise3(q * 13.0), noise3(q * 13.0 + 5.0), 0.0) - 0.5) * 0.16 * step(r, 0.82);` },
+  coin: { turned: [[0, 0.2], [0.84, 0.2], [0.88, 0.24], [0.98, 0.24], [1, 0.2], [1, -0.05], [0.98, -0.09], [0, -0.09]], look: `float r = length(q.xy) / uSize; base = ${colour('#b9854a')}; mirror = 0.55; rough = 0.16 + 0.1 * noise3s(q * 11.0); base *= 0.7 + 0.3 * smoothstep(0.35, 0.6, noise3s(q * 7.0)); bump = (vec3(noise3(q * 13.0), noise3(q * 13.0 + 5.0), 0.0) - 0.5) * 0.16 * step(r, 0.82);` },
   pea: { ball: 1, look: `base = ${colour('#7d8f3a')} * (0.85 + 0.3 * noise3s(q * 6.0)); rough = 0.3; soft = 0.35; clear = 0.3; bump = (vec3(noise3(q * 15.0), noise3(q * 15.0 + 5.0), noise3(q * 15.0 + 8.0)) - 0.5) * 0.12;` },
   marble: { ball: 1, look: `float swirl = noise3s(vec3(q.xy * mat2(cos(q.z * 5.0), sin(q.z * 5.0), -sin(q.z * 5.0), cos(q.z * 5.0)) * 4.0, uSeed)); base = mix(${colour('#26403a')}, ${colour('#c9d2c4')}, smoothstep(0.5, 0.62, swirl)); rough = 0.005; clear = 1.0; soft = 0.6; mirror = 0.05;` },
   screw: { turned: [[0, 0.5], [0.45, 0.46], [0.9, 0.24], [1, 0.1], [0.96, 0], [0.42, -0.1], [0.4, -1], [0, -1.2]], look: `vec2 c = abs(q.xy) / uSize; float slot = min(max(c.x - 0.11, c.y - 0.52), max(c.y - 0.11, c.x - 0.52)); float in_ = smoothstep(0.03, -0.01, slot) * step(0.0, q.z); base = ${colour('#9a9a96')} * (1.0 - 0.88 * in_); mirror = 0.5 * (1.0 - in_); rough = 0.13; bump = 0.02 * vec3(sin(length(q.xy) * 160.0));` },

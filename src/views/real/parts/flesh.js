@@ -22,7 +22,7 @@ void main() {
 }`;
 
 /**
- * `hollow` of a point: how much of the room reaches it, 0 … 1; or, with `fades`, how much of it there is: it goes over into the skin without an edge.
+ * `hollow` of a point: how much of the room reaches it, 0 … 1; or, with `fades`, how much of it there is: it goes over into the skin without an edge; over 1, up to 2, it is all there and lies in the dark.
  * grain: how fine its bumps are, per cm. tone: { value: the colour of the skin }, and `own`: how much of its colour is not the skin's.
  */
 export function fleshMaterial(at, live, { colour: pale, blood, grain = 14, bumps = 0.35, tone, own = 0.8, fades = false, wet = 1, rough = 0.05 }) {
@@ -41,7 +41,7 @@ void main() {
   vec3 m = normalize(n - up * ${(bumps * 3).toFixed(2)});
   vec3 base = mix(${pale}, ${blood}, smoothstep(0.3, 0.75, noise3s(vRest * 4.0 + 5.0)));
   base = mix(uTone * vec3(0.95, 0.5, 0.44), base, ${own.toFixed(2)});
-  float open_ = ${fades ? '1.0' : 'vHollow'};
+  float open_ = ${fades ? '1.0 - 0.8 * max(vHollow - 1.0, 0.0)' : 'vHollow'};
   float cover = ${fades ? 'smoothstep(0.0, 1.0, vHollow)' : '1.0'};
   vec3 to = lampFrom(vPoint);
   float reach = lampReaches(vPoint, n) * open_;
@@ -66,11 +66,13 @@ void main() {
   if (dot(n, v) < 0.0) n = -n;
   float thick = smoothstep(0.0, 0.35, vHollow);
   float k = film(dot(n, v));
+  // Water in a corner turns every way: some of it always catches the lamp and the window.
+  vec3 glow = 0.05 * roomShine(vPoint, reflect(-v, n), 0.2);
   float reach = lampReaches(vPoint, n);
   vec3 to = lampFrom(vPoint);
   // What the lamp throws through it comes together on the side turned away from the lamp.
   float through = pow(clamp(0.5 - 0.5 * dot(n, to), 0.0, 1.0), 3.0);
-  vec3 light = k * roomShine(vPoint, reflect(-v, n), 0.012) * mix(0.35, 1.0, reach) + (0.05 * through + ${cloudy.toFixed(3)}) * (lampLight(vPoint) * reach + roomLight(n));
+  vec3 light = k * roomShine(vPoint, reflect(-v, n), 0.012) * mix(0.35, 1.0, reach) + glow * mix(0.25, 1.0, reach) + (0.05 * through + ${cloudy.toFixed(3)}) * (lampLight(vPoint) * reach + roomLight(n));
   float cover = clamp(k + ${(0.05 + cloudy).toFixed(3)}, 0.0, 1.0) * thick;
   oLight = vec4(0.0, 0.0, 0.0, cover);
   oShine = vec4(light * thick, cover);
@@ -124,6 +126,46 @@ export function trickle(path, wide, high, { closed = false } = {}) {
     const h = high(i) * (1 - s * s) - 0.002;
     return path[i].at.map((v, k) => v + side[i][k] * s * wide(i) + path[i].normal[k] * h);
   }, (j) => 1 - Math.abs((j / (ACROSS - 1)) * 2 - 1), { round: closed });
+}
+
+/** Some of the rows of a sheet, with the normals that they had in the whole of it: two that meet do not show it. */
+export function rowsOf(geometry, columns, from, to, hollow, { flip = false } = {}) {
+  const cut = (name) => geometry.attributes[name].array.slice(from * columns * 3, to * columns * 3);
+  const [position, normal] = [cut('position'), cut('normal')];
+  const part = sheet(to - from, columns, (i, j) => position.slice((i * columns + j) * 3, (i * columns + j) * 3 + 3), hollow, { round: true, flip });
+  part.attributes.normal.array.set(normal);
+  return part;
+}
+
+/** A place beside the middle of a part, on the skin → (x, y, h) → the point, x and y in cm of the skin as it lies there now, h cm above it. */
+export function laidOn(body, part) {
+  const middle = body.at(body.beside(part.id, 0, 0)).position;
+  const [kx, ky] = [[0.3, 0], [0, 0.3]].map(([x, y]) => Math.hypot(...body.at(body.beside(part.id, x, y)).position.map((v, a) => v - middle[a])) / 0.3 || 1);
+  return (x, y, h) => {
+    const here = body.at(body.beside(part.id, x / kx, y / ky));
+    return here.position.map((v, a) => v + here.normal[a] * h);
+  };
+}
+
+/**
+ * The hem of flesh that lies against something hard: a gum round a tooth, the fold round a nail. It comes up from under the edge of it, goes over in a round, and
+ * goes over into the skin without an end. outline(j) → [x, y] cm; much(j) 0 … 1: how much of it there is there; high, wide: cm.
+ */
+const HEM = [[-0.22, -0.5, 1.95], [-0.16, 0.25, 1.75], [-0.08, 0.72, 1.4], [0, 0.95, 1.12], [0.09, 1, 1], [0.2, 0.86, 1], [0.34, 0.6, 0.88], [0.5, 0.34, 0.62], [0.68, 0.16, 0.34], [0.85, 0.07, 0.12], [1, 0.03, 0]];
+export function hem(at, part, keep, { outline, count, closed = true, much = () => 1, high = 0.07, wide = 0.3, name, ...flesh }) {
+  const lay = laidOn(at.body, part);
+  const line = Array.from({ length: count }, (_, j) => outline(j));
+  const out = line.map((_, j) => {
+    const [a, b] = [line[closed ? (j + count - 1) % count : Math.max(0, j - 1)], line[closed ? (j + 1) % count : Math.min(count - 1, j + 1)]];
+    const [x, y] = [b[1] - a[1], a[0] - b[0]];
+    const long = Math.hypot(x, y) || 1;
+    return [x / long, y / long];
+  });
+  const geometry = sheet(HEM.length, count, (i, j) => {
+    const [d, h] = HEM[i];
+    return lay(line[j][0] + out[j][0] * d * wide, line[j][1] + out[j][1] * d * wide, 0.004 + h * high * much(j));
+  }, (i, j) => HEM[i][2] * Math.min(1, much(j) * 3), { round: closed, flip: true });
+  keep.put(geometry, fleshMaterial(at, keep.live, { tone: keep.tone, ...flesh, fades: true }), { order: ORDER.parts + 0.2, name });
 }
 
 /** What makes and forgets the meshes of one body: put(geometry, material, { order, shade }) */

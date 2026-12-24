@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LIGHT_GLSL, ORDER, OUT_GLSL, POSE_GLSL, SHADE_FRAGMENT, definesFor } from '../common.js';
-import { fleshMaterial, sheet, waterMaterial } from './flesh.js';
+import { fleshMaterial, rowsOf, sheet, waterMaterial } from './flesh.js';
 import { NOISE_GLSL, colour } from './glsl.js';
 import { createEyeLife, dice } from './life.js';
 import { EDGES_GLSL, flatOf, openingOf, ringOf } from './living.js';
@@ -100,18 +100,19 @@ void main() {
   float lower = edge.y + uShut * (edge.z - edge.y);
   vec3 toBody = transpose(body) * to;
   // From here toward the lamp: where that way leaves the thickness of the lid, is there still lid?
-  vec2 away = (toBody.xy - d.xy * dot(toBody, d)) / max(dot(toBody, d), 0.16) * uLid / (2.0 * uBall);
+  vec2 away = (toBody.xy - d.xy * dot(toBody, d)) / max(dot(toBody, d), 0.16) * uLid * 1.5 / (2.0 * uBall);
   vec2 there = s + away * (1.0 + dot(s, s));
   vec3 edgeThere = lidEdges(there.x, uCorners, uHeights);
   float upperThere = edgeThere.x - uShut * (edgeThere.x - edgeThere.z);
   float lowerThere = edgeThere.y + uShut * (edgeThere.z - edgeThere.y);
-  float soft = 0.014 + 0.45 * length(away);
-  reach *= (1.0 - smoothstep(-soft, soft, there.y - upperThere)) * smoothstep(-soft, soft, there.y - lowerThere);
+  float soft = 0.02 + 0.5 * length(away);
+  // The wet edge of the lid lies a little farther in than the skin of it.
+  reach *= (1.0 - smoothstep(-soft, soft, there.y - upperThere + 0.05 / (2.0 * uBall))) * smoothstep(-soft, soft, there.y - lowerThere);
   float cm = 2.0 * uBall;
-  float up = max(0.0, upper - s.y) * cm;
-  float down = max(0.0, s.y - lower) * cm;
+  float up = max(0.0, (upper - s.y) * cm - 0.045);
+  float down = max(0.0, (s.y - lower) * cm - 0.045);
   // A slit of the sky: what is near a lid sees less of the room, and more of the lid's own red.
-  room = (0.2 + 0.8 * smoothstep(0.0, 0.4, up)) * (0.45 + 0.55 * smoothstep(0.0, 0.25, down));
+  room = (0.1 + 0.9 * smoothstep(-0.05, 0.42, up)) * (0.45 + 0.55 * smoothstep(0.0, 0.25, down));
   float side = clamp((s.x - uCorners.x) / (uCorners.z - uCorners.x), 0.0, 1.0);
   corner = 1.0 - smoothstep(0.0, 0.26, min(side, 1.0 - side));
   // The fold of pink skin before the inner corner, with a soft edge that stands a little.
@@ -119,8 +120,8 @@ void main() {
   float foldAt = 0.17 + 0.025 * sin(s.y * 21.0 + uSeed) - 0.9 * s.y * s.y;
   float fold = 1.0 - smoothstep(foldAt - 0.045, foldAt + 0.02, toInner);
   corner = max(corner, fold);
-  float ridge = exp(-pow((toInner - foldAt) / 0.018, 2.0));
-  room *= mix(1.0, 0.55, corner);
+  float ridge = exp(-pow((toInner - foldAt) / 0.026, 2.0));
+  room *= mix(1.0, 0.7, corner);
   near = min(up, down);
   under = 1.0 - smoothstep(0.0, 0.16, near);
   `}
@@ -137,7 +138,7 @@ void main() {
   white *= 0.93 + 0.14 * noise3s(vEye * 5.0 + 9.0);
   float raw = 0.55 + 0.9 * uFlush;
   white = mix(white, white * vec3(1.0, 0.58, 0.5), clamp(drawn.b * 3.6 * raw + 0.5 * corner * corner + 0.16 * under + 0.55 * back, 0.0, 0.85));
-  white = mix(white, ${colour('#b98579')}, fold * 0.55);
+  white = mix(white, ${colour('#cf938a')}, fold * 0.6);
   white = mix(white, white * vec3(0.86, 0.62, 0.68), clamp(drawn.g * 1.5, 0.0, 0.6));
   vec3 threads = exp(-vec3(0.55, 3.1, 3.3) * drawn.r * 2.0 * raw);
   float wrap = clamp((dot(n, to) + 0.22) / 1.22, 0.0, 1.0);
@@ -191,7 +192,7 @@ void main() {
     deep *= 1.0 - smoothstep(0.98, 1.14, r);
     // Clouds: in the bulge, not on the iris; so they are lit as it is.
     float patchy = noise3s(vEye * 3.3 + uSeed * 1.3);
-    float fog = clamp(uCloud * (0.35 + 1.1 * smoothstep(0.15, 0.9, patchy)) + 0.10 * (1.0 - uGrown), 0.0, 0.94);
+    float fog = clamp(uCloud * (0.5 + 1.2 * smoothstep(0.15, 0.9, patchy)) + 0.10 * (1.0 - uGrown), 0.0, 0.94);
     fog = mix(fog, min(1.0, fog * 1.9), smoothstep(0.6, 1.05, r));
     vec3 milk = ${colour('#b4bcc0')} * (lamp * (0.25 + 0.75 * falls) * reach * 0.55 + roomLight(plain) * room);
     deep = mix(deep, milk, fog * mix(0.22, 0.7, openIt));
@@ -349,7 +350,7 @@ function wetten(at, part, opening, live, keep) {
   // The wet red edge of the lids: from where it touches the ball up over its rounding, and there it goes over into the skin.
   const EDGE = [0.55, 0.553, 0.558, 0.566, 0.577, 0.592, 0.607, 0.625, 0.645, 0.67];
   const rings = EDGE.map((t) => ringOf(body, id, t, COUNT).map((p) => flatOf(part, p)));
-  const flesh = { colour: colour('#b3685c'), blood: colour('#96443c'), grain: 18, bumps: 0.1, tone: keep.tone, own: 0.45, wet: 1.1, rough: 0.16 };
+  const flesh = { colour: colour('#b3685c'), blood: colour('#96443c'), grain: 18, bumps: 0.1, tone: keep.tone, own: 0.45, wet: 1.1, rough: 0.2 };
   /** Two rows down onto the ball, then up the rounding, a hair above the skin and a little farther in, so that no triangle of the skin shows before it. */
   const rounding = (i, j) => {
     const k = (i < 2 ? [0.05, 0.026][i] : 0.016 * Math.min(1, 1.4 - (i - 2) / 6)) / (2 * ball);
@@ -357,9 +358,12 @@ function wetten(at, part, opening, live, keep) {
     return spot(x + inward[j][0] * k, y + inward[j][1] * k, i === 0 ? ball - 0.015 : i === 1 ? ball + 0.012 : r + 0.008);
   };
   const FIRM = 7;
-  keep.put(sheet(FIRM + 1, COUNT, rounding, (i) => [0.45, 0.6, 0.75, 0.9][i] ?? 1, { round: true, flip: true }), fleshMaterial(at, live, flesh), { name: `${id} edge` });
+  const whole = sheet(EDGE.length + 2, COUNT, rounding, () => 1, { round: true, flip: true });
+  // Under the upper lid it is dark, on the lower one the light falls into it.
+  const open = (i, j) => { const low = Math.max(0, -Math.sin((j / COUNT) * Math.PI * 2)); return ([0.35, 0.5, 0.7, 0.88][i] ?? 1) * (1 - low) + low; };
+  keep.put(rowsOf(whole, COUNT, 0, FIRM + 1, open, { flip: true }), fleshMaterial(at, live, flesh), { name: `${id} edge` });
   const LEFT = EDGE.length + 2 - FIRM;
-  keep.put(sheet(LEFT, COUNT, (i, j) => rounding(i + FIRM, j), (i) => 1 - i / (LEFT - 1), { round: true, flip: true }), fleshMaterial(at, live, { ...flesh, fades: true }), { name: `${id} edge, going over into the skin` });
+  keep.put(rowsOf(whole, COUNT, FIRM, EDGE.length + 2, (i) => 1 - i / (LEFT - 1), { flip: true }), fleshMaterial(at, live, { ...flesh, fades: true }), { name: `${id} edge, going over into the skin` });
 
   // The inner corner is the one that is nearer to the mouth.
   const toMouth = towardMouth(body, part);
@@ -375,5 +379,6 @@ function wetten(at, part, opening, live, keep) {
     const h = (1 - r * r) ** 1.3;
     return spot(cx + wide * r * uneven * Math.cos(a), cy + high * r * uneven * Math.sin(a), ball + 0.012 + 0.05 * h * (1 + 0.1 * Math.sin(r * 7 + a * 2 + a1)));
   }, (i) => Math.min(1, (1 - i / 15) * 2.2), { round: true, flip: true, points: [0] });
+  whole.dispose();
   keep.put(corner, fleshMaterial(at, live, { colour: colour('#b98376'), blood: colour('#9d5a50'), grain: 11, bumps: 0.12, tone: keep.tone, own: 0.9, fades: true }), { name: `${id} corner` });
 }

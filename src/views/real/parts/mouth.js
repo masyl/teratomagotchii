@@ -24,17 +24,18 @@ export function createSlit(at, part, live, keep) {
 
   if (part.kind === 'mouth') {
     const [t1, t2] = [between(-0.1, 0.1), between(0, 6)];
-    const [wide, tall] = [half * (0.42 + 0.2 * (part.grown ?? 1)), Math.min(half * 0.4, 0.34)];
+    const [wide, tall] = [half * (0.5 + 0.2 * (part.grown ?? 1)), Math.min(half * 0.55, 0.3 + high * 0.35)];
+    const floor = 0.12 + high * 0.55;
     const tongue = sheet(20, 48, (i, j) => {
       const r = i / 19;
       const a = (j / 48) * Math.PI * 2;
       const x = wide * r * Math.cos(a) + t1 * half;
-      const y = tall * r * Math.sin(a) * (1 + 0.12 * Math.sin(a * 2 + t2)) - 0.14;
+      const y = tall * r * Math.sin(a) * (1 + 0.12 * Math.sin(a * 2 + t2)) - floor;
       const front = Math.sqrt(1 - r * r);
       const groove = 0.07 * Math.exp(-(((x - t1 * half) / 0.09) ** 2)) * front;
-      return spot(x, y + bow(x), 0.86 - 0.62 * front + groove);
+      return spot(x, y + bow(x), 0.3 + Math.max(0.6, (part.deep ?? 2) * 0.75) * (1 - front) + groove);
     }, (i) => 0.8 - 0.45 * (i / 19) ** 2, { round: true, flip: true, points: [0] });
-    keep.put(tongue, fleshMaterial(at, live, { colour: colour('#b8635c'), blood: colour('#9a4344'), grain: 30, bumps: 0.4, tone: keep.tone, own: 0.92 }), { name: `${part.id} tongue` });
+    keep.put(tongue, fleshMaterial(at, live, { colour: colour('#b8635c'), blood: colour('#9a4344'), grain: 13, bumps: 0.2, tone: keep.tone, own: 0.85, rough: 0.2 }), { name: `${part.id} tongue` });
 
     // The gum behind the upper edge, uneven, with a paler crest where something might come through one day.
     const [g1, g2] = [between(0, 6), between(0, 6)];
@@ -42,11 +43,11 @@ export function createSlit(at, part, live, keep) {
       const u = (j / 63) * 2 - 1;
       const a = (i / 13) * Math.PI * 1.15 - 0.25;
       const x = u * half * 0.86;
-      const thick = 0.13 * (1 - u ** 4) * (1 + 0.16 * Math.sin(u * 7 + g1) + 0.1 * Math.sin(u * 15 + g2));
+      const thick = (0.1 + 0.13 * high) * (1 - u ** 4) * (1 + 0.16 * Math.sin(u * 7 + g1) + 0.1 * Math.sin(u * 15 + g2));
       const y = high * Math.sqrt(Math.max(0, 1 - u * u)) + 0.09 - thick * Math.cos(a - 0.35) * 1.05;
       return spot(x, y + bow(x), 0.34 - thick * Math.sin(a));
-    }, (i, j) => 0.75 * (1 - Math.abs((j / 63) * 2 - 1) ** 3 * 0.6));
-    keep.put(gum, fleshMaterial(at, live, { colour: colour('#c68a80'), blood: colour('#ad5a55'), grain: 13, bumps: 0.18, tone: keep.tone, own: 0.85 }), { name: `${part.id} gum` });
+    }, (i, j) => (0.25 + 0.5 * Math.sin((i / 13) * Math.PI)) * (1 - Math.abs((j / 63) * 2 - 1) ** 3 * 0.6));
+    keep.put(gum, fleshMaterial(at, live, { colour: colour('#c0776e'), blood: colour('#a44c49'), grain: 9, bumps: 0.12, tone: keep.tone, own: 0.7, wet: 0.7, rough: 0.12 }), { name: `${part.id} gum` });
   }
 
   // ─── Spit ───
@@ -73,13 +74,14 @@ export function createSlit(at, part, live, keep) {
     // A thread from edge to edge, thick where it clings.
     for (const where of [between(0.3, 0.42), between(0.62, 0.7)].slice(0, random() < 0.6 ? 2 : 1)) {
       const j = Math.round((where * COUNT) / 2);
-      const [a, b] = [edge[j], edge[COUNT - j]];
-      const thick = between(0.007, 0.012);
-      const thread = sheet(20, 8, (i, k) => {
-        const t = i / 19;
-        const r = thick * (1 + 3.2 * Math.abs(2 * t - 1) ** 5);
-        const turn = (k / 8) * Math.PI * 2;
-        const sag = 0.02 * Math.sin(t * Math.PI);
+      const [a, b] = [edge[j], edge[COUNT - j - 2 - Math.round(4 * random())]];
+      const thick = between(0.006, 0.009);
+      const drop = between(0.45, 0.7);
+      const thread = sheet(40, 10, (i, k) => {
+        const t = i / 39;
+        const r = thick * (1 + 3 * Math.abs(2 * t - 1) ** 9 + 1.9 * Math.exp(-(((t - drop) / 0.07) ** 2)));
+        const turn = (k / 10) * Math.PI * 2;
+        const sag = 0.05 * Math.sin(t * Math.PI);
         return a.map((v, c) => v + (b[c] - v) * t + r * (part.across[c] * Math.cos(turn) + part.out[c] * Math.sin(turn)) - part.out[c] * sag);
       }, () => 1, { round: true });
       keep.put(thread, water, { order: ORDER.wet, name: `${part.id} thread` });

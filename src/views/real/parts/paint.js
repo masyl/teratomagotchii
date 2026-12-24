@@ -39,17 +39,17 @@ export function paintWhite({ size, seed, id, from, raw }) {
     let [mx, my] = [x, y];
     let bend = 0;
     let swing = between(-0.05, 0.05);
-    const most = deep ? 0.34 : between(0.4, 0.85);
+    const most = deep ? 0.34 : between(0.22, 0.62);
     while (r > left && w > 0.0009) {
       if (random() < 0.16) swing = between(-0.1, 0.1) * (deep ? 0.5 : 1);
       bend = bend * 0.6 + swing + between(-0.05, 0.05);
-      turn = Math.max(-1.2, Math.min(1.2, turn * 0.93 + bend));
+      turn = Math.max(-1.2, Math.min(1.2, turn * 0.9 + bend * 0.8));
       r -= step * Math.cos(turn);
       at += (step * Math.sin(turn)) / Math.max(Math.sin(r), 0.2);
       const [nx, ny] = put(r, at);
       const fade = Math.min(1, (r - left) / 0.3);
       const px = w * k;
-      const ink = most * (0.25 + 0.75 * fade) * Math.min(1, px);
+      const ink = most * fade * Math.min(1, px);
       pen.strokeStyle = deep ? tint(0, ink, 0) : tint(ink, 0, 0);
       pen.lineWidth = Math.max(1, px * (deep ? 2.2 : 1));
       // From the middle of one step to the middle of the next: no corners.
@@ -80,7 +80,7 @@ export function paintWhite({ size, seed, id, from, raw }) {
   // The brightest wins where two cross: their inks do not add up.
   pen.globalCompositeOperation = 'lighten';
   for (let i = 0; i < 16 + raw * 10; i++) grow(WHITE_TO, random() * TAU, between(0.007, 0.018), true, from + between(0.1, 0.5), 0);
-  const many = Math.round(22 + 34 * raw);
+  const many = Math.round(34 + 44 * raw);
   for (let i = 0; i < many; i++) {
     const a = random() < 0.66 ? (random() < 0.5 ? 0 : Math.PI) + between(-0.75, 0.75) * between(0.4, 1) : random() * TAU;
     grow(WHITE_TO, a, 0.0016 + 0.0075 * random() ** 2.5, false, from + between(0.02, 0.5) * between(0.2, 1), between(-0.3, 0.3));

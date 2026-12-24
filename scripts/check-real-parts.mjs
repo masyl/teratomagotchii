@@ -5,7 +5,7 @@
  *   bun scripts/check-real-parts.mjs --time          what a frame of them costs here, ms
  *   bun scripts/check-real-parts.mjs --see <view> …  pictures, to be looked at: <body>:<part or all>:<cm across>:<aside,up>:<light>[:<seconds>[:<name>]]
  *     body: slumps rises spreads, or one of BODIES below; aside,up: degrees off straight in front of the part; light: lamp soft (the lamp, less of it) day back dark; +ebony after the light is another tone (porcelain, pink)
- *     --size 1200x900  --level full  --look '{"asleep":true}'  --skin plain
+ *     --size 1200x900  --level full  --look '{"asleep":true}'  --skin plain, or the address of a module that has createSkin
  * → shots/parts-<name>.png
  */
 import assert from 'node:assert/strict';
@@ -46,7 +46,7 @@ const BODIES = {
 };
 
 /** Runs in the page: makes window.bench, which draws one picture after the other. */
-async function bench({ BODIES, LIGHTS, TONES }) {
+async function bench({ BODIES, LIGHTS, TONES, skinAt }) {
   const { createBody, REST } = await import('/src/body/index.js');
   const { FIRST } = await import('/src/body/first/index.js');
   const { LEVELS, createShared } = await import('/src/views/real/common.js');
@@ -54,11 +54,12 @@ async function bench({ BODIES, LIGHTS, TONES }) {
   const standins = await import('/src/views/real/standins.js');
   const { createParts, withLiving } = await import('/src/views/real/parts/index.js');
   const { createProofSkin } = await import('/src/views/real/parts/proof.js');
+  const real = skinAt ? await import(skinAt) : null;
   const LOOK = { tone: TONES.plain, dirt: 0, wet: 0, tangle: 0, flush: 0, gaze: [0, 0], asleep: false };
   window.bench = {
     open({ body: name, level = 'full', look = {}, w = 1200, h = 900, inside = false, skin = 'proof', light = 'lamp', hair = false, parts = true }) {
       const body = createBody(FIRST[name] ?? { ...FIRST.slumps, ...BODIES[name] }, { inside });
-      const makers = [withLiving(skin === 'proof' ? createProofSkin : standins.createSkin), ...(parts ? [createParts] : []), ...(hair ? [withLiving(standins.createHair)] : [])];
+      const makers = [withLiving(real?.createSkin ?? (skin === 'proof' ? createProofSkin : standins.createSkin)), ...(parts ? [createParts] : []), ...(hair ? [withLiving(standins.createHair)] : [])];
       const stage = createStage({ body, level: LEVELS[level], look: { ...LOOK, ...look }, makers });
       const shared = createShared();
       for (const [key, value] of Object.entries(LIGHTS[light])) stage.shared[key].value = value;
@@ -113,7 +114,7 @@ mkdirSync(new URL('../shots/', import.meta.url), { recursive: true });
 const game = await launch({ view: 'told', size: [1200, 900] });
 const { page } = game;
 try {
-  await page.evaluate(bench, { BODIES, LIGHTS, TONES });
+  await page.evaluate(bench, { BODIES, LIGHTS, TONES, skinAt: flag('skin', '').startsWith('/') ? flag('skin') : null });
   if (args.includes('--see')) {
     const views = args.slice(args.indexOf('--see') + 1).filter((one) => /^[\w-]+:/.test(one));
     let open = null;

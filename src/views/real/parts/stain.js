@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { LIGHT_GLSL, OUT_GLSL } from '../common.js';
-import { definesFor } from '../common.js';
+import { LIGHT_GLSL, ORDER, OUT_GLSL, definesFor } from '../common.js';
 import { NOISE_GLSL } from './glsl.js';
 import { POSE_LIVING_GLSL } from './living.js';
 
@@ -70,7 +69,7 @@ void main() {
   float ratio = (max(dot(m, to), 0.0) * reach + 0.16) / (max(dot(n, to), 0.0) * reach + 0.16);
   ratio = mix(1.0, clamp(ratio, 0.35, 1.7), fade);
   float touch = exp(-max(d, 0.0) / ${kind === 'nail' ? '0.022' : '0.035'}) * fade;
-  float blood = exp(-pow(max(d, 0.0) / ${kind === 'gum' ? '0.3' : '0.14'}, 2.0)) * fade * ${kind === 'thing' ? '0.25' : kind === 'gum' ? '0.6' : '0.4'};
+  float blood = exp(-pow(max(d, 0.0) / ${kind === 'gum' ? '0.3' : '0.14'}, 2.0)) * fade * ${kind === 'thing' ? '0.25' : kind === 'gum' ? '0.28' : '0.25'};
   vec3 tint = mix(vec3(1.0), vec3(0.94, 0.6, 0.56), blood) * mix(vec3(1.0), vec3(0.5, 0.3, 0.27), touch);
   oLight = vec4(tint * ratio, 1.0);
   oShine = vec4(vec3(mix(1.0, ratio, 0.6) * (1.0 - 0.6 * touch)), 1.0);
@@ -78,5 +77,5 @@ void main() {
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
   });
-  keep.put(geometry, material, { name: `${part.id} on the skin` });
+  keep.put(geometry, material, { order: ORDER.parts + 0.1, name: `${part.id} on the skin` });
 }
