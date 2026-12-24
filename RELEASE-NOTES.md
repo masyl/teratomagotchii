@@ -11,6 +11,15 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: outside the room in 3D the calendar can only be read, its days are not turned. On the device it is too small to show a date. The view from above is being made anew: there the calendar shares its list with the brush for now, a click on it opens that list (beside another view on a phone the B button can lie over it), and what else hangs on the wall is in the menu alone. The posters, the bin and the basket are not drawn on the device. Checked in a desktop Chrome at desktop and phone sizes, with keys, the mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
 
+## 2026-12-24 · Only his hands
+
+- Nothing in the game changes yet. This release is the plan for a new view from above. The one that is there, with the room that Toma walks through, stays until the next release of it.
+- You will see one place at a time, close by and from above: the top of the desk with a strip of the wall behind it, later the bed, the windowsill, the trunk before the mirror and the rug.
+- Of Toma you will only see his two hands and his forearms, in every view. What he looks like is for you to imagine.
+- Things will be put down on invisible squares, as in the room in 3D, and Gotchii will be more than twice as large.
+- The calendar on the wall will be within reach.
+
+Known rough edges: until that release the view from above still shows Toma. The fog on the mirror of the room in 3D still has the shape of a head and shoulders; it has to lose it.
 ## 2026-12-24 · One time
 
 - There is one clock now. The bar of the room, the daylight, the calendar and the text all show the same hour, and the room from above and the device the same part of the day. Without a story it runs with the clock of your device, and Gotchii gets hungry, dirty, tangled and tired as fast as before. Under a story it stands still, as before.
