@@ -413,10 +413,11 @@ export class Hud {
     );
   }
 
-  /** The buttons of the five pixel sizes and of the renderers, in the bar's menu and in the debug panel. */
+  /** The buttons of the pixel sizes, small to large, and of the renderers, in the bar's menu and in the debug panel. */
   _densities(ui) {
     const { pipeline } = this.game;
-    return pipeline.steps.map((size, step) =>
+    const sizes = pipeline.steps.map((size, step) => ({ size, step })).sort((a, b) => a.size - b.size);
+    return sizes.map(({ size, step }) =>
       this._button(`${ui}-${step + 1}`, {
         text: () => this._t('unit.px', { n: size }),
         pressed: () => pipeline.pixel.step === step,
@@ -450,7 +451,7 @@ export class Hud {
       this._text('h2', () => this._t('renderer.label')),
       el('div.choices', {}, ...this._renderers('render')),
       this._text('h2', () => this._t('pixel.label')),
-      el('div.choices.five', {}, ...this._densities('render-density')),
+      el('div.choices', {}, ...this._densities('render-density')),
       this._button('render-forearms', { text: () => this._t('forearms.label'), pressed: () => handLook.forearms, onClick: () => this._toggleForearms() }),
       note,
       own('dither', () => stable.options.dither, (on) => stable.set('dither', on)),

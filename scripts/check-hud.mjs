@@ -94,15 +94,15 @@ await run({}, async (h, ui) => {
   assert.equal(await h.game((game) => game.vision.mode), 'protan', 'a shortcut of the browser is not ours');
   await h.game((game) => game.vision.set('toma'));
 
-  // Pixels: the button shows the size, goes around the five, and so does P.
+  // Pixels: the button shows the size, goes around the six, and so does P.
   assert((await ui('density').textContent()).includes('3 px'));
   const seen = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     if (i % 2) await h.page.keyboard.press('p');
     else await ui('density').click();
     seen.push([await h.game((game) => game.pipeline.pixel.size), parseInt(await ui('density').textContent(), 10)]);
   }
-  assert.deepEqual(seen, [4, 6, 9, 2, 3].map((n) => [n, n]));
+  assert.deepEqual(seen, [4, 6, 9, 1, 2, 3].map((n) => [n, n]));
 
   // Forearms: on at the start, by the button and by B.
   const arms = () => h.game((game) => [game.handLook.forearms, game.state().forearms, JSON.parse(localStorage.getItem('ttg:settings')).forearms, document.activeElement === document.body]);
@@ -197,9 +197,9 @@ await run({}, async (h, ui) => {
   assert(await ui('sound-menu').isHidden(), 'a press elsewhere closes it');
   await h.game((game) => (game.sound.set('rain', false), game.sound.set('fan', false)));
 
-  // Rendering: the renderers, the five sizes, and the switches that only the stable renderer has.
+  // Rendering: the renderers, the six sizes, and the switches that only the stable renderer has.
   await ui('render').click();
-  assert.deepEqual(await ui('render-menu').locator('button').allTextContents(), ['Classic', 'Stable', '2 px', '3 px', '4 px', '6 px', '9 px', 'Forearms', 'Dither on things and hands', 'Fine light tones', 'Texel shading']);
+  assert.deepEqual(await ui('render-menu').locator('button').allTextContents(), ['Classic', 'Stable', '1 px', '2 px', '3 px', '4 px', '6 px', '9 px', 'Forearms', 'Dither on things and hands', 'Fine light tones', 'Texel shading']);
   assert.equal(await ui('render').getAttribute('title'), 'Rendering: Stable, 3 px');
   await h.shot('hud-render');
   const kept = () => h.game(() => JSON.parse(localStorage.getItem('ttg:settings')));
@@ -324,7 +324,7 @@ await run({ query: 'hud=1' }, async (h, ui) => {
   assert.equal(await h.game((game) => game.interactables.get('sponge').object3D.position.x), -28);
 
   // Pixels.
-  for (const [step, size] of [2, 3, 4, 6, 9].entries()) {
+  for (const [step, size] of [2, 3, 4, 6, 9, 1].entries()) {
     await ui(`density-${step + 1}`).click();
     assert.equal(await ui(`density-${step + 1}`).getAttribute('aria-pressed'), 'true');
     const s = await h.game((game) => ({ pixel: game.state().pixel, sizes: game.pipeline.sizes }));

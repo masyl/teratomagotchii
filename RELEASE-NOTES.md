@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Pixels of 1
+
+- The room in 3D has a sixth pixel size: 1 px, the finest. It is in the render settings before 2 px, and the pixel button and `P` come to it after 9 px. Colours, dithering and outlines stay as they are, only finer.
+- The size you had chosen stays. In the address it is `px=6`.
+- It works in both renderers. On a very large window the stable renderer then keeps the things on the screen's pixels, not on pixels of their own, to spare the graphics memory.
+
+Known rough edges: on a screen of double density one of these pixels is still two by two of the screen's own. Low-poly shapes and coarse textures show more plainly at this size. Checked in a desktop Chrome at desktop and phone sizes; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · From above, only two hands
 
 - The view from above is new. You see what lies before you, close by: the top of the desk from edge to edge, with a strip of the wall behind it. The room that was seen whole, with Toma walking in it, is gone.

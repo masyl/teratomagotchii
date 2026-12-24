@@ -40,7 +40,7 @@ try {
 
   if (!shotsOnly) {
     // --- The same picture, by the other path ---
-    for (const step of [0, 1, 2, 3, 4]) {
+    for (const step of [0, 1, 2, 3, 4, 5]) {
       const same = await h.game((game, step) => {
         const { lab } = window;
         game.pipeline.setDensity(step);
@@ -529,7 +529,7 @@ try {
   }, { paints, at, turn }));
   // What a frame costs, the GPU's work included.
   const all = { texelObjects: true, texelHands: true, texelGotchii: true };
-  for (const [id, options, step] of [['classic', {}, 1], ['stable', {}, 1], ['stable', { gotchii: false }, 1], ['stable', { texelObjects: true, texelGotchii: true }, 1], ['stable', all, 1], ['classic', {}, 0], ['stable', {}, 0], ['stable', all, 0]]) {
+  for (const [id, options, step] of [['classic', {}, 1], ['stable', {}, 1], ['stable', { gotchii: false }, 1], ['stable', { texelObjects: true, texelGotchii: true }, 1], ['stable', all, 1], ['classic', {}, 0], ['stable', {}, 0], ['stable', all, 0], ['classic', {}, 5], ['stable', {}, 5], ['stable', all, 5]]) {
     const ms = await h.game((game, { id, options, step }) => {
       game.pipeline.setDensity(step);
       window.lab.use(id, options);

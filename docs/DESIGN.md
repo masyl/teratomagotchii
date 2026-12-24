@@ -122,6 +122,7 @@ Clarification on the pixel size difference.
 
 1. **The five densities** are 2, 3, 4, 6 and 9 CSS px per pixel. The game starts at 3. One button in the
    bar goes around them and shows the size; key P does the same. The choice is remembered.
+   *2026-12-24, the owner: "add the 1px mode for tge 3d pixel version": a sixth, 1 CSS px per pixel, comes before 2.*
 2. **Ambient sounds** can be mixed: each of the five is its own on/off, with one volume for all. They are
    synthesised, with no audio files. All are off at the start; the choice is remembered. A browser lets
    sound start only after a first click, touch or key.

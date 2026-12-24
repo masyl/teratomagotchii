@@ -18,7 +18,7 @@ narration, no guided mini-game, no win or lose.
   dithered tones, a slight tint from the scene's light (the White Knuckle look). Forearms dissolve
   before they reach the screen edge; they can be switched off, and the hands then dissolve at the wrist.
 - **World**: simple low-poly geometry with low-colour pixel textures, drawn on the
-  same pixel grid as the hands (five densities to choose from, §5), posterised and dithered.
+  same pixel grid as the hands (six densities to choose from, §5), posterised and dithered.
 - **Skin**: one colour for the player's hands and for Gotchii, who is made from him (§4).
 - **Sound**: five ambiences that can be mixed, a desk radio whose music is made up as it plays, the short sounds of what the hands do, and somebody's footsteps in the house every few minutes, all synthesised (§11).
 - **Vision**: the world is authored in full colour and shown colour-deficient by default (§11).
@@ -73,12 +73,12 @@ named in `only` is not loaded `'real'`. Package checks always use `only`: a full
 the integration pass.
 
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
-`px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
+`px=1..6` (the pixel density: 2, 3, 4, 6, 9 and, `px=6`, 1 CSS px per pixel), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `nightstand=0|1` (the lamp beside the bed), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
 `grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one: `Toma goes to` it, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `musicbox=stopped` (wound, its crank stopped, §9.7), `tucked=1` (the blanket is tucked in as soon as it is around him, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`, `story=example|bedtime` (a story to begin with, when the saved game has none, §16). Settings (language, vision, mode, density,
 skin, forearms, nightstand, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels, `views`, `mute`) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
-(step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `nightstand`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
+(step index 0..5, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `nightstand`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
 ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `lamp`, `bulb`, `radio` (what the address says is on or off: the game takes it at the start and keeps it; `settings.asked(key)` is the address's word alone), `station`, `dial`, `radiovolume` (what the address says of the radio, else undefined), `closeup` (an id, or undefined), `look` (a name, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `story` (a name, or undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
@@ -356,8 +356,9 @@ pass 3  MARK_LAYER  → tMarks (RGBA half-float, own depth buffer, cleared to 0)
 pass 4  composite to the canvas: scene look → outline → hands over it → vision → fade
 ```
 
-The hands and the world always have the same pixel size, on every device. It is one of five steps:
-`CONFIG.pixel.steps = [2, 3, 4, 6, 9]` CSS px per pixel, by default step index 1 (3 px). Device pixel
+The hands and the world always have the same pixel size, on every device. It is one of six steps:
+`CONFIG.pixel.steps = [2, 3, 4, 6, 9, 1]` CSS px per pixel, by default step index 1 (3 px). A step is kept by its index, so a new
+one goes to the end of the list; the menus show them from small to large. Device pixel
 ratio is ignored. All passes use the same camera and the same frame, so depths are comparable. The hands have
 their own target because they keep their own depth buffer and data format.
 `world.background` is drawn in the scene pass only. Shadow maps are off;
@@ -421,8 +422,8 @@ reference, so the owner changes `.value` at any time. Uniform names are prefixed
 `uHand…`, `uVision…`. The hands' dark outline, the dithered tones and the forearm dissolve are all done in
 `handLook`; posterising, dithering and grain of the world in `sceneLook`.
 
-**Pipeline API**: `compile(chunks)`, `render()`, `resize()`, `steps` (the five sizes),
-`pixel` (`{ step, size }`: the index and its CSS px per pixel), `setDensity(step)` (index 0..4, an unknown
+**Pipeline API**: `compile(chunks)`, `render()`, `resize()`, `steps` (the six sizes),
+`pixel` (`{ step, size }`: the index and its CSS px per pixel), `setDensity(step)` (index 0..5, an unknown
 one is ignored; emits `pixel`, persists), `cycleDensity()` (goes around),
 `sizes` (`{ css, hand, scene }` as `[w, h]`; `hand` and `scene` are always equal), `setFade(amount, color = '#000000')`,
 `marked` (the outlined things' `object3D`s, written by `src/world/outline.js` only),
@@ -1832,8 +1833,8 @@ The names in brackets are `data-ui` attributes; the checks find each control by 
 No control keeps the focus, since Space and Tab are the hands' keys; the colour input holds it only while its
 picker is open, and the next key takes it away and still reaches the hands. `place-menu`: a button per place (`place-<id>`); a choice goes there and closes it. `time-menu`: a jump to each period (`time-<id>`) and back to the device's time (`time-device`); it stays open. `sound-menu`:
 one toggle per ambience (`sound-<id>`), the radio (`sound-radio`) with its station beside it (`sound-station`: the next one), the effects (`sound-effects`), the footsteps (`sound-footsteps`) and the volume (`sound-volume`). `skin-menu`: one swatch per
-preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `render-menu`: the renderers (`render-classic`, `render-stable`), the five pixel sizes
-(`render-density-1` … `-5`), the forearms (`render-forearms`), and what only the stable renderer has, disabled in the classic one:
+preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `render-menu`: the renderers (`render-classic`, `render-stable`), the six pixel sizes
+(`render-density-1` … `-6`, `-6` first), the forearms (`render-forearms`), and what only the stable renderer has, disabled in the classic one:
 `render-dither`, `render-fine`, `render-texels` (texel shading on everything or nothing). `reset-menu`: `reset-gotchii` and
 `reset-scene`; a choice acts at once and closes it. On a narrow screen (up to 720 px) the right side of the bar takes two rows, the time stands under them (the other menus open over it), and
 the text of a locked mode goes under all three; the debug panel ends above the lower row with the action button and the arrows. In between, the right side wraps when the window is too narrow for one row, and the panel starts under
@@ -2025,7 +2026,7 @@ the first two and one switch for all the texels, the debug panel has all of them
 **How it draws.** The canvas has one pixel per CSS px (the classic one has one per game pixel).
 
 1. The room without the objects goes to the classic `sceneTarget`.
-2. Every object goes to a tile of one atlas (colour and depth), every hand with its forearm to a tile of
+2. Every object goes to a tile of one atlas (colour and depth; one of more than 40 million pixels, or larger than the graphics chip takes, is not made: 1 px on a large screen, where all things are then on the screen's grid), every hand with its forearm to a tile of
    another (the `tHands` data). `Grid` (`grids.js`) gives each its camera: the player's, stepped aside so that
    the anchor falls exactly on a corner of the tile's pixels. Light sources that have a place, and the lamp the hands know (`uLampAt`), step aside with
    it. Tiles are drawn from a throwaway `Scene` whose `children` are the lights and the object: nothing moves in the world.
