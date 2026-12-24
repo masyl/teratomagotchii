@@ -4,7 +4,7 @@
  */
 import { parse, thingId, verbId } from '../story/lang.js';
 import { createPlay } from '../story/play.js';
-import { legacyOf, PICTURE } from './legacy.js';
+import { legacyOf } from './legacy.js';
 
 const FORMAT = 2;
 const LANGS = ['en', 'fr'];
@@ -37,14 +37,13 @@ const wholeMinute = (date) => Math.floor(date.getTime() / MINUTE) * MINUTE;
 /**
  * world: [text, …] the text world, lowest first; stories: { name: text } that `open` knows by name; saved: what save() gave, or null for a new game (one
  * of the 3D game as it was before this, the record `story`, gives its story text and what was played); today: the device's date and time now, or
- * whatever a new game is to start at; picture: the 3D is one of the views, which still does some of the game itself (legacy.js). Throws on a save it
- * cannot read.
+ * whatever a new game is to start at. Throws on a save it cannot read.
  */
-export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date(), picture = false }) {
+export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date() }) {
   const born = Date.now();
   /** The device's time, as `today` has it. */
   const device = () => new Date(today.getTime() + Date.now() - born);
-  const ground = [...world, ...(hands === 2 ? [] : [`Hands { Toma has Hands ${hands}. }`]), ...(picture ? [PICTURE] : [])];
+  const ground = [...world, ...(hands === 2 ? [] : [`Hands { Toma has Hands ${hands}. }`])];
   const play = createPlay({ world: ground, lang: LANGS.includes(lang) ? lang : LANGS[0] });
   const { engine } = play;
   let language = LANGS.includes(lang) ? lang : LANGS[0];
@@ -154,16 +153,27 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   }
   const RESETS = {
     /** What was played and what happened are forgotten; the story stays, and begins where it began. Without one Toma stays where he is: it is that place that starts over. */
-    scene() {
+    scene(kept = []) {
       const here = play.place();
       engine.reset();
+      const again = () => kept.forEach((fact) => engine.keep(fact));
+      again();
       if (!play.hasStory() && play.place() !== here) engine.keep(`Toma is at ${here}.`);
       const { hour, minute } = play.time();
       const now = device();
       if (saysHour()) now.setHours(hour, minute, 0, 0);
       setTime(now);
       ahead = 0;
-      return { ok: true, happened: engine.update() };
+      const happened = engine.update();
+      // He slept already: it does him no good once more.
+      again();
+      return { ok: true, happened };
+    },
+    /** The same for the room alone: Gotchii stays as he is. */
+    room() {
+      const all = engine.facts();
+      const states = ['Inside Out', 'Asleep'].map((word) => (all.includes(`Gotchii is ${word}.`) ? `Gotchii is ${word}.` : `Gotchii is not ${word}.`));
+      return RESETS.scene([...all.filter((fact) => /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness) /.test(fact)), ...states]);
     },
     gotchii: () => engine.enact('Gotchii has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 0, has Wetness 0, is not Inside Out, is not Asleep.'),
   };

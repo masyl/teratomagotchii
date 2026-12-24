@@ -168,7 +168,7 @@ async function suite(size) {
           const { gotchii } = game;
           Object.assign(out, { slot: dress.of('hat').slot, log: [...dress.log], blind: gotchii.blind, dozing: gotchii.dozing, faults: solid.faults() });
           gotchii.setCare({ hunger: 0.6 });
-          out.eats = gotchii.applyCare({ kind: 'feed', amount: 0.2, point: gotchii.mouthWorld(), tool: 'spoon' }) > 0;
+          out.eats = gotchii.applyCare({ kind: 'treat', amount: 0.2, point: gotchii.mouthWorld(), tool: 'candy-1' }) > 0;
           return out;
         });
         await h.shot(`hat-on${suffix}`);
@@ -349,7 +349,10 @@ async function suite(size) {
           dress.away(2);
           Object.assign(out, { slot: dress.of('sock').slot, log: [...dress.log], blind: gotchii.blind, wrapped: gotchii.wrapped, faults: solid.faults() });
           const point = gotchii.mouthWorld();
-          out.care = ['feed', 'wash', 'brush'].map((kind) => gotchii.applyCare({ kind, amount: 0.2, point, tool: 'spoon' }));
+          out.care = ['treat', 'wash', 'brush'].map((kind) => gotchii.applyCare({ kind, amount: 0.2, point, tool: 'spoon' }));
+          const stop = game.events.on('offer', () => out.care.push('fed'));
+          gotchii.applyCare({ kind: 'feed', amount: 0.2, point, tool: 'spoon' });
+          stop();
           out.dazzled = dress.log.length;
           gotchii.dazzle();
           out.dazzled = dress.log.includes('dazzle');
@@ -392,7 +395,8 @@ async function suite(size) {
           const out = {};
           const rests = () => {
             gotchii.setCare({ fatigue: 0.9 });
-            game.time.advance(5);
+            game.link.control('pulse', 15);
+            game.time.advance(15);
             return 0.9 - gotchii.care.fatigue;
           };
           dress.fresh('right');
@@ -718,9 +722,9 @@ async function suite(size) {
             return +gotchii.hair[0].set.toFixed(2);
           };
           out.minutes = [left(() => gotchii.neglect(100)), left(() => (gotchii.setCare({ wet: 0.3 }), gotchii.neglect(100)), 0.3)];
-          out.soaked = left(() => (gotchii.setCare({ wet: 1 }), gotchii.live(3, {}), game.time.advance(3)));
+          out.soaked = left(() => (gotchii.setCare({ wet: 1 }), gotchii.live(3, { ...gotchii.care, wet: gotchii.wet }), game.time.advance(3)));
           out.brushed = left(() => { for (let i = 0; i < 20; i++) gotchii.applyCare({ kind: 'brush', amount: 0.025, point, tool: 'brush' }); });
-          out.tangled = left(() => (gotchii.setCare({ tangle: 0.8 }), gotchii.live(30, {}), game.time.advance(30)));
+          out.tangled = left(() => (gotchii.setCare({ tangle: 0.8 }), gotchii.live(30, { ...gotchii.care, wet: gotchii.wet }), game.time.advance(30)));
           comb(3);
           dress.wear('hat', 'gotchii.hat');
           game.time.advance(12);

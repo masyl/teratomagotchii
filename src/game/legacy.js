@@ -23,22 +23,14 @@ export const LEGACY = [
   { pattern: 'Nightstand Lamp is On' },
   { pattern: 'Radio has Station' },
   ...['pokes', 'strokes', 'presses'].map((verb) => ({ pattern: `Toma ${verb} Something`, except: ['Gotchii', 'Lamp', 'Radio'] })),
-  // His numbers, what he is, and what is done to him.
-  ...['Hunger', 'Dirt', 'Tangle', 'Fatigue', 'Wetness'].map((what) => ({ pattern: `Gotchii has ${what}`, until: 'C4' })),
-  ...['Inside Out', 'Asleep', 'Fed', 'Washed', 'Dried', 'Brushed'].map((word) => ({ pattern: `Gotchii is ${word}`, until: 'C4' })),
-  ...['pokes', 'strokes', 'presses', 'washes', 'dries', 'feeds', 'brushes'].map((verb) => ({ pattern: `Toma ${verb} Gotchii`, until: 'C4' })),
-  { pattern: 'Gotchii flips', until: 'C4' },
+  // A candy (src/objects/jar.js) feeds him too; the spoon is the text's.
+  ...['Gotchii is Fed', 'Toma feeds Gotchii'].map((pattern) => ({ pattern, until: 'W3' })),
   // The four things of the desk that a hand takes.
   ...DESK.flatMap((thing) => [`Toma holds ${thing}`, `Toma grabs ${thing}`, `Toma releases ${thing}`, `${thing} lands`, `${thing} is on Something`]).map((pattern) => ({ pattern, until: 'C5' })),
   { pattern: 'Sponge is Wet', until: 'C5' },
+  { pattern: 'Sponge has Water', until: 'C5' },
   { pattern: 'Spoon is Loaded', until: 'C5' },
 ];
-
-/**
- * Laid over the world while the 3D is one of the views: his rest inside out goes by the second there, and faster under a blanket, so the text gives him
- * none. What time does to him is the text's in every view. It goes with the patterns of C4.
- */
-export const PICTURE = 'Picture World { Resting is Off. Falling Asleep is Off. Waking Up is Off. }';
 
 const ANY = 'something';
 const PATTERNS = LEGACY.map(({ pattern, except = [], until = null }) => ({ pattern, until, fact: parse(pattern).statements[0], except: new Set(except.map(thingId)) }));

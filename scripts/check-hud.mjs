@@ -94,15 +94,15 @@ await run({}, async (h, ui) => {
   assert.equal(await h.game((game) => game.vision.mode), 'protan', 'a shortcut of the browser is not ours');
   await h.game((game) => game.vision.set('toma'));
 
-  // Pixels: the button shows the size, goes around the five, and so does P.
+  // Pixels: the button shows the size, goes around the six, and so does P.
   assert((await ui('density').textContent()).includes('3 px'));
   const seen = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     if (i % 2) await h.page.keyboard.press('p');
     else await ui('density').click();
     seen.push([await h.game((game) => game.pipeline.pixel.size), parseInt(await ui('density').textContent(), 10)]);
   }
-  assert.deepEqual(seen, [4, 6, 9, 2, 3].map((n) => [n, n]));
+  assert.deepEqual(seen, [4, 6, 9, 1, 2, 3].map((n) => [n, n]));
 
   // Forearms: on at the start, by the button and by B.
   const arms = () => h.game((game) => [game.handLook.forearms, game.state().forearms, JSON.parse(localStorage.getItem('ttg:settings')).forearms, document.activeElement === document.body]);
@@ -197,13 +197,16 @@ await run({}, async (h, ui) => {
   assert(await ui('sound-menu').isHidden(), 'a press elsewhere closes it');
   await h.game((game) => (game.sound.set('rain', false), game.sound.set('fan', false)));
 
-  // Rendering: the renderers, the five sizes, and the switches that only the stable renderer has.
+  // Rendering: the renderers, the six sizes, and the switches that only the stable renderer has.
   await ui('render').click();
-  assert.deepEqual(await ui('render-menu').locator('button').allTextContents(), ['Classic', 'Stable', '2 px', '3 px', '4 px', '6 px', '9 px', 'Forearms', 'Dither on things and hands', 'Fine light tones', 'Texel shading']);
+  assert.deepEqual(await ui('render-menu').locator('button').allTextContents(), ['', 'Classic', 'Stable', '1 px', '2 px', '3 px', '4 px', '6 px', '9 px', 'Forearms', 'Dither on things and hands', 'Fine light tones', 'Texel shading']);
   assert.equal(await ui('render').getAttribute('title'), 'Rendering: Stable, 3 px');
   await h.shot('hud-render');
   const kept = () => h.game(() => JSON.parse(localStorage.getItem('ttg:settings')));
   await ui('render-dither').click();
+  await ui('render-close').click();
+  assert(await ui('render-menu').isHidden(), 'its heading closes it');
+  await ui('render').click();
   await ui('render-density-3').click();
   await ui('render-classic').click();
   assert.deepEqual([(await kept()).dither, (await kept()).density, (await kept()).renderer], [false, 2, 'classic']);
@@ -324,7 +327,7 @@ await run({ query: 'hud=1' }, async (h, ui) => {
   assert.equal(await h.game((game) => game.interactables.get('sponge').object3D.position.x), -28);
 
   // Pixels.
-  for (const [step, size] of [2, 3, 4, 6, 9].entries()) {
+  for (const [step, size] of [2, 3, 4, 6, 9, 1].entries()) {
     await ui(`density-${step + 1}`).click();
     assert.equal(await ui(`density-${step + 1}`).getAttribute('aria-pressed'), 'true');
     const s = await h.game((game) => ({ pixel: game.state().pixel, sizes: game.pipeline.sizes }));
@@ -396,4 +399,29 @@ await run({ size: [390, 844], query: 'lang=fr' }, async (h, ui) => {
   await h.shot('hud-mobile-debug');
   assert.deepEqual(await overflows(h), []);
 });
+// With a story, no button lies on another one: "Think aloud", the action button and the two to look aside, at every size; nor under the debug panel.
+await run({ query: 'mode=right&fresh=1&story=bedtime&lang=fr' }, async (h) => {
+  const met = () => h.page.evaluate(() => {
+    const seen = [...document.querySelectorAll('#hud button, #hud .panel, #hud .story-window')].filter((node) => node.checkVisibility()).map((node) => ({ node, r: node.getBoundingClientRect() }));
+    const pairs = seen.flatMap((a, i) => seen.slice(i + 1).map((b) => [a, b]));
+    const own = '.turn, .story-toggle, .action, .story-window';
+    return pairs
+      .filter(([a, b]) => (a.node.matches(own) || b.node.matches(own)) && !a.node.contains(b.node) && !b.node.contains(a.node))
+      .filter(([a, b]) => (a.node.matches('.story-toggle') || b.node.matches('.story-toggle') || !(a.node.closest('.panel') || b.node.closest('.panel'))))
+      .filter(([{ r: a }, { r: b }]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)
+      .map((pair) => pair.map(({ node }) => node.dataset.ui || node.className).join(' × '));
+  });
+  for (const [width, height] of [[1280, 800], [900, 700], [720, 600], [640, 480], [560, 700], [390, 844], [320, 568], [844, 390], [667, 375]]) {
+    await h.page.setViewportSize({ width, height });
+    await h.game((game) => (game.time.advance(0.3), (document.querySelector('#hud .action').hidden = false)));
+    assert.deepEqual(await met(), [], `${width}x${height}`);
+    await h.page.keyboard.press('t');
+    assert.deepEqual(await met(), [], `${width}x${height}, open`);
+    await h.page.keyboard.press('t');
+    await h.page.keyboard.press('h');
+    assert.deepEqual(await met(), [], `${width}x${height}, with the debug panel`);
+    await h.page.keyboard.press('h');
+  }
+});
+
 console.log('check-hud ok');

@@ -71,6 +71,14 @@
     margin-top: 9px;
   }
 }
+/* Beside the button that looks to the left (`.turn`: hud.css), also while that is away because Toma looks to the left already. */
+@media (min-width: 561px) {
+  #hud:has(.turn:not([hidden])) .story {
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    left: calc(69px + env(safe-area-inset-left));
+    max-width: calc(100vw - 81px);
+  }
+}
 /* On an upright phone a long label of the action button reaches the left corner: the story stands above it. */
 @media (max-width: 560px) {
   #hud .story {
@@ -78,6 +86,10 @@
   }
   #hud .story-window {
     max-height: calc(60vh - 69px);
+  }
+  /* The debug panel is there while it is open. */
+  #hud:has(.panel:not([hidden])) .story {
+    display: none;
   }
 }
 

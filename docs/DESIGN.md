@@ -122,6 +122,7 @@ Clarification on the pixel size difference.
 
 1. **The five densities** are 2, 3, 4, 6 and 9 CSS px per pixel. The game starts at 3. One button in the
    bar goes around them and shows the size; key P does the same. The choice is remembered.
+   *2026-12-24, the owner: "add the 1px mode for tge 3d pixel version": a sixth, 1 CSS px per pixel, comes before 2.*
 2. **Ambient sounds** can be mixed: each of the five is its own on/off, with one volume for all. They are
    synthesised, with no audio files. All are off at the start; the choice is remembered. A browser lets
    sound start only after a first click, touch or key.
@@ -1148,7 +1149,7 @@ Decisions taken for the room in 3D as a view of the same game (all provisional):
 2. **What is done in one view shows in the others**: the lamp, the bulb, the radio, how Gotchii is, inside out, the time, the story and what Toma says. What lies on the desk and what the hands hold does not yet.
 3. **A story asks, and he can say no**: beside "Go to: Bed" there is "Stay". The question waits, also when the page is opened again.
 4. **The end of an act costs what a period costs**: a Gotchii that was not fed is as hungry after it in the room as in the other views.
-5. **A game that begins in the room begins with a clean and fed Gotchii**, as it always did; one that begins in another view, with one who needs care.
+5. **Every game begins with a Gotchii who needs care**, whatever the view: hungry, dirty, tangled, a little tired.
 6. **Only the view that is in use is heard** when several are side by side.
 
 Decisions taken for going from place to place in every view (all provisional):
@@ -1168,6 +1169,15 @@ Decisions taken for time as one thing in every view (all provisional):
 4. **"Let time pass" is the first entry of the time selector.** It goes to the next period, and Gotchii feels it; the jumps to a period move the clock alone. While a story holds the time it cannot be pressed and says so.
 5. **A story that is taken away leaves its hour**, and time runs on from there.
 6. **The speed buttons of the debug panel are gone**; its +1 min and +5 min stay.
+
+Decisions taken for care as sentences (all provisional):
+
+1. **What a hand does to Gotchii in the room is the same deed as in the other views**: each full second of rubbing is one wash, one drying or one brushing, a spoonful is one meal. Between two of them his looks go on changing under the hand, as before.
+2. **What was begun counts**: when the sponge leaves in the middle of a wash, what it did stays. Less than a sixth of a second of it is lost.
+3. **A dip is good for four washes**, as in the text; before, it lasted 10 seconds.
+4. **What does nothing says why**: a dry sponge, an empty spoon, a brush on him inside out. It is said once each time the tool comes to him.
+5. **Turned inside out he is much less tired at once**, and the rest comes with time. While a story holds the time, only the first.
+6. **"Start over" puts Gotchii back to how a game begins**, in every view. The reset menu of the room is as it was: "Scene" leaves him as he is, "Gotchii" makes him clean and fed.
 
 ## 52. From above, only his hands, 2026-12-24
 

@@ -5,8 +5,11 @@ export const CONFIG = {
   /** Grid spacing of the hand mesh in u (about 21k triangles). */
   handResolution: 1.5,
   pixel: {
-    /** The five densities: CSS px per pixel, the same for the hands and the world on every screen. */
-    steps: [2, 3, 4, 6, 9],
+    /**
+     * The six densities: CSS px per pixel, the same for the hands and the world on every screen. The last one comes
+     * around before the first: a step is kept by its index (settings, `px=`), so a new one is added at the end.
+     */
+    steps: [2, 3, 4, 6, 9, 1],
     /** Index of the default step. */
     step: 1,
   },

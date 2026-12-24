@@ -78,13 +78,11 @@ the picture. `check-core.mjs` reads the import graph and fails otherwise.
 
 ```js
 // src/game/core.js
-createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date(), picture = false }) → core
+createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date() }) → core
 //   world: [text, …] the text world, lowest first; stories: { name: text } that `open` knows by name
 //   saved: what core.save() gave, or null for a new game (a record `story` of the 3D from before, format 1: its story text and what was played);
 //     throws on what it cannot read. today: the device's time now, where a new game's Clock starts
 //   hands: another number is laid over the world as `Toma has Hands <n>.`
-//   picture: the 3D is one of the views. The layer `Picture World` (legacy.js) switches off what the 3D still does by the second (his rest
-//     inside out, falling asleep, waking up), and a story can ask for a place that no Action goes to, since the 3D has its own way there
 core.state()                              → State
 core.do(sentence, { hand, by } = {})      → Turn    // what Toma does, part 4.4
 core.report(sentences, { by, hand } = {}) → Turn    // what a 3D package says, part 6.2
@@ -183,6 +181,7 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | `'open', 'visitor'` or a story text | lays a story over the world, in the place of the one there was; refused, that one stays. | the page menu, `story=` in the address, the terminal, the test panel |
 | `'close'` | takes the story away | the page menu, the test panel |
 | `'reset', 'scene'` | empties the Session, opens the act anew, the Clock to the device's time, or to the hour that the story itself says; the story stays, and Toma is back where it begins. Without a story he stays where he is | the page menu ("Start over") |
+| `'reset', 'room'` | as `'reset', 'scene'`, but Gotchii stays as he is: his five numbers, inside out, asleep | the 3D's Reset menu ("Scene") |
 | `'reset', 'gotchii'` | as today: his five numbers at 0, right side out, awake | the 3D's Reset menu |
 | `'pulse', seconds` | lets time run (5.1), 0 too: then the clock alone comes up to the device's; refused while a story is loaded | the host of the core alone |
 | `'tell', text` | `engine.tell`: for an agent, the test panel and the checks. With no story loaded, plain facts are said as a rule says them and go to the Session | the door |
@@ -213,7 +212,7 @@ Drying Off      when { Period ends. }  then { Gotchii loses Wetness 1. }
 
 Ageing             when { A Moment passes. }  then { … }   // 15 s at the rates of careConfig.js: Hunger 0.05, Dirt 0.04167, Tangle 0.03571, Fatigue 0.03125, Wetness 0.25 less
 Ageing Inside Out  // a quarter of the first three (0.0125, 0.01042, 0.00893), no Fatigue, Wetness 0.25 less
-Resting            // inside out: Fatigue 0.25 less. Off while the 3D is a view of the page's own game: there he rests by the second, faster under a blanket
+Resting            // inside out: Fatigue 0.25 less, in every view
 ```
 
 - A new game begins at the device's date and time. A game found again without a story is at the device's time plus how far it was put ahead, as today; with a story, where it stood.
@@ -222,13 +221,13 @@ Resting            // inside out: Fatigue 0.25 less. Off while the 3D is a view 
 - The clock moves to the next period's `at` (after the night: the dawn of the next day) on `Toma waits.` and `Toma ends the Act.`, and wherever a story says `Clock has Hour 10.`
 - In the 3D: the time selector of the bar gets a first entry, "Let time pass" (`Toma waits.`); its jumps to a period stay a tool of the prototype (`control('set', 'Clock has Hour 9. …')`: no `Period ends`, nothing ages; `set`, since under a story `tell` would write the hour into the story's text). Under a story the entry is off and says that the story holds the time. Toma's window gets "Stay" (`story-stay`) beside "Go to".
 - A story stops what comes by itself by switching the rule off (`Getting Hungry is Off.`). `Gotchii has Pace` is accepted and does nothing.
-- Deleted in the 3D: `age()` and `dry()` by the second, `gotchii.drift`, `timeScale` on the care states, `clock.hold`, the clock that runs from the device (the pulse takes their place, and the picture eases between two of them: `gotchii.live(seconds, changes)`). `game.clock` stays as a reader of `state.time` (`now()`, `period()`, the event `clock`), so the daylight, the plant and the calendar follow; its `set` and `setTime` say `Clock has Date … Hour … Minute …` through `control('set')`.
+- Deleted in the 3D: `age()` and `dry()` by the second, `gotchii.drift`, `timeScale` on the care states, `clock.hold`, the clock that runs from the device (the pulse takes their place, and the picture eases between two of them: `gotchii.live(seconds, facts)`). `game.clock` stays as a reader of `state.time` (`now()`, `period()`, the event `clock`), so the daylight, the plant and the calendar follow; its `set` and `setTime` say `Clock has Date … Hour … Minute …` through `control('set')`.
 - His numbers are whole hundredths; what a `gains` or a `loses` leaves over is kept in `play.js` and counts the next time, so that small steps add up to what they say.
-- Until C4 the 3D still has, by the second: his rest inside out, and by how much a blanket, the bottle or a costume makes it faster. Hair that was cut short gets tangled more slowly: the 3D reports the difference, since no text knows of his hair.
+- The 3D adds, by the second, only what a blanket, the bottle, a costume or a lullaby gives him beside `Resting`, and that hair which was cut short gets tangled more slowly, since no text knows of these yet: into the sum of 6.1, which it reports. So under a story, when no moment passes, he rests by falling asleep (0.5 at once) and by those alone.
 - What lasts a moment and belongs to the picture (a blink, a turn of 1.5 s, the warmth of the bottle) is not time of the game.
 
-**How a new game begins** is what the text says, in every view: Gotchii at 0.5, 0.6, 0.6, 0.3 (hunger, dirt, tangle, fatigue), the spoon empty and
-lying on the desk (in the 3D: beside the bowl, no longer standing in it), the lamp lit, the radio off.
+**How a new game begins** is what the text says, in every view: Gotchii at 0.5, 0.6, 0.6, 0.3 (hunger, dirt, tangle, fatigue), the lamp lit, the radio off; from C5 on also the spoon empty and
+lying on the desk (in the 3D: beside the bowl, no longer standing in it).
 
 ### 5.2 Hands as facts
 
@@ -254,14 +253,14 @@ The table is of the 3D. View 3 says the same sentences at the same moments with 
 | The hand closes on a prop | `Toma takes the <Prop>.` with `hand` | Before closing: `can(state, …)`. Yes: it closes at once and says it; a refused turn opens it again, and the hand shakes (`refuse`, as today). No: it says it once, shakes, and shows `refusal`. |
 | The prop is let go over a place | `Toma puts the <Prop> on the <Place>.` | When it is let go. Where on the surface is the view's own (part 10.3). |
 | The tip goes into the basin, the bowl | `Toma dips the Sponge in the Basin.` | Once each time it goes in (the event `dip`). Laid into the slot: the dip, then the put. |
-| Rubbing with the sponge, the towel, the brush | `Toma washes Gotchii.` (`dries`, `brushes`) | Contact that counts as rubbing (as `use()` decides today) fills a meter of the view; each full second says it once and empties the meter. Not doable: said once per contact, for the refusal. |
+| Rubbing with the sponge, the towel, the brush | `Toma washes Gotchii.` (`dries`, `brushes`) | Contact that counts as rubbing (as `use()` decides today) fills a meter of the view; each full second says it once and empties the meter. Not doable: said once per contact, for the refusal. A contact is over 0.5 s after the last rubbing. What the meter holds then is his too: under 0.15 of a deed it is let go (the hand never stops to the frame), more goes into the sum of 6.1, and the deed that fills the rest later gives it back. |
 | The spoon comes to his mouth | `Toma feeds Gotchii.` | Once each time it comes near, as today. |
 | A poke, a press | `Toma pokes Gotchii.` `Toma presses Gotchii.` | Once. On the lamp, on the radio's power button: `Toma pokes the Lamp.` |
 | Stroking | `Toma strokes Gotchii.` | At its beginning, and at each full second of it. |
 | The action button with Gotchii in both hands | `Toma flips Gotchii.` | Once. The turn of 1.5 s is the picture's. |
 
 **The continuous feel.** The package shows `fact − meter × step`, where `step` is what the last such turn changed (0.25 for a wash): his dirt
-goes down under the sponge all along, and the turn that comes sets the fact where the picture already is. Every other number is eased to its fact
+goes down under the sponge all along, and the turn that comes sets the fact where the picture already is. A `step` that found no room (the last 0.05 of his dirt) is not learned from. Every other number is eased to its fact
 over 0.3 s. The numbers of the text win over those of `careConfig.js` and `defs.js` (a dip is good for 4 washes, not for 10 s).
 
 ### 5.4 Place: a spot or a mark
@@ -289,14 +288,14 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 
 | Fact | Owner now | Saved now | Owner after | Moves in | Deleted then |
 | --- | --- | --- | --- | --- | --- |
-| `Gotchii has Hunger`, `Dirt`, `Tangle`, `Fatigue`, `Wetness`; `gains`, `loses` | `gotchii` (`care`, `wet`, `applyCare`); what time does to them: text | record `gotchii` | text (`desk.story`, `room.story`) | C4 (what time does: C3) | bindings `Gotchii has/gains/loses <State>`; `age`, `dry` (C3), the sums of `applyCare` for wash, dry, feed, brush; `care`, `wet` in the record. `gotchii.setCare` stays, to show. |
-| the same, by a tool not in text yet (comb, scissors, markers, play, mister, fan, bottle) | `gotchii.applyCare` | | text, with its object | later | Until then every write to `care` and `wet` in the package (`applyCare`, `trim`, `litter`, the bottle's sweat, what lulls him) goes into one sum, which reports `Gotchii loses Tangle 0.03.` from 0.01 on. |
-| `Gotchii has Grossness` | `gotchii` | no | nobody: `grossness(state)` | C4 | its binding |
-| `Gotchii is Inside Out`, `is Asleep`; `Gotchii flips` | `gotchii.flip` | record `gotchii` | text (`Turning In`, `Turning Back`, `Falling Asleep`) | C4 | bindings; the rest by the second inside out; `flipped`, `asleep` in the record. `flip()` stays, as the picture of it. |
-| `Gotchii is Fed`, `Washed`, `Dried`, `Brushed` | `bindings.js` (`cared`) | record `story` | text (`Fed lasts an Act.`) | C4 | `cared` and its part of the record |
+| `Gotchii has Hunger`, `Dirt`, `Tangle`, `Fatigue`, `Wetness`; `gains`, `loses` | text (`desk.story`, `room.story`); how they show: `gotchii` (`ledger.js`) | record `game` | the same | C4 (done) | bindings `Gotchii has/gains/loses <State>`; `age`, `dry` (C3), the sums of `applyCare` for wash, dry, feed, brush; `care`, `wet` in the record. `gotchii.setCare` stays, for the debug panel and the checks: in the picture at once, and `control('set', …)`. |
+| the same, by what is not in text yet (comb, scissors, markers, candies, play, mister, fan, bottle, blanket, costumes, music box, snow globe; what a meter still held) | `gotchii`, in one sum (`ledger.owe`) | | text, with its object | later | Every write to `care` and `wet` in the package goes into that sum, which reports `Gotchii loses Tangle 0.03.` from 0.01 on. |
+| `Gotchii has Grossness` | nobody: `grossness(state)`; the 3D's own is the look of it, eased | no | the same | C4 (done) | its binding |
+| `Gotchii is Inside Out`, `is Asleep`; `Gotchii flips` | text (`Turning In`, `Turning Back`, `Falling Asleep`) | record `game` | the same | C4 (done) | bindings; the rest by the second inside out; `flipped`, `asleep` in the record. `flip()` stays, as the picture of it; called by the debug panel or a check it says `control('set', 'Gotchii is Inside Out.')`. |
+| `Gotchii is Fed`, `Washed`, `Dried`, `Brushed` | text (`Fed lasts an Act.`) | record `game` | the same | C4 (done) | `cared` and its part of the record. A candy still reports `Gotchii is Fed.` and `Toma feeds Gotchii.` (`until: 'W3'`). |
 | `Toma holds <desk prop>`, `grabs`, `releases`, `<prop> lands`; `<prop> is on the Desk` | `controls` (holds), `objects` | record `objects` | text (`Taking`, `Putting Down`) and the core (hands) | C5 | binding `Toma holds Something` and the moments from `grab`, `release`, `land` for the sponge, towel, brush, spoon |
-| `Sponge is Wet`, `Spoon is Loaded` | `objects` (`flags`, `charge`, `fill`) | record `objects` | text (`Soaking`, `Loading`, `Wrung Out`) | C5 | `meet()` for them; `charge`, `use.lasts`, `fill`, the flags in the record |
-| `Toma pokes/strokes/presses Gotchii`, `washes`, `dries`, `feeds`, `brushes` | `controls` (`touch`), `gotchii` (`care`) | no | text (the Actions) | C4 | the moments from `touch` and `care`, and their 0.5 s rest |
+| `Sponge is Wet`, `Spoon is Loaded` | `objects` (`flags`, `charge`, `fill`) | record `objects` | text (`Soaking`, `Loading`, `Wrung Out`) | C5 | `meet()` for them; `charge`, `use.lasts`, `fill`, the flags in the record. Until then the 3D also reports `Sponge has Water 4.` after a dip, or the text would find it empty; how much is left, and that the spoon is empty, it has from the text since C4. |
+| `Toma pokes/strokes/presses Gotchii`, `washes`, `dries`, `feeds`, `brushes`, `flips` | text (the Actions); the 3D says them (`src/views/three/desk.js`) | no | the same | C4 (done) | the moments from `touch` and `care`, and their 0.5 s rest |
 | `Lamp is Lit/On`, `Bulb is Lit/On` | `room.lights` | settings `lamp`, `bulb` | text | C2 | the four bindings; the two settings (the address's `lamp=`, `bulb=` tell the fact each time the game is made: part 8) |
 | `Radio is On` | `sound.radio` | record `radio` | text | C2 | its binding; `on` in the record |
 | `Radio has Station`, the dial, its volume | `sound.radio` | record `radio` | text (`Station`); the volume stays a taste of the page | W3 | `station`, `dial` in the record |
@@ -322,7 +321,6 @@ There is no `src/story/bindings.js`: a row that names a binding means, from C2 o
 ```js
 // src/game/legacy.js
 export const LEGACY = [{ pattern: 'Toma holds Something', except: ['Sponge', 'Towel', 'Brush', 'Spoon'] }, { pattern: 'Toma holds Sponge', until: 'C5' }, …];
-export const PICTURE = 'Picture World { Resting is Off. … }'   // the layer of `picture` (4.1); it goes with the patterns of C4
 link.report(['Toma holds Ball.', 'Toma grabs Ball.'])     // refused, whole, when one sentence fits no pattern
 ```
 
@@ -386,7 +384,7 @@ page.shared                            // what the panes have in common: for src
 ```
 
 `page.menu()` lists: the views (this one, another in its place, another beside it, close this pane), the stories to begin (and none), the language, the vision, the sound
-(on or off, volume), "Start over" (`control('reset', 'scene')`, asked twice), the version. Each view puts it where it suits it and
+(on or off, volume), "Start over" (`control('reset', 'scene')`, asked twice), the version. Its heading, "Settings" with the button that closes it (`done`), stays in sight while the list is scrolled. Each view puts it where it suits it and
 answers the key `O` by opening it (`page.key`). Every entry is a real `<button>`, `data-menu="<id>"`: `show-<view>`, `beside-<view>`, `close-pane`, `lang-<id>`,
 `vision-<id>`, `story-<name>`, `story-none`, `mute`, `quieter`, `louder`, `reset`, `done`; the button that opens it is `data-ui="page-menu-open"`. Its list is a popover: the browser lays it over
 everything, whatever the view does with `transform` or `overflow`. The stories are those of `src/game/texts.js`, by the names they give themselves in their own text
@@ -422,10 +420,10 @@ The 3D's `lang` and `vision` buttons stay in its bar and call `page.set`. The ga
 | Several | The page holds the core and one `<iframe src="?view=<id>&pane=<n>">` each (n from 0); a pane's host makes a parent link (`window.parent.__ttg.link`) and no core. Two: side by side when the page is wider than high, stacked when upright (a phone). Three or four: two by two; on a page under 700 px wide, two at most. |
 | Pointer and keys | A pointer acts on the pane under it. Keys go to the pane that has the focus: a press or a tap in it gives it, a frame of 2 px shows it, `Shift+O` goes to the next pane. The page itself binds no other key. Only that pane is `audible`. |
 | The link | `link=1` in the address: remote, to `ws://<this host>/link` (part 9). In a pane: parent. Else local, with `createCore` and `src/game/texts.js`. |
-| Save, update, reset | The host of the core saves (4.6). The one updater is the host's, in the top page: it saves, then reloads. The 3D shows the notice in its HUD (`notices`), else the host does. "Start over" is the page's; the 3D's resets stay in its bar: Scene is `control('reset', 'scene')` and then what it does today to what the 3D owns, Gotchii is `control('reset', 'gotchii')`. |
+| Save, update, reset | The host of the core saves (4.6). The one updater is the host's, in the top page: it saves, then reloads. The 3D shows the notice in its HUD (`notices`), else the host does. "Start over" is the page's; the 3D's resets stay in its bar: Scene is `control('reset', 'room')` and then what it does today to what the 3D owns, Gotchii is `control('reset', 'gotchii')`. |
 | `story=<name>` | `control('open', name)` when the saved game has no story. `fresh=1` starts without the record `game`. `lamp=`, `bulb=`, `radio=`, `clock=` and `scene=` are said to the game when it is made (`scene=bed` as `Toma goes to Bed.`; a place that is not there gives a warning; with `link=1` it is the terminal's game, and none of them is said); they are the game's from then on. |
 | For the checks | `window.__ttg = { link, page, ids, views: [view, …], panes: [contentWindow, …], ready }`: `ids` of the views in order, `ready` once they are mounted. In the 3D, `window.__game` as today, with `game.link` and `game.page`. |
-| The 3D's record | `three`, version 1: `{ Hunger, Dirt, Tangle, Fatigue, Wetness, inside, said }`: what the 3D and the game last agreed on. At the next start, what differs from it was changed by another view, and shows. It goes with C5. |
+| The 3D's record | `three`, version 1: `{ said }`: what the 3D reported last of what it owns. At the next start only what differs from it is said. It goes with C5. |
 | `src/main.js` | Its body is `export async function start({ canvas, link, page, settings, store, isNew, updater, updates })`, with those of the host; the HUD package finds `#hud` by its id. It still imports three.js at its top; only `src/views/three/index.js` imports it. |
 
 ## 9. The terminal, live
@@ -786,7 +784,8 @@ Every action is reachable: the dial and Select go through all of `state.actions`
 
 ```js
 Step = { press: 'KeyZ' } | { down: 'ArrowLeft' } | { up: 'ArrowLeft' } | { click: '<selector>' } | { tap: [x, y] }
-     | { drag: [[x, y], …] } | { pointer: 'move' | 'down' | 'up', x, y } | { advance: seconds } | { wait: 'settled' }
+     | { drag: [[x, y], …] } | { pointer: 'move' | 'down' | 'up', x, y }   // with `touch` a real finger that goes down, moves and leaves
+     | { advance: seconds } | { wait: 'settled' }
 ```
 
 `scripts/lib/drive.mjs`: `drive(h, id, playthrough, { from, to, others, touch })` (`h` from `launch({ view: 'top' })`, which waits for `__ttg.ready`; `from`, `to`: a part of the
@@ -797,15 +796,16 @@ with the reference. A view that cannot plan a sentence fails. All run with `fast
 | Check | What | Browser |
 | --- | --- | --- |
 | `check-core.mjs` | the core: both playthroughs by `do`, every choice of lines, save and load, time, hands, reports, the import graph | no |
-| `check-view-told.mjs`, `check-view-3d.mjs`, `check-view-top.mjs`, `check-view-lcd.mjs` | `drive` of `VISITOR` (and `BEDTIME` once W2 is in) at 1280 × 800 and, with fingers, at 390 × 844; `shown()`; unmount and mount; the page menu reachable; the strings' key sets | yes |
+| `check-view-told.mjs`, `check-view-top.mjs`, `check-view-lcd.mjs` | `drive` of `VISITOR` (and `BEDTIME` once W2 is in) at 1280 × 800 and, with fingers, at 390 × 844; `shown()`; unmount and mount; the page menu reachable; the strings' key sets | yes |
+| `check-view-3d.mjs` | the care of 5.3 with a real mouse at 1280 × 800 and a real finger at 390 × 844: his numbers in every frame, the sentences, the refusals in both languages, the sum, each deed by `plan()` with `agrees()` after it, a reload. `VISITOR` from C5 on | yes |
 | `check-views-save.mjs` | a third of `VISITOR` in each of `3d`, `told`, `top`, `lcd` in turn, a reload between: the facts hold across | yes |
 | `check-views-split.mjs` | `view=3d,told`; the page menu from the 3D's bar, and the keys given back to the hands; then every pair: driven through one, both `shown()` agree with the state after every step; upright, they are stacked | yes |
 | `check-views-live.mjs` | `tell.mjs visitor --serve` and a page with `link=1`: a step typed, a step in the page, in turn; the terminal's lines and the page's facts agree | yes |
 | `check-story-told.mjs` | the terminal alone, one hand; it takes the world from `scripts/lib/texts.mjs` (`alone`) | no |
 
 The three cross-view checks go through `src/views/index.js`: a view joins them by being there. One that is still a stub is left out.
-What the 3D does not show yet (`NOT_YET` in `drive.mjs`: the hands and what lies where, but for Toma and Gotchii, until C5) is left out of `agrees()` for it; its `plan()` has what is the game's already, so a
-split with it is driven through the other view until C4 and C5 bring the rest.
+What the 3D does not show yet (`NOT_YET` in `drive.mjs`: the hands and what lies where, but for Toma and Gotchii, until C5) is left out of `agrees()` for it. Its `plan()` has no steps before C5 for `takes`, `puts` and `dips`, and has them for the care only while the tool is in a hand, so `VISITOR`
+cannot be driven through it yet: `check-view-3d.mjs` takes the tools with a hand of its own and does each deed by the steps of `plan()` (`act`). A split with it is driven through the other view until C5.
 
 `check-view-top.mjs` (part `calendar`) has the page of the month at 1280 × 800, 390 × 844 and 844 × 390, by mouse, keys and finger; `check-calendar.mjs` has it in a split beside the 3D, a day chosen in either.
 `check-view-top.mjs` has more, all of it with real keys, clicks and fingers: `VISITOR` once with the mouse, once by keys alone, once with fingers at 390 × 844, once with fingers at 844 × 390; `PLACES`; nothing on nothing (every free square, in both forms);
@@ -848,7 +848,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | --- | --- | --- | --- |
 | **C2** One game (done 2026-12-24) | the act, what is said, `asked`, the five Places as facts, the looks; lamp, bulb, radio on. The 3D takes the core's link: `view=3d,told` is one game from here on. | `src/views/three/**` (`follow.js`: turns to packages; `say.js`: events to sentences and reports), `src/story/index.js`, `bindings.js`, `window.js`, `act.js`, `access.js`, `panel.js`, `src/room/index.js`, `src/sound/radio/index.js`, `src/ui/Hud.js` (one line: the page menu), `check-story.mjs`, `check-story-act.mjs`, `check-lamp.mjs`, `check-views-split.mjs` | those, `check-core`, `check-radio`, `smoke` |
 | **C3** Time (done 2026-12-24) | the Clock, `Pace`, the pulse, ageing; "Let time pass"; without a story the daylight and his states go as fast as before | `src/core/clock.js`, `reset.js`, `src/gotchii/index.js` (`age`, `dry`), `src/ui/Hud.js` (the time selector), `check-time.mjs`, `check-clock.mjs`, `check-daylight.mjs`, `check-plant.mjs`, `check-calendar.mjs` | those, `check-core`, `check-gotchii`, `check-story-act` |
-| **C4** Care | his five numbers, inside out, asleep, fed and the others; the touches and the care gestures (5.3) | `src/gotchii/index.js`, `src/objects/index.js` (`use`), `src/views/three/desk.js`, `check-gotchii.mjs`, `check-view-3d.mjs` | those, `check-objects`, `check-dress`, `check-bed` |
+| **C4** Care (done 2026-12-24) | his five numbers, inside out, asleep, fed and the others; the touches and the care gestures (5.3) | `src/gotchii/index.js`, `ledger.js`, `src/objects/index.js` (`use`), `src/views/three/desk.js`, `check-gotchii.mjs`, `check-view-3d.mjs` | those, `check-objects`, `check-dress`, `check-bed` |
 | **C5** Props and hands | what the hands hold, the four props of the desk, wet and loaded; the save in two views | `src/input/GrabSystem.js`, `src/objects/index.js`, `check-objects.mjs`, `check-store.mjs`, `check-controls.mjs`, `check-views-save.mjs` | those, `check-carry`, `check-slots`, `check-integration` |
 
 ### 14.3 The other tracks, in parallel
@@ -931,7 +931,7 @@ Touched beside the files that part 14.2 gives it: `src/game/core.js`, `legacy.js
 Decided:
 
 - **`control('set')`** for what is so without a deed: the bulb has no Action yet, and the time selector is a tool.
-- **A new game begins as its views show him**: at 0 with the 3D among them, as before; at 0.5, 0.6, 0.6, 0.3 (5.1) without it. One beginning for all comes with C4.
+- **A new game began as its views showed him**: at 0 with the 3D among them, until C4 brought one beginning for all (5.1).
 - **`State.story`**, so that a view in a pane knows whether a story is loaded, and whether its button is to be there, without the text.
 - **What was asked stays over a reload**, as it is in the State; so Toma's prompt has a second button, "Stay" (`story-stay`).
 - **The end of an act is a period in the 3D too**: its rules (`Getting Hungry` and the others) add to what the act did.
@@ -940,7 +940,7 @@ Decided:
 
 **C3, 2026-12-24: time.** There is one clock, the core's. `src/core/clock.js` reads it, for the bar, the daylight, the plant and the calendar, and asks the core to set it; the record `clock` is read
 once more, by the boot that has no record `game` yet, and never written. What time does to him is `Ageing` and `Ageing Inside Out` of `room.story` in every view, by the pulse; in the 3D `say.age` hands
-what a pulse did to `gotchii.live`, which shows it over as many seconds, grows his hair and wears his hairdo by them, and is never reported back (`gotchii.soon()` is what he will be when all of it is shown).
+what a pulse did to `gotchii.live`, which shows it over as many seconds, grows his hair and wears his hairdo by them, and is never reported back.
 
 Measured against the 3D before it, by the same script on both, from 0.1 (wet from 1), right side out: 91 s of real time make 0.4 / 0.35 / 0.31 / 0.29 / 0 (hunger, dirt, tangle, fatigue, wet); before, 0.4 / 0.35 /
 0.32 / 0.29 / 0. By the 15 s, inside out too, they are the same numbers of `careConfig.js`: `check-core.mjs` and `check-time.mjs` hold the text to them, `check-views-live.mjs` a game of the terminal.
@@ -951,14 +951,34 @@ Touched beside the files that part 14.2 gives it: `src/game/core.js`, `legacy.js
 
 Decided:
 
-- **Each thing that time does has one owner**: what rises and dries is the text's; his rest inside out is the picture's where the 3D has the page's own game, and the text's in a terminal's game
-  (`gotchii.restsHere`), where the picture adds only what a blanket makes of it. With both, he rested twice as fast there.
+- **Each thing that time does has one owner**: the text. (Until C4 his rest inside out was the picture's in the page's own game.)
 - **The text's rates are the 3D's to the last digit.** Rounded to 0.01 per pulse, his hair got tangled an eighth faster in the text, and inside out he got hungry a fifth more slowly.
 - **A story that is taken away leaves the hour where it stood**, and time runs on from there, after a reload too.
 - **The bar's debug panel has no speed of time any more** (`timeScale` is gone); its two jumps (+1 min, +5 min) age him alone, as before.
 
-Left: to C4 his rest inside out and what makes it faster by the second (`gotchii.restsHere`, `Resting is Off`), the slower tangle of short hair, the numbers and what is done to him (`PICTURE`, the patterns `until: 'C4'`, `NUMBERS`,
-`CARES`); to C5 the props and hands (`until: 'C5'`, `DESK`, `NOT_YET`, the record `three`); to W1 the prompt's cut (`accept` calls `scenes.goTo`, `roams` in `play.js`); to W2 `Tucked In` and `BEDTIME` in text.
+Left: to C5 the props and hands (`until: 'C5'`, `DESK`, `NOT_YET`, the record `three`); to W1 the prompt's cut (`accept` calls `scenes.goTo`, `roams` in `play.js`); to W2 `Tucked In` and `BEDTIME` in text.
+
+**C4, 2026-12-24: care.** What a hand does to him in the 3D is a sentence. The packages tell what happens (`touch`, `care`, `offer`, `vain`, `flip:ask`), `src/views/three/desk.js` makes the sentence of it at the end of
+the frame, and what the turn made of him comes back through the same file. His five numbers, inside out, asleep, fed and the others are the text's alone; the one thing the 3D still writes to them is the sum.
+
+How a number shows (`src/gotchii/ledger.js`): what the game has, with what the sum still owes it, with how far the meters are (`ahead`), less what a pulse did and is not shown yet (15 s), and less the ease of 0.3 s. When a deed
+comes back, the fact goes down by what the meter gives up, so nothing moves in the picture. Measured against the game before it, the same script with a real mouse on both (4.5 s of washing from 0.9, then towel and brush): at no frame do two numbers
+differ by more than 0.006; the largest step of one frame is 0.0044 of dirt (0.0042 before) and 0.0062 of wetness (0.0058); none goes back.
+
+Touched beside the files that part 14.2 gives it: `src/gotchii/careConfig.js`, `src/objects/defs.js`, `jar.js`, `src/views/three/say.js`, `follow.js`, `index.js`, `src/game/core.js`, `legacy.js`, `src/host/index.js`, `src/main.js`, `src/core/reset.js`, `src/stubs/gotchii.js`,
+`scripts/lib/drive.mjs`, `overlap.mjs` (his drool hangs over a neighbour as his hair does), and the checks `core`, `time`, `store`, `story`, `story-act`, `markers`, `closeups`, `views-live`, `integration`.
+
+Decided:
+
+- **One beginning for all**: hungry, dirty, tangled and a little tired in the 3D too (5.1). "Start over" of the page menu puts him back to it, with the 3D open too, which kept him as he was. Its own Reset › Scene still leaves him as he is (`control('reset', 'room')`), and Reset › Gotchii makes him clean and fed.
+- **What the hand did counts, also between two deeds**: what a meter holds when the tool leaves goes into the sum, so nobody sees his dirt come back; less than 0.15 of a deed is let go (0.04 of dirt at most, eased).
+- **Four washes in a sponge**, by the text, where it was 10 s: a dip takes 4 s of rubbing now. A dry sponge, an empty spoon, and a brush, a spoon on him inside out are said once for each contact, and Toma says why not, in the line of what is said.
+- **The ink on him holds its own dirt**: a wash that takes the dirt lower than the ink that is still there leaves that much, by the sum. Damp hair fills the brush's meter one and a half times as fast.
+- **Turning in takes 0.5 of his fatigue at once**, as in the other views, and the rest comes by the pulse. Under a story no moment passes, so there he rests by falling asleep alone.
+- **He chews and turns in the 3D when another view feeds or flips him.** Suds of a wash done elsewhere are not shown.
+- **Without a deed** (`gotchii.setCare`, `flip()`: the debug panel, the checks) goes by `control('set', …)`.
+
+Left: to C5 the props and hands, `Sponge has Water`, `NOT_YET`, the record `three`, and `plan` for taking, dipping and putting down; to W3 the candies (`until: 'W3'`).
 
 ### top
 
@@ -980,7 +1000,7 @@ Decided:
 **H2, 2026-12-24: the other places, and the calendar in the hand.** The bed, the window, the trunk and the rug are whole: what 11.2 has stands there and answers to a press, each has its own sun and its own dark, and the mirror mirrors. The calendar comes off the wall (11.6).
 A day chosen here is on the sheet in the room beside it, and the other way round.
 
-Outside the track's own files: `scripts/lib/drive.mjs` (`act` takes `some`: only the steps before a sentence is said), `scripts/check-integration.mjs` (122), `scripts/check-calendar.mjs` (`3d,top`; a day of another month in this view too).
+Outside the track's own files: `scripts/lib/drive.mjs` (`act` takes `some`: only the steps before a sentence is said), `scripts/check-integration.mjs` (123), `scripts/check-calendar.mjs` (`3d,top`; a day of another month in this view too).
 
 Decided:
 

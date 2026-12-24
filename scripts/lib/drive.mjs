@@ -53,7 +53,13 @@ async function send(h, frame, step, touch) {
     for (const point of others) await page.mouse.move(...point, { steps: 4 });
     return page.mouse.up();
   }
-  if (step.pointer && touch) return finger(page, { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[step.pointer], [step.x === undefined ? [0, 0] : await at([step.x, step.y])]);
+  if (step.pointer && touch) {
+    // A finger is only there while it is down; without a place it stays where it was.
+    if (step.x !== undefined) h.finger = await at([step.x, step.y]);
+    if (step.pointer === 'move' && !h.isTouching) return undefined;
+    h.isTouching = step.pointer !== 'up';
+    return finger(page, { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[step.pointer], [h.finger ?? [0, 0]]);
+  }
   if (step.pointer) {
     if (step.x !== undefined) await page.mouse.move(...(await at([step.x, step.y])));
     if (step.pointer !== 'move') await page.mouse[step.pointer]();

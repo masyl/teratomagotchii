@@ -3,34 +3,31 @@
  * (src/game/legacy.js). Once a frame, after everything that can happen in it; whoever asks the game something says first what is new (`flush`).
  *
  * Three kinds:
- * - What is the game's already (the lamp, the bulb, the radio): the picture shows a press at once, and the sentence that goes with it follows.
- * - What both can change for now (his five numbers, inside out): each side hears of the other's change, and of nothing else.
- * - What is only so in the picture (who holds what, where a thing of the desk lies, asleep, tucked in): said when it is another than what was said before. What another
+ * - The lamp, the bulb, the radio: the picture shows a press at once, and the sentence that goes with it follows. What is done to Gotchii: desk.js.
+ * - What the packages do to his numbers that the text does not have (the comb, a marker, a lullaby): one sum, said as `Gotchii loses Tangle 0.03.`
+ * - What is only so in the picture (who holds what, where a thing of the desk lies, tucked in): said when it is another than what was said before. What another
  *   view does with the things of the desk is not taken back by it, and does not show here before their release.
  */
 import { is, value } from '../../game/read.js';
 import { parse, sentence } from '../../story/lang.js';
+import { NUMBERS, WATER } from './desk.js';
 import { nameOf } from './names.js';
 
-/** His numbers, by the name each has in the game. */
-const NUMBERS = { Hunger: 'hunger', Dirt: 'dirt', Tangle: 'tangle', Fatigue: 'fatigue', Wetness: 'wet' };
 /** The four things of the desk that the text has too, and what two of them can be. */
 const DESK = ['sponge', 'towel', 'brush', 'spoon'];
 const FLAGS = { wet: 'Wet', loaded: 'Loaded' };
 /** The sentences of the third kind. */
-const OURS = /^(Toma holds .+|Gotchii is (Asleep|Held|Tucked In)|(Sponge|Towel|Brush|Spoon) is (Wet|Loaded|on .+)|Nightstand Lamp is On|Radio has Station .+)\.$/;
+const OURS = /^(Toma holds .+|Gotchii is (Held|Tucked In)|(Sponge|Towel|Brush|Spoon) is (Wet|Loaded|on .+)|Nightstand Lamp is On|Radio has Station .+)\.$/;
 
 /** Of these, those of the things of the desk. */
 const OF_DESK = /^(Toma holds )?(Sponge|Towel|Brush|Spoon)\b/;
 
 const TOUCHES = { poke: 'pokes', stroke: 'strokes', press: 'presses' };
-const CARES = { wash: ['washes', 'Washed'], dry: ['dries', 'Dried'], feed: ['feeds', 'Fed'], brush: ['brushes', 'Brushed'] };
 /** Something that goes on is said again after this long without it, s. */
 const REST = 0.5;
-/** While his numbers go up or down, they are said this often, s. */
+/** The sum is said this often while it goes on, s. */
 const EVERY = 0.25;
 
-const round = (number) => Math.round(number * 100) / 100;
 const denials = new Map();
 /** 'Toma holds Ball.' → 'Toma does not hold Ball.' */
 function denied(text) {
@@ -40,9 +37,6 @@ function denied(text) {
 
 export function createSay(game) {
   const { link, events, room, scenes, gotchii, objects, sound, store, settings } = game;
-  /** What both sides had for his numbers and `Inside Out` when they last agreed; a value that he could not take yet waits in `turning`. */
-  let agreed = {};
-  let turning = null;
   /** The sentences of the third kind that are said. */
   let said = new Set();
   /** What happened since the last time, as sentences. */
@@ -103,31 +97,16 @@ export function createSay(game) {
   events.on('touch', ({ id, verb, side = null }) => {
     if (id === 'lamp' && verb === 'poke') return void pressed.push(['Lamp', side]);
     // It is not the radio that is pressed: it is looked at from near by.
-    if (!TOUCHES[verb] || !nameOf(id) || id === 'lamp' || id === 'radio') return;
+    if (!TOUCHES[verb] || !nameOf(id) || ['gotchii', 'lamp', 'radio'].includes(id)) return;
     const text = `Toma ${TOUCHES[verb]} ${nameOf(id)}.`;
     if (verb === 'poke') happened.add(text);
     else once(text);
   });
   events.on('closeup:use', ({ id, part, how }) => id === 'radio' && part === 'power' && how === 'press' && pressed.push(['Radio', null]));
-  events.on('care', ({ kind }) => {
-    if (!CARES[kind]) return;
-    const [verb, word] = CARES[kind];
-    if (!is(link.state, `Gotchii is ${word}`)) happened.add(`Gotchii is ${word}.`);
-    once(`Toma ${verb} Gotchii.`);
-  });
   for (const [name, verb] of [['grab', 'grabs'], ['release', 'releases']]) events.on(name, ({ id }) => nameOf(id) && happened.add(`Toma ${verb} ${nameOf(id)}.`));
   events.on('land', ({ id }) => nameOf(id) && happened.add(`${nameOf(id)} lands.`));
-  events.on('flip', () => isFollowing || happened.add('Gotchii flips.'));
 
   // ─── What is so ───
-
-  /** With what the time that went by still does to him: that is the game's own already. */
-  function readings() {
-    const soon = gotchii.soon();
-    return { ...Object.fromEntries(Object.entries(NUMBERS).map(([what, key]) => [what, round(soon[key])])), inside: Boolean(gotchii.flipped) };
-  }
-  const theirs = (state) => ({ ...Object.fromEntries(Object.keys(NUMBERS).map((what) => [what, value(state, 'Gotchii', what) ?? 0])), inside: is(state, 'Gotchii is Inside Out') });
-  const wordOf = (what, to) => (what === 'inside' ? `Gotchii is ${to ? '' : 'not '}Inside Out.` : `Gotchii has ${what} ${to}.`);
 
   /** Where a thing of the desk lies that no hand holds: here, or where it was left. */
   function placeOf(id) {
@@ -139,7 +118,6 @@ export function createSay(game) {
     const all = new Map();
     const put = (text, hand = null) => all.set(text, hand);
     const held = (name, { length, 0: side }) => put(`Toma holds ${name}.`, length === 1 ? side : null);
-    if (gotchii.asleep) put('Gotchii is Asleep.');
     if (gotchii.tucked) put('Gotchii is Tucked In.');
     const him = game.interactables.get('gotchii')?.heldBy ?? [];
     if (him.length) {
@@ -159,23 +137,27 @@ export function createSay(game) {
     return all;
   }
 
-  /** Says what is new. all: his numbers too, though they were said just now. */
+  /** What the packages did to his numbers since the last time. */
+  const sums = () => Object.entries(gotchii.owes()).map(([key, much]) => `Gotchii ${much > 0 ? 'gains' : 'loses'} ${Object.keys(NUMBERS).find((what) => NUMBERS[what] === key)} ${Math.abs(much)}.`);
+  /** Soaked anew: a wet sponge is good for so many washes, which the text counts. */
+  function soaked() {
+    const { charge = 0, flags } = objects.get?.('sponge') ?? {};
+    const washes = Math.ceil(charge * WATER - 0.01);
+    return flags?.wet && washes > (value(link.state, 'Sponge', 'Water') ?? 0) ? [`Sponge has Water ${washes}.`] : [];
+  }
+
+  /** Says what is new. all: the sum too, though it was said just now. */
   function flush(all = true) {
     if (!isReady) return;
     sayPresses();
     const numbers = [];
     if (all || now - last >= EVERY) {
       last = now;
-      const own = readings();
-      for (const what in own) {
-        if (own[what] === agreed[what] || (what === 'inside' && turning !== null)) continue;
-        agreed[what] = own[what];
-        numbers.push(wordOf(what, own[what]));
-      }
+      numbers.push(...sums());
     }
     const shown = picture();
     const gone = [...said].filter((text) => !shown.has(text) && !/^Radio has /.test(text)).map(denied);
-    const fresh = [...shown.keys()].filter((text) => !said.has(text));
+    const fresh = [...[...shown.keys()].filter((text) => !said.has(text)), ...soaked()];
     const moments = [...happened];
     happened = new Set();
     said = new Set(shown.keys());
@@ -189,13 +171,13 @@ export function createSay(game) {
     report([...gone, ...fresh, ...numbers, ...moments], { hand: shown.get(taken.at(-1)) ?? null });
   }
 
-  // What they agreed on when the page was left: what another view changed since, while the 3D was not there, shows; the rest is as the 3D's records have it.
+  // What was said when the page was left.
   let left = null;
   store.register('three', {
     version: 1,
-    save: () => ({ ...agreed, said: [...said] }),
+    save: () => ({ said: [...said] }),
     load(data) {
-      if (!Object.keys(NUMBERS).every((what) => Number.isFinite(data[what])) || typeof data.inside !== 'boolean' || !Array.isArray(data.said)) throw new Error('three: not what it was');
+      if (!Array.isArray(data.said)) throw new Error('three: not what it was');
       left = data;
     },
   });
@@ -204,27 +186,15 @@ export function createSay(game) {
     flush,
     update(dt) {
       now += dt;
-      if (turning !== null) put({ inside: turning });
       flush(false);
     },
-    /** Shows what the game says of his numbers and of inside out, where it is another than it was. */
-    follow(state) {
-      const next = theirs(state);
-      put(Object.fromEntries(Object.entries(next).filter(([what, to]) => to !== agreed[what])));
-    },
-    /** So many seconds went by in the game: what they did to him shows over as many here, so that he changes all along and not by steps. */
-    age(state, seconds) {
-      const next = theirs(state);
-      const changes = {};
-      for (const [what, key] of Object.entries(NUMBERS)) {
-        if (next[what] === agreed[what]) continue;
-        changes[key] = next[what] - agreed[what];
-        agreed[what] = next[what];
-      }
-      gotchii.live(seconds, changes);
-    },
+    /** Something that happened, to be said in the next frame. */
+    happens: (text) => void happened.add(text),
     /** Has the picture do something that is not to be said back. */
     quietly,
+    get isQuiet() {
+      return isFollowing;
+    },
     /**
      * The game has begun anew, or went back: what it says of the picture is compared again. A thing of the desk that another view holds stays in that
      * hand, though it lies here.
@@ -236,24 +206,12 @@ export function createSay(game) {
       happened.clear();
       seen.clear();
     },
-    /** After a scene that begins anew: his numbers stay as the picture has them, and are said again. */
-    keep() {
-      agreed = theirs(link.state);
-      turning = null;
-    },
-    /**
-     * After the records are read: what is so on one side alone goes to the other. A game that begins, what was played before the 3D was ever opened, and
-     * the game of a terminal are shown as they are.
-     */
-    async begin() {
-      const isShown = game.isNew || Boolean(settings.get('link')) || (!left && !(await store.peek('gotchii', 1)));
+    /** After the records are read: what is so in the picture is compared with what was said when the page was left. */
+    begin() {
       isReady = true;
       this.again();
       // (One of before may hold what the game says by itself now.)
       if (left) said = new Set(left.said.filter((text) => OURS.test(text)));
-      agreed = theirs(link.state);
-      const own = isShown ? readings() : left;
-      if (own) put(Object.fromEntries(Object.entries(agreed).filter(([what, to]) => to !== own[what])));
       flush();
     },
   };
@@ -266,17 +224,5 @@ export function createSay(game) {
     } finally {
       isFollowing = before;
     }
-  }
-  function put(changes) {
-    quietly(() => {
-      const { inside, ...numbers } = changes;
-      const care = Object.fromEntries(Object.entries(numbers).map(([what, to]) => [NUMBERS[what], Math.min(1, Math.max(0, to))]));
-      if (Object.keys(care).length) gotchii.setCare(care);
-      Object.assign(agreed, numbers);
-      if (inside === undefined) return;
-      agreed.inside = inside;
-      // In the middle of a turn he takes no other one: then as soon as he can.
-      turning = gotchii.flipped === inside || gotchii.flip(inside) ? null : inside;
-    });
   }
 }

@@ -5,14 +5,14 @@
 export function installOverlap(game) {
   const V = game.camera.position.constructor;
   const ids = () => ['gotchii', ...game.objects.list.map((it) => it.id)];
-  /** Every vertex of the visible meshes of a thing, world; not of his hair, which is soft and may hang over a neighbour. */
+  /** Every vertex of the visible meshes of a thing, world; not of his hair and his drool, which are soft and may hang over a neighbour. */
   const points = (id) => {
     const { object3D } = game.interactables.get(id);
     object3D.updateMatrixWorld(true);
     const out = [];
     object3D.traverseVisible((o) => {
       const p = o.geometry?.attributes.position;
-      if (!o.isMesh || !p || o.name === 'hair') return;
+      if (!o.isMesh || !p || o.name === 'hair' || o.name === 'drool') return;
       for (let i = 0; i < p.count; i++) out.push(new V().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
     });
     return out;

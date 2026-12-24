@@ -247,15 +247,27 @@
 #hud .clock span {
   display: block;
 }
-#hud .panel header {
+#hud :is(.panel, .menu) header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 6px 6px 6px 12px;
 }
-#hud .panel header button {
+#hud :is(.panel, .menu) header button {
   min-width: 30px;
   min-height: 30px;
+}
+/* Over what scrolls under it, from edge to edge of the menu. */
+#hud .menu header {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  grid-column: 1 / -1;
+  margin: -12px -12px 0;
+  background: var(--ink);
+}
+#hud .menu header h2 {
+  color: var(--paper);
 }
 #hud .scroll {
   overflow-y: auto;

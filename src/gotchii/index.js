@@ -7,6 +7,7 @@ import { createComfort } from './comfort.js';
 import { createDress } from './dress.js';
 import { BLOTCHES, createHair } from './hair.js';
 import { EYES, MOUTH, createFace } from './face.js';
+import { createLedger } from './ledger.js';
 import { RADIUS, REST_HEIGHT, createShape, direction } from './shape.js';
 import { skinTones } from './skinTones.js';
 
@@ -50,8 +51,9 @@ export function createGotchii(game) {
   object.add(body.group, hair.mesh, face.group);
   world.add(object);
 
-  const care = { hunger: 0, dirt: 0, tangle: 0, fatigue: 0 };
-  let wet = 0;
+  /** His five numbers. The part of his dirt that is ink stays as long as the ink does. */
+  const ledger = createLedger({ isFast: () => game.page?.fast, least: () => inkDirt() });
+  const { now } = ledger;
   let grossness = 0;
   let flipped = false;
   let turnTime = -1; // seconds into the turn, −1: not turning
@@ -133,34 +135,19 @@ export function createGotchii(game) {
   /** The part of his dirt that is ink. */
   const inkDirt = () => Math.min(CARE.ink.most, body.ink.total * CARE.ink.each);
 
-  const weigh = () => STATES.reduce((sum, name) => sum + care[name] * CARE.grossness.weights[name], 0);
+  const weigh = () => STATES.reduce((sum, name) => sum + now[name] * CARE.grossness.weights[name], 0);
 
-  /** What the time that went by in the game still has to do here: so many seconds of it, and what they change. */
-  const due = { seconds: 0, changes: {} };
-  /** Adds to his numbers: { hunger, …, wet }. */
-  function change(by) {
-    for (const [name, much] of Object.entries(by)) {
-      if (name === 'wet') wet = clamp(wet + much);
-      else care[name] = clamp(care[name] + much);
-    }
-  }
-  /** Shows `dt` seconds of it. */
-  function pass(dt) {
-    const seconds = Math.min(dt, due.seconds);
-    const share = due.seconds > 0 ? seconds / due.seconds : 1;
-    due.seconds -= seconds;
-    const changes = Object.entries(due.changes);
-    if (changes.length) change(Object.fromEntries(changes.map(([name, much]) => [name, much * share])));
-    due.changes = share < 1 ? Object.fromEntries(changes.map(([name, much]) => [name, much * (1 - share)])) : {};
-    if (!(seconds > 0)) return;
+  /** `seconds` of the time that went by in the game, for his hair: it grows, and loses its style. */
+  function wear(seconds) {
     hair.grow(seconds);
-    hair.hairdo.age(seconds, { tangle: care.tangle, wet });
+    hair.hairdo.age(seconds, { tangle: now.tangle, wet: now.wet });
   }
   /** Hair that is cut short gets tangled more slowly. */
   const tangles = () => Math.max(CARE.scissors.slowest, hair.long);
-  /** Inside out he rests, by the second, and faster under a blanket. How much faster is all that is left to do here when the game gives him his rest. */
+  /** What does him good beside the rest that the game gives him inside out: under a blanket he has more of it; and what lulls him, awake too. */
   function rest(dt) {
-    if (flipped) care.fatigue = clamp(care.fatigue - CARE.insideOut.recovery * (Math.max(comfort.rest, dress.rest) - (gotchii.restsHere ? 0 : 1)) * dt);
+    const more = flipped ? CARE.insideOut.recovery * (Math.max(comfort.rest, dress.rest) - 1) : 0;
+    ledger.owe('fatigue', -(more + comfort.lulls + dress.rests) * dt);
   }
 
   function startBlink(i, delay = 0) {
@@ -282,7 +269,7 @@ export function createGotchii(game) {
       if (squeeze > 0 && hold.dt > 0) events.emit('felt', { how: 'squeeze', strength: squeeze });
     },
     onAction(name) {
-      if (name === 'primary' && it.heldBy.length === 2) gotchii.flip();
+      if (name === 'primary' && it.heldBy.length === 2 && !turning()) events.emit('flip:ask', {});
     },
     onPoke({ point }) {
       const { poke } = CARE.reactions;
@@ -322,27 +309,24 @@ export function createGotchii(game) {
 
   const gotchii = {
     radius: RADIUS,
-    care,
-    /** Whether his rest inside out is the picture's to give (src/views/three/follow.js). */
-    restsHere: true,
-    /**
-     * So many seconds went by in the game, and changed his numbers by so much: { hunger, …, wet }. It shows over the same time here, or at once where nothing
-     * is animated; his hair grows and loses its style with it.
-     */
-    live(seconds, { ...changes }) {
-      pass(due.seconds);
-      if (changes.tangle) changes.tangle *= tangles();
-      Object.assign(due, { seconds, changes });
-      if (game.page?.fast) pass(seconds);
-    },
-    /** His numbers as they are once that shows: { hunger, …, wet }. */
-    soon() {
-      const all = { ...care, wet };
-      for (const [name, much] of Object.entries(due.changes)) all[name] = clamp(all[name] + much);
-      return all;
+    /** His four states as they show now. */
+    get care() {
+      const { wet, ...states } = now;
+      return states;
     },
     get wet() {
-      return wet;
+      return now.wet;
+    },
+    /** What the game says of him, and what a hand is in the middle of (ledger.js; src/views/three/desk.js). */
+    show: ledger.show,
+    ahead: ledger.ahead,
+    /** So many seconds went by in the game, and he is so after them: it shows over as many here; short hair gets less of its tangle. */
+    live: (seconds, facts) => ledger.live(seconds, facts, { slower: tangles() }),
+    /** What was done to him here that the game is to hear of: { dirt: 0.03 }. */
+    owes: ledger.owes,
+    /** Adds to that: { dirt: −0.1, … }. */
+    owe(changes) {
+      for (const [name, by] of Object.entries(changes)) ledger.owe(name, by);
     },
     get grossness() {
       return grossness;
@@ -389,14 +373,14 @@ export function createGotchii(game) {
       if (gotchii.wrapped || flipped || turning()) return 0;
       const cut = hair.trim(dirAt(point));
       if (!cut) return 0;
-      care.tangle = clamp(care.tangle - CARE.scissors.tangle * cut);
+      ledger.owe('tangle', -CARE.scissors.tangle * cut);
       startBlink(0);
       startBlink(1, 0.05);
       gotchii.applyCare({ kind: 'cut', amount: CARE.scissors.dirt * cut, point, tool: by });
       return cut;
     },
     /** `count` tufts of cut hair lie near him for `dt` seconds. */
-    litter: (count, dt) => void (care.dirt = clamp(care.dirt + CARE.scissors.litter * count * dt)),
+    litter: (count, dt) => void ledger.owe('dirt', CARE.scissors.litter * count * dt),
     /** How long his hair is, 0..1 of all of it; its colour. */
     get hairLong() {
       return hair.long;
@@ -435,7 +419,7 @@ export function createGotchii(game) {
       lean.set(dir.x, 0, dir.z).multiplyScalar(comfort.sweat > 0.3 ? -warmth.lean : warmth.lean * amount);
       calm = clamp(calm + dt * 0.6 * amount);
       events.emit('felt', { how: 'warm' });
-      if (comfort.hot > warmth.bearable) care.dirt = clamp(care.dirt + warmth.sweat * dt);
+      if (comfort.hot > warmth.bearable) ledger.owe('dirt', warmth.sweat * dt);
     },
     /** Tucked in: he wriggles down into it, once, and is. */
     snuggle() {
@@ -534,7 +518,7 @@ export function createGotchii(game) {
     blow({ way, amount, dt, by }) {
       if (gotchii.wrapped || !(dt > 0) || comfort.shields(q.copy(way).multiplyScalar(-20).add(object.position))) return;
       const { blow } = CARE;
-      const cools = blow.cools * (wet > CARE.wet.eases.from ? blow.damp : 1);
+      const cools = blow.cools * (now.wet > CARE.wet.eases.from ? blow.damp : 1);
       gotchii.applyCare({ kind: 'air', amount: blow.dries * amount * dt, tool: by });
       comfort.cool(cools * amount * dt);
       for (const [state, change] of Object.entries(blow.soothes)) gotchii.soothe({ state, amount: change * amount * dt, by });
@@ -621,34 +605,39 @@ export function createGotchii(game) {
       // Nothing reaches him through what covers him.
       if (gotchii.wrapped) return 0;
       // Mid-turn his face and hair are partly inside, so it counts as inside-out.
-      if (!rule.insideOut && (flipped || turning())) return 0;
+      if (!rule.insideOut && (flipped || turning())) {
+        if (!turning()) events.emit('vain', { kind, tool });
+        return 0;
+      }
+      if (kind === 'feed') {
+        events.emit('offer', { kind, tool });
+        return 0;
+      }
       if (kind === 'draw') amount = body.ink.draw(from ? dirAt(from, penFrom) : null, dirAt(point, penAt), colour) * CARE.ink.each;
-      const inked = inkDirt();
       if (kind === 'wash' && point && !flipped && !turning()) {
         // Where he is rubbed the ink goes first, and its dirt with it.
+        const inked = inkDirt();
         body.ink.wash(dirAt(point), amount);
-        amount += inked - inkDirt();
+        ledger.owe('dirt', inkDirt() - inked);
       }
       if (kind === 'comb') amount = combed(point, style, amount);
-      if (kind === 'brush' && point) hair.hairdo.loosen((amount / 0.25) * CARE.hair.brush, dirAt(point));
-      const room = { ...care, wet, dirt: Math.max(0, care.dirt - inkDirt()) };
-      if (kind === 'brush' && wet > CARE.wet.eases.from && wet < CARE.wet.eases.to) amount *= CARE.wet.eases.times;
-      const applied = rule.raises ? clamp((rule.most ?? 1) - (rule.raises === 'wet' ? wet : care[rule.raises]), 0, amount) : Math.min(amount, room[rule.lowers]);
-      if (rule.raises === 'wet') wet += applied;
-      else if (rule.raises) care[rule.raises] += applied;
-      else if (rule.lowers === 'wet') wet -= applied;
-      else care[rule.lowers] -= applied;
-      if (kind === 'wash') wet = clamp(wet + amount * CARE.wet.perWash);
-      if (point) {
-        dirAt(point);
-        shape.dent(dir, { dent: rule.dent, width: 0.12, hold: 0.12 });
-        // The skin gives under the tool, the hair shivers.
-        swayGoal.x += Math.sin(time * 23) * rule.sway * 0.12;
-        swayGoal.z += Math.cos(time * 19) * rule.sway * 0.08;
+      if (kind === 'brush') {
+        if (point) hair.hairdo.loosen((amount / 0.25) * CARE.hair.brush, dirAt(point));
+        const { from: least, to: most, times } = CARE.wet.eases;
+        if (now.wet > least && now.wet < most) amount *= times;
       }
-      if (rule.chew) chewing = rule.chew;
-      events.emit('care', { kind, amount: applied, tool, speed });
+      // What the text has too (`said`) is a deed once there is enough of it: src/views/three/desk.js counts, from the event.
+      let applied = amount;
+      if (rule.raises) applied = ledger.owe(rule.raises, clamp((rule.most ?? 1) - now[rule.raises], 0, amount));
+      else if (!rule.said) applied = -ledger.owe(rule.lowers, -amount);
+      reel(rule, point);
+      events.emit('care', { kind: rule.as ?? kind, amount: applied, tool, speed });
       return applied;
+    },
+    /** He was fed, whoever did it: he chews. */
+    eat({ tool, amount = 0 } = {}) {
+      reel(CARE.kinds.feed, gotchii.mouthWorld(penAt));
+      events.emit('care', { kind: 'feed', amount, tool });
     },
 
     /**
@@ -671,10 +660,18 @@ export function createGotchii(game) {
       return true;
     },
 
-    setCare({ wet: water, ...states }) {
-      for (const name of ['wet', ...STATES]) if (name === 'wet' ? water !== undefined : name in states) delete due.changes[name];
-      for (const [name, value] of Object.entries(states)) if (name in care) care[name] = clamp(value);
-      if (water !== undefined) wet = clamp(water);
+    /** So he is, at once; the game hears of it (`care:set`). For the debug panel, a reset and the checks. */
+    setCare(numbers) {
+      const set = ledger.set(numbers);
+      grossness = weigh();
+      events.emit('care:set', set);
+    },
+    /** Inside out or not, without the turn, as the game is found. */
+    lie(to) {
+      flipped = shape.toLining = to;
+      turnTime = -1;
+      shape.turn = 0;
+      settled = to ? CARE.insideOut.settle : 0;
       grossness = weigh();
     },
     /** Right side out, clean and back at his place (the hands let go first). */
@@ -786,16 +783,15 @@ export function createGotchii(game) {
     goHome: () => spawn(),
     neglect(seconds) {
       const { rise, insideOut, wet: { drying } } = CARE;
-      const by = Object.fromEntries(STATES.filter((name) => !flipped || name !== 'fatigue').map((name) => [name, rise[name] * (flipped ? insideOut.riseFactor : 1) * seconds]));
-      by.tangle *= tangles();
-      change({ ...by, wet: -drying * seconds });
+      for (const name of STATES) if (!flipped || name !== 'fatigue') ledger.owe(name, rise[name] * (flipped ? insideOut.riseFactor : 1) * (name === 'tangle' ? tangles() : 1) * seconds);
+      if (flipped) ledger.owe('fatigue', -insideOut.recovery * seconds);
+      ledger.owe('wet', -drying * seconds);
       rest(seconds);
-      hair.grow(seconds);
-      hair.hairdo.age(seconds, { tangle: care.tangle, wet });
+      wear(seconds);
       grossness = weigh();
     },
     state: () => ({
-      care: { ...care }, wet, grossness, flipped,
+      care: gotchii.care, wet: now.wet, grossness, flipped,
       asleep: gotchii.asleep,
       heldBy: [...it.heldBy],
       position: object.position.toArray(),
@@ -803,9 +799,9 @@ export function createGotchii(game) {
 
     update(dt) {
       time += dt;
-      pass(dt);
+      const lived = ledger.update(dt);
+      if (lived > 0) wear(lived);
       rest(dt);
-      care.fatigue = clamp(care.fatigue - (comfort.lulls + dress.rests) * dt);
       grossness = damp(grossness, weigh(), 1 / CARE.grossness.smoothing, dt);
       move(dt);
       turnOver(dt);
@@ -815,6 +811,17 @@ export function createGotchii(game) {
       for (const slot in WORN) game.slots.guest(`gotchii.${slot}`)?.fit?.();
     },
   };
+
+  /** His body under a tool: the skin gives, the hair shivers, he chews. */
+  function reel(rule, point) {
+    if (point) {
+      dirAt(point);
+      shape.dent(dir, { dent: rule.dent, width: 0.12, hold: 0.12 });
+      swayGoal.x += Math.sin(time * 23) * rule.sway * 0.12;
+      swayGoal.z += Math.cos(time * 19) * rule.sway * 0.08;
+    }
+    if (rule.chew) chewing = rule.chew;
+  }
 
   /** Room for what goes around him. */
   function bare() {
@@ -1039,9 +1046,9 @@ export function createGotchii(game) {
   /** The comb in his hair at `point` for as long as `amount` seconds: it snags, or it sets the style. → how much tangle comes out */
   function combed(point, style, amount) {
     const { snags, every, tug, kick, snagged, lowers, soothes, sets } = CARE.hair;
-    if (care.tangle <= snags) {
+    if (now.tangle <= snags) {
       const { from, to, times } = CARE.wet.eases;
-      const damp = wet > from && wet < to;
+      const damp = now.wet > from && now.wet < to;
       hair.hairdo.comb(dirAt(point), style, amount * sets * (damp ? times : 1), damp);
       for (const [state, rate] of Object.entries(soothes)) gotchii.soothe({ state, amount: rate * amount, by: 'comb' });
       return amount * lowers;
@@ -1105,7 +1112,7 @@ export function createGotchii(game) {
     if (b.t < 0 && time >= b.at) b.t = 0;
     if (b.t < 0) return 0;
     b.t += dt;
-    const length = lerp(0.24, 0.6, care.fatigue);
+    const length = lerp(0.24, 0.6, now.fatigue);
     if (b.t < length) return Math.sin((b.t / length) * Math.PI) ** 0.6;
     b.t = -1;
     // The two eyes do not quite agree on when.
@@ -1119,12 +1126,12 @@ export function createGotchii(game) {
   function draw(dt) {
     const showSkin = !flipped || turning();
     const showLining = flipped || turning();
-    body.update({ care, wet, grossness, heat: comfort.heat, sweat: comfort.sweat, time, showSkin, showLining });
-    hair.update({ tangle: care.tangle, wet, sway, wind, time, covered: Math.max(comfort.top, dress.hat), veil: Math.max(comfort.veil, dress.sock), visible: showSkin });
+    body.update({ care: now, wet: now.wet, grossness, heat: comfort.heat, sweat: comfort.sweat, time, showSkin, showLining });
+    hair.update({ tangle: now.tangle, wet: now.wet, sway, wind, time, covered: Math.max(comfort.top, dress.hat), veil: Math.max(comfort.veil, dress.sock), visible: showSkin });
     const chew = chewing > 0 ? 0.32 + 0.32 * Math.sin(time * 13) : 0;
-    const slack = care.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));
+    const slack = now.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));
     face.update(dt, {
-      fatigue: care.fatigue, hunger: care.hunger,
+      fatigue: now.fatigue, hunger: now.hunger,
       lids: [0, 1].map((i) => Math.max(blinkOf(i, dt), Math.max(calm, comfort.settled, dress.settles) * (i ? 0.36 : 0.3), comfort.sulk * (i ? 0.42 : 0.5), comfort.drowsy * (i ? 1 : 0.88), comfort.glare * (i ? 0.3 : 0.4), dazzled * (i ? 0.75 : 0.5), clamp(-wind.z * 2) * CARE.blow.squint * (i ? 0.8 : 1))),
       wide: clamp(squeeze * 1.1 + pressing * 0.35),
       open: clamp(Math.max(slack, chew, gasp * 0.5, squeeze * 0.7, pressing * 0.4)),
@@ -1164,19 +1171,15 @@ export function createGotchii(game) {
       // Never moved: his place may be another one on another screen.
       const { x, z } = held() || it.slot ? object.position : it.spot;
       const spot = held() || it.slot || moved ? [x, z] : null;
-      const { wet: water, ...states } = gotchii.soon();
-      return { care: states, wet: water, flipped, asleep: gotchii.asleep, at: scenes.current.id, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }), ...(hair.hairdo.save() && { hair: hair.hairdo.save() }), ...(hair.save().length && { locks: hair.save() }) };
+      return { at: scenes.current.id, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }), ...(hair.hairdo.save() && { hair: hair.hairdo.save() }), ...(hair.save().length && { locks: hair.save() }) };
     },
     load(data) {
-      const states = Object.fromEntries(STATES.map((name) => [name, data.care[name]]));
-      if (![...Object.values(states), data.wet, ...(data.spot ?? [0, 0])].every(Number.isFinite)) throw new Error('not numbers');
-      gotchii.setCare({ ...states, wet: data.wet });
+      // (One of before has his numbers too: they are the game's now, src/host/index.js.)
+      if (!(data.spot ?? [0, 0]).every(Number.isFinite)) throw new Error('not numbers');
       body.ink.load(data.ink);
       hair.hairdo.load(data.hair);
       hair.load(data.locks);
       comfort.setHeat(Number.isFinite(data.heat) ? clamp(data.heat) : 0);
-      flipped = !!data.flipped;
-      settled = data.asleep ? CARE.insideOut.settle : 0;
       // Another view took him to another place meanwhile.
       if (!data.spot || (data.at ?? scenes.current.id) !== scenes.current.id) return spawn();
       sit(alone({ x: data.spot[0], z: data.spot[1] }));
