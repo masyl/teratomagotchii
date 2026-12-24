@@ -89,8 +89,6 @@ Desk World {
         when { Toma looks at the Lamp. Lamp is On. }
     Lamp Seen Out has Telling "It is out."
         when { Toma looks at the Lamp. Lamp is Off. }
-    Radio Seen On has Telling "It is on: something slow, with a saxophone."
-        when { Toma looks at the Radio. Radio is On. }
     Radio Seen Off has Telling "It is off."
         when { Toma looks at the Radio. Radio is Off. }
     Sponge Seen Wet has Telling "It is soaked, and drips."
@@ -303,7 +301,6 @@ Desk World In French {
     Radio Heard has Telling "La radio joue, tout bas."
     Lamp Seen Lit has Telling "Elle est allumée."
     Lamp Seen Out has Telling "Elle est éteinte."
-    Radio Seen On has Telling "Elle est allumée : quelque chose de lent, avec un saxophone."
     Radio Seen Off has Telling "Elle est éteinte."
     Sponge Seen Wet has Telling "Elle est trempée, et goutte."
     Sponge Seen Dry has Telling "Elle est sèche."

@@ -3,7 +3,7 @@
  * (src/game/legacy.js). Once a frame, after everything that can happen in it; whoever asks the game something says first what is new (`flush`).
  *
  * Three kinds:
- * - The lamp, the bulb, the radio: the picture shows a press at once, and the sentence that goes with it follows. What is done to Gotchii: desk.js.
+ * - The lamp, the bulb, the radio: the picture shows a press at once, and the sentence that goes with it follows. What is done to Gotchii: desk.js; the dial of the radio: radio.js.
  * - What the packages do to his numbers that the text does not have (the comb, a marker, a lullaby): one sum, said as `Gotchii loses Tangle 0.03.`
  * - What is only so in the picture (who holds what, where a thing of the desk lies, tucked in): said when it is another than what was said before. What another
  *   view does with the things of the desk is not taken back by it, and does not show here before their release.
@@ -17,7 +17,7 @@ import { nameOf } from './names.js';
 const DESK = ['sponge', 'towel', 'brush', 'spoon'];
 const FLAGS = { wet: 'Wet', loaded: 'Loaded' };
 /** The sentences of the third kind. */
-const OURS = /^(Toma holds .+|Gotchii is (Held|Tucked In)|(Sponge|Towel|Brush|Spoon) is (Wet|Loaded|on .+)|Nightstand Lamp is On|Radio has Station .+)\.$/;
+const OURS = /^(Toma holds .+|Gotchii is (Held|Tucked In)|(Sponge|Towel|Brush|Spoon) is (Wet|Loaded|on .+)|Nightstand Lamp is On)\.$/;
 
 /** Of these, those of the things of the desk. */
 const OF_DESK = /^(Toma holds )?(Sponge|Towel|Brush|Spoon)\b/;
@@ -133,7 +133,6 @@ export function createSay(game) {
     }
     for (const id of DESK) if (!inHand.has(id) && nameOf(placeOf(id))) put(`${nameOf(id)} is on ${nameOf(placeOf(id))}.`);
     if (room.lights.get('nightstand')) put('Nightstand Lamp is On.');
-    if (sound.radio.station) put(`Radio has Station "${sound.radio.station}".`);
     return all;
   }
 
@@ -156,7 +155,7 @@ export function createSay(game) {
       numbers.push(...sums());
     }
     const shown = picture();
-    const gone = [...said].filter((text) => !shown.has(text) && !/^Radio has /.test(text)).map(denied);
+    const gone = [...said].filter((text) => !shown.has(text)).map(denied);
     const fresh = [...[...shown.keys()].filter((text) => !said.has(text)), ...soaked()];
     const moments = [...happened];
     happened = new Set();

@@ -19,6 +19,7 @@ MOMENTS.push(...['washes', 'dries', 'feeds', 'brushes', 'flips'].map((verb) => `
 MOMENTS.push('Toma puts Something', 'Toma dips Something', 'Toma looks around', 'Toma turns Calendar', 'Toma waits', 'Toma stays', 'Gotchii flips', 'Something lands');
 // The 3D view carries these out; elsewhere nothing comes of them.
 MOMENTS.push('Toma looks Left', 'Toma looks Right', 'Toma looks Front', 'Gotchii goes Home');
+MOMENTS.push('Toma tunes Radio');
 MOMENTS.push('Act ends', 'Period ends', 'Day ends', 'Moment passes');
 /** What a story hears of and cannot say, as in the browser (docs/STORY.md part 5). A null stands for any thing. */
 const REPORTED = [
@@ -26,6 +27,8 @@ const REPORTED = [
   ...['asleep', 'held', 'tucked in', 'fed', 'washed', 'dried', 'brushed'].map((word) => ['gotchii', 'is', word]),
 ];
 
+/** The Action of the world that has the radio go to another station. */
+const TUNING = 'Tuning';
 const round = (value) => Math.round(value * 100) / 100;
 const clamp = (value) => Math.min(1, Math.max(0, value));
 const periodAt = (hour) => PERIODS.findLast(({ from }) => hour >= from)?.id ?? 'night';
@@ -101,6 +104,18 @@ export function createPlay({ world, lang = 'en' }) {
     },
   });
   engine.bind('Clock has Period', { read: (now) => periodAt(now.value('Clock', 'Hour') ?? 0) });
+
+  // The radio: a rule of the world says "next", the code says which one that is, or the one that was asked for with `Toma tunes the Radio "funk".`
+  const stations = () => facts('Something is a Station').map(({ subject }) => thingId(subject));
+  let wantedStation = null;
+  engine.bind('Radio has Station', {
+    keeps: (rule) => rule !== TUNING,
+    set({ not, value }, rule) {
+      const all = stations();
+      if (rule === TUNING) return void engine.keep(`Radio has Station "${wantedStation ?? all[(all.indexOf(valueOf('Radio', 'Station')) + 1) % all.length]}".`);
+      if (not || (all.length && !all.includes(value))) throw new Error(`the radio has no such station: there is ${all.map((id) => `"${id}"`).join(', ')}`);
+    },
+  });
 
   bindToday(engine, () => lang);
 
@@ -330,6 +345,11 @@ export function createPlay({ world, lang = 'en' }) {
     return turn(() => {
       deed = fact?.kind === 'fact' ? verbId(fact.verb) : null;
       wanted = hand;
+      wantedStation = null;
+      if (isPlain && deed === 'tune' && fact.value !== undefined) {
+        if (!stations().includes(fact.value)) return { ok: false, why: `there is no station "${fact.value}": there is ${stations().map((id) => `"${id}"`).join(', ')}`, hand };
+        wantedStation = fact.value;
+      }
       const before = hands();
       const isDeed = (each) => (by === undefined || each.name === by) && ((one) => verbId(one.verb) === deed && [thingId(fact.object ?? ''), 'something'].includes(thingId(one.object ?? '')) && thingId(one.where ?? '') === thingId(fact.where ?? ''))(deedOf(each.deed));
       const away = isPlain ? reach()(fact) : null;

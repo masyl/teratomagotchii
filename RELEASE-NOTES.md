@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The stations in every view
+
+- The radio can be tuned in every view: "Tune the radio" goes to the next of the five stations, and tells what comes out of the crackle. Look at the radio, and you are told what it plays.
+- Turn the knob in the room and the text knows the station; tune it in the text and the needle moves in the room. A story can have the radio at a station, and can listen for it.
+- Between two stations there is only static, as before, and only in the room. After a reload the needle is on the nearest station, not beside it.
+- How loud the radio is set is a setting now, like the volume: a new game leaves it as it is.
+
+Known rough edges: the music itself is heard in the room only; the other views tell of it. From above and on the device, the radio's own wheel is still to come: it is in the list of what can be done. Nobody has listened to it since the change; the checks measure that it plays, and which station. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · Damp hair
 
 - Damp hair comes undone faster in every view, not only in the room: brush him after a wash, once the worst of the water is off, and half as much again comes out. You are told so.

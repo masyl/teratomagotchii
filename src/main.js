@@ -24,6 +24,7 @@ import { createDesk } from './views/three/desk.js';
 import { createFollow } from './views/three/follow.js';
 import { createSay } from './views/three/say.js';
 import { createPlaces } from './views/three/places.js';
+import { createDial } from './views/three/radio.js';
 
 /** Boot, package loading with stubs, and the frame loop (ARCHITECTURE §2, §4). */
 
@@ -94,6 +95,7 @@ async function boot(game, canvas) {
   game.say = createSay(game);
   game.desk = createDesk(game);
   game.places = createPlaces(game);
+  game.dial = createDial(game, game.say);
   game.story = createStory(game);
   game.follow = createFollow(game, game.say);
   game.desk.begin();
@@ -126,6 +128,7 @@ function step(dt) {
     game.sound.setMuted(game.page.get('mute') || !game.page.audible);
   });
   game.desk.update(dt);
+  game.dial.update(dt);
   game.say.update(dt);
   game.story.update(dt);
   game.hud.update(dt);

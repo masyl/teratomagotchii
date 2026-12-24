@@ -10,6 +10,7 @@ import { createUpdater, VERSION } from '../core/updater.js';
 import { createCore } from '../game/core.js';
 import { timeSaid } from '../game/read.js';
 import { stories, world } from '../game/texts.js';
+import { stationAt, STATIONS } from '../sound/radio/stations.js';
 import { VIEWS, viewsOf } from '../views/index.js';
 import { paper } from '../views/shared/paper.js';
 import { SHARED } from '../views/shared/strings.js';
@@ -140,7 +141,7 @@ async function openPage() {
 
 /**
  * The game as it was saved; a new one when there is none, or none that can be read. What the
- * address says of it is told to it: the lamp, the bulb, the radio, the time, the place, and the story when there is none.
+ * address says of it is told to it: the lamp, the bulb, the radio and its station, the time, the place, and the story when there is none.
  */
 async function createGame(store) {
   const options = { world, stories, lang: settings.get('lang'), today: new Date() };
@@ -153,6 +154,9 @@ async function createGame(store) {
     }
   };
   const found = make(await store.peek(RECORD.key, RECORD.version));
+  // Where the volume knob of the radio stood before it was a setting.
+  const knob = (await store.peek('radio', 2))?.volume;
+  if (Number.isFinite(knob) && settings.get('radiovolume') === undefined) settings.set('radiovolume', Math.min(1, Math.max(0, knob)));
   // Of a game from before this record: its story and what was played.
   const core = found ?? make(await store.peek('story', 1)) ?? createCore(options);
   const left = found ? {} : await leftByRoom(store);
@@ -161,6 +165,9 @@ async function createGame(store) {
     const isOn = settings.asked(name) ?? left[name];
     if (isOn !== undefined) said.push(`${thing} is ${isOn ? 'On' : 'Off'}.`);
   }
+  const dial = settings.get('dial');
+  const station = (Number.isFinite(dial) ? stationAt(dial) : settings.get('station')) ?? left.station;
+  if (STATIONS.includes(station)) said.push(`Radio has Station "${station}".`);
   const time = settings.get('clock') ?? left.time;
   if (time && !Number.isNaN(time.getTime())) said.push(timeSaid(time));
   if (said.length) core.control('set', said.join(' '));
@@ -190,6 +197,7 @@ async function leftByRoom(store) {
     bulb: settings.get('bulb'),
     place: scene?.id,
     radio: typeof radio?.on === 'boolean' ? radio.on : undefined,
+    station: Number.isFinite(radio?.dial) ? stationAt(radio.dial) : undefined,
     time: clock && Number.isFinite(clock.held ?? clock.ahead) ? new Date(clock.held ?? Date.now() + clock.ahead) : undefined,
   };
 }
