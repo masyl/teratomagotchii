@@ -135,15 +135,15 @@ export function createGotchii(game) {
 
   const weigh = () => STATES.reduce((sum, name) => sum + care[name] * CARE.grossness.weights[name], 0);
 
-  /** What `dt` seconds do to the states: the same rule live and in the debug fast-forward. */
-  function age(dt) {
+  /** What `dt` seconds do to the states: the same rule live and in the debug fast-forward. `drift`: how much of what comes by itself does; his rest is no part of it. */
+  function age(dt, drift = 1) {
     const { riseFactor, recovery } = CARE.insideOut;
     for (const name of STATES) {
-      const change = !flipped ? CARE.rise[name] : name === 'fatigue' ? -recovery * Math.max(comfort.rest, dress.rest) : CARE.rise[name] * riseFactor;
+      const change = !flipped ? CARE.rise[name] * drift : name === 'fatigue' ? -recovery * Math.max(comfort.rest, dress.rest) : CARE.rise[name] * riseFactor * drift;
       care[name] = clamp(care[name] + change * (name === 'tangle' ? Math.max(CARE.scissors.slowest, hair.long) : 1) * dt);
     }
-    hair.grow(dt);
-    hair.hairdo.age(dt, { tangle: care.tangle, wet });
+    hair.grow(dt * drift);
+    hair.hairdo.age(dt * drift, { tangle: care.tangle, wet });
   }
   const dry = (dt) => (wet = clamp(wet - CARE.wet.drying * dt));
 
@@ -308,6 +308,8 @@ export function createGotchii(game) {
     radius: RADIUS,
     care,
     timeScale: 1,
+    /** 1, or 0 while a story is loaded: his states rise, he dries and his hair changes by themselves, or not (story/bindings.js). */
+    drift: 1,
     get wet() {
       return wet;
     },
@@ -764,9 +766,9 @@ export function createGotchii(game) {
 
     update(dt) {
       time += dt;
-      age(dt * gotchii.timeScale);
+      age(dt * gotchii.timeScale, gotchii.drift);
       care.fatigue = clamp(care.fatigue - (comfort.lulls + dress.rests) * dt * gotchii.timeScale);
-      dry(dt);
+      dry(dt * gotchii.drift);
       grossness = damp(grossness, weigh(), 1 / CARE.grossness.smoothing, dt);
       move(dt);
       turnOver(dt);

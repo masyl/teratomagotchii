@@ -1,0 +1,194 @@
+/* The window of the story, in the lower left corner. The look of the buttons is the HUD's (src/ui/hud.css). */
+#hud .story {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: calc(12px + env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: 348px;
+  max-width: calc(100vw - 24px);
+}
+#hud .story-window,
+#hud .story-caption {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 12px;
+  background: rgb(27 22 32 / 0.92);
+}
+#hud .story-window {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-height: 60vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  pointer-events: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+}
+#hud .story-said,
+#hud .story-lines {
+  display: grid;
+  gap: 9px;
+}
+#hud .story-line:not(:last-child) {
+  color: #b9afc0;
+}
+#hud .story-lines:empty {
+  display: none;
+}
+#hud .story-lines {
+  padding: var(--step); /* the outline of the buttons */
+}
+#hud .story-offer {
+  justify-content: flex-start;
+  text-align: left;
+}
+#hud .story-go {
+  background: var(--paper);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  #hud button.story-go:hover {
+    background: #fff;
+  }
+}
+/* Clear of the action button, in the middle of a narrow screen. */
+@media (max-width: 860px) {
+  #hud .story-toggle {
+    margin-top: 9px;
+  }
+}
+
+/*
+ * The act: the story on the stage and its beats, in the upper left corner under the bar (`--bar`: hud.css). First in #hud: a menu, the
+ * debug panel and Toma's window are over it.
+ */
+#hud .story-act {
+  position: absolute;
+  top: calc(27px + var(--bar, 45px) + env(safe-area-inset-top));
+  left: calc(12px + env(safe-area-inset-left));
+  box-sizing: border-box;
+  display: grid;
+  gap: 9px;
+  width: 300px;
+  max-width: calc(100vw - 24px);
+  padding: 9px 12px 12px;
+  background: rgb(27 22 32 / 0.92);
+  pointer-events: auto;
+}
+/* Under the text of a locked mode. */
+#hud:has(.lock:not([hidden])) .story-act {
+  margin-top: 36px;
+}
+#hud .story-act header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  min-height: 24px;
+}
+#hud .story-act h2 {
+  color: var(--paper);
+}
+#hud .story-act header button {
+  flex: none;
+  min-width: 0;
+  min-height: 24px;
+  padding: 0 6px;
+  color: #b9afc0;
+}
+#hud .story-act ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#hud .story-beat {
+  display: flex;
+  gap: 9px;
+}
+#hud .story-beat[aria-checked='true'] {
+  color: #b9afc0;
+}
+#hud .story-box {
+  flex: none;
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  border: var(--step) solid var(--dim);
+}
+#hud .story-beat[aria-checked='true'] .story-box {
+  border-color: var(--paper);
+  background: linear-gradient(var(--paper), var(--paper)) center / 3px 3px no-repeat; /* a dot in the box */
+}
+#hud .story-act .story-ending {
+  padding: 9px;
+  background: var(--paper);
+  color: var(--ink);
+}
+/* A narrow screen has room between the bar with the time under it and Gotchii: the button goes beside the beats. */
+@media (max-width: 720px) {
+  #hud .story-act {
+    top: calc(78px + var(--bar, 45px) + env(safe-area-inset-top));
+    width: auto;
+    right: calc(12px + env(safe-area-inset-right));
+    gap: 6px 12px;
+    padding: 6px 9px 9px;
+  }
+  #hud .story-act.over {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+  }
+  #hud .story-act.over > :is(header, .story-ending) {
+    grid-column: 1 / -1;
+  }
+  #hud .story-act .story-ending {
+    padding: 6px 9px;
+  }
+  /* More beats than there is room for scroll: they never reach Gotchii. */
+  #hud .story-act ul {
+    gap: 3px;
+    max-height: 72px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: var(--dim) transparent;
+  }
+}
+
+/* The test panel of the acts, in the debug panel. */
+#hud .story-panel,
+#hud .story-panel-block {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+#hud .story-panel-block {
+  padding-bottom: 6px;
+}
+#hud .story-panel p {
+  overflow-wrap: anywhere;
+}
+#hud .story-panel [data-ui='panel-why-one']:not(.on) {
+  color: #b9afc0;
+}
+
+/* Said to a screen reader only (access.js). */
+#hud .story-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#hud :is(.story, .story-act) button:focus-visible {
+  outline: var(--step) solid var(--paper);
+  outline-offset: var(--step);
+}

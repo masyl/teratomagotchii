@@ -189,6 +189,7 @@ clock.period()            // 'night' (22 h to 5 h), 'dawn' (5), 'morning' (7), '
 clock.periods             // [{ id, from: hour, at: [hours, minutes] }] from dawn to night; `at`: where a jump to it goes
 clock.isDevice            // whether it is the device's own time
 clock.reset()             // back to the device's date and time
+clock.hold(on)            // stands still at the time it shows, or runs again from there; the story does it (§16)
 clock.update()            // main only, each frame: emits `clock` when a new minute began
 ```
 
@@ -877,6 +878,7 @@ gotchii.reset()                   // let go, right side out (at once if he was t
 gotchii.goHome()                  // back at his spawn, as he is; things that lie there make room
 gotchii.neglect(seconds)          // debug: fast-forward the rise of the states
 gotchii.timeScale                 // debug: multiplier of the rise, default 1
+gotchii.drift                     // 1, or 0 while a story is loaded: whether his states rise, he dries and his hair changes by themselves (§16)
 gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z] }
 ```
 
@@ -2135,3 +2137,107 @@ Texels in his skin follow the deformation as meant, but gain nothing over hard b
 Read for the design: ProPixelizer's page on pixel creep, the Unity thread on per-texel lighting, Godot's texel-space quantization shader,
 David Holland's article on 3D pixel art. The article "Pixelizing 3D objects" (Medium) refused the download (403) and
 was not read: the grids above were worked out from first principles.
+
+## 16. The story (`src/story/`)
+
+`game.story` puts the story language ([STORY.md](STORY.md)) over the game: the storyteller, through an agent, reads and changes the world in text, and Toma talks
+to himself. main creates it after `closeups` and before `store.restore()`, and updates it each frame just before the HUD. Without a story nothing of it shows.
+
+```js
+story.tell(text, { layer, strict })   // → { ok, accepted, refused: [{ line, column, text, why }], fresh, happened }: all of it or nothing
+story.forget(text, { layer }), story.load(text)   // the same answer
+story.ask(text), story.lines(), story.export(), story.words()   // → text in the language; lines(): the lines on offer, `Not Looking Good has Text "…".`
+story.say(name)           // Toma says that line → { ok, why, happened }
+story.layers(), story.move(name, place), story.remove(name), story.report()
+story.bind(pattern, { read, set, run })   // what a package offers, below
+story.pending()           // the id of the place he is asked to go to, or null
+story.accept()            // go there → whether there was one
+story.decline()           // stay
+story.reset()             // what happened while playing is forgotten (Session, what the rules remember, the sentences said, the prompt); the story stays
+story.engine              // the engine itself, for the checks
+```
+
+**What a package offers** is bound where it is built, or lazily: `story` exists after all packages. A pattern is one plain sentence, in which `Something` stands for any thing.
+
+```js
+game.story.bind('Kettle is Hot', { read: () => kettle.hot, set: ({ not }) => kettle.heat(!not) });
+```
+
+- `read()` → `true` or `false` (said or denied), a number or a text (the value), nothing (not known), or, with one `Something`, a list of names or of `[name, value]`.
+- `set({ subject, verb, object, not, value })` makes it so; an Error in plain English refuses the sentence, and its message is the reason given. `run` (the same) is a command: done, not kept.
+- With none of the three it is a moment. `X is Off` is `X is On` with `not`: only `is On` is bound.
+- What the game itself offers is in `bindings.js` (STORY.md part 5). Things are named after their ids (`controller-2`: `Controller Two`). Moments come from the events
+  `touch`, `grab`, `release`, `care`, `flip` and `land`, collected until the next `update`; strokes, presses and care count once, and again after 0.5 s without.
+- `Gotchii has Pace` is `gotchii.timeScale`, which is not saved with him: the story keeps it and sets it again.
+
+**Another place is offered, not entered.** `Toma is at the Bed.`, told or in a `then`, moves nobody: a button (`story-go`, "Go to: Bed") asks the player, whether the window is open or not. The
+click, or `accept()`, does `scenes.goTo`. Meanwhile the world says `Toma is asked to Bed.` A newer place replaces it; being there, a reset or a reload takes it away.
+
+**The window** (`window.js`): the last 6 sentences and a button for each line on offer. The button in the lower left corner (`story`) and the key `T` open and close it (not from a text field, an open popover or a
+close-up). Both are there only while the story has a Line. Anything said while it is closed shows for 6 s in its place. `data-ui`: `story`, `story-window`, `story-said`, `story-lines` (each button with `data-line`), `story-caption`, `story-go`.
+
+| Event | Payload |
+| --- | --- |
+| `story:say` | `{ who, text }`: somebody says something (`Toma says "…".`); a line the player picks does not emit it |
+
+- **Saved**: the record `story` in the database, version 1: the story as text, the Session as text, what the rules remember. Not what was said, nor the prompt. `reset.scene()` calls `story.reset()`.
+- **`story=example`** in the address loads `stories/example.story` at the first frame, if the saved game has no story. From then on it is the saved one.
+
+| File | What | Check |
+| --- | --- | --- |
+| `lang.js` | text to statements and back | `check-story-lang.mjs` (no browser) |
+| `engine.js` | layers, rules, bindings; nothing of the game | `check-story-engine.mjs` (no browser) |
+| `index.js`, `bindings.js`, `window.js`, `story.css`, `stories/` | the door, what the game offers, the window, the example | `check-story.mjs` (shot: `shots/story-window.png`) |
+
+**The act** (STORY.md part 9). A Story takes the stage with a line, its Beats tick as they happen, and the player ends the act. The engine keeps where it is and binds
+`Something is Begun`, `is Done`, `is Resolved`, `is Played` and `has Plays` itself, so a package must not bind these. It moves no clock: `index.js` does.
+
+```js
+story.act()               // → { phase: 'open' | 'stage' | 'epilogue', story, text, ending, beats: [{ name, text, done }] }; story: its name or null
+story.endAct()            // → { ok, why, happened }; only in the epilogue. The moments `Act ends.` and, before a dawn, `Day ends.`; then the clock goes to the next period
+story.giveUp()            // the same answer, as from all below; only on the stage
+story.begin(name), story.resolve(), story.tick(beat, done = true), story.rollback('act' | 'line')   // for the tests
+story.why(name)           // → { name, kind: 'line' | 'beat' | 'rule' | null, ok, holds, missing, because, why }; without a name: of every line and beat, in a list
+                          // missing: the first sentence of its `when` that is not so; because: 'off' | 'limit' | 'story' | 'done' | 'stage' | 'when' | 'unknown' | null
+story.stories()           // → [{ name, text, plays }]
+story.nextPeriod()        // the clock alone, as the end of an act moves it
+story.reset('session' | 'played')   // a part of reset()
+story.texts               // { example, bedtime }: the stories that come with the game, for `load`
+```
+
+| Event | Payload |
+| --- | --- |
+| `story:act` | `{ phase, story }`: the act went to another phase or story (told in the story's `update`, once a frame at most; not for what a reload brings back) |
+
+- **Time stands still** while there is a story layer: `index.js` calls `clock.hold(true)`, and `hold(false)` without one. `clock.hold` freezes `now()`; `set`, `setTime` and `reset` still move it, `isDevice` is false meanwhile,
+  and the clock's record then has `held` too, the time it stands at. So whatever goes by `clock.now()` (the daylight, the plant, the calendar) waits as well; the frame's time (`game.time`) goes on.
+  Gotchii's `drift` is 0 meanwhile, unless the story says a Pace above 0: only the player and the story change his condition.
+- **What a story can ask for** is what the packages bind: a beat is only a `when`. A package whose things should make a beat binds them with `read`.
+- **On the screen** (`act.js`): `story-act`, with `story-act-title`, `story-give-up`, `story-beats` (each with `data-beat` and `aria-checked`), `story-ending`, `story-end-act`. It is the first child of
+  `#hud`, so everything else that opens in that corner is over it.
+- **For a screen reader and the keyboard** (`access.js`): `story-live`, a live region that is not seen, says what happens; while a button of the story has the focus, Tab, Space and Enter are its own and not
+  the hands' (Escape gives them back). STORY.md part 9.8.
+- **The test panel** (`panel.js`) puts itself last in the debug panel, `story-panel`, from outside `Hud.js`; it uses the door and `game.clock` only. It is looked at again at each event of the story and every 0.25 s while open.
+- **Saved** in the same record, version 1: `act` (the story on the stage, its beats that are done, what was played) and `marks` (what `rollback` goes back to), and `cared` (what was done for Gotchii in the act: `Gotchii is Fed.`). A record without them is an older one.
+- **`story=bedtime`** loads `stories/bedtime.story`: from the desk to the bed, with the lamp and the blanket.
+
+| File | What | Check |
+| --- | --- | --- |
+| `act.js`, `access.js`, `panel.js`, `stories/bedtime.story` | the act on the screen, for a screen reader, the test panel, a story with beats | `check-story-act.mjs` (shots: `shots/story-act-*.png`, `shots/story-panel*.png`) |
+
+**The game played as text** (TOLD.md part 9). `scripts/tell.mjs` plays the desk in a terminal, with the engine and text alone: no page, no three.js, no package of the picture.
+The browser game loads none of it. `engine.perform`, `actions`, `deeds`, `value`, `keep`, `mark` and `back` serve it; a package has no use for them. The words `Begun`, `Done`,
+`Resolved`, `Played` and `Plays` belong to the engine only for what a text calls a Story or a Beat.
+
+```js
+const play = createPlay({ world, lang })   // world: the text at the bottom of the pile
+play.open(story)                           // → the answer below, with refused: [{ line, column, text, why }]
+play.do('Toma takes the Brush.'), play.say(name), play.endAct(), play.giveUp()   // → { ok, why, refusal, telling, changed, happened }
+play.actions(), play.lines(), play.act()   // what can be done and said now, and where the act is
+play.mark(), play.back(mark)               // to try several ways from one point
+const teller = createTeller(play, { lang }); teller.start(), teller.enter('brush gotchii')   // → lines of text
+```
+
+| File | What | Check |
+| --- | --- | --- |
+| `world/desk.story`, `play.js`, `teller.js`, `stories/visitor.story` | the desk as text, what is done in it, what is typed and told, a story for it | `check-story-told.mjs` (no browser) |

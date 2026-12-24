@@ -22,6 +22,9 @@ export function createClock({ settings, events, store }) {
   let ahead = 0;
   /** What is saved: the address (`clock=…`) overrules it until the clock is set, and is not saved. */
   let kept = 0;
+  /** While it stands still (`hold`): the time it shows, ms, and the one that is saved; else null. */
+  let held = null;
+  let keptHeld = null;
   let said = '';
 
   const minute = () => Math.floor(clock.now().getTime() / 60000);
@@ -31,13 +34,14 @@ export function createClock({ settings, events, store }) {
   }
   function move(ms) {
     ahead = kept = ms;
+    if (held !== null) held = keptHeld = Date.now() + ms;
     tell(true);
   }
 
   const clock = {
     periods: PERIODS,
     /** A Date of its own: changing it changes nothing here. */
-    now: () => new Date(Date.now() + ahead),
+    now: () => new Date(held ?? Date.now() + ahead),
     set(date) {
       if (!isTime(date)) throw new Error(`clock: not a date: ${date}`);
       move(date.getTime() - Date.now());
@@ -51,7 +55,19 @@ export function createClock({ settings, events, store }) {
     period: () => periodAt(clock.now().getHours()),
     /** Whether it shows the device's own time. */
     get isDevice() {
-      return ahead === 0;
+      return held === null && ahead === 0;
+    },
+    /** Has it stand still at the time it shows, or run again from there. It can still be set. */
+    hold(on) {
+      const device = Date.now();
+      if (on && held === null) {
+        held = device + ahead;
+        keptHeld ??= device + kept;
+      } else if (!on && (held !== null || keptHeld !== null)) {
+        if (held !== null) ahead = held - device;
+        if (keptHeld !== null) kept = keptHeld - device;
+        held = keptHeld = null;
+      }
     },
     /** Back to the device's date and time. */
     reset: () => move(0),
@@ -63,11 +79,13 @@ export function createClock({ settings, events, store }) {
 
   store.register('clock', {
     version: 1,
-    save: () => ({ ahead: kept }),
-    load({ ahead: ms }) {
+    save: () => (keptHeld === null ? { ahead: kept } : { ahead: kept, held: keptHeld }),
+    load({ ahead: ms, held: at = null }) {
       if (!isTime(new Date(Date.now() + ms))) throw new Error('clock: not a number of ms');
+      if (at !== null && !(typeof at === 'number' && isTime(new Date(at)))) throw new Error('clock: not a time to stand still at');
       kept = ms;
-      if (!asked) ahead = ms;
+      keptHeld = at;
+      if (!asked) [ahead, held] = [ms, at];
     },
   });
   const asked = settings.get('clock');

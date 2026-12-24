@@ -82,6 +82,8 @@ function readUrl(search) {
   // The side the view is turned to at the start (a name of the scene's `looks`).
   if (q.get('look')) out.look = q.get('look');
   if (q.get('temperature')) out.temperature = q.get('temperature');
+  // The story to begin with, when the saved game has none (story/index.js).
+  if (q.get('story')) out.story = q.get('story');
   return out;
 }
 

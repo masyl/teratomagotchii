@@ -22,6 +22,7 @@ import { createPlacement } from './world/placement.js';
 import { createShadows } from './world/shadows.js';
 import { createSlots } from './world/slots.js';
 import { createCloseups } from './closeups/index.js';
+import { createStory } from './story/index.js';
 
 /** Boot, package loading with stubs, and the frame loop (ARCHITECTURE §2, §4). */
 
@@ -88,6 +89,7 @@ async function boot(game, canvas) {
   game.hud = await build(game, 'hud');
   game.pipeline.compile({ scene: game.scenes.chunk, hand: game.handLook.chunk, vision: game.vision.chunk });
   game.closeups = createCloseups(game);
+  game.story = createStory(game);
   await game.store.restore();
   game.room.refresh(); // for the time that was saved
   if (game.settings.get('look')) game.scenes.look(game.settings.get('look'), { duration: 0 }).catch((err) => console.warn(`[ttg] ${err.message}`));
@@ -114,6 +116,7 @@ function step(dt) {
     game.vision.update(dt);
     game.sound.update(dt);
   });
+  game.story.update(dt);
   game.hud.update(dt);
 }
 
