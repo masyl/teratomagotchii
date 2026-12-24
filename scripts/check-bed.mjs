@@ -49,12 +49,13 @@ function install() {
       return null;
     },
     of: (id) => objects.get(id),
-    /** What fatigue does in `seconds`. */
+    /** What fatigue does in `seconds`, with what the game gives him for the time (inside out he rests by it). */
     rests(seconds = 5) {
       gotchii.setCare({ fatigue: 0.8 });
       const before = gotchii.care.fatigue;
-      time.advance(seconds);
-      return gotchii.care.fatigue - before;
+      if (gotchii.flipped) game.link.control('pulse', 15);
+      time.advance(15);
+      return ((gotchii.care.fatigue - before) * seconds) / 15;
     },
     inside() {
       gotchii.flip(true);
@@ -140,7 +141,7 @@ async function suite(size) {
           bed.away(4);
           const out = { hint, slot: bed.of('blanket').slot, hidden: game.gotchii.hidden, spot: bed.of('blanket').spot ?? null };
           const before = game.gotchii.care.hunger;
-          game.gotchii.applyCare({ kind: 'feed', amount: 1 });
+          game.gotchii.applyCare({ kind: 'treat', amount: 1 });
           out.fed = game.gotchii.care.hunger - before;
           return out;
         });
@@ -186,7 +187,7 @@ async function suite(size) {
           });
           out.under = +(mouth - Math.max(...edge)).toFixed(1);
           game.gotchii.setCare({ hunger: 0.8 });
-          game.gotchii.applyCare({ kind: 'feed', amount: 1 });
+          game.gotchii.applyCare({ kind: 'treat', amount: 1 });
           out.fed = game.gotchii.care.hunger < 0.8;
           out.acts = [...acts];
           off();

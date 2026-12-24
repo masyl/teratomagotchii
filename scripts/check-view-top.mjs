@@ -3,7 +3,7 @@
  * The view from above (docs/VIEWS.md parts 11 and 13.2). Without a page: how it is divided, its squares and slots against the 3D's, that no two things ever share a
  * square, where an arrow goes, that no hand comes over his face, and that of Toma nothing is drawn but his hands. Then with real clicks, keys and fingers: a story
  * to its end each way, putting things down and finding them again, a surface with no room, the unseen buttons, the five places, beside another view.
- * Shots: shots/top-*.png. Part of it: bun scripts/check-view-top.mjs [pure | mouse | keys | reach | moves | places | phone | side | beside …]
+ * Shots: shots/top-*.png. Part of it: bun scripts/check-view-top.mjs [pure | mouse | keys | reach | moves | places | phone | side | calendar | beside …]
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -11,6 +11,7 @@ import { PERIODS } from '../src/core/clock.js';
 import { sizeOf } from '../src/core/squares.js';
 import { createCore } from '../src/game/core.js';
 import { can, is } from '../src/game/read.js';
+import { monthIn } from '../src/story/today.js';
 import { OBJECT_DEFS } from '../src/objects/defs.js';
 import { TOLD } from '../src/story/teller.js';
 import { SHARED } from '../src/views/shared/strings.js';
@@ -19,11 +20,13 @@ import { BACK, cameraAt, createSpots, EDGE, FITS, FORMS, freeAt, gridOf, HOMES, 
 import { drawHand, POSES } from '../src/views/top/hands.js';
 import { drawHim } from '../src/views/top/him.js';
 import { isDark, isSunny, lightOf } from '../src/views/top/light.js';
+import { glassOf } from '../src/views/top/mirror.js';
 import { CLEAR, palettes } from '../src/views/top/palette.js';
 import { paintPanel } from '../src/views/top/panel.js';
 import { cornerOf, doing, elbowOf, handFor, hintOf, landing, nextTarget, pointOn, targetsOf } from '../src/views/top/reach.js';
 import { createScene, wallOf } from '../src/views/top/scene.js';
 import { createScreen } from '../src/views/top/screen.js';
+import { dayAfter, monthAfter, monthsBetween, paintSheet, sheetOf } from '../src/views/top/sheet.js';
 import { STRINGS } from '../src/views/top/strings.js';
 import { lay, pictureOf } from '../src/views/top/things.js';
 import { act as say, agrees, drive } from './lib/drive.mjs';
@@ -84,6 +87,9 @@ async function pure() {
     for (const text of said) for (const line of wrap(text, 170)) assert(widthOf(line) <= 170, line);
   });
 
+  await check('in French no line begins with a colon or a closing mark, and none ends with an opening one', () => {
+    for (let width = 60; width < 200; width += 3) for (const line of wrap('À côté, au stylo : « Son bain ». Vraiment ? Non ; « Maman : nuit », plutôt !', width)) assert.doesNotMatch(line, /^[:;!?»]|«$/, `${width}: ${line}`);
+  });
   await check('the page: whole pixels, everything in it, nothing over anything else, room for a finger', () => {
     const table = PAGES.map(([width, height]) => layoutOf({ width, height, isTouch: width < 900 })).map(({ scale, width, height, scene, panel }) => [scale, width, height, scene.form, scene.wall, scene.x, scene.y, panel.kind]);
     assert.deepEqual(table, [[3, 426, 266, 'wide', 52, 21, 72, 'under'], [2, 195, 422, 'upright', 68, 1, 88, 'under'], [2, 422, 195, 'wide', 52, 0, 72, 'side'], [2, 320, 400, 'upright', 46, 64, 66, 'under'], [2, 195, 210, 'upright', 46, 1, 66, 'small']]);
@@ -335,9 +341,46 @@ async function pure() {
     assert.deepEqual(over, []);
     return `${looked} pictures`;
   });
+  await check('the calendar in the hand: every month of two years in both languages, all of it in the picture, a day as large as a fingertip', () => {
+    assert.deepEqual([dayAfter('2026-12-28', 7), dayAfter('2027-01-01', -1), monthAfter('2027-01-31', 1), monthAfter('2026-12-15', -12), monthsBetween('2026-11-30', '2027-02-01')], ['2027-01-04', '2026-12-31', '2027-02-28', '2025-12-15', 3]);
+    const large = [];
+    for (const [width, height] of [...PAGES, [386, 418], [640, 796], [1920, 1080], [360, 640]]) {
+      const isTouch = width < 900 && width !== 640;
+      const layout = layoutOf({ width, height, isTouch });
+      const { scale, window } = layout;
+      const sheet = sheetOf(layout);
+      const what = `${width}x${height}`;
+      const [bx, by, bw, bh] = sheet.box;
+      assert(bx >= 0 && by >= 0 && bx + bw <= window.width && by + bh <= window.height, `${what}: ${sheet.box}`);
+      const all = [sheet.before, sheet.after, ...sheet.cells];
+      all.forEach(([x, y, w, h], i) => {
+        assert(x >= 0 && y >= 0 && x + w <= bw && y + h <= bh, `${what}: ${i} is not on it`);
+        all.forEach(([ox, oy, ow, oh], j) => assert(i === j || x + w <= ox || ox + ow <= x || y + h <= oy || oy + oh <= y, `${what}: ${i} over ${j}`));
+      });
+      const [, , w, h] = sheet.cells[0];
+      if (isTouch && height !== 640) assert(w * scale >= 44 && h * scale >= 42, `${what}: a day of ${w * scale}x${h * scale}`);
+      large.push(`${what} ${w * scale}x${h * scale}`);
+      if (sheet.words) assert(sheet.words[0] > bx + bw && sheet.words[0] + sheet.words[2] <= window.width, `${what}: the words are beside it`);
+    }
+    const sheet = sheetOf(layoutOf({ width: 386, height: 418, isTouch: true }));
+    const seen = new Set();
+    for (const lang of ['en', 'fr']) for (let m = 0; m < 24; m++) {
+      const month = monthIn(lang, '2026-12-24', monthAfter('2026-01-15', m));
+      assert.deepEqual(missing([month.title, month.before.title, month.after.title, ...month.weekdays, ...month.cells.map(({ word, text }) => `${word ?? ''} ${text}`)].join(' ')), [], month.title);
+      assert(widthOf(`${month.title.charAt(0).toUpperCase()}${month.title.slice(1)}`) <= sheet.head[2] - 60, `${month.title} is cut`);
+      const picture = paintSheet(sheet, month, null);
+      for (const colour of picture.data) assert(colour < 8 || (colour > 11 && colour < 16) || colour === CLEAR, `${month.title}: colour ${colour}`);
+      seen.add(picture.data.join());
+      assert.notEqual(paintSheet(sheet, month, month.cells[20].id).data.join(), picture.data.join());
+    }
+    assert.equal(seen.size, 48);
+    return large.join(', ');
+  });
   await check('of Toma there is nothing but his hands: no pixel of his skin anywhere else, no name of anything else', () => {
     const isSkin = (colour) => colour >= 8 && colour <= 11;
     let pictures = 0;
+    /** Under its fog the glass shows Gotchii; in the fog nothing is. */
+    const inGlass = ({ scene }, place, x, y) => place === 'Mirror' && (({ box: [gx, , w, h], fog }) => x >= gx && x < gx + w && y > fog && y < h)(glassOf(scene));
     for (const size of [...PAGES, [1920, 1080]]) for (const place of ALL) for (const hour of [9, 23]) for (const story of [null, 'visitor']) {
       const core = coreAt(place, { hour, story });
       if (story) core.do('Toma says Steps On The Stairs.');
@@ -345,7 +388,7 @@ async function pure() {
       const { screen } = createScene().draw({ ctx, hands: [] });
       const [hx, hy] = cornerOf(ctx, 'Gotchii');
       const found = [];
-      for (let y = 0; y < screen.height; y++) for (let x = 0; x < screen.width; x++) if (isSkin(screen.get(x, y)) && !(x >= hx - 6 && x < hx + 70 && y >= hy - 24 && y < hy + 66)) found.push([x, y]);
+      for (let y = 0; y < screen.height; y++) for (let x = 0; x < screen.width; x++) if (isSkin(screen.get(x, y)) && !(x >= hx - 6 && x < hx + 70 && y >= hy - 24 && y < hy + 66) && !inGlass(ctx, place, x, y)) found.push([x, y]);
       assert.deepEqual(found, [], `${size} ${place} ${hour}: skin where there is no hand`);
       // The panel has it only on the buttons of the hands.
       const page = createScreen(layout.width, layout.height);
@@ -356,7 +399,7 @@ async function pure() {
     }
     const dir = new URL('../src/views/top/', import.meta.url);
     const files = readdirSync(dir).sort();
-    assert.deepEqual(files, ['bed.js', 'desk.js', 'floor.js', 'font.js', 'grid.js', 'hands.js', 'him.js', 'index.js', 'light.js', 'mirror.js', 'palette.js', 'panel.js', 'reach.js', 'scene.js', 'screen.js', 'solid.js', 'sounds.js', 'sprites.js', 'strings.js', 'style.js', 'things.js', 'wall.js', 'window.js']);
+    assert.deepEqual(files, ['bed.js', 'desk.js', 'floor.js', 'font.js', 'grid.js', 'hands.js', 'him.js', 'index.js', 'light.js', 'mirror.js', 'palette.js', 'panel.js', 'reach.js', 'scene.js', 'screen.js', 'sheet.js', 'solid.js', 'sounds.js', 'sprites.js', 'strings.js', 'style.js', 'things.js', 'wall.js', 'window.js']);
     // Nothing that walks, no part of him that is not a hand, in the code or in the texts.
     const figure = /drawToma|\bfeet\b|\bshoes?\b|\bsleeves?\b|\btrousers\b|\bhoodie\b|\bwalk|\bToma(?:'s|’s) (?:head|hair|face|body|back|clothes|shadow)|\b(?:marche|cheveux de Toma|visage de Toma|tête de Toma)/i;
     for (const file of files) for (const [i, line] of readFileSync(new URL(file, dir), 'utf8').split('\n').entries()) {
@@ -364,6 +407,47 @@ async function pure() {
       assert.doesNotMatch(line, /\b(?:HEAD|STANDS|TOMA|WALK)/, `${file}:${i + 1}`);
     }
     return `${pictures} pictures, ${files.length} files`;
+  });
+  await check('the mirror: Gotchii’s back and what lies there, of a hand its tips when it is close, and through the fog nothing at all', () => {
+    let [near, looked] = [0, 0];
+    for (const size of [...PAGES, [1920, 1080]]) for (const more of [[], ['Toma flips Gotchii.']]) {
+      const { ctx } = ctxOf(coreAt('Mirror', { said: more }).state(), size);
+      const { scene } = ctx;
+      const { box: [gx, , w, h], fog } = glassOf(scene);
+      const drawn = (hands, him = {}) => {
+        const s = createScreen(scene.width, scene.height);
+        s.copy(createScene().draw({ ctx, hands, him }).screen);
+        return s;
+      };
+      const none = drawn([]);
+      const glass = (s) => { const all = []; for (let y = 0; y < h; y++) for (let x = gx; x < gx + w; x++) all.push(s.get(x, y)); return all; };
+      assert(more.length || glass(none).some((colour) => colour >= 8 && colour <= 11), `${size}: he is in it`);
+      // The fog is one level bank: the same whatever stands before it.
+      for (let i = 0; i < 40; i++) {
+        const side = i % 2 ? 'left' : 'right';
+        const at = [gx + chance() * w, scene.wall + 4 + chance() * 90];
+        const pose = POSES[Object.keys(POSES)[i % Object.keys(POSES).length]];
+        const alone_ = createScreen(scene.width, scene.height);
+        drawHand(alone_, side, at, pose, { elbow: elbowOf(scene, side, at), ground: 4 });
+        const s = drawn([{ side, at, pose, tool: null, elbow: elbowOf(scene, side, at) }]);
+        const tip = Math.floor(alone_.data.findIndex((colour) => colour !== CLEAR) / scene.width);
+        let [count, low, high] = [0, Infinity, -1];
+        for (let y = 0; y < h; y++) for (let x = gx; x < gx + w; x++) {
+          if (alone_.get(x, y) !== CLEAR || s.get(x, y) === none.get(x, y)) continue;
+          // What his own shade does on the glass is no picture of him.
+          if (s.get(x, y) < 8 || s.get(x, y) > 11) continue;
+          assert(y > fog, `${size}: through the fog at ${x},${y}`);
+          count += 1;
+          [low, high] = [Math.min(low, y), Math.max(high, y)];
+        }
+        if (tip > scene.wall + 32) assert.equal(count, 0, `${size}: a hand that is not near`);
+        assert(high - low <= 20, `${size}: more than tips, ${high - low} px`);
+        near += count ? 1 : 0;
+        looked += 1;
+      }
+    }
+    assert(near > 10, `${near} seen`);
+    return `${looked} hands, ${near} of them near`;
   });
   await check('the hands: every pose is another one, the left is the mirror of the right, the skin is the player’s', () => {
     const drawn = (side, pose) => {
@@ -404,6 +488,13 @@ async function pure() {
       const sun = (period) => Array.from({ length: scene.width * scene.height }, (_, i) => Number(isSunny(scene, period, i % scene.width, Math.floor(i / scene.width)))).join('');
       for (const id of ['evening', 'night']) assert(!sun(id).includes('1'), id);
       assert.equal(new Set(['dawn', 'morning', 'noon', 'afternoon', 'dusk'].map(sun)).size, 5);
+      // Each place has the window somewhere else, and its own sun.
+      const at = (place, period) => Array.from({ length: scene.width * scene.height }, (_, i) => Number(isSunny(scene, period, i % scene.width, Math.floor(i / scene.width), place))).join('');
+      for (const id of ['morning', 'noon', 'afternoon']) assert.equal(new Set(ALL.map((place) => at(place, id))).size, ALL.length, id);
+      for (const place of ALL) {
+        for (const id of ['evening', 'night']) assert(!at(place, id).includes('1'), `${place} ${id}`);
+        assert.equal(new Set(['dawn', 'morning', 'noon', 'afternoon', 'dusk'].map((id) => at(place, id))).size, 5, place);
+      }
       const lit = (place, more) => lightOf(scene, place, { period: 'night', ...more }).reduce((sum, one) => sum + one, 0);
       assert(lit('Desk', {}) < lit('Desk', { lamp: true }) && lit('Desk', { lamp: true }) < lit('Desk', { lamp: true, bulb: true }));
       for (const place of ALL) assert(lit(place, {}) < lit(place, { bulb: true }), place);
@@ -633,7 +724,13 @@ if (isAsked('mouse')) {
       await agrees(h, 'top');
       await click(h, await over(h, 'lamp'));
       await click(h, await over(h, 'radio'));
+      // The calendar comes off the wall and asks nothing; its line is with the action. A press beside it hangs it back.
       await click(h, await over(h, 'calendar'));
+      assert((await now(h)).sheet);
+      await press(h, 'Escape');
+      assert.equal((await now(h)).sheet, null);
+      await h.page.mouse.move(...(await over(h, 'calendar')));
+      await press(h, 'KeyF');
       await click(h, await over(h, 'poster'));
       assert.deepEqual(await said(h), ['top Toma pokes Lamp.', 'top Toma pokes Lamp.', 'top Toma pokes Radio.', 'top Toma looks at Calendar.', 'top Toma looks at Pictures.']);
       await listen(h);
@@ -1023,6 +1120,34 @@ if (isAsked('places')) {
       }
       assert.equal(new Set(seen).size, 4);
     });
+    await check('everything around answers, at every place: a line of its own, or what the game has to say; the light by the hour', async () => {
+      const seen = [];
+      for (const place of ALL.slice(1)) {
+        await h.ttg((ttg) => ttg.link.control('set', 'Clock has Hour 12.'));
+        await say(h, 'top', `Toma goes to the ${place}.`);
+        const { targets } = await now(h);
+        for (const { id, thing } of targets.filter((one) => one.id !== 'Gotchii' && !['bulb', 'nightlamp'].includes(one.id))) {
+          await press(h, 'Escape');
+          await listen(h);
+          await click(h, await over(h, id));
+          const line = await told(h);
+          assert(line.length > 5, `${place}: ${id} says nothing`);
+          if (!thing && id !== 'story') assert.equal(line, STRINGS.en[`own.${id}.line`].replace(/\s+/g, ' '), id);
+          seen.push(id);
+        }
+        await press(h, 'Escape');
+        const looks = [];
+        for (const { at: [hour] } of PERIODS) {
+          await h.ttg((ttg, at) => ttg.link.control('set', `Clock has Hour ${at}. Bulb is not On.`), hour);
+          looks.push(await picture(h, true));
+          await h.shot(`top-${place.toLowerCase()}-${await h.ttg((ttg) => ttg.link.state.time.period)}`);
+        }
+        assert.equal(new Set(looks).size, PERIODS.length, `${place}: seven periods`);
+        await agrees(h, 'top');
+        await say(h, 'top', 'Toma goes to the Desk.');
+      }
+      return seen.join(' ');
+    });
     await check('a shut way: the list has it, and the game says why', async () => {
       await h.ttg((ttg, text) => ttg.link.control('open', text), SHUT);
       await h.page.locator('[data-ui="place"]').click();
@@ -1098,6 +1223,148 @@ for (const [part, size] of [['phone', [390, 844]], ['side', [844, 390]]]) {
       await drive(h, 'top', PLACES, { touch: true, to: 11 });
       await h.shot(`top-${part}-window`);
       await drive(h, 'top', PLACES, { touch: true, from: 11 });
+    });
+  });
+}
+
+if (isAsked('calendar')) await page({ query: 'fresh=1', size: [390, 844], phone: true }, async (h) => {
+  await check('as it moves, with a finger: it comes down from the wall, the hand points and goes away again, it goes back up', async () => {
+    await say(h, 'top', 'Toma turns the Calendar "2026-12-25".', { touch: true, some: (steps) => steps.slice(0, steps.findIndex(({ wait }) => wait)) });
+    await h.page.waitForTimeout(900);
+    const { sheet } = await now(h);
+    assert.deepEqual([sheet.on, sheet.over], ['2026-12-23', null]);
+    await h.page.locator('.sheet [data-day="2026-12-25"]').tap();
+    assert.equal((await now(h)).sheet.over, 'right');
+    await h.page.waitForTimeout(350);
+    await h.shot('top-month-pointing');
+    await h.page.waitForTimeout(900);
+    assert.equal((await now(h)).sheet.over, null);
+    await h.shot('top-month-read');
+    await h.page.locator('[data-ui="action"]').tap();
+    await h.page.waitForTimeout(110);
+    await h.shot('top-month-rising');
+    await settled(h);
+    assert.equal((await now(h)).sheet, null);
+    await agrees(h, 'top');
+  });
+});
+if (isAsked('calendar')) for (const [size, lang, phone] of [[[1280, 800], 'en', false], [[390, 844], 'fr', true], [[844, 390], 'fr', true]]) {
+  await page({ query: `fast=1&fresh=1&lang=${lang}`, size, phone }, async (h) => {
+    const date = () => h.ttg((ttg) => ttg.link.state.time.date);
+    const sheet = async () => (await now(h)).sheet;
+    const day = (id) => h.page.locator(`.sheet [data-day="${id}"]`);
+    const onWall = async () => {
+      // With a finger: the picture is carried along first, where the wall is not seen.
+      if (phone) await say(h, 'top', 'Toma turns the Calendar "2026-12-25".', { touch: true, some: (steps) => steps.slice(0, steps.findIndex((step) => step.click)) });
+      else await click(h, await over(h, 'calendar'));
+      await settled(h);
+    };
+    const press_ = async (node) => {
+      await (phone ? node.tap() : node.click());
+      await settled(h);
+    };
+    await check(`the calendar in the hand at ${size.join('x')}: off the wall and back, the month read, a day chosen, the pages turned`, async () => {
+      // On a phone on its side the words lie over the wall until they were read.
+      for (let i = 0; i < 20 && size[0] === 844 && (await h.page.locator('[data-ui="box-next"]').isVisible()); i++) await h.page.locator('[data-ui="box-next"]').tap();
+      await settled(h);
+      await listen(h);
+      const plan = await h.ttg((ttg) => ttg.views[0].plan('Toma turns the Calendar "2026-12-25".'));
+      assert(plan);
+      await onWall();
+      assert.deepEqual([await said(h), (await sheet()).month], [[], '2026-12-23'], 'nothing is asked');
+      // Every day is a button with a name, large enough, and today is marked.
+      const days = await h.page.evaluate(() => [...document.querySelectorAll('.top .sheet [data-day]')].map((node) => ({ id: node.dataset.day, name: node.textContent, isToday: node.getAttribute('aria-current') === 'date', isCircled: node.hasAttribute('data-circled'), isPast: node.hasAttribute('data-past'), tab: node.tabIndex, box: (({ left, top, right, bottom }) => [left, top, right, bottom])(node.getBoundingClientRect()) })));
+      assert.equal(days.length, 42);
+      assert.deepEqual([days.filter(({ isToday }) => isToday).map(({ id }) => id), days.filter(({ tab }) => tab === 0).map(({ id }) => id)], [['2026-12-23'], ['2026-12-23']]);
+      assert.match(days.find(({ id }) => id === '2026-12-25').name, lang === 'en' ? /^Friday, December 25, circled: His bath$/ : /^Vendredi 25 décembre, encerclé : Son bain$/);
+      assert.equal(days.filter(({ isPast, id }) => isPast && id.startsWith('2026-12')).length, 22);
+      if (phone) for (const { id, box: [l, t, r, b] } of days) assert(l >= 0 && t >= 0 && r <= size[0] && b <= size[1] && r - l >= 44 && b - t >= 44, `${id}: ${r - l}x${b - t}`);
+      const label = () => h.page.locator('.top .sheet').getAttribute('aria-label');
+      assert.match(await label(), lang === 'en' ? /December 2026/ : /décembre 2026/);
+      await h.shot(`top-month-${size[0]}`);
+      await agrees(h, 'top');
+      await press_(day('2026-12-25'));
+      assert.deepEqual([await said(h), await date()], [['top Toma turns Calendar "2026-12-25".'], '2026-12-25']);
+      assert.match(await told(h), lang === 'en' ? /His bath/ : /Son bain/);
+      await h.shot(`top-month-chosen-${size[0]}`);
+      await agrees(h, 'top');
+      await press_(h.page.locator('.sheet [data-page="after"]'));
+      assert.match(await label(), lang === 'en' ? /January 2027/ : /janvier 2027/);
+      assert.equal(await date(), '2026-12-25', 'to read a month is to choose nothing');
+      await press_(h.page.locator('.sheet [data-page="before"]'));
+      await press_(h.page.locator('.sheet [data-page="before"]'));
+      await h.shot(`top-month-before-${size[0]}`);
+      // A day of the neighbour month, in its corner.
+      await press_(day('2026-12-02'));
+      assert.deepEqual([await date(), await label().then((text) => /2026/.test(text) && !/ov/.test(text))], ['2026-12-02', true]);
+      // Another view turns it: this one follows.
+      await h.ttg((ttg) => void ttg.link.do('Toma turns the Calendar "2027-02-14".', { by: 'told' }));
+      await settled(h);
+      assert.equal(await h.page.locator('.sheet [aria-current="date"]').getAttribute('data-day'), '2027-02-14');
+      assert.match(await label(), /2027/);
+      await press_(h.page.locator('[data-ui="action"]'));
+      assert.equal(await sheet(), null);
+      assert.equal(await h.page.locator('.top .sheet').isVisible(), false);
+      await agrees(h, 'top');
+    });
+    await check(`the calendar with ${phone ? 'a finger' : 'the keys'} at ${size.join('x')}, and under a story: read, and refused with a reason`, async () => {
+      for (const id of ['2027-01-31', '2026-12-24', '2026-12-25']) {
+        await say(h, 'top', `Toma turns the Calendar "${id}".`, { touch: phone });
+        assert.equal(await date(), id);
+      }
+      if (!phone) {
+        // It is there already: the arrows go over the edge of the month, the page keys over a whole one.
+        const on = async () => (await sheet()).on;
+        for (const [key, id] of [['ArrowRight', '2026-12-26'], ['ArrowDown', '2027-01-02'], ['ArrowUp', '2026-12-26'], ['PageDown', '2027-01-26'], ['PageUp', '2026-12-26'], ['ArrowLeft', '2026-12-25']]) {
+          await press(h, key);
+          assert.equal(await on(), id, key);
+        }
+        await h.shot('top-month-keys');
+        await press(h, 'ArrowRight');
+        await press(h, 'Enter');
+        assert.equal(await date(), '2026-12-26');
+        await press(h, 'Escape');
+        assert.equal(await sheet(), null);
+        // By the unseen buttons, as who hears the page read: the focus goes into the month, along with the arrows, and comes back.
+        const focus = () => h.page.evaluate(() => (({ dataset: { day, thing } }) => day ?? thing ?? null)(document.activeElement));
+        await h.page.locator('.top .reach [data-thing="calendar"]').focus();
+        await listen(h);
+        await press(h, 'Enter');
+        assert.equal(await focus(), '2026-12-26');
+        for (const [key, id] of [['ArrowRight', '2026-12-27'], ['PageDown', '2027-01-27'], ['ArrowDown', '2027-02-03'], ['ArrowLeft', '2027-02-02']]) {
+          await press(h, key);
+          assert.deepEqual([await focus(), await on()], [id, id], key);
+        }
+        assert.deepEqual(await said(h), []);
+        await press(h, 'Enter');
+        assert.deepEqual([await said(h), await focus()], [['top Toma turns Calendar "2027-02-02".'], '2027-02-02'], 'once');
+        await press(h, 'ArrowRight', 'Space');
+        assert.deepEqual([await said(h), await focus()], [['top Toma turns Calendar "2027-02-02".', 'top Toma turns Calendar "2027-02-03".'], '2027-02-03'], 'Space presses it too');
+        await press(h, 'Shift+Tab');
+        assert.equal(await h.page.evaluate(() => document.activeElement.dataset.page), 'after');
+        await press(h, 'Enter');
+        assert.equal(await h.page.locator('.top .sheet').getAttribute('aria-label').then((text) => /March 2027/.test(text)), true);
+        await press(h, 'Escape');
+        assert.deepEqual([await sheet(), await focus()], [null, 'calendar']);
+        await h.page.evaluate(() => document.activeElement.blur());
+        await say(h, 'top', 'Toma turns the Calendar "2026-12-25".');
+      }
+      await h.ttg((ttg) => void ttg.link.control('open', 'visitor'));
+      await settled(h);
+      for (let i = 0; i < 20 && (await now(h)).open === 'tell' && (await h.page.locator('[data-ui="box-next"]').isVisible()); i++) await h.page.locator('[data-ui="box-next"]').click();
+      if (!(await sheet())) await onWall();
+      const was = await date();
+      await listen(h);
+      await press_(day('2026-12-28'));
+      assert.deepEqual([await date(), await said(h)], [was, ['top Toma turns Calendar "2026-12-28". no']]);
+      assert.match(await told(h), lang === 'en' ? /^Not now\. While there is a story/ : /^Pas maintenant\./);
+      await h.shot(`top-month-refused-${size[0]}`);
+      await agrees(h, 'top');
+      // To go somewhere else hangs it back.
+      await h.ttg((ttg) => { ttg.link.control('reset', 'scene'); });
+      await say(h, 'top', 'Toma goes to the Window.', { touch: phone });
+      assert.equal(await sheet(), null);
+      await agrees(h, 'top');
     });
   });
 }

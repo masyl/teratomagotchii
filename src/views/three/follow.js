@@ -9,7 +9,7 @@ const ANEW = ['open', 'close', 'reset', 'back'];
 
 /** say: what the 3D says (say.js) → { off(), begin() } */
 export function createFollow(game, say) {
-  const { link, room, sound, scenes, gotchii, events, settings } = game;
+  const { link, room, sound, scenes, gotchii, events, desk } = game;
 
   function lights(state) {
     for (const [name, thing] of [['lamp', 'Lamp'], ['bulb', 'Bulb']]) if (room.lights.get(name) !== is(state, `${thing} is On`)) room.lights.set(name, !room.lights.get(name));
@@ -29,13 +29,10 @@ export function createFollow(game, say) {
     const { state } = link;
     const isAnew = kind === 'control' && ANEW.includes(sentence);
     if (isAnew && sentence === 'reset' && arg === 'gotchii') say.quietly(() => game.reset.show.gotchii());
-    if (isAnew && sentence === 'reset' && arg !== 'gotchii') {
-      if (arg === 'scene') say.quietly(() => game.reset.show.scene());
-      say.keep();
-    }
+    if (isAnew && sentence === 'reset' && ['scene', 'room'].includes(arg)) say.quietly(() => game.reset.show.scene());
+    if (isAnew) desk.anew();
     say.quietly(() => lights(state));
-    if (kind === 'control' && sentence === 'pulse') say.age(state, arg);
-    say.follow(state);
+    desk.follow(turn);
     game.places.follow(state);
     if (isAnew) {
       say.again();
@@ -49,10 +46,7 @@ export function createFollow(game, say) {
     off: link.on(hear),
     /** As the game is found, before the first frame. */
     begin() {
-      const { state } = link;
-      say.quietly(() => lights(state));
-      // A terminal's game gives him his rest inside out itself; the picture's own game leaves it to the picture (src/game/legacy.js, PICTURE).
-      gotchii.restsHere = !settings.get('link');
+      say.quietly(() => lights(link.state));
     },
   };
 }

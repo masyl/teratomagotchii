@@ -82,6 +82,7 @@ export function createFace(shape, tones) {
   const drool = new THREE.Mesh(ribbon, droolMaterial);
   drool.frustumCulled = false;
   const drop = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), droolMaterial);
+  drool.name = drop.name = 'drool';
   group.add(drool, drop);
   const droolAnchor = makeAnchor(MOUTH);
 

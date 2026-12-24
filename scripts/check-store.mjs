@@ -117,7 +117,8 @@ try {
   await check('saved by itself within a second or so, without leaving the page', async () => {
     await g((game) => game.gotchii.setCare({ hunger: 0.11 }));
     await new Promise((r) => setTimeout(r, 1600));
-    assert.equal((await records()).gotchii.data.care.hunger, 0.11);
+    assert(JSON.stringify((await records()).game.data).includes('Gotchii has Hunger 0.11.'), 'in the game; his own record has none of his numbers');
+    assert(!('care' in (await records()).gotchii.data));
   });
 
   await check('a held thing is found lying on the table, and saving does not take it out of the hand', async () => {
@@ -160,7 +161,7 @@ try {
 
   const broken = {
     'no data': { gotchii: { data: null }, objects: { data: undefined }, scene: { data: 7 }, radio: { data: null }, game: { data: 7 }, three: { data: null } },
-    'wrong numbers': { gotchii: { data: { care: { hunger: 'x' }, wet: NaN } }, objects: { data: { bowl: { spot: ['a', 1, 2], flags: {}, charge: 0 } } }, scene: { data: { id: 'attic' } }, radio: { data: { dial: 1.2, volume: 0.6 } }, game: { data: { format: 9 } }, three: { data: { Hunger: 'x' } } },
+    'wrong numbers': { gotchii: { data: { care: { hunger: 'x' }, wet: NaN } }, objects: { data: { bowl: { spot: ['a', 1, 2], flags: {}, charge: 0 } } }, scene: { data: { id: 'attic' } }, radio: { data: { dial: 1.2, volume: 0.6 } }, game: { data: { format: 9 } }, three: { data: { said: 'x' } } },
     'another version': { gotchii: { version: 0 }, objects: { version: 99 }, scene: { version: 'x' }, radio: { version: 0 }, game: { version: 0 }, three: { version: 2 } },
   };
   for (const [name, change] of Object.entries(broken)) {

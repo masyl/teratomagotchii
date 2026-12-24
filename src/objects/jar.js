@@ -427,7 +427,7 @@ export const CANDIES = Array.from({ length: COUNT }, (_, i) => ({
   needs: null,
   takes: null,
   gives: null,
-  use: { kind: 'feed', amount: 0.05, zone: 'mouth', rub: false, reach: 2 },
+  use: { kind: 'treat', amount: 0.05, zone: 'mouth', rub: false, reach: 2 },
   fits: [{ slot: 'jar.mouth', where: ['side'], content: true, at: [0, H - 1.4, 0], pick: { at: [0, 0, 0], radius: 1.5 } }],
   behave: (game, it) => behaveCandy(game, it, i),
 }));

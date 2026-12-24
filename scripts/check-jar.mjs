@@ -277,7 +277,7 @@ async function suite(size) {
       const was = play.it().own.state().inside;
       const seen = (list) => list.find((o) => { const p = game.debug.screenOf(o.id); return game.interactables.pick(game.pointer.ray((p.x / innerWidth) * 2 - 1, 1 - (p.y / innerHeight) * 2))?.it === o; });
       play.tap('jar');
-      play.tap(innerWidth < 500 ? [9, 0, 6] : [-20, 0, 13]); // not before his mouth
+      play.tap(innerWidth < 500 ? [11, 0, 11] : [-20, 0, 13]); // not before his mouth, wherever the candies lie
       out.stands = [play.it().own.state().over, play.it().own.state().inside - was, play.wrong()];
       const first = seen(play.out());
       play.tap(first.id);

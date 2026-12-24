@@ -73,8 +73,8 @@ const install = (game) => {
 
 const TOOLS = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar'];
 const NONE = { left: null, right: null };
-/** CSS px per pixel at the five densities. */
-const STEPS = [2, 3, 4, 6, 9];
+/** CSS px per pixel at the six densities. */
+const STEPS = [2, 3, 4, 6, 9, 1];
 const AMBIENCES = ['rain', 'storm', 'birds', 'tv', 'fan'];
 const ui = (name) => `[data-ui="${name}"]`;
 /** Two boxes of the page share a point. */
@@ -115,7 +115,7 @@ async function suite(h, size, narrow) {
       await h.shot(`density-${step + 1}${narrow ? '-390x844' : ''}`);
     }
     const sizes = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < STEPS.length; i++) {
       await h.page.keyboard.press('p');
       sizes.push((await read()).size);
     }
@@ -376,7 +376,7 @@ async function suite(h, size, narrow) {
   const unfocused = () => g(() => document.activeElement === document.body);
   const isOpen = (id) => h.page.locator(ui(`${id}-menu`)).isVisible();
 
-  await check(`11 the density button goes around the five${tag}`, async () => {
+  await check(`11 the density button goes around the six${tag}`, async () => {
     await g((game) => (play.fresh('right'), game.pipeline.setDensity(0)));
     const read = () => g((game) => ({ ...game.pipeline.pixel, hand: game.pipeline.sizes.hand, scene: game.pipeline.sizes.scene }));
     const at = (step) => {
@@ -384,7 +384,7 @@ async function suite(h, size, narrow) {
       return { step, size: STEPS[step], hand: res, scene: res };
     };
     assert.deepEqual(await read(), at(0));
-    for (const step of [1, 2, 3, 4, 0, 1]) {
+    for (const step of [1, 2, 3, 4, 5, 0, 1]) {
       await h.page.click(ui('density'));
       assert.deepEqual(await read(), at(step));
       assert.equal(parseInt(await h.page.textContent(ui('density')), 10), STEPS[step]);
@@ -3549,6 +3549,118 @@ for (const size of [[1280, 800], [390, 844]]) {
       await visit('view=top&fast=1', '__ttg');
       await agrees(p, 'top');
       assert.deepEqual((await seen()).spots.Brush, Brush);
+    });
+    await check(`122 washed by hand in the room, he is as clean in the text; turned inside out there, he lies so in the room, and the brush says why it does nothing${tag}`, async () => {
+      await visit('mode=right&fresh=1&lang=en', '__game');
+      const cdp = narrow ? await p.page.context().newCDPSession(p.page) : null;
+      const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      const wait = (s) => p.game((game, s) => void game.time.advance(s), s);
+      const at = (target) => p.game((game, target) => game.debug.screenOf(target), target);
+      const down = async ({ x, y }) => {
+        if (!narrow) await p.page.mouse.move(x, y);
+        await wait(0.5);
+        await (narrow ? finger('touchStart', x, y) : p.page.mouse.down());
+      };
+      const up = () => (narrow ? finger('touchEnd') : p.page.mouse.up());
+      const tap = async (target) => {
+        await down(await at(target));
+        await wait(0.1);
+        await up();
+        await wait(0.8);
+      };
+      /** To and fro over him for so long → his dirt and his tangles in every frame. */
+      const rub = async (seconds) => {
+        const { x, y } = await at('gotchii');
+        const seen = [];
+        await down({ x, y });
+        for (let i = 1; i <= seconds * 60; i++) {
+          const to = [x + Math.sin((i / 60) * 14) * 14, y + Math.cos((i / 60) * 9) * 6];
+          await (narrow ? finger('touchMove', ...to) : p.page.mouse.move(...to));
+          seen.push(await p.game((game) => (game.time.advance(1 / 60), [game.gotchii.care.dirt, game.gotchii.care.tangle])));
+        }
+        await up();
+        await wait(1);
+        return seen;
+      };
+      const facts = () => p.ttg(({ link: { state } }) => state.facts);
+      const dirtOf = (all) => Number(/[\d.]+(?=\.$)/.exec(all.find((fact) => fact.startsWith('Gotchii has Dirt ')))[0]);
+
+      const start = await p.game((game) => game.gotchii.care);
+      assert.deepEqual(start, { hunger: 0.5, dirt: 0.6, tangle: 0.6, fatigue: 0.3 }, 'the same beginning as in the text');
+      await tap('sponge');
+      await tap('basin');
+      await p.game((game) => (window.said = [], game.link.on(({ kind, ok, sentence }) => kind === 'do' && window.said.push([sentence, ok]))));
+      const seen = await rub(1.8);
+      const steps = seen.slice(1).map(([dirt], k) => seen[k][0] - dirt);
+      assert(Math.min(...steps) > -1e-6 && Math.max(...steps) < 0.012, `all along: ${Math.min(...steps)} to ${Math.max(...steps)}`);
+      const shown = await p.game((game) => (game.say.flush(), [window.said, game.gotchii.care.dirt]));
+      assert.deepEqual(shown[0], [['Toma washes Gotchii.', true]]);
+      assert(shown[1] < 0.3 && shown[1] > 0.1, `${shown[1]}`);
+      await agrees(p, '3d');
+      await p.shot(`care-washed${narrow ? '-390x844' : ''}`);
+
+      await visit('view=told&lang=en&fast=1', '__ttg');
+      let all = await facts();
+      assert(all.includes('Gotchii is Washed.') && Math.abs(dirtOf(all) - shown[1]) < 0.011, `${dirtOf(all)} in the text, ${shown[1]} in the room`);
+      const flip = p.page.locator('[data-do="Toma flips Gotchii."]').first();
+      await (narrow ? flip.tap() : flip.click());
+      all = await facts();
+      assert(all.includes('Gotchii is Inside Out.') && all.includes('Gotchii is Asleep.') && all.includes('Gotchii has Fatigue 0.'), all.filter((fact) => fact.startsWith('Gotchii')).join(' '));
+
+      await visit('mode=right&lang=en', '__game');
+      assert.deepEqual(await p.game((game) => [game.gotchii.flipped, game.gotchii.asleep, game.gotchii.care.fatigue]), [true, true, 0], 'found so, without a turn');
+      await tap('brush');
+      await p.game((game) => (window.said = [], window.told = [], game.link.on(({ kind, ok, sentence }) => kind === 'do' && window.said.push([sentence, ok])), game.events.on('story:say', ({ text }) => window.told.push(text))));
+      const brushed = await rub(1);
+      const [said, words] = await p.game(() => [window.said, window.told]);
+      assert.deepEqual([said, words.length, brushed.at(-1)[1]], [[['Toma brushes Gotchii.', false]], 1, brushed[0][1]], JSON.stringify([said, words]));
+      await p.shot(`care-inside-out${narrow ? '-390x844' : ''}`);
+      await agrees(p, '3d');
+      assert.deepEqual(await p.game((game) => game.debug.errors), []);
+      return words[0];
+    });
+    await check(`123 the calendar from above: off the wall by a press, a day chosen is the day in the room, the day of the game there is the day on the sheet, and under a story none is chosen${tag}`, async () => {
+      const settled = () => p.ttg((ttg) => ttg.views[0].settled());
+      const press = async (selector) => {
+        await (narrow ? p.page.locator(selector).tap() : p.page.locator(selector).click());
+        await settled();
+      };
+      const takeIt = async () => {
+        const at = await p.ttg((ttg) => (({ layout: { left, top, scale }, camera, targets }) => (([x, y]) => [left + (x - camera[0]) * scale, top + (y - camera[1]) * scale])(targets.find(({ id }) => id === 'calendar').point))(ttg.views[0].now()));
+        await (narrow ? p.page.touchscreen.tap(...at) : p.page.mouse.click(...at));
+        await settled();
+      };
+      const today = () => p.page.locator('.sheet [aria-current="date"]').getAttribute('data-day');
+      const date = () => p.ttg((ttg) => ttg.link.state.time.date);
+      await visit('view=top&fast=1&fresh=1&lang=en', '__ttg');
+      await p.ttg((ttg) => (ttg.link.control('reset', 'scene'), null));
+      await takeIt();
+      const was = await today();
+      assert.equal(was, await date());
+      const next = await p.page.locator('.sheet [data-page="after"]').textContent();
+      await press('.sheet [data-page="after"]');
+      assert.match(await p.page.locator('.sheet').getAttribute('aria-label'), new RegExp(next.trim().split(/\s+/).at(-1)));
+      const id = await p.page.locator('.sheet [data-day$="-20"]').getAttribute('data-day');
+      await press(`.sheet [data-day="${id}"]`);
+      assert.deepEqual([await date(), await today()], [id, id]);
+      await agrees(p, 'top');
+      await p.shot(`calendar-top-integration${narrow ? '-390x844' : ''}`);
+      await visit('mode=right&lang=en&closeup=calendar', '__game');
+      await p.game((game) => (game.time.advance(0.6), null));
+      const [year, month] = id.split('-').map(Number);
+      assert.deepEqual(await p.game((game) => { const now = game.clock.now(); return [now.getFullYear(), now.getMonth() + 1, now.getDate(), game.state().closeup, game.debug.errors]; }), [year, month, 20, 'calendar', []]);
+      const other = `${id.slice(0, 8)}12`;
+      await p.game(async (game, day) => (await game.link.do(`Toma turns Calendar "${day}".`), game.time.advance(0.3), null), other);
+      await visit('view=top&fast=1&lang=en', '__ttg');
+      await takeIt();
+      assert.equal(await today(), other);
+      await p.ttg((ttg) => (ttg.link.control('open', 'visitor'), null));
+      await settled();
+      await press(`.sheet [data-day="${id}"]`);
+      assert.deepEqual([await date(), await today()], [other, other]);
+      assert.match(await p.ttg((ttg) => ttg.views[0].now().told.join(' ')), /^Not now\. While there is a story/);
+      await p.shot(`calendar-top-refused-integration${narrow ? '-390x844' : ''}`);
+      await p.ttg((ttg) => (ttg.link.control('close'), null));
     });
   } finally {
     await p.close();

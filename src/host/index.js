@@ -74,7 +74,7 @@ async function openPage() {
   let link;
   if (settings.get('link')) link = createRemoteLink(`ws://${location.host}/link`, { by: isAlone ? ids[0] : null });
   else {
-    const made = await createGame(store, { picture: isOwning });
+    const made = await createGame(store);
     ({ core, isNew } = made);
     link = createLocalLink(core, { by: isAlone ? ids[0] : null });
   }
@@ -139,11 +139,11 @@ async function openPage() {
 }
 
 /**
- * The game as it was saved; a new one when there is none, or none that can be read. picture: the 3D is one of the views (src/game/legacy.js). What the
+ * The game as it was saved; a new one when there is none, or none that can be read. What the
  * address says of it is told to it: the lamp, the bulb, the radio, the time, the place, and the story when there is none.
  */
-async function createGame(store, { picture }) {
-  const options = { world, stories, lang: settings.get('lang'), today: new Date(), picture };
+async function createGame(store) {
+  const options = { world, stories, lang: settings.get('lang'), today: new Date() };
   const make = (saved) => {
     try {
       return saved && createCore({ ...options, saved });
@@ -155,7 +155,7 @@ async function createGame(store, { picture }) {
   const found = make(await store.peek(RECORD.key, RECORD.version));
   // Of a game from before this record: its story and what was played.
   const core = found ?? make(await store.peek('story', 1)) ?? createCore(options);
-  const left = found ? {} : await leftByRoom(store, picture);
+  const left = found ? {} : await leftByRoom(store);
   const said = [...(left.said ?? [])];
   for (const [name, thing] of [['lamp', 'Lamp'], ['bulb', 'Bulb'], ['radio', 'Radio']]) {
     const isOn = settings.asked(name) ?? left[name];
@@ -181,12 +181,11 @@ function goTo(core, id) {
 }
 
 /** What the room in 3D has of a game that is not saved as one yet: how he is, where, the time, the lights and the radio, by its own records (docs/VIEWS.md part 6.1). */
-async function leftByRoom(store, picture) {
-  if (settings.get('fresh')) return picture ? { said: [howHeIs({})] } : {};
+async function leftByRoom(store) {
+  if (settings.get('fresh')) return {};
   const [him, clock, radio, scene] = [await store.peek('gotchii', 1), await store.peek('clock', 1), await store.peek('radio', 2), await store.peek('scene', 1)];
   return {
-    // A new Gotchii of the room is clean and fed; the one of the text is not.
-    said: him?.care || picture ? [howHeIs(him ?? {})] : [],
+    said: him?.care ? [howHeIs(him)] : [],
     lamp: settings.get('lamp'),
     bulb: settings.get('bulb'),
     place: scene?.id,
@@ -194,9 +193,10 @@ async function leftByRoom(store, picture) {
     time: clock && Number.isFinite(clock.held ?? clock.ahead) ? new Date(clock.held ?? Date.now() + clock.ahead) : undefined,
   };
 }
-function howHeIs({ care = {}, wet = 0, flipped = false }) {
-  const of = (value) => (value >= 0 && value <= 1 ? Math.round(value * 100) / 100 : 0);
-  return `Gotchii has Hunger ${of(care.hunger)}, has Dirt ${of(care.dirt)}, has Tangle ${of(care.tangle)}, has Fatigue ${of(care.fatigue)}, has Wetness ${of(wet)}, is ${flipped === true ? '' : 'not '}Inside Out.`;
+/** What cannot be read of it is left out: that stays as the text begins. */
+function howHeIs({ care = {}, wet, flipped }) {
+  const numbers = Object.entries({ Hunger: care.hunger, Dirt: care.dirt, Tangle: care.tangle, Fatigue: care.fatigue, Wetness: wet }).filter(([, value]) => value >= 0 && value <= 1);
+  return [...numbers.map(([what, value]) => `Gotchii has ${what} ${Math.round(value * 100) / 100}.`), `Gotchii is ${flipped === true ? '' : 'not '}Inside Out.`].join(' ');
 }
 
 /** Saves the game after every turn that changed something, and lets time go on. */

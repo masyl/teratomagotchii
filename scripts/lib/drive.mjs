@@ -53,7 +53,13 @@ async function send(h, frame, step, touch) {
     for (const point of others) await page.mouse.move(...point, { steps: 4 });
     return page.mouse.up();
   }
-  if (step.pointer && touch) return finger(page, { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[step.pointer], [step.x === undefined ? [0, 0] : await at([step.x, step.y])]);
+  if (step.pointer && touch) {
+    // A finger is only there while it is down; without a place it stays where it was.
+    if (step.x !== undefined) h.finger = await at([step.x, step.y]);
+    if (step.pointer === 'move' && !h.isTouching) return undefined;
+    h.isTouching = step.pointer !== 'up';
+    return finger(page, { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[step.pointer], [h.finger ?? [0, 0]]);
+  }
   if (step.pointer) {
     if (step.x !== undefined) await page.mouse.move(...(await at([step.x, step.y])));
     if (step.pointer !== 'move') await page.mouse[step.pointer]();
@@ -89,18 +95,19 @@ export async function agrees(h, id) {
   assert.deepEqual([missing, wrong], [[], []], `${id} shows another game`);
 }
 
-async function play(h, frame, id, sentence, touch) {
-  const steps = await inView(frame, (view, said) => view.plan(said), sentence);
+async function play(h, frame, id, sentence, touch, some = (steps) => steps) {
+  const plan = await inView(frame, (view, said) => view.plan(said), sentence);
+  const steps = plan && some(plan);
   assert(steps, `${id} has no way to do "${sentence}"`);
   for (const step of steps) await send(h, frame, step, touch);
   await inView(frame, (view) => view.settled());
 }
-/** One sentence through a view's own inputs, whatever the game is at. */
-export async function act(h, id, sentence, { touch = false } = {}) {
+/** One sentence through a view's own inputs, whatever the game is at. some: which of the steps are done, for what comes before the sentence is said. */
+export async function act(h, id, sentence, { touch = false, some } = {}) {
   const at = await h.page.evaluate((name) => window.__ttg.ids.indexOf(name), id);
   const frame = await frameOf(h, at);
   await useKeys(h, at);
-  await play(h, frame, id, sentence, touch);
+  await play(h, frame, id, sentence, touch, some);
 }
 
 /**

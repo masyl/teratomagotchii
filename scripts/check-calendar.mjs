@@ -404,6 +404,73 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
   }
 }
 
+// The room beside the view from above: the sheet in the hand and the sheet in the room are one (docs/VIEWS.md part 11.6).
+for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
+  const h = await launch({ view: '3d,top', query: 'fast=1&fresh=1', size, phone });
+  try {
+    await check(`3d,top: a day chosen in one shows in the other (${size.join('x')})`, async () => {
+      const pane = (id) => h.page.locator(`.panes iframe[data-view="${id}"]`);
+      const top = h.page.frameLocator('.panes iframe[data-view="top"]');
+      const inside = async (id) => (await pane(id).elementHandle()).contentFrame();
+      const room = async (fn, arg) => (await inside('3d')).evaluate(({ source, given }) => (0, eval)(`(${source})`)(window.__game, given), { source: String(fn), given: arg });
+      const settle = async () => {
+        await room((game) => game.time.advance(0.5));
+        await (await inside('top')).evaluate(() => window.__ttg.views[0].settled());
+      };
+      const pressRoom = async (id) => {
+        const at = await room((game, one) => (({ x, y }) => [x, y])(game.debug.screenOf(game.closeups.at(one))), id);
+        const { x, y } = await pane('3d').boundingBox();
+        const point = [at[0] + x + 2, at[1] + y + 2];
+        if (phone) await h.page.touchscreen.tap(...point);
+        else {
+          await h.page.mouse.move(...point);
+          await settle();
+          await h.page.mouse.down();
+          await settle();
+          await h.page.mouse.up();
+        }
+        await settle();
+        await h.page.waitForTimeout(200);
+        await settle();
+      };
+      const pressTop = async (selector) => {
+        await top.locator(selector)[phone ? 'tap' : 'click']();
+        await h.page.waitForTimeout(200);
+        await settle();
+      };
+      const chosen = () => top.locator('.sheet [aria-current="date"]').getAttribute('data-day');
+      const drawn = async () => (await room(DRAWN)).reduce((best, one) => (one.today > best.today ? one : best)).id;
+      const said = () => top.locator('[role="log"]').textContent();
+      await room((game) => (game.closeups.open('calendar'), game.time.advance(0.6)));
+      // It is taken off the wall by a press on it.
+      await act(h, 'top', turnTo('2026-12-30'), { touch: phone, some: (steps) => steps.slice(0, steps.findIndex(({ click, press }) => click || press)) });
+      await settle();
+      assert.equal(await chosen(), '2026-12-23');
+
+      await pressRoom('2026-12-30');
+      assert.equal(await chosen(), '2026-12-30', 'pressed in the room, on the sheet from above');
+      await pressTop('[data-page="after"]');
+      await pressTop('[data-day="2027-01-11"]');
+      assert.equal(await drawn(), '2027-01-11', 'pressed from above, on the sheet in the room');
+      assert.equal(await chosen(), '2027-01-11');
+      await h.shot(`calendar-split-top-${size[0]}`);
+      await agrees(h, 'top');
+      await agrees(h, '3d');
+      // Under a story neither has it, and the one that is asked says why.
+      await h.ttg((ttg) => void ttg.link.control('open', 'visitor'));
+      await settle();
+      await pressTop('[data-day="2027-01-20"]');
+      assert.match(await said(), /Not now\. While there is a story/);
+      assert.equal(await h.ttg((ttg) => ttg.link.state.time.date), '2027-01-11');
+      assert.equal(await chosen(), '2027-01-11');
+      await h.shot(`calendar-split-top-story-${size[0]}`);
+      assert.deepEqual(await room((game) => game.debug.errors), []);
+    });
+  } finally {
+    await h.close();
+  }
+}
+
 // In the text and from above (docs/VIEWS.md part 16, walls).
 for (const [size, lang, words] of [
   [[1280, 800], 'en', [/Today is Wednesday, December 23\./, /The next day with a circle is Friday, December 25\./, /“His bath”/, /planet with a ring/]],
@@ -421,7 +488,7 @@ for (const [size, lang, words] of [
         await h.shot(`calendar-${view}-${size[0]}`);
         await act(h, view, 'Toma looks at the Pictures.', { touch: phone });
         assert.match(await log(), words[3]);
-        for (const id of view === 'told' ? ['2026-12-25', '2027-02-03'] : ['2026-12-25', '2027-01-02']) {
+        for (const id of ['2026-12-25', '2027-02-03']) {
           await act(h, view, turnTo(id), { touch: phone });
           assert.equal(await h.ttg((ttg) => ttg.link.state.time.date), id, `turned in the view "${view}"`);
           await agrees(h, view);

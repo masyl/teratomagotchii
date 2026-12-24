@@ -74,6 +74,7 @@ await run({}, async ({ h, g, ui, tell, ask, advance, reload }) => {
   await check('what is told becomes so', async () => {
     const answer = await tell('Lamp is not Lit. Bulb is not Lit. Radio is On. Clock has Hour 9. Gotchii has Hunger 0.8, is Inside Out.');
     assert.deepEqual(answer.refused, []);
+    await advance(0.4);
     assert.deepEqual(
       await g((game) => [game.scenes.lampOn, game.room.lights.get('bulb'), game.sound.radio.on, game.clock.now().getHours(), game.gotchii.care.hunger, game.gotchii.flipped]),
       [false, false, true, 9, 0.8, true],
@@ -85,6 +86,7 @@ await run({}, async ({ h, g, ui, tell, ask, advance, reload }) => {
     assert.equal(await g((game) => game.scenes.lampOn), true);
     assert.equal((await tell('Lamp is Off.')).ok, true);
     assert.equal(await g((game) => game.scenes.lampOn), false);
+    await advance(0.4);
     assert(Math.abs((await g((game) => game.gotchii.care.hunger)) - 0.7) < 0.03);
   });
 
@@ -124,20 +126,22 @@ await run({}, async ({ h, g, ui, tell, ask, advance, reload }) => {
     assert.equal(await ui('story-caption').isVisible(), false);
   });
 
-  await check('what goes on counts once, and again after a rest', async () => {
+  await check('each full second of rubbing is one deed, and what is less counts for the next', async () => {
     await tell('Clean when { Toma washes Gotchii. } then { Gotchii has Baths 1 more. }');
     await g((game) => {
+      game.link.control('set', 'Toma holds Sponge. Sponge is Wet, has Water 4.');
       const rub = (n) => {
         for (let i = 0; i < n; i++) {
-          game.events.emit('care', { kind: 'wash', amount: 0.01, tool: 'sponge', speed: 10 });
+          game.gotchii.applyCare({ kind: 'wash', amount: 0.25 / 60, tool: 'sponge', speed: 10 });
           game.time.advance(1 / 60);
         }
       };
       rub(60);
       game.time.advance(0.3);
-      rub(10);
+      rub(20);
       game.time.advance(0.7);
-      rub(10);
+      rub(45);
+      game.link.control('set', 'Toma does not hold Sponge. Sponge is not Wet.');
     });
     assert.equal(await ask('Gotchii has Baths'), 'Gotchii has Baths 2.');
   });

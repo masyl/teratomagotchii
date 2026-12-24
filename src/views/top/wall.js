@@ -28,8 +28,14 @@ export function rail(s, y, wide) {
   s.rect(0, y - 1, wide, 1, 6);
 }
 
-/** month: { cells: [{ day, own, past, today, circled }] } of src/closeups/month.js, or null for a plain page. 36 × 42. */
-export function calendar(s, x, y, month = null) {
+/** month: { cells: [{ day, own, past, today, circled }] } of src/closeups/month.js, or null for a plain page. 36 × 42. isAway: it is in the hand: its nail, and the paper that the sun did not reach. */
+export function calendar(s, x, y, month = null, isAway = false) {
+  if (isAway) {
+    s.dither(x, y, 36, 42, 13, 0.18);
+    s.rect(x + 16, y - 5, 3, 3, 0);
+    s.put(x + 17, y - 4, 15);
+    return;
+  }
   s.rect(x + 17, y - 5, 1, 5, 0);
   s.rect(x + 2, y + 2, 36, 42, 13);
   s.box(x, y, 36, 42, 7, 0);
@@ -207,4 +213,89 @@ export function bulb(s, x, y, isOn) {
   s.disc(x + 0.5, y, 5.6, 5.8, 0);
   s.disc(x + 0.5, y, 4.6, 4.8, isOn ? 7 : 13);
   s.rect(x - 2, y - 2, 1, 2, isOn ? 3 : 15);
+}
+
+/** A geranium in its pot; [x, y]: the middle of its foot. 36 wide, 44 high. */
+export function geranium(s, x, y) {
+  s.disc(x + 3, y - 1, 13, 4, 6);
+  for (let j = 0; j < 14; j++) {
+    const half = 10 - Math.floor(j / 4);
+    s.rect(x - half, y - 15 + j, half * 2 + 1, 1, 0);
+    if (j < 13) for (let i = 1 - half; i < half; i++) s.put(x + i, y - 15 + j, i < -half * 0.45 ? 6 : i > half * 0.4 ? 4 : 5);
+  }
+  s.box(x - 12, y - 19, 25, 6, 5, 0);
+  s.rect(x - 11, y - 18, 22, 1, 6);
+  // Leaves: round, one over the other, dark below.
+  for (const [i, j, r] of [[-12, -21, 5], [12, -22, 5], [-5, -20, 5], [5, -21, 5], [-15, -28, 4], [15, -29, 4], [-8, -28, 6], [8, -29, 6], [0, -26, 6], [-3, -34, 5], [6, -35, 4]]) {
+    s.disc(x + i, y + j, r + 1, r, 0);
+    s.disc(x + i, y + j, r, r - 1, j < -25 ? 13 : 12);
+    s.disc(x + i - 1, y + j - 1, r - 2, r - 2.6, j < -25 ? 14 : 13);
+    s.put(x + i, y + j + 1, 12);
+  }
+  for (const [i, j] of [[-10, -36], [2, -41], [13, -36]]) {
+    s.rect(x + i, y + j, 1, 7, 12);
+    s.disc(x + i, y + j, 5, 4.4, 0);
+    s.disc(x + i, y + j, 4, 3.4, 5);
+    for (const [a, b] of [[-2, -2], [1, -2], [-1, 0], [2, 0], [-3, 1], [0, 1]]) s.put(x + i + a, y + j + b, 6);
+  }
+}
+
+/** The small television, off: a dark pane with the room's light on it, no more. [x, y]: the middle of its foot. 38 wide, 40 high. */
+export function telly(s, x, y) {
+  s.disc(x + 2, y, 20, 3, 1);
+  s.line(x - 3, y - 29, x - 13, y - 40, 0);
+  s.line(x + 2, y - 29, x + 9, y - 41, 0);
+  s.disc(x - 13, y - 40, 1.6, 1.6, 0);
+  s.disc(x + 9, y - 41, 1.6, 1.6, 0);
+  s.box(x - 19, y - 30, 38, 29, 5, 0);
+  s.rect(x - 18, y - 29, 36, 2, 6);
+  s.rect(x - 18, y - 4, 36, 2, 4);
+  s.box(x - 16, y - 26, 25, 21, 4, 0);
+  s.box(x - 14, y - 24, 21, 17, 12, 0);
+  for (let k = 0; k < 9; k++) s.rect(x - 11 + k, y - 14 - k, 2, 1, 13);
+  for (const j of [-23, -16]) {
+    s.disc(x + 14, y + j, 3, 3, 0);
+    s.disc(x + 14, y + j, 2, 2, 3);
+  }
+  for (let j = 0; j < 3; j++) s.rect(x + 11, y - 11 + j * 2, 6, 1, 4);
+  s.rect(x - 15, y - 1, 4, 2, 0);
+  s.rect(x + 11, y - 1, 4, 2, 0);
+}
+
+/** A floor cushion, sat flat; [x, y]: the middle of its foot. 34 wide, 24 high. */
+export function cushion(s, x, y) {
+  s.disc(x + 1, y - 7, 17, 9, 1);
+  s.disc(x, y - 10, 17, 10, 0);
+  s.disc(x, y - 10, 16, 9, 12);
+  s.disc(x, y - 12, 15.4, 8.4, 13);
+  s.disc(x - 2, y - 14, 11, 5, 14);
+  for (let i = -14; i <= 14; i += 4) s.put(x + i, Math.round(y - 5 + (1 - (i / 15) ** 2) * 3), 3);
+  s.disc(x, y - 13, 2, 1.6, 0);
+  s.put(x, y - 14, 3);
+  s.line(x - 9, y - 16, x - 3, y - 14, 13);
+  s.line(x + 9, y - 16, x + 3, y - 14, 13);
+}
+
+/** An instant photo of Gotchii in brown, 19 × 21. isNear: only his eye and his tooth. */
+export function photo(s, x, y, isNear = false) {
+  s.rect(x + 1, y + 2, 19, 20, 1);
+  s.box(x, y, 19, 21, 7, 0);
+  s.box(x + 2, y + 2, 15, 13, isNear ? 2 : 6, 1);
+  if (isNear) {
+    s.disc(x + 7, y + 7, 4, 4, 1);
+    s.disc(x + 7, y + 7, 3, 3, 7);
+    s.disc(x + 7.6, y + 7.4, 1.6, 1.6, 0);
+    s.rect(x + 12, y + 10, 3, 3, 7);
+  } else {
+    // As flat as he is, wider than the picture is high; one large eye, one small one, the tooth: nobody else looks like that.
+    s.disc(x + 9.5, y + 10.4, 7.4, 4.4, 1);
+    s.disc(x + 9.5, y + 10, 6.6, 3.8, 3);
+    for (const [i, up] of [[3, 2], [5, 3], [9, 2], [10, 3], [14, 3], [15, 2]]) s.rect(x + i, y + 8 - up, 1, up, 1);
+    s.box(x + 5, y + 7, 5, 5, 7, 1);
+    s.rect(x + 7, y + 9, 2, 2, 0);
+    s.rect(x + 12, y + 9, 2, 2, 0);
+    s.rect(x + 9, y + 12, 4, 1, 0);
+    s.rect(x + 11, y + 12, 2, 2, 7);
+  }
+  s.rect(x + 4, y + 17, 9, 1, 14);
 }
