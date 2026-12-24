@@ -49,7 +49,7 @@ export function drawFloor(s, frame, how) {
   s.remap(0, back, width, 4, { 2: 1, 3: 2 });
   s.rect(left + 1, back, wide - 2, 2, 7);
   s.dither(left - 6, back + 2, wide + 12, 5, 3, 0.55);
-  // The rug: a border, diamonds, thin where feet have been.
+  // The rug: a border, diamonds, thin in the middle.
   const [rx, ry, rw, rh] = [4, gy - 9, width - 8, height - gy + 1];
   s.remap(rx + 3, ry + 3, rw, rh, { 2: 1, 3: 1, 1: 0 });
   s.box(rx, ry, rw, rh, 5, 0);

@@ -163,7 +163,7 @@ export const HOLD = {
   Sponge: { grip: [33, 12], work: [18, 15], pose: 'grip' },
   Towel: { grip: [31, 24], work: [20, 16], pose: 'grip' },
   Brush: { grip: [64, 15], work: [22, 15], pose: 'pinch' },
-  Spoon: { grip: [51, 15], work: [13, 15], pose: 'pinch' },
+  Spoon: { grip: [60, 15], work: [13, 15], pose: 'pinch' },
   Blanket: { grip: [33, 12], work: [18, 15], pose: 'grip' },
   Pillow: { grip: [46, 44], work: [32, 28], pose: 'grip' },
   Bottle: { grip: [40, 15], work: [18, 15], pose: 'grip' },
@@ -189,12 +189,12 @@ const BESIDE = {
 };
 /** His face from the upper left of his squares (him.js), and the bare hand's distance to it: how far to the side of it the aim stays, how far under it. */
 const FACE = { left: 12, right: 52, bottom: 51 };
-const APART = { side: { point: 6, else: 19 }, under: { point: 7, else: 9 } };
+const APART = { side: { point: 6, press: 21, else: 19 }, under: { point: 10, else: 9 } };
 
-function besideFace([hx, hy], [x, y], side, how) {
+function besideFace([hx, hy], [x, y], side, pose) {
   const flip = (px) => (side === 'left' ? 2 * hx + 64 - px : px);
   const px = flip(x);
-  const at = [hx + FACE.right + (APART.side[how] ?? APART.side.else), hy + FACE.bottom + (APART.under[how] ?? APART.under.else)];
+  const at = [hx + FACE.right + (APART.side[pose] ?? APART.side.else), hy + FACE.bottom + (APART.under[pose] ?? APART.under.else)];
   if (px >= at[0] || y >= at[1]) return [x, y];
   return at[0] - px <= at[1] - y ? [flip(at[0]), y] : [x, at[1]];
 }
@@ -249,7 +249,7 @@ export function handFor(ctx, side, aim, on, gesture = null) {
   if (isOnHim) {
     const pose = { poke: 'point', press: 'press', stroke: 'stroke' }[gesture?.kind] ?? 'reach';
     const how = pose === 'point' ? 'point' : 'tips';
-    const at = besideFace(his, [aim[0] + by[0], aim[1] + by[1]], side, how);
+    const at = besideFace(his, [aim[0] + by[0], aim[1] + by[1]], side, pose);
     // A poke goes in, by a little.
     const deep = gesture?.kind === 'poke' ? Math.sin(gesture.part * Math.PI) * 5 : 0;
     return made(pose, [at[0], at[1] - deep], how);

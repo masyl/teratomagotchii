@@ -8,10 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { createCore } from '../src/game/core.js';
 import { nameOf } from '../src/game/read.js';
 import { cameraAt, layoutOf, layOut } from '../src/views/top/grid.js';
-import { POSES } from '../src/views/top/hands.js';
+import { lay, pictureOf } from '../src/views/top/things.js';
+import { drawHand, POSES } from '../src/views/top/hands.js';
+import { drawHim } from '../src/views/top/him.js';
 import { palettes } from '../src/views/top/palette.js';
 import { listOf, pagesOf, paintPanel } from '../src/views/top/panel.js';
-import { cornerOf, doing, elbowOf, handFor, restOf, targetsOf } from '../src/views/top/reach.js';
+import { doing, elbowOf, handFor, restOf, targetsOf } from '../src/views/top/reach.js';
 import { createScene, wallOf } from '../src/views/top/scene.js';
 import { createScreen } from '../src/views/top/screen.js';
 import { stories, world } from './lib/texts.mjs';
@@ -66,7 +68,6 @@ function still(name, size, { story = null, said = [], set = '', at = 'evening', 
   for (const [x, y, w, h] of [words, rows && [rows.list.x, rows.list.y, rows.list.width, rows.list.high]].filter(Boolean)) for (let j = y; j < y + h; j++) lit.fill(1, j * page.width + x, j * page.width + x + w);
   const { day, dark } = palettes({ skin, vision, period: state.time.period });
   writePng(join(out, `hands-${name}${size}.png`), page, [day, dark], { light: lit, scale: layout.scale });
-  void cornerOf;
 }
 
 const WASH = { story: 'visitor', said: ['Toma says Steps On The Stairs.', 'Toma takes Sponge.', 'Toma dips Sponge in Basin.', 'Toma washes Gotchii.'], aim: { on: 'Gotchii', by: [10, 0] }, gesture: { kind: 'rub', by: [2, 3], part: 0 }, him: { look: [0.75, 0.35], suds: 1 }, told: 'The sponge squelches over him, in suds. Grey water runs down. There is still dirt on him.' };
@@ -86,4 +87,26 @@ for (const place of ['Bed', 'Window', 'Mirror', 'Floor']) {
   still(place.toLowerCase(), '', { at: { Bed: 'night', Window: 'morning', Mirror: 'evening', Floor: 'dusk' }[place], said: [`Toma goes to ${place}.`], aim: { on: 'Gotchii', by: [16, 20] }, gesture: { kind: 'stroke', by: [0, 0] } });
   still(place.toLowerCase(), '-390', { at: { Bed: 'noon', Window: 'dusk', Mirror: 'noon', Floor: 'evening' }[place], said: ['Toma takes Brush.', `Toma goes to ${place}.`], aim: { on: 'Gotchii', by: [16, 0] }, gesture: { kind: 'rub', by: [0, 0] } });
 }
+/** Everything there is of him, of the things and of the hands, on one sheet. */
+function sheet() {
+  if (!'sheet'.startsWith(only)) return;
+  const s = createScreen(480, 520);
+  s.clear(3);
+  const bands = (Hunger, Dirt, Tangle, Fatigue) => ({ Hunger, Dirt, Tangle, Fatigue });
+  const [l, m, h] = ['low', 'middle', 'high'];
+  const him = [[bands(l, l, l, l)], [bands(m, m, m, m)], [bands(h, h, h, h)], [bands(l, l, l, l), { wet: true }, { suds: 1 }], [bands(l, l, l, l), { insideOut: true }], [bands(l, l, l, l), { tucked: true, asleep: true }], [bands(l, l, l, l), {}, { squash: 1 }], [bands(h, l, l, l)], [bands(l, h, l, l)], [bands(l, l, h, l)], [bands(l, l, l, h)], [bands(l, l, l, l), {}, { chew: true, beat: 1 }], [bands(l, l, l, l), {}, { look: [-1, -0.6] }], [bands(l, l, l, l), {}, { isBlinking: true }]];
+  him.forEach(([one, more = {}, options = {}], i) => drawHim(s, 36 + (i % 7) * 66, 46 + Math.floor(i / 7) * 78, { bands: one, ...more }, options));
+  const things = ['Sponge', 'Towel', 'Brush', 'Spoon', 'Blanket', 'Pillow', 'Bottle', 'Rabbit', 'Musicbox', 'Flashlight', 'Parcel'];
+  let [x, y] = [6, 170];
+  for (const thing of things) {
+    const picture = pictureOf(thing);
+    const wide = picture.width - 46;
+    if (x + wide > 474) [x, y] = [6, y + 68];
+    lay(s, picture, x, y);
+    x += wide;
+  }
+  Object.values(POSES).forEach((pose, i) => drawHand(s, i % 2 ? 'left' : 'right', [36 + (i % 7) * 66, 350 + Math.floor(i / 7) * 92], pose));
+  writePng(join(out, 'hands-sheet.png'), s, [palettes({ skin: 'beige', vision: 'full' }).page, []], { scale: 3 });
+}
+sheet();
 console.log(`written to ${out}`);

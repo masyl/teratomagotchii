@@ -22,7 +22,7 @@ export const FORMS = {
 
 /** Squares, across and down. What is not in the table is a parcel. */
 const SIZES = {
-  Gotchii: [4, 4], Basin: [5, 5], Bowl: [4, 4], Sponge: [3, 2], Towel: [3, 3], Brush: [5, 2], Spoon: [4, 2],
+  Gotchii: [4, 4], Basin: [5, 5], Bowl: [4, 4], Sponge: [3, 2], Towel: [3, 3], Brush: [5, 2], Spoon: [5, 2],
   Blanket: [3, 2], Pillow: [4, 4], Bottle: [3, 2], Rabbit: [2, 2], Musicbox: [3, 2], Flashlight: [2, 2],
 };
 const PARCEL = [2, 2];
@@ -66,7 +66,7 @@ export const HOMES = {
     Bed: { Gotchii: [10, 3], Pillow: [16, 0], Rabbit: [7, 2], Musicbox: [2, 3], Flashlight: [21, 6], Bottle: [4, 6], Blanket: [15, 6] },
   },
   upright: {
-    Desk: { Gotchii: [4, 5], Basin: [0, 0], Bowl: [8, 0], Sponge: [0, 5], Towel: [0, 8], Brush: [6, 11], Spoon: [8, 9] },
+    Desk: { Gotchii: [4, 5], Basin: [0, 0], Bowl: [8, 0], Sponge: [0, 5], Towel: [0, 8], Brush: [6, 12], Spoon: [7, 10] },
     Bed: { Gotchii: [4, 5], Pillow: [0, 0], Rabbit: [10, 3], Musicbox: [8, 0], Flashlight: [0, 8], Bottle: [0, 5], Blanket: [7, 10] },
   },
 };

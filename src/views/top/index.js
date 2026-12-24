@@ -410,7 +410,7 @@ export async function mount({ root, link, page }) {
   /** What the action button does now: { id, text, short, run } or null. */
   function actionNow() {
     const held = heldBy(side);
-    const target = does.target ?? targetAt(targets, aim);
+    const target = isAiming ? does.target : null;
     if (mode === 'both' && target?.thing === 'Gotchii' && !heldBy('left') && !heldBy('right')) {
       const flip = can(state, 'Toma flips Gotchii.');
       if (flip) return { id: 'flip', text: flip.text, short: say('do.flip.short'), run: () => ask(flip.sentence) };

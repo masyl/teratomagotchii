@@ -1,291 +1,706 @@
 #!/usr/bin/env bun
 /**
- * The room from above (docs/VIEWS.md part 11): its map, its letters and its colours without a page; then, with real keys, clicks and fingers, a story to
- * its end in both sizes, walking, the lists, the light, and the same game after it was taken away and put back. And the whole room: from place to place with
- * what the hands hold, a story that asks and one that shuts a way, the rug, the seven periods.
- * Shots: shots/top-*.png; shots/top-sheet.png has every sprite at 5 px.
+ * The view from above (docs/VIEWS.md parts 11 and 13.2). Without a page: how it is divided, its squares and slots against the 3D's, that no two things ever share a
+ * square, where an arrow goes, that no hand comes over his face, and that of Toma nothing is drawn but his hands. Then with real clicks, keys and fingers: a story
+ * to its end each way, putting things down and finding them again, a surface with no room, the unseen buttons, the five places, beside another view.
+ * Shots: shots/top-*.png. Part of it: bun scripts/check-view-top.mjs [pure | mouse | keys | reach | moves | places | phone | side | beside …]
  */
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { PERIODS } from '../src/core/clock.js';
+import { sizeOf } from '../src/core/squares.js';
 import { createCore } from '../src/game/core.js';
-import { marksOf } from '../src/game/read.js';
+import { can, is } from '../src/game/read.js';
+import { OBJECT_DEFS } from '../src/objects/defs.js';
 import { TOLD } from '../src/story/teller.js';
 import { SHARED } from '../src/views/shared/strings.js';
-import { missing, wrap, widthOf } from '../src/views/top/font.js';
-import { lying } from '../src/views/top/marks.js';
-import { palettes } from '../src/views/top/palette.js';
-import { PERIODS } from '../src/core/clock.js';
-import { isFree, MARKS, next, pathTo, reaching, sameTile, STANDS, standsAt } from '../src/views/top/plan.js';
-import { createScreen } from '../src/views/top/screen.js';
-import { drawGotchii } from '../src/views/top/gotchii.js';
-import { drawToma, PROPS, SIGNS } from '../src/views/top/sprites.js';
-import { STRINGS } from '../src/views/top/strings.js';
+import { missing, widthOf, wrap } from '../src/views/top/font.js';
+import { BACK, cameraAt, createSpots, EDGE, FITS, FORMS, freeAt, gridOf, HOMES, homeOf, kindOf, layoutOf, layOut, sceneAt, SLOTS, SQUARE, squares, squaresOf } from '../src/views/top/grid.js';
+import { drawHand, POSES } from '../src/views/top/hands.js';
+import { drawHim } from '../src/views/top/him.js';
 import { isDark, isSunny, lightOf } from '../src/views/top/light.js';
+import { CLEAR, palettes } from '../src/views/top/palette.js';
+import { paintPanel } from '../src/views/top/panel.js';
+import { cornerOf, doing, elbowOf, handFor, hintOf, landing, nextTarget, pointOn, targetsOf } from '../src/views/top/reach.js';
+import { createScene, wallOf } from '../src/views/top/scene.js';
+import { createScreen } from '../src/views/top/screen.js';
+import { STRINGS } from '../src/views/top/strings.js';
+import { lay, pictureOf } from '../src/views/top/things.js';
 import { act as say, agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
 import { PLACES, VISITOR } from './lib/playthrough.mjs';
 import { stories, world } from './lib/texts.mjs';
 
+const parts = process.argv.slice(2);
+const isAsked = (part) => !parts.length || parts.includes(part);
 async function check(name, fn) {
   const note = await fn();
   console.log(`ok  ${name}${note ? `  ${note}` : ''}`);
 }
+const ALL = ['Desk', 'Bed', 'Window', 'Mirror', 'Floor'];
+const FORM = ['wide', 'upright'];
+/** The pages of the table in part 11.1. */
+const PAGES = [[1280, 800], [390, 844], [844, 390], [640, 800], [390, 421]];
 
 // ─── Without a page ───
 
-const fresh = createCore({ world, stories }).state();
-await check('the strings: the same keys in both languages', () => {
-  assert.deepEqual(Object.keys(STRINGS.en).sort(), Object.keys(STRINGS.fr).sort());
-  for (const lang of ['en', 'fr']) for (const [key, value] of Object.entries(STRINGS[lang])) assert(value, `${lang} ${key}`);
-});
-await check('every letter of the world, of the stories and of what is told can be written', () => {
-  const said = [...world, ...Object.values(stories)].flatMap((text) => [...text.matchAll(/"([^"]*)"/g)].map(([, words]) => words));
-  const all = [...said, JSON.stringify([STRINGS, SHARED].map(Object.values)).replace(/[{}[\]\\]/g, ''), Object.values(TOLD).flatMap((words) => Object.values(words).flat()).filter((words) => typeof words === 'string').join(' ').replace(/[{}`]/g, '')];
-  assert.deepEqual(missing(all.join(' ').replaceAll('☰', '')), []);
-  for (const text of said) for (const line of wrap(text, 170)) assert(widthOf(line) <= 170, line);
-});
-await check('the map: every place can be walked to, every mark has a place in the picture and can be reached', () => {
-  const start = STANDS.Desk.first;
-  for (const [place, { tiles, first }] of Object.entries(STANDS)) {
-    assert(isFree(first) && standsAt(first) === place, `${place}: where he stands first`);
-    for (const tile of tiles) assert(isFree(tile) && pathTo(start, (one) => sameTile(one, tile)), `${place} ${tile}`);
-    const marks = marksOf(fresh, place);
-    assert(marks.length >= 4, place);
-    for (const mark of marks) {
-      assert(MARKS[mark], `there is no picture for ${mark}`);
-      assert(reaching(MARKS[mark].tile, place).some(({ tile, way }) => sameTile(next(tile, way), MARKS[mark].tile) && standsAt(tile) === place), `${mark} cannot be reached from its place`);
+const coreAt = (place, { story = null, set = '', said = [], hour = 21, lang = 'en' } = {}) => {
+  const core = createCore({ world, stories, lang, today: new Date(2026, 11, 24, hour, 30) });
+  if (story) core.control('open', story);
+  if (set) assert(core.control('set', set).ok, set);
+  for (const each of [...said, ...(place === 'Desk' ? [] : [`Toma goes to ${place}.`])]) assert(core.do(...[each].flat()).ok, String(each));
+  return core;
+};
+const ctxOf = (state, size, kept = {}) => {
+  const layout = layoutOf({ width: size[0], height: size[1] });
+  const { scene } = layout;
+  return { layout, ctx: { state, scene, spots: layOut(state, scene.form, kept), wall: wallOf(state, scene) } };
+};
+/** Fails when two things have a square in common, or one is outside. */
+function alone(form, spots, what) {
+  const { cols, rows } = gridOf(form);
+  const taken = new Map();
+  for (const [thing, { c, r, quarter }] of Object.entries(spots)) {
+    if (c === undefined) continue;
+    const [w, d] = squaresOf(thing, quarter);
+    for (let i = c; i < c + w; i++) for (let j = r; j < r + d; j++) {
+      assert(i >= 0 && j >= 0 && i < cols && j < rows, `${what}: ${thing} is outside`);
+      assert(!taken.has(`${i},${j}`), `${what}: ${thing} and ${taken.get(`${i},${j}`)} share ${i},${j}`);
+      taken.set(`${i},${j}`, thing);
     }
   }
-  const home = lying(fresh);
-  assert.equal(home.length, 10);
-  // What lies at home lies before a tile of its own: what he faces is never in doubt. The calendar hangs behind one of them.
-  const tiles = home.filter(({ thing }) => thing !== 'Calendar').flatMap((one) => one.tiles.map(String));
-  assert.equal(new Set(tiles).size, tiles.length);
-});
-await check('the colours: sixteen, and sixteen after dusk, for every skin and every vision', () => {
-  for (const skin of ['beige', 'ebony', '#336699', 'none']) for (const vision of ['toma', 'full', 'mono']) for (const { id: period } of PERIODS) for (const set of Object.values(palettes({ skin, vision, period }))) {
-    assert.equal(set.length, 16);
-    for (const hex of set) assert.match(hex, /^#[0-9a-f]{6}$/);
-  }
-  for (const [name, { width, height }] of Object.entries({ ...PROPS, ...SIGNS })) assert(width >= 3 && width <= 20 && height <= 21, name);
-});
-await check('the light: every period has its own colours, by day the sun wanders over the floor, by night there is none', () => {
-  const looks = PERIODS.map(({ id: period }) => (({ day, dark }) => (isDark(period) ? dark : day).join())(palettes({ skin: 'beige', vision: 'toma', period })));
-  assert.equal(new Set(looks).size, PERIODS.length);
-  const sun = (period) => Array.from({ length: 320 * 240 }, (_, i) => Number(isSunny(period, i % 320, Math.floor(i / 320))));
-  const share = Object.fromEntries(PERIODS.map(({ id }) => [id, sun(id)]));
-  for (const id of ['evening', 'night']) assert(!share[id].includes(1), id);
-  const suns = ['dawn', 'morning', 'noon', 'afternoon', 'dusk'].map((id) => share[id].join(''));
-  assert.equal(new Set(suns).size, suns.length);
-  for (const id of ['dawn', 'dusk', 'evening', 'night']) {
-    const lit = (more) => lightOf({ period: id, dark: true, ...more }).reduce((sum, one) => sum + one, 0);
-    assert(lit({}) < lit({ lamp: true }) && lit({ lamp: true }) < lit({ lamp: true, bulb: true }), id);
-  }
-});
+}
+/** A number that looks like chance and is the same each time. */
+let seed = 7;
+const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-await check('they move: Toma has four ways and his steps, Gotchii breathes, blinks and shows what he lacks', () => {
-  const drawn = (fn) => {
-    const s = createScreen(48, 40);
-    s.clear(2);
-    fn(s);
-    return Array.from({ length: 48 * 40 }, (_, i) => s.get(i % 48, Math.floor(i / 48))).join();
-  };
-  const allDiffer = (all, what) => assert.equal(new Set(all).size, all.length, what);
-  allDiffer(['up', 'down', 'left', 'right'].flatMap((way) => [0, 1, 3].map((step) => drawn((s) => drawToma(s, 24, 36, { way, step })))), 'the ways and steps');
-  const low = { Hunger: 'low', Dirt: 'low', Tangle: 'low', Fatigue: 'low' };
-  const him = (bands, more = {}, options = {}) => drawn((s) => drawGotchii(s, 24, 36, { bands: { ...low, ...bands }, ...more }, options));
-  allDiffer([him({}), him({}, {}, { beat: 1 }), him({}, {}, { isBlinking: true })], 'breathing and blinking');
-  allDiffer([him({}), ...Object.keys(low).flatMap((name) => ['middle', 'high'].map((band) => him({ [name]: band }))), ...['wet', 'insideOut', 'tucked', 'asleep'].map((name) => him({}, { [name]: true }))], 'his state');
-});
+async function pure() {
+  await check('the strings: the same keys in both languages; every letter of the world and of the stories can be written', () => {
+    assert.deepEqual(Object.keys(STRINGS.en).sort(), Object.keys(STRINGS.fr).sort());
+    for (const lang of ['en', 'fr']) for (const [key, value] of Object.entries(STRINGS[lang])) assert(value, `${lang} ${key}`);
+    const said = [...world, ...Object.values(stories)].flatMap((text) => [...text.matchAll(/"([^"]*)"/g)].map(([, words]) => words));
+    const all = [...said, JSON.stringify([STRINGS, SHARED].map(Object.values)).replace(/[{}[\]\\]/g, ''), Object.values(TOLD).flatMap((words) => Object.values(words).flat()).filter((words) => typeof words === 'string').join(' ').replace(/[{}`]/g, '')];
+    assert.deepEqual(missing(all.join(' ').replaceAll('☰', '')), []);
+    for (const text of said) for (const line of wrap(text, 170)) assert(widthOf(line) <= 170, line);
+  });
+
+  await check('the page: whole pixels, everything in it, nothing over anything else, room for a finger', () => {
+    const table = PAGES.map(([width, height]) => layoutOf({ width, height, isTouch: width < 900 })).map(({ scale, width, height, scene, panel }) => [scale, width, height, scene.form, scene.wall, scene.x, scene.y, panel.kind]);
+    assert.deepEqual(table, [[3, 426, 266, 'wide', 52, 21, 72, 'under'], [2, 195, 422, 'upright', 68, 1, 88, 'under'], [2, 422, 195, 'wide', 52, 0, 72, 'side'], [2, 320, 400, 'upright', 46, 64, 66, 'under'], [2, 195, 210, 'upright', 46, 1, 66, 'small']]);
+    for (let width = 360; width <= 2560; width += 61) for (let height = 360; height <= 1440; height += 53) for (const isTouch of [false, true]) {
+      const { scale, scene, window, panel, buttons, width: wide, height: high, left, top } = layoutOf({ width, height, isTouch });
+      const what = `${width}x${height}`;
+      assert(Number.isInteger(scale) && scale >= 2 && left >= 0 && top >= 0 && wide * scale <= width && high * scale <= height, what);
+      assert(scene.wall >= (scene.form === 'wide' ? 52 : 46) && scene.y === scene.wall + BACK && scene.y + scene.rows * SQUARE + EDGE <= scene.height, `${what}: the scene`);
+      assert(window.width <= scene.width && window.height <= scene.height && (window.height <= panel.y || window.width <= panel.x), `${what}: the panel is over the picture`);
+      const all = Object.entries(buttons);
+      for (const [id, [x, y, w, h]] of all) {
+        assert(x >= panel.x && y >= panel.y && x + w <= panel.x + panel.width && y + h <= panel.y + panel.height, `${what}: ${id} is not in the panel`);
+        if (isTouch) assert(w * scale >= 44 && h * scale >= 44, `${what}: ${id} is too small for a finger: ${w * scale}x${h * scale}`);
+        for (const [other, [ox, oy, ow, oh]] of all) if (other !== id) assert(x + w <= ox || ox + ow <= x || y + h <= oy || oy + oh <= y, `${what}: ${id} is over ${other}`);
+      }
+    }
+  });
+  await check('a window that is smaller than the place slides over all of it with the hand', () => {
+    for (const [width, height] of [[844, 390], [390, 421], [360, 640]]) {
+      const layout = layoutOf({ width, height });
+      const { scene, window } = layout;
+      assert.deepEqual([cameraAt(layout, [0, 0]), cameraAt(layout, [scene.width, scene.height])], [[0, 0], [scene.width - window.width, scene.height - window.height]]);
+      for (let i = 0; i < 200; i++) {
+        const at = [chance() * window.width, chance() * window.height];
+        const aim = sceneAt(layout, at);
+        const camera = cameraAt(layout, aim);
+        for (const k of [0, 1]) assert(Math.abs(aim[k] - camera[k] - at[k]) <= 0.51, 'what is under the pointer is what the hand is on');
+      }
+    }
+  });
+
+  await check('the squares and the slots are those of the 3D', async () => {
+    const own = Object.fromEntries(OBJECT_DEFS.map((def) => [def.id, def]));
+    const text = (file) => readFileSync(new URL(`../src/objects/${file}.js`, import.meta.url), 'utf8');
+    let held = 0;
+    for (const thing of ['Sponge', 'Towel', 'Brush', 'Spoon', 'Basin', 'Bowl']) {
+      const { footprint, fits = [] } = own[thing.toLowerCase()];
+      assert.deepEqual(squaresOf(thing), sizeOf(footprint, 3.8), thing);
+      assert.deepEqual([...(FITS[thing] ?? [])].sort(), fits.map((fit) => fit.slot ?? fit).filter((slot) => SLOTS[slot]).sort(), `${thing}: its slots`);
+      held += 1;
+    }
+    for (const [thing, file] of [['Musicbox', 'musicbox'], ['Flashlight', 'flashlight'], ['Pillow', 'pillow'], ['Bottle', 'bottle'], ['Rabbit', 'rabbit'], ['Blanket', 'bed']]) {
+      const [, x, z] = text(file).match(/(?:footprint:|LIES =) \{ half: \[([\d.]+), ([\d.]+)\]/) ?? assert.fail(`${thing}: no footprint found in the 3D`);
+      assert.deepEqual(squaresOf(thing), sizeOf({ half: [Number(x), Number(z)] }, 3.8), thing);
+      held += 1;
+    }
+    assert.deepEqual(squaresOf('Music Box'), squaresOf('Musicbox'));
+    return `${held} things`;
+  });
+
+  await check('at home nothing shares a square, and what is brought from anywhere finds room at every place', () => {
+    for (const form of FORM) for (const place of ALL) {
+      const home = Object.fromEntries(Object.keys(HOMES[form][place] ?? { Gotchii: 0 }).map((thing) => [thing, (([c, r]) => ({ c, r, quarter: 0 }))(homeOf(form, place, thing))]));
+      alone(form, home, `${form} ${place}`);
+      for (const pair of [['Sponge', 'Towel'], ['Brush', 'Spoon'], ['Towel', 'Brush']]) {
+        const state = coreAt(place, { said: place === 'Desk' ? [] : pair.map((thing, i) => [`Toma takes ${thing}.`, { hand: ['right', 'left'][i] }]) });
+        if (place !== 'Desk') for (const thing of pair) assert(state.do(`Toma puts ${thing} on ${place}.`).ok);
+        const spots = layOut(state.state(), form);
+        alone(form, spots, `${form} ${place} with ${pair}`);
+        assert(!Object.values(spots).some(({ band }) => band !== undefined), `${form} ${place}: no room`);
+      }
+    }
+  });
+  await check('put down anywhere, 6000 times, in both forms: never two on one square, always at the free place that is nearest', () => {
+    let slotted = 0;
+    for (const form of FORM) {
+      const { ctx } = ctxOf(coreAt('Desk').state(), form === 'wide' ? [1280, 800] : [390, 844]);
+      let { spots } = ctx;
+      const things = ['Sponge', 'Towel', 'Brush', 'Spoon'];
+      for (let i = 0; i < 3000; i++) {
+        const thing = things[Math.floor(chance() * things.length)];
+        delete spots[thing];
+        const at = [ctx.scene.x + chance() * ctx.scene.columns * SQUARE, ctx.scene.y + chance() * ctx.scene.rows * SQUARE];
+        const spot = landing({ ...ctx, spots }, thing, at, at);
+        assert(spot, `${thing}: there is room`);
+        spots[thing] = spot;
+        if (spot.slot) slotted += 1;
+        alone(form, spots, `${form}, ${i}`);
+        const guests = Object.values(spots).filter(({ slot }) => slot).map(({ slot }) => slot);
+        assert.equal(new Set(guests).size, guests.length, 'two in one slot');
+        // Laid out again from this record, everything is where it was.
+        spots = { ...spots };
+        assert.deepEqual(layOut(ctx.state, form, spots), Object.fromEntries(Object.entries(layOut(ctx.state, form, spots)).map(([name]) => [name, spots[name]])), 'found again');
+      }
+      // Every free square that is aimed at is the one that is taken, where the thing fits on it.
+      const lies = layOut(ctx.state, form);
+      delete lies.Sponge;
+      const taken = squares(form, lies);
+      const { cols, rows } = gridOf(form);
+      for (let r = 0; r + 2 <= rows; r++) for (let c = 0; c + 3 <= cols; c++) {
+        const isOpen = [0, 1].every((j) => [0, 1, 2].every((k) => taken[(r + j) * cols + c + k] === null || taken[(r + j) * cols + c + k] === undefined));
+        const spot = freeAt(form, lies, 'Sponge', [(c + 1.5) * SQUARE, (r + 1) * SQUARE]);
+        assert.equal(isOpen, spot.c === c && spot.r === r && !spot.quarter, `${form} ${c},${r}`);
+      }
+    }
+    return `${slotted} in slots`;
+  });
+  await check('every slot takes what fits and gives it back; closed, or taken, it takes nothing', () => {
+    for (const size of PAGES.slice(0, 2)) for (const [thing, slots] of Object.entries(FITS)) for (const slot of slots) {
+      const { ctx } = ctxOf(coreAt('Desk').state(), size);
+      const { spots, scene } = ctx;
+      const { host, at, beside } = SLOTS[slot];
+      const corner = cornerOf(ctx, host);
+      const aim = beside ? [corner[0] + 64 + 16, corner[1] + 40] : [corner[0] + at[0], corner[1] + at[1]];
+      delete spots[thing];
+      const spot = landing(ctx, thing, aim, aim);
+      assert.equal(spot.slot, slot, `${thing} in ${slot}`);
+      spots[thing] = spot;
+      const all = layOut(ctx.state, scene.form, spots);
+      assert.deepEqual(all[thing], spot, 'it stays there');
+      alone(scene.form, all, slot);
+      // It can be taken: a press where it is seen takes it, and not what it lies in.
+      const inIt = { ...ctx, spots: all };
+      const targets = targetsOf(inIt);
+      assert.deepEqual((({ kind, sentence }) => [kind, sentence])(doing(inIt, targets, 'right', targets.find(({ id }) => id === thing).point)), ['take', `Toma takes ${thing}.`], slot);
+      const rest = Object.fromEntries(Object.entries(all).filter(([name]) => name !== thing));
+      if (!beside) assert.notEqual(landing({ ...ctx, spots: { ...rest, Other: { slot } } }, thing, aim, aim).slot, slot, 'one at a time');
+      if (slot === 'gotchii.top') {
+        const flipped = ctxOf(coreAt('Desk', { said: ['Toma flips Gotchii.'] }).state(), size).ctx;
+        assert.equal(layOut(flipped.state, scene.form, spots)[thing].slot, undefined, 'inside out there is no crown to lie on');
+      }
+    }
+  });
+  await check('a surface with no room refuses, and nothing is asked', () => {
+    const boxes = Array.from({ length: 70 }, (_, i) => `Box ${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`);
+    const core = coreAt('Desk', { said: ['Toma takes Towel.'], set: boxes.map((name) => `${name} is a Prop. ${name} is on the Desk.`).join(' ') });
+    for (const size of PAGES.slice(0, 2)) {
+      const { ctx } = ctxOf(core.state(), size);
+      alone(ctx.scene.form, ctx.spots, 'full');
+      assert(Object.values(ctx.spots).some(({ band }) => band !== undefined), 'more than there is room for: it stands along the wall');
+      const targets = targetsOf(ctx);
+      for (let i = 0; i < 60; i++) {
+        const does = doing(ctx, targets, 'right', [ctx.scene.x + chance() * 190, ctx.scene.y + chance() * 140]);
+        if (does.target?.thing === 'Gotchii' || does.spot?.slot) continue;
+        assert.deepEqual([does.kind, does.sentence], ['full', undefined]);
+      }
+    }
+  });
+  await check('the outline of what is held shows for a slot or a use, and only there', () => {
+    const seen = new Set();
+    for (const size of PAGES.slice(0, 2)) for (const [thing, more] of [['Sponge', []], ['Sponge', ['Toma dips Sponge in Basin.']], ['Towel', []], ['Brush', []], ['Spoon', []], ['Spoon', ['Toma dips Spoon in Bowl.']]]) {
+      const { ctx } = ctxOf(coreAt('Desk', { said: [`Toma takes ${thing}.`, ...more] }).state(), size);
+      const targets = targetsOf(ctx);
+      for (let y = 4; y < ctx.scene.height; y += 7) for (let x = 4; x < ctx.scene.width; x += 7) {
+        const does = doing(ctx, targets, 'right', [x, y]);
+        const isUse = ['dip', 'rub', 'feed'].includes(does.kind) && Boolean(can(ctx.state, does.sentence));
+        const isSlot = does.kind === 'put' && Boolean(does.spot.slot);
+        assert.equal(Boolean(hintOf(ctx, does, [x, y])), isUse || isSlot, `${thing} at ${x},${y}: ${does.kind}`);
+        if (isUse || isSlot) seen.add(isUse ? does.sentence : does.spot.slot);
+      }
+    }
+    assert.deepEqual([...seen].sort(), ['Toma brushes Gotchii.', 'Toma dips Spoon in Bowl.', 'Toma dips Sponge in Basin.', 'Toma dries Gotchii.', 'Toma feeds Gotchii.', 'Toma washes Gotchii.', 'basin.edge', 'basin.rim', 'basin.water', 'bowl.mush', 'gotchii.side'].sort());
+  });
+  await check('where things lay is kept: read again, dropped when it does not hold, cleared', () => {
+    const store = new Map();
+    const storage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
+    const state = coreAt('Desk').state();
+    const spots = createSpots(storage);
+    spots.of(state, 'wide');
+    spots.put(state, 'wide', 'Brush', { c: 0, r: 4, quarter: 1 });
+    assert.deepEqual(createSpots(storage).of(state, 'wide').Brush, { c: 0, r: 4, quarter: 1 });
+    // On his squares, outside, in a slot that is not its own, not a spot at all: back to where it belongs.
+    for (const wrong of [{ c: 11, r: 4, quarter: 0 }, { c: 23, r: 0, quarter: 0 }, { slot: 'basin.water' }, { slot: 'gotchii.side' }, { c: 1.5, r: 0, quarter: 0 }, 7, null, 'x']) {
+      spots.put(state, 'wide', 'Brush', wrong);
+      const all = createSpots(storage).of(state, 'wide');
+      assert.deepEqual(all.Brush, { c: 18, r: 7, quarter: 0 }, JSON.stringify(wrong));
+    }
+    // Put down in one form, it is no longer known in the other.
+    spots.put(state, 'upright', 'Towel', { c: 8, r: 12, quarter: 0 });
+    spots.put(state, 'wide', 'Towel', { c: 13, r: 0, quarter: 0 });
+    assert.deepEqual(createSpots(storage).of(state, 'upright').Towel, { c: 0, r: 8, quarter: 0 });
+    spots.clear();
+    assert.deepEqual(createSpots(storage).of(state, 'wide').Towel, { c: 6, r: 6, quarter: 0 });
+    for (const broken of ['{', '[]', '{"format":9}', '{"format":1,"wide":3}']) {
+      store.set('ttg:top', broken);
+      alone('wide', createSpots(storage).of(state, 'wide'), broken);
+    }
+    assert.doesNotThrow(() => createSpots({ getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); } }).of(state, 'wide'));
+  });
+
+  await check('with the arrows alone everything can be reached, from everything', () => {
+    let most = 0;
+    for (const size of PAGES) for (const place of ALL) for (const story of [null, 'visitor']) {
+      const core = coreAt(place, { story, said: place === 'Desk' ? [] : ['Toma takes Sponge.', ['Toma takes Brush.', { hand: 'left' }]] });
+      if (story) core.do('Toma says Steps On The Stairs.');
+      if (place !== 'Desk') for (const thing of ['Sponge', 'Brush']) core.do(`Toma puts ${thing} on ${place}.`);
+      const { ctx } = ctxOf(core.state(), size);
+      const targets = targetsOf(ctx);
+      for (const start of targets) {
+        const seen = new Map([[start.id, 0]]);
+        const front = [start];
+        while (front.length) {
+          const one = front.shift();
+          for (const way of ['left', 'right', 'up', 'down']) {
+            const found = nextTarget(targets, one.point, way, one.id);
+            if (!found || seen.has(found.id)) continue;
+            seen.set(found.id, seen.get(one.id) + 1);
+            front.push(found);
+          }
+        }
+        assert.deepEqual(targets.map(({ id }) => id).filter((id) => !seen.has(id)), [], `${size} ${place}: from ${start.id}`);
+        most = Math.max(most, ...seen.values());
+      }
+      // What is on the wall is large enough, and all of it is in the picture.
+      for (const { id, boxes: [[x, y, w, h]] } of ctx.wall) assert(w >= 22 && h >= 22 && x >= 0 && y >= 0 && x + w <= ctx.scene.width && y + h <= ctx.scene.height, `${size} ${place}: ${id} ${[x, y, w, h]}`);
+    }
+    return `${most} presses at most`;
+  });
+
+  await check('no hand and nothing in it ever comes over his face, but the spoon that feeds him', () => {
+    let looked = 0;
+    const over = [];
+    for (const size of PAGES.slice(0, 2)) for (const [thing, more] of [[null, []], ['Sponge', ['Toma dips Sponge in Basin.']], ['Towel', []], ['Brush', []], ['Spoon', ['Toma dips Spoon in Bowl.']]]) for (const side of ['right', 'left']) {
+      const { ctx } = ctxOf(coreAt('Desk', { said: thing ? [[`Toma takes ${thing}.`, { hand: side }], ...more] : [] }).state(), size);
+      const targets = targetsOf(ctx);
+      const [hx, hy] = cornerOf(ctx, 'Gotchii');
+      const s = createScreen(ctx.scene.width, ctx.scene.height);
+      const { face: [fx, fy, fw, fh] } = drawHim(createScreen(s.width, s.height), hx + 32, hy + 32, { bands: { Hunger: 'low', Dirt: 'low', Tangle: 'low', Fatigue: 'low' } });
+      const gestures = [null, ...[[0, 0], [14, 9], [-14, -9], [30, 0], [-30, 12], [0, 40], [0, -40]].flatMap((by) => (thing ? [{ kind: 'rub', by, part: 0 }] : [{ kind: 'stroke', by, part: 0 }])), ...(thing ? [] : [{ kind: 'poke', by: [0, 0], part: 0.5 }, { kind: 'press', by: [0, 0], part: 0.5 }, { kind: 'cup', by: [0, 0], part: 0 }])];
+      for (let y = hy - 6; y < hy + 64; y += 10) for (let x = hx + 2; x < hx + 64; x += 10) {
+        const does = doing(ctx, targets, side, [x, y]);
+        if (does.target?.thing !== 'Gotchii') continue;
+        for (const gesture of gestures) {
+          const hand = handFor(ctx, side, [x, y], does, gesture);
+          s.clear(CLEAR);
+          if (hand.tool) lay(s, pictureOf(thing, { isHeld: true, flip: side === 'left' }), ...hand.tool);
+          drawHand(s, side, hand.at.map(Math.round), POSES[hand.pose], { elbow: elbowOf(ctx.scene, side, hand.at), ground: 0 });
+          let covered = 0;
+          for (let j = Math.round(fy); j < fy + fh; j++) for (let i = Math.round(fx); i < fx + fw; i++) covered += Number(s.get(i, j) !== CLEAR);
+          if (covered) over.push(`${size} ${side} ${thing ?? 'bare'} ${gesture?.kind ?? 'near'} ${gesture?.by ?? ''} at ${x - hx},${y - hy}: ${covered} px`);
+          looked += 1;
+        }
+      }
+    }
+    assert.deepEqual(over, []);
+    return `${looked} pictures`;
+  });
+  await check('of Toma there is nothing but his hands: no pixel of his skin anywhere else, no name of anything else', () => {
+    const isSkin = (colour) => colour >= 8 && colour <= 11;
+    let pictures = 0;
+    for (const size of [...PAGES, [1920, 1080]]) for (const place of ALL) for (const hour of [9, 23]) for (const story of [null, 'visitor']) {
+      const core = coreAt(place, { hour, story });
+      if (story) core.do('Toma says Steps On The Stairs.');
+      const { ctx, layout } = ctxOf(core.state(), size);
+      const { screen } = createScene().draw({ ctx, hands: [] });
+      const [hx, hy] = cornerOf(ctx, 'Gotchii');
+      const found = [];
+      for (let y = 0; y < screen.height; y++) for (let x = 0; x < screen.width; x++) if (isSkin(screen.get(x, y)) && !(x >= hx - 6 && x < hx + 70 && y >= hy - 24 && y < hy + 66)) found.push([x, y]);
+      assert.deepEqual(found, [], `${size} ${place} ${hour}: skin where there is no hand`);
+      // The panel has it only on the buttons of the hands.
+      const page = createScreen(layout.width, layout.height);
+      paintPanel(page, layout, { mode: 'right', texts: { action: 'Action', place, menu: 'Menu', views: 'Views' }, told: { page: [{ text: 'Told', voice: 'said' }], letters: 9, isLast: false } });
+      const onHands = ['left', 'right', 'both', 'hands'].flatMap((id) => (layout.buttons[id] ? [layout.buttons[id]] : []));
+      for (let y = 0; y < page.height; y++) for (let x = 0; x < page.width; x++) if (isSkin(page.get(x, y))) assert(onHands.some(([bx, by, w, h]) => x >= bx && x < bx + w && y >= by && y < by + h), `${size}: skin in the panel at ${x},${y}`);
+      pictures += 1;
+    }
+    const dir = new URL('../src/views/top/', import.meta.url);
+    const files = readdirSync(dir).sort();
+    assert.deepEqual(files, ['bed.js', 'desk.js', 'floor.js', 'font.js', 'grid.js', 'hands.js', 'him.js', 'index.js', 'light.js', 'mirror.js', 'palette.js', 'panel.js', 'reach.js', 'scene.js', 'screen.js', 'solid.js', 'sounds.js', 'sprites.js', 'strings.js', 'style.js', 'things.js', 'wall.js', 'window.js']);
+    // Nothing that walks, no part of him that is not a hand, in the code or in the texts.
+    const figure = /drawToma|\bfeet\b|\bshoes?\b|\bsleeves?\b|\btrousers\b|\bhoodie\b|\bwalk|\bToma(?:'s|’s) (?:head|hair|face|body|back|clothes|shadow)|\b(?:marche|cheveux de Toma|visage de Toma|tête de Toma)/i;
+    for (const file of files) for (const [i, line] of readFileSync(new URL(file, dir), 'utf8').split('\n').entries()) {
+      assert.doesNotMatch(line, figure, `${file}:${i + 1}`);
+      assert.doesNotMatch(line, /\b(?:HEAD|STANDS|TOMA|WALK)/, `${file}:${i + 1}`);
+    }
+    return `${pictures} pictures, ${files.length} files`;
+  });
+  await check('the hands: every pose is another one, the left is the mirror of the right, the skin is the player’s', () => {
+    const drawn = (side, pose) => {
+      const s = createScreen(121, 140);
+      drawHand(s, side, [60, 60], pose, { elbow: [60, 170], ground: 0 });
+      return s;
+    };
+    assert.equal(new Set(Object.values(POSES).map((pose) => drawn('right', pose).data.join())).size, Object.keys(POSES).length);
+    const [right, left] = [drawn('right', POSES.open), drawn('left', POSES.open)];
+    let [same, all] = [0, 0];
+    for (let y = 0; y < 140; y++) for (let x = 0; x < 121; x++) if (right.get(x, y) !== CLEAR) (all += 1), (same += left.get(120 - x, y) !== CLEAR || left.get(119 - x, y) !== CLEAR ? 1 : 0);
+    assert(same / all > 0.97, `${same} of ${all}`);
+    const skins = ['beige', 'ebony', '#336699'].map((skin) => palettes({ skin, vision: 'toma' }).day.slice(8, 12).join());
+    assert.equal(new Set(skins).size, 3);
+    for (const skin of ['beige', 'ebony', '#336699', 'none']) for (const vision of ['toma', 'full', 'mono']) for (const { id: period } of PERIODS) for (const set of Object.values(palettes({ skin, vision, period }))) {
+      assert.equal(set.length, 16);
+      for (const hex of set) assert.match(hex, /^#[0-9a-f]{6}$/);
+    }
+  });
+  await check('Gotchii is alive: he breathes, blinks, looks, and shows what he lacks', () => {
+    const low = { Hunger: 'low', Dirt: 'low', Tangle: 'low', Fatigue: 'low' };
+    const him = (bands, more = {}, options = {}) => {
+      const s = createScreen(110, 110);
+      drawHim(s, 55, 60, { bands: { ...low, ...bands }, ...more }, options);
+      return s.data.join();
+    };
+    const allDiffer = (all, what) => assert.equal(new Set(all).size, all.length, what);
+    allDiffer([him({}), him({}, {}, { beat: 1 }), him({}, {}, { isBlinking: true }), him({}, {}, { look: [1, 0] }), him({}, {}, { look: [-1, 0.5] }), him({}, {}, { squash: 1 }), him({}, {}, { suds: 1 })], 'what he does');
+    allDiffer([him({}), ...Object.keys(low).flatMap((name) => ['middle', 'high'].map((band) => him({ [name]: band }))), ...['wet', 'insideOut', 'tucked', 'asleep'].map((name) => him({}, { [name]: true }))], 'his state');
+  });
+  await check('the light: every period has its own colours; by day the sun wanders over the ground, by night there is none; each lamp lights more', () => {
+    const looks = PERIODS.map(({ id: period }) => (({ day, dark }) => (isDark(period) ? dark : day).join())(palettes({ skin: 'beige', vision: 'toma', period })));
+    assert.equal(new Set(looks).size, PERIODS.length);
+    for (const size of PAGES.slice(0, 2)) {
+      const { scene } = layoutOf({ width: size[0], height: size[1] });
+      const sun = (period) => Array.from({ length: scene.width * scene.height }, (_, i) => Number(isSunny(scene, period, i % scene.width, Math.floor(i / scene.width)))).join('');
+      for (const id of ['evening', 'night']) assert(!sun(id).includes('1'), id);
+      assert.equal(new Set(['dawn', 'morning', 'noon', 'afternoon', 'dusk'].map(sun)).size, 5);
+      const lit = (place, more) => lightOf(scene, place, { period: 'night', ...more }).reduce((sum, one) => sum + one, 0);
+      assert(lit('Desk', {}) < lit('Desk', { lamp: true }) && lit('Desk', { lamp: true }) < lit('Desk', { lamp: true, bulb: true }));
+      for (const place of ALL) assert(lit(place, {}) < lit(place, { bulb: true }), place);
+    }
+  });
+}
+if (isAsked('pure')) await pure();
 
 // ─── In the page ───
 
 const now = (h) => h.ttg((ttg) => ttg.views[0].now());
 const settled = (h) => h.ttg((ttg) => ttg.views[0].settled());
 const facts = (h) => h.ttg((ttg) => ttg.link.state.facts);
+const has = async (h, fact) => (await facts(h)).includes(fact);
+const hands = (h) => h.ttg((ttg) => ttg.link.state.hands);
+const here = (h) => h.ttg((ttg) => ttg.link.state.here);
+const asked = (h) => h.ttg((ttg) => ttg.link.state.asked);
+const spots = async (h) => (await now(h)).spots;
+const told = async (h) => ((await now(h)).told ?? []).join(' ');
 const press = async (h, ...keys) => {
   for (const key of keys) await h.page.keyboard.press(key);
   await settled(h);
 };
-/** What the player presses for a sentence, pressed. */
-async function act(h, sentence) {
-  const steps = await h.ttg((ttg, said) => ttg.views[0].plan(said), sentence);
-  for (const step of steps) if (step.press) await h.page.keyboard.press(step.press);
+/** The px of the page of a point of the scene, as it is seen now. */
+const pointAt = async (h, [x, y]) => (({ layout: { left, top, scale }, camera }) => [left + (x - camera[0]) * scale, top + (y - camera[1]) * scale])(await now(h));
+/** The px of the page over a thing, or over what is on the wall. */
+const over = async (h, id, [dx, dy] = [0, 0]) => (({ targets }) => pointAt(h, (([x, y]) => [x + dx, y + dy])(targets.find((one) => one.id === id).point)))(await now(h));
+/** The middle of a square of the page. */
+const square = async (h, c, r) => (({ layout: { scene } }) => pointAt(h, [scene.x + (c + 0.5) * SQUARE, scene.y + (r + 0.5) * SQUARE]))(await now(h));
+const click = async (h, at, button = 'left') => {
+  await h.page.mouse.move(...at);
+  await h.page.mouse.click(...at, { button });
   await settled(h);
-}
-/** Closes whatever the box says. */
-async function hush(h) {
-  for (let i = 0; i < 40 && (await now(h)).open; i++) await press(h, (await now(h)).open === 'list' ? 'KeyX' : 'KeyZ');
-  assert.equal((await now(h)).open, null);
-}
-/** The colours of the room as they are on the canvas, and whether each pixel is a whole number of px. */
-const colours = (h) =>
-  h.page.evaluate(() => {
-    const canvas = document.querySelector('.top .room');
-    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-    return { count: new Set(new Uint32Array(data.buffer)).size, sizes: [...document.querySelectorAll('.top canvas')].filter((one) => one.getClientRects().length).map((one) => [one.getBoundingClientRect().width / one.width, one.getBoundingClientRect().height / one.height]).flat() };
-  });
+};
+/** What was asked of the game from now on, by whom. */
+const listen = (h) => h.ttg((ttg) => {
+  if (!window.__said) ttg.link.on(({ sentence, by, ok }) => window.__said.push(`${by} ${sentence}${ok ? '' : ' no'}`));
+  window.__said = [];
+});
+const said = async (h) => (await h.page.evaluate(() => window.__said)).filter((each) => each !== 'null pulse');
+/** The colours on the canvas, and how many px of the screen one of its pixels is. */
+const colours = (h) => h.page.evaluate(() => {
+  const all = [...document.querySelectorAll('.top canvas')];
+  const [canvas] = all;
+  const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+  const { width, height } = canvas.getBoundingClientRect();
+  return { count: new Set(new Uint32Array(data.buffer)).size, canvases: all.length, size: [width / canvas.width, height / canvas.height] };
+});
+const picture = (h) => h.page.evaluate(() => document.querySelector('.top canvas').toDataURL());
+const TO_BED = { story: 'bedtime', steps: ['Toma says Good Night.', 'Toma pokes the Lamp.', 'Toma goes to the Bed.'] };
+const SHUT = 'Going To The Floor is Off, has Refusal "Not while they are at the door."';
 
-{
-  const h = await launch({ view: 'top', query: 'fast=1&fresh=1' });
+/** A page of its own for each part, closed whatever happens. */
+async function page(options, fn) {
+  const h = await launch({ view: 'top', ...options });
   try {
-    await check('it opens on the room, in whole pixels and few colours', async () => {
+    await fn(h);
+  } catch (err) {
+    await h.shot('top-failed').catch(() => {});
+    console.log(JSON.stringify(await h.ttg((ttg) => ({ ...ttg.views[0].now(), layout: undefined, targets: undefined })).catch(() => null)));
+    throw err;
+  } finally {
+    await h.close();
+  }
+}
+
+if (isAsked('mouse')) {
+  await page({ query: 'fast=1&fresh=1&story=visitor' }, async (h) => {
+    await check('it opens on the desk: one canvas, whole pixels, few colours, no arrow over the hands', async () => {
       await agrees(h, 'top');
       assert.equal(await h.page.evaluate(() => window.__game), undefined);
-      assert.deepEqual([(await now(h)).open, (await now(h)).scale, (await now(h)).seen], ['tell', 3, [320, 240]]);
-      const { count, sizes } = await colours(h);
-      assert(count > 16 && count <= 32, `${count} colours after dusk`);
-      assert(sizes.length >= 3 && sizes.every((size) => size === 3), `one size of pixel: ${sizes}`);
+      const { count, canvases, size } = await colours(h);
+      assert(count > 16 && count <= 48, `${count} colours after dusk`);
+      assert.deepEqual([canvases, size], [1, [3, 3]]);
+      assert.equal(await h.page.evaluate(() => getComputedStyle(document.querySelector('[data-ui="field"]')).cursor), 'none');
       await h.shot('top-open');
-      assert.equal(await h.page.locator('[data-pad]').count(), 0, 'no buttons without a finger');
     });
-
-    await check('he walks a tile for each press, turns to what is in the way, and stops there', async () => {
-      await hush(h);
-      assert.deepEqual((await now(h)).tile, STANDS.Desk.first);
-      await press(h, 'ArrowDown', 'ArrowRight', 'KeyS', 'KeyD');
-      assert.deepEqual([(await now(h)).tile, (await now(h)).way], [[10, 8], 'right']);
-      await press(h, 'KeyA', 'KeyW', 'KeyW', 'KeyW', 'ArrowUp');
-      assert.deepEqual([(await now(h)).tile, (await now(h)).way], [[9, 6], 'up']);
-      await h.shot('top-room');
+    await check('the whole story with the mouse', async () => {
+      const end = await drive(h, 'top', VISITOR);
+      assert.deepEqual([(await now(h)).used, end.act.phase, end.time.period], ['mouse', 'open', 'dawn']);
+      await h.shot('top-end');
+    });
+  });
+  await page({ query: 'fast=1&fresh=1' }, async (h) => {
+    await check('a click takes; the next one puts it where it is seen, on the nearest squares that are free', async () => {
+      await listen(h);
+      await click(h, await over(h, 'Brush'));
+      assert.deepEqual(await hands(h), { left: null, right: 'Brush' });
+      await h.page.mouse.move(...(await square(h, 13, 1)));
+      await h.shot('top-carrying');
+      await click(h, await square(h, 13, 1));
+      const { Brush } = await spots(h);
+      assert(Brush.c >= 11 && Brush.c <= 13 && Brush.r <= 1, JSON.stringify(Brush));
+      await click(h, await over(h, 'Towel'));
+      // On the brush: beside it.
+      await click(h, await over(h, 'Brush'));
+      alone('wide', await spots(h), 'towel on the brush');
+      assert.deepEqual(await said(h), ['top Toma takes Brush.', 'top Toma puts Brush on Desk.', 'top Toma takes Towel.', 'top Toma puts Towel on Desk.']);
+      await agrees(h, 'top');
+      await h.shot('top-put');
+    });
+    await check('a reload finds everything where it lay; what another view moves goes to its mark, and to a free place', async () => {
+      const was = await spots(h);
+      await h.page.reload();
+      await h.ready();
+      assert.deepEqual(await spots(h), was);
+      // The sponge where the brush belongs; then somebody else puts the brush down.
+      await say(h, 'top', 'Toma takes the Sponge.');
+      await click(h, await square(h, 19, 7));
+      const { Sponge } = await spots(h);
+      for (const sentence of ['Toma takes the Brush.', 'Toma puts the Brush on the Desk.']) await h.ttg((ttg, each) => ttg.link.do(each, { by: 'told' }), sentence);
+      await settled(h);
+      const all = await spots(h);
+      alone('wide', all, 'by another view');
+      assert.deepEqual(all.Sponge, Sponge, 'the sponge stays');
+      assert(Math.abs(all.Brush.c - 18) + Math.abs(all.Brush.r - 7) <= 5, `near its mark: ${JSON.stringify(all.Brush)}`);
+      await agrees(h, 'top');
+      await h.ttg((ttg) => ttg.link.control('reset', 'scene'));
+      assert.deepEqual((await spots(h)).Brush, { c: 18, r: 7, quarter: 0 }, 'started over, it is where it belongs');
+    });
+    await check('the slots with real clicks: over each the outline shows, it goes in, and comes out again', async () => {
+      const slots = { Towel: [['basin.edge', 'Basin', [-22, 16]], ['gotchii.top', 'Gotchii', null]], Brush: [['gotchii.side', 'Gotchii', [48, 8]]], Spoon: [['bowl.mush', 'Bowl', [0, -6]]], Sponge: [['basin.rim', 'Basin', [26, 14]], ['basin.water', 'Basin', [0, -10]]] };
+      const seen = [];
+      for (const [thing, all] of Object.entries(slots)) for (const [slot, host, by] of all) {
+        // Over the water, over the mush and on him a use comes first: `Q` lays it there.
+        const isLaid = ['basin.water', 'bowl.mush', 'gotchii.top'].includes(slot);
+        await click(h, await over(h, thing));
+        await h.page.mouse.move(...(await over(h, host, by ?? [0, -30])));
+        if (isLaid) await press(h, 'KeyQ');
+        else {
+          assert.equal((await now(h)).does.spot?.slot, slot);
+          await h.shot(`top-slot-${slot.replace('.', '-')}`);
+          await click(h, await over(h, host, by));
+        }
+        assert.equal((await spots(h))[thing].slot, slot, `${thing} in ${slot}`);
+        seen.push(slot);
+        alone('wide', await spots(h), slot);
+        await agrees(h, 'top');
+        if (seen.length === 6) await h.shot('top-slots');
+        await click(h, await over(h, thing));
+        assert.equal((await hands(h)).right, thing, `${thing} comes out of ${slot}`);
+        await say(h, 'top', `Toma puts the ${thing} on the Desk.`);
+      }
+      assert.deepEqual(seen.sort(), Object.keys(SLOTS).sort());
+    });
+    await check('on him: short is a poke, held still a press, moving a stroke; a tool rubs, a drag for each second', async () => {
+      const at = await over(h, 'Gotchii');
+      await listen(h);
+      await click(h, at);
+      await h.page.mouse.down();
+      await settled(h);
+      await h.shot('top-pressing');
+      await h.page.mouse.up();
+      await h.page.mouse.down();
+      await h.page.mouse.move(at[0] + 60, at[1], { steps: 4 });
+      await h.shot('top-stroking');
+      await h.page.mouse.up();
+      await settled(h);
+      assert.deepEqual(await said(h), ['top Toma pokes Gotchii.', 'top Toma presses Gotchii.', 'top Toma strokes Gotchii.']);
+      await say(h, 'top', 'Toma takes the Brush.');
+      await listen(h);
+      await h.page.mouse.move(...at);
+      await h.page.mouse.down();
+      await h.page.mouse.move(at[0] + 90, at[1], { steps: 4 });
+      await h.page.mouse.move(at[0] - 60, at[1], { steps: 4 });
+      await h.page.mouse.up();
+      await settled(h);
+      assert.deepEqual(await said(h), ['top Toma brushes Gotchii.']);
+      // The dry sponge: refused once, and told why.
+      await say(h, 'top', 'Toma puts the Brush on the Desk.');
+      await say(h, 'top', 'Toma takes the Sponge.');
+      await listen(h);
+      await click(h, at);
+      assert.deepEqual(await said(h), ['top Toma washes Gotchii. no']);
+      assert((await told(h)).length > 5);
       await agrees(h, 'top');
     });
-
-    await check('A: a list of what can be done to what he faces; up, down, B, and one of them done', async () => {
-      await press(h, 'KeyZ');
-      const { entries, open } = await now(h);
-      assert.deepEqual([open, entries.at(-1), entries.includes('Toma strokes Gotchii.')], ['list', 'Toma looks at Gotchii.', true]);
-      await h.shot('top-list');
-      await press(h, 'ArrowUp');
-      assert.equal((await now(h)).index, entries.length - 1);
-      await press(h, 'KeyX');
-      assert.equal((await now(h)).open, null);
-      await press(h, 'Space', 'ArrowDown', 'Space');
-      assert.match((await now(h)).box.join(' '), /Your finger sinks in/);
-      assert.match(await h.page.locator('.top [role="log"]').textContent(), /Your finger sinks in/);
-      await hush(h);
-      // The middle of the room: nothing is there.
-      await press(h, 'ArrowDown', 'ArrowDown', 'KeyZ');
-      assert.match((await now(h)).box.join(' '), /Toma's desk/);
-      await hush(h);
-    });
-
-    await check('two things in two hands; B puts down the last one first, from across the room too', async () => {
-      await act(h, 'Toma takes the Sponge.');
-      await act(h, 'Toma takes the Brush.');
-      assert.deepEqual(await h.ttg((ttg) => ttg.link.state.hands), { left: 'Brush', right: 'Sponge' });
+    await check('the action says in words what it does: squeeze, put down, look, and with both hands turn him inside out', async () => {
+      const action = () => h.page.locator('[data-ui="action"]');
+      await say(h, 'top', 'Toma dips the Sponge in the Basin.');
+      assert.equal(await action().textContent(), 'Squeeze the sponge');
+      await listen(h);
+      await action().click();
+      assert.deepEqual(await said(h), [], 'a picture only');
+      assert.equal(await action().textContent(), 'Put the sponge down');
+      await press(h, 'Space');
+      assert.deepEqual(await said(h), ['top Toma puts Sponge on Desk.']);
+      await h.page.mouse.move(...(await over(h, 'cactus')));
+      assert.equal(await action().textContent(), 'Look around');
+      await h.page.mouse.move(...(await over(h, 'calendar')));
+      assert.equal(await action().textContent(), 'Look at the calendar');
+      await h.page.locator('[data-ui="hand-both"]').click();
+      await h.page.mouse.move(...(await over(h, 'Gotchii')));
+      assert.equal(await action().textContent(), 'Turn Gotchii inside out');
+      await h.shot('top-both');
+      await press(h, 'KeyF');
+      assert(await has(h, 'Gotchii is Inside Out.'));
       await agrees(h, 'top');
-      await h.shot('top-both-hands');
-      await hush(h);
-      await press(h, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'KeyX');
-      assert.deepEqual([await h.ttg((ttg) => ttg.link.state.hands), standsAt((await now(h)).tile)], [{ left: null, right: 'Sponge' }, 'Desk']);
-      await hush(h);
-      await press(h, 'KeyX');
-      assert.deepEqual(await h.ttg((ttg) => ttg.link.state.hands), { left: null, right: null });
-      await agrees(h, 'top');
-      await hush(h);
+      await h.shot('top-inside-out');
+      await press(h, 'KeyF');
+      // The right button goes on to the next hand.
+      assert.equal((await now(h)).mode, 'both');
+      for (const mode of ['left', 'right', 'both', 'left', 'right']) {
+        await click(h, await over(h, 'cactus'), 'right');
+        assert.equal((await now(h)).mode, mode);
+      }
     });
-
+    await check('what is on the wall answers: the switches, the calendar, and a line for what the game knows nothing of', async () => {
+      await listen(h);
+      await click(h, await over(h, 'lamp'));
+      assert.equal(await has(h, 'Lamp is On.'), false);
+      await agrees(h, 'top');
+      await click(h, await over(h, 'lamp'));
+      await click(h, await over(h, 'radio'));
+      await click(h, await over(h, 'calendar'));
+      await click(h, await over(h, 'poster'));
+      assert.deepEqual(await said(h), ['top Toma pokes Lamp.', 'top Toma pokes Lamp.', 'top Toma pokes Radio.', 'top Toma looks at Calendar.', 'top Toma looks at Pictures.']);
+      await listen(h);
+      for (const id of ['books', 'pencils', 'cactus']) {
+        await click(h, await over(h, id));
+        assert.equal(await told(h), STRINGS.en[`own.${id}.line`].replace(/\s+/g, ' '));
+      }
+      assert.deepEqual(await said(h), []);
+      await agrees(h, 'top');
+      await click(h, await over(h, 'radio'));
+    });
+    await check('two things, one in each hand; the mode says which one works', async () => {
+      await say(h, 'top', 'Toma takes the Sponge.');
+      await say(h, 'top', 'Toma takes the Spoon.');
+      assert.deepEqual(await hands(h), { left: 'Spoon', right: 'Sponge' });
+      await agrees(h, 'top');
+      await h.page.mouse.move(...(await over(h, 'Bowl')));
+      await h.shot('top-two');
+      assert.equal((await now(h)).does.sentence, 'Toma dips Spoon in Bowl.');
+      await h.page.keyboard.press('Digit2');
+      assert.equal((await now(h)).side, 'right');
+      // With both full, nothing can be taken: what is held is put down.
+      assert.equal((await now(h)).does.kind, 'put');
+      await say(h, 'top', 'Toma puts the Sponge on the Desk.');
+      await say(h, 'top', 'Toma puts the Spoon on the Desk.');
+    });
+    await check('no room: the hand keeps it, the panel says why, the game is not asked', async () => {
+      await say(h, 'top', 'Toma takes the Towel.');
+      const many = Array.from({ length: 70 }, (_, i) => `Box ${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`).map((name) => `${name} is a Prop. ${name} is on the Desk.`).join(' ');
+      await h.ttg((ttg, text) => ttg.link.control('set', text), many);
+      alone('wide', await spots(h), 'full');
+      await agrees(h, 'top');
+      await listen(h);
+      await click(h, await over(h, 'Sponge'));
+      assert.deepEqual([await said(h), (await hands(h)).right], [[], 'Towel']);
+      assert.equal(await told(h), 'There is no room left here. You keep the towel in your hand.');
+      await h.shot('top-full');
+    });
     await check('everything that can be done now can be done here', async () => {
-      await act(h, 'Toma takes the Spoon.');
-      const lost = await h.ttg((ttg) => ttg.link.state.actions.map(({ sentence }) => sentence).filter((sentence) => !ttg.views[0].plan(sentence)));
-      // The text lets him take what he holds already, which changes nothing; there is nothing to walk up to for it.
-      assert.deepEqual(lost.filter((sentence) => sentence !== 'Toma takes Spoon.'), []);
-      await hush(h);
-      await press(h, 'KeyX');
-      assert.deepEqual(await h.ttg((ttg) => ttg.link.state.hands), { left: null, right: null });
-      await hush(h);
-    });
-
-    await check('the mouse: a click on the floor walks there, on a thing goes to it, on a line of the list does it', async () => {
-      const at = (x, y) => h.page.evaluate(([px, py]) => (({ left, top }) => [left + px * 3 + 1, top + py * 3 + 1])(document.querySelector('.top .view').getBoundingClientRect()), [x, y]);
-      await h.page.mouse.click(...(await at(11 * 16 + 8, 11 * 16 + 8)));
-      await settled(h);
-      assert.deepEqual((await now(h)).tile, [11, 11]);
-      await h.page.mouse.click(...(await at(73, 60)));
-      await settled(h);
-      assert.deepEqual((await now(h)).entries, ['Toma pokes Lamp.', 'Toma looks at Lamp.']);
-      await h.page.locator('[data-do="Toma pokes Lamp."]').click();
-      await settled(h);
-      assert.equal((await facts(h)).includes('Lamp is On.'), false);
-      await agrees(h, 'top');
-      await hush(h);
-      // The keys are still his: Space is no press of the button that was clicked.
-      await press(h, 'Space', 'Space');
-      assert.equal((await facts(h)).includes('Lamp is On.'), true);
-      await hush(h);
-      // The bed, from its side.
-      await h.page.mouse.click(...(await at(60, 160)));
-      await settled(h);
-      assert.match((await now(h)).box.join(' '), /Toma's bed/);
-      assert.equal(standsAt((await now(h)).tile), 'Bed');
-      assert.equal(await h.ttg((ttg) => ttg.link.state.here), 'Bed', 'where he stands is where he is');
-      await hush(h);
-      // Back before the desk, by its floor.
-      await h.page.mouse.click(...(await at(8 * 16 + 8, 6 * 16 + 8)));
-      await settled(h);
-      assert.equal(await h.ttg((ttg) => ttg.link.state.here), 'Desk');
-      await agrees(h, 'top');
-      await hush(h);
-    });
-
-    await check('Tab and Enter alone', async () => {
-      await h.page.locator('.top [data-thing="Radio"]').focus();
-      await h.page.keyboard.press('Enter');
-      await settled(h);
-      assert.equal(await h.page.evaluate(() => document.activeElement.dataset.do), 'Toma pokes Radio.');
-      await h.page.keyboard.press('Tab');
-      assert.equal((await now(h)).index, 1);
-      await h.page.keyboard.press('Shift+Tab');
-      await h.page.keyboard.press('Enter');
-      await settled(h);
-      assert.equal((await facts(h)).includes('Radio is On.'), true);
-      assert.equal(await h.page.evaluate(() => document.activeElement.dataset.ui), 'box-next');
-      await h.shot('top-radio');
-      await h.page.keyboard.press('Enter');
-      assert.equal((await now(h)).open, null);
+      await h.ttg((ttg) => ttg.link.control('reset', 'scene'));
+      for (const before of [[], ['Toma takes the Spoon.'], ['Toma takes the Sponge.'], ['Toma goes to the Mirror.'], ['Toma goes to the Floor.']]) {
+        for (const each of before) await say(h, 'top', each);
+        const lost = await h.ttg((ttg) => ttg.link.state.actions.map(({ sentence }) => sentence).filter((sentence) => !ttg.views[0].plan(sentence)));
+        // The text lets him take what he holds already, which changes nothing.
+        const { left, right } = await hands(h);
+        assert.deepEqual(lost.filter((sentence) => ![`Toma takes ${left}.`, `Toma takes ${right}.`].includes(sentence)), []);
+      }
       await agrees(h, 'top');
     });
-
     await check('time that goes by itself disturbs nothing; what another view did is told, what it was refused is not', async () => {
-      await press(h, 'Enter');
+      await h.ttg((ttg) => ttg.link.control('reset', 'scene'));
+      await press(h, 'KeyM');
       const before = await now(h);
       assert.equal(before.open, 'list');
+      await h.shot('top-menu');
       await h.ttg((ttg) => ttg.link.control('pulse', 15));
       assert.deepEqual(await now(h), before);
-      await agrees(h, 'top');
       await h.ttg((ttg) => ttg.link.do('Toma washes Gotchii.', { by: 'told' }));
       assert.deepEqual(await now(h), before);
       await h.ttg((ttg) => ttg.link.do('Toma strokes Gotchii.', { by: 'told' }));
-      assert.match((await now(h)).box.join(' '), /You run your hand/);
-      await hush(h);
-    });
-
-    await check('the light: by day everywhere, after dusk where a lamp is', async () => {
-      const lit = async (said, shot) => {
-        await h.ttg((ttg, text) => ttg.link.control('tell', text), said);
-        if (shot) await h.shot(shot);
-        return (await colours(h)).count;
-      };
-      const day = await lit('Clock has Hour 9.', 'top-day');
-      assert(day <= 16, `${day} colours by day`);
-      const lamp = await lit('Clock has Hour 21. Bulb is Off. Lamp is On.', 'top-lamp');
-      await lit('Lamp is Off.', 'top-dark');
-      assert(lamp > 16 && lamp <= 32);
+      assert.match(await told(h), /You run your hand/);
       await agrees(h, 'top');
-      await lit('Bulb is On. Lamp is On.');
+      // A press beside a list closes it, and is no more than that.
+      await press(h, 'KeyM');
+      await listen(h);
+      await click(h, await over(h, 'lamp'));
+      assert.deepEqual([(await now(h)).open, await said(h)], [null, []]);
     });
-
-    await check('the page menu, the language and the vision', async () => {
+    await check('the light: by day everywhere, after dusk where a lamp is; seven periods, seven pictures', async () => {
+      const seen = [];
+      for (const { id, at } of PERIODS) {
+        await h.ttg((ttg, hour) => ttg.link.control('set', `Clock has Hour ${hour}. Bulb is not On.`), at[0]);
+        assert.equal(await h.ttg((ttg) => ttg.link.state.time.period), id);
+        const { count } = await colours(h);
+        assert(count <= (isDark(id) ? 48 : 32), `${count} colours at ${id}`);
+        seen.push(await picture(h));
+        await h.shot(`top-${id}`);
+      }
+      assert.equal(new Set(seen).size, PERIODS.length);
+      await h.ttg((ttg) => ttg.link.control('set', 'Lamp is not On.'));
+      await h.shot('top-dark');
+      await agrees(h, 'top');
+      await h.ttg((ttg) => ttg.link.control('set', 'Bulb is On. Lamp is On.'));
+    });
+    await check('the page menu, the language, the vision and the skin', async () => {
       await press(h, 'KeyL');
       assert.equal(await h.ttg((ttg) => ttg.link.state.lang), 'fr');
-      assert.match((await now(h)).box.join(' '), /Le bureau de Toma/);
-      const pixel = () => h.page.evaluate(() => [...document.querySelector('.top .room').getContext('2d').getImageData(160, 30, 1, 1).data].join());
-      const was = await pixel();
+      assert.match(await told(h), /Le bureau de Toma/);
+      assert.equal(await h.page.locator('[data-ui="action"]').textContent(), 'Regarder autour');
+      const was = await picture(h);
       await press(h, 'KeyV');
-      assert.notEqual(await pixel(), was);
-      await press(h, 'KeyV', 'KeyV', 'KeyV', 'KeyV', 'KeyV', 'KeyV', 'KeyV');
+      assert.notEqual(await picture(h), was);
       await h.ttg((ttg) => ttg.page.set('vision', 'toma'));
-      assert.equal(await pixel(), was);
+      assert.equal(await picture(h), was);
+      await h.ttg((ttg) => ttg.page.set('skin', 'ebony'));
+      assert.notEqual(await picture(h), was, 'the hands have the skin of the setting');
+      await h.shot('top-ebony');
+      await h.ttg((ttg) => ttg.page.set('skin', 'beige'));
       await h.page.keyboard.press('o');
       assert.equal(await h.page.locator('[data-menu="show-top"]').getAttribute('aria-pressed'), 'true');
       await h.shot('top-page-menu');
@@ -293,22 +708,37 @@ const colours = (h) =>
       await h.page.locator('[data-ui="page-menu-open"]').click();
       await h.page.locator('[data-menu="lang-en"]').click();
       await h.page.locator('[data-menu="done"]').click();
-      await hush(h);
       await h.page.waitForFunction(() => document.activeElement === document.body);
+      // No button keeps the keys: after a click on one, Space is the hand's.
+      await h.page.locator('[data-ui="hand-right"]').click();
+      assert.equal(await h.page.evaluate(() => document.activeElement === document.body), true);
     });
+  });
+  await page({ query: 'fast=1&fresh=1&grid=1' }, async (h) => {
+    await check('grid=1 draws the squares, and only grid=1', async () => {
+      const withGrid = await picture(h);
+      await say(h, 'top', 'Toma takes the Brush.');
+      await h.page.mouse.move(...(await square(h, 13, 1)));
+      await h.shot('top-grid');
+      await h.page.goto(h.page.url().replace('&grid=1', ''));
+      await h.ready();
+      assert.notEqual(await picture(h), withGrid);
+    });
+  });
+}
 
-    await check('a story to its half, a reload, taken away and put back, and to its end', async () => {
-      await h.ttg(async (ttg) => {
-        await ttg.link.control('reset', 'scene');
-        await ttg.link.control('open', 'visitor');
-      });
+if (isAsked('keys')) {
+  await page({ query: 'fast=1&fresh=1&story=visitor' }, async (h) => {
+    await check('the whole story with keys alone, a reload and another mount in the middle of it', async () => {
+      await h.page.keyboard.press('ArrowRight');
       const half = 11;
       await drive(h, 'top', VISITOR, { to: half });
       await h.shot('top-story');
-      const was = await facts(h);
+      assert.equal((await now(h)).used, 'keys');
+      const [was, lay] = [await facts(h), await spots(h)];
       await h.page.reload();
       await h.ready();
-      assert.deepEqual(await facts(h), was, 'found again');
+      assert.deepEqual([await facts(h), await spots(h)], [was, lay], 'found again');
       await agrees(h, 'top');
       await h.ttg(async (ttg) => {
         const root = document.querySelector('#root');
@@ -317,466 +747,312 @@ const colours = (h) =>
         const { mount } = await import('/src/views/top/index.js');
         ttg.views[0] = await mount({ root, link: ttg.link, page: ttg.page });
       });
+      assert.deepEqual(await spots(h), lay, 'and after another mount');
+      await h.page.keyboard.press('ArrowRight');
       const end = await drive(h, 'top', VISITOR, { from: half });
-      assert.deepEqual([end.act.phase, end.time.period], ['open', 'dawn']);
-      await h.shot('top-end');
+      assert.deepEqual([end.act.phase, end.time.period, (await now(h)).used], ['open', 'dawn', 'keys']);
     });
-
-    await check('the sheet: every sprite, and all that is to be seen of Gotchii', async () => {
-      await h.page.evaluate(async () => {
-        const [{ createScreen }, { palettes }, { drawToma, PROPS, SIGNS }, { drawGotchii }] = await Promise.all(['screen', 'palette', 'sprites', 'gotchii'].map((name) => import(`/src/views/top/${name}.js`)));
-        const s = createScreen(250, 156);
-        s.clear(2);
-        ['up', 'down', 'right', 'left'].forEach((way, i) => [0, 1, 2, 3].forEach((step) => drawToma(s, 12 + i * 60 + step * 15, 30, { way, step })));
-        const bands = (Hunger, Dirt, Tangle, Fatigue) => ({ Hunger, Dirt, Tangle, Fatigue });
-        const [l, m, g] = ['low', 'middle', 'high'];
-        const all = [[bands(l, l, l, l)], [bands(m, m, m, m)], [bands(g, g, g, g)], [bands(l, l, l, l), { wet: true }], [bands(l, l, l, l), { insideOut: true }], [bands(l, l, l, l), { tucked: true }], [bands(l, l, l, l), {}, { squash: 6 }], [bands(g, l, l, l)], [bands(l, g, l, l)], [bands(l, l, g, l)], [bands(l, l, l, g)], [bands(l, l, l, l), { asleep: true }], [bands(m, l, l, l), {}, { chew: true, beat: 1 }], [bands(l, l, l, l), {}, { look: 1 }]];
-        all.forEach(([one, him, options], i) => drawGotchii(s, 18 + (i % 7) * 34, 62 + Math.floor(i / 7) * 28, { bands: one, ...him }, options));
-        let [x, y] = [6, 100];
-        for (const sprite of [...Object.values(PROPS), ...Object.values(SIGNS)]) {
-          if (x + sprite.width > 246) [x, y] = [6, y + 26];
-          s.draw(sprite, x, y);
-          x += sprite.width + 4;
-        }
-        const { day } = palettes({ skin: 'beige', vision: 'full' });
-        const canvas = document.createElement('canvas');
-        [canvas.width, canvas.height] = [1250, 780];
-        const context = canvas.getContext('2d');
-        for (let j = 0; j < 156; j++) for (let i = 0; i < 250; i++) (context.fillStyle = day[s.get(i, j)]), context.fillRect(i * 5, j * 5, 5, 5);
-        canvas.style.cssText = 'position: fixed; left: 0; top: 0; z-index: 99;';
-        canvas.id = 'sheet';
-        document.body.append(canvas);
-      });
-      await h.shot('top-sheet');
-      await h.page.evaluate(() => document.querySelector('#sheet').remove());
-    });
-  } finally {
-    await h.close();
-  }
-}
-
-// ─── As it moves ───
-{
-  const h = await launch({ view: 'top', query: 'fresh=1' });
-  try {
-    await check('letters come one by one, A shows them all; a key held down walks on; a deed is seen', async () => {
-      assert.equal((await now(h)).open, 'tell');
-      await h.page.keyboard.press('KeyZ');
-      await h.page.keyboard.press('KeyZ');
-      await hush(h);
-      await h.page.keyboard.down('ArrowDown');
-      await h.page.waitForFunction(() => window.__ttg.views[0].now().tile[1] >= 9);
-      await h.shot('top-walking');
-      await h.page.keyboard.up('ArrowDown');
-      await settled(h);
-      const { tile } = await now(h);
-      await h.page.waitForTimeout(500);
-      assert.deepEqual((await now(h)).tile, tile, 'he stops when it is let go');
-      // Asked for while he walks: done when he is there.
-      for (const step of await h.ttg((ttg) => ttg.views[0].plan('Toma takes the Sponge.'))) await (step.press ? h.page.keyboard.press(step.press) : settled(h));
-      assert.equal((await h.ttg((ttg) => ttg.link.state.hands)).right, 'Sponge');
-      await agrees(h, 'top');
-      await hush(h);
-      await h.page.keyboard.press('KeyX');
-      await h.page.waitForTimeout(150);
-      await h.shot('top-putting');
-      await settled(h);
-      await agrees(h, 'top');
-    });
-    await check('with a way held he goes by a place; where he stops, he is', async () => {
-      await hush(h);
-      await h.ttg(async (ttg) => {
-        await ttg.link.do('Toma goes to the Window.', { by: 'told' });
-        await ttg.views[0].settled();
-        window.__heard = [];
-        ttg.link.on(({ sentence, by }) => window.__heard.push(`${by} ${sentence}`));
-      });
-      await hush(h);
-      // Along the desk to its end, on without a stop, and up to the mirror.
-      await press(h, 'ArrowDown');
-      assert.deepEqual((await now(h)).tile, [2, 6]);
-      await h.page.keyboard.down('ArrowRight');
-      await h.page.waitForFunction(() => window.__ttg.views[0].now().tile[0] >= 15);
-      await h.page.keyboard.up('ArrowRight');
-      await settled(h);
-      assert.deepEqual((await h.page.evaluate(() => window.__heard)).filter((each) => /goes to/.test(each)), ['top Toma goes to Mirror.']);
-      await hush(h);
-      await h.ttg(async (ttg) => (await ttg.link.do('Toma goes to the Desk.', { by: 'told' }), await ttg.views[0].settled()));
-      await hush(h);
-    });
-    await check('standing before another place says that he goes there, once', async () => {
-      await hush(h);
-      await h.page.evaluate(() => void (window.__heard = []));
-      for (let i = 0; i < 2; i++) await press(h, 'ArrowDown');
-      for (let i = 0; i < 6; i++) await press(h, 'ArrowLeft');
-      await settled(h);
-      assert.deepEqual((await h.page.evaluate(() => window.__heard)).filter((each) => /goes to/.test(each)), ['top Toma goes to Bed.']);
-      assert.equal(await h.ttg((ttg) => ttg.link.state.here), 'Bed');
-      await agrees(h, 'top');
-      await h.shot('top-bed');
-    });
-  } finally {
-    await h.close();
-  }
-}
-
-// ─── A phone, with fingers, in French ───
-{
-  const h = await launch({ view: 'top', query: 'fast=1&fresh=1&lang=fr&story=visitor', size: [390, 844], phone: true });
-  try {
-    await check('a phone, in French: nothing over anything else, all of it for a finger', async () => {
-      const boxes = await h.page.evaluate(() => Object.fromEntries([['view', '.view'], ['strip', '.strip'], ['box', '[data-ui="box"]'], ...['up', 'down', 'left', 'right', 'a', 'b', 'menu'].map((id) => [id, `[data-pad="${id}"]`])].map(([id, selector]) => [id, (({ left, top, right, bottom }) => ({ left, top, right, bottom }))(document.querySelector(`.top ${selector}`).getBoundingClientRect())])));
-      const all = Object.entries(boxes);
-      for (const [id, box] of all) {
-        assert(box.left >= 0 && box.top >= 0 && box.right <= 390 && box.bottom <= 844, `${id} is not all in the page`);
-        if (id.length < 6 && !['view', 'strip', 'box'].includes(id)) assert(box.right - box.left >= 44 && box.bottom - box.top >= 44, `${id} is too small`);
-        for (const [other, one] of all) if (other !== id) assert(box.right <= one.left || one.right <= box.left || box.bottom <= one.top || one.bottom <= box.top, `${id} is over ${other}`);
+    await check('keys: arrows from thing to thing, with Shift one square; Enter, Q, F, T, M, B, G, 1 2 3, Esc', async () => {
+      await h.page.goto(`${new URL(h.page.url()).origin}/?view=top&fast=1&fresh=1&story=visitor`);
+      await h.ready();
+      const seen = new Set();
+      for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowRight', 'ArrowRight']) {
+        await press(h, key);
+        seen.add((await now(h)).on);
       }
-      assert.deepEqual([(await now(h)).scale, (await now(h)).seen], [2, [195, 240]]);
-      await h.shot('top-phone');
+      assert(seen.size >= 7, [...seen].join());
+      const { aim } = await now(h);
+      await press(h, 'Shift+ArrowDown', 'Shift+ArrowLeft');
+      assert.deepEqual((await now(h)).aim, [aim[0] - SQUARE, aim[1] + SQUARE]);
+      for (const [key, mode] of [['Digit1', 'left'], ['Digit3', 'both'], ['Digit2', 'right']]) {
+        await press(h, key);
+        assert.equal((await now(h)).mode, mode);
+      }
+      await press(h, 'KeyT');
+      assert.deepEqual([(await now(h)).open, (await now(h)).entries[0]], ['list', 'Toma says Steps On The Stairs.']);
+      await press(h, 'ArrowDown', 'ArrowDown', 'ArrowUp');
+      assert.equal((await now(h)).index, 1);
+      await press(h, 'Escape');
+      assert.equal((await now(h)).open, null);
+      await press(h, 'KeyB');
+      assert.deepEqual((await now(h)).entries, ['Toma goes to Bed.', 'Toma goes to Window.', 'Toma goes to Mirror.', 'Toma goes to Floor.']);
+      await press(h, 'Escape', 'KeyG');
+      assert.equal(await here(h), 'Bed');
+      await press(h, 'Shift+G');
+      assert.equal(await here(h), 'Desk');
+      await agrees(h, 'top');
     });
-    await check('the cross, a long list and its arrows', async () => {
-      const tap = (selector) => h.page.locator(selector).tap();
-      for (let i = 0; i < 30 && (await now(h)).open; i++) await tap('[data-ui="box-next"]');
-      await tap('[data-pad="down"]');
-      await tap('[data-pad="right"]');
-      assert.deepEqual((await now(h)).tile, [9, 7]);
-      await tap('[data-pad="menu"]');
-      await h.shot('top-phone-menu');
-      await tap('[data-ui="list-more"]');
-      assert((await now(h)).index > 0);
-      await tap('[data-ui="list-less"]');
-      assert.equal((await now(h)).index, 0);
-      await tap('[data-pad="b"]');
-      await tap('[data-pad="up"]');
-      await tap('[data-pad="a"]');
-      const { tile, open, entries } = await now(h);
-      assert.deepEqual([tile, open, entries.at(-1)], [[9, 6], 'list', 'Toma looks at Gotchii.']);
-      // The same list closed and opened again is as good as new.
-      await tap('[data-pad="b"]');
-      await tap('[data-pad="a"]');
-      await tap('[data-do="Toma looks at Gotchii."]');
-      assert.equal((await now(h)).open, 'tell');
-    });
-  } catch (err) {
-    await h.shot('top-phone-failed');
-    throw err;
-  } finally {
-    await h.close();
-  }
-}
-{
-  const h = await launch({ view: 'top', query: 'fast=1&fresh=1&lang=fr&story=visitor', size: [390, 844], phone: true });
-  try {
-    await check('a phone, in French: the whole story with a finger', async () => {
-      await drive(h, 'top', VISITOR, { touch: true });
-      assert.equal(await h.ttg((ttg) => ttg.page.touch), true);
-      await h.shot('top-phone-end');
-    });
-  } finally {
-    await h.close();
-  }
+  });
 }
 
-// ─── The whole room ───
+if (isAsked('reach')) {
+  await page({ query: 'fast=1&fresh=1' }, async (h) => {
+    await check('the unseen buttons alone, without the picture: named by what they do, a sponge taken, dipped, rubbed, put down, another place', async () => {
+      await h.page.evaluate(() => (document.querySelector('.top canvas').style.visibility = 'hidden'));
+      const names = () => h.page.locator('.top .reach button').allTextContents();
+      const use = async (pattern) => {
+        const at = (await names()).findIndex((name) => pattern.test(name));
+        assert(at >= 0, `${pattern} is not among: ${(await names()).join(' | ')}`);
+        await h.page.locator('.top .reach button').nth(at).focus();
+        await h.page.keyboard.press('Enter');
+        await settled(h);
+      };
+      assert.equal(new Set(await names()).size, (await names()).length, 'no two have one name');
+      await use(/Take the sponge/);
+      assert.equal((await hands(h)).right, 'Sponge');
+      await use(/Dip the sponge/);
+      assert(await has(h, 'Sponge is Wet.'));
+      const dirt = async () => Number((await facts(h)).find((fact) => /Gotchii has Dirt/.test(fact)).match(/[\d.]+\d/)[0]);
+      const before = await dirt();
+      await use(/^Gotchii\. Wash/);
+      assert((await dirt()) < before, 'one full second of rubbing');
+      await use(/^The towel\. Put the sponge down/);
+      assert.equal((await hands(h)).right, null);
+      await use(/^Stroke Gotchii/);
+      await use(/Turn the radio on/);
+      assert(await has(h, 'Radio is On.'));
+      assert.match(await h.page.locator('.top [role="log"]').textContent(), /sponge/);
+      await use(/Go to the bed/);
+      assert.equal(await here(h), 'Bed');
+      await agrees(h, 'top');
+      // And the ones that are seen: the list opens, its first entry has the keys, Tab goes on.
+      await h.page.locator('.top [data-ui="place"]').focus();
+      await h.page.keyboard.press('Enter');
+      assert.equal(await h.page.evaluate(() => document.activeElement.dataset.do), 'Toma goes to Desk.');
+      await h.page.keyboard.press('Tab');
+      assert.equal((await now(h)).index, 1);
+      await h.page.keyboard.press('Shift+Tab');
+      await h.page.keyboard.press('Enter');
+      await settled(h);
+      assert.equal(await here(h), 'Desk');
+    });
+  });
+}
 
-const here = (h) => h.ttg((ttg) => ttg.link.state.here);
-const hands = (h) => h.ttg((ttg) => ttg.link.state.hands);
-const asked = (h) => h.ttg((ttg) => ttg.link.state.asked);
-const shows = async (h, fact) => (await h.ttg((ttg) => ttg.views[0].shown())).includes(fact);
-/** What was asked of the game from now on, by whom. */
-const listen = (h) => h.ttg((ttg) => {
-  if (!window.__said) ttg.link.on(({ sentence, by, ok }) => window.__said.push(`${by} ${sentence}${ok ? '' : ' no'}`));
-  window.__said = [];
-});
-const said = async (h) => (await h.page.evaluate(() => window.__said)).filter((each) => each !== 'null pulse');
-/** Where Gotchii is drawn: over Toma, or on the middle of a place. */
-const footOf = ([left, top, wide, high]) => [left + wide / 2, top + high];
-const isOnHead = ({ gotchii, feet }) => (([x, y]) => Math.abs(x - feet[0]) <= 1 && feet[1] - y > 15 && feet[1] - y < 28)(footOf(gotchii));
-const isOnMark = ({ gotchii }, place) => (([x, y]) => Math.abs(x - MARKS[`${place} Middle`].at[0]) <= 1 && Math.abs(y - MARKS[`${place} Middle`].at[1]) <= 1)(footOf(gotchii));
-/** The story up to where it wants him at the bed. The rest of it needs the blanket. */
-const TO_BED = { story: 'bedtime', steps: ['Toma says Good Night.', 'Toma pokes the Lamp.', 'Toma goes to the Bed.'] };
-const SHUT = 'Going To The Floor is Off, has Refusal "Not while they are at the door."';
+if (isAsked('moves')) {
+  await page({ query: 'fresh=1' }, async (h) => {
+    await check('as it moves: the letters come one by one, the hand goes after the mouse, a full second of rubbing is a wash', async () => {
+      const first = await h.ttg((ttg) => ttg.views[0].now());
+      assert.equal(first.open, 'tell');
+      await h.page.mouse.move(...(await over(h, 'Sponge')));
+      await h.page.waitForTimeout(400);
+      await h.page.mouse.click(...(await over(h, 'Sponge')));
+      await settled(h);
+      await h.page.mouse.move(...(await over(h, 'Basin', [0, -8])), { steps: 6 });
+      await h.page.waitForTimeout(250);
+      await h.shot('top-moves-over');
+      await h.page.mouse.down();
+      await h.page.mouse.up();
+      await h.page.waitForTimeout(200);
+      await h.shot('top-moves-dip');
+      await settled(h);
+      assert(await has(h, 'Sponge is Wet.'));
+      const [x, y] = await over(h, 'Gotchii');
+      await h.page.mouse.move(x, y, { steps: 6 });
+      await listen(h);
+      await h.page.mouse.down();
+      const start = Date.now();
+      let i = 0;
+      while (!(await said(h)).length && Date.now() - start < 6000) {
+        await h.page.mouse.move(x + Math.sin(i / 2) * 60, y + Math.cos(i / 2) * 20);
+        if (i++ === 12) await h.shot('top-moves-wash');
+      }
+      const took = Date.now() - start;
+      await h.page.mouse.up();
+      assert.deepEqual(await said(h), ['top Toma washes Gotchii.']);
+      assert(took > 850, `after ${took} ms`);
+      // Without a movement a press is one full second by itself.
+      await settled(h);
+      await listen(h);
+      await h.page.mouse.move(x, y);
+      await h.page.mouse.down();
+      await h.page.mouse.up();
+      assert.deepEqual(await said(h), []);
+      await settled(h);
+      assert.deepEqual(await said(h), ['top Toma washes Gotchii.']);
+      await agrees(h, 'top');
+    });
+    await check('a stroke is one at its beginning and one for each full second; Enter held strokes too', async () => {
+      await press(h, 'KeyQ');
+      await settled(h);
+      const [x, y] = await over(h, 'Gotchii');
+      await h.page.mouse.move(x, y);
+      await listen(h);
+      await h.page.mouse.down();
+      const start = Date.now();
+      for (let i = 0; Date.now() - start < 1500; i++) await h.page.mouse.move(x + Math.sin(i / 3) * 50, y);
+      await h.page.mouse.up();
+      await settled(h);
+      assert.deepEqual(await said(h), ['top Toma strokes Gotchii.', 'top Toma strokes Gotchii.']);
+      await listen(h);
+      await h.page.keyboard.down('Enter');
+      await h.page.waitForTimeout(600);
+      await h.shot('top-moves-stroke');
+      await h.page.keyboard.up('Enter');
+      await settled(h);
+      assert.deepEqual(await said(h), ['top Toma strokes Gotchii.']);
+    });
+    await check('to another place the picture goes dark and comes back; asked for elsewhere, the hand does it here', async () => {
+      await h.page.keyboard.press('KeyG');
+      await h.page.waitForTimeout(290);
+      await h.shot('top-cut');
+      await settled(h);
+      await agrees(h, 'top');
+      await h.ttg((ttg) => void ttg.link.do('Toma goes to the Desk.', { by: 'told' }));
+      await settled(h);
+      await h.ttg((ttg) => void ttg.link.do('Toma takes the Towel.', { by: 'told' }));
+      await h.page.waitForTimeout(60);
+      await h.shot('top-moves-taking');
+      await settled(h);
+      await agrees(h, 'top');
+      await h.ttg((ttg) => void ttg.link.do('Toma dries Gotchii.', { by: 'told' }));
+      await h.page.waitForTimeout(300);
+      await h.shot('top-moves-elsewhere');
+      await settled(h);
+      await agrees(h, 'top');
+    });
+    await check('the colours of the next period come in steps, and it is quiet when nothing moves', async () => {
+      await h.ttg((ttg) => void ttg.link.control('set', 'Clock has Hour 12.'));
+      await settled(h);
+      const noon = await picture(h);
+      await h.ttg((ttg) => void ttg.link.control('set', 'Clock has Hour 23. Bulb is not On. Lamp is not On.'));
+      const between = await picture(h);
+      await settled(h);
+      const night = await picture(h);
+      assert(noon !== night && between !== night);
+    });
+  });
+}
 
-{
-  const h = await launch({ view: 'top', query: 'fast=1&fresh=1&story=bedtime' });
-  try {
-    await check('a story asks: it is told, then "go" or "stay", and a sign hangs over the bed until it is answered', async () => {
+if (isAsked('places')) {
+  await page({ query: 'fast=1&fresh=1&story=bedtime' }, async (h) => {
+    await check('a story asks: told, then "go" or "stay"; the place button is marked until it is answered', async () => {
       await drive(h, 'top', TO_BED, { to: 2 });
       assert.equal(await asked(h), 'Bed');
-      assert(await shows(h, 'Toma is asked to Bed.'), 'the sign');
-      for (let i = 0; i < 20 && (await now(h)).open === 'tell'; i++) await press(h, 'KeyZ');
+      const isMarked = () => h.page.evaluate(() => document.querySelector('.top [data-ui="place"]').hasAttribute('data-asks'));
+      assert.equal(await isMarked(), true);
+      for (let i = 0; i < 20 && (await now(h)).open === 'tell'; i++) await h.page.locator('[data-ui="box-next"]').click();
       assert.deepEqual([(await now(h)).open, (await now(h)).entries], ['list', ['Toma goes to Bed.', 'Toma stays.']]);
       await h.shot('top-asked');
-      // Closed without an answer it is still asked, and is the first thing in the menu; the page opened anew says it again.
-      await press(h, 'KeyX');
-      assert.deepEqual([(await now(h)).open, await asked(h)], [null, 'Bed']);
-      await press(h, 'Enter');
+      await press(h, 'Escape');
+      await h.page.locator('[data-ui="place"]').click();
       assert.deepEqual((await now(h)).entries.slice(0, 2), ['Toma goes to Bed.', 'Toma stays.']);
-      await press(h, 'KeyX');
-      await h.page.reload();
-      await h.ready();
-      let box = '';
-      for (let i = 0; i < 20 && (await now(h)).open === 'tell'; i++) {
-        box += (await now(h)).box.join(' ');
-        await press(h, 'KeyZ');
-      }
-      assert.match(box, /The story asks you to come here: the bed/);
-      assert.equal((await now(h)).open, 'list');
-      await press(h, 'KeyX');
-      assert(await shows(h, 'Toma is asked to Bed.'));
-    });
-    await check('"stay" takes the sign away; going elsewhere answers too; walking to the bed is going there', async () => {
+      await press(h, 'Escape');
       await say(h, 'top', 'Toma stays.');
-      assert.deepEqual([await asked(h), await here(h), await shows(h, 'Toma is asked to Bed.')], [null, 'Desk', false]);
+      assert.deepEqual([await asked(h), await here(h), await isMarked()], [null, 'Desk', false]);
       await h.ttg((ttg) => ttg.link.control('reset', 'scene'));
-      await say(h, 'top', 'Toma says Good Night.');
-      await say(h, 'top', 'Toma pokes the Lamp.');
-      assert.equal(await asked(h), 'Bed');
-      await say(h, 'top', 'Toma goes to the Mirror.');
-      assert.deepEqual([await asked(h), await here(h)], [null, 'Mirror']);
-      await agrees(h, 'top');
-    });
-  } finally {
-    await h.close();
-  }
-}
-{
-  const h = await launch({ view: 'top', query: 'fast=1&fresh=1&story=bedtime' });
-  try {
-    await check('the story goes on where he went on his feet: both its things are ticked', async () => {
-      const state = await drive(h, 'top', TO_BED);
+      const state = await drive(h, 'top', TO_BED, {});
       assert.deepEqual([state.asked, state.here, state.act.beats.map(({ done }) => done)], [null, 'Bed', [true, true, false]]);
       await h.shot('top-asked-done');
+      // The leaf on the wall has the story.
+      await click(h, await over(h, 'story'));
+      assert((await told(h)).length > 10);
+      await agrees(h, 'top');
     });
-    await check('from place to place with keys, the brush carried to the bed, left, and fetched back', async () => {
+    for (const by of ['mouse', 'keys']) await check(`round the five places, the brush carried to the bed, left, and fetched back: ${by}`, async () => {
       await h.page.goto(`${new URL(h.page.url()).origin}/?view=top&fast=1&fresh=1`);
       await h.ready();
+      if (by === 'keys') await h.page.keyboard.press('ArrowRight');
       await drive(h, 'top', PLACES);
+      assert.equal((await now(h)).used, by);
     });
-    await check('from the desk to a thing on the bed: he goes there first, then its list opens', async () => {
-      await say(h, 'top', 'Toma takes the Brush.');
-      await say(h, 'top', 'Toma goes to the Bed.');
-      await say(h, 'top', 'Toma puts the Brush on the Bed.');
-      await say(h, 'top', 'Toma goes to the Desk.');
-      await hush(h);
-      await listen(h);
-      const spot = await h.page.evaluate(() => (({ left, top, width, height }) => [left + width / 2, top + height / 2])(document.querySelector('.top .view').getBoundingClientRect()));
-      const [x, y] = MARKS['Bed Spare One'].at;
-      await h.page.mouse.click(spot[0] + (x - 160) * 3, spot[1] + (y - 5 - 120) * 3);
-      await settled(h);
-      assert.deepEqual([await said(h), await here(h), (await now(h)).open, (await now(h)).entries], [['top Toma goes to Bed.'], 'Bed', 'list', ['Toma takes Brush.', 'Toma looks at Brush.']]);
-      await agrees(h, 'top');
-      await press(h, 'KeyX');
-    });
-    await check('between two places Gotchii rides on his head, and is at the place that the game says', async () => {
-      await press(h, 'ArrowRight', 'ArrowRight');
-      assert.deepEqual([(await now(h)).rides, await here(h)], [true, 'Bed']);
-      assert(isOnHead(await now(h)), 'drawn over him');
-      await agrees(h, 'top');
-      await h.shot('top-riding');
-      await press(h, 'ArrowLeft', 'ArrowLeft');
-      assert.equal((await now(h)).rides, false);
-      assert(isOnMark(await now(h), 'Bed'), 'drawn in the hollow of the bed');
-      await agrees(h, 'top');
-    });
-    await check('a shut way: he is told why, once, each time he comes; what lies there cannot be had', async () => {
-      for (const each of ['Toma goes to the Desk.', 'Toma takes the Towel.', 'Toma goes to the Floor.', 'Toma puts the Towel on the Floor.', 'Toma goes to the Desk.']) await say(h, 'top', each);
-      await h.ttg((ttg, text) => ttg.link.control('open', text), SHUT);
-      await hush(h);
-      await listen(h);
-      const [x, y] = STANDS.Desk.first;
-      await press(h, ...Array(8 - y).fill('ArrowDown'), ...Array(13 - x).fill('ArrowRight'));
-      assert.deepEqual((await now(h)).box, ['Not while they are at the door.']);
-      await h.shot('top-shut');
-      await agrees(h, 'top');
-      await hush(h);
-      // The towel is before him, and out of reach.
-      await press(h, 'ArrowDown', 'ArrowRight', 'ArrowLeft', 'ArrowDown');
-      assert.deepEqual((await said(h)).filter((each) => /goes/.test(each)), ['top Toma goes to Floor. no']);
-      await press(h, 'KeyZ');
-      assert.match((await now(h)).box.join(' '), /cannot get to the towel from here/);
-      await hush(h);
-      await press(h, ...Array(5).fill('ArrowLeft'), ...Array(5).fill('ArrowRight'));
-      assert.equal((await said(h)).filter((each) => /goes to Floor/.test(each)).length, 2);
-      assert.equal(await here(h), 'Desk');
-      await hush(h);
-      await h.ttg((ttg) => ttg.link.control('close'));
-    });
-    await check('the rug: he never stands in what lies on it, nor in Gotchii; three things on it, each before him', async () => {
-      await hush(h);
-      const view = await h.page.evaluate(() => (({ left, top }) => [left, top])(document.querySelector('.top .view').getBoundingClientRect()));
-      const [x, y] = MARKS['Floor Middle'].tile;
-      await h.page.mouse.click(view[0] + (x * 16 + 8) * 3, view[1] + (y * 16 + 12) * 3);
-      await settled(h);
-      const beside = async () => {
-        const { tile, way } = await now(h);
-        const things = await h.ttg(async (ttg) => (await import('/src/views/top/marks.js')).lying(ttg.link.state).filter(({ place }) => place === 'Floor'));
-        assert(!things.some(({ tiles }) => tiles.some((one) => sameTile(one, tile))), `he stands in something at ${tile}`);
-        return things.filter(({ tiles }) => tiles.some((one) => sameTile(one, next(tile, way)))).map(({ thing }) => thing);
-      };
-      assert.deepEqual([await here(h), await beside()], ['Floor', ['Gotchii']]);
-      for (const thing of ['Brush', 'Sponge']) {
-        const [, at] = (await facts(h)).find((fact) => fact.startsWith(`${thing} is on`)).match(/on (\w+)/);
-        for (const each of [`Toma goes to the ${at}.`, `Toma takes the ${thing}.`, 'Toma goes to the Floor.']) await say(h, 'top', each);
-        await say(h, 'top', `Toma puts the ${thing} on the Floor.`);
-        await beside();
-        await agrees(h, 'top');
-      }
-      await hush(h);
-      await h.shot('top-rug');
-      for (const thing of ['Towel', 'Brush', 'Sponge']) {
-        await say(h, 'top', `Toma takes the ${thing}.`);
-        await say(h, 'top', `Toma puts the ${thing} on the Floor.`);
-        await beside();
-      }
-      await say(h, 'top', 'Toma looks at the Floor.');
-      assert.match((await now(h)).box.join(' '), /The rug by the door/);
-      await hush(h);
-    });
-    await check('seven periods, seven pictures; one that begins by itself is seen too', async () => {
-      const picture = () => h.page.evaluate(() => document.querySelector('.top .room').toDataURL());
+    await check('every place works with the hands: brought there, put down, used, taken; each has its own picture', async () => {
       const seen = [];
-      for (const { id, at } of PERIODS) {
-        await h.ttg((ttg, hour) => ttg.link.control('tell', `Clock has Hour ${hour}. Bulb is Off.`), at[0]);
-        await hush(h);
-        assert.equal(await h.ttg((ttg) => ttg.link.state.time.period), id);
-        const { count } = await colours(h);
-        assert(count <= (isDark(id) ? 32 : 16), `${count} colours at ${id}`);
-        seen.push(await picture());
-        await h.shot(`top-${id}`);
+      for (const place of ALL.slice(1)) {
+        for (const each of ['Toma takes the Brush.', `Toma goes to the ${place}.`, 'Toma brushes Gotchii.', `Toma puts the Brush on the ${place}.`]) await say(h, 'top', each);
+        alone('wide', await spots(h), place);
+        await agrees(h, 'top');
+        await h.shot(`top-${place.toLowerCase()}`);
+        seen.push(await picture(h));
+        for (const each of ['Toma strokes Gotchii.', 'Toma takes the Brush.', 'Toma goes to the Desk.', 'Toma puts the Brush on the Desk.']) await say(h, 'top', each);
       }
-      assert.equal(new Set(seen).size, PERIODS.length);
-      await h.ttg((ttg) => ttg.link.control('tell', 'Clock has Hour 10. Clock has Minute 59.'));
-      const before = await picture();
-      await h.ttg((ttg) => ttg.link.control('pulse', 90));
-      assert.equal(await h.ttg((ttg) => ttg.link.state.time.period), 'noon');
-      assert.notEqual(await picture(), before);
+      assert.equal(new Set(seen).size, 4);
     });
-  } finally {
-    await h.close();
+    await check('a shut way: the list has it, and the game says why', async () => {
+      await h.ttg((ttg, text) => ttg.link.control('open', text), SHUT);
+      await h.page.locator('[data-ui="place"]').click();
+      await h.page.locator('[data-do="Toma goes to Floor."]').click();
+      await settled(h);
+      assert.deepEqual([await told(h), await here(h)], ['Not while they are at the door.', 'Desk']);
+      await agrees(h, 'top');
+    });
+  });
+}
+
+/** What a finger finds on the page: every button in it, large enough, and none over another. */
+async function fingers(h, [width, height]) {
+  const boxes = await h.page.evaluate(() => [...document.querySelectorAll('.top .buttons button, .top .views')].filter((node) => !node.hidden && node.dataset.ui !== 'box-next' && node.getBoundingClientRect().width > 1).map((node) => [node.dataset.ui ?? 'views', (({ left, top, right, bottom }) => ({ left, top, right, bottom }))(node.getBoundingClientRect())]));
+  assert(boxes.length >= 4, String(boxes.map(([id]) => id)));
+  for (const [id, box] of boxes) {
+    assert(box.left >= 0 && box.top >= 0 && box.right <= width && box.bottom <= height, `${id} is not all in the page`);
+    assert(box.right - box.left >= 44 && box.bottom - box.top >= 44, `${id} is too small`);
+    for (const [other, one] of boxes) if (other !== id) assert(box.right <= one.left || one.right <= box.left || box.bottom <= one.top || one.bottom <= box.top, `${id} is over ${other}`);
   }
 }
-{
-  const h = await launch({ view: 'top', query: 'fresh=1' });
-  try {
-    await check('as it moves: Gotchii up on his head and down at the bed; who walks on needs not read where he has come', async () => {
-      await hush(h);
+for (const [part, size] of [['phone', [390, 844]], ['side', [844, 390]]]) {
+  if (!isAsked(part)) continue;
+  await page({ query: 'fast=1&fresh=1&lang=fr&story=visitor', size, phone: true }, async (h) => {
+    await check(`a phone at ${size.join('x')}, in French: the whole story with a finger`, async () => {
+      await fingers(h, size);
+      await h.shot(`top-${part}`);
+      const first = await now(h);
+      assert.equal((await colours(h)).size[0], 2);
+      await drive(h, 'top', VISITOR, { touch: true, to: 5 });
+      await h.shot(`top-${part}-wash`);
+      assert(first);
+      await drive(h, 'top', VISITOR, { touch: true, from: 5 });
+      assert.deepEqual([await h.ttg((ttg) => ttg.page.touch), (await now(h)).used], [true, 'finger']);
+      await h.shot(`top-${part}-end`);
+    });
+    await check(`a phone at ${size.join('x')}: a drag carries and never puts down; a tap on a free square does; press, menu, long list`, async () => {
+      await h.page.goto(`${new URL(h.page.url()).origin}/?view=top&fast=1&fresh=1&lang=fr`);
+      await h.ready();
+      await say(h, 'top', 'Toma takes the Towel.', { touch: true });
+      const plan = await h.ttg((ttg) => ttg.views[0].plan('Toma presses Gotchii.'));
+      assert(plan);
       await listen(h);
-      await h.page.keyboard.down('ArrowDown');
-      await h.page.waitForFunction(() => window.__ttg.views[0].now().tile[1] >= 9);
-      await h.page.keyboard.up('ArrowDown');
-      await h.page.keyboard.down('ArrowLeft');
-      await h.page.waitForFunction(() => window.__ttg.views[0].now().rides);
-      await h.shot('top-riding-walk');
-      await h.page.waitForFunction(() => window.__ttg.link.state.here === 'Bed');
-      await h.page.keyboard.up('ArrowLeft');
-      assert.deepEqual([(await now(h)).open, (await now(h)).rides], ['tell', false]);
-      await h.shot('top-bed-landing');
-      // Before the letters are all there.
-      await h.page.keyboard.down('ArrowRight');
-      await h.page.waitForFunction(() => window.__ttg.views[0].now().tile[0] >= 8);
-      await h.page.keyboard.up('ArrowRight');
+      const cdp = await h.page.context().newCDPSession(h.page);
+      const touch = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+      const [from, to] = [await square(h, 2, 6), await square(h, 5, 2)];
+      await touch('touchStart', from);
+      for (let i = 1; i <= 6; i++) await touch('touchMove', [from[0] + ((to[0] - from[0]) * i) / 6, from[1] + ((to[1] - from[1]) * i) / 6]);
+      await touch('touchEnd');
       await settled(h);
-      assert.deepEqual([(await now(h)).open, await said(h)], [null, ['top Toma goes to Bed.']]);
+      assert.deepEqual([await said(h), (await hands(h)).right], [[], 'Towel']);
+      const free = part === 'phone' ? [8, 8] : [8, 1];
+      await h.page.touchscreen.tap(...(await square(h, ...free)));
+      await settled(h);
+      assert.deepEqual([await said(h), (await hands(h)).right], [['top Toma puts Towel on Desk.'], null]);
+      alone(part === 'phone' ? 'upright' : 'wide', await spots(h), 'by a finger');
+      await say(h, 'top', 'Toma presses Gotchii.', { touch: true });
+      await say(h, 'top', 'Toma strokes Gotchii.', { touch: true });
+      await say(h, 'top', 'Toma pokes Gotchii.', { touch: true });
+      await h.page.locator('[data-ui="menu"]').tap();
+      await h.shot(`top-${part}-menu`);
+      for (const box of await h.page.evaluate(() => [...document.querySelectorAll('.top [data-index]:not(.away)')].map((node) => node.getBoundingClientRect().height))) assert(box >= 44, `a row of ${box} px`);
+      await h.page.locator('[data-ui="list-more"]').tap();
+      assert((await now(h)).index > 0);
+      await h.page.locator('[data-ui="list-less"]').tap();
+      await h.page.locator('[data-ui="menu"]').tap();
+      assert.equal((await now(h)).open, null);
       await agrees(h, 'top');
     });
-    await check('A pressed on the way to the brush on the bed is going there, and nothing is refused', async () => {
-      for (const each of ['Toma goes to the Desk.', 'Toma takes the Brush.', 'Toma goes to the Bed.', 'Toma puts the Brush on the Bed.', 'Toma goes to the Desk.']) await say(h, 'top', each);
-      await hush(h);
-      for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowDown']) await press(h, key);
-      await listen(h);
-      assert.equal((await now(h)).tile[1], 8);
-      await h.page.keyboard.down('ArrowLeft');
-      await h.page.waitForFunction(() => (({ tile, isBetween }) => tile[0] === 6 && isBetween)(window.__ttg.views[0].now()));
-      await h.page.keyboard.press('KeyZ');
-      await h.page.keyboard.up('ArrowLeft');
-      await settled(h);
-      assert.deepEqual([await said(h), await here(h)], [['top Toma goes to Bed.'], 'Bed']);
-      assert(isOnMark(await now(h), 'Bed'));
-      await hush(h);
-    });
-    await check('from the menu of another view he walks there, Gotchii on his head', async () => {
-      await say(h, 'top', 'Toma goes to the Desk.');
-      await hush(h);
-      await h.ttg((ttg) => void ttg.link.do('Toma goes to the Mirror.', { by: 'told' }));
-      await h.page.waitForFunction(() => (({ rides, gotchii, feet }) => rides && feet[1] - gotchii[1] - gotchii[3] > 15 && Math.abs(gotchii[0] + 12 - feet[0]) <= 1)(window.__ttg.views[0].now()));
-      await settled(h);
-      assert(isOnMark(await now(h), 'Mirror'));
-      assert.deepEqual([standsAt((await now(h)).tile), (await now(h)).rides], ['Mirror', false]);
-      await agrees(h, 'top');
-      await hush(h);
-    });
-    await check('one press after the other along the desk is no stop there', async () => {
-      await hush(h);
-      await listen(h);
-      for (let i = 0; i < 20 && (await now(h)).tile[0] > 3; i++) {
-        const [x] = (await now(h)).tile;
-        await h.page.keyboard.press('ArrowLeft');
-        await h.page.waitForFunction((was) => (({ tile, isBetween }) => tile[0] < was && !isBetween)(window.__ttg.views[0].now()), x);
-      }
-      assert.deepEqual((await said(h)).filter((each) => /Desk/.test(each)), []);
-    });
-    await check('the colours of the next period come in steps', async () => {
-      await settled(h);
-      await hush(h);
-      const shades = () => h.page.evaluate(() => [...document.querySelector('.top .room').getContext('2d').getImageData(160, 30, 1, 1).data].join());
-      await h.ttg((ttg) => void ttg.link.control('tell', 'Clock has Hour 12.'));
-      await settled(h);
-      const noon = await shades();
-      await h.ttg((ttg) => void ttg.link.control('tell', 'Clock has Hour 23. Bulb is Off. Lamp is Off.'));
-      const first = await shades();
-      await settled(h);
-      const night = await shades();
-      assert(noon !== night && first !== night, [noon, first, night].join(' | '));
-    });
-  } finally {
-    await h.close();
-  }
-}
-{
-  const h = await launch({ view: 'top', query: 'fast=1&fresh=1&lang=fr&story=bedtime', size: [390, 844], phone: true });
-  try {
-    await check('a phone, in French: asked for elsewhere, the sign is at the edge of what is seen; "Aller au lit" with a finger', async () => {
-      await drive(h, 'top', TO_BED, { to: 2, touch: true });
-      for (let i = 0; i < 20 && (await now(h)).open === 'tell'; i++) await h.page.locator('[data-ui="box-next"]').tap();
-      assert.deepEqual((await now(h)).entries, ['Toma goes to Bed.', 'Toma stays.']);
-      await h.shot('top-phone-asked');
-      await h.page.locator('[data-pad="b"]').tap();
-      await h.shot('top-phone-asked-idle');
-      // At the other end of the desk the bed is out of sight.
-      for (let i = 0; i < 9; i++) await h.page.locator('[data-pad="right"]').tap();
-      assert.deepEqual([(await now(h)).tile, await shows(h, 'Toma is asked to Bed.')], [[13, 6], true]);
-      await h.shot('top-phone-asked-edge');
-      await h.page.locator('[data-pad="menu"]').tap();
-      await h.page.locator('[data-do="Toma goes to Bed."]').tap();
-      await settled(h);
-      assert.deepEqual([await here(h), await asked(h)], ['Bed', null]);
-      await agrees(h, 'top');
-      await h.shot('top-phone-bed');
-    });
-    await check('a phone, in French: round the five places with a finger, the brush carried', async () => {
+    await check(`a phone at ${size.join('x')}: round the five places with a finger, the brush carried`, async () => {
       await h.page.goto(`${new URL(h.page.url()).origin}/?view=top&fast=1&fresh=1&lang=fr`);
       await h.ready();
       await drive(h, 'top', PLACES, { touch: true, to: 11 });
-      await h.shot('top-phone-window');
+      await h.shot(`top-${part}-window`);
       await drive(h, 'top', PLACES, { touch: true, from: 11 });
     });
-  } finally {
-    await h.close();
-  }
+  });
 }
 
-// ─── Beside another view ───
-for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
-  const h = await launch({ view: 'top,told', query: 'fast=1&fresh=1&story=visitor', size, phone });
-  try {
+if (isAsked('beside')) for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
+  await page({ view: 'top,told', query: 'fast=1&fresh=1&story=visitor', size, phone }, async (h) => {
     await check(`beside the told view at ${size.join('x')}, driven through this one`, async () => {
-      await drive(h, 'top', VISITOR, { touch: phone, others: ['told'], to: phone ? 4 : 8 });
+      await drive(h, 'top', VISITOR, { touch: phone, others: ['told'] });
       await h.shot(`top-beside-${size[0]}`);
     });
-  } finally {
-    await h.close();
-  }
+  });
 }
 console.log('view top ok');

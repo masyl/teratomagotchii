@@ -34,7 +34,9 @@ const placeOf = (name) => PLACES[name] ?? PLACES.Desk;
 
 /** The boxes of the story's leaf: whether each beat is done; null while no story is on. */
 export const beatsOf = ({ act }) => (act.phase === 'open' ? null : act.beats.map(({ done }) => done));
-export const wallOf = (state, scene) => placeOf(state.here).wall(scene, { beats: beatsOf(state) });
+/** What is on the wall of the place, its boxes as far as they are in the picture. */
+export const wallOf = (state, scene) => placeOf(state.here).wall(scene, { beats: beatsOf(state) }).map((it) => ({ ...it, boxes: it.boxes.map((box) => inside(box, scene)) }));
+const inside = ([x, y, w, h], { width, height }) => (([left, top]) => [left, top, Math.min(width, x + w) - left, Math.min(height, y + h) - top])([Math.max(0, x), Math.max(0, y)]);
 
 /** What is so of him, as drawHim wants it. less: { Dirt, Tangle }: what the rubbing took already, and the game does not know yet. */
 export function himOf(state, less = {}) {

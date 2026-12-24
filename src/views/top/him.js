@@ -79,20 +79,28 @@ function eye(screen, cx, cy, r, look, lid) {
   }
 }
 
-/** A blanket up to his chin, its hem folded over, tucked in at both sides. */
+/** A blanket up to his chin, its hem folded over, spread out around him: it shows how round he is under it. */
 function blanket(screen, x, cy) {
-  const edge = (px) => cy + 17 + 3 * ((px - x) / 40) ** 2;
-  solid(screen, [x - 44, cy + 12, x + 44, cy + 34], (px, py) => {
-    const [dx, down] = [(px - x) / 43, py - edge(px)];
-    if (Math.abs(dx) >= 1 || down < 0 || py > cy + 33 - 5 * dx * dx) return null;
-    return Math.sqrt(1 - dx * dx) * 12 + Math.min(4, down) * 0.8 + Math.sin(px / 4.5) * 0.5;
-  }, { ramp: [4, 5, 5, 6], steps: [0.3, 0.6, 0.98] });
-  for (let px = x - 38; px < x + 38; px++) {
-    const y = Math.round(edge(px));
-    screen.rect(px, y + 1, 1, 3, 7);
-    screen.put(px, y + 4, 0);
-    if (px % 6 === 0) screen.rect(px, y + 9, 2, 2, 6);
+  const hem = (px) => cy + 15 + 4 * ((px - x) / 40) ** 2;
+  const wide = (py) => 34 + Math.min(10, (py - cy - 15) * 0.8);
+  const end = (px) => cy + 41 + Math.sin(px / 5.5) * 1.2 - 3 * Math.max(0, Math.abs(px - x) / 44 - 0.7) * 10;
+  const height = (px, py) => {
+    if (Math.abs(px - x) > wide(py) || py < hem(px) || py > end(px)) return null;
+    const [dx, dy] = [(px - x) / 31, (py - cy) / 30];
+    const over = Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy)) * 17;
+    // Away from him it lies in folds.
+    const fold = Math.sin(((px - x) * 0.9 + (px < x ? -1 : 1) * (py - cy) * 0.5) / 4.6) * 0.9;
+    return 3 + Math.max(over, fold + 1) + Math.min(0, end(px) - py - 2);
+  };
+  solid(screen, [x - 46, cy + 12, x + 46, cy + 44], height, { ramp: [4, 5, 5, 6], steps: [0.32, 0.62, 0.97] });
+  for (let px = x - 34; px <= x + 34; px++) {
+    const y = Math.round(hem(px));
+    screen.rect(px, y, 1, 1, 0);
+    screen.rect(px, y + 1, 1, 4, 7);
+    screen.put(px, y + 4, 6);
+    screen.put(px, y + 5, 4);
   }
+  for (let py = Math.round(cy + 26); py < cy + 40; py += 6) for (let px = x - 40 + (py % 4) * 2; px < x + 40; px += 8) if (height(px, py) !== null && height(px + 2, py + 2) !== null) screen.rect(px, py, 2, 2, 6);
 }
 
 const AMOUNT = { low: 0.1, middle: 0.5, high: 0.85 };

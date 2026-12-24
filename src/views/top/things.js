@@ -155,16 +155,16 @@ export const THINGS = {
     },
   },
   Spoon: {
-    squares: [4, 2],
+    squares: [5, 2],
     draw(s, x, y, { full = false, isHeld = false } = {}) {
       const [left, top] = [x + 1, y + 6];
-      if (!isHeld) shadow(s, x + 32, y + 20, 30, 5);
-      const bent = (i) => Math.round(top + 9 - Math.sin((i / 40) * Math.PI) * 2.4);
-      for (let i = 0; i < 40; i++) s.rect(left + 21 + i, bent(i) - 2 - Number(i > 30), 1, 5 + 2 * Number(i > 30), 0);
-      for (let i = 0; i < 39; i++) {
-        s.rect(left + 21 + i, bent(i) - 1 - Number(i > 30), 1, 3 + 2 * Number(i > 30), 14);
-        s.put(left + 21 + i, bent(i) - 1 - Number(i > 30), i % 13 > 9 ? 7 : 15);
-        s.put(left + 21 + i, bent(i) + 1 + Number(i > 30), 13);
+      if (!isHeld) shadow(s, x + 38, y + 20, 36, 5);
+      const bent = (i) => Math.round(top + 9 - Math.sin((i / 54) * Math.PI) * 2.4);
+      for (let i = 0; i < 54; i++) s.rect(left + 21 + i, bent(i) - 2 - Number(i > 42), 1, 5 + 2 * Number(i > 42), 0);
+      for (let i = 0; i < 53; i++) {
+        s.rect(left + 21 + i, bent(i) - 1 - Number(i > 42), 1, 3 + 2 * Number(i > 42), 14);
+        s.put(left + 21 + i, bent(i) - 1 - Number(i > 42), i % 13 > 9 ? 7 : 15);
+        s.put(left + 21 + i, bent(i) + 1 + Number(i > 42), 13);
       }
       s.disc(left + 12, top + 9, 12, 9, 0);
       s.disc(left + 12, top + 9, 11, 8, 15);
@@ -361,7 +361,7 @@ const SLOTTED = {
 
 /** What lies under a thing on its squares: the middle, how far across and down. */
 const SHADES = {
-  Sponge: [27, 26, 24, 8], Towel: [29, 38, 25, 11], Brush: [42, 24, 39, 7], Spoon: [33, 20, 30, 5], Blanket: [27, 27, 25, 8], Pillow: [36, 50, 33, 12], Bottle: [27, 25, 24, 7],
+  Sponge: [27, 26, 24, 8], Towel: [29, 38, 25, 11], Brush: [42, 24, 39, 7], Spoon: [38, 20, 36, 5], Blanket: [27, 27, 25, 8], Pillow: [36, 50, 33, 12], Bottle: [27, 25, 24, 7],
   Rabbit: [18, 27, 16, 6], Musicbox: [25, 27, 24, 6], Flashlight: [18, 24, 16, 5], Basin: [45, 61, 39, 22], Bowl: [37, 48, 29, 16],
 };
 export function shade(s, thing, x, y, quarter = 0) {

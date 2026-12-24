@@ -33,7 +33,7 @@ export function deskWall({ width, x: gx, y: gy, columns }, { beats = null } = {}
   } else {
     const dx = gx - 1;
     const top = Math.max(5, back - 48);
-    add('lamp', 'Lamp', [Math.max(14, 14 + dx), foot, 50 + dx, top + 10], [28 + dx, top - 6, 45, 30], [2 + dx, foot - 34, 26, 36]);
+    add('lamp', 'Lamp', [Math.max(14, 14 + dx), foot, 50 + dx, top + 10], [28 + dx, Math.max(0, top - 6), 45, 30], [2 + dx, foot - 34, 26, 36]);
     add('calendar', 'Calendar', [78 + dx, top], [78 + dx, top, 36, 42]);
     add('pencils', null, [122 + dx, foot], [111 + dx, foot - 28, 22, 28]);
     if (beats) add('story', null, [122 + dx, top - 4], [121 + dx, Math.max(0, top - 6), 36, leafHigh(beats) + 3]);
