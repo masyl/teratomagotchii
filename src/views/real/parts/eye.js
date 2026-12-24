@@ -195,7 +195,7 @@ void main() {
     float fog = clamp(uCloud * (0.5 + 1.2 * smoothstep(0.15, 0.9, patchy)) + 0.10 * (1.0 - uGrown), 0.0, 0.94);
     fog = mix(fog, min(1.0, fog * 1.9), smoothstep(0.6, 1.05, r));
     vec3 milk = ${colour('#bcc6ca')} * (lamp * (0.25 + 0.75 * falls) * reach * 0.7 + roomLight(plain) * room);
-    deep = mix(deep, milk, fog * mix(0.2 + 0.3 * uCloud, 0.78, openIt));
+    deep = mix(deep, milk, fog * mix(0.08 + 0.45 * uCloud, 0.78, openIt));
     // Its edge is no line: the white grows over it, unevenly, most from above and below.
     float reachIn = 0.02 + 0.05 * abs(at.y) / max(sin(far), 0.1) + 0.05 * (1.0 - uGrown) * noise3(vec3(cos(turn) * 2.0, sin(turn) * 2.0, uSeed));
     shows = 1.0 - smoothstep(CORNEA - reachIn - 0.05, CORNEA + 0.015, far);

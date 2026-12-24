@@ -45,6 +45,10 @@ const BODIES = {
   things: { parts: ['button', 'bead', 'coin', 'pea', 'marble', 'screw', 'ear', 'hat', 'nose'].map((what, i) => ({ id: what, kind: 'thing', at: [(i % 5) * 32 - 60, i < 5 ? 40 : 8], depth: what === 'hat' ? 0 : 4, size: 0.6, what, how: 'plugged' })) },
 };
 
+/** What lies near his middle: for him inside out. There is room for one. */
+BODIES.innerTooth = { parts: [{ id: 'tooth', kind: 'tooth', at: [20, 25], depth: 97, size: 0.7, grown: 1, shape: 'molar' }] };
+BODIES.innerEye = { parts: [eyeAt('eye', [-30, 25], { depth: 92 })] };
+
 /** Runs in the page: makes window.bench, which draws one picture after the other. */
 async function bench({ BODIES, LIGHTS, TONES, skinAt }) {
   const { createBody, REST } = await import('/src/body/index.js');
@@ -53,6 +57,8 @@ async function bench({ BODIES, LIGHTS, TONES, skinAt }) {
   const { createStage } = await import('/src/views/real/stage.js');
   const standins = await import('/src/views/real/standins.js');
   const { createParts, withLiving } = await import('/src/views/real/parts/index.js');
+  const { createEyeLife, createSlitLife } = await import('/src/views/real/parts/life.js');
+  const THREE = await import('/@id/three');
   const { createProofSkin } = await import('/src/views/real/parts/proof.js');
   const real = skinAt ? await import(skinAt) : null;
   const LOOK = { tone: TONES.plain, dirt: 0, wet: 0, tangle: 0, flush: 0, gaze: [0, 0], asleep: false };
@@ -90,6 +96,25 @@ async function bench({ BODIES, LIGHTS, TONES, skinAt }) {
           const away = cm / 2 / Math.tan((13 * Math.PI) / 180) / Math.max(1, w / h);
           aim = { to, away, from: to.map((v, k) => v + d[k] * away) };
         },
+        pose: (pose) => void stage.pose({ ...REST, ...pose }),
+        /** A dent right beside every part. */
+        dents: () => body.parts.filter(({ seen }) => seen !== 'deep').slice(0, 4).map(({ surface, position, out, across }) => ({ at: (surface ?? position).map((v, a) => v + across[a] * 0.8), normal: out, deep: 0.7, wide: 1.4 })),
+        /** How many spots of the picture the parts change, of a thousand. */
+        changes() {
+          const gl = stage.renderer.getContext();
+          const read = (on) => {
+            stage.kinds.at(-1).object.visible = on;
+            stage.pose(REST);
+            stage.frame(0);
+            const all = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+            gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, all);
+            return all;
+          };
+          const [on, off] = [read(true), read(false)];
+          let many = 0;
+          for (let i = 0; i < on.length; i += 4) if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) > 24) many++;
+          return { many: (many / on.length) * 4000, error: gl.getError() };
+        },
         run(seconds) { for (let t = 0; t < seconds; t += 1 / 30) for (const kind of stage.kinds) kind.update(1 / 30, { ...LOOK, ...look }); },
         picture() {
           stage.pose(REST);
@@ -105,6 +130,92 @@ async function bench({ BODIES, LIGHTS, TONES, skinAt }) {
       const { geometries, textures } = window.now.stage.renderer.info.memory;
       window.now = null;
       return { geometries, textures };
+    },
+    /** What the parts themselves draw, without a stage: two bodies at once, one forgotten before the other; nothing by chance; nothing moved. */
+    alone() {
+      const { random } = Math;
+      const scene = new THREE.Scene();
+      const renderer = new THREE.WebGLRenderer({ canvas: document.createElement('canvas') });
+      const camera = new THREE.PerspectiveCamera(26, 1, 1, 200);
+      camera.position.set(0, 6, 40);
+      const shared = createShared();
+      const kinds = [];
+      const told = {};
+      const make = (recipe) => {
+        const body = createBody(recipe);
+        const parts = createParts({ body, mesh: body.mesh({ edge: 0.2 }), shared, level: LEVELS.middle, look: LOOK, seeds: {} });
+        scene.add(parts.object);
+        kinds.push(parts);
+      };
+      try {
+        // three.js names its objects by chance; nobody else may.
+        Math.random = () => {
+          if (!new Error().stack.split('\n')[2].includes('/three/')) throw new Error('by chance');
+          return random();
+        };
+        make(FIRST.slumps);
+        make({ ...FIRST.slumps, ...BODIES.teeth });
+        for (const one of kinds) one.update(0.1, LOOK);
+        renderer.render(scene, camera);
+        told.both = renderer.info.memory.geometries;
+        scene.remove(kinds[0].object);
+        kinds[0].dispose();
+        kinds[1].update(0.1, { ...LOOK, tone: TONES.ebony, wet: 1, asleep: true });
+        renderer.render(scene, camera);
+        told.one = renderer.info.memory.geometries;
+        told.moved = kinds.some(({ object }) => object.position.length() || object.quaternion.w !== 1 || object.scale.x !== 1);
+        told.unculled = kinds.every(({ object }) => { let all = true; object.traverse((mesh) => { if (mesh.isMesh && mesh.frustumCulled) all = false; }); return all; });
+        kinds[1].dispose();
+        told.error = renderer.getContext().getError();
+        told.left = { ...renderer.info.memory };
+      } finally {
+        Math.random = random;
+        renderer.dispose();
+        renderer.forceContextLoss();
+      }
+      return told;
+    },
+    /** How far the eyes, lids and slits went in so many seconds. */
+    life(seconds, look) {
+      const of = (name) => {
+        const { seed, parts } = createBody(FIRST[name]).recipe;
+        return parts.filter(({ kind }) => ['eye', 'mouth'].includes(kind)).map((part) => {
+          const steps = [];
+          const one = part.kind === 'eye' ? createEyeLife(part, seed) : createSlitLife(part, seed);
+          for (let t = 0; t < seconds; t += 1 / 30) {
+            const step = part.kind === 'eye' ? one.step(1 / 30, look, 0.6) : { part: one(1 / 30, look) };
+            steps.push({ ...step, ...(step.gaze && { gaze: [...step.gaze] }) });
+          }
+          return { id: part.id, sealed: part.kind === 'eye' && !(part.open > 0), steps };
+        });
+      };
+      return Object.keys(FIRST).map((name) => [name, of(name), JSON.stringify(of(name)) === JSON.stringify(of(name))]);
+    },
+    /** ms that the parts add to a frame: the same stage with and without them, by turns. */
+    time({ w, h, ratio, away, rounds = 60 }) {
+      const { stage } = window.now;
+      const gl = stage.renderer.getContext();
+      const pixel = new Uint8Array(4);
+      const parts = stage.kinds.at(-1);
+      stage.size(w, h, ratio);
+      Object.assign(stage.camera, { turn: 0, rise: 12, away });
+      const frame = (on) => {
+        parts.object.visible = on;
+        const from = performance.now();
+        stage.frame(1 / 60);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        return performance.now() - from;
+      };
+      for (let i = 0; i < 10; i++) frame(true);
+      const [withIt, without] = [[], []];
+      for (let i = 0; i < rounds; i++) {
+        withIt.push(frame(true));
+        without.push(frame(false));
+      }
+      const middle = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
+      const from = performance.now();
+      for (let i = 0; i < 600; i++) parts.update(1 / 60, LOOK);
+      return { all: middle(withIt), parts: middle(withIt) - middle(without), update: (performance.now() - from) / 600 };
     },
   };
 }
@@ -135,6 +246,69 @@ try {
       writeFileSync(new URL(`../${file}`, import.meta.url), Buffer.from(picture.split(',')[1], 'base64'));
       console.log(file);
     }
+  } else if (args.includes('--time')) {
+    const sizes = [['full', 1280, 800, 1], ['full', 1280, 800, 2], ['middle', 1280, 800, 2], ['light', 1280, 800, 2]];
+    for (const body of ['slumps', 'rises', 'spreads']) for (const [level, w, h, ratio] of sizes) for (const away of [1, 0.45]) {
+      await page.evaluate((setup) => window.bench.open(setup), { body, level, w, h });
+      const { all, parts, update } = await page.evaluate((how) => window.bench.time(how), { w, h, ratio, away });
+      await page.evaluate(() => window.bench.close());
+      console.log(`${body}, ${level}, ${w} × ${h} at ${ratio}×, ${away === 1 ? 'all of him' : 'near'}: the parts ${parts.toFixed(2)} ms of ${all.toFixed(1)} ms, and ${update.toFixed(3)} ms to move them`);
+    }
+  } else {
+    const open = (setup) => page.evaluate((setup) => void window.bench.open(setup), { w: 600, h: 450, ...setup });
+    const close = async (what) => assert.deepEqual(await page.evaluate(() => window.bench.close()), { geometries: 0, textures: 0 }, `${what}: something stays on the card`);
+
+    // Every body, both sides out, every level, tones of skin, wet, asleep: no fault, and the parts are seen.
+    const FIRST = ['slumps', 'rises', 'spreads'];
+    const cases = [
+      ...[...FIRST, ...Object.keys(BODIES).filter((name) => !name.startsWith('inner'))].map((body) => ({ body })), ...[...FIRST, 'innerTooth', 'innerEye'].map((body) => ({ body, inside: true })),
+      ...['middle', 'light'].flatMap((level) => FIRST.map((body) => ({ body, level }))), { body: 'teeth', level: 'light' }, { body: 'eyes', level: 'light' },
+      ...['porcelain', 'ebony', 'pink'].map((tone) => ({ body: 'spreads', look: { tone: TONES[tone], wet: 1, flush: 1, dirt: 1 } })), { body: 'rises', look: { asleep: true } },
+    ];
+    for (const one of cases) {
+      const what = JSON.stringify(one);
+      await open(one);
+      const { many, error } = await page.evaluate(() => window.now.changes());
+      assert.equal(error, 0, `${what}: a WebGL error`);
+      // Inside out, what is under the skin of the three is out of sight.
+      if (!one.inside || one.body.startsWith('inner')) assert(many > 0.4, `${what}: the parts change ${many.toFixed(2)} of a thousand spots of the picture`);
+      const after = await page.evaluate(() => {
+        window.now.run(1);
+        window.now.pose({ breath: 1, tall: 0.86, wide: 1.07, leanX: 0.1, dents: window.now.dents() });
+        window.now.stage.frame(1 / 60);
+        return window.now.stage.renderer.getContext().getError();
+      });
+      assert.equal(after, 0, `${what}: a WebGL error in a pose`);
+      await close(what);
+    }
+    console.log(`ok   ${cases.length} bodies, sides, levels and looks: drawn, posed and forgotten`);
+
+    const alone = await page.evaluate(() => window.bench.alone());
+    assert(alone.both > alone.one && alone.one > 0, 'the second body does not outlive the first');
+    assert.equal(alone.error, 0, 'a WebGL error with two at once');
+    assert.equal(alone.left.geometries + alone.left.textures, 0, `after both: ${JSON.stringify(alone.left)}`);
+    assert(!alone.moved && alone.unculled, 'the object is moved, or a mesh is culled');
+    console.log('ok   two at once, one forgotten before the other; nothing by chance');
+
+    for (const [name, parts, same] of await page.evaluate(() => window.bench.life(90, { asleep: false, gaze: [0, 0] }))) {
+      assert(same, `${name}: the same seed does something else`);
+      for (const { id, sealed, steps } of parts) {
+        if (steps[0].part !== undefined) {
+          const all = steps.map(({ part }) => part);
+          assert(Math.min(...all) >= -0.6 && Math.max(...all) <= 0.8 && Math.max(...all) - Math.min(...all) > 0.2, `${name}/${id}: the slit goes from ${Math.min(...all)} to ${Math.max(...all)}`);
+          continue;
+        }
+        const shut = steps.map(({ shut }) => shut);
+        const blinks = shut.filter((v, i) => v > 0.4 && shut[i - 1] <= 0.4).length;
+        assert(sealed ? Math.max(...shut) === 0 : blinks >= 6 && blinks <= 30, `${name}/${id}: ${blinks} blinks in 90 s`);
+        assert(steps.every(({ gaze }) => gaze.every((v) => Math.abs(v) <= 42)), `${name}/${id}: it looks too far aside`);
+        const far = Math.max(...steps.map(({ gaze }) => gaze[0])) - Math.min(...steps.map(({ gaze }) => gaze[0]));
+        assert(far > (sealed ? 8 : 2), `${name}/${id}: it moves ${far.toFixed(1)} degrees`);
+      }
+    }
+    for (const [name, parts] of await page.evaluate(() => window.bench.life(12, { asleep: true, gaze: [0, 0] }))) for (const { id, sealed, steps } of parts) if (steps[0].shut !== undefined && !sealed) assert(steps.at(-1).shut > 0.98, `${name}/${id}: open in his sleep`);
+    console.log('ok   blinks, looks, the bulge and the slit: small, uneven, and the same for the same seed');
+    assert.deepEqual(game.errors ?? [], [], 'an error of the page');
   }
 } finally {
   await game.close();
