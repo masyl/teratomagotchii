@@ -441,7 +441,7 @@ bun scripts/tell.mjs [story] --serve [--port 5211] [--fresh] [--save <file>]
 - A page there is any view, or several: `?link=1&view=top,lcd`. Its `state.hands` has two hands: with `--serve` the game is the page's game.
 - The public site never has `link=1`, and an https page cannot reach `ws://localhost`: nothing is served from the public host.
 - The told view in the page (`src/views/told/`): the same lines in a `role="log"` that is `aria-live="polite"`, in the order they came, with what Toma can say each time that is new; after it one real
-  `<button>` for every entry of `state.lines` and `state.actions` (but for taking what a hand holds already: part 16), the act's beats as a list, what is so now, and the page menu. The entries stand in groups: what a story asks (go, stay), the lines, the story, then
+  `<button>` for every entry of `state.lines` and `state.actions` (but for taking what a hand holds already: part 16; the entry of the calendar opens its page, which has a button for each day), the act's beats as a list, what is so now, and the page menu. The entries stand in groups: what a story asks (go, stay), the lines, the story, then
   what each hand holds and all that is done with it, Gotchii, the things of the place, other places, Toma, looking. Looking at one thing is folded under a button, so the list is short on a phone. No pointer is needed and
   nothing is typed: Tab, or the arrows, Home and End, go from button to button. A field to type a command is not in it.
 
@@ -1120,6 +1120,6 @@ link.do(cell.sentence)                       // → turn.refusal in words when i
 After a turn that changes `state.time.date`, show the month of the date again. The entry with `day` in `state.actions` is the page's button; `plan('Toma turns Calendar "…".')` opens the page, turns it to that month and presses the day
 (`src/views/told/list.js` does it).
 
-Files besides those of 14.3: `src/game/read.js` (`can`), `src/story/teller.js`, `src/views/told/list.js`, `strings.js`, `style.js`, `src/views/lcd/model.js`, `things.js`, `src/closeups/index.js`, `frame.js`, `closeups.css` (a line that breaks), `src/sound/foley.js`.
+Files besides those of 14.3: `src/game/read.js` (`can`), `src/story/teller.js`, `src/views/told/list.js`, `strings.js`, `style.js`, `src/views/lcd/model.js`, `things.js`, `src/closeups/index.js`, `frame.js`, `closeups.css` (a line that breaks), `src/sound/foley.js`, `src/views/top/index.js` (one line: a sentence with quotes in the selector of its plan).
 ### bed
 ### radio

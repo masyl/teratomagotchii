@@ -1202,7 +1202,7 @@ How the view will be is contracted in [VIEWS.md](VIEWS.md) part 11, and built in
 
 Decisions taken (all provisional):
 
-1. **The calendar is a thing of every view**: looked at from the desk, it says what day it is and which day is circled, today or next. It cannot be taken. Its days are turned in the room in 3D, and from above once that view has its page (part 52, 9). (Since the same day in the text and the terminal too, 4 to 7.)
+1. **The calendar is a thing of every view**: looked at from the desk, it says what day it is and which day is circled, today or next. It cannot be taken. Its days are turned in the room in 3D, and from above once that view has its page (part 52, 9). In the text and the terminal they are turned as well: see 4 to 7.
 2. **One list of circled days** for the picture and the words, so that no two views say another day.
 3. **The posters and notes, the bin and the laundry basket have a line of their own**, from wherever Toma is. Nothing can be done with them yet.
 4. **A day is chosen the same way everywhere**: from the desk, any day, forward or back. Only the date changes; the hour stays, and Gotchii does not get older, hungrier or cleaner by the days that are skipped.

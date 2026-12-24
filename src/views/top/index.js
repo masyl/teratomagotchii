@@ -862,7 +862,7 @@ export async function mount({ root, link, page }) {
       const rows = rowsOf(entries, where.boxWide, where.isLarge);
       const room = roomIn(listHigh(rows, where.most));
       for (let first = 0; endOf(rows, first, room) <= index; first = endOf(rows, first, room)) add({ click: '[data-ui="list-more"]' });
-      return add({ click: `[data-do="${wanted}"]` });
+      return add({ click: `[data-do=${JSON.stringify(wanted)}]` });
     };
 
     if (order.length && wanted === `Toma puts ${order.at(-1)} on ${state.here}.`) {

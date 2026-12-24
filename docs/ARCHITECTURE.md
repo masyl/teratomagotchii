@@ -1513,7 +1513,7 @@ It is not saved: after a reload the room is there.
   build({ game, narrow }) → { group, parts, update(dt), columns, start() },   // narrow: the upright layout, under 0.9 wide for 1 high;
                                                     //   columns (optional): the parts lie in rows of so many, and ↑ ↓ go from row to row;
                                                     //   start (optional): the index of the part the arrow keys begin at
-  says(game, partId) → text }                       // the line in the corner; partId: the part a hand is on, or null
+  says(game, partId, object) → text }               // the line in the corner; partId: the part a hand is on, or null; object: what `build` gave
 ```
 
 `build` is called at each opening, and again when the window changes between the layouts, so it keeps no state: a part changes the state's owner

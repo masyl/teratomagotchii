@@ -452,6 +452,12 @@ check('the calendar turned to a day: the date and nothing else, one entry for ev
   assert.deepEqual(rest(core.state()), rest(twin.state()));
   assert.equal(core.state().time.date, '2026-12-25');
   assert.equal(game({ saved: core.save() }).state().time.date, '2026-12-25');
+  // Behind the device's day too: no pulse brings it back, nor makes up for the days.
+  const [behind, other] = [game(), game()];
+  behind.do(turnTo('2026-12-02'));
+  for (const one of [behind, other]) for (const seconds of [15, 0, 15]) one.control('pulse', seconds);
+  assert.equal(behind.state().time.date, '2026-12-02');
+  assert.deepEqual(rest(behind.state()), rest(other.state()));
   // What is no day, from elsewhere, and under a story, before its first line too: refused, and nothing changes.
   const refused = (one, said, refusal) => {
     const was = one.state().time;

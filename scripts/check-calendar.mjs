@@ -421,6 +421,11 @@ for (const [size, lang, words] of [
         await h.shot(`calendar-${view}-${size[0]}`);
         await act(h, view, 'Toma looks at the Pictures.', { touch: phone });
         assert.match(await log(), words[3]);
+        for (const id of view === 'told' ? ['2026-12-25', '2027-02-03'] : ['2026-12-25', '2027-01-02']) {
+          await act(h, view, turnTo(id), { touch: phone });
+          assert.equal(await h.ttg((ttg) => ttg.link.state.time.date), id, `turned in the view "${view}"`);
+          await agrees(h, view);
+        }
       });
     } finally {
       await h.close();
