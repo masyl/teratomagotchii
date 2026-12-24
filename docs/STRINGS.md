@@ -332,7 +332,8 @@ the languages from the table above.
 | `menu.reset.sure` | Start over: press again | Recommencer : appuie encore |
 | `menu.done` | Close | Fermer |
 | `host.noView` | This view could not be loaded. | Cette vue n’a pas pu être chargée. |
-| `host.noLink` | The game in the terminal cannot be reached: this page has no link to it yet. | Le jeu du terminal ne peut pas être joint : cette page n’y est pas encore reliée. |
+| `host.noLink` | The game in the terminal cannot be reached. Start it with "bun scripts/tell.mjs --serve", and open the address it gives. | Le jeu du terminal ne peut pas être joint. Démarre-le avec « bun scripts/tell.mjs --serve », puis ouvre l’adresse qu’il donne. |
+| `host.lost` | The terminal has stopped. This page goes on by itself when it is back. | Le terminal s’est arrêté. Cette page reprend toute seule dès qu’il est de retour. |
 | `stub.now` | It plays the same game already. This is what it will show now: | Elle joue déjà la même partie. Voici ce qu’elle montrera en ce moment : |
 | `status.here` | Where | Où |
 | `status.time` | Time | Heure |

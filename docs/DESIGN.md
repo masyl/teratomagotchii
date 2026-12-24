@@ -1120,3 +1120,10 @@ Decisions taken for the first release (all provisional):
 2. **The room in 3D opens alone for now**, since it still plays a game of its own, and the menu says so. Its bar has no way to the other views yet: `?view=told` is typed in the address.
 3. **Two hands in a page, one in the terminal.**
 4. **"Let time pass"** moves the clock to the next period of the day, and Gotchii gets a little hungrier, dirtier, more tangled and tired. A story that is under way refuses it.
+
+Decisions taken for the game that runs in the terminal and in the page at once (all provisional):
+
+1. **The terminal holds the game**: closed, the page can only wait for it. The page says so, and goes on by itself when it is back.
+2. **It is saved in a file of its own**, apart from the games of the browser, and a saved game goes on with its story until `--fresh`.
+3. **Both tell everything**, refusals too, whoever asked. One language for both, changed in the page.
+4. **This machine only**: nobody on the network, and no other site in the browser, can reach it.

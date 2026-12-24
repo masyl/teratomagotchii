@@ -82,7 +82,7 @@ ambience ids, default empty), `effects` (default true), `footsteps` (default tru
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
 Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
-`mute`, default false), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of a terminal; not built).
+`mute`, default false), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
 
 `launch({ view: 'told' })` opens other views than the 3D and waits for them; `h.ttg(fn, arg)` then runs in the page with `window.__ttg`, and `h.ready()` waits again after a reload.
 
@@ -1908,6 +1908,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/door.js`, `corner.js`, `telly.js`, `doorstep.js`, `src/objects/note.js`, `src/ui/words.js`, `src/sound/telly.js`, `src/sound/doorstep.js`, `src/scene/defs/floor.js`, `scripts/check-floor.mjs`, `scripts/check-telly.mjs`, `scripts/check-doorstep.mjs` | places | the rug by the door (§10.5): the door with its gap, the rug, the cushion, the small TV with its game and their sounds; the place |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
 | `src/host/**`, `src/views/index.js`, `src/views/shared/**`, `src/views/told/**`, `src/views/three/**`, `scripts/check-view-told.mjs` | core | the host, the views and what they share (VIEWS.md parts 7 and 8) |
+| `src/host/links/remote.js`, `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `scripts/check-views-live.mjs` | live | the game of a terminal, and its pages (VIEWS.md part 9) |
 | `src/game/**`, `scripts/check-core.mjs`, `scripts/lib/playthrough.mjs`, `drive.mjs`, `texts.mjs` | core | the game without a picture (VIEWS.md parts 4 to 6 and 13) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a
@@ -2260,3 +2261,4 @@ const teller = createTeller(play, { lang }); teller.start(), teller.enter('brush
 | File | What | Check |
 | --- | --- | --- |
 | `world/index.js`, `world/room.story`, `world/desk.story`, `play.js`, `teller.js`, `stories/visitor.story` | the desk as text, what is done in it, what is typed and told, a story for it | `check-story-told.mjs` (no browser) |
+| `scripts/tell.mjs --serve`, `scripts/lib/serve.mjs`, `src/host/links/remote.js` | the same game in the terminal and in pages at once, over `createCore`, saved in `.ttg/save.json` (VIEWS.md part 9) | `check-views-live.mjs` (shots: `shots/live-*.png`) |

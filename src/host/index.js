@@ -67,7 +67,7 @@ async function openPage() {
 
   let core = null;
   let link;
-  if (settings.get('link')) link = createRemoteLink(`ws://${location.host}/link`);
+  if (settings.get('link') && !isApart) link = createRemoteLink(`ws://${location.host}/link`, { by: isAlone ? ids[0] : null });
   else {
     core = createGame(isApart ? null : await store.peek(RECORD.key, RECORD.version));
     link = createLocalLink(core, { by: isAlone ? ids[0] : null });
@@ -107,6 +107,8 @@ async function openPage() {
       console.warn(`[ttg] ${err.message}`);
       return tell(page, 'host.noLink');
     }
+    // A game that was there before the page has its own language.
+    page.set('lang', link.state.lang);
     if (isAlone) {
       const view = await mount(ids[0], { link, page, settings, store });
       if (view) ttg.views = [view];

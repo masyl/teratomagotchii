@@ -183,7 +183,7 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | | |
 | --- | --- |
 | What | `Saved = { format: 2, story, session, rules, act, marks, ahead }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it. |
-| Where | The document that holds the core writes it: record `game` of the database `ttg` (`src/core/store.js`, which has no three.js; `store.peek(key, version)` reads it before the core is made), after every turn that was not refused and when the page is hidden. With the terminal holding the core: the file `.ttg/save.json` at the root of the repository (ignored by git); `--fresh` starts without it. The terminal without `--serve` saves nothing, as today. |
+| Where | The document that holds the core writes it: record `game` of the database `ttg` (`src/core/store.js`, which has no three.js; `store.peek(key, version)` reads it before the core is made), after every turn that was not refused and when the page is hidden. With the terminal holding the core: the file `.ttg/save.json` at the root of the repository (ignored by git), or the one of `--save`; `--fresh` starts without it. The terminal without `--serve` saves nothing, as today. |
 | Time, hands | Facts of the Session, so they are in it. |
 | Old saves | The records `gotchii`, `objects`, `scene`, `clock`, `radio` stay for what the 3D still owns. Of the record `story`, the first boot from C2 on, when there is no record `game`, takes the story text and what was played (`createCore` does it already); the rest of a game saved before this starts as new. No other import. Until C2 the 3D keeps that record for itself. |
 | "Is there a story" | A layer of the world is not a story: `state.act` and the 3D's story window look at the story layers only. |
@@ -341,8 +341,9 @@ link.do(…, { by }), report, control // by: who asks; the id of the view by its
 link.core                         // the core itself: local only, for the door and the checks; undefined otherwise
 ```
 
-Over a WebSocket (`/link`, one JSON message each): `{ id, do, hand }`, `{ id, report }`, `{ id, control, arg }` go up;
-`{ hello: State }` at the start, then `{ turn: Turn, re: id | undefined }` come down, to everyone.
+Over a WebSocket (`/link`, one JSON message each): `{ id, by, do, hand }`, `{ id, by, report }`, `{ id, by, control, arg }` go up (`by`: the id of a view, or null);
+`{ hello: State }` at the start, then `{ turn: Turn }` come down, to everyone. The page that asked gets it with `re: id`; the others do not, since each page counts its own.
+A `do` never fails: when nobody can answer, it gives a refused Turn, which everybody who listens hears too.
 
 ### 7.3 The page (shared, `src/host/page.js`)
 
@@ -403,11 +404,14 @@ The 3D's `lang` and `vision` buttons stay in its bar and call `page.set`. The ga
 
 ```
 bun scripts/tell.mjs [story] [--lang fr]                 for its player as today: one hand, nothing saved, nothing served; it plays the whole text world as it grows
-bun scripts/tell.mjs [story] --serve [--port 5211] [--fresh]
-    The game is also at http://localhost:5211/?link=1     (it says so; `bun run build` first, or it says that)
+bun scripts/tell.mjs [story] --serve [--port 5211] [--fresh] [--save <file>]
+    The game is also at http://localhost:5211/?link=1&view=told     (it says so; `bun run build` first, or it says that and ends)
 ```
 
-- `scripts/lib/serve.mjs`: `serve({ core, dist, port }) → { url, stop() }` with `Bun.serve`: the files of `dist/`, and the WebSocket `/link` of 7.2.
+- `view=told` is in that address while the default view, the 3D, is `apart` (8): `?link=1` alone would open a room with a game of its own. `tell.mjs` leaves it out by itself once it no longer is.
+- `scripts/lib/serve.mjs`: `serve({ core, dist, port, pulse }) → { url, port, stop() }` with `Bun.serve`: the files of `dist/`, and the WebSocket `/link` of 7.2. `pulse`: the seconds between two pulses, for a check.
+- It listens on 127.0.0.1 alone, answers to the names `localhost` and `127.0.0.1` alone, and takes a WebSocket only from a page of its own origin. A message that is not of 7.2 (a pulse is none) closes the socket.
+- A page that loses the terminal says so (`data-ui="lost"`), refuses what is asked, tries again every second, and is loaded anew as soon as it answers.
 - The terminal keeps its prompt and its teller, over `core.play`. A turn that a page asked for is printed as its lines (`lines(turn)`), then the prompt again: lines only, nothing redrawn.
 - A page there is any view, or several: `?link=1&view=top,lcd`. Its `state.hands` has two hands: with `--serve` the game is the page's game.
 - The public site never has `link=1`, and an https page cannot reach `ws://localhost`: nothing is served from the public host.
@@ -641,6 +645,23 @@ Decided:
 ### top
 ### lcd
 ### live
+
+**V1, 2026-12-24: the terminal, live.** All of part 9, and `check-views-live.mjs`, which types in a real terminal (`Bun.spawn({ terminal })`), presses in the page, stops the terminal
+and starts it again. It builds the game first, and keeps its saves in a directory of its own.
+
+Touched beside the files that part 14.3 gives it: `src/host/index.js` (who asks, on the remote link; the page takes the language of the game it finds; the 3D that is `apart` keeps its
+local link with `link=1` too), `src/views/shared/strings.js` (`host.noLink`, `host.lost`).
+
+Left to C2 by it: with `apart` gone, `?link=1` opens the 3D with a remote link, where `link.core` is undefined.
+
+Decided:
+
+- **The page is loaded anew** when the terminal is back. A view holds nothing of the game (7.1), so that shows it where it stands, with the page of a newer build if there is one. The log of the told view starts again with the place and the story.
+- **What was asked while the terminal stopped is not asked again**: it may have been done. The page says that it was refused, and the terminal says how things stand.
+- **`GET /link` answers `{ "link": true }`**: the page asks that first, so one that any other server gave says that it has no terminal, and tries nothing more.
+- **The terminal prints the refusals of a page too**, as the told view shows those of the terminal. After a page opens, closes or resets a story or changes the language, it tells the place and the story anew. In another language it also reads what is typed in it.
+- **A saved game keeps its story** even when another one is named, as in the page; `--fresh` begins with the named one. One that cannot be read is put aside (`save.json.unread`).
+- **The end of what is typed ends the game** with `--serve` too: a terminal in the background, with nothing to read, serves nothing.
 ### told
 ### places
 ### bed

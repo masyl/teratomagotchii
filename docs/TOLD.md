@@ -2,7 +2,8 @@
 
 The second way to play the whole game, side by side with the picture. The owner's words, spoken on
 2026-12-24, with what follows for the story language ([STORY.md](STORY.md)). Part 9, the desk in a
-terminal, is built, and so is the same game told in a page, `?view=told` ([VIEWS.md](VIEWS.md) part 16).
+terminal, is built, and so are the same game told in a page, `?view=told` ([VIEWS.md](VIEWS.md) part 16), and one
+game in the terminal and in the page at once (part 9.3).
 The rest is not.
 
 How part 8 is to be built, as one game with four views: [VIEWS.md](VIEWS.md).
@@ -263,7 +264,7 @@ Goodbye.
 - **A number** picks from the last list shown. Every command is in the list of `do`, so the whole game can be played
   with numbers. `Take …` in it opens a list of its own.
 - The lines that Toma can say are listed by themselves whenever they change.
-- Only lines are printed. The end of the input ends the game. Nothing depends on how fast one types, and nothing is saved.
+- Only lines are printed. The end of the input ends the game. Nothing depends on how fast one types, and nothing is saved (with `--serve` it is, 9.3).
 
 ### 9.2 As built: how it is made
 
@@ -296,3 +297,29 @@ Decided while building it (all provisional):
 Not in it, of what the picture's desk has: carrying Gotchii, the basin and the bowl; where on the desk a
 thing lies; one thing left in or over another; washing off ink; brushing hair that is damp; rest while he stays inside
 out while a story stands still (it is given once, as he turns); the stations of the radio; the jar of candies; grossness.
+
+### 9.3 The terminal and the page at once
+
+```
+bun run build                             once, and after each change of the game
+bun scripts/tell.mjs visitor --serve      the game in the terminal, and at http://localhost:5211/?link=1&view=told
+```
+
+The terminal prints the address; open it in a browser on the same machine. It is one game: what is typed shows in the page, and what is pressed in the
+page is told in the terminal, which then shows its prompt again. Several pages can be open, and one page can show several views (`&view=told,top`).
+
+| Option | |
+| --- | --- |
+| `--port 5300` | another port than 5211 |
+| `--fresh` | a new game, not the saved one |
+| `--save my.json` | another file than `.ttg/save.json`; two games at once need a port and a file each |
+| `--lang fr` | the language to begin with; the page can change it for both |
+
+- **It is saved** after everything that happens, and goes on at the next start, with its story: to play another one, add `--fresh`.
+- **Toma has two hands** here, since the page has.
+- **Time** goes on by itself only while a page is open and no story is loaded.
+- `quit`, Ctrl+D or Ctrl+C stops it. The page then says that the terminal has stopped, and goes on by itself when it is started again.
+- Only this machine can reach it, and only its own page: no other site that is open in the browser can play or read the game.
+- The room in 3D still plays a game of its own ([VIEWS.md](VIEWS.md) part 14.2), so it does not show this one.
+
+How it is made: VIEWS.md part 9, and `live` in its part 16.

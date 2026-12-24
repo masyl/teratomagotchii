@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The terminal and the page, one game
+
+- The game can be played in a terminal and in the browser at the same time. On the machine that has the game's files: `bun run build`, then `bun scripts/tell.mjs visitor --serve`. It prints an address, http://localhost:5211/?link=1&view=told; open it in a browser. What you type shows in the page, and what you press in the page is told in the terminal.
+- It is saved after everything that happens, and goes on at the next start. `--fresh` starts a new game, `--lang fr` plays in French, `--port` and `--save` take another port and another file.
+- `quit` stops it. The page then says that the terminal has stopped, and goes on by itself when you start it again.
+- Several views can show the terminal's game side by side: add `,top` to the address, or use the "Views" menu.
+- Only that machine can reach it, and only its own page. Nothing changes on the public site.
+
+Known rough edges: the room in 3D still plays a game of its own, so it does not show the terminal's; the view from above and the device only say in words what they will show. While the terminal is stopped, its notice covers the title and the "Views" button on a phone's screen. When the terminal comes back the page is loaded anew, so its list of what happened starts again. Two terminals that share one saved file overwrite each other: give the second one `--save`. Checked on a Mac in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, not on Windows or Linux, and nobody has tried a real screen reader.
+
 ## 2026-12-24 · The game told, in the page
 
 - The game can be played in the page without its picture. Open it with `?view=told` at the end of the address: what happens is told line by line, and there is a button for everything Toma can do or say. It works with the keyboard alone and with a finger on a phone, in English and French.
