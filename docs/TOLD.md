@@ -55,3 +55,19 @@ has, at his speed and in his voice. The game does not speak it with a voice of i
 
 So what is told has to be real text in the page, in the order it happened, announced when it is
 new, and every choice a real control that can be reached and pressed without a pointer.
+
+## 5. In a terminal (asked for by the owner, to try)
+
+> what I would like to try is a way to play the game through a terminal interface, like basically
+> something that you would play [in] an actual real terminal emulator.
+
+The told game, outside the browser: a prompt, the menu of what can be done and said, the telling of
+what came of it. The session's notes on what it asks:
+
+- The story engine already runs without a browser (its checks run it under Bun). What does not is
+  the world it talks to: Gotchii, the objects, the places live in the game's packages, beside the
+  picture.
+- Two ways to get a world into a terminal. Either the terminal talks to a game that is open
+  somewhere, through the door (the same road an agent takes); or the world's rules are made to run
+  without the picture, so the game plays whole in the terminal. The second is the true told game,
+  and asks that what a thing is and does be kept apart from how it is drawn.
