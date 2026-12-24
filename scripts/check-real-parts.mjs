@@ -3,6 +3,7 @@
  * The parts of the view `real` (docs/BODY.md part 8): eyes, teeth, nails, bones, things, what lies in the slit.
  *   bun scripts/check-real-parts.mjs                 the checks
  *   bun scripts/check-real-parts.mjs --time          what a frame of them costs here, ms
+ *   bun scripts/check-real-parts.mjs --pieces        the same, thing by thing, his eye across the picture
  *   bun scripts/check-real-parts.mjs --see <view> …  pictures, to be looked at: <body>:<part or all>:<cm across>:<aside,up>:<light>[:<seconds>[:<name>]]
  *     body: slumps rises spreads, or one of BODIES below; aside,up: degrees off straight in front of the part; light: lamp soft (the lamp, less of it) day back dark; +ebony after the light is another tone (porcelain, pink)
  *     --still  on a skin that was not wrapped
@@ -147,72 +148,6 @@ async function bench({ BODIES, LIGHTS, TONES, skinAt }) {
       };
       return stage.kinds.length;
     },
-    close() {
-      window.now.stage.dispose();
-      const { geometries, textures } = window.now.stage.renderer.info.memory;
-      window.now = null;
-      return { geometries, textures };
-    },
-    /** What the parts themselves draw, without a stage: two bodies at once, one forgotten before the other; nothing by chance; nothing moved. */
-    alone() {
-      const { random } = Math;
-      const scene = new THREE.Scene();
-      const renderer = new THREE.WebGLRenderer({ canvas: document.createElement('canvas') });
-      const camera = new THREE.PerspectiveCamera(26, 1, 1, 200);
-      camera.position.set(0, 6, 40);
-      const shared = createShared();
-      const kinds = [];
-      const told = {};
-      const make = (recipe) => {
-        const body = createBody(recipe);
-        const parts = createParts({ body, mesh: body.mesh({ edge: 0.2 }), shared, level: LEVELS.middle, look: LOOK, seeds: {} });
-        scene.add(parts.object);
-        kinds.push(parts);
-      };
-      try {
-        // three.js names its objects by chance; nobody else may.
-        Math.random = () => {
-          if (!new Error().stack.split('\n')[2].includes('/three/')) throw new Error('by chance');
-          return random();
-        };
-        make(FIRST.slumps);
-        make({ ...FIRST.slumps, ...BODIES.teeth });
-        for (const one of kinds) one.update(0.1, LOOK);
-        renderer.render(scene, camera);
-        told.both = renderer.info.memory.geometries;
-        scene.remove(kinds[0].object);
-        kinds[0].dispose();
-        kinds[1].update(0.1, { ...LOOK, tone: TONES.ebony, wet: 1, asleep: true });
-        renderer.render(scene, camera);
-        told.one = renderer.info.memory.geometries;
-        told.moved = kinds.some(({ object }) => object.position.length() || object.quaternion.w !== 1 || object.scale.x !== 1);
-        told.unculled = kinds.every(({ object }) => { let all = true; object.traverse((mesh) => { if (mesh.isMesh && mesh.frustumCulled) all = false; }); return all; });
-        kinds[1].dispose();
-        told.error = renderer.getContext().getError();
-        told.left = { ...renderer.info.memory };
-      } finally {
-        Math.random = random;
-        renderer.dispose();
-        renderer.forceContextLoss();
-      }
-      return told;
-    },
-    /** How far the eyes, lids and slits went in so many seconds. */
-    life(seconds, look) {
-      const of = (name) => {
-        const { seed, parts } = createBody(FIRST[name]).recipe;
-        return parts.filter(({ kind }) => ['eye', 'mouth'].includes(kind)).map((part) => {
-          const steps = [];
-          const one = part.kind === 'eye' ? createEyeLife(part, seed) : createSlitLife(part, seed);
-          for (let t = 0; t < seconds; t += 1 / 30) {
-            const step = part.kind === 'eye' ? one.step(1 / 30, look, 0.6) : { part: one(1 / 30, look) };
-            steps.push({ ...step, ...(step.gaze && { gaze: [...step.gaze] }) });
-          }
-          return { id: part.id, sealed: part.kind === 'eye' && !(part.open > 0), steps };
-        });
-      };
-      return Object.keys(FIRST).map((name) => [name, of(name), JSON.stringify(of(name)) === JSON.stringify(of(name))]);
-    },
     /** ms that the parts add to a frame, their shadow with it: the same stage with and without them, by turns, several frames at a time. */
     time({ w, h, ratio, close, rounds = 30, many = 6 }) {
       const { stage } = window.now;
@@ -241,6 +176,38 @@ async function bench({ BODIES, LIGHTS, TONES, skinAt }) {
       const middle = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
       return { all: middle(withIt), parts: middle(more) };
     },
+    /** ms of each thing that the parts draw, his eye across the picture: the same stage with and without it. */
+    pieces({ w, h, ratio, rounds = 14, many = 5 }) {
+      const { stage } = window.now;
+      const gl = stage.renderer.getContext();
+      const pixel = new Uint8Array(4);
+      stage.size(w, h, ratio);
+      window.now.look('eye', 4, [0, 0]);
+      const frames = () => {
+        const from = performance.now();
+        for (let i = 0; i < many; i++) {
+          stage.pose({ ...REST, breath: i / many });
+          stage.frame(1 / 60);
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        }
+        return (performance.now() - from) / many;
+      };
+      const middle = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
+      const told = [];
+      for (let i = 0; i < 3; i++) frames();
+      stage.kinds.at(-1).object.traverse((one) => {
+        if (!one.isMesh) return;
+        const more = [];
+        for (let i = 0; i < rounds; i++) {
+          const on = frames();
+          one.visible = false;
+          more.push(on - frames());
+          one.visible = true;
+        }
+        told.push([one.name, middle(more)]);
+      });
+      return told.sort((a, b) => b[1] - a[1]);
+    },
     close() {
       window.now.stage.dispose();
       const { geometries, textures } = window.now.stage.renderer.info.memory;
@@ -306,32 +273,6 @@ async function bench({ BODIES, LIGHTS, TONES, skinAt }) {
         });
       };
       return Object.keys(FIRST).map((name) => [name, of(name), JSON.stringify(of(name)) === JSON.stringify(of(name))]);
-    },
-    /** ms that the parts add to a frame: the same stage with and without them, by turns. */
-    time({ w, h, ratio, away, rounds = 60 }) {
-      const { stage } = window.now;
-      const gl = stage.renderer.getContext();
-      const pixel = new Uint8Array(4);
-      const parts = stage.kinds.at(-1);
-      stage.size(w, h, ratio);
-      Object.assign(stage.camera, { turn: 0, rise: 12, away });
-      const frame = (on) => {
-        parts.object.visible = on;
-        const from = performance.now();
-        stage.frame(1 / 60);
-        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-        return performance.now() - from;
-      };
-      for (let i = 0; i < 10; i++) frame(true);
-      const [withIt, without] = [[], []];
-      for (let i = 0; i < rounds; i++) {
-        withIt.push(frame(true));
-        without.push(frame(false));
-      }
-      const middle = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
-      const from = performance.now();
-      for (let i = 0; i < 600; i++) parts.update(1 / 60, LOOK);
-      return { all: middle(withIt), parts: middle(withIt) - middle(without), update: (performance.now() - from) / 600 };
     },
   };
 }
@@ -361,6 +302,12 @@ try {
       const file = `shots/parts-${name ?? [body, part, light, tone === 'plain' ? '' : tone].filter(Boolean).join('-')}.png`;
       writeFileSync(new URL(`../${file}`, import.meta.url), Buffer.from(picture.split(',')[1], 'base64'));
       console.log(file);
+    }
+  } else if (args.includes('--pieces')) {
+    for (const [level, ratio] of [['full', 2], ['light', 2]]) {
+      await page.evaluate((setup) => window.bench.open(setup), { body: 'slumps', level, w: 1280, h: 800 });
+      for (const [name, ms] of (await page.evaluate((how) => window.bench.pieces(how), { w: 1280, h: 800, ratio })).slice(0, 8)) console.log(`${level}  ${ms.toFixed(2)} ms  ${name}`);
+      await page.evaluate(() => window.bench.close());
     }
   } else if (args.includes('--time')) {
     const sizes = [['full', 1280, 800, 1], ['full', 1280, 800, 2], ['middle', 1280, 800, 2], ['light', 1280, 800, 2]];

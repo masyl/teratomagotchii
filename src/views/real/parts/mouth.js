@@ -35,7 +35,7 @@ export function createSlit(at, part, live, keep) {
       const groove = 0.07 * Math.exp(-(((x - t1 * half) / 0.09) ** 2)) * front;
       return spot(x, y + bow(x), 0.3 + Math.max(0.6, (part.deep ?? 2) * 0.75) * (1 - front) + groove);
     }, (i) => 0.8 - 0.45 * (i / 19) ** 2, { round: true, flip: true, points: [0] });
-    keep.put(tongue, fleshMaterial(at, live, { colour: colour('#ad5049'), blood: colour('#8c3536'), grain: 13, bumps: 0.2, tone: keep.tone, own: 0.85, rough: 0.2 }), { name: `${part.id} tongue` });
+    keep.put(tongue, fleshMaterial(at, live, { colour: colour('#ad5049'), blood: colour('#8c3536'), grain: 13, bumps: 0.2, tone: keep.tone, own: 0.85, wet: 0.4, rough: 0.2 }), { name: `${part.id} tongue` });
 
     // The gum behind the upper edge, uneven, with a paler crest where something might come through one day.
     const [g1, g2] = [between(0, 6), between(0, 6)];

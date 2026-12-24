@@ -34,12 +34,13 @@ export function fleshMaterial(at, live, { colour: pale, blood, grain = 14, bumps
 uniform vec3 uTone; ${onto ? 'flat in vec3 vOnto;' : ''}
 in vec3 vPoint; in vec3 vNormal; in vec3 vRest; in float vAway; in float vHollow;
 void main() {
+  ${fades ? '// Most of a sheet that ends in nothing is next to nothing.\n  if (vHollow < 0.05) discard;' : ''}
   vec3 n = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vPoint);
-  float g = ${grain.toFixed(1)};
+  ${at.level.samples ? `float g = ${grain.toFixed(1)};
   float here = noise3s(vRest * g);
   vec3 up = vec3(noise3s((vRest + vec3(0.02, 0.0, 0.0)) * g), noise3s((vRest + vec3(0.0, 0.02, 0.0)) * g), noise3s((vRest + vec3(0.0, 0.0, 0.02)) * g)) - here;
-  vec3 m = normalize(n - up * ${(bumps * 3).toFixed(2)});
+  vec3 m = normalize(n - up * ${(bumps * 3).toFixed(2)});` : 'vec3 m = n;'}
   vec3 base = mix(${pale}, ${blood}, smoothstep(0.3, 0.75, noise3s(vRest * 4.0 + 5.0)));
   base = mix(uTone * vec3(${like.map((v) => v.toFixed(3)).join(', ')}), base, ${own.toFixed(2)});
   float open_ = ${fades ? '1.0 - 0.8 * max(vHollow - 1.0, 0.0)' : 'vHollow'};
