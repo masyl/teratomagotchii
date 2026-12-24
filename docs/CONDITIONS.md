@@ -101,11 +101,33 @@ The Soup
     when { Toma has Tremors. Bowl is on the Desk. }
 ```
 
-## 6. Noted by the session, for the owner to decide
+## 6. A condition is a detour, never a difficulty (decided by the owner)
 
-- A condition that makes the hands harder to steer meets the rule that the game must be playable by
-  players who themselves steer with difficulty (STORY.md, CAST.md part 7). Each such condition needs
-  a way to be softened or switched off by the player, without closing the stories that use it.
+> I don't think that the tremor or the hand that does not obey what you want would actually make the
+> game more difficult. But it could be more of a funny or an interesting detour. Let's say if you
+> have tremors, whenever you pick an object, it could randomly drop to the table. [...] But it's not
+> really of any real consequence. Because you'd have the time to finish the task anyway. It's not a
+> game about pressure or having dexterity.
+
+> if a player is playing the game through even a screen reader, he could simply be informed that he
+> has dropped the brush and he has to pick it up again.
+
+- A condition never asks for skill or speed, and never makes a task fail. It adds an event: the
+  brush drops, pick it up again.
+- What a condition does is an event that can be told in words, not a wobble to fight with the hand.
+
+## 7. Playable without sight (a rule of the whole game)
+
+> The extreme to which the accessibility of the game will have to be maintained goes far in my mind.
+> Meaning that if somebody is blind, I would like them to also be able to play the game.
+
+- Everything that happens must be sayable in a sentence, and everything the player can do must be
+  reachable without seeing or pointing.
+- The story language already works that way (the session's note): the world is sentences
+  (`Toma holds the Brush.`), what happens is a sentence for a moment (`Brush lands.`), what Toma can
+  say is a list of lines, a story's progress is its beats. A screen reader can be given exactly that
+  text, in the player's language. What is missing is on the side of the hands: taking, using and
+  putting down by keys or by a list, which the main track would build.
 
 How catching one from the other would be written:
 
