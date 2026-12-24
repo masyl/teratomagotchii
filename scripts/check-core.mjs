@@ -1,0 +1,404 @@
+#!/usr/bin/env bun
+/**
+ * The game alone (docs/VIEWS.md parts 4 to 6 and 13): the state and the turns, both hands, time, controls, reports, the save, the helpers of read.js, a
+ * whole story by sentences, and that nothing of it reaches three.js. No browser.
+ */
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createCore } from '../src/game/core.js';
+import { LEGACY, legacyOf } from '../src/game/legacy.js';
+import * as read from '../src/game/read.js';
+import { parse, sentence } from '../src/story/lang.js';
+import { WORLD } from '../src/story/world/index.js';
+import { reference, TODAY, VISITOR } from './lib/playthrough.mjs';
+import { stories, world } from './lib/texts.mjs';
+
+let count = 0;
+function check(name, fn) {
+  try {
+    const note = fn();
+    count += 1;
+    console.log(`ok  ${name}${note ? `  ${note}` : ''}`);
+  } catch (err) {
+    process.exitCode = 1;
+    console.error(`FAIL  ${name}\n${err.stack}`);
+  }
+}
+const root = fileURLToPath(new URL('..', import.meta.url));
+const game = (options = {}) => createCore({ world, stories, today: TODAY, ...options });
+/** A place that Toma can go to: what docs/VIEWS.md part 10 gives the world later. */
+const GOING = 'Paths { Going To Bed is an Action, has Text "Go to the bed" when { Toma goes to the Bed. Toma is not at the Bed. } then { Toma is at the Bed. } }';
+const asJson = (value) => JSON.parse(JSON.stringify(value));
+
+check('a new game: its state', () => {
+  const core = game();
+  const state = core.state();
+  assert.deepEqual(asJson(state), state, 'plain JSON');
+  assert.deepEqual([state.turn, state.lang, state.here, state.asked, state.hands], [0, 'en', 'Desk', null, { left: null, right: null }]);
+  assert.deepEqual(state.time, { date: '2026-12-23', hour: 22, minute: 30, period: 'night' });
+  assert.deepEqual([state.act.phase, state.act.beats, state.lines], ['open', [], []]);
+  assert.deepEqual(state.facts, [...state.facts].sort());
+  for (const fact of ['Lamp is On.', 'Gotchii has Hunger 0.5.', 'Clock has Period "night".', 'Toma has Free Hands 2.', 'Desk Left is Mark of Desk.', 'Sponge belongs at Desk Left.']) assert(state.facts.includes(fact), fact);
+  for (const fact of state.facts) {
+    assert.equal(sentence(parse(fact).statements[0]), fact);
+    assert.doesNotMatch(fact, /has (Text|Description|Words|Refusal|Telling|Ending) |is (Action|Line)\.|is Beat of| is not /);
+  }
+  assert.deepEqual(state.texts.Brush, { text: 'the brush', description: 'A flat wooden brush, a few bristles missing. Some of his hair is still in it.' });
+  assert.equal(state.texts.Waiting, undefined);
+  assert(state.actions.every(({ name, sentence: said, text }) => name && said && text));
+  assert(state.actions.some(({ sentence: said }) => said === 'Toma waits.'));
+  assert.throws(() => 'use strict' && state.facts.push('Lamp is Off.'), TypeError, 'nobody changes it');
+  const spots = read.thingsAt(state, 'Desk');
+  const marks = spots.map((thing) => read.markOf(state, thing));
+  assert.deepEqual([spots.length, new Set(marks).size, marks.includes(null)], [9, 9, false], 'everything has a mark of its own');
+  for (const place of ['Desk', 'Bed', 'Window', 'Mirror', 'Floor']) assert(read.marksOf(state, place).length >= 4, place);
+});
+
+check('a turn: what a view animates from', () => {
+  const core = game();
+  const heard = [];
+  core.on((turn) => heard.push(turn));
+  const taken = core.do('Toma takes the Sponge.', { hand: 'left', by: 'top' });
+  assert.deepEqual([taken.turn, taken.kind, taken.by, taken.sentence, taken.hand, taken.ok, taken.action], [1, 'do', 'top', 'Toma takes Sponge.', 'left', true, 'Taking']);
+  assert.deepEqual(taken.moments, ['Toma takes Sponge.', 'Toma grabs Sponge.']);
+  assert(taken.changed.some(({ was, now }) => was === null && now === 'Left Hand holds Sponge.'));
+  assert.deepEqual(taken.telling, [{ kind: 'told', text: 'You take the sponge.' }]);
+  core.do('Toma dips the Sponge in the Basin.');
+  const washed = core.do('Toma washes Gotchii.');
+  assert.deepEqual([washed.hand, washed.by], ['left', null], 'the hand that holds the tool');
+  assert(washed.changed.some(({ was, now }) => was === 'Gotchii has Dirt 0.6.' && now === 'Gotchii has Dirt 0.35.'));
+  assert(washed.happened.includes(washed.action));
+  const no = core.do('Toma brushes Gotchii.');
+  assert.deepEqual([no.ok, no.changed, no.moments, no.refusal], [false, [], [], 'You need the brush in your hand.']);
+  assert.deepEqual([core.do('Toma dances.').ok, core.do('What?').ok, core.do(undefined).ok], [false, false, false]);
+  assert.equal(heard.length, 7, 'refused turns too');
+  assert.deepEqual(heard.map(({ turn }) => turn), [1, 2, 3, 4, 5, 6, 7]);
+  assert.equal(heard[2], washed);
+  assert.equal(washed.state.turn, 3);
+});
+
+check('listeners: in order, whatever they do', () => {
+  const core = game();
+  const order = [];
+  const said = console.error;
+  console.error = () => {};
+  try {
+    core.on(({ action }) => action === 'Taking' && core.do('Toma strokes Gotchii.'));
+    core.on(() => {
+      throw new Error('a view that fails');
+    });
+    const off = core.on(({ turn }) => order.push(turn));
+    core.do('Toma takes the Sponge.');
+    assert.deepEqual(order, [1, 2]);
+    off();
+    core.do('Toma strokes Gotchii.');
+    assert.deepEqual(order, [1, 2]);
+  } finally {
+    console.error = said;
+  }
+});
+
+check('two hands, one when the world says so', () => {
+  const core = game();
+  assert.equal(core.do('Toma takes the Sponge.').hand, 'right');
+  assert.equal(core.do('Toma takes the Brush.').hand, 'left', 'the other one when the right is full');
+  assert.deepEqual(core.state().hands, { left: 'Brush', right: 'Sponge' });
+  const full = core.do('Toma takes the Spoon.');
+  assert.deepEqual([full.ok, full.refusal], [false, 'Your hand is full. Put down what you hold first.']);
+  assert(!read.can(core.state(), 'Toma strokes the Gotchii.'));
+  assert.equal(core.do('Toma puts the Sponge on the Desk.').hand, 'right');
+  assert.deepEqual(core.state().hands, { left: 'Brush', right: null });
+  assert.equal(core.do('Toma takes the Towel.', { hand: 'left' }).ok, false, 'that hand is full');
+  assert.equal(core.do('Toma strokes Gotchii.').hand, 'right');
+  assert(core.state().facts.includes('Toma has Free Hands 1.'));
+  const one = game({ hands: 1 });
+  one.do('Toma takes the Sponge.');
+  assert.equal(one.do('Toma takes the Brush.').ok, false);
+});
+
+check('what can be done can be done', () => {
+  const tried = new Set();
+  for (const before of [[], ['Toma takes the Sponge.'], ['Toma takes the Sponge.', 'Toma dips the Sponge in the Basin.', 'Toma takes the Brush.'], ['Toma flips Gotchii.'], ['Toma takes the Spoon.', 'Toma dips the Spoon in the Bowl.', 'Toma pokes the Lamp.']]) {
+    const start = game();
+    for (const step of before) assert(start.do(step).ok, step);
+    const saved = start.save();
+    for (const { sentence: said, name } of start.state().actions) {
+      const answer = game({ saved }).do(said);
+      assert(answer.ok, `${said} ${answer.why}`);
+      assert.equal(answer.action, name);
+      tried.add(said);
+    }
+  }
+  return `${tried.size} sentences`;
+});
+
+check('waiting: the clock, what a period does, what is told', () => {
+  const core = game();
+  const dawn = core.do('Toma waits.');
+  assert.deepEqual([dawn.action, dawn.moments], ['Waiting', ['Period ends.', 'Day ends.', 'Toma waits.']]);
+  assert.deepEqual([core.state().time.date, core.state().time.period], ['2026-12-24', 'dawn']);
+  assert.deepEqual(dawn.telling.map(({ text }) => text), ['You let the time go by.', 'The window turns grey. It is dawn.']);
+  assert.deepEqual(['Hunger', 'Dirt', 'Tangle', 'Fatigue'].map((what) => read.value(core.state(), 'Gotchii', what)), [0.65, 0.7, 0.7, 0.45]);
+  const seen = ['dawn'];
+  while (seen.length < 7) {
+    core.do('Toma waits.');
+    seen.push(core.state().time.period);
+  }
+  assert.deepEqual(seen, ['dawn', 'morning', 'noon', 'afternoon', 'dusk', 'evening', 'night']);
+  assert.equal(core.state().time.date, '2026-12-24');
+  assert.equal(read.value(core.state(), 'Gotchii', 'Hunger'), 1, 'never over 1');
+});
+
+check('the pulse: time by itself', () => {
+  const core = game();
+  const one = core.control('pulse', 15);
+  assert.deepEqual([one.ok, one.kind, one.sentence, one.telling, one.moments], [true, 'control', 'pulse', [], ['Moment passes.']]);
+  assert.equal(read.value(core.state(), 'Gotchii', 'Hunger'), 0.55);
+  assert.equal(core.state().time.minute, 30);
+  for (let i = 0; i < 3; i++) core.control('pulse', 15);
+  assert.equal(core.state().time.minute, 31, 'the seconds add up');
+  core.control('pulse', 90 * 60);
+  assert.deepEqual([core.state().time.date, core.state().time.hour, core.state().time.minute], ['2026-12-24', 0, 1]);
+  assert.equal(core.control('pulse').ok, false);
+  core.control('open', 'visitor');
+  const still = core.control('pulse', 15);
+  assert.deepEqual([still.ok, still.changed], [false, []]);
+});
+
+check('a story from its line to its end, by sentences', () => {
+  for (const lang of ['en', 'fr']) {
+    const states = reference(VISITOR, { lang });
+    assert.equal(states.length, VISITOR.steps.length + 1);
+    const end = states.at(-1);
+    assert.deepEqual([states[0].act.phase, states[1].act.phase, states.at(-2).act.phase, end.act.phase], ['open', 'stage', 'epilogue', 'open']);
+    assert.deepEqual(states.at(-2).act.beats.map(({ done }) => done), [true, true, true]);
+    assert.deepEqual([end.time.period, end.time.date, end.hands], ['dawn', '2026-12-24', { left: null, right: null }]);
+    assert.equal(end.lang, lang);
+  }
+  const [en, fr] = ['en', 'fr'].map((lang) => reference(VISITOR, { lang }).map(({ facts }) => facts));
+  assert.deepEqual(en, fr, 'the language changes no fact');
+});
+
+check('every choice of its lines', () => {
+  let ends = 0;
+  const from = (saved) => {
+    const { lines, act } = game({ saved }).state();
+    if (act.phase === 'epilogue') {
+      const core = game({ saved });
+      const { ok, moments } = core.do('Toma ends the Act.');
+      assert(ok);
+      assert.deepEqual(moments.slice(0, 3), ['Act ends.', 'Period ends.', 'Day ends.']);
+      ends += 1;
+    }
+    if (act.phase === 'stage') {
+      const core = game({ saved });
+      for (const step of VISITOR.steps.filter((each) => !/says|ends/.test(each))) core.do(step);
+      from(core.save());
+    }
+    for (const { name } of lines) {
+      const core = game({ saved });
+      assert(core.do(`Toma says ${name}.`).ok, name);
+      from(core.save());
+    }
+  };
+  const start = game();
+  start.control('open', 'visitor');
+  from(start.save());
+  assert(ends >= 4, String(ends));
+  return `${ends} ends`;
+});
+
+check('the stage: waiting, giving up, and what cannot be done', () => {
+  const core = game();
+  core.control('open', 'visitor');
+  assert.equal(core.do('Toma ends the Act.').ok, false);
+  assert.equal(core.do('Toma gives up.').ok, false);
+  core.do('Toma says You Smell.');
+  const wait = core.do('Toma waits.');
+  assert.deepEqual([wait.ok, wait.refusal, wait.changed], [false, 'Not now. Time waits until the story is over.', []]);
+  assert(read.can(core.state(), 'Toma gives up.'));
+  const given = core.do('Toma gives up.');
+  assert.deepEqual([given.ok, given.telling.map(({ text }) => text), core.state().act.phase], [true, ['You leave the story there.'], 'open']);
+});
+
+check('going: a story asks, Toma goes or stays', () => {
+  const core = game({ world: [...world, GOING] });
+  const asks = 'Come is a Story. Come Along is a Line, has Text "Come." when { Toma is at the Desk. } then { Come is Begun. Toma is at the Bed. }';
+  assert(core.control('open', asks).ok);
+  const said = core.do('Toma says Come Along.');
+  assert.deepEqual([said.state.asked, said.state.here], ['Bed', 'Desk'], 'it only asks');
+  assert.deepEqual(said.telling.filter(({ kind }) => kind === 'asked'), [{ kind: 'asked', name: 'Bed', text: 'the bed' }]);
+  assert(read.can(core.state(), 'Toma stays.'));
+  const saved = core.save();
+  assert.deepEqual([core.do('Toma stays.').ok, core.state().asked, core.state().here], [true, null, 'Desk']);
+  assert.equal(core.do('Toma stays.').ok, false);
+  const again = createCore({ world: [...world, GOING], stories, saved, today: TODAY });
+  assert.equal(again.state().asked, 'Bed');
+  again.do('Toma goes to the Bed.');
+  assert.deepEqual([again.state().here, again.state().asked], ['Bed', null]);
+  // What is not at home lies on a spare mark; here nothing came along.
+  assert.deepEqual(read.thingsAt(again.state(), 'Bed'), []);
+  const nowhere = game();
+  nowhere.control('open', asks);
+  const trouble = nowhere.do('Toma says Come Along.');
+  assert.equal(nowhere.state().asked, null);
+  assert.match(trouble.telling.find(({ kind }) => kind === 'trouble').text, /no place called `Bed` that Toma can go to/);
+});
+
+check('controls', () => {
+  const core = game();
+  assert.equal(core.control('lang', 'fr').state.texts.Brush.text, 'la brosse');
+  assert.equal(core.control('lang', 'de').ok, false);
+  assert.equal(core.control('dance').ok, false);
+  assert.equal(core.control('toString').ok, false);
+  core.control('lang', 'en');
+  assert.deepEqual([core.control('open', 'nothing').ok, core.control('open', 'Lamp is').ok, core.state().lines.length], [false, false, 0]);
+  assert(core.control('open', 'visitor').ok);
+  assert.equal(core.state().lines.length, 2);
+  assert.equal(core.control('open', 'Washing is a Story.').ok, false, 'a name of the world');
+  assert.equal(core.state().lines.length, 2, 'the story there was stays');
+  core.do('Toma says You Smell.');
+  core.do('Toma strokes Gotchii.');
+  assert(core.control('back', 'line').ok);
+  assert.equal(core.state().act.phase, 'open');
+  core.do('Toma says You Smell.');
+  core.do('Toma takes the Sponge.');
+  const fresh = core.control('reset', 'scene');
+  assert.deepEqual([fresh.ok, core.state().hands.right, core.state().act.phase, core.state().lines.length, core.state().time.hour], [true, null, 'open', 2, 22]);
+  assert(core.control('close').ok);
+  assert.deepEqual([core.state().lines, core.state().act.phase], [[], 'open']);
+  assert(core.control('reset', 'gotchii').ok);
+  assert.deepEqual(['Hunger', 'Dirt', 'Tangle', 'Fatigue', 'Wetness'].map((what) => read.value(core.state(), 'Gotchii', what)), [0, 0, 0, 0, 0]);
+  assert.equal(read.grossness(core.state()), 0);
+  assert(core.control('tell', 'Lamp is Off. Clock has Hour 9.').ok);
+  assert.deepEqual([read.is(core.state(), 'Lamp is Lit'), core.state().time.hour, core.state().time.minute, core.state().time.period], [false, 9, 0, 'morning']);
+  const none = core.control('tell', 'Lamp is On. Clock has Hour 40.');
+  assert.deepEqual([none.ok, read.is(core.state(), 'Lamp is On')], [false, false], 'all of it or none');
+  assert(core.control('tell', 'Purring when { Toma strokes Gotchii. } then { Gotchii is Pleased. }').ok, 'a rule, with no story there');
+  assert(core.do('Toma strokes Gotchii.').happened.includes('Purring'));
+  assert.match(core.save().story, /Purring/);
+  assert.doesNotMatch(core.save().story, /World/);
+});
+
+check('reports: only what the text does not have', () => {
+  const core = game();
+  const ball = core.report(['Toma holds Ball.', 'Toma grabs Ball.'], { by: '3d' });
+  assert.deepEqual([ball.ok, ball.kind, ball.by, ball.moments, core.state().hands.right], [true, 'report', '3d', ['Toma grabs Ball.'], 'Ball']);
+  assert.equal(core.do('Toma puts the Ball on the Desk.').ok, false, 'it is no prop of the text');
+  for (const wrong of [['Toma holds Sponge.'], ['Gotchii loses Dirt 0.1.', 'Lamp is Off.'], ['Nonsense'], []]) {
+    const before = core.state().facts;
+    assert.equal(core.report(wrong).ok, false);
+    assert.deepEqual(core.state().facts, before);
+  }
+  assert(core.report(['Gotchii loses Dirt 0.1.', 'Toma is at Bed.', 'Gotchii is on Bed.']).ok);
+  assert.deepEqual([read.value(core.state(), 'Gotchii', 'Dirt'), core.state().here, core.state().asked], [0.5, 'Bed', null], 'he is there, nobody asks');
+  assert.equal(read.markOf(core.state(), 'Gotchii'), 'Bed Middle');
+  // A pattern goes when its fact comes into the text.
+  const props = core.state().facts.flatMap((fact) => /^(.+) is Prop\.$/.exec(fact)?.[1] ?? []);
+  const rules = world.flatMap((text) => parse(text).statements).flatMap((one) => (one.kind === 'layer' ? one.statements : [one])).filter(({ kind }) => kind === 'rule');
+  for (const { name, then } of rules) {
+    for (const fact of then.filter(({ verb }) => !['gains', 'loses', 'says'].includes(verb))) {
+      const said = sentence(fact);
+      for (const each of /\bIt\b/.test(said) ? props.map((prop) => said.replace(/\bIt\b/, prop)) : [said]) assert.equal(legacyOf(each), null, `${name} makes it so: \`${each}\``);
+    }
+  }
+  return `${LEGACY.length} patterns`;
+});
+
+check('the save: found again as it was, without the world', () => {
+  const core = game();
+  core.control('open', 'visitor');
+  for (const step of VISITOR.steps.slice(0, 7)) core.do(step);
+  const saved = asJson(core.save());
+  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'format', 'marks', 'rules', 'session', 'story']);
+  assert.equal(saved.format, 2);
+  assert.doesNotMatch(JSON.stringify(saved), /Desk World|Room World|Turning In/);
+  const size = JSON.stringify(saved).length;
+  const again = game({ saved, today: new Date('2027-02-03T08:00:00') });
+  const { turn, ...was } = asJson(core.state());
+  assert.deepEqual(asJson(again.state()), { ...was, turn: 0 }, 'a story holds the clock');
+  assert.deepEqual(asJson(again.save()), saved);
+  for (const step of VISITOR.steps.slice(7)) assert(again.do(step).ok, step);
+  assert.deepEqual(asJson(again.state().facts), asJson(reference(VISITOR).at(-1).facts), 'and plays on to the same end');
+  // Another world lies under it: a rule that is new counts at once.
+  const newer = createCore({ world: [...world, 'Lamp has Text "the new lamp".'], stories, saved, today: TODAY });
+  assert.equal(newer.state().texts.Lamp.text, 'the new lamp');
+  assert.throws(() => game({ saved: { format: 9 } }), /cannot be read/);
+  return `${size} characters`;
+});
+
+check('the save without a story: as far ahead as it was', () => {
+  const core = game();
+  core.do('Toma waits.');
+  const { hour, minute } = core.state().time;
+  const later = game({ saved: core.save(), today: new Date(TODAY.getTime() + 60 * 60000) }).state();
+  assert.deepEqual([later.time.hour, later.time.minute, later.time.date], [hour + 1, minute, '2026-12-24']);
+  const plain = game({ saved: game().save(), today: new Date('2027-01-05T14:20:00') }).state();
+  assert.deepEqual(plain.time, { date: '2027-01-05', hour: 14, minute: 20, period: 'afternoon' });
+});
+
+check('a game saved before this: its story, and what was played', () => {
+  const plays = [{ name: 'Make Him Presentable', count: 1 }];
+  const old = { format: 1, story: stories.visitor, session: 'Lamp is Off.', rules: [], act: { story: null, resolved: false, done: [], plays }, marks: { act: null, lines: [] } };
+  const core = game({ saved: old });
+  assert.equal(core.state().lines.length, 0, 'it was played');
+  assert(read.is(core.state(), 'Lamp is On'), 'the rest is new');
+  assert.equal(core.save().format, 2);
+});
+
+check('read.js: what a view asks of a state', () => {
+  const core = game();
+  core.do('Toma takes the Sponge.');
+  const state = core.state();
+  assert.deepEqual([read.is(state, 'Sponge is Wet'), read.is(state, 'Sponge is not Wet'), read.is(state, 'Lamp is Off'), read.is(state, 'the Lamp is Lit.'), read.is(state, 'Gotchii has Dirt at least 0.6'), read.is(state, 'nonsense')], [false, true, false, true, true, false]);
+  assert.deepEqual([read.where(state, 'Sponge'), read.where(state, 'Brush'), read.where(state, 'Bulb')], [{ hand: 'right' }, { spot: 'Desk' }, null]);
+  assert(!read.thingsAt(state, 'Desk').includes('Sponge'));
+  assert.equal(read.markOf(state, 'Sponge'), 'Desk Left');
+  assert.equal(read.can(state, 'Toma dips the Sponge in the Basin.').name, 'Soaking');
+  assert.equal(read.can(state, 'Toma washes Gotchii.'), null);
+  const on = (thing) => read.actionsOn(state, thing).map(({ sentence: said }) => said);
+  assert.deepEqual(on('Basin'), ['Toma looks at Basin.', 'Toma dips Sponge in Basin.']);
+  assert(on('Sponge').includes('Toma puts Sponge on Desk.'));
+  core.do('Toma dips the Sponge in the Basin.');
+  assert(read.actionsOn(core.state(), 'Sponge').some(({ sentence: said }) => said === 'Toma washes Gotchii.'), 'with it while it is held');
+  assert.deepEqual([read.nameOf(state, 'Sponge'), read.nameOf(state, 'Moon'), read.plain('Toma takes the Sponge.')], ['the sponge', 'Moon', 'Toma takes Sponge.']);
+  assert.equal(Math.round(read.grossness(state) * 100), Math.round((0.25 * 0.5 + 0.35 * 0.6 + 0.2 * 0.6 + 0.2 * 0.3) * 100));
+  const shown = read.visible(core.state());
+  for (const fact of ['Toma is at Desk.', 'Right Hand holds Sponge.', 'Brush is on Desk.', 'Lamp is On.', 'Act has Phase "open".', 'Gotchii has Fatigue "middle".']) assert(shown.includes(fact), fact);
+  assert(!shown.includes('Sponge is on Desk.'));
+  assert.equal(new Set(['low', 'middle', 'middle', 'high'].map((band, i) => `${band}${read.bandOf([0.29, 0.3, 0.69, 0.7][i]) === band}`)).size, 3);
+});
+
+check('the text world: its files, and nothing said in one language alone', () => {
+  assert.deepEqual(readdirSync(join(root, 'src/story/world')).filter((file) => file.endsWith('.story')).map((file) => file.slice(0, -6)).sort(), [...WORLD].sort(), 'WORLD names every file');
+  const [en, fr] = ['en', 'fr'].map((lang) => game({ lang }).state().texts);
+  assert.deepEqual(Object.keys(en).sort(), Object.keys(fr).sort());
+  for (const name of Object.keys(en)) if (en[name].description) assert.notEqual(fr[name].description, en[name].description, name);
+});
+
+check('nothing of the game, the host or the flat views reaches three.js', () => {
+  const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|game\/|host\/|views\/|story\/|i18n\/|gotchii\/careConfig\.js|vision\/modes\.js))/;
+  const DOOR = 'src/views/three/index.js';
+  const files = (dir) => readdirSync(dir).flatMap((name) => ((path) => (statSync(path).isDirectory() ? files(path) : [path]))(join(dir, name)));
+  const starts = ['src/game', 'src/host', 'src/views'].flatMap((dir) => files(join(root, dir))).filter((path) => path.endsWith('.js') && !relative(root, path).startsWith('src/views/three/'));
+  const seen = new Map(starts.map((path) => [path, [relative(root, path)]]));
+  for (const [path, way] of seen) {
+    const text = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
+    for (const [, from] of text.matchAll(/(?:from\s+|import\s+|import\(\s*)['"]([^'"]+)['"]/g)) {
+      const name = from.split('?')[0];
+      assert(name.startsWith('.'), `${way.join(' > ')} imports the package ${name}`);
+      if (!name.endsWith('.js')) continue;
+      const to = join(dirname(path), name);
+      const short = relative(root, to);
+      if (short === DOOR) continue;
+      assert(existsSync(to), short);
+      assert.doesNotMatch(short, PICTURE, [...way, short].join(' > '));
+      if (!seen.has(to)) seen.set(to, [...way, short]);
+    }
+  }
+  return `${seen.size} files`;
+});
+
+console.log(process.exitCode ? 'core: some checks FAILED' : `core: ${count} checks passed`);

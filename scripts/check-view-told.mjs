@@ -1,0 +1,339 @@
+#!/usr/bin/env bun
+/**
+ * The told view in a page, and the host that shows it (docs/VIEWS.md parts 7, 8 and 13): a story to its end by its own buttons in both sizes, saved and
+ * found again, the page menu, two views side by side, and, from a real build, that no three.js is asked for and that a release reloads it.
+ * Shots: shots/told-*.png, shots/views-*.png.
+ */
+import assert from 'node:assert/strict';
+import { STRINGS as TOLD_VIEW } from '../src/views/told/strings.js';
+import { SHARED } from '../src/views/shared/strings.js';
+import { agrees, drive } from './lib/drive.mjs';
+import { launch } from './lib/harness.mjs';
+import { VISITOR } from './lib/playthrough.mjs';
+import { serveSite } from './lib/site.mjs';
+
+async function check(name, fn) {
+  const note = await fn();
+  console.log(`ok  ${name}${note ? `  ${note}` : ''}`);
+}
+const text = (h, selector = '.told [role="log"]') => h.page.locator(selector).innerText();
+const press = (h, sentence) => h.page.locator(`[data-do="${sentence}"]`).click();
+const menu = (h, id) => h.page.locator(`[data-menu="${id}"]`);
+const openMenu = (h) => h.page.locator('[data-ui="page-menu-open"]').click();
+const facts = (h) => h.ttg((ttg) => ttg.link.state.facts);
+/** Nothing is cut off at the sides, and every button can be hit with a finger. */
+const fits = (h) =>
+  h.page.evaluate(() => {
+    const wide = [...document.querySelectorAll('body *')].filter((node) => node.getClientRects().length && node.getBoundingClientRect().right > innerWidth + 0.5).map((node) => node.outerHTML.slice(0, 80));
+    const small = [...document.querySelectorAll('button')].filter((node) => node.getClientRects().length && node.getBoundingClientRect().height < 32).map((node) => node.textContent);
+    return { wide, small };
+  });
+
+await check('the strings: the same keys in both languages', () => {
+  for (const strings of [TOLD_VIEW, SHARED]) {
+    assert.deepEqual(Object.keys(strings.en).sort(), Object.keys(strings.fr).sort());
+    for (const lang of ['en', 'fr']) for (const [key, value] of Object.entries(strings[lang])) assert(value, `${lang} ${key}`);
+  }
+});
+
+// ─── Wide, in English ───
+{
+  const h = await launch({ view: 'told', query: 'fast=1&fresh=1' });
+  try {
+    await check('the desk alone: the place, the buttons, a refusal, waiting', async () => {
+      assert.match(await text(h), /Toma's desk, against the wall[\s\S]*On the desk: .*Gotchii/);
+      await agrees(h, 'told');
+      assert.equal(await h.page.evaluate(() => window.__game), undefined);
+      await press(h, 'Toma takes Sponge.');
+      assert.match(await text(h), /> Take the sponge\n+You take the sponge\./);
+      assert.equal(await h.page.evaluate(() => document.activeElement.dataset.do !== undefined), true, 'the keys stay on a button');
+      await agrees(h, 'told');
+      await h.ttg((ttg) => ttg.link.do('Toma washes Gotchii.'));
+      assert.match(await text(h), /The sponge is dry/);
+      await press(h, 'Toma waits.');
+      assert.match(await text(h), /You let the time go by\.\n+The window turns grey\. It is dawn\./);
+      await h.shot('told-desk');
+      assert.deepEqual(await fits(h), { wide: [], small: [] });
+    });
+
+    await check('what goes by itself is not told', async () => {
+      const before = await text(h);
+      const button = await h.page.locator('[data-do="Toma strokes Gotchii."]').elementHandle();
+      const { ok, telling } = await h.ttg((ttg) => ttg.link.control('pulse', 15));
+      assert.deepEqual([ok, telling], [true, []]);
+      assert.equal(await text(h), before);
+      assert.equal(await button.evaluate((node) => node.isConnected), true, 'the buttons are left as they are');
+      await agrees(h, 'told');
+    });
+
+    await check('by the keyboard alone', async () => {
+      await h.page.locator('[data-do="Toma pokes Lamp."]').focus();
+      await h.page.keyboard.press('Enter');
+      await h.ttg((ttg) => ttg.views[0].settled());
+      assert((await facts(h)).includes('Lamp is Off.') || !(await facts(h)).includes('Lamp is On.'));
+      await h.page.keyboard.press('Space');
+      await h.ttg((ttg) => ttg.views[0].settled());
+      assert((await facts(h)).includes('Lamp is On.'), 'the same button puts it on again');
+    });
+
+    await check('the page menu: by key, the language, the vision, the sound, starting over', async () => {
+      await h.page.keyboard.press('o');
+      assert.equal(await menu(h, 'show-told').isVisible(), true);
+      assert.equal(await menu(h, 'show-told').getAttribute('aria-pressed'), 'true');
+      assert.equal(await menu(h, 'beside-3d').count(), 0, 'the 3D opens alone');
+      assert.match(await text(h, '[data-ui="page-menu-list"]'), /game of its own/);
+      await h.shot('told-menu');
+      const ink = () => h.page.evaluate(() => getComputedStyle(document.querySelector('.told')).getPropertyValue('--accent'));
+      const was = await ink();
+      await menu(h, 'vision-full').click();
+      assert.notEqual(await ink(), was);
+      await menu(h, 'lang-fr').click();
+      assert.equal(await h.ttg((ttg) => ttg.link.state.lang), 'fr');
+      assert.match(await text(h), /Le bureau de Toma/);
+      assert.equal(await h.page.evaluate(() => document.documentElement.lang), 'fr');
+      await menu(h, 'mute').click();
+      await menu(h, 'louder').click();
+      assert.deepEqual(await h.page.evaluate(() => ((all) => [all.mute, all.volume, all.lang, all.vision])(JSON.parse(localStorage.getItem('ttg:settings')))), [true, 0.7, 'fr', 'full']);
+      await menu(h, 'lang-en').click();
+      await menu(h, 'reset').click();
+      assert.equal((await h.ttg((ttg) => ttg.link.state.hands)).right, 'Sponge', 'not at the first press');
+      await menu(h, 'reset').click();
+      assert.deepEqual(await h.ttg((ttg) => [ttg.link.state.hands.right, ttg.link.state.time.hour]), [null, 22]);
+      assert.equal(await menu(h, 'reset').isVisible(), false);
+      await h.page.keyboard.press('v');
+      await h.page.keyboard.press('v');
+      await h.page.keyboard.press('l');
+      assert.equal(await h.ttg((ttg) => ttg.page.get('lang')), 'fr');
+      await h.page.keyboard.press('l');
+      await agrees(h, 'told');
+    });
+
+    await check('a story to its half, a reload, taken away and put back, and to its end', async () => {
+      await h.ttg((ttg) => ttg.link.control('open', 'visitor'));
+      const half = 11;
+      await drive(h, 'told', VISITOR, { to: half });
+      await h.shot('told-story');
+      const was = await facts(h);
+      await h.page.reload();
+      await h.ready();
+      assert.deepEqual(await facts(h), was, 'found again');
+      assert.match(await text(h), /Story: Make him presentable/);
+      await h.ttg(async (ttg) => {
+        const root = document.querySelector('#root');
+        ttg.views[0].unmount();
+        if (root.childElementCount) throw new Error('something is left');
+        const { mount } = await import('/src/views/told/index.js');
+        ttg.views[0] = await mount({ root, link: ttg.link, page: ttg.page });
+      });
+      const end = await drive(h, 'told', VISITOR, { from: half });
+      assert.deepEqual([end.act.phase, end.time.period], ['open', 'dawn']);
+      await h.page.reload();
+      await h.ready();
+      assert.equal(await h.ttg((ttg) => ttg.link.state.lines.length), 0, 'the story is played, after a reload too');
+      await agrees(h, 'told');
+    });
+
+    await check('the voice and the other sounds make no mistake', async () => {
+      await h.page.locator('.told h1').click();
+      const heard = await h.page.evaluate(async () => {
+        const { createSynth } = await import('/src/views/shared/synth.js');
+        window.__ttg.page.set('mute', false);
+        const synth = createSynth(window.__ttg.page);
+        const all = [synth.tone({ freq: 440, ms: 40, slide: 880 }), synth.noise({ ms: 30, band: 900 }), synth.noise({ ms: 30 }), synth.speak('Come on.', { pitch: 200 })];
+        window.__ttg.page.set('mute', true);
+        all.push(synth.tone({ freq: 440, ms: 40 }));
+        synth.close();
+        return all;
+      });
+      assert.deepEqual(heard, [40, 30, 30, 220, 40]);
+    });
+
+    await check('pixels: a picture from characters, whole sizes, and colours as Toma sees them', async () => {
+      const found = await h.page.evaluate(async () => {
+        const { sprite, scaleFor } = await import('/src/views/shared/pixels.js');
+        const { seen } = await import('/src/views/shared/vision.js');
+        const canvas = sprite(['#.', '.o'], { '#': '#ff0000', o: '#00ff00' });
+        return [[...canvas.getContext('2d').getImageData(0, 0, 2, 2).data], [scaleFor(1280, 800), scaleFor(390, 844), scaleFor(1000, 700, { fit: [100, 100] })], [seen('#ff0000', 'full'), seen('#808080', 'toma'), seen('#ff0000', 'mono')]];
+      });
+      assert.deepEqual(found, [[255, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 255], [3, 2, 7], ['#ff0000', '#808080', '#363636']]);
+    });
+  } finally {
+    await h.close();
+  }
+}
+
+// ─── A phone, with fingers, in French ───
+{
+  const h = await launch({ view: 'told', query: 'fast=1&fresh=1&lang=fr&story=visitor', size: [390, 844], phone: true });
+  try {
+    await check('a phone, in French: the whole story with a finger', async () => {
+      assert.deepEqual(await fits(h), { wide: [], small: [] });
+      await h.shot('told-phone');
+      await drive(h, 'told', VISITOR, { touch: true });
+      assert.match(await text(h), /L’acte est fini\./);
+      assert.equal(await h.ttg((ttg) => ttg.page.touch), true);
+      await h.shot('told-phone-end');
+      await openMenu(h);
+      assert.deepEqual(await fits(h), { wide: [], small: [] });
+      await h.shot('told-phone-menu');
+    });
+  } finally {
+    await h.close();
+  }
+}
+
+// ─── Two views of one game ───
+for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
+  const h = await launch({ view: 'told,top', query: 'fast=1&fresh=1&story=visitor', size, phone });
+  try {
+    await check(`two panes at ${size.join('x')}: one game`, async () => {
+      const boxes = await Promise.all([0, 1].map((n) => h.page.locator('.panes iframe').nth(n).boundingBox()));
+      if (phone) assert(boxes[1].y >= boxes[0].y + boxes[0].height && boxes[0].width === size[0], 'one over the other');
+      else assert(boxes[1].x >= boxes[0].x + boxes[0].width && boxes[0].height === size[1], 'side by side');
+      assert.equal(await h.page.evaluate(() => window.__ttg.panes.length === 2 && window.__ttg.panes.every((pane) => pane.__ttg.link.kind === 'parent' && !pane.__ttg.link.core)), true);
+      await drive(h, 'told', VISITOR, { touch: phone, others: ['top'], to: phone ? 5 : undefined });
+      await h.shot(`views-told-top-${size[0]}`);
+      if (phone) return;
+      const active = () => h.page.evaluate(() => [...document.querySelectorAll('.panes iframe')].findIndex((frame) => frame.hasAttribute('data-active')));
+      const audible = () => h.page.evaluate(() => window.__ttg.panes.map((pane) => pane.__ttg.page.audible));
+      assert.deepEqual([await active(), await audible()], [0, [true, false]]);
+      await h.page.keyboard.press('Shift+O');
+      assert.deepEqual([await active(), await audible()], [1, [false, true]]);
+      await h.page.keyboard.press('l');
+      assert.equal(await h.ttg((ttg) => ttg.link.state.lang), 'fr', 'a key goes to the pane that has them');
+      await agrees(h, 'told');
+      await agrees(h, 'top');
+      await h.page.mouse.click(100, 500);
+      assert.equal(await active(), 0);
+    });
+    if (!phone) {
+      await check('panes are opened and closed from the menu, and the next visit shows the same', async () => {
+        const frame = (n) => h.page.frameLocator('.panes iframe').nth(n);
+        const said = await facts(h);
+        await frame(1).locator('[data-ui="page-menu-open"]').click();
+        await Promise.all([h.page.waitForNavigation(), frame(1).locator('[data-menu="show-lcd"]').click()]);
+        await h.ready();
+        assert.deepEqual(await h.ttg((ttg) => ttg.ids), ['told', 'lcd']);
+        assert.equal(new URL(h.page.url()).searchParams.has('view'), false);
+        assert.deepEqual(await facts(h), said, 'the same game');
+        await frame(1).locator('[data-ui="page-menu-open"]').click();
+        await Promise.all([h.page.waitForNavigation(), frame(1).locator('[data-menu="close-pane"]').click()]);
+        await h.ready();
+        assert.deepEqual(await h.ttg((ttg) => [ttg.ids, ttg.panes.length]), [['told'], 0]);
+        await openMenu(h);
+        await Promise.all([h.page.waitForNavigation(), menu(h, 'beside-top').click()]);
+        await h.ready();
+        assert.deepEqual(await h.ttg((ttg) => ttg.ids), ['told', 'top']);
+      });
+    }
+  } finally {
+    await h.close();
+  }
+}
+
+// ─── Behind the page: time by itself, another tab of the link, what is not there yet ───
+{
+  const h = await launch({ view: 'told,3d,lcd', query: 'fast=1&fresh=1' });
+  try {
+    await check('the 3D stays out of a split, and a page with link=1 says that there is none yet', async () => {
+      assert.deepEqual(await h.ttg((ttg) => ttg.ids), ['told', 'lcd']);
+      await h.page.goto(h.page.url().replace(/\?.*/, '?view=told&link=1'));
+      await h.ready();
+      assert.match(await h.page.locator('body').innerText(), /cannot be reached/);
+    });
+    await check('time goes on by itself in sight of the page, never under a story', async () => {
+      await h.page.addInitScript(() => {
+        const real = window.setInterval;
+        window.setInterval = (fn, ms, ...rest) => real(fn, ms === 15000 ? 60 : ms, ...rest);
+      });
+      const address = h.page.url().replace(/\?.*/, '?view=told&fast=1&update=0');
+      const aged = () => h.ttg(async (ttg) => {
+        const heard = [];
+        ttg.link.on(({ sentence, moments }) => heard.push([sentence, ...moments].join()));
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        return heard;
+      });
+      await h.page.goto(`${address}&fresh=1`);
+      await h.ready();
+      const heard = await aged();
+      assert(heard.length > 1 && heard.every((each) => each === 'pulse,Moment passes.'), heard.join('; '));
+      await h.page.goto(`${address}&fresh=1&story=visitor`);
+      await h.ready();
+      assert.deepEqual(await aged(), []);
+    });
+    await check('a saved game that cannot be read is a new game', async () => {
+      await h.page.evaluate(async () => {
+        const db = await new Promise((resolve) => (indexedDB.open('ttg', 1).onsuccess = ({ target }) => resolve(target.result)));
+        const work = db.transaction('state', 'readwrite');
+        work.objectStore('state').put({ key: 'game', version: 1, data: { format: 9 } });
+        await new Promise((resolve) => (work.oncomplete = resolve));
+        db.close();
+      });
+      await h.page.goto(h.page.url().replace(/\?.*/, '?view=told&paused=1'));
+      await h.ready();
+      assert.equal(await h.ttg((ttg) => ttg.link.state.act.phase), 'open');
+      await agrees(h, 'told');
+    });
+  } finally {
+    await h.close();
+  }
+}
+
+// ─── A build, as the site serves it ───
+const site = serveSite();
+try {
+  const h = await launch({ view: 'told', query: 'fast=1&fresh=1&story=visitor', url: site.url });
+  try {
+    await check('a build: neither three.js nor WebGL, and the 3D is one press away', async () => {
+      const asked = [];
+      h.page.on('response', (response) => asked.push(response));
+      await h.page.addInitScript(() => {
+        window.__contexts = [];
+        for (const Canvas of [HTMLCanvasElement, window.OffscreenCanvas].filter(Boolean)) {
+          const get = Canvas.prototype.getContext;
+          Canvas.prototype.getContext = function getContext(kind, ...rest) {
+            window.__contexts.push(kind);
+            return get.call(this, kind, ...rest);
+          };
+        }
+      });
+      await h.page.reload({ waitUntil: 'networkidle' });
+      await h.ready();
+      await drive(h, 'told', VISITOR, { to: 3 });
+      const scripts = await Promise.all(asked.filter((response) => /\.js(\?|$)/.test(response.url()) && response.status() === 200).map(async (response) => ({ url: new URL(response.url()).pathname, body: await response.text() })));
+      assert(scripts.length > 0);
+      const isThree = ({ body }) => /WebGLRenderer|THREE\.|webgl2/.test(body);
+      assert.deepEqual(scripts.filter(isThree).map(({ url }) => url), []);
+      assert.deepEqual((await h.page.evaluate(() => window.__contexts)).filter((kind) => /webgl|webgpu/.test(kind)), []);
+      const size = scripts.reduce((sum, { body }) => sum + body.length, 0);
+      // The test itself: the 3D does ask for it.
+      asked.length = 0;
+      await openMenu(h);
+      await Promise.all([h.page.waitForNavigation(), menu(h, 'show-3d').click()]);
+      await h.page.waitForFunction(() => window.__game?.ready);
+      await h.page.evaluate(() => window.__game.ready.then(() => {}));
+      const others = await Promise.all(asked.filter((response) => /\.js(\?|$)/.test(response.url()) && response.status() === 200).map((response) => response.text()));
+      assert(others.some((body) => isThree({ body })));
+      assert.equal(await h.game((game) => [game.link.kind, typeof game.page.get('lang')].join()), 'local,string');
+      return `${scripts.length} scripts, ${Math.round(size / 1024)} kB`;
+    });
+
+    await check('a new release reloads the told view, and the game is found again', async () => {
+      await h.page.goto(`${site.url}?view=told&paused=1&fast=1`);
+      await h.ready();
+      const was = await facts(h);
+      const from = site.version;
+      const to = site.release();
+      assert.notEqual(from, to);
+      await Promise.all([h.page.waitForNavigation({ timeout: 90000 }), h.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))]);
+      await h.ready();
+      assert.equal(await h.ttg((ttg) => ttg.page.shared.version), to);
+      assert.deepEqual(await facts(h), was);
+    });
+  } finally {
+    await h.close();
+  }
+} finally {
+  site.close();
+}
+console.log('view told ok');

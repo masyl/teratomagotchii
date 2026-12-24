@@ -83,7 +83,13 @@ export function createStore({ settings }) {
       parts.set(key, { ...part, written: null });
       if (restored) take(key);
     },
-    /** main only, once, after every package is built and before the first frame. */
+    /** What was saved under a key, before the packages are built: its data, or null when there is none of this version, or with `fresh`. */
+    async peek(key, version) {
+      await opened;
+      const record = settings.get('fresh') ? null : records.get(key);
+      return record?.version === version ? record.data : null;
+    },
+    /** The one that starts the game only, once, after every package is built and before the first frame. */
     async restore() {
       await opened;
       if (settings.get('fresh')) {

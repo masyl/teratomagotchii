@@ -19,6 +19,8 @@ export const TOLD = {
     nothing: 'nothing',
     holds: 'You hold {things}.',
     free: 'Your hand is free.',
+    bothFree: 'Your hands are free.',
+    asked: 'The story asks you to come here: {text}. You can go, or stay.',
     says: '{who}: “{text}”',
     quote: 'Say: “{text}”',
     story: 'Story: {text}.',
@@ -30,7 +32,6 @@ export const TOLD = {
     notOver: 'The story is not over yet. `beats` says what is left, `give up` leaves it.',
     isOver: 'The story is over already. `end` ends the act.',
     ended: 'The act is over. Time moves on: {period}.',
-    givenUp: 'You leave the story there.',
     trouble: '(The story asked for something that cannot be here: {text}.)',
     unknown: 'I do not know how to “{text}”.',
     noThing: 'There is no “{text}” here.',
@@ -49,7 +50,7 @@ export const TOLD = {
       'look: what is around you. look at the brush: one thing.',
       'take the brush, put the brush, use the brush on Gotchii, or just: brush Gotchii.',
       'say: what Toma can say. Give its number, or the first words of it.',
-      'beats: where the story is. end: end the act. give up: leave the story.',
+      'beats: where the story is. end: end the act. give up: leave the story. wait: let time pass.',
       'help: this. quit: stop.',
     ],
     commands: { do: 'do, actions, menu', say: 'say, talk', beats: 'beats, story', end: 'end, end the act', giveUp: 'give up', help: 'help', quit: 'quit, exit, bye' },
@@ -67,6 +68,8 @@ export const TOLD = {
     nothing: 'rien',
     holds: 'Tu tiens {things}.',
     free: 'Ta main est libre.',
+    bothFree: 'Tes mains sont libres.',
+    asked: 'L’histoire te demande de venir ici : {text}. Tu peux y aller, ou rester.',
     says: '{who} : « {text} »',
     quote: 'Dire : « {text} »',
     story: 'Histoire : {text}.',
@@ -78,7 +81,6 @@ export const TOLD = {
     notOver: 'L’histoire n’est pas finie. `étapes` dit ce qui reste, `abandonner` la quitte.',
     isOver: 'L’histoire est déjà finie. `finir` termine l’acte.',
     ended: 'L’acte est fini. Le temps passe : {period}.',
-    givenUp: 'Tu laisses l’histoire là.',
     trouble: '(L’histoire a demandé quelque chose qui ne peut pas être ici : {text}.)',
     unknown: 'Je ne sais pas « {text} ».',
     noThing: 'Il n’y a pas de « {text} » ici.',
@@ -97,7 +99,7 @@ export const TOLD = {
       'regarder : ce qui t’entoure. regarder la brosse : une seule chose.',
       'prendre la brosse, poser la brosse, utiliser la brosse sur Gotchii, ou simplement : brosser Gotchii.',
       'dire : ce que Toma peut dire. Donne son numéro, ou ses premiers mots.',
-      'étapes : où en est l’histoire. finir : finir l’acte. abandonner : quitter l’histoire.',
+      'étapes : où en est l’histoire. finir : finir l’acte. abandonner : quitter l’histoire. attendre : laisser passer le temps.',
       'aide : ceci. quitter : arrêter.',
     ],
     commands: { do: 'faire, fais, actions, menu', say: 'dire, dis, parler', beats: 'étapes, histoire', end: 'finir, fin, finir l’acte', giveUp: 'abandonner', help: 'aide', quit: 'quitter, arrêter' },
@@ -108,6 +110,8 @@ export const TOLD = {
   },
 };
 
+/** The Actions of the code that are commands of their own here. */
+const BELOW = new Set(['Ending The Act', 'Giving Up']);
 const ARTICLES = new Set(['the', 'a', 'an', 'le', 'la', 'les', 'l', 'un', 'une', 'du', 'de', 'des', 'd']);
 /** The words of what was typed, however it was written: no capitals, accents, articles nor punctuation. */
 const wordsOf = remember((text) =>
@@ -118,12 +122,34 @@ const startsWith = (words, start) => start.every((word, i) => words[i] === word)
 const same = (a, b) => a.length === b.length && startsWith(a, b);
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** What the teller says in a language: say(key, values), and tell, for a text that may end with its own point and does not get a second one. */
+function speaker(lang) {
+  const say = (key, values = {}) => TOLD[lang][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+  return { say, tell: (key, values) => say(key, values).replace(/([.!?…])\./g, '$1') };
+}
+
+/** What came of something, in lines: `telling` as play.js gives it. nameOf: the name of whoever speaks. */
+export function tellLines(telling, { lang = 'en', nameOf = (name) => name } = {}) {
+  const words = TOLD[lang];
+  const { say, tell } = speaker(lang);
+  return telling.flatMap((entry) => {
+    const { kind, text } = entry;
+    if (kind === 'told') return [text];
+    if (kind === 'said') return [say('says', { who: nameOf(entry.who), text })];
+    if (kind === 'story') return [tell('story', { text }), ...entry.beats.map((beat) => tell(beat.done ? 'done' : 'beat', beat))];
+    if (kind === 'beat') return [tell('count', entry)];
+    if (kind === 'resolved') return [text];
+    if (kind === 'ended') return [say('ended', { period: STRINGS[lang][`time.${entry.period}`].toLowerCase() })];
+    if (kind === 'asked') return [say('asked', { text })];
+    if (kind === 'trouble') return [say('trouble', { text })];
+    return [text, say('here', { place: entry.name, things: entry.things.join(', ') || words.nothing }), entry.holds.length ? say('holds', { things: entry.holds.join(', ') }) : entry.hands > 1 ? words.bothFree : words.free];
+  });
+}
+
 /** play: what createPlay gives, its story laid over it already. → { start(), enter(text), isOver }; both give lines of text. */
 export function createTeller(play, { lang = 'en' } = {}) {
   const words = TOLD[lang];
-  const say = (key, values = {}) => words[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
-  /** A text that ends with its own point does not get a second one. */
-  const tell = (key, values) => say(key, values).replace(/([.!?…])\./g, '$1');
+  const { say } = speaker(lang);
   /** The English commands work in every language. */
   const commands = Object.fromEntries(Object.keys(words.commands).map((id) => [id, [...listOf(words.commands[id]), ...listOf(TOLD.en.commands[id])].map(wordsOf)]));
   const uses = [...listOf(words.use), ...listOf(TOLD.en.use)].map(wordsOf);
@@ -146,17 +172,7 @@ export function createTeller(play, { lang = 'en' } = {}) {
 
   // ─── What came of it, in lines ───
 
-  function told(entry) {
-    const { kind, text } = entry;
-    if (kind === 'told') return [text];
-    if (kind === 'said') return [say('says', { who: play.nameOf(entry.who), text })];
-    if (kind === 'story') return [tell('story', { text }), ...entry.beats.map((beat) => tell(beat.done ? 'done' : 'beat', beat))];
-    if (kind === 'beat') return [tell('count', entry)];
-    if (kind === 'resolved') return [text];
-    if (kind === 'ended') return [say('ended', { period: STRINGS[lang][`time.${entry.period}`].toLowerCase() })];
-    if (kind === 'trouble') return [say('trouble', { text })];
-    return [text, say('here', { place: entry.name, things: entry.things.join(', ') || words.nothing }), entry.holds.length ? say('holds', { things: entry.holds.join(', ') }) : words.free];
-  }
+  const told = (telling) => tellLines(telling, { lang, nameOf: play.nameOf });
 
   /** The lines that Toma can say, when they are others than those last told. */
   function newLines() {
@@ -170,14 +186,14 @@ export function createTeller(play, { lang = 'en' } = {}) {
     const items = play.lines().map(({ name, text }) => ({ label: text || name, run: () => answer(play.say(name)) }));
     return items.length ? list(words.lines, items) : [words.noLines];
   }
-  const answer = ({ ok, refusal, telling }) => (ok ? [...telling.flatMap(told), ...(telling.some(({ kind }) => kind === 'resolved') ? [words.canEnd] : []), ...newLines()] : [refusal || words.cannot]);
+  const answer = ({ ok, refusal, telling }) => (ok ? [...told(telling), ...(telling.some(({ kind }) => kind === 'resolved') ? [words.canEnd] : []), ...newLines()] : [refusal || words.cannot]);
 
   // ─── The commands that are not about things ───
 
   function beats() {
     const { phase, text, story, ending, beats: all } = play.act();
     if (phase === 'open') return [words.noStory];
-    return [...told({ kind: 'story', text: text || story, beats: all.map((beat) => ({ ...beat, text: beat.text || beat.name })) }), ...(phase === 'epilogue' ? [ending || text || story, words.canEnd] : [])];
+    return [...told([{ kind: 'story', text: text || story, beats: all.map((beat) => ({ ...beat, text: beat.text || beat.name })) }]), ...(phase === 'epilogue' ? [ending || text || story, words.canEnd] : [])];
   }
   function end() {
     const { phase } = play.act();
@@ -185,7 +201,7 @@ export function createTeller(play, { lang = 'en' } = {}) {
   }
   function giveUp() {
     const { phase } = play.act();
-    return phase === 'stage' ? [words.givenUp, ...answer(play.giveUp())] : [phase === 'open' ? words.noStory : words.isOver];
+    return phase === 'stage' ? answer(play.giveUp()) : [phase === 'open' ? words.noStory : words.isOver];
   }
   function quit() {
     isOver = true;
@@ -197,7 +213,8 @@ export function createTeller(play, { lang = 'en' } = {}) {
     const items = [];
     const open = new Map();
     const names = new Map(play.deeds().map(({ name, text }) => [name, text]));
-    for (const each of play.actions()) {
+    // The end of the act and giving up have their place below.
+    for (const each of play.actions().filter(({ name }) => !BELOW.has(name))) {
       const item = { label: each.text, run: () => answer(play.do(each.sentence, { by: each.name })) };
       if (!each.object) items.push(item);
       else if (open.has(each.name)) open.get(each.name).push(item);
@@ -373,7 +390,7 @@ export function createTeller(play, { lang = 'en' } = {}) {
     /** What is told before anything is typed: what he sees, what the story told as it was opened (`telling`), what he can say. */
     start(telling = []) {
       const { telling: seen } = play.do('Toma looks around.');
-      return [...seen, ...telling].flatMap(told).concat(words.hint, newLines());
+      return told([...seen, ...telling]).concat(words.hint, newLines());
     },
     enter,
     get isOver() {

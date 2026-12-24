@@ -49,9 +49,10 @@ Visitor {
         when { Make Him Presentable is Resolved. Toma feels Cross. }
         then { Toma does not feel Cross. Toma feels Kind. Narrator says "Gotchii leans on your hand." }
 
+    // Beside what the period itself does to him.
     A Night Goes By
         when { Act ends. }
-        then { Gotchii gains Hunger 0.3. }
+        then { Gotchii gains Hunger 0.15. }
 }
 
 Visitor In French {

@@ -16,13 +16,18 @@
  * A text that ends like a sentence (`"Come on."`) ends the one it is in when another thing follows.
  * What is said of a rule can stand before its `when`, commas between (rule 15): it gives the facts, then the rule.
  * A rule may end after its `when` (rule 16): whether it is a Beat, which alone may, is for the engine to say.
- * `X is a Beat of Y` is one fact with the verb `is Beat of`: the only verb with a capital in it.
+ * `X is a Beat of Y` is one fact with the verb `is Beat of`, and `X is a Mark of Y` one with `is Mark of`: the only verbs with a capital in them.
  */
 
 const COMPARATORS = ['more than', 'less than', 'at least', 'at most'];
 const ARTICLES = new Set(['the', 'a', 'an']);
 /** Rule 17: what can come between the second thing and the one that says where. */
 const WHERE = ['in', 'on', 'at'];
+/** The two verbs with a capital in them, by the thing they are written with. */
+const OF = {
+  beat: { label: 'is Beat of', missing: 'the name of a story has to come after `a Beat of`' },
+  mark: { label: 'is Mark of', missing: 'the name of a place has to come after `a Mark of`' },
+};
 
 // ─── Words ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -314,12 +319,13 @@ function createReader(source, errors) {
     if (isCapital(peek())) {
       let { line } = peek();
       object = readThing(false);
-      // Rule 16: `Lights Out is a Beat of Tuck Him In.`
-      if (verb.id === 'is' && object.toLowerCase() === 'beat' && peek().type === 'word' && peek().value === 'of') {
+      // Rule 16: `Lights Out is a Beat of Tuck Him In.` Rule 19: `Desk Left is a Mark of the Desk.`
+      const of = verb.id === 'is' && peek().type === 'word' && peek().value === 'of' ? OF[object.toLowerCase()] : null;
+      if (of) {
         next();
         while (isLower(peek()) && isArticle(peek())) next();
-        if (!isCapital(peek())) stop(peek(), 'the name of a story has to come after `a Beat of`');
-        verb.label = 'is Beat of';
+        if (!isCapital(peek())) stop(peek(), of.missing);
+        verb.label = of.label;
         ({ line } = peek());
         object = readThing(false);
       }

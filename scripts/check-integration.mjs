@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 import { installOverlap } from './lib/overlap.mjs';
+import { drive } from './lib/drive.mjs';
+import { VISITOR } from './lib/playthrough.mjs';
 import { serveSite } from './lib/site.mjs';
 
 const failed = [];
@@ -3332,6 +3334,40 @@ try {
   }
 } finally {
   site.close();
+}
+
+// The same game told (docs/VIEWS.md): its story from the first line to the end, between two visits to the room, which plays a game of its own for now.
+for (const size of [[1280, 800], [390, 844]]) {
+  const narrow = size[0] < 720;
+  const p = await launch({ size, phone: narrow, query: 'mode=right&fresh=1' });
+  try {
+    await check(`the told view plays a story to its end, and the room is found as it was left${narrow ? ' (390x844)' : ''}`, async () => {
+      const room = () => p.game((game) => [game.scenes.lampOn, game.gotchii.care.hunger, game.interactables.get('sponge').object3D.position.toArray().map((v) => +v.toFixed(1))]);
+      await p.game(async (game) => {
+        game.scenes.setLamp(false);
+        game.time.advance(0.5);
+        await game.store.save();
+      });
+      const was = await room();
+      const address = p.page.url().replace(/\?.*/, '');
+      await p.page.goto(`${address}?view=told&story=visitor&paused=1&fast=1`);
+      await p.page.waitForFunction(() => window.__ttg?.ready);
+      await p.ttg((ttg) => ttg.ready.then(() => null));
+      const end = await drive(p, 'told', VISITOR, { touch: narrow });
+      assert.equal(end.time.period, 'dawn');
+      await p.shot(`views-told${narrow ? '-390x844' : ''}`);
+      await p.page.goto(`${address}?mode=right&paused=1`);
+      await p.page.waitForFunction(() => window.__game?.ready);
+      await p.game((game) => game.ready.then(() => null));
+      assert.deepEqual(await room(), was);
+      await p.page.goto(`${address}?view=told&paused=1`);
+      await p.page.waitForFunction(() => window.__ttg?.ready);
+      await p.ttg((ttg) => ttg.ready.then(() => null));
+      assert.deepEqual(await p.ttg((ttg) => ttg.link.state.facts), end.facts);
+    });
+  } finally {
+    await p.close();
+  }
 }
 console.log(failed.length ? `${failed.length} of ${count} failed` : `integration ok, ${count} checks`);
 process.exitCode = failed.length ? 1 : 0;

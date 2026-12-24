@@ -1100,3 +1100,23 @@ Decisions taken (all provisional), besides those in these documents:
 2. **The list of beats keeps clear of the desk lamp** on upright phones and tablets: the first thing the bedtime story asks for is to put it out.
 3. **On an upright phone Toma's window and "Think aloud" stand above the action button**: in French, and with the longest labels in English, the two were over each other.
 4. **What a story asks for goes with it**: taken away, or replaced by another, its "Go to: …" goes too.
+
+## 51. One game, four views, 2026-12-24
+
+The owner's words:
+
+> Now, I want you to complete the decoupling of the visual 3d experience from the contol of the game loop and story mechanics, so that we can have 3 UI layer working side by side for the same game:
+>
+> 1. The terminal text adventure mode
+> 2. The current pixelated 3D models
+> 3. A 2D top-down pixel art style like Link to the Past 
+> 4. A experimental 2d monochrome LCD tamagochi style UI (low pixel resolution, but a bigger screen area than the originall, with many of the external controls on a skewmorphic plastic shell around the fake device. With dialogs outside the sceen, as if they appeard with sound.
+
+He writes 3 and lists 4: all four are built, one release after another. The contract, its decisions and what only he can decide are in [VIEWS.md](VIEWS.md) (parts 2 and 15).
+
+Decisions taken for the first release (all provisional):
+
+1. **The told view comes first**, in the page, with a button for everything Toma can do or say. The view from above and the device say what they will be.
+2. **The room in 3D opens alone for now**, since it still plays a game of its own, and the menu says so. Its bar has no way to the other views yet: `?view=told` is typed in the address.
+3. **Two hands in a page, one in the terminal.**
+4. **"Let time pass"** moves the clock to the next period of the day, and Gotchii gets a little hungrier, dirtier, more tangled and tired. A story that is under way refuses it.

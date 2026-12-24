@@ -304,3 +304,77 @@ the code holds; change both together. `{name}` is a placeholder.
 | `panel.layers` | Layers, the top one first | Couches, la plus haute d’abord |
 | `panel.layer` | {name}: {n} | {name} : {n} |
 | `story.done` | Done: {name} | Fait : {name} |
+
+## The views
+
+What the views share, and the page menu: `src/views/shared/strings.js`, which also takes the names of the periods, of the vision modes and of
+the languages from the table above.
+
+| Key | English | Français |
+| --- | --- | --- |
+| `view.told` | Told | Racontée |
+| `view.3d` | The room in 3D | La chambre en 3D |
+| `view.top` | From above | Vue de haut |
+| `view.lcd` | The device | L’appareil |
+| `view.coming` | {name} (coming) | {name} (à venir) |
+| `menu.open` | Views | Vues |
+| `menu.title` | Page | Page |
+| `menu.show` | Show | Montrer |
+| `menu.beside` | Show beside it | Montrer à côté |
+| `menu.close` | Close this pane | Fermer ce volet |
+| `menu.apart` | The room in 3D still plays a game of its own: it opens alone, and what is done there does not show in the other views yet. | La chambre en 3D joue encore une partie à elle : elle s’ouvre seule, et ce qu’on y fait ne paraît pas encore dans les autres vues. |
+| `menu.sound` | Sound | Son |
+| `menu.on` | On | Activé |
+| `menu.off` | Off | Coupé |
+| `menu.quieter` | Quieter | Moins fort |
+| `menu.louder` | Louder | Plus fort |
+| `menu.reset` | Start over | Recommencer |
+| `menu.reset.sure` | Start over: press again | Recommencer : appuie encore |
+| `menu.done` | Close | Fermer |
+| `host.noView` | This view could not be loaded. | Cette vue n’a pas pu être chargée. |
+| `host.noLink` | The game in the terminal cannot be reached: this page has no link to it yet. | Le jeu du terminal ne peut pas être joint : cette page n’y est pas encore reliée. |
+| `stub.now` | It plays the same game already. This is what it will show now: | Elle joue déjà la même partie. Voici ce qu’elle montrera en ce moment : |
+| `status.here` | Where | Où |
+| `status.time` | Time | Heure |
+| `status.at` | On {place} | Sur {place} |
+| `status.empty` | nothing | rien |
+| `status.gotchii` | Gotchii | Gotchii |
+| `status.lamp` | the lamp is lit | la lampe est allumée |
+| `status.radio` | the radio is on | la radio joue |
+| `status.inside` | inside out | à l’envers |
+| `status.tucked` | tucked in | bordé |
+| `status.hunger.low` | not hungry | pas faim |
+| `status.hunger.middle` | a little hungry | un peu faim |
+| `status.hunger.high` | very hungry | très faim |
+| `status.dirt.low` | clean | propre |
+| `status.dirt.middle` | dirty | sale |
+| `status.dirt.high` | filthy | crasseux |
+| `status.tangle.low` | combed | coiffé |
+| `status.tangle.middle` | tangled | dépeigné |
+| `status.tangle.high` | all in knots | plein de nœuds |
+| `status.fatigue.low` | rested | reposé |
+| `status.fatigue.middle` | a little tired | un peu fatigué |
+| `status.fatigue.high` | worn out | épuisé |
+| `status.room` | Room | Pièce |
+| `status.story` | Story | Histoire |
+| `act.open` | none under way | aucune en cours |
+| `act.stage` | under way | en cours |
+| `act.epilogue` | over: the act can end | finie : l’acte peut se terminer |
+| `beat.done` | done | fait |
+| `beat.todo` | to do | à faire |
+
+The told view: `src/views/told/strings.js`. What the terminal says, and this view with it, is in `TOLD` of `src/story/teller.js`; what the game
+tells is in the story texts, English and French layers.
+
+| Key | English | Français |
+| --- | --- | --- |
+| `title` | Tera Tōma Gotchii, told | Tera Tōma Gotchii, racontée |
+| `log` | What happens | Ce qui se passe |
+| `lines` | Say | Dire |
+| `do` | Do | Faire |
+| `look` | Look | Regarder |
+| `toma` | You | Toi |
+| `now` | Now | En ce moment |
+| `story` | The story | L’histoire |
+| `toDo` | to do | à faire |
+| `done` | done | fait |

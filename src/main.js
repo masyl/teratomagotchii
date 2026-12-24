@@ -5,9 +5,7 @@ import { installDebug } from './core/debug.js';
 import { createEvents } from './core/events.js';
 import { createPointer } from './core/pointer.js';
 import { createReset } from './core/reset.js';
-import { createSettings } from './core/settings.js';
 import { createSkin } from './core/skin.js';
-import { createStore } from './core/store.js';
 import { createTime } from './core/time.js';
 import { createUpdater } from './core/updater.js';
 import { Hand } from './hands/Hand.js';
@@ -71,6 +69,7 @@ function createCamera({ fov, near, far, position, target }) {
   return camera;
 }
 
+let game;
 let shadows;
 let outline;
 
@@ -120,43 +119,49 @@ function step(dt) {
   game.hud.update(dt);
 }
 
-const canvas = document.querySelector('#view');
-const game = { config: CONFIG, settings: createSettings() };
-window.__game = game;
-const ready = installDebug(game, canvas);
+/**
+ * Starts the game on a canvas and a HUD layer that are in the page, and gives it once it runs, or once it could not start (`game.ready` says which).
+ * link, page: the game of the text and what the views share (docs/VIEWS.md part 7); settings, store: those of the page. The HUD package finds its layer
+ * by its id (`#hud`).
+ */
+export async function start({ canvas, link, page, settings, store }) {
+  game = { config: CONFIG, settings, store, link, page };
+  window.__game = game;
+  const ready = installDebug(game, canvas);
 
-game.store = createStore(game);
-game.events = createEvents();
-game.clock = createClock(game);
-game.time = createTime({ step, render: () => game.pipeline.render() });
-game.reset = createReset(game);
-game.updater = createUpdater(game);
-game.i18n = createI18n(game);
-game.skin = createSkin(game);
-game.world = new THREE.Scene();
-game.camera = createCamera(CONFIG.camera);
-game.pipeline = withStableRenderer(new Pipeline({ canvas, ...game }), game);
-game.pointer = createPointer({ canvas, ...game });
-game.interactables = createInteractables();
-game.placement = createPlacement(game);
-game.slots = createSlots(game);
-game.grid = createGrid(game);
+  game.events = createEvents();
+  game.clock = createClock(game);
+  game.time = createTime({ step, render: () => game.pipeline.render() });
+  game.reset = createReset(game);
+  game.updater = createUpdater(game);
+  game.i18n = createI18n(game);
+  game.skin = createSkin(game);
+  game.world = new THREE.Scene();
+  game.camera = createCamera(CONFIG.camera);
+  game.pipeline = withStableRenderer(new Pipeline({ canvas, ...game }), game);
+  game.pointer = createPointer({ canvas, ...game });
+  game.interactables = createInteractables();
+  game.placement = createPlacement(game);
+  game.slots = createSlots(game);
+  game.grid = createGrid(game);
 
-boot(game, canvas).then(
-  () => {
-    if (game.settings.get('paused')) game.time.pause();
-    let last = performance.now();
-    const frame = (now) => {
+  await boot(game, canvas).then(
+    () => {
+      if (game.settings.get('paused')) game.time.pause();
+      let last = performance.now();
+      const frame = (now) => {
+        requestAnimationFrame(frame);
+        const dt = Math.max(0, now - last) / 1000;
+        last = now;
+        game.time.frame(dt);
+        ready.resolve();
+      };
       requestAnimationFrame(frame);
-      const dt = Math.max(0, now - last) / 1000;
-      last = now;
-      game.time.frame(dt);
-      ready.resolve();
-    };
-    requestAnimationFrame(frame);
-  },
-  (err) => {
-    console.error('[ttg] boot failed', err);
-    ready.reject(err);
-  },
-);
+    },
+    (err) => {
+      console.error('[ttg] boot failed', err);
+      ready.reject(err);
+    },
+  );
+  return game;
+}

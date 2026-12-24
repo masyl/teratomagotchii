@@ -42,6 +42,10 @@ const DEFAULTS = {
   grid: false,
   /** How warm the room is, °C (room/temperature.js). */
   temperature: 20,
+  /** The views that the page shows, by id (views/index.js). */
+  views: ['3d'],
+  /** Whether the flat views are silent. */
+  mute: false,
 };
 
 function readStored() {
@@ -52,7 +56,7 @@ function readStored() {
   }
 }
 
-/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, look, clock, spawn, stub, only). */
+/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, look, clock, spawn, stub, only, story, view, pane, link, fast). */
 function readUrl(search) {
   const q = new URLSearchParams(search);
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -84,6 +88,12 @@ function readUrl(search) {
   if (q.get('temperature')) out.temperature = q.get('temperature');
   // The story to begin with, when the saved game has none (story/index.js).
   if (q.get('story')) out.story = q.get('story');
+  // The views of this page, over the stored ones, and which pane of it this is (host/index.js); the game in a terminal; nothing animated.
+  if (q.has('view')) out.view = list('view');
+  if (/^\d+$/.test(q.get('pane') ?? '')) out.pane = Number(q.get('pane'));
+  if (flag('link')) out.link = true;
+  if (flag('fast')) out.fast = true;
+  if (q.get('mute')) out.mute = q.get('mute') !== '0';
   return out;
 }
 

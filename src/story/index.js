@@ -105,6 +105,7 @@ export function createStory(game) {
   }
 
   engine.on((event) => {
+    if (event.type === 'moment') return;
     panel?.refresh();
     if (event.type === 'told' || event.type === 'loaded') holdTime();
     if (event.type === 'line') view.said({ who: 'Toma', text: event.text });

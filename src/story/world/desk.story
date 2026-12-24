@@ -3,12 +3,24 @@
 // `Refusal` why not, `Words` what can be typed for it; `…` is the place of the thing.
 // A story that gives a rule of its own one of these names takes its place, as any higher layer does.
 Desk World {
-    Desk is a Place,
-        has Text "the desk",
-        has Description "Toma's desk, against the wall. A lamp bends over the middle of it, where Gotchii sits. Books, a pot of pencils and a cactus stand at the back.",
-        has Refusal "The desk stays where it is."
-
-    Toma is at the Desk.
+    // Where each thing is at home on the desk. What is brought along lies on the spare marks of the place (room.story).
+    Gotchii belongs at Desk Middle.
+    Sponge belongs at Desk Left.
+    Basin belongs at Desk Back Left.
+    Towel belongs at Desk Front Left.
+    Brush belongs at Desk Front Right.
+    Spoon belongs at Desk Right.
+    Bowl belongs at Desk Back Right.
+    Lamp belongs at Desk Far Left.
+    Radio belongs at Desk Far Right.
+    Desk Left is a Mark of the Desk.
+    Desk Right is a Mark of the Desk.
+    Desk Back Left is a Mark of the Desk.
+    Desk Back Right is a Mark of the Desk.
+    Desk Front Left is a Mark of the Desk.
+    Desk Front Right is a Mark of the Desk.
+    Desk Far Left is a Mark of the Desk.
+    Desk Far Right is a Mark of the Desk.
 
     // ─── Gotchii: 0 is fine, 1 is the worst ───
     Gotchii is on the Desk,
@@ -19,7 +31,7 @@ Desk World {
     Inside Out has Refusal "He is inside out: a smooth ball, no mouth and no hair. Turn him back first."
     Asleep has Refusal "He is the right side out already."
 
-    // ─── What can be held, one thing at a time ───
+    // ─── What can be held, one thing in each hand ───
     Sponge is a Prop, is on the Desk,
         has Text "the sponge",
         has Description "A yellow sponge, worn round at the corners. It smells a little of soap."
@@ -58,7 +70,6 @@ Desk World {
         has Text "the radio",
         has Description "A small cream plastic radio that leans on a missing foot, with a bent antenna and tape on one corner.",
         has Refusal "The radio stays on the desk. It would fall apart."
-    Bulb is Lit.
     On has Refusal "It is so already."
 
     // ─── Looking ───
@@ -118,12 +129,12 @@ Desk World {
     Taking is an Action, has Text "Take …", has Words "take, get, grab, pick up, pick … up",
         has Telling "You take ….",
         has Refusal "Your hand is full. Put down what you hold first."
-        when { Toma takes Something. It is a Prop. Toma holds Nothing. }
+        when { Toma takes Something. It is a Prop. Toma has Free Hands at least 1. }
         then { Toma holds It. It is not on the Desk. Toma grabs It. }
     Putting Down is an Action, has Text "Put … on the desk", has Words "put, put down, put … down, drop, leave, release",
         has Telling "You put … on the desk.",
         has Refusal "You do not hold …."
-        when { Toma puts Something on the Desk. Toma holds It. }
+        when { Toma puts Something on the Desk. It is a Prop. Toma holds It. }
         then { Toma does not hold It. It is on the Desk. Toma releases It. It lands. }
 
     // ─── One thing in another ───
@@ -186,15 +197,15 @@ Desk World {
     Stroking is an Action, has Text "Stroke Gotchii", has Words "stroke, pet, caress",
         has Telling "You run your hand over him. He is warm, a little sticky, and he coos.",
         has Refusal "Your hand is full. Put down what you hold first."
-        when { Toma strokes Gotchii. Toma holds Nothing. }
+        when { Toma strokes Gotchii. Toma has Free Hands at least 1. }
     Poking is an Action, has Text "Poke Gotchii", has Words "poke, touch",
         has Telling "Your finger sinks in. He squeaks.",
         has Refusal "Your hand is full. Put down what you hold first."
-        when { Toma pokes Gotchii. Toma holds Nothing. }
+        when { Toma pokes Gotchii. Toma has Free Hands at least 1. }
     Pressing is an Action, has Text "Press Gotchii", has Words "press, squeeze",
         has Telling "You press him flat. He strains and squeaks, then springs back.",
         has Refusal "Your hand is full. Put down what you hold first."
-        when { Toma presses Gotchii. Toma holds Nothing. }
+        when { Toma presses Gotchii. Toma has Free Hands at least 1. }
     Turning In is an Action, has Text "Turn Gotchii inside out", has Words "turn, flip, turn … inside out",
         has Telling "He creaks like rubber, higher and higher, and pops: a smooth ball that breathes slowly."
         when { Toma flips Gotchii. Gotchii is not Inside Out. }
@@ -215,22 +226,22 @@ Desk World {
     Putting The Lamp Out is an Action, has Text "Put the lamp out", has Words "turn off, turn … off, switch off, switch … off, put out, put … out, touch, poke",
         has Telling "Click. The lamp is out.",
         has Refusal "Your hand is full. Put down what you hold first."
-        when { Toma pokes the Lamp. Toma holds Nothing. Lamp is On. }
+        when { Toma pokes the Lamp. Toma has Free Hands at least 1. Lamp is On. }
         then { Lamp is Off. }
     Putting The Lamp On is an Action, has Text "Put the lamp on", has Words "turn on, turn … on, switch on, switch … on, light, touch, poke",
         has Telling "Click. The lamp is lit.",
         has Refusal "Your hand is full. Put down what you hold first."
-        when { Toma pokes the Lamp. Toma holds Nothing. Lamp is Off. }
+        when { Toma pokes the Lamp. Toma has Free Hands at least 1. Lamp is Off. }
         then { Lamp is On. }
     Turning The Radio Off is an Action, has Text "Turn the radio off", has Words "turn off, turn … off, switch off, switch … off, touch, poke",
         has Telling "Click. The radio goes quiet.",
         has Refusal "Your hand is full. Put down what you hold first."
-        when { Toma pokes the Radio. Toma holds Nothing. Radio is On. }
+        when { Toma pokes the Radio. Toma has Free Hands at least 1. Radio is On. }
         then { Radio is Off. }
     Turning The Radio On is an Action, has Text "Turn the radio on", has Words "turn on, turn … on, switch on, switch … on, touch, poke",
         has Telling "Click. Static, a whistle, then music.",
         has Refusal "Your hand is full. Put down what you hold first."
-        when { Toma pokes the Radio. Toma holds Nothing. Radio is Off. }
+        when { Toma pokes the Radio. Toma has Free Hands at least 1. Radio is Off. }
         then { Radio is On. }
 
     // ─── What is so for one act only ───
@@ -241,9 +252,6 @@ Desk World {
 }
 
 Desk World In French {
-    Desk has Text "le bureau",
-        has Description "Le bureau de Toma, contre le mur. Une lampe se penche sur le milieu, là où Gotchii est assis. Des livres, un pot de crayons et un cactus au fond.",
-        has Refusal "Le bureau reste où il est."
     Gotchii has Description "Un tas de peau de la même couleur que la tienne, avec deux yeux qui n'ont pas la même taille, une petite bouche, une dent et trois touffes de cheveux.",
         has Refusal "Il est bien, là où il est."
     Inside Out has Refusal "Il est à l'envers : une boule lisse, sans bouche ni cheveux. Remets-le à l'endroit d'abord."

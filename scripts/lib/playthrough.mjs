@@ -1,0 +1,48 @@
+/**
+ * The stories played from their first line to `Toma ends the Act.`, as sentences (docs/VIEWS.md part 13.1): one list for every view, and what the game
+ * says of it with nobody watching.
+ */
+import { createCore } from '../../src/game/core.js';
+import { stories, world } from './texts.mjs';
+
+/** The time that the harness gives the device (harness.mjs). */
+export const TODAY = new Date('2026-12-23T22:30:00');
+
+export const VISITOR = {
+  story: 'visitor',
+  steps: [
+    'Toma says Steps On The Stairs.',
+    'Toma takes the Sponge.',
+    'Toma dips the Sponge in the Basin.',
+    'Toma washes Gotchii.',
+    'Toma washes Gotchii.',
+    'Toma puts the Sponge on the Desk.',
+    'Toma takes the Towel.',
+    'Toma dries Gotchii.',
+    'Toma dries Gotchii.',
+    'Toma puts the Towel on the Desk.',
+    'Toma says Hold Still.',
+    'Toma takes the Spoon.',
+    'Toma dips the Spoon in the Bowl.',
+    'Toma feeds Gotchii.',
+    'Toma dips the Spoon in the Bowl.',
+    'Toma feeds Gotchii.',
+    'Toma puts the Spoon on the Desk.',
+    'Toma takes the Brush.',
+    'Toma brushes Gotchii.',
+    'Toma brushes Gotchii.',
+    'Toma puts the Brush on the Desk.',
+    'Toma ends the Act.',
+  ],
+};
+
+/** The game alone, a new one, with its story opened → its State before the first step, then after each. Throws when a step is refused. */
+export function reference({ story, steps }, { lang = 'en', today = TODAY } = {}) {
+  const core = createCore({ world, stories, lang, today });
+  core.control('open', story);
+  return [core.state(), ...steps.map((step) => {
+    const { ok, why, state } = core.do(step);
+    if (!ok) throw new Error(`${step} ${why}`);
+    return state;
+  })];
+}

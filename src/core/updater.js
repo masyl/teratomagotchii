@@ -7,7 +7,7 @@
 const TRIED = 'ttg:update';
 
 /** Put there by the build (vite.config.js). */
-const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev';
+export const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev';
 
 /** The released version, or null when nobody can say (no network, no file, a page in its place). */
 async function released(patience) {

@@ -346,4 +346,11 @@ check('rule 17: where, after the second thing', () => {
   assert.equal(parse('Toma puts the Brush on the desk.').errors.length, 1);
 });
 
+check('rule 19: a mark of a place', () => {
+  const [fact] = read('Desk Left is a Mark of the Desk.');
+  assert.deepEqual([fact.verb, fact.object, sentence(fact)], ['is Mark of', 'Desk', 'Desk Left is Mark of Desk.']);
+  assert.deepEqual(read(sentence(fact)).map(sentence), [sentence(fact)]);
+  assert.match(parse('Desk Left is a Mark of desk.').errors[0].message, /the name of a place/);
+});
+
 console.log(process.exitCode ? 'story language: some checks FAILED' : `story language: ${count} checks passed`);

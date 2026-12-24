@@ -10,13 +10,12 @@
  * Only lines are printed, and a prompt: nothing is drawn or redrawn, so a screen reader reads it as it comes. What is typed through a pipe is
  * printed after its prompt, as a terminal shows it.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { fileURLToPath } from 'node:url';
 import { createPlay } from '../src/story/play.js';
 import { createTeller, TOLD } from '../src/story/teller.js';
+import { alone, stories } from './lib/texts.mjs';
 
-const inStory = (path) => fileURLToPath(new URL(`../src/story/${path}`, import.meta.url));
 const PROMPT = '> ';
 
 function stop(message) {
@@ -36,12 +35,11 @@ while (args.length) {
 }
 if (!Object.hasOwn(TOLD, lang)) stop(`There is no language "${lang}": there are ${Object.keys(TOLD).join(', ')}`);
 
-const play = createPlay({ world: readFileSync(inStory('world/desk.story'), 'utf8'), lang });
+const play = createPlay({ world: alone, lang });
 let opening = [];
 if (name !== null) {
-  const names = readdirSync(inStory('stories')).filter((file) => file.endsWith('.story')).map((file) => file.slice(0, -'.story'.length));
-  const file = names.includes(name) ? inStory(`stories/${name}.story`) : existsSync(name) ? name : stop(`There is no story "${name}": there are ${names.join(', ')}`);
-  const { ok, refused, telling } = play.open(readFileSync(file, 'utf8'));
+  const story = stories[name] ?? (existsSync(name) ? readFileSync(name, 'utf8') : stop(`There is no story "${name}": there are ${Object.keys(stories).join(', ')}`));
+  const { ok, refused, telling } = play.open(story);
   if (!ok) stop([`The story cannot be told:`, ...refused.map(({ line, column, text, why }) => `line ${line}, column ${column}: ${why}\n    ${text}`)].join('\n'));
   opening = telling;
 }

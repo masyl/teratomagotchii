@@ -16,6 +16,11 @@
         color: #f3ece6;
         font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
       }
+      /* The area of the views (src/host); the 3D makes #view and #hud in it. */
+      #root {
+        position: fixed;
+        inset: 0;
+      }
       #view {
         position: fixed;
         inset: 0;
@@ -37,8 +42,7 @@
     </style>
   </head>
   <body>
-    <canvas id="view"></canvas>
-    <div id="hud"></div>
-    <script type="module" src="/src/main.js"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/host/index.js"></script>
   </body>
 </html>

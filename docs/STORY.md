@@ -93,11 +93,13 @@ all provisional. How it is built is in [ARCHITECTURE.md](ARCHITECTURE.md) §16. 
         then { Gotchii loses Dirt 0.25, is Washed. }
 
     Taking is an Action, has Text "Take …", has Telling "You take …."
-        when { Toma takes Something. It is a Prop. Toma holds Nothing. }
+        when { Toma takes Something. It is a Prop. Toma has Free Hands at least 1. }
         then { Toma holds It. }
     ```
 
-    Used by the game played as text ([TOLD.md](TOLD.md) part 9). The browser game does not do Actions yet.
+    Used by the game played as text ([TOLD.md](TOLD.md) part 9) and by its views ([VIEWS.md](VIEWS.md)). The 3D does not do Actions yet.
+19. **A place has marks**: `Desk Left is a Mark of the Desk.` says where on a place something can lie, and `Sponge belongs at
+    Desk Left.` what is at home there. The text gives no coordinates: each view knows where its marks are.
 
 Names and verbs do not care about upper or lower case beyond the first letter of a word, nor about
 the number of spaces. There is no other punctuation, no formula and no template code.
@@ -266,8 +268,10 @@ nothing else.
 
 The engine under it (`story.engine`) has a few more, for the game played as text; they are not on the door yet:
 `perform(sentence)` does what an Action says, or tells what it needs; `actions()` is what can be done now, as
-sentences; `deeds()` every Action, doable or not; `value(thing, what)`, `keep(sentence)`, `mark()` and `back(mark)`
-are for the code around it.
+sentences; `deeds()` every Action, doable or not; `facts()` everything that is so, as sentences; `texts()` the words of every
+thing; `lay(text)` puts a text world under every story (`load` and `save({ own: true })` leave it alone); `enact(text)`
+does plain sentences as the `then` of a rule would; `value(thing, what)`, `keep(sentence)`, `mark()` and `back(mark)` are
+for the code around it. Whoever listens (`engine.on`) also hears each moment: `{ type: 'moment', text }`.
 
 ## 7. Not in this version
 

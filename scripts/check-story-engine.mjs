@@ -585,6 +585,7 @@ check('lines are offered while their when holds, and happen when said', () => {
   assert.deepEqual(engine.say('Not Looking Good'), { ok: true, why: null, happened: ['Not Looking Good', 'Noted'] });
   off();
   assert.deepEqual(heard, [
+    [{ type: 'moment', text: 'Toma says Not Looking Good.' }, 0],
     [{ type: 'line', name: 'Not Looking Good', text: "Oh, you don't look so good…" }, 0],
     [{ type: 'rule', name: 'Not Looking Good' }, 1],
     [{ type: 'rule', name: 'Noted' }, 1],
@@ -974,6 +975,32 @@ check('why: the first sentence that is not so, and what else is in the way', () 
   tell('Fed is Off. Good Night has Limit 0.');
   assert.deepEqual([one('Fed')[4], one('Good Night')[4]], ['off', 'limit']);
   assert.deepEqual(engine.why().map(({ name }) => name), ['Good Night', 'Lights Out', 'Fed', 'Broom', 'Swept']);
+});
+
+check('the ground under a story, and facts said as a rule says them', () => {
+  const engine = createEngine();
+  assert(engine.lay('Room { Lamp is On, has Text "the lamp". Bed is a Place. Bed Middle is a Mark of the Bed. Click when { Toma pokes the Lamp. } then { Lamp is Off. } }').ok);
+  engine.bind('Toma pokes Something', {});
+  assert(engine.load('Tale { Lamp is Old. }').ok);
+  assert.deepEqual(engine.layers().map(({ name }) => name), ['World', 'Room', 'Tale', 'Session', 'Moment']);
+  assert.equal(engine.layers()[1].kind, 'ground');
+  assert(engine.tell('Door is Shut.').ok);
+  assert.match(engine.export({ own: true }), /Tale \{[\s\S]*Door is Shut\./, 'what is told goes to the story');
+  assert.doesNotMatch(engine.export({ own: true }), /Room/);
+  assert.match(engine.export(), /Room \{/);
+  assert.deepEqual(engine.facts(), ['Bed Middle is Mark of Bed.', 'Bed is Place.', 'Door is Shut.', 'Lamp is Old.', 'Lamp is On.']);
+  assert.deepEqual(engine.texts(), { Lamp: { text: 'the lamp', description: '' } });
+  const heard = [];
+  engine.on((event) => event.type === 'moment' && heard.push(event.text));
+  assert.deepEqual(engine.enact('Toma pokes the Lamp. Door is Open.'), { ok: true, why: null, refused: [], happened: ['Click'] });
+  assert.deepEqual([heard, engine.ask('Lamp is Off')], [['Toma pokes Lamp.'], 'Lamp is Off.']);
+  assert.equal(engine.enact('Door is Red. Lamp').ok, false);
+  assert.doesNotMatch(engine.facts().join(), /Red/, 'all of it or none');
+  const saved = engine.save({ own: true });
+  const again = createEngine();
+  again.lay('Room { Lamp is On. Window is Dark. }');
+  again.restore(saved);
+  assert.deepEqual([again.ask('Lamp is Off'), again.ask('Window is Dark'), again.ask('Lamp is Old')], ['Lamp is Off.', 'Window is Dark.', 'Lamp is Old.'], 'another ground lies under what was saved');
 });
 
 check('fast enough for every frame', () => {

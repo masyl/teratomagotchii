@@ -2,7 +2,8 @@
 
 The second way to play the whole game, side by side with the picture. The owner's words, spoken on
 2026-12-24, with what follows for the story language ([STORY.md](STORY.md)). Part 9, the desk in a
-terminal, is built; the rest is not.
+terminal, is built, and so is the same game told in a page, `?view=told` ([VIEWS.md](VIEWS.md) part 16).
+The rest is not.
 
 How part 8 is to be built, as one game with four views: [VIEWS.md](VIEWS.md).
 
@@ -179,8 +180,8 @@ reads best, and what a script can drive.
 4. **Checks that play stories in text**: a story is played from its beginning to its resolution by
    a script of commands, and by a walk through every choice, in milliseconds, with no browser.
 
-**What it does not touch**: the packages of the picture game. In the browser the story keeps
-talking to them through the bindings as today; joining the two is part 8, for the main track.
+**What it does not touch**: the packages of the picture game. In the browser the 3D's story keeps
+talking to them through the bindings; joining the two is VIEWS.md part 14.2.
 
 ### 9.1 As built: how to play
 
@@ -257,8 +258,8 @@ Goodbye.
 
 - **To type**: `do` lists what can be done now (`0` or an empty line does too), `look`, `look at brush`, `take brush`,
   `put brush`, `use brush on gotchii`, `brush gotchii`, `say` and a number or the first words of a line, `beats`, `end`,
-  `give up`, `help`, `quit`. In French: `faire`, `regarder`, `prendre`, `poser`, `utiliser … sur …`, `brosser
-  gotchii`, `dire`, `étapes`, `finir`, `abandonner`, `aide`, `quitter`, with or without accents; the English ones work too.
+  `give up`, `wait`, `help`, `quit`. In French: `faire`, `regarder`, `prendre`, `poser`, `utiliser … sur …`, `brosser
+  gotchii`, `dire`, `étapes`, `finir`, `abandonner`, `attendre`, `aide`, `quitter`, with or without accents; the English ones work too.
 - **A number** picks from the last list shown. Every command is in the list of `do`, so the whole game can be played
   with numbers. `Take …` in it opens a list of its own.
 - The lines that Toma can say are listed by themselves whenever they change.
@@ -268,28 +269,30 @@ Goodbye.
 
 | File | What |
 | --- | --- |
-| `src/story/world/desk.story` | the text world: the things, their descriptions, what each action needs, does and tells; the French layer has only the texts |
-| `src/story/play.js` | the engine over a world: what Toma does as sentences, and what came of it (a list of what to tell) |
+| `src/story/world/room.story`, `desk.story` | the text world, in the order of `world/index.js`: Toma, the clock, the five places, what a period does; then the things of the desk, their descriptions, what each action needs, does and tells; the French layers have only the texts |
+| `src/story/play.js` | the engine over a world, which hand holds what, the clock, waiting, going where a story asks: what Toma does as sentences, and what came of it (a list of what to tell) |
 | `src/story/teller.js` | what is typed, and the lines that answer; it finds an Action by its texts and its sentence, so those of a story work at once |
-| `scripts/tell.mjs` | the prompt |
+| `scripts/tell.mjs`, `scripts/lib/texts.mjs` | the prompt; the texts read from disk (`alone`: the world with one hand) |
 | `scripts/check-story-told.mjs` | the checks: every choice of lines of `visitor.story`, played to its end, in under a second |
 
 What the language got for it, an Action and what is told of it, is in STORY.md (rules 17 and 18, part 3).
 
 Decided while building it (all provisional):
 
-- **One hand**, and what is in it has to be put down before taking, stroking, or touching the lamp. The basin and the
-  bowl stay where they are.
+- **One hand** in the terminal (`Toma has Hands 1.`; the same world has two in a page), and what is in it has to be put
+  down before taking, stroking, or touching the lamp. The basin and the bowl stay where they are.
 - **A dip, not a place**: `put sponge in basin` wets the sponge, which stays in the hand. A dip is good for four washes.
 - **One action is one step**, not a time: a wash takes 0.25 of his dirt, a spoonful 0.2 of his hunger, a stroke of the
   brush 0.25 of his tangles, a rub 0.35 of what is wet. They are numbers in the text.
 - **He begins** a little hungry, dirty and tangled (0.5, 0.6, 0.6), so that there is something to do. It is evening;
-  the end of an act goes to the next period.
+  the end of an act goes to the next period, and so does `wait`, which a story that is under way refuses. Each period
+  makes him a little hungrier, dirtier, more tangled and tired (`room.story`).
 - **Numbers are told in words** (`There is still dirt on him.`). `play.js` gives what changed as sentences beside them.
 - **A story is refused** where the browser would refuse it (`Toma holds the Spoon.`), and also when it calls a Line, a
   Beat or a Story by the name of a rule of the world (`Washing`), which would take that action away.
-- **Another place** a story asks for (`Toma is at the Bed.`) is told as something that cannot be here, and the story goes on.
+- **Another place** a story asks for (`Toma is at the Bed.`) is told as something that cannot be here, and the story goes on: the
+  places are there to look at, and nothing goes to them yet.
 
-Not in it, of what the picture's desk has: carrying Gotchii, the basin and the bowl; two hands; where on the desk a
+Not in it, of what the picture's desk has: carrying Gotchii, the basin and the bowl; where on the desk a
 thing lies; one thing left in or over another; washing off ink; brushing hair that is damp; rest while he stays inside
-out (it is given once, as he turns); the stations of the radio; the jar of candies; grossness.
+out while a story stands still (it is given once, as he turns); the stations of the radio; the jar of candies; grossness.

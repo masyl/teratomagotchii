@@ -2,11 +2,11 @@
 /** The game played as text (docs/TOLD.md part 9): the desk, a story from its line to its end, every choice of lines, in English and French. No browser. */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parse } from '../src/story/lang.js';
 import { createPlay } from '../src/story/play.js';
 import { createTeller, TOLD } from '../src/story/teller.js';
+import { alone, stories } from './lib/texts.mjs';
 
 let count = 0;
 async function check(name, fn) {
@@ -21,9 +21,8 @@ async function check(name, fn) {
 }
 
 const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
-const read = (path) => readFileSync(at(`src/story/${path}`), 'utf8');
-const world = read('world/desk.story');
-const visitor = read('stories/visitor.story');
+const world = alone;
+const { visitor } = stories;
 
 /** A game at its first prompt; `type` gives what is answered as one text, `log` is all that was printed. */
 function game({ story, lang = 'en' } = {}) {
@@ -258,13 +257,13 @@ await check('every choice of lines, and every order of the beats', () => {
 });
 
 await check('giving up, and what a story asks for that is not here', () => {
-  const { type } = game({ story: read('stories/bedtime.story') });
+  const { type } = game({ story: stories.bedtime });
   type('1');
   assert.match(type('turn off the lamp'), /Done: Put the lamp out\. 1 of 3\.\nToma: “Dark enough.*\n\(The story asked for something that cannot be here: there is no place called `Bed`/);
   assert.match(type('beats'), /To do: Take him to the bed/);
   assert.match(type('give up'), /You leave the story there/);
   assert.equal(type('give up'), 'No story is under way.');
-  const other = game({ story: read('stories/example.story') });
+  const other = game({ story: stories.example });
   other.type('1');
   assert.match(other.type('1'), /Sleep it off/);
   assert.match(other.type('look at gotchii'), /inside out/);
@@ -289,7 +288,7 @@ await check('a story can add an Action, and it can be typed at once', () => {
 await check('both languages say everything', () => {
   const shape = (value) => (Array.isArray(value) ? value.length : typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shape(v)])) : 'text');
   assert.deepEqual(shape(TOLD.fr), shape(TOLD.en));
-  for (const source of [world, visitor]) {
+  for (const source of [...world.slice(0, -1), visitor]) {
     const [english, french] = parse(source).statements.filter(({ kind }) => kind === 'layer');
     const said = (layer, what) => layer.statements.filter((one) => one.object === what).map(({ subject }) => subject);
     for (const what of ['Text', 'Telling', 'Refusal', 'Description', 'Ending']) {

@@ -2,6 +2,19 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The game told, in the page
+
+- The game can be played in the page without its picture. Open it with `?view=told` at the end of the address: what happens is told line by line, and there is a button for everything Toma can do or say. It works with the keyboard alone and with a finger on a phone, in English and French.
+- To play a story there, use `?view=told&story=visitor`: somebody is on the stairs, and Gotchii is not fit to be seen. It is saved, and found again at the next visit.
+- "Let time pass" goes to the next part of the day, and Gotchii gets a little hungrier and dirtier. Without a story, time also goes on by itself there, as in the room. Toma has two hands, so he can hold two things.
+- The "Views" button (key O) opens a menu: which view to show, another one beside it, the language, the vision, the sound, "Start over". With `?view=told,top` two views stand side by side, or one over the other on a phone, and play the same game.
+- The room in 3D is still what opens by default, and nothing changed in it.
+- In the terminal game, `wait` lets time pass, and the bed, the window, the mirror and the rug can be looked at.
+
+What is coming: the room seen from above and the small device with a grey screen, which only say so for now and show the state of the game in words; then the room in 3D joins the same game.
+
+Known rough edges: the room in 3D and the told view play two different games for now, so what you do in one does not show in the other. The room has no button to the other views yet: type the address. The told view remembers itself: once you chose a view in its menu, the page opens with it, and the menu leads back to the room. Nobody can go to another place in the told view yet, so the bedtime story does not work there. No menu lists the stories. The told view makes no sound. Its menu needs a browser from 2024 or later. It is written for a screen reader, but nobody has tried a real one. Checked in a desktop Chrome at desktop and phone sizes; not in Safari or Firefox, nor on a real phone.
+
 ## 2026-12-24 · Loose ends of the story
 
 - On a phone held upright, "Think aloud" stands above the action button. In French it was partly over it ("Penser tout haut"), so a press meant for "Déposer" could open Toma's window. The button that looks to the left is free there too.

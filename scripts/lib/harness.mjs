@@ -72,12 +72,13 @@ async function waitForQuietMachine() {
  * @param {string} [options.deviceTime] what the device's clock says when the browser starts, local time
  * @param {boolean | string[]} [options.places] the desk with two places that only the checks have (lib/places.js), or those of them that are named; dev server only
  * @param {boolean} [options.phone] a touch screen: fingers instead of a mouse, no hover, as on a phone's browser
+ * @param {string} [options.view] the views to show, "told" or "top,lcd" (docs/VIEWS.md part 8): waits for them instead of the 3D game
  * @param {string} [options.url] load the game from here (lib/site.mjs) instead of a dev server of its own
- * @returns {Promise<{ page, errors: string[], game(fn, arg), shot(name), close() }>}
+ * @returns {Promise<{ page, errors: string[], game(fn, arg), ttg(fn, arg), ready(), shot(name), close() }>}
  *   game(fn, arg): runs `fn(game, arg)` in the page (it sees nothing of the caller's scope) and
- *   returns its JSON value. close(): always stops everything, then throws if there were errors.
+ *   returns its JSON value; ttg(fn, arg): the same with `window.__ttg`; ready(): waits as the launch does, after a reload. close(): always stops everything, then throws if there were errors.
  */
-export async function launch({ only = [], stub = [], query = '', size = [1280, 800], deviceTime = DEVICE_TIME, places = false, phone = false, url } = {}) {
+export async function launch({ only = [], stub = [], query = '', size = [1280, 800], deviceTime = DEVICE_TIME, places = false, phone = false, view, url } = {}) {
   const cacheDir = join(tmpdir(), `ttg-vite-${process.pid}`);
   let server;
   let browser;
@@ -141,20 +142,26 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
 
     const params = new URLSearchParams(query);
     params.set('paused', '1');
+    if (view) params.set('view', view);
     if (only.length) params.set('only', only.join(','));
     if (stub.length) params.set('stub', stub.join(','));
     await page.goto(`${url}?${params}`);
-    try {
-      await page.waitForFunction(() => window.__game?.ready, null, { timeout: READY_TIMEOUT });
-      await page.evaluate(
-        (ms) => Promise.race([window.__game.ready, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]),
-        READY_TIMEOUT,
-      );
-    } catch (err) {
-      throw new Error([`The game did not start: ${err.message}`, ...errors].join('\n'));
-    }
+    /** What the page is waited for. */
+    const name = view && view !== '3d' ? '__ttg' : '__game';
+    const ready = async () => {
+      try {
+        await page.waitForFunction((key) => window[key]?.ready, name, { timeout: READY_TIMEOUT });
+        await page.evaluate(
+          ([key, ms]) => Promise.race([window[key].ready, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]).then(() => {}),
+          [name, READY_TIMEOUT],
+        );
+      } catch (err) {
+        throw new Error([`The game did not start: ${err.message}`, ...errors].join('\n'));
+      }
+    };
+    await ready();
 
-    const loaded = await page.evaluate(() => window.__game.loaded);
+    const loaded = await page.evaluate(() => window.__game?.loaded ?? {});
     for (const key of only) {
       if (loaded[key] !== 'real') throw new Error([`Package "${key}" is ${loaded[key] ?? 'unknown'}, not real`, ...errors].join('\n'));
     }
@@ -162,6 +169,8 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
     return {
       page,
       errors,
+      ready,
+      ttg: (fn, arg) => page.evaluate(({ source, arg }) => (0, eval)(`(${source})`)(window.__ttg, arg), { source: String(fn), arg }),
       game: (fn, arg) => page.evaluate(({ source, arg }) => (0, eval)(`(${source})`)(window.__game, arg), { source: String(fn), arg }),
       async shot(name) {
         const path = join(root, 'shots', `${name}.png`);

@@ -4,7 +4,8 @@ What the owner asked is in [DESIGN.md](DESIGN.md) (his words, verbatim, then the
 decisions). This file says how the prototype is built. It is the contract between the packages:
 paths, exported names, signatures, events and data shapes here are binding.
 
-The game taken out of the picture, one core and four views, is contracted in [VIEWS.md](VIEWS.md) (nothing of it is built).
+The game taken out of the picture, one core and four views, is contracted in [VIEWS.md](VIEWS.md); its part 16 says what is built. What this file says is about the 3D view, the default, unless it names
+another. The page is started by `src/host/index.js`; `?view=told` shows the game told in text, without three.js, with a state of its own until the 3D joins it.
 
 ## 1. What this is
 
@@ -72,13 +73,18 @@ URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (de
 `px=1..5` (the pixel density, counted from 1), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `nightstand=0|1` (the lamp beside the bed), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
 `grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `musicbox=stopped` (wound, its crank stopped, §9.7), `tucked=1` (the blanket is tucked in as soon as it is around him, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`, `story=example|bedtime` (a story to begin with, when the saved game has none, §16). Settings (language, vision, mode, density,
-skin, forearms, lamp, bulb, nightstand, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+skin, forearms, lamp, bulb, nightstand, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels, `views`, `mute`) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..4, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `lamp`, `bulb`, `nightstand`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
 ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `radio`, `station`, `dial`, `radiovolume` (what the address says of the radio, else undefined), `closeup` (an id, or undefined), `look` (a name, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `story` (a name, or undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
+
+Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
+`mute`, default false), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of a terminal; not built).
+
+`launch({ view: 'told' })` opens other views than the 3D and waits for them; `h.ttg(fn, arg)` then runs in the page with `window.__ttg`, and `h.ready()` waits again after a reload.
 
 `launch({ places: true })` puts two places that only the checks have beside the desk, on the bed and on the rug (`scripts/lib/places.js`, in the place of `src/scene/defs/index.js`, dev server only).
 
@@ -122,7 +128,8 @@ then leaves the address, what is played from there replaces the saved state, and
 
 ## 4. Boot, the `game` context and the frame
 
-`src/main.js` builds one object, `game`, passes it to every factory and exposes it as
+`index.html` loads `src/host/index.js`, which makes the settings, the store and the link (VIEWS.md part 8) and mounts the view; for the 3D, `src/views/three/index.js` makes `#view` and `#hud`
+and calls `start({ canvas, link, page, settings, store })` of `src/main.js`. That builds one object, `game`, passes it to every factory and exposes it as
 `window.__game`. Fields, in creation order:
 
 | Field | Module | What |
@@ -206,7 +213,8 @@ store.register(key, { version, save(), load(data) })
               // save() → plain data; it runs while the player plays, so it changes nothing in the game
               // load(data): throws on what it does not know, before it changes anything; then sets the state at once, without events or animation
 store.save()  // write what changed now; resolves once it is in the database
-store.restore()   // main only: after all factories, before the first frame; loads in the order of registration
+store.peek(key, version)   // what is saved under a key, before anything is registered: its data, or null (none, another version, fresh=1)
+store.restore()   // whoever starts the game only (main; the host without the 3D): after all factories, before the first frame; loads in the order of registration
 ```
 
 **The rule: a package that owns game state registers it**, at the end of its factory. A change of the shape of the data
@@ -243,7 +251,7 @@ as such, and starts from the scene's spawn, which depends on the shape of the wi
 `reset.scene()`. That holds for everything that sounds: a later switch or source goes back to its default in
 `sound.reset()`, or in its own package's `reset()` called there.
 
-**Auto-update** (`src/core/updater.js`). An open game reloads itself when a new version is released.
+**Auto-update** (`src/core/updater.js`). An open game reloads itself when a new version is released. There is one updater per page: main's with the 3D, the host's without it or when the 3D cannot be loaded.
 
 ```js
 updater.version    // '<commit>-<time of the build>', a new one for every build; 'dev' on the dev server
@@ -1829,8 +1837,8 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 
 | Path | Owner | Responsibility and exports |
 | --- | --- | --- |
-| `index.html` | F | canvas `#view`, `#hud` root, base CSS, no web fonts |
-| `src/main.js` | F | boot (§4), package loading with stubs, the frame loop |
+| `index.html` | F | `#root`, the area of the views; base CSS, also of `#view` and `#hud`; no web fonts |
+| `src/main.js` | F | `start(…)`: boot (§4), package loading with stubs, the frame loop |
 | `src/config.js` | F | `CONFIG` (handScale, handResolution, pixel, outline, camera, elbow, hand: follow, hover, gap, rest; update) |
 | `src/palette.js` | F | `PALETTE`: shared named colours; `displayColor(hex)` (§3) |
 | `src/core/events.js`, `clock.js`, `time.js`, `settings.js`, `store.js`, `reset.js`, `updater.js`, `pointer.js`, `skin.js`, `debug.js` | F | §4, §7.1, §13 |
@@ -1899,6 +1907,8 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
 | `src/room/door.js`, `corner.js`, `telly.js`, `doorstep.js`, `src/objects/note.js`, `src/ui/words.js`, `src/sound/telly.js`, `src/sound/doorstep.js`, `src/scene/defs/floor.js`, `scripts/check-floor.mjs`, `scripts/check-telly.mjs`, `scripts/check-doorstep.mjs` | places | the rug by the door (§10.5): the door with its gap, the rug, the cushion, the small TV with its game and their sounds; the place |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
+| `src/host/**`, `src/views/index.js`, `src/views/shared/**`, `src/views/told/**`, `src/views/three/**`, `scripts/check-view-told.mjs` | core | the host, the views and what they share (VIEWS.md parts 7 and 8) |
+| `src/game/**`, `scripts/check-core.mjs`, `scripts/lib/playthrough.mjs`, `drive.mjs`, `texts.mjs` | core | the game without a picture (VIEWS.md parts 4 to 6 and 13) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a
 back wall, two lights, the `desk` bounds and spawns, working `supportAt`/`raycastSupport`, `lampOn`, `setLamp` and `reset`
@@ -1934,6 +1944,7 @@ game.debug.pointer(type, x, y, opts)   // pointer.inject with CSS px
 game.debug.moveTo(target)    // pointer 'move' onto screenOf(target)
 game.debug.click(target)     // move, down, advance(0.1), up, advance(0.1)
 game.debug.errors            // errors caught by the shell (package load failures, …)
+game.link, game.page         // the game of the text and what the views share (VIEWS.md part 7); the 3D does not use them yet
 ```
 
 ## 14. Kept and removed from Hands
@@ -2231,13 +2242,16 @@ story.texts               // { example, bedtime }: the stories that come with th
 | `act.js`, `access.js`, `panel.js`, `stories/bedtime.story` | the act on the screen, for a screen reader, the test panel, a story with beats | `check-story-act.mjs` (shots: `shots/story-act-*.png`, `shots/story-panel*.png`) |
 
 **The game played as text** (TOLD.md part 9). `scripts/tell.mjs` plays the desk in a terminal, with the engine and text alone: no page, no three.js, no package of the picture.
-The browser game loads none of it. `engine.perform`, `actions`, `deeds`, `value`, `keep`, `mark` and `back` serve it; a package has no use for them. The words `Begun`, `Done`,
+The 3D uses none of it; `src/game/core.js` makes the game of the other views from it (VIEWS.md part 4). `engine.perform`, `actions`, `deeds`, `facts`, `texts`, `lay`, `enact`, `value`, `keep`, `mark` and `back` serve it; a package has no use for them. The words `Begun`, `Done`,
 `Resolved`, `Played` and `Plays` belong to the engine only for what a text calls a Story or a Beat.
 
 ```js
-const play = createPlay({ world, lang })   // world: the text at the bottom of the pile
+const play = createPlay({ world, lang })   // world: the text at the bottom of the pile, or a list of them, lowest first
 play.open(story)                           // → the answer below, with refused: [{ line, column, text, why }]
-play.do('Toma takes the Brush.'), play.say(name), play.endAct(), play.giveUp()   // → { ok, why, refusal, telling, changed, happened }
+play.do('Toma takes the Brush.'), play.say(name), play.endAct(), play.giveUp(), play.close()   // → { ok, why, refusal, telling, changed, happened, action, hand, moments }
+play.do('Toma takes the Brush.', { hand: 'left' }), play.do('Toma waits.')   // two hands when the world says `Toma has Hands 2.`; time goes to the next period
+play.time(), play.hands(), play.place(), play.asked(), play.texts(), play.hasStory()   // the clock, { left, right }, where he is, where a story wants him, the words of things
+play.on(fn), play.report(sentences), play.apply(name, fn), play.setLang(lang)   // for the core: every answer with { kind, sentence }; what a view says is so; anything else as one answer
 play.actions(), play.lines(), play.act()   // what can be done and said now, and where the act is
 play.mark(), play.back(mark)               // to try several ways from one point
 const teller = createTeller(play, { lang }); teller.start(), teller.enter('brush gotchii')   // → lines of text
@@ -2245,4 +2259,4 @@ const teller = createTeller(play, { lang }); teller.start(), teller.enter('brush
 
 | File | What | Check |
 | --- | --- | --- |
-| `world/desk.story`, `play.js`, `teller.js`, `stories/visitor.story` | the desk as text, what is done in it, what is typed and told, a story for it | `check-story-told.mjs` (no browser) |
+| `world/index.js`, `world/room.story`, `world/desk.story`, `play.js`, `teller.js`, `stories/visitor.story` | the desk as text, what is done in it, what is typed and told, a story for it | `check-story-told.mjs` (no browser) |

@@ -1,0 +1,216 @@
+/**
+ * The game (docs/VIEWS.md part 4): the engine over the text world, time, hands and the save. It runs in a page and under Bun: no DOM, no three.js.
+ * What comes out is JSON: a State, and a Turn for everything that was asked, whoever asked it. A view only ever sees these.
+ */
+import { parse, thingId, verbId } from '../story/lang.js';
+import { createPlay } from '../story/play.js';
+import { legacyOf } from './legacy.js';
+
+const FORMAT = 2;
+const LANGS = ['en', 'fr'];
+const MINUTE = 60000;
+
+/** A fact without its value: what is compared from one turn to the next. */
+function about(text) {
+  const [{ subject, verb, object }] = parse(text).statements;
+  return `${thingId(subject)}|${verbId(verb)}|${object ? thingId(object) : ''}`;
+}
+/** The facts that are not the same any more: [{ was, now }], either of them null. */
+function differences(before, after) {
+  const [had, has] = [new Set(before), new Set(after)];
+  const changed = new Map();
+  for (const was of before) if (!has.has(was)) changed.set(about(was), { was, now: null });
+  for (const now of after) if (!had.has(now)) changed.set(about(now), { was: changed.get(about(now))?.was ?? null, now });
+  return [...changed.values()];
+}
+function freeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    Object.values(value).forEach(freeze);
+  }
+  return value;
+}
+const wholeMinute = (date) => Math.floor(date.getTime() / MINUTE) * MINUTE;
+
+/**
+ * world: [text, …] the text world, lowest first; stories: { name: text } that `open` knows by name; saved: what save() gave, or null for a new game (one
+ * of the 3D game as it was before this, the record `story`, gives its story text and what was played); today: the device's date and time now, or
+ * whatever a new game is to start at. Throws on a save it cannot read.
+ */
+export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date() }) {
+  const born = Date.now();
+  /** The device's time, as `today` has it. */
+  const device = () => new Date(today.getTime() + Date.now() - born);
+  const play = createPlay({ world: hands === 2 ? world : [...world, `Hands { Toma has Hands ${hands}. }`], lang: LANGS.includes(lang) ? lang : LANGS[0] });
+  const { engine } = play;
+  let language = LANGS.includes(lang) ? lang : LANGS[0];
+
+  /** How far the clock is ahead of the device's, ms, while no story holds it. */
+  let ahead = 0;
+  /** The seconds of the minute, which the facts leave out. */
+  let seconds = today.getSeconds();
+  function setTime(date) {
+    play.setClock(date);
+    seconds = date.getSeconds();
+  }
+  const measure = () => (ahead = play.now().getTime() - wholeMinute(device()));
+
+  if (saved === null) setTime(today);
+  else if (saved?.format === FORMAT) {
+    engine.restore({ ...saved, format: 1 });
+    ahead = Number.isFinite(saved.ahead) ? saved.ahead : 0;
+    if (!play.hasStory()) setTime(new Date(today.getTime() + ahead));
+  } else if (saved?.format === 1) {
+    engine.restore({ format: 1, story: saved.story, session: '', rules: [], act: { story: null, resolved: false, done: [], plays: saved.act?.plays ?? [] } });
+    setTime(today);
+  } else throw new Error('the saved game cannot be read: its format is not known');
+  // So that the first turn holds only what comes of it.
+  engine.update();
+
+  // ─── What comes out ───
+
+  let turns = 0;
+  const look = () =>
+    freeze({
+      turn: turns,
+      lang: language,
+      facts: engine.facts(),
+      texts: play.texts(),
+      here: play.place() ?? null,
+      asked: play.asked(),
+      hands: play.hands(),
+      actions: play.actions(),
+      lines: play.lines(),
+      act: play.act(),
+      time: play.time(),
+    });
+  let state = look();
+  let last = null;
+  /** Who is asking, while something is asked. */
+  let who = null;
+  const listeners = new Set();
+  /** Turns to tell: one that is asked for by a listener waits until everybody has heard the one before it. */
+  const waiting = [];
+  let telling = false;
+
+  play.on((answer) => {
+    const before = state;
+    turns += 1;
+    state = look();
+    const { kind, sentence: said, hand, ok, why, refusal, action, telling: told, moments, happened } = answer;
+    const changed = differences(before.facts, state.facts);
+    if (said !== 'pulse' && !play.hasStory() && changed.some(({ was, now }) => /^Clock has/.test(was ?? now))) measure();
+    last = freeze({ turn: turns, kind, by: who, sentence: said, hand, ok, why, refusal, action, telling: said === 'pulse' ? [] : told, moments, changed, happened, state });
+    waiting.push(last);
+    if (telling) return;
+    telling = true;
+    try {
+      while (waiting.length) {
+        const turn = waiting.shift();
+        for (const fn of [...listeners]) {
+          try {
+            fn(turn);
+          } catch (err) {
+            console.error('[ttg] a listener of the game failed', err);
+          }
+        }
+      }
+    } finally {
+      telling = false;
+    }
+  });
+
+  /** Has something asked for by somebody → its Turn. */
+  function asking(by, ask) {
+    const before = who;
+    who = by ?? null;
+    try {
+      ask();
+    } finally {
+      who = before;
+    }
+    return last;
+  }
+  const refuse = (kind, name, why) => play.apply(name, () => ({ ok: false, why }), kind);
+
+  // ─── What can be asked beside what Toma does (part 4.5) ───
+
+  /** What is told by an agent: with no story to put them in, plain facts are said as a rule says them. */
+  function tell(text) {
+    const { statements, errors } = parse(text);
+    const isPlain = !errors.length && statements.length > 0 && statements.every(({ kind }) => kind === 'fact');
+    const answer = isPlain && !play.hasStory() ? engine.enact(text) : engine.tell(text);
+    return { ...answer, why: answer.refused[0]?.why ?? null };
+  }
+  /** Whether the story itself says what time it is. */
+  function saysHour() {
+    const said = parse(engine.export({ own: true })).statements.flatMap((one) => (one.kind === 'layer' ? one.statements : [one]));
+    return said.some((one) => one.kind === 'fact' && thingId(one.subject) === 'clock' && one.object && thingId(one.object) === 'hour');
+  }
+  const RESETS = {
+    /** What was played and what happened are forgotten; the story stays. */
+    scene() {
+      engine.reset();
+      const { hour, minute } = play.time();
+      const now = device();
+      if (saysHour()) now.setHours(hour, minute, 0, 0);
+      setTime(now);
+      ahead = 0;
+      return { ok: true, happened: engine.update() };
+    },
+    gotchii: () => engine.enact('Gotchii has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 0, has Wetness 0, is not Inside Out, is not Asleep.'),
+  };
+  const CONTROLS = {
+    lang(to) {
+      if (!LANGS.includes(to)) return { ok: false, why: `there is no language "${to}"` };
+      language = to;
+      play.setLang(to);
+      return { ok: true };
+    },
+    reset: (what) => (Object.hasOwn(RESETS, what) ? RESETS[what]() : { ok: false, why: `there is no reset "${what}"` }),
+    /** Lets so many seconds pass, and one moment with them. A period that begins this way is no `Period ends`. */
+    pulse(given) {
+      if (play.hasStory()) return { ok: false, why: 'time stands still while a story is loaded' };
+      if (!(given > 0)) return { ok: false, why: 'a number of seconds is missing' };
+      const to = new Date(play.now().getTime() + (seconds + given) * 1000);
+      setTime(to);
+      return engine.enact('Moment passes.');
+    },
+    tell,
+    back: (to) => engine.rollback(to),
+  };
+
+  const core = {
+    state: () => state,
+    /** Has Toma do what a sentence says. hand: which hand does it, 'left' or 'right'; by: the id of whoever asks. */
+    do: (said, { hand = null, by } = {}) => asking(by, () => (typeof said === 'string' ? play.do(said, { hand }) : refuse('do', String(said), 'a sentence is missing'))),
+    /** What the 3D says that only it knows: sentences, all of them or none. */
+    report: (sentences, { by } = {}) =>
+      asking(by, () => {
+        const strange = sentences.find((each) => !legacyOf(each));
+        if (strange === undefined && sentences.length) play.report(sentences);
+        else refuse('report', sentences.join(' '), strange === undefined ? 'there is nothing in it' : `\`${strange}\` is not for a view to say: the text has it`);
+      }),
+    control: (name, arg, { by } = {}) =>
+      asking(by, () => {
+        if (name === 'close') play.close();
+        else if (name !== 'open') play.apply(name, Object.hasOwn(CONTROLS, name) ? () => CONTROLS[name](arg) : () => ({ ok: false, why: `there is no control "${name}"` }));
+        else if (Object.hasOwn(stories, arg)) play.open(stories[arg]);
+        else if (/[{.]/.test(arg ?? '')) play.open(arg);
+        else refuse('control', 'open', `there is no story called "${arg}"`);
+      }),
+    /** fn(turn) for every turn, in order → off. */
+    on(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    save() {
+      // A rule that never happened and does not wait is what an unknown one is.
+      const lean = (part) => part && { ...part, rules: part.rules.filter(({ count, was }) => count || was) };
+      const { marks, ...rest } = lean(engine.save({ own: true }));
+      return { ...rest, format: FORMAT, marks: { act: lean(marks.act), lines: marks.lines.map(lean) }, ahead };
+    },
+    play,
+  };
+  return core;
+}
