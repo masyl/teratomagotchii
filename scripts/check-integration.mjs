@@ -2894,6 +2894,48 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.notEqual(await p.game((game) => game.scenes.current.id), 'mirror');
     });
 
+    await check(`120 the fog on the mirror has no shape: at the height of Toma's head nothing behind it shows from edge to edge, and Gotchii under it is clear${tag}`, async () => {
+      const read = await p.game(async (game) => {
+        const there = game.scenes.goTo('mirror', { fade: 0 });
+        game.time.advance(0.1);
+        await there;
+        play.fresh('right');
+        game.time.advance(1);
+        const { mesh } = game.pipeline.mirrors[0];
+        const V = game.camera.position.constructor;
+        const eye = mesh.worldToLocal(game.camera.position.clone());
+        /** What changes at some heights over and under his eyes, at his distance: the most in each column of the glass. */
+        const columns = (a, b, heights) => {
+          const out = [];
+          for (let x = -14.5; x <= 14.5; x += 1) {
+            let most = 0;
+            for (const high of heights) {
+              const at = mesh.localToWorld(new V(x, eye.y + high / 2, 0)).project(game.camera);
+              const i = (Math.floor(((at.y + 1) / 2) * a.h) * a.w + Math.floor(((at.x + 1) / 2) * a.w)) * 4;
+              for (let c = 0; c < 3; c++) most = Math.max(most, Math.abs(a.data[i + c] - b.data[i + c]));
+            }
+            out.push(most);
+          }
+          return out;
+        };
+        const without = (objects) => {
+          const a = game.debug.pixels();
+          for (const o of objects) o.visible = false;
+          const b = game.debug.pixels();
+          for (const o of objects) o.visible = true;
+          return [a, b];
+        };
+        const room = without([game.room.part('desk').group, game.room.group.getObjectByName('wall-desk')]);
+        const him = without([game.interactables.get('gotchii').object3D]);
+        const head = [-10, -6, -2, 2, 6, 10];
+        return { head: Math.max(...columns(...room, head)), him: columns(...him, [-46, -42, -38, -34]).filter((v) => v > 24).length, over: Math.max(...columns(...him, head)), errors: game.debug.errors };
+      });
+      assert(read.head <= 14 && read.him >= 5 && read.over <= 14, JSON.stringify(read));
+      assert.deepEqual(read.errors, []);
+      await p.shot(`play-fog${tag ? '-390x844' : ''}`);
+      return read;
+    });
+
     await check(`90 dressing him: the wool hat on right with two hands and in the glass, over his eyes with one, and home after a reset${tag}`, async () => {
       await p.game(async (game) => {
         const there = game.scenes.goTo('mirror', { fade: 0 });

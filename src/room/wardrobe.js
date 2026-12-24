@@ -12,12 +12,16 @@ import { FURNITURE, MIRROR, ROOM } from './plan.js';
 const { floorY } = ROOM;
 const wood = () => speckle('#6f5a48', [['#5d4a3b', 18, 1, 8], ['#7f6954', 10, 1, 5]], { size: [16, 32], seed: 14 });
 
-/** One coat, shirt or pair of trousers on the rail, seen from its edge: `x` its middle, hanging from the rail down to `low`. */
-function garment([x, w, low, color, shade], rail, z) {
+/**
+ * What Toma wears is not for us to see: his clothes hang in covers of one size, whatever is in them. One cover on the rail, seen from
+ * its edge: `x` its middle, `tilt` how it hangs, `color` and `shade` of its cloth.
+ */
+function cover([x, tilt, color, shade], rail, z) {
   const cloth = speckle(color, [[shade, 9, 1, 14], [shade, 4, 1, 22]], { size: [10, 40], seed: Math.round(x * 7) });
+  const [w, low] = [5.6, -24];
   const h = rail - 5 - low;
   return [
-    box([w, h, 38], cloth, { at: [x, low + h / 2, z], turn: [0, 0, (x % 3) - 1], cm: 1.4 }),
+    box([w, h, 38], cloth, { at: [x, low + h / 2, z], turn: [0, 0, tilt], cm: 1.4 }),
     box([w * 0.6, 5, 26], shade, { at: [x, rail - 4, z] }),
     bar([x, rail - 2, z], [x, rail + 1.5, z], 0.6, PALETTE.metal),
   ];
@@ -44,18 +48,17 @@ export function buildWardrobe() {
     at(look, [w / 2 - 1, h - 9, 1.6], [x + w / 4, floorY + h / 2 + 1.5, z0 - 0.8]),
     box([w / 2 - 12, h - 34, 0.6], '#5d4a3b', { at: [x + w / 4, floorY + h / 2 + 2, z0 - 1.8] }),
     box([1.6, 12, 2], PALETTE.metal, { at: [x + 3.4, -14, z0 - 2.4] }),
-    // In the open half: clothes on a rail, a board over the shoes.
+    // In the open half: covers on a rail, and shut boxes under and on a board.
     bar([x0 + 2, rail, z], [x, rail, z], 1.6, PALETTE.metal),
-    ...[
-      [x0 + 6, 5, -30, '#3f5f7c', '#2f4860'], [x0 + 11.4, 4.4, -12, '#b9b2bd', '#948da0'], [x0 + 16.4, 5, -36, '#7d3f4c', '#5f2f3b'],
-      [x0 + 21.6, 4.2, -8, '#c08a3a', '#96692c'], [x0 + 27, 5.4, -27, '#4c5a48', '#394536'], [x0 + 32.6, 4.4, -16, '#7a5a92', '#5b436e'],
-    ].flatMap((one) => garment(one, rail, z - 3)),
+    ...[[6.4, 1, '#8f8a78', '#78735f'], [14, -1, '#6f7f8c', '#5a6874'], [20.8, 0, '#8f8a78', '#78735f'], [28.6, 1, '#8f8a78', '#78735f'], [35, -1, '#6f7f8c', '#5a6874']]
+      .flatMap(([at, ...rest]) => cover([x0 + at, ...rest], rail, z - 3)),
     box([w / 2 - 3, 1.6, depth - 6], '#7f6954', { at: [x0 + w / 4 + 0.5, shelfY, z + 1] }),
     box([15, 9, 24], '#8f4c3f', { at: [x0 + 11, shelfY + 5.3, z - 6], turn: [0, 7, 0] }),
     box([15.6, 2.4, 24.6], '#b98a5a', { at: [x0 + 11, shelfY + 10.8, z - 6], turn: [0, 7, 0] }),
     prism([5, 6, 7], '#5f82a8', { at: [x0 + 27, shelfY + 0.8, z - 12], sides: 8 }),
-    ...[-1, 1].map((side) => box([5.4, 5, 18], '#d9d0c4', { at: [x0 + 12 + side * 3.6, floorY + 8, z - 12], turn: [0, side * 5, 0] })),
-    ...[-1, 1].map((side) => box([5.8, 7, 17], '#3b3442', { at: [x0 + 27 + side * 3.8, floorY + 9, z - 11], turn: [0, side * 3, 0] })),
+    box([15, 9, 22], '#a78358', { at: [x0 + 11.5, floorY + 9.8, z - 11], turn: [0, 4, 0] }),
+    box([15.6, 2, 22.6], '#8c6a44', { at: [x0 + 11.5, floorY + 14.6, z - 11], turn: [0, 4, 0] }),
+    box([13, 11, 20], '#6b5f78', { at: [x0 + 28.5, floorY + 10.8, z - 10], turn: [0, -3, 0] }),
     // On top.
     box([44, 20, 34], '#a78358', { at: [x - 8, top + 10, z0 + 26], turn: [0, 6, 0] }),
   );
@@ -92,17 +95,16 @@ const PHOTOS = {
     put(4, 5, '#e9c95a', 1, 1);
     put(7, 5, '#3b3442', 1, 3);
   },
-  /** Two grown-ups and a small one, whose face has a star over it. */
-  family: (put) => {
-    put(1, 1, '#c9a070', 10, 9);
-    for (const [x, y, hair, coat] of [[2, 3, '#4a3328', '#3f6b8f'], [8, 2, '#8a5a34', '#8c3f4b']]) {
-      put(x, y, hair, 2, 1);
-      put(x, y + 1, '#e2c4a0', 2, 2);
-      put(x - 1, y + 3, coat, 4, 7 - y);
-    }
-    put(5, 7, '#5d8a58', 2, 3);
-    put(5, 4, '#f4dc6a', 2, 3);
-    put(4, 5, '#f4dc6a', 4, 1);
+  /** One that is turned round, its picture to the glass: a pencil line, two bits of tape, and a star over it. Who is on it is not for us to see. */
+  turned: (put) => {
+    put(1, 1, '#d3cab8', 10, 12);
+    put(2, 10, '#a39a8a', 6, 1);
+    for (const x of [0, 10]) put(x, 0, '#c9b98a', 2, 2);
+    put(5, 2, '#e9b93a', 2, 1);
+    put(2, 3, '#e9b93a', 8, 2);
+    put(3, 5, '#e9b93a', 6, 1);
+    put(3, 6, '#e9b93a', 2, 2);
+    put(7, 6, '#e9b93a', 2, 2);
   },
   /** The sea, once. */
   sea: (put) => {
@@ -112,13 +114,15 @@ const PHOTOS = {
     put(4, 6, '#9cc3cf', 4, 1);
     put(1, 8, '#d9c79a', 10, 2);
   },
-  /** An X-ray of a tooth, with a second one curled up under it. */
+  /** An X-ray of Gotchii: a round lump, a tooth in it, and a second one curled up beside it. */
   xray: (put) => {
     put(1, 1, '#1d2430', 10, 9);
-    put(4, 2, '#b9c8d4', 4, 3);
-    put(4, 5, '#8fa2b2', 1, 2);
-    put(7, 5, '#8fa2b2', 1, 2);
-    put(5, 7, '#dfe8ee', 2, 2);
+    for (const [y, x, w] of [[2, 4, 4], [3, 3, 6], [4, 2, 8], [5, 2, 8], [6, 2, 8], [7, 3, 6], [8, 4, 4]]) put(x, y, '#4b6076', w, 1);
+    put(3, 3, '#e6eef3', 3, 2);
+    put(3, 5, '#c3d0da', 1, 2);
+    put(5, 5, '#c3d0da', 1, 2);
+    put(7, 5, '#a9bac8', 2, 1);
+    put(7, 6, '#a9bac8');
   },
 };
 const STICKERS = {
@@ -131,9 +135,9 @@ const STICKERS = {
 };
 /** [what, x, y, cm per texel, tilt] */
 const STUCK = [
-  ['house', -11.9, 33, 0.62, 5], ['xray', -12.5, 22.5, 0.56, -7], ['sea', 12.1, 38.5, 0.62, -5], ['family', 12.5, 26.5, 0.6, 4],
+  ['house', -11.9, 33, 0.62, 5], ['xray', -12.5, 22.5, 0.56, -7], ['sea', 12.1, 38.5, 0.62, -5], ['turned', 12.5, 26.5, 0.6, 4],
   ['star', -13.3, 13.8, 0.72, 12], ['heart', -9.4, 43.4, 0.8, -10], ['eye', 12.6, 15.6, 0.72, 8], ['tooth', 8.4, 47, 0.8, 9],
-  ['mushroom', -12.6, 5.4, 0.7, -8], ['stripe', 12.5, 7.2, 0.76, -6], ['family', -7.7, 56, 0.62, 6], ['star', 1.8, 57, 0.9, -14],
+  ['mushroom', -12.6, 5.4, 0.7, -8], ['stripe', 12.5, 7.2, 0.76, -6], ['turned', -7.7, 56, 0.62, 6], ['star', 1.8, 57, 0.9, -14],
   ['house', 10.3, 61, 0.62, -4], ['eye', -12.5, 68, 0.9, 6], ['heart', 5.3, 72, 0.9, 11], ['xray', -4.5, 74, 0.62, -3], ['tooth', 12.5, 80, 0.9, -8],
   ['mushroom', -9.8, 86, 0.9, 10], ['sea', 2.7, 90, 0.7, 4], ['stripe', -11.6, -8, 0.8, 9],
 ];

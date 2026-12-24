@@ -1126,5 +1126,7 @@ Files besides those of 14.3: `src/game/read.js` (`can`), `src/story/teller.js`, 
 
 ### mirror
 
+- **The mirror of the 3D has the bank of 11.2**, since 2026-12-24: `src/room/glass.js`, ARCHITECTURE.md 10.4. There what is before the fog stays clear, however high it is held. The clothes hang in covers, and no photo in
+  the room shows a person: the one with the star is turned round, the X-ray is Gotchii's. What `src/views/top/` painted of the wardrobe before H1 is not touched. The text of the basket (`walls.story`) says that there are clothes in it, not which.
 - **Behind a close-up time goes on as in the room.** `scripts/check-closeups.mjs` says a pulse while the radio's close-up is open, and holds each of his four numbers against `CARE.rise` one and five
   seconds later, to the hundredth that the core keeps of what a pulse does. Between two pulses, once what the last one did has shown, his numbers stand still: a check that waits a second and looks for a change needs a pulse first (5.1).
