@@ -62,7 +62,7 @@ export const NEAR = 20;
 /** The upper left square of each thing, by place and form. What a place has not in here goes to a spare mark. */
 export const HOMES = {
   wide: {
-    Desk: { Gotchii: [10, 3], Basin: [2, 0], Bowl: [18, 0], Sponge: [2, 6], Towel: [6, 6], Brush: [18, 7], Spoon: [17, 5] },
+    Desk: { Gotchii: [10, 3], Basin: [2, 0], Bowl: [18, 0], Sponge: [2, 6], Towel: [6, 6], Brush: [17, 7], Spoon: [17, 5] },
     Bed: { Gotchii: [10, 3], Pillow: [16, 0], Rabbit: [7, 2], Musicbox: [2, 3], Flashlight: [21, 6], Bottle: [4, 6], Blanket: [15, 6] },
   },
   upright: {
@@ -71,7 +71,7 @@ export const HOMES = {
   },
 };
 const HIS = { wide: [10, 3], upright: [4, 5] };
-const SPARE = { wide: { one: [8, 1], two: [15, 1], three: [12, 7] }, upright: { one: [6, 2], two: [10, 7], three: [3, 12] } };
+const SPARE = { wide: { one: [8, 1], two: [15, 1], three: [17, 6] }, upright: { one: [6, 2], two: [10, 7], three: [3, 12] } };
 
 export const homeOf = (form, place, thing) => (kindOf(thing) === 'Gotchii' ? HIS[form] : (HOMES[form][place]?.[kindOf(thing)] ?? null));
 /** The middle of where a thing belongs at a place, px from where the squares begin. */

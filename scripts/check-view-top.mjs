@@ -249,7 +249,7 @@ async function pure() {
     for (const wrong of [{ c: 11, r: 4, quarter: 0 }, { c: 23, r: 0, quarter: 0 }, { slot: 'basin.water' }, { slot: 'gotchii.side' }, { c: 1.5, r: 0, quarter: 0 }, 7, null, 'x']) {
       spots.put(state, 'wide', 'Brush', wrong);
       const all = createSpots(storage).of(state, 'wide');
-      assert.deepEqual(all.Brush, { c: 18, r: 7, quarter: 0 }, JSON.stringify(wrong));
+      assert.deepEqual(all.Brush, { c: 17, r: 7, quarter: 0 }, JSON.stringify(wrong));
     }
     // Put down in one form, it is no longer known in the other.
     spots.put(state, 'upright', 'Towel', { c: 8, r: 12, quarter: 0 });
@@ -519,10 +519,10 @@ if (isAsked('mouse')) {
       alone('wide', all, 'by another view');
       assert.deepEqual(all.Sponge, Sponge, 'the sponge stays');
       const { Brush, ...others } = all;
-      assert.deepEqual(Brush, freeAt('wide', others, 'Brush', [20.5 * SQUARE, 8 * SQUARE]), 'the free place that is nearest to its mark');
+      assert.deepEqual(Brush, freeAt('wide', others, 'Brush', [19.5 * SQUARE, 8 * SQUARE]), 'the free place that is nearest to its mark');
       await agrees(h, 'top');
       await h.ttg((ttg) => ttg.link.control('reset', 'scene'));
-      assert.deepEqual((await spots(h)).Brush, { c: 18, r: 7, quarter: 0 }, 'started over, it is where it belongs');
+      assert.deepEqual((await spots(h)).Brush, { c: 17, r: 7, quarter: 0 }, 'started over, it is where it belongs');
     });
     await check('the slots with real clicks: over each the outline shows, it goes in, and comes out again', async () => {
       const slots = { Towel: [['basin.edge', 'Basin', [-22, 16]], ['gotchii.top', 'Gotchii', null]], Brush: [['gotchii.side', 'Gotchii', [48, 8]]], Spoon: [['bowl.mush', 'Bowl', [0, -6]]], Sponge: [['basin.rim', 'Basin', [26, 14]], ['basin.water', 'Basin', [0, -10]]] };

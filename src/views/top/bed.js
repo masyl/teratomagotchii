@@ -101,7 +101,10 @@ export function drawBed(s, frame, how, hollow) {
       for (let k = 0; k < wide; k++) folds.add(`${Math.round(x)} ${Math.round(y) + k}`);
     }
   }
-  for (const spot of folds) s.remap(...spot.split(' ').map(Number), 1, 1, { 13: 12, 14: 13, 15: 14, 5: 4, 6: 5 });
+  for (const spot of folds) {
+    const [x, y] = spot.split(' ').map(Number);
+    if (dithers(x, y, 0.5)) s.remap(x, y, 1, 1, { 13: 12, 14: 13, 15: 14, 5: 4, 6: 5 });
+  }
   // Its near end is turned down: the sheet.
   s.rect(0, height - 11, width, 1, 12);
   s.rect(0, height - 10, width, 10, 15);

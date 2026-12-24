@@ -49,10 +49,11 @@ export function drawWindow(s, frame, how) {
   }
   const wire = (x) => Math.round(9 + Math.sin((x / width) * Math.PI) * 5);
   for (let x = 0; x < width; x++) s.put(x, wire(x), 12);
-  for (const part of [0.2, 0.24, 0.55]) {
+  // Three birds: one of them looks the other way.
+  const BIRD = ['....##.', '...####', '.#####.', '######.', '..###..', '..#.#..'];
+  for (const [part, isLeft] of [[0.17, false], [0.215, true], [0.6, false]]) {
     const x = Math.round(width * part);
-    s.disc(x, wire(x) - 2, 2.4, 2, 12);
-    s.rect(x + 2, wire(x) - 4, 2, 2, 12);
+    BIRD.forEach((row, j) => [...row].forEach((dot, i) => dot === '#' && s.put(x + (isLeft ? 6 - i : i), wire(x + 3) - 6 + j, 12)));
   }
   // The frame: a post in the middle and the lower rail.
   const post = Math.round(width / 2);
@@ -78,11 +79,19 @@ export function drawWindow(s, frame, how) {
     s.rect(0, y, width, 1, 5);
     s.rect(0, y + 1, width, 1, 15);
   }
-  for (let i = 0; i < width / 26; i++) {
-    const [x, y, r] = [Math.floor(chance(i, 1) * width), Math.floor(gy + chance(i, 2) * (height - EDGE - gy - 6)), 1.4 + chance(i, 3) * 3];
-    s.disc(x, y, r * 1.7 + 1, r * 0.8 + 1, 6);
-    s.disc(x, y, r * 1.7, r * 0.8, i % 3 ? 2 : 3);
-    s.rect(Math.round(x - r), Math.round(y - r * 0.5), Math.round(r * 1.6), 1, 1);
+  // Where the paint came off, along the joints, the wood shows: a ragged patch, dark where the paint stands over it.
+  for (let i = 0; i < width / 60; i++) {
+    const wide = 9 + Math.floor(chance(i, 3) * 18);
+    const x0 = Math.floor((i + 0.1 + chance(i, 1) * 0.6) * 60);
+    const y0 = Math.round(gy + (height - EDGE - gy) * [0.3, 0.68][i % 2]);
+    for (let k = 0; k < wide; k++) {
+      const bulge = Math.sin(((k + 0.5) / wide) * Math.PI) ** 0.5;
+      const [up, under] = [6, 8].map((n) => Math.round(bulge * (1 + chance(i, n) * 2) + chance(i * 40 + (k >> 1), n) * 1.3 - 0.5));
+      s.rect(x0 + k, y0 - up, 1, up + under + 1, 3);
+      if (dithers(x0 + k, i, 0.4)) s.put(x0 + k, y0 + 1, 2);
+      s.put(x0 + k, y0 - up, 1);
+      s.put(x0 + k, y0, 2);
+    }
   }
   s.remap(0, back, width, 4, { 7: 6, 6: 5, 15: 14, 3: 2, 2: 1 });
   s.remap(0, back + 4, width, 4, { 7: 6, 6: 5, 15: 14, 3: 2, 2: 1 }, 0.5);
