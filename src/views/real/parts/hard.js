@@ -15,10 +15,12 @@ const ramp = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))
 
 const VERTEX = `${POSE_GLSL}
 in float hollow; in vec3 local;
+uniform vec3 uOntoAt; uniform vec3 uOnto; flat out vec3 vOnto;
 out vec3 vPoint; out vec3 vNormal; out vec3 vLocal; out float vAway; out float vHollow;
 void main() {
   vPoint = poseBody(position);
   vNormal = poseNormal(position, normal);
+  vOnto = poseTurn(uOntoAt, uOnto);
   vLocal = local;
   vHollow = hollow;
   vec4 seen = viewMatrix * vec4(vPoint, 1.0);
@@ -30,27 +32,33 @@ void main() {
  * look: GLSL that sets `base` (its colour), `bump` (a bend of its normal), `rough` 0 … 1, `soft` 0 … 1 (how far light goes round in it), `clear` 0 … 1 (how much
  * comes through where it is thin), `mirror` (what it sends back straight on: 0.04, a metal 0.6) and `inFlesh` 0 … 1 (how much of its light spreads as the skin's).
  */
-const hard = (at, keep, uniforms, look) => new THREE.ShaderMaterial({
-  glslVersion: THREE.GLSL3, uniforms: { ...at.shared, uTone: keep.tone, uWet: keep.wet, ...uniforms }, defines: definesFor(at.level), vertexShader: VERTEX,
+const hard = (at, part, keep, uniforms, look) => new THREE.ShaderMaterial({
+  glslVersion: THREE.GLSL3, uniforms: { ...at.shared, uTone: keep.tone, uWet: keep.wet, uOntoAt: { value: part.surface ?? part.position }, uOnto: { value: part.out }, ...uniforms }, defines: definesFor(at.level), vertexShader: VERTEX,
   fragmentShader: `${LIGHT_GLSL}${OUT_GLSL}${NOISE_GLSL}
-in vec3 vPoint; in vec3 vNormal; in vec3 vLocal; in float vAway; in float vHollow;
+flat in vec3 vOnto; in vec3 vPoint; in vec3 vNormal; in vec3 vLocal; in float vAway; in float vHollow;
 uniform vec3 uTone; uniform float uWet; ${Object.entries(uniforms).map(([key, { type = 'float' }]) => `uniform ${type} ${key};`).join(' ')}
 void main() {
   vec3 n = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vPoint);
   vec3 base = vec3(0.6), bump = vec3(0.0);
-  float rough = 0.2, soft = 0.2, clear = 0.0, mirror = 0.04, inFlesh = 0.0;
+  float rough = 0.2, soft = 0.2, clear = 0.0, mirror = 0.04, inFlesh = 0.0, high_ = smoothstep(0.0, 0.5, vLocal.z);
   vec3 q = vLocal;
   ${look}
   vec3 m = normalize(n + bump);
   vec3 to = lampFrom(vPoint);
   // Where the light only grazes, the picture of the shadows is too coarse to be asked alone.
-  float reach = lampReaches(vPoint, n) * smoothstep(-0.12, 0.22, dot(n, to));
+  vec3 aside = normalize(cross(n, vec3(0.31, 0.9, 0.2))) * 0.07, along = cross(n, aside);
+  // The picture of the shadows is coarser than these things are: it is asked at five places, for what lies low a little above the skin.
+  vec3 there = vPoint + normalize(vOnto) * 0.14 * (1.0 - high_);
+  float reach = 0.2 * (lampReaches(there, n) + lampReaches(there + aside, n) + lampReaches(there - aside, n) + lampReaches(there + along, n) + lampReaches(there - along, n));
+  float deep = 0.2 * (lampDepth(there) + lampDepth(there + aside) + lampDepth(there - aside) + lampDepth(there + along) + lampDepth(there - along));
+  // Where it only grazes the skin, it does not reach what lies low on it.
+  reach *= smoothstep(-0.12, 0.22, dot(n, to)) * mix(smoothstep(-0.02, 0.3, dot(normalize(vOnto), to)), 1.0, high_);
   float lit = clamp((dot(m, to) + soft) / (1.0 + soft), 0.0, 1.0);
   vec3 lamp = lampLight(vPoint);
   vec3 light = lamp * lit * reach * mix(1.0, vHollow, 0.5) + roomLight(m) * vHollow;
   // What comes in on the far side and out on this one, yellower the farther it went.
-  light += lamp * clear * exp(-vec3(1.6, 2.3, 3.6) * max(lampDepth(vPoint), 0.12)) * clamp(0.45 - 0.55 * dot(n, to), 0.0, 1.0);
+  light += lamp * clear * exp(-vec3(1.6, 2.3, 3.6) * max(deep, 0.12)) * clamp(0.45 - 0.55 * dot(n, to), 0.0, 1.0);
   rough = mix(rough, 0.02, uWet * 0.8);
   float k = mirror + (1.0 - mirror) * pow(1.0 - clamp(dot(m, v), 0.0, 1.0), 5.0) * (1.0 - 0.6 * rough);
   vec3 shine = k * roomShine(vPoint, reflect(-v, m), rough) * mix(0.3, 1.0, reach) * vHollow * 1.6;
@@ -134,7 +142,7 @@ function tooth(at, part, keep) {
   const geometry = stand(part, ROWS, COLUMNS, point, { hollow, points: [ROWS - 1], lean });
   const gumWave = random() * 6;
   const gum = part.sunk + 0.24 * s;
-  keep.put(geometry, hard(at, keep, { uSize: { value: s }, uGum: { value: gum }, uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 } }, `
+  keep.put(geometry, hard(at, part, keep, { uSize: { value: s }, uGum: { value: gum }, uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 } }, `
   float high = clamp((q.z - uGum) / uSize, 0.0, 1.0);
   float thin = smoothstep(0.35, 0.95, high);
   float cloud = noise3s(q * 5.0 + uSeed);
@@ -158,15 +166,19 @@ function tooth(at, part, keep) {
   mirror = 0.055;
   inFlesh = 0.3;`), { shade: keep.stillShade(), name: part.id });
 
-  hem(at, part, keep, {
-    count: 84, name: `${part.id} gum`, high: 0.1 * s + 0.025, wide: 0.5 * s + 0.04, colour: colour('#c98379'), blood: colour('#b0605a'), own: 0.42, grain: 9, bumps: 0.1, wet: 0.9, rough: 0.12,
-    outline: (j) => { const a = (j / 84) * TAU; const r = shape.wide(a, 0.42) * 0.97; return [r * Math.cos(a), r * Math.sin(a)]; }, much: (j) => 0.85 + 0.15 * Math.sin((j / 84) * TAU * 3 + gumWave) - 0.1 * Math.cos((j / 84) * TAU * 2),
+  // How far it stands out, and how wide it is where the skin meets it.
+  const [level, end] = [Math.max(0, part.sunk) + 0.05, shape.top(0, 0) * crown];
+  const proud = end - level;
+  const neck = Math.min(0.8, (level - root) / (end - root));
+  if (proud > 0.02) hem(at, part, keep, {
+    count: 84, name: `${part.id} gum`, high: 0.1 * s + 0.025, wide: 0.5 * s + 0.04, colour: colour('#bb5f55'), blood: colour('#97403a'), own: 0.5, stays: 0.3, grain: 12, bumps: 0.07, wet: 0.65, rough: 0.2,
+    outline: (j) => { const a = (j / 84) * TAU; const r = shape.wide(a, neck) * 0.96; return [r * Math.cos(a), r * Math.sin(a)]; }, much: (j) => ramp(0, 0.3, proud) * (0.85 + 0.15 * Math.sin((j / 84) * TAU * 3 + gumWave) - 0.1 * Math.cos((j / 84) * TAU * 2)),
   });
   // Where it comes through, it is wet.
   const lay = laidOn(at.body, part);
   const path = Array.from({ length: 72 }, (_, j) => {
     const a = (j / 72) * TAU;
-    const r = shape.wide(a, 0.42) * 0.97;
+    const r = shape.wide(a, neck) * 0.96;
     const here = at.body.at(at.body.beside(part.id, r * Math.cos(a), r * Math.sin(a)));
     here.position = lay(r * Math.cos(a), r * Math.sin(a), 0.085 * s + 0.02);
     const inward = here.position.map((v, k) => part.position[k] - v);
@@ -176,7 +188,7 @@ function tooth(at, part, keep) {
   });
   const waves = random() * 6;
   const much = (j) => 0.65 + 0.35 * Math.sin((j / 72) * TAU * 2 + waves) * Math.sin((j / 72) * TAU * 5 + waves);
-  keep.put(trickle(path, (j) => 0.034 * much(j), (j) => 0.02 * much(j), { closed: true }), waterMaterial(at, keep.live), { order: ORDER.wet, name: `${part.id} wet` });
+  if (proud > 0.1) keep.put(trickle(path, (j) => 0.034 * much(j), (j) => 0.02 * much(j), { closed: true }), waterMaterial(at, keep.live), { order: ORDER.wet, name: `${part.id} wet` });
   createStain(at, part, keep, { kind: 'gum', wide: shape.wide(0, 0.4), high: shape.wide(Math.PI / 2, 0.4) });
 }
 
@@ -203,11 +215,11 @@ function nail(at, part, keep) {
     const top = j < HALF;
     const u = top ? (j / (HALF - 1)) * 2 - 1 : 1 - ((j - HALF) / (HALF - 1)) * 2;
     // Rounded at the root, uneven at the free edge.
-    const narrow = v < -0.2 ? Math.sqrt(Math.max(0, 1 - ((-0.2 - v) / 0.8) ** 2.6)) : 1 - 0.08 * ramp(0.2, 1, v) - 0.16 * ramp(0.35, 0.6, v) - 0.3 * ramp(0.75, 1, v) ** 2;
+    const narrow = v < -0.2 ? Math.sqrt(Math.max(0, 1 - ((-0.2 - v) / 0.8) ** 2.6)) : 1 - 0.08 * ramp(0.2, 1, v) - 0.1 * ramp(0.3, 0.9, v) - 0.34 * ramp(0.72, 1, v) ** 2;
     const x = u * wide * narrow;
     const ragged = v > 0.5 ? ((v - 0.5) / 0.5) * (0.05 * Math.sin(u * 2.3 + r1) + 0.012 * Math.sin(u * 9 + r2)) * s : 0;
     let y = v * long + ragged;
-    let h = 0.022 + lift + 0.1 * (1 - u * u) * narrow - 0.1 * ramp(0.62, 1, Math.abs(u)) * (1 - ramp(0.45, 0.9, v)) - 0.15 * ramp(-0.5, -1, v) + 0.05 * ramp(0.35, 1, v);
+    let h = 0.022 + lift + 0.1 * (1 - u * u) * narrow - 0.1 * ramp(0.62, 1, Math.abs(u)) * (1 - 0.8 * ramp(0.3, 1, v)) - 0.15 * ramp(-0.5, -1, v) + 0.05 * ramp(0.35, 1, v);
     h += 0.012 * Math.sin(u * 2.4 + v * 2 + r3);
     if (curl) {
       // The free end turns up and over.
@@ -223,7 +235,8 @@ function nail(at, part, keep) {
   };
   const geometry = sheet(ROWS, HALF * 2, point, () => 1, { round: true });
   geometry.setAttribute('local', new THREE.Float32BufferAttribute(local, 3));
-  keep.put(geometry, hard(at, keep, { uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 }, uFree: { value: curl ? 0.3 : 0.62 } }, `
+  // It throws no shadow of its own: so flat on him it would only throw it on itself, in steps. The stain has that shadow.
+  keep.put(geometry, hard(at, part, keep, { uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 }, uFree: { value: curl ? 0.3 : 0.62 } }, `
   float free = smoothstep(-0.05, 0.05, q.y - uFree - 0.07 * (1.0 - q.x * q.x) + 0.05 * (noise3(vec3(q.x * 4.0, uSeed, 0.0)) - 0.5));
   float moon = 1.0 - smoothstep(-0.03, 0.09, q.y + 0.68 + 0.5 * q.x * q.x);
   // The flesh under it shows: pink, paler where it was pressed, the pale moon at its root.
@@ -243,16 +256,17 @@ function nail(at, part, keep) {
   soft = 0.35;
   clear = 0.2 + 0.6 * free;
   mirror = 0.04;
-  inFlesh = 0.55 - 0.3 * free;`), { shade: keep.stillShade(), name: part.id });
+  high_ = 0.0;
+  inFlesh = 0.55 - 0.3 * free;`), { name: part.id });
   // The fold of skin that it comes out of: over its root and along its sides, none at its free edge.
   hem(at, part, keep, {
-    count: 96, closed: false, name: `${part.id} fold`, high: 0.055 + 0.05 * s, wide: 0.24 + 0.12 * s, colour: colour('#c98a7a'), blood: colour('#b87468'), own: 0.22, grain: 16, bumps: 0.12, wet: 0.35, rough: 0.3,
+    count: 96, closed: false, name: `${part.id} fold`, high: 0.035 + 0.045 * s, wide: 0.13 + 0.13 * s, colour: colour('#b8604f'), blood: colour('#9a4a3e'), own: 0.14, like: [0.68, 0.48, 0.42], stays: 0.45, grain: 24, bumps: 0.14, wet: 0.4, rough: 0.4,
     outline: (j) => {
       const a = 0.42 - (j / 95) * (Math.PI + 0.84);
       const one = (v) => Math.sign(v) * Math.abs(v) ** (2 / 2.9);
       return [wide * 0.86 * one(Math.cos(a)), long * 0.86 * one(Math.sin(a))];
     },
-    much: (j) => ramp(0, 0.24, Math.min(j, 95 - j) / 95) * (1 + 0.1 * Math.sin(j * 0.21 + r2)),
+    much: (j) => ramp(0, 0.36, Math.min(j, 95 - j) / 95) * (1 + 0.1 * Math.sin(j * 0.21 + r2)),
   });
   createStain(at, part, keep, { kind: 'nail', wide: wide * 0.88, high: long * 0.88 });
 }
@@ -267,7 +281,7 @@ const BONES = {
     const cap = Math.sqrt(Math.max(0, 1 - ramp(0.25, 0.8, z) ** 2 * 1));
     const w = s * mix(0.4, 0.78, head) * cap;
     const x = w * Math.cos(a);
-    return [x * 1.12, w * Math.sin(a) * mix(1, 0.72, head), s * (z - 0.2 * head * Math.exp(-((x / s / 0.22) ** 2)) * ramp(0.1, 0.8, z)) + 0.03 * s * Math.sin(a * 3 + r)];
+    return [x * 1.12, w * Math.sin(a) * mix(1, 0.72, head), s * (z - 0.17 * head * Math.exp(-(((x / s) / 0.26) ** 2)) * ramp(-0.1, 0.5, z)) + 0.04 * w * Math.sin(a * 3 + r)];
   } }),
   splinter: (s, r) => ({ rows: 40, columns: 40, point: (t, a) => {
     const w = s * 0.24 * (1 - t) ** 0.7 * (1 + 0.24 * Math.cos(a * 3 + r) + 0.1 * Math.sin(t * 23 + a * 2));
@@ -286,10 +300,10 @@ function bone(at, part, keep) {
   const random = dice(at.body.recipe.seed, part.id);
   const { rows, columns, point } = BONES[part.shape ?? 'knob'](part.size, random() * 6);
   const one = (i, j) => point(i / (rows - 1), (j / columns) * TAU);
-  keep.put(stand(part, rows, columns, one, { points: part.shape === 'rib' ? [] : [rows - 1], flip: false }), hard(at, keep, { uSize: { value: part.size }, uSeed: { value: random() * 20 }, uYoung: { value: 1 - (part.grown ?? 1) } }, `
+  keep.put(stand(part, rows, columns, one, { points: part.shape === 'rib' ? [] : [rows - 1], flip: part.shape === 'rib' }), hard(at, part, keep, { uSize: { value: part.size }, uSeed: { value: random() * 20 }, uYoung: { value: 1 - (part.grown ?? 1) } }, `
   float cloud = noise3s(q * 3.0 + uSeed);
-  float pores = smoothstep(0.62, 0.8, noise3(q * 34.0 + uSeed)) * smoothstep(0.35, 0.7, noise3(q * 5.0));
-  base = mix(${colour('#cdb68c')}, ${colour('#ddd0b4')}, cloud) * (1.0 - 0.45 * pores);
+  float pores = smoothstep(0.55, 0.95, noise3s(q * 46.0 + uSeed) + 0.25 * noise3(q * 5.0));
+  base = mix(${colour('#cdb68c')}, ${colour('#ddd0b4')}, cloud) * (1.0 - 0.6 * pores);
   // Young bone is half gristle: bluish, smooth. Near the skin blood has soaked in.
   base = mix(base, ${colour('#bfc3bd')}, uYoung * smoothstep(0.2, 0.7, q.z / uSize) * 0.7);
   base = mix(base, ${colour('#8a4334')}, 0.55 * (1.0 - smoothstep(-0.1, 0.4, q.z / uSize + 0.3 * (cloud - 0.5))));
@@ -343,7 +357,7 @@ function thing(at, part, keep) {
       return [s * x * Math.sin(far) * Math.cos(a), s * y * Math.sin(far) * Math.sin(a), s * z * Math.cos(far)];
     };
   }
-  keep.put(stand(part, rows, COLUMNS, point, { points, lean: [(random() - 0.5) * 12, (random() - 0.5) * 12], flip: true }), hard(at, keep, { uSize: { value: s }, uSeed: { value: random() * 20 } }, look), { shade: keep.stillShade(), name: part.id });
+  keep.put(stand(part, rows, COLUMNS, point, { points, lean: [(random() - 0.5) * 12, (random() - 0.5) * 12], flip: true }), hard(at, part, keep, { uSize: { value: s }, uSeed: { value: random() * 20 } }, look), { shade: keep.stillShade(), name: part.id });
   createStain(at, part, keep, { kind: 'thing', wide: s * 0.9, high: s * 0.9 });
 }
 

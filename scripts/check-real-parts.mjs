@@ -33,7 +33,7 @@ const BODIES = {
     { id: 'sealed', kind: 'orifice', at: [20, -16], turn: 0, size: 0.8, open: 0, gape: 0.6, deep: 1, lip: 0.1, grown: 0.6 },
   ] },
   eyes: { parts: [
-    eyeAt('finished', [-45, 30]), eyeAt('bud', [5, 40], { grown: 0.05, open: 0.25, cloud: 0.7, iris: 'milk', lid: 0.2, size: 0.9 }),
+    eyeAt('finished', [-45, 30]), eyeAt('bud', [5, 40], { depth: 14, grown: 0.05, open: 0.25, cloud: 0.7, iris: 'milk', lid: 0.2, size: 0.9 }),
     eyeAt('bare', [50, 30], { depth: 6, iris: 'green', grown: 0.7 }), eyeAt('outside', [95, 30], { depth: 0, iris: 'brown', size: 0.8 }), eyeAt('wide', [0, -8], { open: 1, iris: 'brown', aimX: 25, aimY: -15 }),
   ] },
   teeth: { parts: [

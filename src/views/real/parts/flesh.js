@@ -23,14 +23,15 @@ void main() {
 
 /**
  * `hollow` of a point: how much of the room reaches it, 0 … 1; or, with `fades`, how much of it there is: it goes over into the skin without an edge; over 1, up to 2, it is all there and lies in the dark.
- * grain: how fine its bumps are, per cm. tone: { value: the colour of the skin }, and `own`: how much of its colour is not the skin's.
+ * grain: how fine its bumps are, per cm. tone: { value: the colour of the skin }, and `own`: how much of its colour is not the skin's; like: what blood makes of the skin's colour there.
+ * stays: how much of its light does not spread, so that what is small keeps its own colour. onto: { at, out }: the skin that it lies on is turned that way.
  */
-export function fleshMaterial(at, live, { colour: pale, blood, grain = 14, bumps = 0.35, tone, own = 0.8, fades = false, wet = 1, rough = 0.05 }) {
+export function fleshMaterial(at, live, { colour: pale, blood, grain = 14, bumps = 0.35, tone, own = 0.8, like = [0.95, 0.5, 0.44], fades = false, wet = 1, rough = 0.05, stays = 0, onto = null }) {
   const { uniforms, defines } = living(at, live);
   return new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3, uniforms: { ...uniforms, uTone: tone }, defines, vertexShader: VERTEX, ...(fades && { ...blendsOver(THREE), side: THREE.DoubleSide }),
+    glslVersion: THREE.GLSL3, uniforms: { ...uniforms, uTone: tone, ...(onto && { uOntoAt: { value: onto.at }, uOnto: { value: onto.out } }) }, defines, vertexShader: VERTEX.replace('void main() {', onto ? 'uniform vec3 uOntoAt; uniform vec3 uOnto; flat out vec3 vOnto;\nvoid main() {\n  vOnto = poseTurn(uOntoAt, uOnto);' : 'void main() {'), ...(fades && { ...blendsOver(THREE), side: THREE.DoubleSide }),
     fragmentShader: `${LIGHT_GLSL}${OUT_GLSL}${NOISE_GLSL}
-uniform vec3 uTone;
+uniform vec3 uTone; ${onto ? 'flat in vec3 vOnto;' : ''}
 in vec3 vPoint; in vec3 vNormal; in vec3 vRest; in float vAway; in float vHollow;
 void main() {
   vec3 n = normalize(vNormal);
@@ -40,15 +41,16 @@ void main() {
   vec3 up = vec3(noise3s((vRest + vec3(0.02, 0.0, 0.0)) * g), noise3s((vRest + vec3(0.0, 0.02, 0.0)) * g), noise3s((vRest + vec3(0.0, 0.0, 0.02)) * g)) - here;
   vec3 m = normalize(n - up * ${(bumps * 3).toFixed(2)});
   vec3 base = mix(${pale}, ${blood}, smoothstep(0.3, 0.75, noise3s(vRest * 4.0 + 5.0)));
-  base = mix(uTone * vec3(0.95, 0.5, 0.44), base, ${own.toFixed(2)});
+  base = mix(uTone * vec3(${like.map((v) => v.toFixed(3)).join(', ')}), base, ${own.toFixed(2)});
   float open_ = ${fades ? '1.0 - 0.8 * max(vHollow - 1.0, 0.0)' : 'vHollow'};
   float cover = ${fades ? 'smoothstep(0.0, 1.0, vHollow)' : '1.0'};
   vec3 to = lampFrom(vPoint);
   float reach = lampReaches(vPoint, n) * open_;
+  ${onto ? '// Where the lamp only grazes the skin it does not reach what lies on it either.\n  reach *= smoothstep(-0.02, 0.3, dot(normalize(vOnto), to));' : ''}
   vec3 light = lampLight(vPoint) * clamp((dot(m, to) + 0.15) / 1.15, 0.0, 1.0) * reach + roomLight(n) * open_;
-  oLight = vec4(base * light * cover, ${fades ? 'cover' : 'vAway'});
+  oLight = vec4(${(1 - stays).toFixed(2)} * base * light * cover, ${fades ? 'cover' : 'vAway'});
   float k = film(dot(m, v));
-  oShine = vec4(k * roomShine(vPoint, reflect(-v, m), ${rough.toFixed(3)}) * open_ * cover * ${wet.toFixed(2)}, cover);
+  oShine = vec4((${stays.toFixed(2)} * base * light + k * roomShine(vPoint, reflect(-v, m), ${rough.toFixed(3)}) * open_ * ${wet.toFixed(2)}) * cover, cover);
 }`,
   });
 }
@@ -164,8 +166,8 @@ export function hem(at, part, keep, { outline, count, closed = true, much = () =
   const geometry = sheet(HEM.length, count, (i, j) => {
     const [d, h] = HEM[i];
     return lay(line[j][0] + out[j][0] * d * wide, line[j][1] + out[j][1] * d * wide, 0.004 + h * high * much(j));
-  }, (i, j) => HEM[i][2] * Math.min(1, much(j) * 3), { round: closed, flip: true });
-  keep.put(geometry, fleshMaterial(at, keep.live, { tone: keep.tone, ...flesh, fades: true }), { order: ORDER.parts + 0.2, name });
+  }, (i, j) => HEM[i][2] * Math.min(1, much(j) * 1.6), { round: closed, flip: true });
+  keep.put(geometry, fleshMaterial(at, keep.live, { tone: keep.tone, onto: { at: part.surface ?? part.position, out: part.out }, ...flesh, fades: true }), { order: ORDER.parts + 0.2, name });
 }
 
 /** What makes and forgets the meshes of one body: put(geometry, material, { order, shade }) */
