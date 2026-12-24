@@ -63,9 +63,10 @@ export function createScene() {
     /**
      * ctx: as in reach.js. hands: [{ side, at, pose: numbers, tool: [x, y] or null, lift, elbow }], the one that works last. does: what a press would do (reach.js),
      * for the outline. him: what drawHim takes beside the state: { look, squash, suds, …, less }. moved: { thing: [dx, dy] }: where a thing is still on its way.
-     * drops: [{ kind, x, y }]: what flies about. beat: twice a second. grid: draws the squares.
+     * drops: [{ kind, x, y }]: what flies about. beat: twice a second. grid: draws the squares. sheet: { picture, at: [x, y], over: the hand that points at it, or
+     * null }: the calendar in the hand, over all but that one hand and always lit.
      */
-    draw({ ctx, hands, does = null, him = {}, moved = {}, drops = [], beat = 0, grid = false }) {
+    draw({ ctx, hands, does = null, him = {}, moved = {}, drops = [], beat = 0, grid = false, sheet = null }) {
       const { state, scene, spots, wall } = ctx;
       const facts = [];
       const { period } = state.time;
@@ -73,7 +74,7 @@ export function createScene() {
       const lit = { lamp: is(state, 'Lamp is On'), radio: is(state, 'Radio is On'), bulb: is(state, 'Bulb is On'), night: is(state, 'Nightstand Lamp is On') };
       const his = cornerOf(ctx, 'Gotchii') ?? [scene.x, scene.y];
       const middle = [his[0] + 32, his[1] + 32];
-      const how = { ...lit, beat: lit.radio ? beat : 0, beats, isOver: state.act.phase === 'epilogue', period, month: null };
+      const how = { ...lit, beat: lit.radio ? beat : 0, beats, isOver: state.act.phase === 'epilogue', period, month: null, isAway: Boolean(sheet) };
       const key = JSON.stringify([state.here, scene, how, middle, state.time.date]);
       if (key !== groundOf) {
         groundOf = key;
@@ -138,7 +139,7 @@ export function createScene() {
       if (grid) drawGrid(s, ctx, does);
 
       // ─── The outline where a slot or a use waits, then the hands, each over what it holds ───
-      for (const { side, at: back, pose, tool, lift = 0, elbow } of hands) {
+      const drawOne = ({ side, at: back, pose, tool, lift = 0, elbow }) => {
         const held = state.hands[side];
         if (held && does?.side === side) {
           const hint = hintOf(ctx, does, tool);
@@ -150,9 +151,19 @@ export function createScene() {
           facts.push(`${side === 'left' ? 'Left' : 'Right'} Hand holds ${held}.`);
         }
         drawHand(s, side, back, pose, { elbow, ground: 4 + Math.round(lift) });
-      }
+      };
+      for (const hand of hands) if (hand.side !== sheet?.over) drawOne(hand);
       for (const { kind, x, y } of drops) if (SIGNS[kind]) s.draw(SIGNS[kind], Math.round(x), Math.round(y));
-      return { screen: s, light: mask, facts, face: drawnHim?.face ?? null, mouth: drawnHim?.mouth ?? null };
+      let light = mask;
+      if (sheet) {
+        const { picture, at: [x, y] } = sheet;
+        for (let j = Math.max(0, y + 5); j < Math.min(scene.height, y + picture.height + 5); j++) for (let i = Math.max(0, x + 4); i < Math.min(scene.width, x + picture.width + 4); i++) if (dithers(i, j, 0.7)) s.put(i, j, 12);
+        s.draw(picture, x, y);
+        light = Uint8Array.from(mask);
+        for (let j = Math.max(0, y); j < Math.min(scene.height, y + picture.height); j++) light.fill(1, j * scene.width + Math.max(0, x), j * scene.width + Math.min(scene.width, x + picture.width));
+        for (const hand of hands) if (hand.side === sheet.over) drawOne(hand);
+      }
+      return { screen: s, light, facts, face: drawnHim?.face ?? null, mouth: drawnHim?.mouth ?? null };
     },
   };
 }

@@ -142,7 +142,10 @@ export function paintPanel(s, layout, { mode, texts, asks = false, isActing = tr
   let words = isSide ? null : [x - PAD, panel.y + 2, wide + PAD * 2, lines * STEP + 3];
   if (isSide && isSaid) {
     y = wordsLow ? layout.height - 25 : 6;
-    words = [x - 7, y - 3, wide + 14, 27];
+    // Beside the calendar there is room for more than two lines: as many as there are.
+    const used = layout.isBeside ? Math.max(2, told ? told.page.length : 1 + wrap(idle.does ?? '', wide).length) : lines;
+    lines = Math.min(lines, used);
+    words = [x - 7, y - 3, wide + 14, lines * STEP + 5];
     s.box(...words, 12, 14);
   }
   if (told) {

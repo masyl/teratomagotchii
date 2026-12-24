@@ -31,6 +31,8 @@ export function createSounds(page) {
     'Turning Back': () => (tone({ freq: 760, slide: 200, ms: 300, type: 'sawtooth', gain: 0.04 }), later(300, () => noise({ ms: 50, gain: 0.14, band: 1100 }))),
     Taking: () => run([392, 587], 50),
     'Putting Down': () => (noise({ ms: 40, gain: 0.1, band: 240 }), run([330, 247], 50)),
+    // A leaf of paper, and two strokes of a pen.
+    'Turning The Calendar': () => (noise({ ms: 130, gain: 0.07, band: 3000 }), [150, 250].forEach((at) => later(at, () => noise({ ms: 60, gain: 0.06, band: 4600 })))),
     Waiting: () => run([523, 494, 440, 392, 330], 110, { type: 'triangle', gain: 0.09 }),
   };
   /** What each place sounds like under a thing that is put there; the desk as `Putting Down`. */
@@ -51,6 +53,8 @@ export function createSounds(page) {
       else if (place) put(place);
       else (DEEDS[name] ?? click)();
     },
+    /** The calendar comes off its nail, or a page of it is turned. */
+    page: () => (noise({ ms: 90, gain: 0.07, band: 2600 }), later(70, () => noise({ ms: 110, gain: 0.05, band: 3600 }))),
     /** The sponge is wrung out: drops in the basin's water, or on the mat. */
     squeeze: () => (noise({ ms: 180, gain: 0.08, band: 700 }), [150, 230, 340].forEach((at, i) => later(at, () => tone({ freq: 700 + i * 160, slide: 1200, ms: 40, type: 'sine', gain: 0.06 })))),
     /** While a tool or the hand is on him: one short stroke of it. */

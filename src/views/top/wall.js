@@ -28,8 +28,14 @@ export function rail(s, y, wide) {
   s.rect(0, y - 1, wide, 1, 6);
 }
 
-/** month: { cells: [{ day, own, past, today, circled }] } of src/closeups/month.js, or null for a plain page. 36 × 42. */
-export function calendar(s, x, y, month = null) {
+/** month: { cells: [{ day, own, past, today, circled }] } of src/closeups/month.js, or null for a plain page. 36 × 42. isAway: it is in the hand: its nail, and the paper that the sun did not reach. */
+export function calendar(s, x, y, month = null, isAway = false) {
+  if (isAway) {
+    s.dither(x, y, 36, 42, 13, 0.18);
+    s.rect(x + 16, y - 5, 3, 3, 0);
+    s.put(x + 17, y - 4, 15);
+    return;
+  }
   s.rect(x + 17, y - 5, 1, 5, 0);
   s.rect(x + 2, y + 2, 36, 42, 13);
   s.box(x, y, 36, 42, 7, 0);

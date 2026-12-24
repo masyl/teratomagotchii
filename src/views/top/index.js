@@ -2,17 +2,20 @@
  * View 3, from above (docs/VIEWS.md part 11): one place at a time, close by, and Toma's two hands, which are the cursor. It keeps nothing of the game: where
  * the hands are, what is open in the panel and what is moving can all be made again from a State. Only where on a place things lie is its own (grid.js).
  */
+import { isDay, turnTo as dayTurn } from '../../core/month.js';
 import { can, is, nameOf, plain, value } from '../../game/read.js';
+import { monthIn } from '../../story/today.js';
 import { createStatus } from '../shared/status.js';
 import { lines, placeLines, storyLines } from '../shared/told.js';
 import { aimOf, cameraAt, createSpots, kindOf, layoutOf, MODES, sceneAt, SQUARE, squaresOf } from './grid.js';
-import { mixPose, POSES } from './hands.js';
+import { handAt, mixPose, POSES } from './hands.js';
 import { isDark } from './light.js';
 import { CLEAR, mixed, packed, palettes } from './palette.js';
 import { endOf, firstFor, lettersOf, listOf, pagesOf, paintPanel } from './panel.js';
 import { cornerOf, doing, elbowOf, handFor, nextTarget, other, pointOn, puttingDown, restOf, targetAt, targetsOf, TOOLS, workingHand } from './reach.js';
 import { createScene, wallOf } from './scene.js';
 import { createScreen } from './screen.js';
+import { dayAfter, monthAfter, monthsBetween, paintSheet, sheetOf } from './sheet.js';
 import { createSounds } from './sounds.js';
 import { STRINGS } from './strings.js';
 import { STYLE } from './style.js';
@@ -36,6 +39,9 @@ const SHAKE = 300;
 /** The colours of the next period come in so many steps, one every so many ms; from place to place it is dark in so many, and light again. */
 const FADE = { steps: 6, ms: 90 };
 const CUT = { steps: 4, ms: 300 };
+/** The calendar comes off the wall in so many ms, and goes back. A finger that has pressed a day leaves the hand there for so long, then the month can be read. */
+const LIFT = 240;
+const POINTS = 700;
 /** Twice a second he breathes. */
 const BEAT = 500;
 /** So many turns stay in the log. */
@@ -77,10 +83,12 @@ export async function mount({ root, link, page }) {
   const views = make('div', { class: 'views' }, [page.menu()]);
   const buttons = make('div', { class: 'buttons' });
   const choices = make('div', { class: 'buttons', role: 'group' });
+  /** The days of the calendar while it is in the hand. */
+  const days = make('div', { class: 'buttons sheet', role: 'group', hidden: '' });
   const reach = make('nav', { class: 'reach' });
   const log = make('div', { role: 'log', 'aria-live': 'polite' });
   const status = createStatus(page);
-  const main = make('main', { class: 'top' }, [canvas, field, buttons, views, choices, reach, make('div', { class: 'read' }, [log, status.element])]);
+  const main = make('main', { class: 'top' }, [canvas, field, days, buttons, views, choices, reach, make('div', { class: 'read' }, [log, status.element])]);
   root.append(make('style', { text: STYLE }), main);
 
   await link.ready;
@@ -188,6 +196,7 @@ export async function mount({ root, link, page }) {
       tell([{ text: say('full', { thing: nameOf(state, what.thing) }), voice: 'no' }]);
     } else if (kind === 'own') tell([{ text: say(`own.${target.id}.line`), voice: 'told' }]);
     else if (kind === 'story') tellStory();
+    else if (kind === 'page') takeSheet();
     else if (sentence && !sent.size) ask(sentence, what.side);
   }
 
@@ -301,7 +310,7 @@ export async function mount({ root, link, page }) {
   /** chunks: [{ text, voice }]; the newest is what is shown, whichever view asked for it, and the log has the rest. asks: after it comes the question whether he goes where the story wants him. */
   function tell(chunks, { asks = false } = {}) {
     if (!chunks.length) return;
-    open = { kind: 'tell', chunks, asks, pages: pagesOf(chunks, layout.words) };
+    open = { kind: 'tell', chunks, asks, pages: pagesOf(chunks, wordsNow()) };
     turnTo(0);
   }
   function turnTo(n) {
@@ -309,6 +318,8 @@ export async function mount({ root, link, page }) {
     const length = lettersOf(texts);
     Object.assign(open, { page: n, length, letters: page.fast ? length : 0, since: now(), lasts: sounds.speak(texts.map(({ text }) => text).join(' '), texts[0].voice) });
   }
+  /** Where the words go: beside the calendar on a phone on its side, else where the panel has them. */
+  const wordsNow = () => (sheet && sheetAt.words) || layout.words;
   const isTyping = () => open.kind === 'tell' && open.letters < open.length;
   /** Whether something comes after what is told now. */
   const hasMore = () => open.kind === 'tell' && (open.page < open.pages.length - 1 || (open.asks && Boolean(state.asked)));
@@ -334,7 +345,7 @@ export async function mount({ root, link, page }) {
   function measure() {
     if (open.kind === 'tell') {
       const at = open.page / open.pages.length;
-      open.pages = pagesOf(open.chunks, layout.words);
+      open.pages = pagesOf(open.chunks, wordsNow());
       open.page = Math.min(open.pages.length - 1, Math.floor(at * open.pages.length));
       open.length = lettersOf(open.pages[open.page]);
       open.letters = open.length;
@@ -386,12 +397,13 @@ export async function mount({ root, link, page }) {
   /** What he can say, the story, time, what is done to Gotchii; and in a list of its own, all there is to look at. */
   function menuEntries() {
     const looks = actionsLike(/^Toma looks at /);
-    const own = actionsLike(/^Toma (?!looks at |takes |puts |goes to |stays|ends )/);
+    const own = actionsLike(/^Toma (?!looks at |takes |puts |goes to |stays|ends |turns )/);
     return [
       ...lineEntries(),
       ...actionsLike(/^Toma ends /).map(entryOf),
       ...storyEntry(),
       ...own.map(entryOf),
+      ...(ctx.wall.some(({ id }) => id === 'calendar') ? [{ id: 'calendar', text: say('page.menu'), run: takeSheet }] : []),
       ...(looks.length ? [{ id: 'looks', text: say('looks'), run: () => list(looks.map(entryOf), say('looks'), 'menu') }] : []),
       { id: 'help', text: say('help'), run: () => tell(hint()) },
       { id: 'page', text: say('page'), run: openPage },
@@ -409,6 +421,184 @@ export async function mount({ root, link, page }) {
     return draw();
   }
 
+  // ─── The calendar in the hand ───
+
+  /**
+   * null while it hangs on the wall; else { month: a day of the month that is shown, on: the day that the hand is on ('before' or 'after': an arrow), tip: where
+   * the finger is in the window, or null: on the day itself, pressed: when a finger pressed last, since, isLeaving }. The date is the game's; only what is looked at is here.
+   */
+  let sheet = null;
+  /** Where it is on this page, and what is on the month that is shown. */
+  let sheetAt = null;
+  let month = null;
+  function readMonth() {
+    month = monthIn(state.lang, state.time.date, sheet.month);
+  }
+  function takeSheet() {
+    if (sheet && !sheet.isLeaving) return;
+    const { date } = state.time;
+    const isByKeys = document.activeElement instanceof HTMLButtonElement && main.contains(document.activeElement) && !isPressed;
+    sheet = { month: date, on: date, tip: null, pressed: -Infinity, since: now(), isLeaving: false };
+    if (open.kind === 'tell') close();
+    sounds.page();
+    readMonth();
+    layDays();
+    if (isByKeys) dayNode()?.focus({ preventScroll: true });
+  }
+  /** Back on its nail. isAtOnce: the place is another one. */
+  function hangSheet(isAtOnce = false) {
+    if (!sheet) return;
+    const hadKeys = days.contains(document.activeElement);
+    if (isAtOnce || page.fast) sheet = null;
+    else if (!sheet.isLeaving) Object.assign(sheet, { isLeaving: true, since: now() });
+    if (!isAtOnce) sounds.page();
+    days.hidden = true;
+    measure();
+    if (hadKeys) reach.querySelector('[data-thing="calendar"]')?.focus({ preventScroll: true });
+  }
+  const isReading = () => Boolean(sheet) && !sheet.isLeaving;
+  /** The hand that points at it: the one that works when it is empty, else the other one, else none. */
+  const pointing = () => [side, other(side)].find((hand) => !heldBy(hand)) ?? null;
+  /** The finger is on another day, or on an arrow; what was told and read gives way to it. */
+  function pointAt(on, tip = null) {
+    const isOther = on !== sheet.on;
+    Object.assign(sheet, { on, tip });
+    if (!isOther) return;
+    if (open.kind === 'tell' && !hasMore() && !isTyping()) close();
+    markDay();
+  }
+  /** Another month is shown: nothing is said to the game. day: the one that the hand is on then; without one it stays on the arrow. */
+  function turnMonth(id, day = null) {
+    sheet.month = id;
+    if (day) Object.assign(sheet, { on: day, tip: null });
+    sounds.page();
+    readMonth();
+    layDays();
+  }
+  function moveDay(days_, months = 0) {
+    const from = isDay(sheet.on) ? sheet.on : dayHere();
+    const to = months ? monthAfter(from, months) : dayAfter(from, days_);
+    const hadKeys = days.contains(document.activeElement);
+    if (monthsBetween(sheet.month, to)) turnMonth(to, to);
+    else {
+      pointAt(to);
+      sounds.move();
+    }
+    if (hadKeys) dayNode()?.focus({ preventScroll: true });
+  }
+  /** The date of the game becomes this day, or the game says why not. */
+  function chooseDay(id) {
+    if (!sent.size) ask(dayTurn(id), pointing() ?? undefined);
+  }
+  function pressSheet() {
+    if (isDay(sheet.on)) chooseDay(sheet.on);
+    else turnMonth(month[sheet.on].id);
+  }
+
+  /** The day of this month that the hand is on, or else today, or the first one. */
+  const dayHere = () => (month.cells.find(({ id }) => id === sheet.on) ?? month.cells.find(({ today }) => today) ?? month.cells.find(({ own }) => own)).id;
+  const dayNode = () => days.querySelector('[data-day][tabindex="0"]');
+  /** Which day the hand is on, for the keys and for who reads the page aloud: one of them is in the round of Tab. */
+  function markDay() {
+    const at = dayHere();
+    for (const node of days.querySelectorAll('[data-day]')) node.tabIndex = node.dataset.day === at ? 0 : -1;
+  }
+  /** The real buttons of the sheet, over its picture: the two arrows and a day for each cell, the same nodes for every month. */
+  function layDays() {
+    days.hidden = !isReading();
+    if (!isReading()) return;
+    if (!days.childElementCount) {
+      const listen = (node, id, press) => {
+        node.addEventListener('mousedown', (event) => event.preventDefault());
+        node.addEventListener('pointermove', (event) => {
+          if (event.pointerType === 'touch' || !isReading()) return;
+          used = 'mouse';
+          pointAt(id(), windowPoint(event));
+          if (page.fast) draw();
+        });
+        node.addEventListener('pointerdown', ({ pointerType }) => {
+          used = pointerType === 'touch' ? 'finger' : 'mouse';
+          if (used === 'finger' && isReading()) (pointAt(id()), (sheet.pressed = now()), draw());
+        });
+        node.addEventListener('focus', () => {
+          // A press with the pointer has said already where the hand is.
+          if (isReading() && !isPressed) (pointAt(id()), draw());
+        });
+        node.addEventListener('click', () => {
+          if (!isReading()) return;
+          if (open.kind === 'list') close();
+          press();
+          draw();
+        });
+        days.append(node);
+      };
+      for (const way of ['before', 'after']) listen(make('button', { type: 'button', 'data-page': way }), () => way, () => turnMonth(month[way].id));
+      for (let i = 0; i < month.cells.length; i++) {
+        const node = make('button', { type: 'button', 'data-day': '' });
+        listen(node, () => node.dataset.day, () => chooseDay(node.dataset.day));
+      }
+    }
+    days.setAttribute('aria-label', month.title);
+    for (const way of ['before', 'after']) {
+      const node = days.querySelector(`[data-page="${way}"]`);
+      node.textContent = month[way].title;
+      put(node, onSheet(sheetAt[way]));
+    }
+    days.querySelectorAll('[data-day]').forEach((node, i) => {
+      const cell = month.cells[i];
+      Object.assign(node.dataset, { day: cell.id, do: cell.sentence });
+      node.textContent = nameOfDay(cell);
+      node.toggleAttribute('data-past', cell.past);
+      node.toggleAttribute('data-circled', Boolean(cell.word));
+      if (cell.today) node.setAttribute('aria-current', 'date');
+      else node.removeAttribute('aria-current');
+      put(node, onSheet(sheetAt.cells[i]));
+    });
+    markDay();
+  }
+  const onSheet = ([x, y, w, h]) => [sheetAt.box[0] + x, sheetAt.box[1] + y, w, h];
+  const nameOfDay = ({ text, word }) => upper(word ? say('page.day', { day: text, word }) : text);
+  /** What the panel says of where the hand is on the sheet. */
+  function daySaid() {
+    if (!isDay(sheet.on)) return { name: upper(month[sheet.on].title), does: say('do.month') };
+    const cell = month.cells.find(({ id }) => id === sheet.on) ?? monthIn(state.lang, state.time.date, sheet.on).cells.find(({ id }) => id === sheet.on);
+    return cell.today ? { name: say('page.today', { day: nameOfDay(cell) }), does: '' } : { name: nameOfDay(cell), does: say('do.day') };
+  }
+  /** How far it still is above its place, px: it comes down from the wall, and goes up there. */
+  function sheetRise() {
+    const part = page.fast ? 1 : clamp((now() - sheet.since) / LIFT, 0, 1);
+    return Math.round((sheetAt.box[1] + sheetAt.box[3]) * (sheet.isLeaving ? part ** 2 : (1 - part) ** 2));
+  }
+  let sheetPicture = null;
+  let sheetOfKey = '';
+  function sheetNow() {
+    if (!sheet) return null;
+    const key = JSON.stringify([sheetAt, state.lang, state.time.date, sheet.month, sheet.on]);
+    if (key !== sheetOfKey) {
+      sheetOfKey = key;
+      readMonth();
+      sheetPicture = paintSheet(sheetAt, month, sheet.on);
+    }
+    return { picture: sheetPicture, at: [sheetAt.box[0] + camera[0], sheetAt.box[1] + camera[1] - sheetRise()], over: isOnSheet() ? pointing() : null };
+  }
+  /** Whether the hand points at it now: a finger's goes away again, so that the month can be read. */
+  const isOnSheet = () => isReading() && (used !== 'finger' || (!page.fast && now() - sheet.pressed < POINTS));
+  /** A hand while the calendar is there: one points, the other one holds it from behind. */
+  function atSheet(hand) {
+    if (heldBy(hand)) return restOf(ctx, hand);
+    const [x, y, wide, high] = sheetAt.box;
+    const [cx, cy] = camera;
+    if (hand === pointing() && isOnSheet()) {
+      const box = isDay(sheet.on) ? sheetAt.cells[month.cells.findIndex(({ id }) => id === sheet.on)] : sheetAt[sheet.on];
+      const [bx, by, bw, bh] = onSheet(box ?? sheetAt.cells[0]);
+      // On its lower part, so that its number is read.
+      const tip = sheet.tip ?? [bx + bw * 0.62, by + bh * 0.8];
+      return { at: handAt(POSES.point, hand, [tip[0] + cx, tip[1] + cy], 'point'), pose: 'point', tool: null };
+    }
+    const at = [x + cx + wide * (hand === 'left' ? 0.16 : 0.84), y + cy + high - 5 - sheetRise()];
+    return { at: handAt(POSES.grip, hand, at), pose: 'grip', tool: null };
+  }
+
   // ─── What the player does ───
 
   function useHand(next) {
@@ -422,6 +612,7 @@ export async function mount({ root, link, page }) {
 
   /** What the action button does now: { id, text, short, run } or null. */
   function actionNow() {
+    if (isReading()) return { id: 'hang', text: say('do.hang'), short: say('do.hang.short'), run: () => hangSheet() };
     const held = heldBy(side);
     const target = isAiming ? does.target : null;
     if (mode === 'both' && target?.thing === 'Gotchii' && !heldBy('left') && !heldBy('right')) {
@@ -473,6 +664,13 @@ export async function mount({ root, link, page }) {
       down = { at, isTaken: true, isFinger };
       return shut();
     }
+    if (isReading()) {
+      // Beside it: back on the wall with it, and no more than that. On its edge: nothing.
+      down = { at, isTaken: true, isFinger };
+      const [x, y, wide, high] = sheetAt.box;
+      if (at[0] < x || at[1] < y || at[0] >= x + wide || at[1] >= y + high) hangSheet();
+      return draw();
+    }
     // Over the picture the words are gone once they were read.
     if (layout.panel.kind === 'side' && open.kind === 'tell' && !hasMore() && !isTyping()) close();
     field.setPointerCapture?.(event.pointerId);
@@ -491,6 +689,10 @@ export async function mount({ root, link, page }) {
     if (isFinger && !down) return;
     used = isFinger ? 'finger' : 'mouse';
     const at = windowPoint(event);
+    if (isReading()) {
+      if (!isFinger) sheet.tip = at;
+      return page.fast ? draw() : undefined;
+    }
     if (!down) {
       isAiming = true;
       aimAt(sceneAt(layout, at));
@@ -537,7 +739,7 @@ export async function mount({ root, link, page }) {
     const isShort = lift();
     if (isShort && does.kind === 'touch') ask('Toma pokes Gotchii.', does.side);
     else tapped = isShort && isFinger;
-    if (!isFinger) aimAt(sceneAt(layout, windowPoint(event)));
+    if (!isFinger && !sheet) aimAt(sceneAt(layout, windowPoint(event)));
     draw();
   }
   function onClick() {
@@ -549,11 +751,13 @@ export async function mount({ root, link, page }) {
 
   /** Enter, or a button of `reach`: what a press does where the hand is. */
   function pressHere() {
+    if (isReading()) return pressSheet();
     if (['touch', 'rub'].includes(does.kind)) {
       if (sent.size) return;
       down = { since: now(), hasMoved: false, isTaken: false };
       touch(true);
     } else act(does);
+    return undefined;
   }
   function onEnter() {
     if (open.kind === 'list') choose(open.index);
@@ -575,6 +779,10 @@ export async function mount({ root, link, page }) {
       if (way === 'down') select(open.index + 1);
       return draw();
     }
+    if (isReading()) {
+      moveDay(WAYS[way][0] + WAYS[way][1] * 7);
+      return draw();
+    }
     isAiming = true;
     if (isStep) aimAt([aim[0] + WAYS[way][0] * SQUARE, aim[1] + WAYS[way][1] * SQUARE]);
     else {
@@ -589,7 +797,8 @@ export async function mount({ root, link, page }) {
 
   const KEYS = {
     Enter: onEnter, NumpadEnter: onEnter, KeyF: pressAction, Space: pressAction, KeyQ: () => (putDown(), draw()), KeyT: openLines, KeyM: openMenu, KeyG: () => goNext(1), KeyB: () => openPlaces(),
-    Digit1: () => useHand('left'), Digit2: () => useHand('right'), Digit3: () => useHand('both'), Escape: () => open.kind === 'list' && shut(),
+    Digit1: () => useHand('left'), Digit2: () => useHand('right'), Digit3: () => useHand('both'), Escape: () => (open.kind === 'list' ? shut() : isReading() && (hangSheet(), draw())),
+    PageUp: () => isReading() && (moveDay(0, -1), draw()), PageDown: () => isReading() && (moveDay(0, 1), draw()),
   };
   /** After a press with the pointer the keys are the hand's again, not the button's that was pressed. */
   let isPressed = false;
@@ -658,6 +867,8 @@ export async function mount({ root, link, page }) {
     views.classList.toggle('away', !layout.buttons.views);
     put(views, layout.buttons.views ?? [0, 0, 1, 1]);
     put(field, [0, 0, layout.window.width, layout.window.height]);
+    sheetAt = sheetOf(layout);
+    if (sheet) layDays();
   }
 
   /** The buttons of a list, over its rows. */
@@ -741,6 +952,7 @@ export async function mount({ root, link, page }) {
         });
         node.addEventListener('click', () => {
           if (open.kind === 'list') close();
+          if (isReading()) hangSheet();
           if (id && target()) goTo(target());
           if (sentence) ask(sentence, id ? does.side : undefined);
           else {
@@ -763,6 +975,7 @@ export async function mount({ root, link, page }) {
     if (kind === 'touch') return say('do.touch');
     if (kind === 'story') return say('do.story');
     if (kind === 'own') return say('do.own');
+    if (kind === 'page') return say('do.page');
     if (kind === 'put') return say('do.put', { thing: nameOf(state, thing) });
     if (kind === 'rub') return `${can(state, sentence)?.text ?? ''}${can(state, sentence) ? '. ' : ''}${say('do.rub')}`;
     return can(state, sentence)?.text ?? '';
@@ -790,6 +1003,7 @@ export async function mount({ root, link, page }) {
 
   /** Where a hand belongs now. */
   function wanted(hand) {
+    if (isReading()) return atSheet(hand);
     const works = hand === side;
     const deed = gesture && gesture.side === hand ? { kind: gesture.kind, by: gesture.by, part: Number.isFinite(gesture.lasts) ? partOf(gesture) : 0.5 } : null;
     const busy = handFor(ctx, side, aim, does, null).at;
@@ -865,16 +1079,17 @@ export async function mount({ root, link, page }) {
     const target = isAiming ? does.target : null;
     const texts = textsNow(action);
     const told = open.kind === 'tell' ? { page: open.pages[open.page], letters: open.letters, isLast: !hasMore() } : null;
-    const idle = target ? { name: nameHere(target), does: textOf(does) } : null;
+    const idle = isReading() ? daySaid() : target ? { name: nameHere(target), does: textOf(does) } : null;
     const shownList = open.kind === 'list' ? { list: open.list, first: open.first, index: open.index } : null;
-    const wordsLow = layout.panel.kind === 'side' && aim[1] - camera[1] < layout.window.height / 3 && isAiming;
+    const wordsLow = layout.panel.kind === 'side' && aim[1] - camera[1] < layout.window.height / 3 && isAiming && !isReading();
     const isSaid = open.kind === 'list' && layout.panel.kind === 'side' ? null : idle;
-    const key = JSON.stringify([layout, mode, texts, state.asked, told && [told, beat % 2], isSaid, shownList && [open.first, open.index, open.entries.length, open.title], wordsLow]);
+    const seen = sheet && sheetAt.words ? { ...layout, words: sheetAt.words, isBeside: true } : layout;
+    const key = JSON.stringify([seen, mode, texts, state.asked, told && [told, beat % 2], isSaid, shownList && [open.first, open.index, open.entries.length, open.title], wordsLow]);
     nodes.next.hidden = open.kind !== 'tell';
     if (key === panelOf && choicesOf === open) return;
     panelOf = key;
     panelScreen.clear(CLEAR);
-    panelAt = paintPanel(panelScreen, layout, { mode, texts, asks: Boolean(state.asked), isActing: Boolean(action), told, idle: isSaid, list: shownList, beat, wordsLow });
+    panelAt = paintPanel(panelScreen, seen, { mode, texts, asks: Boolean(state.asked), isActing: Boolean(action), told, idle: isSaid, list: shownList, beat, wordsLow });
     if (open.kind === 'tell' && panelAt.words) put(nodes.next, panelAt.words);
     for (const [id, text] of Object.entries({ left: say('left'), right: say('right'), both: say('both'), hands: say(mode), action: action?.text ?? '', place: `${say('place')}. ${say('place.now', { place: nameOf(state, state.here) })}`, menu: say('menu'), next: say('next') })) {
       if (nodes[id].textContent !== text) nodes[id].textContent = text;
@@ -889,6 +1104,7 @@ export async function mount({ root, link, page }) {
     if (painted !== state.time.period) paint();
     const time = now();
     const beat = page.fast ? 0 : Math.floor(time / BEAT);
+    days.classList.toggle('pointed', isReading() && pointing() !== null);
     const isMoving = moveHands();
     const order = [other(side), side];
     const shift = (hand) => (shaking[hand] > time ? Math.sin(((shaking[hand] - time) / SHAKE) * Math.PI * 6) * 3 : 0);
@@ -913,7 +1129,7 @@ export async function mount({ root, link, page }) {
       less: isRub && gesture.isMine && canDo() ? { [tool === 'Brush' ? 'Tangle' : 'Dirt']: tool === 'Towel' ? 0 : meter.seconds * (steps[gesture.sentence] ?? 0.25) } : {},
     };
     const shifts = Object.fromEntries([...moving].map(([thing, { from, since }]) => (([part]) => [thing, from.map((number) => number * (1 - part))])([1 - (1 - clamp((time - since) / SLIDE, 0, 1)) ** 2])));
-    const { screen, light, facts, face } = scene.draw({ ctx, hands: drawnHands, does: isAiming && !gesture ? does : null, him, moved: shifts, drops: dropsNow(), beat, grid: hasGrid });
+    const { screen, light, facts, face } = scene.draw({ ctx, hands: drawnHands, does: isAiming && !gesture ? does : null, him, moved: shifts, drops: dropsNow(), beat, grid: hasGrid, sheet: sheetNow() });
     shownFacts = facts;
     shownFace = face;
     drawPanel(beat);
@@ -984,9 +1200,11 @@ export async function mount({ root, link, page }) {
     if (gesture?.isAuto && !gesture.isMine) gesture.by = [Math.sin((time - gesture.since) / 110) * 7, Math.sin((time - gesture.since) / 220) * 5];
     for (const [thing, { since }] of moving) if (time - since >= SLIDE) moving.delete(thing);
     if (cut && time - cut.since >= CUT.ms * 2) cut = null;
+    if (sheet?.isLeaving && time - sheet.since >= LIFT) sheet = null;
+    const isLifting = sheet && time - sheet.since < LIFT + 40;
     if (isTyping()) open.letters = Math.min(open.length, Math.floor(((time - open.since) / Math.max(1, open.lasts)) * open.length) + 1);
-    const isBusy = wasMoving || gesture || moving.size || cut || Math.max(shaking.left, shaking.right) > time || chewing > time;
-    const so = [isBusy && Math.floor(time / 30), Math.floor(time / BEAT), time % 4300 < 130, open.letters, open.page, aim, mode].join();
+    const isBusy = wasMoving || gesture || moving.size || cut || isLifting || Math.max(shaking.left, shaking.right) > time || chewing > time;
+    const so = [isBusy && Math.floor(time / 30), Math.floor(time / BEAT), time % 4300 < 130, open.letters, open.page, aim, mode, sheet && [sheet.month, sheet.on, sheet.tip, isOnSheet()]].join();
     if (!blend() && so === soFar) return;
     soFar = so;
     wasMoving = draw();
@@ -1044,7 +1262,14 @@ export async function mount({ root, link, page }) {
     }
     if (!is(state, 'Sponge is Wet') || turn.action === 'Soaking') isWrung = false;
     if (before.here !== state.here && !page.fast && last) cut = { since: now(), data: Uint8Array.from(last.data), light: last.light, camera: last.camera };
+    if (sheet && state.here !== before.here) hangSheet(true);
     look();
+    if (sheet) {
+      // The month of the date is shown again when it has become another one.
+      if (before.time.date !== state.time.date) Object.assign(sheet, { month: state.time.date, on: turn.sentence === 'pulse' ? sheet.on : state.time.date, tip: turn.by === ME ? sheet.tip : null });
+      readMonth();
+      layDays();
+    }
     if (turn.sentence === 'pulse') {
       aimAt(aim, on);
       status.draw(state);
@@ -1068,7 +1293,7 @@ export async function mount({ root, link, page }) {
     const sounded = turn.telling.some(({ kind }) => kind === 'resolved') ? sounds.resolved : turn.telling.some(({ kind }) => kind === 'beat') ? sounds.beat : null;
     if (!turn.ok) {
       sounds.refuse();
-      shake(turn.hand ?? side);
+      shake(sheet ? (pointing() ?? side) : (turn.hand ?? side));
     } else {
       if (sounded) sounded();
       else if (turn.action) sounds.deed(turn.action);
@@ -1155,6 +1380,7 @@ export async function mount({ root, link, page }) {
       if (key === 'lang') {
         name();
         arrange();
+        if (sheet) readMonth();
         if (open.kind === 'list') close();
       }
       if (['vision', 'skin', 'lang'].includes(key)) refresh();
@@ -1166,7 +1392,8 @@ export async function mount({ root, link, page }) {
 
   function plan(asked) {
     const line = state.lines.find(({ name: each }) => plain(`Toma says ${each}.`) === plain(asked));
-    const goal = line ? `Toma says ${line.name}.` : (can(state, asked)?.sentence ?? plain(asked));
+    const day = /^Toma turns (?:the )?Calendar "([^"]+)"\.$/.exec(asked)?.[1];
+    const goal = line ? `Toma says ${line.name}.` : day ? dayTurn(day) : (can(state, asked)?.sentence ?? plain(asked));
     const by = page.touch ? 'finger' : used;
     const all = [];
     const add = (...more) => more.forEach((one) => all.push(one));
@@ -1178,6 +1405,8 @@ export async function mount({ root, link, page }) {
     const asks = open.kind === 'tell' && open.asks && answers().length;
     if (by === 'keys' && asks) add({ press: 'Enter' }, { press: 'Escape' });
 
+    if (day) return planDay(day, by, add) ? done() : null;
+    if (isReading()) add(by === 'keys' ? { press: 'Escape' } : { click: '[data-ui="action"]' }, { wait: 'settled' });
     /** Chooses one of these entries, their list open. */
     const pick = (entries) => {
       const index = entries.findIndex(({ sentence }) => sentence === goal);
@@ -1223,6 +1452,46 @@ export async function mount({ root, link, page }) {
       pick(looks);
     }
     return done();
+  }
+
+  /** A day of the calendar: it is taken off the wall, turned to the month of the day, and the day is pressed. */
+  function planDay(day, by, add) {
+    if (!isReading()) {
+      const target = targets.find(({ id }) => id === 'calendar');
+      if (!target) return false;
+      const at = pointOn(ctx, target, null);
+      const way = wayTo('calendar');
+      if (doing(ctx, targets, workingHand(state, mode, target), at).kind === 'page' && (by !== 'keys' || way)) {
+        if (by === 'keys') add(...way.map((each) => ({ press: `Arrow${upper(each)}` })), { press: 'Enter' });
+        else add(...pointTo(at, by), ...pressAt(at, 'tap'));
+      } else {
+        // Both hands are full: from the menu.
+        const entries = menuEntries();
+        const index = entries.findIndex(({ id }) => id === 'calendar');
+        if (by === 'keys') add({ press: 'KeyM' }, ...Array.from({ length: index }, () => ({ press: 'ArrowDown' })), { press: 'Enter' });
+        else {
+          add({ click: '[data-ui="menu"]' });
+          const rows = listOf(entries, layout, isTouch);
+          for (let first = 0; endOf(rows, first) <= index; first = endOf(rows, first)) add({ click: '[data-ui="list-more"]' });
+          add({ click: '[data-entry="calendar"]' });
+        }
+      }
+      add({ wait: 'settled' });
+    }
+    const months = monthsBetween(isReading() ? sheet.month : state.time.date, day);
+    if (by !== 'keys') {
+      for (let i = 0; i < Math.abs(months); i++) add({ click: `[data-page="${months > 0 ? 'after' : 'before'}"]` });
+      add({ click: `[data-day="${day}"]` });
+      return true;
+    }
+    let on = isReading() && isDay(sheet.on) ? sheet.on : state.time.date;
+    for (let i = 0; i < Math.abs(months); i++) {
+      add({ press: months > 0 ? 'PageDown' : 'PageUp' });
+      on = monthAfter(on, Math.sign(months));
+    }
+    const far = Math.round((Date.parse(day) - Date.parse(on)) / 864e5);
+    add(...Array.from({ length: Math.abs(Math.trunc(far / 7)) }, () => ({ press: far > 0 ? 'ArrowDown' : 'ArrowUp' })), ...Array.from({ length: Math.abs(far % 7) }, () => ({ press: far > 0 ? 'ArrowRight' : 'ArrowLeft' })), { press: 'Enter' });
+    return true;
   }
 
   /** With the hand on the picture: which hand, where, and how it moves there. */
@@ -1321,7 +1590,7 @@ export async function mount({ root, link, page }) {
     },
     plan,
     async settled() {
-      const isBusy = () => holding || (!page.fast && ((gesture && !(down && gesture.isMine) && !(down && gesture.kind === 'press')) || moving.size || cut || fade || isTyping() || wasMoving));
+      const isBusy = () => holding || (!page.fast && ((gesture && !(down && gesture.isMine) && !(down && gesture.kind === 'press')) || moving.size || cut || fade || (sheet && now() - sheet.since < LIFT + 40) || isTyping() || wasMoving));
       while (sent.size || isBusy()) await (sent.size ? Promise.all(sent) : new Promise((done) => setTimeout(done, 16)));
     },
     shown: () => [...new Set(shownFacts)].sort(),
@@ -1329,6 +1598,7 @@ export async function mount({ root, link, page }) {
     now: () => ({
       mode, side, aim: [...aim], on, does: { ...does, target: does.target?.id ?? null }, action: actionNow()?.id ?? null, meter: meter.seconds, gesture: gesture?.kind ?? null, camera: [...camera], used,
       open: open.kind, page: open.page, pages: open.pages?.length, entries: open.entries?.map(({ text, sentence }) => sentence ?? text), index: open.index, told: open.kind === 'tell' ? open.pages[open.page].map(({ text }) => text) : null,
+      sheet: sheet && { month: sheet.month, on: sheet.on, isLeaving: sheet.isLeaving, over: isOnSheet() ? pointing() : null, ...sheetAt },
       spots: ctx.spots, layout, targets: targets.map(({ id, thing, boxes, point }) => ({ id, thing, boxes, point })), hands: Object.fromEntries(Object.entries(hands).map(([hand, each]) => [hand, { at: each.at, tool: each.tool }])), face: shownFace,
     }),
   };

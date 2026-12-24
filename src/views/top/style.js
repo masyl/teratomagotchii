@@ -4,6 +4,7 @@ export const STYLE = `
   .top canvas { display: block; position: absolute; image-rendering: pixelated; }
   .top .place { position: absolute; cursor: none; touch-action: none; }
   .top .buttons button { position: absolute; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: transparent; font-size: 1px; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  .top .sheet.pointed button { cursor: none; }
   .top .buttons button:active { background: color-mix(in srgb, var(--p0) 25%, transparent); }
   .top .buttons button[hidden] { display: none; }
   .top .buttons button:focus-visible { outline: 2px solid var(--p3); outline-offset: -2px; }
