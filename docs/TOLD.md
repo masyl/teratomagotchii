@@ -105,3 +105,42 @@ Brushing
   the rules to live from the first day ("a scripting language over the physical world").
 - This turns over how the game is built, and is for the main track to plan: it cannot be done from
   the story branch alone.
+
+## 7. Decided: the rules of the world move into text
+
+Asked on 2026-12-24 whether the rules of the world, such as what brushing or feeding does to
+Gotchii, should move out of the code into story text, with the 3D game becoming a view of it, the
+owner answered yes.
+
+What it also buys, in his words:
+
+> taking the route of accessibility often opens up interesting advantages in many ways. When we
+> build web applications, an accessible web application is always better structured, and easier to
+> automate, because the work of creating accessible content requires thinking about the structures
+> instead of building a mess. And in our case, it means that it would be possible to test pretty
+> much almost every combination of how you go through a story, as a very fast automation process,
+> where instead of having to load the browser and click through visuals, you can test the scripts,
+> you can test the stories and the logic and all that through very fast automation, like lightning
+> fast.
+
+## 8. For the main track: how to get there (the session's proposal, to be planned on the Mac)
+
+The picture-first game stays playable all along. One thing at a time moves under the text.
+
+1. **The text world.** A layer at the bottom of the pile, in story text, says what exists, where it
+   lies and what each action does (`Brushing`, above). The engine plays it alone: this is the game
+   in the terminal, and the fast checks of every story. First the desk and its care (sponge, basin,
+   towel, brush, spoon, bowl), which is small.
+2. **Actions as sentences.** `Toma takes the Brush.`, `Toma brushes Gotchii.`, `Toma puts the Brush
+   on the Desk.`, `Toma goes to the Bed.`: said by the terminal's menu, and said by the hands when
+   they do the same in the picture. One entry for both.
+3. **The picture follows.** A package no longer decides what its thing does: it draws what the facts
+   say and reports what the hands did. Each object converted is one whose rules are deleted from
+   its package. An object not yet converted keeps working as today and is simply absent from the
+   terminal.
+4. **The test**: a story's check plays it in text, in milliseconds, through every choice; the
+   browser checks are left with what only a browser can show.
+
+What stays in code for good: how things look, move and sound; the pointer and the hands; the grid
+that finds where a thing fits. What the text must then say about place is only where a thing is
+(which spot, which mark), not its coordinates.
