@@ -1,0 +1,266 @@
+import { RADIUS } from '../../../body/globe.js';
+import { LIGHT_GLSL, OUT_GLSL, POSE_GLSL } from '../common.js';
+import { NOISE_GLSL } from './noise.js';
+import { SKY_ALL, STEEP } from './bake.js';
+
+/** The skin as it is lit in every frame. What is baked: bake.js. Lengths are cm, light is linear. */
+
+/** So many hidden things can darken the light that goes through him. */
+export const INNER = 12;
+
+export const VERTEX = /* glsl */ `
+${POSE_GLSL}
+uniform sampler2D uSky;
+uniform vec4 uFlushed[4];
+uniform vec4 uFlushedWide;
+in vec3 globe; in vec2 stretch; in float thickness; in float wall; in float rim;
+out vec3 vPoint; out vec3 vNormal; out float vAway; out vec3 vGlobe; out vec2 vStretch; out float vThick; out float vWall; out float vRim; out vec4 vSky; out vec2 vPressed;
+void main() {
+  vPoint = poseBody(position);
+  vNormal = poseNormal(position, normal);
+  vGlobe = globe;
+  // The pose draws it wide, too.
+  vec3 s = uPoseScale.xyz;
+  float more = length(vec3(s.y * s.z, s.x * s.z, s.x * s.y) * normal);
+  vStretch = stretch * sqrt(more);
+  vThick = thickness;
+  vWall = wall;
+  vRim = rim;
+  ivec2 at = ivec2(gl_VertexID % textureSize(uSky, 0).x, gl_VertexID / textureSize(uSky, 0).x);
+  vec4 sky = texelFetch(uSky, at, 0) / ${SKY_ALL.toFixed(1)};
+  vSky = vec4(sky.xyz * 1.5, sky.w);
+  // Under a finger the blood goes out of it, stands round it, and comes back as more.
+  vPressed = vec2(0.0);
+  for (int i = 0; i < 4; i++) {
+    vec4 a = uPoseDents[i * 2];
+    vec3 d = position - a.xyz;
+    float w = uPoseDents[i * 2 + 1].w;
+    float k = dot(d, d) / (w * w);
+    vPressed.x += a.w * (1.15 - k) * exp(-k);
+    vec3 f = position - uFlushed[i].xyz;
+    vPressed.y += uFlushed[i].w * exp(-0.8 * dot(f, f) / max(0.01, uFlushedWide[i] * uFlushedWide[i]));
+  }
+  vec4 seen = viewMatrix * vec4(vPoint, 1.0);
+  vAway = -seen.z;
+  gl_Position = projectionMatrix * seen;
+}`;
+
+export const FRAGMENT = /* glsl */ `
+${LIGHT_GLSL}${OUT_GLSL}${NOISE_GLSL}
+in vec3 vPoint; in vec3 vNormal; in float vAway; in vec3 vGlobe; in vec2 vStretch; in float vThick; in float vWall; in float vRim; in vec4 vSky; in vec2 vPressed;
+uniform samplerCube uRelief;
+uniform samplerCube uFlesh;
+#ifdef MARKED
+uniform samplerCube uMarks;
+#endif
+uniform vec3 uTone;
+uniform float uDirt; uniform float uWet; uniform float uDry; uniform float uFlush;
+uniform int uInner;
+uniform vec3 uInnerAt[${INNER}];
+uniform mat3 uInnerTo[${INNER}];
+uniform float uInnerDark[${INNER}];
+uniform vec3 uTorchAt;
+uniform vec3 uTorchColour;
+
+/** How fast light dies in flesh, a cm: red goes furthest. */
+const vec3 DIES = vec3(0.8, 2.4, 3.6);
+/** What takes light out of the skin: blood, pigment, a vein seen through it. */
+const vec3 BLOOD = vec3(0.10, 0.92, 0.70);
+const vec3 PIGMENT = vec3(0.55, 1.0, 1.5);
+const vec3 VEIN = vec3(0.62, 0.20, 0.16);
+
+/** The share of light from \`to\` that hidden things leave, for flesh at p: a sharp edge close under the skin, a blur further in. */
+float past(vec3 p, vec3 to, float far) {
+  float left = 1.0;
+  for (int i = 0; i < uInner; i++) {
+    vec3 o = uInnerTo[i] * (p - uInnerAt[i]);
+    vec3 d = uInnerTo[i] * to;
+    float t = clamp(-dot(o, d) / dot(d, d), 0.0, far);
+    float r = length(o + d * t);
+    float soft = clamp(0.06 + 0.42 * t, 0.0, 1.6);
+    left *= 1.0 - uInnerDark[i] * (1.0 - smoothstep(1.0 - soft * 0.55, 1.0 + soft, r)) / (1.0 + 1.2 * soft * soft);
+  }
+  return left;
+}
+float ggx(float nh, float a) {
+  float a2 = a * a;
+  float d = nh * nh * (a2 - 1.0) + 1.0;
+  return a2 / (d * d);
+}
+float smith(float nl, float nv, float a) {
+  float k = a * 0.5;
+  return 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
+}
+/** Red, green, blue: where it turns away from the light, red still comes; and red knows least of the pores. */
+vec3 turned(vec3 soft, vec3 fine, vec3 to) {
+  float a = dot(soft, to), b = dot(fine, to);
+  vec3 nl = vec3(mix(a, b, 0.35), mix(a, b, 0.7), mix(a, b, 0.85));
+  vec3 w = vec3(0.10, 0.035, 0.015);
+  return max(vec3(0.0), (nl + w) / (1.0 + w));
+}
+
+void main() {
+  vec3 g = normalize(vGlobe);
+  vec3 N = normalize(vNormal);
+  vec3 view = cameraPosition - vPoint;
+  float away = length(view);
+  vec3 V = view / away;
+  vec3 q = g * ${RADIUS.toFixed(1)};
+
+  // ─── Its shape, down to the pores: slopes on the globe become slopes on him, so that drawn skin is smooth ───
+  vec3 px = dFdx(vPoint), py = dFdy(vPoint);
+  vec3 gx = dFdx(vGlobe) * ${RADIUS.toFixed(1)}, gy = dFdy(vGlobe) * ${RADIUS.toFixed(1)};
+  vec3 r1 = cross(py, N), r2 = cross(N, px);
+  float det = dot(px, r1);
+  det = abs(det) < 1e-12 ? 1e-12 : det;
+  float fine = length(px) + length(py);
+  vec4 relief = texture(uRelief, g);
+  vec3 slope = (relief.xyz * 2.0 - 1.0) * ${STEEP.toFixed(2)};
+  vec3 slopeSoft = (texture(uRelief, g, 2.6).xyz * 2.0 - 1.0) * ${STEEP.toFixed(2)};
+  float pit = max(0.0, relief.w * 2.0 - 1.0);
+  float hill = max(0.0, 1.0 - relief.w * 2.0);
+  float near = 1.0 - smoothstep(0.004, 0.012, fine);
+  if (near > 0.0) {
+    vec4 a = waves(q * 62.0);
+    vec4 b = waves(q * 141.0);
+    slope += near * (1.0 - vWall * 0.8) * (0.055 * a.yzw + 0.045 * b.yzw * (1.0 - smoothstep(0.002, 0.006, fine)));
+  }
+  // Triangles seen from the side know no slope: never steeper than this.
+  #define TILT(s) ((dot(s, gx) * r1 + dot(s, gy) * r2) / det)
+  #define BENT(s) normalize(N - TILT(s) * min(1.0, 1.4 / max(1.4, length(TILT(s)))))
+  vec3 n = BENT(slope);
+  vec3 soft = BENT(slopeSoft);
+  float nv = clamp(dot(n, V), 0.02, 1.0);
+  float edge = clamp(dot(N, V), 0.0, 1.0);
+  // Lines too small for a pixel make it rougher instead.
+  float lost = 0.030 * smoothstep(0.004, 0.05, fine);
+
+  // ─── What colour it has ───
+  vec4 flesh = texture(uFlesh, g);
+  vec4 fleshSoft = texture(uFlesh, g, 2.6);
+  float drawn = sqrt(max(0.01, vStretch.x * vStretch.y));
+  float taut = clamp((drawn - 1.05) * 1.6, 0.0, 1.0);
+  float slack = clamp((0.95 - vStretch.y) * 1.5, 0.0, 1.0);
+  float light_ = dot(uTone, vec3(0.3, 0.5, 0.2));
+  float lined = smoothstep(0.12, 0.7, vWall);
+  float open = vSky.w;
+  float folded = 1.0 - smoothstep(0.25, 0.85, open);
+  float thin = exp(-vThick * 0.9);
+  float pale = clamp(vPressed.x * 0.9, 0.0, 1.0);
+  float red = clamp(-vPressed.x * 1.4, 0.0, 0.5) + clamp(vPressed.y, 0.0, 1.0) * 0.8;
+  float more = 0.10 + 0.28 * folded + 0.30 * thin + 0.18 * slack - 0.22 * taut - 0.75 * pale + 0.75 * red + 0.45 * uFlush;
+  float fat = 0.10 * smoothstep(2.0, 6.0, vThick) + 0.12 * taut;
+  #define COLOUR(f) uTone * exp(-(BLOOD * ((f.r - 0.5) * 2.0 * (1.0 - 0.8 * pale) + more) + PIGMENT * ((f.g - 0.5) * 1.6 + 9.0 * pow(max(0.0, f.g - 0.62), 1.5)) + VEIN * f.b * (0.9 - 0.4 * pale) * (0.35 + 0.65 * light_) + vec3(-0.02, 0.01, 0.12) * fat))
+  vec3 colour = COLOUR(flesh);
+  vec3 colourSoft = COLOUR(fleshSoft);
+  colour *= 1.0 - 0.28 * pit;
+  // The lining: wet and pink in everybody, a little of the skin's own tone in it.
+  vec3 pink = vec3(0.66, 0.235, 0.20) * mix(vec3(0.62, 0.52, 0.50), vec3(1.0), smoothstep(0.02, 0.5, light_));
+  #define LINING(f) pink * exp(-(vec3(0.22, 0.95, 0.80) * (f.r - 0.45) * 2.2 + vec3(0.75, 0.55, 0.30) * f.b * 1.1 + 0.25 * folded))
+  colour = mix(colour, LINING(flesh) * (1.0 - 0.15 * pit), lined);
+  colourSoft = mix(colourSoft, LINING(fleshSoft), lined);
+  // The edge of a lid, of a lip: thin, wet, more blood.
+  float lip = vRim * vRim * (1.0 - lined);
+  vec3 lipped = mix(uTone, pink, 0.55);
+  colour = mix(colour, lipped * exp(-BLOOD * (flesh.r - 0.5)), lip * 0.7);
+  colourSoft = mix(colourSoft, lipped, lip * 0.7);
+  #ifdef MARKED
+  vec4 ink = texture(uMarks, g);
+  colour = colour * (1.0 - ink.a) + colour * ink.rgb * 1.2 + ink.rgb * 0.12 * ink.a;
+  colourSoft = mix(colourSoft, colour, ink.a);
+  #endif
+
+  // ─── Dirt, dryness, wet ───
+  float settle = flesh.a + 0.35 * pit + 0.22 * folded - 0.2 * hill;
+  float dirty = uDirt * smoothstep(0.92 - 0.75 * uDirt, 1.25 - 0.62 * uDirt, settle + 0.12) * (1.0 - lined * 0.7);
+  float grime = smoothstep(0.62, 0.9, settle) * dirty;
+  colour = mix(colour, colour * vec3(0.52, 0.40, 0.28), dirty * 0.62);
+  colour = mix(colour, vec3(0.075, 0.052, 0.034), grime * 0.55);
+  colourSoft = mix(colourSoft, colour, dirty * 0.7);
+  float dry = uDry * (1.0 - uWet) * (1.0 - lined);
+  float flake = dry * smoothstep(0.50, 0.72, flesh.a + 0.25 * hill);
+  colour = mix(colour, mix(colour, vec3(dot(colour, vec3(0.33))), 0.4) * 1.25 + 0.035, flake * 0.5);
+
+  // ─── Light that goes in and comes out ───
+  vec3 L = lampFrom(vPoint);
+  vec3 lamp = lampLight(vPoint);
+  float reach = lampReaches(vPoint, N);
+  #ifdef SPREADS
+  vec3 reached = vec3(reach);
+  #else
+  vec3 reached = pow(vec3(reach), vec3(0.62, 1.0, 1.15));
+  #endif
+  vec3 bent = length(vSky.xyz) > 1e-3 ? normalize(vSky.xyz) : N;
+  vec3 near_ = max(vec3(open), ((open * (2.04 * colourSoft - 0.33) + (-4.8 * colourSoft + 0.64)) * open + (2.76 * colourSoft + 0.69)) * open);
+  // Close to the desk he keeps its light from himself.
+  float down = clamp(0.5 - 0.5 * N.y, 0.0, 1.0);
+  near_ *= 1.0 - down * 0.85 * exp(-max(0.0, vPoint.y) * 0.7);
+  vec3 around = roomLight(normalize(mix(bent, soft, 0.6))) * near_;
+  // Through him: from the lamp, by how much of him is in the way.
+  float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec3 side = normalize(cross(N, abs(N.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  vec3 o = (side * cos(turn) + cross(N, side) * sin(turn)) * 0.16;
+  vec3 in_ = vPoint - N * 0.03;
+  float deep = 0.5 * (lampDepth(in_ + o) + lampDepth(in_ - o));
+  float behind = clamp(0.32 - dot(N, L), 0.0, 1.0);
+  vec3 through = vec3(0.0);
+  if (behind > 0.0 && deep < 7.0) through = lamp * behind * exp(-deep * DIES) * past(vPoint, L, deep);
+  // And from the room, where he is thin.
+  through += 0.5 * roomLight(-N) * exp(-vThick * DIES * 1.3);
+  // A flashlight held against him: it fills the flesh round it with light.
+  if (uTorchColour.r + uTorchColour.g + uTorchColour.b > 0.0) {
+    vec3 t = uTorchAt - vPoint;
+    float d = length(t);
+    through += uTorchColour * exp(-d * DIES * 0.62) / (0.6 + d * d * 0.35) * past(vPoint, t / max(d, 1e-4), d);
+  }
+  vec3 inside = through * mix(vec3(1.0, 0.62, 0.5), vec3(1.0, 0.5, 0.42), lined);
+  vec3 lit = lamp * turned(soft, soft, L) * reached + around;
+  vec3 litFine = lamp * turned(soft, n, L) * reached + around * (1.0 - 0.35 * pit) * (1.0 + 0.6 * dot(n - soft, bent));
+  const float SHOWN = 0.46;
+  vec3 deepLight = SHOWN * colourSoft * (lit + inside);
+  vec3 topLight = SHOWN * colour * (litFine + inside);
+
+  // ─── What shines on it ───
+  vec3 H = normalize(L + V);
+  float nl = max(0.0, dot(n, L));
+  float vh = max(0.0, dot(V, H));
+  float nh = max(0.0, dot(n, H));
+  float wideLamp = uLampWide / length(uLampAt - vPoint) * 0.5;
+  float grease = clamp(0.35 + 0.9 * (fleshSoft.a - 0.35) + 0.25 * taut + 0.5 * uDirt - 0.7 * dry - 0.4 * dirty, 0.05, 1.0);
+  float rough1 = clamp(0.56 - 0.08 * taut + 0.16 * dry + 0.1 * dirty, 0.3, 0.9);
+  float rough2 = clamp(0.34 - 0.06 * taut + 0.06 * (1.0 - grease), 0.15, 0.7);
+  float a1 = sqrt(rough1 * rough1 * rough1 * rough1 + lost + wideLamp * wideLamp * 0.25);
+  float a2 = sqrt(rough2 * rough2 * rough2 * rough2 + lost + wideLamp * wideLamp * 0.25);
+  float mirror = 0.028 + 0.972 * pow(1.0 - vh, 5.0);
+  float hide = (1.0 - 0.6 * pit) * (1.0 - 0.75 * grime);
+  float s1 = ggx(nh, a1) * smith(nl, nv, a1);
+  float s2 = ggx(nh, a2) * smith(nl, nv, a2);
+  vec3 shine = lamp * reach * nl * mirror * (1.1 * s1 + 0.9 * grease * s2) * hide;
+  vec3 R = reflect(-V, n);
+  float grazing = 0.028 + (1.0 - 0.028) * pow(1.0 - nv, 5.0) * 0.45;
+  #define FREE(d) (smoothstep(-0.25, 0.55, dot(d, bent) - 0.75 + open) * mix(1.0, reach, smoothstep(0.75, 0.97, dot(d, L))))
+  // The lamp is in it already.
+  shine += grazing * hide * FREE(R) * roomShine(vPoint, R, 0.45) * (1.0 - 0.9 * smoothstep(0.55, 0.9, dot(R, L)));
+
+  // The wet film: it fills the pores, and shines sharp.
+  float moist = clamp(max(max(lined, 0.75 * vRim * vRim), uWet * smoothstep(0.75 - 0.7 * uWet, 1.1 - 0.7 * uWet, flesh.a + 0.35)), 0.0, 1.0);
+  if (moist > 0.01) {
+    vec3 film = normalize(mix(n, soft, mix(0.55, 0.25, lined)));
+    vec3 F = reflect(-V, film);
+    float k = 0.022 + 0.978 * pow(1.0 - clamp(dot(film, V), 0.0, 1.0), 5.0);
+    float fh = max(0.0, dot(film, H));
+    float af = sqrt(0.0009 + lost * 0.4 + wideLamp * wideLamp * 0.16);
+    vec3 glint = lamp * reach * max(0.0, dot(film, L)) * mirror * ggx(fh, af) * 0.22;
+    shine = mix(shine, shine * 0.5 + glint + k * roomShine(vPoint, F, 0.05) * FREE(F), moist);
+    topLight *= 1.0 - 0.12 * moist * (1.0 - lined);
+    deepLight *= 1.0 - 0.12 * moist * (1.0 - lined);
+  }
+
+  // Down too fine to be seen one by one: it catches light at the edge of him.
+  float fuzz = pow(1.0 - edge, 3.2) * (1.0 - lined) * (1.0 - 0.7 * moist);
+  float past_ = pow(max(0.0, dot(-L, V)), 3.0);
+  shine += fuzz * 0.12 * (lamp * reach * (0.35 + 0.65 * max(0.0, dot(N, L))) * (1.0 + 2.5 * past_) + around) * mix(vec3(1.0), uTone, 0.5);
+
+  oLight = vec4(deepLight, vAway);
+  oShine = vec4(shine + topLight - deepLight, 1.0);
+}`;
