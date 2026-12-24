@@ -490,7 +490,7 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `own.street` | the street | la rue |
 | `own.street.line` | Roofs, and three pigeons on a wire. They look back. | Des toits, et trois pigeons sur un fil. Ils te regardent aussi. |
 | `own.stickers` | the stickers | les autocollants |
-| `own.stickers.line` | An egg and a fish. They were there when the wardrobe came. | Un œuf et un poisson. Ils étaient déjà là quand la garde-robe est arrivée. |
+| `own.stickers.line` | An egg, a fish and a moon. They were there when the wardrobe came. | Un œuf, un poisson et une lune. Ils étaient déjà là quand la garde-robe est arrivée. |
 | `own.nightlamp` | the lamp on the nightstand | la lampe de chevet |
 | `own.nightlamp.line` | Its shade is a little warm. | Son abat-jour est un peu chaud. |
 | `own.door` | the door | la porte |

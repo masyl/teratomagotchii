@@ -3521,7 +3521,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       await press(p.page.locator('.side [data-page="open"]'));
       assert.equal(await p.page.locator('.side [aria-current="date"]').getAttribute('data-do'), turnTo('2027-01-28'));
     });
-    await check(`120 the desk from above in first person: his hands take what the room had, put it on the square that is pressed, and it is there again after the room${tag}`, async () => {
+    await check(`121 the desk from above in first person: his hands take what the room had, put it on the square that is pressed, and it is there again after the room${tag}`, async () => {
       const seen = () => p.ttg((ttg) => (({ layout: { left, top, scale, scene }, camera, spots, hands, targets }) => ({ left, top, scale, scene, camera, spots, hands, targets }))(ttg.views[0].now()));
       const press = async ([x, y]) => {
         const { left, top, scale, camera } = await seen();

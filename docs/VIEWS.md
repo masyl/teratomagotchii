@@ -954,7 +954,7 @@ Left: to C4 his rest inside out and what makes it faster by the second (`gotchii
 **H1, 2026-12-24: the desk from above, in first person.** Part 11 but for what it gives to H2 and H3. The room to walk in is gone, with the figure in it, its tiles and its paths. `VISITOR` is driven to its end with the mouse, by keys alone, and with
 fingers at 390 × 844 and 844 × 390; `PLACES` with all three. The bed, the window, the trunk and the rug have their ground, their wall, their squares and Gotchii, and everything the text allows there can be done.
 
-Outside the track: `src/core/squares.js` (new), `src/world/placement.js` (uses it), `scripts/lib/drive.mjs` (a finger's drag and a finger held down are real touches), `scripts/check-integration.mjs` (117 named anew, 120).
+Outside the track: `src/core/squares.js` (new), `src/world/placement.js` (uses it), `scripts/lib/drive.mjs` (a finger's drag and a finger held down are real touches), `scripts/check-integration.mjs` (117 named anew, 121).
 
 Decided:
 
@@ -1123,6 +1123,6 @@ Files besides those of 14.3: `src/game/read.js` (`can`), `src/story/teller.js`, 
 ### mirror
 
 - **The mirror of the 3D has the bank of 11.2**, since 2026-12-24: `src/room/glass.js`, ARCHITECTURE.md 10.4. There what is before the fog stays clear, however high it is held. The clothes hang in covers, and no photo in
-  the room shows a person: the one with the star is turned round, the X-ray is Gotchii's. What `src/views/top/` painted of the wardrobe before H1 is not touched. The text of the basket (`walls.story`) says that there are clothes in it, not which.
+  the room shows a person: the one with the star is turned round, the X-ray is Gotchii's. From above the wardrobe is a closed board beside the glass. The text of the basket (`walls.story`) says that there are clothes in it, not which.
 - **Behind a close-up time goes on as in the room.** `scripts/check-closeups.mjs` says a pulse while the radio's close-up is open, and holds each of his four numbers against `CARE.rise` one and five
   seconds later, to the hundredth that the core keeps of what a pulse does. Between two pulses, once what the last one did has shown, his numbers stand still: a check that waits a second and looks for a change needs a pulse first (5.1).
