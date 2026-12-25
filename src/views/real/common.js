@@ -7,7 +7,7 @@ import { AT_REST, POSE_GLSL } from '../../body/pose.js';
 
 /** How much of it is drawn. scale: the most device pixels per CSS px. rows, fine: of the triangles of his skin (src/body/web.js). edge: how finely that is looked at, cm: the size of his maps goes by it. cut: the share of rows and columns that the shapes of his parts keep. hairs: at most. samples: of every edge. frame: ms that a picture may take on the owner's Mac, all together. */
 export const LEVELS = {
-  full: { scale: 2, rows: 110, fine: 4, edge: 0.12, hairs: 60000, segments: 12, shade: 2048, taps: 20, samples: 4, spread: true, frame: 16 },
+  full: { scale: 2, rows: 56, fine: 3, edge: 0.12, hairs: 60000, segments: 12, shade: 2048, taps: 20, samples: 4, spread: true, frame: 16 },
   middle: { scale: 1.34, rows: 36, fine: 2, edge: 0.5, cut: 0.7, hairs: 25000, segments: 10, shade: 2048, taps: 16, samples: 4, spread: true, frame: 8 },
   light: { scale: 2, rows: 14, fine: 1, edge: 1.4, cut: 0.38, hairs: 8000, segments: 8, shade: 1024, taps: 9, samples: 0, spread: false, frame: 4 },
 };
