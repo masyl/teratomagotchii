@@ -160,7 +160,7 @@ One cube at `probe`, of the empty room, made anew when a light or a thing has ch
 
 ### 4.6 Gotchii
 
-His shaders call the names of `LIGHT_GLSL`; the stage puts the room's light behind them. `lampFrom`, `lampLight`, `lampReaches`, `lampDepth` are the strongest key at his spot (by day the sun); the others are in `roomLight` and `roomShine`. A material of his must take the text of `LIGHT_GLSL` whole, or it gets no light of the room.
+His shaders call the names of `LIGHT_GLSL`; the stage puts the room's light behind them. `lampFrom`, `lampLight`, `lampComes`, `lampReaches`, `lampDepth` are the strongest key at his spot (by day the sun); the others are in `roomLight` and `roomShine`. A material of his must take the text of `LIGHT_GLSL` whole, or it gets no light of the room. `lampLight` knows of no wall: what takes it without `lampReaches` (light through flesh, a tooth, the down) takes `lampComes` with it, or he glows with a sun that is behind the house.
 
 ### 4.7 The eye and the picture
 

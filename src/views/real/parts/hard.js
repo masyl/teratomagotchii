@@ -62,7 +62,7 @@ void main() {
   float room = vHollow * (1.0 - below * 0.8 * exp(-max(0.0, vPoint.y) * 0.35)) * mix(0.55, 1.0, high_);
   vec3 light = lamp * lit * reach * mix(1.0, vHollow, 0.5) + roomLight(m) * room;
   // What comes in on the far side and out on this one, yellower the farther it went.
-  light += lamp * clear * exp(-vec3(1.6, 2.3, 3.6) * max(deep, 0.12)) * clamp(0.45 - 0.55 * dot(n, to), 0.0, 1.0);
+  light += lamp * lampComes(vPoint) * clear * exp(-vec3(1.6, 2.3, 3.6) * max(deep, 0.12)) * clamp(0.45 - 0.55 * dot(n, to), 0.0, 1.0);
   // As bright as the skin is shown, or it would glow beside it in the shade.
   light *= SHOWN;
   rough = mix(rough, 0.02, uWet * 0.8);

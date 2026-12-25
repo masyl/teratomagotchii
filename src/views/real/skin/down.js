@@ -45,6 +45,7 @@ void main() {
   float tl = dot(T, L);
   float tv = dot(T, V);
   float reach = 1.0 - smoothstep(0.04, 0.5, lampDepth(vPoint + vOut * 0.03));
+  if (reach > 0.0) reach *= lampComes(vPoint);
   // Seen against the light it glows; from the lamp's side it has a thin shine.
   float sine = sqrt(max(0.0, 1.0 - tl * tl));
   float ahead = pow(max(0.0, dot(-L, V)), 4.0);

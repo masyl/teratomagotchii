@@ -269,7 +269,7 @@ void main() {
     vec3 in_ = vPoint - N * 0.03;
     float deep = 0.5 * (lampDepth(in_ + o) + lampDepth(in_ - o));
     // Beside what goes straight through there is what wanders in him, further and redder.
-    if (deep < 9.0) through = lamp * behind * (exp(-deep * DIES) + 0.09 * exp(-deep * vec3(0.24, 0.62, 0.86))) * past(vPoint, L, deep) * (1.0 - smoothstep(6.0, 9.0, deep));
+    if (deep < 9.0) through = lamp * behind * (exp(-deep * DIES) + 0.09 * exp(-deep * vec3(0.24, 0.62, 0.86))) * past(vPoint, L, deep) * (1.0 - smoothstep(6.0, 9.0, deep)) * lampComes(vPoint + L * (deep + 0.1));
   }
   // A flashlight held against him: it fills the flesh round it with light.
   if (uTorchColour.r + uTorchColour.g + uTorchColour.b > 0.0) {

@@ -9,11 +9,13 @@ In the view "3D realism" (`?view=real`), after a hard look at the first pictures
 - He no longer balances like an egg. He lies on the desk with more than half of his width, rolls softly over it, and the wood is dark right where he touches it.
 - The lamplight has no drawn end on him any more: it goes over into the shade through a dull red. In the shade his skin stays warm, and red comes in blotches.
 - From close by: lines that follow the way his skin is drawn, pores of all sizes and patches without any, instead of one net of cells. The scar is a thin thread with a few faint dots; the veins branch and fade; moles are soft and round.
+- In the room he no longer glows red like a coal, or glitters at the edge, on the bed and before the mirror: the sun shines through him only where it reaches him.
 - Hair as a newborn has it: sparse, fair, turning out of a whorl, with the scalp showing through. The lashes are one row of short pale ones, and there are fewer single hairs.
 - The eye has a black pupil, a small sharp light and a wet line at the lid; the knot in its corner is gone.
 - The mouth has round corners, a wandering line and a lip, and is dark red inside instead of black. Gum and skin hold the tooth and the nail, and neither glows in the shade.
 
 Known rough edges: the nail, from very close, still looks a little set in. Skin lines on the upper edge of a bulge are strong where the lamp grazes them. Spread out and Slumped still look somewhat alike from the front; turn them. The band of red between light and shade is broad and can look like clay on the lower side. The other views keep their own Gotchii. Not verified: a real phone, Safari and Firefox.
+
 ## 2026-12-24 · 3D realism: Gotchii before the real mirror
 
 - The fifth and last real place: the **mirror**. Gotchii sits on the old trunk before the wardrobe with its long glass, photos and stickers taped round it, the instant camera, the comb, the scissors, the hat and the sock beside him. He is in the glass as he is at that moment, from behind; above him it is only fog, as in the 3D.

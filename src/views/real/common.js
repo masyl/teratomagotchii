@@ -52,6 +52,7 @@ export { POSE_GLSL };
  *   vec3  lampFrom(p)               the way from p to the middle of the lamp, a unit vector
  *   vec3  lampLight(p)              what falls on a surface at p that faces the lamp, before any shadow
  *   float lampReaches(p, n)         0 in its shadow … 1; soft, as the lamp is wide
+ *   float lampComes(p)              0 where a wall or a thing of the room keeps the lamp from p … 1; he himself does not count. Alone on the simple desk: 1
  *   float lampDepth(p)              how much of him, cm, the lamp's light goes through to come to p: for ears, lids, thin flesh; 0 without a picture of the shadows
  *   vec3  roomLight(n)              what comes from everywhere else: the window at night, the desk, the dark of the room
  *   vec3  roomShine(p, d, rough)    what is seen in a wet or shining thing at p in the direction d: the lamp, a window of four panes, the lit desk. Never a person.
@@ -82,6 +83,7 @@ vec3 shadeAt(vec3 p) {
   vec4 q = uShadeView * vec4(p, 1.0);
   return vec3(q.xy / q.w * 0.5 + 0.5, distance(uLampAt, p));
 }
+float lampComes(vec3 p) { return 1.0; }
 float lampReaches(vec3 p, vec3 n) {
   if (uShaded < 0.5) return 1.0;
   vec3 s = shadeAt(p + n * 0.06);

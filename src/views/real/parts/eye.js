@@ -128,6 +128,8 @@ void main() {
   under = 1.0 - smoothstep(0.0, 0.16, near);
   `}
   vec3 lamp = lampLight(vPoint);
+  // The room may keep it from him altogether.
+  float comes = lampComes(vPoint);
   vec3 redRoom = vec3(1.0, 0.72 + 0.28 * room, 0.66 + 0.34 * room);
 
   n = normalize(n + body * vec3(uInner > 0.0 ? 1.0 : -1.0, 0.0, 0.0) * 0.5 * bead * (1.0 - bead) * -4.0 * 0.5);
@@ -148,10 +150,10 @@ void main() {
   vec3 threads = exp(-vec3(0.55, 3.1, 3.3) * drawn.r * 2.0 * raw);
   float wrap = clamp((dot(n, to) + 0.22) / 1.22, 0.0, 1.0);
   // What the lids let through and throw back is red, and falls on what lies close to them.
-  vec3 fromLids = vec3(0.16, 0.045, 0.03) * lamp * clamp(dot(plain, to) + 0.3, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.42, near));
+  vec3 fromLids = vec3(0.16, 0.045, 0.03) * lamp * comes * clamp(dot(plain, to) + 0.3, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.42, near));
   vec3 onWhite = lamp * wrap * reach + roomLight(n) * room * redRoom + fromLids;
   // The bit of flesh in the corner is full of blood, and light comes through it from the lid beside it.
-  onWhite += bead * vec3(0.10, 0.045, 0.035) * lamp * clamp(dot(plain, to) + 0.4, 0.0, 1.0);
+  onWhite += bead * vec3(0.10, 0.045, 0.035) * lamp * comes * clamp(dot(plain, to) + 0.4, 0.0, 1.0);
   vec3 whiteLight = white * onWhite * (1.0 + 0.18 * ridge);
 
   // ─── Behind the bulge ───

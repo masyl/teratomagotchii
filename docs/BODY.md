@@ -444,7 +444,7 @@ look = {
 | `LEVELS`, `definesFor(level)` | the levels; the `defines` that a material with `LIGHT_GLSL` needs |
 | `ORDER` | `renderOrder`: `skin` 0, `parts` 1, `hair` 2, `wet` 3 |
 | `POSE_GLSL` | vertex shader: `vec3 poseBody(vec3 p)`, `vec3 poseNormal(vec3 p, vec3 n)`, `vec3 poseTurn(vec3 p, vec3 v)` for a direction along the skin or a hair |
-| `LIGHT_GLSL` | fragment shader: `vec3 lampFrom(p)`, `vec3 lampLight(p)`, `float lampReaches(p, n)`, `float lampDepth(p)`, `vec3 roomLight(n)`, `vec3 roomShine(p, d, rough)`, `vec3 windowFrom()` |
+| `LIGHT_GLSL` | fragment shader: `vec3 lampFrom(p)`, `vec3 lampLight(p)`, `float lampComes(p)` (0 where the room keeps the lamp from p, he not counted; 1 on the simple desk), `float lampReaches(p, n)`, `float lampDepth(p)`, `vec3 roomLight(n)`, `vec3 roomShine(p, d, rough)`, `vec3 windowFrom()` |
 | `OUT_GLSL` | `out vec4 oLight; out vec4 oShine;`, below |
 | `blendsOver(THREE)` | the settings of a material that is seen through and lies over the flesh: hair, films of water |
 | `blendsInto(THREE)` | the same for what goes over into the flesh and is spread with it: the hem of a gum, the shadow of a hair on the skin |
