@@ -42,6 +42,8 @@ const ROOM = { far: 22, near: 13, behind: 28 };
 const POKE_TIME = 0.14;
 /** However short the click, a tool stays on what it works on until this long after it began, s. */
 const USE_TIME = 0.12;
+/** A dip from the other end of the table takes no longer, s. */
+const DIP_TIME = 0.6;
 /** How deep each contact goes, cm. */
 const SINK = { poke: 0.8, stroke: 0.4, press: 1.6, tool: 0.6 };
 const PALM_DOWN = GAME_POSES.flat.root[0];
@@ -350,9 +352,10 @@ export class GrabSystem {
     const { it, kind, sides } = press;
     if (kind === 'tap' && this.toss(this.holds.all().filter((hold) => hold.sides.some((side) => sides.includes(side))))) return;
     if (kind === 'tap' && press.t < TAP_TIME && (press.moved ?? 0) < TAP_MOVE) this.putDown(press.sides, spot);
-    if (kind === 'tool' && press.t < USE_TIME && spot && sides.length) {
+    if (kind === 'tool' && spot && sides.length) {
       const [hold, other] = press.holding;
-      if (hold && !other) this.tasks.push({ kind: 'use', it, hold, sides: [...hold.sides], t: press.t, spot, press });
+      const isShort = press.t < USE_TIME || (press.t < DIP_TIME && spot.it === it && !!hold && dipsIn(hold, it) && !hold.it.dipped);
+      if (hold && !other && isShort) this.tasks.push({ kind: 'use', it, hold, sides: [...hold.sides], t: press.t, spot, press });
     }
     if (kind !== 'touch' || press.verb || !sides.length) return;
     if (press.lifts && sides.length === 2) this.take(it, this.takers(it, sides, sides, spot?.point ?? it.pickCenter(new THREE.Vector3())));
@@ -549,6 +552,8 @@ export class GrabSystem {
     if (!this.holds.all().includes(hold)) return true;
     if (hold.sides.length === 2) this.carryPair(hold, spot, press);
     else this.moveTool(hold, spot, 0, press);
+    // A dip from afar is one all the same: the hand goes all the way into the bowl.
+    if (press.it && dipsIn(hold, press.it) && !hold.it.dipped) return t > DIP_TIME;
     return t > USE_TIME;
   }
 

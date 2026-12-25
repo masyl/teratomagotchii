@@ -78,8 +78,7 @@ function withProp(game, sentence) {
     const host = objects.list.find((each) => nameOf(each.id) === into && each.def.opening);
     at = host && pointFor(game, host.id, side, ({ kind, it: on, hands }) => kind === 'tool' && on === host && hands.includes(side), 40);
   }
-  // Into the bowl from wherever the hand was: it needs a moment to get there.
-  return at && [...withHand(game, side), ...press(game, { onScreen: at }, dipped ? 0.5 : 0.12)];
+  return at && [...withHand(game, side), ...press(game, { onScreen: at })];
 }
 
 export async function mount({ root, link, page, settings, ...own }) {

@@ -2,6 +2,19 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · One sponge for every view
+
+- What your hands hold is now the same in every view. Take the sponge in the room, dip it, and change to the view from above, the text or the device: it is in your hand there, and wet. The towel, the brush and the spoon too.
+- It goes the other way as well. Take the spoon in the text, and the hand in the room holds it. Leave the brush at the bed, and it lies on the bed everywhere.
+- Close the game with something in your hand, and it is still in your hand when you come back. The room used to lay it on the table.
+- A whole story can be played in the room, step by step, with another view beside it or by changing views in the middle.
+- The spoon is empty when a game begins; dip it in the bowl first. On an upright phone it lies across the bowl, where it stood in the mush before.
+- When you cannot take something, the hand shakes and does not close, and you are told why.
+- A quick tap on the bowl with the spoon, or on the basin with the sponge, dips it from wherever the hand was. Before, the hand could turn back halfway on a phone.
+- The mister wets the sponge for the whole game, enough for a wash at least.
+
+Known rough edges: where exactly a thing lies on the table is each view's own, so what you put down in one view lies near its usual place in another. The basin and the bowl can only be carried in the room. With two views on an upright phone the room has little height, and its buttons lie over Gotchii during a story; play in the other view there. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
+
 ## 2026-12-24 · The calendar in your hand, and the other places from above
 
 - In the view from above, a press on the calendar takes it off the wall. You see the whole month close by: its name and year, the weekdays, the days that are over crossed out, today in yellow, the circled days with what is written beside them, and the first and last days of the months around it.

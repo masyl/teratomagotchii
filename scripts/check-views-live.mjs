@@ -508,11 +508,32 @@ try {
         await wait(1);
         const steps = seen.slice(1).map((dirt, i) => seen[i] - dirt);
         assert(Math.min(...steps) > -1e-6 && Math.max(...steps) < 0.012, `all along: ${Math.min(...steps)} to ${Math.max(...steps)}`);
-        assert.deepEqual(asked, [['Toma washes Gotchii.', true], ['Toma washes Gotchii.', true]]);
+        assert.deepEqual(asked, [['Toma takes Sponge.', true], ['Toma dips Sponge in Basin.', true], ['Toma washes Gotchii.', true], ['Toma washes Gotchii.', true]]);
         const dirt = () => Number(/Gotchii has Dirt ([\d.]+)\.(?:\n|$)/.exec(core.state().facts.join('\n'))[1]);
         await until('the rest of it is reported', async () => Math.abs(dirt() - (await h.game((game) => (game.time.advance(0.3), game.gotchii.care.dirt)))) < 0.011);
         assert(dirt() < 0.4, `${dirt()}`);
         return `${dirt()}`;
+      });
+      await check('what the terminal puts down and takes shows in the hands of the room; what a hand takes there stays in it while the time runs (link=1)', async () => {
+        const hands = () => h.game((game) => (game.time.advance(0.2), JSON.stringify(['left', 'right'].map((side) => game.controls.holding(side)?.id ?? null))));
+        assert.equal(await hands(), '[null,"sponge"]');
+        assert(core.do('Toma puts Sponge on Desk.').ok && core.do('Toma takes Brush.', { hand: 'left' }).ok);
+        await until('the brush in the left hand', async () => (await hands()) === '["brush",null]');
+        const { x, y } = await h.game((game) => game.debug.screenOf('towel'));
+        await h.page.mouse.move(x, y);
+        await h.game((game) => void game.time.advance(0.5));
+        await h.page.mouse.down();
+        // A turn of somebody else comes while the taking is under way.
+        core.do('Toma pokes Lamp.');
+        await h.game((game) => void game.time.advance(0.1));
+        await h.page.mouse.up();
+        for (let i = 0; i < 10; i++) {
+          const now = await hands();
+          assert(['["brush",null]', '["brush","towel"]'].includes(now), now);
+        }
+        await until('the towel in the terminal', () => core.state().hands.right === 'Towel');
+        assert.equal(await hands(), '["brush","towel"]');
+        assert.deepEqual(await h.game((game) => game.debug.errors), []);
       });
     } finally {
       await h.close();
