@@ -46,8 +46,8 @@ const untilStill = async (shape) => {
 
 /**
  * → { shape, eyes, createSkin(…), createLining(), createFace(…), createHair(…), become(recipe) }
- * become: he is that one from the next picture on (docs/BODY.md part 7.7): with the triangles that he has when it has the same kinds of parts, else with others, made here. → whether
- * other meshes are in his group than before.
+ * become: he is that one from the next picture on (docs/BODY.md part 7.7): with the triangles that he has when it has the same kinds of parts, else with others, made here. isOther: whether
+ * there are other meshes in his group since then, or other lists in one of them; for whoever asks to put back to false.
  */
 export async function createModel({ triangles, hairs, of = recipe }) {
   let made = await weave({ recipe: of, triangles });
@@ -69,9 +69,10 @@ export async function createModel({ triangles, hairs, of = recipe }) {
     const next = createInside(of, { like: lining.body });
     lining.made = refit(lining.made, next, { recipe: of, triangles, inside: true });
     lining.body = shape.inner = next;
-    lining.skin.wear(lining.made, next);
+    if (lining.skin.wear(lining.made, next)) model.isOther = true;
   }
-  return {
+  const model = {
+    isOther: false,
     get recipe() { return of; },
     shape,
     /** For the bags under them, and what is kept off them: { dir, radius }. */
@@ -92,14 +93,15 @@ export async function createModel({ triangles, hairs, of = recipe }) {
     createHair: (what) => (hair = createSharedHair(shape, body, hairs, what)),
     createFace: (tones) => (face = createSharedFace(shape, body, tones)),
     become(next = recipe) {
-      if (next === of || JSON.stringify(next) === JSON.stringify(of)) return false;
+      if (next === of || JSON.stringify(next) === JSON.stringify(of)) return;
       of = next;
       body = createBody(of, { like: body });
       made = refit(made, body, { recipe: of, triangles });
       shape.become(body);
-      skin.wear(made, body);
+      const isOther = skin.wear(made, body);
       hair.become(body);
-      return face.become(body);
+      if (face.become(body) || isOther) model.isOther = true;
     },
   };
+  return model;
 }

@@ -379,11 +379,21 @@ check('triangles that go along with him, about so many: closed, his volume, fine
     const volume = volumeOf(points, seen) / VOLUME;
     assert.ok(Math.abs(volume - 1) < 0.015, `${name} with ${triangles}: volume ${volume}`);
     const through = crossings(points, seen, 90);
+    assert.ok(through.length < 20 + triangles / 1500, `${name} with ${triangles}: ${through.length} go through each other`);
     for (const [f] of through) {
       const globe = Array.from(mesh.globe.subarray(seen[f * 3] * 3, seen[f * 3] * 3 + 3));
       assert.ok(body.caps.some((cap) => cap.dir[0] * globe[0] + cap.dir[1] * globe[1] + cap.dir[2] * globe[2] > cap.cos), `${name} with ${triangles}: folded at ${globe}`);
     }
-    return `${faces} (${through.length})`;
+    // How long a side is on the average, at a lip or a lid and on the plain skin.
+    const long = [[0, 0], [0, 0]];
+    for (let f = 0; f < seen.length; f++) {
+      const [i, j] = [seen[f], seen[f - (f % 3) + ((f + 1) % 3)]];
+      const at = mesh.rim[i] > 0.3 ? 0 : mesh.wall[i] < 0.01 && mesh.rim[i] < 0.01 ? 1 : null;
+      if (at !== null) (long[at][0] += far(points[i], points[j]), long[at][1]++);
+    }
+    const lips = long[0][0] / long[0][1] / (long[1][0] / long[1][1]);
+    assert.ok(lips < 0.75, `${name} with ${triangles}: sides at lips and lids ${lips} of the others`);
+    return `${faces} (${through.length}, ${lips.toFixed(2)})`;
   }).join('/');
 }));
 

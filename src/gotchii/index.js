@@ -901,6 +901,10 @@ export function createGotchii(game) {
       turnOver(dt);
       feel(dt);
       draw(dt);
+      if (model?.isOther) {
+        model.isOther = false;
+        object.userData.isOther = true; // for src/stable
+      }
       // What he wears goes where he is now.
       for (const slot in WORN) game.slots.guest(`gotchii.${slot}`)?.fit?.();
     },
@@ -913,7 +917,7 @@ export function createGotchii(game) {
     if (next === shown) return;
     shown = next;
     if (!model || model.isFixed) return;
-    if (model.become(next)) object.userData.isOther = true; // for src/stable
+    model.become(next);
     body.become();
     it.pickReach = reachOf();
   }
