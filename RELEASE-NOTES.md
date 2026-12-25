@@ -10,6 +10,19 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: the Gotchii that looks like the one in the pixel room is not there yet; it will join the same menu. While the menu is open it covers a little of him from below. Not verified: a real phone, Safari, Firefox, a real screen reader.
 
+## 2026-12-24 · 3D realism: Gotchii on his real windowsill
+
+- The third real place: the **window**. The sill with its chipped paint, the geranium, the avocado, the snow globe and the magnifier, and behind the old glass the roofs, the sky of the hour, and by day three birds on the wire.
+- **Window** is the third button under the picture (or the key G).
+
+Known rough edges: at night with the lamp on, the glass shows the lit room as pale streaks, and a rippled ring stands in it. The magnifier does not magnify. The weather is always fair here, also while it rains in the 3D. The things lie where they lie at the start of the game, and fog and drawings on the pane are not shown. Not verified: a real phone, Safari and Firefox, slower computers.
+## 2026-12-24 · 3D realism: Gotchii on his real bed
+
+- The second real place: the **bed**. The patchwork quilt gives way under him, and beside him lie the rabbit, the pillow, the hot-water bottle, the music box, the flashlight and the folded blanket.
+- Two buttons under the picture, **Desk** and **Bed** (or the key G), take him there, in every view at once. Going to the bed in another view brings him there here too.
+- The buttons are easier to read over a bright picture.
+
+Known rough edges: each change of place takes some five seconds. In daylight a hard white shine can lie on his head at the bed. The things on the bed lie where they lie at the start of the game, wherever the 3D has put them; the nightstand's lamp is as the 3D left it when this view opened. The weather is always fair. Not verified: a real phone, Safari and Firefox, slower computers.
 ## 2026-12-24 · The check of the plant mister, behind the scenes
 
 - Nothing changes on the site with this release: hair that is damp from the plant mister comes undone half as fast again under the brush, dry or dripping hair does not, as before.
