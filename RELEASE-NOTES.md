@@ -8,6 +8,94 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Changes seen at once no longer fade in when nothing is to move.
 
 Known rough edges: a whole picture at Low still has four to five times the 50 000 triangles that it is to have; that comes with the three sets of models. Not tried on a real phone or tablet.
+## 2026-12-24 · The pocket device: more to see at each place, and more to hear
+
+- The window has its curtain and its geranium, the mirror its wardrobe and the stickers on the trunk, the rug its door, a cushion and the small TV. There is a cactus on the desk.
+- The light of the lamp falls on the small screen; with the lamp out it is darker.
+- What is told sounds a little different for each sentence. Going somewhere, taking a thing and putting it down can be heard.
+- When something cannot be done and you try again, the answer shakes instead of piling up.
+
+Known rough edges: nobody has heard the new sounds; they are only known to be asked for.
+## 2026-12-24 · 3D realism: a second look at Gotchii
+
+- He sits with his weight: fuller at the bottom, and no foot sticks out under Upright any more. The sealed eye is a broad swell, without a dark ditch round it. The three shapes you approved are kept.
+- The edge of the lamp's light on him is narrower and no longer rust brown; his shaded side is warmer.
+- By day his eye mirrors one window, no target with a ring. Its threads and the edge of the iris are sharp.
+- The upper lid has a crease, the lower one is thinner, and the lashes start nearer to its edge.
+- From very close in the room, his own shadow has no steps and no woven pattern.
+- The mouth is dark and wet inside, with less white on the lip. Inside out he is softer, with folds, more pinks, and vessels that branch.
+- No more curly red threads or leathery cracks on the skin. Hair differs more from strand to strand. The nail has no rings round it, and Upright's tooth is no longer a grain of rice.
+
+Known rough edges: Upright still has a mild hollow at his side, as in the approved shape. The lower lid still looks full in lamplight. On a phone, at the lowest graphics, there is still a red-brown patch under Slumped's eye. The nail still shows a pale rim, and Upright's tooth does not fill its gum. Inside out, the window still shines on him as a streaky grey patch, and the backs of his parts are not shown. Looked at in a desktop Chrome only, not on a real phone.
+## 2026-12-24 · 3D realism: a brush with real bristles
+
+- The bristles of the hair brush are brown, darker towards the cushion and lighter at their tips, each tuft a little different. Before, they were pale straw that glowed in the morning sun. The cushion under them is less dusty.
+
+Known rough edges: the bristles stand still; they do not bend when the brush is used.
+
+## 2026-12-24 · From above, the things on the bed do what they are for
+
+- The hot-water bottle and the plush rabbit can be put beside Gotchii: carry one to him and let go. By the bottle he gets pink cheeks.
+- A press on the pillow puts him on it. A press on its front edge takes him off again.
+- The music box has a crank that turns: press it to wind the box, again to stop the tune, again to let it go on. With the box in one hand, the button at the bottom has the other hand wind it. It plays the lullaby that it has in the 3D room.
+- The flashlight goes on and off with the button while it is in the hand, and throws a round of light ahead of it. He squints when it falls on him.
+- The bottle, the rabbit, the music box, the flashlight and the pillow are drawn anew, as the words have them: a red flashlight with a cream head, two different buttons for the rabbit's eyes, a blue patch, stripes.
+
+Known rough edges: on an upright phone there is room for one thing only right beside him on the pillow; the second one lies a little farther off. Checked in a desktop Chrome with simulated fingers, not on a real phone. Nobody has listened to the lullaby or the new sounds of this view.
+## 2026-12-24 · The pocket device: a phone held sideways
+
+- On a phone held sideways the device has a shape of its own: the screen in the middle, the buttons at both sides of it, under your thumbs. Before, it was so small that the buttons were hard to hit.
+- Held upright it uses the height better when the bars of the browser are shown, and the smaller buttons are easier to hit.
+- It keeps away from the camera and the bar of the phone.
+
+Known rough edges: on the smallest phones held sideways little room is left for what is said. Measured and pressed with simulated fingers in a desktop Chrome, not on a real phone.
+## 2026-12-24 · Tattoos in the pixel 3D: the folder, and one pressed on him
+
+- The menu of his hair is now "Hair and tattoos", and its last entry opens the folder of water tattoos: the same four pages and the same tattoos as in 3D realism, drawn in pixels.
+- Choose one: Toma has its paper between his fingers and the camera goes near Gotchii. Over him the paper lies on his skin, with the picture faintly through it. Turn him, turn the paper, press where you want it, and it is on him.
+- With the mouse, a finger or the keys (C, 6; R turns the paper, Enter presses it on, Esc puts it back).
+
+Known rough edges: no water and no peeling in this view yet, that comes next. The hand is large beside a tattoo. Tried in desktop Chrome with a mouse and simulated fingers, not on a real phone; the sounds are those of a small paper, and nobody has heard them here.
+## 2026-12-24 · 3D realism: a rug with a pile
+
+- The rug by the door looks like knotted wool: tufts of uneven height that lie over each other, and lozenges with ragged edges. Before, it looked like cross-stitch on a grid.
+
+Known rough edges: the pile is a relief in the picture of the rug, with loose wool on it; it does not give way under him. On the lowest graphics it is a little blurred.
+
+## 2026-12-24 · The game controllers have their own colours
+
+- The player's controller is terracotta, with one petrol and one cream button; Gotchii's is olive, with a pink and a pale blue one. The console is petrol. In the 3D and in 3D realism alike. The colours before were close to those of a console that was sold.
+
+Known rough edges: only the colours changed; a cross and two round buttons are still what a controller of that time looks like.
+
+## 2026-12-24 · 3D realism: all the way round him
+
+- At every place one can go round Gotchii and see him from all sides. Before, the camera went through the lamp and the books, and at the window and the mirror it ended up in him or behind the furniture.
+- What stands between him and the camera fades away: the lamp, the TV, a wall, the mirror. From behind the window one looks over him into the room.
+
+Known rough edges: a thing that has faded still throws its shadow; the edge of what fades is a little grainy on the lowest graphics; from outside the house what lies beside the room is black. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+
+## 2026-12-24 · The pocket device: your own hands, and the bed
+
+- The hands on the small screen are yours now: they reach up from below, the right one at the right, and end at the wrist. Before, they hung in from the top like those of somebody sitting opposite.
+- The bed is drawn with all that is on it: the blanket, the pillow, the hot-water bottle, the plush rabbit, the music box, the flashlight and the lamp. The blanket goes around him like a hood; tuck in one end, then the other. He can sit on the pillow, with the bottle and the rabbit against him.
+- Each thing done at the bed has its picture and its sound. Wound up, the music box plays a small tune of its own.
+- The story in which he is tucked in can be played on the device from beginning to end, with keys or fingers.
+
+Known rough edges: with everything around him at once the bed is crowded on so few dots; on a phone held sideways the device and its buttons are small, that comes next. Checked in a desktop Chrome with simulated fingers, not on a real phone; nobody has heard the sounds.
+## 2026-12-24 · The checks: the lamp repaired, the longest one twice as quick
+
+- Nothing new to see. The check of the desk lamp measured the handle of the spoon, which lies across the bowl now, instead of the bare table; it looks at the table again. The longest check, that hands go through nothing, needs less than half of the computer's time and measures the same, to the last digit.
+
+## 2026-12-24 · Put him to bed, from above
+
+- In the view from above, the blanket can be put round Gotchii: carry it to him and let go. Only his face looks out.
+- Its two ends hang loose at his sides. Press one, or use the button "Tuck in", and a hand draws it in under his chin. With both hands chosen, each takes the end on its side.
+- The story "Bedtime" can now be played to its end in this view, with the mouse, by keys, and with a finger on an upright phone or one on its side.
+- The blanket is green checks, as the words always said, no longer red.
+- The button at the bottom no longer shows half a sentence.
+
+Known rough edges: from above, the bottle, the rabbit and the pillow cannot be given to him yet, nor can the music box be wound. That comes next. Checked in a desktop Chrome with simulated fingers, not on a real phone. Nobody has listened to the new sounds of the wool.
 
 ## 2026-12-24 · 3D realism: the Graphics screen
 

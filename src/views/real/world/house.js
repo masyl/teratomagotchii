@@ -25,6 +25,8 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
   const now = { ...look };
 
   const shadows = createShadows(gpu, own);
+  const sight = { uSight: { value: new THREE.Vector4() }, uSightRoom: { value: new THREE.Vector4() }, uSightHow: { value: 0 } };
+  Object.assign(shadows.looks.uniforms, sight);
   const four = () => Array.from({ length: KEYS }, () => new THREE.Vector4());
   /** How the shaders are made where something is left out (graphics/settings.js). */
   const defines = { ...(own.soft === false && { STRAIGHT: 1 }), ...(own.mirror === false && { DULL: 1 }) };
@@ -34,6 +36,7 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
     uCell: { value: [own.room, own.near] }, uHasNear: { value: 0 },
     uProbe: { value: null }, uProbeAt: { value: new THREE.Vector3() }, uProbeFrom: { value: new THREE.Vector3() }, uProbeTo: { value: new THREE.Vector3() },
     uVeil: { value: null }, uVeilDepth: { value: null }, uVeilSize: { value: [1, 1, 1, 1] }, uClip: { value: [1, 700] }, uVeiled: { value: 0 }, uProbing: { value: 0 },
+    ...sight,
     uHimAt: { value: new THREE.Vector4() }, uHimTone: { value: new THREE.Vector3() },
     ...Object.fromEntries(['uRoom', 'uNear'].flatMap((a) => ['R', 'G', 'B'].map((c) => [a + c, { value: null }]))),
   };

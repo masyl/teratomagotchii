@@ -79,6 +79,7 @@ export async function mount({ root, link, page }) {
       'pad-left': under.left, 'pad-right': under.right, lamp: isLampOn(state), radio: isSo.radio, latch: isSo.turn, talk: isSo.talk, crank: can(state, crankOf(state).sentence) !== null,
       bars: ui.page === 'bars', grille: !page.get('mute'),
     });
+    box.toggleAttribute('data-lit', isLampOn(state));
     shell.placeAt(state.here, nameOf(state, state.here), state.asked);
     shell.stationAt(STATIONS.indexOf(stationOf(state)), (i) => say(`station.${STATIONS[((i % STATIONS.length) + STATIONS.length) % STATIONS.length]}`));
     const does = ({ sentence }) => (sentence && can(state, sentence)?.text) || null;
@@ -266,7 +267,7 @@ export async function mount({ root, link, page }) {
       if (answer.ok) ui.line = null;
       const name = answer.ok ? answer.action : 'refused';
       if (!page.fast && lasts(name)) deed = { name, start: performance.now(), hand: answer.hand ?? 'right', before, thing: /^Toma (?:takes|puts) (.+?)(?: (?:on|at) .+)?\.$/.exec(answer.sentence)?.[1] ?? null };
-      sounds.deed(name, !answer.ok);
+      sounds.deed(name, !answer.ok, is(state, 'Musicbox is On') && state.here === 'Bed');
       const said = bubblesOf(answer, page, say('over'));
       if (said.length) {
         sounds.hush();
@@ -312,14 +313,20 @@ export async function mount({ root, link, page }) {
 
   function resize() {
     const dense = devicePixelRatio || 1;
-    const { layout, unit, columns } = fit(root.clientWidth, root.clientHeight, dense);
+    // What a phone keeps for its camera and its bar is no room.
+    const kept = getComputedStyle(insets);
+    const [top, right, bottom, left] = ['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(kept[`padding${side}`]) || 0);
+    const isUpright = root.clientHeight > root.clientWidth;
+    const { layout, unit, columns } = fit(root.clientWidth - left - right, root.clientHeight - (isUpright ? top + bottom : 0), dense);
     box.dataset.layout = layout;
     box.dataset.columns = columns;
-    box.toggleAttribute('data-fold', columns === 1 || root.clientWidth < 700);
+    box.toggleAttribute('data-fold', columns === 1 || root.clientWidth < 700 || layout === 'low');
     // In one column it stands at the bottom, else in the middle of its height.
     shell.place(layout, unit, columns === 1 ? 0 : (root.clientHeight - heightOf(layout) * unit) / 2);
     dots.resize(Math.round(unit * dense));
   }
+  const insets = make('div', { class: 'insets', 'aria-hidden': 'true' });
+  box.append(insets);
   const watch = new ResizeObserver(resize);
 
   let frame = 0;

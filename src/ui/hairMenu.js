@@ -1,5 +1,6 @@
 /**
- * The menu "Hair" (ARCHITECTURE §9.12, §11): grow it, the razor, the cream, the cream that takes it off for good, and his own hair back. C opens it, and while it is open 1 to 5 are its entries.
+ * The menu "Hair and tattoos" (ARCHITECTURE §9.12, §11): grow his hair, the razor, the cream, the cream that takes it off for good, his own hair back, and the folder of water tattoos
+ * (docs/TATTOOS.md part 8). C opens it, and while it is open 1 to 6 are its entries.
  * What cannot be done now is off, and the line under the heading says why.
  */
 const ENTRIES = ['grow', 'shave', 'cream', 'remover', 'own'];
@@ -61,6 +62,12 @@ export function hairMenu(hud, icon) {
   });
   buttons.at(-1).classList.add('apart', 'small');
 
+  const folder = hud._button('hair-tattoos', {
+    text: () => game.tattooing?.label ?? '',
+    name: () => hud._t('text.key', { label: game.tattooing?.label ?? '', key: 6 }),
+    onClick: () => game.tattooing.open(),
+  });
+
   const heading = document.createElement('header');
   heading.append(hud._text('h2', () => hud._t('hair.label')), hud._button('hair-close', { name: () => hud._t('debug.close'), onClick: () => hud.setMenu(null) }, icon('close')));
   const note = hud._text('p.note', () => (why() ? hud._t(`hair.no.${why()}`) : ''));
@@ -74,16 +81,18 @@ export function hairMenu(hud, icon) {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, select, textarea, [popover]')) return;
       if (e.code === 'KeyC') hud.menu === 'hair' ? hud.close() : hud.setMenu('hair');
       if (hud.menu !== 'hair') return;
-      const id = ENTRIES[Number(/^(?:Digit|Numpad)([1-5])$/.exec(e.code)?.[1]) - 1];
-      if (!id) return;
+      const which = Number(/^(?:Digit|Numpad)([1-6])$/.exec(e.code)?.[1]);
+      if (!which) return;
       e.stopImmediatePropagation();
       e.preventDefault();
+      const id = ENTRIES[which - 1];
+      if (!id) return void game.tattooing.open();
       if (!isOff[id]()) does[id]();
       hud.refresh();
     },
     true,
   );
-  const pop = hud._popover('hair', { name: () => hud._t('text.key', { label: hud._t('hair.label'), key: 'C' }), children: [icon('hair')] }, heading, note, ...buttons);
+  const pop = hud._popover('hair', { name: () => hud._t('text.key', { label: hud._t('hair.label'), key: 'C' }), children: [icon('hair')] }, heading, note, ...buttons, folder);
   // Lit while one of its tools is in the hand.
   const [opener] = pop.children;
   hud._bind(() => !!tools()?.current, (on) => opener.classList.toggle('in-use', on));

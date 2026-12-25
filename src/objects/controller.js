@@ -20,6 +20,11 @@ const BUTTONS = [
   { at: [2.4, 0.3], round: 0.72 },
   { at: [3.9, -0.7], round: 0.72 },
 ];
+/** The colours of the player's and of his, for the 3D and for the realistic place (views/real/places/floor/toys.js): our own, like those of no console that was ever sold. */
+export const COLOURS = {
+  controller: { shell: '#b8805a', dark: '#5d3a3c', buttons: ['#f0e2bd', '#5d3a3c', '#5d3a3c', '#3f7f88', '#f0e2bd'] },
+  'controller-2': { shell: '#7e8a4e', dark: '#4a4f38', buttons: ['#e7dcc0', '#4a4f38', '#4a4f38', '#d0798c', '#8fb4c6'] },
+};
 const LEFT = [0, 0, 1];
 const RIGHT = [3, 4, 2];
 /** A pressed button stays down this long, s. */
@@ -187,13 +192,13 @@ export const CONTROLLERS = [
     id: 'controller',
     nameKey: 'object.controller',
     desk: { x: 28, z: 14 },
-    build: () => buildController({ shell: '#b9b3a6', dark: '#8d877c', buttons: ['#35323b', '#5d5a63', '#5d5a63', '#c8473f', '#c8473f'] }),
+    build: () => buildController(COLOURS.controller),
   }),
   controller(true, {
     id: 'controller-2',
     nameKey: 'object.controller-2',
     desk: { x: 14, z: 3 },
-    build: () => buildController({ shell: '#6f8f86', dark: '#4d6a63', buttons: ['#3b3540', '#54505c', '#54505c', '#d9b23f', '#8c5aa0'], bitten: true }),
+    build: () => buildController({ ...COLOURS['controller-2'], bitten: true }),
     /** On him, or on the table before him: it goes right in front of him. */
     fits: [{ slot: 'gotchii.side', beside: true, front: true, where: ['side', 'near'], reach: 6, yaw: 0 }],
   }),

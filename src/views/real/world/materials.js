@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { pass } from './gpu.js';
-import { KEYS, LIGHT_READ, LIGHT_UNIFORMS, MAP_UNIFORMS, STRAIGHT_GLSL, SURFACE_GLSL } from './light.glsl.js';
+import { KEYS, LIGHT_READ, LIGHT_UNIFORMS, SIGHT_GLSL, MAP_UNIFORMS, STRAIGHT_GLSL, SURFACE_GLSL } from './light.glsl.js';
 import { NOISE_GLSL } from './noise.glsl.js';
 
 /**
@@ -76,6 +76,7 @@ void main() {
 
 const HEAD = /* glsl */ `
 ${LIGHT_UNIFORMS}
+${SIGHT_GLSL}
 ${OUT_GLSL}
 ${NOISE_GLSL}
 in vec3 vPoint; in vec3 vNormal; in vec2 vUv; in vec3 vLocal; in float vEdge; in float vAway;
@@ -113,6 +114,7 @@ struct Spot { vec3 p; vec3 local; vec2 cm; float edge; vec4 cloud; vec4 fine; ve
 const BODY = /* glsl */ `
 //OWN
 void main() {
+  if (isInTheWay(vPoint)) discard;
   Spot at;
   at.p = vPoint; at.local = vLocal; at.cm = vUv + uShift; at.edge = vEdge;
   vec2 uv = at.cm / uTile;
@@ -210,6 +212,7 @@ void main() {
 const PANE = /* glsl */ `
 //OWN
 void main() {
+  if (isInTheWay(vPoint)) discard;
   Spot at;
   at.p = vPoint; at.local = vLocal; at.cm = vUv + uShift; at.edge = vEdge; at.form = vec4(0.5, 0.5, 1.0, 0.0);
   at.cloud = clouds(at.cm + vLocal.yy * 0.37, 61.0);
@@ -248,6 +251,7 @@ void main() {
 const GLOW = /* glsl */ `
 //OWN
 void main() {
+  if (isInTheWay(vPoint)) discard;
   vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), v = normalize(cameraPosition - vPoint);
   float nv = clamp(dot(n, v), 0.0, 1.0);
   vec3 light = uGlow * mix(uLook.x, 1.0, nv) * (1.0 - uProbing);

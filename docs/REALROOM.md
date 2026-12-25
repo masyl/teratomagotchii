@@ -89,6 +89,7 @@ await desk.load({ whole: false }); desk.enter();   // it is the one that is show
 | `sun` | on the rug and the desk in the morning sun he keeps the colour of skin: not burnt out, nowhere green or yellow |
 | `pane` | the window at night by the lamp: the room in the glass is one soft glow, no streaks and no rings |
 | `glass` | before the mirror he has the colour of skin in the glass too, and is not much darker than from the front |
+| `round` | from eight sides, far and near, at every place, at least four fifths of him are to be seen |
 
 ## 3. A place
 
@@ -199,6 +200,8 @@ A mirror behind him lights his back: `place.silver` ({ z, half, from, to }: the 
 ### 4.7 The eye and the picture
 
 `sunny` in `bare.js`: how much the eye minds sun beside him (a sunny desk gets a shorter exposure; the bed, where no sun lies near, does not); `ON_HIM` in `stage.js`: how much it minds the sun on himself, by the share of his spot that is in it. A look at his spot on the card says how bright it is there and in what colour. The eye follows by 84 %, so that night stays darker than noon, and gets used to half of the colour. The same curve as in body's stage, a glare round what is too bright, a far blur, a fine grain. `renderer.toneMapping` stays off; only the last pass encodes.
+
+**He is seen from every side.** The camera goes round him at 0.8 of its distance at least, through walls if it must. What is in the way fades (`SIGHT_GLSL` in `light.glsl.js`, `isInTheWay`; every material of `kit.make` and the picture of what looks which way ask it): what stands between the lens and him, what is within a quarter of that way from the lens, and, once the camera is outside the room or behind `place.back` (z, in the frame of the place), all that is out there. What he lies on and what he wears stay. It works from 9 to 32 degrees beside the front view on, or near him, never in the view that a place was built for; and only for the player's camera: `uSightHow` is 0 while the cube, the maps of the shadows, the mirror and the window's picture of the room are made. So a thing that has faded still throws its shadow. A material that is not of `kit.make` has to ask `isInTheWay(vPoint)` itself.
 
 ### 4.8 With less of it
 

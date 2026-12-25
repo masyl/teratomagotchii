@@ -1,4 +1,5 @@
 /** The sounds of the view from above, over the shared synthesiser: a click, what each deed sounds like. */
+import { makeTune, STEPS } from '../../objects/lullaby.js';
 import { createSynth } from '../shared/synth.js';
 
 /** The voices of the box: Toma's, everything else that is told, a refusal's. */
@@ -17,7 +18,26 @@ export function createSounds(page) {
   const { tone, noise } = synth;
   const run = (notes, ms, { type = 'square', gain = 0.06 } = {}) => notes.forEach((freq, i) => later(i * ms, () => tone({ freq, ms: ms * 0.9, type, gain })));
   const rub = (band) => [0, 110, 220, 330].forEach((at, i) => later(at, () => noise({ ms: 90, gain: 0.08, band: band * (i % 2 ? 1.3 : 1) })));
+  const tuck = () => (noise({ ms: 210, gain: 0.07, band: 760 }), later(230, () => noise({ ms: 70, gain: 0.1, band: 260 })), later(320, () => noise({ ms: 60, gain: 0.08, band: 230 })));
+  /** The lullaby: a step of it now and the next one later, for as long as the box plays; slower when it is about to run down. */
+  const TUNE = makeTune();
+  const STEP = 333;
+  let lullaby = null;
+  const hertz = (note) => 440 * 2 ** ((note - 69) / 12);
+  function playOn() {
+    const { high, low } = TUNE[lullaby.at];
+    if (high) tone({ freq: hertz(high), ms: 620, type: 'sine', gain: 0.055 });
+    if (low) tone({ freq: hertz(low), ms: 760, type: 'triangle', gain: 0.03 });
+    lullaby.at = (lullaby.at + 1) % TUNE.length;
+    lullaby.timer = setTimeout(playOn, STEP * (lullaby.isLow ? 1.5 : 1) * (lullaby.at % STEPS ? 1 : 1.05));
+  }
+  const ratchet = () => [0, 90, 180, 270, 420, 510, 600, 690].forEach((at) => later(at, () => noise({ ms: 22, gain: 0.12, band: 3200 })));
   const DEEDS = {
+    Winding: ratchet,
+    'Laying The Bottle Beside Him': () => (noise({ ms: 90, gain: 0.08, band: 300 }), [90, 190, 260].forEach((at, i) => later(at, () => tone({ freq: 190 + i * 45, slide: 130 + i * 30, ms: 80, type: 'sine', gain: 0.1 })))),
+    'Sitting The Rabbit Beside Him': () => (noise({ ms: 90, gain: 0.07, band: 420 }), later(120, () => tone({ freq: 700, slide: 880, ms: 70, type: 'sine', gain: 0.06 }))),
+    'Putting Him On The Pillow': () => (tone({ freq: 380, slide: 560, ms: 120, gain: 0.04 }), later(220, () => noise({ ms: 420, gain: 0.07, band: 360 }))),
+    'Taking Him Off The Pillow': () => (tone({ freq: 560, slide: 420, ms: 120, gain: 0.04 }), later(200, () => noise({ ms: 160, gain: 0.07, band: 260 }))),
     Washing: () => rub(900),
     Drying: () => rub(2200),
     Brushing: () => rub(3400),
@@ -29,6 +49,11 @@ export function createSounds(page) {
     Pressing: () => (tone({ freq: 420, slide: 180, ms: 220, gain: 0.05 }), later(230, () => tone({ freq: 300, slide: 900, ms: 90, gain: 0.05 }))),
     'Turning In': () => (tone({ freq: 180, slide: 860, ms: 330, type: 'sawtooth', gain: 0.04 }), later(330, () => noise({ ms: 50, gain: 0.14, band: 700 }))),
     'Turning Back': () => (tone({ freq: 760, slide: 200, ms: 300, type: 'sawtooth', gain: 0.04 }), later(300, () => noise({ ms: 50, gain: 0.14, band: 1100 }))),
+    // Wool that comes down over him; an end of it drawn across and pushed in.
+    Covering: () => (noise({ ms: 260, gain: 0.08, band: 520 }), later(210, () => noise({ ms: 160, gain: 0.05, band: 300 }))),
+    'Covering The Ball': () => (noise({ ms: 320, gain: 0.08, band: 480 }), later(260, () => noise({ ms: 160, gain: 0.05, band: 280 }))),
+    'Tucking The Left End': tuck,
+    'Tucking The Right End': tuck,
     Taking: () => run([392, 587], 50),
     'Putting Down': () => (noise({ ms: 40, gain: 0.1, band: 240 }), run([330, 247], 50)),
     // A leaf of paper, and two strokes of a pen.
@@ -40,6 +65,18 @@ export function createSounds(page) {
   const put = (place) => (noise({ ms: place === 'Bed' || place === 'Floor' ? 90 : 40, gain: 0.09, band: SOFT[place] }), run(place === 'Window' ? [392, 294] : [294, 220], 50, { type: 'triangle', gain: 0.09 }));
   const click = () => noise({ ms: 18, gain: 0.16, band: 1900 });
   return {
+    /** Whether the music box plays where Toma can hear it; isLow: its spring is nearly down. */
+    lullaby(isOn, isLow = false) {
+      if (!isOn) {
+        clearTimeout(lullaby?.timer);
+        lullaby = null;
+      } else if (lullaby) lullaby.isLow = isLow;
+      else {
+        lullaby = { at: 0, isLow, timer: 0 };
+        // The ratchet first.
+        lullaby.timer = setTimeout(playOn, 800);
+      }
+    },
     move: () => tone({ freq: 660, ms: 22, gain: 0.03 }),
     open: () => run([440, 660], 32, { gain: 0.04 }),
     close: () => tone({ freq: 392, ms: 34, gain: 0.04 }),
@@ -63,6 +100,7 @@ export function createSounds(page) {
     speak: (text, voice) => synth.speak(text, VOICES[voice]),
     end() {
       waiting.forEach(clearTimeout);
+      clearTimeout(lullaby?.timer);
       synth.close();
     },
   };

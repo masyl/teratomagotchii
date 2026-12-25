@@ -103,7 +103,7 @@ float lampDepth(vec3 p) {
 }
 vec3 roomLight(vec3 n) {
   vec3 dark = vec3(0.032, 0.027, 0.025);
-  vec3 desk = uLampColour * vec3(0.066, 0.045, 0.028);
+  vec3 desk = uLampColour * vec3(0.100, 0.066, 0.041);
   return mix(desk, dark, smoothstep(-0.8, 0.65, n.y)) + uWindowColour * pow(0.5 + 0.5 * dot(n, windowFrom()), 2.0);
 }
 vec3 roomShine(vec3 p, vec3 d, float rough) {
@@ -115,7 +115,8 @@ vec3 roomShine(vec3 p, vec3 d, float rough) {
   vec3 to = uLampAt - p;
   float wide = uLampWide / length(to);
   float away = length(cross(d, normalize(to))) + step(dot(d, to), 0.0) * 4.0;
-  sum += uLampColour * 6.0 * (1.0 - smoothstep(wide - soft, wide + soft, away)) * wide * wide / (wide * wide + soft * soft);
+  // One so wide is the bright of a grey day, and no lamp: nothing mirrors it as a disc.
+  sum += uLampColour * 6.0 * (1.0 - 0.94 * smoothstep(0.2, 0.3, wide)) * (1.0 - smoothstep(wide - soft, wide + soft, away)) * wide * wide / (wide * wide + soft * soft);
   // The window: two panes by two, a cross of wood between them.
   vec3 w = windowFrom();
   vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), w));

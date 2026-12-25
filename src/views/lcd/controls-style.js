@@ -24,7 +24,10 @@ export const CONTROLS_STYLE = `
 .pad-left.on .grip { left: ${u(2.2)}; } .pad-right.on .grip { right: ${u(2.2)}; }
 .pad-left:is(.down, :has(button:active)) .grip { left: ${u(2.8)}; } .pad-right:is(.down, :has(button:active)) .grip { right: ${u(2.8)}; }
 /* The rubber is narrow on a small device: a finger has the edge beside it too. */
-.device[data-layout='tall'] .pad-left button { right: ${u(-4)}; } .device[data-layout='tall'] .pad-right button { left: ${u(-4)}; }
+.device:not([data-layout='wide']) .pad-left button { right: ${u(-5)}; } .device:not([data-layout='wide']) .pad-right button { left: ${u(-5)}; }
+/* What is low can be pressed a little over it. */
+.device[data-layout='tall'] .talk button, .device:not([data-layout='wide']) .grille button { top: ${u(-2)}; }
+.device[data-layout='low'] .pad-left button { right: ${u(-6)}; } .device[data-layout='low'] .pad-right button { left: ${u(-6)}; }
 
 /* ─── The slider of the places: a slot with five notches, each with its picture printed beside it, and a thumb in the one where they are ─── */
 .place { touch-action: none; }
@@ -61,8 +64,8 @@ ${[0, 1, 2, 3, 4].map((i) => `.notch:nth-of-type(${i + 1}) { top: ${i * 20}%; }`
 .radio .legend { top: calc(100% + ${u(1.1)}); }
 
 /* ─── The switch of the lamp, in a slot of the upper edge ─── */
-.lamp { --edge: ${u(7)}; } .device[data-layout='tall'] .lamp { --edge: ${u(6.5)}; }
-.latch { --edge: ${u(9)}; } .device[data-layout='tall'] .latch { --edge: ${u(8)}; }
+.lamp { --edge: ${u(7)}; } .device:not([data-layout='wide']) .lamp { --edge: ${u(6.5)}; }
+.latch { --edge: ${u(9)}; } .device:not([data-layout='wide']) .latch { --edge: ${u(8)}; }
 .slot { position: absolute; border-radius: ${u(1.3)}; background: linear-gradient(180deg, #000, var(--bezel-low) 60%, var(--bezel)); box-shadow: 0 0 0 ${u(0.35)} rgb(90 68 34 / 0.5), ${u(0.2)} ${u(0.55)} 0 ${u(0.3)} rgb(255 255 255 / 0.75); overflow: hidden; }
 .slot::before { content: ''; position: absolute; inset: 0 50% 0 0; background: ${PAINT}; opacity: var(--at); transition: opacity 80ms; }
 .lamp .slot { left: 4%; right: 4%; top: calc(var(--edge) - ${u(0.9)}); height: ${u(3.5)}; }
@@ -106,10 +109,10 @@ ${[0, 1, 2, 3, 4].map((i) => `.notch:nth-of-type(${i + 1}) { top: ${i * 20}%; }`
 /* ─── The grille: holes, and a plate behind them that closes them ─── */
 .holes, .plate { position: absolute; inset: 0; background-size: ${u(3)} ${u(3)}; }
 .device[data-layout='wide'] :is(.holes, .plate) { clip-path: circle(50%); }
-.device[data-layout='tall'] :is(.holes, .plate) { border-radius: ${u(4)}; }
+.device:not([data-layout='wide']) :is(.holes, .plate) { border-radius: ${u(4)}; }
 .holes { background-image: radial-gradient(circle at 50% 50%, var(--bezel-low) 0 ${u(0.72)}, rgb(90 66 28 / 0.55) ${u(0.78)} ${u(0.95)}, transparent ${u(1.05)}), radial-gradient(circle at 56% 62%, rgb(255 255 255 / 0.85) 0 ${u(0.95)}, transparent ${u(1.1)}); }
 .plate { background-image: radial-gradient(circle at 50% 55%, var(--red-high) 0 ${u(0.45)}, var(--red) ${u(0.62)}, transparent ${u(0.76)}); opacity: calc(1 - var(--at)); mask: linear-gradient(90deg, #000 50%, transparent 50%) calc(var(--at) * 100%) 0 / 200% 100%; -webkit-mask: linear-gradient(90deg, #000 50%, transparent 50%) calc(var(--at) * 100%) 0 / 200% 100%; transition: mask-position 160ms, -webkit-mask-position 160ms, opacity 60ms 100ms; }
-.grille button { border-radius: 50%; } .device[data-layout='tall'] .grille button { border-radius: ${u(4)}; }
+.grille button { border-radius: 50%; } .device:not([data-layout='wide']) .grille button { border-radius: ${u(4)}; }
 .grille:is(.down, :has(button:active)) .holes { translate: 0 ${u(0.25)}; opacity: 0.8; }
 .grille .legend { top: calc(100% + ${u(0.9)}); }
 
