@@ -9,6 +9,9 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Brushed, soaked or tangled in another view (in words, from above, on the device), a combed style goes there too, and is gone in the room. Hair that was cut grows back whatever view is open.
 
 Known rough edges: the other views do not draw it yet, but for a wholly bald Gotchii; that comes next, 3D realism first. Hair cut to the skin that grows back does so in small steps every fifteen seconds.
+## 2026-12-25 · 3D realism: nothing loaded in vain
+
+- On a device that cannot draw 3D realism, the drawing engine is no longer loaded for nothing. The checks of 3D realism run again since there are two engines.
 
 ## 2026-12-25 · Gotchii's condition, in the menus
 

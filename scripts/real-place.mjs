@@ -33,7 +33,7 @@ const hour = Number(flags.hour ?? PERIODS[flags.period ?? 'night']);
 const lamps = (flags.lamps ?? 'lamp').split(',');
 const [w, h] = (flags.size ?? '1280x800').split('x').map(Number);
 mkdirSync('shots', { recursive: true });
-const game = await launch({ view: 'told', size: [w, h] });
+const game = await launch({ view: 'told', withEngine: true, size: [w, h] });
 let failed = false;
 try {
   for (const id of places.length ? places : ['desk']) {

@@ -13,7 +13,7 @@ import { launch } from './lib/harness.mjs';
 
 const bench = process.argv.includes('--bench');
 mkdirSync('shots', { recursive: true });
-const game = await launch({ view: 'told', size: [1280, 800] });
+const game = await launch({ view: 'told', withEngine: true, size: [1280, 800] });
 const say = (text) => console.log(`ok  ${text}`);
 try {
   if (bench) {

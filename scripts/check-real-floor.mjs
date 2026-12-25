@@ -11,7 +11,7 @@ import { launch } from './lib/harness.mjs';
 /** What the scene may have beside the simple room, by level: draws, tiles in MB, triangles that stop rays, triangles in all of the place (scripts/check-real-room.mjs). */
 const MOST = { full: [60, 40, 300, 260e3], middle: [60, 10, 300, 240e3], light: [40, 3, 300, 220e3] };
 const list = process.argv.includes('--list');
-const game = await launch({ view: 'told', size: [900, 600] });
+const game = await launch({ view: 'told', withEngine: true, size: [900, 600] });
 try {
   const told = await game.page.evaluate(async (list) => {
     const { createWorld, placeOf, BARE } = await import('/src/views/real/world/index.js');

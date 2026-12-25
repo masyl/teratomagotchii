@@ -10,7 +10,7 @@ import { launch } from './lib/harness.mjs';
 const bench = process.argv.includes('--bench');
 /** What a scene may add to the bare room (REALROOM part 4): triangles, draws, MB of tiles. */
 const MOST = { full: [200e3, 60, 40], middle: [120e3, 60, 10], light: [60e3, 40, 3] };
-const game = await launch({ view: 'told', size: [900, 600] });
+const game = await launch({ view: 'told', withEngine: true, size: [900, 600] });
 try {
   const told = await game.page.evaluate(async ({ bench, levels }) => {
     const { createWorld, placeOf } = await import('/src/views/real/world/index.js');

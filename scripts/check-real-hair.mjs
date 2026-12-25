@@ -119,7 +119,7 @@ if (checks) for (const version of Object.keys(FIRST)) for (const inside of [fals
 }
 
 mkdirSync('shots', { recursive: true });
-const game = await launch({ view: 'told', size: [1280, 800] });
+const game = await launch({ view: 'told', withEngine: true, size: [1280, 800] });
 try {
   const { page } = game;
   await page.evaluate(async ({ LIGHTS, LOOK }) => {
