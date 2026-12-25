@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, damp } from '../util/math.js';
+import { damp } from '../util/math.js';
 import { BED_DEFS } from './bed.js';
 import { MOTION, OBJECT_DEFS } from './defs.js';
 import { createTufts } from './tufts.js';
@@ -94,10 +94,10 @@ export function createObjects(game) {
       /** The turn it would lie down with. */
       restYaw: () => pointing(it),
       def,
+      /** Wet, or full, and how much of it there is, 0..1: as the game has it (`fill`). */
       flags: def.takes ? { [def.takes.flag]: false } : {},
-      body,
-      /** What is left of the flag's stuff, 0..1 (the water in the sponge). */
       charge: 0,
+      body,
       /** World position of the working point: what a hand should bring to the target. */
       tipWorld: (target = new THREE.Vector3()) => {
         object3D.updateMatrixWorld(true);
@@ -184,7 +184,7 @@ export function createObjects(game) {
 
   /** One whose own place is not built yet waits on the desk, when that is not here. */
   function waitOnDesk(it) {
-    if (isHomeless(it) && scenes.current.id !== TRIED_AT) (kept[TRIED_AT] ??= {})[it.id] ??= { spot: null, flags: {}, charge: 0 };
+    if (isHomeless(it) && scenes.current.id !== TRIED_AT) (kept[TRIED_AT] ??= {})[it.id] ??= { spot: null };
   }
 
   /** Whether one that can be tried is on the desk, or was carried from there, seen from anywhere. */
@@ -256,7 +256,7 @@ export function createObjects(game) {
   /** Not here, but kept. */
   function putAway(it, { x, z, yaw = 0, own }) {
     vanish(it);
-    away.set(it, { spot: [x, z, yaw], flags: {}, charge: 0, own });
+    away.set(it, { spot: [x, z, yaw], own });
   }
 
   /** Gone for good: only what was made. */
@@ -336,7 +336,7 @@ export function createObjects(game) {
     it.object3D.updateMatrixWorld(true);
   }
 
-  /** It is in its slot: what lies in the water is wet, what stands in the mush is loaded. */
+  /** It is in its slot: in the water, or in the mush, it goes in like a dip. (That it is wet of it the game says.) */
   function arrive(it) {
     const { id, fall: speed } = it;
     it.falling = false;
@@ -347,15 +347,14 @@ export function createObjects(game) {
       else events.emit('land', { id, speed });
       return;
     }
-    if (it.def.takes) fill(it);
     const host = slots.hostOf(it);
     if (!it.dipped) events.emit('dip', { id, into: host.id, dipped: true, speed });
     it.dipped = true;
     if (it.def.of === host.id) host.own.receive(it);
   }
 
-  /** share: 0 is empty, or dry. */
-  function fill(it, share = 1) {
+  /** share: 0 is empty, or dry. Only the game says so (src/views/three/props.js). */
+  function fill(it, share) {
     it.flags[it.def.takes.flag] = share > 0;
     it.charge = share;
   }
@@ -413,10 +412,7 @@ export function createObjects(game) {
     const container = get(takes.from);
     if (!container) return; // it is at another place
     const dipped = isDipped(tip, container);
-    if (dipped) {
-      fill(it);
-      if (!it.dipped && container.def.gives === 'wet') drips.emit(tip, { count: 5, burst: 45 });
-    }
+    if (dipped && !it.dipped && container.def.gives === 'wet') drips.emit(tip, { count: 5, burst: 45 });
     if (dipped !== it.dipped) events.emit('dip', { id: it.id, into: container.id, dipped, speed: it.speed });
     it.dipped = dipped;
   }
@@ -430,7 +426,7 @@ export function createObjects(game) {
     const care = (what) => (has ? gotchii.applyCare({ kind: def.use.kind, tool: it.id, speed: it.speed, ...what }) : events.emit('vain', { kind: def.use.kind, tool: it.id }));
     if (!def.use.rub) {
       const near = tip.distanceTo(gotchii.mouthWorld(_mouth)) < def.use.reach;
-      // One offer each time it comes near. Both are deeds: the spoon is empty once he has had it (`fill`), the candy is gone at once.
+      // One offer each time it comes near. Both are deeds: the game says that the spoon is empty once he has had it, the candy is gone at once.
       if (near && !it.offered && care({ amount: def.use.amount, point: _mouth.clone() }) > 0) it.own.used?.();
       it.offered = near;
       return;
@@ -441,8 +437,6 @@ export function createObjects(game) {
     // Inside out he has no hair.
     if (def.use.zone && contact.zone !== def.use.zone) return void (gotchii.flipped && events.emit('vain', { kind: def.use.kind, tool: it.id }));
     care({ amount: def.use.rate * dt, point: contact.point, ...it.own.how?.() });
-    // It is dry when the game says so.
-    if (has && def.use.lasts) it.charge = Math.max(0, it.charge - dt / def.use.lasts);
   }
 
   /** Far away from him within a moment: pulled off suddenly. */
@@ -544,7 +538,7 @@ export function createObjects(game) {
   }
 
   /**
-   * Lay things down at rest, each at the place it asks for (`places`: thing → { x, z, yaw, slot, moved, flags, charge }), or
+   * Lay things down at rest, each at the place it asks for (`places`: thing → { x, z, yaw, slot, moved, own }), or
    * the nearest free one: first those that get what they ask for, then the largest, last what sits in another thing, and what
    * is `late`. → false when one found no room; one that the scene gives no place is not there then instead.
    */
@@ -598,8 +592,8 @@ export function createObjects(game) {
     return true;
   }
 
-  /** Put it there now, at rest, with these flags. */
-  function lay(it, { spot, moved, flags = {}, charge = 0, own }) {
+  /** Put it there now, at rest. */
+  function lay(it, { spot, moved, own }) {
     const { slot = null, x, z, yaw = 0 } = spot;
     if (slot) slots.matrix(it, slot, _m).decompose(it.object3D.position, it.object3D.quaternion, _one);
     else {
@@ -607,18 +601,40 @@ export function createObjects(game) {
       it.object3D.quaternion.setFromAxisAngle(UP, yaw);
     }
     it.body.quaternion.identity();
-    for (const flag of Object.keys(it.flags)) it.flags[flag] = !!flags[flag];
-    Object.assign(it, { spot: slot ? null : spot, slot, moved, charge, fall: 0, yaw, lying: true, falling: false, lastTip: null, dipped: false, offered: false });
-    if (!moved && it.def.takes && inContent(it)) fill(it); // it stands there from the start: the spoon is full
+    Object.assign(it, { spot: slot ? null : spot, slot, moved, fall: 0, yaw, lying: true, falling: false, lastTip: null, dipped: false, offered: false });
     it.own.lay?.(own);
     show(it);
+  }
+
+  /** The place of this room where it is: here, where it was left, or its own. */
+  const placeOf = (it) => (list.includes(it) ? scenes.current.id : (Object.keys(kept).find((place) => kept[place][it.id]?.carried) ?? travel.placeOf(it)));
+
+  /** The game has it lie at that place, whoever put it there: here at its own place or, brought along, at the nearest free one. A hand that holds it lets it go there. */
+  function lieAt(it, place) {
+    const isHeld = it.heldBy.length > 0;
+    if (place === scenes.current.id && isHeld) {
+      const { x, z, yaw, slot } = home(it);
+      const spot = slot && slots.open(it, slot) ? { slot } : placement.find(it, { x, z, yaw });
+      game.controls?.drop(it.heldBy[0], { force: true, spot });
+      if (!it.spot && !it.slot) reset({ keep: true }); // no room at all
+      return;
+    }
+    if (place === scenes.current.id && list.includes(it)) return;
+    if (list.includes(it)) vanish(it);
+    for (const things of Object.values(kept)) delete things[it.id];
+    if (place !== scenes.current.id) {
+      if (place !== travel.placeOf(it)) (kept[place] ??= {})[it.id] = { spot: null, carried: true };
+      return;
+    }
+    appear(it);
+    if (!arrange(new Map([[it, home(it)]]))) reset({ keep: true });
   }
 
   /** Gotchii sits down where some of them lie: they go to the nearest free places. */
   function makeRoom() {
     const him = interactables.get('gotchii');
     const places = new Map();
-    for (const it of list) if (placement.clash(it, placement.standing(it), him)) places.set(it, { ...it.spot, moved: true, flags: { ...it.flags }, charge: it.charge, own: it.own.save?.() });
+    for (const it of list) if (placement.clash(it, placement.standing(it), him)) places.set(it, { ...it.spot, moved: true, own: it.own.save?.() });
     if (places.size && !arrange(places)) reset({ keep: true });
   }
 
@@ -628,7 +644,7 @@ export function createObjects(game) {
     const held = it.heldBy.length > 0;
     const spot = held || !it.spot ? [x, z, pointing(it)] : [it.spot.x, it.spot.z, it.spot.yaw];
     // Never moved: its place may be another one on another screen. In a slot: that, and where it is, should the slot be gone.
-    return { spot: held || it.moved || !isListed(it) ? spot : null, ...(it.slot && { slot: it.slot }), flags: { ...it.flags }, charge: it.charge, ...(it.own.save && { own: it.own.save() }), ...(travel.isCarried(it) && { carried: true }) };
+    return { spot: held || it.moved || !isListed(it) ? spot : null, ...(it.slot && { slot: it.slot }), ...(it.own.save && { own: it.own.save() }), ...(travel.isCarried(it) && { carried: true }) };
   }
 
   const savedList = () => Object.fromEntries([...list.map((it) => [it.id, saved(it)]), ...[...away].map(([it, entry]) => [it.id, entry])]);
@@ -640,9 +656,9 @@ export function createObjects(game) {
     for (const it of [...list]) if (!along.has(it) && travel.elsewhere(it)) remove(it);
     for (const it of catalog) if (((isHome(it) && !travel.elsewhere(it)) || (data[it.id] && (isTried(it) || it.def.made || isPiece(it) || data[it.id].carried))) && !list.includes(it)) appear(it);
     const places = new Map(list.filter((it) => !along.has(it)).map((it) => {
-      const { spot, slot, flags, charge, own } = data[it.id] ?? {};
+      const { spot, slot, own } = data[it.id] ?? {};
       const place = spot ? { x: spot[0], z: spot[1], yaw: spot[2], slot, moved: true } : home(it);
-      return [it, { ...place, flags, charge: clamp(charge ?? 0), own }];
+      return [it, { ...place, own }];
     }));
     if (!arrange(places)) reset({ keep: true });
   }
@@ -693,8 +709,8 @@ export function createObjects(game) {
       for (const things of Object.values(all)) {
         for (const { id } of catalog) {
           if (!things[id]) continue;
-          const { spot, slot = '', flags, charge } = things[id];
-          if (typeof slot !== 'string' || ![charge, ...(spot ?? [0, 0, 0])].every(Number.isFinite) || !flags) throw new Error(`"${id}" makes no sense`);
+          const { spot, slot = '' } = things[id];
+          if (typeof slot !== 'string' || !(spot ?? [0, 0, 0]).every(Number.isFinite)) throw new Error(`"${id}" makes no sense`);
         }
       }
       kept = all;
@@ -709,6 +725,7 @@ export function createObjects(game) {
       hairTools.putAway();
       reset();
       tufts.reset();
+      events.emit('objects:reset');
     },
     /** Cut hair on the table (tufts.js). */
     tufts,
@@ -716,6 +733,9 @@ export function createObjects(game) {
     hairTools,
     /** How full a thing that is dipped is, 0..1, as the game has it: the sponge, the spoon. */
     fill: (id, share) => void (get(id)?.def.takes && fill(get(id), share)),
+    /** The place where a thing is, and the game's word for where it lies (src/views/three/props.js). */
+    placeOf: (id) => placeOf(catalog.find((it) => it.id === id)),
+    lieAt: (id, place) => lieAt(catalog.find((it) => it.id === id), place),
     makeRoom,
     spawn,
     unspawn,

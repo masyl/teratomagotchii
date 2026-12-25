@@ -71,7 +71,12 @@ try {
       const built = found.build;
       const place = id !== 'desk' ? found : { ...found, *build(kit, w) {
         yield* built?.(kit, w) ?? [];
-        if (kit.things.has('sponge')) return;
+        const own_ = kit.things.get('sponge');
+        if (own_) {
+          const { show } = own_;
+          own_.show = (own, facts) => (seen.push(own.wet ?? 0), show(own, facts));
+          return;
+        }
         const object = kit.group();
         kit.put(flat([4, 4]), kit.make('foam'), { parent: object, turn: [-90, 0, 0] });
         kit.thing(OBJECT_DEFS.find((one) => one.id === 'sponge'), { object, show: (own) => seen.push(own.wet ?? 0) });

@@ -88,7 +88,7 @@ vec3 roomShine(vec3 p, vec3 d, float rough_) {
     vec3 to; float wide;
     vec3 light = keyLight(k, p, to, wide);
     float off = length(cross(d, to)) + step(dot(d, to), 0.0) * 4.0;
-    sum += light * mix(1.0, seen[k + 1], 0.8) * (1.0 - smoothstep(wide - soft, wide + soft, off)) / (wide * wide + soft * soft);
+    sum += light * (isSun(k) ? seen[k + 1] : mix(1.0, seen[k + 1], 0.8)) * (1.0 - smoothstep(wide - soft, wide + soft, off)) / (wide * wide + soft * soft);
   }
   return min(sum, vec3(60.0));
 }
