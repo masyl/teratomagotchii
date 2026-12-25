@@ -340,7 +340,7 @@ export class PlayCanvasRenderer {
         primitive.base = from;
         primitive.count = count;
         primitive.indexed = !!index;
-        device.draw(primitive, index ? indices(index) : undefined, times);
+        device.draw(primitive, index ? indices(index) : undefined, times || undefined); // 0 of them is not "one, not of many"
         info.render.calls++;
         if (object.isMesh) info.render.triangles += (count / 3) * (times || 1);
       } else device.clearVertexBuffer();
