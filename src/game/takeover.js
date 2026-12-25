@@ -4,7 +4,7 @@
  */
 
 /** The names of the places by their ids in the 3D. */
-const PLACES = { desk: 'Desk', bed: 'Bed', window: 'Window', mirror: 'Mirror', floor: 'Floor' };
+export const PLACES = { desk: 'Desk', bed: 'Bed', window: 'Window', mirror: 'Mirror', floor: 'Floor' };
 
 /** Where the record `objects` has each thing: [{ id, name of the place, isCarried, slot, own }]. */
 function placed(objects) {
@@ -55,6 +55,8 @@ const STEPS = [
     if (id === 'comb' && ['spike', 'flat'].includes(own.style)) return [`Comb has Style "${own.style}".`];
     return id === 'markers' && own.colour in COLOURS ? [`Markers has Colour "${COLOURS[own.colour]}".`] : [];
   }),
+  /** Whether the pillow stands on its edge. */
+  ({ objects }) => (placed(objects).some(({ id, own }) => id === 'pillow' && own.up === true) ? ['Pillow is Standing.'] : []),
 ];
 export const OWNS = STEPS.length;
 

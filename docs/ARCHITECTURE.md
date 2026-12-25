@@ -251,7 +251,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | What | Where |
 | --- | --- |
 | `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits (`at`, the place, and there on the table, or `slot`: on the pillow; at another place than the game has him now he is at its spawn) | database |
-| `objects`: where each one of the current place lies and its turn, or the slot it is in (wet, full and in whose hand are in the record `game`); which ones are tried on the desk (§9.5); `at`, that place, and `elsewhere`, the same for the things of the other places, by place; `carried` on one that lies at a place that is not its own (§9.4) | database |
+| `objects`: what the game has no word for: where a candy, a note or what lies untouched at a place not its own is (where the things of the game lie, wet, full and in whose hand are in the record `game`: VIEWS.md part 6.5); which ones are tried on the desk (§9.5); `at`, that place, and `elsewhere`, the same for the things of the other places, by place; `carried` on one that lies at a place that is not its own (§9.4) | database |
 | `game`: the game of the text, where Toma is, the lamp, the bulb, the radio on or off and its station, the story and its act among it (VIEWS.md part 4.6); the host writes it | database |
 | `three`: what the 3D and the game last agreed on (VIEWS.md part 8) | database |
 | language, vision, mode, density, skin, daylight, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
@@ -1126,11 +1126,11 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
 - **A wall**: the primary action stands it on its long edge and lays it flat again (`action.stand`, `action.lay`; refused, `busy`, while something is on it or under it). Standing it covers
   4 x 2 squares (`it.footprint` changes), has no slots, presses nobody, and has a `fit` `around` him. `own.thing.wall()` → where it stands, or null. Right against him (`CARE.comfort.wall`)
   `gotchii.wall` is `'left'`, `'right'`, `'behind'` or `'before'`, else null: he leans on it, settles to 0.5, `soothe` is told of the mood, and `mist`, `blow` and `shine` from that side do not reach him
-  (`comfort.shields(from)`). The ball bounces off it. Saved: `{ up }`; `pillow=up` in the address; Reset › Scene lays it flat.
+  (`comfort.shields(from)`). The ball bounces off it. The game has it (`Pillow is Standing`, `Pillow is at Gotchii`: `src/views/three/bed.js`), nothing is saved here; `pillow=up` in the address; Reset › Scene lays it flat.
 - **Nest**: the blanket over him on the pillow (`gotchii.nested`): its rim is rolled up, `rest` is 2.2.
 - **For others**: `gotchii.walled` is the same side whether he is covered or not, `gotchii.seated` that he is at rest in his slot, `gotchii.snuggle()` the small move and the `felt` `tucked` of the tucking in.
 - **Fort**: the blanket over him while the pillow stands against him (`gotchii.fort`: where from him, `{ x, z, lies }`, or null): it is over both, `rest` is 2.2, and the pillow cannot be pointed at (`meets`).
-  `src/objects/fort.js` makes its shape, the convex hull of the two, once for each way the pillow can stand; it is a screen for the flashlight like the plain cover. Derived from the two, so nothing more is saved.
+  `src/objects/fort.js` makes its shape, the convex hull of the two, once for each way the pillow can stand; it is a screen for the flashlight like the plain cover. The game's `Fort is Standing` follows from the two and from both ends of the blanket being out: then the blanket goes over all of him.
 
 **Hot-water bottle** (`bottle`, `src/objects/bottle.js`, one or two hands): 3 x 2 squares. Three ways to warm him; the numbers are in `CARE.comfort.warmth`.
 - **Held against him**: `gotchii.warm({ amount, point, dt })` each frame. He leans into it and `gotchii.heat` 0..1 rises: his skin goes to the tone `flush`, and patches of the tone `blush`,

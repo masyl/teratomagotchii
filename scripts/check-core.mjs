@@ -1210,7 +1210,7 @@ check('the save: found again as it was, without the world', () => {
   core.control('open', 'visitor');
   for (const step of VISITOR.steps.slice(0, 7)) core.do(step);
   const saved = asJson(core.save());
-  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'body', 'format', 'hair', 'ink', 'marks', 'owns', 'pane', 'paper', 'photos', 'plant', 'rules', 'session', 'story', 'tattoos']);
+  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'body', 'format', 'hair', 'ink', 'lies', 'marks', 'owns', 'pane', 'paper', 'photos', 'plant', 'rules', 'session', 'story', 'tattoos']);
   assert.equal(saved.format, 2);
   assert.doesNotMatch(JSON.stringify(saved), /Desk World|Room World|Turning In/);
   const size = JSON.stringify(saved).length;
@@ -1225,6 +1225,48 @@ check('the save: found again as it was, without the world', () => {
   assert.equal(newer.state().texts.Lamp.text, 'the new lamp');
   assert.throws(() => game({ saved: { format: 9 } }), /cannot be read/);
   return `${size} characters`;
+});
+
+check('where things lie on their place: one list, told with the deed, forgotten with the place; what lies in what is a fact', () => {
+  const it = game();
+  const { do: does, control, state } = it;
+  const has = (fact) => state().facts.includes(fact);
+  assert.deepEqual(state().lies, {});
+  const same = state().lies;
+  does('Toma takes Brush.');
+  assert.equal(state().lies, same, 'the same one until something changes');
+  does('Toma puts Brush on Desk.', { at: { at: [9.5, 13.2, 90] } });
+  assert.deepEqual(state().lies, { Brush: { on: 'Desk', at: [9.5, 13.2, 90] } });
+  // Refused, or nothing that makes sense: nothing of it is taken.
+  does('Toma puts Brush on Desk.', { at: { at: [0, 0, 0] } });
+  for (const wrong of [5, { Brush: 5 }, { Brush: { at: [1, 2] } }, { Brush: { at: [1, NaN, 0] } }, { Brush: { at: [1000, 0, 0] } }, { Brush: { at: [0, 0, 0], slot: 'nowhere' } }]) assert(!control('lies', wrong).ok, JSON.stringify(wrong));
+  assert.deepEqual(state().lies.Brush.at, [9.5, 13.2, 90]);
+  // Into the water; along with the basin; and out of it again.
+  assert(control('lies', { Sponge: { at: [-28, -15, 0], slot: 'basin.water' } }).ok);
+  assert(has('Sponge is in Basin.') && has('Sponge is on Desk.'));
+  does('Toma takes Basin.');
+  assert(has('Sponge is in Basin.'));
+  does('Toma goes to Bed.');
+  assert(has('Sponge is in Basin.') && has('Sponge is on Bed.') && has('Brush is on Desk.'));
+  assert.equal(state().lies.Brush.on, 'Desk');
+  const again = game({ saved: asJson(it.save()) });
+  assert.deepEqual(again.state().lies, state().lies, 'saved');
+  assert(again.state().facts.includes('Sponge is in Basin.'));
+  does('Toma puts Basin on Bed.');
+  does('Toma takes Sponge.');
+  assert(!has('Sponge is in Basin.') && !state().lies.Sponge && !has('Sponge is on Bed.'));
+  // The room starts over at the bed: what lies on the desk stays there; all of it starts over: nothing stays.
+  control('reset', 'room');
+  assert.deepEqual(Object.keys(state().lies), ['Brush']);
+  control('reset', 'scene');
+  assert.deepEqual(state().lies, {});
+  assert(game({ saved: { ...asJson(game().save()), owns: 3 }, before: { objects: { at: 'desk', elsewhere: { bed: { pillow: { spot: [0, 0, 0], own: { up: true } } } } } } }).state().facts.includes('Pillow is Standing.'), 'the pillow stood');
+  // From before: the record of the room in 3D, and the list of the view from above; what is not where they say it is left out.
+  const { lies: _, ...old } = asJson(game().save());
+  const objects = { at: 'desk', spoon: { spot: null }, brush: { spot: [1.9, 5.6, Math.PI / 2], own: 1 }, towel: { spot: [0, 1, 0], slot: 'gotchii.top' }, sponge: { spot: [0, 1, 0], slot: 'cup.nowhere' }, bowl: { spot: ['a', 1, 0] }, bottle: { spot: [0, 0, 0], carried: true }, elsewhere: { bed: { pillow: { spot: [-7.6, 1.8, 0] } } } };
+  const found = game({ saved: old, before: { objects, lies: { Brush: { on: 'Desk', at: [0, 0, 0] }, Basin: { on: 'Desk', at: [-19, -13.4, 0] } } } }).state();
+  assert.deepEqual(found.lies, { Brush: { on: 'Desk', at: [1.9, 5.6, 90] }, Towel: { on: 'Desk', at: [0, 1, 0], slot: 'gotchii.top' }, Sponge: { on: 'Desk', at: [0, 1, 0], slot: 'cup.nowhere' }, Basin: { on: 'Desk', at: [-19, -13.4, 0] }, Pillow: { on: 'Bed', at: [-7.6, 1.8, 0] } });
+  assert(found.facts.includes('Towel is on Gotchii.'));
 });
 
 check('the save without a story: as far ahead as it was', () => {

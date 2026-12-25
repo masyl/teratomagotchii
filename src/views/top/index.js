@@ -7,7 +7,7 @@ import { can, is, nameOf, plain, value } from '../../game/read.js';
 import { monthIn } from '../../story/today.js';
 import { createStatus } from '../shared/status.js';
 import { lines, placeLines, storyLines } from '../shared/told.js';
-import { aimOf, cameraAt, createSpots, kindOf, layoutOf, MODES, sceneAt, SQUARE, squaresOf } from './grid.js';
+import { aimOf, cameraAt, createSpots, kindOf, layoutOf, lieOf, MODES, sceneAt, SQUARE, squaresOf } from './grid.js';
 import { handAt, mixPose, POSES } from './hands.js';
 import { isDark } from './light.js';
 import { CLEAR, mixed, packed, palettes } from './palette.js';
@@ -105,7 +105,6 @@ export async function mount({ root, link, page }) {
   }
   const record = createSpots(storage);
   const address = openedWith();
-  if (address.get('fresh') === '1') record.clear();
   if (MODES.includes(address.get('mode'))) record.use(address.get('mode'));
   const hasGrid = address.get('grid') === '1';
   const now = () => performance.now();
@@ -179,13 +178,11 @@ export async function mount({ root, link, page }) {
 
   /** What was asked for here and has not come back. */
   const sent = new Set();
-  function ask(sentence, hand) {
-    const asking = link.do(sentence, hand ? { hand } : {}).finally(() => sent.delete(asking));
+  function ask(sentence, hand, at) {
+    const asking = link.do(sentence, { ...(hand && { hand }), ...(at && { at }) }).finally(() => sent.delete(asking));
     sent.add(asking);
     return asking;
   }
-  /** Where the thing goes that is being put down: { thing, spot }. */
-  let putting = null;
   /** The wet sponge was squeezed: then the action puts it down. */
   let isWrung = false;
 
@@ -194,8 +191,7 @@ export async function mount({ root, link, page }) {
     const { kind, sentence, target } = what;
     if (kind === 'put' || kind === 'give') {
       if (sent.size) return;
-      putting = { thing: what.thing, spot: what.spot };
-      ask(sentence, what.side);
+      ask(sentence, what.side, what.spot && lieOf(layout.form, state.here, ctx.spots, what.thing, what.spot));
     } else if (kind === 'full') {
       shake(what.side);
       sounds.refuse();
@@ -1283,12 +1279,6 @@ export async function mount({ root, link, page }) {
     state = turn.state;
     const isMine = turn.by === ME;
     if (turn.ok && turn.kind === 'control' && turn.sentence === 'reset' && turn.arg === 'scene') record.clear();
-    // What a hand has taken has no place of its own any more, in no form.
-    for (const thing of holds(state)) if (thing && !holds(before).includes(thing)) record.take(state, thing);
-    if (putting && isMine) {
-      if (turn.ok && holds(before).includes(putting.thing) && !holds(state).includes(putting.thing)) record.put(state, layout.form, putting.thing, putting.spot);
-      putting = null;
-    }
     if (!is(state, 'Sponge is Wet') || turn.action === 'Soaking') isWrung = false;
     if (before.here !== state.here && !page.fast && last) cut = { since: now(), data: Uint8Array.from(last.data), light: last.light, camera: last.camera };
     if (sheet && state.here !== before.here) hangSheet(true);
@@ -1309,7 +1299,7 @@ export async function mount({ root, link, page }) {
     aimAt(aim, on);
     if (turn.ok && turn.kind === 'control') {
       if (['open', 'close', 'reset', 'back', 'lang'].includes(turn.sentence)) {
-        if (turn.sentence !== 'lang') [gesture, putting] = [null, null];
+        if (turn.sentence !== 'lang') gesture = null;
         begin();
         return draw();
       }

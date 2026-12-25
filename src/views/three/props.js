@@ -1,7 +1,7 @@
 /**
  * The things that a hand takes in the text too (docs/VIEWS.md parts 5.3 and 6): the sponge, the towel, the brush and the spoon, and those of the bed (how they are to him, and what they do: bed.js). What a hand does with one in the 3D is
  * a sentence (`Toma takes Sponge.`, `Toma dips Sponge in Basin.`, `Toma puts Sponge on Desk.`), and who holds it, at which place it lies, whether it is wet or full is as
- * the game says, whoever did it. Where on the table it lies, and in which slot, is the picture's own (part 10.3).
+ * the game says, whoever did it. Where on the table it lies, and in which slot: lies.js.
  *
  * The picture goes first: a hand closes at once, the sentence is said at the end of the frame. Until the answer is there, that thing is left as it is; then
  * it is put where the game has it, which is where it is already, but when the game said no.
@@ -76,13 +76,13 @@ export function createProps(game) {
     // Laid into the water, or the mush: it goes in while he holds it still.
     const it = objects.get(id);
     if (it?.slot && !it.dipped && isDipped(it) && slots.fitOf(it, it.slot)?.content) dips(id, slots.hostOf(it).id);
-    does(id, game.bed.letGo(it) ?? `Toma puts ${nameOf(id)} on ${nameOf(scenes.current.id)}.`);
+    does(id, game.bed.letGo(it) ?? `Toma puts ${nameOf(id)} on ${nameOf(scenes.current.id)}.`, { at: game.lies.at(id) });
   });
   events.on('dip', ({ id, into, dipped }) => dipped && held.has(id) && isOurs(id) && isDipped(objects.get(id)) && !say.isQuiet && dips(id, into));
   // Everything back by itself, and not because the game began anew: a check does that.
   events.on('objects:reset', () => {
     if (!isReady || say.isQuiet) return;
-    const wrong = [['Sponge is Wet', 'Sponge is not Wet, has Water 0.'], ['Spoon is Loaded', 'Spoon is not Loaded.']].filter(([fact]) => is(link.state, fact));
+    const wrong = [['Sponge is Wet', 'Sponge is not Wet, has Water 0.'], ['Spoon is Loaded', 'Spoon is not Loaded.'], ['Pillow is Standing', 'Pillow is not Standing. Pillow is not at Gotchii.']].filter(([fact]) => is(link.state, fact));
     if (wrong.length) set(wrong.map(([, text]) => text).join(' '));
   });
 
@@ -91,10 +91,19 @@ export function createProps(game) {
     const done = deeds;
     deeds = [];
     asks.push(...done);
-    for (const { sentence, hand } of done) link.do(sentence, { hand });
+    for (const { sentence, hand, at } of done) link.do(sentence, { hand, at });
   }
 
   // ─── What is so ───
+
+  /** Where it goes at this place: on him or beside him, where the list has it, or, {}, where it belongs. */
+  function placeAt(id) {
+    const his = game.bed.placeOf(id);
+    const lies = his.slot === undefined && game.lies.of(id);
+    if (!lies) return his;
+    const it = objects.get(id);
+    return lies.slot && it && slots.open(it, lies.slot) ? { slot: lies.slot } : { near: { x: lies.x, z: lies.z, yaw: lies.yaw } };
+  }
 
   /** One of them as the game has it. */
   function show(id) {
@@ -119,7 +128,7 @@ export function createProps(game) {
       }
     } else if (at) {
       const place = idOfPlace(at.spot);
-      if (place && (inHand || now !== place)) objects.lieAt?.(id, place, game.bed.placeOf(id));
+      if (place && (inHand || now !== place)) objects.lieAt?.(id, place, placeAt(id));
     } else if (inHand) controls.drop(now === 'both' ? 'left' : now, { force: true });
     seen.set(id, stands(id));
   }

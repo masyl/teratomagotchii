@@ -6,7 +6,7 @@
  * ctx: { state, scene, spots, wall }: the State, the scene, where everything lies (grid.js), what is on the wall (desk.js, deskWall, or of another place).
  */
 import { can, is } from '../../game/read.js';
-import { COMPANY, covers, freeAt, isBeside, kindOf, NEAR, sideOf, SLOTS, slotAt, SQUARE, squaresOf, WALL } from './grid.js';
+import { covers, freeAt, isBeside, keepsCompany, kindOf, NEAR, sideOf, SLOTS, slotAt, SQUARE, squaresOf, WALL } from './grid.js';
 import { handAt, POSES } from './hands.js';
 
 const clamp = (value, least, most) => Math.min(most, Math.max(least, value));
@@ -187,7 +187,7 @@ export function doing(ctx, targets, side, aim) {
     if (kind === 'Hat' && thing === 'Gotchii') return (([, y]) => (aim[1] > y + 26 ? { kind: 'cover', side, target, slot: 'gotchii.eyes', sentence: 'Toma pulls Hat on Gotchii.' } : { kind: 'cover', side, target, slot: 'gotchii.hat', sentence: 'Toma puts Hat on Gotchii.' }))(cornerOf(ctx, 'Gotchii'));
     if (kind === 'Sock' && thing === 'Gotchii') return { kind: 'cover', side, target, slot: is(state, 'Gotchii is Inside Out') ? 'gotchii.bag' : 'gotchii.sock', sentence: 'Toma puts Sock on Gotchii.' };
     if (dip && thing === dip.host && dip.isOfUse(state) && can(state, dip.sentence)) return { kind: 'dip', side, target, sentence: dip.sentence };
-    if (COMPANY.includes(kind) && (thing === 'Gotchii' || (ctx.spots.Gotchii && isBeside(ctx.scene.form, ctx.spots, held, [aim[0] - ctx.scene.x, aim[1] - ctx.scene.y])))) return giveTo(ctx, side, held, target, aim);
+    if (keepsCompany(state, held) && (thing === 'Gotchii' || (ctx.spots.Gotchii && isBeside(ctx.scene.form, ctx.spots, held, [aim[0] - ctx.scene.x, aim[1] - ctx.scene.y])))) return giveTo(ctx, side, held, target, aim);
     // What only a finger is for, the other hand does, when it is free.
     if (!isFine(target) || state.hands[other(side)]) return { ...putOf(ctx, side, aim), target };
     side = other(side);
@@ -196,6 +196,7 @@ export function doing(ctx, targets, side, aim) {
   if (target.id === 'story') return { kind: 'story', side, target };
   if (target.end) return { kind: 'tuck', side, target, sentence: `Toma tucks Blanket at ${target.end}.` };
   if (target.id === 'crank') return { kind: 'crank', side, target, sentence: crankSays(state) };
+  if (thing === 'Pillow' && is(state, 'Pillow is Standing')) return { kind: 'use', side, target, sentence: 'Toma lays Pillow.' };
   if (kindOf(thing ?? '') === 'Pillow' && ctx.spots.Gotchii) return { kind: 'seat', side, target, sentence: is(state, 'Gotchii is on Pillow') ? 'Toma lifts Gotchii.' : 'Toma puts Gotchii on Pillow.' };
   // What the text knows nothing of has only a line of the view's.
   if (!thing || !state.texts[thing]) return { kind: 'own', side, target };

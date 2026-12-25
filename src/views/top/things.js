@@ -225,15 +225,16 @@ export const THINGS = {
   },
   Pillow: {
     squares: [4, 4],
-    draw(s, x, y) {
-      const [left, top, wide, high] = [x + 1, y + 4, 62, 52];
+    /** isUp: on its long edge, seen from above. */
+    draw(s, x, y, { isUp = false } = {}) {
+      const [left, top, wide, high] = isUp ? [x + 1, y + 30, 62, 26] : [x + 1, y + 4, 62, 52];
       shadow(s, x + 35, y + 50, 34, 12);
       const height = (px, py) => {
         const [dx, dy] = [(px - left - wide / 2) / (wide / 2), (py - top - high / 2) / (high / 2)];
         // Four corners that stand out, sides that draw in.
         const [ex, ey] = [Math.abs(dx) + 0.09 * (1 - dy * dy), Math.abs(dy) + 0.1 * (1 - dx * dx)];
         if (ex > 1 || ey > 1) return null;
-        const hollow = 3.4 * Math.exp(-(dx * dx * 5 + (dy - 0.05) ** 2 * 7));
+        const hollow = isUp ? 0 : 3.4 * Math.exp(-(dx * dx * 5 + (dy - 0.05) ** 2 * 7));
         return 15 * ((1 - ex ** 4) * (1 - ey ** 4)) ** 0.42 - hollow;
       };
       // Striped, and the stripes go round with it.
@@ -245,7 +246,8 @@ export const THINGS = {
           for (const more of [0, 1]) if ([7, 15, 14].includes(s.get(px + more, top + j)) && (more || j % 5 !== 4)) s.put(px + more, top + j, s.get(px + more, top + j) === 14 ? 13 : 14);
         }
       }
-      for (let i = 12; i < 52; i += 5) s.rect(left + i, top + high - 5, 2, 1, 13);
+      // Stood up, the seam runs along the top of it.
+      for (let i = 12; i < 52; i += 5) s.rect(left + i, isUp ? top + 12 : top + high - 5, 2, 1, 13);
     },
   },
   Bottle: {

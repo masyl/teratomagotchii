@@ -183,7 +183,10 @@ async function suite(size) {
       put.fresh();
       await game.store.save();
       const db = await new Promise((ok) => { const r = indexedDB.open('ttg', 1); r.onsuccess = () => ok(r.result); });
+      const { data: played } = await new Promise((ok) => { const q = db.transaction('state').objectStore('state').get('game'); q.onsuccess = () => ok(q.result); });
       const w = db.transaction('state', 'readwrite');
+      delete played.lies; // from before the game had one list
+      w.objectStore('state').put({ key: 'game', version: 1, data: played });
       const at = (x, z, yaw = 0.7) => ({ spot: [x, z, yaw] });
       game.store.save = () => Promise.resolve(); // the page keeps what is written here
       w.objectStore('state').put({ key: 'objects', version: 1, data: { sponge: at(3, 4), basin: at(2, -3), towel: at(5, 2), brush: at(-4, 3), spoon: at(60, 60), bowl: at(1, 1) } });

@@ -172,8 +172,8 @@ try {
     await reload();
     assert.deepEqual((await found()).slice(0, 4), [{ left: null, right: 'sponge' }, true, 0.75, false]);
     assert.doesNotMatch(JSON.stringify((await records()).objects.data), /flags|charge/);
-    const { data } = (await records()).objects;
-    await plant({ objects: { data: { ...data, spoon: { spot: [20, 8, 0], flags: { loaded: true }, charge: 1 } } } });
+    const { objects: { data }, game: { data: { lies: _, ...played } } } = await records();
+    await plant({ game: { data: played }, objects: { data: { ...data, spoon: { spot: [20, 8, 0], flags: { loaded: true }, charge: 1 } } } });
     await reload();
     const [holding, wet, water, full, x] = await found();
     assert.deepEqual([holding, wet, water, full], [{ left: null, right: 'sponge' }, true, 0.75, false]);

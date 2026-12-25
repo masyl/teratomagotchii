@@ -64,6 +64,7 @@ be watched and enjoyed, and becomes part of play only where a design says so.
   where the thing could not be taken again, counts as none.
 - Picking up is the reverse: the nearest object under the hand's aim, as today.
 - What was taken out of a slot goes back there when the surface has no room for it.
+- Where a thing lies is one list for every view (`state.lies`, VIEWS.md part 6.5). **Released.**
 - Objects restored from the saved game, or put back by a reset, go through the same rules.
 
 ## 5. Placement in relation to other objects

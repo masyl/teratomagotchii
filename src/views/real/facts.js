@@ -33,7 +33,7 @@ export function roomOf(state) {
       plate: { temperature: value(state, 'Thermostat', 'Degrees') ?? 20 },
       telly: { on: is(state, 'Television is On') },
       ...(state.plant && { plant: state.plant }),
-      sponge: { wet: is(state, 'Sponge is Wet') ? 1 : 0 }, towel: { wet: is(state, 'Towel is Wet') ? 1 : 0 }, spoon: { loaded: is(state, 'Spoon is Loaded') ? 1 : 0 },
+      sponge: { wet: is(state, 'Sponge is Wet') ? 1 : 0 }, pillow: { up: is(state, 'Pillow is Standing') }, towel: { wet: is(state, 'Towel is Wet') ? 1 : 0 }, spoon: { loaded: is(state, 'Spoon is Loaded') ? 1 : 0 },
       blanket: is(state, 'Blanket is on Gotchii') ? { slot: is(state, 'Gotchii is Inside Out') ? 'gotchii.cover' : 'gotchii.top', tucked: ['Left', 'Right'].map((side) => is(state, `${side} End is Tucked`)) } : {},
       hat: { on: !is(state, 'Hat is on Gotchii') ? '' : is(state, 'Hat is Pulled Down') ? 'gotchii.eyes' : 'gotchii.hat', holed: is(state, 'Hat is Cut') },
       sock: { on: !is(state, 'Sock is on Gotchii') ? '' : is(state, 'Gotchii is Inside Out') ? 'gotchii.bag' : 'gotchii.sock' },
