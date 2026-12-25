@@ -137,6 +137,7 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
         const body = await response.text();
         const line = /renderer: ["']\w+["']/;
         if (!line.test(body)) throw new Error('TTG_RENDERER: core/settings.js has no default renderer');
+        if (engine && !/engine: ["']\w+["']/.test(body)) throw new Error('TTG_ENGINE: core/settings.js has no default engine');
         const own = (renderer ? body.replace(line, `renderer: '${renderer}'`) : body).replace(...(engine ? [/engine: ["']\w+["']/, `engine: '${engine}'`] : ['', ''])).replace(...(model ? [/body: ["']own["']/, `body: '${model}'`] : ['', '']));
         await route.fulfill({ response, body: near || process.env.TTG_NEAR ? own : own.replace(/\bnear: true/, 'near: false') });
       });
@@ -144,7 +145,8 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
 
     const errors = [];
     page.on('console', (msg) => {
-      if (msg.type() === 'error') errors.push(msg.text());
+      // A check that is asked to run by an engine is not to pass by the other one.
+      if (msg.type() === 'error' || (engine && msg.text().includes('PlayCanvas cannot draw here'))) errors.push(msg.text());
       else if (msg.type() === 'warning') console.log(`[page warning] ${msg.text()}`);
     });
     page.on('pageerror', (err) => errors.push(err.stack || err.message));
