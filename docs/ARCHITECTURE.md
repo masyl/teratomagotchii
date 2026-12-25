@@ -158,7 +158,7 @@ and calls `start({ canvas, link, page, settings, store, isNew, updater, updates 
 | `reset` | `src/core/reset.js` | `gotchii()`, `scene()`: the player's two resets, below |
 | `link`, `page` | `src/host/` | the game itself and what the views share (VIEWS.md parts 7.2 and 7.3): the lamp, the bulb, the radio, the act and what is said are the game's; `isNew`: whether it had no save |
 | `say`, `follow` | `src/views/three/say.js`, `follow.js` | what is done here, said to the game (`say.flush()`: now, before the game is asked something); what the game says, shown here. No package calls the game itself |
-| `props` | `src/views/three/props.js` | the sponge, the towel, the brush, the spoon and the blanket: what a hand does with them as sentences, and who holds each, at which place it lies, wet or full, as the game has it: `mayTake(it, sides)`, `soak(share)`, `hear(turn)`, `update()` |
+| `props` | `src/views/three/props.js` | every thing that a hand takes in the text too (`PROPS`): what a hand does with it as sentences, and who holds each, at which place it lies, wet or full, as the game has it: `mayTake(it, sides)`, `soak(share)`, `hear(turn)`, `update()` |
 | `bed` | `src/views/three/bed.js` | the blanket on Gotchii and its two ends, as the game has them, and said when a hand or the picture changes them |
 | `desk` | `src/views/three/desk.js` | what a hand does to Gotchii, as sentences (VIEWS.md part 5.3), and how he is, as the game has it: `follow(turn)`, `anew()` |
 | `places` | `src/views/three/places.js` | `go(id, options)`: `Toma goes to <Place>.`; `follow(state)`: the cut to where he is; `settled()` (§10) |

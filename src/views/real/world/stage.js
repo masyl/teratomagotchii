@@ -459,14 +459,18 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
       world.enter();
       world.refresh();
       lay();
-      await world.settle({ whole });
-      if (gone) return told;
+      // Before anything draws the whole of it, the mirrors too.
       const drawn = performance.now();
+      renew();
       frameCamera();
       await first.ready({ pause, told: (share) => far(0.55 + 0.45 * share) });
-      if (whole || !house.isNew) await first.all({ pause });
       if (gone) return told;
-      told.drawn = [since(drawn), first.left];
+      told.drawn = [since(drawn)];
+      await world.settle({ whole });
+      if (gone) return told;
+      if (whole || !house.isNew) await first.all({ pause, whole });
+      if (gone) return told;
+      told.drawn.push(first.left);
       // What mirrors the room has seen it as it was before.
       if (first.left) does('shaders', (function* () { yield* first.rest(); world.refresh(); })());
       if (!whole && later.length) does('lamps', bake(later, { quick: QUICK }), { rays: true, idle: true });

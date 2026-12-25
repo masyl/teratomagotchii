@@ -1684,6 +1684,7 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 6. **What is drawn on him with a marker is on him in the views that can draw it**, and any sponge takes it off: that of the 3D where it goes, that of the other views all over, clean after two washes.
 7. **How warm he is, is a number of the game**, which the bottle, the blanket and the sock work on in every view; the text says "still warm" when the bottle is gone and he is not cold yet.
 8. **There is no scarf**: what there is to wear is the hat and the sock.
+9. **Whatever a hand can take lies in every view where it is**, and is taken, carried and put down in each of them; what it does comes view by view after that.
 
 ## 83. One body in the pixel 3D too, 2026-12-25
 

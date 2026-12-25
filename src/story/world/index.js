@@ -6,4 +6,6 @@ export const WORLD = [
   'radio',
   'bed',
   'mirror',
+  'window',
+  'floor',
 ];

@@ -10,7 +10,8 @@ import { can, is, value, where } from '../../game/read.js';
 import { clamp } from '../../util/math.js';
 import { nameOf } from './names.js';
 
-export const PROPS = ['sponge', 'towel', 'brush', 'spoon', 'blanket', 'bottle', 'rabbit', 'musicbox', 'flashlight', 'hat', 'sock'];
+export const PROPS = ['sponge', 'towel', 'brush', 'spoon', 'blanket', 'bottle', 'rabbit', 'musicbox', 'flashlight', 'hat', 'sock',
+  'mister', 'handfan', 'magnifier', 'globe', 'comb', 'scissors', 'camera', 'ball', 'markers', 'paper', 'controller', 'controller-2'];
 /** So many washes are in a sponge. */
 const WATER = 4;
 /** While it is wet at all it looks it. */
@@ -28,6 +29,8 @@ export function createProps(game) {
   const seen = new Map();
   /** Those that could not be shown as the game had them. */
   const sentHome = new Set();
+  /** Those of which the game was told where they are, and has not answered yet: until then the picture is right. */
+  const toldOf = new Map();
   /** The game changed while a close-up was over the room. */
   let isLate = false;
 
@@ -47,6 +50,9 @@ export function createProps(game) {
   const takes = (id, sides, more) => does(id, `Toma takes ${nameOf(id)}.`, { hand: sides.length === 1 ? sides[0] : null, sides: [...sides], ...more });
   const dips = (id, into) => does(id, `Toma dips ${nameOf(id)} in ${nameOf(into)}.`);
 
+  /** Something comes of it when it goes into the water: the ball only floats there. */
+  const isDipped = (it) => it?.def?.takes !== null;
+
   events.on('grab', ({ id, sides }) => {
     // From two hands into one of them: no deed.
     if (!isOurs(id) || held.has(id)) return;
@@ -59,10 +65,10 @@ export function createProps(game) {
     if (say.isQuiet) return;
     // Laid into the water, or the mush: it goes in while he holds it still.
     const it = objects.get(id);
-    if (it?.slot && !it.dipped && slots.fitOf(it, it.slot)?.content) dips(id, slots.hostOf(it).id);
+    if (it?.slot && !it.dipped && isDipped(it) && slots.fitOf(it, it.slot)?.content) dips(id, slots.hostOf(it).id);
     does(id, game.bed.letGo(it) ?? `Toma puts ${nameOf(id)} on ${nameOf(scenes.current.id)}.`);
   });
-  events.on('dip', ({ id, into, dipped }) => dipped && held.has(id) && isOurs(id) && !say.isQuiet && dips(id, into));
+  events.on('dip', ({ id, into, dipped }) => dipped && held.has(id) && isOurs(id) && isDipped(objects.get(id)) && !say.isQuiet && dips(id, into));
   // Everything back by itself, and not because the game began anew: a check does that.
   events.on('objects:reset', () => {
     if (!isReady || say.isQuiet) return;
@@ -82,7 +88,7 @@ export function createProps(game) {
 
   /** One of them as the game has it. */
   function show(id) {
-    if ([...asks, ...deeds].some((each) => each.id === id)) return;
+    if (toldOf.has(id) || [...asks, ...deeds].some((each) => each.id === id)) return;
     const at = where(link.state, nameOf(id));
     const now = stands(id);
     const inHand = held.has(id);
@@ -134,6 +140,10 @@ export function createProps(game) {
     objects.fill?.('spoon', is(state, 'Spoon is Loaded') ? 1 : 0);
   }
 
+  function tells(id, text) {
+    toldOf.set(id, (toldOf.get(id) ?? 0) + 1);
+    set(text).then(() => (toldOf.get(id) > 1 ? toldOf.set(id, toldOf.get(id) - 1) : toldOf.delete(id)));
+  }
   /** The picture moved one by itself: it went along in the bowl, found no room and went home, or went from two hands into one. Then that is so. */
   function heed(id) {
     if ([...asks, ...deeds].some((each) => each.id === id)) return;
@@ -145,14 +155,17 @@ export function createProps(game) {
     const hands = { left: 'Left Hand', right: 'Right Hand' };
     if (now === 'both') return;
     if (hands[now]) {
-      if (was?.hand && was.hand !== now) set(`${hands[was.hand]} does not hold ${name}. ${hands[now]} holds ${name}.`);
-    } else if (was?.spot !== nameOf(now)) set(`${was?.hand ? `Toma does not hold ${name}. ` : ''}${name} is on ${nameOf(now)}.`);
+      if (was?.hand && was.hand !== now) tells(id, `${hands[was.hand]} does not hold ${name}. ${hands[now]} holds ${name}.`);
+    } else if (was?.spot !== nameOf(now)) tells(id, `${was?.hand ? `Toma does not hold ${name}. ` : ''}${name} is on ${nameOf(now)}.`);
   }
 
   return {
     /** As the game is found, once the packages have their records back. */
     begin() {
       isReady = true;
+      // What the address asked for lies here now: that is so in the game too.
+      const asked = (game.settings?.get('spawn') ?? []).filter((id) => PROPS.includes(id) && objects.homeOf?.(id) !== scenes.current.id && !where(link.state, nameOf(id))?.hand && objects.list.some((it) => it.id === id && !it.heldBy.length) && where(link.state, nameOf(id))?.spot !== nameOf(scenes.current.id));
+      if (asked.length) set(asked.map((id) => `${nameOf(id)} is on ${nameOf(scenes.current.id)}.`).join(' '));
       showAll();
     },
     tell,
@@ -167,7 +180,10 @@ export function createProps(game) {
      * Whether a hand may close on it. When the game says no it is asked all the same, for its words; should it say yes by then, the thing comes into the hand.
      */
     mayTake(it, sides) {
-      if (!isOurs(it.id) || (can(link.state, `Toma takes ${nameOf(it.id)}.`) && !(sides.length === 1 && link.state.hands[sides[0]]))) return true;
+      // Tried here while its own place is not built: then this is where it is.
+      const there = isOurs(it.id) ? where(link.state, nameOf(it.id))?.spot : null;
+      if (there && idOfPlace(there) === null) tells(it.id, `${nameOf(it.id)} is on ${nameOf(scenes.current.id)}.`);
+      if (!isOurs(it.id) || toldOf.has(it.id) || (can(link.state, `Toma takes ${nameOf(it.id)}.`) && !(sides.length === 1 && link.state.hands[sides[0]]))) return true;
       takes(it.id, sides, { isTried: true });
       return false;
     },

@@ -12,6 +12,20 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Nothing you do there changes your game.
 
 Known rough edges: it is in the pixel 3D only for now. The fixed things of the room (lamp, radio, television, plant, window, door, mirror) are not in it yet. On a phone a long name does not fit on its card on the table; it is whole in the panel. What needs him (washing, feeding) cannot be tried there: that is for the zoo. Nobody has listened to the sounds there or tried it on a real phone.
+## 2026-12-25 · 3D realism: the first visit at Medium
+
+- At Medium, too, the first visit takes half the time: 8 seconds instead of 15 on a Mac that has never seen it.
+- Whether a device has seen it before is now told more surely, so a slow one or a busy one does not wait each time as if it were the first.
+- Before the mirror, Low draws about a third less, and he is a little darker in the glass, as his shadow side is outside it.
+
+Known rough edges: High goes the same way and was not timed. No phone or tablet was tried.
+## 2026-12-25 · The window, the trunk and the rug, in every view
+
+- Twelve more things are the same in every view: the plant mister, the hand fan, the magnifying glass and the snow globe at the window; the comb, the hair scissors and the instant camera at the mirror; the ball, the markers, the paper and the two game controllers on the rug.
+- The view from above and the little device have a picture of each, where nothing lay before. On the text screen they are named, described, taken and put down.
+- Take one in any view, carry it to another place, put it down there: it lies there in all of them. Your game keeps where you left them.
+
+Known rough edges: they can be looked at, taken, carried and put down everywhere, but only the pixel 3D makes them do something yet (the fan blows, the comb combs, the camera takes a picture). That a drawing is on the paper is seen only there too. 3D realism leaves out what was taken from its place, and shows nothing that was brought along. Nobody has tried it on a real phone.
 
 ## 2026-12-25 · The shared model: hair in strands
 

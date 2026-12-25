@@ -146,7 +146,7 @@ export function mirror(kit, world, parent, trigger, eyes) {
   const blur = pass({ uFrom: { value: null }, uStep: { value: [0, 0] }, uLod: { value: 0 }, uMost: { value: 1 } }, `uniform sampler2D uFrom; uniform vec2 uStep; uniform float uLod, uMost; out vec4 o;
     void main() { vec4 sum = vec4(0.0); float all_ = 0.0; for (int i = -8; i <= 8; i++) { float w = exp(-0.045 * float(i * i)); vec4 c = textureLod(uFrom, vUv + uStep * float(i), uLod); c.rgb *= min(1.0, uMost / max(max(c.r, max(c.g, c.b)), 1e-5)); sum += w * c; all_ += w; } o = sum / all_; }`);
   const free = () => {
-    for (const one of made ? [made.scene, made.view, made.out, made.half, made.fog] : []) one.dispose();
+    for (const one of made ? [made.depth, made.scene, made.view, made.out, made.half, made.fog] : []) one?.dispose();
     made = null;
   };
   const drop = () => {
@@ -215,15 +215,19 @@ export function mirror(kit, world, parent, trigger, eyes) {
     if (!made || Math.abs(made.w - pw) > 32 || Math.abs(made.h - ph) > 32) {
       free();
       const small = [x1 - x0, y1 - y0].map((n) => Math.max(8, Math.ceil((n / STEP) * 1.2)));
+      // Where the picture itself has no soft shadows the one in the glass has none either, and the room is drawn once for it, not twice.
+      const isSoft = world.house.own.soft !== false || own.samples > 0;
+      const depth = isSoft ? null : new THREE.DepthTexture(pw, ph, THREE.UnsignedIntType);
       made = {
-        w: pw, h: ph, view: shadows.view(pw, ph),
-        scene: picture(pw, ph, { count: 2, samples: own.samples, depthBuffer: true }),
+        w: pw, h: ph, depth, view: isSoft ? shadows.view(pw, ph) : null,
+        scene: picture(pw, ph, { count: 2, samples: own.samples, depthBuffer: true, ...(depth && { depthTexture: depth }) }),
         out: picture(pw, ph, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }),
         // Its spots are nearly as wide as a step of the blur, from however near one looks: finer ones would leave gaps.
         half: picture(...small), fog: picture(...small),
       };
     }
-    gather();
+    const { view } = made;
+    if (view) gather();
 
     // From behind the silver, straight at it: the silver is the near end of what is seen.
     const plane = at.z - SILVER, near = lens.position.z - plane;
@@ -237,7 +241,6 @@ export function mirror(kit, world, parent, trigger, eyes) {
     eye.projectionMatrix.makePerspective(ex - x1, ex - x0, y1 - ey, y0 - ey, near, eye.far);
     eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
 
-    const { view } = made;
     const people = world.kinds[0]?.object.parent;
     const kept = {
       target: renderer.getRenderTarget(), override: scene.overrideMaterial, people: people?.visible, himIn: shadows.uniforms.uHim.value, pixel: world.materials.pixel.value,
@@ -246,25 +249,29 @@ export function mirror(kit, world, parent, trigger, eyes) {
     light.uSightHow.value = 0;
     glass.visible = false;
     if (people) people.visible = false;
-    eye.layers.set(SEEN);
-    renderer.setRenderTarget(view.looks);
     renderer.setClearColor(0x000000, 0);
-    renderer.clear(true, true, false);
-    scene.overrideMaterial = shadows.looks;
-    renderer.render(scene, eye);
+    if (view) {
+      eye.layers.set(SEEN);
+      renderer.setRenderTarget(view.looks);
+      renderer.clear(true, true, false);
+      scene.overrideMaterial = shadows.looks;
+      renderer.render(scene, eye);
+    }
     scene.overrideMaterial = null;
-    if (people) { // (hidden just now, by the stage: it draws its veil without him first)
-      people.visible = true;
+    if (people) people.visible = true; // (hidden just now, by the stage: it draws its veil without him first)
+    if (view && people) {
       eye.layers.set(0);
       renderer.render(him.shapes, eye);
     }
     shadows.uniforms.uHim.value = people ? 1 : 0;
-    shadows.veil(eye, view);
-    light.uVeil.value = view.veil.texture;
-    light.uVeilDepth.value = view.looks.depthTexture;
-    light.uVeilSize.value = [view.looks.width, view.looks.height, 1 / pw, 1 / ph];
+    if (view) {
+      shadows.veil(eye, view);
+      light.uVeil.value = view.veil.texture;
+      light.uVeilDepth.value = view.looks.depthTexture;
+      light.uVeilSize.value = [view.looks.width, view.looks.height, 1 / pw, 1 / ph];
+    } else shadows.from(eye);
     light.uClip.value = [near, eye.far];
-    light.uVeiled.value = 1;
+    light.uVeiled.value = view ? 1 : 0;
     world.materials.pixel.value = (y1 - y0) / ph / near;
     eye.layers.set(0);
     renderer.setRenderTarget(made.scene);
@@ -272,7 +279,7 @@ export function mirror(kit, world, parent, trigger, eyes) {
     renderer.render(scene, eye);
     join.uniforms.uA.value = made.scene.textures[0];
     join.uniforms.uB.value = made.scene.textures[1];
-    join.uniforms.uDepth.value = view.looks.depthTexture;
+    join.uniforms.uDepth.value = made.depth ?? view.looks.depthTexture;
     join.uniforms.uClip.value = [near, eye.far];
     gpu.draw(join, made.out);
     const [bx, by] = [STEP / (x1 - x0), STEP / (y1 - y0)];
@@ -299,5 +306,5 @@ export function mirror(kit, world, parent, trigger, eyes) {
   trigger.onBeforeRender = (_, __, camera) => {
     if (camera === lens && scene.overrideMaterial === shadows.looks) draw();
   };
-  return { glass, material, get bytes() { return made ? made.w * made.h * (16 * (1 + own.samples) + 11) + made.view.bytes : 0; } };
+  return { glass, material, get bytes() { return made ? made.w * made.h * (16 * (1 + own.samples) + 11) + (made.view?.bytes ?? 0) : 0; } };
 }

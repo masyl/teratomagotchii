@@ -750,9 +750,9 @@ check('the room starts over where Toma is: what lies at the other places stays a
 
 check('reports: only what the text does not have', () => {
   const core = game();
-  const ball = core.report(['Toma holds Ball.', 'Toma grabs Ball.'], { by: '3d' });
-  assert.deepEqual([ball.ok, ball.kind, ball.by, ball.moments, core.state().hands.right], [true, 'report', '3d', ['Toma grabs Ball.'], 'Ball']);
-  assert.equal(core.do('Toma puts the Ball on the Desk.').ok, false, 'it is no prop of the text');
+  const razor = core.report(['Toma holds Razor.', 'Toma grabs Razor.'], { by: '3d' });
+  assert.deepEqual([razor.ok, razor.kind, razor.by, razor.moments, core.state().hands.right], [true, 'report', '3d', ['Toma grabs Razor.'], 'Razor']);
+  assert.equal(core.do('Toma puts the Razor on the Desk.').ok, false, 'it is no prop of the text');
   for (const wrong of [['Toma pokes Lamp.'], ['Bulb is Off.'], ['Gotchii loses Dirt 0.1.', 'Lamp is Off.'], ['Nonsense'], []]) {
     const before = core.state().facts;
     assert.equal(core.report(wrong).ok, false);
@@ -922,7 +922,7 @@ check('what he wears: put on him, taken along, in the way of care, off when he t
     assert.match(seen, lang === 'en' ? /wears the wool hat.*striped sock/ : /porte la tuque.*chaussette rayée/);
     // Wherever he goes; and nothing reaches him through the sock.
     go('Toma goes to the Desk.');
-    assert.deepEqual([is('Hat is on Desk', 'Hat is on Mirror', 'Sock is on Desk', 'Hat is on Gotchii'), read.thingsAt(core.state(), 'Mirror')], [[true, false, true, true], []]);
+    assert.deepEqual([is('Hat is on Desk', 'Hat is on Mirror', 'Sock is on Desk', 'Hat is on Gotchii'), read.thingsAt(core.state(), 'Mirror')], [[true, false, true, true], ['Camera', 'Comb', 'Scissors']]);
     go('Toma takes the Towel.');
     assert.match(core.do('Toma dries Gotchii.').refusal, /sock|chaussette/);
     go('Toma puts the Towel on the Desk.', 'Toma takes the Sock.', 'Toma puts the Sock on the Desk.', 'Toma takes the Hat.', 'Toma pulls the Hat on Gotchii.');
@@ -979,10 +979,30 @@ check('ink on him and his warmth: said by a view, washed and cooled without one,
   assert.deepEqual([heat(), core.state().ink], [0, []]);
   // From before: the records of the room in 3D, once.
   const { ink: _, owns: __, ...old } = asJson(game().save());
-  const before = { gotchii: { at: 'desk', spot: [0, 0], heat: 0.62, ink: marks }, objects: { at: 'desk', hat: { spot: [1, 1, 0], slot: 'gotchii.eyes', own: { holed: true }, carried: true }, elsewhere: { bed: { sock: { spot: [2, 2, 0], carried: true } } } } };
+  const before = { gotchii: { at: 'desk', spot: [0, 0], heat: 0.62, ink: marks }, objects: { at: 'desk', hat: { spot: [1, 1, 0], slot: 'gotchii.eyes', own: { holed: true }, carried: true }, elsewhere: { bed: { sock: { spot: [2, 2, 0], carried: true }, ball: { spot: [4, 2, 0], carried: true } }, floor: { paper: { spot: [1, 1, 0] } } } } };
   const found = game({ saved: old, before }).state();
+  assert.deepEqual(['Ball is on Bed', 'Ball is on Floor', 'Paper is on Floor', 'Globe is on Window'].map((fact) => read.is(found, fact)), [true, false, true, true]);
   assert.deepEqual([found.ink, read.value(found, 'Gotchii', 'Warmth'), ...['Hat is on Gotchii', 'Hat is Pulled Down', 'Hat is Cut', 'Hat is on Desk', 'Hat is on Mirror', 'Sock is on Bed'].map((fact) => read.is(found, fact))], [marks, 0.62, true, true, true, true, false, true]);
   assert.deepEqual(game({ saved: asJson(game().save()), before }).state().ink, [], 'the game that has it keeps its own');
+});
+
+check('what lies at the window, on the trunk and on the rug: taken, carried along, put down, in both languages', () => {
+  const HOMES = { Window: ['Globe', 'Handfan', 'Magnifier', 'Mister'], Mirror: ['Camera', 'Comb', 'Hat', 'Scissors', 'Sock'], Floor: ['Ball', 'Controller', 'Controller Two', 'Markers', 'Paper'] };
+  for (const lang of ['en', 'fr']) {
+    const core = game({ lang });
+    for (const [place, things] of Object.entries(HOMES)) {
+      core.do(`Toma goes to ${place}.`);
+      assert.deepEqual(read.thingsAt(core.state(), place).filter((thing) => thing !== 'Gotchii').sort(), things);
+      assert.equal(new Set(things.map((thing) => read.markOf(core.state(), thing))).size, things.length, 'each on a mark of its own');
+      for (const thing of things) {
+        const seen = core.do(`Toma looks at ${thing}.`);
+        assert(seen.ok && seen.telling.length && read.nameOf(core.state(), thing), `${thing}, ${lang}`);
+        for (const said of [`Toma takes ${thing}.`, 'Toma goes to Desk.', `Toma puts ${thing} on Desk.`]) assert(core.do(said).ok, said);
+        assert(read.is(core.state(), `${thing} is on Desk`));
+        for (const said of [`Toma takes ${thing}.`, `Toma goes to ${place}.`, `Toma puts ${thing} on ${place}.`]) assert(core.do(said).ok, said);
+      }
+    }
+  }
 });
 
 check('the save: found again as it was, without the world', () => {

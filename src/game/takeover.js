@@ -15,6 +15,13 @@ function placed(objects) {
 /** One that lies where it does not belong, unless a hand has it. */
 const lies = ({ place, isCarried }, name, isHeld) => (isHeld(name) ? [] : isCarried ? [`${name} is on ${place}.`] : []);
 
+/** What a hand takes that is at home elsewhere than on the desk and the bed: what it is called, and where that is. */
+const THINGS = {
+  mister: ['Mister', 'Window'], handfan: ['Handfan', 'Window'], magnifier: ['Magnifier', 'Window'], globe: ['Globe', 'Window'],
+  comb: ['Comb', 'Mirror'], scissors: ['Scissors', 'Mirror'], camera: ['Camera', 'Mirror'],
+  ball: ['Ball', 'Floor'], markers: ['Markers', 'Floor'], paper: ['Paper', 'Floor'], controller: ['Controller', 'Floor'], 'controller-2': ['Controller Two', 'Floor'],
+};
+
 const STEPS = [
   /** What he wears, and how warm he is. (The ink: ink.js.) */
   ({ gotchii, objects }, isHeld) => {
@@ -31,6 +38,11 @@ const STEPS = [
     }
     return said;
   },
+  /** What a hand takes at the mirror, at the window and on the rug: where each is. */
+  ({ objects }, isHeld) => [
+    ...Object.values(THINGS).filter(([name]) => isHeld(name)).map(([name, home]) => `${name} is not on ${home}.`),
+    ...placed(objects).flatMap((thing) => (Object.hasOwn(THINGS, thing.id) ? lies(thing, THINGS[thing.id][0], isHeld) : [])),
+  ],
 ];
 export const OWNS = STEPS.length;
 

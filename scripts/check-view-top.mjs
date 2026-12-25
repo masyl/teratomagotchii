@@ -501,7 +501,7 @@ async function pure() {
     }
     const dir = new URL('../src/views/top/', import.meta.url);
     const files = readdirSync(dir).sort();
-    assert.deepEqual(files, ['bed.js', 'clothes.js', 'cover.js', 'desk.js', 'floor.js', 'font.js', 'grid.js', 'hands.js', 'him.js', 'index.js', 'light.js', 'mirror.js', 'palette.js', 'panel.js', 'reach.js', 'scene.js', 'screen.js', 'sheet.js', 'solid.js', 'sounds.js', 'sprites.js', 'strings.js', 'style.js', 'tattoos.js', 'things.js', 'wall.js', 'window.js']);
+    assert.deepEqual(files, ['bed.js', 'clothes.js', 'cover.js', 'desk.js', 'floor.js', 'font.js', 'grid.js', 'hands.js', 'him.js', 'index.js', 'light.js', 'mirror.js', 'palette.js', 'panel.js', 'reach.js', 'scene.js', 'screen.js', 'sheet.js', 'solid.js', 'sounds.js', 'sprites.js', 'strings.js', 'style.js', 'tattoos.js', 'things.js', 'toys.js', 'wall.js', 'window.js']);
     // Nothing that walks, no part of him that is not a hand, in the code or in the texts.
     const figure = /drawToma|\bfeet\b|\bshoes?\b|\bsleeves?\b|\btrousers\b|\bhoodie\b|\bwalk|\bToma(?:'s|’s) (?:head|hair|face|body|back|clothes|shadow)|\b(?:marche|cheveux de Toma|visage de Toma|tête de Toma)/i;
     for (const file of files) for (const [i, line] of readFileSync(new URL(file, dir), 'utf8').split('\n').entries()) {
