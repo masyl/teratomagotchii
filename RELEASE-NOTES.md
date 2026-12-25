@@ -10,6 +10,12 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: from above only the lower half of the glass is in the picture, so what is drawn high up is not seen there. 3D realism does not show the fog yet. The new sounds from above have not been heard by anybody.
 
+## 2026-12-25 · Editor: his hair follows the slider
+
+- The place, the size and the length of a patch of hair are in the next picture, with the hairs that he has. When the slider is let go the patch grows as it will be; that is nearly the same.
+- On High the flesh follows a slider evenly now, about seven pictures a second, without the long stops in between.
+
+Known rough edges: how thick a patch is, and which way it is combed, come about a tenth of a second behind the slider.
 ## 2026-12-25 · The small TV, in every view
 
 - The small TV by the rug is on or off in all the views together. Turn it on with a free hand: a press on it from above, "Turn the small TV on" on the text screen and on the little device, a touch in the pixel 3D as before.

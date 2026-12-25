@@ -1510,7 +1510,7 @@ said by the events `made` and `unmade` of `objects`. 3D realism shows none: its 
 | `weave.js`, `worker.js` | what takes long, in three workers: him with other parts and what is known only of all of him, his hair, and whether he can be so |
 
 - **A change** (`scene.show(recipe, { isDragged })`) is in the next picture, at his full fineness, as long as he has the same parts (`keys.js`: `web`): his flesh, where a part is and how large, open or deep, and how it or his skin looks. How: BODY.md part 3.7. How thick he is, what he keeps from the ground and the light in his folds come softly once he is let go.
-- **His hair** goes along at once. While a slider of the hair itself moves it grows again beside the page, one head of hair at a time, the newest, on coarser sheets (`isSoon`); after any other change, once it is let go.
+- **His hair** goes along at once, and so do the place, size and length of a patch. While its thickness or comb moves it grows again beside the page, one head of hair at a time, the newest, on coarser sheets (`isSoon`); after any other change, once it is let go.
 - **A part added or taken away, and his other side**, are made by a worker; the page makes the same body from those numbers in a millisecond (`measured`).
 - **Use it in the game** proves him once more if he was not, and calls `control('body', …)`; with a name when he is as one of the saved ones is. "Put the former one back" is there while the game has one.
 - **Refused** is what `validate()` says at once; what only the shape can tell (`crossings` on 9 000 triangles while the slider moves, `prove()` once it is let go) comes a moment later, and he goes back to the last that was good. Between two good values a slider may go over bad ones.

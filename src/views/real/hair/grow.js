@@ -10,7 +10,7 @@ import { baldAt, longAt } from './his.js';
  *
  * step: cm between two spots of the sheets that they are laid on: a wide one is quicker, for what is being changed.
  * growHair({ body, nodes, most, step }) → { count, single (so many are coarse ones and lashes, and come first), nodes, lines (3 states × count × nodes × [x, y, z, how high over the skin]), about (count × 16 numbers), locks }
- * sheets, sheet, seats: what each of them lies on, for seat.js: the sheets { dir, across, up, reach, of: the part that it goes along with, or null }; of each hair the number of its sheet, or −1 − that of `eyes` (ids) for a lash; and
+ * sheets, sheet, seats: what each of them lies on, for seat.js: the sheets { dir, across, up, reach, of: the part that it goes along with, or null; and of a patch, size and long: how it was when it grew }; of each hair the number of its sheet, or −1 − that of `eyes` (ids) for a lash; and
  * of each of its points the place on that sheet (3 states × count × nodes × [x, y]).
  * about: [normal at the root, thickness cm], [normal at the tip, length cm], [lock, a random number, how dark 0…1, how much it gives way], [hair round it 0…1, how high the patch is there, what it is, 0]
  */
@@ -35,6 +35,9 @@ const noiseOf = (random) => {
   /** About −1 … 1, over places in cm divided by `wide`. */
   return (x, y, wide = 1) => waves.reduce((sum, [a, p, f, q]) => sum + Math.sin(((x * Math.cos(a) + y * Math.sin(a)) * f) / wide + p + 0.8 * Math.sin(((y * Math.cos(a) - x * Math.sin(a)) * f * 0.7) / wide + q)), 0) / 2.6;
 };
+
+/** How far the sheet of a patch goes, cm. */
+export const reachOf = (size, long) => size + long * 1.25 + 0.4;
 
 /** Where no hair has its root: in and at a hole, on the edge of a lid, under a nail or a tooth, in a scar. */
 export function bareOf(body) {
@@ -168,7 +171,7 @@ export function growHair({ body, nodes, most, step }) {
     const { neat = 0, up = 0, flat = 0 } = part.his ?? {};
     const longOf = longAt(part);
     const { east, north } = frameAt(part.dir, part.turn);
-    const ground = groundOf({ dir: part.dir, across: east, up: north, of: part.id }, size + long * 1.25 + 0.4, step);
+    const ground = groundOf({ dir: part.dir, across: east, up: north, of: part.id, size, long }, reachOf(size, long), step);
     const comb = Math.PI / 2 + (part.comb * Math.PI) / 180;
     /** 1 in the middle of the patch, ragged toward its edge, thin here and there. */
     const thickness = (x, y) => {
