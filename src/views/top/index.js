@@ -34,7 +34,7 @@ const STILL = 160;
 /** A finger's drag has the hand so far above it, px. */
 const ABOVE = 25;
 /** How long the pictures of a deed are, ms. */
-const LASTS = { poke: 260, press: 450, stroke: 1000, rub: 1000, feed: 700, dip: 460, wring: 620, tuck: 620, wind: 1100, crank: 320, carry: 300, treat: 1100 };
+const LASTS = { poke: 260, press: 450, stroke: 1000, rub: 1000, feed: 700, dip: 460, wring: 620, tuck: 620, wind: 1100, crank: 320, carry: 300, treat: 1500 };
 const SLIDE = 180;
 const SHAKE = 300;
 /** The colours of the next period come in so many steps, one every so many ms; from place to place it is dark in so many, and light again. */
@@ -1065,7 +1065,7 @@ export async function mount({ root, link, page }) {
 
   /** Drops that fall from the sponge, a note of suds. */
   function dropsNow() {
-    if (gesture?.kind === 'treat' && partOf(gesture) < 0.8) return (([x, y]) => [{ kind: 'candy', x: x - 4, y: y - 4 }])(treatAt(ctx, partOf(gesture)));
+    if (gesture?.kind === 'treat' && partOf(gesture) < 0.6) return (([x, y]) => [{ kind: 'candy', x: x - 4, y: y - 4 }])(treatAt(ctx, gesture.side, partOf(gesture)));
     if (gesture?.kind !== 'wring' && !(gesture?.kind === 'rub' && kindOf(heldBy(gesture.side) ?? '') === 'Sponge')) return [];
     const tool = hands[gesture.side]?.tool;
     if (!tool) return [];
@@ -1142,7 +1142,7 @@ export async function mount({ root, link, page }) {
     const him = {
       look: isNear ? [clamp(far[0] / 50, -1, 1), clamp(far[1] / 50, -1, 1)] : [0, 0],
       squash: gesture?.kind === 'press' ? 1 : gesture?.kind === 'poke' ? Math.sin(partOf(gesture) * Math.PI) * 0.4 : 0,
-      chew: chewing > time && !(gesture?.kind === 'treat' && partOf(gesture) < 0.75),
+      chew: chewing > time && !(gesture?.kind === 'treat' && partOf(gesture) < 0.6),
       isBlinking: !page.fast && time % 4300 < 130,
       suds: tool === 'Sponge' && is(state, 'Sponge is Wet') ? 1 : 0,
       side: isRub ? gesture.side : 'right',
@@ -1350,7 +1350,7 @@ export async function mount({ root, link, page }) {
     const kind = MOVES[turn.action];
     if (!kind || (kind === 'crank' && state.here !== before.here)) return;
     if (kind === 'feed') chewing = now() + 1300;
-    if (kind === 'treat') chewing = now() + 2100;
+    if (kind === 'treat') chewing = now() + 2000;
     if (gesture?.isMine) return;
     if (gesture?.kind === 'press' && isMine) return;
     if (!isMine) {

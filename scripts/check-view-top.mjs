@@ -341,6 +341,25 @@ async function pure() {
         }
       }
     }
+    // From the jar to his mouth and back.
+    for (const size of PAGES.slice(0, 3)) for (const side of ['left', 'right']) {
+      const { ctx } = ctxOf(coreAt('Desk').state(), size);
+      const target = targetsOf(ctx).find(({ id }) => id === 'Jar');
+      const does = doing(ctx, targetsOf(ctx), side, target.point);
+      assert.equal(does.kind, 'treat');
+      const [hx, hy] = cornerOf(ctx, 'Gotchii');
+      const s = createScreen(ctx.scene.width, ctx.scene.height);
+      const { face: [fx, fy, fw, fh] } = drawHim(createScreen(s.width, s.height), hx + 32, hy + 32, { bands: { Hunger: 'low', Dirt: 'low', Tangle: 'low', Fatigue: 'low' } });
+      for (let part = 0; part <= 1; part += 0.02) {
+        const hand = handFor(ctx, side, target.point, does, { kind: 'treat', part });
+        s.clear(CLEAR);
+        drawHand(s, side, hand.at.map(Math.round), POSES[hand.pose], { ground: 0 });
+        let covered = 0;
+        for (let j = Math.round(fy); j < fy + fh; j++) for (let i = Math.round(fx); i < fx + fw; i++) covered += Number(s.get(i, j) !== CLEAR);
+        if (covered) over.push(`${size} ${side} candy at ${part.toFixed(2)}: ${covered} px of ${Math.round(fw * fh)}`);
+        looked += 1;
+      }
+    }
     assert.deepEqual(over, []);
     return `${looked} pictures`;
   });
@@ -1220,7 +1239,7 @@ if (isAsked('places')) {
         await h.ttg((ttg) => ttg.link.control('set', 'Clock has Hour 12.'));
         await say(h, 'top', `Toma goes to the ${place}.`);
         const { targets } = await now(h);
-        for (const { id, thing } of targets.filter((one) => one.id !== 'Gotchii' && !['bulb', 'nightlamp'].includes(one.id))) {
+        for (const { id, thing } of targets.filter((one) => one.id !== 'Gotchii' && !['bulb', 'nightlamp', 'crank'].includes(one.id))) {
           await press(h, 'Escape');
           await listen(h);
           await click(h, await over(h, id));
@@ -1428,6 +1447,22 @@ if (isAsked('candy')) for (const [size, phone] of [[[1280, 800], false], [[390, 
       await settled(h);
       assert.deepEqual(await said(h), ['top Toma feeds Gotchii at Jar.']);
       assert.match(await told(h), /candy/i);
+      if (!phone) {
+        // By keys: the arrows to the jar, Enter.
+        await press(h, 'ArrowUp');
+        await listen(h);
+        await say(h, 'top', 'Toma feeds Gotchii at the Jar.');
+        assert.deepEqual([await said(h), (await now(h)).used], [['top Toma feeds Gotchii at Jar.'], 'keys']);
+      }
+      const was = phone ? 11 : 10;
+      // A ball has no mouth: it is said, and none is gone.
+      await say(h, 'top', 'Toma flips Gotchii.');
+      await listen(h);
+      await press1();
+      await settled(h);
+      assert.deepEqual([(await now(h)).gesture, await has(h, `Jar has Candies ${was}.`)], [null, true]);
+      assert.match(await told(h), /inside out/);
+      await say(h, 'top', 'Toma flips Gotchii.');
       await say(h, 'top', 'Toma takes the Brush.');
       const choose = (side) => (phone ? h.page.locator(`[data-ui="hand-${side}"]`).tap() : press(h, side === 'left' ? 'Digit1' : 'Digit2'));
       await choose('left');
@@ -1445,7 +1480,7 @@ if (isAsked('candy')) for (const [size, phone] of [[[1280, 800], false], [[390, 
         await press1();
         await settled(h);
       }
-      assert.deepEqual(await said(h), Array(10).fill('top Toma feeds Gotchii at Jar.'), 'twelve in all');
+      assert.deepEqual(await said(h), Array(was - 1).fill('top Toma feeds Gotchii at Jar.'), 'twelve in all');
       await h.shot(`top-jar-empty-${size.join('x')}`);
       await listen(h);
       await press1();
