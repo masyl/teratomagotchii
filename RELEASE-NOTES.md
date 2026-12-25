@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · From the museum to 3D realism
+
+- Whoever went from the museum to the view "3D realism" found him on a bare table in daylight. Now it opens in the room again, as it was left.
+
+Known rough edges: an address of the museum that was kept from the last hour with `light=` in it opens in daylight; the word is `lit=` now.
+
 ## 2026-12-25 · 3D realism: his light in the mirror at Low
 
 - At Low he was too dark in the wardrobe mirror since "The first visit at Medium": his light there was worked out for the wrong spot. He is as bright in the glass again as beside it.

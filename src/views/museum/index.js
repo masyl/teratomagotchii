@@ -1,7 +1,7 @@
 /**
  * The museum (docs/VIEWS.md part 16, museum): every object of the game in one row on a table without an end, to look at from all sides, in every state it has, and to take into the hand. It is the
  * pixel 3D itself (src/main.js) on a bare stage, with a game of its own in memory: nothing done here touches the saved one.
- *   view=museum&item=sponge&light=dark&state=wet&real=1
+ *   view=museum&item=sponge&lit=dark&state=wet&real=1
  */
 import { start } from '../../main.js';
 import { engineReady, onEngineTrouble } from '../../render/engine.js';
@@ -83,11 +83,11 @@ export async function mount({ root, page, settings, updater, updates }) {
     return `${say('museum.size', { x, y, z })}${scale < 1 ? ` ${say('museum.scale', { n: number(1 / scale, 1) })}` : ''}`;
   }
 
-  /** The address says what is looked at: a reload comes back to it. */
+  /** The address says what is looked at: a reload comes back to it. It stays there in the next view, so none of these words may be one of another view (`light` is of `real`). */
   function keep() {
     const url = new URL(location.href);
     url.searchParams.set('item', row.middle.exhibit.id);
-    url.searchParams.set('light', table.light);
+    url.searchParams.set('lit', table.light);
     if (isReal) url.searchParams.set('real', '1');
     else url.searchParams.delete('real');
     history.replaceState(history.state, '', url);
@@ -205,7 +205,7 @@ export async function mount({ root, page, settings, updater, updates }) {
     controls.setSource(side, controls.sources.idle());
     game.hands[side].mirror.visible = false;
   }
-  if (LIGHTS.includes(address.get('light'))) table.light = address.get('light');
+  if (LIGHTS.includes(address.get('lit'))) table.light = address.get('lit');
   if (address.has('item') && !row.go(address.get('item'), { isAtOnce: true })) console.warn(`[ttg] museum: no "${address.get('item')}"`);
   row.update(0, { isHands });
   const asked = row.middle.exhibit.states.find(({ id }) => id === address.get('state'));
