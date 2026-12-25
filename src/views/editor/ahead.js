@@ -8,9 +8,9 @@ export function createAhead() {
   let [last, is] = [null, false];
   return {
     get is() { return is; },
-    /** Once in each picture. time: ms; isDragged: he is another one in this picture too, and goes on changing. */
-    step(time, isDragged) {
-      is = isDragged && last !== null && (is || time - last > LATE);
+    /** Once in each picture. time: ms; isDragged: he is another one in this picture too, and goes on changing; card: cardOf(): without one there is nothing to win. */
+    step(time, isDragged, card) {
+      is = Boolean(isDragged && card) && last !== null && (is || time - last > LATE);
       last = isDragged ? time : null;
       return is;
     },

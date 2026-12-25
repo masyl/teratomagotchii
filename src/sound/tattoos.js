@@ -9,7 +9,7 @@ export const tattooEffects = ({ ping, puff, bubble }) => {
   return {
     /** Pressed flat on him. */
     'tattoo.laid': {
-      gain: 1.6,
+      gain: 2.4,
       build(v, t, { pitch }) {
         puff(v, t, 'pink', 0.9, 0.004, 0.08, { from: 520 * pitch, to: 300 * pitch, Q: 0.9 });
         rustle(v, t + 0.02, 2, 0.35, pitch);

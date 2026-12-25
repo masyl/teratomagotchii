@@ -7,6 +7,9 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - A note that came under the bedroom door can be read from above (Menu), on the device (Toma) and in words, and thrown away once it was read; the game keeps which ones came and which were read. Notes from before are taken over.
 
 Known rough edges: only the pixel 3D shows them lying there, takes them in a hand, and has somebody bring them. "The fourth note" is the fourth of the eight there are, not the fourth that came. Not tried on a real phone.
+## 2026-12-25 · A tattoo laid on him is heard a little better
+
+- The sound of a water tattoo pressed onto Gotchii is half as loud again; now and then it was too faint to hear.
 
 ## 2026-12-25 · Sweep up the cut hair in every view
 

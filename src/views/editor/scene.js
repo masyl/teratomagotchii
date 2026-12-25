@@ -119,7 +119,7 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
   let asked = null;
   function step(time) {
     const isOther = wanted !== shown?.want && canFollow(wanted);
-    const isAhead = ahead.step(time, isOther && wanted.isDragged);
+    const isAhead = ahead.step(time, isOther && wanted.isDragged, cardOf());
     if (asked) {
       const { want, next, from } = asked;
       asked = null;
