@@ -28,8 +28,10 @@ const SIZES = {
   Ball: [2, 2], Markers: [3, 2], Paper: [3, 3], Controller: [3, 2], Controllertwo: [3, 2], Photo: [2, 2],
 };
 const PARCEL = [2, 2];
-/** What stays where it stands, and what is on the wall or along it and takes no squares. */
-const STAYS = ['Gotchii', 'Basin', 'Bowl', 'Jar', 'Pillow'];
+/** Who stays where he sits, and what is on the wall or along it and takes no squares. */
+const STAYS = ['Gotchii'];
+/** Where they were they are laid out before the others, that go into them; and where nobody knows, before the others too, since they need the most room. */
+const FIRST = ['Basin', 'Bowl', 'Pillow', 'Jar'];
 /** What is laid beside him, and the game says so. */
 export const COMPANY = ['Bottle', 'Rabbit'];
 export const WALL = ['Lamp', 'Radio', 'Calendar', 'Bulb', 'Nightstand Lamp'];
@@ -203,6 +205,11 @@ export function layOut(state, form, kept = {}) {
     const at = home && { c: home[0], r: home[1], quarter: 0 };
     spots[thing] = at && isFree(gridOf(form), squares(form, spots), rect(thing, at)) ? at : (freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: 0 });
   }
+  for (const thing of FIRST.flatMap((kind) => things.filter((one) => kindOf(one) === kind))) {
+    if (holds(state, form, spots, thing, kept[thing])) spots[thing] = tidy(kept[thing]);
+    // He may sit on it.
+    else if (kindOf(thing) === 'Pillow') spots[thing] = freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: aimOf(state, form, thing)[0] };
+  }
   if (spots.Gotchii && spots.Pillow?.c !== undefined && is(state, 'Gotchii is on Pillow')) spots.Gotchii = { ...spots.Pillow, slot: 'pillow.seat' };
   for (const thing of things) if (spots.Gotchii && slotOn(state, thing)) spots[thing] = { slot: slotOn(state, thing) };
   // Beside him, at the side where it was; where both are taken, as near as there is room.
@@ -211,7 +218,8 @@ export function layOut(state, form, kept = {}) {
     spots[thing] = sideOf(form, spots, thing, was) ?? freeAt(form, spots, thing, [(spots.Gotchii.c + 2) * SQUARE, (spots.Gotchii.r + 3) * SQUARE]) ?? { band: 0 };
   }
   for (const thing of things.filter((one) => !isFixed(one) && !spots[one])) if (holds(state, form, spots, thing, kept[thing])) spots[thing] = tidy(kept[thing]);
-  for (const thing of things) if (!spots[thing]) spots[thing] = freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: aimOf(state, form, thing)[0] };
+  const rest = things.filter((one) => !spots[one]);
+  for (const thing of [...FIRST.flatMap((kind) => rest.filter((one) => kindOf(one) === kind)), ...rest.filter((one) => !FIRST.includes(kindOf(one)))]) spots[thing] = freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: aimOf(state, form, thing)[0] };
   return spots;
 }
 const tidy = ({ c, r, quarter, slot }) => (c === undefined ? { slot } : slot ? { c, r, quarter, slot } : { c, r, quarter });

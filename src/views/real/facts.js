@@ -12,7 +12,7 @@ export const placeOf = (state) => PLACES[state.here] ?? null;
 export const wayTo = (state, name) => (state.here === name ? null : can(state, `Toma goes to ${name}.`)?.sentence ?? null);
 
 /** What the game carries from place to place; all other things are where the place has them. */
-const CARRIED = ['Sponge', 'Towel', 'Brush', 'Spoon', 'Blanket', 'Bottle', 'Rabbit', 'Musicbox', 'Flashlight', 'Hat', 'Sock',
+const CARRIED = ['Basin', 'Bowl', 'Jar', 'Pillow', 'Sponge', 'Towel', 'Brush', 'Spoon', 'Blanket', 'Bottle', 'Rabbit', 'Musicbox', 'Flashlight', 'Hat', 'Sock',
   'Mister', 'Handfan', 'Magnifier', 'Globe', 'Comb', 'Scissors', 'Camera', 'Ball', 'Markers', 'Paper', 'Controller', 'Controller Two'];
 
 /** The game knows no weather: it is fair here. → what `set` of placed.js takes */

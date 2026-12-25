@@ -1295,7 +1295,7 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
   place of their thing: when the jar goes along to another place, those that lie about are in it again, and a candy in the hand is put down first. A definition with `of` belongs to no place and is not one to try.
 - **Back in**: the slot `jar.mouth`, open while the jar stands or is held. **To his mouth**: he eats it, `feed` 0.05, and it is gone until Reset › Scene.
 - **In the text** (`src/story/world/desk.story`): `Jar has Candies 12`, and the Action `Giving A Candy`, `Toma feeds Gotchii at the Jar.`, which takes one. The candy that is held to his mouth is that deed (`src/views/three/desk.js`); how much of his hunger
-  it takes is the text's. One that is given in another view goes from the jar here, before those that lie about (`own.agree(left)`). Where the jar stands is reported: `Jar is on the Bed.`
+  it takes is the text's. One that is given in another view goes from the jar here, before those that lie about (`own.agree(left)`). Where the jar stands is the text's: `Jar is on the Bed.`
 - Saved: whether the jar lies, which ones are eaten (how many, the game says); for each candy that is out its place and turn. Reset › Scene: the jar at its place, all twelve in it.
 
 ### 9.11 What Gotchii wears, and his hair

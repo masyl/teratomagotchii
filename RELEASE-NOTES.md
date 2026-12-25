@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Basin, bowl, jar and pillow can be carried in every view
+
+- Until now only the hands of the pixel 3D could carry them. Now they are taken, carried to another place and put down in every view: wash Gotchii on the rug with the basin beside him, give him candies in bed, or let him sit on his pillow at the window.
+- From above, a press on the basin or the bowl takes it. A press on the jar still gives him a candy and one on the pillow still seats him; to take these two, use the button at the bottom right ("Take") while the hand is over them, or the menu.
+- Where the basin is, the sponge can be soaked; where the bowl is, the spoon can be filled.
+
+Known rough edges: outside the pixel 3D each is carried in one hand, water and all. The pillow stands up as a wall only in the pixel 3D. Large things hide Gotchii while they are in the hand over him. Not tried on a real phone.
+
 ## 2026-12-25 · The camera and its photos, in every view
 
 - Take the instant camera in any view and take a picture of Gotchii: "Take a picture of Gotchii" on the text screen and on the little device, a press on him or the button from above. The photo lies there in all the views.

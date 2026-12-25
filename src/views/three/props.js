@@ -12,7 +12,7 @@ import { clamp } from '../../util/math.js';
 import { nameOf } from './names.js';
 
 export const PROPS = ['sponge', 'towel', 'brush', 'spoon', 'blanket', 'bottle', 'rabbit', 'musicbox', 'flashlight', 'hat', 'sock',
-  'mister', 'handfan', 'magnifier', 'globe', 'comb', 'scissors', 'camera', 'ball', 'markers', 'paper', 'controller', 'controller-2',
+  'mister', 'handfan', 'magnifier', 'globe', 'comb', 'scissors', 'camera', 'ball', 'markers', 'paper', 'controller', 'controller-2', 'basin', 'bowl', 'jar', 'pillow',
   // Those that the camera made (tools.js has what is on them).
   ...PHOTO_NAMES.map((_, i) => `photo-${i + 1}`)];
 /** So many washes are in a sponge. */

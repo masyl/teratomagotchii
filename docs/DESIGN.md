@@ -1688,6 +1688,7 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 10. **What a tool does by the second in the hands of the pixel 3D is one deed in the other views**, with about the same outcome. A drawing made there is always Gotchii's face on the paper and a star on him; which marker is open, how the comb combs, whether the
     fan runs and what is drawn are the same everywhere.
 11. **A photo is one thing for every view**: twelve at most, kept with their pictures by the game, and no reset takes one away. Taken where there is no lens, it is a plain picture of Gotchii, drawn so that nobody can take him for Toma: flat, two unlike eyes, one tooth.
+12. **The basin, the bowl, the jar and the pillow are carried in every view**, each in one hand, though the 3D takes some of them with two: so both can go along, or one of them and a sponge. From above a press on the jar still gives a candy and one on the pillow still seats him; the action button takes them.
 
 ## 83. One body in the pixel 3D too, 2026-12-25
 

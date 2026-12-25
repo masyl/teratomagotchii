@@ -259,7 +259,7 @@ Toma has Free Hands 1.               // said by the core (in play.js, so `create
 - `Putting Down` asks for `It is a Prop.` as `Taking` does: what a report put into a hand (a ball) is no Prop, and no other view can move it.
 - `do(sentence, { hand: 'left' })` says which hand takes. Without it: the right one, or the left when the right is full. Putting down frees the hand that held it.
 - Views 1 and 4 name no hand. The 3D and view 3, which show the hands, name the one that did it.
-- A thing that takes two hands (the basin, the pillow) is not taken in text yet (part 10.3). Gotchii is put on the pillow, and off it, with one free hand.
+- What the 3D holds with two hands (the basin, the pillow, the camera) is in one hand of the text, and leaves the other one free. Gotchii is put on the pillow, and off it, with one free hand; the pillow has to lie there for it.
 
 ### 5.3 A gesture becomes a sentence
 
@@ -316,7 +316,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Gotchii has Warmth 0.4` | text, by a view that knows it by the second, else the core (`src/game/warmth.js`, part 6.5) | record `game` | the same | done | `heat` in the record `gotchii`. `Gotchii is Warm` is something else: the bottle lies beside him. |
 | `Toma holds <desk prop>`, `grabs`, `releases`, `<prop> lands`; `<prop> is on the Desk` | text (`Taking`, `Putting Down`) and the core (hands) | record `game` | the same; where on the surface it lies: `objects` | C5 (done) | binding `Toma holds Something` and the moments from `grab`, `release`, `land` for the sponge, towel, brush, spoon |
 | `Sponge is Wet`, `Sponge has Water`, `Spoon is Loaded` | text (`Soaking`, `Loading`, `Wrung Out`) | record `game` | the same; how they look: `objects.fill(id, share)`, called by `props.js` alone | C5 (done) | the filling by the picture itself (a dip, a slot); `use.lasts`; the flags and the charge in the record. The mister, which the text does not have, says `control('set', 'Sponge is Wet, has Water …')`. |
-| `Basin is on <Place>`, `Bowl is on <Place>`, `Jar is on <Place>`, once a hand of the 3D has carried them | `objects` | record `objects` | stays a report (part 10.3) | | |
+| where the basin, the bowl, the jar and the pillow are, and which hand holds each | text (`desk.story`, `bed.story`) | record `game`; the spot, and whether the pillow stands: record `objects` | the same | done 2026-12-25 | their reports |
 | `Toma pokes/strokes/presses Gotchii`, `washes`, `dries`, `feeds`, `brushes`, `flips` | text (the Actions); the 3D says them (`src/views/three/desk.js`) | no | the same | C4 (done) | the moments from `touch` and `care`, and their 0.5 s rest |
 | `Lamp is Lit/On`, `Bulb is Lit/On` | `room.lights` | settings `lamp`, `bulb` | text | C2 | the four bindings; the two settings (the address's `lamp=`, `bulb=` tell the fact each time the game is made: part 8) |
 | `Radio is On` | `sound.radio` | record `radio` | text | C2 | its binding; `on` in the record |
@@ -328,12 +328,12 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Gotchii is on <Place>` | text (`Following`); where on it he sits: `gotchii` | record `gotchii` (`at`, `spot`) | the same | W1 (done) | the report |
 | `Nightstand Lamp is Lit` | text (`bed.story`) | record `game` | the same; `room.lights` shows it | W2 (done) | the setting, taken over once |
 | `Blanket is on Gotchii`, `Left End is Tucked`, `Right End is Tucked`, `Gotchii is Tucked In`, the rest it gives him (`Dozing`) | text (`bed.story`) | record `game` | the same; how it lies there is the picture's (`src/views/three/bed.js`) | W2 (done) | the report `Gotchii is Tucked In`, the share of `gotchii/comfort.js` |
-| the bottle and the rabbit beside him, him on the pillow, the music box (wound, playing), the flashlight (lit) | `objects`, `gotchii/comfort.js` | record `objects` | text (`bed.story`) | W2 (done) | The 3D shows the facts and says its own when it cannot (`src/views/three/bed.js`). Where the pillow lies, how it stands, how far the spring is and what the light falls on stay the picture's: `Pillow is on Something` is its report (part 10.3) |
+| the bottle and the rabbit beside him, him on the pillow, the music box (wound, playing), the flashlight (lit) | `objects`, `gotchii/comfort.js` | record `objects` | text (`bed.story`) | W2 (done) | The 3D shows the facts and says its own when it cannot (`src/views/three/bed.js`). How the pillow stands, how far the spring is and what the light falls on stay the picture's |
 | where the mister, the fan, the magnifying glass, the snow globe, the comb, the scissors, the camera, the ball, the markers, the paper and the two controllers are, and which hand holds each | text (`window.story`, `mirror.story`, `floor.story`); where on the surface: `objects` | record `game`; the spot: record `objects` | the same | done 2026-12-25 | the reports of them (`TAKEN`) |
 | `Handfan is On`; `Comb has Style "spike"`; `Markers has Colour "red"` | text (`window.story`, `mirror.story`, `floor.story`) | record `game` | the same; the 3D shows it and says what is done to it (`src/views/three/tools.js`) | done 2026-12-25 | their `own` in the record `objects` |
 | `Paper is Drawn On`; what is drawn on the paper | the core (`src/game/sheet.js`, `state.paper`: part 6.5) | record `game` (`paper`) | the same | done 2026-12-25 | its `own` in the record `objects` |
 | `Photo One is on <Place>`, which hand holds it, `is Developed`; its picture and what is drawn on it; `Camera is Empty` | the core (`src/game/photos.js`, `state.photos`: part 6.5) | record `game` (`photos`) | the same; the slot it is in (another photo, the glass of the mirror) and how far it has come: `objects` | done 2026-12-25 | their `own` in the record `objects` |
-| `Toma holds <thing>`, `grabs`, `releases`, `lands` of every other object (basin, bowl, jar, pillow, the razor and the creams) | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
+| `Toma holds <thing>`, `grabs`, `releases`, `lands` of every other object (the razor, the creams, what puts a tattoo on him, a candy, Gotchii himself) | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
 | `Gotchii is Held` | `controls` | no | stays a report | | |
 | `Toma looks Left/Right/Front`, `Gotchii goes Home` | `scenes`, `gotchii` | no | a moment that the 3D carries out; nothing elsewhere | C2 | bindings |
 | `<Anyone> says "…"` | `story/index.js` | no | `turn.telling` | C2 | binding; the event `story:say` is emitted by `follow.js` from the turn, for the lines a player picks too |
@@ -347,7 +347,7 @@ There is no `src/story/bindings.js`: a row that names a binding means, from C2 o
 
 ```js
 // src/game/legacy.js
-export const LEGACY = [{ pattern: 'Toma holds Something', except: ['Sponge', 'Towel', 'Brush', 'Spoon'] }, { pattern: 'Basin is on Something' }, …];
+export const LEGACY = [{ pattern: 'Toma holds Something', except: ['Sponge', 'Towel', 'Brush', 'Spoon'] }, { pattern: 'Gotchii is Held' }, …];
 link.report(['Toma holds Ball.', 'Toma grabs Ball.'])     // refused, whole, when one sentence fits no pattern
 ```
 
@@ -570,7 +570,7 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 ### 10.3 Stays in the 3D alone for now
 
 What the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the small TV and its game, the fort and the shadow puppets, the wall plate and the thermostat, the weather, the daylight's picture, the plant, footsteps and notes under the door,
-the ambiences, the radio's dial between stations, the looks to the sides; **carrying the basin, the bowl, the pillow or Gotchii**. They work in the 3D as today; the facts they
+the ambiences, the radio's dial between stations, the looks to the sides; **lifting Gotchii** (he is where Toma is, or on the pillow, once he is let go). They work in the 3D as today; the facts they
 report are true everywhere, and no other view can change them. Each one is a later release of its own: its text, and its report deleted.
 
 **Where on a surface a thing lies and the slots** (a sponge left in the water, a towel on him) are no facts: the 3D and view 3 each keep their own (11.3), by the same rules. Both have the left hand, the right hand and both;
@@ -661,15 +661,15 @@ nearest({ grid, taken, footprint, aim, … }) → { c, r, x, z, w, d, quarter, t
 | Thing | Squares | In the hand it is held by | Slots it fits, first wins |
 | --- | --- | --- | --- |
 | Gotchii | 4 × 4 | stays in his place | is a host: `gotchii.top`, `gotchii.side`; on the pillow he has its squares (`pillow.seat`) |
-| Basin | 5 × 5 | stays | is a host: `basin.water`, `basin.rim`, `basin.edge` |
-| Bowl | 4 × 4 | stays | is a host: `bowl.mush` |
-| Jar | 2 × 2 | stays: a press takes a candy out of it, for him | |
+| Basin | 5 × 5 | its near right rim | is a host: `basin.water`, `basin.rim`, `basin.edge` |
+| Bowl | 4 × 4 | its near right rim | is a host: `bowl.mush` |
+| Jar | 2 × 2 | round its middle | none. A press takes a candy out of it, for him; the action button takes the jar, and so does the menu |
 | Sponge | 3 × 2 | its near right corner | `basin.water`, `basin.rim` |
 | Towel | 3 × 3 | its near edge | `basin.edge`, `gotchii.top` |
 | Brush | 5 × 2 | the end of its handle | `gotchii.side`, beside him, turned a quarter |
 | Spoon | 5 × 2 | the end of its handle | `bowl.mush` |
 | Blanket | 3 × 2, folded | its near right corner | none of the view's own: round him it is where the game says it is (`Blanket is on Gotchii.`), in `gotchii.cover`, which is never kept in the record and closes `gotchii.top`. Its two ends are targets of their own until they are tucked in |
-| Pillow | 4 × 4 | stays: the text does not have it carried | none. A press on it puts him on it, `pillow.seat`, or takes him off: the game says which |
+| Pillow | 4 × 4 | its near right corner | none. A press on it puts him on it, `pillow.seat`, or takes him off: the game says which; the action button and the menu take the pillow |
 | Bottle | 3 × 2 | its neck | none of the view's own: beside him (`gotchii.side`) while the game says `Bottle is at Gotchii.` |
 | Rabbit | 2 × 2 | round its middle | the same, `Rabbit is at Gotchii.`, sitting up |
 | Music box | 3 × 2 | its near corner, the crank toward the other hand, which winds | none; its crank is a target of its own |
@@ -1374,7 +1374,7 @@ Decided:
 - **`Toma acts.`** is enacted after every deed of Toma's that happened (`src/story/play.js`), for what goes on meanwhile: the lullaby counts by it. It is told to no view.
 - **The music box has two springs.** In text it lasts for three more deeds; in the 3D by the second, as before. While the 3D has it playing it says `Musicbox is Running.`, and the text does not count. Only the winding itself, or letting it play on, gives the 0.03 of one deed on top. Left behind at another place, or in a game opened without the 3D, it counts again, from where the spring was.
 - **Everything of the bed stays where he sat** when he is taken along, and he comes off the pillow; the 3D did so already. Reset › Gotchii takes him off the pillow.
-- **The pillow is not taken in text** (two hands, part 10.3); the 3D carries it, and says where it is.
+- **He keeps his seat while the pillow is lifted** and put down again at the same place (in the 3D he rides on it); when Toma goes elsewhere he gets off.
 - **Only the picture has**: the rabbit on his head and what it says, the bottle pressed to his side or in the sock with him, the pillow stood up as a wall, the fort, the music box muffled under the pillow, the tent of light and the shadow figures.
 - **`musicbox=stopped`, `flashlight=0|1` and `nightstand`** are told to the game at the start; `pillow=up` is the picture's.
 
@@ -1403,10 +1403,10 @@ free hand, as the switch does. `can(state, 'Toma tunes the Radio "funk".')` give
 - Repairs: part 3 lets the host import the radio of `src/sound/` (the engine, the voices, the stations; `check-core.mjs` still follows every import down to none of three.js); the volume is a key of the page (part 7.3), `radiovolume`.
 - Files beside those of 14.3: `src/story/play.js`, `world/index.js`, `src/game/read.js`, `legacy.js`, `src/host/index.js`, `page.js`, `src/core/settings.js`, `src/main.js`, `src/views/three/say.js`, `follow.js`, `index.js`, `src/stubs/sound.js`, `scripts/lib/drive.mjs`, and the checks `store`, `closeups`, `views-split`, `integration`.
 
-**W3, 2026-12-24, the jar.** `Jar is on the Desk, has Candies 12`, on a mark of its own, `Desk Back Middle`; it is no Prop. `Giving A Candy` is `Toma feeds Gotchii at the Jar.` with a free hand: hunger 0.05 less, `Gotchii is Fed`, a candy less. A rule that hears
+**W3, 2026-12-24, the jar.** `Jar is on the Desk, has Candies 12`, on a mark of its own, `Desk Back Middle`; taken and carried as any other. `Giving A Candy` is `Toma feeds Gotchii at the Jar.` with a free hand: hunger 0.05 less, `Gotchii is Fed`, a candy less. A rule that hears
 `Toma feeds Gotchii.` hears it too, so a story that waits for him to be fed takes a candy for it; `Feeding`, the spoon, leaves it out by `Toma does not feed Gotchii at the Jar.` `Jar is Empty` once none is left, and only a reset of the room fills it.
 
-- *In the 3D* the candy at his mouth is that deed, offered as the spoon is (`offer`), and gone at once; the two reports `until: 'W3'` are out of `legacy.js`. New there: `Jar is on Something`, because the jar can be carried to another place. A spilt jar is nothing to the text: what lies about still counts.
+- *In the 3D* the candy at his mouth is that deed, offered as the spoon is (`offer`), and gone at once; the two reports `until: 'W3'` are out of `legacy.js`. The jar can be carried to another place. A spilt jar is nothing to the text: what lies about still counts.
 - *On the device* (`lcd`) the jar has a picture, behind the basin, with three rows, two, one or none; the deed is under the icon of the bowl.
 - *From above* (`top`) the jar has its place, between the basin and the bowl behind Gotchii, is drawn with the candies that are left, and a press on it gives him one (H3, third part).
 - Files beside those of 14.3: `src/views/three/desk.js`, `say.js`, `src/game/legacy.js`, `src/gotchii/index.js`, `careConfig.js`, `src/objects/index.js`, `src/stubs/gotchii.js`, `src/views/lcd/scene.js`, `things.js`, `model.js`, and the checks `core`, `gotchii`, `bed`, `time`, `integration`.
