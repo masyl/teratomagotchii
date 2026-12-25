@@ -54,3 +54,9 @@ if (import.meta.main) for (const which of ['three', 'pc']) {
   const { files, ...sum } = weigh(await buildBench(which));
   console.log(which, Object.entries(sum).map(([key, n]) => `${key} ${(n / 1e3).toFixed(1)} kB`).join(', '), `\n  ${files.join(', ')}`);
 }
+/** The whole game, as it is released, with one or the other: into dist/pc-real/app-<which>. With PlayCanvas only the view `real` works (`?view=real`). */
+export async function buildApp(which) {
+  const outDir = join(root, 'dist/pc-real', `app-${which}`);
+  await build({ root, base: './', logLevel: 'error', ...(which === 'pc' ? SHIM : {}), build: { outDir, emptyOutDir: true, chunkSizeWarningLimit: 1e5 } });
+  return outDir;
+}
