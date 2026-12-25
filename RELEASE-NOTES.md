@@ -7,10 +7,34 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Model detail in the Graphics screen is real for everything now: the room, all five places with their things, Gotchii's skin, eyes, teeth, nails and hair, in every shape of him.
 - At Low, with which everybody begins, a whole place has at most 50,000 triangles: the room, its things and Gotchii together, also what is behind you. It was about 360,000. Medium has about a third of High. High is as it was.
 - What is near him stays round; what is further away is made simpler. Nothing changes its shape while the camera turns.
-- Places are built sooner at Low, and take less memory.
+- On a Mac a place is made in 1.2 seconds at Low, 2.9 at Medium and 4.5 at High, once the graphics card knows it; it takes about 55, 243 and 459 MB there.
 
 Known rough edges: from very near one sees corners on the plush rabbit and on the round box in the wardrobe at Low; choose Medium for smooth ones. His hair is thinner at Low. The first visit still waits long for the graphics card to get ready: that comes next. Tried on a Mac only, not on a phone or tablet.
 
+## 2026-12-25 · His hair, told
+
+- Looking at Gotchii in words tells his hair as it is now: shaved, shaved in places, a spot where nothing grows, cut short, grown long, combed to the side, in spikes or flat. The line of what is so of him says it in a word or two.
+
+Known rough edges: it is told that he has a bald spot, not where. Brushing him when he is shaved is told as if he had hair.
+
+## 2026-12-25 · His hair on the device
+
+- The device shows his hair as it is too: shaved, cut, long, a tuft that is gone, combed to both sides, in spikes or flat, and a few dots where the hair cream made more.
+
+Known rough edges: at the longest it reaches up to the bubbles. Dots are few: half a shaved tuft is a guess.
+
+## 2026-12-25 · His hair from above
+
+- From above he has the hair that was done to him in the room in 3D: shaved it is a few dots, a patch that is gone is gone, cut hair is short, grown hair long; combed to both sides, in spikes or flat; and a small tuft where the hair cream made one. The mirror shows it from behind.
+
+Known rough edges: his three tufts stay where they always were in this view. A tuft on his chin or between his eyes is drawn under his face.
+
+## 2026-12-25 · His hair in 3D realism is the one of the game
+
+- Shave him, cut him, make his hair grow, comb it or make him bald in the room in 3D, and he has it so in 3D realism: stubble where the razor was, bare skin in a bald spot, long hair that hangs, spikes that stand.
+- As long as nothing was done to his hair, each of his shapes keeps the hair it always had there. "His own hair back" gives that back too.
+
+Known rough edges: from the first cut on his patches are where the room in 3D has them, which is not where the shape itself had them. The change comes a moment after it was done (the hair is made anew beside the page). Cream that has not sunk in is not seen there. Nobody looked at it on a phone.
 ## 2026-12-25 · PlayCanvas asks less of the device
 
 - If PlayCanvas draws, the page now asks the graphics card for less than three.js does: about a tenth less in the room in 3D, a quarter less in 3D realism (it was more than three.js before). What a phone would have to carry to its memory after each picture is dropped. The picture is the same.

@@ -269,6 +269,26 @@ await pure('his water tattoos are stamps of nine dots, each another one; what th
   }
   return `${count(plain, worn)} dots`;
 });
+await pure('his hair as the game has it: shaved, cut, long, a patch gone, in each style, each another picture; what the facts say of him can still be made out', () => {
+  const core = newGame();
+  core.control('reset', 'gotchii');
+  const { patches } = core.state().hair;
+  const draw = (state = core.state()) => drawScene({ state, target: 'Gotchii' });
+  const own = draw();
+  const all = (long, more = {}) => ({ patches: patches.map((patch) => ({ ...patch, ...more, locks: patch.locks.map(([az, el, , name]) => [az, el, long, name]) })) });
+  const cream = (at) => ({ ...patches[2], id: 'c101', at, locks: [[...at, 1, 101000]] });
+  const pictures = [all(0.03), all(0.4), all(2), all(3), { patches: patches.slice(1) }, { patches: patches.slice(0, 1) }, ...['part', 'spike', 'flat'].map((style) => all(1, { style, set: 1 })), { patches: [...patches, cream([10, 15])] }, { patches: [cream([170, 0])] }, { patches: [] }].map((given, i) => {
+    core.control('reset', 'gotchii');
+    core.control('hair', given);
+    const one = draw();
+    assert.deepEqual([i, one.seen()], [i, own.seen()]);
+    return one.bits.join('');
+  });
+  // (The last two are bald for whoever stands before him.)
+  assert.equal(new Set([own.bits.join(''), ...pictures]).size, pictures.length);
+  core.control('reset', 'gotchii');
+  assert.deepEqual(draw().bits, own.bits, 'his own again');
+});
 await pure('the device goes into every page and pane, whole dots of the screen, with room beside or over it', () => {
   const sizes = [[1280, 800], [1440, 900], [1920, 1080], [1024, 768], [390, 844], [390, 664, 3], [360, 740, 3], [844, 390, 3], [667, 375, 2], [636, 796], [386, 416], [386, 416, 3], [636, 396]];
   return sizes.map(([width, height, dense = 1]) => {

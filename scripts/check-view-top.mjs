@@ -21,6 +21,7 @@ import { missing, widthOf, wrap } from '../src/views/top/font.js';
 import { BACK, cameraAt, createSpots, EDGE, FITS, FORMS, freeAt, gridOf, HOMES, homeOf, kindOf, layoutOf, layOut, sceneAt, SLOTS, SQUARE, squares, squaresOf } from '../src/views/top/grid.js';
 import { drawHand, POSES } from '../src/views/top/hands.js';
 import { drawHim } from '../src/views/top/him.js';
+import { flatHair } from '../src/views/shared/hair.js';
 import { isDark, isSunny, lightOf } from '../src/views/top/light.js';
 import { glassOf } from '../src/views/top/mirror.js';
 import { CLEAR, palettes } from '../src/views/top/palette.js';
@@ -564,6 +565,13 @@ async function pure() {
     const allDiffer = (all, what) => assert.equal(new Set(all).size, all.length, what);
     allDiffer([him({}), him({}, {}, { beat: 1 }), him({}, {}, { isBlinking: true }), him({}, {}, { look: [1, 0] }), him({}, {}, { look: [-1, 0.5] }), him({}, {}, { squash: 1 }), him({}, {}, { suds: 1 })], 'what he does');
     allDiffer([him({}), ...Object.keys(low).flatMap((name) => ['middle', 'high'].map((band) => him({ [name]: band }))), ...['wet', 'insideOut', 'tucked', 'asleep'].map((name) => him({}, { [name]: true }))], 'his state');
+    // His hair as the game has it (docs/VIEWS.md part 6.4).
+    const core = coreAt('Desk');
+    const { patches } = core.state().hair;
+    const cut = (patch, long, more = {}) => ({ ...patch, ...more, locks: patch.locks.map(([az, el, , name]) => [az, el, long, name]) });
+    const hair = (given) => (core.control('reset', 'gotchii'), core.control('hair', given), him({}, { hair: flatHair(core.state().hair) }));
+    assert.equal(hair({ patches }), him({}), 'as he always was');
+    allDiffer([him({}), hair({ patches: patches.map((patch) => cut(patch, 0.03)) }), hair({ patches: patches.map((patch) => cut(patch, 0.4)) }), hair({ patches: patches.map((patch) => cut(patch, 2)) }), hair({ patches: patches.slice(1) }), hair({ patches: patches.slice(0, 2) }), ...['part', 'spike', 'flat'].map((style) => hair({ patches: patches.map((patch) => cut(patch, 1, { style, set: 1 })) })), hair({ patches: [...patches, { ...patches[2], id: 'c101', at: [10, 20], locks: [[10, 20, 1, 101000]] }] })], 'his hair');
   });
   await check('his water tattoos are on him: before, behind in the mirror, each another one, washed they go', () => {
     const core = coreAt('Mirror');

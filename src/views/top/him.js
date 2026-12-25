@@ -2,15 +2,17 @@
 import { dithers } from './screen.js';
 import { shadow, solid } from './solid.js';
 import { drawTattoos } from './tattoos.js';
+import { isStub, longAt } from '../shared/hair.js';
 
 /** His body about its middle: half of it across and down, and where it is not round. */
 const [RX, RY] = [30, 25];
 export const lump = (angle) => 1 + 0.035 * Math.sin(3 * angle + 0.6) + 0.03 * Math.sin(2 * angle + 2.1) + 0.014 * Math.sin(7 * angle);
 /** The roots of his three patches of hair, from his middle, and which way each grows: [x, y, angle, how many, long]. */
+/** (is: which of the patches that he is born with.) */
 export const TUFTS = [
-  { at: [-20, -13], way: -62, wide: 74, many: 6, long: 14 },
-  { at: [3, -22], way: 4, wide: 96, many: 8, long: 17 },
-  { at: [23, -11], way: 58, wide: 66, many: 5, long: 13 },
+  { at: [-20, -13], way: -62, wide: 74, many: 6, long: 14, is: 2 },
+  { at: [3, -22], way: 4, wide: 96, many: 8, long: 17, is: 0 },
+  { at: [23, -11], way: 58, wide: 66, many: 5, long: 13, is: 1 },
 ];
 /** Where he is dirty, first come first: [x, y, across, down]. */
 const DIRT = [[-19, 12, 6, 4], [17, 14, 7, 4], [-6, -13, 5, 3], [24, 1, 4, 5], [-26, 0, 3, 5], [3, 21, 7, 2], [12, -14, 4, 3], [-13, 19, 5, 2]];
@@ -29,12 +31,26 @@ export function lock(screen, x, y, angle, long, wide, curl, [fill, light]) {
   for (const [px, py, r] of points.slice(2, Math.floor(long * 0.62))) screen.put(Math.floor(px - r * 0.4), Math.floor(py), light);
 }
 
-/** tangle: 0..1. The more of it, the wilder the locks and the more knots. */
-function hair(screen, x, y, tangle, beat, share = 1) {
+/** How long a lock is drawn, of its first length: what was cut is seen, what was grown stays in the picture. */
+const drawn = (long) => (long <= 1 ? 0.3 + 0.7 * long : 1 + (long - 1) * 0.45);
+/** Which way a lock of a combed patch goes and how much it bends; part: -0.5..0.5 through its patch, way: that of the patch. */
+const COMBED = {
+  spike: (part, way) => [way * 0.45 + part * 50, 0],
+  part: (part, way) => (way < -30 ? [-105, -45] : way > 30 ? [105, 45] : [part < 0 ? -72 + part * 30 : 72 + part * 30, part < 0 ? -50 : 50]),
+  flat: (part, way) => (Math.abs(way) > 30 ? [Math.sign(way) * 150, 0] : [part * 190, part * 60]),
+};
+/** Shaved: a few dots where a lock stood. */
+const stubble = (screen, x, y, i) => [[0, 0], [2, 1], [-2, 1], [1, -2], [-1, 3]].forEach(([dx, dy], k) => screen.put(Math.round(x + dx), Math.round(y + dy + 2), (i + k) % 3 ? 0 : 1));
+
+/** tangle: 0..1. The more of it, the wilder the locks and the more knots. his: what was done to it (shared/hair.js), or null. */
+function hair(screen, x, y, tangle, beat, share = 1, his = null) {
   const isKnotted = tangle >= 0.7;
   const isSmooth = tangle < 0.1;
   const knots = isSmooth ? 0 : tangle < 0.4 ? 1 : isKnotted ? 3 : 2;
-  TUFTS.forEach(({ at, way, wide, many, long }, n) => {
+  TUFTS.forEach(({ at, way, wide, many, long, is }, n) => {
+    const { longs = [1], style = null } = his?.born[is] ?? {};
+    if (longs.every((one) => one < 0.12)) longs.forEach((one, i) => one && stubble(screen, x + at[0] + (longs.length > 1 ? i / (longs.length - 1) - 0.5 : 0) * 16, y + at[1] + ((i * 5) % 7), i));
+    if (longs.every((one) => one < 0.12)) return;
     for (let k = 0; k < many; k++) {
       // From the outer locks to the middle ones, which lie over them.
       const i = k % 2 ? many - 1 - (k >> 1) : k >> 1;
@@ -42,16 +58,34 @@ function hair(screen, x, y, tangle, beat, share = 1) {
       const wild = isSmooth ? 0 : (((i * 7 + n * 5) % 11) / 11 - 0.5) * (isKnotted ? 130 : 20 + tangle * 70);
       const sway = Math.sin(beat * 1.6 + n * 2 + i) * 2;
       const [rx, ry] = [x + at[0] + part * 12, y + at[1] + Math.abs(part) * 5];
-      lock(screen, rx, ry, way + part * wide + wild * 0.35 + sway, long * share * (isKnotted ? 0.8 : 1) - Math.abs(part) * 4 * share, 2.5, wild + part * 30, i % 3 === 1 ? [2, 3] : [1, 2]);
+      const own = longAt(longs, (i + 0.5) / many);
+      if (!own) continue;
+      if (isStub(own)) {
+        stubble(screen, rx, ry, i);
+        continue;
+      }
+      const [angle, curl] = style ? COMBED[style](part, way) : [way + part * wide + wild * 0.35, wild + part * 30];
+      lock(screen, rx, ry, angle + sway, (long * share * (isKnotted ? 0.8 : 1) - Math.abs(part) * 4 * share) * drawn(own), 2.5, curl, i % 3 === 1 ? [2, 3] : [1, 2]);
     }
-    // Knots.
+    // Knots, where the hair is long enough for one.
+    const mean = longs.reduce((sum, one) => sum + drawn(one) * (one ? 1 : 0), 0) / longs.length;
+    if (style || mean < 0.5) return;
     for (let i = 0; i < knots; i++) {
-      const [kx, ky] = [x + at[0] + Math.sin(((way + i * 50 - 40) * Math.PI) / 180) * 9, y + at[1] - Math.cos(((way + i * 50 - 40) * Math.PI) / 180) * 9];
+      const [kx, ky] = [x + at[0] + Math.sin(((way + i * 50 - 40) * Math.PI) / 180) * 9 * mean, y + at[1] - Math.cos(((way + i * 50 - 40) * Math.PI) / 180) * 9 * mean];
       screen.disc(kx, ky, 3.6, 3.2, 0);
       screen.disc(kx, ky, 2.6, 2.2, 1);
       screen.put(Math.floor(kx - 1), Math.floor(ky - 1), 2);
     }
   });
+  // What the hair cream made.
+  for (const { x: across, y: down, long, style } of his?.more ?? []) {
+    const [mx, my, way] = [x + across * RX * 0.85, y + down * RY * 0.85, (Math.atan2(across, 0.35 - down) * 180) / Math.PI];
+    for (let i = 0; i < 4; i++) {
+      const part = i / 3 - 0.5;
+      if (isStub(long)) stubble(screen, mx + part * 8, my, i);
+      else lock(screen, mx + part * 8, my + Math.abs(part) * 3, (style === 'spike' ? 0 : style === 'flat' ? 160 : way) + part * 60, 10 * share * drawn(long), 2, part * 30, i % 3 === 1 ? [2, 3] : [1, 2]);
+    }
+  }
 }
 
 /** The lamp on a bare head. */
@@ -89,7 +123,7 @@ function eye(screen, cx, cy, r, look, lid) {
 const AMOUNT = { low: 0.1, middle: 0.5, high: 0.85 };
 /**
  * him: { bands: { Hunger, Dirt, Tangle, Fatigue: 'low' | 'middle' | 'high' }, amounts: { Dirt, Tangle } 0..1, or as the bands say; wet, insideOut, asleep, tucked, bald,
- * warm: there is something hot against him; dazzled: a light is in his eyes; covered: something is on him, which is drawn over him (cover.js); tattoos: `state.tattoos.on` };
+ * warm: there is something hot against him; dazzled: a light is in his eyes; hair: what was done to it, flatHair() of shared/hair.js; covered: something is on him, which is drawn over him (cover.js); tattoos: `state.tattoos.on` };
  * [x, y]: the middle of his squares; look: [x, y], -1..1, where he looks; squash: 0..1, how flat he is pressed; swell: 0..1, on his way inside out; suds: 0..1,
  * side: 'right' or 'left', where they are. → { box: [x, y, wide, high], face: the part of him that nothing should cover, null when he has none; mouth }
  */
@@ -143,8 +177,8 @@ export function drawHim(screen, x, y, him, { beat = 0, look = [0, 0], squash = 0
 
   // Under the blanket his hair lies flat.
   if (him.bald) shine(screen, x, cy);
-  else if (him.covered) hair(screen, x, cy + 4, 0, beat, 0.55);
-  else hair(screen, x, cy, tangle, beat);
+  else if (him.covered) hair(screen, x, cy + 4, 0, beat, 0.55, him.hair);
+  else hair(screen, x, cy, tangle, beat, 1, him.hair);
   const lid = isBlinking || him.asleep ? 1 : Math.max(him.tucked ? 0.45 : 0, him.dazzled ? 0.6 : 0, { low: 0, middle: 0.3, high: 0.52 }[Fatigue]);
   eye(screen, x - 9.5, cy - 3, 8, look, lid);
   eye(screen, x + 10.5, cy - 2, 5.6, look, lid);
@@ -219,10 +253,12 @@ export function drawHisBack(screen, x, foot, him, { scale = 2 / 3, beat = 0 } = 
     return;
   }
   drawTattoos(screen, him.tattoos, [x, cy], [rx, ry], isOn, { scale, isBack: true });
-  if (!him.bald) for (const { at, way, wide, many, long } of TUFTS) for (let k = 0; k < many; k += 1) {
+  if (!him.bald) for (const { at, way, wide, many, long, is } of TUFTS) for (let k = 0; k < many; k += 1) {
     const part = many > 1 ? k / (many - 1) - 0.5 : 0;
+    const own = him.hair ? longAt(him.hair.born[is].longs, (k + 0.5) / many) : 1;
+    if (own < 0.12) continue;
     const wild = Tangle < 0.1 ? 0 : (((k * 7) % 11) / 11 - 0.5) * 80 * Tangle;
-    lock(screen, x - (at[0] + part * 12) * scale, cy + (at[1] + Math.abs(part) * 5) * scale, -(way + part * wide) + wild * 0.4 + Math.sin(beat * 1.6 + k) * 2, long * scale - Math.abs(part) * 3, 1.7, -wild, k % 3 === 1 ? [2, 3] : [1, 2]);
+    lock(screen, x - (at[0] + part * 12) * scale, cy + (at[1] + Math.abs(part) * 5) * scale, -(way + part * wide) + wild * 0.4 + Math.sin(beat * 1.6 + k) * 2, (long * scale - Math.abs(part) * 3) * drawn(own), 1.7, -wild, k % 3 === 1 ? [2, 3] : [1, 2]);
   }
   if (him.covered) for (let py = Math.floor(cy - ry - 4); py <= foot; py++) for (let px = Math.floor(x - rx - 2); px <= x + rx + 2; px++) {
     const d = Math.hypot((px + 0.5 - x) / (rx + 2), py < cy ? (py - cy) / (ry + 3) : 0);
