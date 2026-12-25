@@ -8,7 +8,8 @@ import { baldAt, longAt } from './his.js';
  *
  * What the game says of a patch (his.js: how long each lock is, where he is bald, how it is combed) goes over what it would be by itself.
  *
- * growHair({ body, nodes, most }) → { count, single (so many are coarse ones and lashes, and come first), nodes, lines (3 states × count × nodes × [x, y, z, how high over the skin]), about (count × 16 numbers), locks }
+ * step: cm between two spots of the sheets that they are laid on: a wide one is quicker, for what is being changed.
+ * growHair({ body, nodes, most, step }) → { count, single (so many are coarse ones and lashes, and come first), nodes, lines (3 states × count × nodes × [x, y, z, how high over the skin]), about (count × 16 numbers), locks }
  * about: [normal at the root, thickness cm], [normal at the tip, length cm], [lock, a random number, how dark 0…1, how much it gives way], [hair round it 0…1, how high the patch is there, what it is, 0]
  */
 export const KIND = { fine: 0, coarse: 1, lash: 2 };
@@ -54,7 +55,7 @@ export function bareOf(body) {
   };
 }
 
-export function growHair({ body, nodes, most }) {
+export function growHair({ body, nodes, most, step }) {
   const { seed } = body.recipe;
   /** One who is healthy has his hair in his patches, and no single ones that begin here and there. */
   const isCalm = (body.recipe.surface?.calm ?? 0) > 0.5;
@@ -157,7 +158,7 @@ export function growHair({ body, nodes, most }) {
     const { neat = 0, up = 0, flat = 0 } = part.his ?? {};
     const longOf = longAt(part);
     const { east, north } = frameAt(part.dir, part.turn);
-    const ground = createGround(body, { dir: part.dir, across: east, up: north }, size + long * 1.25 + 0.4);
+    const ground = createGround(body, { dir: part.dir, across: east, up: north }, size + long * 1.25 + 0.4, step);
     const comb = Math.PI / 2 + (part.comb * Math.PI) / 180;
     /** 1 in the middle of the patch, ragged toward its edge, thin here and there. */
     const thickness = (x, y) => {

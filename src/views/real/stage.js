@@ -14,9 +14,10 @@ import { watchShaders } from './world/gpu.js';
  * camera: { turn, rise: degrees round him; away: 1 is all of him; spot: null, or the point that it looks at when it is close, cm }.
  * mesh: what body.mesh() gives, when it was made elsewhere; seeds: { hair } from growHair(), the same (weaver.js).
  * light(name, dim = 1): one of lights.js, or one's own values; dim: 0 … 1, how much of it there is. fine(k): the picture has so many spots to one of the screen's, 0 … 1, and is made as large as the screen at the end.
+ * ground(at) → as createDesk() of desk.js: another ground than the desk.
  * aim(x, y): the ray that goes through a point of the picture, 0 … 1 from its top left corner → { from, way }; see(point) → [x, y]: the other way.
  */
-export function createStage({ canvas = null, body, level, look, makers, mesh = null, seeds = {}, light: lit = 'lamp' }) {
+export function createStage({ canvas = null, body, level, look, makers, mesh = null, seeds = {}, light: lit = 'lamp', ground = createDesk }) {
   const renderer = new THREE.WebGLRenderer({ ...(canvas && { canvas }), antialias: false, alpha: false, powerPreference: 'high-performance' });
   renderer.autoClear = false;
   renderer.setPixelRatio(1);
@@ -40,7 +41,7 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
   const shade = half(level.shade, level.shade, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RedFormat, depthBuffer: true });
   let [picture, across] = [null, null];
 
-  const desk = createDesk({ renderer, shared, level });
+  const desk = ground({ renderer, shared, level });
   scene.add(desk.object);
 
   // ─── Passes over the whole picture ───
@@ -123,6 +124,8 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
       kind.dispose();
     }
   }
+  /** Who is not shown any more: they go when the new ones were drawn, who have their shaders from them. */
+  const gone = [];
   fill();
 
   let [wide_, high_, fine] = [1, 1, 1];
@@ -208,14 +211,15 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
       if (change.tone) desk.tone(change.tone);
       for (const kind of kinds) kind.update(0, { ...now });
     },
+    /** Who was there goes with the first picture of the new one: they share their shaders, which are not made again then. */
     swap(next, mesh = null, ready = {}) {
       const old = kinds;
       body = next;
       web = mesh;
       seeds = ready;
-      // The new one is there before the old one goes: they share their shaders, which are not made again then.
       fill();
-      empty(old);
+      for (const { object } of old) scene.remove(object);
+      gone.push(...old);
       stage.pose(REST);
     },
     /** Makes all that the card needs before the first picture, without holding the page up. */
@@ -282,9 +286,10 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
       Object.assign(show.uniforms.uLight, { value: light });
       Object.assign(show.uniforms.uShine, { value: picture.textures[1] });
       over(show, null);
+      if (gone.length) empty(gone.splice(0));
     },
     dispose() {
-      empty();
+      empty([...kinds, ...gone]);
       for (const one of [shade, picture, across, desk, whole.geometry, spread, show]) one?.dispose();
       renderer.dispose();
     },

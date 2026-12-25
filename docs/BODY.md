@@ -161,6 +161,7 @@ Eyes so large have little skin round them: where a cap is less than 1.6 times as
 ```js
 import { createBody } from 'src/body/index.js';
 const body = createBody(recipe, { inside: false, lying: true });   // about 50 ms; throws when the recipe is not valid
+// Beside it: `rough: { edge, lips }` measures him on one coarse mesh, `body.rough`; `measured: other.measured, web: a mesh of him` makes the same body in 1 ms (VIEWS.md part 16, editor).
 ```
 
 `inside`: he is inside out. `lying: false`: he is held, and has no flat underside.

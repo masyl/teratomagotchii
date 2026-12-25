@@ -322,14 +322,17 @@ const SEEN = {
   fragmentShader: 'in vec4 vSeen; out vec4 o; void main() { o = vSeen; }',
 };
 
-/** geometry: of the skin, with all its attributes. size: of one side of a cube, pixels. → { relief, flesh, marks, sky, run(renderer), dispose() } */
-export function createBake({ geometry, body, size }) {
+/** The materials of the bakes before this one: renderer → Map(shader → material). */
+const last = new WeakMap();
+
+/** geometry: of the skin, with all its attributes. size: of one side of a cube, pixels. like: another bake, whose maps this one shows as they are; only what each spot sees round it is its own. → { relief, flesh, marks, sky, run(renderer), dispose() } */
+export function createBake({ geometry, body, size, like = null }) {
   const { surface = {}, seed } = body.recipe;
   const cube = (n, more = {}) => new THREE.WebGLCubeRenderTarget(n, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, ...more });
   const inked = (surface.marks ?? []).filter(({ line, left = 1 }) => line && left > 0);
-  const relief = cube(size);
-  const flesh = cube(size);
-  const marks = inked.length ? cube(Math.min(size, 1024)) : null;
+  const relief = like ? null : cube(size);
+  const flesh = like ? null : cube(size);
+  const marks = inked.length && !like ? cube(Math.min(size, 1024)) : null;
   for (const one of [relief, flesh, marks]) if (one) one.texture.anisotropy = 4;
   const count = geometry.attributes.position.count;
   const sky = new THREE.WebGLRenderTarget(SKY_WIDE, Math.ceil(count / SKY_WIDE), { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
@@ -408,12 +411,14 @@ export function createBake({ geometry, body, size }) {
       return new THREE.Mesh(one, material(DRAWN, fragment, { uSeed: places.uSeed }, { transparent: true, blending: THREE.CustomBlending, ...more }));
     };
 
-    const height = keep(cube(size, { type: THREE.HalfFloatType, format: THREE.RedFormat, generateMipmaps: false, minFilter: THREE.LinearFilter }));
-    around(height, new THREE.Mesh(geometry, material(OVER_GLOBE, HEIGHT, places)));
-    around(relief, new THREE.Mesh(geometry, material(OVER_GLOBE, RELIEF, { uHeight: { value: height.texture }, uStep: { value: 2 / size } })));
-    const most = { blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
-    around(flesh, new THREE.Mesh(geometry, material(OVER_GLOBE, FLESH, places)), lines(vessels(body), ({ red }, wide, { deep, much }) => [deep, red, much, 0], VESSEL, most));
-    if (marks) around(marks, ...inked.map((mark) => lines([{ points: penned(mark) }], () => [...new THREE.Color(mark.ink ?? '#000000').toArray(), mark.left ?? 1], PEN, { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
+    if (!like) {
+      const height = keep(cube(size, { type: THREE.HalfFloatType, format: THREE.RedFormat, generateMipmaps: false, minFilter: THREE.LinearFilter }));
+      around(height, new THREE.Mesh(geometry, material(OVER_GLOBE, HEIGHT, places)));
+      around(relief, new THREE.Mesh(geometry, material(OVER_GLOBE, RELIEF, { uHeight: { value: height.texture }, uStep: { value: 2 / size } })));
+      const most = { blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
+      around(flesh, new THREE.Mesh(geometry, material(OVER_GLOBE, FLESH, places)), lines(vessels(body), ({ red }, wide, { deep, much }) => [deep, red, much, 0], VESSEL, most));
+      if (marks) around(marks, ...inked.map((mark) => lines([{ points: penned(mark) }], () => [...new THREE.Color(mark.ink ?? '#000000').toArray(), mark.left ?? 1], PEN, { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
+    }
 
     // From many sides, all round: which spots are seen from there.
     const nearest = keep(new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
@@ -449,11 +454,18 @@ export function createBake({ geometry, body, size }) {
     renderer.setClearColor(before.colour, before.alpha);
     renderer.autoClear = before.auto;
     renderer.setRenderTarget(before.target, before.side, before.level);
-    for (const one of own) one.dispose();
+    // Its shaders stay on the card for the next one that is made in this picture: else they were made again each time, which takes longer than all the rest.
+    if (!last.has(renderer)) last.set(renderer, new Map());
+    for (const one of own) {
+      if (one.isMaterial) {
+        last.get(renderer).get(one.fragmentShader)?.dispose();
+        last.get(renderer).set(one.fragmentShader, one);
+      } else one.dispose();
+    }
   }
 
   return {
-    relief: relief.texture, flesh: flesh.texture, marks: marks?.texture ?? null, sky: sky.texture, run,
+    relief: (like ?? { relief: relief.texture }).relief, flesh: (like ?? { flesh: flesh.texture }).flesh, marks: like ? like.marks : marks?.texture ?? null, sky: sky.texture, run,
     dispose: () => [relief, flesh, marks, sky, cloud].forEach((one) => one?.dispose()),
   };
 }

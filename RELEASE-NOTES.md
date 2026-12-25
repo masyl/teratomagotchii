@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The editor: his flesh, parts and hair
+
+- A new view, "Editor", last in the menu "Views": Gotchii alone on a plain ground, and a panel with everything that he is made of. Move a slider and he changes under it; let go, and he is drawn finely again.
+- Flesh: how much he sags, taller, wider, deeper, leaning, twisted, and below that every single pull, press and turn, to be changed, added or taken away. Parts: eyes, mouths, openings, teeth, bones, nails, scars and things, each with all of its settings; add, duplicate, remove. Hair: patches with length, thickness, comb, dark, standing up. Skin: mottling, veins, how healthy it looks, moles.
+- What cannot be (a tooth in an eye, a skin that goes through itself) is refused at its slider, and he goes back to the last that could be. Undo and redo, also with Ctrl or Cmd and Z; an arrow at each row, and "Start over" for all of him.
+- Begin from any of the four shapes, and save what you like under a name. What you were editing is there again when you come back. The game does not change.
+
+Known rough edges: a coarse picture comes about a quarter of a second after the slider, the fine one about a second after it is let go. The fold round a hole is a little off while it is dragged. Undo is forgotten with a reload. Still to come: "Use it in the game", condition and mood, movement, light and background, detail, then handles on him and the pixel version beside it. Tried in Chrome on a Mac at two sizes, not on a real phone.
+
 ## 2026-12-25 · His hair in 3D realism is the one of the game
 
 - Shave him, cut him, make his hair grow, comb it or make him bald in the room in 3D, and he has it so in 3D realism: stubble where the razor was, bare skin in a bald spot, long hair that hangs, spikes that stand.

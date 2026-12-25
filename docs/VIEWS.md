@@ -1403,3 +1403,25 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 | 3D realism | on whichever shape: the patches where they are, each hair as long as the lock beside it, 0.17 cm where it is shaved, none in a bald spot; combed one way, in spikes, flat; darkness and thickness stay the shape's own. Made anew in the worker when it is another (`src/views/real/hair/his.js`), what was cut in steps of an eighth of its length. As long as `own`: the shape as it is | cream that lies on him; a style less than an eighth done; a born lock that sprouted far outside its patch |
 | from above, the device | `Gotchii is Bald` | the rest |
 | told | `Gotchii is Bald` | the rest |
+
+### editor
+
+**The editor stage, 2026-12-25** (DESIGN part 83), id `editor`: Gotchii alone on a plain ground and a panel with all that a recipe has (BODY.md part 2). `src/views/editor/`, loaded when it is opened. It only looks (`looks`), draws with either engine, and its `plan()` is null for every sentence.
+
+| File | What |
+| --- | --- |
+| `fields.js` | **THE TABLE**, pure: the names, step and unit of each field in one line (`WORDS`), the ranges from `LIMITS` and `KINDS` themselves. A field that a kind gets in `more` (src/body/parts.js) has its row at once, under its own name until it has a line; `check-editor.mjs` asks for one. The plain sliders are strokes tagged `made: 'taller'`, … |
+| `edit.js` | what is done to a recipe: a new one each time, pure |
+| `index.js` | what he is now, undo and redo (100 steps, not kept over a reload), refusals, keys, the page |
+| `panel.js`, `style.js` | the groups that fold: who he is, flesh, parts, hair, skin |
+| `store.js` | `ttg:editor` in `localStorage`: `now`, `base` (what "Start over" gives back), `from`, `saved: [{ name, recipe }]`, `open` |
+| `scene.js`, `keys.js` | the picture: the stage of the view `real` with another ground (`ground.js`) |
+| `weave.js`, `worker.js` | what takes long, in four workers: a coarse one, fine skin, hair, and whether he can be so |
+
+- **A drag** (`scene.show(recipe, { isDragged })`): one job at a time, always the newest value. The worker measures him on one coarse mesh of some 11 000 triangles (`createBody(recipe, { rough })`), and the page makes the same body from those numbers in a millisecond (`{ measured, web }`), which else took it 0.1 to 0.2 s.
+  The maps of his skin are those of the last fine one (`createBake({ like })`) until the slider is let go.
+- **Only what the change touches is made again** (`keys.js`): hair on the skin that is there; an iris, a scar or the mottling with neither.
+- **Refused** is what `validate()` says at once; what only the shape can tell (`crossings` on the coarse mesh while the slider moves, `prove()` once it is let go) comes a moment later, and he goes back to the last that was good. Between two good values a slider may go over bad ones.
+- **Keys**: arrows, `+`, `-` and `0` as in `real`; `Ctrl`/`Cmd`+`Z` undoes, with `Shift` or by `Y` it does again. No control keeps the focus.
+- **The address**: `first=slumps|round|rises|spreads`, `light=lamp|day|behind`, and `graphics=`, `ppi=`, … as in `real`; without them the preset Low.
+- `bun scripts/check-editor.mjs`; `--time` says how long it takes from a moved slider to the picture.

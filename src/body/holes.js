@@ -71,7 +71,7 @@ export function createCaps(parts, flesh, inside, calm = 0) {
       return [{ ...cap, type: 'collar', wide, high: kind.collar * part.size, reach: wide * 3 }];
     }
     return [];
-  }).map((cap) => ({ ...cap, cos: 0, angle: 0 }));
+  }).map((cap) => ({ ...cap, wants: cap.reach, cos: 0, angle: 0 }));
   // Where two of them would lie over each other, as he is drawn out, each gives way as far as it can.
   const angleOf = (cap) => Math.asin(Math.min(0.95, cap.reach / RADIUS));
   caps.forEach((a, i) => {
@@ -84,7 +84,8 @@ export function createCaps(parts, flesh, inside, calm = 0) {
   const least = (cap, k = 1.3) => Math.asin(Math.min(0.95, (cap.half * k) / RADIUS));
   for (const lids of caps) for (const hole of caps) {
     if (lids.type !== 'lids' || hole.type !== 'hole' || angleOf(lids) > least(lids, 1.45)) continue;
-    const free = angle(lids.dir, hole.dir) * 0.999 - least(hole);
+    // No more than they want, and nothing of what a third one has.
+    const free = Math.min(angleOf({ reach: Math.max(lids.wants, lids.reach) }), angle(lids.dir, hole.dir) * 0.999 - least(hole), ...caps.filter((one) => one !== lids && one !== hole).map((one) => angle(lids.dir, one.dir) * 0.999 - angleOf(one)));
     if (free >= angle(lids.dir, hole.dir) - angleOf(hole)) [lids.reach, hole.reach] = [RADIUS * Math.sin(free), hole.half * 1.3];
   }
   for (const cap of caps) {

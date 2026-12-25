@@ -65,6 +65,7 @@ export const SHARED = {
     'menu.story.none': 'No story',
     'menu.story.sure': 'Leave the story under way for “{name}”: press again',
     'view.real': '3D realism',
+    'view.editor': 'Editor',
   },
   fr: {
     ...ofGame('fr'),
@@ -125,5 +126,6 @@ export const SHARED = {
     'menu.story.none': 'Aucune histoire',
     'menu.story.sure': 'Laisser l’histoire en cours pour « {name} » : appuie encore',
     'view.real': 'Réalisme 3D',
+    'view.editor': 'Éditeur',
   },
 };

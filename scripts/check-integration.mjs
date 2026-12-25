@@ -4042,6 +4042,21 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
         await agrees(p, id);
       }
     });
+    if (!narrow) await check('143 in the editor he changes under a slider, the game does not, and he is so after a reload', async () => {
+      await visit('view=editor&fast=1&graphics=lowest&first=slumps', '__ttg');
+      const settled = () => p.ttg((ttg) => ttg.views[0].settled());
+      const high = () => p.ttg((ttg) => ttg.views[0].scene.body.box.most[1]);
+      await settled();
+      const [before, state] = [await high(), await p.ttg((ttg) => JSON.stringify([...ttg.link.state.facts]))];
+      await p.page.locator('[data-ui="editor-row-flesh.taller"] input[type=range]').fill('0.4');
+      await settled();
+      const after = await high();
+      assert(after > before + 2, `${before} → ${after}`);
+      assert.equal(await p.ttg((ttg) => JSON.stringify([...ttg.link.state.facts])), state);
+      await visit('view=editor&fast=1&graphics=lowest', '__ttg');
+      await settled();
+      assert(Math.abs((await high()) - after) < 0.01);
+    });
   } finally {
     await p.close();
   }
