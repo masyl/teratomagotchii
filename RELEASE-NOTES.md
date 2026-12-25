@@ -14,6 +14,18 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The mister wets the sponge for the whole game, enough for a wash at least.
 
 Known rough edges: where exactly a thing lies on the table is each view's own, so what you put down in one view lies near its usual place in another. The basin and the bowl can only be carried in the room. With two views on an upright phone the room has little height, and its buttons lie over Gotchii during a story; play in the other view there. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
+## 2026-12-24 · The check of the skin colours, behind the scenes
+
+- Nothing changes on the site with this release: the skin menu colours the hands and Gotchii as it did.
+- The check of it looked at a spot in the shade beside his eye, where pink and beige are nearly the same, and how far he was in a breath decided. It now looks at bare skin in the light of the lamp, and he holds his breath for it.
+
+Known rough edges: none known.
+## 2026-12-24 · The radio where it was
+
+- A game that was saved before the stations came to every view finds its radio at the station it was at, not back at the first one.
+
+Known rough edges: whoever opened the game since then has the first station already; the older place is not known any more.
+
 ## 2026-12-24 · Candies in every view
 
 - The jar of candies is in the text, on the device and in the view from above: give Gotchii one with a free hand. It takes a little of his hunger, a quarter of what a spoonful does, and a story that waits for him to be fed takes a candy too.

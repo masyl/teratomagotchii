@@ -267,6 +267,25 @@ try {
       await g((game) => (game.sound.radio.setVolume(0.6), null));
     }
   });
+  await check('of a save that had the game already, and the dial still beside it: the same, once', async () => {
+    const radio = () => g((game) => [game.state().radio, game.debug.errors]);
+    await g((game) => (game.sound.radio.reset(), game.store.save().then(() => null)));
+    const { settings, records } = await g(async () => {
+      const wait = (r) => new Promise((yes, no) => ((r.onsuccess = () => yes(r.result)), (r.onerror = () => no(r.error))));
+      const db = await wait(indexedDB.open('ttg'));
+      const records = await wait(db.transaction('state').objectStore('state').getAll());
+      db.close();
+      const { radiovolume, ...others } = JSON.parse(localStorage.getItem('ttg:settings') ?? '{}');
+      return { settings: JSON.stringify(others), records };
+    });
+    assert(records.some(({ key }) => key === 'game'));
+    await openOld({ settings, records: [...records.filter(({ key }) => key !== 'radio'), { ...before.plain.records.find(({ key }) => key === 'radio'), data: { on: false, dial: 0.72, volume: 0.4 } }] });
+    assert.deepEqual(await radio(), [{ on: false, station: 'funk', dial: 0.7, volume: 0.4 }, []]);
+    await g((game) => (game.sound.radio.tune('rock'), null));
+    await reload();
+    assert.deepEqual((await radio())[0], { on: false, station: 'rock', dial: 0.3, volume: 0.4 });
+    await g((game) => (game.sound.radio.setVolume(0.6), null));
+  });
   await check('a save from before with a story under way: the story is there and its act begins anew, at the time it stood still at', async () => {
     await openOld(before.story);
     const s = await found();
