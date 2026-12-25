@@ -123,7 +123,7 @@ function grimeField(dir) {
 }
 
 /** `tones`: skinTones(), live: `repaint()` after they change. */
-export function createBody(shape, { blotches, eyes, tones }) {
+export function createBody(shape, { hair, eyes, tones }) {
   const skin = createBag({
     shape, lining: false,
     map: speckled(texel([1, 1, 1]), texel(SPECKLE.light), texel(SPECKLE.dark), 11, 16, 9),
@@ -176,7 +176,7 @@ export function createBody(shape, { blotches, eyes, tones }) {
 
   function paint({ dirt, fatigue }, wet, grossness, heat) {
     const knot = !shape.turning || !shape.toLining || shape.turn > 0.8 ? 1 : 0;
-    const key = [knot, dirt, fatigue, wet, grossness, heat].map((v) => Math.round(v * 40)).concat(ink.version, glow.version).join();
+    const key = [knot, dirt, fatigue, wet, grossness, heat].map((v) => Math.round(v * 40)).concat(ink.version, glow.version, hair.version).join();
     if (key === painted) return;
     painted = key;
     headMaterial.color.copy(tones.head);
@@ -192,7 +192,7 @@ export function createBody(shape, { blotches, eyes, tones }) {
       if (grossness > BUMP_FROM) for (const [centre, , width] of BUMPS) c.lerp(tones.bump, 0.75 * grossness * bell(dir, centre, width * 1.6));
       const field = grimeField(dir);
       if (dirt > 0.04 && field > line) c.lerp(field > line + 0.09 ? tones.grime : tones.grimeEdge, 0.85);
-      for (const { dir: centre, angle } of blotches) if (dir.dot(centre) > Math.cos(angle)) c.lerp(tones.hair, 0.72);
+      hair.over(dir, face, c);
       if (ink.parted(face)) {
         for (let cell = 0; cell < CELL_CORNERS.length; cell++) {
           if (!ink.overCell(face, cell, inked.copy(c))) continue;

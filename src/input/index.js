@@ -52,6 +52,8 @@ export function createControls(game) {
     target: (side) => grabs.targets[side],
     /** What the thing in this hand is pressed on now: an interactable or null (a hand that only passes over it: null). */
     working: (side) => grabs.workOf(side),
+    /** Where on it the pointer is: a point or null. */
+    workingAt: (side) => grabs.workAt(side),
     /** Where this bare hand is pressed on the table now: a point or null. */
     touching: (side) => grabs.onTable[side],
     /** The spot of the bare table that this hand is over: a point or null. */
@@ -60,6 +62,18 @@ export function createControls(game) {
     landing: (side) => grabs.landings[side],
     /** The hands `sides` shake: they cannot do that with `it` now (`why`, as in the event `refuse`). */
     refuse: (it, sides, why) => grabs.refuse(it, sides, why),
+    /**
+     * Puts a thing into the hand `side` at once; what that hand holds goes down first. `appears()` is called when it does: the thing may be nowhere until then.
+     * → whether it is in the hand: without room for what it holds the hand keeps that, and shakes.
+     */
+    give(it, side, appears) {
+      const hold = holds.of(side);
+      if (hold && !grabs.release(hold)) return false;
+      grabs.tasks = grabs.tasks.filter((task) => !task.sides.includes(side));
+      appears?.();
+      grabs.grab(it, [side]);
+      return true;
+    },
     /** Put down near where it is. Without room for it the hand keeps it; `force`: it lets go all the same (a reset, which lays it down). */
     drop(which, { force = false } = {}) {
       for (const hold of holds.all()) if (which === 'all' || hold.sides.includes(which)) grabs.release(hold, { force });

@@ -54,7 +54,7 @@ function readStored() {
   }
 }
 
-/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, look, clock, spawn, stub, only, story, view, pane, link, fast). */
+/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, look, clock, spawn, stub, only, story, view, pane, link, fast, hair). */
 function readUrl(search) {
   const q = new URLSearchParams(search);
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -92,6 +92,8 @@ function readUrl(search) {
   if (flag('link')) out.link = true;
   if (flag('fast')) out.fast = true;
   if (q.get('mute')) out.mute = q.get('mute') !== '0';
+  // Gotchii's hair at the start, over the saved one (gotchii/groom.js, `ask`).
+  if (q.has('hair')) out.hair = list('hair');
   return out;
 }
 
