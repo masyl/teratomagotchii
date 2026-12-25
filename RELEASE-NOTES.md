@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · His hair: checks
+
+- Nothing changes for the player. Checked now as well: brushed in one place, a style in another one stays; going back in a story leaves his hair as it is; what the text shows of a game in which his hair was done.
+
 ## 2026-12-25 · His hair, told
 
 - Looking at Gotchii in words tells his hair as it is now: shaved, shaved in places, a spot where nothing grows, cut short, grown long, combed to the side, in spikes or flat. The line of what is so of him says it in a word or two.

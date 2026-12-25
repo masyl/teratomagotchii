@@ -851,6 +851,11 @@ check('his hair: told by a view and kept, what time, water, knots and the brush 
   for (let i = 0; i < 8; i++) core.control('pulse', 15);
   core.control('reset', 'room');
   assert.deepEqual([set(), said()], [1, ['Gotchii has Hairstyle "spike".']]);
+  core.control('open', 'visitor');
+  spiked();
+  assert(core.control('back', 'act').ok);
+  assert.deepEqual([set(), said()], [1, ['Gotchii has Hairstyle "spike".']], 'going back in a story is not going back in time for his hair');
+  core.control('close');
   core.control('set', 'Gotchii has Tangle 0.');
   assert(core.do('Toma takes the Brush.').ok);
   core.control('hair', { brushed: true });
