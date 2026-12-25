@@ -43,7 +43,9 @@ export function birds(kit, world, town) {
   });
   const from = { casts: false, seen: false, order: 1 };
   const line = (dy, dz, r) => pipe(Array.from({ length: 21 }, (_, i) => { const x = -900 + i * 95; return [x, wireAt(x) + dy, AWAY + dz + x * 0.12]; }), r, { sides: 6, steps: 60 });
-  kit.put(part(merge([[line(0, 0, 0.42), {}], [line(17, -46, 0.34), {}]]), -1), outside(), { ...from, name: 'wire' }).frustumCulled = false;
+  // Without the soft far of the bigger levels a wire is drawn thinner.
+  const thin = kit.level.dense < 0.5 ? 0.26 : 0.42;
+  kit.put(part(merge([[line(0, 0, thin), {}], [line(17, -46, thin * 0.8), {}]]), -1), outside(kit.level.dense < 0.5 ? { uCoat: { value: new THREE.Color('#5d5957') } } : {}), { ...from, name: 'wire' }).frustumCulled = false;
 
   // Looks to +X, stands on 0.
   const body = () => {

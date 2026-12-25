@@ -34,7 +34,7 @@ vec3 townAt(vec3 d, float dull) {
 }`;
 
 const SKY = /* glsl */ `
-uniform vec3 uTop, uMiddle, uLow, uSunTo, uSunColour; uniform float uStars, uRain, uHour, uDay; out vec4 o;
+uniform vec3 uTop, uMiddle, uLow, uSunTo, uSunColour; uniform float uStars, uRain, uStorm, uHour, uDay; out vec4 o;
 ${NOISE_GLSL}
 float puff(vec2 p) { return rough(p, ivec2(1024), 7, 3); }
 void main() {
@@ -66,9 +66,9 @@ void main() {
   if (uRain > 0.0) {
     // One lid of cloud, in folds; under it rags.
     float fold = 0.5 + 0.55 * form + 0.45 * big;
-    cloud = 0.62 * vec3(bright) * vec3(0.92, 0.97, 1.05) * mix(0.55, 1.12, smoothstep(0.1, 0.9, fold)) * (0.82 + 0.35 * smoothstep(0.30, 0.0, up));
+    cloud = 0.62 * vec3(bright) * vec3(0.92, 0.97, 1.05) * mix(0.38, 1.18, smoothstep(0.05, 0.95, fold)) * (0.82 + 0.35 * smoothstep(0.30, 0.0, up));
     float rag = smoothstep(0.12, 0.42, puff(at * vec2(2.1, 3.0) + 77.0)) * smoothstep(0.02, 0.2, up);
-    cloud *= 1.0 - 0.25 * rag;
+    cloud *= (1.0 - 0.42 * rag) * mix(1.0, mix(0.42, 0.75, smoothstep(0.35, 0.0, up)), uStorm);
   }
   float far = smoothstep(0.012, 0.075, up);
   c = mix(c, cloud, heap * mix(0.35, 1.0, far) * mix(0.93, 1.0, uRain));
@@ -77,20 +77,20 @@ void main() {
   float open = 1.0 - max(heap, uRain);
   c += uSunColour * 22.0 * disc * open;
   if (uStars > 0.0) {
-    vec2 s = vec2(az * cos(el), el) * 90.0;
+    vec2 s = vec2(az * cos(el), el) * 150.0;
     vec3 h = rand(ivec2(floor(s)) + 900, 5);
     vec2 q = fract(s) - 0.25 - 0.5 * h.yz;
-    c += 0.3 * uStars * open * step(0.975, h.x) * exp(-60.0 * dot(q, q)) * (0.03 + 0.5 * h.y * h.y * h.y) * vec3(0.9, 0.95, 1.1) * smoothstep(0.02, 0.2, up);
+    c += 0.2 * uStars * open * step(0.955, h.x) * exp(-55.0 * dot(q, q)) * (0.02 + 0.55 * pow(h.y, 7.0)) * vec3(0.9, 0.95, 1.1) * smoothstep(0.02, 0.2, up);
     // The moon, where the 3D has it: high on the right.
     vec3 m = normalize(vec3(0.50, 0.42, -0.76));
     float moon = dot(d, m);
-    c += 0.3 * uStars * (vec3(0.10, 0.11, 0.13) * pow(max(moon, 0.0), 900.0) + vec3(0.02, 0.022, 0.03) * pow(max(moon, 0.0), 30.0)) * (0.4 + 0.6 * open);
+    c += 0.2 * uStars * (vec3(0.10, 0.11, 0.13) * pow(max(moon, 0.0), 900.0) + vec3(0.02, 0.022, 0.03) * pow(max(moon, 0.0), 30.0)) * (0.4 + 0.6 * open);
     vec3 side = normalize(cross(m, vec3(0.0, 1.0, 0.0))), over = cross(side, m);
     vec2 on = vec2(dot(d, side), dot(d, over)) / 0.0105;
     float face = smoothstep(1.0, 0.93, length(on)) * smoothstep(-0.25, 0.1, sqrt(max(0.0, 1.0 - on.y * on.y)) * 0.55 + on.x);
-    c = mix(c, vec3(0.62, 0.58, 0.50) * (0.75 + 0.5 * bumps(on * 1.7 + 20.0, ivec2(64), 3)), face * uStars * (0.25 + 0.75 * open) * step(0.0, moon));
+    c = mix(c, vec3(0.42, 0.40, 0.35) * (0.75 + 0.5 * bumps(on * 1.7 + 20.0, ivec2(64), 3)), face * uStars * (0.25 + 0.75 * open) * step(0.0, moon));
     // The town throws light at what hangs over it.
-    c += 0.3 * uStars * vec3(0.020, 0.0125, 0.006) * exp(-up * 7.0) * (0.5 + 1.2 * heap);
+    c += 0.2 * uStars * vec3(0.020, 0.0125, 0.006) * exp(-up * 7.0) * (0.5 + 1.2 * heap);
   }
   o = vec4(max(c, 0.0), 1.0);
 }`;
@@ -189,7 +189,7 @@ void main() {
   vec3 light = day + uSunColour * sun_ * reaches * (kind == 8 ? open : 1.0);
   // At night: the lamps down in the streets, and the moon.
   float street = exp(-max(0.0, vAt.y + 420.0 + max(0.0, far - 2600.0) * 0.045) / 330.0);
-  light += uNight * 0.09 * (vec3(0.34, 0.185, 0.065) * street * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(vAt.x / 640.0 + 1.3 * sin(vAt.z / 1900.0)), 3.0)) * (n.y < 0.4 ? 1.0 : 0.25)
+  light += uNight * 0.06 * (vec3(0.34, 0.185, 0.065) * street * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(vAt.x / 640.0 + 1.3 * sin(vAt.z / 1900.0)), 3.0)) * (n.y < 0.4 ? 1.0 : 0.25)
     + vec3(0.020, 0.025, 0.036) * max(0.0, dot(n, vec3(0.50, 0.55, 0.36))) + vec3(0.006, 0.006, 0.008));
   vec3 c = tint * light;
   float nv = clamp(dot(up, v), 0.02, 1.0);
@@ -202,11 +202,11 @@ void main() {
     vec2 at = vec2(q.x / 78.0, q.y / 128.0) - 0.5;
     float net = smoothstep(0.18, 0.44, abs(at.x) + 0.03 * sin(q.x * 0.8));
     if (h.z > 0.4) c = mix(c, vec3(0.42, 0.40, 0.37) * day * 0.55 * (0.8 + 0.2 * sin(q.x * 1.3)), max(net, step(h.y, 0.3) * 0.8));
-    if (h.x < uLit + 0.22 * uNight) {
+    if (h.x < uLit + 0.40 * uNight) {
       vec3 warm = mix(vec3(1.0, 0.50, 0.17), vec3(0.95, 0.68, 0.38), h.y);
       if (hh.x > 0.86) warm = vec3(0.35, 0.55, 1.0) * 0.6;
       float lamp = exp(-3.5 * length(at * vec2(0.9, 1.1) - vec2(hh.y - 0.5, 0.15) * 0.7));
-      glow = warm * (0.16 + 0.9 * lamp) * (0.55 + 0.75 * hh.z) * (0.40 + 0.60 * (1.0 - net)) * mix(0.85, 0.42, uNight);
+      glow = warm * (0.16 + 0.9 * lamp) * (0.55 + 0.75 * hh.z) * (0.40 + 0.60 * (1.0 - net)) * mix(0.85, 0.30, uNight);
     }
     c += f * skyIn(normalize(r)) * open;
     if (open > 0.95) c += 0.25 * skyIn(normalize(r)) * f;
@@ -225,7 +225,7 @@ void main() {
   vec3 way = -v;
   float air = 1.0 - exp(-far * uMist * (1.0 + 0.9 * exp(-max(0.0, vAt.y + 500.0) / 500.0)));
   float near = max(0.0, dot(way, uSunTo));
-  vec3 haze = mix(uLow, uMiddle, 0.15) * mix(0.92, 0.50, uRain) * mix(1.0, 0.45, uNight) + uSunColour * (0.010 * pow(near, 5.0) + 0.020 * pow(near, 32.0));
+  vec3 haze = mix(uLow, uMiddle, 0.15) * mix(0.92, 0.46, uRain) * mix(1.0, 0.45, uNight) + uSunColour * (0.010 * pow(near, 5.0) + 0.020 * pow(near, 32.0));
   c = mix(c, haze, clamp(air, 0.0, 1.0));
   o = vec4(max(c, 0.0), 1.0);
 }`;
@@ -245,7 +245,7 @@ export function createTown(kit, world) {
   };
   const now = {
     uTop: { value: [1, 1, 1] }, uMiddle: { value: [1, 1, 1] }, uLow: { value: [1, 1, 1] }, uSunTo: { value: new THREE.Vector3(0, 1, 0) }, uSunColour: { value: new THREE.Vector3() }, uDayLight: { value: [1, 1, 1] },
-    uStars: { value: 0 }, uRain: { value: 0 }, uWet: { value: 0 }, uHour: { value: 12 }, uLit: { value: 0 }, uNight: { value: 0 }, uMist: { value: 1 / 40000 }, uDay: { value: 1 },
+    uStars: { value: 0 }, uRain: { value: 0 }, uStorm: { value: 0 }, uWet: { value: 0 }, uHour: { value: 12 }, uLit: { value: 0 }, uNight: { value: 0 }, uMist: { value: 1 / 40000 }, uDay: { value: 1 },
   };
   const skyPass = pass(now, SKY);
   const shapes = townShapes(kit.level.dense);
@@ -269,8 +269,12 @@ export function createTown(kit, world) {
     const { weather, hour } = kit.state;
     const [rain, storm] = [weather === 'fair' ? 0 : 1, weather === 'storm'];
     // Who is used to the dark of the room sees that it is darker still outside.
-    const dim = THREE.MathUtils.lerp(1, 0.28, THREE.MathUtils.clamp(1 - s.day * 40, 0, 1));
-    [now.uTop.value, now.uMiddle.value, now.uLow.value] = s.bands.map((band) => band.map((v) => v * dim));
+    const dim = THREE.MathUtils.lerp(1, 0.19, THREE.MathUtils.clamp(1 - s.day * 40, 0, 1));
+    [now.uTop.value, now.uMiddle.value, now.uLow.value] = s.bands.map((band) => {
+      // The 3D's colours of the evening, a third greyer: air is not paint.
+      const grey = 0.3 * band[0] + 0.55 * band[1] + 0.15 * band[2];
+      return band.map((v) => (v + (grey - v) * 0.30) * dim);
+    });
     // From the plan of the room to the place's frame: the window's −x is −z here.
     const [x, y, z] = s.toSun;
     now.uSunTo.value.set(-z, y, x);
@@ -279,6 +283,7 @@ export function createTown(kit, world) {
     const night = THREE.MathUtils.clamp(s.stars + (rain ? 1 - Math.min(1, s.day * 8) : 0), 0, 1);
     Object.assign(now.uStars, { value: s.stars });
     now.uRain.value = rain;
+    now.uStorm.value = storm ? 1 : 0;
     now.uWet.value = rain ? 1 : 0.22;
     now.uHour.value = hour;
     now.uLit.value = rain && s.day > 0.02 ? Math.max(s.lit, 0.3) : s.lit;

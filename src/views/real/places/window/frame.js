@@ -26,8 +26,10 @@ const FOCUS = /* glsl */ `
     vec3 to; float wide; vec3 key = keyLight(0, vPoint, to, wide);
     if (flat_.y > 0.3 && to.y > 0.02 && uKeyColour[0].w > 0.5) {
       // Where this ray went through the pane: there the waves of the glass are.
-      vec2 on = vPoint.xy + to.xy * ((uPaneAt - vPoint.z) / min(to.z, -0.05));
+      vec2 on = vPoint.xy - vec2(0.0, uFloor) + to.xy * ((uPaneAt - vPoint.z) / min(to.z, -0.05));
       float a = sin(on.y * 0.31 + 1.7 * sin(on.x * 0.13)) + 0.5 * sin(on.y * 0.83 + on.x * 0.35), b = sin(on.x * 0.21 + 1.3 * sin(on.y * 0.17 + 2.0)) + 0.4 * sin(on.x * 0.71 - on.y * 0.2);
+      // Nothing where no sun comes in: by the lower rail, the mullion, the sides.
+      float comes_ = smoothstep(5.8, 7.0, on.y) * smoothstep(0.0, 0.5, abs(on.x - uSpan.y) - 5.4) * smoothstep(uSpan.x, uSpan.x + 1.0, on.x) * smoothstep(uSpan.z, uSpan.z - 1.0, on.x);
       float wave = pow(max(0.0, 1.0 - abs(a * 0.55 + b * 0.35)), 5.0);
       vec3 got = key * to.y * s.tint * 0.32;
       light += got * seen.y * (0.75 * wave - 0.10);
@@ -36,13 +38,13 @@ const FOCUS = /* glsl */ `
         if (g.w <= 0.0) continue;
         vec3 off = g.xyz - vPoint; off -= to * dot(off, to);
         float d = length(off) / g.w;
-        light += got * (i == 0 ? 7.0 * exp(-d * d * 26.0) + 0.7 * smoothstep(0.62, 0.5, d) * smoothstep(0.30, 0.55, d) + 0.25 * smoothstep(1.0, 0.7, d) : 0.55 * smoothstep(1.0, 0.86, d) * (1.0 - 0.5 * d));
+        light += comes_ * got * (i == 0 ? 7.0 * exp(-d * d * 26.0) + 0.7 * smoothstep(0.62, 0.5, d) * smoothstep(0.30, 0.55, d) + 0.25 * smoothstep(1.0, 0.7, d) : 0.55 * smoothstep(1.0, 0.86, d) * (1.0 - 0.5 * d));
       }
     }
   }`;
 
 export function* frame(kit) {
-  const focus = { uPaneAt: { value: 0 }, uGlobe: { value: new THREE.Vector4() }, uLens: { value: new THREE.Vector4() } };
+  const focus = { uPaneAt: { value: 0 }, uSpan: { value: new THREE.Vector3() }, uFloor: { value: 0 }, uGlobe: { value: new THREE.Vector4() }, uLens: { value: new THREE.Vector4() } };
   const { x: [x0, x1], y: [y0, y1], deep } = WINDOW;
   const [w, h, x, y] = [x1 - x0, y1 - y0, (x0 + x1) / 2, (y0 + y1) / 2];
   const at = -deep + 3;
@@ -53,10 +55,7 @@ export function* frame(kit) {
   // ─── The opening: plaster that was painted with the walls, its corner to the room round from use ───
   const lime = kit.make('plaster', {
     colour: '#a8a0b4', age: [0, 0.1, 0.5, 0.1], surface: `
-      // Hair cracks, and where the plaster was knocked off the corner.
-      float vein = abs(at.cloud.r - 0.5 + 0.35 * (at.fine.g - 0.5));
-      float crack = smoothstep(0.012, 0.003, vein) * smoothstep(0.45, 0.6, at.cloud.b);
-      s.tint *= 1.0 - 0.45 * crack; s.deep *= 1.0 - 0.5 * crack;
+      // Where the plaster was knocked off the corner.
       float knock = smoothstep(0.05, 0.09, at.cloud.a * 0.55 + at.fine.r * 0.45 - 0.62 - 0.22 * abs(at.cm.y - 3.6));
       s.tint = mix(s.tint, vec3(0.58, 0.55, 0.50) * (0.75 + 0.4 * at.fine.b), knock); s.rough = mix(s.rough, 0.95, knock);
       s.tint *= 1.0 - 0.22 * smoothstep(12.0, 0.0, abs(at.cm.x - 104.0) + 8.0 * (at.cloud.g - 0.5));` });
@@ -80,11 +79,12 @@ export function* frame(kit) {
         s.tint *= 1.0 - 0.30 * low * smoothstep(0.35, 0.75, at.cloud.a) * vec3(0.7, 0.85, 1.0);
         s.tint *= mix(vec3(1.0), vec3(0.80, 0.74, 0.66), smoothstep(0.55, 0.95, at.fine.r) * 0.35);`,
     }),
-    colour: '#e2dbe2', under: '#9fae9f', uniforms: { uWood: wood }, edges: true,
+    colour: '#e4dfda', under: '#9fae9f', uniforms: { uWood: wood }, edges: true,
   });
   white.uniforms.uAge.value.set(0, 0.3, 0.45, 0.25);
+  const many = kit.level.dense > 0.5 ? 2 : 1;
   const [frames, solid] = [[], []];
-  const bar = (size, where, round = 0.3) => frames.push([block(size, round, { parts: 3 }), { at: where }]);
+  const bar = (size, where, round = 0.3) => frames.push([block(size, round, { parts: many }), { at: where }]);
   const rail = y0 + h * 0.68;
   // What is fast in the wall.
   for (const a of [x0 + 0.65, x1 - 0.65]) bar([1.3, h - 0.2, 3.6], [a, y, at - 0.2], 0.2);
@@ -100,8 +100,8 @@ export function* frame(kit) {
     for (const [lo, hi] of [[y0 + 5.95, rail - 1], [rail + 1, y1 - 4.8]]) {
       const [l, r] = [a + 3.5, b - 3.5];
       const bead = [[-0.9, 0], [0.85, 0, 0.12], [0.55, 0.42, 0.3], [0.1, 0.62, 0.05], [-0.9, 0.62]];
-      frames.push([strip(bead, r - l, { parts: 3 }), { at: [c, lo, at] }], [strip(bead, r - l, { parts: 3 }), { at: [c, hi, at], turn: [0, 0, 180] }]);
-      frames.push([strip(bead, hi - lo, { parts: 3 }), { at: [l, (lo + hi) / 2, at], turn: [0, 0, -90] }], [strip(bead, hi - lo, { parts: 3 }), { at: [r, (lo + hi) / 2, at], turn: [0, 0, 90] }]);
+      frames.push([strip(bead, r - l, { parts: many }), { at: [c, lo, at] }], [strip(bead, r - l, { parts: many }), { at: [c, hi, at], turn: [0, 0, 180] }]);
+      frames.push([strip(bead, hi - lo, { parts: many }), { at: [l, (lo + hi) / 2, at], turn: [0, 0, -90] }], [strip(bead, hi - lo, { parts: many }), { at: [r, (lo + hi) / 2, at], turn: [0, 0, 90] }]);
     }
   }
   // The strip that covers where the two meet.
@@ -115,16 +115,16 @@ export function* frame(kit) {
   // ─── What shuts them: a rod from top to bottom in its guides, with a handle ───
   const brass = kit.make('brass', { colour: '#8f7446', rough: [1, 0.24], age: [0, 0.5, 1, 0], surface: 's.tint *= mix(vec3(1.0), vec3(0.34, 0.27, 0.20), smoothstep(0.30, 0.95, at.cloud.a * 0.8 + at.fine.r * 0.25)); s.rough += 0.22 * smoothstep(0.30, 0.95, at.cloud.a * 0.8 + at.fine.r * 0.25);' });
   const z = at + 3.1;
-  const metal = [[turned([[0, 0], [0.42, 0, 0.08], [0.42, h - 9, 0.08], [0, h - 9]], { sides: 14 }), { at: [x + 0.3, y0 + 3.4, z] }]];
+  const metal = [[turned([[0, 0], [0.42, 0, 0.08], [0.42, h - 9, 0.08], [0, h - 9]], { sides: 6 + 3 * many }), { at: [x + 0.3, y0 + 3.4, z] }]];
   for (const b of [y0 + 7, y0 + 24, y0 + 62, y0 + 86]) {
-    metal.push([block([2.5, 1.5, 0.22], 0.08, { parts: 2 }), { at: [x + 0.3, b, at + 2.58] }], [turned([[0.42, -0.45], [0.66, -0.45, 0.1], [0.66, 0.45, 0.1], [0.42, 0.45]], { sides: 16 }), { at: [x + 0.3, b, z] }]);
-    for (const s of [-1, 1]) metal.push([turned([[0, 0], [0.24, 0, 0.05], [0.18, 0.14, 0.08], [0, 0.17]], { sides: 12, parts: 3 }), { at: [x + 0.3 + s * 0.98, b, at + 2.68], turn: [90, 0, 0] }]);
+    metal.push([block([2.5, 1.5, 0.22], 0.08, { parts: 1 }), { at: [x + 0.3, b, at + 2.58] }], [turned([[0.42, -0.45], [0.66, -0.45, 0.1], [0.66, 0.45, 0.1], [0.42, 0.45]], { sides: 6 + 3 * many, parts: 1 }), { at: [x + 0.3, b, z] }]);
+    for (const s of [-1, 1]) metal.push([turned([[0, 0], [0.24, 0, 0.05], [0.18, 0.14, 0.08], [0, 0.17]], { sides: 4 + 2 * many, parts: 1 }), { at: [x + 0.3 + s * 0.98, b, at + 2.68], turn: [90, 0, 0] }]);
   }
   metal.push(
     [block([3, 9, 0.3], 0.12, { parts: 2 }), { at: [x + 0.3, y0 + 42, at + 2.6] }],
-    [turned([[0, -1.1], [0.95, -1.1, 0.25], [1.0, 1.1, 0.25], [0, 1.1]], { sides: 24 }), { at: [x + 0.3, y0 + 42, z + 0.1] }],
-    [turned([[0, 0], [0.5, 0], [0.42, 1.4, 0.3], [0.36, 2.2, 0.2], [0, 2.3]], { sides: 18 }), { at: [x + 0.3, y0 + 42, z + 0.7], turn: [90, 0, 0] }],
-    [turned([[0, 0], [0.36, 0, 0.1], [0.3, 1.0, 0.2], [0.52, 1.5, 0.2], [0.34, 2.1, 0.3], [0.62, 5.6, 1.4], [0.42, 7.9, 0.5], [0.16, 8.3, 0.1], [0, 8.35]], { sides: 24 }), { at: [x + 0.3, y0 + 42.3, z + 2.6], turn: [0, 0, 176] }],
+    [turned([[0, -1.1], [0.95, -1.1, 0.25], [1.0, 1.1, 0.25], [0, 1.1]], { sides: 6 + 4 * many, parts: many + 1 }), { at: [x + 0.3, y0 + 42, z + 0.1] }],
+    [turned([[0, 0], [0.5, 0], [0.42, 1.4, 0.3], [0.36, 2.2, 0.2], [0, 2.3]], { sides: 6 + 3 * many, parts: 1 }), { at: [x + 0.3, y0 + 42, z + 0.7], turn: [90, 0, 0] }],
+    [turned([[0, 0], [0.36, 0, 0.1], [0.3, 1.0, 0.2], [0.52, 1.5, 0.2], [0.34, 2.1, 0.3], [0.62, 5.6, 1.4], [0.42, 7.9, 0.5], [0.16, 8.3, 0.1], [0, 8.35]], { sides: 6 + 4 * many, parts: many + 1 }), { at: [x + 0.3, y0 + 42.3, z + 2.6], turn: [0, 0, 176] }],
   );
   kit.put(merge(metal), brass, { parent: group, name: 'window-handle' });
   yield;
@@ -149,20 +149,23 @@ export function* frame(kit) {
           s.tint = mix(s.tint, vec3(0.55, 0.54, 0.52), 0.40 * max(ring2, ring3));
           s.rough += 0.12 * smoothstep(4.0, 3.6, w1) + 0.2 * max(ring2, ring3);
           // The sun took the blue out of it where nothing stood.
-          s.tint = mix(s.tint, s.tint * vec3(1.16, 1.10, 1.0), smoothstep(0.25, 0.8, at.cloud.g) * (1.0 - scar.x));
+          s.tint = mix(s.tint, s.tint * vec3(1.10, 1.06, 1.0), smoothstep(0.25, 0.8, at.cloud.g) * (1.0 - scar.x));
         }`,
     }),
     colour: '#646d90', under: '#b4b2c0', rough: [0.6, 0.40], edges: true, uniforms: { uWood: { value: linear('#80664f') }, ...focus }, last: FOCUS,
   });
   const lies = new THREE.Vector3();
   kit.every(() => {
-    focus.uPaneAt.value = group.getWorldPosition(lies).z - deep + 3;
+    group.getWorldPosition(lies);
+    focus.uPaneAt.value = lies.z - deep + 3;
+    focus.uSpan.value.set(x0 + 5 + lies.x, x + lies.x, x1 - 5 + lies.x);
+    focus.uFloor.value = y0 + lies.y;
     for (const [id, one, r, y] of [['globe', focus.uGlobe, 3.9, 0], ['magnifier', focus.uLens, 3.2, 0]]) {
       const object = kit.things.get(id)?.object;
       if (object) object.localToWorld(lies.set(id === 'globe' ? 0 : -3.3, y, 0)), one.value.set(lies.x, lies.y, lies.z, object.visible ? r : 0);
     }
   });
-  blue.uniforms.uAge.value.set(0, 0.45, 0.5, 0);
+  blue.uniforms.uAge.value.set(0, 0.22, 0.5, 0);
   const board = kit.put(block(size, 0.85, { parts: 5 }), blue, { parent: group, at: [(bx0 + bx1) / 2, y0 - 1.5, SILL.out - size[2] / 2], still: { shape: new THREE.BoxGeometry(...size), tint: linear('#646d90').toArray() }, name: 'sill' });
   // Iron brackets under what stands out.
   const iron = kit.make('iron', { colour: '#4a3f58' });
@@ -179,8 +182,8 @@ export function* frame(kit) {
       s.tint *= 1.0 - 0.35 * hem; s.through *= at.cm.y > 121.4 ? 0.45 : 1.0;
       s.tint = mix(s.tint, vec3(dot(s.tint, vec3(0.33))) * 1.25, 0.22 * at.cloud.r);` });
   const fine = kit.level.dense;
-  for (const [middle, width, count, seed, cells] of [[x0 - 36, 24, 5, 3, 60], [x1 + 11.5, 14.5, 3, 8, 90]]) {
-    const curtain = sheet([width, 126], [Math.round(cells * (0.5 + 0.5 * fine)), Math.round(50 * (0.4 + 0.6 * fine))], 0.09, (u, v) => {
+  for (const [middle, width, count, seed, cells] of [[x0 - 36, 24, 5, 3, 44], [x1 + 11.5, 14.5, 3, 8, 56]]) {
+    const curtain = sheet([width, 126], [Math.round(cells * (0.5 + 0.5 * fine)), Math.round(20 * (0.4 + 0.6 * fine))], 0.09, (u, v) => {
       const down = Math.max(0, (v + 63) / 126);
       const t = (u / width + 0.5) * count;
       const swing = 0.55 * Math.sin(t * 1.7 + seed) + (0.45 * Math.sin(down * 3.1 + t * 0.9 + seed) + 0.2 * Math.sin(down * 8 + t * 2 + seed)) * down;

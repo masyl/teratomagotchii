@@ -33,7 +33,7 @@ void paint(vec2 p, inout Paint s) {
  */
 export const PAINT = ({ gone = '0.0', more = '' } = {}) => ({
   tile: SCALES, age: [0, 0.35, 0.35, 0.12],
-  own: 'uniform vec3 uWood; uniform float uPaneAt; uniform vec4 uGlobe, uLens;',
+  own: 'uniform vec3 uWood; uniform float uPaneAt, uFloor; uniform vec3 uSpan; uniform vec4 uGlobe, uLens;',
   surface: `
     float gone = ${gone};
     float at0 = at.form.a, line_ = 0.0025 * vAway * 0.03 + 0.006;

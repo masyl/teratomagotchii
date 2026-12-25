@@ -28,8 +28,9 @@ const DIRTY = /* glsl */ `
     float ridge = 0.5 + 0.5 * sin(26.0 * (length(m * vec2(1.0, 0.7) - vec2(0.05, -0.2)) + 0.05 * sin(m.x * 7.0)));
     dirt += 0.10 * smoothstep(0.78, 0.55, l) * smoothstep(0.35, 0.65, ridge) * (0.4 + 0.9 * grit.b);
   }
+  n = normalize(mix(flat_, n, 0.28));
   vec2 w = on - vec2(2.0, 8.0); float arc = length(w), turn_ = atan(w.y, w.x);
-  dirt += 0.035 * smoothstep(22.0, 24.0, arc) * smoothstep(33.0, 30.0, arc) * smoothstep(0.7, 1.0, turn_) * smoothstep(2.5, 2.0, turn_) * smoothstep(0.35, 0.7, clouds(vec2(arc * 1.4, turn_ * 1.5), 7.0).g);
+  dirt += 0.018 * smoothstep(22.0, 24.0, arc) * smoothstep(33.0, 30.0, arc) * smoothstep(0.7, 1.0, turn_) * smoothstep(2.5, 2.0, turn_) * smoothstep(0.35, 0.7, clouds(vec2(arc * 1.4, turn_ * 1.5), 7.0).g);
   dirt = clamp(dirt, 0.0, 0.6);
   // The sun is behind it: dirt lights up.
   { vec3 to; float wide; vec3 key = keyLight(0, vPoint, to, wide);
@@ -60,7 +61,7 @@ const DROP = /* glsl */ `
   n = normalize(vec3(q * 1.15, sqrt(max(0.02, 1.0 - l * l))));
   vec3 seen_ = normalize(-v + vec3(-q * (0.75 + 0.5 * l * l), 0.0) * vec3(0.9, 1.0, 1.0));
   light = townAt(seen_, 2.5) * (1.0 - 0.75 * smoothstep(0.55, 1.0, l));
-  nv = clamp(dot(n, v), 0.02, 1.0); f = 0.5 * (0.04 + 0.96 * pow(1.0 - nv, 5.0)); rough_ = 0.04; dirt = 0.0;
+  nv = clamp(dot(n, v), 0.02, 1.0); f = 0.06 + 0.94 * pow(1.0 - nv, 4.0); rough_ = 0.04; dirt = 0.0;
   cover = smoothstep(1.0, 0.86, l); light *= cover; f *= cover;`;
 
 export function* panes(kit, town) {
@@ -76,7 +77,7 @@ export function* panes(kit, town) {
     const { position, uv } = geometry.attributes;
     for (let k = 0; k < 4; k++) uv.setXY(k, position.getX(k) + (l + r) / 2, position.getY(k) + (lo + hi) / 2);
     const glass = kit.make('glass', {
-      age: [0, 0, 0, 0], own: `uniform vec4 uPaneBox, uFog; ${LOOK_GLSL}`, surface: DIRTY, uniforms: { ...town.uniforms, uPaneBox: { value: new THREE.Vector4(l, lo, r, hi) }, uFog: fog },
+      age: [0, 0, 0, 0], rough: [0.3, 0.14], own: `uniform vec4 uPaneBox, uFog; ${LOOK_GLSL}`, surface: DIRTY, uniforms: { ...town.uniforms, uPaneBox: { value: new THREE.Vector4(l, lo, r, hi) }, uFog: fog },
     });
     // None was set quite straight, so that each throws back something else.
     kit.put(geometry, glass, { parent: group, at: [(l + r) / 2, (lo + hi) / 2, at], turn: [0.25 * Math.sin(i * 2.1), 0.3 * Math.cos(i * 1.7), 0], casts: false, seen: false, order: 3, still: { shuts: false }, name: 'pane' });
