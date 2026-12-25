@@ -9,7 +9,7 @@ import { REST_HEIGHT, createShape, naturalRadius } from '../shape.js';
  * him asks `surface(anchor)`, for the skin as if every hole were sealed.
  * What is given and asked as a direction is a place of the globe; a distance from his middle is counted from the skin there, which is as far out as that of the ball he
  * was (`naturalRadius`): so hair, cloth and hands need not know what shape he has.
- * While he turns inside out, and for his lining, the old two balls lead (shape.js): the skin goes into them from where it is.
+ * Inside out it is the same with `shape.inner`, his body inside out. While he turns the old two balls lead (shape.js): the skin and the lining go into them, and come out of them, from where they are at rest.
  */
 
 /** The springs of shape.js, Hz: a jerk that was meant for them goes as far here, only slower. */
@@ -30,11 +30,18 @@ const mix = (a, b, t) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t);
 export function createSharedShape(body) {
   const ball = createShape();
   const motion = createMotion();
-  const high = body.box.most[1];
-  const near = NEAR * Math.max(RADIUS, high - REST_HEIGHT, ...[0, 2].flatMap((k) => [body.box.most[k], -body.box.least[k]]));
+  /** A side of him: { of: its body, high, near: as far as its flesh is asked, natural(dir): how far out the game takes it to be there }. */
+  const sideOf = (of, natural) => {
+    const { least, most } = of.box;
+    return { of, natural, high: most[1], near: NEAR * Math.max(RADIUS, most[1] - REST_HEIGHT, ...[0, 2].flatMap((k) => [most[k], -least[k]])) };
+  };
+  const outer = sideOf(body, naturalRadius);
+  let inner = null;
+  /** The side of him that is out. */
+  const now = () => (inner && shape.toLining ? inner : outer);
   const scale = new THREE.Vector3(1, 1, 1);
   let ground = 1;
-  let numbers = poseNumbers(undefined, high);
+  let numbers = poseNumbers(undefined, outer.high);
   /** How much the middle of him stays where it is when nothing is under him, cm. */
   let raise = 0;
   /** The dents that the game holds: { id, dir, hold }. */
@@ -48,14 +55,14 @@ export function createSharedShape(body) {
   };
 
   /** The skin at a direction with its holes sealed, lying and held: { dir, lying, held, normal, heldNormal }, in the body's frame. */
-  function restAt(dir) {
-    const { position, normal, east, north } = body.at(dir, SEALED);
-    const held = body.lifted(position);
+  function restAt(dir, of) {
+    const { position, normal, east, north } = of.at(dir, SEALED);
+    const held = of.lifted(position);
     let heldNormal = normal;
     if (position[1] < 2.5) {
       // Under him it is another one: he lies there.
       const [e, n] = [east, north].map((side) => {
-        const [a, b] = [body.lifted(up(along(position, side, 0.05))), body.lifted(up(along(position, side, -0.05)))];
+        const [a, b] = [of.lifted(up(along(position, side, 0.05))), of.lifted(up(along(position, side, -0.05)))];
         return along(a, b, -1);
       });
       heldNormal = unit(cross(e, n));
@@ -91,7 +98,11 @@ export function createSharedShape(body) {
     pace: 2.95 / MATERIAL.breath.awake,
     floor: -RADIUS,
     turn: 0,
-    toLining: true,
+    toLining: false,
+    /** His body inside out, once it is made (index.js); until then his lining is the plain ball. */
+    set inner(of) {
+      inner = sideOf(of, () => RADIUS);
+    },
     /** How far his mouth is open, 0 … 1: face.js says it, the skin shows it. */
     mouth: 0,
     /** Where they are on the globe: [{ dir, radius }]; the mouth, or null. */
@@ -126,7 +137,7 @@ export function createSharedShape(body) {
       });
       const pose = motion.step(dt);
       const { asleep, awake } = MATERIAL.breath.depth;
-      numbers = poseNumbers({ ...pose, breath: (shape.sleeps ? asleep : awake) * (0.5 + 0.5 * shape.wave) }, high);
+      numbers = poseNumbers({ ...pose, breath: (shape.sleeps ? asleep : awake) * (0.5 + 0.5 * shape.wave) }, now().high);
       numbers.scale[3] = numbers.scale[1];
       scale.set(numbers.scale[0], numbers.scale[1], numbers.scale[2]);
       raise = REST_HEIGHT * (1 - scale.y) * (1 - ground);
@@ -140,12 +151,13 @@ export function createSharedShape(body) {
     },
 
     surface(anchor) {
-      if (anchor.lining) return ball.surface(anchor);
+      if (anchor.lining && !inner) return ball.surface(anchor);
+      const side = anchor.lining ? inner : outer;
       const { x, y, z } = anchor.dir;
       const known = anchor.rest;
       if (!known || known.dir[0] !== x || known.dir[1] !== y || known.dir[2] !== z) {
-        anchor.rest = restAt([x, y, z]);
-        anchor.rest.natural = naturalRadius(anchor.dir);
+        anchor.rest = restAt([x, y, z], side.of);
+        anchor.rest.natural = side.natural(anchor.dir);
       }
       const { lying, held, normal, heldNormal, natural } = anchor.rest;
       const out = anchor.radius - natural + anchor.bump * shape.grossness;
@@ -156,7 +168,7 @@ export function createSharedShape(body) {
         long[k] *= by;
         one.from[k] = lerp(held[k], lying[k], ground) + long[k] * out;
       }
-      if (shape.turning) return shape.turned(one.from, anchor);
+      if (shape.turning) return shape.turned(one.from, anchor, anchor.lining);
       poseAll(one, numbers);
       anchor.normal.set(...one.toNormals);
       anchor.size = 1;
@@ -165,7 +177,8 @@ export function createSharedShape(body) {
       return anchor;
     },
     /** Into the balls: a spot of him at rest, in the body's frame → anchor. */
-    turned([x, y, z], anchor) {
+    turned([x, y, z], anchor, lining = false) {
+      turnedAnchor.lining = lining;
       turnedAnchor.dir.set(x, y - REST_HEIGHT, z);
       turnedAnchor.radius = turnedAnchor.dir.length();
       turnedAnchor.dir.normalize();
@@ -204,22 +217,24 @@ export function createSharedShape(body) {
 
     relax(point) {
       if (shape.turning) return ball.relax(point);
+      const { of, near, natural } = now();
       let [x, y, z] = [point.x, point.y - raise, point.z];
       const far = Math.hypot(x, y, z);
       const more = Math.max(0, far - near);
       if (more) [x, y, z] = [x, y, z].map((k) => (k * near) / far);
-      const { dir, depth } = body.where([x, Math.max(y + REST_HEIGHT, ground > 0.5 ? 0.01 : -3), z], numbers, ground <= 0.5);
-      return point.set(...dir).multiplyScalar(Math.max(0.01, naturalRadius(v.set(...dir)) - (depth / 100) * RADIUS + more));
+      const { dir, depth } = of.where([x, Math.max(y + REST_HEIGHT, ground > 0.5 ? 0.01 : -3), z], numbers, ground <= 0.5);
+      return point.set(...dir).multiplyScalar(Math.max(0.01, natural(v.set(...dir)) - (depth / 100) * RADIUS + more));
     },
     deform(point) {
       if (shape.turning) return ball.deform(point);
       const far = point.length();
       if (far < 1e-6) return point.set(0, shape.offsetY, 0);
       v.copy(point).divideScalar(far);
-      const out = far - naturalRadius(v);
+      const { of, natural } = now();
+      const out = far - natural(v);
       const [close, more] = [Math.min(out, 3), Math.max(0, out - 3)];
-      const lying = body.many([v.x, v.y, v.z], (-close / RADIUS) * 100 || SEALED, [0, 0, 0]);
-      const p = ground > 0.999 ? lying : mix(body.lifted(up(lying)), lying, ground);
+      const lying = of.many([v.x, v.y, v.z], (-close / RADIUS) * 100 || SEALED, [0, 0, 0]);
+      const p = ground > 0.999 ? lying : mix(of.lifted(up(lying)), lying, ground);
       one.from.set(p);
       one.normals.set([v.x, v.y, v.z]);
       poseAll(one, numbers);
@@ -229,10 +244,11 @@ export function createSharedShape(body) {
     /** Where a ray (in his frame) meets him, or the spot of him that it passes the nearest by. */
     meet({ origin, direction }, target) {
       if (shape.turning) return null;
+      const { of, near, natural } = now();
       const at = (t) => [origin.x + direction.x * t, origin.y + direction.y * t + REST_HEIGHT - raise, origin.z + direction.z * t];
       const isIn = (t) => {
         const p = at(t);
-        return ground > 0.5 && p[1] < 0.01 ? false : body.where(p, numbers, ground <= 0.5).depth > 0;
+        return ground > 0.5 && p[1] < 0.01 ? false : of.where(p, numbers, ground <= 0.5).depth > 0;
       };
       const middle = -direction.dot(v.copy(origin).setY(origin.y - shape.offsetY));
       const reach = near * 1.3;
@@ -257,14 +273,14 @@ export function createSharedShape(body) {
       }
       target.copy(origin).addScaledVector(direction, middle);
       shape.relax(target).normalize();
-      return shape.deform(target.multiplyScalar(naturalRadius(target)));
+      return shape.deform(target.multiplyScalar(natural(target)));
     },
     /** The radius for an anchor that lies `out` cm over the skin at `dir`. */
-    over: (dir, out) => naturalRadius(dir) + out,
+    over: (dir, out) => now().natural(dir) + out,
 
     dent(dir, { dent: depth, width, hold }) {
       if (shape.turning) return;
-      const { lying, held, normal, heldNormal } = restAt([dir.x, dir.y, dir.z]);
+      const { lying, held, normal, heldNormal } = restAt([dir.x, dir.y, dir.z], now().of);
       const how = { at: mix(held, lying, ground), normal: unit(mix(heldNormal, normal, ground)), deep: depth, wide: wideOf(width) };
       const own = holds.find((it) => it.deep > 0 === depth > 0 && it.dir.dot(dir) > 0.8);
       if (own) {

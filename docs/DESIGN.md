@@ -1700,7 +1700,8 @@ Decisions taken (all provisional), contract in BODY.md part 7.7:
 3. **His stains, his marker drawings and his tattoos stay as sharp at every one of these**: they do not depend on the triangles.
 4. **His lids and the way his eyes move are those he had**, over the round eye of the shared model.
 5. **His mouth opens less wide than before**: as wide as the skin round it leaves room for.
-6. **Inside out he is the same ball as before** for now, and his hair is the same as before until its own release.
+6. **Inside out he is smooth and soft too**, from the same model, with the knot and the folds he had. His mouth is only a seam there.
+7. **His hair is the same as before** until its own release.
 
 ## 84. A bare stage to edit him on, 2026-12-25
 

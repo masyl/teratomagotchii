@@ -383,7 +383,7 @@ export async function mount({ root, link, page, engine }) {
     if (name === MINE) keep({ not: null });
     else {
       first = name;
-      keep({ shape: first, not: mineOf(state.body) });
+      keep({ shape: first, ...(state.body && { not: mineOf(state.body) }) });
     }
     scene?.first(...sceneFirst());
     draw();

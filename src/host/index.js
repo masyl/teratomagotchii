@@ -50,6 +50,7 @@ async function mount(id, { link, page, ...own }) {
       onEngineTrouble(fell);
       if (engineTrouble()) fell();
     }
+    VIEWS[id].begin?.({ ...own, link });
     const { mount: open } = await VIEWS[id].load();
     return await open({ root, link, page, ...(VIEWS[id].owns && own), ...(draws === 'asks' && { engine }) });
   } catch (err) {

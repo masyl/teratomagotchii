@@ -213,6 +213,27 @@ try {
     });
     assert.ok(shut < 0.1 && open > 0.4 && inside && back, `${shut} ${open} ${inside} ${back}`);
   });
+  await check('inside out he is the shared body too: smooth, and he gives way there as well', async () => {
+    await g.page.waitForFunction(() => { let is = false; window.__one.it.object3D.traverse((o) => (is ||= o.name === 'lining')); return is; });
+    const [triangles, rest, pressed, later] = await g.game((game) => {
+      const { it, at, frames } = window.__one;
+      game.gotchii.flip(true);
+      frames(500);
+      const spot = game.gotchii.placeAt(at(4, 3, 5));
+      const far = () => game.gotchii.skinAt(spot).distanceTo(game.gotchii.center());
+      const out = [game.gotchii.triangles, far()];
+      const point = game.gotchii.skinAt(spot);
+      frames(90, () => it.onPress({ point, dt: 1 / 60 }));
+      out.push(far());
+      frames(700);
+      out.push(far());
+      game.gotchii.flip(false);
+      frames(200);
+      return out;
+    });
+    assert.ok(triangles >= 12000 && triangles < 12200 && rest - pressed > 0.5 && Math.abs(later - rest) < 0.2, [triangles, rest, pressed, later].join());
+    return [rest, pressed, later].map((x) => x.toFixed(2)).join(' → ');
+  });
   await check('the menu: how many triangles; a coarser one, and the other model, each after the page is loaded again', async () => {
     const press = (name) => g.page.click(`[data-ui="${name}"]`);
     const now = async () => {

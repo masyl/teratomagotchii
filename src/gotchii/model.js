@@ -8,8 +8,20 @@ const known = (value, list, otherwise) => (list.includes(value) ? value : otherw
 export const bodyOf = (settings) => known(settings.get('body'), BODIES, 'own');
 export const detailOf = (settings) => known(settings.get('detail'), Object.keys(DETAILS), 'medium');
 
+let begun = null;
+/** Begins to load it, while the code of the view is still coming (src/host/index.js). */
+export function beginModel(settings, body) {
+  begun = load(settings, body);
+}
+/** What was begun, once; else it begins now. */
+export function loadModel(settings, body) {
+  const model = begun ?? load(settings, body);
+  begun = null;
+  return model;
+}
+
 /** recipe: of `state.body`, when the game has one. → the shared model, ready to be drawn, or null for the other one: also when it cannot be made, which is said in the console. */
-export async function loadModel(settings, { recipe } = {}) {
+async function load(settings, { recipe } = {}) {
   if (bodyOf(settings) !== 'shared') return null;
   try {
     const { createModel } = await import('./shared/index.js');

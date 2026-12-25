@@ -8,6 +8,10 @@ export const STEPS = 6;
 const LONGER = 1.12;
 const ROOM = 0.5;
 
+/** Him inside out: the same body, and his mouth shut, which is only a seam there. */
+export const createInside = (recipe, how = {}) =>
+  createBody({ ...recipe, parts: recipe.parts.map((part) => (part.kind === 'mouth' ? { ...part, open: 0 } : part)) }, { ...how, inside: true });
+
 /** The normal of each spot, from the triangles round it. */
 export function normalsOf(position, index, out = new Float32Array(position.length)) {
   out.fill(0);
@@ -38,11 +42,11 @@ export function opened({ half, gape, open, reach }, share) {
 }
 
 /**
- * → { position, normal, globe, wall, rim, index, count, held, heldNormal, mouths }: body.mesh() with so many triangles; the same as nothing is under him; and
- * for each mouth { id, spots, position, normal }: how far its spots go from `position` and `normal`, at each of STEPS steps, one after the other.
+ * → { measured, position, normal, globe, wall, rim, index, count, held, heldNormal, mouths }: body.mesh() with so many triangles; the same as nothing is under him; and
+ * inside: inside out; for each mouth { id, spots, position, normal }: how far its spots go from `position` and `normal`, at each of STEPS steps, one after the other.
  */
-export function makeSkin({ recipe, triangles }) {
-  const body = createBody(recipe);
+export function makeSkin({ recipe, triangles, inside = false }) {
+  const body = inside ? createInside(recipe) : createBody(recipe);
   const { position, globe, wall, rim, index, count } = body.mesh({ triangles, thickness: false });
   const normal = normalsOf(position, index);
   const held = new Float32Array(position.length);
@@ -50,7 +54,7 @@ export function makeSkin({ recipe, triangles }) {
   // Behind an eye two caps have each a rim of their own: the one of a lid is told from that of a lip by its sign.
   const at = (i, cap) => globe[i * 3] * cap.dir[0] + globe[i * 3 + 1] * cap.dir[1] + globe[i * 3 + 2] * cap.dir[2] > cap.cos;
   for (const cap of body.caps) if (cap.type !== 'hole') for (let i = 0; i < count; i++) if (at(i, cap)) rim[i] *= -1;
-  const mouths = body.caps.filter((cap) => cap.part.kind === 'mouth').map((cap) => {
+  const mouths = inside ? [] : body.caps.filter((cap) => cap.part.kind === 'mouth').map((cap) => {
     const spots = Uint32Array.from(Array.from({ length: count }, (_, i) => i).filter((i) => at(i, cap)));
     const dirs = new Float32Array(spots.length * 3);
     spots.forEach((i, n) => dirs.set(globe.subarray(i * 3, i * 3 + 3), n * 3));
@@ -76,7 +80,7 @@ export function makeSkin({ recipe, triangles }) {
     Object.assign(cap, asIs);
     return made;
   });
-  return { position, normal, globe, wall, rim, index, count, held, heldNormal: normalsOf(held, index), mouths };
+  return { measured: body.measured, position, normal, globe, wall, rim, index, count, held, heldNormal: normalsOf(held, index), mouths };
 }
 
 /** Its arrays, to hand over. */
