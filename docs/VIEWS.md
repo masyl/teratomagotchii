@@ -1423,7 +1423,7 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 | `scene.js`, `keys.js` | the picture: the stage of the view `real` with another ground (`ground.js`) |
 | `weave.js`, `worker.js` | what takes long, in four workers: a coarse one, fine skin, hair, and whether he can be so |
 
-- **A drag** (`scene.show(recipe, { isDragged })`): one job at a time, always the newest value. The worker measures him on one coarse mesh of some 11 000 triangles (`createBody(recipe, { rough })`), and the page makes the same body from those numbers in a millisecond (`{ measured, web }`), which else took it 0.1 to 0.2 s.
+- **A drag** (`scene.show(recipe, { isDragged })`): one job at a time, always the newest value. The worker measures him on one coarse mesh of some 8 000 triangles, few of them at his lids and lips (`createBody(recipe, { rough })`), with at most 700 hairs and no look at whether he goes through himself. With the models on Low the fine skin has no more of them than that: let go, he gets better lids and lips, all his hairs and the maps of his skin; from Medium on many more triangles too, and the page makes the same body from those numbers in a millisecond (`{ measured, web }`), which else took it 0.1 to 0.2 s.
   The maps of his skin are those of the last fine one (`createBake({ like })`) until the slider is let go.
 - **Only what the change touches is made again** (`keys.js`): hair on the skin that is there; an iris, a scar or the mottling with neither.
 - **Use it in the game** proves him once more if he was not, and calls `control('body', …)`; with a name when he is as one of the saved ones is. "Put the former one back" is there while the game has one.
