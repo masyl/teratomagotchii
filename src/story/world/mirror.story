@@ -1,11 +1,17 @@
-// The mirror, as text alone (docs/VIEWS.md part 10): what lies on the trunk for him to wear.
+// The mirror, as text alone (docs/VIEWS.md part 10): what lies on the trunk for him to wear, and for his hair.
 // What he wears is his wherever he goes: the code lays it with him at the next place (`is Clothing`).
 Mirror World {
     // Where each thing is at home on the trunk.
     Hat belongs at Mirror Right.
     Sock belongs at Mirror Front Right.
+    Comb belongs at Mirror Left.
+    Scissors belongs at Mirror Front Left.
+    Camera belongs at Mirror Back Left.
     Mirror Right is a Mark of the Mirror.
     Mirror Front Right is a Mark of the Mirror.
+    Mirror Left is a Mark of the Mirror.
+    Mirror Front Left is a Mark of the Mirror.
+    Mirror Back Left is a Mark of the Mirror.
 
     // ─── The hat: on right, or pulled down over his eyes ───
     Hat is a Prop, is Clothing, is on the Mirror,
@@ -89,6 +95,23 @@ Mirror World {
     Seen Still Warm has Telling "He is still warm, and pink."
         when { Toma looks at Gotchii. Gotchii has Warmth at least 0.3. Gotchii is not Warm. }
     Gotchii has Warmth 0.
+
+    // ─── What else lies on the trunk ───
+    Comb is a Prop, is on the Mirror,
+        has Text "the comb",
+        has Words "pink comb",
+        has Description "A pink comb with wide teeth, one of them shorter.",
+        has Refusal "It stays where it is."
+    Scissors is a Prop, is on the Mirror,
+        has Text "the hair scissors",
+        has Words "hair scissors, shears",
+        has Description "Hair scissors with orange handles. They are for hair, and are kept away from everything else.",
+        has Refusal "They stay where they are."
+    Camera is a Prop, is on the Mirror,
+        has Text "the instant camera",
+        has Words "instant camera, photo camera",
+        has Description "An instant camera. The photo comes out of its top, and has to be shaken.",
+        has Refusal "It stays where it is."
 }
 
 Mirror World In French {
@@ -128,5 +151,18 @@ Mirror World In French {
 
     Seen Drawn On has Telling "Il y a des traits de marqueur sur sa peau."
     Seen Still Warm has Telling "Il est encore tout chaud, tout rose."
+
+    Comb has Text "le peigne",
+        has Words "peigne rose",
+        has Description "Un peigne rose aux dents larges, dont une est plus courte.",
+        has Refusal "Il reste où il est."
+    Scissors has Text "les ciseaux à cheveux",
+        has Words "ciseaux",
+        has Description "Des ciseaux à cheveux aux poignées orange. Ils servent aux cheveux, et on les garde loin du reste.",
+        has Refusal "Ils restent où ils sont."
+    Camera has Text "l'appareil photo instantané",
+        has Words "appareil photo, caméra",
+        has Description "Un appareil photo instantané. La photo sort par le dessus, et il faut la secouer.",
+        has Refusal "Il reste où il est."
 }
 Mirror World In French speaks "fr".

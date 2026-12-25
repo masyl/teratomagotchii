@@ -158,6 +158,10 @@ console.log(`written to ${out}`);
 // ─── The mirror: what he wears, and a wave and a ring around his eye drawn on him ───
 const DRAWN = Array.from({ length: TRIANGLES }, (_, t) => [t, Array.from({ length: CELLS }, (__, c) => cellAt(t, c)).reduce((bits, [az, el], c) => bits + (Math.abs(el + 28 - Math.sin(az / 9) * 6) < 1.6 || Math.abs(Math.hypot(az - 38, el - 2) - 11) < 1.5 ? 2 ** c : 0), 0)]).filter(([, bits]) => bits).map(([t, bits]) => bits * 1e6 + t * 100 + (t % 3) * 10 + 9);
 still('mirror-ink', '', { said: ['Toma goes to Mirror.'], ink: DRAWN, aim: [100, 100] });
+for (const [place, on, thing] of [['Window', 'Magnifier', 'Mister'], ['Mirror', 'Comb', 'Scissors'], ['Floor', 'Paper', 'Ball']]) {
+  still(`toys-${place}`, '', { at: 'afternoon', said: [`Toma goes to ${place}.`], aim: { on } });
+  still(`toys-${place}-390`, '-390', { at: 'afternoon', said: [`Toma goes to ${place}.`, `Toma takes ${thing}.`], aim: { on: 'Gotchii' } });
+}
 still('mirror', '', { said: ['Toma goes to Mirror.'], aim: { on: 'Hat' } });
 still('mirror-390', '-390', { said: ['Toma goes to Mirror.', 'Toma takes Hat.', 'Toma puts Hat on Gotchii.', 'Toma takes Sock.'], aim: { on: 'Gotchii' } });
 still('mirror-eyes', '', { said: ['Toma goes to Mirror.', 'Toma takes Hat.', 'Toma pulls Hat on Gotchii.'], set: 'Hat is Cut.', aim: [100, 100] });

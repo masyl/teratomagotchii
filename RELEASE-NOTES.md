@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The window, the trunk and the rug, in every view
+
+- Twelve more things are the same in every view: the plant mister, the hand fan, the magnifying glass and the snow globe at the window; the comb, the hair scissors and the instant camera at the mirror; the ball, the markers, the paper and the two game controllers on the rug.
+- The view from above and the little device have a picture of each, where nothing lay before. On the text screen they are named, described, taken and put down.
+- Take one in any view, carry it to another place, put it down there: it lies there in all of them. Your game keeps where you left them.
+
+Known rough edges: they can be looked at, taken, carried and put down everywhere, but only the pixel 3D makes them do something yet (the fan blows, the comb combs, the camera takes a picture). That a drawing is on the paper is seen only there too. 3D realism leaves out what was taken from its place, and shows nothing that was brought along. Nobody has tried it on a real phone.
+
 ## 2026-12-25 · What he wears, in every view
 
 - The wool hat and the big striped sock are part of the whole game now. Put the hat on him in one view, and he has it on in all of them, wherever he goes. On the text screen: "Put the wool hat on Gotchii", "Pull the wool hat down over his eyes", "Put the big sock on Gotchii".
