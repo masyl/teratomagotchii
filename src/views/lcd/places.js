@@ -53,7 +53,7 @@ const PLACES = {
   Mirror(p) {
     for (const x of [18, 20, 75, 77]) p.line(x, 4, x, 53);
     for (const y of [2, 4]) p.line(18, y, 77, y);
-    // Where a face would be the glass is fogged: nothing but dew there.
+    // The upper part of the glass is fogged from edge to edge: nothing but dew there.
     for (let y = 6; y < 20; y++) for (let x = 22; x < 74; x++) if ((x * 5 + y * 3) % 11 === 0) p.set(x, y);
     p.rows(['..#..', '.#o#.', '#ooo#', '.#o#.', '..#..'], 67, 8, { halo: 1 });
     p.rows(FLOWER, 25, 28);

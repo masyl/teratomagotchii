@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { displayColor, PALETTE } from '../palette.js';
+import { PALETTE } from '../palette.js';
+import { displayColor } from '../render/displayColor.js';
 import { HAND_LOOK_GLSL } from './handLook.glsl.js';
 import { createHandMaterial } from './handMaterial.js';
 import { clamp, lerp } from '../util/math.js';

@@ -223,6 +223,28 @@ for (const size of [[1280, 800], [390, 844]]) {
     for (const [what, [d]] of Object.entries(least)) assert(d > (what.endsWith('ball') ? 60 : 25), `${what}: ${JSON.stringify(least)}`);
     passed(say('the ball and the players stand out from the sky at every pixel size'), least);
 
+    // --- The hand on the screen has the player's skin colour ---
+    s = await g((game) => {
+      const picture = game.room.group.getObjectByName('tv-screen').children[0].material.emissiveMap.image;
+      const has = (hex) => {
+        const { data } = picture.getContext('2d').getImageData(0, 0, picture.width, picture.height);
+        const want = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+        for (let i = 0; i < data.length; i += 4) if (want.every((v, k) => Math.abs(v - data[i + k]) < 3)) return true;
+        return false;
+      };
+      const was = game.skin.tone;
+      const out = ['beige', 'ebony'].map((tone) => (game.skin.set(tone), game.time.advance(0.3), has(game.skin.shades.light)));
+      game.skin.set('beige');
+      const before = game.skin.shades.light;
+      game.skin.set('ebony');
+      game.time.advance(0.3);
+      out.push(has(before));
+      game.skin.set(was);
+      return out;
+    });
+    assert.deepEqual(s, [true, true, false]);
+    passed(say('the hand on the screen has the colour of the setting'));
+
     // --- Elsewhere: it stays on and flickers, the game is over; his win makes him bob ---
     s = await g(async (game) => {
       game.pipeline.setDensity(1);
