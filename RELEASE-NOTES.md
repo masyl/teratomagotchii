@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Editor: his flesh follows the slider
+
+- In the editor, every slider of his flesh (taller, wider, sag, strokes) and of how a part or his skin looks is in the next picture, and he keeps all his triangles and hairs while it moves. Before, a coarse Gotchii stood in until the slider was let go.
+- His hair goes along with the skin instead of growing again, and his eyes go on looking about while he changes.
+- The shade under him and in his folds, and how light goes through him, come in softly a moment after the slider is let go.
+
+Known rough edges: a hole, a lid or a nail that is moved or gets another size, and the length or place of his hair, still show the coarse one first. With the models on High he follows slower, two or three pictures a second.
+
 ## 2026-12-25 · The shared model: hair in strands
 
 - With "Shared model" on in the menu "Rendering", Gotchii has the hair of 3D realism, in few and thick strands: the same three dark tufts, now of single hairs that stand, lie, sway and blow. In knots it is a mat, wet it lies flat in points, and combed it parts, stands in spikes or lies flat.

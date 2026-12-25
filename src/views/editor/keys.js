@@ -7,7 +7,19 @@ const LOOKS = new Set(['iris', 'wide', 'pupil', 'cloud', 'aimX', 'aimY', 'shape'
 const without = (part) => Object.fromEntries(Object.entries(part).filter(([key]) => !LOOKS.has(key)));
 /** These open the skin, close it over themselves, or have it stand up round them. */
 const shapes = ({ kind }) => KINDS[kind].hole || KINDS[kind].lids || KINDS[kind].collar;
+const isInked = ({ surface }) => (surface?.marks ?? []).some(({ line, left = 1 }) => line && left > 0);
 
-export const skinOf = ({ flesh, parts, surface }, inside) => JSON.stringify([flesh, parts.filter(shapes).map(without), surface?.calm ?? 0, inside]);
-export const hairOf = (recipe, inside) => JSON.stringify([skinOf(recipe, inside), recipe.seed, recipe.bald ?? [], recipe.parts.map((part) => (part.kind === 'hair' ? part : { ...without(part), grown: part.kind === 'eye' ? part.grown : 1 }))]);
-export const mapsOf = ({ parts, surface, seed }, inside) => JSON.stringify([seed, surface, inside, parts.filter((part) => shapes(part) || part.kind === 'scar').map((part) => (part.kind === 'scar' ? part : without(part)))]);
+/**
+ * skin: where every spot of it is. web: which triangles it has: while they stay he follows a change in the next picture. hair: which hairs grow on him, whatever shape he has under them.
+ * maps: what is on his skin.
+ */
+export function keysOf(recipe, inside) {
+  const { flesh, parts, surface, seed, bald } = recipe;
+  const web = JSON.stringify([parts.filter(shapes).map(without), (surface?.calm ?? 0) > 0.5, inside, isInked(recipe)]);
+  return {
+    web,
+    skin: JSON.stringify([flesh, surface?.calm ?? 0, web]),
+    hair: JSON.stringify([web, seed, bald ?? [], parts.map((part) => (part.kind === 'hair' ? part : { ...without(part), grown: part.kind === 'eye' ? part.grown : 1 }))]),
+    maps: JSON.stringify([seed, surface, web, parts.filter(({ kind }) => kind === 'scar')]),
+  };
+}

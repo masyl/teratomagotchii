@@ -40,10 +40,11 @@ const BENDS = 48;
 /**
  * recipe: validated. inside: he is inside out, his lining on the outside, and a part is as deep as it was far from his middle.
  * lying: his underside is flat on y = 0; false: he is held.
- * measured: what `body.measured` of one just like him was, made elsewhere (the slow part of this). size: only his size is taken as known, near enough, until `fit()` finds it: for
- * a recipe that is being changed. web: { globe, index } of any mesh of him, whose triangles rays are looked for on.
+ * measured: what `body.measured` of one just like him was, made elsewhere (the slow part of this). like: the body before this one, of a recipe that is being changed: its size is
+ * taken, near enough, until `fit()` finds his own, and so are the triangles that rays are looked for on; it is not asked any more. web: { globe, index } of any mesh of him, for
+ * those triangles.
  */
-export function createBody(recipe, { inside = false, lying = true, measured = null, size: near = null, web = null } = {}) {
+export function createBody(recipe, { inside = false, lying = true, measured = null, like = null, web = null } = {}) {
   const wrong = validate(recipe);
   if (wrong.length) throw new Error(`Not a body: ${wrong.join('; ')}`);
   const flesh = createFlesh(recipe.flesh, inside ? INSIDE : 1);
@@ -51,7 +52,7 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
 
   // ─── From the shape to where it lies ───
   const lie = (recipe.surface?.calm ?? 0) > 0.5 ? ROUNDER : LIE;
-  let [cx, cz, floor, size, drop] = [0, 0, 0, near ?? 1, 0];
+  let [cx, cz, floor, size, drop] = [0, 0, 0, like?.measured.numbers[3] ?? 1, 0];
   /** The height over the floor after he lay down on it, from the one before: always growing, so nothing goes through anything. */
   const down = (h) => lie.slope * h + (1 - lie.slope) * lie.soft * (h > 30 * lie.soft ? h / lie.soft : Math.log1p(Math.exp(h / lie.soft)));
   /** How much there is to fill at his foot, all round him: as a sum of five waves over the way round. */
@@ -152,7 +153,7 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
         [1, 2 * c, 2 * s, 2 * (c * c - s * s), 4 * c * s].forEach((wave, k) => { fills[k] += (room * wave) / AROUND; });
       }
     }
-    if (near) box = boxOf(points.map(settleDown));
+    if (like) box = boxOf(points.map(settleDown));
     else {
       // What the holes and the lying down took or gave goes back into his size.
       let points_ = null;
@@ -167,7 +168,14 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
 
   // ─── Rays ───
   let probe = null;
+  let before = like?.probe ?? null;
   const probed = () => {
+    if (before) {
+      const points = before.dirs.map((d) => skin(d, [0, 0, 0]));
+      before.tree.move(points);
+      probe = { ...before, points };
+      before = null;
+    }
     if (!probe) {
       const threes = (list) => Array.from({ length: list.length / 3 }, (_, i) => [list[i * 3], list[i * 3 + 1], list[i * 3 + 2]]);
       const mine = web ? { dirs: threes(web.globe), points: threes(body.many(web.globe)), index: web.index } : weave({ skin, caps, edge: PROBE, lips: 1.5 });
@@ -291,6 +299,10 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
       }
       return out;
     },
+    /** The `thickness` of a mesh, for one that was made without it or has moved. */
+    thicken({ position, normal }) {
+      return Float32Array.from({ length: position.length / 3 }, (_, i) => thicknessAt([position[i * 3], position[i * 3 + 1], position[i * 3 + 2]], [normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2]]));
+    },
     /** How much flesh is behind a spot, straight in, cm. */
     thickness: (spot) => thicknessAt(spot.position, spot.normal),
     /** The reverse: where in the flesh a point is → { dir, depth }; under 0 it is out of him. Holes count as flesh. isLifted: the point is of him as `lifted` has him. */
@@ -332,6 +344,8 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
         return { ...body.at(best.d, 0, numbers), away: best.far, into };
       }).sort((p, q) => p.away - q.away);
     },
+    /** The triangles that rays are looked for on, when there are any yet: for the next one that is `like` him. */
+    get probe() { return probe ?? before; },
     /** The first of them, or null. */
     hit: (from, direction, numbers = null) => body.rays(from, direction, numbers)[0] ?? null,
     /**

@@ -63,20 +63,24 @@ export function openingOf(body, part) {
 /** A healthy eye that stands wide open is too large for the skin round it to be drawn over it: its lids slide out from under that skin (eye.js). */
 export const hasOwnLids = (body, part) => (body.recipe.surface?.calm ?? 0) > 0.5 && part.open > 0.8;
 
+const livesOf = (body) => (body.inside ? [] : body.parts.filter((part) => (part.kind === 'eye' && part.seen === 'half') || ['mouth', 'orifice'].includes(part.kind)).filter(({ id }) => body.caps.some((cap) => cap.id === id)).slice(0, MOST));
+
 const known = new WeakMap();
-export function livingOf({ body, shared }) {
+/** was: the one of the same parts on another shape of him: what is drawn with that one goes on with this one. */
+export function livingOf({ body, shared }, was = null) {
   if (!known.has(shared)) known.set(shared, new WeakMap());
   const bodies = known.get(shared);
   if (bodies.has(body)) return bodies.get(body);
-  const values = new Float32Array(MOST * ROWS * 4);
+  const values = was?.uniform.value ?? new Float32Array(MOST * ROWS * 4);
   const rows = new Map();
-  const lives = body.inside ? [] : body.parts.filter((part) => (part.kind === 'eye' && part.seen === 'half') || ['mouth', 'orifice'].includes(part.kind)).filter(({ id }) => body.caps.some((cap) => cap.id === id)).slice(0, MOST);
+  const lives = livesOf(body);
   lives.forEach((part, i) => {
     const row = values.subarray(i * ROWS * 4, (i + 1) * ROWS * 4);
     rows.set(part.id, { part, row });
     if (part.kind === 'eye') {
       const { left, right, upper, lower, ball } = openingOf(body, part);
-      row.set([...part.position, 1, ...part.across, 0, ...part.up, ball, 0, 0, 0, 0.6, left[0], left[1], right[0], right[1], upper, lower, 0.3, part.open > 0.12 && !hasOwnLids(body, part) ? 1 : 0]);
+      // How far it is shut, and where it looks, is told by itself.
+      row.set([...part.position, 1, ...part.across, row[7], ...part.up, ball, row[12], row[13], row[14], row[15] || 0.6, left[0], left[1], right[0], right[1], upper, lower, 0.3, part.open > 0.12 && !hasOwnLids(body, part) ? 1 : 0]);
     } else {
       const ring = ringOf(body, part.id);
       const half = Math.hypot(...minus(ring[0], ring[24])) / 2;
@@ -84,11 +88,12 @@ export function livingOf({ body, shared }) {
       const across = minus(ring[0], ring[24]).map((v) => v / (2 * half));
       const up = cross(part.out, across);
       const long = Math.hypot(...up);
-      row.set([...middle, 2, ...across, 0, ...up.map((v) => v / long), half, dot(minus(ring[12].map((v, a) => (v + ring[36][a]) / 2), middle), up), 0, 0, 0]);
+      row.set([...middle, 2, ...across, row[7], ...up.map((v) => v / long), half, dot(minus(ring[12].map((v, a) => (v + ring[36][a]) / 2), middle), up), 0, 0, 0]);
     }
   });
   const living = {
-    uniform: { value: values }, count: lives.length, ids: lives.map(({ id }) => id),
+    ...(was?.worn && { worn: true }),
+    uniform: was?.uniform ?? { value: values }, count: lives.length, ids: lives.map(({ id }) => id),
     /** An eye: { shut 0 … 1, look: [x, y] on its plane, lift: cm, wide: rad }. A slit: { part: −0.6 … 0.8 of its opening more }. */
     set(id, { shut, look, lift, wide, part }) {
       const row = rows.get(id)?.row;
@@ -102,6 +107,15 @@ export function livingOf({ body, shared }) {
   };
   bodies.set(body, living);
   return living;
+}
+
+/** Before all that is drawn follows him onto another shape → false: other parts of him live there, and all of it has to be made. */
+export function carryLiving(shared, from, to) {
+  const was = livingOf({ body: from, shared });
+  const its = livesOf(to);
+  if (its.length !== was.count || its.some(({ id }, i) => id !== was.ids[i])) return false;
+  livingOf({ body: to, shared }, was);
+  return true;
 }
 
 /** The two edges of the lids at `x` as they are now: upper, lower. corners, heights: rows 4 and 5. Used by the skin's points and by the shade on the eye. */

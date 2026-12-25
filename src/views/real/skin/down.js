@@ -73,6 +73,8 @@ export function createDown({ body, mesh, shared, level, count, own }) {
     }
     sum[f + 1] = sum[f] + size;
   }
+  /** Of each, to find it again on another shape of him: the corners of its triangle, where in it, and the wind over it. */
+  const [on, inside, winds] = [new Uint32Array(count * 3), new Float32Array(count * 2), new Float32Array(count * 3)];
   const [root, out, way, one] = [new Float32Array(count * 3), new Float32Array(count * 3), new Float32Array(count * 3), new Float32Array(count * 3)];
   for (let i = 0; i < count; i++) {
     const want = random() * sum[faces];
@@ -92,6 +94,9 @@ export function createDown({ body, mesh, shared, level, count, own }) {
     const wind = [Math.sin(p[1] * 0.31 + 1) + 0.6 * (random() - 0.5), -0.9 + 0.8 * Math.sin(p[0] * 0.27) + 0.6 * (random() - 0.5), Math.sin(p[0] * 0.23 + p[2] * 0.2) + 0.6 * (random() - 0.5)];
     let w = [0, 1, 2].map((k) => wind[k] - n[k] * dot(wind, n));
     if (length(w) < 1e-3) w = cross(n, [0, 0, 1]);
+    on.set(corners, i * 3);
+    inside.set([u, v], i * 2);
+    winds.set(wind, i * 3);
     root.set(p, i * 3);
     out.set(n, i * 3);
     way.set(unit(w), i * 3);
@@ -120,5 +125,26 @@ export function createDown({ body, mesh, shared, level, count, own }) {
     uPixel.value = 2 / (camera.projectionMatrix.elements[5] * size.w);
     material.uniformsNeedUpdate = true;
   };
-  return { object, dispose: () => [geometry, material].forEach((one) => one.dispose()) };
+  /** The mesh has moved. */
+  function follow() {
+    for (let i = 0; i < count; i++) {
+      const o = i * 3;
+      const [a, b, c, u, v] = [on[o] * 3, on[o + 1] * 3, on[o + 2] * 3, inside[i * 2], inside[i * 2 + 1]];
+      const t = 1 - u - v;
+      let [n, w] = [0, 0];
+      for (let k = 0; k < 3; k++) {
+        root[o + k] = position[a + k] * t + position[b + k] * u + position[c + k] * v;
+        out[o + k] = normal[a + k] * t + normal[b + k] * u + normal[c + k] * v;
+        n += out[o + k] ** 2;
+      }
+      n = Math.sqrt(n) || 1;
+      let into = 0;
+      for (let k = 0; k < 3; k++) into += winds[o + k] * (out[o + k] /= n);
+      for (let k = 0; k < 3; k++) w += (way[o + k] = winds[o + k] - out[o + k] * into) ** 2;
+      w = Math.sqrt(w) || 1;
+      for (let k = 0; k < 3; k++) way[o + k] /= w;
+    }
+    for (const key of ['root', 'out_', 'way']) geometry.attributes[key].needsUpdate = true;
+  }
+  return { object, follow, dispose: () => [geometry, material].forEach((one) => one.dispose()) };
 }

@@ -9,7 +9,7 @@ import { STATES } from './grow.js';
  * createSeats(grown, body) → { move(body) }: `lines`, `about` and `locks` of growHair() as they lie on that body, in place; body: the one that it grew on. The sheets are
  * asked for coarsely, STEP cm, and only by how much one is another counts: on the body that it grew on every hair is where it was.
  */
-const [STEP, LEAST] = [0.26, 5];
+const [STEP, LEAST] = [0.5, 4];
 
 /** A frame in space, twice: a vector that goes with the first → with the second. */
 const turner = (from, to) => (v) => along(along(along([0, 0, 0], to.across, dot(v, from.across)), to.up, dot(v, from.up)), to.out, dot(v, from.out));

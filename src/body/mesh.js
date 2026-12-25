@@ -272,8 +272,16 @@ export function createTree(points, index) {
     if (to - from > 6) {
       const wide = [0, 1, 2].map((a) => box[a + 3] - box[a]);
       const a = wide.indexOf(Math.max(...wide));
-      order.subarray(from, to).sort((i, j) => middle[i * 3 + a] - middle[j * 3 + a]);
-      const half = (from + to) >> 1;
+      // Who is on this side of the middle of the box goes before the others; where all are on one side, half of them.
+      const cut = (box[a] + box[a + 3]) / 2;
+      let half = from;
+      for (let i = from; i < to; i++) {
+        const f = order[i];
+        if (middle[f * 3 + a] >= cut) continue;
+        order[i] = order[half];
+        order[half++] = f;
+      }
+      if (half === from || half === to) half = (from + to) >> 1;
       node.left = build(from, half);
       node.right = build(half, to);
     }
@@ -288,6 +296,29 @@ export function createTree(points, index) {
     else {
       near(box, found, node.left);
       near(box, found, node.right);
+    }
+  }
+  /** The same triangles, somewhere else: the boxes go with them, the tree stays. */
+  function move(to) {
+    points = to;
+    // Who is in a box was put behind it.
+    for (let n = nodes.length; n--;) {
+      const { box, from, to: end, left, right } = nodes[n];
+      if (left) {
+        for (let a = 0; a < 3; a++) {
+          box[a] = Math.min(left.box[a], right.box[a]);
+          box[a + 3] = Math.max(left.box[a + 3], right.box[a + 3]);
+        }
+        continue;
+      }
+      box.fill(Infinity, 0, 3).fill(-Infinity, 3);
+      for (let i = from; i < end; i++) for (let k = 0; k < 3; k++) {
+        const p = points[index[order[i] * 3 + k]];
+        for (let a = 0; a < 3; a++) {
+          if (p[a] < box[a]) box[a] = p[a];
+          if (p[a] > box[a + 3]) box[a + 3] = p[a];
+        }
+      }
     }
   }
   const stack = [];
@@ -332,7 +363,7 @@ export function createTree(points, index) {
     }
     return hits.sort((a, b) => a.away - b.away);
   }
-  return { ray, near };
+  return { move, ray, near };
 }
 
 /** The pairs of triangles that go through each other, up to `most` of them: none in a body that holds. */

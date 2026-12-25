@@ -1728,8 +1728,25 @@ Decisions taken (all provisional), contract in VIEWS.md part 16 (editor):
 2. **Nothing that is done here touches the game before "Use it in the game"** is pressed. Then 3D realism shows him at once, and the pixel 3D when its "Shared model" is on. "Put the former one back" goes back, up to three times, and then every view has its own again. Reset never changes it. What was done to his hair in the game stays on the patches that are still there.
 3. **Every row has a slider, a number, and the name that the field has in the recipe, small**; an arrow gives back what it was in the one he was begun from.
 4. **"Taller", "Wider", "Deeper", "Leans" and "Twisted" are each one stroke** over all of him, seen in the list of strokes with the others.
-5. **While a slider moves he is coarse**, and fine when it is let go. What pushes his skin through itself or one part into another is said at the slider, and he goes back to the last that was good.
+5. **While a slider moves he follows it** (part 85). What pushes his skin through itself or one part into another is said at the slider, and he goes back to the last that was good.
 6. **A saved one is deleted only after a question.** What is being edited is there again after a reload.
 7. **How soft, slow and wobbly he is belongs to him**: it is saved with his name and used in the game with him, in both 3D views. His condition, the light, the background, the tone and the detail are only how one looks at him here: they are kept in the browser, and never go into the game.
 8. **Hunger** colours his skin in the editor as in the pixel 3D; 3D realism in the game does not show hunger.
 9. **What cannot be changed there**: the ink that a recipe can have on the skin (`marks`; the tattoos of the game are another thing) and strokes that were melted together (`cast`), which happens from the 49th on.
+
+## 85. A change of his body is instant, 2026-12-25
+
+The owner, 2026-12-25, about "Rebuilding him after a change", a line in the plan for the editor:
+
+> Lets talk about what you said : "Rebuilding him after a change". I find this to be a very suspicious fact... which hints at technical choices you might have made that are less than ideal. I would have expected all changes to be instanteneous and not really require any long rebuild times life 1 our 2 second ... what is it that requires "rebuilding" ?
+
+Asked whether changes of his body become instant before the handles in the picture are built:
+
+> yes. instant first
+
+What follows (provisional), contract in BODY.md part 3.7:
+
+1. **A changed recipe is in the next picture**, as fine as he is: no coarse one that is swapped for a fine one.
+2. **In the game the same**: what will shape him by hand goes the same way.
+3. **What may come a moment later, softly**: how thick he is for light that goes through him, the shade under him and in his folds.
+4. **Hairs stay the same hairs**: they go along with the skin; only what is changed about the hair itself grows again.

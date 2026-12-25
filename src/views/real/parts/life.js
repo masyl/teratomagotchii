@@ -29,13 +29,15 @@ export function blinkAt(t, { down, hold, up, full }) {
   return k >= 1 ? 0 : full * (1 - ease(Math.sqrt(k)) * 0.86 - 0.14 * ease(k));
 }
 
-/** eye: a part of the body. → { step(seconds, look, light) → { shut, gaze: [aside, up], pupil } }; light: 0 dark … 1 the lamp straight into it. */
-export function createEyeLife(eye, seed) {
+/** eye: a part of the body. take(eye): it is another one now, and goes on as it was. → { take, step(seconds, look, light) → { shut, gaze: [aside, up], pupil } }; light: 0 dark … 1 the lamp straight into it. */
+export function createEyeLife(first, seed) {
+  let eye = first;
   const random = dice(seed, eye.id);
   const between = (a, b) => a + (b - a) * random();
-  const sealed = !(eye.open > 0);
-  const grown = eye.grown ?? 1;
-  const aim = [eye.aimX ?? 0, eye.aimY ?? 0];
+  const aimOf = () => [eye.aimX ?? 0, eye.aimY ?? 0];
+  let sealed = !(eye.open > 0);
+  let grown = eye.grown ?? 1;
+  let aim = aimOf();
   const gaze = [...aim];
   /** Where it looks, what it was asked for a moment ago, and what it adds of its own. */
   const asked = [0, 0];
@@ -49,6 +51,14 @@ export function createEyeLife(eye, seed) {
   let pupil = null;
   let lids = 0;
   return {
+    take(next) {
+      const before = aim;
+      eye = next;
+      sealed = !(eye.open > 0);
+      grown = eye.grown ?? 1;
+      aim = aimOf();
+      for (let i = 0; i < 2; i++) gaze[i] += aim[i] - before[i];
+    },
     step(seconds, look, light) {
       time += seconds;
       const awake = !look.asleep;

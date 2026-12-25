@@ -256,6 +256,17 @@ void main() {
   oShine = vec4(whiteLight * threads * (1.0 - shows) + deep * shows + shine, 1.0);
 }`;
 
+/** What an eye is drawn with, stroke by stroke, takes longer than all the rest of it: the newest of them are kept. */
+const drawings = new Map();
+function drawn(paint, what) {
+  const key = `${paint.name} ${Object.values(what)}`;
+  const one = drawings.get(key) ?? paint(what);
+  drawings.delete(key);
+  drawings.set(key, one);
+  if (drawings.size > 12) drawings.delete(drawings.keys().next().value);
+  return one;
+}
+
 /** → { step(seconds, look, light) }; its meshes go into `keep`. */
 export function createEye(at, part, live, keep) {
   const { body, shared, level } = at;
@@ -264,7 +275,9 @@ export function createEye(at, part, live, keep) {
   const opening = body.inside ? null : openingOf(body, part);
   const calm = body.recipe.surface?.calm ?? 0;
   // Healthy eyes go together, and blink together.
-  const life = createEyeLife(calm ? { ...part, id: 'eyes' } : part, seed);
+  const its = calm ? { ...part, id: 'eyes' } : part;
+  const life = keep.lifeOf(part.id, () => createEyeLife(its, seed));
+  life.take(its);
   const cornea = corneaOf(grown, part.wide);
   const lift = (cornea.ahead + cornea.round - 1) * (opening?.ball ?? part.size);
   const step = (seconds, look, light) => {
@@ -300,8 +313,8 @@ export function createEye(at, part, live, keep) {
     uCloud: { value: part.cloud ?? 0 }, uGrown: { value: grown }, uSeed: { value: dice(seed, id)() * 40 }, uLid: { value: part.lid ?? 0.12 }, uFlush: { value: 0 }, uCalm: { value: calm }, uInner: { value: Math.sign(towardMouth(body, part)) },
     uCorners: { value: opening ? [...opening.left.slice(0, 2), ...opening.right.slice(0, 2)] : [-1, 0, 1, 0] },
     uHeights: { value: opening ? [opening.upper, opening.lower, 0.3, 1] : [1, 1, 0.5, 1] },
-    uWhite: { value: picture(paintWhite({ size, seed, id, from: cornea.wide, raw: (0.35 + 0.5 * (1 - grown)) * (1 - calm) }), false) },
-    uIris: { value: picture(paintIris({ size: Math.min(size, 1024), seed, id, grown }), true) },
+    uWhite: { value: picture(drawn(paintWhite, { size, seed, id, from: cornea.wide, raw: (0.35 + 0.5 * (1 - grown)) * (1 - calm) }), false) },
+    uIris: { value: picture(drawn(paintIris, { size: Math.min(size, 1024), seed, id, grown }), true) },
   };
   const material = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, uniforms, defines: definesFor(level),

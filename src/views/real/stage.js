@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { REST, poseNumbers } from '../../body/index.js';
 import { POSE_GLSL, SHADE_FRAGMENT, createShared, setPose, webOf } from './common.js';
 import { createDesk } from './desk.js';
+import { createSoftContact, followKinds } from './follow.js';
 import { LIGHTS } from './lights.js';
 import { watchShaders } from './world/gpu.js';
 
@@ -11,6 +12,7 @@ import { watchShaders } from './world/gpu.js';
  *
  * createStage({ canvas, body, level, look, makers, light }) → { frame(seconds), pose(pose), look(change), light(name), fine(k), camera, size(w, h, ratio), swap(body), aim(x, y), dispose(), kinds, mesh }
  * makers: [create, …], each as in part 8. canvas: null makes one. swap(body, mesh = null, seeds = {}): another body in the same picture.
+ * follow(body, seeds, isStill): the same mesh, that body.fit() has moved → false: it has to be swap(). rest({ thickness, contact, isHurried }): he stays like that; what was found out beside the page comes in softly, or at once.
  * camera: { turn, rise: degrees round him; away: 1 is all of him; spot: null, or the point that it looks at when it is close, cm }.
  * mesh: what body.mesh() gives, when it was made elsewhere; seeds: { hair } from growHair(), the same (weaver.js).
  * light(name, dim = 1): one of lights.js, or one's own values; dim: 0 … 1, how much of it there is. fine(k): the picture has so many spots to one of the screen's, 0 … 1, and is made as large as the screen at the end.
@@ -111,11 +113,12 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
   };
 
   // ─── What is drawn ───
+  const contact = createSoftContact();
   function fill() {
     web ??= body.mesh(webOf(level));
     kinds = makers.map((make) => make({ body, mesh: web, shared, level, look: { ...now }, seeds }));
     for (const kind of kinds) scene.add(kind.object);
-    desk.under(body, web);
+    desk.under(body, { ...web, contact: contact.of(web, body.box) });
     desk.tone(now.tone);
   }
   function empty(old = kinds) {
@@ -222,6 +225,21 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
       gone.push(...old);
       stage.pose(REST);
     },
+    follow(next, ready = {}, isStill = false) {
+      const swap = (old, made) => {
+        scene.remove(old.object);
+        scene.add(made.object);
+        gone.push(old);
+      };
+      const all = followKinds({ kinds, makers, from: body, isStill, at: { body: next, mesh: web, shared, level, look: { ...now }, seeds: ready }, swap });
+      if (!all) return false;
+      [kinds, body, seeds, shaded] = [all, next, ready, false];
+      return true;
+    },
+    rest({ thickness, contact: kept, isHurried = false }) {
+      for (const kind of kinds) kind.rest?.({ thickness, isHurried });
+      contact.to(kept, isHurried);
+    },
     /** Makes all that the card needs before the first picture, without holding the page up. */
     async ready() {
       renderer.setRenderTarget(picture);
@@ -235,6 +253,8 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
     frame(seconds = 0) {
       shared.uSeconds.value += seconds;
       for (const kind of kinds) kind.update(seconds, now);
+      const kept = contact.step(seconds);
+      if (kept) desk.under(body, { contact: kept });
       const { middle, wide } = whereabouts();
 
       if (!shaded && level.shadows !== false) {

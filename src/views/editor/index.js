@@ -260,7 +260,7 @@ export async function mount({ root, link, page, engine }) {
     // While the slider moves on, another worker looks whether his skin goes through itself.
     const its = scene.shown.want;
     judging = true;
-    Promise.resolve(its.wrong?.length ? 'near' : scene.crossed().then((is) => is && 'skin')).then((why) => {
+    Promise.resolve(scene.isNear ? 'near' : scene.crossed().then((is) => is && 'skin')).then((why) => {
       if (!drag) return;
       if (!why) drag.sure = its.recipe;
       else drag.bad = { recipe: its.recipe, why };

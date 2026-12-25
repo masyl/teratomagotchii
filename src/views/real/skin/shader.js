@@ -12,6 +12,8 @@ export const INNER = 12;
 export const VERTEX = /* glsl */ `
 ${POSE_GLSL}
 uniform sampler2D uSky;
+uniform sampler2D uSkyNext;
+uniform float uSkyMix;
 uniform vec4 uFlushed[4];
 uniform vec4 uFlushedWide;
 in vec3 globe; in vec2 stretch; in float thickness; in float wall; in float rim;
@@ -32,7 +34,7 @@ void main() {
   vWall = wall;
   vRim = rim;
   ivec2 at = ivec2(gl_VertexID % textureSize(uSky, 0).x, gl_VertexID / textureSize(uSky, 0).x);
-  vec4 sky = texelFetch(uSky, at, 0) / ${SKY_ALL.toFixed(1)};
+  vec4 sky = mix(texelFetch(uSky, at, 0), texelFetch(uSkyNext, at, 0), uSkyMix) / ${SKY_ALL.toFixed(1)};
   vSky = vec4(sky.xyz * 1.5, sky.w);
   // Under a finger the blood goes out of it, stands round it, and comes back as more.
   vPressed = vec2(0.0);
