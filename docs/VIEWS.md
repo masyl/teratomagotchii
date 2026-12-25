@@ -582,7 +582,7 @@ nearest({ grid, taken, footprint, aim, … }) → { c, r, x, z, w, d, quarter, t
 | Gotchii | 4 × 4 | stays in his place | is a host: `gotchii.top`, `gotchii.side`; on the pillow he has its squares (`pillow.seat`) |
 | Basin | 5 × 5 | stays | is a host: `basin.water`, `basin.rim`, `basin.edge` |
 | Bowl | 4 × 4 | stays | is a host: `bowl.mush` |
-| Jar | 2 × 2 | stays | |
+| Jar | 2 × 2 | stays: a press takes a candy out of it, for him | |
 | Sponge | 3 × 2 | its near right corner | `basin.water`, `basin.rim` |
 | Towel | 3 × 3 | its near edge | `basin.edge`, `gotchii.top` |
 | Brush | 5 × 2 | the end of its handle | `gotchii.side`, beside him, turned a quarter |
@@ -811,7 +811,7 @@ with the reference. A view that cannot plan a sentence fails. All run with `fast
 | Check | What | Browser |
 | --- | --- | --- |
 | `check-core.mjs` | the core: `VISITOR` and `BEDTIME` by `do` in both languages, every choice of lines, save and load, time, hands, reports, the import graph | no |
-| `check-view-told.mjs`, `check-view-top.mjs`, `check-view-lcd.mjs` | `drive` of `VISITOR` (and `BEDTIME`: told and lcd now, top with H3) at 1280 × 800 and, with fingers, at 390 × 844; `shown()`; unmount and mount; the page menu reachable; the strings' key sets | yes |
+| `check-view-told.mjs`, `check-view-top.mjs`, `check-view-lcd.mjs` | `drive` of `VISITOR` (and `BEDTIME`) at 1280 × 800 and, with fingers, at 390 × 844; `shown()`; unmount and mount; the page menu reachable; the strings' key sets | yes |
 | `check-view-3d.mjs` | the care of 5.3 with a real mouse at 1280 × 800 and a real finger at 390 × 844: his numbers in every frame, the sentences, the refusals in both languages, the sum, each deed by `plan()` with `agrees()` after it, a reload; `VISITOR`, `PLACES` and `BEDTIME` driven at both sizes (`bed` as its argument: the bed alone); a refused take, what another view takes and puts, both hands, a reload with the hand full | yes |
 | `check-views-save.mjs` | a part of `VISITOR` in each view that is built, in turn, the page loaded anew between them while a hand is full; as many rounds as views, so that each has each part: the facts hold across | yes |
 | `check-views-split.mjs` | `view=3d,told`; the page menu from the 3D's bar, and the keys given back to the hands; then every pair: driven through one, both `shown()` agree with the state after every step; those with the 3D also driven through it, at 1280 × 800; one story with its steps in the 3D and the told view in turn; upright, they are stacked | yes |
@@ -873,7 +873,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | `top` | T1 (done 2026-12-24) | the first view from above; H1 took its place | `src/views/top/**`, `scripts/check-view-top.mjs` | C1 | `check-view-top` |
 | | H1 (done 2026-12-24) | the desk as in part 11: both hands, the squares, the slots, the panel, the wall within reach (the calendar tells its date); `VISITOR` driven by mouse, keys and fingers. The four other places are there with their ground, their squares and Gotchii, and a plain wall, so that `PLACES` is driven too. The room to walk in is gone | the same; `src/core/squares.js`, `scripts/top-stills.mjs`, `scripts/lib/png.mjs`; and, its square rules alone: `src/world/placement.js` | T1, W1 | `check-view-top`, `check-views-split`, `check-views-save`, `check-core`; for the squares: `check-placement`, `check-slots`, `check-spare`, `check-reach`, `check-integration` |
 | | H2 (done 2026-12-24) | the bed, the window, the mirror and the rug drawn whole, their walls, what stands there; the cut; a story that asks; the calendar's page | `src/views/top/**`, `scripts/check-view-top.mjs`; and `scripts/check-calendar.mjs`, `scripts/top-stills.mjs` | H1 | `check-view-top`, `check-calendar` |
-| | H3 | the bed's things and their slots, tucking him in, `BEDTIME` driven; the phone gone through with fingers in both directions; a last pass over all pictures | the same | H2, W2 | `check-view-top` |
+| | H3 (done 2026-12-24) | the bed's things and their slots, tucking him in, `BEDTIME` driven; the phone gone through with fingers in both directions; a last pass over all pictures | the same | H2, W2 | `check-view-top` |
 | `lcd` | L1 | the screen, the three buttons, the dial, the bubbles and their sounds; `VISITOR` driven | `src/views/lcd/**`, `scripts/check-view-lcd.mjs` | C1 | `check-view-lcd` |
 | | L2 | the whole shell: pads, lamp, crank, latch, talk, bars, grille | the same | C1 | the same |
 | | L3 (done 2026-12-24) | the place slider, the radio wheel, the bed, `BEDTIME` driven; the phone in both directions | the same | W1, W2, W3 | the same |
@@ -1073,6 +1073,16 @@ Decided:
 - **The flashlight throws a round of light** ahead of the hand, on the wall or the bed: what is there gets a tone lighter, also under a lamp. No shadow is thrown. In his eyes, he squints.
 - **The lullaby is the 3D's tune**, heard where the box is, while this pane is the one in use; slower for the last thing that Toma does before it is down.
 - **The target of a thing that is partly covered** is a part that is free.
+
+**H3, third part, 2026-12-24: the pictures gone over.** All five places side by side, at the three sizes; what looked weakest, and what was done:
+
+1. *The hands*: a flat blank between the knuckles and the wrist, marks like dirt on it, a wrist as wide as the hand. Now the back is round toward its edges, the sinews run from the knuckles, which stand out the more a finger is bent,
+   there is a fold over each middle joint, and the hand narrows to the wrist before it dissolves.
+2. *The jar* was a parcel. It is glass, with as many candies as the game says. A press on it gives him one (`treat`): the fingers take it round him to his mouth, he chews. With a thing in that hand the press puts it down there, as
+   anywhere; empty, the jar is looked at.
+3. *The lid of the trunk* was a dark plain. It has a sheen, a seam round each panel, scratches, and two labels of its travels: a mountain, a boat.
+
+The bed, the desk, the window and the rug stay as they were.
 
 ### lcd
 
@@ -1315,7 +1325,7 @@ free hand, as the switch does. `can(state, 'Toma tunes the Radio "funk".')` give
 
 - *In the 3D* the candy at his mouth is that deed, offered as the spoon is (`offer`), and gone at once; the two reports `until: 'W3'` are out of `legacy.js`. New there: `Jar is on Something`, because the jar can be carried to another place. A spilt jar is nothing to the text: what lies about still counts.
 - *On the device* (`lcd`) the jar has a picture, behind the basin, with three rows, two, one or none; the deed is under the icon of the bowl.
-- *From above* (`top`) the jar has its place, between the basin and the bowl behind Gotchii, and is drawn as the parcel of an unknown thing. To do there, for the track `top`: its picture in `THINGS`, and `Giving A Candy` in the sounds and in what a press on the jar does.
+- *From above* (`top`) the jar has its place, between the basin and the bowl behind Gotchii, is drawn with the candies that are left, and a press on it gives him one (H3, third part).
 - Files beside those of 14.3: `src/views/three/desk.js`, `say.js`, `src/game/legacy.js`, `src/gotchii/index.js`, `careConfig.js`, `src/objects/index.js`, `src/stubs/gotchii.js`, `src/views/lcd/scene.js`, `things.js`, `model.js`, and the checks `core`, `gotchii`, `bed`, `time`, `integration`.
 
 ### mirror

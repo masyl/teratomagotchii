@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · From above, a candy, and better hands
+
+- The jar on the desk is a glass jar now, with the candies that are left in it. A press on it gives Gotchii one: the hand brings it to his mouth and he chews. Twelve in all; "start over" fills it.
+- Toma's hands are drawn anew in the view from above: rounder, with sinews, folds over the joints and a narrower wrist.
+- The lid of the trunk before the mirror is worn leather with seams, and has two old labels on it.
+
+Known rough edges: with something in the hand, a press on the jar puts that down beside it instead of giving a candy. The hand passes over a part of his hair on its way back. Nobody has listened to the new sound of the candy. Not tried on a real phone.
+
 ## 2026-12-24 · Tattoos in the pixel 3D: water, and peeling
 
 - Once the paper is pressed on him, Toma has the wet sponge in his hand. Rub until the paper is grey all over and the picture shows through.

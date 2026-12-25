@@ -3,7 +3,7 @@
  * The view from above (docs/VIEWS.md parts 11 and 13.2). Without a page: how it is divided, its squares and slots against the 3D's, that no two things ever share a
  * square, where an arrow goes, that no hand comes over his face, and that of Toma nothing is drawn but his hands. Then with real clicks, keys and fingers: a story
  * to its end each way, putting things down and finding them again, a surface with no room, the unseen buttons, the five places, beside another view.
- * Shots: shots/top-*.png. Part of it: bun scripts/check-view-top.mjs [pure | mouse | keys | reach | moves | places | phone | side | calendar | bed | beside …]
+ * Shots: shots/top-*.png. Part of it: bun scripts/check-view-top.mjs [pure | mouse | keys | reach | moves | places | phone | side | calendar | bed | candy | beside …]
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -1109,6 +1109,18 @@ if (isAsked('moves')) {
       await settled(h);
       assert.deepEqual(await said(h), ['top Toma strokes Gotchii.']);
     });
+    await check('a candy, as it moves: from the jar round to his mouth, and then he chews', async () => {
+      await h.page.mouse.move(...(await over(h, 'Jar')));
+      await h.page.mouse.down();
+      await h.page.mouse.up();
+      await h.page.waitForFunction(() => window.__ttg.views[0].now().gesture === 'treat');
+      await h.page.waitForTimeout(400);
+      await h.shot('top-candy');
+      await h.page.waitForFunction(() => window.__ttg.views[0].now().gesture !== 'treat');
+      await h.shot('top-candy-mouth');
+      await settled(h);
+      await agrees(h, 'top');
+    });
     await check('at the bed, as it moves: the crank goes round, he goes to the pillow, an end is drawn in, each in its time', async () => {
       await say(h, 'top', 'Toma goes to the Bed.');
       for (const [sentence, kind] of [['Toma winds the Musicbox.', 'wind'], ['Toma pokes the Musicbox.', 'crank'], ['Toma puts Gotchii on the Pillow.', 'carry'], ['Toma takes the Blanket.', null], ['Toma puts the Blanket on Gotchii.', null], ['Toma tucks the Blanket at the Left.', 'tuck'], ['Toma lifts Gotchii.', 'carry']]) {
@@ -1403,6 +1415,43 @@ if (isAsked('bed')) for (const [size, phone] of [[[1280, 800], false], [[390, 84
       await h.page.keyboard.press('ArrowRight');
       await drive(h, 'top', BEDTIME);
       assert.equal((await now(h)).used, 'keys');
+    });
+  });
+}
+
+if (isAsked('candy')) for (const [size, phone] of [[[1280, 800], false], [[390, 844], true], [[844, 390], true]]) {
+  await page({ query: 'fast=1&fresh=1', size, phone }, async (h) => {
+    await check(`a press on the jar gives him a candy, by the hand that is free; a full one puts down what it holds; the last one gone, it is only looked at  ${size.join('x')}`, async () => {
+      const press1 = async () => (phone ? h.page.touchscreen.tap(...(await over(h, 'Jar'))) : click(h, await over(h, 'Jar')));
+      await listen(h);
+      await press1();
+      await settled(h);
+      assert.deepEqual(await said(h), ['top Toma feeds Gotchii at Jar.']);
+      assert.match(await told(h), /candy/i);
+      await say(h, 'top', 'Toma takes the Brush.');
+      const choose = (side) => (phone ? h.page.locator(`[data-ui="hand-${side}"]`).tap() : press(h, side === 'left' ? 'Digit1' : 'Digit2'));
+      await choose('left');
+      await listen(h);
+      await press1();
+      await settled(h);
+      assert.deepEqual([await said(h), await hands(h)], [['top Toma feeds Gotchii at Jar.'], { left: null, right: 'Brush' }]);
+      await choose('right');
+      await listen(h);
+      await press1();
+      await settled(h);
+      assert.deepEqual([await said(h), (await hands(h)).right], [['top Toma puts Brush on Desk.'], null]);
+      await listen(h);
+      for (let i = 0; i < 20 && !(await has(h, 'Jar is Empty.')); i++) {
+        await press1();
+        await settled(h);
+      }
+      assert.deepEqual(await said(h), Array(10).fill('top Toma feeds Gotchii at Jar.'), 'twelve in all');
+      await h.shot(`top-jar-empty-${size.join('x')}`);
+      await listen(h);
+      await press1();
+      await settled(h);
+      assert.deepEqual(await said(h), ['top Toma looks at Jar.']);
+      await agrees(h, 'top');
     });
   });
 }
