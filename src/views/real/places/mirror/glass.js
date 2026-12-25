@@ -268,8 +268,9 @@ export function mirror(kit, world, parent, trigger, eyes) {
       shadows.veil(eye, view);
       light.uVeil.value = view.veil.texture;
       light.uVeilDepth.value = view.looks.depthTexture;
-      light.uVeilSize.value = [view.looks.width, view.looks.height, 1 / pw, 1 / ph];
     } else shadows.from(eye);
+    // Without a veil too: his shaders know by it where they are.
+    light.uVeilSize.value = [view?.looks.width ?? pw, view?.looks.height ?? ph, 1 / pw, 1 / ph];
     light.uClip.value = [near, eye.far];
     light.uVeiled.value = view ? 1 : 0;
     world.materials.pixel.value = (y1 - y0) / ph / near;

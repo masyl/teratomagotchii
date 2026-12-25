@@ -1,10 +1,10 @@
 /**
  * The museum (docs/VIEWS.md part 16, museum): every object of the game in one row on a table without an end, to look at from all sides, in every state it has, and to take into the hand. It is the
  * pixel 3D itself (src/main.js) on a bare stage, with a game of its own in memory: nothing done here touches the saved one.
- *   view=museum&item=sponge&light=dark&state=wet
+ *   view=museum&item=sponge&light=dark&state=wet&real=1
  */
 import { start } from '../../main.js';
-import { onEngineTrouble } from '../../render/engine.js';
+import { engineReady, onEngineTrouble } from '../../render/engine.js';
 import { nameOf } from '../three/names.js';
 import { PROPS } from '../three/props.js';
 import { createOwnGame } from '../shared/ownGame.js';
@@ -13,7 +13,7 @@ import { DEFINED, LEFT_OUT, createExhibits, themeKey } from './exhibits.js';
 import { createNobody } from './nobody.js';
 import { createPanel } from './panel.js';
 import { createRow } from './row.js';
-import { LIGHTS, createTable } from './stage.js';
+import { LIGHTS, ROW_Z, createTable } from './stage.js';
 import { STRINGS } from './strings.js';
 import { STRINGS as GAME } from '../../i18n/strings.js';
 import { STYLE } from './style.js';
@@ -68,10 +68,11 @@ export async function mount({ root, page, settings, updater, updates }) {
     if (!sized && exhibit.isHere) sized = row.measure();
     const [where, place] = exhibit.where;
     return {
-      exhibit, index, state, light: table.light, near: row.near > 0, isTurned: row.isTurned, isHands,
+      exhibit, index, state, light: table.light, near: row.near > 0, isTurned: row.isTurned, isHands, real: isReal,
+      wait: !isReal ? null : real ? (real.shows(row.middle) ? null : say(real.has(exhibit.id) ? 'museum.real.state' : 'museum.real.none')) : say(trouble ?? 'museum.real.wait'),
       facts: [
         `${exhibit.id} · ${exhibit.file}`,
-        [sized && size(sized), sized && say('museum.triangles', { n: number(sized.triangles) }), say(where, { place: place && say(place) })].filter(Boolean).join(' · '),
+        [sized && size(sized), sized && say('museum.triangles', { n: number(isReal && real?.has(exhibit.id) ? real.triangles(exhibit.id) : sized.triangles) }), say(where, { place: place && say(place) })].filter(Boolean).join(' · '),
       ],
     };
   }
@@ -87,7 +88,74 @@ export async function mount({ root, page, settings, updater, updates }) {
     const url = new URL(location.href);
     url.searchParams.set('item', row.middle.exhibit.id);
     url.searchParams.set('light', table.light);
+    if (isReal) url.searchParams.set('real', '1');
+    else url.searchParams.delete('real');
     history.replaceState(history.state, '', url);
+  }
+
+  // ─── 3D realism ───
+  const drawPixels = game.pipeline.render.bind(game.pipeline);
+  let [isReal, real, trouble, coming] = [false, null, null, null];
+  /** The words on the table: a card for each thing that is near, and for what it does not have yet, that. */
+  function labels() {
+    if (!real) return [];
+    const { camera } = game;
+    return row.slots.filter((slot) => slot.isNear && slot.exhibit.isHere).map((slot) => {
+      const isMissing = !real.has(slot.exhibit.id);
+      spot.set(row.xOf(slot), 0, ROW_Z + (isMissing ? 0 : slot.deep + 1.5)).project(camera);
+      const name = slot.exhibit.name[lang()];
+      return { id: slot.exhibit.id, text: isMissing ? `${name}: ${say('museum.real.none')}` : name, x: ((spot.x + 1) / 2) * innerWidth, y: ((1 - spot.y) / 2) * innerHeight, isMissing };
+    }).filter(({ x }) => x > -80 && x < innerWidth + 80);
+  }
+  const spot = game.camera.position.clone();
+  function drawReal() {
+    try {
+      real.frame();
+      panel.label(row.near ? [] : labels());
+    } catch (error) {
+      fail(error);
+    }
+  }
+  function fail(error) {
+    console.warn(`view museum: ${error.stack ?? error}`);
+    real?.dispose();
+    real = null;
+    trouble = 'museum.real.lost';
+    game.pipeline.render = drawPixels;
+    panel.label([]);
+    redraw();
+  }
+  /** The other rendering of the same row. The first time it takes a moment, and the pixels stay until it is there. */
+  function realism(to) {
+    if (to === isReal) return coming;
+    if (to) hands(false);
+    isReal = to;
+    keep();
+    redraw();
+    if (!to) {
+      if (real) real.canvas.hidden = true;
+      panel.label([]);
+      game.pipeline.render = drawPixels;
+      return null;
+    }
+    if (real) {
+      real.canvas.hidden = false;
+      game.pipeline.render = drawReal;
+      return coming;
+    }
+    trouble = null;
+    return (coming = Promise.all([import('./real/index.js'), engineReady()])
+      .then(([{ createRealRow }]) => createRealRow({ game, row, box: panel.element, page, query: address, light: table.light, say }))
+      .then((made) => {
+        if (isLeft) return void made?.dispose();
+        real = made;
+        real.canvas.hidden = !isReal;
+        panel.glass.before(real.canvas);
+        real.light(table.light);
+        if (isReal) game.pipeline.render = drawReal;
+        redraw();
+      })
+      .catch((error) => isLeft || fail(error)));
   }
 
   // ─── The hands, or the eye ───
@@ -115,6 +183,7 @@ export async function mount({ root, page, settings, updater, updates }) {
     step: (by) => row.step(by),
     light(id) {
       table.light = id;
+      real?.light(id);
       keep();
       redraw();
     },
@@ -122,6 +191,7 @@ export async function mount({ root, page, settings, updater, updates }) {
     upright: () => (row.upright(), redraw()),
     be: (state) => (row.be(row.middle, state), redraw()),
     hands,
+    real: realism,
   });
   const offPaper = paper(panel.element, page);
   hud.before(panel.element);
@@ -140,6 +210,7 @@ export async function mount({ root, page, settings, updater, updates }) {
   row.update(0, { isHands });
   const asked = row.middle.exhibit.states.find(({ id }) => id === address.get('state'));
   if (asked) row.be(row.middle, asked);
+  if (address.get('real') === '1') realism(true);
 
   // ─── The pointer on the table ───
   const { glass } = panel;
@@ -220,7 +291,7 @@ export async function mount({ root, page, settings, updater, updates }) {
   const KEYS = {
     ArrowLeft: () => row.step(-1), ArrowRight: () => row.step(1), PageUp: () => row.theme(-1), PageDown: () => row.theme(1),
     ArrowUp: () => ((row.near = 1), redraw()), ArrowDown: () => ((row.near = 0), redraw()), Equal: () => ((row.near = 1), redraw()), Minus: () => ((row.near = 0), redraw()),
-    Enter: () => hands(!isHands), Escape: () => (isHands ? hands(false) : (row.upright(), (row.near = 0), redraw())),
+    Enter: () => isReal || hands(!isHands), Escape: () => (isHands ? hands(false) : (row.upright(), (row.near = 0), redraw())),
   };
   const TURN = { ArrowLeft: [-0.26, 0], ArrowRight: [0.26, 0], ArrowUp: [0, -0.26], ArrowDown: [0, 0.26] };
   /** The keys of the room that have nothing to do here: its places, its list of resets. */
@@ -244,8 +315,10 @@ export async function mount({ root, page, settings, updater, updates }) {
   addEventListener('keydown', onKey, true);
 
   // ─── The page ───
-  const put = { lang: (to) => (game.i18n.setLang(to), row.words(), redraw()), vision: (to) => game.vision.set(to), volume: (to) => game.sound.setVolume(to), radiovolume: (to) => game.sound.radio.setVolume(to), skin: (to) => game.skin.set(to) };
+  const put = { lang: (to) => (game.i18n.setLang(to), row.words(), redraw()), vision: (to) => (game.vision.set(to), real?.vision(to)), volume: (to) => game.sound.setVolume(to), radiovolume: (to) => game.sound.radio.setVolume(to), skin: (to) => game.skin.set(to) };
   const off = page.on(({ key, value: to }) => put[key]?.(to));
+  const onSize = () => real?.size();
+  addEventListener('resize', onSize);
   let drawing = 0;
   (function frame() {
     drawing = requestAnimationFrame(frame);
@@ -258,17 +331,24 @@ export async function mount({ root, page, settings, updater, updates }) {
   return {
     notices: true,
     /** For the checks (scripts/check-museum.mjs). */
-    game, row, exhibits, table, hands, own,
+    game, row, exhibits, table, hands, own, realism,
+    get real() {
+      return real;
+    },
     defined: DEFINED,
     leftOut: LEFT_OUT,
     draw: () => ((sized = null), panel.draw()),
     async settled() {
-      for (let i = 0; i < 80 && !row.isStill; i++) game.time.advance(0.1);
+      // One step at least: what is in the middle after a jump is known with the next.
+      for (let i = 0; i < 80 && (i < 1 || !row.isStill); i++) game.time.advance(0.1);
       panel.draw();
     },
     shown: () => [],
     plan: () => null,
     unmount() {
+      isLeft = true;
+      real?.dispose();
+      removeEventListener('resize', onSize);
       cancelAnimationFrame(drawing);
       game.time.pause();
       game.follow.off();

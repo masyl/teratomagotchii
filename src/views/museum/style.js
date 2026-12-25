@@ -31,6 +31,11 @@ export const STYLE = `
 .museum .states button { flex: none; }
 .museum[data-hands] .card :is(.what, .states) { display: none; }
 .museum[data-hands] .card .does { grid-column: 2; grid-row: 1; }
+.museum .real { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.museum .labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.museum .labels span { position: absolute; top: 0; left: 0; max-width: 150px; padding: 2px 8px; text-align: center; background: #f2ead8; color: #3a2f38; font-size: 12px; }
+.museum .labels span[data-missing] { background: var(--panel); color: var(--soft); border: 1px dashed var(--line); }
+.museum .note { position: absolute; top: 40%; left: 50%; translate: -50% -50%; margin: 0; max-width: calc(100vw - 32px); padding: 8px 14px; background: var(--ground); border: 1px solid var(--line); z-index: 1; pointer-events: none; }
 .museum .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .museum [hidden] { display: none !important; }
 #hud.of-museum { display: none; }
@@ -43,8 +48,9 @@ export const STYLE = `
   .museum .find input { font-size: 16px; }
   .museum .find { flex: 1 1 120px; }
   .museum .themes { flex: 1 1 120px; min-width: 0; }
-  .museum .lights { flex: 1 1 100%; }
   .museum .lights button { flex: 1; }
+  .museum .lights { flex: 2 1 60%; }
+  .museum .realism { flex: 1 1 100px; }
   .museum[data-hands] .top :is(.find, .themes, .lights) { display: none; }
 }
 `;

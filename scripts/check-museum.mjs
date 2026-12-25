@@ -250,6 +250,51 @@ for (const size of [[1280, 800], [390, 844]]) {
       });
     }
 
+    await check(`the same row in 3D realism: what it has draws, what it does not have says so${tag}`, async () => {
+      await view((v) => void v.row.go('sponge', { isAtOnce: true }));
+      await settled();
+      await p.page.evaluate(() => history.replaceState(null, '', `${location.href}&graphics=lowest`));
+      await press('museum-real');
+      await view((v) => v.realism(true).then(() => null));
+      await settled();
+      assert.equal(await p.page.locator('[data-ui="museum-real-picture"]').isVisible(), true);
+      await p.shot(`museum-real${phone ? '-phone' : ''}`);
+      const { bad, missing, n } = await view((v) => {
+        const { row, game, real } = v;
+        const pen = new OffscreenCanvas(320, 200).getContext('2d', { willReadFrequently: true });
+        const seen = () => {
+          real.frame();
+          pen.drawImage(real.canvas, 0, 0, 320, 200);
+          return pen.getImageData(0, 0, 320, 200).data;
+        };
+        const bad = [];
+        const all = v.exhibits.map(({ id }) => id);
+        const has = all.filter((id) => real.has(id));
+        for (const id of has.filter((id) => !/-([2-9]|\d\d)$/.test(id))) {
+          row.go(id, { isAtOnce: true });
+          row.near = 1;
+          game.time.advance(1.2);
+          const { object } = real.world.things.get(id);
+          const one = seen();
+          object.visible = false;
+          const two = seen();
+          object.visible = true;
+          let n = 0;
+          for (let i = 0; i < one.length; i += 4) n += Math.abs(one[i] - two[i]) + Math.abs(one[i + 1] - two[i + 1]) + Math.abs(one[i + 2] - two[i + 2]) > 24;
+          if (n < 100) bad.push(`${id}: ${n}`);
+        }
+        return { bad, missing: all.filter((id) => !real.has(id)), n: has.length };
+      });
+      assert.deepEqual(bad, []);
+      assert(n >= 45, `${n}`);
+      await view((v) => void v.row.go('desk-lamp', { isAtOnce: true }));
+      await settled();
+      assert.match(await p.page.locator('.museum .note').innerText(), /not in 3D realism yet/);
+      await press('museum-real');
+      assert.equal(await p.page.locator('[data-ui="museum-real-picture"]').isVisible(), false);
+      return `${n} have it; not yet: ${missing.map((id) => id.replace(/^tattoo-.*/, 'tattoo-*').replace(/^candy-.*/, 'candy-*')).filter((id, i, all) => all.indexOf(id) === i).join(', ')}`;
+    });
+
     await check(`the saved game is as it was, in the museum and after it${tag}`, async () => {
       await same('in the museum');
       assert.deepEqual(await view((v) => v.game.debug.errors), []);

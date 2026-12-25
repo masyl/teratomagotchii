@@ -8,10 +8,10 @@ const MOST = 8;
 const plain = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 /**
- * say; menu: the page's; exhibits; themes: [{ id, name(), first }]; now(): { exhibit, index, state, light, near, isTurned, isHands, facts: [line, …] }.
+ * say; menu: the page's; exhibits; themes: [{ id, name(), first }]; now(): { exhibit, index, state, light, near, isTurned, isHands, facts: [line, …], real: 3D realism is on, wait: what is said over the picture }.
  * → { element, glass, draw(), free() }
  */
-export function createPanel({ say, lang, menu, exhibits, themes, now, go, step, light, near, upright, be, hands }) {
+export function createPanel({ say, lang, menu, exhibits, themes, now, go, step, light, near, upright, be, hands, real }) {
   const button = (ui, press, more = {}) => make('button', { type: 'button', 'data-ui': ui, on: { click: () => (press(), document.activeElement?.blur()) }, ...more });
   const glass = make('div', { class: 'glass', 'data-ui': 'museum-table' });
 
@@ -20,7 +20,8 @@ export function createPanel({ say, lang, menu, exhibits, themes, now, go, step, 
   const finds = make('div', { hidden: true });
   const search = make('div', { class: 'find' }, [input, finds]);
   const lights = LIGHTS.map((id) => button(`museum-light-${id}`, () => light(id)));
-  const top = make('div', { class: 'top' }, [menu, select, search, make('div', { class: 'lights', role: 'group' }, lights)]);
+  const realism = button('museum-real', () => real(!now().real), { class: 'realism' });
+  const top = make('div', { class: 'top' }, [menu, select, search, make('div', { class: 'lights', role: 'group' }, lights), realism]);
 
   const name = make('h2');
   const lines = make('div');
@@ -32,7 +33,9 @@ export function createPanel({ say, lang, menu, exhibits, themes, now, go, step, 
   const back = button('museum-upright', upright);
   const card = make('section', { class: 'card' }, [before, make('div', { class: 'what' }, [name, lines]), next, states, make('div', { class: 'does' }, [take, nearer, back])]);
   const told = make('p', { class: 'unseen', role: 'status' });
-  const element = make('main', { class: 'museum' }, [glass, top, card, told]);
+  const labels = make('div', { class: 'labels', 'aria-hidden': 'true' });
+  const note = make('p', { class: 'note', role: 'status', hidden: true });
+  const element = make('main', { class: 'museum' }, [glass, labels, note, top, card, told]);
 
   // Its keys are its own while something is written.
   search.addEventListener('keydown', (event) => {
@@ -64,7 +67,7 @@ export function createPanel({ say, lang, menu, exhibits, themes, now, go, step, 
 
   let shown = '';
   function draw() {
-    const { exhibit, index, state, light: lit, near: isNear, isTurned, isHands, facts } = now();
+    const { exhibit, index, state, light: lit, near: isNear, isTurned, isHands, facts, real: isReal, wait } = now();
     const other = lang() === 'en' ? 'fr' : 'en';
     element.toggleAttribute('data-hands', isHands);
     name.replaceChildren(exhibit.name[lang()], make('small', { text: exhibit.name[other], lang: other }));
@@ -77,7 +80,11 @@ export function createPanel({ say, lang, menu, exhibits, themes, now, go, step, 
     }
     [...states.children].forEach((node, i) => node.setAttribute('aria-pressed', exhibit.states[i] === state));
     take.textContent = say(isHands ? 'museum.back' : 'museum.take');
-    take.hidden = !isHands && !exhibit.canTake;
+    take.hidden = !isHands && (!exhibit.canTake || Boolean(isReal));
+    realism.textContent = say('museum.real');
+    realism.setAttribute('aria-pressed', Boolean(isReal));
+    note.textContent = wait ?? '';
+    note.hidden = !wait;
     nearer.textContent = say(isNear ? 'museum.far' : 'museum.near');
     nearer.setAttribute('aria-pressed', isNear);
     nearer.hidden = isHands;
@@ -109,5 +116,17 @@ export function createPanel({ say, lang, menu, exhibits, themes, now, go, step, 
     asked = false;
     return room;
   }
-  return { element, glass, draw, free };
+  /** Words on the table where the picture has no cards of its own: [{ id, text, x, y (px), isMissing }]. */
+  const cards = new Map();
+  function label(list) {
+    for (const [id, node] of cards) if (!list.some((one) => one.id === id)) (node.remove(), cards.delete(id));
+    for (const { id, text, x, y, isMissing } of list) {
+      if (!cards.has(id)) cards.set(id, labels.appendChild(make('span')));
+      const node = cards.get(id);
+      if (node.textContent !== text) node.textContent = text;
+      node.toggleAttribute('data-missing', Boolean(isMissing));
+      node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, 0)`;
+    }
+  }
+  return { element, glass, draw, free, label };
 }
