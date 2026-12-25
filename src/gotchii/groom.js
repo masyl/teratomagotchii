@@ -3,13 +3,16 @@ import { mulberry32 } from '../util/rng.js';
 import { CARE } from './careConfig.js';
 import { createDabs } from './dabs.js';
 import { HAIR } from './hairConfig.js';
-import { direction } from './shape.js';
+import { placeOf } from './patches.js';
+import { RADIUS, direction } from './shape.js';
+import { tidyHair } from '../game/hair.js';
 
 /**
  * What the menu "Hair" does to him (ARCHITECTURE §9.12): his hair grown, shaved with the razor, new patches from the cream, spots that the hair
  * removal cream makes bald for good, and his own hair back.
  * `gotchii.groom`. Where the hair is and how it looks: patches.js, hair.js. How he takes it is here: he holds very still under the razor on his hair, it
  * tickles on his skin, and the cream is cold. Nothing of it can hurt him.
+ * His hair is the game's, `state.hair` (src/game/hair.js): what is done to it here shows at once, `owes` gives it to be said, and `follow` takes what the game says.
  */
 
 /** `him`: what of Gotchii's insides this needs (index.js): { object, dirAt, shape, comfort, blink(i, delay), gasp(amount), owe, why() }. */
@@ -29,9 +32,41 @@ export function createGroom(game, hair, him) {
   let time = 0;
   /** Hair that came off and has not fallen yet, 1: a whole patch. */
   let loose = 0;
+  /** Something was done to it that the game does not know of yet; the brush was in it. */
+  let isChanged = false;
+  let isBrushed = false;
+  /** `state.hair` as it was seen last, and what was said of it and did not come back yet, as text. */
+  let seen = null;
+  const said = [];
+  patches.changed = hair.hairdo.changed = () => void (isChanged = true);
+
+  /** His hair as the game has it. */
+  const list = () => {
+    const styles = hair.hairdo.state;
+    const lying = (what, some) => some.list().map((dir) => ({ what, at: placeOf(dir) }));
+    return tidyHair({
+      patches: patches.list().map((patch, i) => ({ ...patch, ...styles[i] })),
+      bald: patches.bald.map(({ at, size }) => ({ at, size: (size * Math.PI * RADIUS) / 180 })),
+      cream: [...lying('cream', dabs), ...lying('remover', bares)],
+    });
+  };
+  function take(state, how) {
+    dabs.clear();
+    bares.clear();
+    if (state.own) {
+      hair.hairdo.clear();
+      if (!patches.isWhole) patches.load(state, how);
+    } else {
+      patches.load(state, how);
+      // (A patch of his own that is gone has a place here all the same.)
+      hair.hairdo.load(patches.patches.map(({ born, serial }) => state.patches.find(({ id }) => id === (born ? `p${serial}` : `c${serial}`))));
+    }
+    isChanged = false;
+  }
 
   /** The cream is in: hair comes. */
   function sprouts(dir) {
+    isChanged = true;
     const what = patches.sprout(dir);
     if (!['new', 'larger', 'thicker'].includes(what.how)) return;
     // It itches: a little bump under it.
@@ -42,6 +77,7 @@ export function createGroom(game, hair, him) {
 
   /** The hair removal cream is in: what has its root there comes off, and never again. */
   function clears(dir) {
+    isChanged = true;
     const off = patches.bare(dir);
     shape.dent(dir, { dent: 0.35, width: 0.12, hold: 0.2 });
     him.blink(dir.x < 0 ? 0 : 1, 0.1);
@@ -180,20 +216,45 @@ export function createGroom(game, hair, him) {
     },
     /** For the checks and the address: see `ask`. */
     ask,
-    save() {
-      const made = patches.savePatches();
-      const [lie, clear] = [dabs, bares].map((some) => some.list().map((dir) => dir.toArray().map((n) => +n.toFixed(3))));
-      const { bald } = patches;
-      return { ...(made && { patches: made }), ...(lie.length && { cream: lie }), ...(bald.length && { bald }), ...(clear.length && { remover: clear }) };
-    },
-    load(data) {
-      dabs.clear();
-      bares.clear();
-      patches.load(data.locks, data.patches, data.bald);
+    /** Where the cream lies that has not sunk in: { cream, remover }, each [direction, …]. */
+    lying: () => ({ cream: dabs.list(), remover: bares.list() }),
+    /** As the game is found. words: how the address wants it, over that (`ask`). */
+    begin(state, words = []) {
+      seen = state;
+      take(state);
       // What was still sinking in is in.
-      for (const [list, sinks] of [[data.cream, patches.sprout], [data.remover, patches.bare]]) {
-        if (Array.isArray(list)) for (const at of list) if (at?.length === 3 && at.every(Number.isFinite)) sinks(direction(0, 0).fromArray(at).normalize());
-      }
+      for (const { what, at } of state.cream) (what === 'cream' ? patches.sprout : patches.bare)(direction(...at));
+      if (state.cream.length) isChanged = true;
+      ask(words, true);
+    },
+    /** What was done to it since the last time, for the game (`control('hair', …)`), or null. */
+    owes() {
+      const brushed = isBrushed && { brushed: true };
+      isBrushed = false;
+      if (!isChanged) return brushed || null;
+      isChanged = false;
+      const { own, ...now } = list();
+      const text = JSON.stringify({ own, ...now });
+      if (text === (said.at(-1) ?? JSON.stringify(seen))) return brushed || null;
+      said.push(text);
+      return { ...now, ...brushed };
+    },
+    /** What the game has of it now: when that is not what was done here, it shows, and what is longer grows. */
+    follow(state) {
+      if (state === seen) return;
+      seen = state;
+      const text = JSON.stringify(state);
+      const at = said.indexOf(text);
+      if (at >= 0) return void said.splice(0, at + 1);
+      // What was done here meanwhile is said next, and is so then.
+      if (isChanged) return;
+      said.length = 0;
+      take(state, { isSlow: true });
+    },
+    /** The brush goes through it at `dir`, so much of a second. */
+    brush(amount, dir) {
+      isBrushed = true;
+      hair.hairdo.loosen(amount * CARE.hair.brush, dir);
     },
     update(dt) {
       time += dt;
@@ -211,6 +272,7 @@ export function createGroom(game, hair, him) {
 
   /** A dab at `dir`: it is cold. */
   function chill(some, dir) {
+    isChanged = true;
     some.put(dir);
     him.gasp(0.7);
     him.blink(0, 0.03);

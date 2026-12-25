@@ -496,9 +496,16 @@ async function suite(size) {
           const opening = indexedDB.open('ttg', 1);
           opening.onerror = () => no(opening.error);
           opening.onsuccess = () => {
-            const put = opening.result.transaction('state', 'readwrite').objectStore('state').put(record);
-            put.onsuccess = () => (opening.result.close(), done());
-            put.onerror = () => no(put.error);
+            // Its game had no hair in it: only the room in 3D knew it.
+            const store = opening.result.transaction('state', 'readwrite').objectStore('state');
+            const game = store.get('game');
+            game.onsuccess = () => {
+              delete game.result.data.hair;
+              store.put(game.result);
+              const put = store.put(record);
+              put.onsuccess = () => (opening.result.close(), done());
+              put.onerror = () => no(put.error);
+            };
           };
         }), SAVED);
         await open('');
@@ -506,6 +513,17 @@ async function suite(size) {
         const cut = new Map(SAVED.data.locks.map(([i, long, ...at]) => [i, { long, at }]));
         assert.deepEqual([s.long.length, s.told, s.styles], [30, 3, [['spike', 1], ['spike', 1], [null, 0]]]);
         for (const [i, long] of s.long.entries()) assert.equal(+long.toFixed(3), cut.get(i)?.long ?? 1, `lock ${i}`);
+        // Taken over once: from here on it is the game's, and the room in 3D saves none of it.
+        await g((game) => (game.gotchii.groom.shave({ point: game.gotchii.center().set(...hair.at(-54, -4)), dt: 0.1 }), game.time.advance(0.1), null));
+        await reload();
+        const again = await g(async (game) => {
+          const db = await new Promise((done) => (indexedDB.open('ttg', 1).onsuccess = ({ target }) => done(target.result)));
+          const data = await new Promise((done) => (db.transaction('state').objectStore('state').get('gotchii').onsuccess = ({ target }) => done(target.result.data)));
+          db.close();
+          return { keys: Object.keys(data).filter((key) => ['hair', 'locks', 'patches', 'bald', 'cream', 'remover'].includes(key)), long: hair.locks().map(({ long }) => long), own: game.link.state.hair.own, style: game.gotchii.hair[0].style };
+        });
+        assert.deepEqual([again.keys, again.own, again.style], [[], false, 'spike']);
+        assert(again.long.filter((long) => long === 0.03).length >= 4 && again.long[2] === 0.1, JSON.stringify(again));
         for (const [i, { at }] of cut) if (at.length) assert(Math.hypot(...at.map((v, n) => v - s.dir[i][n])) < 0.01, `lock ${i}: ${s.dir[i]}`);
       });
 

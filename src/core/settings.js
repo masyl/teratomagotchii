@@ -99,7 +99,7 @@ function readUrl(search) {
   if (flag('link')) out.link = true;
   if (flag('fast')) out.fast = true;
   if (q.get('mute')) out.mute = q.get('mute') !== '0';
-  // Gotchii's hair at the start, over the saved one (gotchii/groom.js, `ask`).
+  // Gotchii's hair at the start, over the saved one (gotchii/groom.js, `ask`; the room in 3D).
   if (q.has('hair')) out.hair = list('hair');
   // The folder of tattoos, open at this page, and the one that is taken out of it (views/three/tattoos/).
   if (/^[1-4]$/.test(q.get('folder') ?? '')) out.folder = Number(q.get('folder'));

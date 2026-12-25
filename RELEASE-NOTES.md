@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · His hair belongs to the game
+
+- What was done to Gotchii's hair in the room in 3D is no longer known to that room alone: patches, how long each lock is, bald spots, how it is combed. It is part of the game now, as his tattoos are, and saved with it. In the room it looks as before.
+- A game that was saved before keeps his hair as it was.
+- Brushed, soaked or tangled in another view (in words, from above, on the device), a combed style goes there too, and is gone in the room. Hair that was cut grows back whatever view is open.
+
+Known rough edges: the other views do not draw it yet, but for a wholly bald Gotchii; that comes next, 3D realism first. Hair cut to the skin that grows back does so in small steps every fifteen seconds.
+
 ## 2026-12-25 · Gotchii's condition, in the menus
 
 - You choose how Gotchii is: "Well cared for", "A little neglected", "Neglected" or "In a sorry state", all of him at once. Below that hunger, dirt, tangles and fatigue one by one: none, some or a lot.

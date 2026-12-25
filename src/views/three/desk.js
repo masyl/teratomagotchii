@@ -153,6 +153,7 @@ export function createDesk(game) {
       gotchii.show(had, { over: 0 });
       gotchii.lie(is(link.state, 'Gotchii is Inside Out'));
       gotchii.tattoo(link.state.tattoos.on);
+      gotchii.groom.begin?.(link.state.hair, game.settings.asked('hair'));
       isReady = true;
     },
     /** How much of a wash the hand has done that the game does not know of yet: so much water is gone too (props.js). */
@@ -224,6 +225,7 @@ export function createDesk(game) {
       }
       const facts = theirs(state);
       gotchii.tattoo(state.tattoos.on);
+      gotchii.groom.follow?.(state.hair);
       if (kind === 'control' && sentence === 'pulse') gotchii.live(arg, facts);
       const deed = kind === 'do' ? Object.keys(SAID).find((each) => SAID[each] === sentence) : null;
       const owe = rubs[deed] ? count(deed, facts) : {};
