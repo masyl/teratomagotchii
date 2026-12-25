@@ -199,7 +199,7 @@ if (!only || only === 'first') {
       look();
     });
     for (const place of ['desk', 'window', 'mirror']) {
-      await h.page.goto(`${site.url}?view=real&fresh=1&graphics=low&scene=${place}`);
+      await h.page.goto(`${site.url}?view=real&fresh=1&graphics=low&scene=${place}&engine=${process.env.TTG_ENGINE ?? 'three'}`);
       await h.page.waitForFunction(() => window.first, null, { timeout: 120000 });
       const { programs, left } = await h.page.evaluate(() => window.first);
       await h.page.waitForFunction(() => window.__ttg.views[0].picture.isWhole, null, { timeout: 120000 });

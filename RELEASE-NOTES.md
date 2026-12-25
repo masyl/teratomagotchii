@@ -2,6 +2,26 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · 3D realism: the first visit with PlayCanvas
+
+- With PlayCanvas, 3D realism reported a fault to the browser's console on the first visit to a device, while the things of the room got their own surfaces one after the other. Nothing wrong was seen. Repaired, and the check of the first visit can now be run with either engine.
+## 2026-12-25 · What he wears, in every view
+
+- The wool hat and the big striped sock are part of the whole game now. Put the hat on him in one view, and he has it on in all of them, wherever he goes. On the text screen: "Put the wool hat on Gotchii", "Pull the wool hat down over his eyes", "Put the big sock on Gotchii".
+- The view from above and the little device have pictures of both, lying on the trunk and on him. From above, press on top of his head to put the hat on, or on his face to pull it down.
+- Under the hat over his eyes he sleeps and gets less tired, and inside out in the sock he sleeps deeper, in every view. In the sock he cannot be washed, dried, brushed or fed: take it off first.
+- What you draw on him with a marker shows from above and on the device too, and the text says that he is drawn on. Any sponge takes it off.
+- How warm he is, is kept for all the views: he stays warm for a little while after the hot-water bottle is gone.
+- Your game keeps what he had on, what was drawn on him and how warm he was.
+
+Known rough edges: 3D realism shows the hat and the sock on him only before the mirror, and no marker drawings. In the mirror from above he is seen without his hat. The puppet is a sock in the hand again after the page is loaded anew. Nobody has tried it on a real phone.
+
+## 2026-12-25 · The shared model: the sock fits him inside out
+
+- With "Shared model" on, what he wears inside out, the sock as a sleeping bag, lies on the shape that he has then. Before, it was laid over the one he has right side out.
+
+Known rough edges: at the detail "Low" the lid of his smaller eye has jagged corners from near.
+
 ## 2026-12-25 · The editor: condition, movement, light, detail
 
 - Four more groups in the editor. **Condition and mood**: hungry, dirty, hair in knots, tired, wet, asleep, inside out. **Movement**: how soft, slow and wobbly he is, and a button that pokes him. **Light and background**: lamp, daylight or from behind, a plain colour, his skin tone. **Detail and graphics**: how many triangles and hairs, the textures, the pixels, a wireframe, and how many ms a picture takes.

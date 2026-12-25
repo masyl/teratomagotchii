@@ -152,12 +152,14 @@ export function createSharedShape(body) {
 
     surface(anchor) {
       if (anchor.lining && !inner) return ball.surface(anchor);
-      const side = anchor.lining ? inner : outer;
+      // What lies on him, as cloth does, is on the side that is out.
+      const side = anchor.lining ? inner : shape.turning ? outer : now();
       const { x, y, z } = anchor.dir;
       const known = anchor.rest;
-      if (!known || known.dir[0] !== x || known.dir[1] !== y || known.dir[2] !== z) {
+      if (!known || known.side !== side || known.dir[0] !== x || known.dir[1] !== y || known.dir[2] !== z) {
         anchor.rest = restAt([x, y, z], side.of);
         anchor.rest.natural = side.natural(anchor.dir);
+        anchor.rest.side = side;
       }
       const { lying, held, normal, heldNormal, natural } = anchor.rest;
       const out = anchor.radius - natural + anchor.bump * shape.grossness;

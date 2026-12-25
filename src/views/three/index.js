@@ -66,11 +66,19 @@ function pointFor(game, middle, side, suits, reach = 160) {
   return null;
 }
 
-/** The blanket that a hand holds, laid on him by a press on him. */
-function onHim(game) {
-  const side = holderOf(game, 'blanket');
+/** What a hand holds, the blanket or what he wears, laid on him by a press on him. */
+function onHim(game, id = 'blanket') {
+  const side = holderOf(game, id);
   const at = side && pointFor(game, 'gotchii', side, ({ kind, places }) => kind === 'place' && Boolean(places[0].spot.slot?.startsWith('gotchii.')));
   return at && [...withHand(game, side), ...press(game, { onScreen: at })];
+}
+/** The hat on his head: with both hands on right, with one down over his eyes. */
+function onHead(game, isRight) {
+  const holds = ['left', 'right'].filter((side) => game.controls.holding(side)?.id === 'hat');
+  if (!holds.length) return null;
+  if ((holds.length === 2) !== isRight) return null;
+  const at = pointFor(game, 'gotchii', holds, ({ kind, places }) => kind === 'place' && places[0].spot.slot === (isRight ? 'gotchii.hat' : 'gotchii.eyes'));
+  return at && [...(isRight ? [] : withHand(game, holds[0])), ...press(game, { onScreen: at })];
 }
 /** An end of the blanket around him: a press of the bare hand low on that side of him. */
 function tuck(game, end) {
@@ -116,6 +124,8 @@ function withProp(game, sentence) {
   const [, took] = /^Toma takes (?:the )?(\w+)\.$/.exec(sentence) ?? [];
   const [, putDown, place] = /^Toma puts (?:the )?(\w+) on (?:the )?(.+)\.$/.exec(sentence) ?? [];
   if (/^Toma puts (the )?Blanket on Gotchii\.$/.test(sentence)) return onHim(game);
+  if (/^Toma puts (the )?Sock on Gotchii\.$/.test(sentence)) return onHim(game, 'sock');
+  if (/^Toma (puts|pulls) (the )?Hat on Gotchii\.$/.test(sentence)) return onHead(game, / puts /.test(sentence));
   const beside = /^Toma puts (?:the )?(Bottle|Rabbit) at Gotchii\.$/.exec(sentence)?.[1];
   if (beside) return besideHim(game, propOf(beside));
   const [, dipped, into] = /^Toma dips (?:the )?(\w+) in (?:the )?(\w+)\.$/.exec(sentence) ?? [];

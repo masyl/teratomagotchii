@@ -12,7 +12,7 @@ import { launch } from './lib/harness.mjs';
 import { BEDTIME, PLACES, VISITOR } from './lib/playthrough.mjs';
 import { pressBar } from './lib/bar.mjs';
 
-/** `bun scripts/check-view-3d.mjs bed`: the bed alone. */
+/** `bun scripts/check-view-3d.mjs bed`: the bed alone; `wear`: what he wears alone. */
 const only = process.argv[2];
 const SIZES = [[[1280, 800], false], [[390, 844], true]];
 const failed = [];
@@ -482,7 +482,7 @@ for (const [size, phone] of only ? [] : SIZES) {
 
 // ─── The bed ───
 
-for (const [size, phone] of only && only !== 'bed' ? [] : SIZES) {
+for (const [size, phone] of only && !['bed', 'wear'].includes(only) ? [] : SIZES) {
   const where = `${size.join('x')}${phone ? ', a finger' : ''}`;
   const h = await launch({ query: 'fast=1&fresh=1&story=bedtime&mode=right&footsteps=0', size, phone });
   const errors = [];
@@ -570,6 +570,32 @@ for (const [size, phone] of only && only !== 'bed' ? [] : SIZES) {
       const { asked, faults } = await h.game((game) => ({ asked: game.props.isWaiting, faults: game.debug.errors }));
       assert.deepEqual([asked, faults], [false, []], what);
     };
+    await check(`what he wears, by the hands and by another view: put on, taken along to another place, off when he turns (${where})`, async () => {
+      await h.game((game) => (game.link.control('reset', 'scene'), null));
+      await after(1);
+      await other('Toma goes to Mirror.');
+      const on = () => h.game((game) => ['hat', 'sock'].map((id) => game.objects.get(id)?.slot));
+      for (const step of ['Toma takes the Hat.', 'Toma pulls the Hat on Gotchii.']) await does(step);
+      await steady('down over his eyes');
+      assert.deepEqual([await on(), await so('Hat is on Gotchii', 'Hat is Pulled Down')], [['gotchii.eyes', null], [true, true]]);
+      await does('Toma takes the Hat.');
+      await other('Toma puts Hat on Gotchii.');
+      for (const step of ['Toma takes the Sock.', 'Toma puts the Sock on Gotchii.']) await does(step);
+      await steady('both on him');
+      assert.deepEqual(await on(), ['gotchii.hat', 'gotchii.sock']);
+      await h.shot(`view-3d-worn-${size[0]}`);
+      await other('Toma goes to Desk.');
+      await after(2);
+      await steady('taken along');
+      assert.deepEqual([await on(), await so('Hat is on Desk', 'Sock is on Gotchii')], [['gotchii.hat', 'gotchii.sock'], [true, true]]);
+      await h.shot(`view-3d-worn-desk-${size[0]}`);
+      await other('Toma flips Gotchii.');
+      await after(2);
+      await steady('turned over');
+      assert.deepEqual([await on(), await so('Hat is on Gotchii', 'Sock is on Gotchii', 'Hat is on Desk')], [[null, null], [false, false, true]]);
+      await other('Toma flips Gotchii.');
+    });
+    if (only === 'wear') continue;
     await check(`the bottle and the rabbit beside him, by the hands and by another view; lifted away from them he is alone (${where})`, async () => {
       await anew();
       const both = ['Bottle is at Gotchii', 'Rabbit is at Gotchii', 'Gotchii is Warm'];

@@ -20,7 +20,7 @@ MOMENTS.push('Toma puts Something', 'Toma dips Something', 'Toma looks around', 
 // The 3D view carries these out; elsewhere nothing comes of them.
 MOMENTS.push('Toma looks Left', 'Toma looks Right', 'Toma looks Front', 'Gotchii goes Home');
 MOMENTS.push('Toma tunes Radio');
-MOMENTS.push('Toma tucks Something', 'Toma winds Something', 'Toma lifts Something');
+MOMENTS.push('Toma tucks Something', 'Toma winds Something', 'Toma lifts Something', 'Toma pulls Something');
 /** Whatever Toma did, after what came of it: for what goes on meanwhile. Not told to the views. */
 const ACTS = 'Toma acts.';
 MOMENTS.push('Toma acts');
@@ -29,7 +29,7 @@ MOMENTS.push('Act ends', 'Period ends', 'Day ends', 'Moment passes');
 const BESIDE = ['on', 'at'];
 /** What a story hears of and cannot say, as in the browser (docs/STORY.md part 5). A null stands for any thing. */
 const REPORTED = [
-  ['toma', 'hold', null], ['left hand', 'hold', null], ['right hand', 'hold', null], ['toma', 'is asked to', null], ['clock', 'have', 'period'], ['gotchii', 'have', 'grossness'], ['sponge', 'is', 'wet'], ['spoon', 'is', 'loaded'],
+  ['toma', 'hold', null], ['left hand', 'hold', null], ['right hand', 'hold', null], ['toma', 'is asked to', null], ['clock', 'have', 'period'], ['gotchii', 'have', 'grossness'], ['gotchii', 'is', 'drawn on'], ['sponge', 'is', 'wet'], ['spoon', 'is', 'loaded'],
   ...['asleep', 'held', 'tucked in', 'fed', 'washed', 'dried', 'brushed'].map((word) => ['gotchii', 'is', word]),
 ];
 
@@ -82,7 +82,7 @@ export function createPlay({ world, lang = 'en' }) {
     });
   }
   // His numbers: a number, or it is refused.
-  for (const what of ['Hunger', 'Dirt', 'Tangle', 'Fatigue', 'Wetness']) {
+  for (const what of ['Hunger', 'Dirt', 'Tangle', 'Fatigue', 'Wetness', 'Warmth']) {
     engine.bind(`Gotchii has ${what}`, {
       set({ not, value }) {
         if (not || typeof value !== 'number') throw new Error(`\`${what}\` needs a number from 0 to 1`);
@@ -180,7 +180,11 @@ export function createPlay({ world, lang = 'en' }) {
       const isThere = (name) => thingId(name) === thingId(object);
       const places = facts('Something is a Place').map(({ subject }) => subject);
       if (!places.some(isThere)) throw new Error(`there is no place called \`${object}\` in this world: there is ${places.map((name) => `\`${name}\``).join(', ')}`);
-      if (isOwn(rule) || isThere(place())) return void unask();
+      if (isOwn(rule) || isThere(place())) {
+        // What he wears goes along.
+        for (const { subject } of facts('Something is Clothing')) if (facts(`${subject} is on Gotchii`).length) engine.keep(`${subject} is on ${object}.`);
+        return void unask();
+      }
       const leads = engine.deeds().some(({ deed }) => ((fact) => verbId(fact.verb) === 'go to' && isThere(fact.object))(parse(deed).statements[0]));
       if (!leads) throw new Error(`there is no place called \`${object}\` that Toma can go to in this world`);
       if (asked() && isThere(asked())) return;

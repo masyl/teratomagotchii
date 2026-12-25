@@ -6,7 +6,8 @@
  * - The lamp, the bulb, the radio: the picture shows a press at once, and the sentence that goes with it follows. What is done to Gotchii: desk.js; the dial of the radio: radio.js. What is done
  *   with the sponge, the towel, the brush and the spoon: props.js; at the bed: bed.js.
  * - What the packages do to his numbers that the text does not have (the comb, a marker, a lullaby): one sum, said as `Gotchii loses Tangle 0.03.`
- * - What a tool of the picture did to his hair, how it is now (`control('hair', …)`, src/game/hair.js): about once a second while it goes on.
+ * - What a tool of the picture did to his hair, how it is now (`control('hair', …)`, src/game/hair.js): about once a second while it goes on. The same of the marker on
+ *   him and of his warmth (`control('ink', …)`, `control('warmth', …)`, src/gotchii/kept.js).
  * - What is only so in the picture (who holds any other thing, where the basin, the bowl, the jar and the pillow are): said when it is another than what was said before.
  */
 import { is } from '../../game/read.js';
@@ -25,7 +26,7 @@ const TOUCHES = { poke: 'pokes', stroke: 'strokes', press: 'presses' };
 const REST = 0.5;
 /** The sum is said this often while it goes on, s. */
 const EVERY = 0.25;
-/** And what a tool did to his hair, s. */
+/** And what a tool did to his hair, or on his skin, s. */
 const HAIR_EVERY = 1;
 
 const denials = new Map();
@@ -48,6 +49,7 @@ export function createSay(game) {
   let now = 0;
   let last = -EVERY;
   let lastHair = -HAIR_EVERY;
+  let lastKept = -HAIR_EVERY;
   let isReady = false;
   let isQueued = false;
   /** While the picture does what the game says, it does not say it back. */
@@ -149,6 +151,13 @@ export function createSay(game) {
         lastHair = now;
         answered(link.control('hair', hair));
       }
+    }
+    if (all || now - lastKept >= HAIR_EVERY) {
+      const { kept } = gotchii;
+      const [ink, warmth] = [kept?.inkOwed() ?? null, kept?.warmthOwed() ?? null];
+      if (ink) answered(link.control('ink', ink));
+      if (warmth !== null) answered(link.control('warmth', warmth));
+      if (ink || warmth !== null) lastKept = now;
     }
     const shown = picture();
     const gone = [...said].filter((text) => !shown.has(text)).map(denied);

@@ -1,23 +1,12 @@
 import * as THREE from 'three';
+import { CELLS, CELL_CORNERS } from '../body/cells.js';
 import { INKS } from '../util/inks.js';
 
 /**
  * Marker on his skin (ARCHITECTURE §9.6): each of the skin's small triangles has PARTS² cells, each with one colour, and how much of it is left.
- * Amounts are told in whole triangles.
+ * Amounts are told in whole triangles. The triangles and the cells are those of src/body/cells.js, and the game keeps the marks (src/game/ink.js).
  */
-
-/** Cells along the side of a triangle: one is about 2 mm wide. */
-export const PARTS = 4;
-export const CELLS = PARTS * PARTS;
-/** The corners of each cell, in shares of the three corners of its triangle. */
-export const CELL_CORNERS = [];
-for (let row = 0; row < PARTS; row++) {
-  const at = (i, j) => [(PARTS - i - j) / PARTS, i / PARTS, j / PARTS];
-  for (let i = 0; i + row < PARTS; i++) {
-    CELL_CORNERS.push([at(i, row), at(i + 1, row), at(i, row + 1)]);
-    if (i + row + 1 < PARTS) CELL_CORNERS.push([at(i + 1, row), at(i + 1, row + 1), at(i, row + 1)]);
-  }
-}
+export { CELLS, CELL_CORNERS };
 
 /** Half the width of a line, rad: as drawn at arm's length, and from near (src/near). */
 export const WIDTH = { wide: 0.075, fine: 0.02 };
