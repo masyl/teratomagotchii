@@ -51,9 +51,10 @@ export function himOf(state, less = {}) {
     covered: Boolean(covers(state)),
     tucked: is(state, 'Gotchii is Tucked In'),
     warm: is(state, 'Gotchii is Warm'),
+    tattoos: state.tattoos?.on,
   };
 }
-const howOf = (state, thing, beat = 0) => (thing === 'Musicbox' ? { turn: is(state, 'Musicbox is On') ? ((beat % 4) + 4) % 4 : 0 } : ownOf(state, thing));
+const howOf = (state, thing, beat = 0) => (thing === 'Jar' ? { candies: Math.max(0, Math.min(12, Math.round(value(state, 'Jar', 'Candies') ?? 0))) } : thing === 'Musicbox' ? { turn: is(state, 'Musicbox is On') ? ((beat % 4) + 4) % 4 : 0 } : ownOf(state, thing));
 const ownOf = (state, thing) => (thing === 'Sponge' ? { wet: is(state, 'Sponge is Wet') } : thing === 'Spoon' ? { full: is(state, 'Spoon is Loaded') } : thing === 'Flashlight' ? { lit: is(state, 'Flashlight is On') } : {});
 /** How the blanket is around him: which ends are in, or over all of him. */
 const wrapOf = (state) => ({ left: is(state, 'Left End is Tucked'), right: is(state, 'Right End is Tucked'), isBall: is(state, 'Gotchii is Inside Out') });

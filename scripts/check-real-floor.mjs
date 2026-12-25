@@ -21,7 +21,7 @@ try {
     [small.width, small.height] = [48, 30];
     const paper = small.getContext('2d', { willReadFrequently: true });
     const out = {};
-    for (const size of ['full', 'middle', 'light']) {
+    for (const size of ['full', 'light']) {
       const one = (out[size] = { wrong: [] });
       const make = async (place) => {
         const world = createWorld({ place, size, level: LEVELS[size], state: { hour: 22.5, lamp: true } });

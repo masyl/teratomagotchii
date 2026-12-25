@@ -50,7 +50,7 @@ const bright = (a) => a.reduce((sum, v) => sum + v, 0) / a.length;
 
 if (process.argv.includes('--bench')) {
   for (const level of ['full', 'middle', null]) {
-    const h = await launch({ view: 'real', query: `fresh=1${level ? `&quality=${level}` : ''}&light=lamp`, density: 2 });
+    const h = await launch({ view: 'real', query: `fresh=1&${level ? `quality=${level}` : 'graphics=high'}&light=lamp`, density: 2 });
     try {
       await ready(h);
       const rate = async () => h.page.evaluate(async () => {
@@ -180,7 +180,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
 
 // ─── With a mouse and keys ───
 {
-  const h = await launch({ view: 'real', query: 'fresh=1&fast=1&quality=middle&light=lamp' });
+  const h = await launch({ view: 'real', query: 'fresh=1&fast=1&light=lamp' });
   const { page } = h;
   const middle = [640, 330];
   try {
@@ -346,7 +346,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
       await page.keyboard.press('Escape');
     });
     await check('kept over a reload; the address goes before it and is not kept', async () => {
-      await page.evaluate(() => history.replaceState(null, '', '?view=real&fast=1&quality=middle&paused=1'));
+      await page.evaluate(() => history.replaceState(null, '', '?view=real&fast=1&graphics=lowest&paused=1'));
       await page.reload();
       await h.ready();
       await ready(h);
@@ -360,7 +360,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
       // `first` was kept while the three were there to be tried: it is no choice.
       await page.evaluate(() => {
         localStorage.setItem('ttg:real', JSON.stringify({ first: 'rises', seen: 'lamp' }));
-        history.replaceState(null, '', '?view=real&fast=1&quality=light&paused=1');
+        history.replaceState(null, '', '?view=real&fast=1&graphics=lowest&paused=1');
       });
       await page.reload();
       await h.ready();
@@ -369,7 +369,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
     });
     await check('the round one, as in the pixel 3D: by the address, by the key 4, kept over a reload; both eyes wide open and nothing else on him than hair and a mouth', async () => {
       const open = async (more) => {
-        await page.evaluate((one) => history.replaceState(null, '', `?view=real&fast=1&quality=middle&paused=1${one}`), more);
+        await page.evaluate((one) => history.replaceState(null, '', `?view=real&fast=1&graphics=lowest&paused=1${one}`), more);
         await page.reload();
         await h.ready();
         await ready(h);
@@ -408,7 +408,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
 
 // ─── The game beside it ───
 {
-  const h = await launch({ view: 'told,real', query: 'fresh=1&quality=middle&light=lamp' });
+  const h = await launch({ view: 'told,real', query: 'fresh=1&light=lamp' });
   const { page } = h;
   const [told, real] = ['told', 'real'].map((id) => page.frameLocator(`.panes iframe[data-view="${id}"]`));
   const picture = real.locator('[data-ui="real-picture"]');
@@ -511,7 +511,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
 
 // ─── With fingers ───
 {
-  const h = await launch({ view: 'real', query: 'fresh=1&fast=1&lang=fr&light=lamp', size: [390, 844], phone: true, density: 2 });
+  const h = await launch({ view: 'real', asPlayer: true, query: 'fresh=1&fast=1&lang=fr&light=lamp', size: [390, 844], phone: true, density: 2 });
   const { page } = h;
   try {
     await ready(h);
@@ -562,7 +562,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
 // ─── A build, as the site serves it ───
 const site = serveSite();
 try {
-  const h = await launch({ view: 'real', query: 'fresh=1&fast=1&quality=middle&first=rises', url: site.url });
+  const h = await launch({ view: 'real', query: 'fresh=1&fast=1&first=rises', url: site.url });
   try {
     await check('a build: he is made in a worker there too', async () => {
       await ready(h);

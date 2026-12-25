@@ -2246,7 +2246,10 @@ async function suite(h, size, narrow) {
       const ball = game.objects.get('ball');
       const out = { held: game.controls.holding('right')?.id };
       game.controls.drop('all', { force: true });
-      him.sitOn('pillow.seat');
+      game.controls.setMode('both');
+      play.tap('gotchii');
+      play.tap('pillow', 2);
+      out.sat = [him.slot, game.link.state.facts.includes('Gotchii is on Pillow.')];
       const { x, y, z } = him.object3D.position;
       const said = [];
       const off = game.events.on('felt', ({ how }) => said.push(how));
@@ -2262,7 +2265,7 @@ async function suite(h, size, narrow) {
       play.fresh('right');
       return { ...out, errors: game.debug.errors };
     });
-    assert.deepEqual(s, { held: 'ball', met: true, after: ['pillow.seat', true], errors: [] });
+    assert.deepEqual(s, { held: 'ball', sat: ['pillow.seat', true], met: true, after: ['pillow.seat', true], errors: [] });
   });
 
   await check(`101 the music box, wound with the button, is stopped with a finger on its crank, and goes on${tag}`, async () => {
@@ -3468,7 +3471,7 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await p.ttg((ttg) => ttg.link.do('Toma goes to the Desk.').then(() => ttg.link.do('Toma turns the Calendar "2027-02-02".')).then(() => null));
       const counts = await have();
       assert.equal(all(counts), before + 3);
-      await visit('view=real&fast=1&quality=light&light=lamp&folder=1', '__ttg');
+      await visit('view=real&fast=1&graphics=lowest&light=lamp&folder=1', '__ttg');
       const shown = {};
       for (const key of ['1', '2', '3', '4']) {
         await p.page.keyboard.press(key);
@@ -3477,7 +3480,7 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       assert.deepEqual(Object.fromEntries(Object.entries(shown).filter(([, many]) => many)), counts);
     });
     if (!narrow) await check('139 a tattoo put on him in the view real is gone when he was washed in the text', async () => {
-      await visit('view=real&fresh=1&fast=1&quality=light&light=lamp', '__ttg');
+      await visit('view=real&fresh=1&fast=1&graphics=lowest&light=lamp', '__ttg');
       await p.page.waitForFunction(() => window.__ttg.views[0].picture, null, { timeout: 60000 });
       const settled = () => p.ttg((ttg) => ttg.views[0].settled());
       const worn = () => p.ttg((ttg) => ttg.link.state.tattoos.on.length);
@@ -3882,7 +3885,7 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       const there = (id) => p.page.waitForFunction((want) => window.__ttg?.views[0]?.picture?.place === want, id, { timeout: 90000 });
       await visit('mode=right&lang=en', '__game');
       await actIn(p, '3d', 'Toma goes to the Bed.', { touch: narrow });
-      await visit('view=real&fast=1&quality=light&light=room&lang=en', '__ttg');
+      await visit('view=real&fast=1&graphics=lowest&light=room&lang=en', '__ttg');
       await there('bed');
       await p.page.locator('[data-ui="real-place-window"]').click();
       await there('window');
@@ -3909,7 +3912,7 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
     // What check-real-seen asks of the places by themselves, once in the view as the player opens it.
     if (!narrow) await check('141 in 3D realism he keeps his colour on the rug in the morning sun, the pane at night shows no streaks, in the mirror he has his colour too, and he can be seen from behind', async () => {
       const look = async (query, run) => {
-        await visit(`view=real&fast=1&quality=light&light=room&lang=en&${query}`, '__ttg');
+        await visit(`view=real&fast=1&graphics=lowest&light=room&lang=en&${query}`, '__ttg');
         await p.page.waitForFunction(() => window.__ttg?.views[0]?.picture, null, { timeout: 90000 });
         await p.page.evaluate(() => window.__ttg.views[0].settled());
         const png = (await p.page.locator('[data-ui="real-picture"] canvas').screenshot()).toString('base64');
@@ -4139,7 +4142,7 @@ for (const size of sizes('hair', [[1280, 800], [390, 844]])) {
       await p.game((game, id) => (game.tattooing.folder.open(['beasts', 'space', 'tough', 'sweet'].indexOf(id) + 1), null), await p.page.evaluate(async (id) => Object.entries((await import('/src/game/tattoos.js')).PAGES).find(([, ids]) => ids.includes(id))[0], design));
       await wait(0.2);
       await press(`folder-take-${design}`);
-      for (let i = 0; i < 9 && (await p.game((game) => game.tattooing.now?.step)) !== 'there'; i++) (await p.page.keyboard.press('Enter'), await wait(1));
+      for (let i = 0; i < 14 && (await p.game((game) => game.tattooing.now?.step)) !== 'there'; i++) (await p.page.keyboard.press('Enter'), await wait(0.5));
       assert.deepEqual(await p.game((game) => [game.link.state.tattoos.on.map((one) => one.design), game.gotchii.state().tattoos, game.debug.errors]), [[design], 1, []]);
       await press('tattoo-done');
     });

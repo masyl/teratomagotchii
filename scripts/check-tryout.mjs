@@ -3,7 +3,7 @@
  * Objects whose own place is not built yet, tried on the desk (ARCHITECTURE §9.5): `spawn=…`, the list in the debug panel, no room,
  * the saved game, both resets. Every package real, at both sizes.
  *
- * It runs with two stand-ins in the place of the objects of the bed, made of the builders of the desk's objects;
+ * It runs with two stand-ins beside the objects of the bed, made of the builders of the desk's objects;
  * then with a long list of them, for the panel.
  */
 import assert from 'node:assert/strict';
@@ -16,15 +16,15 @@ const ui = (name) => `[data-ui="${name}"]`;
 /** As many more as make a list longer than it will get. */
 const LONG = 14;
 const standIns = (many) => `
-import { buildSponge, buildTowel } from './builders.js';
+import { buildSponge as sponge, buildTowel as towel } from './builders.js';
 const NAMES = ['camera', 'controller-2', 'bottle', 'ball', 'plate'];
 const thing = (id, build, desk, name = 'towel') => ({
   id, nameKey: 'object.' + name, category: 'comfort', home: 'attic', desk, build,
   grab: { hands: 'one', pose: { one: 'grip' }, hold: { one: { offset: [-3, 3, -4], rotation: [90, 0, 0] } } },
   pickRadius: 5, rest: 2.2, footprint: { half: [5.6, 3.6] }, tip: null, tipRadius: 0, needs: null, takes: null, gives: null, use: null,
 });
-export const BED_DEFS = [thing('one', buildSponge, { x: 0, z: 11 }), thing('two', buildTowel, { x: 14, z: 0 }),
-  ...Array.from({ length: ${many} }, (_, i) => thing('more-' + i, buildSponge, { x: 0, z: 0 }, NAMES[i % NAMES.length]))];
+BED_DEFS.push(thing('one', sponge, { x: 0, z: 11 }), thing('two', towel, { x: 14, z: 0 }),
+  ...Array.from({ length: ${many} }, (_, i) => thing('more-' + i, sponge, { x: 0, z: 0 }, NAMES[i % NAMES.length])));
 `;
 
 async function suite(size) {
@@ -51,7 +51,10 @@ async function suite(size) {
   };
   try {
     let many = 0;
-    await h.page.route('**/src/objects/bed.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: standIns(many) }));
+    await h.page.route('**/src/objects/bed.js*', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()) + standIns(many) });
+    });
     await open('&fresh=1');
     let s = await read();
     const [a, b] = Object.keys(s.toTry);

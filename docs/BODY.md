@@ -142,11 +142,11 @@ All of it is in places of the globe, so it stretches with the skin and goes into
 
 | Id | EN / FR | Shape, cm (wide × high × deep) | Where things ended up |
 | --- | --- | --- | --- |
-| `slumps` | Slumped / Affalé | 16.8 × 11.6 × 13.7 | his weight went over to one side and stayed; the open eye low on the left, the bulge round the right side, the slit slanting on the right |
-| `rises` | Upright / Dressé | 12.7 × 15.6 × 12.9 | stands and leans; the open eye high at the right, the bulge in front, the slit low |
-| `spreads` | Spread out / Étalé | 17.9 × 9.3 × 15.9 | ran out like a bag put down; the bulge on top, the slit steep, the open eye at the side |
+| `slumps` | Slumped / Affalé | 16.6 × 11.6 × 13.5 | his weight went over to one side and stayed; the open eye low on the left, the bulge round the right side, the slit slanting on the right |
+| `rises` | Upright / Dressé | 12.6 × 15.6 × 12.9 | stands and leans; the open eye high at the right, the bulge in front, the slit low |
+| `spreads` | Spread out / Étalé | 17.8 × 9.3 × 15.8 | ran out like a bag put down; the bulge on top, the slit steep, the open eye at the side |
 
-**He lies, he does not balance** (`LIE` in `src/body/index.js`): what is within 0.05 cm of the desk is 52 to 64 % of his width each way, over it he goes round in a soft roll. Where he undercuts, his filling runs down and stands there nearly as wide as he is over it (`sinks`); where he is hollow over the desk no foot grows out under him, so the hollow at Upright's side is no deeper than in the approved shape (0.7 cm). Over the base the outline stays within 4 mm of the approved one. `check-body` holds more than 52 %.
+**He lies, he does not balance** (`LIE` in `src/body/index.js`): what is within 0.05 cm of the desk is 52 to 64 % of his width each way, over it he goes round in a soft roll. Where he undercuts, his filling runs down and stands there nearly as wide as he is over it (`sinks`); where he is hollow over the desk no foot grows out under him, so the hollow at Upright's side is no deeper than in the approved shape (0.7 cm). From 3 cm up the outline stays within about 4 mm of the approved one; under that he stands up to 1.6 cm fuller. `check-body` holds more than 52 %.
 
 The names are strings of the view: `real.first.<id>`. In each: one eye half open, the other sealed and of another colour, one tooth where it should not be, a second under the skin, a bit of nail, a healed scar, a bone deep inside, three uneven patches of hair.
 
@@ -502,7 +502,7 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 | **B2** (done 2026-12-24) | `body` | `?view=real` on the site: 7.1, 7.2, the worker, the levels, strings, phone, screen reader, `check-view-real.mjs`, with the real skin, hair and parts | B1, BS1, BH1, BP1 |
 | **BS1**, **BH1**, **BP1** (done 2026-12-24) | `body-skin`, `body-hair`, `body-parts` | the real skin, hair and parts, each by itself | B1; seen on the site with B2 |
 | **B2b** (done 2026-12-24) | `body` | ten faults that a fresh pair of eyes found in the picture: how he lies, the end of the light, flesh in the shade, hair, eye, lashes, nail and tooth, mouth, scar and veins, skin from close by | B2 |
-| **B2c** (done 2026-12-24) | `body` | ten more, found the same way: weight, the bulge, the edge of the light, lids, his shadow in the room from close by, the window in the eye, wetness and mouth, the lining, nail and tooth, veins and threads, hair | B2b |
+| **B2c** (done 2026-12-24) | `body` | ten more, found the same way: weight, the bulge, the edge of the light, lids, the window in the eye, wetness and mouth, the lining, nail and tooth, veins and threads, hair | B2b |
 | **B3** | `body` | what the owner says of the three as he sees them on the site; a real phone, Safari, Firefox; the budget close up | B2, his word |
 | **B4** | `body` | the recipe in the shared game, its facts and its save (part 6) | B3, his choice |
 | **B5**, **B6**, **B7** | owners of those views | the 3D, the view from above, the device from the recipe | B4 |
@@ -526,6 +526,8 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 - The whole picture keeps to 60 a second on the owner's Mac at 1280 × 800 in double density. Close up `full` does not at every spot, and is drawn with fewer.
 - Safari, Firefox and a real phone have not been looked at.
 - From the front on the phone the near edge of the desk shows behind the controls.
+
+**B2c, 2026-12-24.** Not repaired: his own shadow in the room from very close by. Looking between the points of the map (`hisDepth`) changes nothing that can be seen at the same camera.
 
 ### body-skin
 

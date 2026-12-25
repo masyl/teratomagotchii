@@ -114,7 +114,7 @@ export async function mount({ root, link, page }) {
     page,
     now: () => ({
       choice, adjusts, trouble, isBusy: Boolean(scene?.isBusy), drawn: scene?.drawn ?? 0,
-      size: (ppi) => sizeOf().map((v) => Math.round(v * ratioOf(ppi, ...sizeOf(), devicePixelRatio || 1))),
+      size: (ppi) => sizeOf().map((v) => Math.round(v * ratioOf(ppi, ...sizeOf(), devicePixelRatio || 1, page.touch))),
       shown: scene?.now && { size: scene.now.size.map((v) => Math.round(v * scene.now.fine)), isLower: scene.now.fine < 1 || scene.now.key !== specOf(choice).key },
     }),
     choose: (change_) => refine({ ...choice, ...change_ }),
@@ -331,7 +331,7 @@ export async function mount({ root, link, page }) {
   const sizeOf = () => [picture.clientWidth, picture.clientHeight];
   function resize() {
     const [w, h] = sizeOf();
-    if (w && h) scene?.size(w, h, quality ? devicePixelRatio || 1 : ratioOf(choice.ppi, w, h, devicePixelRatio || 1));
+    if (w && h) scene?.size(w, h, quality ? devicePixelRatio || 1 : ratioOf(choice.ppi, w, h, devicePixelRatio || 1, page.touch));
   }
 
   // ─── What is asked of it ───

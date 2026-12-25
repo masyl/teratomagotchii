@@ -7,6 +7,53 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The music box plays the lullaby on the device that it plays everywhere else, two bars for each thing you do. Before, it had a tune of its own there.
 
 Known rough edges: nobody has heard it; that each thing done at the bed asks for a sound is checked.
+## 2026-12-24 · The checks: four that looked at the wrong thing
+
+- Nothing new to see. Things tried out on the desk are checked beside the things of the bed, no longer in their place; the calendar of a story that ends on the eve of a circled day goes by its own date; Gotchii is put on the pillow by the hands, as a player does it, before the ball is thrown at him; and what the hand held when the game was closed is looked for in the hand.
+
+## 2026-12-24 · The device: his tattoos
+
+- The little screen shows the water tattoos he wears on his front, each with a drawing of its own in nine by nine dots.
+- What is washed off goes there too, dot by dot.
+
+Known rough edges: where a tattoo lies under his mouth or an eye, only what sticks out is seen. Tattoos on his back are not shown. Tried in desktop Chrome, not on a real phone.
+
+## 2026-12-24 · From above: his tattoos
+
+- The view from above draws the water tattoos he wears: small, in that view's sixteen colours, where they are on him. The mirror there shows those on his back.
+- What is half washed off is half gone there too.
+
+Known rough edges: they are put on in 3D realism and in the pixel 3D only. There is no green among the sixteen colours; the dinosaur is blue. Tried in desktop Chrome, not on a real phone.
+
+## 2026-12-24 · From above, a candy, and better hands
+
+- The jar on the desk is a glass jar now, with the candies that are left in it. A press on it gives Gotchii one: the hand brings it to his mouth and he chews. Twelve in all; "start over" fills it.
+- Toma's hands are drawn anew in the view from above: rounder, with sinews, folds over the joints and a narrower wrist.
+- The lid of the trunk before the mirror is worn leather with seams, and has two old labels on it.
+
+Known rough edges: with something in the hand, a press on the jar puts that down beside it instead of giving a candy. The hand passes over a part of his hair on its way back. Nobody has listened to the new sound of the candy. Not tried on a real phone.
+
+## 2026-12-24 · 3D realism: lighter still at Low
+
+- At Low his skin is made of a third fewer triangles. A phone or a tablet never gets more dots than it is likely to have room for; the Graphics screen says how many it really is.
+- Changes seen at once no longer fade in when nothing is to move.
+
+Known rough edges: a whole picture at Low still has four to five times the 50 000 triangles that it is to have; that comes with the three sets of models. Not tried on a real phone or tablet.
+## 2026-12-24 · Reset › Scene leaves the other places alone again
+
+- "Reset › Scene" puts back the things of the place you are at, and only those. For some hours it also sent home the sponge, the towel, the brush, the spoon and the things of the bed from wherever you had left them, dried a wet sponge, and put the candies back in the jar. Leave the sponge on the bed, go to the rug, reset: the sponge is still on the bed, and still wet.
+- "Start over" in the settings puts all of these back, as before.
+
+Known rough edge: when a story is on, what you left elsewhere stays where it lies, but the sponge is dry and the spoon empty again, since the act begins anew. Checked in a desktop Chrome at desktop and phone sizes.
+## 2026-12-24 · Tattoos in the pixel 3D: water, and peeling
+
+- Once the paper is pressed on him, Toma has the wet sponge in his hand. Rub until the paper is grey all over and the picture shows through.
+- Then a corner curls up. Take it between the fingers and pull it across: the paper comes off, and the tattoo is on him. Pull too fast and it tears; pull it off half dry and a part stays on the paper.
+- The same with the keys: Enter wets a third, then peels a third. ‹ or Backspace puts the paper somewhere else.
+- Three steps, each with a small moving picture; in 3D realism nothing changed.
+
+Known rough edges: the hand and the sponge are large beside the paper and cover it while one rubs. Over an eye the loose paper goes behind the eyeball. Tried in desktop Chrome with a mouse and simulated fingers, not on a real phone; nobody has heard the new sounds (pressed on, rubbed, peeled, torn).
+
 ## 2026-12-24 · The pocket device: more to see at each place, and more to hear
 
 - The window has its curtain and its geranium, the mirror its wardrobe and the stickers on the trunk, the rug its door, a cushion and the small TV. There is a cactus on the desk.
@@ -21,11 +68,10 @@ Known rough edges: nobody has heard the new sounds; they are only known to be as
 - The edge of the lamp's light on him is narrower and no longer rust brown; his shaded side is warmer.
 - By day his eye mirrors one window, no target with a ring. Its threads and the edge of the iris are sharp.
 - The upper lid has a crease, the lower one is thinner, and the lashes start nearer to its edge.
-- From very close in the room, his own shadow has no steps and no woven pattern.
-- The mouth is dark and wet inside, with less white on the lip. Inside out he is softer, with folds, more pinks, and vessels that branch.
+- The mouth is darker and redder inside, with less white on the lip. Inside out he is softer, with folds, more pinks, and vessels that branch.
 - No more curly red threads or leathery cracks on the skin. Hair differs more from strand to strand. The nail has no rings round it, and Upright's tooth is no longer a grain of rice.
 
-Known rough edges: Upright still has a mild hollow at his side, as in the approved shape. The lower lid still looks full in lamplight. On a phone, at the lowest graphics, there is still a red-brown patch under Slumped's eye. The nail still shows a pale rim, and Upright's tooth does not fill its gum. Inside out, the window still shines on him as a streaky grey patch, and the backs of his parts are not shown. Looked at in a desktop Chrome only, not on a real phone.
+Known rough edges: from very close in the room, his own shadow can still show steps and a dotted pattern on the eye; a repair was tried and changed nothing, so it was taken out again. Upright still has a mild hollow at his side, as in the approved shape. The lower lid still looks full in lamplight. On a phone, at the lowest graphics, there is still a red-brown patch under Slumped's eye. The nail still shows a pale rim, and Upright's tooth does not fill its gum. Inside out, the window still shines on him as a streaky grey patch, and the backs of his parts are not shown. Looked at in a desktop Chrome only, not on a real phone.
 ## 2026-12-24 · 3D realism: a brush with real bristles
 
 - The bristles of the hair brush are brown, darker towards the cushion and lighter at their tips, each tuft a little different. Before, they were pale straw that glowed in the morning sun. The cushion under them is less dusty.

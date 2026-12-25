@@ -2,6 +2,7 @@
  * Toma's two hands, seen from above: all that is ever seen of him. A hand is a few numbers (which way it points, how far each finger is bent), so one pose
  * goes over into another; it is drawn as one round shape in the four tones of his skin. The right one is written down, the left one is its mirror image.
  */
+import { dithers } from './screen.js';
 import { capsule, shadow, solid } from './solid.js';
 
 const DEG = Math.PI / 180;
@@ -47,7 +48,7 @@ function partsOf(pose, side, [px, py]) {
   const parts = [];
   const add = (a, za, ra, b, zb, rb, more = {}) => parts.push({ from: [...put(a), za, ra], to: [...put(b), zb, rb], ...more });
   // The back of the hand: the bones to the knuckles, thick enough to be one.
-  FINGERS.forEach(({ at }, i) => add([WRIST[0] - 5 + i * 3.4, WRIST[1] - 3], -1, 7.8, [at[0] * 0.94, at[1] + 1], 6.5, 6.4, { palm: true }));
+  FINGERS.forEach(({ at }, i) => add([WRIST[0] - 3.6 + i * 2.5, WRIST[1] - 3], -1, 6.6, [at[0] * 0.92, at[1] + 1.5], 6.5, 5.9, { palm: true }));
   const finger = (at, long, thick, angle, bend, z, own) => {
     let [x, y] = at;
     let pitch = 0;
@@ -82,9 +83,11 @@ export function drawHand(screen, side, at, pose, { ground = 5 } = {}) {
   const { parts, put, tips, thumb } = partsOf(pose, side, at);
   const wrist = put(WRIST);
   const end = put([WRIST[0], WRIST[1] + FADE[1]]);
-  const heel = capsule([...put([WRIST[0], WRIST[1] - 9]), 0, 8.8], [...end, 0, 8.8]);
+  const heel = capsule([...put([WRIST[0], WRIST[1] - 9]), 0, 7.8], [...end, 0, 7.4]);
   const shapes = parts.map((part) => ({ ...part, shape: capsule(part.from, part.to) }));
-  const knuckles = FINGERS.map(({ at: [x, y] }) => put([x * 0.94, y + 2]));
+  // A knuckle stands out the more its finger is bent; the sinews run from there to the wrist.
+  const knuckles = FINGERS.map(({ at: [x, y] }, i) => ({ at: put([x * 0.94, y + 1.5]), high: 0.55 + pose.fingers[i][1] * 1.5 }));
+  const sinews = FINGERS.map(({ at: [x, y] }) => [put([x * 0.94, y + 4]), put([WRIST[0] + x * 0.2, WRIST[1] - 7])]);
   const all = [...parts.flatMap(({ from, to }) => [from, to]), [...end, 0, 9]];
   const box = [Math.floor(Math.min(...all.map(([x, , , r]) => x - r))), Math.floor(Math.min(...all.map(([, y, , r]) => y - r))), Math.ceil(Math.max(...all.map(([x, , , r]) => x + r))), Math.ceil(Math.max(...all.map(([, y, , r]) => y + r)))];
   const clip = [Math.max(-2, box[0]), Math.max(-2, box[1]), Math.min(screen.width + 1, box[2]), Math.min(screen.height + 1, box[3])];
@@ -103,18 +106,33 @@ export function drawHand(screen, side, at, pose, { ground = 5 } = {}) {
     for (const { shape, palm } of shapes) {
       const h = shape(x, y);
       if (h === null) continue;
-      // The back is one surface: its bones only show a little.
-      if (palm) back = joined(back, 8 + (h - 9) * 0.46, 1.5);
+      // The back is one surface, round toward its edges.
+      if (palm) back = joined(back, 8 + (h - 9) * 0.62, 3.2);
       else fingers = Math.max(fingers ?? -Infinity, h);
     }
     const h = heel(x, y);
     // The heel goes over into it, and the knuckles stand out of it.
-    back = joined(back, h === null ? null : 8 + (h - 9) * 0.6, 1.5);
-    for (const [kx, ky] of knuckles) back = back === null ? null : back + Math.max(0, 1.5 - Math.hypot(x - kx, y - ky) * 0.42);
+    back = joined(back, h === null ? null : 8 + (h - 9) * 0.66, 3);
+    if (back !== null) {
+      for (const { at: [kx, ky], high } of knuckles) back += high * Math.exp(-(((x - kx) ** 2 + (y - ky) ** 2) / 9));
+      for (const [a, b] of sinews) {
+        const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+        const part = ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy);
+        if (part > 0 && part < 1) back += 0.42 * (1 - part) * Math.exp(-((((x - a[0]) * dy - (y - a[1]) * dx) ** 2) / (dx * dx + dy * dy)) / 2.2);
+      }
+    }
     return back === null ? fingers : fingers === null ? back : joined(back, fingers, 1.6);
   };
   solid(screen, clip, height, { ramp: [8, 9, 10, 11], crease: 8, share });
-  // Nails, and a fold over each middle joint.
+  // A fold or two over each middle joint, then the nails.
+  for (const { to, from, finger: id, joint, seen } of shapes) {
+    if (id === undefined || joint !== 0 || seen < 0.6) continue;
+    const [ux, uy] = ((d) => [(to[0] - from[0]) / d, (to[1] - from[1]) / d])(Math.hypot(to[0] - from[0], to[1] - from[1]) || 1);
+    for (const [along, wide] of [[-1, 1.7], [1.4, 1.2]]) for (let i = -wide; i <= wide; i += 0.5) {
+      const [x, y] = [Math.floor(to[0] + ux * along - uy * i), Math.floor(to[1] + uy * along + ux * i)];
+      if ([10, 11].includes(screen.get(x, y)) && dithers(x, y, share(x, y))) screen.put(x, y, 9);
+    }
+  }
   for (const { from, to, isTip, seen } of shapes) {
     if (!isTip || seen < 0.25) continue;
     const [nx, ny] = [to[0] + (to[0] - from[0]) * 0.1, to[1] + (to[1] - from[1]) * 0.1];
