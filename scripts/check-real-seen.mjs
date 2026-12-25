@@ -3,7 +3,8 @@
  * What once looked wrong at the realistic places (docs/REALROOM.md part 2.3), each with the one number that shows it, at the simplest level, one place and hour each:
  *   sun      on the rug and the desk in the morning sun he keeps the colour of skin: not burnt out, nowhere green or yellow
  *   pane     the window at night by the lamp: the room in the glass is one soft glow, no streaks, no rings
- *   bun scripts/check-real-seen.mjs [sun pane …]
+ *   glass    before the mirror he has the colour of skin in the glass too, not much darker than from the front
+ *   bun scripts/check-real-seen.mjs [sun pane glass …]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -72,6 +73,20 @@ const PARTS = {
     });
     assert(told.rough < 0.032 && told.most < 0.45, `the pane is unruly ${JSON.stringify(told)}`);
     console.log(`ok   the room in the pane: ${JSON.stringify(told)}`);
+  },
+  async glass() {
+    for (const [hour, lit] of [[22.5, true], [8.5, false]]) {
+      const told = await at('mirror', { hour, lamp: lit, bulb: lit }, (world, { look, him }) => {
+        const colour = (look(), look()); // a small device draws the glass every other time
+        const mean = (all) => [0, 1, 2].map((c) => all.reduce((sum, one) => sum + one[c], 0) / all.length);
+        const glass = [];
+        for (let y = 0.41; y < 0.48; y += 0.01) for (let x = 0.465; x < 0.53; x += 0.006) glass.push(colour(x, y));
+        const [there, here] = [mean(glass), mean(him().map(({ c }) => c))];
+        return { there, here, warm: there[0] / there[2], bright: there[0] / here[0] };
+      });
+      assert(told.warm > 1.35 && told.bright > 0.65 && told.bright < 1.2, `he is grey in the glass at ${hour} ${JSON.stringify(told)}`);
+      console.log(`ok   he in the glass, ${hour} h: ${JSON.stringify(told)}`);
+    }
   },
 };
 try {

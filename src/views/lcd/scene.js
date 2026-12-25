@@ -3,6 +3,7 @@ import { bandOf, is, markOf, nameOf, thingsAt, value, visible } from '../../game
 import { createPainter, WIDE } from './dots.js';
 import { LINE, write } from './font.js';
 import { drawGotchii } from './gotchii.js';
+import { PLACES as ORDER } from './model.js';
 import { drawHand, drawHeld, drawThing, pictureOf } from './things.js';
 
 /** Where he sits, and where the name stands. */
@@ -93,6 +94,8 @@ function burst(p) {
   }
 }
 const DEEDS = {
+  // The picture moves over to the one beside it: drawScene does it.
+  ...Object.fromEntries(ORDER.map((place) => [`Going To The ${place}`, () => ({})])),
   Washing: (t) => ({ hand: [hx + 4 + Math.sin(t * 19) * 14, 18 + Math.sin(t * 9) * 5], pose: { eyes: 'shut', lean: Math.sin(t * 19) * 2, still: true }, extra: suds(t) }),
   Drying: (t) => ({ hand: [hx + 4 + Math.sin(t * 22) * 12, 18 + Math.cos(t * 11) * 4], pose: { eyes: 'happy', lean: Math.sin(t * 22) * 3, still: true } }),
   Brushing: (t) => ({ hand: [hx - 8 + ((t * 3) % 1) * 24, 13 + ((t * 3) % 1) * 5], pose: { eyes: 'happy', mouth: 'smile', lean: ((t * 3) % 1) * 2, still: true, hearts: t > 0.7 ? 1 : 0 } }),
@@ -130,14 +133,15 @@ const shutter = (t) => (p) => {
   for (let y = 0; y < TEXT_Y - 1; y++) for (let x = 0; x < WIDE; x++) if ((x * 7 + y * 13) % 17 < shown * 20) p.set(x, y);
 };
 /** How long each is shown, ms. */
-const LONG = { Feeding: 1500, 'Giving A Candy': 1300, 'Turning In': 1300, 'Turning Back': 1300, Washing: 1100, Drying: 1100, Brushing: 1100, Stroking: 1300, Pressing: 1100, Taking: 500, 'Putting Down': 500, refused: 450 };
+const LONG = { ...Object.fromEntries(ORDER.map((place) => [`Going To The ${place}`, 750])),  Feeding: 1500, 'Giving A Candy': 1300, 'Turning In': 1300, 'Turning Back': 1300, Washing: 1100, Drying: 1100, Brushing: 1100, Stroking: 1300, Pressing: 1100, Taking: 500, 'Putting Down': 500, refused: 450 };
 export const lasts = (name) => (DEEDS[name] ? (LONG[name] ?? 800) : 0);
 
 /**
  * state; target: what the dial is on; beat: 0 or 1; scroll: how far a name that is too long has gone, dots; deed: { name, t, hand, before, thing } while one is
  * shown, before being the state it started from. → the painter
  */
-export function drawScene({ state: now, target, beat = 0, scroll = 0, deed = null }) {
+export function drawScene({ state: now, target, beat = 0, scroll = 0, deed = null, heading = null }) {
+  if (deed?.before && deed.before.here !== now.here) return drawGoing({ from: deed.before, to: now, t: deed.t, beat });
   const p = createPainter();
   const home = HANDS[deed?.hand ?? 'right'];
   const spot = deed?.thing ? (layOut(deed.before)[deed.thing] ?? layOut(now)[deed.thing] ?? HIM) : HIM;
@@ -175,10 +179,24 @@ export function drawScene({ state: now, target, beat = 0, scroll = 0, deed = nul
   const point = held ? [HANDS[held][0], HANDS[held][1] + pictureOf(state, target).length + 2] : target === 'Gotchii' && him ? [hx, 8] : spots[target] ? [spots[target][0] + (target === 'Radio' ? -3 : 0), spots[target][1] - pictureOf(state, target).length - 2] : null;
   if (point && !deed) p.rows(held ? [...ARROW].reverse() : ARROW, point[0] - 2, Math.max(0, point[1] - 2 + beat), { halo: 1 });
   for (let y = TEXT_Y - 1; y < TEXT_Y + LINE; y++) for (let x = 0; x < WIDE; x++) p.set(x, y, 0);
-  const name = write(nameOf(state, target));
+  // Under a hand on the slider, where it would go.
+  const name = write(nameOf(state, heading ?? target));
   const long = name[0].length;
   if (long <= WIDE - 4) p.rows(name, Math.floor((WIDE - long) / 2), TEXT_Y);
   else p.rows(name.map((row) => `${row}............${row}`), 2 - (scroll % (long + 12)), TEXT_Y);
+  return p;
+}
+/** From one place to another: the one picture pushes the other out, to the side on which its notch lies further down, and the name of the new one stands under it. */
+function drawGoing({ from, to, t, beat }) {
+  const p = createPainter();
+  const way = ORDER.indexOf(to.here) > ORDER.indexOf(from.here) ? 1 : -1;
+  const eased = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+  const far = Math.round(eased * (WIDE + 4));
+  const [out, into] = [from, to].map((state) => drawScene({ state, target: state.here, beat }));
+  for (let y = 0; y < TEXT_Y - 1; y++) {
+    for (let x = 0; x < WIDE; x++) if (out.get(x + way * far, y) || into.get(x + way * (far - WIDE - 4), y)) p.set(x, y);
+  }
+  for (let y = TEXT_Y - 1; y < TEXT_Y + LINE; y++) for (let x = 0; x < WIDE; x++) if (into.get(x, y)) p.set(x, y);
   return p;
 }
 export const isLong = (state, target) => write(nameOf(state, target))[0].length > WIDE - 4;

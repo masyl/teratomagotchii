@@ -129,7 +129,7 @@ export function createPlay({ world, lang = 'en' }) {
   const handsOf = (count) => HANDS.slice(0, count ?? 1);
   const inHand = (name) => facts(`${name} holds Something`)[0]?.object ?? null;
   /** What he holds, by hand: { left, right }. */
-  const hands = () => Object.fromEntries(HANDS.map(([id, name]) => [id, inHand(name)]).reverse());
+  const hands = () => engine.reading(() => Object.fromEntries(HANDS.map(([id, name]) => [id, inHand(name)]).reverse()));
   /** The hands that could take something, the first one first. */
   const freeHands = () => handsOf(valueOf('Toma', 'Hands')).filter(([, name]) => !inHand(name)).map(([id]) => id);
   const holder = (thing) => HANDS.find(([, name]) => thingId(inHand(name) ?? '') === thingId(thing));
@@ -202,9 +202,10 @@ export function createPlay({ world, lang = 'en' }) {
    * itself can be seen from anywhere, and gone to. → (its sentence, taken apart) → the name of that thing, or null
    */
   function reach() {
-    const here = thingId(place() ?? '');
-    const places = new Set(facts('Something is a Place').map(({ subject }) => thingId(subject)));
-    const far = new Set(lying().filter(({ object }) => thingId(object) !== here).map(({ subject }) => thingId(subject)));
+    const [here, places, far] = engine.reading(() => {
+      const at = thingId(place() ?? '');
+      return [at, new Set(facts('Something is a Place').map(({ subject }) => thingId(subject))), new Set(lying().filter(({ object }) => thingId(object) !== at).map(({ subject }) => thingId(subject)))];
+    });
     return ({ object, where }) => {
       if (object && far.has(thingId(object))) return object;
       return where && (far.has(thingId(where)) || (places.has(thingId(where)) && thingId(where) !== here)) ? where : null;

@@ -26,6 +26,40 @@ export const CONTROLS_STYLE = `
 /* The rubber is narrow on a small device: a finger has the edge beside it too. */
 .device[data-layout='tall'] .pad-left button { right: ${u(-4)}; } .device[data-layout='tall'] .pad-right button { left: ${u(-4)}; }
 
+/* ─── The slider of the places: a slot with five notches, each with its picture printed beside it, and a thumb in the one where they are ─── */
+.place { touch-action: none; }
+.slider { position: absolute; inset: 0; --at: var(--stands, 0); --step: 20%; cursor: pointer; }
+.slider:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; border-radius: ${u(3)}; }
+.slider .slot { left: ${u(1)}; width: ${u(3.4)}; top: 5%; bottom: 5%; border-radius: ${u(1.7)}; } .slider .slot::before { display: none; }
+.notch { position: absolute; left: 0; right: 0; height: 20%; display: grid; align-items: center; justify-items: end; color: var(--dark); }
+${[0, 1, 2, 3, 4].map((i) => `.notch:nth-of-type(${i + 1}) { top: ${i * 20}%; }`).join(' ')}
+.notch svg { width: ${u(5)}; height: ${u(5)}; margin-right: ${u(0.4)}; opacity: 0.62; filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.65)); pointer-events: none; }
+.notch.here svg { opacity: 1; }
+.notch::before { content: ''; position: absolute; left: ${u(0.2)}; width: ${u(5)}; top: calc(50% - ${u(0.2)}); height: ${u(0.4)}; background: rgb(90 68 34 / 0.6); }
+/* A story asks to go there. */
+.notch.asked { color: var(--amber-low); } .notch.asked svg { opacity: 1; filter: drop-shadow(0 0 ${u(0.9)} var(--amber)) drop-shadow(0 0 ${u(0.3)} var(--amber)); animation: lcd-asked 1s steps(2, jump-none) infinite; }
+@keyframes lcd-asked { from { opacity: 1; } to { opacity: 0.35; } }
+.lcd-view[data-fast] .notch.asked svg { animation: none; }
+.thumb { position: absolute; left: ${u(-0.6)}; width: ${u(6.8)}; top: calc(var(--at) * 20% + 10% - ${u(2.6)}); height: ${u(5.2)}; border-radius: ${u(1.5)}; pointer-events: none;
+  background: linear-gradient(180deg, transparent calc(50% - ${u(0.5)}), var(--red-low) calc(50% - ${u(0.45)}), var(--red) 50% calc(50% + ${u(0.4)}), transparent calc(50% + ${u(0.5)})), linear-gradient(180deg, var(--high), var(--cream) 40%, var(--low) 82%, var(--deep));
+  box-shadow: ${RAISED}, 0 ${u(0.6)} ${u(0.4)} rgb(0 0 0 / 0.6), ${u(0.7)} ${u(1.2)} ${u(1.2)} rgb(0 0 0 / 0.4); transition: top 120ms cubic-bezier(0.5, 0, 0.6, 1.4); }
+.held .thumb { transition: none; } .place.down .thumb { scale: 0.96; }
+.place .legend { top: calc(100% + ${u(1)}); }
+
+/* ─── The wheel of the radio: a drum in a slot, ridged at both ends, the stations printed around it; a bulb inside while it is on ─── */
+.radio { border-radius: ${u(2.6)}; background: linear-gradient(180deg, #000, var(--bezel-low)); box-shadow: ${SUNK}; touch-action: none; }
+.drum { position: absolute; inset: ${u(0.9)} ${u(1)}; border-radius: ${u(1.4)}; overflow: hidden; background: var(--paper-low); box-shadow: 0 0 0 ${u(0.35)} rgb(0 0 0 / 0.55); }
+.names { position: absolute; inset: 0 ${u(2.6)}; background: linear-gradient(var(--paper), var(--paper-low)); }
+.names b { position: absolute; left: 0; right: 0; top: calc((var(--row, 0) + var(--roll, 0)) * 86%); height: 100%; display: grid; place-items: center; font-size: max(9px, ${u(3.1)}); line-height: 1; font-weight: 800; font-style: normal; letter-spacing: 0.02em; color: var(--word); transition: top 110ms cubic-bezier(0.4, 0, 0.5, 1.4); }
+.names b:nth-child(1) { --row: -1; } .names b:nth-child(3) { --row: 1; }
+.radio.held .names b { transition: none; }
+.radio.on .names { background: radial-gradient(ellipse 80% 90% at 50% 50%, #fff3c4, var(--amber) 95%); } .radio.on { box-shadow: ${SUNK}, 0 0 ${u(2.6)} ${u(0.5)} color-mix(in srgb, var(--amber) 60%, transparent); }
+/* It is round, and its ends are cut to be turned by a thumb. */
+.drum::before { content: ''; position: absolute; inset: 0; z-index: 1; background: repeating-linear-gradient(180deg, var(--rubber-high) 0 ${u(0.4)}, var(--rubber) ${u(0.5)} ${u(1)}, var(--rubber-low) ${u(1.1)} ${u(1.6)}) 0 calc(var(--roll, 0) * 100%); clip-path: polygon(0 0, ${u(2.4)} 0, ${u(2.4)} 100%, calc(100% - ${u(2.4)}) 100%, calc(100% - ${u(2.4)}) 0, 100% 0, 100% 100%, 0 100%); }
+.drum::after { content: ''; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.1) 26%, rgb(255 255 255 / 0.22) 42%, rgb(0 0 0 / 0) 60%, rgb(0 0 0 / 0.14) 76%, rgb(0 0 0 / 0.78)); }
+.radio:is(.down, :has(button:active)) .drum { scale: 0.97 0.95; }
+.radio .legend { top: calc(100% + ${u(1.1)}); }
+
 /* ─── The switch of the lamp, in a slot of the upper edge ─── */
 .lamp { --edge: ${u(7)}; } .device[data-layout='tall'] .lamp { --edge: ${u(6.5)}; }
 .latch { --edge: ${u(9)}; } .device[data-layout='tall'] .latch { --edge: ${u(8)}; }
@@ -92,6 +126,6 @@ export const CONTROLS_STYLE = `
 /* The line that Talk has brought up. */
 .said .bubble.offer.up { border-style: solid; background: var(--note); box-shadow: 0 0 0 2px var(--red), 2px 4px 0 2px rgb(0 0 0 / 0.35); }
 
-.lcd-view[data-fast] .device :is(i, .cap) { transition: none; }
+.lcd-view[data-fast] .device :is(i, b, .cap) { transition: none; }
 .lcd-view[data-fast] .strip { transition: none; }
 `;
