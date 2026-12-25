@@ -15,6 +15,7 @@ import { LIGHTS } from './lights.js';
 import { createShapes, SHAPES_STYLE } from './shapes.js';
 import { STRINGS } from './strings.js';
 import { STYLE } from './style.js';
+import { MOST } from '../../game/tattoos.js';
 import { LAYING_STYLE } from './tattoos/hints.js';
 import { createLaying } from './tattoos/laying.js';
 
@@ -424,7 +425,8 @@ export async function mount({ root, link, page }) {
   const asksFolder = Number(query.get('folder'));
   if (asksFolder >= 1 && asksFolder <= 4) folder.open(asksFolder);
   const asksTattoo = query.get('tattoo');
-  if (state.tattoos.have[asksTattoo]) starting.then(() => scene?.settled()).then(() => !isGone && laying.begin(asksTattoo));
+  if (state.tattoos.have[asksTattoo] && state.tattoos.on.length >= MOST) folder.open();
+  else if (state.tattoos.have[asksTattoo]) starting.then(() => scene?.settled()).then(() => !isGone && laying.begin(asksTattoo));
 
   return {
     unmount() {
@@ -460,7 +462,7 @@ export async function mount({ root, link, page }) {
       return scene;
     },
     /** One of the folder, to be put on him now → whether it can be. */
-    lay: (design) => Boolean(state.tattoos.have[design]) && laying.begin(design),
+    lay: (design) => Boolean(state.tattoos.have[design]) && state.tattoos.on.length < MOST && laying.begin(design),
     /** For the checks: how far the tattoo is that is being put on him, null when there is none. */
     get laying() {
       return laying.now;

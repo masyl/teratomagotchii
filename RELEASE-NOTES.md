@@ -9,6 +9,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - If the last start never got to its picture, the next one begins with the lowest graphics of all, and says so.
 
 Known rough edges: the bristles of the brush stand up straighter at the low level; shadows have hard edges. Nobody has tried it on a real iPhone, iPad or in Safari: a tablet was imitated in a desktop Chrome with what it lacks taken away. If it does not start on yours, please tell us the small line under the message.
+## 2026-12-24 · Pixel tattoos
+
+- The tattoos that were put on Gotchii in 3D realism are now seen on him in the pixel 3D too, at the same place, as pixel art: all 24, each drawn anew by hand. They bend and squash with him, his hair lies over them, and where one rubs him with the wet sponge they come off in flakes.
+- The beetle's foil changes colour as he turns, the comet's tails glitter, the moon and the ghost shine in the dark.
+- With 24 tattoos on him the folder now says so before one starts, with a picture of the sponge: wash some off first.
+
+Known rough edges: on a phone, from afar, a tattoo is only ten pixels wide: one sees a colourful spot, and what it is only from near. They are put on in 3D realism only. The first drawings of all 24; some will still get better. His eyes, mouth and hair sit elsewhere in 3D realism, so a tattoo may be half under them in the pixel 3D. Looked at in a desktop Chrome, not on a real phone.
+
 ## 2026-12-24 · No sound of taking when nothing is taken
 
 - When the room in 3D opened with a tool in the hand, as it was left, the game made the sound of picking it up. It is there already, so nothing is heard now.
