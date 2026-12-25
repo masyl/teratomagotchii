@@ -318,7 +318,7 @@ Today inside out **is** sleep: `Falling Asleep` of `src/story/world/desk.story` 
 
 ## 7. The view `real`
 
-Id `real`, address `?view=real`. EN **3D realism**, FR **Réalisme 3D** (`view.real`). It shows him at his place in the room (REALROOM.md part 2.1), or alone on a simple desk, which is what 7.1 tells of. It plays nothing but going to another place: caring for him happens in the other views, and it says so under the picture.
+Id `real`, address `?view=real`. EN **3D realism**, FR **Réalisme 3D** (`view.real`). It shows him at his place in the room (REALROOM.md part 2.1), or alone on a simple desk, which is what 7.1 tells of. It plays nothing but going to another place and putting tattoos on him (TATTOOS.md part 6): caring for him happens in the other views, and it says so under the picture.
 
 ### 7.1 The stage and the camera
 
@@ -335,7 +335,7 @@ The simple desk: at a place without a scene, on a device for which the room is t
 
 ### 7.2 Which one he is
 
-`slumps`, unless another was chosen. Under the picture there is one button, "Other shapes", and behind it a menu (`shapes.js`) with a heading, a ✕ and a button for each version, `slumps` first, one always chosen; a choice closes it, as Esc and a press elsewhere do. The buttons wrap two to a row, in the order of `LISTED` (`index.js`): Slumped, Round, Upright, Spread out. The keys follow `FIRSTS`: 1 `slumps`, 2 `rises`, 3 `spreads`, 4 `round`. Beside "Other shapes" stands the button for the light (the room, lamp, daylight, from behind); under them, in the room, one for each place that is built; the thumb reaches them at 390 × 844. Until part 6 is built the choice changes this view alone. The view keeps its choices in a record of its own, `ttg:real` in `localStorage`: `{ shape, seen }` (`shape`: the version, `seen`: the light; a `first` or `light` found in it is not read). The address goes before it and is not kept: `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind`, `quality=full|middle|light`.
+`slumps`, unless another was chosen. Under the picture there is one button, "Other shapes", and behind it a menu (`shapes.js`) with a heading, a ✕ and a button for each version, `slumps` first, one always chosen; a choice closes it, as Esc and a press elsewhere do. The buttons wrap two to a row, in the order of `LISTED` (`index.js`): Slumped, Round, Upright, Spread out. The keys follow `FIRSTS`: 1 `slumps`, 2 `rises`, 3 `spreads`, 4 `round`. Beside "Other shapes" stand the button for the light (the room, lamp, daylight, from behind) and the one for the folder of tattoos (TATTOOS.md part 6); under them, in the room, one for each place that is built; the thumb reaches them at 390 × 844. Until part 6 is built the choice changes this view alone. The view keeps its choices in a record of its own, `ttg:real` in `localStorage`: `{ shape, seen, folder }` (`shape`: the version, `seen`: the light, `folder`: the page of the folder of tattoos where one left it; a `first` or `light` found in it is not read). The address goes before it and is not kept: `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind`, `quality=full|middle|light`.
 
 ### 7.3 The renderer: WebGL2, through three.js
 
@@ -378,8 +378,8 @@ Only the desk and what is behind it go out of focus, worked out in their own sha
 | `middle` | 1.34 px, 4 samples | 0.2 cm, 25 000 | 5.7 ms at 2016 × 1260 | 8 ms | 3 / 2 / 1 / 2 |
 | `light` | 2 px on a phone, 1 sample, no spread (the skin warms its own shadow edge) | 0.35 cm, 8 000 | 2.8 ms at 780 × 1688 | 4 ms here, for 16 ms on a phone | 1.5 / 1 / 0.5 / 1 |
 
-- **Choosing** (`quality=full|middle|light`; without one by itself, `pace.js`): touch devices begin at `light`, others at `full`. The middle of 30 times between two pictures decides, the first forty pictures left out. Over 20 ms, fewer spots are drawn, in five steps down to 0.48 of the width, and the last pass makes them as large as the screen; only with the fewest still too slow does it go to the next level, and says so once. In time for long enough, it goes a step back up, later each time that it did not hold. It does not go up a level. A `quality` that was asked for is kept as it is.
-- With the least of all still under twenty pictures a second, he is taken out of the room and put on the simple desk, beginning again with the best level; when that is too slow as well, it says that the device is too slow and offers the other views.
+- **Choosing** (`quality=full|middle|light`; without one by itself, `pace.js`): touch devices begin at `light`, others at `full`. The middle of 30 times between two pictures decides, the first forty pictures left out. Over 20 ms, fewer spots are drawn, in five steps down to 0.48 of the width, and the last pass makes them as large as the screen; only with the fewest still too slow does it go to the next level, and says so once. In time for long enough, it goes a step back up, later each time that it did not hold. With all spots in time for ten seconds and the camera still, the level above is made beside the picture and tried, first with fewer spots; when it does not hold, four times as long goes by before the next time (10 s, 40 s, 160 s, some ten minutes at most), and once it held for a minute that is forgotten. A `quality` that was asked for is kept as it is.
+- With the least of all still under twenty pictures a second, he is taken out of the room and put on the simple desk, beginning again with the best level; after half a minute in time there he goes back into the room at `light`, and from there up; when the desk is too slow as well, it says that the device is too slow and offers the other views.
 - Out of sight it draws nothing. Beside another view that is the one in use, it draws at most eight pictures a second.
 - **The mesh is made, and the hair grown, in two workers beside each other** (`weaver.js`): the arrays are handed over without a copy, and kept for each version, side and level. His place is built meanwhile (REALROOM.md 2.2).
 
@@ -441,6 +441,7 @@ look = {
 }
 ```
 
+`look` has `tattoos`, `paper` and `sponge` too: what is on him and what is being put on him (TATTOOS.md part 6).
 `look` can change at any time without a new `create`. Randomness starts from `body.recipe.seed` and the part's `id`, never from `Math.random`.
 
 ### 8.3 What `common.js` has for the shaders

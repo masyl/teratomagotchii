@@ -110,13 +110,31 @@ await check('its pace: less of the picture when it is late, more again when ther
   let changes = 0;
   for (let i = 0; i < 60 * 60 * 3; i++) if (edge.frame(edge.fine === 1 ? 23 : 16.7)) changes++;
   assert(changes < 16, `${changes} changes in three minutes`);
+  // Made simpler while the machine had other things to do: the level comes back by itself, first with fewer spots.
+  const back = createPace(['full', 'middle', 'light']);
+  run(back, 70, 800);
+  assert.equal(back.level, 'light');
+  run(back, 16.7, 60 * 60);
+  assert.deepEqual([back.level, back.fine], ['full', 1], 'a minute later everything is there again');
+  // A machine that can do `middle` and not `full`: tried less and less often.
+  const between = createPace(['full', 'middle']);
+  let levels = 0;
+  for (let i = 0, was = between.level; i < 60 * 60 * 10; i++) {
+    between.frame(between.level === 'full' ? 30 : 16.7);
+    if (between.level !== was) levels++, was = between.level;
+  }
+  assert(levels > 1 && levels < 9, `${levels} changes of level in ten minutes`);
+  // Not while he is turned.
+  const turned = createPace(['full', 'middle'], 1);
+  for (let i = 0; i < 6000; i++) turned.frame(16.7, 1, false);
+  assert.equal(turned.level, 'middle');
   const fast = createPace(['full']);
   run(fast, 8.3, 600);
   assert.equal(fast.fine, 1);
   // A page that was away is not a slow one.
   for (let i = 0; i < 200; i++) fast.frame(i % 5 ? 16 : 3000);
   assert.equal(fast.fine, 1);
-  return `${changes} changes in three minutes on the edge`;
+  return `${changes} changes in three minutes on the edge, ${levels} of the level in ten`;
 });
 await check('the camera: all the way round, 3° to 85°, and close to every side of all four it never stands in him', () => {
   let nearest = Infinity;

@@ -240,6 +240,15 @@ void main() {
   // A clear, large glint: it makes a healthy eye look back. A lamp that is wide makes one by itself.
   shine += uCalm * clear * lamp * reach * hides * 0.35 * smoothstep(0.945, 0.965, dot(seen, to)) * (1.0 - smoothstep(0.2, 0.35, uLampWide / length(uLampAt - vPoint)));
 
+  // Where the lamp stands so high that its own glint misses the pupil, the bright room gives one, up on the left as one looks at him.
+  if (uCalm > 0.0) {
+    float misses = smoothstep(0.0, 0.12, acos(clamp(dot(normalize(to + v), eye[2]), -1.0, 1.0)) - CORNEA * 1.15);
+    vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+    vec3 above = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+    vec3 spot = normalize(mix(v, eye[2], 0.5) + 0.30 * above - 0.26 * right);
+    shine += uCalm * clear * misses * 0.22 * lamp * smoothstep(0.978, 0.990, dot(plain, spot)) * (1.0 - uShut);
+  }
+
   // No light of the skin spreads into it: that would lie like red milk over the iris.
   oLight = vec4(0.0);
   oShine = vec4(whiteLight * threads * (1.0 - shows) + deep * shows + shine, 1.0);

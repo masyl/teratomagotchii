@@ -15,6 +15,28 @@ In the view "3D realism" (`?view=real`), after a hard look at the first pictures
 - The mouth has round corners, a wandering line and a lip, and is dark red inside instead of black. Gum and skin hold the tooth and the nail, and neither glows in the shade.
 
 Known rough edges: the nail, from very close, still looks a little set in. Where the lamp grazes him the skin lines are strong from close by, most of all on Upright. Spread out and Slumped still look somewhat alike from the front; turn them. The band of red between light and shade is broad and can look like clay on the lower side. Round keeps his shape, his eyes and his dark tufts. The other views keep their own Gotchii. Not verified: a real phone, Safari and Firefox.
+## 2026-12-24 · 3D realism gets its fine picture back
+
+- When the computer was busy for a while, **3D realism** made its picture simpler and it stayed so until the view was opened again. Now it gets as fine as before by itself, some ten seconds after there is time again, while you go on looking at him.
+- It does not swing back and forth: when the fine picture does not hold, the next try comes four times later.
+- When the room was too much for the computer and he was put on the simple desk, he goes back to his place in the room later.
+
+Known rough edges: when the finer picture comes up there may be a short jerk. Checked with a made-up clock, not on a slow computer or a phone.
+## 2026-12-24 · Round looks at you in his room
+
+- In the room of 3D realism, where he stands when the view opens, the round Gotchii (key 4) looks up toward you, and each of his black pupils has a clear glint, as in the pixel room.
+
+Known rough edges: this glint is a little help from us, not a true reflection of a thing in the room. Not verified: a real phone, Safari, Firefox, tattoos on this shape, what a child thinks of him.
+## 2026-12-24 · A water tattoo on Gotchii
+
+- In 3D realism, open **Tattoos** and press one that you have. The camera comes close to Gotchii and the paper lies on his skin under your mouse or finger, round his curves. Let go where you want it.
+- **Rub it wet** with the sponge until the picture shows through the paper, then **pull the paper off** by a corner. There it is, in his skin: it breathes with him, and his pores show through it.
+- Each step has a small moving picture, and if you do nothing the sponge or the corner shows you what to do. The two round arrows turn the paper, ‹ and › go round him, ✕ puts the paper back in its pocket.
+- As many as you like, up to 24, also on top of each other. They stay in the same place on every one of his shapes, and are saved with the game.
+- **Washing him takes them off**, in flakes, in whichever view you wash him: three or four times over him and one is gone. Water alone only makes it dull.
+
+Known rough edges: washing takes them off evenly, not where you rub. The other views do not show them yet. The paper cannot tear and leaves no dry spots yet; foil, glitter and glow are only printed. Hair grows through the picture and is not in the way. Paper that is pulled off over a tooth folds up jagged. Under the paper a hand would be: there are none in this view yet. Nobody has heard the new sounds. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox, and no child has tried it.
+
 ## 2026-12-24 · 3D realism comes up faster
 
 - The first place in **3D realism** is there in about 3 seconds instead of 6 to 8, and another place in about one second instead of 4. Back at a place where you just were: at once.

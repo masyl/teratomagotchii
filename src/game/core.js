@@ -114,6 +114,12 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     const isPut = ['date', 'hour', 'minute'].some((word) => stands[word] !== before.time[word]);
     if (answer.sentence !== 'pulse' && !play.hasStory() && (isPut || before.story)) measure();
     tattoos.day(stands.date);
+    const wet = (facts) => Number(/^Gotchii has Wetness ([\d.]+)\.$/.exec(facts.find((fact) => fact.startsWith('Gotchii has Wetness ')) ?? '')?.[1] ?? 0);
+    if (answer.moments.includes('Toma washes Gotchii.')) tattoos.wash();
+    else if (tattoos.look().on.length) {
+      const soaked = wet(engine.facts()) - wet(before.facts);
+      if (soaked > 0) tattoos.soak(soaked);
+    }
     state = look();
     const { kind, sentence: said, hand, ok, why, refusal, action, telling: told, moments, happened } = answer;
     const changed = differences(before.facts, state.facts);
@@ -208,8 +214,12 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     /** Plain facts, said as a rule says them whatever story is loaded: a tool of a view, that no sentence of Toma's stands for. */
     set: (text) => engine.enact(text),
     back: (to) => engine.rollback(to),
-    /** 'seen': the folder of tattoos was opened. It is no part of a story, and nothing starts it over. */
+    /** 'seen': the folder of tattoos was opened. { put: { design, at, turn, size, left } }: one of them is on Gotchii now. It is no part of a story, and nothing starts it over. */
     tattoos(what) {
+      if (what?.put) {
+        const why = tattoos.put(what.put);
+        return why ? { ok: false, why } : { ok: true };
+      }
       if (what !== 'seen') return { ok: false, why: `there is no "${what}" for the tattoos` };
       tattoos.seen();
       return { ok: true };

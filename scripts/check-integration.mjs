@@ -3509,6 +3509,23 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       }
       assert.deepEqual(Object.fromEntries(Object.entries(shown).filter(([, many]) => many)), counts);
     });
+    if (!narrow) await check('139 a tattoo put on him in the view real is gone when he was washed in the text', async () => {
+      await visit('view=real&fresh=1&fast=1&quality=light&light=lamp', '__ttg');
+      await p.page.waitForFunction(() => window.__ttg.views[0].picture, null, { timeout: 60000 });
+      const settled = () => p.ttg((ttg) => ttg.views[0].settled());
+      const worn = () => p.ttg((ttg) => ttg.link.state.tattoos.on.length);
+      await p.ttg((ttg) => ttg.views[0].lay(Object.keys(ttg.link.state.tattoos.have)[0]));
+      for (let i = 0; i < 12 && !(await worn()); i++) {
+        await settled();
+        await p.page.keyboard.press('Enter');
+      }
+      assert.equal(await worn(), 1);
+      await p.ttg((ttg) => ttg.own.store.save().then(() => null));
+      await visit('view=told&fast=1', '__ttg');
+      assert.equal(await worn(), 1);
+      for (const said of ['Toma takes Sponge.', 'Toma dips Sponge in Basin.', ...Array(4).fill('Toma washes Gotchii.')]) await p.ttg((ttg, one) => ttg.link.do(one).then(() => null), said);
+      assert.equal(await worn(), 0);
+    });
     await check(`118 "Let time pass" in the bar: the hour, the light at the window and Gotchii go on once, and the text shows the same${tag}`, async () => {
       await visit('mode=right&fresh=1&lang=en', '__game');
       const press = (name) => pressBar(p.page, name, (button) => (narrow ? button.tap() : button.click()));

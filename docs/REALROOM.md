@@ -72,7 +72,7 @@ await desk.load({ whole: false }); desk.enter();   // it is the one that is show
 - **Tiles** are lent to a place (`leaseTiles`): one of its own is known by the place's name too, and goes when no place uses it; those of `createRoom.tiles` stay.
 - **Shaders stay**: `house.give(material)` stands in the place of `dispose` and keeps the first material of every shader, so that a place that is built again compiles nothing. What a place disposes of by itself is compiled anew.
 - **How many places stay** beside the one that is shown: `KEPT` in `scene.js`: 2 at `full`, 3 at `middle`, 1 at `light`; the one that he was at the longest ago goes first. Back at one of them is one frame.
-- **Before the first picture**: tiles, room, place, then the rays while the shaders compile and two workers make his skin and his hair. Those rays are a sixth of all (`QUICK` in `stage.js`: fewer and one turn, the same three bounces). After 80 pictures, in which it is seen what the machine can draw, the rest follows, a step in every frame (`work`, marked `idle`): some 1300 pictures. `settle()`, and so `fast=1`, waits for all of it.
+- **Before the first picture**: tiles, room, place, then the rays while the shaders compile and two workers make his skin and his hair. Those rays are a sixth of all (`QUICK` in `stage.js`: fewer and one turn, the same three bounces). After 80 pictures, in which it is seen what the machine can draw, the rest follows, a step in every frame (`work`, marked `idle`): some 1300 pictures; when they are late because of it, it rests and `pace.js` has its say first. `settle()`, and so `fast=1`, waits for all of it.
 - **While one waits** the old picture stands still and dimmed under the words; at first there is a plain warm ground. A picture of another canvas comes up over the old one.
 - Another level is another house; the old one goes on until the new one is there. The simple desk has a stage of its own and closes the house.
 - `picture.took` of the view: ms of each part of making the place; `picture.isFine`: all light is there; `picture.card`: what three.js has on the card.
@@ -257,7 +257,7 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 ### real-room
 
 - **In the view, 2026-12-24**: he is shown at all five places.
-- **Speed, 2026-12-24**: one house for all places, a quick light first, the last places stay (part 2.2).
+- **Speed, 2026-12-24**: one house for all places, a quick light first, the last places stay (part 2.2); what was made simpler comes back by itself (BODY.md 7.5).
 - **The base, 2026-12-24**: `world/`: the stage, the light, the shell of the room, the simple furniture, 19 tiles, the bench and its check. Seen at morning, noon, evening and night in all five places.
 - **The mirror in small things, 2026-12-24**: what shines shows the table it stands on in the right place; light that is given up half way leaves nothing on the card, and the check closes a place in the middle of it.
 - **The materials, 2026-12-24**: `soft.js`, all materials looked at on a ball and on a shape by lamp and in the morning sun, and the corner of the desk (`shots/real-proof-evening-lamp.png`, `real-proof-morning-none.png`). It has 1.5 million triangles and takes 13 to 19 ms with nothing else in the picture: seven times what a scene may add; its things are there to be looked at, not to be copied whole.
