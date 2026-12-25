@@ -232,6 +232,14 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 
 ### desk
 
+- **Where**: `src/views/real/places/desk/`: `top.js` the table and its own tile (one picture of the whole top, so that nothing on it comes twice), `print.js` everything printed or written, on one sheet, `books.js`, `wall.js` the wall and the bin, `props.js` what stays on the table, `things.js` what can be picked up. Check: `bun scripts/check-real-desk.mjs` (`--only full`, `--list` for the triangles of each mesh).
+- **Plan, measures, places, footprints and grips** are those of `src/scene/defs/desk.js`, `deskProps.js` and `src/objects/`. Only the bin has no place there: it stands on the floor to the right, beside the drawers. The towel lies in four layers.
+- **States it shows**: period, weather and lamps by the base; `radio` (scale and red lamp), `flags` of sponge and towel (`wet`), spoon (`loaded`), bowl and basin (`full`), each mark. The calendar shows `state.date` if there is one, else this device's date, and turns by itself.
+- **For the bench**: `flags.desk.only: ['jar', 'basin']` builds only those beside the table.
+- **The eye**: `sunny` is a getter here, by the hour: the wall takes the evening sun full in the face, at noon hardly anything does.
+- **What it adds** (full, middle, light): 174 000, 103 000, 49 000 triangles; 52, 52, 40 draws; 40, 10, 2.5 MB of tiles. At 1280 × 800 @2x it costs about 2 ms more than the simple desk, over the 1.5 of a place, and most of that is triangles, not surface.
+- **Not there**: the spoon in the bowl, the sponge in the basin and the towel over the basin's edge (the base has marks, no slots); the radio's scale lights nothing; no steam over the bowl.
+
 ### bed
 
 ### window

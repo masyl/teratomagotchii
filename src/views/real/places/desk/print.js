@@ -119,8 +119,8 @@ function calendar(p, date) {
   const random = chance(41);
   p.box(x, y, w, h, '#efe6cf');
   const top = 8.4;
-  p.box(x, y, w, top, '#38625c');
-  for (let j = 0; j < 6; j++) for (let i = 0; i < 12; i++) p.box(x + 0.6 + i * 1.55 + (j % 2) * 0.75, y + 0.7 + j * 1.4, 0.24, 0.24, '#577f79');
+  p.box(x, y, w, top, '#435b5a');
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 12; i++) p.box(x + 0.6 + i * 1.55 + (j % 2) * 0.75, y + 0.7 + j * 1.4, 0.24, 0.24, '#66807d');
   // The tooth: two roots, two dots for eyes, and it smiles.
   const [a, b] = [x + w / 2, y + 4.3];
   const tooth = () => {

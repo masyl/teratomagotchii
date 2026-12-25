@@ -54,7 +54,7 @@ export function* pencils(kit, world, { print }) {
   at.name = 'pencils';
   const rib = Array.from({ length: 5 }, (_, i) => [[2.66 + 0.02 * i, 2 + i * 0.55, 0.12], [2.58 + 0.02 * i, 2.27 + i * 0.55, 0.12]]).flat();
   const line = [[0, 0.18], [2.3, 0.18, 0.05], [2.42, 0, 0.06], [2.62, 0.06, 0.06], [2.62, 0.3, 0.08], [2.56, 0.45, 0.08], ...rib, [2.74, 6.1, 0.1], [2.86, 6.32, 0.08], [2.8, 6.5, 0.08], [2.66, 6.4, 0.06], [2.62, 6.1, 0.1], [2.48, 0.5, 0.1], [0, 0.4]];
-  const can = turned(line, { sides: Math.round(48 * Math.max(0.5, kit.level.dense)), parts: kit.level.dense > 0.5 ? 2 : 1, bend: (p, a, t) => {
+  const can = turned(line, { sides: Math.round(44 * Math.max(0.55, kit.level.dense)), parts: kit.level.dense > 0.5 ? 2 : 1, bend: (p, a, t) => {
     // It fell once.
     const dent = 0.34 * Math.exp(-(((a - 0.7) / 0.35) ** 2) - ((p.y - 5) / 1.3) ** 2);
     const r = Math.hypot(p.x, p.z) || 1;
@@ -142,7 +142,7 @@ export function* cactus(kit) {
   const armAt = new THREE.Matrix4().compose(new THREE.Vector3(2.2, 10.1, 0.2), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -0.72)), new THREE.Vector3(1, 1, 1));
   spines(body, 12, bodyAt, 0.95);
   spines(arm, 8, armAt, 0.7);
-  const sides = dense > 0.8 ? 108 : dense > 0.5 ? 72 : 36;
+  const sides = dense > 0.8 ? 84 : dense > 0.5 ? 72 : 36;
   const green = merge([[ribbed(body, 12, 0.24, sides), { matrix: bodyAt }], [ribbed(arm, 8, 0.24, sides / 2), { matrix: armAt }]]);
   kit.put(green, kit.make('leaf', { colour: '#4f8f56', side: THREE.FrontSide, through: 0.10, rough: [0.72, 0.1], age: [0, 0.35, 0.3, 0], surface: `
     s.tint *= mix(vec3(0.42, 0.52, 0.45), vec3(1.05, 1.08, 0.9), smoothstep(0.1, 0.8, at.edge)) * (0.78 + 0.45 * at.fine.r);
@@ -210,7 +210,7 @@ export function* radio(kit, world, { print }) {
   if (fine > 0.5) kit.put(new THREE.PlaneGeometry(5.7, 2.5), glass, { parent: at, at: [4.6, 7.4, f + 0.52], casts: false, seen: false, order: 3, name: 'window' });
   const frame = [[[6.1, 0.24, 0.42], [4.6, 8.76]], [[6.1, 0.24, 0.42], [4.6, 6.04]], [[0.24, 2.9, 0.42], [1.66, 7.4]], [[0.24, 2.9, 0.42], [7.54, 7.4]]];
   kit.put(merge(frame.map(([size, [a, b]]) => [block(size, 0.08, { parts: fine > 0.5 ? 2 : 1 }), { at: [a, b, f + 0.40] }])), kit.make('brass', { rough: [1, 0.2], age: [0, 0.3, 1, 0] }), { parent: at, name: 'frame' });
-  const knob = turned([[1.25, 0], [1.25, 0.15, 0.05], [1.02, 0.25, 0.08], [0.95, 1.3, 0.15], [0.6, 1.36, 0.1], [0, 1.28]], { sides: fine > 0.8 ? 120 : fine > 0.5 ? 72 : 24, parts: fine > 0.5 ? 2 : 1, bend: (p, a) => { const r = Math.hypot(p.x, p.z); if (r > 0.8 && p.y > 0.2) { const k = 1 + (0.035 * Math.cos(a * 24)) / r; p.x *= k; p.z *= k; } } });
+  const knob = turned([[1.25, 0], [1.25, 0.15, 0.05], [1.02, 0.25, 0.08], [0.95, 1.3, 0.15], [0.6, 1.36, 0.1], [0, 1.28]], { sides: fine > 0.8 ? 96 : fine > 0.5 ? 72 : 24, parts: fine > 0.5 ? 2 : 1, bend: (p, a) => { const r = Math.hypot(p.x, p.z); if (r > 0.8 && p.y > 0.2) { const k = 1 + (0.035 * Math.cos(a * 24)) / r; p.x *= k; p.z *= k; } } });
   kit.put(merge([[knob, { at: [5.5, 3.3, f + 0.24], turn: [90, 0, 0] }]]), kit.make('plastic', { colour: '#ded0ae', age: [0, 0.3, 0.95, 0.5] }), { parent: at, name: 'knob' });
   if (fine > 0.5) kit.put(block([0.1, 0.62, 0.05], 0.02, { parts: 1 }), dark, { parent: at, at: [5.2, 3.75, f + 1.53], turn: [0, 0, 32] });
   const lens = kit.make('newPlastic', { colour: '#8a2f22', rough: [0.5, 0], age: [0, 0.2, 0.2, 0] });

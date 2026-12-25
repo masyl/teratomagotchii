@@ -83,7 +83,7 @@ export function* wall(kit, world, { print }) {
   const cork = kit.tiles.get(CORK.name, CORK);
   kit.put(flat([37.6, 27.6]), kit.make('cardboard', { colour: '#ffffff', tint: [0.36, 0.22, 0.1], uniforms: { uTint: { value: cork.tint }, uForm: { value: cork.form }, uTile: { value: cork.cm } } }), { at: [cx, cy, Z + 0.55], name: 'cork' });
   const pins = [];
-  const red = (x, y, lean = 0) => pins.push([turned([[0, 0], [0.42, 0, 0.05], [0.42, 0.14, 0.05], [0.2, 0.24, 0.08], [0.17, 0.75, 0.1], [0.36, 0.92, 0.08], [0.36, 1.05, 0.06], [0, 1.08]], { sides: fine > 0.8 ? 14 : fine > 0.5 ? 9 : 6, parts: 1 }), { at: [x, y, Z + 0.68], turn: [90 + lean, lean * 0.6, 0] }]);
+  const red = (x, y, lean = 0) => pins.push([turned([[0, 0], [0.5, 0, 0.04], [0.5, 0.09, 0.04], [0.36, 0.3, 0.16], [0, 0.4]], { sides: fine > 0.8 ? 14 : fine > 0.5 ? 9 : 6, parts: 1 }), { at: [x, y, Z + 0.68], turn: [90 + lean, lean * 0.6, 0] }]);
   for (const [piece, size, x, y, tilt, high, curl] of [['cream', [8, 9], 54, 33, 4, 4, 1.4], ['yellow', [8, 8], 65, 24, -5, 3.4, 1.9], ['pink', [7, 6], 54, 21, -3, 2.4, 1.1], ['blue', [9, 7], 77, 21, 5, 2.9, 1.2], ['landscape', [13, 10.4], 76, 32, 2, 4.6, 0.5]]) {
     page(piece, size, [x, y], tilt, { z: Z + 0.6, curl, seed: x });
     const a = THREE.MathUtils.degToRad(tilt);

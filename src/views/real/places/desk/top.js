@@ -31,8 +31,11 @@ void paint(vec2 p, inout Paint s) {
     vec2 d = p - vec2(8.0 + 104.0 * g.x, board * 13.0 + 3.0 + 7.0 * g.y);
     float size = 0.45 + 0.5 * fract(g.z * 7.0);
     float l = length(d * vec2(0.62, 1.0)) / size;
-    float on = 1.0 - smoothstep(0.80, 1.02, l + 0.05 * bumps(d * 2.0 + 40.0, ivec2(512), 3));
-    knot = max(knot, on); eye_ = max(eye_, on * (0.35 + 0.35 * smoothstep(0.62, 0.95, l) + 0.30 * smoothstep(0.35, 0.0, l) + 0.08 * sin(l * 13.0 + 2.0 * bumps(d * 2.0 + 9.0, ivec2(512), 4))));
+    l += 0.16 * bumps(d * 1.1 + 40.0, ivec2(512), 3) + 0.07 * bumps(d * 3.1 + 70.0, ivec2(512), 6);
+    float on = 1.0 - smoothstep(0.82, 1.12, l);
+    // It dried and split, and its bark drew off from the wood.
+    float split = smoothstep(0.10, 0.02, abs(d.y - 0.35 * d.x * (g.y - 0.5) + 0.10 * bumps(d * 2.6, ivec2(512), 9))) * smoothstep(0.62, 0.2, l);
+    knot = max(knot, on); eye_ = max(eye_, on * (0.22 + 0.62 * smoothstep(0.72, 0.92, l) * smoothstep(1.15, 0.95, l) + 0.30 * smoothstep(0.45, 0.0, l) + 0.8 * split + 0.16 * sin(l * 13.0 + 2.0 * bumps(d * 2.0 + 9.0, ivec2(512), 4))));
     bend += 1.6 * size * exp(-dot(d * vec2(0.17, 0.62), d * vec2(0.17, 0.62)) / size) * (g.x > 0.5 ? 1.0 : -1.0);
   }
   float r = ringOf(vec2(p.x + 300.0 * h.x, v + bend), vec2((h.y - 0.5) * 9.0, (k.x - 0.5) * 3.0), 1.2 + 4.0 * k.y, 0.035 * (k.z - 0.5), 31 + b * 13);
@@ -48,7 +51,7 @@ void paint(vec2 p, inout Paint s) {
   vec3 pale = mix(hex(0xb08a5e), hex(0xa3794c), h.y), dark = mix(hex(0x86603d), hex(0x7a5231), k.y);
   s.tint = mix(pale, dark, clamp(0.72 * late + 0.10, 0.0, 1.0)) * (0.90 + 0.20 * h.z + 0.26 * slow + 0.24 * fibre);
   s.tint = mix(s.tint, hex(0x3a2415), 0.42 * pore);
-  s.tint = mix(s.tint, mix(hex(0x8a5a34), hex(0x4a2a16), clamp(eye_, 0.0, 1.0)) * (0.9 + 0.3 * fibre), 0.80 * knot);
+  s.tint = mix(s.tint, mix(hex(0x8a5a34), hex(0x4a2a16), clamp(eye_, 0.0, 1.0)) * (0.9 + 0.3 * fibre), 0.88 * knot);
   s.high = 0.004 * late + 0.004 * fibre - 0.010 * pore - 0.010 * knot;
   s.rough = 0.44 - 0.05 * late + 0.10 * slow + 0.06 * fibre;
   s.deep = 1.0 - 0.3 * pore;
@@ -69,7 +72,8 @@ void paint(vec2 p, inout Paint s) {
   // A mug stood here; another one, often. Water stood round the basin, and left its white line.
   float q = 0.10 * bumps(p * 0.9, ivec2(256), 21) + 0.03 * bumps(p * 5.0, ivec2(1024), 22);
   float gapA = smoothstep(-0.35, 0.25, bumps(p / 3.1 + 5.0, ivec2(256), 23) + 0.35);
-  float mug = (1.0 - smoothstep(0.05, 0.22, abs(ringTo(p, vec2(77.0, 25.5), 3.85) + q))) * gapA + 0.25 * (1.0 - smoothstep(-0.3, 0.1, ringTo(p, vec2(77.0, 25.5), 3.9) + q));
+  float runs = 0.5 + 0.5 * rough(p / 1.9 + 17.0, ivec2(256), 3, 27);
+  float mug = (1.0 - smoothstep(0.02, 0.06 + 0.34 * runs * runs, abs(ringTo(p, vec2(77.0, 25.5), 3.85) + q))) * gapA * (0.45 + 0.75 * runs) + 0.25 * (1.0 - smoothstep(-0.3, 0.1, ringTo(p, vec2(77.0, 25.5), 3.9) + q));
   mug = max(mug, 0.45 * (1.0 - smoothstep(0.03, 0.15, abs(ringTo(p, vec2(79.4, 28.0), 3.8) + q))) * (1.0 - gapA * 0.8));
   mug = max(mug, 0.55 * (1.0 - smoothstep(0.04, 0.17, abs(ringTo(p, vec2(30.0, 51.0), 3.6) + q))) * smoothstep(-0.1, 0.3, bumps(p / 4.0, ivec2(256), 24)));
   s.tint = mix(s.tint, s.tint * vec3(0.40, 0.31, 0.25), 0.85 * clamp(mug, 0.0, 1.0));
@@ -118,8 +122,9 @@ export function* desktop(kit) {
   const top = kit.make('planks', {
     edges: true, age: [0.62, 0.10, 0.4, 0], under: '#a98459', coat: 0.16, coatRough: 0.42, tint: [0.33, 0.19, 0.095], shift: [0, -10.4], surface: `
       float close_ = smoothstep(62.0, 34.0, vAway);
+      if (close_ > 0.0) {
       float hair_ = bumps(at.cm * vec2(0.9, 31.0) + 64.0, ivec2(8192), 5), pits = smoothstep(0.42, 0.62, bumps(at.cm * vec2(1.9, 23.0) + 9.0, ivec2(8192), 8));
-      s.tint *= 1.0 + close_ * (0.16 * hair_ - 0.30 * pits); s.rough += 0.06 * close_ * hair_; tilt.y += close_ * 0.10 * hair_;`,
+      s.tint *= 1.0 + close_ * (0.16 * hair_ - 0.30 * pits); s.rough += 0.06 * close_ * hair_; tilt.y += close_ * 0.10 * hair_; }`,
     uniforms: { uTint: { value: own.tint }, uForm: { value: own.form }, uTile: { value: own.cm } },
   });
   kit.put(block([w, 4, d], 0.5, { parts: 4, seams: [1, 1, 1] }), top, { at: [0, -2, z], still: { shape: new THREE.BoxGeometry(w, 4, d) }, name: 'desk-top' });

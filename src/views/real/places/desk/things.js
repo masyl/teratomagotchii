@@ -70,7 +70,7 @@ export function* sponge(kit) {
 export function* basin(kit) {
   const { dense } = kit.level;
   const object = kit.group();
-  const sides = Math.round(92 * Math.max(0.5, dense));
+  const sides = Math.round(80 * Math.max(0.55, dense));
   // It was dropped: its rim is no circle any more.
   const bend = (p, a) => {
     const k = 1 + smooth(-2, 3, p.y) * (0.012 * Math.sin(2 * a + 0.6) - 0.022 * Math.exp(-(((a - 4.1) / 0.3) ** 2)));
@@ -82,9 +82,9 @@ export function* basin(kit) {
     float high_ = at.local.y + 0.05 * bumps(vec2(at.local.x, at.local.z) * 1.3 + 40.0, ivec2(256), 4);
     float blue = smoothstep(2.36, 2.44, high_);
     s.tint = mix(s.tint, hex(0x33569a) * (0.85 + 0.3 * at.fine.g), blue);
-    float chip = 0.0, bite_;
+    float chip = 0.0, bite_, ragged = 0.45 * rough(at.local.xz * 2.1 + at.local.yy + 30.0, ivec2(512), 4, 9);
     vec3 where_[5] = vec3[5](vec3(-2.59, 3.2, 0.55), vec3(-1.44, 3.3, 0.34), vec3(2.09, 2.9, 0.42), vec3(-0.39, 3.2, 0.7), vec3(-2.19, -2.6, 0.5));
-    for (int i = 0; i < 5; i++) { float da = round_.x - where_[i].x; da -= 6.2832 * floor(da / 6.2832 + 0.5); bite_ = length(vec2(da * length(at.local.xz), at.local.y - where_[i].y)) / where_[i].z + 0.45 * rough(at.local.xz * 2.1 + at.local.yy + 30.0, ivec2(512), 4, 9); chip = max(chip, 1.0 - smoothstep(0.93, 1.0, bite_)); chip = max(chip, 0.45 * (1.0 - smoothstep(1.0, 1.22, bite_)) * step(1.0, bite_)); }
+    for (int i = 0; i < 5; i++) { float da = round_.x - where_[i].x; da -= 6.2832 * floor(da / 6.2832 + 0.5); bite_ = length(vec2(da * length(at.local.xz), at.local.y - where_[i].y)) / where_[i].z + ragged; chip = max(chip, 1.0 - smoothstep(0.93, 1.0, bite_)); chip = max(chip, 0.45 * (1.0 - smoothstep(1.0, 1.22, bite_)) * step(1.0, bite_)); }
     float iron = smoothstep(0.5, 0.75, chip);
     s.tint = mix(s.tint, hex(0xcfc9bd), 0.6 * step(0.02, chip) * (1.0 - iron));
     s.tint = mix(s.tint, mix(hex(0x231c20), hex(0x6a3a22), smoothstep(0.35, 0.7, at.fine.r)), iron); s.rough = mix(s.rough, 0.75, iron); s.coat *= 1.0 - iron; s.shine = mix(s.shine, 0.04, iron);`;
@@ -93,13 +93,13 @@ export function* basin(kit) {
   kit.put(turned(outside, { sides, bend, parts: dense > 0.5 ? 3 : 2 }), kit.make('enamel', { surface: chips, age: [0, 0.2, 0.7, 0.1] }), { parent: object, turn: [0, 180, 0], name: 'tub' });
   // Its inside: a line where the water always stands; what lies under it is seen through water, and moves with the basin.
   const well = kit.make('enamel', { colour: '#dfe3e2', water: 0, age: [0, 0, 0.8, 0.15], surface: `${chips.split('float chip')[0]}
-    float ring_ = smoothstep(0.32, 0.05, abs(at.local.y - 2.0 + 0.14 * bumps(at.local.xz * 0.8 + 20.0, ivec2(256), 6))) * (0.5 + 0.5 * at.fine.r);
-    s.tint = mix(s.tint, s.tint * vec3(0.72, 0.64, 0.5), 0.75 * ring_); s.rough = mix(s.rough, 0.5, ring_);
+    if (at.local.y > 1.4 && at.local.y < 2.6) { float ring_ = smoothstep(0.32, 0.05, abs(at.local.y - 2.0 + 0.14 * bumps(at.local.xz * 0.8 + 20.0, ivec2(256), 6))) * (0.5 + 0.5 * at.fine.r);
+    s.tint = mix(s.tint, s.tint * vec3(0.72, 0.64, 0.5), 0.75 * ring_); s.rough = mix(s.rough, 0.5, ring_); }
     // Its floor has no way round: clouds from above.
     float floor_ = smoothstep(-1.9, -2.2, at.local.y); tilt *= 1.0 - floor_;
-    s.tint = mix(s.tint, uColour * (0.90 + 0.10 * rough(at.local.xz * 0.3 + 20.0, ivec2(256), 4, 12)), floor_);
-    float rub = scratches(at.local.xz / 2.2 + 9.0, ivec2(64), 7, 0.5, 0.0, 6.28, 0.012) * step(at.local.y, -2.2); s.tint *= 1.0 - 0.25 * rub;` });
-  kit.put(turned(inside, { sides, bend, parts: 4 }), well, { parent: object, turn: [0, 180, 0], name: 'well' });
+    if (floor_ > 0.0) { s.tint = mix(s.tint, uColour * (0.90 + 0.10 * rough(at.local.xz * 0.3 + 20.0, ivec2(256), 4, 12)), floor_);
+    float rub = scratches(at.local.xz / 2.2 + 9.0, ivec2(64), 7, 0.5, 0.0, 6.28, 0.012) * step(at.local.y, -2.2); s.tint *= 1.0 - 0.25 * rub; }` });
+  kit.put(turned(inside, { sides, bend: (p, a) => bend(p, a + Math.PI), parts: 4 }), well, { parent: object, name: 'well' });
   const skin = water(kit, { radius: 7.93, y: 1.8, deep: 4.2, colour: '#9db8b0', murk: 0.04, parent: object, bend: (p, a) => bend(p, a + Math.PI) });
   skin.set({ ripple: 0.22 });
   // Suds along the edge, a few bubbles.
@@ -134,7 +134,7 @@ export function* towel(kit) {
   const object = kit.group();
   const f = folds({ run: 7.7, layers: 4, gap: 0.86, sag: (u, z, k) => 0.10 * k * Math.sin(u * 0.55 + 1 + k) + 0.05 * Math.sin(z * 0.9 + k * 2) - 0.05 * k * smooth(3.4, 5.5, Math.abs(u)) + (k > 2.9 ? 0.5 * smooth(2.6, 5.2, u - z * 0.35) ** 2 : 0) });
   // No two layers end at one place.
-  const shape = sheet([10.7, f.long], [Math.round(26 * Math.max(0.42, dense)), Math.round(112 * Math.max(0.4, dense))], 0.52, (u, v) => {
+  const shape = sheet([10.7, f.long], [Math.round(22 * Math.max(0.5, dense)), Math.round(88 * Math.max(0.5, dense))], 0.52, (u, v) => {
     const p = f.at(u, v), k = f.layer(v);
     return [p[0] * (1 + 0.012 * Math.sin(k * 2.6)) + [0.1, -0.16, 0.2, -0.05][k] + 0.1 * Math.sin(p[2] * 0.8 + k), p[1], p[2] + [0, 0.12, -0.1, 0.1][k] + 0.12 * Math.sin(p[0] * 0.6 + k * 1.7)];
   });
@@ -146,7 +146,7 @@ export function* towel(kit) {
     s.tint *= 1.0 - 0.35 * smoothstep(0.07, 0.0, abs(x_ - 0.58)); s.deep *= 1.0 - 0.35 * smoothstep(0.10, 0.0, abs(x_ - 0.58));
     float old = smoothstep(0.45, 0.85, at.cloud.b * 0.7 + at.fine.g * 0.4); s.tint *= mix(vec3(1.0), vec3(0.86, 0.80, 0.70), old);`;
   const outer = (p, n) => (p.y > 2.35 && n.y > 0.1 ? 1 : Math.abs(n.y) < 0.75 && n.z > 0.3 ? 0.9 : Math.abs(n.x) > 0.5 ? 0.8 : 0);
-  const cloth = coated(kit, shape, 'terry', { more: { tile: TERRY, colour: '#dfcb9c', fuzz: 0.4, tint: [0.62, 0.5, 0.3], surface: pattern, fibre: [0.16, 0.0155, 0.12, 0.45] }, how: { per: dense > 0.5 ? 42 : 20, lean: 0.95, vary: 0.55, clump: 0.22, pieces: 2, keep: outer }, place: { parent: object, at: [0, -1.5, 0] } });
+  const cloth = coated(kit, shape, 'terry', { more: { tile: TERRY, colour: '#dfcb9c', fuzz: 0.4, tint: [0.62, 0.5, 0.3], surface: pattern, fibre: [0.16, 0.0155, 0.12, 0.45] }, how: { per: dense > 0.5 ? 38 : 20, lean: 0.95, vary: 0.55, clump: 0.22, pieces: 1, keep: outer }, place: { parent: object, at: [0, -1.5, 0] } });
   // Threads that came out.
   if (dense > 0.5) kit.put(merge([[[5.2, 1.2, 1.2], [5.7, 1.0, 1.7], [6.0, 0.3, 1.6], [6.5, -0.2, 2.2]], [[-5.3, 0.4, -1], [-5.9, 0.5, -0.8], [-6.0, -0.4, -0.2]], [[2.2, 1.6, 4.0], [2.4, 1.4, 4.7], [2.9, 0.6, 4.6]]].map((line) => [pipe(line, 0.022, { sides: 4, steps: 14 })])), kit.make('cotton', { colour: '#d8c79f' }), { parent: object, name: 'threads' });
   kit.thing(define('towel'), { object, show: (own) => {
@@ -178,7 +178,7 @@ export function* brush(kit) {
     p.y *= 1 - 0.18 * smooth(0.6, 0.98, Math.abs(p.z) / Math.max(0.1, wide(p.x)));
     p.y += 0.16 * Math.sin(smooth(-1, 8, p.x) * 3.14);
   });
-  const paint = kit.make('paint', { colour: '#64507a', edges: true, under: '#b98a5c', age: [0.82, 0.25, 0.7, 0], rough: [0.75, 0.04], coat: 0.15, tint: [0.16, 0.08, 0.25], surface: `
+  const paint = kit.make('paint', { colour: '#5c4c69', edges: true, under: '#b98a5c', age: [0.82, 0.25, 0.7, 0], rough: [0.75, 0.04], coat: 0.15, tint: [0.14, 0.08, 0.18], surface: `
     float grip_ = smoothstep(2.6, 5.4, at.local.x) * smoothstep(8.1, 6.4, at.local.x) * smoothstep(0.42, 0.62, at.fine.r + 0.35 * at.cloud.a);
     float line_ = 0.75 + 0.35 * bumps(vec2(at.local.x * 0.7, at.local.z * 9.0) + 40.0, ivec2(512), 3);
     s.tint = mix(s.tint, hex(0xb58759) * line_, grip_); s.rough = mix(s.rough, 0.6, grip_);
@@ -223,7 +223,7 @@ export function* brush(kit) {
       const t = k / 8, a = a0 + t * turns * 6.28, r = r0 * (1 + 0.3 * Math.sin(t * 7 + i) + 0.12 * Math.sin(t * 17 + i * 3)) * (out ? 1 + 0.8 * t * t : 1);
       return [cx + 1.35 * r * Math.cos(a), up + 0.30 * Math.sin(t * 9 + i * 2) + 0.12 * Math.sin(t * 23 + i) + (out ? 0.8 * t - 1.6 * t ** 4 : 0), cz + 0.85 * r * Math.sin(a)];
     });
-    hairs.push([pipe(points, 0.0135, { sides: 3, steps: dense > 0.8 ? 40 : 24 })]);
+    hairs.push([pipe(points, 0.0135, { sides: 3, steps: dense > 0.8 ? 30 : 20 })]);
   }
   kit.put(merge(hairs), tone, { parent: object, name: 'his-hair' });
   kit.thing(define('brush'), { object });
@@ -253,7 +253,7 @@ export function* spoon(kit, world, { mush }) {
   kit.put(shape, kit.make('steel', { colour: '#c6c8c9', rough: [0.8, 0.01], side: THREE.DoubleSide, age: [0, 0.04, 0.9, 0], surface: `
     float mark = scratches(at.local.xz / 1.7 + 12.0, ivec2(64), 7, 0.6, 0.0, 6.28, 0.007); s.rough += 0.22 * mark; s.tint *= 1.0 - 0.25 * mark;
     float dull = smoothstep(0.35, 0.8, rough(at.local.xz * 0.55 + 30.0, ivec2(256), 4, 8) + 0.35); s.rough += 0.10 * dull; s.tint *= 1.0 - 0.10 * dull;
-    float film = smoothstep(-3.2, -5.6, at.local.x) * smoothstep(0.05, 0.4, rough(at.local.xz * 1.2 + 11.0, ivec2(256), 4, 5) + 0.1); s.tint = mix(s.tint, hex(0xb9a27c), 0.45 * film); s.metal *= 1.0 - 0.6 * film; s.rough = mix(s.rough, 0.6, film);` }), { parent: object, name: 'steel' });
+    float film = smoothstep(-3.2, -5.6, at.local.x) * smoothstep(-0.2, 0.9, rough(at.local.xz * 1.2 + 11.0, ivec2(256), 4, 5) + 0.1); s.tint *= 1.0 - 0.22 * film; s.rough += 0.20 * film;` }), { parent: object, name: 'steel' });
   const heap = lump([5.3, 1.3, 3.8], 0.6, { cell: dense > 0.8 ? 0.22 : 0.45, move: (p, n) => {
     const r = Math.hypot(p.x / 2.65, p.z / 1.9);
     p.y = p.y > 0 ? 0.62 * Math.max(0, 1 - r * r) ** 0.6 + 0.10 * Math.sin(p.x * 3.3 + p.z) * Math.sin(p.z * 3.9 + 1) * (1 - Math.min(1, r)) + 0.06 : -0.62 * Math.max(0, 1 - r * r);
