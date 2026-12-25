@@ -1292,4 +1292,4 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 
 ### tattoos
 
-**The folder of water tattoos, 2026-12-24.** Everything is in [TATTOOS.md](TATTOOS.md). `state.tattoos` is the first thing of the State that is no fact of the text: it is random, and the playthroughs compare facts. The view `real` alone shows it, and those that are on him; washing him in any view takes them off.
+**The folder of water tattoos, 2026-12-24.** Everything is in [TATTOOS.md](TATTOOS.md). `state.tattoos` is the first thing of the State that is no fact of the text: it is random, and the playthroughs compare facts. The view `real` alone shows it; those that are on him one sees there and in the 3D; washing him in any view takes them off.

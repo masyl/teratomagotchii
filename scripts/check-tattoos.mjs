@@ -478,9 +478,9 @@ if (asked.includes('3d')) {
         const [a, e] = [(-28 * Math.PI) / 180, (2 * Math.PI) / 180];
         const at = game.debug.screenOf([x + 7 * Math.sin(a) * Math.cos(e), y + 7 * Math.sin(e), z + 7 * Math.cos(a) * Math.cos(e)]);
         const changed = (one, two) => {
-          let [near, far] = [0, 0];
-          for (let i = 0; i < one.length; i += 4) if (one[i] !== two[i] || one[i + 1] !== two[i + 1]) (Math.hypot((i / 4) % innerWidth - at.x, Math.floor(i / 4 / innerWidth) - at.y) < 60 ? near++ : far++);
-          return [near, far];
+          let [near, far, right] = [0, 0, 0];
+          for (let i = 0; i < one.length; i += 4) if (one[i] !== two[i] || one[i + 1] !== two[i + 1]) (Math.hypot((i / 4) % innerWidth - at.x, Math.floor(i / 4 / innerWidth) - at.y) < 60 ? (near++, (right += (i / 4) % innerWidth > at.x ? 1 : 0)) : far++);
+          return [near, far, right / near];
         };
         const out = {};
         for (const renderer of ['stable', 'classic']) {
@@ -492,13 +492,20 @@ if (asked.includes('3d')) {
           gotchii.tattoo([]);
           gotchii.update(0);
           out[renderer] = changed(has, picture());
+          // Turned by a quarter against the clock, and its upper half gone: what is left lies more to the right than the whole did (mirrored, or turned the other way, it would lie more to the left).
+          gotchii.tattoo([{ ...on[0], turn: 90, left: '0'.repeat(128) + 'f'.repeat(128) }]);
+          gotchii.update(0);
+          const half = picture();
+          gotchii.tattoo([]);
+          gotchii.update(0);
+          out[renderer].push(changed(half, picture())[2]);
           gotchii.tattoo(on);
         }
         pipeline.setRenderer('stable');
         time.advance(0.1);
         return out;
       });
-      for (const [near, far] of Object.values(seen)) assert(near > 900 && far < near * 0.02, JSON.stringify(seen));
+      for (const [near, far, whole, right] of Object.values(seen)) assert(near > 900 && far < near * 0.02 && right > whole + 0.25, JSON.stringify(seen));
       const left = await h.game(async (game) => {
         for (const said of ['Toma takes Sponge.', 'Toma dips Sponge in Basin.']) await game.link.do(said, { hand: 'right' });
         for (let i = 0; i < 4; i++) {
