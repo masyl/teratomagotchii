@@ -194,8 +194,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `time.dusk` | Dusk | Crépuscule |
 | `time.evening` | Evening | Soir |
 | `time.device` | This device’s time | Heure de l’appareil |
-| `time.pass` | Let time pass | Laisser passer le temps |
-| `time.held` | the story holds it | l’histoire le retient |
 | `debug.clock` | Game clock | Horloge du jeu |
 | `debug.clock.set` | Set to another time | Réglée à une autre heure |
 | `object.calendar` | Wall calendar | Calendrier mural |

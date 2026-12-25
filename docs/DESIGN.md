@@ -96,9 +96,9 @@ owner's word.
    it when the mode changes.
 9. **Flipping Gotchii inside-out**: while he is held in two hands, the action key (F or Space) or
    the on-screen action button. Inside-out he is a smooth ball that breathes slowly and recovers
-   rest; hunger, dirt and tangles then rise at a quarter of their speed.
-10. **Care states** (four, 0 = fine, 1 = worst): hunger, dirt, tangle, fatigue, with their rates in
-    one data file. "Grossness" is derived from them and drives the look. Toma has no meters yet.
+   rest.
+10. **Care states** (four, 0 = fine, 1 = worst): hunger, dirt, tangle, fatigue. What happens to him
+    changes them, time never makes them worse (part 81). "Grossness" is derived from them and drives the look. Toma has no meters yet.
 11. **Gotchii's look**: a lumpy blob in the player's skin colour with two unequal eyes, a small mouth, one tooth and three
     blotches of hair. Neglect adds grime, bumps, a sallow tint, matted hair, drool and droopy lids.
 12. **Objects**: sponge and basin of water (washing), towel (care), bowl of mush and spoon
@@ -848,8 +848,8 @@ Decisions taken (all provisional):
 1. **The button chooses the style**, and says which it is: "Comb: parting", "Comb: spikes", "Comb: flat".
 2. **Each blotch of hair is combed by itself**, so he can have a parting on top and spikes at the side.
 3. **It snags as long as his hair is more than a little tangled.** That costs him a jerk, never harm; the brush is the way out.
-4. **A style lasts about eight minutes**, thirty when it was combed damp (the plant mister). Washing him, brushing him or neglect undoes it.
-5. **A hat leaves hat hair**: the hair under it lies flat for a while.
+4. **A style stays** until something undoes it: water when he drips, the brush, a hat, or hair that gets matted. Damp hair (the plant mister) takes it faster.
+5. **A hat leaves hat hair**: the hair under it lies flat until it is brushed or washed.
 6. **"Reset › Gotchii" gives him his own hair back**; "Reset › Scene" does not touch it.
 
 ## 37. The hair scissors, 2026-12-23
@@ -867,8 +867,8 @@ Decisions taken (all provisional):
 1. **They cut hair, and wool, and nothing else.** On his skin they snip in the air: he cannot be hurt.
 2. **Each snip takes about half of the length** where they are, so a haircut has a shape and can go wrong.
 3. **Ten minutes to grow back.** About a third of the locks cut to the skin comes up a little beside its patch, and stays there until "Reset › Gotchii".
-4. **Cleaning up**: wipe the table with a bare hand, or go over it with the sponge, the towel or the brush. What falls on him is ordinary dirt, for the sponge. Hair left lying near him makes him dirtier.
-5. **Short hair tangles slower.** That is the reward.
+4. **Cleaning up**: wipe the table with a bare hand, or go over it with the sponge, the towel or the brush. What falls on him is ordinary dirt, for the sponge. What lies beside him does him nothing.
+5. **The knots in what is cut off go with it.** That is the reward.
 6. **Two eye holes in the hat with one cut.** Then he looks out of it instead of freezing. In the game nothing undoes it; "Reset › Scene", which is the first state by definition, brings a new hat.
 7. **The sock cannot be cut**: it has its hole already.
 
@@ -1122,7 +1122,7 @@ Decisions taken for the first release (all provisional):
 
 1. **The told view comes first**, in the page, with a button for everything Toma can do or say. The view from above and the device say what they will be.
 2. **Two hands in a page, one in the terminal.**
-3. **"Let time pass"** moves the clock to the next period of the day, and Gotchii gets a little hungrier, dirtier, more tangled and tired. A story that is under way refuses it.
+3. **`wait` moves the clock** to the next period of the day, and that alone: Gotchii gets no worse by it (part 81). A story that is under way refuses it.
 4. **The page menu begins the stories**, by the names they give themselves. One that cannot be played to its end in text yet is listed as coming.
 5. **The told view puts what is held first**, with all that can be done with it; what can only be looked at is folded under one button, but for Gotchii. The keys follow the thing they were on.
 
@@ -1151,7 +1151,7 @@ Decisions taken for the room in 3D as a view of the same game (all provisional):
 1. **The three-line button at the end of its bar** opens the menu of the other views, as the key O does.
 2. **What is done in one view shows in the others**: the lamp, the bulb, the radio, how Gotchii is, inside out, the time, the story and what Toma says. What lies on the desk and what the hands hold does not yet.
 3. **A story asks, and he can say no**: beside "Go to: Bed" there is "Stay". The question waits, also when the page is opened again.
-4. **The end of an act costs what a period costs**: a Gotchii that was not fed is as hungry after it in the room as in the other views.
+4. **The end of an act costs what its story says**, in the room as in the other views, and nothing else (part 81).
 5. **Every game begins with a Gotchii who needs care**, whatever the view: hungry, dirty, tangled, a little tired.
 6. **Only the view that is in use is heard** when several are side by side.
 
@@ -1167,9 +1167,9 @@ Decisions taken for going from place to place in every view (all provisional):
 Decisions taken for time as one thing in every view (all provisional):
 
 1. **There is one hour**, the game's: the bar, the daylight, the calendar and the text show it, the view from above and the device its part of the day. Without a story it goes with the device's clock; under a story it stands still.
-2. **Without a story he gets hungry, dirty, tangled and tired as fast as before**, and by the same rule in every view.
-3. **A page that is out of sight ages nobody**, as before. Its clock is right again as soon as it is seen.
-4. **"Let time pass" is the first entry of the time selector.** It goes to the next period, and Gotchii feels it; the jumps to a period move the clock alone. While a story holds the time it cannot be pressed and says so.
+2. **Time makes him no worse**, with a story or without (part 81). A wet skin dries, he rests inside out and cut hair grows back, by the same rule in every view.
+3. **A page that is out of sight does nothing to him.** Its clock is right again as soon as it is seen.
+4. **The time selector moves the clock alone.**
 5. **A story that is taken away leaves its hour**, and time runs on from there.
 6. **The speed buttons of the debug panel are gone**; its +1 min and +5 min stay.
 
@@ -1236,7 +1236,7 @@ Decisions taken (all provisional):
 1. **The calendar is a thing of every view**: looked at from the desk, it says what day it is and which day is circled, today or next. It cannot be taken. Its days are turned in the room in 3D, and from above once that view has its page (part 52, 9). In the text and the terminal they are turned as well: see 4 to 7.
 2. **One list of circled days** for the picture and the words, so that no two views say another day.
 3. **The posters and notes, the bin and the laundry basket have a line of their own**, from wherever Toma is. Nothing can be done with them yet.
-4. **A day is chosen the same way everywhere**: from the desk, any day, forward or back. Only the date changes; the hour stays, and Gotchii does not get older, hungrier or cleaner by the days that are skipped.
+4. **A day is chosen the same way everywhere**: from the desk, any day, forward or back. Only the date changes; the hour stays, and nothing about Gotchii changes by the days that are skipped.
 5. **While there is a story, the day is the story's.** The calendar can still be read, and says no in words when a day is pressed. In the room in 3D a day could be chosen then until now.
 6. **In the text the page is folded under one button**, so the list stays short on a phone. The month before and the one after can be looked at without changing the day.
 7. **On the device the calendar shows the number of the day**, and can be turned to the next circled day, no other: a whole month cannot be read on its dots.
@@ -1476,7 +1476,7 @@ Decisions taken on the first sentence (all provisional), contract in [ARCHITECTU
 1. **A second tube beside the first**, used in the same way, blue where the hair cream is rose. In the menu each has its colours before its name.
 2. **A dab makes a spot of 12 degrees bald**, as wide as the razor reaches: three to six dabs for each of the patches he is born with.
 3. **For good means against everything that grows**, the hair cream too, which says so in words. Only what the player asks for by name brings it back: "His own hair back" and Reset › Gotchii.
-4. **It is cold and it tickles; it never hurts.** Nothing of it makes him dirty but the tufts on the table, as all cut hair does.
+4. **It is cold and it tickles; it never hurts.** Nothing of it makes him dirty.
 5. **On bare skin it works in advance.** Not on his eyes, not on his mouth.
 
 ## 67. The game as an app, 2026-12-24
@@ -1639,3 +1639,21 @@ Decisions taken (all provisional), contract in ARCHITECTURE §5.1:
 1. **PlayCanvas draws both 3D views** when the address says `engine=playcanvas`. three.js stays the default until it was tried on a real phone.
 2. **The rooms and things go on being described with three.js's data classes**, so everything is written once. PlayCanvas does all the drawing; its own lights and shadows are not used, because they cannot make this picture.
 3. **No button for it yet**: the picture is the same, so there is nothing to choose for a player.
+
+## 81. His condition: by what happens to him, not by time, 2026-12-24
+
+The owner, 2026-12-24, 23:45:
+
+> Completely remove the game mechanic that worsens gotchia condition as time passes.
+>
+> The worstening will be trigerred by events or storyline, not by passing time.
+>
+> add a toggle or selector in the menus to set the current physical condition (instead of time)
+
+Decisions taken (all provisional):
+
+1. **No passing of time makes him hungrier, dirtier, more tangled or more tired**: not seconds, not a period, not the end of an act, not a chosen hour or day, not time away. There is no switch for it.
+2. **A story still makes him worse where it says so**, and so does what is done to him: a marker, cut hair that falls on him, a game, a hot-water bottle held against him too long.
+3. **What is no worsening goes on with time**: a wet skin dries, he rests inside out and a little tucked in, cut hair grows back.
+4. **The way his hair was done stays** until something undoes it (part of the comb, above). Cut hair beside him no longer makes him dirtier while it lies there.
+5. **"Let time pass" is gone from the bar.** In words "Wait a few hours" is still there, and moves the clock alone; so does the crank of the device.

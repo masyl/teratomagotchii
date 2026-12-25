@@ -10,8 +10,8 @@ export const STYLES = ['part', 'spike', 'flat'];
 
 /** `blotches`: the patches of patches.js, live: the cream adds some, and a reset takes those away. */
 export function createHairdo(blotches) {
-  /** Per blotch: its style, or null; `set` 0..1, how much of it; `firm`: combed damp, it holds longer. */
-  const bare = () => ({ style: null, set: 0, firm: false });
+  /** Per blotch: its style, or null; `set` 0..1, how much of it. It stays as long as nothing is done to it. */
+  const bare = () => ({ style: null, set: 0 });
   const all = blotches.map(bare);
   /** As many as there are patches now. */
   const states = () => {
@@ -55,7 +55,7 @@ export function createHairdo(blotches) {
     },
     at,
     /** The comb goes through: another style first gives way. */
-    comb(dir, style, amount, firm) {
+    comb(dir, style, amount) {
       const it = states()[at(dir)];
       if (it.style !== style) {
         it.set -= amount;
@@ -63,7 +63,6 @@ export function createHairdo(blotches) {
         Object.assign(it, { style, set: -it.set });
       } else it.set += amount;
       it.set = clamp(it.set);
-      it.firm = firm;
     },
     /** The brush, or water, or tangles: the style of one blotch goes, or of all of them. */
     loosen(amount, dir = null) {
@@ -72,22 +71,13 @@ export function createHairdo(blotches) {
         if (!it.set) Object.assign(it, bare());
       });
     },
-    /** What `dt` seconds do to it. */
-    age(dt, { tangle, wet }) {
-      const { holds, firm, soaked, tangled } = CARE.hair;
-      states().forEach((it) => {
-        if (!it.style) return;
-        it.set -= dt * (1 / (it.firm ? firm : holds) + (wet > CARE.wet.eases.to ? 1 / soaked : 0) + (tangle > CARE.hair.snags ? 1 / tangled : 0));
-        if (it.set <= 0) Object.assign(it, bare());
-      });
-    },
     /** A hat on it: what is on the top of his head goes flat, as far as hat hair goes. */
     press(dt) {
       const { hat } = CARE.hair;
       states().forEach((it, i) => {
         if (blotches[i].dir.y < 0.8) return;
-        if (it.style && it.style !== 'flat') hairdo.comb(blotches[i].dir, 'flat', hat.rate * dt, false);
-        else if (it.set < hat.most) Object.assign(it, { style: 'flat', set: Math.min(hat.most, it.set + hat.rate * dt), firm: false });
+        if (it.style && it.style !== 'flat') hairdo.comb(blotches[i].dir, 'flat', hat.rate * dt);
+        else if (it.set < hat.most) Object.assign(it, { style: 'flat', set: Math.min(hat.most, it.set + hat.rate * dt) });
       });
     },
     /** A combed patch as docs/BODY.md tells it: `comb`, the degrees from its own up, counterclockwise as one looks at him, with what it comes of; nothing for one that is not. */
@@ -104,13 +94,13 @@ export function createHairdo(blotches) {
     /** Patch `i` is about to go (patches.js): so does its style. */
     drop: (i) => void states().splice(i, 1),
     clear: () => states().forEach((it) => Object.assign(it, bare())),
-    save: () => (states().some(({ style }) => style) ? states().map(({ style, set, firm }) => (style ? [style, +set.toFixed(3), firm ? 1 : 0] : 0)) : undefined),
+    save: () => (states().some(({ style }) => style) ? states().map(({ style, set }) => (style ? [style, +set.toFixed(3)] : 0)) : undefined),
     load(data) {
       hairdo.clear();
       if (!Array.isArray(data)) return;
       states().forEach((it, i) => {
-        const [style, set, firm] = Array.isArray(data[i]) ? data[i] : [];
-        if (STYLES.includes(style) && Number.isFinite(set)) Object.assign(it, { style, set: clamp(set), firm: !!firm });
+        const [style, set] = Array.isArray(data[i]) ? data[i] : [];
+        if (STYLES.includes(style) && Number.isFinite(set)) Object.assign(it, { style, set: clamp(set) });
       });
     },
 

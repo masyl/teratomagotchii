@@ -1,4 +1,4 @@
-// The room, as text alone (docs/VIEWS.md part 10): Toma and his hands, the clock and what time does to Gotchii, the five places and their marks.
+// The room, as text alone (docs/VIEWS.md part 10): Toma and his hands, the clock, the five places and their marks.
 // The code says with it which hand holds what, how many are free, and the period of the day.
 Room World {
     Toma has Hands 2.
@@ -136,38 +136,24 @@ Room World {
     Bulb Seen Out has Telling "It is out."
         when { Toma looks at the Bulb. Bulb is Off. }
 
-    // ─── What a period of the day does, each time the clock goes to the next one. A story that says `Getting Hungry is Off.` stops it ───
-    Getting Hungry
-        when { Period ends. }
-        then { Gotchii gains Hunger 0.15. }
-    Getting Dirty
-        when { Period ends. }
-        then { Gotchii gains Dirt 0.1. }
-    Getting Tangled
-        when { Period ends. }
-        then { Gotchii gains Tangle 0.1. }
-    Getting Tired
-        when { Period ends. Gotchii is not Inside Out. }
-        then { Gotchii gains Fatigue 0.15. }
+    // ─── Time makes him no worse: hungry, dirty, tangled and tired he gets by what happens to him, and that is for a story to say, or for what is
+    // done to him. A wet skin dries, and inside out he rests: each time the clock goes to the next period (`Sleeping On`, desk.story) … ───
     Drying Off
         when { Period ends. }
         then { Gotchii loses Wetness 1. }
 
-    // ─── While no story is loaded, time runs: a moment is fifteen seconds of it ───
-    Ageing
-        when { A Moment passes. Gotchii is not Inside Out. }
-        then { Gotchii gains Hunger 0.05, gains Dirt 0.04167, gains Tangle 0.03571, gains Fatigue 0.03125, loses Wetness 0.25. }
-    Ageing Inside Out
-        when { A Moment passes. Gotchii is Inside Out. }
-        then { Gotchii gains Hunger 0.0125, gains Dirt 0.01042, gains Tangle 0.00893, loses Wetness 0.25. }
+    // … and by the moment while no story is loaded: fifteen seconds of the time that runs then.
+    Drying By Itself
+        when { A Moment passes. }
+        then { Gotchii loses Wetness 0.25. }
     Resting
         when { A Moment passes. Gotchii is Inside Out. }
         then { Gotchii loses Fatigue 0.25. }
 
-    // ─── What Toma does with time, with a story, and with where it wants him. What each of them does is done by the code ───
-    Waiting has Text "Let time pass", has Words "wait, let time pass, sleep, z",
-        has Telling "You let the time go by.",
-        has Refusal "Not now. Time waits until the story is over."
+    // ─── What Toma does with time (the clock goes to the next period, and that is all), with a story, and with where it wants him. What each of them does is done by the code ───
+    Waiting has Text "Wait a few hours", has Words "wait, let time pass, sleep, z",
+        has Telling "You wait a few hours.",
+        has Refusal "Not now. The clock stands still until the story is over."
     Ending The Act has Text "End the act",
         has Refusal "No story is over yet."
     Giving Up has Text "Give up",
@@ -254,9 +240,9 @@ Room World In French {
     Bulb Seen Lit has Telling "Elle est allumée."
     Bulb Seen Out has Telling "Elle est éteinte."
 
-    Waiting has Text "Laisser passer le temps", has Words "attendre, attends, laisser passer le temps, dormir",
-        has Telling "Tu laisses passer le temps.",
-        has Refusal "Pas maintenant. Le temps attend que l'histoire soit finie."
+    Waiting has Text "Attendre quelques heures", has Words "attendre, attends, laisser passer le temps, dormir",
+        has Telling "Tu attends quelques heures.",
+        has Refusal "Pas maintenant. L'horloge est arrêtée jusqu'à la fin de l'histoire."
     Ending The Act has Text "Finir l'acte",
         has Refusal "Aucune histoire n'est encore finie."
     Giving Up has Text "Abandonner",

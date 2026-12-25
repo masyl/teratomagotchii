@@ -302,7 +302,7 @@ Today inside out **is** sleep: `Falling Asleep` of `src/story/world/desk.story` 
 | Where | Now | Then |
 | --- | --- | --- |
 | `world/desk.story` | `Falling Asleep`, `Waking Up` follow `Inside Out` | they follow `Sleep`; `Turning In` and `Turning Back` need no sleep, change none, and may disturb it |
-| `world/room.story` | `Ageing`, `Ageing Inside Out`, `Resting`, `Getting Tired` ask for `Inside Out` | they ask for `Asleep` |
+| `world/room.story` | `Resting` asks for `Inside Out` | it asks for `Asleep` |
 | `src/gotchii/index.js` (`flipped`: blind, rest), `careConfig.js` (`insideOut`: when he counts as asleep) | asleep a moment after the flip, and only then | asleep with the fact; blind while his eyes are inside |
 | `src/views/three/say.js` (`Gotchii is Asleep` is the picture's report) | said after a flip | the core's own fact; the 3D only shows it |
 | `src/views/top/scene.js`, `src/views/lcd/scene.js` | draw both facts, never apart so far | draw them apart: asleep with his face out, awake inside out |

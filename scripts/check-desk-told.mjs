@@ -37,10 +37,10 @@ check('inside out he rests: the turn does him some good, a whole period does the
     const turn = does(core, 'Toma waits.');
     assert.equal(of(core, 'Fatigue'), 0);
     assert(told(turn).includes(words), told(turn).join(' | '));
-    // Right side out he gets tired, and nothing is said of any sleep.
+    // Right side out nothing is said of any sleep.
     does(core, 'Toma flips Gotchii.');
     const next = does(core, 'Toma waits.');
-    assert.deepEqual([of(core, 'Fatigue'), told(next).includes(words)], [0.15, false]);
+    assert.deepEqual([of(core, 'Fatigue'), told(next).includes(words)], [0, false]);
   }
 });
 

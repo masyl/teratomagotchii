@@ -421,17 +421,11 @@
 #hud .periods > button:last-child {
   flex-direction: row; /* the device's own time */
 }
-#hud .periods > button:first-child {
-  grid-column: 1 / -1; /* time that passes */
-}
 #hud .menu {
   z-index: 1; /* over the bar's next row */
 }
 #hud .periods .at {
   opacity: 0.7;
-}
-#hud .periods > button:disabled .at {
-  opacity: 1; /* it says why */
 }
 /* Looking to the sides: in the lower corners; in a compact window in the bar's row (compact.css). */
 #hud .turn {

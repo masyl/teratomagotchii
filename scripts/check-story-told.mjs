@@ -206,7 +206,7 @@ await check('a story from its line to its end, in English', () => {
   assert.match(said[16], /not over yet/);
   assert.match(said[17], /He is fed, clean and combed.*\nThe steps go past.*\nToma: “…They didn't even come in\.”\nThe act can end when you want: `end`\.\nWhat Toma can say:\n1\. Sorry I snapped/s);
   assert.match(said[20], /The act is over\. Time moves on: night\./);
-  assert.deepEqual([play.act().phase, play.engine.ask('Make Him Presentable has Plays'), number('Hunger')], ['open', 'Make Him Presentable has Plays 1.', '0.6']);
+  assert.deepEqual([play.act().phase, play.engine.ask('Make Him Presentable has Plays'), number('Hunger')], ['open', 'Make Him Presentable has Plays 1.', '0.45']);
   assert.equal(play.engine.ask('Gotchii is Fed'), 'Gotchii is not Fed.', 'what lasts an Act is over');
   assert.equal(teller.isOver, true);
   assert.deepEqual(play.engine.report().refused.filter(({ rule }) => rule), []);
