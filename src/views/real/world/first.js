@@ -50,6 +50,7 @@ export function createFirst({ house, scene, camera }) {
     camera.layers.set(ALONE);
     scene.background = null;
     renderer.setRenderTarget(house.target);
+    renderer.clear(); // PlayCanvas throws depth and samples away after each picture
     renderer.render(scene, camera);
     camera.layers.set(0);
     Object.assign(mesh, { material: own, frustumCulled: isCulled });

@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · 3D realism: the first visit with PlayCanvas
+
+- With PlayCanvas, 3D realism reported a fault to the browser's console on the first visit to a device, while the things of the room got their own surfaces one after the other. Nothing wrong was seen. Repaired, and the check of the first visit can now be run with either engine.
+
 ## 2026-12-25 · The editor: condition, movement, light, detail
 
 - Four more groups in the editor. **Condition and mood**: hungry, dirty, hair in knots, tired, wet, asleep, inside out. **Movement**: how soft, slow and wobbly he is, and a button that pokes him. **Light and background**: lamp, daylight or from behind, a plain colour, his skin tone. **Detail and graphics**: how many triangles and hairs, the textures, the pixels, a wireframe, and how many ms a picture takes.
