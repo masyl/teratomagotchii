@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LIGHT_GLSL, ORDER, OUT_GLSL, POSE_GLSL, SHADE_FRAGMENT, definesFor } from '../common.js';
-import { fleshMaterial, rowsOf, sheet, waterMaterial } from './flesh.js';
+import { fleshMaterial, rowsOf, sheet, some, waterMaterial } from './flesh.js';
 import { NOISE_GLSL, colour } from './glsl.js';
 import { createEyeLife, dice } from './life.js';
 import { EDGES_GLSL, flatOf, hasOwnLids, openingOf, ringOf } from './living.js';
@@ -325,7 +325,7 @@ void main() {
     vertexShader: `${POSE_GLSL}${PLACE} out vec3 vPoint; void main() { vPoint = poseBody(placed(position)); gl_Position = projectionMatrix * viewMatrix * vec4(vPoint, 1.0); }`,
     fragmentShader: SHADE_FRAGMENT,
   });
-  const fine = level.samples ? 1 : 0.6;
+  const fine = level.cut ?? 1;
   keep.put(shell(Math.round(72 * fine), Math.round(112 * fine), cornea), material, { shade, name: `${id} ball` });
   if (opening) wetten(at, part, opening, live, keep);
   const slide = opening && hasOwnLids(body, part) ? createLids(at, part, opening, live, keep) : null;
@@ -345,11 +345,13 @@ void main() {
 
 /** Two lids that come out from under the skin round the eye and slide over the ball → set(how far shut, 0 … 1). */
 function createLids(at, part, { left, right, upper, lower, ball }, live, keep) {
-  const [ROWS, COLUMNS] = [18, 48];
+  // The last of its rows go round its edge.
+  const ROUND = some(6).length;
+  const [ROWS, COLUMNS] = [some(12).length + ROUND, some(48).length];
   const material = fleshMaterial(at, live, { colour: colour('#e8b9a4'), blood: colour('#dda08c'), grain: 9, bumps: 0.03, tone: keep.tone, own: 0, like: [0.48, 0.385, 0.37], wet: 0.12, rough: 0.35 });
   const meet = 0.3;
   const lids = [1, -1].map((side) => {
-    const geometry = sheet(ROWS, COLUMNS, () => [0, 0, 0], () => 1, { flip: side > 0 });
+    const geometry = sheet(ROWS, COLUMNS, () => [0, 0, 0], () => 1, { flip: side > 0, all: true });
     return { side, geometry, mesh: keep.put(geometry, material, { shade: keep.stillShade(), name: `${part.id} ${side > 0 ? 'upper' : 'lower'} lid` }) };
   });
   let last = null;
@@ -372,8 +374,8 @@ function createLids(at, part, { left, right, upper, lower, ball }, live, keep) {
         const edge = from + (line - from) * now;
         for (let i = 0; i < ROWS; i++) {
           // Flat under the skin, a little higher in the open, and round at its edge.
-          const t = Math.min(1, i / (ROWS - 6));
-          const turn = Math.max(0, i - (ROWS - 6)) / 5 * (Math.PI / 2);
+          const t = Math.min(1, i / (ROWS - ROUND));
+          const turn = (Math.max(0, i - (ROWS - ROUND)) / (ROUND - 1)) * (Math.PI / 2);
           const thick = 0.085 * Math.min(1, Math.abs(edge - from) * 5);
           const y = from + side * 0.1 * (1 - t) + (edge - from) * t - side * (thick / (2 * ball)) * (Math.sin(turn) - 1) * (i > 0 ? t : 0);
           const over = Math.min(1, Math.max(0, (side * (from - y) + 0.01) * 9));
@@ -407,8 +409,8 @@ function wetten(at, part, opening, live, keep) {
     return [0, 1, 2].map((a) => part.position[a] + r * (part.across[a] * d[0] + part.up[a] * d[1] + part.out[a] * d[2]));
   };
   // The line of water in the corner between lid and ball: hollow, highest on the lid.
-  const COUNT = 160;
-  const ROWS = 7;
+  const COUNT = 2 * some(80, true).length;
+  const ROWS = some(7).length;
   const ring = ringOf(body, id, undefined, COUNT).map((p) => flatOf(part, p));
   const random = dice(seed, `${id} water`);
   const waves = [random() * 6, random() * 6, random() * 6];
@@ -428,22 +430,23 @@ function wetten(at, part, opening, live, keep) {
     const t = i / (ROWS - 1);
     const w = (0.024 + 0.066 * wet[j] * (t * 1.3 - 0.3)) / (2 * ball);
     return spot(ring[j][0] + inward[j][0] * w, ring[j][1] + inward[j][1] * w, ball + 0.006 + 0.05 * Math.min(1, wet[j]) * (1 - t) ** 2.2);
-  }, (i) => Math.min(1, ((ROWS - 1 - i) / (ROWS - 1)) * 2.2) * (i === 0 ? 0.6 : 1), { round: true });
+  }, (i) => Math.min(1, ((ROWS - 1 - i) / (ROWS - 1)) * 2.2) * (i === 0 ? 0.6 : 1), { round: true, all: true });
   keep.put(water, waterMaterial(at, live), { order: ORDER.wet, name: `${id} water` });
 
   // The wet red edge of the lids: from where it touches the ball up over its rounding, and there it goes over into the skin.
-  const EDGE = [0.55, 0.553, 0.558, 0.566, 0.577, 0.592, 0.607, 0.625, 0.645, 0.67];
+  const kept = some(10);
+  const EDGE = kept.map((n) => [0.55, 0.553, 0.558, 0.566, 0.577, 0.592, 0.607, 0.625, 0.645, 0.67][n]);
   const rings = EDGE.map((t) => ringOf(body, id, t, COUNT).map((p) => flatOf(part, p)));
   const calm = body.recipe.surface?.calm ?? 0;
   const flesh = { colour: colour('#bf7468'), blood: colour('#a04a44'), grain: 18, bumps: 0.1, tone: keep.tone, own: 0.6 * (1 - calm), like: [0.95, 0.5 + 0.22 * calm, 0.44 + 0.2 * calm], wet: 1.3 - 0.7 * calm, rough: 0.12 + 0.08 * calm };
   /** Two rows down onto the ball, then up the rounding, a hair above the skin and a little farther in, so that no triangle of the skin shows before it. */
   const rounding = (i, j) => {
-    const k = (i < 2 ? [0.05, 0.026][i] : 0.016 * Math.min(1, 1.4 - (i - 2) / 6)) / (2 * ball);
+    const k = (i < 2 ? [0.05, 0.026][i] : 0.016 * Math.min(1, 1.4 - kept[i - 2] / 6)) / (2 * ball);
     const [x, y, r] = rings[Math.max(0, i - 2)][j];
     return spot(x + inward[j][0] * k, y + inward[j][1] * k, i === 0 ? ball - 0.015 : i === 1 ? ball + 0.012 : r + 0.008);
   };
-  const FIRM = 7;
-  const whole = sheet(EDGE.length + 2, COUNT, rounding, () => 1, { round: true, flip: true });
+  const FIRM = 2 + kept.findIndex((n) => n >= 5);
+  const whole = sheet(EDGE.length + 2, COUNT, rounding, () => 1, { round: true, flip: true, all: true });
   // Under the upper lid it is dark, on the lower one the light falls into it.
   const open = (i, j) => { const low = Math.max(0, -Math.sin((j / COUNT) * Math.PI * 2)); return ([0.35, 0.5, 0.7, 0.88][i] ?? 1) * (1 - low) + low; };
   keep.put(rowsOf(whole, COUNT, 0, FIRM + 1, open, { flip: true }), fleshMaterial(at, live, flesh), { name: `${id} edge` });

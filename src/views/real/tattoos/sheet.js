@@ -229,6 +229,7 @@ export function createSheet(at) {
   let measured = null;
   function update(_, look) {
     const [sheet, wiper] = [at.body.inside ? null : look.paper, at.body.inside ? null : look.sponge];
+    [sheets.visible, block_.visible] = [!!sheet, !!wiper];
     paper.uPaperShown.value = sheet ? 1 : 0;
     sponge.uSpongeShown.value = wiper ? 1 : 0;
     if (wiper) {

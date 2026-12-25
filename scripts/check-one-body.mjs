@@ -1,0 +1,242 @@
+#!/usr/bin/env bun
+/**
+ * Gotchii of the pixel 3D from the shared body (docs/BODY.md part 7.7). First without a browser, for every recipe there is: the pose of a whole mesh, his shape under the
+ * names of shape.js, the way there and back, the mouth, the milliseconds. Then in the game (not with --logic): he is drawn, touched, cared for.
+ */
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { SHAPES } from '../src/body/first/index.js';
+import { applyPose, createBody, poseAll, poseNumbers } from '../src/body/index.js';
+import { makeSkin, normalsOf } from '../src/gotchii/shared/make.js';
+import { createSharedShape } from '../src/gotchii/shared/shape.js';
+import { createSharedSkin } from '../src/gotchii/shared/skin.js';
+import { direction, makeAnchor, naturalRadius } from '../src/gotchii/shape.js';
+import { launch } from './lib/harness.mjs';
+
+let count = 0;
+async function check(name, fn) {
+  try {
+    const note = await fn();
+    count += 1;
+    console.log(`ok  ${name}${note ? `  ${note}` : ''}`);
+  } catch (err) {
+    process.exitCode = 1;
+    console.error(`FAIL  ${name}\n${err.stack}`);
+  }
+}
+const all = (fn) => Object.entries(SHAPES).map(([name, recipe]) => `${name} ${fn(recipe, name)}`).join(', ');
+const time = (fn, times = 40) => {
+  const each = Array.from({ length: times }, () => {
+    const start = performance.now();
+    fn();
+    return performance.now() - start;
+  }).sort((a, b) => a - b);
+  return each[times >> 1];
+};
+const PLACES = [[-50, 60], [0, 85], [90, 20], [-110, 10], [170, 40], [55, -20], [10, -8]].map(([a, e]) => direction(a, e));
+const kinds = {
+  'at rest': (s) => s.update(1 / 60, true),
+  squashed: (s) => { Object.assign(s.goal, { tall: 0.8, wide: 1.1, leanX: 0.12 }); for (let i = 0; i < 90; i++) s.update(1 / 60, true); },
+  'pressed by a finger': (s) => { for (let i = 0; i < 20; i++) { s.dent(direction(30, 40), { dent: 2.9, width: 0.17, hold: 0.12 }); s.update(1 / 60, true); } },
+  held: (s) => { Object.assign(s.goal, { tall: 1.07, wide: 0.8 }); s.floor = -Infinity; for (let i = 0; i < 90; i++) s.update(1 / 60, false); },
+};
+
+await check('the pose of a whole mesh is that of one spot, and its normals are those of the posed skin', () => {
+  const body = createBody(SHAPES.round);
+  const mesh = body.mesh({ triangles: 30000, thickness: false });
+  const spot = body.at([20, 30], 1e-6);
+  const numbers = poseNumbers({ tall: 0.86, wide: 1.1, leanX: 0.15, leanZ: -0.1, dents: [{ at: spot.position, normal: spot.normal, deep: 1.3, wide: 2.8 }] }, body.box.most[1]);
+  const [to, toNormals, into] = [new Float32Array(mesh.count * 3), new Float32Array(mesh.count * 3), new Float32Array(mesh.count)];
+  const normals = normalsOf(mesh.position, mesh.index);
+  poseAll({ from: mesh.position, normals, to, toNormals, into, count: mesh.count }, numbers);
+  let far = 0;
+  for (let i = 0; i < mesh.count; i++) {
+    const p = applyPose([...mesh.position.subarray(i * 3, i * 3 + 3)], numbers);
+    far = Math.max(far, Math.hypot(...p.map((x, k) => x - to[i * 3 + k])));
+  }
+  assert.ok(far < 1e-3, `${far} cm`);
+  const real = normalsOf(to, mesh.index);
+  let same = 0;
+  for (let i = 0; i < mesh.count; i++) same += real[i * 3] * toNormals[i * 3] + real[i * 3 + 1] * toNormals[i * 3 + 1] + real[i * 3 + 2] * toNormals[i * 3 + 2] > 0.97 ? 1 : 0;
+  assert.ok(same / mesh.count > 0.97, `${same / mesh.count} of the normals`);
+  assert.ok(Math.max(...into) > 0.9);
+});
+
+await check('any recipe, lying, squashed, pressed, held: a spot of him, the way back to its place, a ray to it', () => all((recipe, name) => {
+  const body = createBody(recipe);
+  let [worst, off] = [0, 0];
+  for (const [how, does] of Object.entries(kinds)) {
+    const shape = createSharedShape(body);
+    shape.floor = -6;
+    does(shape);
+    for (const dir of PLACES) {
+      const { position } = shape.surface(makeAnchor(dir));
+      assert.ok([position.x, position.y, position.z].every(Number.isFinite), `${name} ${how}: ${position.toArray()}`);
+      if (position.y < -5) continue; // where he lies on the table all places are nearly one
+      const back = shape.relax(position.clone());
+      const angle = back.clone().normalize().angleTo(dir) * 7;
+      worst = Math.max(worst, angle);
+      assert.ok(angle < 0.05, `${name} ${how}: ${angle} cm beside its place ${dir.toArray()}`);
+      assert.ok(Math.abs(back.length() - naturalRadius(dir)) < 0.05, `${name} ${how}: ${back.length()} from his middle, not ${naturalRadius(dir)}`);
+      const again = shape.deform(back);
+      assert.ok(again.distanceTo(position) < 0.05, `${name} ${how}: ${again.distanceTo(position)} off after the way back`);
+      const eye = position.clone().multiplyScalar(4);
+      const met = shape.meet(new THREE.Ray(eye, position.clone().sub(eye).normalize()), new THREE.Vector3());
+      const beside = met.clone().sub(eye).cross(position.clone().sub(eye).normalize()).length();
+      off = Math.max(off, beside);
+      assert.ok(beside < 0.05 && met.distanceTo(eye) < position.distanceTo(eye) + 0.05, `${name} ${how}: a ray meets him ${met.distanceTo(position)} cm from there`);
+    }
+    // Beside him: some spot of his edge.
+    const met = shape.meet(new THREE.Ray(new THREE.Vector3(14, 0, 60), new THREE.Vector3(0, 0, -1)), new THREE.Vector3());
+    assert.ok(met.length() < 13 && met.x > 3, `${name} ${how}: ${met.toArray()}`);
+  }
+  return `${(worst * 10).toFixed(2)} mm`;
+}));
+
+await check('a mouth opens and shuts, nothing beside it moves; held he is round below', () => all((recipe, name) => {
+  const made = makeSkin({ recipe, triangles: 6000 });
+  for (const mouth of made.mouths) {
+    const all = mouth.spots.length * 3;
+    assert.ok(mouth.position.subarray(0, all).every((x) => Math.abs(x) < 1e-3), `${name}: as he is, it is moved`);
+    assert.ok(Math.max(...mouth.position.subarray(all * 5).map(Math.abs)) > 0.3, `${name}: it does not open`);
+  }
+  let [low, held] = [Infinity, Infinity];
+  for (let i = 1; i < made.held.length; i += 3) [low, held] = [Math.min(low, made.position[i]), Math.min(held, made.held[i])];
+  assert.ok(low > -0.1 && held < -0.2 && held > -4, `${name}: ${low}, held ${held}`);
+  return made.mouths.length;
+}));
+
+await check('milliseconds', () => {
+  const says = [];
+  for (const triangles of [4000, 12000, 30000]) {
+    const start = performance.now();
+    const made = makeSkin({ recipe: SHAPES.round, triangles });
+    const making = performance.now() - start;
+    const shape = createSharedShape(createBody(SHAPES.round));
+    const skin = createSharedSkin(shape, made, { plain: 0.62 });
+    const tones = { lip: new THREE.Color('#a05060') };
+    const frame = time(() => { shape.dent(direction(30, 40), { dent: 2, width: 0.1, hold: 1 }); shape.update(1 / 60, true); skin.update(tones); });
+    const locks = Array.from({ length: 180 }, (_, i) => makeAnchor(direction(i * 7, 20 + (i % 50))));
+    for (const lock of locks) shape.surface(lock);
+    const hairs = time(() => locks.forEach((lock) => shape.surface(lock)));
+    says.push(`${triangles}: made in ${making.toFixed(0)}, ${made.count} spots, a frame ${frame.toFixed(2)}, 180 roots ${hairs.toFixed(2)}`);
+    assert.ok(frame < 12, `${frame} ms a frame`);
+  }
+  const shape = createSharedShape(createBody(SHAPES.round));
+  const [ray, point] = [new THREE.Ray(new THREE.Vector3(3, 20, 40), new THREE.Vector3(0, -0.45, -0.9).normalize()), new THREE.Vector3()];
+  return `${says.join('; ')}; a ray ${time(() => shape.meet(ray, point)).toFixed(2)}`;
+});
+console.log(`${count} checks of numbers passed`);
+if (process.argv.includes('--logic')) process.exit();
+
+/** What is done to him, in the page. */
+const install = (game) => {
+  const it = game.interactables.get('gotchii');
+  const at = (x, y, z) => {
+    const c = game.gotchii.center();
+    return c.clone().set(c.x + x, c.y + y, c.z + z);
+  };
+  window.__one = { it, at, frames: (n, fn) => { for (let i = 0; i < n; i++) { fn?.(); game.time.advance(1 / 60); } } };
+  game.time.advance(1);
+};
+
+const g = await launch({ query: 'body=shared' });
+try {
+  await g.game(install);
+  await check('chosen by the address, he is drawn from the shared body', async () => {
+    const { isShared, triangles } = await g.game((game) => ({ isShared: game.gotchii.isShared, triangles: game.gotchii.triangles }));
+    assert.ok(isShared && triangles > 14000 && triangles < 26000, `${triangles}`);
+    return `${triangles} triangles`;
+  });
+  await check('a click pokes him; a finger goes in, and his skin comes back slowly, not all the way', async () => {
+    const felt = await g.game((game) => {
+      const heard = [];
+      game.events.on('felt', ({ how }) => heard.push(how));
+      const { x, y } = game.debug.screenOf(window.__one.at(3, 4, 4).toArray());
+      game.debug.pointer('move', x, y);
+      game.time.advance(0.6);
+      game.debug.pointer('down', x, y);
+      game.time.advance(0.08);
+      game.debug.pointer('up', x, y);
+      game.time.advance(0.4);
+      return heard;
+    });
+    assert.ok(felt.includes('poke'), felt.join());
+    const [rest, pressed, soon, later] = await g.game((game) => {
+      const { it, at, frames } = window.__one;
+      frames(400);
+      const spot = game.gotchii.placeAt(at(4, 3, 5));
+      const far = () => game.gotchii.skinAt(spot).distanceTo(game.gotchii.center());
+      const out = [far()];
+      const point = game.gotchii.skinAt(spot);
+      frames(90, () => it.onPress({ point, dt: 1 / 60 }));
+      out.push(far());
+      frames(70);
+      out.push(far());
+      frames(600);
+      return [...out, far()];
+    });
+    assert.ok(rest - pressed > 0.8 && rest - soon > 0.1 && Math.abs(later - rest) < 0.2, [rest, pressed, soon, later].join());
+    return [rest, pressed, soon, later].map((x) => x.toFixed(2)).join(' → ');
+  });
+  await check('a marker draws on him, a sponge takes it off, and the saved drawing is that of the other model too', async () => {
+    const [drawn, less, there] = await g.game(async (game) => {
+      const { at } = window.__one;
+      game.gotchii.applyCare({ kind: 'draw', from: at(-2, -2, 7), point: at(2, -2, 7), colour: 2 });
+      const all = game.gotchii.ink;
+      game.gotchii.applyCare({ kind: 'wash', amount: 0.1, point: at(2, -2, 7) });
+      game.time.advance(0.2);
+      const left = game.gotchii.ink;
+      await game.store.save();
+      return [all, left, null];
+    });
+    assert.ok(drawn > 5 && less < drawn, `${drawn}, ${less}`);
+    return `${drawn.toFixed(1)} → ${less.toFixed(1)}${there ?? ''}`;
+  });
+  await check('fed he opens his mouth and chews; inside out and back', async () => {
+    const [shut, open, inside, back] = await g.game((game) => {
+      const { frames } = window.__one;
+      const mouth = () => game.model.shape.mouth;
+      game.gotchii.setCare({ hunger: 0 });
+      frames(60);
+      const out = [mouth()];
+      game.gotchii.eat({});
+      let most = 0;
+      frames(40, () => (most = Math.max(most, mouth())));
+      out.push(most);
+      game.gotchii.flip(true);
+      frames(200);
+      out.push(game.gotchii.asleep);
+      game.gotchii.flip(false);
+      frames(200);
+      return [...out, !game.gotchii.flipped];
+    });
+    assert.ok(shut < 0.1 && open > 0.4 && inside && back, `${shut} ${open} ${inside} ${back}`);
+  });
+  await check('the menu: how many triangles; a coarser one, and the other model, each after the page is loaded again', async () => {
+    const press = (name) => g.page.click(`[data-ui="${name}"]`);
+    const now = async () => {
+      await g.page.waitForFunction(() => window.__game?.ready);
+      await g.ready();
+      return g.game((game) => ({ isShared: Boolean(game.gotchii.isShared), triangles: game.gotchii.triangles, ink: game.gotchii.ink }));
+    };
+    const choose = async (name) => {
+      await press('render');
+      await g.game((game) => game.time.advance(0.1));
+      const says = await g.page.textContent('[data-ui="render-menu"]');
+      await Promise.all([g.page.waitForEvent('load'), press(name)]);
+      return says;
+    };
+    const says = await choose('render-detail-low');
+    assert.match(says, /He has \d\d,\d\d\d triangles/);
+    const low = await now();
+    assert.ok(low.isShared && low.triangles < 13000, JSON.stringify(low));
+    await choose('render-body-own');
+    const own = await now();
+    assert.ok(!own.isShared && own.triangles < 9000 && Math.abs(own.ink - low.ink) < 0.1 && own.ink > 1, JSON.stringify([low, own]));
+    return `${low.triangles}, as before ${own.triangles}`;
+  });
+} finally {
+  await g.close();
+}
+console.log(`${count} checks passed`);

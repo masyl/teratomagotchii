@@ -197,8 +197,9 @@ A finger, a pen, a flashlight and a click all go through `hit()`; what they leav
 ### 3.3 Triangles
 
 ```js
-body.mesh({ edge = 0.3, most = 200000, thickness = true })
+body.mesh({ edge = 0.3, most = 200000, thickness = true, bend = 0, lips = 1 })   // bend: cm; over 0 a side is cut only where the skin leaves it by more
 // → { position, normal, globe (3 each), stretch (2: the most, the least), thickness, wall, rim (1 each), index, count }
+body.mesh({ triangles: 12000 })   // or: at most so many, from about 2 000; a lip, a lid or a collar gets sides about a quarter as long as the plain skin, whatever the recipe (weaveFor in mesh.js)
 ```
 
 Of any density; finer by itself at rims and lids. `globe` is the spot's `dir`: whatever sticks to the skin is found by it. The ball stays a ball: no seam, no hole, no edge.
@@ -314,7 +315,7 @@ Today inside out **is** sleep: `Falling Asleep` of `src/story/world/desk.story` 
 - **Owner: the core** (`src/game/`), as `state.body = { recipe, version }`, saved with the game, `tidy()` and `settle()` first. A view never keeps a shape of its own. A save without one gets the chosen first day; before the choice is made in the game it is the setting `first`.
 - **It changes by a report**: `core.report({ body: recipe })` at the end of a stroke, as the 3D reports what a hand did (VIEWS.md 6.2). `prove()` first.
 - **Facts the text can tell**, made by a pure `factsOf(recipe)`: `Gotchii has Open Eyes 1.` `Gotchii has Mouth "slit".` (`none`, `slit`, `open`) `Gotchii has Build "slumped".` (`round`, `tall`, `flat`, `slumped`), and one sentence for each part that can be seen, from words for places: high, low, in front, behind, on his left, on his right, on top, underneath. *One eye sits high on his right.* **Never a coordinate, a depth or a percentage in a sentence**; what is hidden is told only when it is found.
-- **The other views come from it**, each in a release of its own, with the shape the owner chose as the test: **3D**: `body.mesh({ edge: 0.6 })` in place of `src/gotchii/shape.js`, its anchors by `body.at()`, its soft body by `createMotion()`. **From above**: sprites drawn in code from `body.rays()` straight down at the size of its pixels, one per pose, kept until the recipe's `version` changes. **The device**: the outline of `body.mesh()` on 24 × 24 dots, and a sign for each open eye, mouth and patch at its place. **Told**: `factsOf`.
+- **The other views come from it**, each in a release of its own, with the shape the owner chose as the test: **3D**: there, behind a switch (7.7). **From above**: sprites drawn in code from `body.rays()` straight down at the size of its pixels, one per pose, kept until the recipe's `version` changes. **The device**: the outline of `body.mesh()` on 24 × 24 dots, and a sign for each open eye, mouth and patch at its place. **Told**: `factsOf`.
 
 ## 7. The view `real`
 
@@ -375,12 +376,12 @@ Only the desk and what is behind it go out of focus, worked out in their own sha
 | Level | Picture | Mesh, hairs | Measured | Budget a frame | of which skin / hair / parts / stage |
 | --- | --- | --- | --- | --- | --- |
 | `full` | up to 2 px per CSS px, 4 samples | 0.12 cm, 60 000 | 14.4 ms at 3024 × 1890 | 16 ms | 6 / 4 / 1.5 / 4.5 |
-| `middle` | 1.34 px, 4 samples | 0.2 cm, 25 000 | 5.7 ms at 2016 × 1260 | 8 ms | 3 / 2 / 1 / 2 |
-| `light` | 2 px on a phone, 1 sample, no spread (the skin warms its own shadow edge) | 0.35 cm, 8 000 | 2.8 ms at 780 × 1688 | 4 ms here, for 16 ms on a phone | 1.5 / 1 / 0.5 / 1 |
+| `middle` | 1.34 px, 4 samples | 0.2 cm (as built: 0.5 cm, 0.004 off), 25 000 | 5.7 ms at 2016 × 1260 | 8 ms | 3 / 2 / 1 / 2 |
+| `light` | 2 px on a phone, 1 sample, no spread (the skin warms its own shadow edge) | 0.35 cm (as built: 1.4 cm, 0.016 off), 8 000 | 2.8 ms at 780 × 1688 | 4 ms here, for 16 ms on a phone | 1.5 / 1 / 0.5 / 1 |
 
 - **What the player gets** (`graphics/settings.js`, pure): a choice `{ ppi, models, textures, shadows, soft, bounce, mirror, glow, flesh, hair, blur, edges }`, kept as `graphics` in `ttg:real`. Without one it is the preset **Low, on every device**, desktops too: one spot to a CSS px and at most 1.3 million of them, textures a quarter as long, one look into the shadow maps, light without rays, nothing else that costs. `PRESETS` has Low, Medium and High, `LOWEST` half the spots and no shadows. `specOf(choice)` turns it into a level of skin, hair and parts, what the room is made with (`own`), and how many places are kept (`kept`, none at Low). `quality=full|middle|light` in the address are the three levels of the table above, for benches and checks: they are no choice, and nothing of them is kept.
 - **The Graphics screen** (`graphics/panel.js`): the button "Graphics" at the top right, there also when he cannot be shown for want of speed; behind it a list with a heading and a ✕, at the right on a wide window, over the lower half on a phone so that he stays in sight. The three presets ("Custom" once anything else was changed), the resolution with the size of the picture in spots, model detail, textures, a switch for each of `SWITCHES` with a line of what it does, "Adjust by itself" (`adjusts` in the record), the pictures drawn in the last second with their size, the engine that draws (ARCHITECTURE §5.1) with the choice between the two, the last trouble in words, and "Back to Low". A resolution is there at once; for all else the place is made anew beside the old picture, which stays until then (on touch as a still). A graphics card that is taken while the page is out of sight, as phones do, is no fault of the picture: it is made again as fine as it was once the page is seen. A change counts as a start for `graphics/start.js`: a page that ends on it begins at the lowest the next time.
-- What each does: `shadows` the maps of what throws them; `soft` the veil (wide edges, dark corners, REALROOM.md 4) in the place of one look into the maps, and with it a second drawing of the scene; `bounce` rays in the place of the simple light of `world/volume.js`; `mirror` the cube of the room in what shines, and a mirror at full size; `glow` the glare; `flesh` the spread of light under the skin; `hair` the count of level `models`, else 2 500, and the nap of cloth; `blur` what lies further back than he does; `edges` four samples. `models` is the edge of his skin, the turns of round things and how dense the fibres are; `textures` the tiles, his maps, the shadow maps.
+- What each does: `shadows` the maps of what throws them; `soft` the veil (wide edges, dark corners, REALROOM.md 4) in the place of one look into the maps, and with it a second drawing of the scene; `bounce` rays in the place of the simple light of `world/volume.js`; `mirror` the cube of the room in what shines, and a mirror at full size; `glow` the glare; `flesh` the spread of light under the skin; `hair` the count of level `models`, else 540 wider ones of three pieces, and the nap of cloth; `blur` what lies further back than he does; `edges` four samples. `models` is how fine every shape is made, his and the room's (REALROOM.md 3.6), and how dense the fibres are; `textures` the tiles, his maps, the shadow maps.
 - In the address: `graphics=low|medium|high|lowest`, `ppi=0.5|0.75|1|1.5|2|screen`, `models=` and `textures=low|medium|high`, `on=` and `off=` with names from that list between commas, or `all`; `adjusts=0`: it stays as it is.
 - **By itself** (`pace.js`) it goes lower than chosen and back up to what was chosen, never above. The middle of 30 times between two pictures decides, the first forty pictures left out. Over 20 ms, fewer spots are drawn, in five steps down to 0.48 of the width, and the last pass makes them as large as the screen; only with the fewest still too slow does it go to the next level, and says so once. In time for long enough, it goes a step back up, later each time that it did not hold. With all spots in time for ten seconds and the camera still, the level above is made beside the picture and tried, first with fewer spots; when it does not hold, four times as long goes by before the next time (10 s, 40 s, 160 s, some ten minutes at most), and once it held for a minute that is forgotten.
 - **What a phone may lack is done without**: shadow maps are half floats where whole ones cannot be drawn into, and the meter of the eye is written as bytes; without a worker the page weaves him itself; four samples are asked for only where edges are smoothed. On touch there is one graphics context at a time: the old picture stays as a still while the next one is made.
@@ -395,11 +396,26 @@ Only the desk and what is behind it go out of focus, worked out in their own sha
 `scripts/export-body.mjs` is to write a binary glTF from the same recipe, without a browser: `mesh({ edge: 0.05 })` in metres, the maps baked over the globe, the parts as meshes, the standard material with `KHR_materials_volume`, `transmission`, `ior`, `clearcoat`, `specular`, `sheen`.
 glTF has [no extension](https://github.com/KhronosGroup/glTF/blob/main/extensions/README.md) for hair or curves, and light that scatters under a surface is a draft there (`KHR_materials_subsurface`; `KHR_materials_diffuse_transmission` is a release candidate). So the hairs go as `LINE_STRIP` primitives, a strand each, with `_RADIUS` and `_ROOT` as attributes of our own, which a path tracer reads as curves; the scattering is in `extras`, in cm.
 
+### 7.7 The pixel 3D from the same body (`src/gotchii/shared/`)
+
+The setting `body` (`own` or `shared`; `body=shared` in the address; menu "Rendering") says which Gotchii the view `3d` draws. `own` is the default until the owner has played the other one. With `shared`:
+
+- **The same body, any recipe**: `createModel({ triangles, of })` takes one; `round` is the one that ships. Nothing in the directory names a shape or a part by its id: eyes, lids, mouth, tongue, tooth, nails, bones and things come from `body.parts` and `body.caps`. His hair is still that of `src/gotchii/hair.js`, rooted on this skin.
+- **How many triangles** is a budget, not a property of the shape: `detail` = `low`, `medium` (default) or `high`, 4 000, 12 000 or 30 000 for the skin (`DETAILS` in `src/gotchii/model.js`). It is woven once, when the page loads, in a worker (`maker.js`); it does not change with the distance or the speed of the device. The menu counts what he is drawn with now (`gotchii.triangles`).
+- **`shape.js` has the interface of `src/gotchii/shape.js`**, so the game does not know which it has. A direction is a place of the globe, a distance is counted from the skin there: hair, cloth, hands and tools go through `surface`, `relax`, `deform` and `meet` (a ray). The springs and dents are those of `createMotion()`; a jerk that the game gives is scaled so that it goes as far as before, only slower. `body.lifted(point)` is where the same flesh is when nothing is under him: held, he is round below.
+- **The pose is worked out in JS** (`poseAll`), so that the outline, the mirror, photos, both renderers and both engines all have it without a shader of their own: about 0.5 ms for 6 000 spots.
+- **`skin.js`**: the world's Lambert light with smooth normals. Colours are not in the triangles: they are in two small pictures round the globe, six sides of a die (32² pixels a side for the skin, 96² for the ink), read without blending. So a stain has the same crisp pixels at every `detail`. The ink keeps the cells and the save of `ink.js`: a drawing is the same with either body.
+- **The mouth** is the hole of the skin, woven at six steps from as the recipe has it to wide open (`make.js`). **An eye** is a ball in its socket, with a lid of its own that comes out from under the skin's.
+- **Inside out** he is still the plain ball with the pucker, and the turn goes through the two balls of `src/gotchii/shape.js`, from the shape he has.
+
+`bun scripts/check-one-body.mjs [--logic]`; `TTG_BODY=shared` before any check of the 3D runs it with this body.
+
 ## 8. Files and owners
 
 | Files | Track |
 | --- | --- |
 | `src/body/**`, `src/views/real/index.js`, `stage.js`, `common.js`, `standins.js`, `him.js`, `weaver.js`, `scene.js`, `desk.js`, `contact.js`, `lights.js`, `camera.js`, `touch.js`, `idle.js`, `pace.js`, `strings.js`, `style.js`; `scripts/check-body.mjs`, `check-body-gl.mjs`, `check-view-real.mjs`, `body-stills.mjs`, `real-bench.mjs`, `real-stills.mjs`, `scripts/lib/clay.mjs`; this document | `body` |
+| `src/gotchii/model.js`, `src/gotchii/shared/**`, `scripts/check-one-body.mjs` | `one-body` |
 | `src/views/real/skin/**`, `scripts/check-real-skin.mjs` | `body-skin` |
 | `src/views/real/hair/**`, `scripts/check-real-hair.mjs` | `body-hair` |
 | `src/views/real/parts/**`, `scripts/check-real-parts.mjs` | `body-parts` |
@@ -432,7 +448,7 @@ Inside out: `skin` draws the lining; `parts` and `hair` draw what `seen` says th
 ```js
 at = {
   body,      // createBody() of the version: ask it everything; never read recipe.flesh
-  mesh,      // body.mesh({ edge: level.edge }): the skin's own; others may read it, nobody writes to it
+  mesh,      // body.mesh(webOf(level)): the skin's own; others may read it, nobody writes to it
   shared,    // createShared(): spread it into a material's uniforms ({ ...shared, uMine }): the { value } objects stay the same ones. The stage writes, the three read
   level,     // one of LEVELS: { scale, edge, hairs, segments, shade, taps, samples, spread, frame }
   look,      // see below; the first one
@@ -489,7 +505,7 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 
 | Check | What | Browser |
 | --- | --- | --- |
-| `bun scripts/check-body.mjs` | the three first days lying, held and inside out, and bodies worked harder (taller, an ear, a waist): volume within 1 %, no fold through itself, every part where its depth says; the approved outlines stay calm and unlike each other; opening and sealing; position and inverse; rays; the pose and its volume; the material; JSON, limits, the cast; speed | no |
+| `bun scripts/check-body.mjs` | the three first days lying, held and inside out, and bodies worked harder (taller, an ear, a waist): volume within 1 %, no fold through itself, every part where its depth says; the approved outlines stay calm and unlike each other; opening and sealing; position and inverse; rays; a mesh of 2 000 to 60 000 triangles; the pose and its volume; the material; JSON, limits, the cast; speed | no |
 | `bun scripts/check-body-gl.mjs` | the pose on the graphics card is the pose in JS; the shared light compiles, has every uniform, and lights a ball. `--bench`: 7.5 | yes |
 | `bun scripts/body-stills.mjs [names] [--closer] [--inside]` | plain clay from four sides, to be looked at: `shots/body-first.png` | no |
 | `bun scripts/real-bench.mjs` | 8.4 | yes |
@@ -505,7 +521,8 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 | **B2c** (done 2026-12-24) | `body` | ten more, found the same way: weight, the bulge, the edge of the light, lids, the window in the eye, wetness and mouth, the lining, nail and tooth, veins and threads, hair | B2b |
 | **B3** | `body` | what the owner says of the three as he sees them on the site; a real phone, Safari, Firefox; the budget close up | B2, his word |
 | **B4** | `body` | the recipe in the shared game, its facts and its save (part 6) | B3, his choice |
-| **B5**, **B6**, **B7** | owners of those views | the 3D, the view from above, the device from the recipe | B4 |
+| **B5** (first part done 2026-12-25) | `one-body` | the pixel 3D from the shared body, behind a switch (7.7); to come: his hair, the inside | |
+| **B6**, **B7** | owners of those views | the view from above, the device from the recipe | B4 |
 | **S1** | `core` | sleep apart from inside out (5.4) | B4 |
 | **G1** … | later | shaping (5.1, 5.2), orifices by hand, parts that come and go (5.3), a flashlight through him, things put in and on him, pens, paint, clothes | S1, B5 |
 | **X1** | `body` | the export for ray tracing (7.6) | B3 |

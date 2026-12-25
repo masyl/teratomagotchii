@@ -4229,6 +4229,29 @@ for (const size of sizes('hair', [[1280, 800], [390, 844]])) {
       assert.deepEqual(await p.game((game) => [game.link.state.tattoos.on.map((one) => one.design), game.gotchii.state().tattoos, game.debug.errors]), [[design], 1, []]);
       await press('tattoo-done');
     });
+    // The other model of him, out of the menu "Rendering" (BODY.md part 7.7): the page is loaded again, and he is as he was.
+    await check(`147 drawn from the shared model he has his hair and his tattoo, and a touch goes in${tag}`, async () => {
+      const wait = (s) => p.game((game, s) => (game.time.advance(s), null), s);
+      const him = () => p.game((game) => [game.gotchii.state().tattoos, game.gotchii.groom.told().length]);
+      const was = await him();
+      await pressBar(p.page, 'render', (button) => (narrow ? button.tap() : button.click()));
+      await wait(0.6);
+      const other = p.page.locator(ui('render-body-shared'));
+      await other.scrollIntoViewIfNeeded();
+      await p.shot(`one-body-menu-integration${narrow ? '-390x844' : ''}`);
+      await Promise.all([p.page.waitForEvent('load'), narrow ? other.tap() : other.click()]);
+      await p.ready();
+      await wait(1);
+      assert.deepEqual(await him(), was);
+      const { x, y } = await p.game((game) => game.debug.screenOf(game.gotchii.center().toArray()));
+      await p.game((game) => ((window.felt = []), game.events.on('felt', ({ how }) => window.felt.push(how)), null));
+      if (narrow) await p.page.touchscreen.tap(x, y);
+      else (await p.page.mouse.move(x, y), await wait(0.5), await p.page.mouse.down(), await wait(0.1), await p.page.mouse.up());
+      await wait(0.1);
+      await p.shot(`one-body-integration${narrow ? '-390x844' : ''}`);
+      assert.ok((await p.game(() => window.felt)).includes('poke'), 'he felt it');
+      assert.deepEqual(await p.game((game) => [game.gotchii.isShared, game.debug.errors]), [true, []]);
+    });
   } finally {
     await p.close();
   }

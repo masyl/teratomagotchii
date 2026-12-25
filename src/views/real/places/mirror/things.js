@@ -4,7 +4,7 @@ import { OUT } from '../../../../objects/camera.js';
 import { glassPlaces } from '../../../../objects/onGlass.js';
 import { PICTURE } from '../../../../objects/photo.js';
 import { isPicture, pixelsOf } from '../../../../render/snapshot.js';
-import { block, carve, cut, merge, pipe, sheet, turned } from '../../world/shapes.js';
+import { block, carve, cut, merge, pipe, sheet, sphere, turned } from '../../world/shapes.js';
 import { chance } from '../../world/soft.js';
 import { PRINTED, printed } from './door.js';
 import { fine } from './fine.js';
@@ -119,7 +119,7 @@ function* scissors(kit) {
       return [4.12 + long * Math.cos(a), side * 0.06, -side * (0.82 + 0.04 * Math.cos(a)) + wide * Math.sin(a)];
     }), 0.27, { sides: n(12), steps: n(48), closed: true, flat: 1.15 });
     const neck = pipe([[1.3, side * 0.1, -side * 0.28], [2.2, side * 0.08, -side * 0.55], [3.0, side * 0.06, -side * 0.85]], (t) => 0.27 + 0.05 * Math.sin(t * 3), { sides: n(12), steps: n(12) });
-    kit.put(merge([[ring, {}], [neck, {}], [new THREE.SphereGeometry(0.27, 14, 10), { at: [1.3, side * 0.1, -side * 0.28] }]]), orange, { parent: half, name: 'handle' });
+    kit.put(merge([[ring, {}], [neck, {}], [sphere(0.27, 14, 10), { at: [1.3, side * 0.1, -side * 0.28] }]]), orange, { parent: half, name: 'handle' });
     return half;
   });
   // The blades are cut for the two sides by turning one over: its faces would look in.

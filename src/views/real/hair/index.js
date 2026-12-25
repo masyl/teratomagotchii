@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ORDER, SHADE_FRAGMENT, blendsInto, blendsOver, definesFor } from '../common.js';
 import { growDown } from './down.js';
 import { STATES, growHair } from './grow.js';
-import { downOf, mostOf } from './most.js';
+import { FEW, downOf, mostOf } from './most.js';
 import { CAST_FRAGMENT, CAST_VERTEX, DOWN_VERTEX, HAIR_FRAGMENT, HAIR_VERTEX, ROOT_FRAGMENT, ROOT_VERTEX, SHADE_VERTEX, WIDE } from './shaders.js';
 import { createSway } from './sway.js';
 import { tellHairs } from '../tattoos/ink.js';
@@ -77,16 +77,17 @@ export function createHair(at) {
     object.add(one);
     return one;
   };
-  const cast = put(ribbon(6), some(CAST_EVERY), material(CAST_VERTEX, CAST_FRAGMENT, dims), ORDER.parts + 0.2);
+  const few = level.hairs < FEW;
+  const cast = put(ribbon(few ? 2 : 6), some(CAST_EVERY), material(CAST_VERTEX, CAST_FRAGMENT, dims), ORDER.parts + 0.2);
   // Only for the map of the shadows: in the picture there are none of it.
-  const caster = put(ribbon(Math.min(level.segments, 8)), count, material(SHADE_VERTEX, SHADE_FRAGMENT), 0);
+  const caster = put(ribbon(few ? 3 : Math.min(level.segments, 8)), count, material(SHADE_VERTEX, SHADE_FRAGMENT), 0);
   caster.userData.shade = caster.material;
   const roots = put(ribbon(1), count, material(ROOT_VERTEX, ROOT_FRAGMENT, dims), ORDER.parts + 0.1);
   // From afar a line needs fewer points; at `full`, one that is near lies on a curve between its points.
-  const [far, near] = [ribbon(Math.max(6, level.segments - 4)), ribbon(level.segments * (level.edge < 0.15 ? 2 : 1))];
+  const [far, near] = few ? [ribbon(3), ribbon(4)] : [ribbon(Math.max(6, level.segments - 4)), ribbon(level.segments * (level.edge < 0.15 ? 2 : 1))];
   const strands = put(far, count, material(HAIR_VERTEX, HAIR_FRAGMENT, over), ORDER.hair);
   near.instanceCount = count;
-  const [downFar, downNear] = [ribbon(2), ribbon(4)];
+  const [downFar, downNear] = [ribbon(2), ribbon(few ? 2 : 4)];
   const fuzz = put(downFar, down.count, material(DOWN_VERTEX, HAIR_FRAGMENT, over), ORDER.hair - 0.1);
   downNear.instanceCount = down.count;
   if (down.count) for (const [key, list, size] of [['aRoot', down.root, 4], ['aOut', down.out, 4], ['aWay', down.way, 4], ['aDark', down.dark, 1]]) {

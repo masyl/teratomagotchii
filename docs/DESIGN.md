@@ -1573,6 +1573,8 @@ Decisions taken (all provisional):
 4. **A start that did not come to its picture makes the next one the lowest of all**, and says so.
 5. **The Graphics screen** has a button of its own at the top right: Low, Medium, High, the resolution, model detail, textures, nine switches, "Adjust by itself", and "Back to Low". On a phone it covers the lower half, so that one sees on him what a switch does.
 
+6. **At Low a whole place has at most 50 000 triangles**, whatever shape he has: the room, its things and he, with what is behind the camera. Of them he has up to 19 500, what lies round him 18 000 to 23 000, the room the rest.
+
 ## 75. Only the hands, 2026-12-24
 
 The owner's words (22:15):
@@ -1676,3 +1678,25 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 2. **As long as nobody has done anything to his hair, each of the shapes of 3D realism keeps the hair it has**: those shapes are approved. From the first cut or combing on, his patches are where the game has them, on whichever shape, with that shape's own kind of hair; "His own hair back" gives the shape its own again.
 3. **Water, knots and the brush undo a style whatever view they happen in.** Washing him in words does it too.
 4. **The text knows what is plain to see**: bald, bald in places, shaved, shaved in places, cut short, long, and how it is combed.
+
+## 83. One body in the pixel 3D too, 2026-12-25
+
+The owner, 2026-12-25, 00:25:
+
+> i'd like you to build an attempt at replacing the model we use in the pixel 3d world with one that uses the same model at the realist one. We already have a reference configuration that matches the pixel model. The difference would be in the shaders and the polygon count. ask me questions to narrow down the specs. Is the polygon count dynamic in any way? how do you adjust it for various levels of complexity ?
+
+His answers:
+
+- **Skin**: "Smooth, pixel shading". No facets, a rounder body with better eyelids and mouth, about 10 000 to 15 000 triangles for the skin, still with the pixel colours and dots.
+- **Hair**: "Realistic hair, fewer". The hairs of the realistic model, thicker and far fewer, in pixel shading; the hair tools are adapted. (A release of its own.)
+- **Movement**: "Soft squeeze toy". The softer, slower material of the realistic model, between gel and starch, the same feel in both 3D views.
+- **Shapes**: "Round. to me, The other shapes are just examples of different configurations of the same configurable system ... am I wrong ?" He is right: a shape is a recipe (BODY.md part 2), and the pixel 3D takes any.
+
+Decisions taken (all provisional), contract in BODY.md part 7.7:
+
+1. **It is an attempt beside the old one**: the menu "Rendering" has "Gotchii in the pixel 3D: As before / Shared model". "As before" stays the default until the owner has played the other one. A change loads the page again.
+2. **How many triangles he has is chosen, not automatic**: low, medium, high, for a skin of 4 000, 12 000 or 30 000; medium is the default. They are shared out over him, finer at lids and lips. The menu says how many he has now, hair and all.
+3. **His stains, his marker drawings and his tattoos stay as sharp at every one of these**: they do not depend on the triangles.
+4. **His lids and the way his eyes move are those he had**, over the round eye of the shared model.
+5. **His mouth opens less wide than before**: as wide as the skin round it leaves room for.
+6. **Inside out he is the same ball as before** for now, and his hair is the same as before until its own release.

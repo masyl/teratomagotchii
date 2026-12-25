@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { block, cut, merge, pipe, sheet, turned } from '../../world/shapes.js';
+import { block, cut, merge, pipe, sheet, sphere, turned } from '../../world/shapes.js';
 import { chance } from '../../world/soft.js';
 import { FLOOR } from './hall.js';
 import { written } from './writing.js';
@@ -198,7 +198,7 @@ export function* telly(kit, world, hall) {
   ]), wire, { parent: set, name: 'aerial' });
   // ─── The console's small lamp, and the leads ───
   const small = kit.make('newPlastic', { colour: '#7a2018', rough: [0.4, 0], bump: 0.05, coat: 1, coatRough: 0.1, glow: [0, 0, 0] });
-  kit.put(new THREE.SphereGeometry(0.34, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), small, { parent: set, at: [4.4, 2.7, 6.98], casts: false, name: 'console-lamp' });
+  kit.put(sphere(0.34, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), small, { parent: set, at: [4.4, 2.7, 6.98], casts: false, name: 'console-lamp' });
   // In the place's own frame: the socket is on the wall (corner.js).
   const [y0, sides] = [FLOOR + 0.24, cuts(kit, 6)];
   const plug = (x) => [[block([2.0, 2.5, 2.6], 0.5, { parts: 2 }), { at: [x, 14.2, -44.7] }], [turned([[0.42, 0], [0.32, 0.9], [0.24, 1.4]], { sides, parts: 1 }), { at: [x, 12.4, -44.3], turn: [180, 0, 0] }]];

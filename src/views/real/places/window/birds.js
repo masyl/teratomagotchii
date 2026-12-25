@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BLENDS, OUT_GLSL } from '../../world/materials.js';
-import { carve, merge, pipe, turned } from '../../world/shapes.js';
+import { carve, merge, pipe, sphere, turned } from '../../world/shapes.js';
 
 /**
  * The wire to the house, and the three that sit on it (src/room/wire.js, birdwatch.js): four metres before the window, so they are lit by the day outside and by nothing
@@ -66,7 +66,7 @@ export function birds(kit, world, town) {
     const trunk = turned([[0, -4.6], [0.7, -4.4, 0.5], [2.1, -2.2, 1.6], [2.75, 0.6, 2], [2.35, 3.2, 1.4], [1.5, 4.6, 0.8], [0, 5.2]], { sides: 20, parts: 4 });
     carve(trunk, (p) => (p.z *= 0.9));
     const tail = new THREE.BoxGeometry(6.4, 0.25, 1.9, 4, 1, 1);
-    const wing = (s) => carve(new THREE.SphereGeometry(1, 16, 10), (p) => p.set(p.x * 4.4 - Math.max(0, -p.x) * 1.6, p.y * 1.45, s * (0.45 * Math.abs(p.z) + 0.1)));
+    const wing = (s) => carve(sphere(1, 16, 10), (p) => p.set(p.x * 4.4 - Math.max(0, -p.x) * 1.6, p.y * 1.45, s * (0.45 * Math.abs(p.z) + 0.1)));
     return merge([
       [part(trunk, 0), { at: [0, 5.0, 0], turn: [0, 0, -48] }], [part(tail, 3), { at: [-5.6, 1.5, 0], turn: [0, 0, 44] }],
       ...[-1, 1].map((s) => [part(wing(s), 3), { at: [-1.2, 4.8, s * 2.05], turn: [0, 0, 40] }]),
@@ -74,8 +74,8 @@ export function birds(kit, world, town) {
     ]);
   };
   const head = () => merge([
-    [part(carve(new THREE.SphereGeometry(1.85, 18, 12), (p) => (p.x > 0 && (p.x *= 1.08))), 0), {}], [part(new THREE.ConeGeometry(0.42, 1.7, 8), 1), { at: [2.6, -0.1, 0], turn: [0, 0, -94] }],
-    ...[-1, 1].map((s) => [part(new THREE.SphereGeometry(0.28, 8, 6), 2), { at: [0.95, 0.45, s * 1.5] }]),
+    [part(carve(sphere(1.85, 18, 12), (p) => (p.x > 0 && (p.x *= 1.08))), 0), {}], [part(new THREE.ConeGeometry(0.42, 1.7, 8), 1), { at: [2.6, -0.1, 0], turn: [0, 0, -94] }],
+    ...[-1, 1].map((s) => [part(sphere(0.28, 8, 6), 2), { at: [0.95, 0.45, s * 1.5] }]),
   ]);
   const wings = () => {
     const points = [[0, 0], [2.6, 1], [3.2, 5], [1.6, 11], [-1.4, 9], [-3.4, 4.5], [-3.2, 0]];

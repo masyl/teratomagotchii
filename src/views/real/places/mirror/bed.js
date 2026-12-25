@@ -42,7 +42,7 @@ export function* bed(kit, toPlace) {
     const bend = Math.min(1.571, edge / 3.6);
     const down = Math.max(0, edge - 3.6 * 1.571);
     return [Math.sign(u) * (Math.min(Math.abs(u), w / 2 - 6) + 3.6 * Math.sin(bend)), -3.6 * (1 - Math.cos(bend)) - down + crease(u, v) * (1 - bend / 1.571), v];
-  }), linen, { at: [x, top - 1.9, (z0 + z1) / 2], still: { shape: new THREE.BoxGeometry(w - 5, 20, deep).translate(0, -9.6, 0) }, name: 'sheet' });
+  }, { lies: true }), linen, { at: [x, top - 1.9, (z0 + z1) / 2], still: { shape: new THREE.BoxGeometry(w - 5, 20, deep).translate(0, -9.6, 0) }, name: 'sheet' });
   yield;
   // The pillow, pressed in where a head was: no more than a hollow.
   const slip = kit.make('cotton', { colour: '#d8d0da', fuzz: 0.3, soft: 0.35, age: [0, 0.05, 0.2, 0.12], surface: 's.tint *= 0.93 + 0.12 * at.cloud.r;' });
@@ -80,7 +80,7 @@ export function* bed(kit, toPlace) {
     const a = Math.min(Math.PI, over / roll);
     const lies = Math.max(0, over - Math.PI * roll);
     return [Math.sign(u) * (Math.min(Math.abs(u), w / 2 - 3) + 2.8 * Math.sin(bend)), 0.7 + wave * (0.6 - 0.3 * bend / 1.571) - 2.8 * (1 - Math.cos(bend)) - Math.max(0, edge - 4.4) + roll * (1 - Math.cos(a)) * 0.85, Math.min(v, long / 2 - 16) + roll * Math.sin(a) - lies];
-  }, { puff: (u, v) => 0.7 * Math.abs(Math.sin((u * Math.PI) / 18 + 1.571 * 0) * Math.sin((v * Math.PI) / 18)) ** 0.45 }), quilt, { at: [x, top - 0.7, z0 + 5 + long / 2], still: { shape: new THREE.BoxGeometry(w + 2, 2, long).translate(0, -1, 0) }, name: 'quilt' });
+  }, { lies: true, puff: (u, v) => 0.7 * Math.abs(Math.sin((u * Math.PI) / 18 + 1.571 * 0) * Math.sin((v * Math.PI) / 18)) ** 0.45 }), quilt, { at: [x, top - 0.7, z0 + 5 + long / 2], still: { shape: new THREE.BoxGeometry(w + 2, 2, long).translate(0, -1, 0) }, name: 'quilt' });
   yield;
 
   const stand = FURNITURE.nightstand;
