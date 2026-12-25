@@ -36,6 +36,18 @@ const FOCUS = /* glsl */ `
     }
   }`;
 
+/** What of the board is seen through the reading glass that lies on it: the board itself is drawn larger there, round the spot that lies behind the middle of the lens. */
+const THROUGH = /* glsl */ `
+  if (uLens.w > 0.0 && vNormal.y > 0.7 && cameraPosition.y > uLens.y + 1.0) {
+    vec3 way_ = vPoint - cameraPosition, axis_ = uLens.xyz - cameraPosition;
+    float r = length((way_ * (axis_.y / way_.y) - axis_).xz) / uLens.w;
+    if (r < 1.05) {
+      // Twice as large in the middle, a little less at the rim.
+      vec2 off_ = (way_ - axis_ * (way_.y / axis_.y)).xz * (mix(0.42, 0.58, r * r) - 1.0);
+      at.local.xz += off_; at.cm += off_;
+    }
+  }`;
+
 export function* frame(kit) {
   const focus = { uPaneAt: { value: 0 }, uPaneSpan: { value: new THREE.Vector3() }, uFloor: { value: 0 }, uGlobe: { value: new THREE.Vector4() }, uLens: { value: new THREE.Vector4() } };
   const { x: [x0, x1], y: [y0, y1], deep } = WINDOW;
@@ -143,9 +155,26 @@ export function* frame(kit) {
           s.rough += 0.12 * smoothstep(4.0, 3.6, w1) + 0.2 * max(ring2, ring3);
           // The sun took the blue out of it where nothing stood.
           s.tint = mix(s.tint, s.tint * vec3(1.10, 1.06, 1.0), smoothstep(0.25, 0.8, at.cloud.g) * (1.0 - scar.x));
+          // Two ladybirds, asleep for the winter: half a centimetre, too small to be made out without the glass, which lies over the one or, on an upright screen, over the other.
+          vec2 b_ = mat2(0.80, -0.60, 0.60, 0.80) * (on - (on.x < 21.0 ? vec2(5.5, 1.75) : vec2(36.7, 9.25))) / 0.29;
+          float fine_ = 0.02 + 0.7 * length(fwidth(b_));
+          if (dot(b_, b_) < 6.0) {
+            float e = length(b_ * vec2(1.0, 1.22)), side_ = abs(b_.y);
+            float leg = 1.0;
+            for (int i = 0; i < 3; i++) { float x = 0.52 - 0.5 * float(i), bend = x + (0.55 - 0.55 * float(i)) * (side_ - 0.7); leg = min(leg, abs(b_.x - bend) + step(1.0, side_)); }
+            float on_ = smoothstep(1.0 + fine_, 1.0 - fine_, e);
+            s.tint *= 1.0 - 0.6 * smoothstep(1.55, 0.9, length(b_ * vec2(1.0, 1.15) - vec2(-0.08, 0.12)));
+            s.tint = mix(s.tint, vec3(0.012), smoothstep(0.06 + fine_, 0.03, leg));
+            float dots = min(min(length(vec2(b_.x - 0.42, side_)) - 0.17, length(vec2(b_.x - 0.18, side_ - 0.46)) - 0.15), min(length(vec2(b_.x + 0.24, side_ - 0.30)) - 0.17, length(vec2(b_.x + 0.52, side_ - 0.46)) - 0.11));
+            float dark_ = max(smoothstep(fine_, -fine_, dots), max(smoothstep(0.03 + fine_, 0.01, side_) * step(b_.x, 0.6), smoothstep(0.60 - fine_, 0.60 + fine_, b_.x + 0.12 * side_)));
+            vec3 shell_ = mix(vec3(0.50, 0.035, 0.012), vec3(0.010), dark_);
+            shell_ = mix(shell_, vec3(0.62, 0.58, 0.46), smoothstep(0.13 + fine_, 0.13 - fine_, length(vec2(b_.x - 0.76, side_ - 0.30))));
+            s.tint = mix(s.tint, shell_, on_); s.rough = mix(s.rough, 0.22, on_); s.coat = max(s.coat, 0.8 * on_); s.coatRough = mix(s.coatRough, 0.12, on_);
+            tilt = mix(tilt, transpose(mat2(0.80, -0.60, 0.60, 0.80)) * b_ * 0.85, on_);
+          }
         }`,
     }),
-    colour: '#646d90', under: '#b4b2c0', rough: [0.5, 0.52], shine: 0.03, edges: true, uniforms: { uWood: { value: linear('#80664f') }, ...focus }, last: FOCUS,
+    colour: '#646d90', under: '#b4b2c0', rough: [0.5, 0.52], shine: 0.03, edges: true, uniforms: { uWood: { value: linear('#80664f') }, ...focus }, point: THROUGH, last: FOCUS,
   });
   const lies = new THREE.Vector3();
   kit.every(() => {

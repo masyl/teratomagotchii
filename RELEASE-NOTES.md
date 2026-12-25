@@ -7,6 +7,21 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The music box plays the lullaby on the device that it plays everywhere else, two bars for each thing you do. Before, it had a tune of its own there.
 
 Known rough edges: nobody has heard it; that each thing done at the bed asks for a sound is checked.
+## 2026-12-24 · From above, the candy comes from below
+
+- The hand brings a candy down beside Gotchii and in from below, just under his mouth, and goes back the same way: his face is free all the while.
+
+Known rough edges: as before.
+## 2026-12-24 · 3D realism: the magnifying glass magnifies
+
+- On the window sill the magnifying glass shows the paint under it about twice as large, cracks and all. A ladybird sleeps there for the winter; it is best seen through the glass.
+
+Known rough edges: only the sill is enlarged, not a thing that lies under the glass, and not him. The ladybird is painted on the board and does nothing. On a wide screen the glass lies in the shade of the geranium at noon, so it is easier to see close by.
+
+## 2026-12-24 · "Gone home" names only what is gone
+
+- When a full desk is opened again on a smaller screen, the line "No room here. Gone home: …" also named the hot-water bottle and the music box while they still lay on the desk. It names only what went home.
+
 ## 2026-12-24 · The checks: four that looked at the wrong thing
 
 - Nothing new to see. Things tried out on the desk are checked beside the things of the bed, no longer in their place; the calendar of a story that ends on the eve of a circled day goes by its own date; Gotchii is put on the pillow by the hands, as a player does it, before the ball is thrown at him; and what the hand held when the game was closed is looked for in the hand.
@@ -31,7 +46,7 @@ Known rough edges: they are put on in 3D realism and in the pixel 3D only. There
 - Toma's hands are drawn anew in the view from above: rounder, with sinews, folds over the joints and a narrower wrist.
 - The lid of the trunk before the mirror is worn leather with seams, and has two old labels on it.
 
-Known rough edges: with something in the hand, a press on the jar puts that down beside it instead of giving a candy. The hand passes over a part of his hair on its way back. Nobody has listened to the new sound of the candy. Not tried on a real phone.
+Known rough edges: with something in the hand, a press on the jar puts that down beside it instead of giving a candy. Nobody has listened to the new sound of the candy. Not tried on a real phone.
 
 ## 2026-12-24 · 3D realism: lighter still at Low
 

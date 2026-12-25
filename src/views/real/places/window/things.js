@@ -152,7 +152,7 @@ function magnifier(kit, sides) {
   ]), brass, { ...from, name: 'ring' });
   // Turned wood, black from hands in the middle.
   kit.put(turned([[0, 0], [0.70, 0, 0.05], [0.74, 0.25, 0.1], [0.62, 0.55, 0.3], [0.94, 2.6, 1.2], [0.98, 3.7, 0.5], [0.80, 4.05, 0.12], [0.96, 4.25, 0.06], [0, 4.3]], { sides: 28, parts: 4 }), kit.make('wood', { colour: '#6b3a28', under: '#a9764c', edges: true, scale: 0.5, coat: 0.7, coatRough: 0.2, age: [0.25, 0.15, 0.8, 0], surface: 's.tint *= 1.0 - 0.35 * smoothstep(0.9, 0.0, abs(at.local.y - 2.6)) * at.cloud.r;' }), { ...from, at: [2.35, 0, 0], turn: [0, 0, -90], name: 'handle' });
-  // The lens: thick in the middle. It does not enlarge what lies under it yet; at its rim it gathers the light of the room.
+  // The lens: thick in the middle. What it enlarges is drawn in the board (frame.js THROUGH); at its rim it gathers the light of the room.
   const lens = (s) => turned([[3.23, 0.06 * s], [2.6, 0.24 * s], [1.8, 0.39 * s], [0.9, 0.48 * s], [0, 0.51 * s]], { sides });
   kit.put(lens(1), kit.make('glass', { colour: '#cfe3da', coat: 0, rough: [0.15, 0.015], age: [0, 0.35, 0.5, 0], surface: `
       float r = length(at.local.xz) / 3.23; float edge_ = smoothstep(0.80, 1.0, r);

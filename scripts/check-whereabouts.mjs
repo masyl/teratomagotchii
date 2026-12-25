@@ -144,6 +144,7 @@ for (const size of [[1280, 800], [390, 844], [844, 390]]) {
     const gone = left.filter((id) => !s.here.includes(id));
     assert.deepEqual(s.faults, []);
     for (const id of gone) assert(text.includes(await g((game, id) => game.i18n.t(`object.${id}`), id)), `${id}: ${text}`);
+    for (const id of s.here) assert(!text.includes(await g((game, id) => game.i18n.t(`object.${id}`), id)), `${id} is here: ${text}`);
     if (size[0] === 390) assert(gone.length > 0, 'the desk of a phone has room for all of it');
     await h.shot(`whereabouts-many${tag}`);
     await menu('menu-many');
