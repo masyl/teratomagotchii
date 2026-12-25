@@ -8,6 +8,16 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - How he moves is saved with him under his name, and "Use it in the game" takes it along to both 3D views. The other three groups are only how you look at him in the editor.
 
 Known rough edges: hunger is seen in the editor by his colour, and not yet in 3D realism in the game. "Hairs" is the most he may have, the fine down on his skin among them: patches that need fewer get fewer. More triangles than about 30 000 take a second or more to come.
+## 2026-12-25 · Checks by either engine
+
+- Nothing changes in the game. A check that is asked to run with PlayCanvas fails now when three.js had to step in for it, so that it cannot pass by the other engine.
+## 2026-12-25 · 3D realism: there in half the time on a first visit
+
+- The first time a device opens 3D realism it needs about half as long: 7 to 8 seconds instead of 14 to 15 on a Mac that has never seen it. He and his place stand there first; the patterns of the things, the glass and the water come in the seconds after that, while you look.
+- A bar under the words shows how far it is.
+- The second time it is as quick as before.
+
+Known rough edges: in those first seconds the quilt is plain blue, the mirror has no glass, and the picture stands still now and then for a moment. Measured on a Mac only, with three.js and with PlayCanvas: no phone or tablet was tried.
 ## 2026-12-25 · The shared model: inside out too
 
 - With "Shared model" on in the menu "Rendering", Gotchii is smooth and soft inside out as well, and gives way under a finger there. Before, his inside was the old ball with its corners.

@@ -2,14 +2,18 @@
 /**
  * How fine the picture of the view `real` is (docs/BODY.md part 7.5, src/views/real/graphics/): every device begins low, with a canvas no larger than it may be; what a
  * phone lacks is done without; what fails is tried more simply; a start that did not come to its picture makes the next one the lowest of all; and the Graphics screen.
- *   bun scripts/check-graphics.mjs           --part weight|starts|tablet|fails|screen: one of them. --bench: what each switch costs, ms a picture at
+ *   bun scripts/check-graphics.mjs           --part weight|first|starts|tablet|fails|screen: one of them. --bench: what each switch costs, ms a picture at
  *   1280 × 800, and what the presets weigh. --shots: also the sheet of Low, Medium and High, with him, at the desk
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
+import { serveSite } from './lib/site.mjs';
 import { LOWEST, PRESETS, SWITCHES, askedChoice, choiceFrom, nameOf, ratioOf, specOf, stepsFrom } from '../src/views/real/graphics/settings.js';
 import { STRINGS } from '../src/views/real/strings.js';
 import { MOST } from '../src/views/real/world/weight.js';
+
+/** So many shaders at most before the first picture at Low. */
+const SHADERS = 85;
 
 const only = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1] : null;
 const ready = async (h) => {
@@ -169,6 +173,43 @@ if (!only || only === 'weight') {
     assert.deepEqual(over, []);
     console.log(`ok   at Low every place with every shape of him has at most ${MOST} triangles`);
   } finally { await h.close(); }
+}
+// ─── The first visit: no shader is known to the machine ───
+if (!only || only === 'first') {
+  const site = serveSite();
+  const h = await launch({ view: 'told', url: site.url });
+  try {
+    await h.page.addInitScript(() => {
+      const { shaderSource, linkProgram } = WebGL2RenderingContext.prototype;
+      const seed = 1000 + Math.floor(Math.random() * 1e8);
+      window.links = 0;
+      Object.assign(WebGL2RenderingContext.prototype, {
+        linkProgram(one) { window.links++; return linkProgram.call(this, one); },
+        // The same picture, by a text that nobody has seen.
+        shaderSource(one, text) {
+          const isLight = this.getShaderParameter(one, this.SHADER_TYPE) === this.FRAGMENT_SHADER;
+          return shaderSource.call(this, one, text.replace(/void main\(\) ?\{/, (all) => `${all} if (${isLight ? `gl_FragCoord.x < -${seed}.0) discard` : `gl_VertexID == -${seed}) return`};`));
+        },
+      });
+      const look = () => {
+        const shown = window.__ttg?.views?.[0]?.picture && !document.querySelector('[data-ui="real-picture"]')?.hasAttribute('data-waits');
+        if (shown) window.first = { programs: window.links, left: window.__ttg.views[0].picture.took.drawn[1] };
+        else requestAnimationFrame(look);
+      };
+      look();
+    });
+    for (const place of ['desk', 'window', 'mirror']) {
+      await h.page.goto(`${site.url}?view=real&fresh=1&graphics=low&scene=${place}`);
+      await h.page.waitForFunction(() => window.first, null, { timeout: 120000 });
+      const { programs, left } = await h.page.evaluate(() => window.first);
+      await h.page.waitForFunction(() => window.__ttg.views[0].picture.isWhole, null, { timeout: 120000 });
+      const all = await h.page.evaluate(() => window.links);
+      console.log(`     ${place.padEnd(7)} ${programs} shaders before the first picture, ${left} materials get their own after it, ${all} shaders in all`);
+      assert.ok(programs <= SHADERS, `${place}: ${programs} shaders before the first picture, ${SHADERS} at most`);
+      assert.ok(left > 0 && all > programs, `${place}: what is not needed at first comes after it`);
+    }
+    console.log(`ok   on a machine that knows none of them a place at Low is there after at most ${SHADERS} shaders, and has the rest after it`);
+  } finally { await h.close().finally(() => site.close()); }
 }
 // ─── A desktop ───
 if (!only || only === 'starts') {

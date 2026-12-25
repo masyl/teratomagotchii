@@ -49,7 +49,7 @@ try {
       const p = world.kit.root.getObjectByName(id)?.position;
       return [id, Boolean(p) && Math.hypot(p.x - at[0], p.z - at[1]) < 1e-6];
     });
-    const triangles = world.triangles();
+    const triangles = world.triangles().all;
     world.dispose();
     return { wrong, errors, greys, things, fast, triangles, left: { ...world.renderer.info.memory } };
   });

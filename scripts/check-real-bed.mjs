@@ -58,7 +58,7 @@ try {
       return { wrong, bench: out };
     }
     const out = { sizes: {}, rests: {}, states: {} };
-    const count = (world) => { let draws = 0; world.root.traverse((one) => { if (one.isMesh && one.visible) draws++; }); return { triangles: world.triangles(), draws, still: world.parts.triangles, tiles: world.bytes().tiles / 1e6 }; };
+    const count = (world) => { let draws = 0; world.root.traverse((one) => { if (one.isMesh && one.visible) draws++; }); return { triangles: world.triangles().all, draws, still: world.parts.triangles, tiles: world.bytes().tiles / 1e6 }; };
     for (const size of levels) {
       const [a, b] = [await make(BARE.bed, size), await make(place, size)];
       out.sizes[size] = { bare: count(a), mine: count(b), build: b.parts.place };
