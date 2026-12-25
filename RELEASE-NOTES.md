@@ -8,6 +8,23 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: a first visit at High takes 11 to 12 seconds instead of 20 on the same Mac, and each later one about 0.3 seconds more than it did.
 
+## 2026-12-25 · The museum: the things of the room
+
+- The museum has a new theme, "Of the room": the desk lamp, the radio, the bedside lamp, the ceiling bulb, the small TV, the geranium, the window, the door, the mirror, the wardrobe, the calendar and the thermostat. Switch them on and off, and see the geranium young, thirsty and grown.
+- What is too large for the table stands there smaller, and says how much.
+
+Known rough edges: they can be looked at and turned, not worked with the hands there. The window has no view behind its panes, and the door does not open (it never does in the game). Nobody has listened to the radio there.
+
+## 2026-12-25 · The museum
+
+- In the menu "Views" there is a new one, "Museum": every object of the game in one row on a table without an end. Slide along by dragging the table, with the wheel, the arrow keys or a finger; it stops at an object, and after the last one comes the first again.
+- They stand by theme, each with a card. Go to a theme from the list, or search a name in English or French.
+- Of the object in the middle you see its name in both languages, its id and file, its size, its triangles and where it is in the game. Turn it freely by dragging it, come nearer, and see it in each of its states: the sponge wet, the jar half empty, the blanket spread, the hat with holes, the photo as it develops.
+- "Take it" puts it in Toma's hand, and it works as in the room: dip the sponge in the basin next to it. "Put it back" tidies everything.
+- Daylight, lamp or dark.
+- Nothing you do there changes your game.
+
+Known rough edges: it is in the pixel 3D only for now. The fixed things of the room (lamp, radio, television, plant, window, door, mirror) are not in it yet. On a phone a long name does not fit on its card on the table; it is whole in the panel. What needs him (washing, feeding) cannot be tried there: that is for the zoo. Nobody has listened to the sounds there or tried it on a real phone.
 ## 2026-12-25 · 3D realism: the first visit at Medium
 
 - At Medium, too, the first visit takes half the time: 8 seconds instead of 15 on a Mac that has never seen it.

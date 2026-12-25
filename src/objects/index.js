@@ -50,10 +50,12 @@ export function createObjects(game) {
   let kept = {};
   /** The scene says where it goes. */
   const isListed = (it) => it.id in scenes.current.spawns;
+  /** On a bare stage (`game.stage`, ARCHITECTURE §10.8) no thing is at home that is not listed, and every one can come. */
+  const isBare = !!game.stage;
   /** What another thing makes (`def.made`) belongs nowhere: it is where it was left. */
-  const isHome = (it) => !it.def.made && !it.def.of && (isListed(it) || it.def.home === scenes.current.id);
+  const isHome = (it) => !it.def.made && !it.def.of && (isListed(it) || (!isBare && it.def.home === scenes.current.id));
   /** Its own place is not built yet: then it can be tried on the desk. */
-  const isHomeless = (it) => !it.def.made && !it.def.of && !scenes.list().includes(it.def.home);
+  const isHomeless = (it) => !it.def.made && !it.def.of && (isBare || !scenes.list().includes(it.def.home));
   const isTried = (it) => scenes.current.id === TRIED_AT && isHomeless(it) && !isHome(it);
   /** A piece of another thing (a candy of the jar): in that thing, or out on its own at the same place. */
   const isPiece = (it) => !!it.def.of;
@@ -619,7 +621,7 @@ export function createObjects(game) {
   }
 
   /** The place of this room where it is: here, where it was left, or its own. */
-  const placeOf = (it) => (list.includes(it) ? scenes.current.id : (Object.keys(kept).find((place) => kept[place][it.id]?.carried) ?? travel.placeOf(it)));
+  const placeOf = (it) => (isBare || list.includes(it) ? scenes.current.id : (Object.keys(kept).find((place) => kept[place][it.id]?.carried) ?? travel.placeOf(it)));
 
   /** The game has it lie at that place, whoever put it there: here at its own place or, brought along, at the nearest free one. A hand that holds it lets it go there. slot: the one it lies in there; null: in none. near: { x, z }, as near to that as there is room. */
   function lieAt(it, place, { slot: into, near } = {}) {
@@ -779,6 +781,14 @@ export function createObjects(game) {
     get toTry() {
       return catalog.filter(isHomeless).map((it) => ({ id: it.id, nameKey: it.nameKey, here: isOut(it) }));
     },
+    /** For a bare stage (`game.stage`): every thing there is, here or not; one of them comes at once to `spot` ({ x, z, yaw }), as it is at the start or as `own` says; and it is gone. */
+    all: catalog,
+    put(it, spot, own) {
+      if (!list.includes(it)) appear(it);
+      it.own.prepare?.(own);
+      lay(it, { spot, moved: true, own });
+    },
+    takeAway: (it) => list.includes(it) && vanish(it),
     /** What lies at a place that is not its own, wherever that is, but for what the hands hold: [{ id, nameKey, at }]. */
     away: () => travel.away(catalog),
     state: () =>

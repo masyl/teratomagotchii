@@ -48,6 +48,9 @@ const PACKAGES = {
 
 /** Build package `key`: its entry, or its stub when asked for or when it is broken. */
 async function build(game, key) {
+  // A bare stage may do without one of them.
+  const own = game.stage?.packages?.[key];
+  if (own) return ((game.loaded[key] = 'stage'), own(game));
   const { factory, entry, stub } = PACKAGES[key];
   const only = game.settings.get('only');
   if (game.settings.get('stub').includes(key) || (only.length && !only.includes(key))) {
@@ -155,17 +158,19 @@ function step(dt) {
   game.say.update(dt);
   game.story.update(dt);
   game.hud.update(dt);
+  game.stage?.update?.(dt);
 }
 
 /**
  * Starts the game on a canvas and a HUD layer that are in the page, and gives it once it runs, or once it could not start (`game.ready` says which).
  * link, page: the game of the text and what the views share (docs/VIEWS.md part 7); settings, store, updater: those of the page; isNew: whether there was no saved game; updates: where the
  * updater says that a new version comes. The HUD package finds its layer by its id (`#hud`).
+ * stage: a bare stage in the place of the bedroom (ARCHITECTURE §10.8): { def: its scene, packages: { key: (game) => … } in the place of some, update(dt): last in the frame }.
  */
-export async function start({ canvas, link, page, settings, store, isNew, updater, updates }) {
+export async function start({ canvas, link, page, settings, store, isNew, updater, updates, stage = null }) {
   const model = loadModel(settings, link.state.body ?? {}); // beside the rest: null, at once, unless the shared body is chosen
   await engineReady();
-  game = { config: CONFIG, settings, store, isNew, link, page, updater };
+  game = { config: CONFIG, settings, store, isNew, link, page, updater, stage };
   window.__game = game;
   const ready = installDebug(game, canvas);
 

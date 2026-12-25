@@ -4085,6 +4085,22 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await settled();
       assert(Math.abs((await high()) - after) > 1);
     });
+    if (!narrow) await check('148 in the museum a thing is taken and put in another state, and the game knows nothing of it', async () => {
+      await visit('view=told&fast=1', '__ttg');
+      const facts = () => p.ttg((ttg) => JSON.stringify([...ttg.link.state.facts]));
+      const state = await facts();
+      await p.page.locator('[data-ui="page-menu"] button').first().click();
+      await p.page.locator('[data-menu="show-museum"]').click();
+      await p.page.waitForFunction(() => window.__ttg?.views[0]?.row);
+      await p.ttg((ttg) => ttg.views[0].settled());
+      await p.page.locator('[data-ui="museum-state-wet"]').click();
+      await p.page.locator('[data-ui="museum-take"]').click();
+      const held = await p.ttg((ttg) => (ttg.views[0].game.time.advance(1), ttg.views[0].game.objects.get('sponge').heldBy.length));
+      assert.equal(held, 1);
+      assert.equal(await facts(), state);
+      await visit('view=told&fast=1', '__ttg');
+      assert.equal(await facts(), state);
+    });
   } finally {
     await p.close();
   }
