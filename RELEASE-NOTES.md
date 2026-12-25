@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The radio where it was
+
+- A game that was saved before the stations came to every view finds its radio at the station it was at, not back at the first one.
+
+Known rough edges: whoever opened the game since then has the first station already; the older place is not known any more.
+
 ## 2026-12-24 · Candies in every view
 
 - The jar of candies is in the text, on the device and in the view from above: give Gotchii one with a free hand. It takes a little of his hunger, a quarter of what a spoonful does, and a story that waits for him to be fed takes a candy too.
