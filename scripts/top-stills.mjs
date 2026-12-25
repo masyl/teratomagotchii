@@ -127,6 +127,7 @@ for (const size of ['', '-390', '-844']) {
 still('bed-box', '', { said: [AT_BED, 'Toma takes Musicbox.', 'Toma winds Musicbox.'], aim: [230, 190], side: 'right', both: false });
 still('bed-torch-lies', '', { at: 'night', said: [AT_BED, 'Toma pokes Nightstand Lamp.', 'Toma takes Flashlight.', 'Toma pokes Flashlight.', 'Toma puts Flashlight on Bed.'], aim: { on: 'Rabbit' }, spots: { Flashlight: { c: 7, r: 5, quarter: 0 } } });
 still('bed-seat', '', { at: 'night', said: [AT_BED, 'Toma puts Gotchii on Pillow.', 'Toma takes Blanket.', 'Toma puts Blanket on Gotchii.', 'Toma tucks Blanket at Right.'], aim: { on: 'end-left' } });
+for (const [i, part] of [0.1, 0.32, 0.6].entries()) still(`desk-candy-${i}`, '', { aim: { on: 'Jar' }, gesture: { kind: 'treat', part }, him: { chew: i === 2 }, set: `Jar has Candies ${[12, 7, 2][i]}.` });
 still('mirror-tips', '', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [260, 70], him: {} });
 still('mirror-tips', '-390', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [66, 84], skin: 'ebony' });
 /** Everything there is of him, of the things and of the hands, on one sheet. */
@@ -138,7 +139,7 @@ function sheet() {
   const [l, m, h] = ['low', 'middle', 'high'];
   const him = [[bands(l, l, l, l)], [bands(m, m, m, m)], [bands(h, h, h, h)], [bands(l, l, l, l), { wet: true }, { suds: 1 }], [bands(l, l, l, l), { insideOut: true }], [bands(l, l, l, l), { tucked: true, asleep: true }], [bands(l, l, l, l), {}, { squash: 1 }], [bands(h, l, l, l)], [bands(l, h, l, l)], [bands(l, l, h, l)], [bands(l, l, l, h)], [bands(l, l, l, l), {}, { chew: true, beat: 1 }], [bands(l, l, l, l), {}, { look: [-1, -0.6] }], [bands(l, l, l, l), {}, { isBlinking: true }]];
   him.forEach(([one, more = {}, options = {}], i) => drawHim(s, 36 + (i % 7) * 66, 46 + Math.floor(i / 7) * 78, { bands: one, ...more }, options));
-  const things = ['Sponge', 'Towel', 'Brush', 'Spoon', 'Blanket', 'Pillow', 'Bottle', 'Rabbit', 'Musicbox', 'Flashlight', 'Parcel'];
+  const things = ['Sponge', 'Towel', 'Brush', 'Spoon', 'Blanket', 'Pillow', 'Bottle', 'Rabbit', 'Musicbox', 'Flashlight', 'Jar', 'Parcel'];
   let [x, y] = [6, 170];
   for (const thing of things) {
     const picture = pictureOf(thing);

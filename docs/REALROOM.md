@@ -55,10 +55,10 @@ world.frame(seconds);                          // draws; does one piece of waiti
 - **Where**: `Toma is at <Place>`, whoever said so. The view's own buttons (`real-place-<id>`, from two places on) and `G` say `Toma goes to <Place>.` as every view does. What stays between two places, and what one waits for: part 2.2.
 - **What of the game** (`roomOf(state, …)`): the hour and the date, Lamp, Bulb, Radio; the nightstand's lamp from its setting, which the 3D owns; what a hand holds, and those of sponge, towel, brush and spoon that are at another place, are not there; the sponge and the towel are wet, the spoon loaded, Gotchii tucked in. Everything else lies where the 3D's definition has it at the start: the link carries no coordinates.
 - **Not known to the game, so not shown**: the weather (it is fair), what the 3D moved about on the bed, the sill, the rug and the trunk, the TV, a thing that was brought from another place.
-- **The camera** begins as the front view of the place and goes round him as on the simple desk, no further out than the walls.
+- **The camera** begins as the front view of the place and goes round him as on the simple desk, through a wall where one stands near: what is in the way fades (part 4.7).
 - **His hair** is lit at its points: `HAIR_LIGHT_GLSL` stands in the place of its `VERTEX_LIGHT`.
 - **What a frame costs with the real Gotchii** at `full`, 1280 × 800 @2x, the least of 40, by the bench with only the desk lamp lit: desk 22.6 ms, bed 15.9, window 16.8, rug 16.0, mirror 21.3. By itself the view then draws fewer spots (BODY.md 7.5).
-- Check: `bun scripts/check-real-places.mjs` (`--shots`, `--pace`).
+- Check: `bun scripts/check-real-places.mjs` (`--shots`, with `--turn=180` from another side and `MORE='&…'` for more of the address; `--pace`).
 
 ### 2.2 One house for all places, and what one waits for
 
@@ -90,6 +90,9 @@ await desk.load({ whole: false }); desk.enter();   // it is the one that is show
 | `pane` | the window at night by the lamp: the room in the glass is one soft glow, no streaks and no rings |
 | `glass` | before the mirror he has the colour of skin in the glass too, and is not much darker than from the front |
 | `round` | from eight sides, far and near, at every place, at least four fifths of him are to be seen |
+| `brush` | the bristles are brown in the morning sun |
+| `controllers` | the shells have our own colours: terracotta, olive |
+| `lens` | the reading glass on the sill makes the ladybird under it more than twice as large as it is without it |
 
 ## 3. A place
 
@@ -115,7 +118,8 @@ export const place = {
   ...BARE.desk,                       // id, def, third, near, probe: what the light has to know (bare.js)
   without: ['desk', 'deskWall'],      // what of the simple room this scene brings itself: names of part 3.4
   tiles: ['terry', 'foam'],           // what it needs beside `createRoom.tiles`, so that it is painted before the scene is built
-  // may be: camera { position, target, fov, minHalfWidth } instead of the definition's; exposure: times the eye's; meter: [x, y, z] instead of his spot
+  // may be: camera { position, target, fov, minHalfWidth } instead of the definition's; exposure: times the eye's; meter: [x, y, z] instead of his spot;
+  // back: z behind which nothing of it is drawn once the camera is out there (part 4.7)
   *build(kit, world) {                // a generator: `yield` after each piece of work of a few ms
     yield* desktop(kit);
     kit.thing(definition('towel'), { object: towel(kit), show: ({ wet = 0 }) => cloth.set({ wet }) }); yield;
@@ -238,7 +242,7 @@ What the Graphics screen turns off (BODY.md 7.5) is left out where it is made, s
 
 ### 5.2 One's own
 
-- `surface`: GLSL inside `main` that changes `s` (`tint, rough, n, metal, shine, deep, coat, coatRough, fuzz, soft, through, glow`), `tilt` and `wet` from `at` (`p` world, `local`, `cm`, `edge`, `cloud`, `fine`, `form`); `own`: functions and uniforms before it, with `uniforms`; `shape` and `before` for the vertex. `NOISE_GLSL` is there: `rough`, `bumps`, `cells`, `scratches`, `rand`, `hex`.
+- `surface`: GLSL inside `main` that changes `s` (`tint, rough, n, metal, shine, deep, coat, coatRough, fuzz, soft, through, glow`), `tilt` and `wet` from `at` (`p` world, `local`, `cm`, `edge`, `cloud`, `fine`, `form`); `own`: functions and uniforms before it, with `uniforms`; `point`: GLSL that moves `at` before the tile is read (the board under the reading glass); `shape` and `before` for the vertex. `NOISE_GLSL` is there: `rough`, `bumps`, `cells`, `scratches`, `rand`, `hex`.
 - **A tile of one's own**: `tile: { name, cm: [w, h], px: [w, h], glsl }` with `void paint(vec2 p, inout Paint s)`, p in cm; it must repeat. Its sizes are powers of 2 that fit the cm: 20 texels a cm for what is looked at closely.
 - Every other text of GLSL makes another shader to compile, 30 to 100 ms: prefer uniforms.
 
@@ -276,7 +280,7 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 ## 7. What is not there yet
 
 - In direct sun ink on paper is pale, and strong colours turn a little neon: give what lies in the sun a duller `colour`.
-- Glass bends nothing behind it, and what stands in water is only lifted, not broken at the surface.
+- Glass bends nothing behind it, but for the snow globe and the reading glass on the sill (that one enlarges the board and what is painted on it, not a thing that lies under it), and what stands in water is only lifted, not broken at the surface.
 - Light that glass and water gather on a table (caustics).
 - Shining things show the place as it is from one spot, `probe`: what lies on the table is in it as if it were flat, and sits a little wrong when it is tall or close.
 - `light` was seen in a phone's size, not on a phone.
@@ -289,7 +293,7 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 
 - **In the view, 2026-12-24**: he is shown at all five places.
 - **Speed, 2026-12-24**: one house for all places, a quick light first, the last places stay (part 2.2); what was made simpler comes back by itself (BODY.md 7.5).
-- **What looked worst, 2026-12-24**: part 2.3, one after the other.
+- **What looked worst, 2026-12-24**: part 2.3, one after the other: him in the sun, the window at night, himself in the mirror, all the way round him, the bristles, the reading glass. The pile of the rug (`rug.js`: tufts that overlap, none on a grid) has no number that watches it: look at it.
 - **The base, 2026-12-24**: `world/`: the stage, the light, the shell of the room, the simple furniture, 19 tiles, the bench and its check. Seen at morning, noon, evening and night in all five places.
 - **The mirror in small things, 2026-12-24**: what shines shows the table it stands on in the right place; light that is given up half way leaves nothing on the card, and the check closes a place in the middle of it.
 - **The materials, 2026-12-24**: `soft.js`, all materials looked at on a ball and on a shape by lamp and in the morning sun, and the corner of the desk (`shots/real-proof-evening-lamp.png`, `real-proof-morning-none.png`). It has 1.5 million triangles and takes 13 to 19 ms with nothing else in the picture: seven times what a scene may add; its things are there to be looked at, not to be copied whole.
@@ -323,7 +327,7 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 
 ### floor
 
-- **The rug by the door, 2026-12-24**: `places/floor/`: the knotted rug and its fringe (`rug.js`), boards, the light under the door and who breaks it (`hall.js`), the door with its frame, knob and hinges (`door.js`), the TV on its crate, the console and the leads (`telly.js`), cushion, fluff, wall plate and socket (`corner.js`), ball, markers, paper, two controllers, six notes (`toys.js`), written in a hand of our own (`writing.js`). Its check: `scripts/check-real-floor.mjs` (`--list`: what is heavy).
+- **The rug by the door, 2026-12-24**: `places/floor/`: the knotted rug and its fringe (`rug.js`), boards, the light under the door and who breaks it (`hall.js`), the door with its frame, knob and hinges (`door.js`), the TV on its crate, the console and the leads (`telly.js`), cushion, fluff, wall plate and socket (`corner.js`), ball, markers, paper, two controllers in the colours of the 3D's (`COLOURS` of `src/objects/controller.js`), six notes (`toys.js`), written in a hand of our own (`writing.js`). Its check: `scripts/check-real-floor.mjs` (`--list`: what is heavy).
 - **Size**: 44 draws (39 at `light`), 36.5 / 9.1 / 2.3 MB of tiles, 82 000 / 59 000 / 42 000 triangles beside the simple room, which is all that the 260 000 / 240 000 / 220 000 of `check-real-room.mjs` leave: less than part 3.5 allows. A frame at 1280 x 800 @2x costs about 2 ms more than the simple room, and about 3 with the TV on and somebody behind the door: over the 1.5 of part 3.5, measured while other tracks used the machine.
 - **State of its own**, as the game has no words for it yet (`state.js`): `flags.telly { on }`, `flags.door { feet: [x, x] }` (cm from the door's middle, null: not there), `flags.plate { temperature }`. A note is there only while it has a mark.
 - **What the base lacks**: a light for the tube (`tubeLight` in `telly.js` adds `telly` to `world.sources.all` and to `level`; to be taken over by `sources.js`); a gap whose light can be broken (`hall.js` takes it off the floor and the rug, not off the walls or him); a daylit hallway. The blanket and the pillow are the bed's things and are not here.

@@ -5,7 +5,10 @@
  *   pane     the window at night by the lamp: the room in the glass is one soft glow, no streaks, no rings
  *   glass    before the mirror he has the colour of skin in the glass too, not much darker than from the front
  *   round    from every side, far and near, nothing stands before him
- *   bun scripts/check-real-seen.mjs [sun pane glass round …]
+ *   lens     the reading glass on the sill makes the ladybird under it larger than it is without it
+ *   brush    the bristles on the desk are brown in the morning sun, not white
+ *   controllers  the one is terracotta, the other olive
+ *   bun scripts/check-real-seen.mjs [brush controllers sun pane glass round lens …]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -47,7 +50,43 @@ const at = (id, state, run, more = null) => game.page.evaluate(async ([id, state
   }
 }, [id, state, String(run), more]);
 
+/** The mean colour of a part of the picture: from x, y to x, y, 0..1. */
+const mean = (id, state, box) => at(id, state, (world, { look }, [x0, y0, x1, y1]) => {
+  const [colour, sum] = [look(), [0, 0, 0]];
+  for (let i = 0; i < 400; i++) colour(x0 + ((x1 - x0) * (i % 20)) / 20, y0 + ((y1 - y0) * Math.floor(i / 20)) / 20).forEach((v, c) => (sum[c] += v / 400));
+  return sum.map((v) => Math.round(v * 1000) / 1000);
+}, box);
+
 const PARTS = {
+  async brush() {
+    const bristles = await mean('desk', { hour: 8.5, lamp: true }, [0.595, 0.715, 0.67, 0.775]);
+    console.log(`     the bristles in the morning sun: ${bristles}`);
+    assert(bristles[1] < 0.74, `the bristles are pale: ${bristles}`);
+    console.log('ok   the bristles are brown in the sun');
+  },
+  async controllers() {
+    const [mine, his] = [await mean('floor', { hour: 13 }, [0.675, 0.69, 0.765, 0.715]), await mean('floor', { hour: 13 }, [0.295, 0.63, 0.385, 0.66])];
+    console.log(`     the shells: ${mine}; ${his}`);
+    assert(mine[0] - mine[2] > 0.1 && his[1] - his[2] > 0.05, `not our own colours: ${mine}; ${his}`);
+    console.log('ok   the controllers have their own colours');
+  },
+  async lens() {
+    // In the sun, with nothing else that is red near it; the brass of the glass is brown.
+    const [gone, there] = [{ away: true }, { at: [11.4, 7.6] }];
+    const told = await at('window', { hour: 13, marks: { globe: gone, mister: gone, magnifier: there } }, (world, { look }, gone) => {
+      const red = () => {
+        const colour = look();
+        let n = 0;
+        for (let y = 260; y < 400; y++) for (let x = 340; x < 500; x++) { const [r, g] = colour((x + 0.5) / 640, (y + 0.5) / 400); n += r > g * 1.8 && r > 0.3; }
+        return n;
+      };
+      const through = red();
+      world.set({ marks: { globe: gone, mister: gone, magnifier: gone } }, { fast: true });
+      return { through, bare: red() };
+    }, gone);
+    assert(told.through > 12 && told.through > 2.2 * Math.max(1, told.bare), `the reading glass does not magnify ${JSON.stringify(told)}`);
+    console.log(`ok   the ladybird under the reading glass: ${JSON.stringify(told)}`);
+  },
   async sun() {
     for (const id of ['floor', 'desk']) {
       const told = await at(id, { hour: 8.5 }, (world, { him }) => {

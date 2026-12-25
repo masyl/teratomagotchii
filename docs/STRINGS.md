@@ -753,3 +753,56 @@ For every view: `src/tattoos/strings.js` (`TATTOOS`). `tattoos.<design>` is the 
 | `tattoos.mushroom` | Good Day, Sir | Bien le bonjour |
 | `tattoos.rainbow` | Rude Cloud | Nuage malpoli |
 | `tattoos.ghost` | Nice Socks | Belles chaussettes |
+
+Told (`src/tattoos/told.js`): `WORDS` and, of each design, `PICTURES`, what is seen on it.
+
+| Key | English | French |
+|---|---|---|
+| `WORDS.quoted` | “{name}” | « {name} » |
+| `WORDS.and` |  and  |  et  |
+| `WORDS.half` |  (half of it) |  (à moitié) |
+| `WORDS.hardly` |  (hardly there any more) |  (il n’en reste presque rien) |
+| `WORDS.top` | on top of his head | sur le dessus de sa tête |
+| `WORDS.under` | under his belly | sous son ventre |
+| `WORDS.back` | on his back | dans son dos |
+| `WORDS.left` | on his side, to your left | sur son côté, à ta gauche |
+| `WORDS.right` | on his side, to your right | sur son côté, à ta droite |
+| `WORDS.forehead` | on his forehead | sur son front |
+| `WORDS.cheekLeft` | on his cheek, to your left | sur sa joue, à ta gauche |
+| `WORDS.cheekRight` | on his cheek, to your right | sur sa joue, à ta droite |
+| `WORDS.nose` | in the middle of his face | au milieu de son visage |
+| `WORDS.belly` | on his belly | sur son ventre |
+| `WORDS.one` | His tattoo: {all}. | Son tatouage : {all}. |
+| `WORDS.some` | His tattoos: {all}. | Ses tatouages : {all}. |
+| `WORDS.many` | He has {count} tattoos: {all}. | Il a {count} tatouages : {all}. |
+| `WORDS.full` | He has {count} tattoos and is running out of skin: {all}. | Il a {count} tatouages et bientôt plus de peau : {all}. |
+| `WORDS.inside` | He is inside out, so his tattoos are where only he can see them. | Il est à l’envers : ses tatouages sont là où lui seul peut les voir. |
+| `WORDS.put` | {name} is {where} now: {picture}. | {name} est maintenant {where} : {picture}. |
+| `WORDS.gone` | Washed off: {names}. {tail} | Le lavage a eu raison de {names}. {tail} |
+| `WORDS.tail0` | The sponge got the last flake. | L’éponge a eu le dernier morceau. |
+| `WORDS.tail1` | For a moment the water had a picture in it. | Un instant, il y a eu une image dans l’eau. |
+| `WORDS.tail2` | He looks at the spot where it was. | Il regarde l’endroit où c’était. |
+| `PICTURES.snail` | a snail at home, the light on and the chimney smoking | un escargot chez lui, lumière allumée et cheminée qui fume |
+| `PICTURES.bat` | a bat, upside down, drinking cherry juice through a straw | une chauve-souris, la tête en bas, qui boit du jus de cerise à la paille |
+| `PICTURES.goldfish` | a goldfish in a bag that leaks, and he has noticed | un poisson rouge dans un sac qui fuit, et il s’en est aperçu |
+| `PICTURES.trex` | a dinosaur with a sticking plaster and a lollipop for being brave | un dinosaure avec un pansement et un suçon pour son courage |
+| `PICTURES.cat` | a cat with its back up, because of a duckling | un chat qui fait le gros dos à cause d’un caneton |
+| `PICTURES.beetle` | a beetle with a smile on its back | un scarabée avec un sourire sur le dos |
+| `PICTURES.planet` | a planet that keeps its ring up like a hoop | une planète qui fait tourner son anneau comme un cerceau |
+| `PICTURES.rocket` | a rocket, and the captain is a chicken | une fusée, et c’est une poule qui commande |
+| `PICTURES.moon` | a moon asleep in a nightcap | une lune endormie en bonnet de nuit |
+| `PICTURES.comet` | a comet that shouts for joy | une comète qui crie de joie |
+| `PICTURES.saucer` | a flying saucer lifting a cow, who goes on chewing | une soucoupe volante qui enlève une vache, et la vache continue de mâcher |
+| `PICTURES.robot` | a robot with a daisy on his tin head | un robot avec une marguerite sur sa tête en fer-blanc |
+| `PICTURES.anchor` | an anchor in a swim ring | une ancre dans une bouée |
+| `PICTURES.heart` | a heart with very strong arms | un cœur aux très gros bras |
+| `PICTURES.skull` | a skull with a bow and one gold tooth | un crâne avec une boucle et une dent en or |
+| `PICTURES.die` | a die on fire, and a marshmallow over it | un dé en feu, et une guimauve au-dessus |
+| `PICTURES.lightning` | a bolt of lightning in a mood, with a plug | un éclair de mauvaise humeur, avec une fiche électrique |
+| `PICTURES.dagger` | a dagger through a doughnut | une dague à travers un beigne |
+| `PICTURES.tooth` | a tooth with wings, and a gap in its own teeth | une dent ailée à qui il manque une dent |
+| `PICTURES.eyeball` | an eyeball out for a walk in rubber boots | un œil en promenade dans des bottes de pluie |
+| `PICTURES.strawberry` | a strawberry in sunglasses | une fraise en lunettes de soleil |
+| `PICTURES.mushroom` | a mushroom who lifts his cap: one hair | un champignon qui lève son chapeau : un seul cheveu |
+| `PICTURES.rainbow` | a rainbow, and a cloud that puts out its tongue | un arc-en-ciel, et un nuage qui tire la langue |
+| `PICTURES.ghost` | a ghost whose socks do not match | un fantôme aux chaussettes dépareillées |

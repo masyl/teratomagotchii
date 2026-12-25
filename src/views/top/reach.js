@@ -146,7 +146,7 @@ const giveTo = ({ scene, spots }, side, thing, target, aim) => ({ kind: 'give', 
 /**
  * What a press of a hand at a point does → { kind, side, target, sentence?, … }:
  *   take · switch · look: said at once; dip: the tool goes in; rub: as long as it is rubbed; feed; touch: the bare hand on Gotchii, by how it moves;
- *   cover: the blanket around him; tuck: an end of it; give: { thing, spot }: beside him; seat: onto the pillow, or off it; crank: of the music box; page: the calendar comes off the wall; put: { thing, spot }; full: there is no room to put it; own: a line of the view (`target.id`); story: the leaf; none
+ *   cover: the blanket around him; tuck: an end of it; give: { thing, spot }: beside him; seat: onto the pillow, or off it; crank: of the music box; treat: a candy out of the jar for him; page: the calendar comes off the wall; put: { thing, spot }; full: there is no room to put it; own: a line of the view (`target.id`); story: the leaf; none
  */
 export function doing(ctx, targets, side, aim) {
   const { state } = ctx;
@@ -174,6 +174,7 @@ export function doing(ctx, targets, side, aim) {
   if (!thing || !state.texts[thing]) return { kind: 'own', side, target };
   if (thing === 'Gotchii') return { kind: 'touch', side, target };
   if (thing === 'Calendar') return { kind: 'page', side, target };
+  if (thing === 'Jar' && ctx.spots.Gotchii && is(state, 'Jar has Candies at least 1')) return { kind: 'treat', side, target, sentence: 'Toma feeds Gotchii at Jar.' };
   if (SWITCHES.includes(thing)) return { kind: 'switch', side, target, sentence: `Toma pokes ${thing}.` };
   if (target.kind === 'thing' && is(state, `${thing} is a Prop`)) return { kind: 'take', side, target, sentence: `Toma takes ${thing}.` };
   return { kind: 'look', side, target, sentence: `Toma looks at ${thing}.` };
@@ -264,7 +265,7 @@ export function restOf({ scene, state }, side, busy = null) {
 
 /**
  * Where a hand is while it aims at a point → { at: the middle of its back, pose, tool: [x, y] of the picture of what it holds, or null }.
- * on: { target, kind } as doing() gives it; gesture: { kind: 'poke' | 'press' | 'stroke' | 'rub' | 'feed' | 'dip' | 'wring' | 'cup' | 'hem' | 'tuck' | 'wind' | 'crank' | 'carry', by: [x, y], part: 0..1 } or null.
+ * on: { target, kind } as doing() gives it; gesture: { kind: 'poke' | 'press' | 'stroke' | 'rub' | 'feed' | 'dip' | 'wring' | 'cup' | 'hem' | 'tuck' | 'wind' | 'crank' | 'carry' | 'treat', by: [x, y], part: 0..1 } or null.
  */
 export function handFor(ctx, side, aim, on, gesture = null) {
   const { state, spots } = ctx;
@@ -280,6 +281,7 @@ export function handFor(ctx, side, aim, on, gesture = null) {
     const turn = gesture.kind === 'wind' ? gesture.part * Math.PI * 4 : 0;
     if (at) return made(gesture.kind === 'wind' ? 'turnKnob' : 'point', [at[0] + Math.sin(turn) * 5, at[1] - Math.cos(turn) * 5], gesture.kind === 'wind' ? 'pinch' : 'point');
   }
+  if (his && gesture?.kind === 'treat') return made('pinch', treatAt(ctx, side, gesture.part), 'pinch');
   if (his && gesture?.kind === 'carry') return made('cup', [his[0] + 32 + sign * 38, his[1] + 44 - Math.sin(gesture.part * Math.PI) * 6]);
   if (held) {
     const kind = kindOf(held);
@@ -324,6 +326,22 @@ export function handFor(ctx, side, aim, on, gesture = null) {
   return made('reach', [clamp(aim[0], bx + 6, bx + bw - 6), clamp(aim[1], by_ + bh * 0.66, by_ + bh)]);
 }
 
+/** From his middle and his corner to just under his mouth; how far the way there goes round him, px. */
+const MOUTH = [4, 66];
+const ROUND = 62;
+/** Where the fingertips are that bring a candy from the jar to his mouth and go back for the next, part: 0..1; round him on the hand's side, never over his face. */
+export function treatAt(ctx, side, part) {
+  const [x, y] = cornerOf(ctx, 'Gotchii');
+  const out = side === 'left' ? -1 : 1;
+  const to = [x + 32 + out * MOUTH[0], y + MOUTH[1]];
+  const jar = ctx.spots.Jar ? cornerOf(ctx, 'Jar') : null;
+  const from = jar ? [jar[0] + 16, jar[1] - 4] : to;
+  const share = Math.max(0, Math.min(1, (part - 0.15) / 0.35, (1 - part) / 0.3));
+  const eased = (t) => t * t * (3 - 2 * t);
+  // Down beside him first, then in from below.
+  const [across, down] = [eased(share), eased(Math.min(1, share * 1.6))];
+  return [from[0] + (to[0] - from[0]) * across + out * Math.sin(across * Math.PI) * ROUND, from[1] + (to[1] - from[1]) * down];
+}
 /** Where the crank is that a hand turns: of the box that lies there, or of the one in the other hand. */
 function crankPoint(ctx, side, aim) {
   const box = Object.keys(ctx.spots).find((thing) => kindOf(thing) === 'Musicbox');

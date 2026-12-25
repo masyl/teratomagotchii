@@ -117,6 +117,7 @@ void main() {
   if (isInTheWay(vPoint)) discard;
   Spot at;
   at.p = vPoint; at.local = vLocal; at.cm = vUv + uShift; at.edge = vEdge;
+  //POINT
   vec2 uv = at.cm / uTile;
   vec4 tint = texture(uTint, uv);
   at.form = texture(uForm, uv);
@@ -327,7 +328,7 @@ const linear = (colour) => new THREE.Color(colour ?? '#ffffff');
 /**
  * → { make(name, more), clouds, dispose() }
  * make: name of MADE_OF, `more` in its place: all of the above, and
- *   own      GLSL before main: functions, uniforms. surface: GLSL inside main that changes `s` (a Surf), `tilt` and `wet` from `at` (a Spot)
+ *   own      GLSL before main: functions, uniforms. point: GLSL that moves `at` before the tile is read. surface: GLSL inside main that changes `s` (a Surf), `tilt` and `wet` from `at` (a Spot)
  *   uniforms for them. glow: its own light [r, g, b]. wet: 0..1. wetTo: [world y, over cm]. edges: the shape has the attribute `edge`
  *   side, blend: as three.js has them.
  * The material has `set({ wet, wetTo, glow, colour, age })`.
@@ -369,7 +370,7 @@ export function createMaterials(gpu, tiles, room, defines = {}) {
       glslVersion: THREE.GLSL3, uniforms, side: m.side ?? (m.fibre ? THREE.DoubleSide : THREE.FrontSide),
       defines: { ...defines, ...(m.edges && { EDGES: 1 }), ...(m.fibre && { FIBRES: 1 }), ...(m.blended && { BLENDED: 1 }), ...(['planks', 'wood'].includes(m.tile) && { GRAIN: 1 }) },
       vertexShader: VERTEX.replace('//BEFORE', () => m.before ?? '').replace('//SHAPE', () => m.shape ?? ''),
-      fragmentShader: HEAD + (m.kind === 'pane' ? READ + PANE : m.kind === 'glow' ? READ + GLOW : READ + BODY).replace('//OWN', () => m.own ?? '').replace('//SURFACE', () => m.surface ?? '').replace('//LAST', () => m.last ?? ''),
+      fragmentShader: HEAD + (m.kind === 'pane' ? READ + PANE : m.kind === 'glow' ? READ + GLOW : READ + BODY).replace('//OWN', () => m.own ?? '').replace('//POINT', () => m.point ?? '').replace('//SURFACE', () => m.surface ?? '').replace('//LAST', () => m.last ?? ''),
       ...(m.fibre && { alphaToCoverage: true }), ...((m.kind === 'pane' || m.blended) && BLENDS), ...m.blend,
     });
     material.name = name;
