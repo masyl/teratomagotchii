@@ -26,6 +26,8 @@ export function createProps(game) {
   const held = new Set();
   /** Where each was when the picture and the game last agreed: a hand, 'both', or a place. */
   const seen = new Map();
+  /** Those that could not be shown as the game had them. */
+  const sentHome = new Set();
   /** The game changed while a close-up was over the room. */
   let isLate = false;
 
@@ -95,10 +97,28 @@ export function createProps(game) {
     } else if (inHand) controls.drop(now === 'both' ? 'left' : now, { force: true });
     seen.set(id, stands(id));
   }
+  /** One that cannot be shown as the game has it goes to its own place, in the picture and in the game, once: a saved game never keeps the page from starting. */
+  function showOrSendHome(id) {
+    try {
+      show(id);
+    } catch (err) {
+      console.warn(`[ttg] "${id}" cannot be shown as the game has it${sentHome.has(id) ? '' : ', it goes to its own place'}:`, err);
+      if (sentHome.has(id) || !objects.homeOf) return;
+      sentHome.add(id);
+      const home = objects.homeOf(id);
+      try {
+        objects.lieAt(id, home);
+      } catch (again) {
+        console.warn(`[ttg] "${id}" finds no place in the picture:`, again);
+      }
+      const at = where(link.state, nameOf(id));
+      if (at?.hand || at?.spot !== nameOf(home)) set(`${at?.hand ? `Toma does not hold ${nameOf(id)}. ` : ''}${nameOf(id)} is on ${nameOf(home)}.`);
+    }
+  }
   function showAll() {
     // In a close-up the hands hold nothing.
     isLate = Boolean(game.closeups?.current);
-    if (!isLate) say.quietly(() => PROPS.filter((id) => at(id)).forEach(show));
+    if (!isLate) say.quietly(() => PROPS.filter((id) => at(id)).forEach(showOrSendHome));
     fill();
   }
   /** Whether there is such a thing in the picture, here or elsewhere. (With the stand-in of the objects there are two of them.) */

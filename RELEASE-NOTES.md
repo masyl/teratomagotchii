@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The game always starts
+
+- Take the brush in the text view or on the pocket device, go to the mirror, then change to the room in 3D: the game did not start any more, and stayed that way. Now it opens with the brush in the hand. The same held for the sponge, the towel, the spoon and the blanket, at every place but their own.
+- Should something in a saved game be broken one day, that thing goes back to its own place and the game starts.
+
+Checked in a desktop Chrome only.
+
 ## 2026-12-24 · Put him to bed, in text too
 
 - The story **Tuck him in** can now be played to its end without the 3D: in the text view, in the terminal and on the pocket device. Put the lamp out, go to the bed, take the blanket, put it around him, tuck in the left end and the right end. The menu no longer says "coming".

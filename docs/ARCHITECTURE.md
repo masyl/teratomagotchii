@@ -258,6 +258,9 @@ What is held is saved as lying at the free place nearest to where it is, what is
 placement (§8.1), so a save in which things lie on each other is sorted out; a slot that is unknown, shut or taken means the nearest free place. A thing that was never moved is saved
 as such, and starts from the scene's spawn, which depends on the shape of the window.
 
+**A saved game never keeps the page from starting.** A thing that cannot be brought back as it was saved, or that the picture cannot show as the game has it (`src/views/three/props.js`), goes to its own place, in the game too, with a
+console warning; and a part of the 3D that fails as it is joined to the game leaves the picture as it was built.
+
 **Resets** (`src/core/reset.js`; the HUD's Reset menu, §11). Each asks the game (`link.control('reset', …)`); what is listed here is `reset.show`, which follows whoever asked, "Start over" of
 the page menu in another view too. Each acts at once and saves.
 
@@ -984,7 +987,7 @@ Rubbing means the tip is in contact (`gotchii.contact`) and moving faster than a
 ### 9.4 `game.objects`
 
 `list` (the interactables that are here, the six, the jar and what is tried, each with `.def`, `.flags`), `get(id)`, `reset()` (back to their
-spawns; one that is missing for want of room is tried again; the event `objects:reset`), `placeOf(id)` (the place where one is) and `lieAt(id, place)` (the game has it there: out of a hand, here at its spawn or the nearest free squares, or gone from here), `makeRoom()` (those that lie where Gotchii now sits move to the nearest free places), `state()` (`[{ id, position: [x,y,z], heldBy, slot, flags }]`), `update(dt)`. **Kinematics,
+spawns; one that is missing for want of room is tried again; the event `objects:reset`), `placeOf(id)` (the place where one is) and `lieAt(id, place)` (the game has it there: out of a hand, here at its spawn or the nearest free squares, or gone from here), `homeOf(id)` (the place it goes back to), `makeRoom()` (those that lie where Gotchii now sits move to the nearest free places), `state()` (`[{ id, position: [x,y,z], heldBy, slot, flags }]`), `update(dt)`. **Kinematics,
 no physics engine**: a released object goes to its place on the grid (§8.1) and falls with gravity onto
 `scenes.current.supportAt(x, z)`, turning upright. Gotchii falls the same way, in his own package.
 
@@ -1998,6 +2001,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-radio.mjs` | integration | the radio: the notes of each station, its sound measured offline, and the radio in the game (§10, §11) |
 | `scripts/check-footsteps.mjs` | sound | the footsteps: the numbers of many waits and walks, some walks measured offline, one live, the switch (§11) |
 | `scripts/check-store.mjs` | integration | the saved state across reloads, held things, broken records, no database (§4) |
+| `scripts/check-start.mjs` | integration | the 3D starts from every saved game: a tool carried to another place in the text, another place in the address, a thing that cannot be shown (§4) |
 | `scripts/check-update.mjs` | integration | auto-update on real builds: a release, also behind caches that keep the old file, a stroke that is not broken off, a press in a pane, no answer, the switch, no reload loop (§4) |
 | `scripts/check-app.mjs` | integration | the game as an app: Chrome reads the manifest and would install a real build, and every icon has the size it says (§2) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
