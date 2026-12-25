@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ROOM } from '../../../../room/plan.js';
-import { block, flat, lump, merge, pipe, sheet, strip, turned } from '../../world/shapes.js';
+import { block, flat, lump, merge, pipe, sheet, strip, torus, turned } from '../../world/shapes.js';
 import { LEAF, chance, leaf } from '../../world/soft.js';
 import { book } from './books.js';
 import { onto, ontoBy } from './print.js';
@@ -71,7 +71,7 @@ export function* wall(kit, world, { print }) {
   const tin = kit.make('steel', { colour: '#9fa3a6', rough: [1.1, 0.1] });
   kit.put(merge([
     [strip([[0.02, 0.75], [0.42, 0.75, 0.1], [0.48, 0.0, 0.1], [0.42, -0.1]], 12.2, { parts: 2 }), { at: [0, 6.85, 0] }],
-    [new THREE.TorusGeometry(0.42, 0.06, 6, 20), { at: [0, 7.95, 0.3] }], [turned([[0, 0], [0.09, 0], [0.09, 0.9], [0.3, 0.95, 0.05], [0.28, 1.08, 0.05], [0, 1.1]], { sides: 12, parts: 1 }), { at: [0, 8.3, 0], turn: [90, 0, 0] }],
+    [torus(0.42, 0.06, 6, 20), { at: [0, 7.95, 0.3] }], [turned([[0, 0], [0.09, 0], [0.09, 0.9], [0.3, 0.95, 0.05], [0.28, 1.08, 0.05], [0, 1.1]], { sides: 12, parts: 1 }), { at: [0, 8.3, 0], turn: [90, 0, 0] }],
   ]), tin, { parent: day, name: 'nail' });
   yield;
 

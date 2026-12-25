@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FURNITURE, MIRROR, ROOM } from '../../../room/plan.js';
-import { block, flat, merge, sheet, turned } from './shapes.js';
+import { block, flat, merge, sheet, sphere, turned } from './shapes.js';
 
 /**
  * What stands in the room, in the shapes one sees from another place: right in size, colour and stuff, and light to draw. A place brings the real ones for its own
@@ -70,7 +70,7 @@ const PARTS = {
       return [Math.sign(u) * (Math.min(Math.abs(u), w / 2 - 3) + 2.5 * Math.sin(Math.min(1, edge / 4) * 1.57)), 0.4 + up * (edge ? 0.3 : 1) - (edge > 2 ? drop - 1 : (edge * edge) / 6), v];
     }, { puff: (u, v) => 0.55 * Math.abs(Math.sin((u * Math.PI) / 18) * Math.sin((v * Math.PI) / 18)) ** 0.5 }), quilt, { parent: group, at: [x, top - 0.6, z0 + 5 + long / 2], still: { shape: new THREE.BoxGeometry(w + 2, 2, long).translate(0, -1, 0) } });
     yield;
-    kit.put(new THREE.SphereGeometry(1, 48, 28).scale(27, 6.5, 17), kit.make('cotton', { colour: '#d8d0da' }), { parent: group, at: [x - 2, top + 4, z1 - 26], still: { shape: new THREE.SphereGeometry(1, 8, 5).scale(27, 6.5, 17) } });
+    kit.put(sphere(1, 48, 28).scale(27, 6.5, 17), kit.make('cotton', { colour: '#d8d0da' }), { parent: group, at: [x - 2, top + 4, z1 - 26], still: { shape: new THREE.SphereGeometry(1, 8, 5).scale(27, 6.5, 17) } });
   },
   *nightstand(kit, group) {
     const [w, d, x, z] = of(FURNITURE.nightstand);
@@ -132,10 +132,12 @@ const PARTS = {
     const set = kit.group(group, [x0 + 9, floorY, (z0 + z1) / 2], -90);
     kit.put(merge([[block([31, 1.4, 18], 0.2), { at: [0, 0.7, 0] }], [block([31, 1.4, 18], 0.2), { at: [0, 9.4, 0] }], ...[-14.8, 14.8].map((a) => [block([1.4, 7.6, 18], 0.2), { at: [a, 5, 0] }])]), kit.make('wood', { colour: '#9a7146', edges: true }), { parent: set, still: { shape: new THREE.BoxGeometry(31, 10, 18).translate(0, 5, 0) } });
     kit.put(merge([[block([28, 19.5, 11], 1.4, { parts: 4 }), { at: [0, 20, 3] }], [block([19, 14, 8], 1.8, { parts: 3 }), { at: [0, 19.5, -6] }]]), kit.make('plastic', { colour: '#6c6470' }), { parent: set, still: { shape: new THREE.BoxGeometry(28, 19.5, 17).translate(0, 20, 0) } });
-    kit.put(new THREE.SphereGeometry(40, 32, 20, 0, Math.PI * 2, 0, 0.32).rotateX(Math.PI / 2).scale(0.76, 0.57, 0.12), kit.make('glaze', { colour: '#2a2d2a', rough: [0.6, 0] }), { parent: set, at: [-3.4, 20.2, 4.4] });
+    kit.put(sphere(40, 32, 20, 0, Math.PI * 2, 0, 0.32).rotateX(Math.PI / 2).scale(0.76, 0.57, 0.12), kit.make('glaze', { colour: '#2a2d2a', rough: [0.6, 0] }), { parent: set, at: [-3.4, 20.2, 4.4] });
     yield;
   },
 };
+/** Of what is not in FURNITURE under its own name: about where it is. */
+const WHERE = { deskWall: { x: [-117, 86], y: [14, 60], z: [ROOM.minZ, ROOM.minZ + 9] }, mirror: MIRROR.at, telly: FURNITURE.smalltv };
 export const STANDS = Object.keys(PARTS);
 
 /** A generator, a step a part. */
@@ -144,6 +146,7 @@ export function* createStands(kit, without = []) {
     if (without.includes(name)) continue;
     const group = kit.group();
     group.name = name;
+    kit.off(WHERE[name] ?? FURNITURE[name]);
     yield* build(kit, group);
     yield;
   }

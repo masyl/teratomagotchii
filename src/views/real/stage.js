@@ -111,7 +111,7 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
 
   // ─── What is drawn ───
   function fill() {
-    web ??= body.mesh({ edge: level.edge });
+    web ??= body.mesh(webOf(level));
     kinds = makers.map((make) => make({ body, mesh: web, shared, level, look: { ...now }, seeds }));
     for (const kind of kinds) scene.add(kind.object);
     desk.under(body, web);

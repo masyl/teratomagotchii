@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DOOR, FURNITURE, ROOM, WALLS, WINDOW } from '../../../room/plan.js';
 import { SILL } from '../../../room/sillPlan.js';
-import { block, flat, merge, pipe, sheet, strip, turned } from './shapes.js';
+import { block, capsule, flat, merge, pipe, sheet, sphere, strip, turned } from './shapes.js';
 
 /**
  * The walls, the floor, the ceiling, the window, the door and the radiator, by the plan of src/room/plan.js and in the colours of src/room/shell.js and door.js: the same
@@ -17,6 +17,12 @@ const PAPERS = {
 const SKIRTING = 9;
 
 const onWall = (kit, name) => kit.group(kit.root, WALLS[name].at, WALLS[name].turn);
+/** What it builds next is on that wall, from x to x of its frame, about so high. */
+const offWall = (kit, name, from, to, y) => {
+  const [at, turn] = [new THREE.Vector3(...WALLS[name].at), THREE.MathUtils.degToRad(WALLS[name].turn)];
+  const [a, b] = [from, to].map((x) => new THREE.Vector3(x, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn).add(at));
+  kit.off({ x: [Math.min(a.x, b.x), Math.max(a.x, b.x)], y: [y, y], z: [Math.min(a.z, b.z), Math.max(a.z, b.z)] });
+};
 const linear = (hex) => new THREE.Color(hex);
 
 /** The paper of one wall: stripes that faded, seams where one roll meets the next, grey where hands and chairs came. */
@@ -57,6 +63,7 @@ function skirting(kit, group, name, material, gap) {
 /** The window: two sashes that open, their old paint, thin glass with putty round it, a brass handle, the board, and the curtains. */
 function* windowPlace(kit, group) {
   const { x: [x0, x1], y: [y0, y1], deep } = WINDOW;
+  offWall(kit, 'window', x0, x1, y0);
   const [w, h, x, y] = [x1 - x0, y1 - y0, (x0 + x1) / 2, (y0 + y1) / 2];
   const white = kit.make('paint', { colour: '#e2dbe2', edges: true, age: [0.7, 0.3, 0.45, 0.25] });
   const reveal = kit.make('plaster', { colour: '#a8a0b4' });
@@ -105,13 +112,14 @@ function* windowPlace(kit, group) {
   }
   const rod = kit.make('wood', { colour: '#6b452f' });
   const long = x1 + 18 - (x0 - 50);
-  kit.put(merge([[turned([[0, 0], [0.8, 0], [0.8, long], [0, long]], { sides: 20 }), { at: [x0 - 50, y1 + 9.4, 8.5], turn: [0, 0, -90] }], ...[x0 - 50, x1 + 18].map((a) => [new THREE.SphereGeometry(1.5, 20, 14), { at: [a, y1 + 9.4, 8.5] }]), ...[x0 - 44, x1 + 3].map((a) => [block([1.4, 1.4, 9], 0.3), { at: [a, y1 + 9.4, 4.4] }])]), rod, { parent: group, name: 'rail' });
+  kit.put(merge([[turned([[0, 0], [0.8, 0], [0.8, long], [0, long]], { sides: 20 }), { at: [x0 - 50, y1 + 9.4, 8.5], turn: [0, 0, -90] }], ...[x0 - 50, x1 + 18].map((a) => [sphere(1.5, 20, 14), { at: [a, y1 + 9.4, 8.5] }]), ...[x0 - 44, x1 + 3].map((a) => [block([1.4, 1.4, 9], 0.3), { at: [a, y1 + 9.4, 4.4] }])]), rod, { parent: group, name: 'rail' });
 }
 
 /** The door, shut: a leaf with four panels that lie deeper, painted many times, sawn off below; its frame; the hallway's light in the gap. */
 function* door(kit, group) {
   const { width: W, height: H, gap: GAP, x: X } = DOOR;
   const at = [X, floorY, 0];
+  offWall(kit, 'door', X - W / 2, X + W / 2, 0);
   const paint = kit.make('paint', { colour: '#adc0c4', edges: true, age: [0.72, 0.25, 0.75, 0.1], under: '#8f7352' });
   const inset = kit.make('paint', { colour: '#9db2b8', edges: true, age: [0.4, 0.2, 0.6, 0.1], under: '#8f7352' });
   const frame = kit.make('paint', { colour: '#4a3f58', edges: true, age: [0.8, 0.4, 0.6, 0], under: '#7d6248' });
@@ -159,13 +167,14 @@ function* radiator(kit) {
   const { x: [x0, x1], z: [z0, z1], top } = FURNITURE.radiator;
   const one = kit.group();
   one.name = 'radiator';
+  kit.off(FURNITURE.radiator);
   const paint = kit.make('paint', { colour: '#d2ccd4', edges: true, age: [0.55, 0.8, 0.6, 0.35], under: '#5a4338' });
   const [low, high] = [floorY + 9, top - 2.5];
   const ribs = Math.round((z1 - z0) / 6.2);
   const deep = x1 - x0;
   const rib = merge([
-    ...[-1, 0, 1].map((k) => [new THREE.CapsuleGeometry(1.15, high - low, 6, 14), { at: [k * 2.9, (low + high) / 2, 0], size: [1, 1, 1.35] }]),
-    ...[low, high].map((h) => [new THREE.CapsuleGeometry(1.9, deep - 4.4, 8, 14).rotateZ(Math.PI / 2), { at: [0, h, 0], size: [1, 1, 1.42] }]),
+    ...[-1, 0, 1].map((k) => [capsule(1.15, high - low, 6, 14), { at: [k * 2.9, (low + high) / 2, 0], size: [1, 1, 1.35] }]),
+    ...[low, high].map((h) => [capsule(1.9, deep - 4.4, 8, 14).rotateZ(Math.PI / 2), { at: [0, h, 0], size: [1, 1, 1.42] }]),
   ]);
   const many = new THREE.InstancedMesh(rib, paint, ribs);
   for (let i = 0; i < ribs; i++) many.setMatrixAt(i, new THREE.Matrix4().makeTranslation((x0 + x1) / 2, 0, z0 + ((i + 0.5) * (z1 - z0)) / ribs));

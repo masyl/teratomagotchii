@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OBJECT_DEFS } from '../../../../objects/defs.js';
 import { JAR } from '../../../../objects/jar.js';
-import { carve, folds, lump, merge, pipe, sheet, turned } from '../../world/shapes.js';
+import { carve, folds, lump, merge, pipe, sheet, sphere, turned } from '../../world/shapes.js';
 import { chance, coated, fibres, water } from '../../world/soft.js';
 import { TILES } from '../../world/tiles.js';
 
@@ -107,7 +107,7 @@ export function* basin(kit) {
   const suds = [];
   for (let i = 0; i < Math.round(30 * Math.max(0.4, dense)); i++) {
     const a = 3.6 + 1.5 * (random() + random() - 1), r = 7.72 - 0.9 * random() ** 2, s = 0.10 + 0.22 * random() ** 2;
-    suds.push([new THREE.SphereGeometry(s, 10, 5, 0, 6.2832, 0, 1.7), { at: [r * Math.sin(a), 1.80, r * Math.cos(a)] }]);
+    suds.push([sphere(s, 10, 5, 0, 6.2832, 0, 1.7), { at: [r * Math.sin(a), 1.80, r * Math.cos(a)] }]);
   }
   const foam = dense > 0.5 && kit.put(merge(suds), kit.make('glass', { colour: '#f2f4f0', coat: 1, rough: [0.75, 0.06], age: [0, 0, 0, 0] }), { parent: object, casts: false, seen: false, order: 3, name: 'suds' });
   const at = new THREE.Vector3();
@@ -344,7 +344,7 @@ export function* jar(kit) {
   for (let n = 0; n < 12; n++) {
     // `heap` of src/objects/jar.js: four to a layer, each turned against the one below.
     const layer = Math.floor(n / 4), angle = (n % 4) * (Math.PI / 2) + layer * (Math.PI / 4) + 0.3, out = 1.8 + 0.08 * ((n * 7) % 3);
-    const one = new THREE.SphereGeometry(1.25, dense > 0.8 ? 26 : dense > 0.5 ? 18 : 13, dense > 0.8 ? 16 : dense > 0.5 ? 11 : 8);
+    const one = sphere(1.25, dense > 0.8 ? 26 : dense > 0.5 ? 18 : 13, dense > 0.8 ? 16 : dense > 0.5 ? 11 : 8);
     const { uv } = one.attributes;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.998 + n * 2 + 0.001, uv.getY(i));
     sweets.push([one, { at: [out * Math.cos(angle), 0.9 - H + 1.25 + layer * 1.95, out * Math.sin(angle)], size: [1, 0.96 + 0.03 * random(), 1.01], turn: [(0.6 + n * 1.7) * 57.3, n * 2.3 * 57.3, (0.4 + n * 0.9) * 57.3] }]);

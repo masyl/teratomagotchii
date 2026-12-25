@@ -8,9 +8,10 @@ const ROUNDS = 14;
 
 /**
  * skin(dir, out): the skin of the body; caps: its caps. edge: the longest side of a triangle, cm; most: no more spots than that (the sides grow).
- * Finer where a lip or a lid turns; lips: so many times coarser there, for a mesh that only measures. → { dirs, points, index, longest }
+ * Finer where a lip or a lid turns; lips: so many times coarser there. bend: cm: then a side is as long as `edge` where he is flat, and cut only while the skin leaves it by
+ * more than that: his outline stays smooth with few triangles. → { dirs, points, index, longest }
  */
-export function weave({ skin, caps, edge, most = 400000, lips = 1 }) {
+export function weave({ skin, caps, edge, most = 400000, lips = 1, bend = 0 }) {
   const start = ball(LEAST);
   const dirs = start.dirs;
   let index = start.index;
@@ -29,6 +30,16 @@ export function weave({ skin, caps, edge, most = 400000, lips = 1 }) {
     return want;
   };
   const wants = dirs.map(wantOf);
+  /** How far the skin is from the middle of a side at the most, for a mesh that goes by `bend`: asked once for a side. */
+  const bows = new Map();
+  const leaves = (k, a, b) => {
+    if (!bows.has(k)) {
+      const d = unit([dirs[a][0] + dirs[b][0], dirs[a][1] + dirs[b][1], dirs[a][2] + dirs[b][2]]);
+      const [side, way] = [minus(points[b], points[a]), minus(skin(d, [0, 0, 0]), points[a])];
+      bows.set(k, length(cross(side, way)) / Math.max(1e-6, length(side)));
+    }
+    return bows.get(k) > bend;
+  };
   for (let round = 0; round < ROUNDS; round++) {
     const middles = new Map();
     const key = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a);
@@ -47,7 +58,8 @@ export function weave({ skin, caps, edge, most = 400000, lips = 1 }) {
       }
       for (let k = 0; k < 3; k++) {
         const [a, b] = [tri[k], tri[(k + 1) % 3]];
-        if (small || length(minus(points[a], points[b])) > Math.min(wants[a], wants[b])) split(a, b);
+        const long = length(minus(points[a], points[b])), want = Math.min(wants[a], wants[b]);
+        if (small || long > (bend ? Math.max(edge, 3 * want) : want) || (bend && long > Math.min(want, 8 * bend) && leaves(key(a, b), a, b))) split(a, b);
       }
     }
     if (!middles.size) break;

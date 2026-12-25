@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FURNITURE } from '../../../../room/plan.js';
-import { ball, block, cut, lump, merge, pipe, sheet, turned } from '../../world/shapes.js';
+import { ball, block, cut, lump, merge, pipe, sheet, sphere, turned } from '../../world/shapes.js';
 import { chance, fibres, leaf } from '../../world/soft.js';
 import { FOAM } from './things.js';
 import { book } from './books.js';
@@ -214,7 +214,7 @@ export function* radio(kit, world, { print }) {
   kit.put(merge([[knob, { at: [5.5, 3.3, f + 0.24], turn: [90, 0, 0] }]]), kit.make('plastic', { colour: '#ded0ae', age: [0, 0.3, 0.95, 0.5] }), { parent: at, name: 'knob' });
   if (fine > 0.5) kit.put(block([0.1, 0.62, 0.05], 0.02, { parts: 1 }), dark, { parent: at, at: [5.2, 3.75, f + 1.53], turn: [0, 0, 32] });
   const lens = kit.make('newPlastic', { colour: '#8a2f22', rough: [0.5, 0], age: [0, 0.2, 0.2, 0] });
-  kit.put(new THREE.SphereGeometry(0.42, 20, 12, 0, 6.2832, 0, 1.5708).rotateX(Math.PI / 2).scale(1, 1, 0.55), lens, { parent: at, at: [2.3, 2.3, f + 0.24], name: 'light' });
+  kit.put(sphere(0.42, 20, 12, 0, 6.2832, 0, 1.5708).rotateX(Math.PI / 2).scale(1, 1, 0.55), lens, { parent: at, at: [2.3, 2.3, f + 0.24], name: 'light' });
   // Painted stripe of its time, nearly worn off.
   if (fine > 0.5) kit.put(flatBand(3.2, 0.42), kit.make('paint', { colour: '#a5483c', blended: true, last: 'float left_ = smoothstep(0.50, 0.60, at.fine.r * 0.7 + 0.5 * at.fine.b); cover = left_ * 0.9; light *= cover;' }), { parent: at, at: [-5.8, 1.42, f + 0.012], casts: false, seen: false, order: 1 });
   yield;

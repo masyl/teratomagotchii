@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FURNITURE, ROOM } from '../../../../room/plan.js';
-import { block, cut, merge, pipe, turned } from '../../world/shapes.js';
+import { block, cut, merge, pipe, sphere, turned } from '../../world/shapes.js';
 import { chance } from '../../world/soft.js';
 import { fine } from './fine.js';
 import { VENEER } from './veneer.js';
@@ -137,7 +137,7 @@ export function* wardrobe(kit, toPlace) {
   lying.rotation.x = Math.PI / 2 - 0.05;
   kit.put(merge(frame), red, { parent: lying, name: 'toy-glasses' });
   const tint = kit.make('newPlastic', { colour: '#5a3a58', coat: 0.8, coatRough: 0.06, age: [0, 0.35, 0.5, 0] });
-  kit.put(merge([-2.1, 2.1].map((cx) => [new THREE.SphereGeometry(4.6, 28, 8, 0, Math.PI * 2, 0, 0.38).rotateX(-Math.PI / 2).translate(cx, 0, 4.32), {}])), tint, { parent: lying, casts: false });
+  kit.put(merge([-2.1, 2.1].map((cx) => [sphere(4.6, 28, 8, 0, Math.PI * 2, 0, 0.38).rotateX(-Math.PI / 2).translate(cx, 0, 4.32), {}])), tint, { parent: lying, casts: false });
   // On top of it all.
   put(block([44, 20, 34], 0.3, { parts: n(2) }), card('#a78358'), { at: [x - 8, top + 10, Z0 + 26], turn: [0, 6, 0], still: { shape: new THREE.BoxGeometry(44, 20, 34) } });
   yield;

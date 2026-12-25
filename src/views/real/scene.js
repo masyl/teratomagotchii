@@ -3,7 +3,7 @@ import { REST, applyPose, createBody, createMotion } from '../../body/index.js';
 import { engineFailed, engineName, engineReady, onEngineTrouble } from '../../render/engine.js';
 import { VISION_MODES } from '../../vision/modes.js';
 import { createCamera } from './camera.js';
-import { LEVELS } from './common.js';
+import { LEVELS, webOf } from './common.js';
 import { MAKERS } from './him.js';
 import { createIdle } from './idle.js';
 import { createPace } from './pace.js';
@@ -138,10 +138,11 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   }
   const bodies = new Map();
   function partsOf(name, isInside, levelName) {
-    const { edge, segments, hairs } = specs.get(levelName).level;
+    const { level } = specs.get(levelName);
+    const [web, { segments, hairs }] = [webOf(level), level];
     const recipe = SHAPES[name];
     return {
-      woven: ask(`${name} ${isInside} ${edge} ${segments} ${hairs}`, { recipe, inside: isInside, edge, nodes: segments + 1, hairs }),
+      woven: ask(`${name} ${isInside} ${Object.values(web)} ${segments} ${hairs}`, { recipe, inside: isInside, web, nodes: segments + 1, hairs }),
       body: () => {
         const key = `${name} ${isInside}`;
         if (!bodies.has(key)) {

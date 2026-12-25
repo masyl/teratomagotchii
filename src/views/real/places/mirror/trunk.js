@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { block, cut, flat, merge, pipe, turned } from '../../world/shapes.js';
+import { block, cut, flat, merge, pipe, sphere, turned } from '../../world/shapes.js';
 import { chance } from '../../world/soft.js';
 import { fine } from './fine.js';
 import { VENEER } from './veneer.js';
@@ -140,7 +140,7 @@ export function* trunk(kit, at) {
     add(cut(plate(4.6), 0.16, 0.06, { curve: n(7), parts: 1 }), lay.clone().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)).setPosition(0, 0.02, 0));
     add(cut(plate(4.6), 0.16, 0.06, { curve: n(7), parts: 1 }), lay.clone().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, -1)).setPosition(0, 0.1, 0.1));
     add(cut(plate(4.6), 0.16, 0.06, { curve: n(7), parts: 1 }), lay.clone().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)).setPosition(0.1, 0.1, 0));
-    add(new THREE.SphereGeometry(0.95, n(16), n(10)), lay.clone().setPosition(0.72, -0.66, 0.72));
+    add(sphere(0.95, n(16), n(10)), lay.clone().setPosition(0.72, -0.66, 0.72));
     for (const [x, z] of [[1.0, 3.7], [3.7, 1.0], [1.7, 1.7]]) add(tack(0.26), lay.clone().setPosition(x, 0.18, z));
   }
   // Clamps over the ends of the slats, where they go round the edge.

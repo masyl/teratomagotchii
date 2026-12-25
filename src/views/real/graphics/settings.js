@@ -57,7 +57,8 @@ const [BODY, SIZES] = [[LEVELS.light, LEVELS.middle, LEVELS.full], [
   // tiles: a side of them is so many times shorter; sharp: seen aslant; bake: of the maps of his skin, eye: of his eyes, print: of a tattoo; spots.
   { tiles: 4, sharp: 2, bake: 512, eye: 512, print: 256 }, { tiles: 2, sharp: 4, bake: 1024, eye: 1024, print: 512 }, { tiles: 1, sharp: 8, bake: 2048, eye: 2048, print: 768 },
 ]];
-const ROOM = [{ dense: 0.3, room: 20, near: 5, rays: 32 }, { dense: 0.6, room: 16, near: 3.8, rays: 40 }, { dense: 1, room: 14, near: 3, rays: 48 }];
+// dense: of fibres; loose: how far a shape may be off its true line, cm (world/loose.js).
+const ROOM = [{ loose: 0.055, dense: 0.3, room: 20, near: 5, rays: 32 }, { loose: 0.014, dense: 0.6, room: 16, near: 3.8, rays: 40 }, { loose: 0, dense: 1, room: 14, near: 3, rays: 48 }];
 
 /**
  * A choice as the makers get it → { key, name, choice, level: as LEVELS of ../common.js has them, own: as WORLD_LEVELS of ../world/stage.js, kept: places that stay beside the one that is shown }.
@@ -71,7 +72,7 @@ export function specOf(choice, name = nameOf(choice)) {
   return {
     key: KEYS.filter((key) => key !== 'ppi').map((key) => (typeof choice[key] === 'boolean' ? Number(choice[key]) : step(choice[key]))).join(''),
     name, choice,
-    level: { ...body, ...(m === 0 && { edge: 0.6 }), scale: 8, hairs: hair ? Math.max(8000, body.hairs) : 2500, samples: edges ? 4 : 0, spread: flesh, shade: [512, 1024, 2048][t], taps: isSoft ? body.taps : 6, shadows, bake: size.bake, eye: size.eye, print: size.print, shrink: size.tiles, frame: body.frame },
+    level: { ...body, scale: 8, hairs: hair ? Math.max(8000, body.hairs) : 1200, samples: edges ? 4 : 0, spread: flesh, shade: [512, 1024, 2048][t], taps: isSoft ? body.taps : 6, shadows, bake: size.bake, eye: size.eye, print: size.print, shrink: size.tiles, frame: body.frame },
     own: {
       ...ROOM[m], turns: 2, tiles: size.tiles, sharp: size.sharp, still: [1024, 1536, 2048][t], his: [512, 1024, 1024][t], hollows: isSoft ? 1 + Number(m > 0) : 0,
       shadows, soft: isSoft, bounce, mirror, glare: glow, blur: blur ? 6 : 0, focus: 1.12, fibres: hair ? ROOM[m].dense : 0,

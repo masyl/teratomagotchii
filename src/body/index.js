@@ -293,12 +293,12 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
     /** The first of them, or null. */
     hit: (from, direction, numbers = null) => body.rays(from, direction, numbers)[0] ?? null,
     /**
-     * The skin as triangles for a picture. edge: the longest side, cm; most: how many spots at most; thickness: false leaves that out (it is the slow part).
+     * The skin as triangles for a picture. edge: the longest side, cm; most: how many spots at most; thickness: false leaves that out (it is the slow part); bend, lips: as in mesh.js.
      * → { position, normal, globe (three to a spot), stretch (two: the most, the least), thickness, wall, rim (one), index, count }
      * globe: the spot's place on the ball: what sticks to the skin is found by it.
      */
-    mesh({ edge = 0.3, most = 200000, thickness = true } = {}) {
-      const web = weave({ skin, caps, edge, most });
+    mesh({ edge = 0.3, most = 200000, thickness = true, bend = 0, lips = 1 } = {}) {
+      const web = weave({ skin, caps, edge, most, bend, lips });
       const count = web.dirs.length;
       const numbers = measure(web);
       const [wall, rim, thick] = [new Float32Array(count).fill(lined(0)), new Float32Array(count), new Float32Array(thickness ? count : 0)];

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ROOM } from '../../../room/plan.js';
 import { createHouse } from './house.js';
 import { createKit, clear } from './kit.js';
+import { once, within } from './loose.js';
 import { READ_METER, createMaterials } from './materials.js';
 import { createProbe } from './probe.js';
 import { createRoom } from './room.js';
@@ -19,11 +20,11 @@ import { createVolume } from './volume.js';
  * It knows no link and no game: `set(state)` gets plain values.
  */
 
-/** What each level of ../common.js means for the room. ms: what the room may take of a frame, on the owner's Mac at 2560 × 1600, and on a phone. */
+/** What each level of ../common.js means for the room. loose: how far a shape may be off its true line, cm (loose.js). */
 export const WORLD_LEVELS = {
   full: { still: 2048, his: 1024, hollows: 2, tiles: 1, sharp: 8, room: 14, near: 3, rays: 48, turns: 2, glare: true, blur: 1, dense: 1 },
-  middle: { still: 1536, his: 1024, hollows: 2, tiles: 2, sharp: 4, room: 16, near: 3.8, rays: 40, turns: 2, glare: true, blur: 0, dense: 0.6 },
-  light: { still: 1024, his: 512, hollows: 1, tiles: 4, sharp: 2, room: 20, near: 5, rays: 32, turns: 2, glare: true, blur: 0, dense: 0.3 },
+  middle: { still: 1536, his: 1024, hollows: 2, tiles: 2, sharp: 4, room: 16, near: 3.8, rays: 40, turns: 2, glare: true, blur: 0, dense: 0.6, loose: 0.014 },
+  light: { still: 1024, his: 512, hollows: 1, tiles: 4, sharp: 2, room: 20, near: 5, rays: 32, turns: 2, glare: true, blur: 0, dense: 0.3, loose: 0.055 },
 };
 
 /** The light for which a picture is exposed as it is: the desk under its lamp. */
@@ -105,8 +106,9 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
 
   const tiles = house.leaseFor(place.id);
   const materials = createMaterials(gpu, tiles, light, house.defines);
-  const roomKit = createKit({ root: roomRoot, materials, tiles, level: own, state: facts });
-  const kit = createKit({ root, materials, tiles, level: own, state: facts });
+  const eyeAt = new THREE.Vector3(...(place.camera ?? def.camera).position);
+  const roomKit = createKit({ root: roomRoot, materials, tiles, level: own, state: facts, eye: eyeAt.clone().applyMatrix4(toRoom) });
+  const kit = createKit({ root, materials, tiles, level: own, state: facts, eye: eyeAt });
   let tree = null;
 
   // ─── Work that is done a little in every frame ───
@@ -353,7 +355,7 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
       one.object.rotation.set(0, THREE.MathUtils.degToRad(yaw), 0);
       Object.assign(one, { at: [x, z, y], yaw });
       one.object.visible = !mark?.away;
-      one.show(facts.flags[one.id] ?? {}, facts);
+      once(kit, () => one.show(facts.flags[one.id] ?? {}, facts));
     }
     laidFor = house.mesh;
     world.refresh();
@@ -398,9 +400,9 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
       const ownTiles = tiles.prepare((place.tiles ?? []).filter((name) => !createRoom.tiles.includes(name)));
       ownTiles.next();
       await run('tiles', tiles.prepare(createRoom.tiles));
-      await run('room', createRoom(roomKit, { sources, gpu, without: place.without ?? [], place }));
+      await run('room', within(roomKit, createRoom(roomKit, { sources, gpu, without: place.without ?? [], place })));
       await run('own tiles', ownTiles);
-      await run('place', (function* () { yield* place.build?.(kit, world) ?? []; })());
+      await run('place', within(kit, (function* () { yield* place.build?.(kit, world) ?? []; })()));
       if (gone) return told;
       seat();
       const from = performance.now();
@@ -537,7 +539,7 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
       const { target, view, kinds } = house;
       for (const kind of kinds) kind.update(seconds, house.now);
       roomKit.update(seconds, world);
-      kit.update(seconds, world);
+      once(kit, () => kit.update(seconds, world));
       if (sources.step(seconds)) stale.sum = true;
       renew();
       labour(labours, ahead);

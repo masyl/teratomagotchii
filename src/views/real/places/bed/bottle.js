@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { merge, pipe, turned } from '../../world/shapes.js';
+import { merge, pipe, torus, turned } from '../../world/shapes.js';
 import { clamp, line, lumps, mix, skin, smooth, steps, fineness } from './cloth.js';
 
 /** The hot-water bottle, as in src/objects/bottle.js: old red rubber, half full of water that makes it sag, ribs that keep it from burning, a cream stopper. It lies along x. */
@@ -58,11 +58,11 @@ export function bottle(kit) {
   for (let i = 0; i < along.length - 3; i += 2) outline.push([along[i], 0, table(WIDTH, along[i]) + 0.05]);
   const bead = [...outline, ...outline.slice().reverse().map(([x, y, z]) => [x, y, -z])];
   const funnel = turned([[0.80, 0], [0.86, 0.35, 0.1], [1.05, 0.62, 0.2], [1.28, 1.02, 0.12], [1.30, 1.18, 0.06], [1.18, 1.2, 0.05], [0.8, 0.8]], { sides: Math.round(56 * fineness(dense)) });
-  const collar = [0.12, 0.3].map((y) => [new THREE.TorusGeometry(0.88, 0.075, 6, dense > 0.5 ? 40 : 24), { at: [3.95 + y, 0, 0], turn: [0, 90, 0] }]);
-  const tab = new THREE.TorusGeometry(0.42, 0.14, 6, 20).scale(1.25, 1, 1);
+  const collar = [0.12, 0.3].map((y) => [torus(0.88, 0.075, 6, dense > 0.5 ? 40 : 24), { at: [3.95 + y, 0, 0], turn: [0, 90, 0] }]);
+  const tab = torus(0.42, 0.14, 6, 20).scale(1.25, 1, 1);
   kit.put(merge([[shape, {}], [pipe(bead, 0.13, { sides: 7, steps: Math.round(170 * fineness(dense)), closed: true, flat: 1.3 }), {}], [funnel, { at: [4.05, 0, 0], turn: [0, 0, -90] }], ...collar, [tab, { at: [-5.55, -0.35, 0], turn: [90, 0, 0] }]]), rubber, { parent: flat, name: 'bottle' });
   const cap = turned([[0, 0], [0.72, 0], [0.98, 0.1, 0.08], [1.0, 0.36, 0.1], [0.5, 0.44, 0.12], [0.42, 0.72, 0.1], [0, 0.74]], { sides: Math.round(Math.max(33, 66 * fineness(dense))), parts: 2, bend: (p) => { const r = Math.hypot(p.x, p.z); if (r > 0.9) { const k = 1 + 0.035 * Math.cos(Math.atan2(p.x, p.z) * 22) / r; p.x *= k; p.z *= k; } } });
-  const wing = new THREE.TorusGeometry(0.36, 0.11, 6, 20).scale(1, 0.72, 1);
+  const wing = torus(0.36, 0.11, 6, 20).scale(1, 0.72, 1);
   kit.put(merge([[cap, { at: [4.98, 0, 0], turn: [0, 0, -90] }], [wing, { at: [5.78, 0, 0], turn: [18, 0, 90] }]]), kit.make('plastic', { colour: '#ddcb9c', age: [0, 0.2, 0.8, 0.7] }), { parent: flat, name: 'stopper' });
   return { object, rubber, set: (change) => rubber.set(change) };
 }

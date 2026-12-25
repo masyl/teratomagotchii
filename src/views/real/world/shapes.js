@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { corners, loose, needed, turns } from './loose.js';
 
 /**
  * Shapes with the cm of their surface as `uv`, and an attribute `edge` (0..1: how much of an edge a spot is) for what wears off there. +Y is up, lengths are cm.
+ * How fine one is made: as it is asked for, or less where the level lets it be (loose.js).
  */
 
 const finish = (geometry, edge) => {
@@ -9,13 +11,16 @@ const finish = (geometry, edge) => {
   return geometry;
 };
 
-/** A block with round edges: `size` [w, h, d], `round` cm. `parts`: how many flat pieces each edge has. Its uv run along the longest side of each face when `grain`. */
-export function block([w, h, d], round = 0.3, { parts = 3, seams = [1, 1, 1] } = {}) {
-  const r = Math.min(round, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3);
+/** A block with round edges: `size` [w, h, d], `round` cm. `parts`: how many flat pieces each edge has at the most. Its uv run along the longest side of each face when `grain`. */
+export function block([w, h, d], round = 0.3, { parts: asked = 3, seams = [1, 1, 1] } = {}) {
+  const parts = corners(asked, round);
+  // Too small to be seen round: a plain box, its faces a little apart in light.
+  const r = parts ? Math.min(round, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3) : 0;
   const [points, normals, uvs, edges, index] = [[], [], [], [], []];
   const half = [w / 2, h / 2, d / 2];
   const line = (long, seam) => {
     const out = [];
+    if (!parts) return Array.from({ length: seam + 1 }, (_, i) => [-long + (2 * long * i) / seam, 0]);
     for (let i = 0; i <= parts; i++) out.push([-long + r * (1 - Math.cos((i / parts) * Math.PI * 0.5)), 1 - i / parts]);
     for (let i = 1; i < seam; i++) out.push([-long + r + ((2 * long - 2 * r) * i) / seam, 0]);
     for (let i = parts; i >= 0; i--) out.push([long - r * (1 - Math.cos((i / parts) * Math.PI * 0.5)), 1 - i / parts]);
@@ -57,11 +62,12 @@ export function block([w, h, d], round = 0.3, { parts = 3, seams = [1, 1, 1] } =
 }
 
 /** Round corners for a line of [r, y] points: [r, y, round]. → many points, with how much of an edge each is. */
-export function soften(line, parts = 6) {
+export function soften(line, asked = 6) {
   const out = [];
   line.forEach(([x, y, round = 0], i) => {
     const [a, b] = [line[i - 1], line[i + 1]];
-    if (!round || !a || !b) return void out.push([x, y, 0]);
+    const parts = round && a && b ? corners(asked, round) : 0;
+    if (!parts) return void out.push([x, y, round ? 1 : 0]);
     const [u, v] = [[a[0] - x, a[1] - y], [b[0] - x, b[1] - y]];
     const [lu, lv] = [Math.hypot(...u), Math.hypot(...v)];
     const k = Math.min(round, lu * 0.49, lv * 0.49);
@@ -73,14 +79,35 @@ export function soften(line, parts = 6) {
   });
   return out;
 }
+/** At more than this a corner of a line is a corner, and light does not go round it. */
+const SHARP = 0.72;
+/**
+ * The points of a soft line that are needed. Where it is made with fewer than were asked, one at a sharp corner is there twice, once for each side: `cuts` has the
+ * number of the second. → { points, cuts }
+ */
+function lineOf(line, parts) {
+  const all = soften(line, parts);
+  if (!loose.cm) return { points: all, cuts: new Set() };
+  const kept = needed([all.map(([x, y]) => [x, y])], loose.cm * 0.7).map((i) => all[i]).filter(([x, y], i, list) => !i || Math.hypot(x - list[i - 1][0], y - list[i - 1][1]) > 1e-5);
+  const [points, cuts] = [[], new Set()];
+  kept.forEach((p, i) => {
+    points.push(p);
+    const [a, b] = [kept[i - 1], kept[i + 1]];
+    if (!a || !b) return;
+    const [u, v] = [[p[0] - a[0], p[1] - a[1]], [b[0] - p[0], b[1] - p[1]]];
+    if ((u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v)) < SHARP) cuts.add(points.push(p) - 1);
+  });
+  return { points, cuts };
+}
 
 /**
  * Turned on a wheel: `line` [[r, y, round], …] from the foot outside up and down again inside. `bend(p, angle, t)`: moves a point, for what is not quite round.
  * uv: cm round it (at its widest) and along the line.
  */
-export function turned(line, { sides = 64, bend = null, parts = 6 } = {}) {
-  const points = soften(line, parts);
+export function turned(line, { sides: asked = 64, bend = null, parts = 6 } = {}) {
+  const { points, cuts } = lineOf(line, parts);
   const widest = Math.max(...points.map(([r]) => r));
+  const sides = turns(asked, bend ? widest * 2 : widest, 6);
   // Whole cm round it, so that a tile of whole cm has no seam where the ends meet.
   const long = Math.round(2 * Math.PI * widest);
   const geometry = new THREE.BufferGeometry();
@@ -99,8 +126,11 @@ export function turned(line, { sides = 64, bend = null, parts = 6 } = {}) {
   });
   const wide = sides + 1;
   for (let j = 0; j < points.length - 1; j++) for (let i = 0; i < sides; i++) {
+    if (cuts.has(j + 1)) break;
     const o = j * wide + i;
-    index.push(o, o + 1, o + wide, o + 1, o + wide + 1, o + wide);
+    // On the axis a side has one point only.
+    if (!loose.cm || points[j][0] > 1e-4) index.push(o, o + 1, o + wide);
+    if (!loose.cm || points[j + 1][0] > 1e-4) index.push(o + 1, o + wide + 1, o + wide);
   }
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -119,23 +149,27 @@ export function turned(line, { sides = 64, bend = null, parts = 6 } = {}) {
 }
 
 /** A pipe or a cord along points: `thick` cm of its half width, or a function of 0..1 along it. */
-export function pipe(points, thick, { sides = 12, steps = points.length * 8, closed = false, flat = 1 } = {}) {
+export function pipe(points, thick, { sides: asked = 12, steps = points.length * 8, closed = false, flat = 1 } = {}) {
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), closed);
   const frames = curve.computeFrenetFrames(steps, closed);
   const long = curve.getLength();
   const [position, uv, index] = [[], [], []];
-  for (let j = 0; j <= steps; j++) {
-    const at = curve.getPointAt(j / steps);
-    const r = typeof thick === 'function' ? thick(j / steps) : thick;
+  const wideAt = typeof thick === 'function' ? thick : () => thick;
+  const spots = Array.from({ length: steps + 1 }, (_, j) => curve.getPointAt(j / steps));
+  const rows = loose.cm ? needed([spots.map((p, j) => [p.x, p.y, p.z, wideAt(j / steps)])]) : spots.map((_, j) => j);
+  const sides = turns(asked, loose.cm ? Math.max(...rows.map((j) => wideAt(j / steps))) : 1);
+  for (const j of rows) {
+    const at = spots[j];
+    const r = wideAt(j / steps);
     const [n, b] = [frames.normals[j], frames.binormals[j]];
     for (let i = 0; i <= sides; i++) {
       const a = (i / sides) * Math.PI * 2;
       const [c, s] = [Math.cos(a) * r, Math.sin(a) * r * flat];
       position.push(at.x + n.x * c + b.x * s, at.y + n.y * c + b.y * s, at.z + n.z * c + b.z * s);
-      uv.push((j / steps) * long, (i / sides) * 2 * Math.PI * (typeof thick === 'function' ? thick(0.5) : thick));
+      uv.push((j / steps) * long, (i / sides) * 2 * Math.PI * wideAt(0.5));
     }
   }
-  for (let j = 0; j < steps; j++) for (let i = 0; i < sides; i++) {
+  for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < sides; i++) {
     const o = j * (sides + 1) + i;
     index.push(o, o + 1, o + sides + 1, o + 1, o + sides + 2, o + sides + 1);
   }
@@ -148,7 +182,10 @@ export function pipe(points, thick, { sides = 12, steps = points.length * 8, clo
 }
 
 /** A flat outline (THREE.Shape), `thick` cm, its edges round. Lies in x and y, +Z in front. */
-export function cut(shape, thick, round = 0.05, { parts = 2, curve = 24 } = {}) {
+export function cut(shape, thick, round = 0.05, { parts: asked = 2, curve = 24 } = {}) {
+  const parts = corners(asked, round);
+  if (!parts) round = 0;
+  if (loose.cm) curve = Math.max(3, Math.round(curve * Math.min(1, 0.02 / loose.cm + 0.12)));
   const geometry = new THREE.ExtrudeGeometry(shape, { depth: Math.max(1e-3, thick - 2 * round), bevelEnabled: round > 0, bevelSize: round, bevelThickness: round, bevelOffset: -round, bevelSegments: parts, curveSegments: curve });
   geometry.translate(0, 0, round);
   return geometry;
@@ -158,7 +195,8 @@ export function cut(shape, thick, round = 0.05, { parts = 2, curve = 24 } = {}) 
  * A sheet of cloth or paper with a thickness: `size` [w, d] cm, `cells` [n, m]; `at(u, v)` → [x, y, z] of its middle, u and v in cm from its middle. Both sides and a
  * round hem are one skin. `puff(u, v)`: more thickness there, cm.
  */
-export function sheet([w, d], [n, m], thick, at, { puff = null, hem = 3 } = {}) {
+export function sheet([w, d], [n, m], thick, at, { puff = null, hem: asked = 3 } = {}) {
+  const hem = corners(asked, thick / 2) || 1;
   const [position, uv, index] = [[], [], []];
   const point = (u, v) => new THREE.Vector3(...at(u, v));
   const normal = (u, v) => {
@@ -166,14 +204,16 @@ export function sheet([w, d], [n, m], thick, at, { puff = null, hem = 3 } = {}) 
     return point(u + e, v).sub(point(u - e, v)).cross(point(u, v + e).sub(point(u, v - e))).normalize().negate();
   };
   // Across: over the top from one hem to the other, then back underneath.
+  const [us, vs] = [[w, n], [d, m]].map(([long, many]) => Array.from({ length: many + 1 }, (_, i) => -long / 2 + (long * i) / many));
+  const [across, along] = loose.cm ? threads(us, vs, at, puff) : [us, vs];
   const ring = [];
-  for (let i = 0; i <= n; i++) ring.push([-w / 2 + (w * i) / n, 1]);
+  for (const u of across) ring.push([u, 1]);
   for (let i = 1; i < hem; i++) ring.push([w / 2, Math.cos((i / hem) * Math.PI)]);
-  for (let i = n; i >= 0; i--) ring.push([-w / 2 + (w * i) / n, -1]);
+  for (const u of [...across].reverse()) ring.push([u, -1]);
   for (let i = 1; i < hem; i++) ring.push([-w / 2, -Math.cos((i / hem) * Math.PI)]);
   const rows = [];
   for (let i = 1; i <= hem; i++) rows.push([-d / 2, Math.sin(((i - 1) / hem) * Math.PI * 0.5)]);
-  for (let j = 0; j <= m; j++) rows.push([-d / 2 + (d * j) / m, 1]);
+  for (const v of along) rows.push([v, 1]);
   for (let i = hem - 1; i >= 0; i--) rows.push([d / 2, Math.sin((i / hem) * Math.PI * 0.5)]);
   for (const [v, k] of rows) ring.concat([ring[0]]).forEach(([u, side], i) => {
     const p = point(u, v);
@@ -196,6 +236,16 @@ export function sheet([w, d], [n, m], thick, at, { puff = null, hem = 3 } = {}) 
   geometry.setIndex(index);
   geometry.computeVertexNormals();
   return geometry;
+}
+
+/** Which of the threads of a sheet are needed, each way. */
+function threads(us, vs, at, puff) {
+  const some = (list) => [0, 0.13, 0.29, 0.5, 0.64, 0.83, 1].map((k) => list[Math.round(k * (list.length - 1))]);
+  const spot = (u, v) => (puff ? [...at(u, v), puff(u, v)] : at(u, v));
+  return [
+    needed(some(vs).map((v) => us.map((u) => spot(u, v)))).map((i) => us[i]),
+    needed(some(us).map((u) => vs.map((v) => spot(u, v)))).map((i) => vs[i]),
+  ];
 }
 
 /** Moves every point of a shape: `move(p, n)` changes p; points at one place move together. Then the shape is smooth again. */
@@ -236,7 +286,7 @@ export function smoothen(geometry) {
 
 /** A moulding: `profile` [[out, up, round], …] along x, `long` cm, its ends shut. Its back is at z = 0. */
 export function strip(profile, long, { parts = 3 } = {}) {
-  const line = soften(profile, parts);
+  const { points: line, cuts } = lineOf(profile, parts);
   const [position, uv, edge, index] = [[], [], [], []];
   let along = 0;
   line.forEach(([z, y, e], j) => {
@@ -246,7 +296,7 @@ export function strip(profile, long, { parts = 3 } = {}) {
       uv.push(x, along);
       edge.push(e);
     }
-    if (j) {
+    if (j && !cuts.has(j)) {
       const o = (j - 1) * 2;
       index.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);
     }
@@ -268,16 +318,29 @@ export function flat([w, h], { from = [0, 0], cells = [1, 1] } = {}) {
 }
 
 /** A ball, uv in cm: whole turns of a tile meet at its back. */
-export function ball(r, { sides = 48 } = {}) {
+export function ball(r, { sides: asked = 48 } = {}) {
+  const sides = turns(asked, r, 6);
   const geometry = new THREE.SphereGeometry(r, sides, Math.round(sides / 1.6));
   const { uv } = geometry.attributes;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.round(2 * Math.PI * r), uv.getY(i) * Math.PI * r);
   return geometry;
 }
 
+/** three.js's own round shapes, no finer than is seen. One of radius 1 is made to be stretched: it says itself how large it gets. */
+export const sphere = (r, wide, high, ...part) => {
+  const n = turns(wide, r === 1 ? 4 : r, 5);
+  return new THREE.SphereGeometry(r, n, Math.min(high, Math.max(3, Math.round((high * n) / wide))), ...part);
+};
+export const torus = (r, thick, sides, long, ...part) => new THREE.TorusGeometry(r, thick, turns(sides, thick, 4), turns(long, r, 6), ...part);
+export const capsule = (r, long, caps, sides) => {
+  const n = turns(sides, r, 6);
+  return new THREE.CapsuleGeometry(r, long, Math.min(caps, Math.max(2, Math.round((caps * n) / sides))), n);
+};
+
 /** A cushion, a sponge, a stone: a block cut finely enough to be carved. `round`: of its edges, cm; `cell`: how fine, cm; `move(p, n)`: as in `carve`. uv: cm of each side. */
 export function lump([w, h, d], round, { cell = 0.25, move = null } = {}) {
-  const cells = [w, h, d].map((v) => Math.max(2, Math.round(v / cell)));
+  const wide = loose.cm ? Math.max(cell, Math.sqrt(8 * loose.cm * Math.min(round, 4))) : cell;
+  const cells = [w, h, d].map((v) => Math.max(2, Math.round(v / wide)));
   const geometry = new THREE.BoxGeometry(w, h, d, ...cells);
   const { position, normal, uv } = geometry.attributes;
   const half = new THREE.Vector3(w, h, d).multiplyScalar(0.5);
