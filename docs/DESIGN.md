@@ -1718,7 +1718,7 @@ What he chose among offered answers:
 Decisions taken (all provisional), contract in VIEWS.md part 16 (editor):
 
 1. **It is a view like the others**, last in the menu "Views", "Editor" (« Éditeur »). Him alone on a plain ground; the panel is at the right, on a phone it is the lower half, and he stays in sight.
-2. **Nothing that is done here touches the game.**
+2. **Nothing that is done here touches the game before "Use it in the game"** is pressed. Then 3D realism shows him at once, and the pixel 3D when its "Shared model" is on. "Put the former one back" goes back, up to three times, and then every view has its own again. Reset never changes it. What was done to his hair in the game stays on the patches that are still there.
 3. **Every row has a slider, a number, and the name that the field has in the recipe, small**; an arrow gives back what it was in the one he was begun from.
 4. **"Taller", "Wider", "Deeper", "Leans" and "Twisted" are each one stroke** over all of him, seen in the list of strokes with the others.
 5. **While a slider moves he is coarse**, and fine when it is let go. What pushes his skin through itself or one part into another is said at the slider, and he goes back to the last that was good.

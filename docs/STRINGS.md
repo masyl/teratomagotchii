@@ -662,6 +662,8 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 | `real.first` | His shape, in this view alone | Sa forme, dans cette vue seulement |
 | `real.first.slumps` | Slumped | Affalé |
 | `real.first.round` | Round | Rond |
+| `real.first.mine` | Yours | Le tien |
+| `real.name.mine` | as you made him | comme tu l’as fait |
 | `real.first.rises` | Upright | Dressé |
 | `real.first.spreads` | Spread out | Étalé |
 | `real.light` | Light: {name}. Change it | Lumière : {name}. En changer |
@@ -961,6 +963,17 @@ Told (`src/tattoos/told.js`): `WORDS` and, of each design, `PICTURES`, what is s
 | `editor.save.over` | Save over it | Remplacer |
 | `editor.save.done` | Saved as “{name}”. | Enregistré sous « {name} ». |
 | `editor.save.full` | This browser has no room for it. | Ce navigateur n’a plus de place pour lui. |
+| `editor.game` | In the game | Dans le jeu |
+| `editor.game.none` | Each view has its own Gotchii. | Chaque vue a son propre Gotchii. |
+| `editor.game.now` | Now: {name} | Maintenant : {name} |
+| `editor.game.unnamed` | one without a name | un sans nom |
+| `editor.use` | Use it in the game | L’utiliser dans le jeu |
+| `editor.used` | He is the one of the game | C’est celui du jeu |
+| `editor.use.done` | He is so in the game now. | Il est comme ça dans le jeu maintenant. |
+| `editor.use.not` | He cannot be so in the game. | Il ne peut pas être comme ça dans le jeu. |
+| `editor.use.back` | Put the former one back | Remettre celui d’avant |
+| `editor.use.back.done` | The former one is back. | Celui d’avant est revenu. |
+| `editor.use.back.none` | Each view has its own again. | Chaque vue a de nouveau le sien. |
 | `editor.rename` | Rename | Renommer |
 | `editor.delete` | Delete | Supprimer |
 | `editor.delete.sure` | Delete “{name}”? | Supprimer « {name} » ? |

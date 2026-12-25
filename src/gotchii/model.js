@@ -8,12 +8,12 @@ const known = (value, list, otherwise) => (list.includes(value) ? value : otherw
 export const bodyOf = (settings) => known(settings.get('body'), BODIES, 'own');
 export const detailOf = (settings) => known(settings.get('detail'), Object.keys(DETAILS), 'medium');
 
-/** → the shared model, ready to be drawn, or null for the other one: also when it cannot be made, which is said in the console. */
-export async function loadModel(settings) {
+/** recipe: of `state.body`, when the game has one. → the shared model, ready to be drawn, or null for the other one: also when it cannot be made, which is said in the console. */
+export async function loadModel(settings, { recipe } = {}) {
   if (bodyOf(settings) !== 'shared') return null;
   try {
     const { createModel } = await import('./shared/index.js');
-    return await createModel({ triangles: DETAILS[detailOf(settings)] });
+    return await createModel({ triangles: DETAILS[detailOf(settings)], of: recipe });
   } catch (err) {
     console.error('[ttg] the shared model of Gotchii failed, he is drawn as before:', err);
     return null;

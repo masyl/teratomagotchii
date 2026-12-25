@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The editor: use him in the game
+
+- In the editor, under "Who he is": "Use it in the game". The Gotchii you made is then the one of the game: 3D realism shows him at once, and its menu "Other shapes" has him by his name beside the four that were there. In the pixel 3D he is seen with "Shared model" on in the menu "Rendering".
+- "Put the former one back" does that.
+- What was cut and combed in the game is cut and combed on him too, on every patch of hair that he still has.
+
+Known rough edges: from above, on the device and told, he looks as before. The pixel 3D has the new shape when it is opened, not while it is open beside the editor, and keeps the hair of its own there. A patch of hair that was added in the editor cannot be cut in the game yet.
+
 ## 2026-12-25 · The editor: his flesh, parts and hair
 
 - A new view, "Editor", last in the menu "Views": Gotchii alone on a plain ground, and a panel with everything that he is made of. Move a slider and he changes under it; let go, and he is drawn finely again.

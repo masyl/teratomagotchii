@@ -6,7 +6,9 @@
  */
 import assert from 'node:assert/strict';
 import { SHAPES } from '../src/body/first/index.js';
-import { KINDS, prove, tidy, validate } from '../src/body/index.js';
+import { webOf } from '../src/views/real/common.js';
+import { askedChoice, choiceFrom, specOf } from '../src/views/real/graphics/settings.js';
+import { KINDS, createBody, prove, tidy, validate } from '../src/body/index.js';
 import { addPart, addStroke, kindsToAdd, twicePart, withPart } from '../src/views/editor/edit.js';
 import { CHOICES, WORDS, fleshFields, partFields, strokeFields, surfaceFields } from '../src/views/editor/fields.js';
 import { STRINGS } from '../src/views/editor/strings.js';
@@ -67,7 +69,6 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
   const where = size.join('x');
   const h = await launch({ view: 'editor', query: 'fast=1&fresh=1&graphics=lowest&first=slumps', size, phone });
   const { page } = h;
-  page.on('console', (m) => ['warning', 'error'].includes(m.type()) && console.log(m.text().slice(0, 600)));
   const ui = (name) => page.locator(`[data-ui="${name}"]`);
   const press = (name) => (phone ? ui(name).tap() : ui(name).click());
   const now = () => h.ttg((ttg) => {
@@ -108,7 +109,10 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       const during = await slide('flesh.taller', 0.85);
       assert(!during.isFine && during.high > before.high + 1, `${before.high} → ${during.high}, ${JSON.stringify(during.recipe.flesh.strokes.at(-1))}`);
       const after = await now();
-      assert(after.isFine && Math.abs(after.high - during.high) < 0.2 && after.triangles > during.triangles);
+      assert(after.isFine && Math.abs(after.high - during.high) < 0.2);
+      const fine = createBody(after.recipe).mesh(webOf(specOf(askedChoice(new URLSearchParams('graphics=lowest'), choiceFrom(null))).level));
+      // Not to the last one: Bun and the browser round a sine differently.
+      assert(Math.abs(after.triangles / (fine.index.length / 3) - 1) < 0.01, `let go, he is as fine as the level says: ${after.triangles}, ${fine.index.length / 3}`);
       await h.shot(`editor-taller-${where}`);
       await press('editor-undo');
       await settled();
@@ -166,6 +170,42 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await press('editor-mine');
       await settled();
       assert.deepEqual((await now()).recipe, saved.recipe);
+      if (phone) await press('editor-use');
+      else {
+        await press('editor-use');
+        await h.ttg((ttg) => ttg.views[0].settled());
+        assert.equal(await ui('editor-in-game').innerText(), 'Now: Tall one');
+        const { version, ...body } = await h.ttg((ttg) => ttg.link.state.body);
+        assert.deepEqual([body, version], [{ name: 'Tall one', recipe: saved.recipe }, 1]);
+        await h.ttg((ttg) => ttg.own.store.save().then(() => null));
+        const editor = page.url();
+        const real = (more = '') => page.goto(`${editor.replace('view=editor', 'view=real')}${more}`).then(() => h.ready()).then(() => settled());
+        const seen = () => h.ttg((ttg) => ({ first: ttg.views[0].picture.first.split(' ')[0], high: ttg.views[0].scene.body.box.most[1], hair: ttg.views[0].scene.body.recipe.parts.filter(({ kind }) => kind === 'hair').map(({ id, at, his }) => [id, at.join(), Boolean(his)]) }));
+        await real();
+        const his = await seen();
+        assert.equal(his.first, 'mine');
+        assert(his.high > 16, `${his.high} cm`);
+        await h.shot(`editor-used-real-${where}`);
+        await press('real-shapes-open');
+        assert.deepEqual([await ui('real-mine').innerText(), await ui('real-mine').getAttribute('aria-pressed')], ['Tall one', 'true']);
+        await press('real-round');
+        await settled();
+        assert.equal((await seen()).first, 'round');
+        await press('real-shapes-open');
+        await press('real-mine');
+        await settled();
+        // What was done to his hair is on him as well: the locks on his head are cut, his patches are where he has them.
+        await h.ttg((ttg) => ttg.link.control('hair', { patches: ttg.link.state.hair.patches.map((patch) => ({ ...patch, locks: patch.locks.map(([az, el, , name]) => [az, el, 0.4, name]) })) }).then(() => null));
+        await settled();
+        assert.deepEqual((await seen()).hair, saved.recipe.parts.filter(({ kind }) => kind === 'hair').map(({ id, at }) => [id, at.join(), true]));
+        await h.ttg((ttg) => ttg.link.control('body', 'back').then(() => null));
+        await settled();
+        assert.notEqual((await seen()).first, 'mine');
+        await page.goto(editor);
+        await h.ready();
+        await settled();
+        await ui('editor-use').waitFor();
+      }
       await press('editor-delete');
       await press('editor-delete-yes');
       assert.equal(await ui('editor-mine').count(), 0);

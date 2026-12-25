@@ -163,7 +163,7 @@ function step(dt) {
  * updater says that a new version comes. The HUD package finds its layer by its id (`#hud`).
  */
 export async function start({ canvas, link, page, settings, store, isNew, updater, updates }) {
-  const model = loadModel(settings); // beside the rest: null, at once, unless the shared body is chosen
+  const model = loadModel(settings, link.state.body ?? {}); // beside the rest: null, at once, unless the shared body is chosen
   await engineReady();
   game = { config: CONFIG, settings, store, isNew, link, page, updater };
   window.__game = game;
