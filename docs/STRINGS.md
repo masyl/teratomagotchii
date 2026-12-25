@@ -539,6 +539,13 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `held.razor` | the electric razor | le rasoir électrique |
 | `object.cream` | Hair cream | Crème à cheveux |
 | `held.cream` | the hair cream | la crème à cheveux |
+| `hair.remover` | Hair removal cream | Crème dépilatoire |
+| `hair.remover.away` | Put the removal cream away | Ranger la crème dépilatoire |
+| `hair.none` | No hair left to grow | Plus rien à faire pousser |
+| `hair.own.bald` | His own hair back, on the bald spots too | Ses cheveux d’origine, même là où il est chauve |
+| `hair.no.bald` | Nothing grows here any more: smooth as an egg | Plus rien ne pousse ici : lisse comme un œuf |
+| `object.remover` | Hair removal cream | Crème dépilatoire |
+| `held.remover` | the hair removal cream | la crème dépilatoire |
 | `action.putAway` | Put away | Ranger |
 
 ## Near him

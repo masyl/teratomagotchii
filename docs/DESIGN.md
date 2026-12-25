@@ -1419,3 +1419,19 @@ Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7.2:
 1. **He opens as Slumped for everybody**, also where another was chosen while the three buttons were there to be tried. What is chosen from now on is kept.
 2. **The others are behind one button, "Other shapes" (« Autres formes »)**, and a choice closes the menu. The one like the pixel Gotchii is still to be made; it will be the fourth in that menu.
 3. **The keys 1, 2 and 3 go on working** without the menu.
+
+## 64. Hair removal cream, 2026-12-24
+
+The owner's words:
+
+> add another hair cream but for epilation, it removes hair from a spot and does not grow anymore.
+>
+> after that, ability to turn Gotchii on it axis to allow grooming and examination of 360 degree
+
+Decisions taken on the first sentence (all provisional), contract in [ARCHITECTURE.md](ARCHITECTURE.md) 9.12:
+
+1. **A second tube beside the first**, used in the same way, blue where the hair cream is rose. In the menu each has its colours before its name.
+2. **A dab makes a spot of 12 degrees bald**, as wide as the razor reaches: three to six dabs for each of the patches he is born with.
+3. **For good means against everything that grows**, the hair cream too, which says so in words. Only what the player asks for by name brings it back: "His own hair back" and Reset › Gotchii.
+4. **It is cold and it tickles; it never hurts.** Nothing of it makes him dirty but the tufts on the table, as all cut hair does.
+5. **On bare skin it works in advance.** Not on his eyes, not on his mouth.

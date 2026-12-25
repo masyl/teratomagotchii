@@ -4,7 +4,7 @@ import { worldMaterial } from '../util/pixelTexture.js';
 import { HAIR } from './hairConfig.js';
 import { makeAnchor, updateAnchor } from './shape.js';
 
-/** Dabs of hair cream on his skin (ARCHITECTURE §9.12): each lies there, is rubbed flat or sinks in by itself, and is gone; what comes of it then is in patches.js. */
+/** Dabs of a cream on his skin (ARCHITECTURE §9.12), the hair cream or the hair removal cream: each lies there, is rubbed flat or sinks in by itself, and is gone; what comes of it then is in patches.js. */
 
 /** So many at once; one more, and the oldest is in at once. */
 const MOST = 5;
@@ -15,9 +15,9 @@ const NEAR = HAIR.cream.near * (Math.PI / 180);
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** `sunk(dir)`: one is in. */
-export function createDabs(shape, sunk) {
+export function createDabs(shape, sunk, { color = '#fbf7ee', emissive = '#45413a' } = {}) {
   const group = new THREE.Group();
-  const cream = worldMaterial({ color: '#fbf7ee', emissive: '#45413a' });
+  const cream = worldMaterial({ color, emissive });
   // A blob, and the peak it has from the tube. All are there from the start: the renderers dress what they find.
   const blob = new THREE.IcosahedronGeometry(1.25, 1).scale(1, 0.62, 1);
   const peak = new THREE.ConeGeometry(0.55, 1.3, 6).rotateZ(0.35).translate(0.12, 0.75, 0);

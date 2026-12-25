@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
- * The menu "Hair" (ARCHITECTURE §9.12) with the player's pointer, keys and fingers: his hair grown, shaved with the razor, new patches from the cream, his own hair
+ * The menu "Hair" (ARCHITECTURE §9.12) with the player's pointer, keys and fingers: his hair grown, shaved with the razor, new patches from the cream, spots that the hair removal cream makes bald for good, his own hair
  * back; what is saved; everything else that knows his hair; the pictures of both renderers. The three he is born with look as they always did. Every package real, at both sizes.
- * bun scripts/check-hair.mjs [born|grow|shave|cream|with|near|look]
+ * bun scripts/check-hair.mjs [born|grow|shave|cream|bare|with|near|look]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -158,11 +158,11 @@ async function suite(size) {
 
     await open();
     if (wants('grow')) {
-      await check('the menu: a heading with a way out, three entries and his own hair back; C opens and closes it, Escape closes it', async () => {
+      await check('the menu: a heading with a way out, four entries and his own hair back; C opens and closes it, Escape closes it', async () => {
         const s = await g((game) => {
           hair.fresh();
           hair.click('hair');
-          const out = { open: game.hud.menu, names: ['hair-grow', 'hair-shave', 'hair-cream', 'hair-own'].map(hair.text), off: ['hair-grow', 'hair-shave', 'hair-cream', 'hair-own'].map(hair.off), focus: document.activeElement === document.body };
+          const out = { open: game.hud.menu, names: ['hair-grow', 'hair-shave', 'hair-cream', 'hair-remover', 'hair-own'].map(hair.text), off: ['hair-grow', 'hair-shave', 'hair-cream', 'hair-remover', 'hair-own'].map(hair.off), focus: document.activeElement === document.body };
           hair.click('hair-close');
           out.closed = game.hud.menu;
           return out;
@@ -172,7 +172,7 @@ async function suite(size) {
           await h.page.keyboard.press(key);
           keys.push(await g((game) => game.hud.menu));
         }
-        assert.deepEqual(s, { open: 'hair', names: ['Grow hair', 'Shave', 'Hair cream', 'His own hair back'], off: [false, false, false, true], focus: true, closed: null });
+        assert.deepEqual(s, { open: 'hair', names: ['Grow hair', 'Shave', 'Hair cream', 'Hair removal cream', 'His own hair back'], off: [false, false, false, false, true], focus: true, closed: null });
         assert.deepEqual(keys, ['hair', null, 'hair', null]);
       });
 
@@ -198,7 +198,7 @@ async function suite(size) {
         assert(s.mid.every((n) => n > 12), `each lock a little differently: ${s.mid}`);
         // The menu is not over him.
         const [menu, eyes] = await g((game) => [document.querySelector('[data-ui="hair-menu"]').getBoundingClientRect().toJSON(), [[-21, 29], [24, 33]].map((at) => game.debug.screenOf(hair.at(...at)))]);
-        for (const { x, y } of eyes) assert(x < menu.left || x > menu.right || y > menu.bottom, JSON.stringify([menu, eyes]));
+        for (const { x, y } of eyes) assert(x < menu.left || x > menu.right || y > menu.bottom || y < menu.top, JSON.stringify([menu, eyes]));
       });
 
       await check('at the longest the smaller eye is always free, and the larger one never wholly hidden with it: calm, tangled, wet, in the wind, tilted, combed three ways', async () => {
@@ -529,8 +529,128 @@ async function suite(size) {
       });
     }
 
+    if (wants('bare')) {
+      await check('hair removal cream: a patch dabbed over is bald, and stays so: grown to the longest, a day later, with the hair cream, after a reload; his own hair back brings it all back', async () => {
+        await open();
+        const s = await g((game) => {
+          const { gotchii, objects, time } = game;
+          const { groom } = gotchii;
+          hair.fresh({ tangle: 0.4 });
+          hair.click('hair');
+          const says = hair.text('hair-own');
+          hair.click('hair-remover', 0.8);
+          const out = { held: hair.hold(), menu: game.hud.menu, says, dabs: 0 };
+          // On a lock that is left, until the patch over his face has none.
+          const left = () => hair.locks().filter(({ patch }) => patch === 0);
+          for (; left().length && out.dabs < 15; out.dabs++) {
+            const [x, y, z] = left()[0].dir;
+            hair.press(hair.at((Math.atan2(x, z) * 180) / Math.PI, (Math.asin(y) * 180) / Math.PI), 0.3);
+            if (!out.dabs) (out.lies = groom.dabs, out.first = left().length);
+            time.advance(4.2);
+          }
+          out.log = [...new Set(hair.log)];
+          out.tufts = objects.tufts.count;
+          out.rest = [1, 2].map((i) => hair.locks().filter(({ patch }) => patch === i).length);
+          out.coat = groom.coat(gotchii.center().set(...hair.at(-50, 67)));
+          out.told = groom.told().length;
+          return out;
+        });
+        await h.shot(`hair-bare${suffix}`);
+        const read = () => g((game) => {
+          const { groom } = game.gotchii;
+          const inside = (at) => groom.bald.some(({ at: [az, el], size }) => {
+            const [a, e] = [az, el].map((v) => (v * Math.PI) / 180);
+            return at[0] * Math.sin(a) * Math.cos(e) + at[1] * Math.sin(e) + at[2] * Math.cos(a) * Math.cos(e) > Math.cos((size * Math.PI) / 180);
+          });
+          return { onTop: hair.locks().filter(({ patch }) => patch === 0).length, inside: hair.locks().filter(({ dir }) => inside(dir)).length, all: hair.locks().length, spots: groom.bald.length };
+        });
+        const bare = await read();
+        const t = await g((game) => {
+          const { gotchii, objects, time } = game;
+          const { groom } = gotchii;
+          while (groom.grow()) time.advance(1.2);
+          gotchii.neglect(86400);
+          time.advance(1);
+          // The hair cream there: refused, in words. Beside it: hair, but none in the spots.
+          objects.hairTools.take('cream');
+          time.advance(0.8);
+          hair.press(hair.at(...groom.bald[0].at), 0.3);
+          const out = { why: document.querySelector('[data-ui="words"]').textContent.trim(), dabs: groom.dabs };
+          out.words = document.querySelector('[data-ui="words"]').getBoundingClientRect().toJSON();
+          return out;
+        });
+        await h.shot(`hair-bare-refused${suffix}`);
+        await g((game) => {
+          const { groom } = game.gotchii;
+          for (const at of [[-20, 5], [0, 50], [10, 62], [-90, 60]]) (groom.dab({ point: game.gotchii.center().set(...hair.at(...at)) }), game.time.advance(5));
+          return null;
+        });
+        const later = await read();
+        await reload();
+        const again = await read();
+        const u = await g((game) => {
+          hair.click('hair');
+          const out = { says: hair.text('hair-own'), off: hair.off('hair-own') };
+          hair.click('hair-own');
+          return { ...out, all: hair.locks().length, long: game.gotchii.hairLong, own: game.gotchii.groom.isOwn, bald: game.gotchii.groom.bald.length };
+        });
+        assert.deepEqual([s.held, s.menu, s.says, s.lies, s.rest, s.coat, s.told], ['remover', null, 'His own hair back', 1, [9, 6], 'skin', 2], JSON.stringify(s));
+        assert(s.dabs >= 3 && s.dabs <= 10 && s.first === 15 && s.tufts > 2 && ['remover.squeeze', 'cold', 'shed'].every((what) => s.log.includes(what)), JSON.stringify(s));
+        assert.deepEqual([bare.onTop, bare.inside, bare.all], [0, 0, 15], JSON.stringify(bare));
+        assert.deepEqual([t.why, t.dabs], ['Nothing grows here any more: smooth as an egg', 0], JSON.stringify(t));
+        assert(t.words.left >= 0 && t.words.right <= size[0], JSON.stringify(t.words));
+        assert(later.inside === 0 && later.all > 15 && later.spots === bare.spots, JSON.stringify(later));
+        assert.deepEqual(again, later);
+        assert.deepEqual(u, { says: 'His own hair back, on the bald spots too', off: false, all: 30, long: 1, own: true, bald: 0 });
+        return { dabs: s.dabs, spots: bare.spots, tufts: s.tufts };
+      });
+
+      await check('hair removal cream: not in his eyes; on bare skin it makes the spot bald in advance and he giggles; a patch of the cream that is gone leaves the next one as it was, over a reload; wholly bald nothing tangles', async () => {
+        await open('fresh=1&hair=20/-20,150/20');
+        const s = await g((game) => {
+          const { gotchii, objects, time } = game;
+          const { groom } = gotchii;
+          const at = (az, el) => gotchii.center().set(...hair.at(az, el));
+          const out = { eye: groom.dabBare({ point: at(24, 33) }).how, mouth: groom.dabBare({ point: at(4, 6) }).how, patches: groom.told().length };
+          groom.dabBare({ point: at(-15, -30) });
+          time.advance(5);
+          out.log = [...new Set(hair.log)];
+          out.before = groom.plan(at(-15, -30)).how;
+          gotchii.setCare({ tangle: 0 });
+          for (const [i, style] of [[3, 'flat'], [4, 'spike']]) for (let k = 0; k < 20; k++) gotchii.applyCare({ kind: 'comb', amount: 0.1, point: at(...groom.told()[i].at), tool: 'comb', style });
+          out.last = groom.told()[4];
+          for (let i = 0; i < 20 && hair.locks().some(({ patch }) => patch === 3) && groom.told().length === 5; i++) {
+            const [x, y, z] = hair.locks().find(({ patch }) => patch === 3).dir;
+            groom.dabBare({ point: at((Math.atan2(x, z) * 180) / Math.PI, (Math.asin(y) * 180) / Math.PI) });
+            time.advance(4.5);
+          }
+          out.after = [groom.told().length, groom.told()[3]];
+          return out;
+        });
+        await reload();
+        const t = await g((game) => {
+          const { gotchii, time, hud } = game;
+          const out = { again: gotchii.groom.told()[3], styles: gotchii.hair.map(({ style }) => style) };
+          gotchii.groom.ask(['bald']);
+          gotchii.setCare({ tangle: 0.8 });
+          gotchii.neglect(600);
+          time.advance(1);
+          hud.setMenu('hair');
+          return { ...out, tangle: gotchii.care.tangle, long: gotchii.hairLong, longest: gotchii.groom.longest, isBald: gotchii.groom.isBald, grow: [hair.text('hair-grow'), hair.off('hair-grow')], told: gotchii.groom.told() };
+        });
+        await h.shot(`hair-bald${suffix}`);
+        assert.deepEqual([s.eye, s.mouth, s.patches, s.before], ['eyes', 'mouth', 5, 'bald'], JSON.stringify(s));
+        assert(s.log.includes('tickle') && !s.log.includes('shed'), JSON.stringify(s.log));
+        const plain = ({ set, ...rest }) => rest;
+        assert.equal(s.after[0], 4);
+        assert.deepEqual(plain(s.after[1]), plain(s.last));
+        assert.deepEqual([plain(t.again), t.styles], [plain(s.last), [null, null, null, 'spike']]);
+        assert.deepEqual([t.tangle, t.long, t.longest, t.isBald, t.grow, t.told], [0, 0, 0, true, ['No hair left to grow', true], []], JSON.stringify(t));
+      });
+    }
+
     if (wants('with')) {
-      const names = ['razor.grab', 'razor.hum', 'razor.bite', 'razor.away', 'cream.grab', 'cream.squeeze', 'cream.rub', 'cream.away', 'gotchii.cold', 'gotchii.sprout', 'gotchii.grow'];
+      const names = ['razor.grab', 'razor.hum', 'razor.bite', 'razor.away', 'cream.grab', 'cream.squeeze', 'cream.rub', 'cream.away', 'remover.grab', 'remover.squeeze', 'remover.rub', 'remover.away', 'gotchii.shed', 'gotchii.cold', 'gotchii.sprout', 'gotchii.grow'];
       if (!narrow) await check(`sounds of ${names.join(', ')}`, async () => {
         const peaks = await g(async (_, names) => {
           const [{ EFFECTS }, { playShot }, { createMaster }] = await Promise.all(['effects', 'voice', 'engine'].map((file) => import(`/src/sound/${file}.js`)));

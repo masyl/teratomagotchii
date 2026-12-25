@@ -101,6 +101,8 @@ export function createHairdo(blotches) {
       const up = tip.copy(dir).cross(right);
       return { comb: Math.round(THREE.MathUtils.radToDeg(Math.atan2(-way.dot(right), way.dot(up)))), style, set: +set.toFixed(3) };
     },
+    /** Patch `i` is about to go (patches.js): so does its style. */
+    drop: (i) => void states().splice(i, 1),
     clear: () => states().forEach((it) => Object.assign(it, bare())),
     save: () => (states().some(({ style }) => style) ? states().map(({ style, set, firm }) => (style ? [style, +set.toFixed(3), firm ? 1 : 0] : 0)) : undefined),
     load(data) {

@@ -998,7 +998,7 @@ Decided:
 - **A close-up holds nothing up**: what another view does with a prop meanwhile shows when it closes.
 - **A dip arrives**: after a short tap the hand goes on until the tool is in, 0.6 s at most.
 - **`controls.entrust` is the game's, `controls.give` the player's** (the razor from the shelf): the first has no refusal.
-- **The razor and the hair cream** are not in the text; `shown()` leaves them out.
+- **The razor, the hair cream and the hair removal cream** are not in the text; `shown()` leaves them out.
 - **`check-views-save.mjs` leaves out a view that only looks** (`looks`, the realistic one): nothing is played there.
 - **For the checks**: `control('set', 'Sponge is Wet, has Water 4.')` in the place of the flags; `objects.reset()` alone dries and empties both.
 
