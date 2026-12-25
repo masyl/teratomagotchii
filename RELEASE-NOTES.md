@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The checks: the lamp repaired, the longest one twice as quick
+
+- Nothing new to see. The check of the desk lamp measured the handle of the spoon, which lies across the bowl now, instead of the bare table; it looks at the table again. The longest check, that hands go through nothing, needs less than half of the computer's time and measures the same, to the last digit.
+
 ## 2026-12-24 · The game thinks less about a sentence
 
 - Nothing new to see. What a sentence costs (about 3 thousandths of a second) is a seventh less: the game looked up the same things again and again while it read one. Every word of the visitor's story, on every way through it, is as before.
