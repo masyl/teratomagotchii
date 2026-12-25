@@ -547,8 +547,6 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `own.door.line` | Closed. There is light under it. | Fermée. Il y a de la lumière dessous. |
 | `own.handle` | the window handle | la poignée de la fenêtre |
 | `own.handle.line` | Cold. The window sticks when it rains, and it often rains. | Froide. La fenêtre colle quand il pleut, et il pleut souvent. |
-| `own.telly` | the small television | la petite télévision |
-| `own.telly.line` | Off. It gets one channel, and that one only when somebody holds the antenna. | Éteinte. Elle capte une seule chaîne, et seulement si quelqu’un tient l’antenne. |
 | `own.cushion` | the cushion | le coussin |
 | `own.cushion.line` | Flat in the middle. There are crumbs under it. | Tout plat au milieu. Il y a des miettes dessous. |
 | `own.photos` | the photos | les photos |

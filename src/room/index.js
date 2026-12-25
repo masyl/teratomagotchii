@@ -227,11 +227,10 @@ export function createRoom(game) {
     },
     /** The furniture in the way of the daylight (shade.js). */
     shade,
-    /** The daylight, the temperature and the small TV as at the start; nobody is at the door. The lamps and the bulb begin anew with the game. */
+    /** The daylight and the temperature as at the start; nobody is at the door. The lamps, the bulb and the small TV begin anew with the game. */
     reset() {
       for (const name of LIGHTS) if (!(name in lit)) lights.set(name, settings.defaultOf(name));
       temperature.reset();
-      telly.reset();
       doorstep.reset();
     },
   };

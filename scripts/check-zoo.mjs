@@ -312,6 +312,16 @@ for (const size of [[1280, 800], [390, 844]]) {
       await press('zoo-again');
       assert.deepEqual((await look()).here, ['ball', 'basin', 'sponge', 'towel']);
     });
+    if (!phone) await check('his condition: the selector of the game is that of the game in memory, and the saved one hears nothing of it', async () => {
+      await go('wash');
+      await press('condition');
+      await press('condition-neglected');
+      await view((v) => v.game.time.advance(0.3));
+      const now = await look();
+      assert.deepEqual([now.hunger, now.dirt, now.tangle, now.fatigue].map((much) => Math.round(much * 20) / 20), [0.6, 0.75, 0.75, 0.6]);
+      await press('condition-close');
+      await same('after the selector');
+    });
     if (!phone) await check('3D realism: the same things at the same places, played by the same hands; what it lacks is named; another stage and back to the pixels', async () => {
       await open('stage=wash&zooreal=1&graphics=lowest');
       const real = (id) => view(async (v, id) => {

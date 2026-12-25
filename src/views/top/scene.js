@@ -89,7 +89,7 @@ export function createScene() {
       const facts = [];
       const { period } = state.time;
       const beats = beatsOf(state);
-      const lit = { lamp: is(state, 'Lamp is On'), radio: is(state, 'Radio is On'), bulb: is(state, 'Bulb is On'), night: is(state, 'Nightstand Lamp is On') };
+      const lit = { lamp: is(state, 'Lamp is On'), radio: is(state, 'Radio is On'), bulb: is(state, 'Bulb is On'), night: is(state, 'Nightstand Lamp is On'), telly: is(state, 'Television is On') };
       const his = cornerOf(ctx, 'Gotchii') ?? [scene.x, scene.y];
       const middle = [his[0] + 32, his[1] + 32].map((n, i) => Math.round(n + (moved.Gotchii?.[i] ?? 0)));
       // The hollow in the duvet stays where it is, also while he is on the pillow or on his way there.

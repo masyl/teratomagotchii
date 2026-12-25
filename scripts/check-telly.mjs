@@ -117,8 +117,9 @@ for (const size of [[1280, 800], [390, 844]]) {
     kept.push(await g(() => tv.it.on));
     await open('');
     kept.push(await g(() => tv.it.on));
-    kept.push(...(await g((game) => { tv.heard.length = 0; game.reset.scene(); game.time.advance(1); return [tv.it.on, tv.it.light.intensity, tv.heard.length]; })));
-    assert.deepEqual(kept, ['floor', true, false, true, false, 0, 0]);
+    // What the address says is the game's from then on, as with the lamps; and on again, for the reset.
+    kept.push(...(await g((game) => { tv.it.set(true); game.time.advance(1); tv.heard.length = 0; game.reset.scene(); game.time.advance(1); return [tv.it.on, tv.it.light.intensity, tv.heard.length]; })));
+    assert.deepEqual(kept, ['floor', true, false, false, false, 0, 0]);
     passed(say('kept, set by the address, put out by the reset without a sound'));
 
     // --- Without the TV the buttons do nothing; without his controller the console asks for it ---

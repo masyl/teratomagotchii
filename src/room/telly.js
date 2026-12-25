@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { is } from '../game/read.js';
 import { repaint } from '../util/pixelTexture.js';
 import { mulberry32 } from '../util/rng.js';
 import { DISPLAY } from './corner.js';
@@ -48,7 +49,7 @@ const PICTURES = {
 const INK = { g: C.him, k: C.hair, w: C.white, p: C.pad };
 
 export function createTelly(game) {
-  const { settings, events } = game;
+  const { events, link } = game;
   /** The lit side of the hands' colour: the darkest too stands out from the sky. */
   const inkOf = (c) => (c === 'h' ? game.skin.shades.light : INK[c]);
   events.on('skin', () => (shown = -1));
@@ -71,7 +72,8 @@ export function createTelly(game) {
   const swing = [0, 0];
   const rest = [0, 0];
 
-  const isOn = () => settings.get('telly') === true;
+  let on = is(link.state, 'Television is On');
+  const isOn = () => on;
   const isHere = () => Boolean(game.scenes.current?.def.telly);
   const say = (what, by) => events.emit('act', { id: 'telly', what, ...(by !== undefined && { by: by ? 'gotchii' : 'player' }) });
   const enter = (next) => ([phase, time] = [next, 0]);
@@ -204,18 +206,18 @@ export function createTelly(game) {
     if (on || going > 0) repaint(parts.screen.emissiveMap, { draw });
   }
 
-  function set(on) {
-    if (isOn() === !!on) return;
-    settings.set('telly', !!on);
+  function set(to) {
+    if (on === !!to) return;
+    on = !!to;
     going = on ? 0 : COLLAPSE;
     enter('title');
     shown = -1;
-    events.emit('telly', { on: !!on });
+    events.emit('telly', { on });
   }
 
   return {
     light,
-    /** Whether it is on; persists; emits 'telly'. */
+    /** Whether it is on: the game's (docs/VIEWS.md part 6.1), which follows a change made here; emits 'telly'. */
     get on() {
       return isOn();
     },
@@ -252,6 +254,5 @@ export function createTelly(game) {
     },
     /** The sound of its knob: a hand did it. */
     click: () => say(isOn() ? 'on' : 'off'),
-    reset: () => set(settings.defaultOf('telly')),
   };
 }

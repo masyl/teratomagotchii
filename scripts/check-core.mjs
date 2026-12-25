@@ -993,7 +993,7 @@ check('what lies at the window, on the trunk and on the rug: taken, carried alon
     const core = game({ lang });
     for (const [place, things] of Object.entries(HOMES)) {
       core.do(`Toma goes to ${place}.`);
-      assert.deepEqual(read.thingsAt(core.state(), place).filter((thing) => !['Gotchii', 'Geranium'].includes(thing)).sort(), things);
+      assert.deepEqual(read.thingsAt(core.state(), place).filter((thing) => !['Gotchii', 'Geranium', 'Television'].includes(thing)).sort(), things);
       assert.equal(new Set(things.map((thing) => read.markOf(core.state(), thing))).size, things.length, 'each on a mark of its own');
       for (const thing of things) {
         const seen = core.do(`Toma looks at ${thing}.`);
@@ -1064,6 +1064,23 @@ check('the basin, the bowl, the jar and the pillow are carried: from place to pl
   assert.deepEqual([is('Gotchii is on Pillow'), core.do('Toma puts Gotchii on the Pillow.').ok], [false, false], 'he does not ride along, and it lies nowhere');
   go('Toma puts the Pillow on the Window.', 'Toma puts Gotchii on the Pillow.');
   assert.deepEqual([at('Pillow'), at('Jar'), is('Gotchii is on Pillow')], [{ spot: 'Window' }, { spot: 'Bed' }, true]);
+});
+
+check('the small TV: on and off in words, from the rug and with a free hand, kept, off again with the scene', () => {
+  const core = game();
+  const go = (...said) => said.forEach((each) => assert(core.do(each).ok, each));
+  const isOn = (one = core) => read.is(one.state(), 'Television is On');
+  assert.equal(core.do('Toma pokes the Television.').ok, false, 'it is by the rug');
+  go('Toma goes to the Floor.');
+  assert.deepEqual([isOn(), read.is(core.state(), 'Television is at Floor')], [false, true]);
+  go('Toma pokes the Television.');
+  assert.equal(isOn(), true);
+  assert.equal(isOn(game({ saved: asJson(core.save()) })), true, 'kept');
+  go('Toma pokes the Television.');
+  assert.equal(isOn(), false);
+  assert(core.control('set', 'Television is On.').ok);
+  assert(core.control('reset', 'scene').ok);
+  assert.equal(isOn(), false);
 });
 
 check('the geranium: with water it grows by the clock, without it hangs; watered in words or by a view that sprays, kept, taken over, begun anew at the window', () => {

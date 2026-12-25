@@ -8,7 +8,7 @@ import { createLocalLink } from '../../host/links/local.js';
 
 /** What belongs to a room with somebody in it: here nothing goes on by itself, and nothing of what the address says of the saved game counts. */
 const QUIET = {
-  sound: [], footsteps: false, telly: false, near: false, grid: false, daylight: true, temperature: 20, body: 'own', mode: 'right',
+  sound: [], footsteps: false, near: false, grid: false, daylight: true, temperature: 20, body: 'own', mode: 'right',
   spawn: undefined, look: undefined, closeup: undefined, tattoo: undefined, folder: 1, hair: undefined, condition: undefined, scene: undefined, story: undefined, clock: undefined, stub: [], only: [],
 };
 /** These are the page's, for every view. */

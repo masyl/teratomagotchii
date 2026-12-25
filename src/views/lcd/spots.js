@@ -23,10 +23,10 @@ const MARKS = {
   },
   Window: { 'Far Right': [89, 43], 'Back Left': [27, 26], Left: [20, 42], Right: [77, 41], 'Front Right': [76, 54] },
   Mirror: { Right: [79, 36], 'Front Right': [77, 53], 'Back Left': [20, 26], Left: [19, 38], 'Front Left': [20, 52] },
-  Floor: { 'Back Left': [20, 33], Left: [19, 44], 'Front Left': [21, 54], Right: [76, 35], 'Front Right': [75, 51] },
+  Floor: { 'Back Left': [20, 33], Left: [19, 44], 'Front Left': [21, 54], 'Far Right': [88, 25], Right: [76, 35], 'Front Right': [75, 51] },
 };
 /** What was carried there: on the back of the place. */
-const SPARE = { Desk: [[40, 16], [73, 16], [25, 16]], Bed: [[43, 14], [24, 14], [67, 14]], Window: [[64, 16], [36, 16], [86, 16]], Mirror: [[37, 16], [60, 16], [86, 16]], Floor: [[14, 18], [80, 16], [38, 16]] };
+const SPARE = { Desk: [[40, 16], [73, 16], [25, 16]], Bed: [[43, 14], [24, 14], [67, 14]], Window: [[64, 16], [36, 16], [86, 16]], Mirror: [[37, 16], [60, 16], [86, 16]], Floor: [[14, 18], [70, 16], [38, 16]] };
 /** For what has no mark: nothing at a place goes unseen. */
 const LEFT_OVER = [[20, 28], [10, 14], [86, 14], [66, 16], [30, 14], [12, 32]];
 /** Laid against him at the bed: the bottle at his left, the rabbit at his right. */

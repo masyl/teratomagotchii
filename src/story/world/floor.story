@@ -41,6 +41,31 @@ Floor World {
         has Description "The second game controller. A corner of it is bitten off. This one is his.",
         has Refusal "It stays where it is."
 
+    // ─── The small TV beside the door. The game in its console is the 3D's (src/room/telly.js) ───
+    Television belongs at Floor Far Right.
+    Floor Far Right is a Mark of the Floor.
+    Television is at the Floor, is Off,
+        has Text "the small TV",
+        has Words "television, tv, set, screen, telly",
+        has Description "A small old TV on a crate, with a game console in the crate. It gets one channel, and that one only when somebody holds the antenna.",
+        has Refusal "It stays on its crate."
+    By The Television has Telling "The small TV flickers beside the door."
+        when { Toma looks around. Toma is at the Floor. Television is On. }
+    Television Seen On has Telling "It is on. A ball flies to and fro, and nobody has touched a button."
+        when { Toma looks at the Television. Television is On. }
+    Television Seen Off has Telling "It is off."
+        when { Toma looks at the Television. Television is Off. }
+    Switching The Television Off is an Action, has Text "Turn the small TV off", has Words "turn off, turn … off, switch off, switch … off, touch, poke",
+        has Telling "Clunk. The picture shrinks to a line, and is gone.",
+        has Refusal "Your hand is full. Put down what you hold first."
+        when { Toma pokes the Television. Toma has Free Hands at least 1. Television is On. }
+        then { Television is Off. }
+    Switching The Television On is an Action, has Text "Turn the small TV on", has Words "turn on, turn … on, switch on, switch … on, touch, poke",
+        has Telling "Clunk. It hums, then the screen lights up. Gotchii moves closer.",
+        has Refusal "Your hand is full. Put down what you hold first."
+        when { Toma pokes the Television. Toma has Free Hands at least 1. Television is Off. }
+        then { Television is On. }
+
     // ─── What they do ───
     Rolling The Ball is an Action, has Text "Roll the rubber ball to Gotchii", has Words "roll, throw, play ball",
         has Telling "It rolls up to him and stops at his belly. He looks at it, then pushes it back into your hand.",
@@ -108,6 +133,20 @@ Floor World In French {
         has Words "autre manette, deuxième manette",
         has Description "La deuxième manette. Il lui manque un coin, mordu. Celle-là est à lui.",
         has Refusal "Elle reste où elle est."
+
+    Television has Text "la petite télé",
+        has Words "télé, télévision, téléviseur, écran",
+        has Description "Une vieille petite télé sur une caisse, avec une console de jeu dans la caisse. Elle capte une seule chaîne, et seulement si quelqu'un tient l'antenne.",
+        has Refusal "Elle reste sur sa caisse."
+    By The Television has Telling "La petite télé scintille à côté de la porte."
+    Television Seen On has Telling "Elle est allumée. Une balle va et vient, et personne n'a touché un bouton."
+    Television Seen Off has Telling "Elle est éteinte."
+    Switching The Television Off has Text "Éteindre la petite télé", has Words "éteindre, éteins, toucher, touche",
+        has Telling "Clac. L'image se réduit à une ligne, puis plus rien.",
+        has Refusal "Ta main est prise. Pose d'abord ce que tu tiens."
+    Switching The Television On has Text "Allumer la petite télé", has Words "allumer, allume, toucher, touche",
+        has Telling "Clac. Elle bourdonne, puis l'écran s'allume. Gotchii s'approche.",
+        has Refusal "Ta main est prise. Pose d'abord ce que tu tiens."
 
     Rolling The Ball has Text "Faire rouler la balle vers Gotchii", has Words "rouler, roule, lancer, lance, jouer balle",
         has Telling "Elle roule jusqu'à lui et s'arrête contre son ventre. Il la regarde, puis la repousse dans ta main.",

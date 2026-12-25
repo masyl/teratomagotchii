@@ -327,6 +327,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Toma is at <Place>`, `<Place> is a Place`, `Toma is asked to` | `scenes`; `story/index.js` (`pending`) | record `scene` | text (`Going`) and the core (`asked`) | the five Places and `asked`: C2; who is where: W1 (done) | bindings; `pending`, `accept`, `decline`; the record `scene`; the report |
 | `Gotchii is on <Place>` | text (`Following`); where on it he sits: `gotchii` | record `gotchii` (`at`, `spot`) | the same | W1 (done) | the report |
 | `Nightstand Lamp is Lit` | text (`bed.story`) | record `game` | the same; `room.lights` shows it | W2 (done) | the setting, taken over once |
+| `Television is On` | text (`floor.story`); the game on its screen: `src/room/telly.js` | record `game` | the same; `room.telly` shows it | done 2026-12-25 | the setting `telly`, taken over once |
 | `Blanket is on Gotchii`, `Left End is Tucked`, `Right End is Tucked`, `Gotchii is Tucked In`, the rest it gives him (`Dozing`) | text (`bed.story`) | record `game` | the same; how it lies there is the picture's (`src/views/three/bed.js`) | W2 (done) | the report `Gotchii is Tucked In`, the share of `gotchii/comfort.js` |
 | the bottle and the rabbit beside him, him on the pillow, the music box (wound, playing), the flashlight (lit) | `objects`, `gotchii/comfort.js` | record `objects` | text (`bed.story`) | W2 (done) | The 3D shows the facts and says its own when it cannot (`src/views/three/bed.js`). How the pillow stands, how far the spring is and what the light falls on stay the picture's |
 | where the mister, the fan, the magnifying glass, the snow globe, the comb, the scissors, the camera, the ball, the markers, the paper and the two controllers are, and which hand holds each | text (`window.story`, `mirror.story`, `floor.story`); where on the surface: `objects` | record `game`; the spot: record `objects` | the same | done 2026-12-25 | the reports of them (`TAKEN`) |
@@ -573,7 +574,7 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 
 ### 10.3 Stays in the 3D alone for now
 
-What the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the small TV and its game, the fort and the shadow puppets, the wall plate and the thermostat, the weather, the daylight's picture, footsteps and notes under the door,
+What the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the game on the small TV, the fort and the shadow puppets, the wall plate and the thermostat, the weather, the daylight's picture, footsteps and notes under the door,
 the ambiences, the radio's dial between stations, the looks to the sides; **lifting Gotchii** (he is where Toma is, or on the pillow, once he is let go). They work in the 3D as today; the facts they
 report are true everywhere, and no other view can change them. Each one is a later release of its own: its text, and its report deleted.
 
@@ -635,7 +636,7 @@ In the order of SCENES.md and `src/scene/defs/`. The wall strip shows only what 
 | Bed | the patchwork duvet with the hollow he sits in, the turned-down sheet as the near edge; seen from the pillow | the curtain, the bulb, the story's leaf | the foot board, which is the back band here; the nightstand with its lamp and a glass of water | H2; its things H3 |
 | Window | the deep sill, painted wood, chipped | the lower sashes, with the sky of the period and roofs (the weather is the 3D alone); curtains left and right; the story's leaf on the frame | the geranium at the left; the handle of the sash | H2 |
 | Mirror | the lid of the trunk, with its straps and corners | the lower part of the mirror in the wardrobe's open door, with stickers and photos **of Gotchii** along its edges; the story's leaf on the door | nothing: the foot of the frame stands on it. The wardrobe's closed door left and right; no clothes are seen | H2 |
-| Floor | the rug, its fringe as the near edge | the bottom of the door with its gap of light, the story's leaf on the door | a floor cushion at the left, the small TV, off, at the right | H2 |
+| Floor | the rug, its fringe as the near edge | the bottom of the door with its gap of light, the story's leaf on the door | a floor cushion at the left, the small TV at the right, dark or with the game that waits in it (a press switches it) | H2 |
 
 - **The mirror** shows Gotchii, two thirds as high and the other way round (his back), what lies on the trunk and the tips of the hands when they come within 32 px of it: 20 px of a hand from its foremost pixel, never where it ends. The upper part of its
   glass is fogged from edge to edge: one level bank, whole over the upper 22 % of the strip, its lower edge a dither that ends at half its height. Never a shape in it, and nothing through it. The strip is 46 px high at least, less than he is even in it: his hair is lost in the fog.
@@ -759,7 +760,7 @@ Drawn by the view in its own pixels (`hands.js`), as one round shape in the four
 | the sponge, the towel, the brush on Gotchii, moving | rubbing | `Toma washes Gotchii.` (`dries`, `brushes`), as in 5.3: a meter of contact, one sentence for each full second |
 | the full spoon at his mouth | feeding | `Toma feeds Gotchii.` once each time it comes |
 | full hand, anywhere else | puts it down | `Toma puts the <Prop> on the <Place>.` |
-| on the wall: poster, notes, books, pencils, cactus, curtain, stickers, photos, wardrobe, handle, foot board, cushion, TV | a finger on it | nothing: a line of the view's own, no fact in it |
+| on the wall: poster, notes, books, pencils, cactus, curtain, stickers, photos, wardrobe, handle, foot board, cushion | a finger on it | nothing: a line of the view's own, no fact in it |
 | on the calendar | opens its page | nothing (11.6) |
 | on the story's leaf | tells it | nothing |
 
@@ -1134,7 +1135,7 @@ Decided:
 - **It stays in the hand after a day was chosen**, as the 3D's close-up does, and shows the month of the date whenever the date becomes another one, whoever turned it. What other views do is told in the panel meanwhile.
 - **With both hands full** nothing points: the day has its outline alone, and the page is opened from the menu.
 - **The mirror shows his back**: he sits with his face to the hand. The hoops of the trunk are left out of the glass: with him between them they were two legs under a body. Toma's side of the glass is not drawn dark or empty: the fog is there, and below it the lid, which reaches to it.
-- **Not taken over from the 3D**: the avocado on the sill, whether the TV is on there, its weather, the family photo's back. The game knows nothing of them (10.3).
+- **Not taken over from the 3D**: the avocado on the sill, its weather, the family photo's back. The game knows nothing of them (10.3).
 
 Left for H3: the bed's things in their slots; they have their pictures and squares, and their place in the hand.
 
@@ -1542,7 +1543,7 @@ said by the events `made` and `unmade` of `objects`. 3D realism shows none: its 
 - **Outside** (fair, rain, storm) is in "Set up" at the window, with its sounds, as in the room.
 - The light is the game's too: the hour and the desk lamp of the game in memory are set with it, so that the flashlight and the hands go by it.
 - **Keys**: Page Up and Page Down the stage before and after, R start again; the others are the room's.
-- **3D realism**, a switch in the bar: the same stage, played by the same hands. A thing that is not there is a card with its name and "not in 3D realism yet" at its place (candies); the hands are a ring each; the line under what can be tried says which effects are not drawn (the beam of the flashlight, spray, drops, foam, fog, cut hair, a tattoo while it is put on). How fine it is goes by the words of the view `real` (`graphics`, `quality`), Low without them. There the whole place of the room is seen and not a bare piece of it.
+- **3D realism**, a switch in the bar: the same stage, played by the same hands. A thing that is not there is a card with its name and "not in 3D realism yet" at its place (candies); the hands are a ring each; the line under what can be tried says which effects are not drawn (the beam of the flashlight, spray, drops, foam, fog, cut hair, the marker on his skin, a tattoo while it is put on). How fine it is goes by the words of the view `real` (`graphics`, `quality`), Low without them. There the whole place of the room is seen and not a bare piece of it.
 - **His shape and model**, in "Set up": the old model of the pixel 3D (3D realism then has the round one, which is that shape), the shared one in each shape of `src/body/first/`, and the one that somebody made him in the saved game, which is only read. The page begins anew with it; the settings `body` and `first` are not touched.
 - **The address**: `stage=` its id, `stagelight=day|lamp|dark` when it is not the stage's own, `zooreal=1`, `zoobody=slumps|rises|spreads|round|mine`. No other view has these words.
 - `bun scripts/check-zoo.mjs`: each stage opens with its things and nothing else, one of its lines really happens, "Start again" puts it back, the saved game is the same; it fails with the name of a row of SCENES.md or of an object that has no stage. `--all` plays every line there is, `--try nest,fort` these.

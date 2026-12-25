@@ -2,8 +2,7 @@
 import { WIDE } from './dots.js';
 
 const FLOWER = ['.#.', '###', '.#.'];
-/** The small TV beside the rug, and the cushion. */
-const TELLY = ['...#...#...', '....#.#....', '.#########.', '#ooooooooo#', '#oooooo#o##', '#oo##oooo##', '#oooooo##o#', '#o##ooooo##', '#o#######o#', '.#########.', '..##...##..'];
+/** The cushion beside the rug. */
 const CUSHION = ['.###########.', '#ooooooooooo#', '#oo#oo#oo#oo#', '#ooooooooooo#', '.###########.', '#ooooooooooo#', '.###########.'];
 /** Stickers on the trunk. */
 const STICKERS = [['.###.', '#o#o#', '#ooo#', '.###.'], ['#####', '#o#o#', '##o##', '#####'], ['..#..', '.#o#.', '#####', '.#.#.']];
@@ -83,7 +82,6 @@ const PLACES = {
     p.line(14, 35, 81, 35, { every: 2 });
     p.line(8, 48, 87, 48, { every: 2 });
     for (let x = 4; x < 94; x += 4) p.line(x, 52, x, 53);
-    p.rows(TELLY, 82, 21, { halo: 1 });
     p.rows(CUSHION, 3, 25, { halo: 1 });
     // The panels of the door.
     p.line(34, 4, 44, 4);
