@@ -143,7 +143,8 @@ async function suite(size) {
   };
 
   try {
-    if (wants('born')) {
+    // (With the shared body they are strands: check-one-body.mjs.)
+    if (wants('born') && process.env.TTG_BODY !== 'shared') {
       await check('the three he is born with are as they always were, corner for corner and colour for colour: calm, tangled, wet, in the wind, combed and cut', async () => {
         await h.page.goto(`${new URL(h.page.url()).origin}/?paused=1&fresh=1&footsteps=0&vision=full&mode=right`);
         await h.page.waitForFunction(() => window.__game?.ready);

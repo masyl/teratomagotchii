@@ -123,6 +123,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       const [him, panel] = [await ui('editor-picture').boundingBox(), await ui('editor-panel').boundingBox()];
       assert(phone ? him.y + him.height <= panel.y + 1 && him.height > 350 : him.x + him.width <= panel.x + 1, 'the panel is beside him');
       assert((await now()).isFine);
+      assert.equal(await ui('editor-picture').locator('canvas').getAttribute('data-engine').then((one) => /playcanvas/i.test(one ?? '')), process.env.TTG_ENGINE === 'playcanvas');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), size[0]);
       await h.shot(`editor-${where}`);
     });
@@ -192,8 +193,18 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await press('editor-mine');
       await settled();
       assert.deepEqual((await now()).recipe, saved.recipe);
-      if (phone) await press('editor-use');
-      else {
+      await press('editor-rename');
+      await ui('editor-rename-to').fill('Taller one');
+      await press('editor-rename-done');
+      assert.deepEqual([await ui('editor-mine').innerText(), (await now()).from], ['Taller one', 'Taller one']);
+      await press('editor-rename');
+      await ui('editor-rename-to').fill('Tall one');
+      await press('editor-rename-done');
+      if (phone) {
+        await press('editor-use');
+        await settled();
+        assert.equal((await h.ttg((ttg) => ttg.link.state.body)).name, 'Tall one');
+      } else {
         await press('editor-use');
         await h.ttg((ttg) => ttg.views[0].settled());
         assert.equal(await ui('editor-in-game').innerText(), 'Now: Tall one');
@@ -220,6 +231,14 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
         await h.ttg((ttg) => ttg.link.control('hair', { patches: ttg.link.state.hair.patches.map((patch) => ({ ...patch, locks: patch.locks.map(([az, el, , name]) => [az, el, 0.4, name]) })) }).then(() => null));
         await settled();
         assert.deepEqual((await seen()).hair, saved.recipe.parts.filter(({ kind }) => kind === 'hair').map(({ id, at }) => [id, at.join(), true]));
+        // Another one while he is looked at, and the one before again.
+        await h.ttg((ttg, recipe) => ttg.link.control('body', { recipe, name: 'Flat' }).then(() => null), { ...SHAPES.spreads, feel: { wobble: 2 } });
+        await settled();
+        const flat = await seen();
+        assert(flat.first === 'mine' && flat.high < his.high - 5, JSON.stringify([his.high, flat.high]));
+        await h.ttg((ttg) => ttg.link.control('body', 'back').then(() => null));
+        await settled();
+        assert.equal((await seen()).high, his.high);
         await h.ttg((ttg) => ttg.link.control('body', 'back').then(() => null));
         await settled();
         assert.notEqual((await seen()).first, 'mine');
@@ -231,6 +250,52 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await press('editor-delete');
       await press('editor-delete-yes');
       assert.equal(await ui('editor-mine').count(), 0);
+    });
+    if (process.argv.includes('--time') && !phone) await check('ms from a moved slider to the picture', async () => {
+      const spans = await h.ttg(async (ttg) => {
+        const view = ttg.views[0];
+        const all = {};
+        // The page's own clock: how long it stood still at the longest, ms.
+        let [ticked, stood] = [performance.now(), 0];
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => {
+          const at = performance.now();
+          stood = Math.max(stood, at - ticked);
+          ticked = at;
+          port2.postMessage(0);
+        };
+        port2.postMessage(0);
+        const longest = () => Math.round([stood, (stood = 0)][0]);
+        const say = (list) => list.sort((a, b) => a - b)[list.length >> 1];
+        for (const [what, change] of Object.entries({
+          flesh: (i) => (recipe) => ({ ...recipe, flesh: { ...recipe.flesh, sag: 1 + i * 0.05 } }),
+          part: (i) => (recipe) => ({ ...recipe, parts: recipe.parts.map((part) => (part.id === 'eye' ? { ...part, depth: 20 + i * 0.4 } : part)) }),
+          look: (i) => (recipe) => ({ ...recipe, parts: recipe.parts.map((part) => (part.id === 'eye' ? { ...part, aimX: i } : part)) }),
+          hair: (i) => (recipe) => ({ ...recipe, parts: recipe.parts.map((part) => (part.id === 'hair-top' ? { ...part, length: 2 + i * 0.1 } : part)) }),
+          skin: (i) => (recipe) => ({ ...recipe, surface: { ...recipe.surface, mottle: i / 20 } }),
+        })) {
+          const { took } = view.now;
+          took.coarse.length = took.fine.length = 0;
+          longest();
+          for (let i = 0; i < 12; i++) {
+            view.edit(change(i), { isDragged: true });
+            await view.settled();
+            // Between two moves of a hand the page has its turn.
+            await new Promise((go) => setTimeout(go));
+          }
+          const coarse = say([...took.coarse, ...took.fine]);
+          await new Promise((go) => setTimeout(go));
+          const drag = longest();
+          took.fine.length = 0;
+          view.edit(change(12));
+          await view.settled();
+          await new Promise((go) => setTimeout(go));
+          all[what] = { coarse, fine: took.fine.at(-1), held: { drag, letGo: longest() } };
+        }
+        port1.close();
+        return all;
+      });
+      return JSON.stringify(spans);
     });
     await check(`${where}: his condition, the light, the ground, his tone, the triangles and the hairs are seen at once, and are kept`, async () => {
       await press('editor-start-slumps');
@@ -291,39 +356,6 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await settled();
       assert.deepEqual(await h.ttg((ttg) => ttg.views[0].now.stage), stage);
       return `${await ui('editor-drawn').innerText()}; ${Object.entries(far).map(([key, v]) => `${key} ${v.toFixed(1)}`).join(', ')}`;
-    });
-    if (process.argv.includes('--time') && !phone) await check('ms from a moved slider to the picture', async () => {
-      const spans = await h.ttg(async (ttg) => {
-        const view = ttg.views[0];
-        const all = {};
-        const long = [];
-        const watch = new PerformanceObserver((list) => long.push(...list.getEntries().map(({ duration }) => Math.round(duration))));
-        watch.observe({ entryTypes: ['longtask'] });
-        const say = (list) => list.sort((a, b) => a - b)[list.length >> 1];
-        for (const [what, change] of Object.entries({
-          flesh: (i) => (recipe) => ({ ...recipe, flesh: { ...recipe.flesh, sag: 1 + i * 0.05 } }),
-          part: (i) => (recipe) => ({ ...recipe, parts: recipe.parts.map((part) => (part.id === 'eye' ? { ...part, depth: 20 + i * 0.4 } : part)) }),
-          look: (i) => (recipe) => ({ ...recipe, parts: recipe.parts.map((part) => (part.id === 'eye' ? { ...part, aimX: i } : part)) }),
-          hair: (i) => (recipe) => ({ ...recipe, parts: recipe.parts.map((part) => (part.id === 'hair-top' ? { ...part, length: 2 + i * 0.1 } : part)) }),
-          skin: (i) => (recipe) => ({ ...recipe, surface: { ...recipe.surface, mottle: i / 20 } }),
-        })) {
-          const { took } = view.now;
-          took.coarse.length = took.fine.length = long.length = 0;
-          for (let i = 0; i < 12; i++) {
-            view.edit(change(i), { isDragged: true });
-            await view.settled();
-          }
-          const coarse = say([...took.coarse, ...took.fine]);
-          await new Promise((go) => setTimeout(go));
-          const page_ = say([0, ...long]);
-          took.fine.length = 0;
-          view.edit(change(12));
-          await view.settled();
-          all[what] = { coarse, held: page_, most: Math.max(0, ...long), fine: took.fine.at(-1) };
-        }
-        return all;
-      });
-      return JSON.stringify(spans);
     });
     const errors = await page.evaluate(() => window.__game?.debug?.errors ?? []);
     assert.deepEqual(errors, []);
