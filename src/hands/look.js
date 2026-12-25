@@ -102,7 +102,7 @@ export function createHandLook(game) {
 
   const makeFront = () => ({ uWrist: { value: new THREE.Vector3() }, uWristDown: { value: new THREE.Vector3(0, -1, 0) }, uWristFront: { value: new THREE.Vector3(0, 1, 0) } });
   const front = { left: makeFront(), right: makeFront() };
-  
+
 
   const look = {
     chunk,
