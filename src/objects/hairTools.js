@@ -5,7 +5,7 @@ import { REMOVER } from './remover.js';
 
 /**
  * The razor and the two tubes, hair cream and hair removal cream (ARCHITECTURE §9.12), and by the same rules what puts a water tattoo on him (tattooTools.js). They are no things of a place: the menu "Hair" puts one into the working hand, and it is gone when it is put
- * away, by the menu, the action button, Escape or Q, by whatever else is taken, by a close-up, another place or a reset. So they have no footprint, no slot and nothing to save; `passing`
+ * away, by the menu, the action button, Escape or Q, by whatever else is taken, by a close-up, another place or a reset. So they have no footprint and no slot; that a hand has one the game knows (src/views/three/kit.js); `passing`
  * says to the controls that a press beside Gotchii does not lay it down.
  */
 /** defs: of a family of such tools, one of which is in a hand at a time. One with `quiet` has no action button. */
@@ -68,13 +68,13 @@ export function createHairTools(game, defs = [RAZOR, CREAM, REMOVER]) {
     get current() {
       return current?.id ?? null;
     },
-    /** Into the hand that works; what that one holds goes down first → whether it did: with no room for that the hand keeps it, and shakes. */
-    take(id) {
+    /** Into the hand that works, or that one; what that one holds goes down first → whether it did: with no room for that the hand keeps it, and shakes. */
+    take(id, asked = null) {
       const it = all[id];
       if (current === it) return true;
       putAway();
       const { controls, hands } = game;
-      const side = controls.effectiveMode === 'left' ? 'left' : 'right';
+      const side = asked ?? (controls.effectiveMode === 'left' ? 'left' : 'right');
       // It comes up from under the picture, where his pockets are.
       it.object3D.position.copy(hands[side].wrist).add(new THREE.Vector3(0, -6, 4));
       it.object3D.quaternion.identity();

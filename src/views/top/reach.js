@@ -156,6 +156,8 @@ export function landing({ state, scene, spots }, thing, aim, middle) {
 }
 const putOf = (ctx, side, aim) => {
   const thing = ctx.state.hands[side];
+  // What came out of the pocket lies nowhere: it goes back in there.
+  if (is(ctx.state, `${thing} is a Tool`)) return { kind: 'use', side, target: null, thing, sentence: `Toma stows ${thing}.` };
   const [w, h] = squaresOf(thing).map((n) => n * SQUARE);
   const [x, y] = toolAt(thing, side, aim);
   const spot = landing(ctx, thing, aim, [x + w / 2, y + h / 2]);
@@ -262,6 +264,9 @@ export const HOLD = {
   // Its crank is on the side of the other hand.
   Musicbox: { grip: [37, 20], work: [26, 14], pose: 'grip' },
   Flashlight: { grip: [18, 24], work: [16, 8], pose: 'grip' },
+  Razor: { grip: [16, 23], work: [16, 5], pose: 'grip' },
+  Cream: { grip: [16, 23], work: [16, 3], pose: 'grip' },
+  Remover: { grip: [16, 23], work: [16, 3], pose: 'grip' },
 };
 /** Whether the picture of a held thing is turned over: in the left hand, and the music box in the right one. */
 export const isFlipped = (thing, side) => (side === 'left') !== (kindOf(thing) === 'Musicbox');

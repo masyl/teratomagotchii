@@ -340,7 +340,30 @@ export const THINGS = {
       if (lit) s.rect(...put(29, -6, 1, 12), 3);
     },
   },
+  // What comes out of his pocket is only ever seen in a hand.
+  Razor: {
+    draw(s, x, y) {
+      solid(s, [x + 9, y + 7, x + 23, y + 32], slab(x + 9, y + 7, 14, 25, { corner: 4, edge: 4, thick: 4 }), { ramp: [12, 13, 14, 15], steps: [0.2, 0.55, 0.96] });
+      s.rect(x + 9, y + 10, 14, 2, 3);
+      for (let i = 0; i < 5; i++) s.rect(x + 9 + i * 3, y + 3, 2, 4, i % 2 ? 14 : 7);
+      s.rect(x + 14, y + 15, 4, 6, 3);
+    },
+  },
+  Cream: { draw: (s, x, y) => tube(s, x, y, 5) },
+  Remover: { draw: (s, x, y) => tube(s, x, y, 13) },
+  Watertattoo: {
+    draw(s, x, y) {
+      solid(s, [x + 4, y + 4, x + 28, y + 28], slab(x + 4, y + 4, 24, 24, { corner: 1, edge: 1, thick: 1 }), { ramp: [2, 3, 7, 7] });
+      for (const [dx, dy, r, colour] of [[-3, -2, 5, 5], [4, -2, 5, 5], [0, 4, 4, 5], [0, 0, 2, 3]]) s.disc(x + 16 + dx, y + 16 + dy, r, r, colour);
+    },
+  },
 };
+/** A tube, its nozzle up; the band in its colour. */
+function tube(s, x, y, colour) {
+  solid(s, [x + 8, y + 7, x + 24, y + 32], slab(x + 8, y + 7, 16, 25, { corner: 3, edge: 5, thick: 5 }), { ramp: [2, 3, 7, 7], steps: [0.2, 0.5, 0.9] });
+  s.rect(x + 9, y + 24, 14, 5, colour);
+  s.rect(x + 14, y + 2, 5, 5, colour);
+}
 
 /** What has no picture of its own: a parcel in brown paper. */
 const PARCEL = {

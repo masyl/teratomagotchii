@@ -171,6 +171,8 @@ function jarOf(state) {
 /** What has no picture here yet: a small parcel tied with string. */
 const PARCEL = ['..##.##..', '...###...', '#########', '#ooo#ooo#', '#ooo#ooo#', '#########', '#ooo#ooo#', '#ooo#ooo#', '#########'];
 
+const TUBE = ['...###...', '...#o#...', '.#######.', '.#ooooo#.', '.#ooooo#.', '.#ooooo#.', '.#ooooo#.', '.#o#o#o#.', '.#######.', '#########'];
+
 /** The picture of a thing as the facts have it. */
 const PICTURES = {
   Sponge: () => SPONGE,
@@ -186,6 +188,10 @@ const PICTURES = {
   ...BED,
   ...CLOTHES,
   ...TOYS,
+  Razor: () => ['.#.#.#.#.', '#########', '#ooooooo#', '#########', '.#ooooo#.', '.#o###o#.', '.#o###o#.', '.#ooooo#.', '.#ooooo#.', '.#######.'],
+  Cream: () => TUBE,
+  Remover: () => TUBE.map((row, y) => (y === 6 ? '.#######.' : row)),
+  'Water Tattoo': () => ['#########', '#ooooooo#', '#o##o##o#', '#o#####o#', '#oo###oo#', '#ooo#ooo#', '#ooooooo#', '#########'],
 };
 const HELD = { Spoon: (state) => (is(state, 'Spoon is Loaded') ? HEAPED_UP : SPOON_UP), Brush: () => BRUSH_UP, Flashlight: () => FLASHLIGHT_UP };
 export const pictureOf = (state, thing, isHeld = false) => ((isHeld && HELD[thing]) || (PICTURES[thing] ?? (() => PARCEL)))(state);

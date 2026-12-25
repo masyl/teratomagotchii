@@ -8,6 +8,12 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: with both renderings beside each other it is about 20 at High. With PlayCanvas a little less than with three.js (27 to 33). Where a part was a moment ago its folds stay in the skin for up to half a second when it is moved fast (before, longer). Not tried on a phone or on another graphics card than this Mac's.
 
+## 2026-12-25 · The razor and the creams are in the hand in every view
+
+- Take the razor, a cream or a water tattoo in the pixel 3D and open another view: it is in the hand there too, and can be put away from there. The words know them.
+- After a reload the razor is still in the hand.
+
+Known rough edges: shaving and rubbing in are done in the pixel 3D only, so the other views offer no more than looking at the thing and putting it away. A water tattoo that was not on him yet goes back into the folder with a reload. Not tried on a real phone.
 ## 2026-12-25 · Editor: at High he follows twice as fast
 
 - With the graphics on High or Medium, Gotchii follows a slider or a handle in the editor about twice as smoothly: at High about 20 times a second instead of 10, at Medium 27 to 45. Low is as quick as it was.

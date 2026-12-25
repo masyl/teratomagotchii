@@ -8,16 +8,17 @@
  * - What the packages do to his numbers that the text does not have (the comb, a marker, a lullaby): one sum, said as `Gotchii loses Tangle 0.03.`
  * - What a tool of the picture did to his hair, how it is now (`control('hair', …)`, src/game/hair.js): about once a second while it goes on. The same of the marker on
  *   him and of his warmth (`control('ink', …)`, `control('warmth', …)`, src/gotchii/kept.js).
- * - What is only so in the picture (who holds any other thing, that he himself is lifted): said when it is another than what was said before.
+ * - What is only so in the picture (who holds a candy or a note, that he himself is lifted): said when it is another than what was said before.
  */
 import { is } from '../../game/read.js';
 import { parse, sentence } from '../../story/lang.js';
 import { NUMBERS } from './desk.js';
 import { nameOf } from './names.js';
+import { kitOf, TOOLS } from './kit.js';
 import { PROPS } from './props.js';
 
 /** The sentences of the last kind. */
-const OURS = new RegExp(`^(Toma holds (?!(${PROPS.map(nameOf).join('|')})\\.).+|Gotchii is Held)\\.$`);
+const OURS = new RegExp(`^(Toma holds (?!(${[...PROPS.map(nameOf), ...TOOLS].join('|')})\\.).+|Gotchii is Held)\\.$`);
 
 const TOUCHES = { poke: 'pokes', stroke: 'strokes', press: 'presses' };
 /** Something that goes on is said again after this long without it, s. */
@@ -94,7 +95,7 @@ export function createSay(game) {
   // ─── What happens ───
 
   /** What the text knows only by what is said here. */
-  const isOther = (id) => !PROPS.includes(id) && nameOf(id) !== null;
+  const isOther = (id) => !PROPS.includes(id) && !kitOf(id) && nameOf(id) !== null;
   const once = (text) => {
     if (!(now - seen.get(text) < REST)) happened.add(text);
     seen.set(text, now);
@@ -168,7 +169,7 @@ export function createSay(game) {
     }
     report([...gone, ...fresh, ...numbers, ...moments], { hand: shown.get(taken.at(-1)) ?? null });
     game.tools.tell(all);
-    game.props.tell();
+    game.kit.tell(() => game.props.tell());
   }
 
   // A page that closes: what a hand was in the middle of is said before the game is saved.

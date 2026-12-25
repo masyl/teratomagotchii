@@ -356,6 +356,8 @@ export function createTattooing(game) {
       return count ? say('tattoos.new', { count }) : say('tattoos');
     },
     open: () => (stop(), folder.open()),
+    /** Back into its pocket. */
+    stop,
     /** What the address asks for: `folder=2`, `tattoo=snail`. */
     begin() {
       const [open, design] = [settings.asked('folder'), settings.asked('tattoo')];

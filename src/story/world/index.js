@@ -9,4 +9,5 @@ export const WORLD = [
   'window',
   'floor',
   'photos',
+  'kit',
 ];

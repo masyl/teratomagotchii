@@ -635,6 +635,8 @@ export async function mount({ root, link, page }) {
     if (held) {
       const thing = nameOf(state, held);
       if (kindOf(held) === 'Sponge' && is(state, 'Sponge is Wet') && !isWrung) return { id: 'squeeze', text: say('do.squeeze', { thing }), short: say('do.squeeze.short'), run: squeeze };
+      const stows = can(state, `Toma stows ${held}.`);
+      if (stows) return { id: 'put', text: stows.text, short: say('do.put.short'), run: putDown };
       return { id: 'put', text: say('do.put', { thing }), short: say('do.put.short'), run: putDown };
     }
     // What a press on it is for something else: a candy out of the jar, him onto the pillow.

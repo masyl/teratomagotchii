@@ -339,7 +339,8 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Paper is Drawn On`; what is drawn on the paper | the core (`src/game/sheet.js`, `state.paper`: part 6.5) | record `game` (`paper`) | the same | done 2026-12-25 | its `own` in the record `objects` |
 | `Photo One is on <Place>`, which hand holds it, `is Developed`; its picture and what is drawn on it; `Camera is Empty` | the core (`src/game/photos.js`, `state.photos`: part 6.5) | record `game` (`photos`) | the same; the slot it is in (another photo, the glass of the mirror) and how far it has come: `objects` | done 2026-12-25 | their `own` in the record `objects` |
 | `Geranium is Thirsty`, `is Flowering`; its water and its growth | the core (`src/game/plant.js`, `state.plant`: part 6.5) | record `game` (`plant`) | the same; the pixel 3D lives it by the same rules, and says what was sprayed on it (`src/views/three/tools.js`) | done 2026-12-25 | the record `plant` |
-| `Toma holds <thing>`, `grabs`, `releases`, `lands` of every other object (the razor, the creams, what puts a tattoo on him, a candy, Gotchii himself) | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
+| `Toma holds` the razor, the cream, the hair removal cream, a water tattoo on its way onto him; `Toma stows` them | text (`kit.story`) | record `game` | the same; the 3D shows it (`src/views/three/kit.js`), and what is done with them is its own | done 2026-12-25 | their reports |
+| `Toma holds <thing>`, `grabs`, `releases`, `lands` of every other object (a candy, Gotchii himself) | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
 | `Gotchii is Held` | `controls` | no | stays a report | | |
 | `Toma looks Left/Right/Front`, `Gotchii goes Home` | `scenes`, `gotchii` | no | a moment that the 3D carries out; nothing elsewhere | C2 | bindings |
 | `<Anyone> says "…"` | `story/index.js` | no | `turn.telling` | C2 | binding; the event `story:say` is emitted by `follow.js` from the turn, for the lines a player picks too |
@@ -587,7 +588,7 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 
 ### 10.3 Stays in the 3D alone for now
 
-What the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the game on the small TV, the shadow puppets, the wall plate from close by, the daylight's picture, footsteps and notes under the door,
+What the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; what the razor and the creams do to him (that one is in a hand, or put away, is the game's); the game on the small TV, the shadow puppets, the wall plate from close by, the daylight's picture, footsteps and notes under the door,
 the ambiences, the radio's dial between stations, the looks to the sides; **lifting Gotchii** (he is where Toma is, or on the pillow, once he is let go). They work in the 3D as today; the facts they
 report are true everywhere, and no other view can change them. Each one is a later release of its own: its text, and its report deleted.
 
@@ -596,11 +597,10 @@ view 3 has the calendar's page from H2 on (11.6), and the told view has it in wo
 
 **What of this is state of the game, and becomes shared, in this order** (owner, 2026-12-25: DESIGN.md part 82), each a release of its own:
 
-1. **The razor, the creams and the tools of the tattoos** as things of the text, in a hand or put away, so that the reports of them can go.
-2. **Lifting Gotchii**: he is in a hand, as any thing. The last report but the moments.
-3. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
-4. **The notes under the door**: which ones came, and which were read.
-5. **The daylight** let in or kept out: the setting `daylight`, which only the address has.
+1. **Lifting Gotchii**: he is in a hand, as any thing. The last report but the moments.
+2. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
+3. **The notes under the door**: which ones came, and which were read.
+4. **The daylight** let in or kept out: the setting `daylight`, which only the address has.
 
 Not taken as state so far, and stays each view's own: the ball and the points on the small TV (a match is over in minutes and is not kept in the 3D either; a view that lets him play needs them shared), shadow puppets, wind, drops, sound, the looks to the sides, the needle of the radio.
 
@@ -1117,7 +1117,7 @@ Decided:
 - **A close-up holds nothing up**: what another view does with a prop meanwhile shows when it closes.
 - **A dip arrives**: after a short tap the hand goes on until the tool is in, 0.6 s at most.
 - **`controls.entrust` is the game's, `controls.give` the player's** (the razor from the shelf): the first has no refusal.
-- **The razor, the hair cream and the hair removal cream** are not in the text; `shown()` leaves them out.
+- **The razor, the hair cream, the hair removal cream and a water tattoo** are Tools of the text (`kit.story`): in a hand or put away, on no place.
 - **`check-views-save.mjs` leaves out a view that only looks** (`looks`, the realistic one): nothing is played there.
 - **For the checks**: `control('set', 'Sponge is Wet, has Water 4.')` in the place of the flags; `objects.reset()` alone dries and empties both.
 

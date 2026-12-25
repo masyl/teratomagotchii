@@ -3466,6 +3466,25 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await p.game((game) => (game.reset.scene(), game.time.advance(0.5), null));
       assert.deepEqual(await p.game((game) => [Boolean(game.gotchii.fort), game.objects.get('pillow').isUp(), game.link.state.facts.includes('Fort is Standing.')]), [false, false, false]);
     });
+    await check(`152 the razor taken in the room is in the hand from above, is put away there, and is out of the hand in the room${tag}`, async () => {
+      await visit('mode=right&fresh=1', '__game');
+      const hand = await p.game(async (game) => {
+        game.objects.hairTools.take('razor');
+        game.time.advance(0.5);
+        await game.store.save();
+        return [game.objects.hairTools.current, game.link.state.hands.right];
+      });
+      assert.deepEqual(hand, ['razor', 'Razor']);
+      await visit('mode=right', '__game');
+      assert.deepEqual(await p.game((game) => (game.time.advance(0.5), [game.objects.hairTools.current, game.link.state.hands.right])), ['razor', 'Razor'], 'after a reload');
+      await visit('view=top&fast=1&mode=right', '__ttg');
+      assert.equal(await p.ttg((ttg) => ttg.link.state.hands.right), 'Razor');
+      await p.page.keyboard.press('KeyQ');
+      assert.equal(await p.ttg((ttg) => ttg.link.state.hands.right), null);
+      await p.ttg((ttg) => ttg.own.store.save());
+      await visit('mode=right', '__game');
+      assert.deepEqual(await p.game((game) => (game.time.advance(0.5), [game.objects.hairTools.current, game.link.state.hands.right])), [null, null]);
+    });
     await check(`146 shaved and styled in the room, his hair is so in 3D realism and after a reload${tag}`, async () => {
       await visit('mode=right&fresh=1', '__game');
       const patches = () => p.page.evaluate(() => (window.__ttg ?? window.__game).link.state.hair.patches.map(({ id, style, locks }) => [id, style, locks.filter(([, , long]) => long < 0.1).length]));

@@ -749,11 +749,27 @@ check('the room starts over where Toma is: what lies at the other places stays a
   assert.deepEqual(spots(), ['Desk', 'Bed', 'Bed', 'Desk']);
 });
 
+check('the razor, the creams and a water tattoo: in a hand or put away, in words and in a saved game; they stay behind nowhere', () => {
+  for (const thing of ['Razor', 'Cream', 'Remover', 'Water Tattoo']) {
+    const core = game();
+    assert.deepEqual([core.do(`Toma takes ${thing}.`).ok, core.report([`Toma holds ${thing}.`]).ok], [false, false], 'only the room has a use for it');
+    core.control('set', `Toma holds ${thing}. Right Hand does not hold ${thing}. Left Hand holds ${thing}.`);
+    assert.deepEqual([core.state().hands.left, core.state().actions.some(({ sentence }) => sentence === `Toma stows ${thing}.`)], [thing, true]);
+    assert.equal(game({ saved: asJson(core.save()) }).state().hands.left, thing);
+    assert(core.do(`Toma stows ${thing}.`).ok);
+    assert.equal(core.state().hands.left, null);
+    core.control('set', `Toma holds ${thing}. Right Hand does not hold ${thing}. Left Hand holds ${thing}.`);
+    core.do('Toma goes to Bed.');
+    assert.equal(core.state().hands.left, null);
+    assert(!core.state().facts.some((fact) => fact.startsWith(`${thing} is on`)));
+  }
+});
+
 check('reports: only what the text does not have', () => {
   const core = game();
-  const razor = core.report(['Toma holds Razor.', 'Toma grabs Razor.'], { by: '3d' });
-  assert.deepEqual([razor.ok, razor.kind, razor.by, razor.moments, core.state().hands.right], [true, 'report', '3d', ['Toma grabs Razor.'], 'Razor']);
-  assert.equal(core.do('Toma puts the Razor on the Desk.').ok, false, 'it is no prop of the text');
+  const candy = core.report(['Toma holds Candy.', 'Toma grabs Candy.'], { by: '3d' });
+  assert.deepEqual([candy.ok, candy.kind, candy.by, candy.moments, core.state().hands.right], [true, 'report', '3d', ['Toma grabs Candy.'], 'Candy']);
+  assert.equal(core.do('Toma puts the Candy on the Desk.').ok, false, 'it is no prop of the text');
   for (const wrong of [['Toma pokes Lamp.'], ['Bulb is Off.'], ['Gotchii loses Dirt 0.1.', 'Lamp is Off.'], ['Nonsense'], []]) {
     const before = core.state().facts;
     assert.equal(core.report(wrong).ok, false);
