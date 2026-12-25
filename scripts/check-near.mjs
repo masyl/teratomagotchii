@@ -4,7 +4,7 @@
  * tip of the tool stays where it is pointed; nothing but Gotchii can be hit; how fine a line, a rub and a snip are; around him; both
  * renderers, every pixel size; the time a frame takes. Shots: shots/near-*.png.
  *
- * bun scripts/check-near.mjs [ways|places|fine|look]
+ * bun scripts/check-near.mjs [ways|places|fine|look|turn]
  */
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -151,7 +151,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true], [[844, 39
 
     await check(say('the buttons: Step back like that of a close-up, then Closer; neither keeps the keys; none is under the bar or over the action button'), async () => {
       assert.equal(await button('near-close').getAttribute('aria-label'), 'Step back (Esc)');
-      const boxes = await page.evaluate(() => ['near-close', 'turn-left', 'turn-right', 'action'].map((ui) => document.querySelector(`[data-ui="${ui}"]`)).filter((n) => n && !n.hidden && n.getClientRects().length).map((n) => { const { left, top, right, bottom } = n.getBoundingClientRect(); return [n.dataset.ui, left, top, right, bottom]; }));
+      const boxes = await page.evaluate(() => ['near-close', 'near-left', 'near-right', 'action', 'mode-right', 'place'].map((ui) => document.querySelector(`[data-ui="${ui}"]`)).filter((n) => n && !n.hidden && n.getClientRects().length).map((n) => { const { left, top, right, bottom } = n.getBoundingClientRect(); return [n.dataset.ui, left, top, right, bottom]; }));
       for (const [ui, left, top, right, bottom] of boxes) {
         assert(left >= 0 && top >= 0 && right <= size[0] && bottom <= size[1], `${ui} is out of the window`);
         for (const [other, l, t, r, b] of boxes) assert(ui === other || r <= left || l >= right || b <= top || t >= bottom, `${ui} over ${other}`);
@@ -289,25 +289,24 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true], [[844, 39
       assert(s.left > 1, `the left hand shows: ${s.left}`);
     });
 
-    await check(say('around him in eight steps, by the buttons and the keys; his face is in front again when it ends'), async () => {
+    await check(say('around him in eight steps, by the buttons and the keys'), async () => {
       const s = await g(async (game) => {
         await play.with('brush');
         play.in();
         const steps = [];
         for (let i = 0; i < 8; i++) {
-          document.querySelector('[data-ui="turn-right"]').click();
+          document.querySelector('[data-ui="near-right"]').click();
           game.time.advance(1);
-          steps.push(Math.round((2 * Math.atan2(game.interactables.get('gotchii').object3D.quaternion.y, game.interactables.get('gotchii').object3D.quaternion.w) * 180) / Math.PI));
+          const { y, w } = game.interactables.get('gotchii').object3D.quaternion;
+          steps.push([game.near.turned, Math.round((2 * Math.atan2(y, w) * 180) / Math.PI)].map((d) => (d + 720) % 360));
         }
-        return { steps, label: document.querySelector('[data-ui="turn-right"]').getAttribute('aria-label') };
+        return { steps, label: document.querySelector('[data-ui="near-right"]').getAttribute('aria-label') };
       });
-      assert.deepEqual(s.steps.map((d) => ((Math.round(d / 45) * 45 + 720) % 360)), [315, 270, 225, 180, 135, 90, 45, 0], JSON.stringify(s));
+      assert.deepEqual(s.steps, [45, 90, 135, 180, 225, 270, 315, 0].map((d) => [d, d]), JSON.stringify(s));
       if (!phone) {
         await page.keyboard.press('ArrowLeft');
-        assert.equal(await g((game) => { game.time.advance(1); return game.near.steps; }), -1);
+        assert.equal(await g((game) => { game.time.advance(1); return game.near.turned; }), -45);
       } else await g((game) => { game.near.around(-1); game.time.advance(1); });
-      const back = await g((game) => { game.near.stepBack(); game.time.advance(1.2); const { x, y, z } = game.interactables.get('gotchii').object3D.quaternion; return Math.hypot(x, y, z); });
-      assert(back < 0.02, `${back}`);
       return s.label;
     });
     assert.deepEqual(await g((game) => game.debug.errors), []);
@@ -416,7 +415,7 @@ if (!only || only === 'places') {
         }
         game.near.around(1);
         game.time.advance(1);
-        out.around = [game.near.on, game.near.steps];
+        out.around = [game.near.on, game.near.turned];
         out.slot = him.slot;
         return { ...out, was };
       });
@@ -431,7 +430,7 @@ if (!only || only === 'places') {
       assert(s.lifted.includes('gotchii'), text);
       assert.deepEqual([s.seat, s.held, s.in], [['pillow.seat', [null, null]], 'brush', true], text);
       assert(Math.max(...s.offs) < 3, text);
-      assert.deepEqual([s.around, s.slot], [[true, 1], 'pillow.seat'], text);
+      assert.deepEqual([s.around, s.slot], [[true, 45], 'pillow.seat'], text);
       assert.deepEqual([after.wide, after.slot, after.errors], [true, 'pillow.seat', []], text);
       assert(Math.hypot(...after.at.slice(0, 3).map((n, i) => n - s.was[i])) < 0.5, text);
       return { offs: s.offs, slot: after.slot };
@@ -652,6 +651,74 @@ if (!only || only === 'look') {
     });
   } finally {
     await h.close();
+  }
+}
+if (!only || only === 'turn') {
+  for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
+    const h = await launch({ near: true, size, phone, query: 'mode=both&lang=en&footsteps=0&fresh=1' });
+    const { page, game: g } = h;
+    const ui = (name) => page.locator(`[data-ui="${name}"]`);
+    const press = (name) => (phone ? ui(name).tap() : ui(name).click());
+    const wait = (s) => g((game, s) => void game.time.advance(s), s);
+    try {
+      await g(install);
+      if (phone) await g(() => void play.finger());
+      await check(`with empty hands: the loupe opens it, an arrow that is held turns him on and one that is tapped by a step, he is poked and stroked and not taken up, a tool comes and goes, his face, and out (${size.join('x')})`, async () => {
+        await wait(0.5);
+        assert.equal(await ui('near-look').getAttribute('aria-label'), 'Look closely');
+        await press('near-look');
+        await wait(1);
+        assert.deepEqual(await g((game) => [game.near.on, game.near.amount, game.near.turned, document.activeElement?.dataset?.ui ?? null]), [true, 1, 0, null]);
+        assert.deepEqual([await ui('near-look').isVisible(), await ui('near-face').isVisible()], [false, false]);
+        await ui('near-left').dispatchEvent('pointerdown', { button: 0, pointerId: 1 }).catch(() => {});
+        await wait(1.4);
+        const held = await g((game) => game.near.turned);
+        await ui('near-left').dispatchEvent('pointerup', { button: 0, pointerId: 1 });
+        await wait(1.5);
+        const swung = await g((game) => game.near.turned);
+        assert(held < -100 && held > -160 && swung < held - 10, `${held}, ${swung}`);
+        await wait(1);
+        assert.equal(await g((game) => game.near.turned), swung, 'he has come to rest');
+        await press('near-right');
+        await wait(1);
+        assert.equal(await g((game) => game.near.turned), swung + 45);
+        const felt = await g((game) => {
+          const how = [];
+          game.events.on('felt', (e) => how.push(e.how));
+          play.click(play.on(1, 0, 5));
+          play.line([play.on(3, 1, 5), play.on(-3, 1, 5)], 0.6);
+          play.up();
+          game.time.advance(0.5);
+          return { how: [...new Set(how)], held: game.interactables.get('gotchii').heldBy.length, on: game.near.on };
+        });
+        assert(felt.how.includes('poke') && felt.how.includes('stroke') && !felt.held && felt.on, JSON.stringify(felt));
+        const tool = await g((game) => {
+          const was = game.near.turned;
+          const out = [game.objects.hairTools.take('razor')];
+          game.time.advance(1);
+          out.push(game.near.on, game.near.turned === was);
+          game.objects.hairTools.putAway();
+          game.time.advance(1);
+          return [...out, game.near.on, game.near.turned === was];
+        });
+        assert.deepEqual(tool, [true, true, true, true, true]);
+        await h.shot(`near-turned-${size.join('x')}`);
+        assert.equal(await ui('near-face').textContent(), 'Face me');
+        await press('near-face');
+        await wait(1.2);
+        assert.deepEqual([await g((game) => game.near.turned), await ui('near-face').isVisible()], [0, false]);
+        await press('near-close');
+        await wait(1);
+        assert.deepEqual(await g((game) => [game.near.on, play.wide(), game.debug.errors]), [false, true, []]);
+        await press('near-look');
+        await page.keyboard.press('Escape');
+        await wait(1);
+        assert.equal(await g((game) => game.near.on), false);
+        return { held, swung };
+      });
+    } finally {
+      await h.close();
+    }
   }
 }
 console.log(`near ok, ${count} checks`);

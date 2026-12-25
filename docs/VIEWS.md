@@ -79,10 +79,11 @@ the picture; of `src/sound/` only the radio and its engine, which have no three.
 
 ```js
 // src/game/core.js
-createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date() }) → core
+createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date(), random = Math.random }) → core
 //   world: [text, …] the text world, lowest first; stories: { name: text } that `open` knows by name
 //   saved: what core.save() gave, or null for a new game (a record `story` of the 3D from before, format 1: its story text and what was played);
 //     throws on what it cannot read. today: the device's time now, where a new game's Clock starts
+//   random: what the tattoos are drawn with, for a check that needs the same ones again
 //   hands: another number is laid over the world as `Toma has Hands <n>.`
 core.state()                              → State
 core.do(sentence, { hand, by } = {})      → Turn    // what Toma does, part 4.4
@@ -115,6 +116,7 @@ State = {
   act: { phase: 'open' | 'stage' | 'epilogue', story, text, ending, beats: [{ name, text, done }] },
   time: { date: '2026-12-24', hour: 20, minute: 30, period: 'evening', device: false },   // device: whether it is the device's own time
   story: { lines: 5 },               // the story that is loaded: how many lines it has, on offer or not; null without one
+  tattoos: { have: { snail: 1 }, fresh: [] },   // the folder of water tattoos (TATTOOS.md part 6)
 }
 
 Turn = {
@@ -187,13 +189,14 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | `'pulse', seconds` | lets time run (5.1), 0 too: then the clock alone comes up to the device's; refused while a story is loaded | the host of the core alone |
 | `'tell', text` | `engine.tell`: for an agent, the test panel and the checks. With no story loaded, plain facts are said as a rule says them and go to the Session | the door |
 | `'set', text` | plain facts are so, whatever story is loaded, and go to the Session: what is so without a deed of Toma's | the host (4.6), the 3D (the lamp of the ceiling, the time), the terminal's own game |
+| `'tattoos', 'seen'` | the folder of tattoos was looked at: nothing in it is new any more | the view `real` |
 | `'back', 'act' \| 'line'` | `engine.rollback` | the test panel |
 
 ### 4.6 The save
 
 | | |
 | --- | --- |
-| What | `Saved = { format: 2, story, session, rules, act, marks, ahead }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it; it counts from where somebody put the clock, or from where a story that was closed left it. |
+| What | `Saved = { format: 2, story, session, rules, act, marks, ahead, tattoos }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it; it counts from where somebody put the clock, or from where a story that was closed left it. |
 | Where | The document that holds the core writes it: record `game` of the database `ttg` (`src/core/store.js`, which has no three.js; `store.peek(key, version)` reads it before the core is made), after every turn that was not refused and when the page is hidden. With the terminal holding the core: the file `.ttg/save.json` at the root of the repository (ignored by git), or the one of `--save`; `--fresh` starts without it. The terminal without `--serve` saves nothing, as today. |
 | Time, hands | Facts of the Session, so they are in it. |
 | Old saves | The records `gotchii`, `objects` stay for what the 3D still owns. Of the record `story`, the first boot without a record `game` takes the story text and what was played; an act that was under way begins anew. The same boot takes from the 3D's records how he is (`gotchii`), where they are (`scene`) and the time (`clock`), two records that nothing writes any more, and whether the radio is on (`radio`), and from the old settings `lamp` and `bulb`, which then go. Without them, a game that begins with the 3D among its views begins with the numbers of its new Gotchii, all at 0. |
@@ -423,7 +426,7 @@ The 3D's `lang` and `vision` buttons stay in its bar and call `page.set`. The ga
 | Several | The page holds the core and one `<iframe src="?view=<id>&pane=<n>">` each (n from 0); a pane's host makes a parent link (`window.parent.__ttg.link`) and no core. Two: side by side when the page is wider than high, stacked when upright (a phone). Three or four: two by two; on a page under 700 px wide, two at most. |
 | Pointer and keys | A pointer acts on the pane under it. Keys go to the pane that has the focus: a press or a tap in it gives it, a frame of 2 px shows it, `Shift+O` goes to the next pane. The page itself binds no other key. Only that pane is `audible`. |
 | The link | `link=1` in the address: remote, to `ws://<this host>/link` (part 9). In a pane: parent. Else local, with `createCore` and `src/game/texts.js`. |
-| Save, update, reset | The host of the core saves (4.6). The one updater is the host's, in the top page: it saves, then reloads. The 3D shows the notice in its HUD (`notices`), else the host does. "Start over" is the page's; the 3D's resets stay in its bar: Scene is `control('reset', 'room')` and then what it does today to what the 3D owns, Gotchii is `control('reset', 'gotchii')`. |
+| Save, update, reset | The host of the core saves (4.6). The one updater is the host's, in the top page: once nothing is pressed in any pane, it saves, then reloads. The 3D shows the notice in its HUD (`notices`), else the host does. "Start over" is the page's; the 3D's resets stay in its bar: Scene is `control('reset', 'room')` and then what it does today to what the 3D owns, Gotchii is `control('reset', 'gotchii')`. |
 | `story=<name>` | `control('open', name)` when the saved game has no story. `fresh=1` starts without the record `game`. `lamp=`, `bulb=`, `radio=`, `station=` (or `dial=`), `clock=` and `scene=` are said to the game when it is made (`scene=bed` as `Toma goes to Bed.`; a place that is not there gives a warning; with `link=1` it is the terminal's game, and none of them is said); they are the game's from then on. |
 | For the checks | `window.__ttg = { link, page, ids, views: [view, …], panes: [contentWindow, …], ready }`: `ids` of the views in order, `ready` once they are mounted. In the 3D, `window.__game` as today, with `game.link` and `game.page`. |
 | The 3D's record | None of its own for what it says: at a start the picture is compared with the facts of the game, and what differs is said. |
@@ -1236,3 +1239,7 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 ### real-room
 
 **The room, 2026-12-24.** The view `real` gets the same five places as the 3D, made realistic: everything is in [REALROOM.md](REALROOM.md). What this document says of a view holds (7.1: it tells the shared game what is done and shows what it is told); one rule of the 3D and of the drawn views does not: `real` has no low resolution, no reduced palette and no outline. It reads the plan of the room, the definitions of places and things and the hours of the day from the 3D's own files and nothing else of it; `check-real-room.mjs` holds that. Nothing is registered or loaded yet.
+
+### tattoos
+
+**The folder of water tattoos, 2026-12-24.** Everything is in [TATTOOS.md](TATTOOS.md). `state.tattoos` is the first thing of the State that is no fact of the text: it is random, and the playthroughs compare facts. The view `real` alone shows it.

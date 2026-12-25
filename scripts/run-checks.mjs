@@ -24,7 +24,7 @@ mkdirSync(logs, { recursive: true });
 /** The parts of check-integration.mjs, each a check of its own here. */
 const PARTS = [.../const PARTS = \{\n([\s\S]*?)\n\};/.exec(readFileSync(join(root, 'scripts/check-integration.mjs'), 'utf8'))[1].matchAll(/^ {2}(\w+):/gm)].map(([, part]) => part);
 /** What a check leaves out unless it is asked for. */
-const WHOLE = { time: ['--whole'] };
+const WHOLE = { time: ['--whole'], update: ['--whole'] };
 const ALL = [
   ['rig', ['run', 'check:rig']],
   ['control', ['run', 'check:control']],

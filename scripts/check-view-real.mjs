@@ -247,7 +247,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
     await check('only the chosen one is seen: the others are behind "Other shapes", which Esc, its button and a choice close', async () => {
       const list = ui(h, 'real-shapes');
       const pressed = () => page.locator('[data-ui="real-shapes"] .row [aria-pressed="true"]').textContent();
-      assert.deepEqual([await list.isVisible(), await page.locator('[data-ui="real-set"] button').count()], [false, 2], 'one button, and the light');
+      assert.deepEqual([await list.isVisible(), await page.locator('[data-ui="real-set"] button').count()], [false, 3], 'one button, the light, and the folder of tattoos');
       await ui(h, 'real-shapes-open').click();
       assert.deepEqual(await page.locator('[data-ui="real-shapes"] .row button').allTextContents(), ['Slumped', 'Upright', 'Spread out']);
       assert.equal(await pressed(), 'Slumped');
