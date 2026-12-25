@@ -1564,3 +1564,4 @@ Decisions taken (all provisional):
 2. **It never goes above what was chosen**, only below when pictures are late, and back.
 3. **When something fails it tries once more simply, then the simple desk, then it says in words what went wrong**, short enough to be read out.
 4. **A start that did not come to its picture makes the next one the lowest of all**, and says so.
+5. **The Graphics screen** has a button of its own at the top right: Low, Medium, High, the resolution, model detail, textures, nine switches, "Adjust by itself", and "Back to Low". On a phone it covers the lower half, so that one sees on him what a switch does.

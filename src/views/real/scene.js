@@ -521,7 +521,9 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
       [isBare, falls, again] = [false, 0, AGAIN];
       pace = createPace(levels);
       if (pace.level === before && stage) stage.fine(1);
+      // It is told when it is drawn, also when nothing had to be made anew.
       isDirty = true;
+      if (pace.level === now?.level) isNew = true;
       remake();
     },
     /** What the game says of the room: all of it, each time. */
@@ -601,7 +603,9 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     },
     /** How heavy it is: bytes on the card by what they are for, triangles of the place. */
     get weight() { return { bytes: stage?.bytes?.() ?? null, triangles: stage?.triangles?.() ?? null }; },
-    get now() { return now && { ...now, level: specs.get(now.level).name, light: wanted.light, size: canvas && [canvas.width, canvas.height], fine: isFixed ? 1 : pace.fine, ms: pace.ms, drawn, took: stage?.took, card: stage && { ...stage.renderer.info.memory }, isFine: !stage?.busy?.(true) }; },
+    get isBusy() { return Boolean(making); },
+    get drawn() { return drawn; },
+    get now() { return now && { ...now, key: now.level, level: specs.get(now.level).name, light: wanted.light, size: canvas && [canvas.width, canvas.height], fine: isFixed ? 1 : pace.fine, ms: pace.ms, drawn, took: stage?.took, card: stage && { ...stage.renderer.info.memory }, isFine: !stage?.busy?.(true) }; },
     dispose() {
       isGone = true;
       cancelAnimationFrame(frame);

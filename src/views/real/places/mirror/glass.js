@@ -27,6 +27,8 @@ const LOOKS = {
   full: { scale: 0.75, most: 1.1e6, samples: 4, every: 1 },
   middle: { scale: 0.7, most: 5e5, samples: 4, every: 2 },
   light: { scale: 0.5, most: 2e5, samples: 0, every: 2 },
+  // Without reflections: a dull one, and seldom.
+  dull: { scale: 0.35, most: 1e5, samples: 0, every: 4 },
 };
 
 /** What years did to it, 32 × 32 cm. tint: r where the silver went first, g specks, b wiped smears; form: the slope of the drops, other: how early a drop is there. */
@@ -120,7 +122,7 @@ s.glow = all_;`;
 
 /** The glass and what makes its picture. `leaf`: a shape of the leaf that the veil sees: with it the picture in the glass is made, before the stage draws its own. `eyes`: where Toma's are at this place, [over the trunk, before the glass], cm. */
 export function mirror(kit, world, parent, trigger, eyes) {
-  const own = LOOKS[Object.keys(LOOKS).find((name) => ({ 1: 'full', 0.6: 'middle', 0.3: 'light' })[kit.level.dense] === name) ?? 'full'];
+  const own = kit.level.mirror === false ? LOOKS.dull : LOOKS[Object.keys(LOOKS).find((name) => ({ 1: 'full', 0.6: 'middle', 0.3: 'light' })[kit.level.dense] === name) ?? 'full'];
   const { gpu, light, shadows, renderer, scene, lens } = world;
   const uniforms = {
     uMirror: { value: null }, uFogged: { value: null }, uSeen: { value: new THREE.Vector4(0, 0, 1, 1) }, uViewer: { value: new THREE.Vector3(0, 34, 78) }, uToma: { value: eyes },

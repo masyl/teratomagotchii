@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: the Graphics screen
+
+- 3D realism has a button **Graphics** at the top right. Choose Low, Medium or High, or turn things up one by one: the resolution, model detail, textures, and switches for shadows, soft shadows, bounced light, reflections, glow, soft skin, hair and fibres, distance blur and smooth edges. You see it in the picture beside it, and it is kept.
+- **Adjust by itself** makes the picture simpler when it is too slow, and never finer than you chose. "Back to Low" undoes everything.
+- At the bottom it says how many pictures a second you get, how large they are, and what went wrong last, if anything did.
+- Distance blur can be seen now: what stands behind him goes soft.
+
+Known rough edges: most changes take a second or two, bounced light a little longer; until then the old picture stays. Model detail changes less than it will: three real sets of models come next. Not tried on a real phone or tablet.
+
 ## 2026-12-24 · 3D realism begins low
 
 - **3D realism now begins with simple graphics on every device**, so that phones and tablets can load it: fewer dots, smaller textures, plain shadows, little hair. He looks a little plainer than before; a screen where you can turn things up comes next. Until then `graphics=medium` or `graphics=high` in the address does it.
