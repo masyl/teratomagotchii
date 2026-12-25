@@ -130,6 +130,8 @@ export function createInk({ body, level }) {
     uniforms.uInks.value.dispose();
     const made = new THREE.DataArrayTexture(data, size, size, depth);
     Object.assign(made, { colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 4 });
+    // Only layers that are named are sent, also the first time.
+    layers.forEach((_, i) => made.addLayerUpdate(i));
     uniforms.uInks.value = made;
   }
   return {
@@ -152,6 +154,7 @@ export function createInk({ body, level }) {
         if (layers[i] === key) return;
         layers[i] = key;
         texture.image.data.set(pictureOf(one, size), i * size * size * 4);
+        texture.addLayerUpdate(i);
         texture.needsUpdate = true;
       });
     },

@@ -1436,7 +1436,8 @@ Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md):
 5. **The folder lies over the picture of 3D realism**, behind the button "Tattoos" (« Tatouages »). The other views do not show it yet.
 6. **On him with water, one thing at a time**: where it goes, rub it wet, pull the paper off. Each step has a moving picture, so that nobody has to read. The sponge is the pointer. Through the paper one sees the picture the right way round, as it will be on him.
 7. **The tattoo leaves its pocket when the paper is off.** Until then ✕ puts it back.
-8. **Washing takes it off in any view**, three or four times over him; water alone and the days only make it dull. Starting over leaves those on him where they are. At most 24 at once.
+8. **Who does it well gets a whole one**: at nine tenths wet the paper drinks the rest. Dry holes come only to who pulls it off early, rags only to who tears it off with a jerk. A spoiled one counts too, and washes off.
+9. **Washing takes it off in any view**, three or four times over him; water alone and the days only make it dull. Starting over leaves those on him where they are. At most 24 at once.
 
 ## 65. Turning Gotchii round, 2026-12-24
 

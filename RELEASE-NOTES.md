@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Tattoos: dry spots, and paper that tears
+
+- You need not wait until the paper is wet all over: a green button takes it off already. **Where it was still dry, the picture stays on the paper**, and he has a tattoo with a hole. You see the rest of it on the back of the paper.
+- **Pulled off with a jerk it tears**: rags of the picture come off with the paper. Slowly is better.
+- Paper that is pulled off over a tooth rolls up smoothly.
+- A tattoo went on him twice when the paper was pulled on after it was off, if you had two of it. No more.
+
+Known rough edges: how fast is too fast was set with a mouse on one computer; nobody has tried it with a real finger. A tooth pokes through the paper that lies over it. Nobody has heard the sound of the tear. Not verified: a real phone, Safari and Firefox.
+
 ## 2026-12-24 · A water tattoo on Gotchii
 
 - In 3D realism, open **Tattoos** and press one that you have. The camera comes close to Gotchii and the paper lies on his skin under your mouse or finger, round his curves. Let go where you want it.

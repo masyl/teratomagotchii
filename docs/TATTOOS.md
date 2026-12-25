@@ -1,6 +1,6 @@
 # Kids' tattoos
 
-Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. Not built yet: dry spots and tears, tattoos that crease and crack, foil, glitter and glow that shine, hair in the way (part 4), the pixel versions, the other views.
+Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. Not built yet: tattoos that crease and crack, foil, glitter and glow that shine, hair in the way (part 4), the pixel versions, the other views.
 
 ## 1. The owner's words, 2026-12-24 (verbatim)
 
@@ -78,11 +78,13 @@ A pen draws from back to front on three plates, white, colour and line; a shape 
 | Step | With a pointer | Keys |
 | --- | --- | --- |
 | `lay` | the camera comes so near that the paper fills a good third of the picture. The paper lies on him under the mouse or the finger, upright in the picture; letting go lays it. ‹ › go round him, the two arrows turn the paper by 15° | arrows, `+` `-`; `R`, `Shift+R`; Enter lays it |
-| `wet` | the sponge is the pointer: held and rubbed it makes the paper see-through; at nine tenths the rest drinks it. ↩ goes back to `lay` | Enter wets a third; Backspace goes back |
-| `peel` | any corner, pulled across; let go, it stays as far as it was peeled; off at 86 % of the way | Enter peels a third |
+| `wet` | the sponge is the pointer: held and rubbed it makes the paper see-through; at nine tenths the rest drinks it. ↩ goes back to `lay`. From 35 % on, a green button takes the paper off already | Enter wets a third; Backspace goes back |
+| `peel` | any corner, pulled across; let go, it stays as far as it was peeled; off at 86 % of the way. Faster than 26 cm a second it tears | Enter peels a third |
 | `there` | it is in the game. One more, or done: the camera goes back | Enter: done |
 
 ✕ and Esc put the paper back into its pocket at any time before it is off. Beside him a drag goes round him, two fingers and the wheel come nearer. Who does nothing for a second sees the sponge rub and the corner lift by themselves. He has to be right side out.
+
+**What stays on the paper**: a spot that is less than a fifth wet stays there whole, one that is half wet comes off whole. Where the paper is torn off, rags of it stay, large and small, about a quarter to a half of what goes at that speed. One sees them on the underside of the paper, and `left` of the tattoo has the holes.
 
 - `frame.js` (pure): how a flat square lies at a spot of him, and how high the skin stands over it. The same for the paper and for the picture in the skin.
 - `ink.js`: the tattoos in the skin's own shader (`inkOn`): one layer of one texture for each (768, 512 or 384 px by the level), with its flakes already cut out. They are lit, wet and dirty as the skin is, and follow the pose. A picture for the skin is a flat square laid on it at that place, so it is as large and as straight on every shape.

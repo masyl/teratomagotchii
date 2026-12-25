@@ -24,6 +24,23 @@ export const onto = ({ position, right, up }, size, point) => {
   return [dot(d, right) / size, dot(d, up) / size];
 };
 
+/** The same heights without what is small, as stiff paper has them. */
+export function softened(list) {
+  let now = list;
+  for (let round = 0; round < 3; round++) {
+    for (const [a, b] of [[1, HIGH], [HIGH, 1]]) {
+      const next = new Float32Array(now.length);
+      for (let j = 0; j < HIGH; j++) for (let i = 0; i < HIGH; i++) {
+        // Past the edge it goes on as it came.
+        const at = (k) => (i + k < 0 || i + k >= HIGH ? 2 * now[i * a + j * b] - now[(i - k) * a + j * b] : now[(i + k) * a + j * b]);
+        next[i * a + j * b] = (at(-2) + at(-1) + at(0) + at(1) + at(2)) / 5;
+      }
+      now = next;
+    }
+  }
+  return now;
+}
+
 /** So many heights across and down, and how far beside the paper they still go, of half its width. */
 export const HIGH = 17;
 export const REACH = 1.12;

@@ -255,6 +255,34 @@ const fits = (h) => h.page.evaluate(() => {
       assert.equal(await page.evaluate(() => document.activeElement === document.body), true);
       await h.shot('tattoos-on');
     });
+    await check('pulled off before it is wet all over, the dry part stays on the paper; pulled fast, the print tears; it goes on him once', async () => {
+      const one = async (isDry) => {
+        const id = await h.ttg((ttg) => Object.keys(ttg.link.state.tattoos.have)[0]);
+        const many = await h.ttg((ttg) => ttg.link.state.tattoos.on.length);
+        await h.ttg((ttg, design) => ttg.views[0].lay(design), id);
+        await settled(h);
+        await page.keyboard.press('Enter');
+        await settled(h);
+        for (let i = 0; i < (isDry ? 2 : 3); i++) await page.keyboard.press('Enter');
+        if (isDry) await ui(h, 'laying-peel').click();
+        await settled(h);
+        const { corners } = await laying(h);
+        const at = (u) => corners[0].map((v, k) => (v + (corners[2][k] - v) * u) * [1280, 800][k]);
+        await page.mouse.move(...at(0.9));
+        await page.mouse.down();
+        for (const u of isDry ? [0.7, 0.5, 0.3, 0.1, -0.1, -0.2] : [0.2, -0.2, -0.3]) await page.mouse.move(...at(u));
+        await page.mouse.up();
+        await page.waitForFunction(() => window.__ttg.views[0].laying?.step === 'there', null, { timeout: 10000 });
+        const on = await h.ttg((ttg) => ttg.link.state.tattoos.on);
+        assert.equal(on.length, many + 1);
+        const { torn } = await laying(h);
+        await ui(h, 'laying-done').click();
+        return { torn, gone: [...on.at(-1).left].filter((spot) => spot === '0').length };
+      };
+      const [dry, torn] = [await one(true), await one(false)];
+      assert(dry.torn === 0 && dry.gone > 20 && dry.gone < 200, JSON.stringify(dry));
+      assert(torn.torn > 0 && torn.gone > 10 && torn.gone < 200, JSON.stringify(torn));
+    });
     await check('with the keys alone, and Esc puts the paper back', async () => {
       const id = await h.ttg((ttg) => Object.keys(ttg.link.state.tattoos.have)[0]);
       const lay = async () => {
@@ -263,13 +291,13 @@ const fits = (h) => h.page.evaluate(() => {
       };
       await lay();
       await page.keyboard.press('Escape');
-      assert.deepEqual([await laying(h), await h.ttg((ttg) => ttg.link.state.tattoos.on.length)], [null, 1]);
+      assert.deepEqual([await laying(h), await h.ttg((ttg) => ttg.link.state.tattoos.on.length)], [null, 3]);
       await lay();
       for (let i = 0; i < 12 && (await laying(h)).step !== 'there'; i++) {
         await page.keyboard.press('Enter');
         await settled(h);
       }
-      assert.equal(await h.ttg((ttg) => ttg.link.state.tattoos.on.length), 2);
+      assert.equal(await h.ttg((ttg) => ttg.link.state.tattoos.on.length), 4);
       await page.keyboard.press('Enter');
       assert.equal(await laying(h), null);
     });
