@@ -150,7 +150,7 @@ export function createHair(at) {
       const tone = own.uTone.value.set(look.tone);
       // Fair skin: a dull light brown; the darker the skin the darker the hair, as in newborns.
       const light = 0.2126 * tone.r + 0.7152 * tone.g + 0.0722 * tone.b;
-      own.uPigment.value.set(0.95 + 4.2 * Math.max(0, 1 - light / 0.5) ** 1.3, 0.85);
+      own.uPigment.value.set(0.95 + 6 * Math.max(0, 1 - light / 0.5) ** 1.3, 0.85);
       strands.geometry = close ? near : far;
       fuzz.geometry = close ? downNear : downFar;
       own.uDented.value = [3, 11, 19, 27].some((i) => shared.uPoseDents.value[i] !== 0);

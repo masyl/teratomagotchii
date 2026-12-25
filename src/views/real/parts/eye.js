@@ -91,7 +91,7 @@ void main() {
   float corner = 0.0;
   float under = 0.0;
   float near = 9.0;
-  ${bare ? 'float fold = 0.0; float ridge = 0.0; float bead = 0.0;' : ''}
+  ${bare ? 'float fold = 0.0; float ridge = 0.0; float bead = 0.0; float up = 9.0; float down = 9.0;' : ''}
   ${bare ? '' : `
   vec3 d = uGaze * at;
   vec2 s = d.xy / (1.0 + max(d.z, -0.9));

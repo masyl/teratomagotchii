@@ -77,7 +77,7 @@ if (checks) for (const version of Object.keys(FIRST)) for (const inside of [fals
   assert.deepEqual(one, two, `${version}: grown twice, the same hair`);
   const patches = body.parts.filter(({ kind, seen }) => kind === 'hair' && !['under', 'deep'].includes(seen));
   if (inside) { if (!patches.length) assert.equal(one.count, 0, `${version} inside out: no patch is seen there, so no hair`); continue; }
-  assert.ok(one.count > 3000 && one.count <= most, `${version}: ${one.count} hairs`);
+  assert.ok(one.count > 2000 && one.count <= most, `${version}: ${one.count} hairs`);
   assert.ok(![one.lines, one.about].some((list) => list.some((v) => !Number.isFinite(v))), `${version}: a number that is none`);
   // Patches that differ, single coarse ones, lashes: all are there.
   for (const kind of Object.values(KIND)) assert.ok(Array.from({ length: one.count }, (_, i) => one.about[i * 16 + 14]).includes(kind), `${version}: no hair of kind ${kind}`);

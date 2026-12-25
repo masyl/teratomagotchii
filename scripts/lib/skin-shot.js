@@ -114,7 +114,8 @@ export function tonesOf({ name, inside }) {
       for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
         const k = (j * w + i) * 4;
         const beside = Math.max(all[k + 5], all[k - 3], all[k + 1 + w * 4], all[k + 1 - w * 4]);
-        if (all[k + 1] > beside + 110 || (all[k + 2] > all[k] + 90)) bad++;
+        // And so is a black one in the middle of light ones.
+        if (all[k + 1] > beside + 110 || (all[k + 2] > all[k] + 90) || (all[k] + all[k + 1] + all[k + 2] === 0 && beside > 60)) bad++;
       }
       told.push({ level, tone, middle: mean(picture, 0.5, 0.48), bad, error: stage.renderer.getContext().getError() });
     }
@@ -169,21 +170,29 @@ export function factsOf() {
     // Pulled wide, the same spot again: paler, and with less of a grain. The stage goes on looking at his middle, so where it is is asked anew.
     stage.pose({});
     stage.frame(60);
-    const grain = (at) => {
+    // From near: from afar there is only the grain of the picture itself.
+    const grain = (position) => {
+      const before = { ...stage.camera };
+      Object.assign(stage.camera, { away: 0.2, spot: position });
+      const at = seenAt(stage, position);
       const { all, w, h } = read(stage);
+      Object.assign(stage.camera, { spot: null }, before);
       const [x, y] = [Math.round(at[0] * w), Math.round(at[1] * h)];
-      let sum = 0;
+      let [sum, light] = [0, 0];
       for (let j = y - 14; j <= y + 14; j++) for (let i = x - 14; i <= x + 14; i++) {
         const k = (j * w + i) * 4;
         sum += Math.abs(all[k + 1] * 2 - all[k + 5] - all[k - 3]);
+        light += all[k + 1];
       }
-      return sum / 29 / 29;
+      // Of its brightness, in percent: pulled skin is brighter, and all of its grain with it.
+      return (100 * sum) / light;
     };
-    const slack = { ...red(), grain: grain(place) };
+    const slack = { ...red(), grain: grain(spot.position) };
     stage.pose({ wide: 1.35 });
-    const moved = seenAt(stage, applyPose([...spot.position], poseNumbers({ wide: 1.35 }, body.box.most[1])));
+    const there = applyPose([...spot.position], poseNumbers({ wide: 1.35 }, body.box.most[1]));
+    const moved = seenAt(stage, there);
     const c = mean(read(stage), ...moved, 0.03);
-    facts.pull = { slack, taut: { sum: total(c), red: c[0] / c[1], grain: grain(moved) } };
+    facts.pull = { slack, taut: { sum: total(c), red: c[0] / c[1], grain: grain(there) } };
     stage.pose({});
 
     const sparks = () => {

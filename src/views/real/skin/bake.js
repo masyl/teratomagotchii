@@ -118,11 +118,14 @@ out vec4 oHeight;
 /** Which way the skin is drawn most there, on the globe, and how much more than the other way: from how the globe lies on him. */
 vec4 drawnAt() {
   vec3 gx = dFdx(vGlobe), gy = dFdy(vGlobe), px = dFdx(vRest), py = dFdy(vRest);
+  // A sliver of a triangle knows no direction, and what is no number would go into the map.
+  if (!(dot(gx, gx) > 1e-14 && dot(px, px) > 1e-14 && dot(cross(gx, gy), cross(gx, gy)) > 1e-26)) return vec4(1.0, 0.0, 0.0, 0.0);
   vec3 a = normalize(gx), n = normalize(cross(gx, gy)), b = cross(n, a);
   // The two sides of the pixel, in that frame: what one step along a and one along b becomes on him.
   float by = dot(gy, b);
   vec3 ja = px / length(gx), jb = (py - ja * dot(gy, a)) / (abs(by) < 1e-9 ? 1e-9 : by);
   float aa = dot(ja, ja), bb = dot(jb, jb), ab = dot(ja, jb);
+  if (!(abs(ab) + abs(aa - bb) > 1e-9 && aa + bb < 1e9)) return vec4(a, 0.0);
   float turn = 0.5 * atan(2.0 * ab, aa - bb);
   float root = sqrt(square((aa - bb) * 0.5) + ab * ab), mid = (aa + bb) * 0.5;
   return vec4(a * cos(turn) + b * sin(turn), sqrt((mid + root) / max(mid - root, 1e-6)) - 1.0);

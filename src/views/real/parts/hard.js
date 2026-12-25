@@ -221,10 +221,11 @@ function nail(at, part, keep) {
     const top = j < HALF;
     const u = top ? (j / (HALF - 1)) * 2 - 1 : 1 - ((j - HALF) / (HALF - 1)) * 2;
     // Rounded at the root, uneven at the free edge.
-    const narrow = v < -0.2 ? Math.sqrt(Math.max(0, 1 - ((-0.2 - v) / 0.8) ** 2.6)) : 1 - 0.08 * ramp(0.2, 1, v) - 0.1 * ramp(0.3, 0.9, v) - 0.22 * ramp(0.6, 1, v) ** 2;
+    const narrow = v < -0.2 ? Math.sqrt(Math.max(0, 1 - ((-0.2 - v) / 0.8) ** 2.6)) : 1 - 0.1 * ramp(0.1, 1.2, v);
     const x = u * wide * narrow;
-    const ragged = v > 0.5 ? ((v - 0.5) / 0.5) * (0.05 * Math.sin(u * 2.3 + r1) + 0.004 * Math.sin(u * 9 + r2)) * s : 0;
-    let y = v * long + ragged;
+    const ragged = v > 0.5 ? ((v - 0.5) / 0.5) * (0.03 * Math.sin(u * 2.3 + r1) + 0.004 * Math.sin(u * 9 + r2)) * s : 0;
+    // Its free edge is a bow, with no corners.
+    let y = v * long + ragged - (0.42 * u ** 4 + 0.12 * u * u) * s * ramp(0.1, 1, v);
     let h = 0.022 + lift + 0.1 * (1 - u * u) * narrow - 0.15 * ramp(0.55, 1, Math.abs(u)) * (1 - 0.75 * ramp(0.4, 1, v)) - 0.2 * ramp(-0.4, -1, v) + 0.01 * ramp(0.35, 1, v);
     h += 0.012 * Math.sin(u * 2.4 + v * 2 + r3);
     if (curl) {

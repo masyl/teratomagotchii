@@ -148,9 +148,10 @@ void main() {
   // Breath alone (some 2 %) is not felt as a pull.
   float pulled = clamp(max(0.0, vPulled - 1.05) * 2.6 + smoothstep(2.0, 3.4, drawn), 0.0, 1.0);
   float taut = max(clamp((drawn - 1.05) * 1.6, 0.0, 1.0), pulled);
-  slope *= 1.0 - 0.45 * pulled;
+  slope *= 1.0 - 0.72 * pulled;
+  pit *= 1.0 - 0.6 * pulled;
   // Closer than the cube is fine: furrows of a tenth of a millimetre, and the grain in them. They go by where he is, not by the globe.
-  float near = (1.0 - smoothstep(0.004, 0.013, fine)) * (1.0 - vWall * 0.85) * (1.0 - 0.6 * taut);
+  float near = (1.0 - smoothstep(0.004, 0.013, fine)) * (1.0 - vWall * 0.85) * (1.0 - 0.9 * taut);
   vec3 grain = vec3(0.0);
   float furrow = 0.0;
   if (near > 0.0) {
@@ -199,7 +200,7 @@ void main() {
   #define COLOUR(f) uTone * exp(-((BLOODY(f) > 0.0 ? BLOOD : BLOODLESS) * BLOODY(f) + PIGMENT * (min(f.g, 0.64) - 0.5) * mottled + VEIN * f.b * (3.3 - 0.6 * pale) * (0.35 + 0.65 * light_) + vec3(-0.02, 0.01, 0.12) * fat))
   #ifndef SPREADS
   // Nothing spreads its light here: so it is drawn softer.
-  flesh.b = 0.5 * fleshSoft.b;
+  flesh.b = 0.32 * fleshSoft.b;
   #endif
   vec3 colour = COLOUR(flesh);
   vec3 colourSoft = COLOUR(fleshSoft);
@@ -218,7 +219,7 @@ void main() {
   colour = mix(colour, LINING(flesh) * (1.0 - 0.15 * pit), lined);
   colourSoft = mix(colourSoft, LINING(fleshSoft), lined);
   // The edge of a lid, of a lip: thin, wet, more blood.
-  float lip = vRim * sqrt(vRim) * (1.0 - 0.7 * lined);
+  float lip = vRim * sqrt(max(0.0, vRim)) * (1.0 - 0.7 * lined);
   vec3 lipped = mix(uTone, pink, 0.62);
   colour = mix(colour, lipped * exp(-BLOOD * (flesh.r - 0.5)), lip * 0.7);
   colourSoft = mix(colourSoft, lipped, lip * 0.7);

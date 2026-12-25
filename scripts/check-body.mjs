@@ -91,7 +91,11 @@ check('the first days: one calm mass each, and three silhouettes', () => {
     const [wide, tall, deep] = [0, 1, 2].map((a) => most[a] - least[a]);
     const base = points.filter((p) => p[1] < 0.35 - middle);
     const foot = [0, 2].map((a) => Math.max(...base.map((p) => p[a])) - Math.min(...base.map((p) => p[a])));
-    assert(foot[0] > wide * 0.42 && foot[1] > deep * 0.42, `${name}: he sits on ${foot.map((v) => v.toFixed(1))} of ${wide.toFixed(1)}, ${deep.toFixed(1)}`);
+    // What touches the desk, and not only comes near it: more than half of his width.
+    const flat = points.filter((p) => p[1] < 0.05 - middle);
+    const touch = [0, 2].map((a) => Math.max(...flat.map((p) => p[a])) - Math.min(...flat.map((p) => p[a])));
+    assert(touch[0] > wide * 0.52 && touch[1] > deep * 0.52, `${name}: he lies flat on ${touch.map((v) => v.toFixed(1))} of ${wide.toFixed(1)}, ${deep.toFixed(1)}`);
+    assert(foot[0] > wide * 0.6 && foot[1] > deep * 0.6, `${name}: he sits on ${foot.map((v) => v.toFixed(1))} of ${wide.toFixed(1)}, ${deep.toFixed(1)}`);
     shapes[name] = tall / wide;
     return `${wide.toFixed(1)} × ${tall.toFixed(1)} × ${deep.toFixed(1)} cm, full to ${(100 * full).toFixed(1)} %`;
   });
