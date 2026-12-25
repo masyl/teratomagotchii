@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Zoo: what 3D realism lacks
+
+- The line that says what the zoo does not draw in 3D realism names the marker on his skin too.
+
 ## 2026-12-25 · The zoo in 3D realism, and his shape there
 
 - A switch "3D realism" in the bar of the zoo shows every stage that way, and you play on in it with the same hands: he wears the hat and the sock, lies under the blanket, sits on the pillow, turns inside out, gets dirty, wet and tattooed. At the window, the mirror and the door it is the realistic room.
