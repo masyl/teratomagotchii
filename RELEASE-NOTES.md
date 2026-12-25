@@ -9,6 +9,57 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Checked in a desktop Chrome only.
 
+## 2026-12-24 · Tattoos: dry spots, and paper that tears
+
+- You need not wait until the paper is wet all over: a green button takes it off already. **Where it was still dry, the picture stays on the paper**, and he has a tattoo with a hole. You see the rest of it on the back of the paper.
+- **Pulled off with a jerk it tears**: rags of the picture come off with the paper. Slowly is better.
+- Paper that is pulled off over a tooth rolls up smoothly.
+- A tattoo went on him twice when the paper was pulled on after it was off, if you had two of it. No more.
+
+Known rough edges: how fast is too fast was set with a mouse on one computer; nobody has tried it with a real finger. A tooth pokes through the paper that lies over it. Nobody has heard the sound of the tear. Not verified: a real phone, Safari and Firefox.
+
+## 2026-12-24 · 3D realism: he lies down, and his skin is skin
+
+In the view "3D realism" (`?view=real`), after a hard look at the first pictures. The three shapes are the same ones.
+
+- He no longer balances like an egg. He lies on the desk with more than half of his width, rolls softly over it, and the wood is dark right where he touches it.
+- The lamplight has no drawn end on him any more: it goes over into the shade through a dull red. In the shade his skin stays warm, and red comes in blotches.
+- From close by: lines that follow the way his skin is drawn, pores of all sizes and patches without any, instead of one net of cells. The scar is a thin thread with a few faint dots; the veins branch and fade; moles are soft and round.
+- In the room he no longer glows red like a coal, or glitters at the edge, on the bed and before the mirror: the sun shines through him only where it reaches him.
+- Hair as a newborn has it: sparse, fair, turning out of a whorl, with the scalp showing through. The lashes are one row of short pale ones, and there are fewer single hairs.
+- The eye has a black pupil, a small sharp light and a wet line at the lid; the knot in its corner is gone.
+- The mouth has round corners, a wandering line and a lip, and is dark red inside instead of black. Gum and skin hold the tooth and the nail, and neither glows in the shade.
+
+Known rough edges: the nail, from very close, still looks a little set in. Where the lamp grazes him the skin lines are strong from close by, most of all on Upright. Spread out and Slumped still look somewhat alike from the front; turn them. The band of red between light and shade is broad and can look like clay on the lower side. Round keeps his shape, his eyes and his dark tufts. The other views keep their own Gotchii. Not verified: a real phone, Safari and Firefox.
+## 2026-12-24 · 3D realism gets its fine picture back
+
+- When the computer was busy for a while, **3D realism** made its picture simpler and it stayed so until the view was opened again. Now it gets as fine as before by itself, some ten seconds after there is time again, while you go on looking at him.
+- It does not swing back and forth: when the fine picture does not hold, the next try comes four times later.
+- When the room was too much for the computer and he was put on the simple desk, he goes back to his place in the room later.
+
+Known rough edges: when the finer picture comes up there may be a short jerk. Checked with a made-up clock, not on a slow computer or a phone.
+## 2026-12-24 · Round looks at you in his room
+
+- In the room of 3D realism, where he stands when the view opens, the round Gotchii (key 4) looks up toward you, and each of his black pupils has a clear glint, as in the pixel room.
+
+Known rough edges: this glint is a little help from us, not a true reflection of a thing in the room. Not verified: a real phone, Safari, Firefox, tattoos on this shape, what a child thinks of him.
+## 2026-12-24 · A water tattoo on Gotchii
+
+- In 3D realism, open **Tattoos** and press one that you have. The camera comes close to Gotchii and the paper lies on his skin under your mouse or finger, round his curves. Let go where you want it.
+- **Rub it wet** with the sponge until the picture shows through the paper, then **pull the paper off** by a corner. There it is, in his skin: it breathes with him, and his pores show through it.
+- Each step has a small moving picture, and if you do nothing the sponge or the corner shows you what to do. The two round arrows turn the paper, ‹ and › go round him, ✕ puts the paper back in its pocket.
+- As many as you like, up to 24, also on top of each other. They stay in the same place on every one of his shapes, and are saved with the game.
+- **Washing him takes them off**, in flakes, in whichever view you wash him: three or four times over him and one is gone. Water alone only makes it dull.
+
+Known rough edges: washing takes them off evenly, not where you rub. The other views do not show them yet. The paper cannot tear and leaves no dry spots yet; foil, glitter and glow are only printed. Hair grows through the picture and is not in the way. Paper that is pulled off over a tooth folds up jagged. Under the paper a hand would be: there are none in this view yet. Nobody has heard the new sounds. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox, and no child has tried it.
+
+## 2026-12-24 · 3D realism comes up faster
+
+- The first place in **3D realism** is there in about 3 seconds instead of 6 to 8, and another place in about one second instead of 4. Back at a place where you just were: at once.
+- No black page any more while you wait: the picture you had stays, a little darker, until the new one is there. At the very first there is a warm brown ground.
+- The game no longer builds the whole bedroom again at every change of place; twenty changes leave nothing behind on the graphics card.
+
+Known rough edges: the very first light is worked out more quickly and gets finer in the next half minute. The times were measured on one Mac with other work on it; a slow machine takes longer. More of the graphics card's memory is used than before, since the last places stay. Not verified: a real phone, Safari and Firefox.
 ## 2026-12-24 · Put him to bed, in text too
 
 - The story **Tuck him in** can now be played to its end without the 3D: in the text view, in the terminal and on the pocket device. Put the lamp out, go to the bed, take the blanket, put it around him, tuck in the left end and the right end. The menu no longer says "coming".

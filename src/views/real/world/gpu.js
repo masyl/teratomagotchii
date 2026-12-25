@@ -40,11 +40,11 @@ export function createGpu(renderer) {
       renderer.setRenderTarget(target, layer, mip);
       renderer.render(flat, eye);
     },
-    /** Compiles passes ahead, all beside each other, without a stall. */
-    async compile(materials) {
-      const many = new THREE.Scene();
-      for (const material of materials) many.add(new THREE.Mesh(CORNERS, material));
-      await renderer.compileAsync(many, eye);
+    /** Compiles passes ahead, all beside each other, without a stall. isMany: also as they are for many of one shape. */
+    async compile(materials, isMany = false) {
+      const all = new THREE.Scene();
+      for (const material of materials) all.add(new THREE.Mesh(CORNERS, material), ...(isMany ? [new THREE.InstancedMesh(CORNERS, material, 1)] : []));
+      await renderer.compileAsync(all, eye);
     },
     /** Waits, without a stall, until the card has done all that was asked. → ms */
     async done() {

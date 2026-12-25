@@ -55,6 +55,7 @@ product), made in code, with every text in English and French.
 | `src/game/read.js` | pure helpers over a `State` (part 4.3) | no |
 | `src/game/texts.js` | browser only: the world texts and the stories, `?raw` | no |
 | `src/game/legacy.js` | what a 3D package may still report (part 6.2) | no |
+| `src/game/tattoos.js`, `src/tattoos/` | which water tattoos one has; their drawings and names, for every view (TATTOOS.md part 6) | no |
 | `src/story/world/*.story` | the text world, one file per place (part 10) | |
 | `src/story/play.js`, `teller.js`, `engine.js`, `lang.js` | the story language, and the game over it; the core is built on `createPlay` | no |
 | `src/host/index.js` | the page's entry (`index.html` loads it) | no |
@@ -116,7 +117,7 @@ State = {
   act: { phase: 'open' | 'stage' | 'epilogue', story, text, ending, beats: [{ name, text, done }] },
   time: { date: '2026-12-24', hour: 20, minute: 30, period: 'evening', device: false },   // device: whether it is the device's own time
   story: { lines: 5 },               // the story that is loaded: how many lines it has, on offer or not; null without one
-  tattoos: { have: { snail: 1 }, fresh: [] },   // the folder of water tattoos (TATTOOS.md part 6)
+  tattoos: { have: { snail: 1 }, fresh: [], on: [] },   // the folder of water tattoos, and those on him (TATTOOS.md part 6)
 }
 
 Turn = {
@@ -190,6 +191,7 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | `'tell', text` | `engine.tell`: for an agent, the test panel and the checks. With no story loaded, plain facts are said as a rule says them and go to the Session | the door |
 | `'set', text` | plain facts are so, whatever story is loaded, and go to the Session: what is so without a deed of Toma's | the host (4.6), the 3D (the lamp of the ceiling, the time), the terminal's own game |
 | `'tattoos', 'seen'` | the folder of tattoos was looked at: nothing in it is new any more | the view `real` |
+| `'tattoos', { put: { design, at, turn, size, left } }` | one of the folder is on Gotchii now (TATTOOS.md part 6) | the view `real` |
 | `'back', 'act' \| 'line'` | `engine.rollback` | the test panel |
 
 ### 4.6 The save
@@ -1260,10 +1262,12 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 
 **B2, 2026-12-24.** The view, as BODY.md part 7 has it. `plan()` gives null for every sentence and `shown()` what the state has to show; `check-views-split.mjs`, `check-places.mjs` and `check-radio-heard.mjs`, which play in every view, leave out the views that only look. Beside another view it draws at most eight pictures a second while that one is in use.
 
+**B2b, 2026-12-24.** The picture of him, ten faults of it: BODY.md part 10. Nothing of the contract of the views changed.
+
 ### real-room
 
 **The room, 2026-12-24.** The view `real` gets the same five places as the 3D, made realistic: everything is in [REALROOM.md](REALROOM.md). What this document says of a view holds (7.1: it tells the shared game what is done and shows what it is told); one rule of the 3D and of the drawn views does not: `real` has no low resolution, no reduced palette and no outline. It reads the plan of the room, the definitions of places and things and the hours of the day from the 3D's own files and nothing else of it; `check-real-room.mjs` holds that. Nothing is registered or loaded yet.
 
 ### tattoos
 
-**The folder of water tattoos, 2026-12-24.** Everything is in [TATTOOS.md](TATTOOS.md). `state.tattoos` is the first thing of the State that is no fact of the text: it is random, and the playthroughs compare facts. The view `real` alone shows it.
+**The folder of water tattoos, 2026-12-24.** Everything is in [TATTOOS.md](TATTOOS.md). `state.tattoos` is the first thing of the State that is no fact of the text: it is random, and the playthroughs compare facts. The view `real` alone shows it, and those that are on him; washing him in any view takes them off.

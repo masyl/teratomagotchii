@@ -89,7 +89,7 @@ void main() {
   float corner = 0.0;
   float under = 0.0;
   float near = 9.0;
-  ${bare ? 'float fold = 0.0; float ridge = 0.0;' : ''}
+  ${bare ? 'float fold = 0.0; float ridge = 0.0; float bead = 0.0; float up = 9.0; float down = 9.0;' : ''}
   ${bare ? '' : `
   vec3 d = uGaze * at;
   vec2 s = d.xy / (1.0 + max(d.z, -0.9));
@@ -120,12 +120,19 @@ void main() {
   fold *= 1.0 - uCalm;
   corner = max(corner, fold) * (1.0 - 0.7 * uCalm);
   float ridge = exp(-pow((toInner - foldAt) / 0.026, 2.0));
-  room *= mix(1.0, 0.7, corner);
+  // In the corner itself a soft bit of flesh, that stands out of the water.
+  // A healthy eye that is wide open shows none.
+  float bead = (1.0 - uCalm) * (1.0 - smoothstep(0.07, 0.17, toInner + 0.02 * noise3s(vEye * 9.0 + uSeed)));
+  room = mix(room * mix(1.0, 0.7, corner), 1.0, 0.8 * max(fold * 0.6, bead));
   near = min(up, down);
   under = 1.0 - smoothstep(0.0, 0.16, near);
   `}
   vec3 lamp = lampLight(vPoint);
+  // The room may keep it from him altogether.
+  float comes = lampComes(vPoint);
   vec3 redRoom = vec3(1.0, 0.72 + 0.28 * room, 0.66 + 0.34 * room);
+
+  n = normalize(n + body * vec3(uInner > 0.0 ? 1.0 : -1.0, 0.0, 0.0) * 0.5 * bead * (1.0 - bead) * -4.0 * 0.5);
 
   // ─── The white ───
   float turn = atan(at.y, at.x);
@@ -139,12 +146,15 @@ void main() {
   float raw = (0.55 + 0.9 * uFlush) * (1.0 - 0.85 * uCalm);
   white = mix(white, white * vec3(1.0, 0.58, 0.5), clamp(drawn.b * 3.6 * raw + 0.5 * corner * corner + 0.16 * under + 0.55 * back * (1.0 - 0.7 * uCalm), 0.0, 0.85));
   white = mix(white, ${colour('#cf938a')}, fold * 0.6);
+  white = mix(white, ${colour('#c27a70')}, bead * 0.85);
   white = mix(white, white * vec3(0.86, 0.62, 0.68), clamp(drawn.g * 1.5, 0.0, 0.6) * (1.0 - uCalm));
   vec3 threads = exp(-vec3(0.55, 3.1, 3.3) * drawn.r * 2.0 * raw);
   float wrap = clamp((dot(n, to) + 0.22) / 1.22, 0.0, 1.0);
   // What the lids let through and throw back is red, and falls on what lies close to them.
-  vec3 fromLids = vec3(0.16, 0.045, 0.03) * lamp * clamp(dot(plain, to) + 0.3, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.42, near));
+  vec3 fromLids = vec3(0.16, 0.045, 0.03) * lamp * comes * clamp(dot(plain, to) + 0.3, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.42, near));
   vec3 onWhite = lamp * wrap * reach + roomLight(n) * room * redRoom + fromLids;
+  // The bit of flesh in the corner is full of blood, and light comes through it from the lid beside it.
+  onWhite += bead * vec3(0.10, 0.045, 0.035) * lamp * comes * clamp(dot(plain, to) + 0.4, 0.0, 1.0);
   vec3 whiteLight = white * onWhite * (1.0 + 0.18 * ridge);
 
   // ─── Behind the bulge ───
@@ -165,7 +175,9 @@ void main() {
     vec2 uv = vec2(a / 6.28318, up_);
     // How much of the iris one pixel sees: measured where nothing jumps.
     float grain = max(length(dFdx(vEye.xy)), length(dFdy(vEye.xy))) / IRIS_WIDE;
-    vec2 gx = vec2(grain / max(r, 0.15) / 6.28318, 0.0), gy = vec2(0.0, grain / (1.0 - hole));
+    // An iris that is not ready has no crisp threads yet.
+    float vague = grain + 0.028 * (1.0 - uGrown);
+    vec2 gx = vec2(vague / max(r, 0.15) / 6.28318, 0.0), gy = vec2(0.0, vague / (1.0 - hole));
     vec4 drawing = textureGrad(uIris, uv, gx, gy);
     float next = textureGrad(uIris, uv + vec2(0.0022, 0.0), gx, gy).r;
     float nextUp = textureGrad(uIris, uv + vec2(0.0, 0.012), gx, gy).r;
@@ -187,7 +199,7 @@ void main() {
     vec3 inEye = lamp * falls * reach * gather;
     deep = thread * (inEye * relief + roomLight(plain) * room * 1.6 + fromLids * 0.6) * openIt;
     // The lens of a newborn sends a little back.
-    deep += vec3(0.010, 0.009, 0.008) * lamp * reach * (1.0 - openIt) * (1.0 - uCalm);
+    deep += vec3(0.0012, 0.0010, 0.0010) * lamp * reach * (1.0 - openIt) * (1.0 - uCalm);
     // The room between iris and bulge ends in the dark, in its corner.
     deep *= 1.0 - smoothstep(0.98, 1.14, r);
     // Clouds: in the bulge, not on the iris; so they are lit as it is.
@@ -197,7 +209,7 @@ void main() {
     fog *= mix(0.45, 1.0, smoothstep(0.1, 0.7, uCloud));
     fog = mix(fog, min(1.0, fog * 1.9), smoothstep(0.6, 1.05, r));
     vec3 milk = ${colour('#bcc6ca')} * (lamp * (0.25 + 0.75 * falls) * reach * 0.7 + roomLight(plain) * room);
-    deep = mix(deep, milk, fog * mix(0.08 + 0.45 * uCloud, 0.78, openIt));
+    deep = mix(deep, milk, fog * mix(0.5 * uCloud * uCloud, 0.78, openIt));
     // Its edge is no line: the white grows over it, unevenly, most from above and below.
     float reachIn = 0.02 + 0.05 * abs(at.y) / max(sin(far), 0.1) + 0.05 * (1.0 - uGrown) * noise3(vec3(cos(turn) * 2.0, sin(turn) * 2.0, uSeed));
     shows = 1.0 - smoothstep(CORNEA - reachIn - 0.05, CORNEA + 0.015, far);
@@ -217,11 +229,25 @@ void main() {
   hides = mix(0.12, 1.0, hides);`}
   float selfShade = mix(0.25, 1.0, lampReaches(vPoint, plain));
   // The lamp in it has a hot middle and a glow round it: no flat disc.
-  vec3 shine = k * (1.7 * roomShine(vPoint, seen, rough) + 1.1 * roomShine(vPoint, seen, rough + 0.07)) * hides * selfShade * mix(0.7, 1.0, clear);
-  shine *= 1.0 + 1.2 * pow(max(dot(seen, to), 0.0), 220.0);
+  // It is small, as the bulge is a small ball: round the lamp everything is seen from farther off than it is.
+  vec3 less = normalize(mix(seen, to + (seen - to) * 2.1, smoothstep(0.88, 0.97, dot(seen, to))));
+  vec3 shine = k * (2.0 * roomShine(vPoint, less, rough) + 0.5 * roomShine(vPoint, less, rough + 0.07)) * hides * selfShade * mix(0.7, 1.0, clear);
+  shine *= 1.0 + 2.2 * pow(max(dot(less, to), 0.0), 220.0);
+  // The water stands up at the lids: a thin line of light, most on the lower one, broken here and there.
+  float stands = exp(-pow((near - 0.012) / 0.011, 2.0)) * mix(0.35, 1.0, step(down, up)) * (0.35 + 0.65 * smoothstep(0.35, 0.65, noise3s(vEye * 6.0 + uSeed)));
+  shine += stands * (0.10 * lamp * reach + 0.55 * roomLight(plain));
 
   // A clear, large glint: it makes a healthy eye look back. A lamp that is wide makes one by itself.
   shine += uCalm * clear * lamp * reach * hides * 0.35 * smoothstep(0.945, 0.965, dot(seen, to)) * (1.0 - smoothstep(0.2, 0.35, uLampWide / length(uLampAt - vPoint)));
+
+  // Where the lamp stands so high that its own glint misses the pupil, the bright room gives one, up on the left as one looks at him.
+  if (uCalm > 0.0) {
+    float misses = smoothstep(0.0, 0.12, acos(clamp(dot(normalize(to + v), eye[2]), -1.0, 1.0)) - CORNEA * 1.15);
+    vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+    vec3 above = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+    vec3 spot = normalize(mix(v, eye[2], 0.5) + 0.30 * above - 0.26 * right);
+    shine += uCalm * clear * misses * 0.22 * lamp * smoothstep(0.978, 0.990, dot(plain, spot)) * (1.0 - uShut);
+  }
 
   // No light of the skin spreads into it: that would lie like red milk over the iris.
   oLight = vec4(0.0);
@@ -366,7 +392,7 @@ function towardMouth(body, part) {
   return (mouth ? mouth.position.reduce((sum, v, a) => sum + (v - part.position[a]) * part.across[a], 0) : 1) || 1;
 }
 
-/** What lies between an eye and its lids: the line of water, and the bit of pink in the inner corner. */
+/** What lies between an eye and its lids: the line of water, and their wet edge. The bit of pink in the inner corner is the eye's own (`fold`). */
 function wetten(at, part, opening, live, keep) {
   const { body } = at;
   const { ball } = opening;
@@ -407,7 +433,7 @@ function wetten(at, part, opening, live, keep) {
   const EDGE = [0.55, 0.553, 0.558, 0.566, 0.577, 0.592, 0.607, 0.625, 0.645, 0.67];
   const rings = EDGE.map((t) => ringOf(body, id, t, COUNT).map((p) => flatOf(part, p)));
   const calm = body.recipe.surface?.calm ?? 0;
-  const flesh = { colour: colour('#b3685c'), blood: colour('#96443c'), grain: 18, bumps: 0.1, tone: keep.tone, own: 0.45 * (1 - calm), like: [0.95, 0.5 + 0.22 * calm, 0.44 + 0.2 * calm], wet: 1.1 - 0.5 * calm, rough: 0.2 };
+  const flesh = { colour: colour('#bf7468'), blood: colour('#a04a44'), grain: 18, bumps: 0.1, tone: keep.tone, own: 0.6 * (1 - calm), like: [0.95, 0.5 + 0.22 * calm, 0.44 + 0.2 * calm], wet: 1.3 - 0.7 * calm, rough: 0.12 + 0.08 * calm };
   /** Two rows down onto the ball, then up the rounding, a hair above the skin and a little farther in, so that no triangle of the skin shows before it. */
   const rounding = (i, j) => {
     const k = (i < 2 ? [0.05, 0.026][i] : 0.016 * Math.min(1, 1.4 - (i - 2) / 6)) / (2 * ball);
@@ -422,21 +448,5 @@ function wetten(at, part, opening, live, keep) {
   const LEFT = EDGE.length + 2 - FIRM;
   keep.put(rowsOf(whole, COUNT, FIRM, EDGE.length + 2, (i) => 1 - i / (LEFT - 1), { flip: true }), fleshMaterial(at, live, { ...flesh, fades: true }), { name: `${id} edge, going over into the skin` });
 
-  // The inner corner is the one that is nearer to the mouth. A healthy eye that is wide open shows none.
-  if (calm) return void whole.dispose();
-  const toMouth = towardMouth(body, part);
-  const inner = toMouth > 0 ? opening.right : opening.left;
-  const lump = dice(seed, `${id} corner`);
-  const [a1, a2] = [lump() * 6, lump() * 6];
-  const [wide, high] = [0.24 / (2 * ball), 0.15 / (2 * ball)];
-  const [cx, cy] = [inner[0] - Math.sign(toMouth) * wide * 0.8, inner[1]];
-  const corner = sheet(16, 48, (i, j) => {
-    const r = i / 15;
-    const a = (j / 48) * Math.PI * 2;
-    const uneven = 1 + 0.07 * Math.sin(a * 2 + a1) + 0.04 * Math.sin(a * 3 + a2);
-    const h = (1 - r * r) ** 1.3;
-    return spot(cx + wide * r * uneven * Math.cos(a), cy + high * r * uneven * Math.sin(a), ball + 0.012 + 0.05 * h * (1 + 0.1 * Math.sin(r * 7 + a * 2 + a1)));
-  }, (i) => Math.min(1, (1 - i / 15) * 2.2), { round: true, flip: true, points: [0] });
   whole.dispose();
-  keep.put(corner, fleshMaterial(at, live, { colour: colour('#b98376'), blood: colour('#9d5a50'), grain: 11, bumps: 0.12, tone: keep.tone, own: 0.9, fades: true }), { name: `${id} corner` });
 }

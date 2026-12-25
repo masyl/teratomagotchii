@@ -3,7 +3,11 @@ export const STYLE = `
 .real { position: absolute; inset: 0; overflow: hidden; background: #0b0908; color: var(--ink); font: 13px/1.45 ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
 .real .picture { position: absolute; inset: 0; touch-action: none; cursor: grab; outline: none; }
 .real .picture:active { cursor: grabbing; }
-.real .picture canvas { position: absolute; inset: 0; display: block; animation: real-in 0.5s both; }
+.real .picture canvas { position: absolute; inset: 0; display: block; animation: real-in 0.5s both; transition: filter 0.25s; }
+.real .picture canvas.ghost { animation: none; }
+.real .picture[data-waits] { background: radial-gradient(ellipse at 42% 38%, #6a4a31 0, #432e20 38%, #21170f 78%, #17100b 100%); }
+.real .picture[data-waits] canvas { filter: brightness(0.5) saturate(0.8); }
+.real .picture[data-waits] ~ .words { text-shadow: 0 0 6px #000, 0 0 2px #000; }
 .real[data-fast] .picture canvas { animation: none; }
 @keyframes real-in { from { opacity: 0; } }
 .real .menu { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); opacity: 0.72; transition: opacity 0.2s; }

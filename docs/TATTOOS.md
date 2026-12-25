@@ -1,6 +1,6 @@
 # Kids' tattoos
 
-Built: the 24 realistic designs, the folder in the game, and the folder to leaf through in the view `real` (part 6). Not built yet: putting them on him (part 4, points 2 to 8), the pixel versions, the other views.
+Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. Not built yet: tattoos that crease and crack, foil, glitter and glow that shine, hair in the way (part 4), the pixel versions, the other views.
 
 ## 1. The owner's words, 2026-12-24 (verbatim)
 
@@ -30,7 +30,7 @@ Our own drawings, made in code, no brand and no known character. Bold dark outli
 ## 4. How it goes (provisional)
 
 1. **The folder** opens to its pages, six pockets on each; empty pockets show a grey outline. There are six random ones in it at the start, and a small random pack of three each game day. Doubles are kept. One that is used is gone from its pocket.
-2. **Place it**: take one, peel off the clear film, lay it face down on him in the near view. Move and turn it until it is right. The paper shows the picture faintly, mirrored.
+2. **Place it**: take one, peel off the clear film, lay it face down on him in the near view. Move and turn it until it is right. The paper shows the picture faintly through its back, the way round it will be on him.
 3. **Wet it**: press the damp sponge on the paper until it goes see-through all over. A dry spot stays on the paper: the tattoo has a hole there.
 4. **Peel it**: pull the paper off by a corner. Slowly it comes off whole, too fast and a bit tears.
 5. **On his skin** it moves, stretches and creases with him, a thin film with a slight shine, skin pores through it, cracked at the edges after a while.
@@ -43,17 +43,22 @@ Our own drawings, made in code, no brand and no known character. Bold dark outli
 - A tattoo is kept like his other parts: `{ id, kind: 'tattoo', design, at: [az, el], turn, size, wear }` on the globe of his body, so that every view can show the same ones. Missing and washed spots are a small mask of its own.
 - Each design is one vector drawing in code. The realistic version is made from it (film, print dots, foil, glitter, glow). The pixel version is drawn by hand on a small grid from the same motif, not scaled down.
 - Order: the 24 realistic designs on one sheet for the owner to see; the tattoo on the real skin; folder, water and peeling; then the pixel versions and the other views.
-- Needs: real skin that takes a picture, the near view, realistic hands or a stand-in for them (hands are not part of the realistic view yet).
+- Hands are not part of the realistic view yet: the pointer is the hand, and in the second step the sponge.
 
 ## 6. As built
 
 **The folder in the game**, `src/game/tattoos.js` (no DOM): `PAGES` (`beasts`, `space`, `tough`, `sweet`: six ids each), `DESIGNS`, `createTattoos`. The core holds it (VIEWS.md 4.2):
 
 ```js
-state.tattoos = { have: { snail: 2, moon: 1 }, fresh: ['moon'] }   // how many of each; what came since the folder was last looked at
+state.tattoos = { have: { snail: 2, moon: 1 }, fresh: ['moon'], on: [ … ] }   // how many of each; what came since the folder was last looked at; those on him
 core.control('tattoos', 'seen')                                    // it was looked at: `fresh` is empty
-saved.tattoos = { have, fresh, days: ['2026-12-24'] }              // days: those that had their pack
+core.control('tattoos', { put: { design, at, turn, size, left } }) // one goes out of its pocket and onto him; refused when there is none, or 24 are on him
+saved.tattoos = { have, fresh, days: ['2026-12-24'], on }          // days: those that had their pack
+on[i] = { id: 't1', kind: 'tattoo', design: 'snail', at: [az, el], turn, size: 1.8, wear: 0, left: 'ffff…' }
 ```
+
+`at`: a place of the globe (BODY.md part 2), the same for every shape of him. `turn`: degrees against the clock as one looks at him, from his own up. `size`: half its width, cm. `wear` 0 … 1: how dull. `left`: what is left of it, 16 × 16 spots row by row from its top left, each a digit 0 (gone) … f (whole). The last of the list lies on top.
+**What takes them off**: every `Toma washes Gotchii.`, whichever view it comes from, takes 3 to 6 of 15 from each spot, so three or four take one off; with fewer than 8 spots that hold it is gone. Wetness that comes without washing adds a quarter of itself to `wear`, a new day 0.12. Every reset leaves them, as it leaves the folder.
 
 A pack comes in the turn in which the game's date is one that had none, whoever asked for that turn, and when a saved game is opened on such a date. It is no fact of the text: nothing tells it, no story asks for it. Every reset leaves it.
 
@@ -67,5 +72,23 @@ SHINES[id]     → 'foil' | 'glitter' | 'glow' | undefined
 A pen draws from back to front on three plates, white, colour and line; a shape covers what is under it on all three. The printer lays the colours a little beside the line, adds the screen of fine dots and small faults, and makes every design fill its square. All 24 share `INK`, the eyes (`eye`, `dot`, `shut`), the cheeks, the shade of growing dots and the line that leans to the lower right. Names: `src/tattoos/strings.js`.
 
 **The folder in the view `real`**, `src/views/real/folder.js`, `folder-style.js`: a button beside the light, with the count of what is new; a blue vinyl ring binder over the picture, a page of six plastic pockets (three across, two on an upright window), tabs 1 to 4. A page turns by the tabs, by ‹ and ›, `←` `→`, `1` … `4`, and by a swipe, which takes the page along. `T` opens and shuts it, Esc, ✕ and a press beside it shut it. `folder=1` … `4` in the address opens it at that page; the page where one left it is kept in `ttg:real` (`folder`). What came new is marked until it is shut. While it is open the arrow keys do not move the camera.
+
+**Putting one on him**, `src/views/real/tattoos/`. A press on a pocket takes that one out and shuts the folder; `tattoo=<design>` in the address begins with it, when one has it. The view's own controls are away meanwhile; at the lower edge stands a card with a moving picture of what is to be done, a few words, and the buttons.
+
+| Step | With a pointer | Keys |
+| --- | --- | --- |
+| `lay` | the camera comes so near that the paper fills a good third of the picture. The paper lies on him under the mouse or the finger, upright in the picture; letting go lays it. ‹ › go round him, the two arrows turn the paper by 15° | arrows, `+` `-`; `R`, `Shift+R`; Enter lays it |
+| `wet` | the sponge is the pointer: held and rubbed it makes the paper see-through; at nine tenths the rest drinks it. ↩ goes back to `lay`. From 35 % on, a green button takes the paper off already | Enter wets a third; Backspace goes back |
+| `peel` | any corner, pulled across; let go, it stays as far as it was peeled; off at 86 % of the way. Faster than 26 cm a second it tears | Enter peels a third |
+| `there` | it is in the game. One more, or done: the camera goes back | Enter: done |
+
+✕ and Esc put the paper back into its pocket at any time before it is off. Beside him a drag goes round him, two fingers and the wheel come nearer. Who does nothing for a second sees the sponge rub and the corner lift by themselves. He has to be right side out.
+
+**What stays on the paper**: a spot that is less than a fifth wet stays there whole, one that is half wet comes off whole. Where the paper is torn off, rags of it stay, large and small, about a quarter to a half of what goes at that speed. One sees them on the underside of the paper, and `left` of the tattoo has the holes.
+
+- `frame.js` (pure): how a flat square lies at a spot of him, and how high the skin stands over it. The same for the paper and for the picture in the skin.
+- `ink.js`: the tattoos in the skin's own shader (`inkOn`): one layer of one texture for each (768, 512 or 384 px by the level), with its flakes already cut out. They are lit, wet and dirty as the skin is, and follow the pose. A picture for the skin is a flat square laid on it at that place, so it is as large and as straight on every shape.
+- `sheet.js`: a maker as in BODY.md part 8 (last in `MAKERS`): the paper, which curls round a roll of 0.42 cm where it is peeled, and the sponge. `look.paper` and `look.sponge` say what there is; without them they cost nothing but their shaders.
+- `laying.js`: the steps, the pointer, the keys, the sounds (`src/views/shared/synth.js`). `hints.js`: the pictures and the look of the card.
 
 **To look at them**: `bun scripts/tattoo-sheet.mjs` (all 24, 2400 px wide), `bun scripts/tattoo-sheet.mjs snail,bat 600` (these, large and as small as on him). **Check**: `bun scripts/check-tattoos.mjs`.

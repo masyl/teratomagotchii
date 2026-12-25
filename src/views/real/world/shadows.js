@@ -275,7 +275,7 @@ export function createShadows(gpu, { still = 2048, his = 1024, hollows = 2 } = {
       calm.uniforms.uClip.value = [eye.near, eye.far];
       gpu.draw(calm, view.veil);
     },
-    looks,
+    looks, distance, passes: [veil, calm],
     /** The pictures that a view needs: half the size of its own. */
     view(w, h) {
       const [x, y] = [w, h].map((n) => Math.max(8, Math.ceil(n / 2)));
