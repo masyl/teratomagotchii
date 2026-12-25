@@ -1636,7 +1636,7 @@ async function suite(h, size, narrow) {
       out.here = [!!game.objects.get('markers'), !!paper];
       play.tap('markers');
       play.rub('paper', 1);
-      out.marks = paper.own.save().marks.replace(/\./g, '').length;
+      out.marks = paper.setting().replace(/\./g, '').length;
       play.rub('gotchii', 1.5, 20);
       out.held = game.controls.holding('right')?.id;
       const drawn = [game.gotchii.ink, game.gotchii.care.dirt];
@@ -1845,11 +1845,11 @@ async function suite(h, size, narrow) {
       game.time.advance(16);
       out.second = [game.objects.get('photo-2').slot, photo.slot, !!photo.spot];
       game.controls.drop('all', { force: true });
-      const own = JSON.stringify(photo.own.save());
+      const own = JSON.stringify(photo.setting());
       game.gotchii.reset();
       game.objects.reset();
       game.time.advance(1);
-      out.kept = JSON.stringify(game.objects.get('photo-1').own.save()) === own;
+      out.kept = JSON.stringify(game.objects.get('photo-1').setting()) === own;
       out.toTry = game.objects.toTry.some(({ id }) => id.startsWith('photo'));
       offs.forEach((off) => off?.());
       for (const id of ['photo-1', 'photo-2']) game.objects.discard(id);

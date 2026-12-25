@@ -8,4 +8,5 @@ export const WORLD = [
   'mirror',
   'window',
   'floor',
+  'photos',
 ];

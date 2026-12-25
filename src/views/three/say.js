@@ -103,7 +103,7 @@ export function createSay(game) {
   events.on('touch', ({ id, verb, side = null }) => {
     if (LIGHTS[id] && verb === 'poke') return void pressed.push([LIGHTS[id], side]);
     // It is not the radio that is pressed: it is looked at from near by.
-    if (!TOUCHES[verb] || !nameOf(id) || ['gotchii', 'lamp', 'radio', 'musicbox', 'flashlight', 'handfan'].includes(id)) return;
+    if (!TOUCHES[verb] || !nameOf(id) || ['gotchii', 'lamp', 'radio', 'musicbox', 'flashlight', 'handfan', 'camera'].includes(id)) return;
     const text = `Toma ${TOUCHES[verb]} ${nameOf(id)}.`;
     if (verb === 'poke') happened.add(text);
     else once(text);

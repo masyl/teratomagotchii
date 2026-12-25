@@ -239,6 +239,7 @@ export function createObjects(game) {
     const [it] = stock(made);
     appear(it);
     lay(it, { spot: { slot }, moved: true, own });
+    events.emit('made', { id: it.id });
     return it;
   }
 
@@ -272,6 +273,7 @@ export function createObjects(game) {
     away.delete(it);
     for (const things of Object.values(kept)) delete things[id];
     if (list.includes(it)) vanish(it);
+    events.emit('unmade', { id });
   }
 
   /** A container is pointed at on the surface of its content, else on its pick sphere. */
@@ -621,7 +623,9 @@ export function createObjects(game) {
   }
 
   /** The place of this room where it is: here, where it was left, or its own. */
-  const placeOf = (it) => (isBare || list.includes(it) ? scenes.current.id : (Object.keys(kept).find((place) => kept[place][it.id]?.carried) ?? travel.placeOf(it)));
+  const placeOf = (it) => (isBare || list.includes(it) || away.has(it) ? scenes.current.id : (Object.keys(kept).find((place) => kept[place][it.id]?.carried || (it.def.made && kept[place][it.id])) ?? travel.placeOf(it)));
+  /** Whether there is such a thing: one that another makes is nowhere before. */
+  const isThere = (it) => !it.def.made || list.includes(it) || away.has(it) || Object.values(kept).some((things) => things[it.id]);
 
   /** The game has it lie at that place, whoever put it there: here at its own place or, brought along, at the nearest free one. A hand that holds it lets it go there. slot: the one it lies in there; null: in none. near: { x, z }, as near to that as there is room. */
   function lieAt(it, place, { slot: into, near } = {}) {
@@ -635,9 +639,11 @@ export function createObjects(game) {
     }
     if (place === scenes.current.id && list.includes(it)) return void ((into !== undefined || near) && move(it, into, near));
     if (list.includes(it)) vanish(it);
+    away.delete(it);
     for (const things of Object.values(kept)) delete things[it.id];
     if (place !== scenes.current.id) {
       if (place !== travel.placeOf(it)) (kept[place] ??= {})[it.id] = { spot: null, carried: true };
+      else if (it.def.made) (kept[place] ??= {})[it.id] = { spot: null };
       return;
     }
     appear(it);
@@ -766,6 +772,7 @@ export function createObjects(game) {
     fill: (id, share) => void (get(id)?.def.takes && fill(get(id), share)),
     /** The place where a thing is, and the game's word for where it lies (src/views/three/props.js). */
     placeOf: (id) => placeOf(catalog.find((it) => it.id === id)),
+    isThere: (id) => isThere(catalog.find((it) => it.id === id)),
     /** The place it goes back to. */
     homeOf: (id) => travel.placeOf(catalog.find((it) => it.id === id)),
     lieAt: (id, place, how) => lieAt(catalog.find((it) => it.id === id), place, how),

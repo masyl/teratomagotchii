@@ -56,7 +56,7 @@ export function himOf(state, less = {}) {
   };
 }
 const howOf = (state, thing, beat = 0) => (thing === 'Jar' ? { candies: Math.max(0, Math.min(12, Math.round(value(state, 'Jar', 'Candies') ?? 0))) } : thing === 'Handfan' ? { on: is(state, 'Handfan is On'), turn: is(state, 'Handfan is On') ? beat % 2 : 0 } : thing === 'Musicbox' ? { turn: is(state, 'Musicbox is On') ? ((beat % 4) + 4) % 4 : 0 } : ownOf(state, thing));
-const ownOf = (state, thing) => (thing === 'Sponge' ? { wet: is(state, 'Sponge is Wet') } : thing === 'Spoon' ? { full: is(state, 'Spoon is Loaded') } : thing === 'Flashlight' ? { lit: is(state, 'Flashlight is On') } : thing === 'Hat' ? { holed: is(state, 'Hat is Cut') } : thing === 'Paper' ? { marks: state.paper } : thing === 'Markers' ? { colour: Math.max(0, COLOURS.indexOf(value(state, 'Markers', 'Colour'))) } : {});
+const ownOf = (state, thing) => (thing === 'Sponge' ? { wet: is(state, 'Sponge is Wet') } : thing === 'Spoon' ? { full: is(state, 'Spoon is Loaded') } : thing === 'Flashlight' ? { lit: is(state, 'Flashlight is On') } : thing === 'Hat' ? { holed: is(state, 'Hat is Cut') } : thing.startsWith('Photo ') ? { isGrey: !is(state, `${thing} is Developed`), one: state.photos?.[thing] ?? null } : thing === 'Paper' ? { marks: state.paper } : thing === 'Markers' ? { colour: Math.max(0, COLOURS.indexOf(value(state, 'Markers', 'Colour'))) } : {});
 const COLOURS = ['blue', 'red', 'green', 'black'];
 /** How the blanket is around him: which ends are in, or over all of him. */
 const wrapOf = (state) => ({ left: is(state, 'Left End is Tucked'), right: is(state, 'Right End is Tucked'), isBall: is(state, 'Gotchii is Inside Out') });

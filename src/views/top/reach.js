@@ -124,6 +124,7 @@ export const TOOLS = {
   Handfan: { sentence: 'Toma fans Gotchii.' },
   Magnifier: { sentence: 'Toma studies Gotchii.' },
   Ball: { sentence: 'Toma rolls Ball.' },
+  Camera: { sentence: 'Toma pokes Camera.' },
   Scissors: { sentence: 'Toma trims Gotchii.', other: { fact: 'Hat is on Gotchii', sentence: 'Toma cuts Hat.' } },
 };
 /** What a held thing does by itself, at the button: the sentence for it, and its short label. */
@@ -134,7 +135,10 @@ export const WORKS = {
   Markers: ['Toma opens Markers.', 'do.change.short'],
   Globe: ['Toma shakes Globe.', 'do.shake.short'],
   Paper: ['Toma changes Paper.', 'do.fresh.short'],
+  Camera: ['Toma pokes Camera.', 'do.photo.short'],
 };
+/** The same for a photo: shaken while it is grey, then it can be torn. */
+export const workOf = (state, held) => (kindOf(held) !== 'Photo' ? WORKS[kindOf(held)] : is(state, `${held} is Developed`) ? null : [`Toma shakes ${held}.`, 'do.shake.short']);
 /** What a tool is dipped into, while that is of use. */
 const DIPS = {
   Sponge: { host: 'Basin', sentence: 'Toma dips Sponge in Basin.', isOfUse: (state) => !is(state, 'Sponge is Wet') },
@@ -240,6 +244,7 @@ export const HOLD = {
   Globe: { grip: [24, 24], work: [16, 6], pose: 'grip' },
   Comb: { grip: [42, 10], work: [14, 20], pose: 'pinch' },
   Scissors: { grip: [38, 16], work: [6, 14], pose: 'pinch' },
+  Photo: { grip: [28, 22], work: [16, 14], pose: 'pinch' },
   Camera: { grip: [38, 18], work: [24, 14], pose: 'grip' },
   Ball: { grip: [22, 20], work: [16, 14], pose: 'grip' },
   Markers: { grip: [36, 16], work: [2, 12], pose: 'pinch' },

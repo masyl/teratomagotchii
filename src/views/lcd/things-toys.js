@@ -1,4 +1,6 @@
 /** What lies at the window, on the trunk and on the rug, in rows of characters as in things.js. */
+import { PHOTO_NAMES } from '../../game/photos.js';
+
 const MISTER = [
   '..#######.',
   '###oooooo#',
@@ -135,7 +137,20 @@ const BITTEN = [
   '#oooooooooooooo#',
   '.##############.',
 ];
+const PHOTO = [
+  '##########',
+  '#oooooooo#',
+  '#o######o#',
+  '#o#o###oo#',
+  '#o##o##oo#',
+  '#o######o#',
+  '#o######o#',
+  '#oooooooo#',
+  '#oooooooo#',
+  '##########',
+];
 export const TOYS = {
+  ...Object.fromEntries(PHOTO_NAMES.map((name) => [name, () => PHOTO])),
   Mister: () => MISTER, Handfan: () => HANDFAN, Magnifier: () => MAGNIFIER, Globe: () => GLOBE, Comb: () => COMB, Scissors: () => SCISSORS, Camera: () => CAMERA,
   Ball: () => BALL, Markers: () => MARKERS, Paper: () => PAPER, Controller: () => CONTROLLER, 'Controller Two': () => BITTEN,
 };

@@ -1685,8 +1685,9 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 7. **How warm he is, is a number of the game**, which the bottle, the blanket and the sock work on in every view; the text says "still warm" when the bottle is gone and he is not cold yet.
 8. **There is no scarf**: what there is to wear is the hat and the sock.
 9. **Whatever a hand can take lies in every view where it is**, and is taken, carried and put down in each of them; what it does comes view by view after that.
-10. **What a tool does by the second in the hands of the pixel 3D is one deed in the other views**, with about the same outcome. A drawing made there is always his face on the paper and a star on him; which marker is open, how the comb combs, whether the
+10. **What a tool does by the second in the hands of the pixel 3D is one deed in the other views**, with about the same outcome. A drawing made there is always Gotchii's face on the paper and a star on him; which marker is open, how the comb combs, whether the
     fan runs and what is drawn are the same everywhere.
+11. **A photo is one thing for every view**: twelve at most, kept with their pictures by the game, and no reset takes one away. Taken where there is no lens, it is a plain picture of Gotchii, drawn so that nobody can take him for Toma: flat, two unlike eyes, one tooth.
 
 ## 83. One body in the pixel 3D too, 2026-12-25
 

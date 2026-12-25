@@ -2,6 +2,7 @@
  * What lies at the window, on the trunk and on the rug, seen from above (docs/VIEWS.md part 11): each as those of things.js, { squares, draw(screen, x, y, how) }, and
  * the shade under each.
  */
+import { BARE, CARD, pixelsOf } from '../../game/photos.js';
 import { BLANK, SHEET } from '../../game/sheet.js';
 import { INKS } from '../../util/inks.js';
 import { shadow, slab, solid } from './solid.js';
@@ -14,12 +15,14 @@ const BLUE = [12, 13, 14, 15];
 const block = (s, [left, top, wide, high], ramp, how = {}, steps = [0.3, 0.55, 0.92]) => solid(s, [left, top, left + wide + 1, top + high + 1], slab(left, top, wide, high, { corner: 3, edge: 4, thick: 4, ...how }), { ramp, steps });
 const ball = (s, cx, cy, r, ramp, steps = [0.3, 0.6, 0.95]) => solid(s, [cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1], (px, py) => (([d]) => (d >= 1 ? null : Math.sqrt(1 - d) * r))([((px - cx) / r) ** 2 + ((py - cy) / r) ** 2]), { ramp, steps });
 
+/** A photo from above, from dark to light. */
+const BROWNS = [0, 1, 2, 3, 7];
 /** The inks of the markers, in the colours there are here. */
 const PENS = [[12, 13, 13, 14], [4, 5, 5, 6], [12, 14, 14, 15], [0, 0, 12, 13]].slice(0, INKS.length);
 
 export const SHADES = {
   Mister: [18, 27, 14, 6], Handfan: [18, 27, 13, 5], Magnifier: [34, 25, 32, 7], Globe: [18, 27, 14, 6], Comb: [26, 22, 23, 6], Scissors: [26, 24, 23, 7], Camera: [26, 27, 23, 6],
-  Ball: [18, 25, 14, 7], Markers: [26, 23, 22, 6], Paper: [27, 40, 24, 8], Controller: [26, 25, 23, 6], Controllertwo: [26, 25, 23, 6],
+  Ball: [18, 25, 14, 7], Photo: [17, 27, 13, 5], Markers: [26, 23, 22, 6], Paper: [27, 40, 24, 8], Controller: [26, 25, 23, 6], Controllertwo: [26, 25, 23, 6],
 };
 
 function controller(s, x, y, { isBitten = false, isHeld = false } = {}) {
@@ -212,6 +215,18 @@ export const TOYS = {
       s.rect(x + 8, y + 4, 1, 37, 6);
       const [wide, high] = [38 / SHEET[0], 38 / SHEET[1]];
       if (marks && marks !== BLANK) [...marks].forEach((one, i) => one !== '.' && (([c, r]) => s.rect(Math.round(x + 3 + c * wide), Math.round(y + 4 + r * high), 2, 2, PENS[one][1]))([i % SHEET[0], Math.floor(i / SHEET[0])]));
+    },
+  },
+  Photo: {
+    squares: [2, 2],
+    // isGrey: nothing is seen on it yet; one: { picture, marks }, a pixel for every one and a half of it.
+    draw(s, x, y, { isGrey = false, one = null, isHeld = false } = {}) {
+      if (!isHeld) shadow(s, x + 17, y + 27, 13, 5);
+      s.box(x + 4, y + 1, 25, 27, 7, 0);
+      const pixels = one?.picture && !isGrey ? pixelsOf(one.picture) : null;
+      s.rect(x + 7, y + 4, 20, 20, 13);
+      if (pixels) for (let j = 0; j < 20; j++) for (let i = 0; i < 20; i++) (([r, g, b]) => s.put(x + 7 + i, y + 4 + j, BROWNS[Math.min(4, Math.floor((r * 0.3 + g * 0.6 + b * 0.1) / 48))]))(pixels[Math.floor(j * 1.6) * 32 + Math.floor(i * 1.6)]);
+      if (one && one.marks !== BARE) [...one.marks].forEach((mark, i) => mark !== '.' && s.put(Math.round(x + 5 + ((i % CARD[0]) * 23) / CARD[0]), Math.round(y + 2 + (Math.floor(i / CARD[0]) * 25) / CARD[1]), PENS[mark][1]));
     },
   },
   Controller: { squares: [3, 2], draw: controller },

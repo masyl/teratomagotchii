@@ -1049,12 +1049,57 @@ check('what they do: each deed is told, and what comes of it is in the game', ()
   assert.deepEqual([found.paper, ...['Paper is Drawn On', 'Markers has Colour "green"', 'Handfan is On', 'Comb has Style "flat"'].map((fact) => read.is(found, fact))], [marks, true, true, true, true]);
 });
 
+check('the photos: taken, shaken, carried, torn; twelve at most; kept over a reset and a reload', () => {
+  for (const lang of ['en', 'fr']) {
+    const core = game({ lang });
+    const go = (...all) => all.map((said) => {
+      const turn = core.do(said);
+      assert(turn.ok && turn.telling.length, `${said}: ${turn.why ?? 'nothing told'}`);
+      return turn.telling.map(({ text }) => text).join(' ');
+    });
+    const on = (place) => read.thingsAt(core.state(), place).filter((name) => name.startsWith('Photo'));
+    const has = (fact) => read.is(core.state(), fact);
+    assert.deepEqual([core.state().photos, core.do('Toma takes Photo One.').ok], [{}, false]);
+    go('Toma goes to Mirror.', 'Toma takes Camera.', 'Toma pokes Camera.');
+    assert.deepEqual([on('Mirror'), has('Photo One is Developed'), core.state().photos['Photo One'].picture.length], [['Photo One'], false, 2048]);
+    const grey = go('Toma looks at Photo One.')[0];
+    go('Toma takes Photo One.', 'Toma shakes Photo One.');
+    assert(has('Photo One is Developed') && go('Toma looks at Photo One.')[0] !== grey);
+    go('Toma puts Camera on Mirror.', 'Toma goes to Bed.', 'Toma puts Photo One on Bed.');
+    const again = game({ saved: asJson(core.save()) });
+    assert.deepEqual([again.state().photos, read.thingsAt(again.state(), 'Bed').includes('Photo One')], [core.state().photos, true]);
+    core.control('reset', 'scene');
+    assert.deepEqual([on('Bed'), has('Photo One is Developed')], [['Photo One'], true], 'a reset leaves it');
+    go('Toma goes to Mirror.', 'Toma takes Camera.', ...Array(11).fill('Toma pokes Camera.'));
+    assert.deepEqual([on('Mirror').length, has('Camera is Empty'), core.do('Toma pokes Camera.').ok], [11, true, false]);
+    core.control('pulse', 15);
+    assert(has('Photo Twelve is Developed'), 'time does it too');
+    go('Toma takes Photo Two.', 'Toma tears Photo Two.');
+    assert.deepEqual([on('Mirror').length, has('Camera is Empty'), has('Toma holds Photo Two'), 'Photo Two' in core.state().photos], [10, false, false, false]);
+    go('Toma pokes Camera.');
+    assert.equal(on('Mirror').length, 11);
+  }
+  // A view with a lens says its own; it is torn there too.
+  const core = game();
+  const picture = 'Ab'.repeat(1024);
+  core.control('photo', { name: 'Photo One', picture, isDeveloped: false });
+  assert.deepEqual([core.state().photos['Photo One'].picture, read.is(core.state(), 'Photo One is on Desk')], [picture, true]);
+  core.control('photo', { name: 'Photo One', isGone: true });
+  assert.deepEqual([core.state().photos, read.is(core.state(), 'Photo One is on Desk')], [{}, false]);
+  assert.equal(core.control('photo', { name: 'Photo Thirteen' }).ok, false);
+  // Of a save from when only the 3D knew.
+  const { photos: _, ...old } = asJson(game().save());
+  const before = { gotchii: null, objects: { at: 'desk', 'photo-2': { spot: [1, 2, 0], own: { picture, seen: 1 } }, elsewhere: { mirror: { 'photo-1': { spot: null, slot: 'glass-1.photo', own: { picture, seen: 0.5 } } } } } };
+  const found = game({ saved: old, before }).state();
+  assert.deepEqual(['Photo Two is on Desk', 'Photo Two is Developed', 'Photo One is on Mirror', 'Photo One is Developed'].map((fact) => read.is(found, fact)), [true, true, true, false]);
+});
+
 check('the save: found again as it was, without the world', () => {
   const core = game();
   core.control('open', 'visitor');
   for (const step of VISITOR.steps.slice(0, 7)) core.do(step);
   const saved = asJson(core.save());
-  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'body', 'format', 'hair', 'ink', 'marks', 'owns', 'paper', 'rules', 'session', 'story', 'tattoos']);
+  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'body', 'format', 'hair', 'ink', 'marks', 'owns', 'paper', 'photos', 'rules', 'session', 'story', 'tattoos']);
   assert.equal(saved.format, 2);
   assert.doesNotMatch(JSON.stringify(saved), /Desk World|Room World|Turning In/);
   const size = JSON.stringify(saved).length;

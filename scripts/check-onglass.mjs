@@ -183,7 +183,7 @@ async function suite(size) {
         game.debug.pointer('move', a.x + ((b.x - a.x) * k) / 30, a.y + ((b.y - a.y) * k) / 30);
         game.time.advance(1 / 60);
       }
-      return Object.assign(out, { marks: [...(it.own.save().marks ?? '')].filter((c) => c !== '.').length, slot: it.slot });
+      return Object.assign(out, { marks: [...it.setting().marks].filter((c) => c !== '.').length, slot: it.slot });
     });
     await h.shot(`onglass-draw${tag}`);
     assert.deepEqual([s.away, s.held, s.back, s.carried, s.slot], [0, 'markers', 7, 'markers', 'glass-3.photo'], JSON.stringify(s));
@@ -192,7 +192,7 @@ async function suite(size) {
 
     // --- Kept: both resets, a reload there, a reload from the desk ---
     const all = async (what) => {
-      const now = await g(() => ({ on: play.on(), own: JSON.stringify(play.it('photo-3')?.own.save()), off: solid.guestFaults() }));
+      const now = await g(() => ({ on: play.on(), own: JSON.stringify(play.it('photo-3')?.setting()), off: solid.guestFaults() }));
       assert.deepEqual([now.on.length, now.own, now.off], [7, kept, []], `${what}: ${JSON.stringify(now.on)} ${now.off}`);
     };
     const kept = await g((game) => {
@@ -201,7 +201,7 @@ async function suite(size) {
       game.controls.drop('all', { force: true });
       game.objects.reset(); // they go home
       game.time.advance(1);
-      return JSON.stringify(play.it('photo-3').own.save());
+      return JSON.stringify(play.it('photo-3').setting());
     });
     const reload = async (query) => {
       await g((game) => (game.store.save(), null));

@@ -21,7 +21,7 @@ MOMENTS.push('Toma puts Something', 'Toma dips Something', 'Toma looks around', 
 MOMENTS.push('Toma looks Left', 'Toma looks Right', 'Toma looks Front', 'Gotchii goes Home');
 MOMENTS.push('Toma tunes Radio');
 MOMENTS.push('Toma tucks Something', 'Toma winds Something', 'Toma lifts Something', 'Toma pulls Something');
-MOMENTS.push(...['mists', 'fans', 'studies', 'combs', 'trims', 'draws on'].map((verb) => `Toma ${verb} Gotchii`), ...['shakes', 'changes', 'rolls', 'opens', 'cuts', 'draws on'].map((verb) => `Toma ${verb} Something`));
+MOMENTS.push(...['mists', 'fans', 'studies', 'combs', 'trims', 'draws on'].map((verb) => `Toma ${verb} Gotchii`), ...['shakes', 'tears', 'changes', 'rolls', 'opens', 'cuts', 'draws on'].map((verb) => `Toma ${verb} Something`));
 /** Whatever Toma did, after what came of it: for what goes on meanwhile. Not told to the views. */
 const ACTS = 'Toma acts.';
 MOMENTS.push('Toma acts');
@@ -209,7 +209,9 @@ export function createPlay({ world, lang = 'en' }) {
   function reach() {
     const [here, places, far] = engine.reading(() => {
       const at = thingId(place() ?? '');
-      return [at, new Set(facts('Something is a Place').map(({ subject }) => thingId(subject))), new Set(lying().filter(({ object }) => thingId(object) !== at).map(({ subject }) => thingId(subject)))];
+      // A photo that was not taken yet is nowhere (src/game/photos.js).
+      const untaken = facts('Something is a Snapshot').filter(({ subject }) => !facts(`${subject} is a Prop`).length);
+      return [at, new Set(facts('Something is a Place').map(({ subject }) => thingId(subject))), new Set([...lying().filter(({ object }) => thingId(object) !== at), ...untaken].map(({ subject }) => thingId(subject)))];
     });
     return ({ object, where }) => {
       if (object && far.has(thingId(object))) return object;
