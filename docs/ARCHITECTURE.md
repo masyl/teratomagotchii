@@ -159,7 +159,7 @@ and calls `start({ canvas, link, page, settings, store, isNew, updater, updates 
 | `link`, `page` | `src/host/` | the game itself and what the views share (VIEWS.md parts 7.2 and 7.3): the lamp, the bulb, the radio, the act and what is said are the game's; `isNew`: whether it had no save |
 | `say`, `follow` | `src/views/three/say.js`, `follow.js` | what is done here, said to the game (`say.flush()`: now, before the game is asked something); what the game says, shown here. No package calls the game itself |
 | `props` | `src/views/three/props.js` | every thing that a hand takes in the text too (`PROPS`): what a hand does with it as sentences, and who holds each, at which place it lies, wet or full, as the game has it: `mayTake(it, sides)`, `soak(share)`, `hear(turn)`, `update()` |
-| `tools` | `src/views/three/tools.js` | how the hand fan, the comb, the markers and the paper are, as the game has it, and said when a hand of the room changes it. Such a thing has `setting()` (null: laid down just now) and `set(to)` |
+| `tools` | `src/views/three/tools.js` | how the hand fan, the comb, the markers, the paper and the photos are, as the game has it, and said when a hand of the room changes it. Such a thing has `setting()` (null: laid down just now) and `set(to)` |
 | `bed` | `src/views/three/bed.js` | the blanket on Gotchii and its two ends, as the game has them, and said when a hand or the picture changes them |
 | `desk` | `src/views/three/desk.js` | what a hand does to Gotchii, as sentences (VIEWS.md part 5.3), and how he is, as the game has it: `follow(turn)`, `anew()` |
 | `places` | `src/views/three/places.js` | `go(id, options)`: `Toma goes to <Place>.`; `follow(state)`: the cut to where he is; `settled()` (§10) |
@@ -340,6 +340,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `land` | `{ id, speed }`: let go before, now on the table; `speed` in cm/s, 0 when Gotchii was let go right on it | objects, gotchii |
 | `dip` | `{ id, into, dipped, speed }`: the tip of the tool `id` went into the content of the container `into`, or came out of it; its speed in cm/s | objects |
 | `refuse` | `{ id, side, why }`: `busy` (it takes a hand that is not free), `full` (no free place to put it down) | controls |
+| `made`, `unmade` | `{ id }`: a thing that another one makes (a photo) is there from now on, or is gone for good | objects |
 | `home` | `{ id, nameKey, to }`: a thing carried here found no room and went back by itself to its own place `to`; not when a reset of the player sends it there | objects |
 | `touch` | `{ id, verb: 'poke' \| 'stroke' \| 'press', side }` | controls |
 | `care` | `{ kind, amount, tool, speed }`: each frame while a tool works on him, and once when he eats; `speed` as given to `applyCare` | gotchii |
@@ -765,6 +766,7 @@ Interactable = {
   nameKey,                         // i18n key
   object3D,                        // its transform is the thing's world transform
   pickRadius,                      // cm
+  pickReach, meets(ray),           // optional, for a thing that is not round: a wider sphere to pick it by, and whether the ray meets it there; its edge is what its surfacePoint says
   pickCenter(target),              // world Vector3; optional (default: object3D's world position)
   surfacePoint(ray, target),       // optional: where a hand lands on it (default: the sphere)
   grab: null | {
@@ -1216,7 +1218,7 @@ objects.discard(id)                      // gone for good
   once it is developed it throws it away (`act` `tear`), when pressed again within 3 s.
 - The next picture puts the one that is still in the camera on the **pile**, or beside. A pile is slots over slots: a photo laid on another one sits in its `over`. The top one is taken first.
 - Developed, it is `drawable` (40 × 43 texels, a line is two wide): the markers write on the border and the picture. `src/objects/sheet.js` is what it shares with the paper.
-- **It is never lost by itself.** Saved: its place, the picture, how much of it has come, the marks. Both resets keep it, as it is: Reset › Scene leaves it where it lies, or near there when the place's own
+- **It is never lost by itself.** Saved: its place and how much of it has come; the picture and the marks are the game's (`state.photos`, VIEWS.md part 6.5; `src/views/three/tools.js`). Both resets keep it, as it is: Reset › Scene leaves it where it lies, or near there when the place's own
   things need the room, or on the pile. With no room at all it is out of sight but kept in the record, and comes back at the next load or reset with room for it. It stays when the camera leaves.
 - **It is where it was left**: with several places (§9.5), a photo waits in the place where it lies, also when that is not the home of the camera.
 - **On the mirror** (`src/objects/onGlass.js`, checked by `scripts/check-onglass.mjs`): seven places along the edges of the glass, `glass-1` … `glass-7`, fixtures of the place `mirror`, each with the slot `photo`.

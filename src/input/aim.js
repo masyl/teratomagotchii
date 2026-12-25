@@ -27,8 +27,9 @@ export function createAim(game) {
     it.pickCenter(center);
     ray.closestPointToPoint(center, near);
     const miss = near.distanceTo(center);
-    if (miss > it.pickRadius * LEAVE) return null;
-    if (miss < it.pickRadius) {
+    const reach = it.pickReach ?? it.pickRadius;
+    if (miss > reach * LEAVE) return null;
+    if (miss < reach || it.pickReach) {
       const own = it.surfacePoint?.(ray, target);
       if (own) return own === target ? target : target.copy(own);
       return ray.intersectSphere(new THREE.Sphere(center, it.pickRadius), target) ?? target.copy(near);

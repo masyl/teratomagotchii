@@ -1,8 +1,9 @@
 /**
- * How the things in his hand are set, in the 3D (docs/VIEWS.md parts 6 and 10.2): the hand fan runs or not, which way the comb combs, which marker is open, what is drawn on the paper. The game has
- * it (src/story/world/, src/game/sheet.js); the picture only shows it, and says what was done to it here. A thing that was just laid down knows nothing yet: it is shown as the game has it.
+ * How the things in his hand are set, in the 3D (docs/VIEWS.md parts 6 and 10.2): the hand fan runs or not, which way the comb combs, which marker is open, what is drawn on the paper, what is on a photo. The game has
+ * it (src/story/world/, src/game/sheet.js, src/game/photos.js); the picture only shows it, and says what was done to it here. A thing that was just laid down knows nothing yet: it is shown as the game has it.
  */
 import { is, value } from '../../game/read.js';
+import { PHOTO_NAMES } from '../../game/photos.js';
 import { BLANK } from '../../game/sheet.js';
 
 const COLOURS = ['blue', 'red', 'green', 'black'];
@@ -27,13 +28,34 @@ export function createTools(game) {
     comb: { of: (state) => value(state, 'Comb', 'Style') ?? 'part', tell: (style) => set(`Comb has Style "${style}".`), acts: ['style'], deed: 'Toma changes Comb.' },
     markers: { of: (state) => Math.max(0, COLOURS.indexOf(value(state, 'Markers', 'Colour'))), tell: (colour) => set(`Markers has Colour "${COLOURS[colour]}".`), acts: ['cap'], deed: 'Toma opens Markers.' },
     paper: { of: (state) => state.paper ?? BLANK, tell: (marks) => link.control('paper', marks), isSlow: true, acts: ['sheet'], deed: 'Toma changes Paper.' },
+    ...Object.fromEntries(PHOTO_NAMES.map((name, i) => [`photo-${i + 1}`, {
+      of: (state) => (state.photos?.[name] ? { ...state.photos[name], isDeveloped: is(state, `${name} is Developed`) } : null),
+      tell: (one) => link.control('photo', { name, ...one }),
+      isSlow: true,
+      acts: ['tear'],
+      deed: `Toma tears ${name}.`,
+    }])),
   };
+  const isSame = (a, b) => a === b || (a !== null && b !== null && typeof a === 'object' && a.picture === b.picture && a.marks === b.marks && a.isDeveloped === b.isDeveloped);
 
   events.on('act', ({ id, what }) => {
     if (!isReady || say.isQuiet) return;
     if (id === 'globe' && what === 'shake') props.does(id, 'Toma shakes Globe.');
     // Drawn on just now, and the game does not know yet: then there is nothing for it to change.
     if (TOOLS[id]?.acts.includes(what) && !(id === 'paper' && !is(link.state, 'Paper is Drawn On'))) props.does(id, TOOLS[id].deed);
+  });
+
+  // A photo came out of the camera: from now on there is one more in the game. And one is gone for good, torn, or by a check.
+  events.on('made', ({ id }) => {
+    if (!isReady || say.isQuiet) return;
+    known.set(id, objects.get(id).setting());
+    props.waitsFor(id, TOOLS[id].tell(known.get(id)));
+  });
+  events.on('unmade', ({ id }) => {
+    if (!isReady) return;
+    props.gone(id);
+    known.delete(id);
+    if (!say.isQuiet && !props.isAsked(id)) link.control('photo', { name: PHOTO_NAMES[Number(id.slice(6)) - 1], isGone: true });
   });
 
   /** all: what is drawn too, though some of it was said just now. */
@@ -43,11 +65,13 @@ export function createTools(game) {
       const it = objects.get?.(id);
       if (!it?.setting) continue;
       const [here, there] = [it.setting(), of(link.state)];
+      // Not in the game yet, or torn there: props.js takes it away.
+      if (there === null) continue;
       if (here !== null && (told.has(id) || props.isAsked(id))) continue;
-      if (here === null || !known.has(id) || there !== known.get(id)) {
-        if (here !== there) it.set(there);
+      if (here === null || !known.has(id) || !isSame(there, known.get(id))) {
+        if (!isSame(here, there)) it.set(there);
         known.set(id, there);
-      } else if (here !== there && (!isSlow || all || now - last >= EVERY)) {
+      } else if (!isSame(here, there) && (!isSlow || all || now - last >= EVERY)) {
         if (isSlow) last = now;
         known.set(id, here);
         told.add(id);

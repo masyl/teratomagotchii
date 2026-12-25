@@ -1,11 +1,8 @@
 import * as THREE from 'three';
 import { INKS } from '../util/inks.js';
 
-/** A flat thing that markers draw on (the paper, a photo): where it is pointed at, and lines on it (ARCHITECTURE §9.6). */
-
-/** Marks as text: one character for each texel, row by row from the top left: '.' or the place of the colour in INKS. */
-export const blank = ([w, h]) => '.'.repeat(w * h);
-export const isMarks = (marks, size) => new RegExp(`^[.0-${INKS.length - 1}]{${size[0] * size[1]}}$`).test(marks);
+/** A flat thing that markers draw on (the paper, a photo): where it is pointed at, and lines on it (ARCHITECTURE §9.6). Marks are text: one character for each
+ * texel, row by row from the top left: '.' or the place of the colour in INKS. */
 
 /**
  * `it`: the thing, lying in the plane y = `top` of its body. half: half its size, cm; texels: how many on it; pen: how many wide a

@@ -1685,8 +1685,9 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 7. **How warm he is, is a number of the game**, which the bottle, the blanket and the sock work on in every view; the text says "still warm" when the bottle is gone and he is not cold yet.
 8. **There is no scarf**: what there is to wear is the hat and the sock.
 9. **Whatever a hand can take lies in every view where it is**, and is taken, carried and put down in each of them; what it does comes view by view after that.
-10. **What a tool does by the second in the hands of the pixel 3D is one deed in the other views**, with about the same outcome. A drawing made there is always his face on the paper and a star on him; which marker is open, how the comb combs, whether the
+10. **What a tool does by the second in the hands of the pixel 3D is one deed in the other views**, with about the same outcome. A drawing made there is always Gotchii's face on the paper and a star on him; which marker is open, how the comb combs, whether the
     fan runs and what is drawn are the same everywhere.
+11. **A photo is one thing for every view**: twelve at most, kept with their pictures by the game, and no reset takes one away. Taken where there is no lens, it is a plain picture of Gotchii, drawn so that nobody can take him for Toma: flat, two unlike eyes, one tooth.
 
 ## 83. One body in the pixel 3D too, 2026-12-25
 
@@ -1710,6 +1711,7 @@ Decisions taken (all provisional), contract in BODY.md part 7.7:
 5. **His mouth opens less wide than before**: as wide as the skin round it leaves room for.
 6. **Inside out he is smooth and soft too**, from the same model, with the knot and the folds he had. His mouth is only a seam there.
 7. **His hair is that of the realistic model with few and thick strands**: 270 at medium as he is born, darker and denser than a newborn's, in the same three tufts, so that he is the same Gotchii from across the room. The level of detail says how many. Every tool and every style works on it as on the other. Long hair falls to both sides of the larger eye, and may cover half of it.
+8. **Any other recipe is cared for as the round one is**: the hand reaches him to his real edge, the spoon finds a mouth wherever it is, and the blanket is as large as he is. The hole of the sock stays where the face of the round one is.
 
 ## 84. A bare stage to edit him on, 2026-12-25
 

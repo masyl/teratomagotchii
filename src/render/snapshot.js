@@ -1,15 +1,15 @@
 import * as THREE from 'three';
+import { DIGITS, LEVELS } from '../game/photos.js';
 import { assembleComposite, COMPOSITE_VERTEX } from './compositeShader.js';
 import { WORLD_LAYER } from './layers.js';
+
+export { isPicture, pixelsOf } from '../game/photos.js';
 
 /**
  * A small picture of the world from any place in it, in the game's own look (ARCHITECTURE §5.1): the scene pass and `sceneLook` of the
  * pipeline, at a few pixels, without the hands, the outline and the vision (whoever shows the picture is seen through that).
  */
 
-/** Steps of a channel in the text of a picture: `sceneLook` gives 14, so nothing is lost. */
-const LEVELS = 14;
-const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const nearest = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, colorSpace: THREE.NoColorSpace };
 
 let studio = null;
@@ -84,16 +84,4 @@ export function takePicture(game, { matrix, fov, size, hide = [] }) {
     }
   }
   return text;
-}
-
-export const isPicture = (text, size) => typeof text === 'string' && text.length === size * size * 2 && /^[\w-]*$/.test(text);
-
-/** The pixels of such a text: [r, g, b] for each, 0..255. */
-export function pixelsOf(text) {
-  const out = [];
-  for (let i = 0; i < text.length; i += 2) {
-    const all = (DIGITS.indexOf(text[i]) << 6) | DIGITS.indexOf(text[i + 1]);
-    out.push([all >> 8, (all >> 4) & 15, all & 15].map((v) => Math.min(255, Math.round((v / (LEVELS - 1)) * 255))));
-  }
-  return out;
 }

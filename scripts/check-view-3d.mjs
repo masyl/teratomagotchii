@@ -654,6 +654,34 @@ for (const [size, phone] of only && !['bed', 'wear', 'toys'].includes(only) ? []
       assert.equal(await set('handfan'), false);
       await steady('at the end');
     });
+    await check(`the photos: one of another view, one of the room's own, put elsewhere, torn there and here, found again after a reload (${where})`, async () => {
+      const here = () => h.game((game) => game.objects.list.filter(({ id }) => id.startsWith('photo-')).map(({ id }) => id).sort());
+      const known = () => h.game((game) => Object.keys(game.link.state.photos));
+      await other('Toma goes to Mirror.', 'Toma takes Camera.', 'Toma pokes Camera.');
+      assert.deepEqual([await here(), await known()], [['photo-1'], ['Photo One']]);
+      await h.game((game) => { game.controls.entrust(game.objects.get('camera'), 'right'); game.time.advance(1); game.controls.action(); game.time.advance(3); });
+      const own = await h.game((game) => [game.objects.get('photo-2').setting().picture === game.link.state.photos['Photo Two']?.picture, game.link.state.photos['Photo One'].picture !== game.link.state.photos['Photo Two']?.picture]);
+      assert.deepEqual([await here(), await known(), own], [['photo-1', 'photo-2'], ['Photo One', 'Photo Two'], [true, true]]);
+      await other('Toma puts Camera on Mirror.', 'Toma takes Photo One.', 'Toma shakes Photo One.');
+      assert.equal(await h.game((game) => game.objects.get('photo-1').setting().isDeveloped), true);
+      await h.shot(`view-3d-photos-${size[0]}`);
+      await other('Toma goes to Bed.', 'Toma puts Photo One on Bed.');
+      await steady('one at the bed');
+      assert.deepEqual([await here(), await so('Photo One is on Bed', 'Photo Two is on Mirror')], [['photo-1'], [true, true]]);
+      await h.game((game) => (game.store.save(), null));
+      await h.page.reload();
+      await h.ready();
+      await after(2);
+      assert.deepEqual([await here(), await known()], [['photo-1'], ['Photo One', 'Photo Two']]);
+      await other('Toma takes Photo One.', 'Toma tears Photo One.');
+      assert.deepEqual([await here(), await known()], [[], ['Photo Two']]);
+      await other('Toma goes to Mirror.');
+      assert.deepEqual(await here(), ['photo-2']);
+      // Torn by the hand of the room: twice pressed.
+      await h.game((game) => { game.controls.entrust(game.objects.get('photo-2'), 'right'); game.time.advance(16); game.controls.action(); game.time.advance(0.2); game.controls.action(); game.time.advance(1); });
+      assert.deepEqual([await here(), await known(), await so('Toma holds Photo Two')], [[], [], [false]]);
+      await steady('all torn');
+    });
     if (only === 'toys') continue;
     await check(`the bottle and the rabbit beside him, by the hands and by another view; lifted away from them he is alone (${where})`, async () => {
       await anew();

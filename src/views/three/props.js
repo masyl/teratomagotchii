@@ -6,12 +6,15 @@
  * The picture goes first: a hand closes at once, the sentence is said at the end of the frame. Until the answer is there, that thing is left as it is; then
  * it is put where the game has it, which is where it is already, but when the game said no.
  */
+import { PHOTO_NAMES } from '../../game/photos.js';
 import { can, is, value, where } from '../../game/read.js';
 import { clamp } from '../../util/math.js';
 import { nameOf } from './names.js';
 
 export const PROPS = ['sponge', 'towel', 'brush', 'spoon', 'blanket', 'bottle', 'rabbit', 'musicbox', 'flashlight', 'hat', 'sock',
-  'mister', 'handfan', 'magnifier', 'globe', 'comb', 'scissors', 'camera', 'ball', 'markers', 'paper', 'controller', 'controller-2'];
+  'mister', 'handfan', 'magnifier', 'globe', 'comb', 'scissors', 'camera', 'ball', 'markers', 'paper', 'controller', 'controller-2',
+  // Those that the camera made (tools.js has what is on them).
+  ...PHOTO_NAMES.map((_, i) => `photo-${i + 1}`)];
 /** So many washes are in a sponge. */
 const WATER = 4;
 /** While it is wet at all it looks it. */
@@ -40,9 +43,13 @@ export function createProps(game) {
 
   /** Where it is in the picture. */
   function stands(id) {
+    if (!isMade(id)) return null;
     const { length, 0: side } = objects.get(id)?.heldBy ?? [];
     return length ? (length === 1 ? side : 'both') : (objects.placeOf?.(id) ?? scenes.current.id);
   }
+
+  /** Whether there is such a thing in the picture: a photo is there once it was taken. */
+  const isMade = (id) => objects.isThere?.(id) ?? true;
 
   // ─── What is done ───
 
@@ -90,6 +97,12 @@ export function createProps(game) {
   function show(id) {
     if (toldOf.has(id) || [...asks, ...deeds].some((each) => each.id === id)) return;
     const at = where(link.state, nameOf(id));
+    // Torn in another view.
+    if (!at && id.startsWith('photo-')) {
+      held.delete(id);
+      seen.set(id, null);
+      return void (isMade(id) && objects.discard?.(id));
+    }
     const now = stands(id);
     const inHand = held.has(id);
     // What he wears goes with him, in the picture too: until that is where the game has him it is left as it is.
@@ -148,7 +161,7 @@ export function createProps(game) {
   function heed(id) {
     if ([...asks, ...deeds].some((each) => each.id === id)) return;
     const now = stands(id);
-    if (now === seen.get(id)) return;
+    if (now === null || now === seen.get(id)) return;
     seen.set(id, now);
     const name = nameOf(id);
     const was = where(link.state, name);
@@ -171,6 +184,16 @@ export function createProps(game) {
     tell,
     /** Something else is done with one of them: said after what was done before it. */
     does,
+    /** The game is told of it another way, and the picture is right until it has answered. */
+    waitsFor(id, answer) {
+      toldOf.set(id, (toldOf.get(id) ?? 0) + 1);
+      return answer.then((turn) => (toldOf.get(id) > 1 ? toldOf.set(id, toldOf.get(id) - 1) : toldOf.delete(id), turn));
+    },
+    /** It is gone for good. */
+    gone(id) {
+      held.delete(id);
+      seen.set(id, null);
+    },
     /** Whether something was done with it that has no answer yet. */
     isAsked: (id) => [...asks, ...deeds].some((each) => each.id === id),
     get isWaiting() {

@@ -14,6 +14,8 @@ function placed(objects) {
 }
 /** What is drawn on the paper there, or null. */
 export const paperOf = (objects) => placed(objects).find(({ id }) => id === 'paper')?.own.marks ?? null;
+/** The photos there: [{ n, place, own }]. */
+export const photosOf = (objects) => placed(objects).flatMap(({ id, place, own }) => ((n) => (n ? [{ n: Number(n[1]), place, own }] : []))(/^photo-(\d+)$/.exec(id)));
 /** One that lies where it does not belong, unless a hand has it. */
 const lies = ({ place, isCarried }, name, isHeld) => (isHeld(name) ? [] : isCarried ? [`${name} is on ${place}.`] : []);
 

@@ -583,7 +583,7 @@ async function suite(size) {
           const photo = game.objects.produce('photo', { slot: null, own: { seen: 1 } });
           sill.tap('magnifier');
           sill.put(photo.id, 8, 10);
-          const marks = () => (photo.own.save().marks ?? '').replaceAll('.', '').length;
+          const marks = () => photo.setting().marks.replaceAll('.', '').length;
           const out = { before: marks(), at: sill.aim(photo.id, 0.47, 0.5) };
           game.time.advance(4);
           out.after = marks();

@@ -24,7 +24,7 @@ export const LEGACY = [
   { pattern: 'Gotchii is Held' },
   { pattern: 'Gotchii gains Something' },
   { pattern: 'Gotchii loses Something' },
-  ...['pokes', 'strokes', 'presses'].map((verb) => ({ pattern: `Toma ${verb} Something`, except: ['Gotchii', 'Lamp', 'Radio', 'Nightstand Lamp', 'Musicbox', 'Flashlight', 'Handfan'] })),
+  ...['pokes', 'strokes', 'presses'].map((verb) => ({ pattern: `Toma ${verb} Something`, except: ['Gotchii', 'Lamp', 'Radio', 'Nightstand Lamp', 'Musicbox', 'Flashlight', 'Handfan', 'Camera'] })),
   // The jar of candies stays where it is in the text; here it is carried about.
   { pattern: 'Jar is on Something' },
 ];

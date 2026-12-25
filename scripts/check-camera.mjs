@@ -65,7 +65,7 @@ const install = async (game) => {
     },
     hands: () => game.state().controls.holding,
     button: () => document.querySelector('[data-ui=action]').textContent,
-    picture: (id) => it(id).own.save().picture,
+    picture: (id) => it(id).setting().picture,
     /** Mean difference of two pictures, 0..255. */
     apart(a, b) {
       const [p, q] = [pixelsOf(a), pixelsOf(b)];
@@ -118,7 +118,7 @@ async function suite(size) {
       game.time.advance(0.12);
       const { x, y } = game.debug.screenOf('gotchii');
       game.debug.pointer('up', x, y);
-      return { blink: play.saw('dazzle'), photos: play.photos(), slot: play.it('photo-1').slot, seen: play.it('photo-1').own.save().seen };
+      return { blink: play.saw('dazzle'), photos: play.photos(), slot: play.it('photo-1').slot, seen: play.it('photo-1').own.view().seen };
     }));
     await h.shot(`camera-blink${tag}`);
     Object.assign(s, await g((game) => {
@@ -134,7 +134,7 @@ async function suite(size) {
     // --- It develops; taken out, shaken, laid down ---
     s = await g((game) => {
       game.time.advance(4);
-      const out = { half: play.it('photo-1').own.save().seen };
+      const out = { half: play.it('photo-1').own.view().seen };
       play.down();
       out.down = [play.hands().right, play.it('photo-1').slot, solid.faults()];
       play.tap('photo-1');
@@ -150,7 +150,7 @@ async function suite(size) {
     assert.deepEqual([s.down, s.held, s.button], [[null, 'camera.out', []], 'photo-1', 'Shake it'], JSON.stringify(s));
     s = await g((game) => {
       game.time.advance(12);
-      return { seen: play.it('photo-1').own.save().seen, button: play.button(), sheet: play.it('photo-1').drawable };
+      return { seen: play.it('photo-1').own.view().seen, button: play.button(), sheet: play.it('photo-1').drawable };
     });
     await h.shot(`camera-photo${tag}`);
     assert.deepEqual(s, { seen: 1, button: 'Throw it away', sheet: true });
@@ -228,7 +228,7 @@ async function suite(size) {
       }
       game.debug.pointer('up', 0, 0);
       game.time.advance(0.3);
-      const own = play.it('photo-1').own.save();
+      const own = play.it('photo-1').setting();
       window.kept = own;
       const out = { held: play.hands().right, marks: [...(own.marks ?? '')].filter((c) => c === '0').length, events: play.log.filter((e) => e.name === 'draw' && e.on === 'photo-1').length };
       game.objects.unspawn('markers');
@@ -244,7 +244,7 @@ async function suite(size) {
       game.gotchii.reset();
       game.objects.reset();
       game.time.advance(1);
-      return { spot, now: { ...play.it('photo-1').spot }, own: play.it('photo-1').own.save(), camera: play.it('camera').spot, faults: solid.faults() };
+      return { spot, now: { ...play.it('photo-1').spot }, own: play.it('photo-1').setting(), camera: play.it('camera').spot, faults: solid.faults() };
     });
     assert.deepEqual([s.own, s.faults], [kept, []]);
     // On an upright screen the towel wants its place back.
@@ -259,7 +259,7 @@ async function suite(size) {
       await g(install);
     };
     await reload();
-    s = await g((game) => ({ own: play.it('photo-1')?.own.save(), spot: { ...play.it('photo-1')?.spot }, camera: !!play.it('camera') }));
+    s = await g((game) => ({ own: play.it('photo-1')?.setting(), spot: { ...play.it('photo-1')?.spot }, camera: !!play.it('camera') }));
     assert.deepEqual([s.own, s.camera], [kept, true]);
     // One in the camera, still coming, across a reload.
     s = await g((game) => {
@@ -268,10 +268,10 @@ async function suite(size) {
       game.time.advance(3);
       game.controls.drop('all', { force: true });
       game.time.advance(1.5);
-      return { slot: play.it('photo-2').slot, seen: play.it('photo-2').own.save().seen };
+      return { slot: play.it('photo-2').slot, seen: play.it('photo-2').own.view().seen };
     });
     await reload();
-    const now = await g(() => ({ slot: play.it('photo-2')?.slot, seen: play.it('photo-2')?.own.save().seen }));
+    const now = await g(() => ({ slot: play.it('photo-2')?.slot, seen: play.it('photo-2')?.own.view().seen }));
     assert.deepEqual([s.slot, now.slot], ['camera.out', 'camera.out'], JSON.stringify([s, now]));
     assert(s.seen < 0.5 && Math.abs(now.seen - s.seen) < 0.05, JSON.stringify([s, now]));
     passed(`written on; saved, and kept by both resets${tag}`, { marks: kept.marks.length, now });

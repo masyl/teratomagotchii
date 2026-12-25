@@ -791,7 +791,7 @@ export class GrabSystem {
       if (it || beside) goal.addScaledVector(ray.direction, -this.game.config.hand.hover);
       else this.aim.lifted(goal, ray, CARRY, goal);
     }
-    this.aimHeld(hold, goal, true, it || exact || beside ? -Infinity : PALM_ABOVE);
+    this.aimHeld(hold, goal, true, it || exact || beside || (contact && on.pickReach) ? -Infinity : PALM_ABOVE);
     if (contact && this.game.near?.on) hold.tipTo = goal;
   }
 
