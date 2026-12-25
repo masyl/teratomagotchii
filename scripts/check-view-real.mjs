@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * The view `real` (docs/BODY.md part 7): Gotchii as he would look, alone on the desk. Without a page: its words, how it finds what the machine can draw, that the
+ * The view `real` (docs/BODY.md part 7): Gotchii as he would look, alone on the simple desk (at his places: check-real-places.mjs). Without a page: its words, how it finds what the machine can draw, that the
  * camera never stands in him. Then with a real mouse, keys and fingers, at 1280 × 800 and 390 × 844.
  *   bun scripts/check-view-real.mjs            the checks
  *   bun scripts/check-view-real.mjs --bench    how long a picture takes at 1280 × 800 in double density, whole and close, on this machine as it is now
@@ -50,7 +50,7 @@ const bright = (a) => a.reduce((sum, v) => sum + v, 0) / a.length;
 
 if (process.argv.includes('--bench')) {
   for (const level of ['full', 'middle', null]) {
-    const h = await launch({ view: 'real', query: `fresh=1${level ? `&quality=${level}` : ''}`, density: 2 });
+    const h = await launch({ view: 'real', query: `fresh=1${level ? `&quality=${level}` : ''}&light=lamp`, density: 2 });
     try {
       await ready(h);
       const rate = async () => h.page.evaluate(async () => {
@@ -162,7 +162,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
 
 // ─── With a mouse and keys ───
 {
-  const h = await launch({ view: 'real', query: 'fresh=1&fast=1&quality=middle' });
+  const h = await launch({ view: 'real', query: 'fresh=1&fast=1&quality=middle&light=lamp' });
   const { page } = h;
   const middle = [640, 330];
   try {
@@ -268,7 +268,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
       lights.push(await seen(h));
       assert(apart(lights[0], lights[1]) > 5 && apart(lights[1], lights[2]) > 5);
       assert.equal(await page.evaluate(() => document.activeElement === document.body), true);
-      assert.deepEqual(await kept(h), { first: 'spreads', light: 'behind' });
+      assert.deepEqual(await kept(h), { first: 'spreads', seen: 'behind' });
       assert.equal(await page.locator('canvas').count(), 1);
     });
     await check('the page: L the language, V the way Toma sees, O the menu, the skin from the settings', async () => {
@@ -278,6 +278,8 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
       const word = await page.evaluate(() => document.documentElement.lang);
       assert.equal(word, 'fr');
       await page.keyboard.press('l');
+      // By way of the room, which is not waited for.
+      await page.keyboard.press('k');
       await page.keyboard.press('k');
       await settled(h);
       const toma = await seen(h);
@@ -310,7 +312,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
       await h.ready();
       await ready(h);
       assert.deepEqual([(await now(h)).first, (await now(h)).light, (await now(h)).level], ['rises', 'day', 'light']);
-      assert.deepEqual(await kept(h), { first: 'spreads', light: 'lamp' });
+      assert.deepEqual(await kept(h), { first: 'spreads', seen: 'lamp' });
     });
     await check('the radio of the desk plays on here as in the other views, and he adds nothing to it', async () => {
       assert.equal((await h.ttg((ttg) => ttg.radio.state())).isLoaded, false, 'off, so not loaded');
@@ -335,7 +337,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
 
 // ─── The game beside it ───
 {
-  const h = await launch({ view: 'told,real', query: 'fresh=1&quality=middle' });
+  const h = await launch({ view: 'told,real', query: 'fresh=1&quality=middle&light=lamp' });
   const { page } = h;
   const [told, real] = ['told', 'real'].map((id) => page.frameLocator(`.panes iframe[data-view="${id}"]`));
   const picture = real.locator('[data-ui="real-picture"]');
@@ -438,7 +440,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
 
 // ─── With fingers ───
 {
-  const h = await launch({ view: 'real', query: 'fresh=1&fast=1&lang=fr', size: [390, 844], phone: true, density: 2 });
+  const h = await launch({ view: 'real', query: 'fresh=1&fast=1&lang=fr&light=lamp', size: [390, 844], phone: true, density: 2 });
   const { page } = h;
   try {
     await ready(h);

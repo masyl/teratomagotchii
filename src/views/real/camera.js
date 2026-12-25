@@ -30,8 +30,9 @@ export function createCamera({ at, ground }) {
   }
   const camera = {
     goal,
+    /** first: which of them he is, or [turn, rise] of the place that he is at. */
     home(first, isNow = false) {
-      const [turn, rise] = HOME[first] ?? [0, 12];
+      const [turn, rise] = Array.isArray(first) ? first : HOME[first] ?? [0, 12];
       // The short way round.
       goal.turn = isNow ? turn : at.turn + ((((turn - at.turn) % 360) + 540) % 360) - 180;
       Object.assign(goal, { rise, away: 1, spot: isNow ? null : goal.spot });
