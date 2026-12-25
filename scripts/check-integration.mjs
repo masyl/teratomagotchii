@@ -3522,6 +3522,24 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await visit('mode=right', '__game');
       assert.equal(await p.game((game) => (game.time.advance(0.5), game.objects.tufts.count)), 0);
     });
+    await check(`155 a note that came under the door is read and thrown away from above, and is gone in the room${tag}`, async () => {
+      await visit('mode=right&fresh=1&scene=floor', '__game');
+      await p.game(async (game) => {
+        const it = game.objects.produce('note', { slot: 'gap.note', own: { says: 4 } });
+        it.own.slide(game.placement.find(it, { x: 14, z: 12, yaw: 0 }));
+        game.time.advance(2);
+        await game.store.save();
+      });
+      await visit('view=top&fast=1&mode=right', '__ttg');
+      assert.deepEqual(await p.ttg(async (ttg) => {
+        const read = await ttg.link.do('Toma reads Message Four.');
+        const torn = await ttg.link.do('Toma tears Message Four.');
+        await ttg.own.store.save();
+        return [read.telling.at(-1).text, torn.ok];
+      }), ['It says: Is he ok?', true]);
+      await visit('mode=right', '__game');
+      assert.equal(await p.game((game) => (game.time.advance(0.5), game.objects.list.filter(({ def }) => def.made === 'note').length)), 0);
+    });
     await check(`146 shaved and styled in the room, his hair is so in 3D realism and after a reload${tag}`, async () => {
       await visit('mode=right&fresh=1', '__game');
       const patches = () => p.page.evaluate(() => (window.__ttg ?? window.__game).link.state.hair.patches.map(({ id, style, locks }) => [id, style, locks.filter(([, , long]) => long < 0.1).length]));

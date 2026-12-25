@@ -1700,6 +1700,7 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 21. **What comes out of his pocket is in his hand in every view**: the razor, the two creams, a water tattoo. Every view can put it away; only the pixel 3D takes it out, since it alone has something to do with it so far. A water tattoo in the hand of a saved game is back in the folder.
 22. **Gotchii is picked up and put down in every view.** In the hand he is still at his place, held up over it; what can be done to him is done there too. He stays in the hand on the way to another place and after a reload. On the device, Do on him still strokes first; picking him up is the wheel of a hand, or Select.
 23. **Cut hair is swept away in every view**, with one deed for the whole place and a free hand for it. A cut in words lets three tufts fall.
+24. **The notes from under the door are read, and thrown away, in every view** where Toma is with them. Somebody still brings them only while the pixel 3D shows the rug. One that was thrown away and comes again is unread.
 
 ## 83. One body in the pixel 3D too, 2026-12-25
 

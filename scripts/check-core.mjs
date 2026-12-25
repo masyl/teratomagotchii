@@ -1277,6 +1277,12 @@ check('where things lie on their place: one list, told with the deed, forgotten 
   control('reset', 'scene');
   assert.deepEqual(state().lies, {});
   assert(game({ saved: { ...asJson(game().save()), owns: 3 }, before: { objects: { at: 'desk', elsewhere: { bed: { pillow: { spot: [0, 0, 0], own: { up: true } } } } } } }).state().facts.includes('Pillow is Standing.'), 'the pillow stood');
+  // The notes from under the door, from the same record: read where Toma is, thrown away once they were read.
+  const told = game({ saved: { ...asJson(game().save()), owns: 5 }, before: { objects: { at: 'floor', 'note-1': { spot: [0, 0, 0], own: { says: 4 } }, elsewhere: { desk: { 'note-3': { spot: [0, 0, 0], own: { says: 2 } }, 'note-2': { own: { says: 9 } } } } } } });
+  assert.deepEqual(told.state().facts.filter((fact) => /^Message .* has Place/.test(fact)).sort(), ['Message Four has Place "Floor".', 'Message Two has Place "Desk".']);
+  assert(!told.do('Toma reads Message Four.').ok && !told.do('Toma tears Message Two.').ok);
+  assert(told.do('Toma reads Message Two.').telling.some(({ text }) => text.includes('Soup at 6')) && told.state().facts.includes('Message Two is Read.'));
+  assert(told.do('Toma tears Message Two.').ok && !told.do('Toma reads Message Two.').ok);
   // Cut hair: from the record of the room in 3D, what is cut in words falls there too, swept away it is gone, and elsewhere it stays while a place starts over.
   const hairy = game({ saved: { ...asJson(game().save()), owns: 4 }, before: { tufts: { at: 'desk', here: [[1, 2, 0, 1, 0], [3, 2, 0, 1, 0]], elsewhere: { bed: [[1, 2, 0, 1, 0]] } } } });
   const lie = () => hairy.state().facts.filter((fact) => fact.includes('Tufts')).sort();

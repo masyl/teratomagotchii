@@ -797,6 +797,13 @@ export function createObjects(game) {
     unspawn,
     emerge,
     stock,
+    /** Where each of the kind `made` is that was made, and its own record: [{ id, place, isHeld, own }]. */
+    whereMade: (made) => catalog.filter((it) => it.def.made === made).flatMap((it) => {
+      const own = () => it.own.save?.() ?? {};
+      if (list.includes(it)) return [{ id: it.id, place: scenes.current.id, isHeld: it.heldBy.length > 0, own: own() }];
+      if (away.has(it)) return [{ id: it.id, place: scenes.current.id, isHeld: false, own: away.get(it).own ?? {} }];
+      return Object.entries(kept).flatMap(([place, things]) => (things[it.id] ? [{ id: it.id, place, isHeld: false, own: things[it.id].own ?? {} }] : []));
+    }),
     produce,
     setAside,
     discard,

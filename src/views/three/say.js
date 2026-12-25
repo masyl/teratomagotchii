@@ -166,6 +166,7 @@ export function createSay(game) {
     game.tools.tell(all);
     game.kit.tell(() => game.props.tell());
     game.litter.tell();
+    game.letters.tell();
   }
 
   // A page that closes: what a hand was in the middle of is said before the game is saved.

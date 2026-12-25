@@ -9,6 +9,9 @@ export const PLACES = { desk: 'Desk', bed: 'Bed', window: 'Window', mirror: 'Mir
 /** So many tufts of cut hair lie at a place at most. */
 export const MOST_TUFTS = 24;
 
+/** The notes from under the door, by what they say: `note.1` … `note.8` of the strings. */
+export const MESSAGES = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'].map((n) => `Message ${n}`);
+
 /** Where the record `objects` has each thing: [{ id, name of the place, isCarried, slot, own }]. */
 function placed(objects) {
   if (!objects) return [];
@@ -62,6 +65,8 @@ const STEPS = [
   ({ objects }) => (placed(objects).some(({ id, own }) => id === 'pillow' && own.up === true) ? ['Pillow is Standing.'] : []),
   /** How much cut hair lies where. (Where each tuft lies stays in the record.) */
   ({ tufts }) => (tufts ? Object.entries({ ...tufts.elsewhere, [tufts.at]: tufts.here }).flatMap(([place, list]) => (PLACES[place] && Array.isArray(list) && list.length ? [`${PLACES[place]} has Tufts ${Math.min(MOST_TUFTS, list.length)}.`] : [])) : []),
+  /** The notes from under the door. */
+  ({ objects }) => placed(objects).flatMap(({ id, place, own }) => (/^note-\d$/.test(id) && MESSAGES[own.says - 1] ? [`${MESSAGES[own.says - 1]} is Delivered, has Place "${place}".`] : [])),
 ];
 export const OWNS = STEPS.length;
 
