@@ -4,11 +4,27 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 ## 2026-12-24 · Closer for close work, its checks repaired, behind the scenes
 
-- Nothing changes in the game. The release "Closer for close work" broke the checks that load the page twice (three of them: the views side by side, the places, the clock) and the one of the update notice; they run again.
+- Nothing changes in the game. The release "Closer for close work" broke the checks that load the page twice (three of them: the views side by side, the places, the clock) and the one of the update notice. The first three were repaired with "Music in every view", the last one is now.
 - New checks of the near view: on the pillow, the fog of the mirror from near, lines without gaps, drawings saved by an older version, and a cut instead of a movement for who asks their device for less motion.
 - The note of that release said that everything is finer from near. Only the markers and the scissors are; it is corrected below.
 
 Known: three checks fail for reasons older than the near view (one of the controls, the mister at the window, the skin menu at the desktop size), and one of the told story takes longer than the second it is given.
+## 2026-12-24 · Music in every view
+
+- Turn the desk radio on in the text, from above or on the device, and it plays: the same five stations as in the room, as loud as they are set there. Mute and volume are in the page's menu, as for everything else.
+- With several views side by side one radio plays at a time. Found on after a reload, it starts with the first key or press.
+- The music is only loaded once the radio is on, so these views stay as light as they were.
+
+Known rough edges: going from the room to another pane, or back, the station is the same but it is in another piece. Nobody has listened to it: the checks measure that sound comes out, how loud, and which station; whether it is pleasant beside the blips of the device is not known. Checked in a desktop Chrome only, not on a phone, nor in Safari, which is stricter about when a page may begin to sound.
+
+## 2026-12-24 · The stations in every view
+
+- The radio can be tuned in every view: "Tune the radio" goes to the next of the five stations, and tells what comes out of the crackle. Look at the radio, and you are told what it plays.
+- Turn the knob in the room and the text knows the station; tune it in the text and the needle moves in the room. A story can have the radio at a station, and can listen for it.
+- Between two stations there is only static, as before, and only in the room. After a reload the needle is on the nearest station, not beside it.
+- How loud the radio is set is a setting now, like the volume: a new game leaves it as it is.
+
+Known rough edges: the music itself is heard in the room only; the other views tell of it. From above and on the device, the radio's own wheel is still to come: it is in the list of what can be done. Nobody has listened to it since the change; the checks measure that it plays, and which station. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
 
 ## 2026-12-24 · Closer for close work
 
@@ -23,6 +39,7 @@ Known: three checks fail for reasons older than the near view (one of the contro
 - Lines you drew before are still there, as wide as they were.
 
 Known rough edges: with a finger there is no hovering, so the first stroke is still done from afar unless you press "Closer" first. The brush is large: it hides what it brushes until it has passed. The brush and the comb still work on a whole patch of hair, not on single locks. On his top the hand comes from above and covers part of the wall, and at the mirror part of the reflection. The hand can pass through things beside him while you are near. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new.
+
 ## 2026-12-24 · Glaze and glass show the right table, behind the scenes
 
 - Nothing changes on the site with this release.
@@ -38,6 +55,7 @@ Known rough edges: in direct sun, ink on paper is pale and strong colours turn a
 - A corner of the desk with a thing of each was built to judge them, by the evening lamp and in the morning sun.
 
 Known rough edges: glass does not bend what is behind it, and shining things show each other only roughly; in the morning sun a tumbler and a glazed pot still look like metal, and writing on sunlit paper is pale. Not verified: any browser but Chrome, and a real phone.
+
 ## 2026-12-24 · Damp hair
 
 - Damp hair comes undone faster in every view, not only in the room: brush him after a wash, once the worst of the water is off, and half as much again comes out. You are told so.

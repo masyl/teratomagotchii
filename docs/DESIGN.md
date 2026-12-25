@@ -1295,6 +1295,9 @@ Decisions taken (all provisional):
 
 1. **A night inside out is a whole night.** When a part of the day goes by while he is inside out, he is rested, however tired he was. Turning him gives the first half at once, as before.
 2. **Damp hair comes undone half as fast again**, in every view: wash him, dry him a little, then brush. Dripping wet or dry it is as before.
+3. **The station is the same in every view.** Changed anywhere, it is another one everywhere, and each has its words. In the room the needle still goes between two stations; whoever comes back finds it on the nearest one.
+4. **How loud the radio is, is a taste like the volume**, not part of the game: a new game leaves it.
+5. **The music is heard in every view**, in the text too: whoever turns the radio on hears it. With several views side by side one radio plays, that of the view in use.
 
 ## 57. The five places, realistic, 2026-12-24
 

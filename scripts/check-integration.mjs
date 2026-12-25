@@ -3664,6 +3664,34 @@ for (const size of [[1280, 800], [390, 844]]) {
       await p.shot(`damp-room${narrow ? '-390x844' : ''}`);
       return `${was} → ${tangle(left)}`;
     });
+    await check(`125 the stations: tuned in the text, it plays that one in the room; tuned there, the text tells of it; a reload and a story keep to it${tag}`, async () => {
+      const ofRadio = () => p.ttg(({ link }) => link.state.facts.filter((fact) => fact.startsWith('Radio ')));
+      await visit('view=told&fast=1&fresh=1&lang=en', '__ttg');
+      for (const sentence of ['Toma pokes the Radio.', 'Toma tunes the Radio.', 'Toma tunes the Radio.']) await actIn(p, 'told', sentence, { touch: narrow });
+      assert.deepEqual((await ofRadio()).filter((fact) => /is On|has/.test(fact)), ['Radio has Station "bossa".', 'Radio is On.']);
+      assert.match(await p.page.locator('body').textContent(), /Out of the crackle comes a soft guitar that sways\./);
+      await p.shot(`radio-told${narrow ? '-390x844' : ''}`);
+
+      await visit('mode=right&lang=en&footsteps=0', '__game');
+      assert.deepEqual(await p.game((game) => game.state().radio), { on: true, station: 'bossa', dial: 0.5, volume: 0.6 });
+      await p.page.mouse.click(size[0] / 2, size[1] * 0.94);
+      await p.page.waitForFunction(() => window.__game.sound.radio.notes.at(-1)?.station === 'bossa', null, { timeout: 8000 });
+      await actIn(p, '3d', 'Toma tunes the Radio.', { touch: narrow });
+      assert((await ofRadio()).includes('Radio has Station "funk".'));
+      await p.page.waitForFunction(() => window.__game.sound.radio.notes.at(-1)?.station === 'funk', null, { timeout: 8000 });
+      await agrees(p, '3d');
+      // A story has it where it wants it.
+      await p.game((game) => (game.link.control('open', 'One { Dance is a Story, has Text "dance". Begin when { Toma tunes the Radio. } then { Dance is Begun. Radio has Station "lofi". } }'), null));
+      await actIn(p, '3d', 'Toma tunes the Radio.', { touch: narrow });
+      assert.equal(await p.game((game) => game.state().radio.station), 'lofi', 'said by the menu, it is no deed: the next one');
+      await p.game((game) => game.link.do('Toma tunes the Radio "rock".').then(() => null));
+      assert.deepEqual(await p.game((game) => [game.link.state.act.phase, game.state().radio.station, game.debug.errors]), ['stage', 'lofi', []]);
+      await p.game((game) => (game.link.control('close'), null));
+
+      await visit('view=told&fast=1&lang=fr', '__ttg');
+      await actIn(p, 'told', 'Toma looks at the Radio.', { touch: narrow });
+      assert.match(await p.page.locator('body').textContent(), /quelques accords chauds, comme d'une cassette usée/);
+    });
     await check(`123 the calendar from above: off the wall by a press, a day chosen is the day in the room, the day of the game there is the day on the sheet, and under a story none is chosen${tag}`, async () => {
       const settled = () => p.ttg((ttg) => ttg.views[0].settled());
       const press = async (selector) => {

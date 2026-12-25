@@ -85,7 +85,8 @@ const sameDeed = (a, b) => a && b && keyOf(a) === keyOf(b) && a.w === b.w && a.p
 export function can(state, text) {
   const asked = factOf(text);
   const found = state.actions.find((each) => sameDeed(factOf(each.sentence), asked)) ?? null;
-  if (!found?.day) return found;
+  // Said with a word of its own (`Toma tunes Radio "funk".`), it is done with that word.
+  if (!found?.day) return found && asked.value !== undefined ? { ...found, sentence: plain(text) } : found;
   return isDay(asked.value) ? { ...found, sentence: plain(text), text: found.day.replace('…', () => dayIn(state.lang, asked.value)) } : null;
 }
 

@@ -127,8 +127,8 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
     // Only what the dev server serves: a build has no such file, and a page that is listened in on hides some headers.
     if (renderer || (server && !near && !process.env.TTG_NEAR)) {
       await page.route('**/src/core/settings.js*', async (route) => {
-        // The whole file each time: to a second load the server would answer "not changed", with nothing in it.
-        const { 'if-none-match': _, ...headers } = await route.request().allHeaders();
+        // Whole: a pane, or a reload, asks whether what the browser has is still good, and the answer to that has no text.
+        const { 'if-none-match': known, ...headers } = route.request().headers();
         const response = await route.fetch({ headers });
         const body = await response.text();
         const line = /renderer: ["']\w+["']/;

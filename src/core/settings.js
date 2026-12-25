@@ -68,7 +68,7 @@ function readUrl(search) {
   if (q.has('sound')) out.sound = list('sound');
   if (q.has('texels')) out.texels = list('texels');
   if (q.get('volume')) out.volume = Number(q.get('volume'));
-  // Not settings, but where the saved game (`radio`, with `lamp` and `bulb`: host/index.js) and the radio's own state (sound/radio/index.js) are overruled.
+  // Not settings, but where the saved game is overruled: `radio`, `station` or `dial`, with `lamp` and `bulb` (host/index.js).
   if (q.get('radio')) out.radio = q.get('radio') !== '0';
   if (q.get('station')) out.station = q.get('station');
   // The date and time the game's clock starts from, over the saved one (core/clock.js): '2026-12-23T06:10' is local.
