@@ -19,6 +19,37 @@ owner's words), `docs/ROOM.md`, `docs/SCENES.md`, `docs/PLACEMENT.md`, `RELEASE-
 - The checks drive headless Chrome through `playwright-core` (`channel: 'chrome'`); if no Chrome
   is installed where you run, say which checks you could not run.
 
+## Release each feature the moment it works
+
+The owner, 2026-12-24: "remember to release what you finish at every new features. Its a prototype, not a released app with
+users". So:
+
+- It works when you try it: land it. Rough edges go in the release note and into the next release, they do not hold this one back.
+- Try it once at 1280x800 and once at 390x844, run your own check, land. The first landing of a feature comes within minutes of
+  it working, not after a round of polishing, pictures or tests.
+- A check that fails somewhere else, or failed before you, does not stop you: name it in your report and land.
+- Main moves on while you work. Merge, resolve, land at once: whoever waits merges again.
+- A large feature lands in pieces that each can be seen or played.
+
+## Checks: only what you touched
+
+This goes before anything else you were told about checks, your brief included. Checking took 71 % of all working time on
+2026-12-24, most of it the same broad checks run again in every track at once. The owner: "too much broad testing instead of
+localised testing" is what slows the work down.
+
+- While you build: your own check, or the part of one that covers the change. Not a round of all others.
+- Before you land: `bun run check`, `bun run build`, `bun run smoke`, your own check, the checks of the files you changed
+  (about five at most), and only the part of the integration check you touched: `bun scripts/check-integration.mjs --part story`
+  (its parts are listed at its top). Never the whole of it, never `check:all`: `scripts/land.sh` starts every check on the
+  released main by itself (`scripts/sweep.sh`), once for all tracks. You do not wait for it.
+- After merging main: only the checks of what the merge had in conflict. A check that passed is not run again for a change
+  that cannot reach it (texts, docs, notes).
+- No fixed waits for real time in a check: `game.time.advance(s)` and `fast=1` do a minute in a second. What must be real time
+  goes behind a switch that the sweep uses, as `check-time --whole`.
+- Do not wait in a loop for a check in the background: go on with the next piece of work, you are told when it ends.
+- A new item adds one short end-to-end check to the part of the integration check it belongs to, not to every size and view.
+- Pictures: one sheet of the few that can show a fault, not each state at each size.
+
 ## Rules
 
 - The game is first person: no view, picture, text, icon, reflection, photo or sound ever shows or

@@ -110,5 +110,5 @@ export function planOf(state, ui, sentence) {
 }
 
 /** The icon of the row over the dots that a deed belongs to, or null. */
-const ICON = { Feeding: 'feed', Loading: 'feed', Washing: 'wash', Soaking: 'wash', Drying: 'dry', Brushing: 'brush', 'Turning In': 'turn', 'Turning Back': 'turn', 'Putting The Lamp Out': 'light', 'Putting The Lamp On': 'light', 'Turning The Radio Off': 'radio', 'Turning The Radio On': 'radio' };
+const ICON = { Feeding: 'feed', 'Giving A Candy': 'feed', Loading: 'feed', Washing: 'wash', Soaking: 'wash', Drying: 'dry', Brushing: 'brush', 'Turning In': 'turn', 'Turning Back': 'turn', 'Putting The Lamp Out': 'light', 'Putting The Lamp On': 'light', 'Turning The Radio Off': 'radio', 'Turning The Radio On': 'radio' };
 export const iconOf = (deed) => ICON[deed?.name] ?? null;

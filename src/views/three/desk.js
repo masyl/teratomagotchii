@@ -7,19 +7,20 @@
  * does to him itself (`gotchii.owe`, src/gotchii/ledger.js), which say.js reports.
  */
 import { is, value } from '../../game/read.js';
+import { CARE } from '../../gotchii/careConfig.js';
 
 /** His numbers, by the name each has in the game. */
 export const NUMBERS = { Hunger: 'hunger', Dirt: 'dirt', Tangle: 'tangle', Fatigue: 'fatigue', Wetness: 'wet' };
 /** The sentence of each thing that is done to him. */
 const SAID = {
-  wash: 'Toma washes Gotchii.', dry: 'Toma dries Gotchii.', brush: 'Toma brushes Gotchii.', feed: 'Toma feeds Gotchii.',
+  wash: 'Toma washes Gotchii.', dry: 'Toma dries Gotchii.', brush: 'Toma brushes Gotchii.', feed: 'Toma feeds Gotchii.', treat: 'Toma feeds Gotchii at Jar.',
   poke: 'Toma pokes Gotchii.', press: 'Toma presses Gotchii.', stroke: 'Toma strokes Gotchii.', flip: 'Toma flips Gotchii.',
 };
-/** What fills a meter, in what `care` counts (src/objects/defs.js: as much as a second of rubbing gives); and what one deed changes, until the first has shown it. */
+/** What fills a meter, in what `care` counts (src/objects/defs.js: as much as a second of rubbing gives); and what one deed changes, until the first has shown it; `eases`: more of it while he is damp. */
 const RUBS = {
   wash: { full: 0.25, step: { dirt: -0.25, wet: 0.25 } },
   dry: { full: 0.35, step: { wet: -0.35 } },
-  brush: { full: 0.25, step: { tangle: -0.25 } },
+  brush: { full: 0.25, step: { tangle: -0.25 }, eases: CARE.wet.eases },
 };
 /** A contact is over after this long without it, s. */
 const REST = 0.5;
@@ -27,8 +28,6 @@ const REST = 0.5;
 const SLIGHT = 0.15;
 /** Slower than this the hand lies on him, cm/s. */
 const SLOW = 1;
-/** So many washes are in a sponge. */
-export const WATER = 4;
 
 const theirs = (state) => Object.fromEntries(Object.entries(NUMBERS).map(([what, key]) => [key, value(state, 'Gotchii', what) ?? 0]));
 
@@ -41,8 +40,9 @@ export function createDesk(game) {
   /** What was done since the last frame: [{ kind, hand }]. */
   let deeds = [];
   /** meter: 0..1; paid: how much of that is in the sum already; fresh: what came since the last frame; asked: for each deed that is on its way, how much of it was paid. */
-  const rubs = Object.fromEntries(Object.entries(RUBS).map(([kind, { full, step }]) => [kind, { full, step: { ...step }, meter: 0, paid: 0, fresh: 0, asked: [], still: Infinity, isRefused: false, hand: null }]));
-  let spoonfuls = 0;
+  const rubs = Object.fromEntries(Object.entries(RUBS).map(([kind, { full, step, eases }]) => [kind, { full, step: { ...step }, eases, meter: 0, paid: 0, fresh: 0, asked: [], still: Infinity, isRefused: false, hand: null }]));
+  /** Candies that were offered here, and are on their way. */
+  let treats = 0;
   /** When something was last tried that does nothing: kind → time. */
   const tried = new Map();
   let stroke = null;
@@ -50,11 +50,13 @@ export function createDesk(game) {
   let turning = null;
 
   const handOf = (tool) => (({ length, 0: side }) => (length === 1 ? side : null))(objects.get?.(tool)?.heldBy ?? []);
+  /** How many times its step a deed does now. */
+  const times = ({ eases }) => (eases && had.wet > eases.from && had.wet < eases.to ? eases.times : 1);
   function ahead() {
     const all = {};
-    for (const { step, meter, paid, asked } of Object.values(rubs)) {
-      const part = meter - paid + asked.reduce((sum, was) => sum + 1 - was, 0);
-      for (const [name, by] of Object.entries(step)) all[name] = (all[name] ?? 0) + by * part;
+    for (const it of Object.values(rubs)) {
+      const part = (it.meter - it.paid + it.asked.reduce((sum, was) => sum + 1 - was, 0)) * times(it);
+      for (const [name, by] of Object.entries(it.step)) all[name] = (all[name] ?? 0) + by * part;
     }
     return all;
   }
@@ -91,8 +93,6 @@ export function createDesk(game) {
   });
   events.on('care', ({ kind, amount, tool }) => {
     if (rubs[kind]) Object.assign(rubs[kind], { fresh: rubs[kind].fresh + amount, hand: handOf(tool) });
-    // A candy is no spoon: the text has none yet (src/game/legacy.js).
-    if (kind === 'feed' && tool !== 'spoon') for (const text of ['Gotchii is Fed.', SAID.feed]) say.happens(text);
   });
   events.on('offer', ({ kind, tool }) => deeds.push({ kind, hand: handOf(tool) }));
   // It does nothing: said once each time, for the reason why.
@@ -121,11 +121,13 @@ export function createDesk(game) {
     const it = rubs[kind];
     const owe = {};
     const paid = it.asked.shift() ?? 0;
-    for (const [name, by] of Object.entries(it.step)) {
+    const much = times(it);
+    for (const [name, step] of Object.entries(it.step)) {
+      const by = step * much;
       const change = facts[name] - had[name];
       const room = by < 0 ? had[name] : 1 - had[name];
       if (paid) owe[name] = -Math.sign(by) * Math.max(0, Math.abs(change) - Math.abs(by) * (1 - paid));
-      if (change * by > 0 && room >= Math.abs(by)) it.step[name] = change;
+      if (change * by > 0 && room >= Math.abs(by)) it.step[name] = change / much;
     }
     return owe;
   }
@@ -137,6 +139,10 @@ export function createDesk(game) {
       gotchii.lie(is(link.state, 'Gotchii is Inside Out'));
       isReady = true;
     },
+    /** How much of a wash the hand has done that the game does not know of yet: so much water is gone too (props.js). */
+    get washing() {
+      return rubs.wash.meter + rubs.wash.asked.length;
+    },
     /** Once a frame, after everything that can happen in it. */
     update(dt) {
       now += dt;
@@ -144,11 +150,13 @@ export function createDesk(game) {
       const done = deeds;
       deeds = [];
       for (const { kind, hand } of done) {
-        if (kind === 'feed') spoonfuls += 1;
         if (rubs[kind]) {
           rubs[kind].hand = hand;
           rub(kind);
-        } else act(kind, hand).then((ok) => !ok && kind === 'feed' && (spoonfuls -= 1));
+        } else if (kind === 'treat') {
+          treats += 1;
+          act(kind, hand).then((ok) => !ok && (treats -= 1));
+        } else act(kind, hand);
       }
       if (stroke) {
         stroke.still = stroke.isOn ? 0 : stroke.still + dt;
@@ -178,11 +186,15 @@ export function createDesk(game) {
         if (left < SLIGHT) it.meter = it.paid;
         else {
           it.paid = it.meter;
-          gotchii.owe(Object.fromEntries(Object.entries(it.step).map(([name, by]) => [name, by * left])));
+          const much = left * times(it);
+          gotchii.owe(Object.fromEntries(Object.entries(it.step).map(([name, by]) => [name, by * much])));
         }
         if (left > 0 && left < SLIGHT) gotchii.show({}, { ahead: ahead() });
       }
       if (isMoving) gotchii.ahead(ahead());
+      // What another view took out of the jar is gone here; not while one is on its way to him.
+      const left = value(link.state, 'Jar', 'Candies');
+      if (!treats && left !== undefined) objects.get?.('jar')?.own?.agree?.(left);
     },
     /** What a turn made of him, whoever asked for it. */
     follow({ kind, sentence, arg }) {
@@ -190,20 +202,15 @@ export function createDesk(game) {
       const facts = theirs(state);
       if (kind === 'control' && sentence === 'pulse') gotchii.live(arg, facts);
       const deed = kind === 'do' ? Object.keys(SAID).find((each) => SAID[each] === sentence) : null;
-      const isMine = deed === 'feed' ? spoonfuls > 0 : rubs[deed]?.asked.length > 0;
       const owe = rubs[deed] ? count(deed, facts) : {};
       const fed = had.hunger - facts.hunger;
       had = facts;
       gotchii.show(facts, { ahead: ahead(), owe, isWashed: deed === 'wash' });
-      if (deed === 'feed') {
-        gotchii.eat({ tool: 'spoon', amount: fed });
-        if (isMine) {
-          spoonfuls -= 1;
-          objects.fill?.('spoon', 0);
-        }
+      if (deed === 'feed') gotchii.eat({ tool: 'spoon', amount: fed });
+      if (deed === 'treat') {
+        gotchii.eat({ tool: 'candy', amount: fed });
+        if (treats) treats -= 1;
       }
-      // How many washes are left in it: what a hand does here. (With what is done elsewhere the things of the desk go from C5 on.)
-      if (deed === 'wash' && isMine) objects.fill?.('sponge', is(state, 'Sponge is Wet') ? Math.max(0, (value(state, 'Sponge', 'Water') ?? 0) - rubs.wash.meter) / WATER : 0);
       const inside = is(state, 'Gotchii is Inside Out');
       if (inside !== (turning ?? Boolean(gotchii.flipped))) turn(inside);
     },

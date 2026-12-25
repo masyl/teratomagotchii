@@ -5,26 +5,89 @@
 import { start } from '../../main.js';
 import { is, value, bandOf } from '../../game/read.js';
 import { nameOf } from './names.js';
+import { PROPS } from './props.js';
 import './menu.css';
 
 /** The settings that every view shares go through the page, which tells the others. */
-const SHARED = ['lang', 'vision', 'volume', 'skin'];
+const SHARED = ['lang', 'vision', 'volume', 'radiovolume', 'skin'];
 
 const waits = (game) => (seconds) => (game.settings.get('paused') ? { advance: seconds } : { wait: 'settled' });
-/** A press on a thing of the room, or on a point of it, where it is on the screen now: the hand comes, presses for so many seconds, and goes back up. */
+/** What is unfolded of the story over a point of the picture is folded first, as a player does it. */
+function uncover(x, y) {
+  const over = document.elementFromPoint(x, y);
+  return [...(over?.closest('.story-act') ? ['story-act-toggle'] : []), ...(over?.closest('.story-window') ? ['story'] : [])].map((name) => ({ click: `[data-ui="${name}"]` }));
+}
+/** A press on a thing of the room, or on a point of it ({ onScreen: { x, y } }: of the picture), where it is on the screen now: the hand comes, presses for so many seconds, and goes back up. */
 function press(game, target, seconds = 0.12) {
-  const { x, y } = game.debug.screenOf(target);
+  const { x, y } = target.onScreen ?? game.debug.screenOf(target);
   const wait = waits(game);
-  return [{ pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, wait(seconds), { pointer: 'up' }, wait(0.5), { wait: 'settled' }];
+  return [...uncover(x, y), { pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, wait(seconds), { pointer: 'up' }, wait(0.5), { wait: 'settled' }];
 }
 /** Round and round over a point of him for so many seconds, `reach` cm to each side; first the hand gets there and lies still for `rests`. */
 function rub(game, target, seconds, { reach = 1.7, high = 0.5, rests = 0.4 } = {}) {
   const { x, y } = game.debug.screenOf(target);
   const wide = reach * Math.abs(game.debug.screenOf([target[0] + 1, target[1], target[2]]).x - x);
   const wait = waits(game);
-  const steps = [{ pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, ...(rests ? [wait(rests)] : [])];
+  const steps = [...uncover(x, y), { pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, ...(rests ? [wait(rests)] : [])];
   for (let t = 1 / 60; t <= seconds + 1e-6; t += 1 / 60) steps.push({ pointer: 'move', x: x + Math.sin(t * 14) * wide, y: y + (Math.cos(t * 14) - 1) * wide * high }, wait(1 / 60));
   return [...steps, { pointer: 'up' }, wait(0.8), { wait: 'settled' }];
+}
+
+/** Half as wide as the tip of a finger, CSS px. */
+const FINGER = 14;
+
+const propOf = (name) => PROPS.find((id) => nameOf(id) === name) ?? null;
+/** The one hand that is driven for a press: its button in the bar, when it is not that one already; in a compact window the button that is on unfolds the others. */
+function withHand(game, side) {
+  if (game.controls.effectiveMode === side) return [];
+  const isFolded = !document.querySelector(`[data-ui="mode-${side}"]`)?.offsetParent;
+  return [...(isFolded ? [{ click: '#hud .modes [aria-pressed="true"]' }] : []), { click: `[data-ui="mode-${side}"]` }, waits(game)(0.1)];
+}
+/** The hand that does something with this thing: the one that holds it. */
+const holderOf = (game, id) => ['right', 'left'].find((side) => game.controls.holding(side)?.id === id) ?? null;
+/** The hand that a hand is asked for of: the right one, when it holds nothing. */
+const freeHand = (game) => ['right', 'left'].find((side) => !game.controls.holding(side)) ?? null;
+
+/** The point of the picture nearest to `middle` (CSS px, or a thing or point of the room) where a press of that hand does what `suits` asks, and no button is under the finger; what is unfolded of the story is folded first (`uncover`). */
+function pointFor(game, middle, side, suits, reach = 160) {
+  const canvas = game.pipeline.renderer.domElement;
+  const box = canvas.getBoundingClientRect();
+  const { x, y } = game.debug.screenOf(middle);
+  const top = (px, py) => document.elementsFromPoint(px, py).find((node) => !node.closest('.story-window, .story-act'));
+  const isBare = (at) => [[0, 0], [-FINGER, 0], [FINGER, 0], [0, -FINGER], [0, FINGER]].every(([dx, dy]) => top(box.left + at.x + dx, box.top + at.y + dy) === canvas);
+  for (let r = 0; r <= reach; r += 6) {
+    const count = Math.max(1, Math.round(r / 2));
+    for (let i = 0; i < count; i++) {
+      const at = { x: x + Math.cos((i / count) * 2 * Math.PI) * r, y: y + Math.sin((i / count) * 2 * Math.PI) * r };
+      if (isBare(at) && suits(game.controls.foresee(at, [side]))) return at;
+    }
+  }
+  return null;
+}
+
+/** With the sponge, the towel, the brush and the spoon: taken by a press on it, put down by one on the free table near its place, dipped by one on what is in the basin or the bowl. */
+function withProp(game, sentence) {
+  const { controls, objects, scenes, slots } = game;
+  const [, took] = /^Toma takes (?:the )?(\w+)\.$/.exec(sentence) ?? [];
+  const [, putDown, place] = /^Toma puts (?:the )?(\w+) on (?:the )?(.+)\.$/.exec(sentence) ?? [];
+  const [, dipped, into] = /^Toma dips (?:the )?(\w+) in (?:the )?(\w+)\.$/.exec(sentence) ?? [];
+  const id = propOf(took ?? putDown ?? dipped);
+  const it = id && objects.list.find((each) => each.id === id);
+  if (!it || (putDown && place !== nameOf(scenes.current.id))) return null;
+  const side = took ? freeHand(game) : holderOf(game, id);
+  if (!side) return null;
+  let at = null;
+  if (took) at = pointFor(game, id, side, ({ kind, it: on }) => kind === 'take' && on === it, 60);
+  if (putDown) {
+    const [x, , z] = scenes.current.spawns[id] ?? [0, 0, 10];
+    // Not back into the water.
+    at = pointFor(game, [x, 0, z], side, ({ kind, places }) => kind === 'place' && !(places[0].spot.slot && slots.fitOf(it, places[0].spot.slot)?.content), 400);
+  }
+  if (dipped) {
+    const host = objects.list.find((each) => nameOf(each.id) === into && each.def.opening);
+    at = host && pointFor(game, host.id, side, ({ kind, it: on, hands }) => kind === 'tool' && on === host && hands.includes(side), 40);
+  }
+  return at && [...withHand(game, side), ...press(game, { onScreen: at })];
 }
 
 export async function mount({ root, link, page, settings, ...own }) {
@@ -35,7 +98,7 @@ export async function mount({ root, link, page, settings, ...own }) {
   root.append(canvas, hud);
   const game = await start({ canvas, link, page, settings: { ...settings, set: (key, to) => (SHARED.includes(key) ? page : settings).set(key, to) }, ...own });
 
-  const put = { lang: (to) => game.i18n.setLang(to), vision: (to) => game.vision.set(to), volume: (to) => game.sound.setVolume(to), skin: (to) => game.skin.set(to) };
+  const put = { lang: (to) => game.i18n.setLang(to), vision: (to) => game.vision.set(to), volume: (to) => game.sound.setVolume(to), radiovolume: (to) => game.sound.radio.setVolume(to), skin: (to) => game.skin.set(to) };
   const off = page.on(({ key, value: to }) => put[key]?.(to));
   // The page's menu; the other keys are the bar's.
   const onKey = (event) => event.code === 'KeyO' && !event.target.closest?.('input, select, textarea') && page.key(event) && event.preventDefault();
@@ -55,29 +118,39 @@ export async function mount({ root, link, page, settings, ...own }) {
       canvas.remove();
       hud.remove();
     },
-    /** For what is the game's in it already (docs/VIEWS.md part 14.2): the lamp, the radio, what is done to Gotchii, the lines, where a story wants him, the end of an act. */
+    /** For what is the game's in it already (docs/VIEWS.md part 14.2): the things of the desk, the lamp, the radio, what is done to Gotchii, the lines, where a story wants him, the end of an act. */
     plan(sentence) {
       const click = (name) => [{ click: `[data-ui="${name}"]` }, { wait: 'settled' }];
+      // The list of the act may be folded.
+      const ofAct = (name) => [...(isShown(ui('story-act')) ? [] : [{ click: '[data-ui="story-act-toggle"]' }]), ...click(name)];
       const line = /^Toma says (.+)\.$/.exec(sentence)?.[1];
       if (line) return [...(ui('story').getAttribute('aria-expanded') === 'true' ? [] : [{ click: '[data-ui="story"]' }]), { click: `[data-line="${line}"]` }, { wait: 'settled' }];
-      if (/^Toma pokes (the )?Lamp\.$/.test(sentence) && game.scenes.current.id === 'desk') return press(game, 'lamp');
-      if (/^Toma pokes (the )?Radio\.$/.test(sentence)) return [{ click: '[data-ui="sound"]' }, { click: '[data-ui="sound-radio"]' }, { click: '[data-ui="sound"]' }, { wait: 'settled' }];
+      if (/^Toma pokes (the )?Lamp\.$/.test(sentence) && game.scenes.current.id === 'desk') return freeHand(game) && [...withHand(game, freeHand(game)), ...press(game, 'lamp')];
+      const prop = withProp(game, sentence);
+      if (prop) return prop;
+      const dial = /^Toma (pokes|tunes) (?:the )?Radio\.$/.exec(sentence)?.[1];
+      if (dial) {
+        // In a compact window the sounds are in the bar's drawer.
+        const [open, shut] = !isShown(ui('tools')) ? [[], 'sound'] : [isShown(ui('sound')) ? [] : ['tools'], 'tools'];
+        return [...[...open, 'sound', dial === 'pokes' ? 'sound-radio' : 'sound-station', shut].map((name) => ({ click: `[data-ui="${name}"]` })), { wait: 'settled' }];
+      }
       const deed = /^Toma (washes|dries|brushes|feeds|pokes|presses|strokes) Gotchii\.$/.exec(sentence)?.[1];
       if (deed) {
         const { gotchii, objects } = game;
-        // The tool is in a hand already: how it gets there is shown here from C5 on.
         const tool = { washes: 'sponge', dries: 'towel', brushes: 'brush', feeds: 'spoon' }[deed];
-        if (tool && !objects.get(tool)?.heldBy.length) return null;
+        const side = tool ? holderOf(game, tool) : freeHand(game);
+        if (!side) return null;
+        const hand = objects.get(tool)?.heldBy.length === 2 ? [] : withHand(game, side);
         const { x, y, z } = gotchii.center();
-        if (deed === 'feeds') return press(game, gotchii.mouthWorld(), 0.8);
-        if (deed === 'pokes') return press(game, 'gotchii');
-        if (deed === 'presses') return press(game, 'gotchii', 0.6);
-        if (deed === 'strokes') return rub(game, [x, y, z], 0.7, { reach: 4, rests: 0 });
+        if (deed === 'feeds') return [...hand, ...press(game, gotchii.mouthWorld(), 0.8)];
+        if (deed === 'pokes') return [...hand, ...press(game, 'gotchii')];
+        if (deed === 'presses') return [...hand, ...press(game, 'gotchii', 0.6)];
+        if (deed === 'strokes') return [...hand, ...rub(game, [x, y, z], 0.7, { reach: 4, rests: 0 })];
         // A little over a second of it is one deed, with what the hand moves by itself as it gets there.
-        return deed === 'brushes' ? rub(game, [x - 2.1, y + 6.4, z + 1.8], 0.8, { high: 0.1 }) : rub(game, [x, y, z], 0.84);
+        return [...hand, ...(deed === 'brushes' ? rub(game, [x - 2.1, y + 6.4, z + 1.8], 0.8, { high: 0.1 }) : rub(game, [x, y, z], 0.84))];
       }
-      if (/^Toma ends (the )?Act\.$/.test(sentence)) return click('story-end-act');
-      if (/^Toma gives up\.$/.test(sentence)) return click('story-give-up');
+      if (/^Toma ends (the )?Act\.$/.test(sentence)) return ofAct('story-end-act');
+      if (/^Toma gives up\.$/.test(sentence)) return ofAct('story-give-up');
       if (/^Toma stays\.$/.test(sentence)) return click('story-stay');
       const place = /^Toma goes to (?:the )?(.+)\.$/.exec(sentence)?.[1];
       const id = place && game.scenes.list().find((each) => nameOf(each) === place);
@@ -85,19 +158,40 @@ export async function mount({ root, link, page, settings, ...own }) {
       return null;
     },
     async settled() {
-      if (game.settings.get('paused')) return void game.time.advance(0.5);
+      const isBusy = () => game.controls.isBusy || game.props.isWaiting || game.objects.list.some(({ falling }) => falling);
+      if (game.settings.get('paused')) {
+        // A hand that is down stays down: what it does is over when it is up.
+        for (let i = 0; i < (game.pointer.primary.down ? 1 : 8) && (i === 0 || isBusy()); i++) {
+          game.time.advance(0.5);
+          await null;
+        }
+        return;
+      }
       await game.places.settled();
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      await frame();
+      await frame();
+      while (!game.pointer.primary.down && isBusy()) await frame();
     },
     /** What is in the picture and on the screen, of the facts that are the game's already or that the 3D says of itself. */
     shown() {
-      const { gotchii, scenes, sound } = game;
+      const { gotchii, objects, scenes, sound } = game;
       const act = ui('story-act');
-      const phase = !isShown(act) ? 'open' : act.classList.contains('over') ? 'epilogue' : 'stage';
+      // Folded, the act is one press away, and its button says how far it is.
+      const phase = !isShown(ui('story-act-toggle')) ? 'open' : act.classList.contains('over') ? 'epilogue' : 'stage';
       const beats = phase === 'open' ? [] : [...act.querySelectorAll('[data-beat][aria-checked="true"]')].map((node) => `${node.dataset.beat} is Done.`);
       const bands = [['Hunger', 'hunger'], ['Dirt', 'dirt'], ['Tangle', 'tangle'], ['Fatigue', 'fatigue']].map(([what, key]) => `Gotchii has ${what} "${bandOf(Math.round(gotchii.care[key] * 100) / 100)}".`);
+      const here = nameOf(scenes.current.id);
+      // (The razor and the hair cream come from nowhere and go there: the text does not have them.)
+      const [left, right] = ['left', 'right'].map((side) => game.controls.holding(side)).map((it) => (it?.passing ? null : it));
+      const lying = [...objects.list.filter(({ heldBy }) => !heldBy.length), ...['lamp', 'radio'].map((id) => game.interactables.get(id)).filter(Boolean)];
       return [
-        `Toma is at ${nameOf(scenes.current.id)}.`,
+        `Toma is at ${here}.`,
+        // What two hands hold the text has in the right one.
+        ...(right && nameOf(right.id) ? [`Right Hand holds ${nameOf(right.id)}.`] : []),
+        ...(left && left !== right && nameOf(left.id) ? [`Left Hand holds ${nameOf(left.id)}.`] : []),
+        ...lying.flatMap(({ id }) => (nameOf(id) ? [`${nameOf(id)} is on ${here}.`] : [])),
+        ...(game.interactables.get('calendar') ? [`Calendar is at ${here}.`] : []),
         // He sits where the picture is, whatever has him there.
         ...(game.interactables.get('gotchii') ? [`Gotchii is on ${nameOf(scenes.current.id)}.`] : []),
         ...(scenes.lampOn ? ['Lamp is On.'] : []),

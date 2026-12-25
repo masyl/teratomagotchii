@@ -3,11 +3,13 @@
  * The room in 3D as a view of the one game (docs/VIEWS.md parts 5.3 and 13.2): what a hand does to Gotchii is a sentence, and the numbers under the hand go on
  * all along. With a real mouse at 1280 × 800 and with a real finger at 390 × 844; what is seen is held against what the game says. → shots/view-3d-*.png
  *
- * What the hands take and put down is the 3D's own until C5: until then the tools are taken here by a hand as well, but not as the steps of a playthrough.
+ * Then what the hands hold: the visitor's story from its first line to its last through the 3D's own pointer, with the facts of the game played alone after each step.
  */
 import assert from 'node:assert/strict';
-import { act, agrees } from './lib/drive.mjs';
+import { act, agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
+import { PLACES, VISITOR } from './lib/playthrough.mjs';
+import { pressBar } from './lib/bar.mjs';
 
 const failed = [];
 let count = 0;
@@ -134,11 +136,10 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       goesOn(series, 'dirt', -1);
       assert.deepEqual(await told(), ['The sponge is dry. Dip it in the basin first.']);
       const [words, aside] = await Promise.all(['story-caption', 'turn-left'].map((name) => h.page.locator(`[data-ui="${name}"]`).boundingBox()));
-      assert(words.y + words.height <= aside.y || words.x >= aside.x + aside.width, `the words are over the button to look aside: ${JSON.stringify([words, aside])}`);
+      assert(words.y + words.height <= aside.y || words.x >= aside.x + aside.width || (phone && words.y >= aside.y + aside.height), `the words are over the button to look aside: ${JSON.stringify([words, aside])}`);
       // In the language of the page, also when it changes while he plays.
       const speak = async () => {
-        const button = h.page.locator('[data-ui="lang"]');
-        await (phone ? button.tap() : button.click());
+        await pressBar(h.page, 'lang', (button) => (phone ? button.tap() : button.click()));
         await wait(1);
       };
       await speak();
@@ -158,7 +159,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await tap('towel');
       const dry = await rub(await at('gotchii'), 1.6);
       goesOn(dry, 'wet', -1);
-      assert.deepEqual(await deeds(), ['Toma dries Gotchii.']);
+      assert.deepEqual(await deeds(), ['Toma takes Towel.', 'Toma dries Gotchii.']);
       near((await facts()).Wetness, dry.at(-1).wet, 0.011, 'how wet he is');
       near(dry.at(-1).wet, 0.9 - 1.55 * 0.35, 0.07, 'as fast as ever');
       await fresh({ tangle: 0.9 });
@@ -169,17 +170,44 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       });
       const brushed = await rub(hair, 2.2, phone ? [11, 2] : [18, 3]);
       goesOn(brushed, 'tangle', -1);
-      const said = await deeds();
+      const [took, ...said] = await deeds();
+      assert.equal(took, 'Toma takes Brush.');
       assert(said.length >= 1 && said.length <= 2 && said.every((each) => each === 'Toma brushes Gotchii.'), said.join(' '));
       near((await facts()).Tangle, brushed.at(-1).tangle, 0.011, 'his tangle');
       await agrees(h, '3d');
     });
 
+    await check(`damp, more comes undone under the brush: the picture goes there evenly, and the text says it (${where})`, async () => {
+      const hair = await h.game((game) => {
+        const { x, y, z } = game.gotchii.center();
+        return game.debug.screenOf([x - 2.1, y + 6.4, z + 1.8]);
+      });
+      const fell = {};
+      for (const [how, wet] of [['dry', 0], ['damp', 0.4]]) {
+        await fresh({ tangle: 0.9, wet });
+        await tap('brush');
+        const brushed = await rub(hair, 1.7, phone ? [11, 2] : [18, 3]);
+        goesOn(brushed, 'tangle', -1);
+        const [took, ...said] = await deeds();
+        assert.equal(took, 'Toma takes Brush.');
+        assert(said.length >= 1 && said.every((each) => each === 'Toma brushes Gotchii.'), said.join(' '));
+        const { Tangle, Wetness } = await facts();
+        near(Tangle, brushed.at(-1).tangle, 0.011, `${how}: his tangle`);
+        assert.equal(Wetness, wet);
+        fell[how] = 0.9 - Tangle;
+      }
+      assert(fell.damp > 1.3 * fell.dry && fell.damp < 1.7 * fell.dry, JSON.stringify(fell));
+      await agrees(h, '3d');
+      return JSON.stringify(fell);
+    });
+
     await check(`the spoon: a spoonful is one deed, the empty one says why not (${where})`, async () => {
       await fresh({ hunger: 0.8 });
       await tap('spoon');
-      if (!(await has('Spoon is Loaded.'))) await tap('bowl');
+      assert.equal(await has('Spoon is Loaded.'), false, 'empty at first');
+      await tap('bowl');
       assert(await has('Spoon is Loaded.'));
+      assert.deepEqual(await deeds(), ['Toma takes Spoon.', 'Toma dips Spoon in Bowl.']);
       const mouth = () => h.game((game) => game.debug.screenOf(game.gotchii.mouthWorld()));
       await press(await mouth(), 0.8);
       assert.deepEqual([await deeds(), await told()], [['Toma feeds Gotchii.'], []]);
@@ -225,7 +253,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await h.game((game) => (game.controls.drop('all'), game.controls.setMode('right'), game.time.advance(1)));
       await tap('brush');
       await rub(await at('gotchii'), 1.2);
-      assert.deepEqual([await deeds(), await told()], [['Toma brushes Gotchii. (no)'], ['He is inside out: a smooth ball, no mouth and no hair. Turn him back first.']]);
+      assert.deepEqual([await deeds(), await told()], [['Toma takes Brush.', 'Toma brushes Gotchii. (no)'], ['He is inside out: a smooth ball, no mouth and no hair. Turn him back first.']]);
       assert.equal((await facts()).Tangle, 0.5);
       await h.shot(`view-3d-inside-out-${size[0]}`);
       await h.game((game) => (game.controls.drop('all'), game.controls.setMode('both'), game.time.advance(1)));
@@ -255,14 +283,13 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       });
       near((await facts()).Dirt, inked, 0.011, 'the dirt of the ink');
       near(await h.game((game) => game.gotchii.care.dirt), inked, 0.011, 'what shows');
-      await h.game((game) => (game.link.control('set', 'Toma does not hold Sponge.'), game.controls.drop('all'), game.scenes.goTo('desk', { fade: 0 }), game.gotchii.reset(), game.time.advance(1)));
+      await h.game((game) => (game.link.control('set', 'Toma does not hold Sponge. Sponge is on Desk.'), game.controls.drop('all'), game.scenes.goTo('desk', { fade: 0 }), game.gotchii.reset(), game.time.advance(1)));
     });
 
     await check(`each deed by the way that the view itself says, and the picture agrees after each (${where})`, async () => {
       const once = async (sentence, tool, then) => {
         if (tool) await tap(tool);
-        // (A spoon out of the bowl is full.)
-        if (then && !(await has('Spoon is Loaded.'))) await tap(then);
+        if (then) await tap(then);
         await deeds();
         await act(h, '3d', sentence, { touch: phone });
         assert.deepEqual(await deeds(), [sentence]);
@@ -299,6 +326,151 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
     });
 
     await check(`the game took all that was said (${where})`, async () => assert.deepEqual([warnings, await h.game((game) => game.debug.errors)], [[], []]));
+  } finally {
+    await h.close();
+  }
+}
+
+// ─── What the hands hold ───
+
+for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
+  const where = `${size.join('x')}${phone ? ', a finger' : ''}`;
+  for (const [name, playthrough, query] of [['the visitor’s story from its first line to its last', VISITOR, 'fast=1&fresh=1&story=visitor'], ['from place to place, the brush carried along, left at the bed and fetched', PLACES, 'fresh=1']]) {
+    const h = await launch({ query: `${query}&mode=right&footsteps=0`, size, phone });
+    try {
+      await check(`${name}, by the hands of the room, with the facts of the game played alone after each step (${where})`, async () => {
+        const cut = playthrough === VISITOR ? VISITOR.steps.indexOf('Toma dips the Spoon in the Bowl.') + 1 : PLACES.steps.indexOf('Toma goes to the Bed.', PLACES.going) + 1;
+        const id = playthrough === VISITOR ? 'story' : 'places';
+        await drive(h, '3d', playthrough, { to: cut, touch: phone });
+        await h.shot(`view-3d-${id}-held-${size[0]}`);
+        // (The clock of the page and of the game played alone are one from the beginning only.)
+        await drive(h, '3d', playthrough, { from: cut, touch: phone });
+        await h.shot(`view-3d-${id}-${size[0]}`);
+        assert.deepEqual(await h.game((game) => game.debug.errors), []);
+        return `${playthrough.steps.length} steps`;
+      });
+    } finally {
+      await h.close();
+    }
+  }
+
+  const h = await launch({ query: 'fresh=1&mode=right&footsteps=0', size, phone });
+  const wait = (s) => h.game((game, s) => void game.time.advance(s), s);
+  const does = (sentence) => act(h, '3d', sentence, { touch: phone });
+  const tap = async (target) => {
+    const { x, y } = await h.game((game, target) => game.debug.screenOf(target), target);
+    if (phone) {
+      await h.page.touchscreen.tap(x, y);
+      await wait(0.9);
+      return;
+    }
+    await h.page.mouse.move(x, y);
+    await wait(0.5);
+    await h.page.mouse.down();
+    await wait(0.1);
+    await h.page.mouse.up();
+    await wait(0.9);
+  };
+  const deeds = () => h.game(() => window.turns.splice(0).filter(({ kind }) => kind === 'do').map(({ sentence, ok, hand }) => `${sentence}${hand ? ` ${hand}` : ''}${ok ? '' : ' (no)'}`));
+  const told = () => h.game(() => window.told.splice(0));
+  const set = (text) => h.game((game, text) => (game.link.control('set', text), game.time.advance(1), window.turns.splice(0), null), text);
+  const facts = (of) => h.game((game, source) => game.link.state.facts.filter((fact) => new RegExp(source).test(fact)), of);
+  const start = () => h.game((game) => (game.link.control('reset', 'scene'), game.controls.setMode('right'), game.time.advance(1), window.turns.splice(0), window.told.splice(0), null));
+  const inHands = () => h.game((game) => ['left', 'right'].map((side) => game.controls.holding(side)?.id ?? null));
+  try {
+    await h.game(install);
+    await check(`what the game refuses the hand does not get: it shakes, and he says why, once (${where})`, async () => {
+      await set('Taking is Off.');
+      await h.game((game) => {
+        window.seen = [];
+        for (const name of ['grab', 'refuse']) game.events.on(name, ({ id, why }) => window.seen.push([name, id, why ?? null]));
+      });
+      await tap('sponge');
+      assert.deepEqual([await inHands(), await h.game(() => window.seen.splice(0)), await deeds()], [[null, null], [['refuse', 'sponge', 'told']], ['Toma takes Sponge. right (no)']]);
+      const words = await told();
+      assert.equal(words.length, 1, JSON.stringify(words));
+      assert.equal(await h.page.locator('[data-ui="story-caption"]').textContent(), words[0]);
+      await agrees(h, '3d');
+      await set('Taking is On.');
+      await tap('sponge');
+      assert.deepEqual([await inHands(), await deeds(), await told()], [[null, 'sponge'], ['Toma takes Sponge. right'], []]);
+      await agrees(h, '3d');
+    });
+
+    await check(`dipped once each time it goes in; a wet one is laid into the water, and is on the desk for the game (${where})`, async () => {
+      await start();
+      await tap('sponge');
+      await tap('basin');
+      await deeds();
+      await tap('basin');
+      assert.deepEqual([await inHands(), await h.game((game) => game.objects.get('sponge').slot)], [[null, null], 'basin.water']);
+      assert.deepEqual((await deeds()).filter((said) => !said.includes('dips')), ['Toma puts Sponge on Desk. right']);
+      assert.deepEqual(await facts('^Sponge (is (on|Wet)|has Water)'), ['Sponge has Water 4.', 'Sponge is Wet.', 'Sponge is on Desk.']);
+      await agrees(h, '3d');
+    });
+
+    await check(`what another view does shows here: in that hand, at that place, back on the desk (${where})`, async () => {
+      await start();
+      const lies = () => h.game((game) => Object.fromEntries(['towel', 'brush', 'spoon'].map((id) => [id, game.objects.placeOf(id)])));
+      await h.game((game) => (game.link.do('Toma takes Towel.', { hand: 'left' }), game.time.advance(1), null));
+      assert.deepEqual(await inHands(), ['towel', null]);
+      // In a hand that nobody drives it is in sight, over the table.
+      const { y, at } = await h.game((game) => ({ y: game.objects.get('towel').object3D.position.y, at: game.debug.screenOf('towel') }));
+      assert(y > 2 && at.x > 0 && at.x < size[0] && at.y > 0 && at.y < size[1], JSON.stringify({ y, at }));
+      await agrees(h, '3d');
+      await h.game((game) => (game.link.do('Toma takes Brush.'), game.time.advance(1), null));
+      assert.deepEqual(await inHands(), ['towel', 'brush']);
+      await agrees(h, '3d');
+      await h.shot(`view-3d-both-hands-${size[0]}`);
+      await h.game((game) => (game.link.do('Toma puts Towel on Desk.'), game.time.advance(1.5), null));
+      assert.deepEqual([await inHands(), await h.game((game) => !!game.objects.get('towel').spot)], [[null, 'brush'], true]);
+      await set('Spoon is not on Desk. Spoon is on Bed.');
+      assert.deepEqual([await lies(), await h.game((game) => !!game.objects.get('spoon'))], [{ towel: 'desk', brush: 'desk', spoon: 'bed' }, false]);
+      await agrees(h, '3d');
+      await does('Toma puts the Brush on the Desk.');
+      await does('Toma goes to the Bed.');
+      assert.equal(await h.game((game) => !!game.objects.get('spoon')?.spot), true, 'it lies on the bed');
+      await agrees(h, '3d');
+      await does('Toma goes to the Desk.');
+      await agrees(h, '3d');
+      await h.game((game) => (game.link.control('reset', 'scene'), game.time.advance(1), null));
+      assert.deepEqual(await lies(), { towel: 'desk', brush: 'desk', spoon: 'desk' });
+      await agrees(h, '3d');
+      assert.deepEqual((await deeds()).filter((said) => said.includes('(no)')), []);
+    });
+
+    await check(`the towel in both hands is one deed, and stays with the hand that keeps it (${where})`, async () => {
+      await start();
+      await h.game((game) => (game.controls.setMode('both'), null));
+      await tap('towel');
+      assert.deepEqual([await inHands(), await deeds(), await facts('Hand holds')], [['towel', 'towel'], ['Toma takes Towel. right'], ['Right Hand holds Towel.']]);
+      await agrees(h, '3d');
+      // The one hand is wanted elsewhere: it is in the other then, for the game too.
+      await h.game((game) => (game.link.do('Toma takes Spoon.', { hand: 'left' }), game.time.advance(1), null));
+      assert.deepEqual(await inHands(), ['spoon', 'towel']);
+      await agrees(h, '3d');
+      await deeds();
+    });
+
+    await check(`the page is loaded again with the wet sponge in the hand: it is in the hand, and as wet (${where})`, async () => {
+      await start();
+      await tap('sponge');
+      await tap('basin');
+      await does('Toma washes Gotchii.');
+      const said = await facts('Sponge|Hand');
+      assert(said.includes('Right Hand holds Sponge.') && said.includes('Sponge has Water 3.'), said.join(' '));
+      await h.page.goto(h.page.url().replace('fresh=1&', ''));
+      await h.ready();
+      await h.game(install);
+      await wait(1);
+      assert.deepEqual([await facts('Sponge|Hand'), await inHands(), await deeds()], [said, [null, 'sponge'], []]);
+      assert.deepEqual(await h.game((game) => [game.objects.get('sponge').flags.wet, game.objects.get('sponge').charge]), [true, 0.75]);
+      assert.doesNotMatch(await h.game(async (game) => JSON.stringify(await game.store.peek('objects', 1))), /flags|charge/, 'the record of the picture');
+      await agrees(h, '3d');
+      await h.shot(`view-3d-reload-held-${size[0]}`);
+      await does('Toma puts the Sponge on the Desk.');
+      await agrees(h, '3d');
+    });
   } finally {
     await h.close();
   }

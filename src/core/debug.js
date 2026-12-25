@@ -86,6 +86,7 @@ export function installDebug(game, canvas) {
     radio: game.sound.radio.state(),
     scene: game.scenes.current.id,
     closeup: game.closeups.current?.id ?? null,
+    near: game.near.state(),
     controls: game.controls.state(),
     hands: { left: game.hands.left.state(), right: game.hands.right.state() },
     gotchii: game.gotchii.state(),

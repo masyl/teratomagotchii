@@ -1,68 +1,53 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '../util/math.js';
-import { mulberry32 } from '../util/rng.js';
 import { worldMaterial } from '../util/pixelTexture.js';
 import { createHairdo } from './hairdo.js';
-import { CARE } from './careConfig.js';
-import { direction, makeAnchor, updateAnchor } from './shape.js';
+import { HAIR } from './hairConfig.js';
+import { BENDS, createFall } from './hairFall.js';
+import { createPatches } from './patches.js';
 
-/** Three blotches of hair: fat bent locks that stand up when brushed and hang in clumps when tangled. */
+/**
+ * Gotchii's hair as it is drawn: fat bent locks that stand up when brushed and hang in clumps when tangled; long ones fall (hairFall.js), shorn ones are stubs
+ * on a dotted skin. Where they stand and how long they are is in patches.js.
+ */
 
-const DEG = Math.PI / 180;
-export const BLOTCHES = [
-  { dir: direction(-50, 67), angle: 23 * DEG, locks: 15, length: 2.6 },
-  { dir: direction(84, 32), angle: 18 * DEG, locks: 9, length: 2.1 },
-  { dir: direction(-54, -4), angle: 14 * DEG, locks: 6, length: 1.5 },
-];
-const CLUMP = 4; // locks that stick together when matted
+export { BLOTCHES } from './patches.js';
+
 const CALM = new THREE.Vector3();
 const DOWN = new THREE.Vector3(0, -1, 0);
+/** Between these lengths a lock goes from the one that stands to the one that falls. */
+const FALLS = [1, 1.5];
+/** How much of the hair's colour the skin under it takes, by how much of it is hair (patches.js, `level`): between the stubs, and at them. */
+const SHADE = [[0, 0], [0.1, 0.55], [0.24, 0.6], [0.45, 0.66], [0.72, 0.72]];
+/** A stub still shows, cm. */
+const STUB = 0.3;
 
 /** `tones`: skinTones(), live. */
 export function createHair(shape, tones) {
-  const rng = mulberry32(23);
-  const locks = [];
-  for (const blotch of BLOTCHES) {
-    const a = new THREE.Vector3().crossVectors(blotch.dir, DOWN).normalize();
-    const b = new THREE.Vector3().crossVectors(blotch.dir, a);
-    for (let i = 0; i < blotch.locks; i++) {
-      // A sunflower spread: even, never in rows.
-      const out = Math.sqrt((i + 0.5) / blotch.locks) * blotch.angle * 0.92;
-      const turn = i * 2.4;
-      const spread = new THREE.Vector3().addScaledVector(a, Math.cos(turn)).addScaledVector(b, Math.sin(turn));
-      const dir = blotch.dir.clone().multiplyScalar(Math.cos(out)).addScaledVector(spread, Math.sin(out)).normalize();
-      locks.push({
-        dir,
-        /** Where it was at the start; how long it is, 0..1 of that; it has come up in another place since it was cut. */
-        first: dir.clone(),
-        long: 1,
-        strayed: false,
-        anchor: makeAnchor(dir),
-        spread: spread.multiplyScalar(0.25 + 0.5 * (out / blotch.angle)),
-        jitter: new THREE.Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5),
-        length: blotch.length * (0.8 + rng() * 0.45),
-        /** On top of his head: what lies over him presses it flat. */
-        top: blotch.dir.y > 0.8,
-        blotch: BLOTCHES.indexOf(blotch),
-        clump: `${BLOTCHES.indexOf(blotch)}:${Math.floor(i / CLUMP)}`,
-        mid: new THREE.Vector3(),
-        tip: new THREE.Vector3(),
-      });
-    }
-  }
-  const clumps = new Map();
-  for (const lock of locks) clumps.set(lock.clump, [...(clumps.get(lock.clump) ?? []), lock]);
+  const patches = createPatches();
+  const { locks } = patches;
 
-  // Each lock: a triangle at the root, a fatter triangle in the middle, a tip.
+  // Each lock: a triangle at the root, a fatter one in the middle, a tip. A long one has more rings between the middle and the tip, which are
+  // otherwise in the same place as the middle. There is room for the most locks from the start; those that are not there are all in one point.
   const VERTS = 7;
-  const position = new THREE.BufferAttribute(new Float32Array(locks.length * VERTS * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const MORE = 9;
+  const MOST = HAIR.locks;
+  const position = new THREE.BufferAttribute(new Float32Array(MOST * (VERTS + MORE) * 3), 3).setUsage(THREE.DynamicDrawUsage);
   const index = [];
-  for (let l = 0; l < locks.length; l++) {
+  for (let l = 0; l < MOST; l++) {
     const o = l * VERTS;
-    for (let k = 0; k < 3; k++) {
-      const n = (k + 1) % 3;
-      index.push(o + k, o + n, o + 3 + k, o + n, o + 3 + n, o + 3 + k, o + 3 + k, o + 3 + n, o + 6);
-    }
+    const x = MOST * VERTS + l * MORE;
+    const between = (a, b) => {
+      for (let k = 0; k < 3; k++) {
+        const n = (k + 1) % 3;
+        index.push(a + k, a + n, b + k, a + n, b + n, b + k);
+      }
+    };
+    between(o, o + 3);
+    between(o + 3, x);
+    between(x, x + 3);
+    between(x + 3, x + 6);
+    for (let k = 0; k < 3; k++) index.push(x + 6 + k, x + 6 + ((k + 1) % 3), o + 6);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', position);
@@ -72,9 +57,8 @@ export function createHair(shape, tones) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
 
-  const hairdo = createHairdo(BLOTCHES);
-  /** The middle of each blotch, as he is squashed now. */
-  const middles = BLOTCHES.map(({ dir }) => makeAnchor(dir));
+  const hairdo = createHairdo(patches.patches);
+  const falls = createFall(shape, { styleOf: ({ blotch }) => hairdo.of(blotch), sideOf: hairdo.wayOf });
 
   const fall = new THREE.Vector3();
   const v = new THREE.Vector3();
@@ -82,6 +66,9 @@ export function createHair(shape, tones) {
   const e1 = new THREE.Vector3();
   const e2 = new THREE.Vector3();
   const middle = new THREE.Vector3();
+  const clumps = new Map();
+  /** How many locks were drawn last. */
+  let drawn = 0;
 
   const ring = (offset, centre, radius) => {
     for (let k = 0; k < 3; k++) {
@@ -90,72 +77,36 @@ export function createHair(shape, tones) {
       position.setXYZ(offset + k, v.x, v.y, v.z);
     }
   };
-
-  /** Puts a lock on another spot of his skin. */
-  function plant(lock, dir) {
-    lock.dir.copy(dir);
-    lock.anchor.dir.copy(dir);
-    updateAnchor(lock.anchor);
-  }
-  /** One that was cut to the skin may come up a little outside its patch. */
-  function stray(lock) {
-    const { from, to } = CARE.scissors.strays;
-    const { dir: centre, angle } = BLOTCHES[lock.blotch];
-    v.copy(lock.first).addScaledVector(centre, -lock.first.dot(centre)).normalize();
-    // Up and back: never into his face.
-    if (v.z > 0) v.z *= -1;
-    v.addScaledVector(centre, -v.dot(centre)).normalize();
-    const out = angle + lerp(from, to, rng()) * DEG;
-    plant(lock, e1.copy(centre).multiplyScalar(Math.cos(out)).addScaledVector(v, Math.sin(out)).normalize());
-    lock.strayed = true;
-  }
+  /** e1, e2 across `along`. */
+  const across = (normal) => {
+    e1.crossVectors(along, normal);
+    if (e1.lengthSq() < 1e-3) e1.set(1, 0, 0);
+    e1.normalize();
+    e2.crossVectors(along, e1);
+  };
 
   return {
     mesh,
-    /** The scissors close at `dir`: the locks there are shorter. → how much hair came off, 1: a whole patch of it */
-    trim(dir) {
-      const { reach, leaves, least, strays } = CARE.scissors;
-      let cut = 0;
-      for (const lock of locks) {
-        if (lock.dir.angleTo(dir) > reach * DEG) continue;
-        const was = lock.long;
-        lock.long = Math.max(least, was * leaves);
-        cut += (was - lock.long) / 6;
-        if (lock.long === least && was > least && !lock.strayed && rng() < strays.share) stray(lock);
-      }
-      return cut;
-    },
-    /** How long all of it is, 0..1. */
+    /** Where it stands, how long it is: everything that is done to it (patches.js). */
+    patches,
+    trim: patches.trim,
+    grow: patches.grow,
+    whole: patches.whole,
+    save: patches.save,
     get long() {
-      return locks.reduce((sum, { long }) => sum + long, 0) / locks.length;
+      return patches.long;
     },
-    /** How many locks are not where they were at the start. */
     get strays() {
-      return locks.filter(({ strayed }) => strayed).length;
+      return patches.strays;
     },
-    grow(dt) {
-      for (const lock of locks) lock.long = Math.min(1, lock.long + dt / CARE.scissors.grows);
+    /** Changes with the colour of the skin under it. */
+    get version() {
+      return patches.version;
     },
-    /** All of it again, where it was. */
-    whole() {
-      for (const lock of locks) {
-        Object.assign(lock, { long: 1, strayed: false });
-        plant(lock, lock.first);
-      }
-    },
-    /** What is not as at the start: [which, long, x, y, z of where it is now]. */
-    save: () => locks.flatMap(({ long, strayed, dir }, i) => (long < 1 || strayed ? [[i, +long.toFixed(3), ...(strayed ? dir.toArray().map((n) => +n.toFixed(3)) : [])]] : [])),
-    load(data) {
-      this.whole();
-      if (!Array.isArray(data)) return;
-      for (const [i, long, ...at] of data) {
-        if (!locks[i] || !Number.isFinite(long)) continue;
-        locks[i].long = clamp(long, CARE.scissors.least, 1);
-        if (at.length === 3 && at.every(Number.isFinite)) {
-          plant(locks[i], v.fromArray(at).normalize());
-          locks[i].strayed = true;
-        }
-      }
+    /** The skin under it: `c` is the colour of the skin's triangle `face`, whose middle is at `dir`. */
+    over(dir, face, c) {
+      const level = patches.levelAt(dir);
+      if (level > 0) c.lerp(tones.hair, SHADE[level][(face * 7919) % 5 < 2 ? 1 : 0]);
     },
     /** What the comb made of it (hairdo.js). */
     hairdo,
@@ -166,11 +117,14 @@ export function createHair(shape, tones) {
       const blows = clamp(wind.length());
       const droop = clamp(tangle + wet * 0.35);
       material.color.copy(tones.hair).lerp(tones.matted, clamp(tangle * 0.85 + wet * 0.3));
-      for (const anchor of middles) shape.surface(anchor);
+      for (const patch of patches.patches) shape.surface(patch.middle);
       for (const lock of locks) {
         const { anchor, spread, jitter, length, top, blotch, mid, tip, long } = lock;
         const { position: root, normal } = shape.surface(anchor);
-        const reach = length * long * anchor.size * (top ? 1 - 0.8 * covered : 1) * (1 - 0.95 * veil);
+        const stands = Math.min(long, FALLS[1]);
+        // (The same as it always was, up to the length he is born with.)
+        const lies = (top ? 1 - 0.8 * covered : 1) * (1 - 0.95 * veil);
+        const reach = (long < HAIR.short ? Math.max(length * long, STUB * clamp(long / HAIR.stubble)) : length * stands) * anchor.size * lies;
         fall.copy(DOWN).addScaledVector(normal, -DOWN.dot(normal));
         if (fall.lengthSq() < 0.04) fall.copy(spread);
         fall.normalize();
@@ -186,35 +140,82 @@ export function createHair(shape, tones) {
           .addScaledVector(fall, reach * 1.45 * droop)
           .addScaledVector(jitter, reach * lerp(0.2, 0.5, tangle))
           .addScaledVector(sway, anchor.size);
-        hairdo.arrange(lock, reach, middles[blotch].position, mid, tip);
+        if (long < HAIR.short) {
+          // A stub does not swing.
+          mid.addScaledVector(sway, -0.35 * anchor.size);
+          tip.addScaledVector(sway, -anchor.size);
+        }
+        hairdo.arrange(lock, reach, patches.patches[blotch].middle.position, mid, tip);
         if (blows < 0.02) continue;
         // Bent over and away with the wind, the tips farther; each flutters at its own time.
         const flutter = 1 + 0.22 * Math.sin(time * 21 + jitter.x * 40) + 0.12 * Math.sin(time * 34 + jitter.z * 40);
         v.copy(wind).divideScalar(blows).addScaledVector(jitter, 0.35);
-        const lies = Math.max(0, -v.dot(normal));
-        v.addScaledVector(normal, lies + 0.25).normalize();
+        const flat = Math.max(0, -v.dot(normal));
+        v.addScaledVector(normal, flat + 0.25).normalize();
         const pull = 0.85 * blows * (1 - 0.35 * wet);
         mid.lerp(along.copy(root).addScaledVector(v, reach * 0.62), pull * 0.6);
         tip.lerp(along.copy(root).addScaledVector(v, reach * 1.45 * flutter), pull);
       }
+      for (const members of clumps.values()) members.length = 0;
+      for (const lock of locks) {
+        if (!clumps.has(lock.clump)) clumps.set(lock.clump, []);
+        clumps.get(lock.clump).push(lock);
+      }
+      const how = { droop, tangle, wind, blows, wet, sway, time };
       for (const members of clumps.values()) {
+        if (!members.length) continue;
         middle.set(0, 0, 0);
         for (const { tip } of members) middle.addScaledVector(tip, 1 / members.length);
         for (const { tip } of members) tip.lerp(middle, 0.75 * tangle);
+        // The long ones of it, and where they come together.
+        let count = 0;
+        for (const lock of members) {
+          const { long, length, anchor, top } = lock;
+          // What lies over his head has it tucked under.
+          lock.falls = clamp((long - FALLS[0]) / (FALLS[1] - FALLS[0])) * (top ? 1 - clamp(covered * 2) : 1) * (1 - clamp(veil * 2));
+          if (lock.falls <= 0) continue;
+          lock.bends ??= Array.from({ length: BENDS }, () => new THREE.Vector3());
+          falls(lock, length * long * 1.05 * anchor.size, how, lock.bends);
+          count++;
+        }
+        if (count < 2 || tangle < 0.02) continue;
+        for (let i = 1; i < BENDS; i++) {
+          middle.set(0, 0, 0);
+          for (const lock of members) if (lock.falls > 0) middle.addScaledVector(lock.bends[i], 1 / count);
+          for (const lock of members) if (lock.falls > 0) lock.bends[i].lerp(middle, 0.6 * tangle * (i / (BENDS - 1)));
+        }
       }
-      locks.forEach(({ anchor, mid, tip, long }, l) => {
+      locks.forEach(({ anchor, mid, tip, long, falls: b, bends }, l) => {
         const o = l * VERTS;
-        along.subVectors(tip, anchor.position).normalize();
-        e1.crossVectors(along, anchor.normal);
-        if (e1.lengthSq() < 1e-3) e1.set(1, 0, 0);
-        e1.normalize();
-        e2.crossVectors(along, e1);
-        const width = lerp(0.6, 0.66, tangle) * anchor.size * (0.55 + 0.45 * long);
+        const x = MOST * VERTS + l * MORE;
+        if (b > 0) {
+          mid.lerp(bends[0], b);
+          tip.lerp(bends[4], b);
+        }
+        along.subVectors(b > 0 ? mid : tip, anchor.position).normalize();
+        across(anchor.normal);
+        const width = lerp(0.6, 0.66, tangle) * anchor.size * (0.55 + 0.45 * Math.min(long, 1.35)) * Math.min(1, long / HAIR.stubble);
         v.copy(anchor.position).addScaledVector(anchor.normal, -0.3 * anchor.size);
         ring(o, middle.copy(v), width);
         ring(o + 3, mid, width * lerp(1.05, 0.85, tangle));
+        for (let i = 0; i < 3; i++) {
+          if (!(b > 0)) {
+            // In the same place as the middle: nothing to see.
+            for (let k = 0; k < 3; k++) position.setXYZ(x + i * 3 + k, position.getX(o + 3 + k), position.getY(o + 3 + k), position.getZ(o + 3 + k));
+            continue;
+          }
+          along.subVectors(bends[i + 2], bends[i]).normalize();
+          across(anchor.normal);
+          ring(x + i * 3, middle.copy(mid).lerp(bends[i + 1], b), width * lerp(1.05, [1, 0.85, 0.6][i], b));
+        }
         position.setXYZ(o + 6, tip.x, tip.y, tip.z);
       });
+      // Those that are gone.
+      for (let l = locks.length; l < drawn; l++) {
+        position.array.fill(0, l * VERTS * 3, (l + 1) * VERTS * 3);
+        position.array.fill(0, (MOST * VERTS + l * MORE) * 3, (MOST * VERTS + (l + 1) * MORE) * 3);
+      }
+      drawn = locks.length;
       position.needsUpdate = true;
     },
   };

@@ -54,7 +54,7 @@ check('a new game: its state', () => {
   assert.throws(() => 'use strict' && state.facts.push('Lamp is Off.'), TypeError, 'nobody changes it');
   const spots = read.thingsAt(state, 'Desk');
   const marks = spots.map((thing) => read.markOf(state, thing));
-  assert.deepEqual([spots.length, new Set(marks).size, marks.includes(null)], [10, 10, false], 'everything has a mark of its own');
+  assert.deepEqual([spots.length, new Set(marks).size, marks.includes(null)], [11, 11, false], 'everything has a mark of its own');
   for (const place of ['Desk', 'Bed', 'Window', 'Mirror', 'Floor']) assert(read.marksOf(state, place).length >= 4, place);
 });
 
@@ -565,15 +565,17 @@ check('reports: only what the text does not have', () => {
     }
   }
   const temporary = LEGACY.filter(({ until }) => until);
-  assert(temporary.every(({ until }) => /^(C5|W3)$/.test(until)));
+  assert(temporary.every(({ until }) => until === 'W3'));
   return `${LEGACY.length} patterns, ${temporary.length} of them for a while`;
 });
 
 check('the 3D beside it: a deed is said in the words of every view, and what the text does not have comes as one sum', () => {
   const numbers = (core) => Object.fromEntries(['Hunger', 'Dirt', 'Tangle', 'Fatigue', 'Wetness'].map((what) => [what, read.value(core.state(), 'Gotchii', what)]));
   const core = game();
-  // The tool in the hand is still reported (until C5), and how much water is in the sponge.
-  assert(core.report(['Toma holds Sponge.', 'Sponge is not on Desk.', 'Sponge is Wet.', 'Sponge has Water 4.', 'Toma grabs Sponge.'], { hand: 'left' }).ok);
+  // The things of the desk are no report: they are taken, dipped and put down in the words of every view. The basin and the bowl only the 3D carries.
+  for (const wrong of ['Toma holds Sponge.', 'Sponge is on Bed.', 'Sponge is Wet.', 'Sponge has Water 4.', 'Spoon is Loaded.', 'Toma grabs Sponge.', 'Towel lands.']) assert.equal(core.report([wrong]).ok, false, wrong);
+  assert(core.report(['Toma holds Basin.', 'Basin is not on Desk.']).ok && core.report(['Toma does not hold Basin.', 'Basin is on Desk.']).ok);
+  for (const each of ['Toma takes Sponge.', 'Toma dips Sponge in Basin.']) assert(core.do(each, { by: '3d', hand: 'left' }).ok, each);
   assert.deepEqual([core.state().hands.left, read.is(core.state(), 'Sponge is on Desk')], ['Sponge', false]);
   const wash = core.do('Toma washes Gotchii.', { by: '3d', hand: 'left' });
   assert.deepEqual([wash.ok, wash.moments, wash.happened.includes('Washing'), read.value(core.state(), 'Sponge', 'Water')], [true, ['Toma washes Gotchii.'], true, 3]);
@@ -582,9 +584,8 @@ check('the 3D beside it: a deed is said in the words of every view, and what the
   assert(core.report(['Gotchii gains Dirt 0.03.', 'Gotchii loses Wetness 0.05.']).ok);
   assert.deepEqual(numbers(core), { Hunger: 0.5, Dirt: 0.38, Tangle: 0.6, Fatigue: 0.3, Wetness: 0.2 });
   for (const wrong of ['Gotchii has Dirt 0.1.', 'Gotchii is Washed.', 'Toma washes Gotchii.', 'Gotchii is Inside Out.', 'Gotchii flips.', 'Gotchii is Asleep.']) assert.equal(core.report([wrong]).ok, false, wrong);
-  // A candy, which the text does not have before W3.
-  assert(core.report(['Gotchii is Fed.', 'Toma feeds Gotchii.', 'Gotchii loses Hunger 0.12.']).ok);
-  assert.deepEqual([numbers(core).Hunger, read.is(core.state(), 'Gotchii is Fed')], [0.38, true]);
+  // A candy is the text's, as the spoon is.
+  for (const wrong of ['Gotchii is Fed.', 'Toma feeds Gotchii.', 'Toma feeds Gotchii at Jar.', 'Jar has Candies 3.']) assert.equal(core.report([wrong]).ok, false, wrong);
   // Turned inside out he sleeps, and what time gives him there is the text's, with the 3D open as without it.
   assert(core.do('Toma flips Gotchii.').ok);
   const turned = numbers(core);
@@ -686,7 +687,7 @@ check('the text world: its files, and nothing said in one language alone', () =>
 });
 
 check('nothing of the game, the host, the body or the flat views reaches three.js', () => {
-  const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|body\/|game\/|host\/|views\/|story\/|i18n\/|gotchii\/careConfig\.js|vision\/modes\.js))/;
+  const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|body\/|game\/|host\/|views\/|story\/|i18n\/|gotchii\/careConfig\.js|sound\/(?:radio\/|(?:engine|voice|buffers)\.js)|util\/(?:math|rng)\.js|vision\/modes\.js))/;
   // The two views that draw with it: each is loaded when it is asked for.
   const DOORS = ['src/views/three/index.js', 'src/views/real/index.js'];
   const files = (dir) => readdirSync(dir).flatMap((name) => ((path) => (statSync(path).isDirectory() ? files(path) : [path]))(join(dir, name)));

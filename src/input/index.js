@@ -52,6 +52,8 @@ export function createControls(game) {
     target: (side) => grabs.targets[side],
     /** What the thing in this hand is pressed on now: an interactable or null (a hand that only passes over it: null). */
     working: (side) => grabs.workOf(side),
+    /** Where on it the pointer is: a point or null. */
+    workingAt: (side) => grabs.workAt(side),
     /** Where this bare hand is pressed on the table now: a point or null. */
     touching: (side) => grabs.onTable[side],
     /** The spot of the bare table that this hand is over: a point or null. */
@@ -60,10 +62,32 @@ export function createControls(game) {
     landing: (side) => grabs.landings[side],
     /** The hands `sides` shake: they cannot do that with `it` now (`why`, as in the event `refuse`). */
     refuse: (it, sides, why) => grabs.refuse(it, sides, why),
-    /** Put down near where it is. Without room for it the hand keeps it; `force`: it lets go all the same (a reset, which lays it down). */
-    drop(which, { force = false } = {}) {
-      for (const hold of holds.all()) if (which === 'all' || hold.sides.includes(which)) grabs.release(hold, { force });
+    /**
+     * Puts a thing into the hand `side` at once; what that hand holds goes down first. `appears()` is called when it does: the thing may be nowhere until then.
+     * → whether it is in the hand: without room for what it holds the hand keeps that, and shakes.
+     */
+    give(it, side, appears) {
+      const hold = holds.of(side);
+      if (hold && !grabs.release(hold)) return false;
+      grabs.tasks = grabs.tasks.filter((task) => !task.sides.includes(side));
+      appears?.();
+      grabs.grab(it, [side]);
+      return true;
     },
+    /** Put down near where it is, or at `spot`. Without room for it the hand keeps it; `force`: it lets go all the same (a reset, which lays it down). */
+    drop(which, { force = false, spot } = {}) {
+      for (const hold of holds.all()) if (which === 'all' || hold.sides.includes(which)) grabs.release(hold, { force, spot });
+    },
+    /** What a press of these hands at that point of the picture (CSS px) would do: { kind, it, hands, places }, as in GrabSystem's `decide`. */
+    foresee({ x, y }, sides) {
+      const { clientWidth, clientHeight } = game.pipeline.renderer.domElement;
+      return grabs.foresee(game.pointer.ray((x / clientWidth) * 2 - 1, 1 - (y / clientHeight) * 2), sides);
+    },
+    get isBusy() {
+      return grabs.isBusy;
+    },
+    /** The game has it in that hand: at once, whatever it held is let go, what another hand holds goes over. */
+    entrust: (it, side) => grabs.entrust(it, side),
     /** Whatever the hands were about to do is off, and a button that is down is no new press (a cut to another place). */
     forget() {
       if (grabs.intents) grabs.stand(grabs.intents, grabs.kinds);
@@ -101,6 +125,7 @@ export function createControls(game) {
     },
     lateUpdate(dt) {
       if (!game.closeups?.current) separation.update(dt);
+      grabs.steady(dt);
       holds.update(dt);
     },
   };

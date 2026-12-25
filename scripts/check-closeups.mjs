@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { CARE } from '../src/gotchii/careConfig.js';
 import { launch } from './lib/harness.mjs';
+import { pressBar } from './lib/bar.mjs';
 
 let count = 0;
 async function check(name, fn) {
@@ -133,7 +134,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       const o = await g((game) => game.closeups.opening);
       await click(o.left + o.width / 2, o.top + 12);
       assert.equal(await current(), 'radio');
-      await ui('sound').click();
+      await pressBar(page, 'sound');
       await page.keyboard.press('Escape');
       await wait(0.5);
       assert.deepEqual([await ui('sound-menu').isVisible(), await current()], [false, 'radio']);
@@ -412,7 +413,8 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert(clear > 5e-3 && quiet < clear * 0.45 && quiet > 1e-4 && noise > clear * 0.1 && noise < clear * 2 && zero < 1e-4, JSON.stringify(out));
       assert(playing.includes('radio static'));
       await set((game) => { game.sound.radio.setDial(0.27); game.sound.radio.setVolume(0.35); game.store.save(); });
-      const kept = { on: true, station: 'rock', dial: 0.27, volume: 0.35 };
+      // The station is the game's; how far the needle stands beside it is not kept.
+      const kept = { on: true, station: 'rock', dial: 0.3, volume: 0.35 };
       const load = async (query) => {
         await page.goto(`${new URL(page.url()).origin}/?paused=1&mode=right&lang=en&footsteps=0${query}`);
         await page.waitForFunction(() => window.__game?.ready);
@@ -424,7 +426,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.deepEqual([await radio(), await current()], [{ on: false, station: 'lofi', dial: 0.9, volume: 1 }, 'radio']);
       await g((game) => game.store.save());
       await load('');
-      assert.deepEqual(await radio(), { ...kept, on: false }, 'the knobs of the address are not saved; that it is off is the game’s from then on');
+      assert.deepEqual(await radio(), { ...kept, on: false, station: 'lofi', dial: 0.9 }, 'the volume of the address is not saved; that it is off, and at which station, is the game’s from then on');
       return out;
     });
   } finally {

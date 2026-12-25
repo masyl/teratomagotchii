@@ -22,7 +22,7 @@ export const CARE = {
   wet: {
     /** Drying by itself, per second. */
     drying: 1 / 60,
-    /** Damp, between these two, his hair comes undone this many times faster under the brush. */
+    /** Damp, between these two, his hair comes undone this many times faster under the brush (`Brushed Damp` of src/story/world/desk.story) and sets faster under the comb. */
     eases: { from: 0.04, to: 0.6, times: 1.5 },
   },
 
@@ -106,8 +106,8 @@ export const CARE = {
     dry: { said: true, insideOut: true, dent: 0.7, sway: 1.5 },
     feed: { said: true, insideOut: false, dent: 0.35, sway: 0, chew: 1.5 },
     brush: { said: true, insideOut: false, dent: 0.35, sway: 4 },
-    /** A candy, which the text does not have yet: he eats it all the same. */
-    treat: { as: 'feed', lowers: 'hunger', insideOut: false, dent: 0.35, sway: 0, chew: 1.5 },
+    /** A candy. */
+    treat: { said: true, insideOut: false, dent: 0.35, sway: 0, chew: 1.5 },
     /** The comb: only a little of the tangle goes; what it sets is in `hair`. */
     comb: { lowers: 'tangle', insideOut: false, dent: 0.25, sway: 2 },
     /** Cut hair falls on him; the rest is in `scissors`. */
@@ -133,10 +133,10 @@ export const CARE = {
 
   /**
    * The hair scissors. One snip shortens the locks within `reach` degrees to `leaves` of their length, `least` at the shortest. Of what comes off (1: a patch of
-   * hair), `dirt` falls on him, `tangle` goes with it; short hair gets tangled as much slower as it is short, `slowest` at the least. It grows back in `grows` s, and
+   * hair; from near they reach only `fine` degrees), `dirt` falls on him, `tangle` goes with it; short hair gets tangled as much slower as it is short, `slowest` at the least. It grows back in `grows` s, and
    * of the locks cut to the skin a `share` comes up `from` … `to` degrees outside its patch. `litter`: the dirt of each tuft that lies near him, per second.
    */
-  scissors: { reach: 15, leaves: 0.55, least: 0.1, dirt: 0.06, tangle: 0.35, slowest: 0.2, grows: 600, strays: { share: 0.3, from: 5, to: 20 }, litter: 1 / 5000 },
+  scissors: { reach: 15, fine: 7.5, leaves: 0.55, least: 0.1, dirt: 0.06, tangle: 0.35, slowest: 0.2, grows: 600, strays: { share: 0.3, from: 5, to: 20 }, litter: 1 / 5000 },
 
   /** Marker on his skin: the dirt of each inked triangle, and the most that all of it makes. No washing brings his dirt under it. */
   ink: { each: 0.0016, most: 0.5 },

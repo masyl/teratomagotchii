@@ -129,20 +129,26 @@ vec3 roomShine(vec3 p, vec3 d, float rough) {
 /**
  * The two things a fragment shader of the picture writes, both linear. Every material writes both.
  * oLight: rgb, the light that comes back out of living flesh; a, how far from the camera it is, cm. The stage lets it spread under the skin. Everything else: vec4(0.0).
- * oShine: rgb, all that does not spread: shine, hair, teeth, glass; a: 1.0.
+ * oShine: rgb, all that does not spread: shine, hair, teeth, glass; a: 1.0 (what is seen through: below).
  */
 export const OUT_GLSL = /* glsl */ `
 layout(location = 0) out vec4 oLight;
 layout(location = 1) out vec4 oShine;
 `;
 /**
- * What is seen through (a wet film, the end of a hair) writes oLight = vec4(0.0, 0.0, 0.0, how much it covers), oShine = vec4(its light, already times that,
- * the same) and spreads `blendsOver(THREE)` into its material. The distance of the flesh behind it stays as it was, so that light goes on spreading there. It does not write depth.
+ * What is seen through and lies over him (a wet film, a hair) writes oLight = vec4(0.0), oShine = vec4(its light, already times how much it covers, how much it
+ * covers) and spreads `blendsOver(THREE)` into its material. The light of the flesh behind it goes on spreading there as if it were not; what it covers of it is
+ * taken away after the spread, by oShine.a: how much of the flesh is still seen. It does not write depth.
  */
 export const blendsOver = (THREE) => ({
   transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
-  blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+  blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
 });
+/**
+ * What goes over into the flesh, before its light spreads: flesh of another colour without an edge, a shadow drawn on the skin. Both outputs carry in `a` how much
+ * it covers; how far the flesh is and how much of it is seen stay as they were.
+ */
+export const blendsInto = (THREE) => ({ ...blendsOver(THREE), blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
 
 /** The fragment shader of what throws a shadow: `vPoint` is the point after the pose. The mesh carries such a material as `userData.shade`. */
 export const SHADE_FRAGMENT = /* glsl */ `

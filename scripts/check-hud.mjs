@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { STRINGS } from '../src/i18n/strings.js';
 import { launch } from './lib/harness.mjs';
+import { pressBar } from './lib/bar.mjs';
 
 const ONLY = ['vision', 'hud'];
 
@@ -199,7 +200,7 @@ await run({}, async (h, ui) => {
 
   // Rendering: the renderers, the six sizes, and the switches that only the stable renderer has.
   await ui('render').click();
-  assert.deepEqual(await ui('render-menu').locator('button').allTextContents(), ['', 'Classic', 'Stable', '1 px', '2 px', '3 px', '4 px', '6 px', '9 px', 'Forearms', 'Dither on things and hands', 'Fine light tones', 'Texel shading']);
+  assert.deepEqual(await ui('render-menu').locator('button').allTextContents(), ['', 'Classic', 'Stable', '1 px', '2 px', '3 px', '4 px', '6 px', '9 px', 'Forearms', 'Dither on things and hands', 'Fine light tones', 'Texel shading', 'Closer for close work']);
   assert.equal(await ui('render').getAttribute('title'), 'Rendering: Stable, 3 px');
   await h.shot('hud-render');
   const kept = () => h.game(() => JSON.parse(localStorage.getItem('ttg:settings')));
@@ -381,32 +382,69 @@ await run({ size: [390, 844], query: 'lang=fr' }, async (h, ui) => {
   await h.game((game) => game.debug.click('sponge'));
   await h.shot('hud-mobile');
   assert.deepEqual(await overflows(h), []);
-  for (const name of ['mode-left', 'mode-right', 'mode-both', 'vision', 'lang', 'time', 'density', 'forearms', 'sound', 'skin', 'render', 'reset', 'action']) {
+  // One row at the top: the hand that is on, and a drawer with the rest; the other hands unfold.
+  assert.deepEqual(await h.game(() => [...document.querySelectorAll('#hud .bar button')].filter((node) => node.checkVisibility()).map((node) => node.dataset.ui)), ['mode-right', 'tools']);
+  await h.game((game) => game.controls.drop('all'));
+  await ui('mode-right').click();
+  assert.equal(await h.game((game) => game.controls.mode), 'right', 'the first press only unfolds them');
+  for (const name of ['mode-left', 'mode-right', 'mode-both']) {
     const { width, height } = await ui(name).boundingBox();
     assert(width >= 40 && height >= 40, `${name} is a finger wide: ${width}×${height}`);
   }
-  for (const id of ['time', 'sound', 'skin', 'render', 'reset']) {
+  await h.shot('hud-mobile-hands');
+  await ui('mode-left').click();
+  assert.deepEqual([await h.game((game) => game.controls.mode), await ui('mode-left').isVisible(), await ui('mode-both').isVisible()], ['left', true, false]);
+  await pressBar(h.page, 'mode-right');
+  assert.equal(await h.game((game) => game.controls.mode), 'right');
+  await h.game((game) => game.debug.click('sponge'));
+  assert.equal(await ui('tools').getAttribute('title'), 'Plus');
+  await ui('tools').click();
+  await h.shot('hud-mobile-drawer');
+  assert.deepEqual(await overflows(h), []);
+  for (const name of ['mode-right', 'tools', 'vision', 'lang', 'time', 'density', 'forearms', 'sound', 'skin', 'render', 'reset', 'action', 'hair']) {
+    const { width, height } = await ui(name).boundingBox();
+    assert(width >= 40 && height >= 40, `${name} is a finger wide: ${width}×${height}`);
+  }
+  // The button, Escape and a press on the scene shut the drawer, and that press takes nothing.
+  await ui('tools').click();
+  assert(await ui('sound').isHidden());
+  await ui('tools').click();
+  await h.page.keyboard.press('Escape');
+  assert(await ui('sound').isHidden());
+  await ui('tools').click();
+  await h.game((game) => ((window.presses = 0), game.events.on('pointerdown', () => window.presses++), null));
+  await h.page.mouse.click(195, 760);
+  assert.deepEqual([await ui('sound').isHidden(), await h.game(() => window.presses)], [true, 0]);
+  await h.page.keyboard.press('r');
+  assert(await ui('reset-menu').isVisible(), 'R opens the drawer too');
+  await h.page.keyboard.press('r');
+  assert(await ui('sound').isHidden());
+  await ui('tools').click();
+  for (const id of ['time', 'sound', 'skin', 'render', 'reset', 'hair']) {
     await ui(id).click();
     await h.shot(`hud-mobile-${id}`);
     assert.deepEqual(await overflows(h), []);
     const box = await ui(`${id}-menu`).boundingBox();
     assert(box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844, JSON.stringify(box));
   }
-  await ui('reset').click();
+  await h.page.keyboard.press('Escape');
   await h.game((game) => (game.controls.drop('all'), game.controls.forceMode('both', 'grab:basin'), game.hud.setDebug(true)));
-  const [lock, tool] = [await ui('forced').boundingBox(), await ui('time').boundingBox()];
-  assert(lock.y >= tool.y + tool.height, 'the lock text is clear of the last row');
+  const [lock, tool] = [await ui('forced').boundingBox(), await ui('tools').boundingBox()];
+  assert(lock.y >= tool.y + tool.height, 'the lock text is clear of the row');
   await h.shot('hud-mobile-debug');
   assert.deepEqual(await overflows(h), []);
 });
-// With a story, no button lies on another one: "Think aloud", the action button and the two to look aside, at every size; nor under the debug panel.
+// With a story, no button lies on another one: "Think aloud", the tasks, the action button and the two to look aside, at every size; nor under the debug
+// panel. In a compact window the whole row, the drawer and the list of the tasks as well.
 await run({ query: 'mode=right&fresh=1&story=bedtime&lang=fr' }, async (h) => {
   const met = () => h.page.evaluate(() => {
-    const seen = [...document.querySelectorAll('#hud button, #hud .panel, #hud .story-window')].filter((node) => node.checkVisibility()).map((node) => ({ node, r: node.getBoundingClientRect() }));
+    const seen = [...document.querySelectorAll('#hud button, #hud .panel, #hud .tools, #hud .story-window, #hud .story-act')].filter((node) => node.checkVisibility({ visibilityProperty: matchMedia('(max-width: 720px), (max-height: 480px)').matches })).map((node) => ({ node, r: node.getBoundingClientRect() }));
     const pairs = seen.flatMap((a, i) => seen.slice(i + 1).map((b) => [a, b]));
-    const own = '.turn, .story-toggle, .action, .story-window';
+    const isSmall = matchMedia('(max-width: 720px), (max-height: 480px)').matches;
+    const own = `.turn, .story-toggle, .story-act-toggle, .action, .story-window${isSmall ? ', .story-act, .tools, .bar button' : ''}`;
     return pairs
       .filter(([a, b]) => (a.node.matches(own) || b.node.matches(own)) && !a.node.contains(b.node) && !b.node.contains(a.node))
+      .filter(([a, b]) => ![a, b].some(({ node }) => node.matches('.story-act')) || ![a, b].some(({ node }) => node.matches('.story-act-toggle')) || isSmall) // (it is the head of its list)
       .filter(([a, b]) => (a.node.matches('.story-toggle') || b.node.matches('.story-toggle') || !(a.node.closest('.panel') || b.node.closest('.panel'))))
       .filter(([{ r: a }, { r: b }]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)
       .map((pair) => pair.map(({ node }) => node.dataset.ui || node.className).join(' × '));
@@ -421,6 +459,41 @@ await run({ query: 'mode=right&fresh=1&story=bedtime&lang=fr' }, async (h) => {
     await h.page.keyboard.press('h');
     assert.deepEqual(await met(), [], `${width}x${height}, with the debug panel`);
     await h.page.keyboard.press('h');
+    if (width > 720 && height > 480) continue;
+    for (const [what, open] of [['tools', () => h.game((game) => game.hud.setShelf('tools'))], ['hands', () => h.game((game) => game.hud.setShelf('modes'))]]) {
+      await open();
+      assert.deepEqual(await met(), [], `${width}x${height}, ${what}`);
+      await h.game((game) => game.hud.close());
+    }
+  }
+  // The tasks: folded and unfolded, at every size, in both languages; opening the drawer folds them, and they shut the drawer.
+  await h.game((game) => (game.story.say('Good Night'), game.time.advance(0.1), null));
+  const at = (name) => h.page.locator(`[data-ui="${name}"]`);
+  for (const lang of ['fr', 'en']) for (const [width, height] of [[1280, 800], [900, 700], [768, 1024], [720, 600], [640, 480], [390, 844], [360, 640], [320, 568], [740, 360], [844, 390], [667, 375]]) {
+    const where = `${lang} ${width}x${height}`;
+    await h.page.setViewportSize({ width, height });
+    await h.game((game, lang) => (game.i18n.setLang(lang), game.time.advance(0.3), (document.querySelector('#hud .action').hidden = false)), lang);
+    assert(await at('story-act').isVisible(), where);
+    assert.deepEqual(await met(), [], `${where}, the tasks`);
+    const box = await at('story-act').boundingBox();
+    assert(box.x >= 0 && box.x + box.width <= width && box.y + box.height <= height, `${where}: ${JSON.stringify(box)}`);
+    await at('story-act-toggle').click();
+    assert.deepEqual([await at('story-act').isVisible(), await at('story-act-toggle').getAttribute('aria-expanded'), await at('story-act-toggle').locator('.count').textContent()], [false, 'false', '0/3'], where);
+    assert.equal(await at('story-act-toggle').getAttribute('aria-label'), lang === 'fr' ? 'Le border\u00a0: 0 sur 3 de fait' : 'Tuck him in: 0 of 3 done');
+    assert.deepEqual(await met(), [], `${where}, the tasks folded`);
+    const isSmall = width <= 720 || height <= 480;
+    if (isSmall) {
+      const row = await h.page.evaluate(() => [...document.querySelectorAll('#hud .bar button')].filter((node) => node.checkVisibility()).map((node) => ((r) => [node.dataset.ui, r.left, r.top, r.right, r.bottom, r.width, r.height])(node.getBoundingClientRect())));
+      assert(row.every(([, left, top, right, bottom, wide, high]) => high >= 40 && left >= 6 && right <= width - 6 && top >= 9 && bottom <= 57 && wide >= (width >= 390 ? 40 : 36)), `${where}: ${JSON.stringify(row)}`);
+      assert.deepEqual(row.map(([name]) => name).filter((name) => !name.startsWith('turn-')).sort(), ['mode-right', 'story', 'story-act-toggle', 'tools'], where);
+    }
+    await at('story-act-toggle').click();
+    if (isSmall) {
+      await at('tools').click();
+      assert.deepEqual([await at('story-act').isVisible(), await at('sound').isVisible()], [false, true], `${where}: the drawer folds the tasks`);
+      await at('story-act-toggle').click();
+      assert.deepEqual([await at('story-act').isVisible(), await at('sound').isVisible()], [true, false], `${where}: the tasks shut the drawer`);
+    }
   }
 });
 

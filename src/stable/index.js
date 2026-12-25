@@ -400,7 +400,9 @@ export function withStableRenderer(pipeline, game) {
     u.uGridShow.value = options.tint ? 0.45 : 0;
     parts.on = {};
     const { css } = parts.view;
-    parts.texel.uTexel.value = (texelSize * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * TABLE * pipeline.pixel.size) / css[1];
+    // (On the way to Gotchii they change once, half way.)
+    const lens = game.near?.lens ?? { fov: camera.fov, away: TABLE };
+    parts.texel.uTexel.value = (texelSize * 2 * Math.tan(THREE.MathUtils.degToRad(lens.fov) / 2) * lens.away * pipeline.pixel.size) / css[1];
     for (const name of ['uSceneDither', 'uSceneGrain']) parts.texel[name].value = options.dither ? (chunks.scene.uniforms[name]?.value ?? 0) : 0;
     pipeline._uniforms.uTime.value = pipeline.time.now;
 

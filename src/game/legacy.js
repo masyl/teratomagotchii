@@ -8,7 +8,7 @@
  */
 import { parse, thingId, verbId } from '../story/lang.js';
 
-/** The things of the desk that the text has. */
+/** The things that a hand takes in the text. */
 const DESK = ['Sponge', 'Towel', 'Brush', 'Spoon'];
 
 export const LEGACY = [
@@ -16,20 +16,17 @@ export const LEGACY = [
   { pattern: 'Toma grabs Something', except: DESK },
   { pattern: 'Toma releases Something', except: DESK },
   { pattern: 'Something lands', except: DESK },
+  // Only the hands of the 3D carry these two (part 10.3).
+  { pattern: 'Basin is on Something' },
+  { pattern: 'Bowl is on Something' },
   { pattern: 'Gotchii is Held' },
   { pattern: 'Gotchii is Tucked In' },
   { pattern: 'Gotchii gains Something' },
   { pattern: 'Gotchii loses Something' },
   { pattern: 'Nightstand Lamp is On' },
-  { pattern: 'Radio has Station' },
   ...['pokes', 'strokes', 'presses'].map((verb) => ({ pattern: `Toma ${verb} Something`, except: ['Gotchii', 'Lamp', 'Radio'] })),
-  // A candy (src/objects/jar.js) feeds him too; the spoon is the text's.
-  ...['Gotchii is Fed', 'Toma feeds Gotchii'].map((pattern) => ({ pattern, until: 'W3' })),
-  // The four things of the desk that a hand takes.
-  ...DESK.flatMap((thing) => [`Toma holds ${thing}`, `Toma grabs ${thing}`, `Toma releases ${thing}`, `${thing} lands`, `${thing} is on Something`]).map((pattern) => ({ pattern, until: 'C5' })),
-  { pattern: 'Sponge is Wet', until: 'C5' },
-  { pattern: 'Sponge has Water', until: 'C5' },
-  { pattern: 'Spoon is Loaded', until: 'C5' },
+  // The jar of candies stays where it is in the text; here it is carried about.
+  { pattern: 'Jar is on Something' },
 ];
 
 const ANY = 'something';

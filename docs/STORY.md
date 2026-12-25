@@ -224,16 +224,18 @@ others of the place), each place by its name (`Desk`).
 - `Toma holds the Sponge.` `Sponge is Wet.` `Spoon is Loaded.`
 - `Toma is at the Desk.`, and `Gotchii is on the Desk.`: he is where Toma is
 - `Lamp is Lit.` `Bulb is Lit.` `Radio is On.` (`Lamp is On.` and `Bulb is On.` are the same, so `Lamp is Off.` puts it out)
+- `Jar has Candies 12.` (how many are left)
+- `Radio has Station "jazz".` (`"rock"`, `"bossa"`, `"funk"`, `"lofi"`; `Jazz is a Station.` for each)
 - `Desk is a Place.` for every place; `Toma is asked to the Bed.` while a change of place is offered
 - `Clock has Hour 22.` `Clock has Period "night".`
 
 **Settable** (saying it makes it so): the five numbers of Gotchii,
-`Gotchii is Inside Out`, `Lamp is Lit`, `Bulb is Lit`, `Radio is On`, `Toma is at <Place>` (which asks, part 4b),
+`Gotchii is Inside Out`, `Lamp is Lit`, `Bulb is Lit`, `Radio is On`, `Radio has Station`, `Toma is at <Place>` (which asks, part 4b),
 `Clock has Hour`. (`Gotchii has Pace 2` from an older story is accepted and does nothing.)
 
 **For a moment** (what happens): `Toma pokes Gotchii.` `Toma strokes Gotchii.` `Toma presses
 Gotchii.` `Toma grabs the Sponge.` `Toma releases the Sponge.` `Toma washes Gotchii.` and the same
-for `dries`, `feeds`, `brushes`; `Gotchii flips.` `Sponge lands.`
+for `dries`, `feeds`, `brushes`; `Toma feeds Gotchii at the Jar.` (a candy; `Toma feeds Gotchii.` hears it too); `Toma tunes the Radio.` (the next station; with a station in quotes, that one); `Gotchii flips.` `Sponge lands.`
 `Act ends.` `Day ends.` (part 9.7)
 
 **Commands** (said in a `then`, or told): `Toma looks Left.` (`Right`, `Front`), `Gotchii goes
@@ -871,9 +873,10 @@ far, takes back the offer to go to another place, and does not begin a new act.
   and the button "End the act". The confirmation stays until the act is ended.
 - Same plain look as Toma's window for now (part 4b, 5).
 
-As built: in the upper left corner, under the bar, and lower while the text of a locked mode is there.
-On an upright phone and an upright tablet the desk lamp hangs in that corner: while the story is on the stage the act stands to the
-right of it there, so the lamp can be seen and put out.
+As built: in the upper left corner, under the bar, and lower while the text of a locked mode is there;
+on an upright tablet to the right of the desk lamp, on a phone under the row of buttons. The first press on
+the scene folds it into a small button with the count of its beats ("1/3"), so that nothing is in the way of
+the hands; the button unfolds it. The ending unfolds it by itself, once.
 It is hidden behind an open close-up. "Give up" asks nothing before it does it.
 
 ### 9.4 The door

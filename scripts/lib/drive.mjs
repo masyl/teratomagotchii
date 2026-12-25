@@ -7,7 +7,7 @@ import { visible } from '../../src/game/read.js';
 import { reference } from './playthrough.mjs';
 
 /** The frame of a view: the page itself, or its pane. */
-async function frameOf({ page }, at) {
+export async function frameOf({ page }, at) {
   const count = await page.evaluate(() => window.__ttg.panes.length);
   if (!count) return page.mainFrame();
   return (await page.locator('.panes iframe').nth(at).elementHandle()).contentFrame();
@@ -79,9 +79,6 @@ async function useKeys({ page }, at) {
 /** The game of the page, and what one view shows of it. */
 const stateOf = ({ page }) => page.evaluate(() => JSON.parse(JSON.stringify(window.__ttg.link.state)));
 
-/** What a view does not show yet, by its id: what the hands of the 3D hold and what lies there is its own until C5 (docs/VIEWS.md part 14.2). */
-const NOT_YET = { '3d': /^((Left|Right) Hand holds|(?!Toma |Gotchii ).+ (is on|is in|is at)) / };
-
 /** Whether what it shows is at least what docs/VIEWS.md part 13.3 asks. */
 export async function agrees(h, id) {
   const at = await h.page.evaluate((name) => window.__ttg.ids.indexOf(name), id);
@@ -89,7 +86,7 @@ export async function agrees(h, id) {
   const frame = await frameOf(h, at);
   await inView(frame, (view) => view.settled());
   const [state, shown] = [await stateOf(h), await inView(frame, (view) => view.shown())];
-  const missing = visible(state).filter((fact) => !shown.includes(fact) && !NOT_YET[id]?.test(fact));
+  const missing = visible(state).filter((fact) => !shown.includes(fact));
   // Of what it says as well, nothing may be false: a band, a place, a beat that is not so. (What is so at another place it may show.)
   const wrong = shown.filter((fact) => /^(Toma is at|Act has Phase|Gotchii has|Lamp is|Radio is|(Left|Right) Hand|.+ is Done)/.test(fact) && !visible(state).includes(fact) && !state.facts.includes(fact));
   assert.deepEqual([missing, wrong], [[], []], `${id} shows another game`);
@@ -128,10 +125,10 @@ export async function drive(h, id, playthrough, { from = 0, to = playthrough.ste
     const state = await stateOf(h);
     const where = i ? `after "${playthrough.steps[i - 1]}"` : 'before the first step';
     // The clock is told by `time`; a page that began at another minute than the reference is no other game.
-    // The room in 3D says two things more than the text has (src/game/legacy.js).
+    // The room in 3D says a thing more than the text has (src/game/legacy.js).
     // Without a story nothing holds his needs still while the page is driven: they are compared as numbers.
     const needs = /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness) ([\d.]+)\.$/;
-    const facts = (all) => all.facts.filter((fact) => !/^(Nightstand Lamp is On|Radio has Station)/.test(fact) && (from === 0 || !fact.startsWith('Clock has')) && (playthrough.story || !needs.test(fact)));
+    const facts = (all) => all.facts.filter((fact) => !/^Nightstand Lamp is On/.test(fact) && (from === 0 || !fact.startsWith('Clock has')) && (playthrough.story || !needs.test(fact)));
     if (!playthrough.story) {
       const numbers = (all) => all.facts.flatMap((fact) => (needs.test(fact) ? [fact.match(needs).slice(1)] : []));
       const [has, wants] = [numbers(state), new Map(numbers(states[i]))];

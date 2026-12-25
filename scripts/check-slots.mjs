@@ -239,7 +239,7 @@ async function suite(size) {
       play.over([-6, 0, 12]);
       game.controls.setMode('right');
       play.tap('spoon');
-      if (!play.it('spoon').flags.loaded) play.tap('bowl'); // on a phone it comes out of the bowl full
+      play.tap('bowl');
       const loaded = play.it('spoon').flags.loaded;
       play.tap('bowl');
       const out = { loaded, slot: play.it('spoon').slot, holding: play.holding(), off: play.off('spoon') };

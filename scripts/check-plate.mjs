@@ -59,12 +59,13 @@ for (const size of [[1280, 800], [390, 844]]) {
   }, box);
 
   try {
-    await check(say('a button in each lower corner looks to the sides, as do the arrows; they are in nobody’s way'), async () => {
+    await check(say('two buttons look to the sides, as do the arrows: in the lower corners, on a phone in the bar; they are in nobody’s way'), async () => {
       const boxes = async () => Object.fromEntries(await Promise.all(['turn-left', 'turn-right', 'mode-left', 'mode-both', 'reset', 'time'].map(async (id) => [id, (await ui(id).isVisible()) && (await ui(id).boundingBox())])));
       const b = await boxes();
       for (const id of ['turn-left', 'turn-right']) {
         assert(b[id].x >= 0 && b[id].x + b[id].width <= size[0] && b[id].y + b[id].height <= size[1] && b[id].width >= 40 && b[id].height >= 40, JSON.stringify(b[id]));
-        for (const other of ['mode-left', 'mode-both', 'reset', 'time']) assert(b[id].y > b[other].y + b[other].height);
+        if (size[0] > 720) for (const other of ['mode-left', 'mode-both', 'reset', 'time']) assert(b[id].y > b[other].y + b[other].height);
+        else assert(b[id].y + b[id].height < 66, `${id} is in the row at the top: ${JSON.stringify(b[id])}`);
       }
       await h.shot(`plate-front${tag}`);
       // The action button is between them.
@@ -76,7 +77,8 @@ for (const size of [[1280, 800], [390, 844]]) {
       await wait(1);
       assert(await ui('action').isVisible(), 'he is in the hands');
       const a = await ui('action').boundingBox();
-      assert(a.x > b['turn-left'].x + b['turn-left'].width && a.x + a.width < b['turn-right'].x, JSON.stringify([a, b]));
+      if (size[0] > 720) assert(a.x > b['turn-left'].x + b['turn-left'].width && a.x + a.width < b['turn-right'].x, JSON.stringify([a, b]));
+      else assert(a.y > size[1] / 2, JSON.stringify(a));
       await g((game) => { game.controls.drop('all', { force: true }); game.controls.setMode('right'); game.time.advance(1); });
 
       await ui('turn-right').click();

@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { parse } from '../src/story/lang.js';
 import { launch } from './lib/harness.mjs';
+import { pressBar } from './lib/bar.mjs';
 
 const EXAMPLE = await Bun.file(new URL('../src/story/stories/example.story', import.meta.url)).text();
 const FIRST = "Oh, you don't look so good…";
@@ -55,7 +56,7 @@ await run({}, async ({ h, g, ui, tell, ask, advance, reload }) => {
   await check('the world says how things are', async () => {
     const [state, text] = await g((game) => {
       game.gotchii.setCare({ hunger: 0.42, wet: 0.3 });
-      game.objects.get('sponge').flags.wet = true;
+      game.link.control('set', 'Sponge is Wet, has Water 4.');
       return [game.state(), game.story.ask('Gotchii')];
     });
     for (const line of ['Gotchii has Hunger 0.42.', 'Gotchii has Wetness 0.3.', 'Gotchii is on Desk.']) assert(text.split('\n').includes(line), `${line}\n${text}`);
@@ -168,7 +169,7 @@ await run({}, async ({ h, g, ui, tell, ask, advance, reload }) => {
 
   await check('Reset › Scene empties the Session and keeps the story', async () => {
     const before = await g((game) => game.story.export());
-    await ui('reset').click();
+    await pressBar(h.page, 'reset');
     await ui('reset-scene').click();
     assert.equal(await ask('Toma has Guilt'), 'Toma does not have Guilt.');
     assert.equal(await ask('Gotchii has Baths'), 'Gotchii does not have Baths.');
@@ -206,10 +207,10 @@ await run({ query: 'story=example' }, async ({ h, g, ui, advance, offers, said, 
     assert.equal(await presses.evaluate((list) => list.length), 0);
     await h.page.keyboard.press('t');
     assert.equal(await ui('story-window').isVisible(), false);
-    await ui('reset').click();
+    await pressBar(h.page, 'reset');
     await h.page.keyboard.press('t');
     assert.equal(await ui('story-window').isVisible(), false, 'not over an open popover');
-    await ui('reset').click();
+    await pressBar(h.page, 'reset');
     await h.page.keyboard.press('t');
     assert(await ui('story-window').isVisible());
   });

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CLOSEUP_LAYER } from '../render/layers.js';
 import { box, group, panel } from '../scene/parts.js';
+import { isCompact } from '../ui/compact.js';
 import { pixelTexture } from '../util/pixelTexture.js';
 
 /**
@@ -18,8 +19,8 @@ const RIM_COLOR = '#241d2b';
 /** Room around the object inside the frame, cm. */
 const AIR = 1;
 
-/** The bar over the picture, CSS px: one row, two under 1240 wide, three under 768, and one again on a phone held sideways (src/ui/hud.css). */
-const barOf = (w, h) => (h <= 480 && w >= 640 ? 66 : w >= 1240 ? 72 : w >= 768 ? 120 : 168);
+/** The bar over the picture, CSS px: one row, two under 1240 wide, three under 768, and one again in a compact window (src/ui/hud.css, compact.css). */
+const barOf = (w, h) => (isCompact(w, h) ? 66 : w >= 1240 ? 72 : w >= 768 ? 120 : 168);
 /** Up to this width an upright window is a phone's. */
 const NARROW = 720;
 

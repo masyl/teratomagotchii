@@ -1,0 +1,157 @@
+import { KEYS, LIGHT_READ, LIGHT_UNIFORMS } from './light.glsl.js';
+
+/**
+ * Gotchii in the light of the room (docs/REALROOM.md part 4.6): the same names as `LIGHT_GLSL` of ../common.js, for the same shaders, but the light is that of the
+ * place. His materials keep their code; the stage puts this text in the place of that one. The strongest light at his spot is "the lamp"; the others, with their
+ * shadows, are in roomLight and roomShine.
+ */
+export const HIS_LIGHT_GLSL = /* glsl */ `
+${LIGHT_UNIFORMS}
+uniform int uMain;
+uniform highp sampler2DArray uStill, uHis;
+uniform mat4 uStillView[${KEYS}]; uniform mat4 uHisView[${KEYS}];
+uniform vec4 uSpan[${KEYS}];
+uniform vec3 uSunFrom, uSunHis;
+uniform float uHim;
+uniform mat4 uBack;
+uniform vec3 uLampAt;
+uniform float uLampWide;
+${LIGHT_READ}
+/** Where this fragment is in the room, and how far away. */
+vec3 hereAt() { vec4 q = uBack * vec4(vec3(gl_FragCoord.xy * uVeilSize.zw, gl_FragCoord.z) * 2.0 - 1.0, 1.0); return q.xyz / q.w; }
+float hereFar() { return farOf(gl_FragCoord.z); }
+bool isSun(int k) { return uKeyColour[k].w > 3.5; }
+vec3 lampFrom(vec3 p) { return isSun(uMain) ? uKeyAt[uMain].xyz : normalize(uKeyAt[uMain].xyz - p); }
+vec3 lampLight(vec3 p) { if (uKeyColour[uMain].w < 0.5) return vec3(0.0); vec3 to; float wide; return keyLight(uMain, p, to, wide); }
+vec3 windowFrom() { return normalize(vec3(-1.0, 0.45, 0.1)); }
+float hisDepth(int k, vec3 p, vec2 off, out float far) {
+  vec4 q = uHisView[k] * vec4(p, 1.0);
+  far = distance(isSun(k) ? uSunHis : uKeyAt[k].xyz, p);
+  return textureLod(uHis, vec3(q.xy / q.w * 0.5 + 0.5 + off, float(k)), 0.0).r;
+}
+float lampReaches(vec3 p, vec3 n) {
+  if (uKeyColour[uMain].w < 0.5) return 0.0;
+  float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832;
+  vec3 to; float wide;
+  keyLight(uMain, p, to, wide);
+  float sum = 1.0;
+  if (uHim > 0.5) {
+    sum = 0.0;
+    vec3 q = p + n * 0.06;
+    // Soft as from a lamp that is a hand away: his own bumps are a cm or two high.
+    float reach = max(wide * 1.6, 0.035) / max(uSpan[uMain].y * (isSun(uMain) ? distance(uSunHis, p) : distance(uKeyAt[uMain].xyz, p)), 1e-3);
+    for (int i = 0; i < SHADE_TAPS; i++) {
+      float r = sqrt((float(i) + 0.5) / float(SHADE_TAPS)) * reach, a = float(i) * 2.39996 + turn, far;
+      float d = hisDepth(uMain, q, r * vec2(cos(a), sin(a)), far);
+      sum += smoothstep(-0.25, 0.0, d - far + 0.12);
+    }
+    sum /= float(SHADE_TAPS);
+  }
+  // What stands between him and the light: his own veil knows, but it is of his front alone; four looks at the map of the still room.
+  vec4 q = uStillView[uMain] * vec4(p + n * 0.1, 1.0);
+  vec2 uv = q.xy / q.w * 0.5 + 0.5;
+  if (all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
+    float far = isSun(uMain) ? dot(uKeyAt[uMain].xyz, uSunFrom - p) : distance(uKeyAt[uMain].xyz, p), in_ = 0.0;
+    float reach = 0.35 / (uSpan[uMain].x * (isSun(uMain) ? 1.0 : far));
+    for (int i = 0; i < 6; i++) {
+      float r = sqrt((float(i) + 0.5) / 6.0) * reach, a = float(i) * 2.39996 + turn;
+      in_ += step(far - 0.4, textureLod(uStill, vec3(uv + r * vec2(cos(a), sin(a)), float(uMain)), 0.0).r);
+    }
+    sum *= in_ / 6.0;
+  } else if (isSun(uMain)) sum = 0.0;
+  return sum;
+}
+float lampDepth(vec3 p) {
+  if (uHim < 0.5) return 0.0;
+  float far, d = hisDepth(uMain, p, vec2(0.0), far);
+  return max(0.0, far - d);
+}
+vec3 roomLight(vec3 n) {
+  vec3 p = hereAt();
+  vec4 seen = veil(hereFar());
+  vec3 sum = roomDiffuse(p, n) * seen.x;
+  for (int k = 0; k < ${KEYS}; k++) {
+    if (k == uMain || uKeyColour[k].w < 0.5) continue;
+    vec3 to; float wide;
+    vec3 light = keyLight(k, p, to, wide);
+    sum += light * max(0.0, dot(n, to)) * seen[k + 1];
+  }
+  return sum;
+}
+vec3 roomShine(vec3 p, vec3 d, float rough_) {
+  vec3 sum = roomMirror(p, d, rough_);
+  // What shines by itself is not in the cube: each light is a disc.
+  float soft = 0.004 + rough_ * rough_ * 0.8;
+  vec4 seen = veil(hereFar());
+  for (int k = 0; k < ${KEYS}; k++) {
+    if (uKeyColour[k].w < 0.5) continue;
+    vec3 to; float wide;
+    vec3 light = keyLight(k, p, to, wide);
+    float off = length(cross(d, to)) + step(dot(d, to), 0.0) * 4.0;
+    sum += light * (isSun(k) ? seen[k + 1] : mix(1.0, seen[k + 1], 0.8)) * (1.0 - smoothstep(wide - soft, wide + soft, off)) / (wide * wide + soft * soft);
+  }
+  return min(sum, vec3(60.0));
+}
+`;
+
+/**
+ * The same for his hair, which is lit at its points and not at its pixels (`VERTEX_LIGHT` of ../hair/shaders.js): there is no veil to be asked, so what stands between
+ * a hair and a light is asked of the map of the still room. `lampLight` and `lampThrough` come before `roomLight`, which has no point of its own.
+ */
+export const HAIR_LIGHT_GLSL = /* glsl */ `
+${LIGHT_UNIFORMS}
+uniform int uMain;
+uniform highp sampler2DArray uStill, uHis;
+uniform mat4 uStillView[${KEYS}]; uniform mat4 uHisView[${KEYS}];
+uniform vec4 uSpan[${KEYS}];
+uniform vec3 uSunFrom, uSunHis;
+uniform vec3 uLampAt;
+uniform float uLampWide;
+${LIGHT_READ.replace(/vec4 veil\(float away\).*\n/, '')}
+vec3 here_ = vec3(0.0);
+bool isSun(int k) { return uKeyColour[k].w > 3.5; }
+float freeOf(int k, vec3 p) {
+  vec4 q = uStillView[k] * vec4(p, 1.0);
+  vec2 uv = q.xy / q.w * 0.5 + 0.5;
+  if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return isSun(k) ? 0.0 : 1.0;
+  float far = isSun(k) ? dot(uKeyAt[k].xyz, uSunFrom - p) : distance(uKeyAt[k].xyz, p), in_ = 0.0;
+  float reach = 0.3 / (uSpan[k].x * (isSun(k) ? 1.0 : far));
+  for (int i = 0; i < 3; i++) in_ += step(far - 0.4, textureLod(uStill, vec3(uv + reach * vec2(cos(float(i) * 2.0944), sin(float(i) * 2.0944)), float(k)), 0.0).r);
+  return in_ / 3.0;
+}
+vec3 lampFrom(vec3 p) { return isSun(uMain) ? uKeyAt[uMain].xyz : normalize(uKeyAt[uMain].xyz - p); }
+vec3 lampLight(vec3 p) {
+  here_ = p;
+  if (uKeyColour[uMain].w < 0.5) return vec3(0.0);
+  vec3 to; float wide;
+  return keyLight(uMain, p, to, wide) * freeOf(uMain, p);
+}
+float lampThrough(vec3 p, float thick, float turn) {
+  if (uKeyColour[uMain].w < 0.5) return 1.0;
+  vec4 q = uHisView[uMain] * vec4(p, 1.0);
+  float far = distance(isSun(uMain) ? uSunHis : uKeyAt[uMain].xyz, p), sum = 0.0;
+  float reach = 0.12 / max(uSpan[uMain].y * far, 1e-3);
+  for (int i = 0; i < 3; i++) {
+    float a = float(i) * 2.0944 + turn;
+    vec2 off = vec2(cos(a), sin(a)) * (0.3 + 0.35 * float(i)) * reach;
+    sum += exp(-thick * max(0.0, far - textureLod(uHis, vec3(q.xy / q.w * 0.5 + 0.5 + off, float(uMain)), 0.0).r - 0.05));
+  }
+  return sum / 3.0;
+}
+vec3 windowFrom() { return normalize(vec3(-1.0, 0.45, 0.1)); }
+vec3 roomLight(vec3 n) {
+  vec3 sum = roomDiffuse(here_, n);
+  for (int k = 0; k < ${KEYS}; k++) {
+    if (k == uMain || uKeyColour[k].w < 0.5) continue;
+    vec3 to; float wide;
+    vec3 light = keyLight(k, here_, to, wide);
+    float faces = dot(n, to);
+    if (faces > 0.0) sum += light * faces * freeOf(k, here_);
+  }
+  return sum;
+}
+vec3 roomShine(vec3 p, vec3 d, float rough_) { return min(roomMirror(p, d, rough_), vec3(60.0)); }
+/** What comes from the side of the window, for the shine of a hair. */
+vec3 windowLight() { return 0.5 * roomDiffuse(here_, windowFrom()); }
+#define uWindowColour windowLight()
+`;

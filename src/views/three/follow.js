@@ -9,7 +9,7 @@ const ANEW = ['open', 'close', 'reset', 'back'];
 
 /** say: what the 3D says (say.js) → { off(), begin() } */
 export function createFollow(game, say) {
-  const { link, room, sound, scenes, gotchii, events, desk } = game;
+  const { link, room, sound, scenes, gotchii, events, desk, props, dial } = game;
 
   function lights(state) {
     for (const [name, thing] of [['lamp', 'Lamp'], ['bulb', 'Bulb']]) if (room.lights.get(name) !== is(state, `${thing} is On`)) room.lights.set(name, !room.lights.get(name));
@@ -24,15 +24,18 @@ export function createFollow(game, say) {
 
   function hear(turn) {
     const { ok, kind, sentence, arg, moments, telling } = turn;
-    if (!ok) return;
+    if (!ok) return void props.hear(turn);
     // Another turn may have come of this one already: what is so is read as it is by now.
     const { state } = link;
     const isAnew = kind === 'control' && ANEW.includes(sentence);
+    if (isAnew) props.anew();
     if (isAnew && sentence === 'reset' && arg === 'gotchii') say.quietly(() => game.reset.show.gotchii());
     if (isAnew && sentence === 'reset' && ['scene', 'room'].includes(arg)) say.quietly(() => game.reset.show.scene());
     if (isAnew) desk.anew();
     say.quietly(() => lights(state));
+    dial.follow(isAnew);
     desk.follow(turn);
+    props.hear(turn);
     game.places.follow(state);
     if (isAnew) {
       say.again();
@@ -47,6 +50,7 @@ export function createFollow(game, say) {
     /** As the game is found, before the first frame. */
     begin() {
       say.quietly(() => lights(link.state));
+      dial.begin();
     },
   };
 }

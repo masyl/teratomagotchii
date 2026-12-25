@@ -85,7 +85,7 @@ function behave(game, it) {
     if (what.id === 'gotchii') {
       const touch = game.gotchii.contact(tip, NEAR);
       if (!touch) return void (last = null);
-      game.gotchii.applyCare({ kind: 'draw', amount: 0, colour, from: last, point: tip, tool: it.id, speed });
+      game.gotchii.applyCare({ kind: 'draw', amount: 0, colour, from: last, point: tip, fine: game.near?.on, tool: it.id, speed });
     } else {
       if (!what.own?.draw?.(last, tip, colour, NEAR)) return void (last = null);
       game.events.emit('draw', { id: it.id, on: what.id, speed });
@@ -132,6 +132,7 @@ export const MARKERS = {
   needs: null,
   takes: null,
   gives: null,
+  closeWork: { lift: 0.3 },
   /** It draws on him, and on what is `drawable` (GrabSystem). */
   use: { kind: 'draw', own: true, draws: true },
   behave,

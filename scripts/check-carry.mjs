@@ -235,8 +235,8 @@ for (const size of [[1280, 800], [390, 844]]) {
     await check('in both hands: the basin with the sponge in its water; the hands stay forced, it finds its squares there, he can be washed there', async () => {
       await open('&fresh=1');
       const s = await g(async (game) => {
-        const it = carry.of('sponge');
-        it.onRelease({ sides: ['right'], spot: { slot: 'basin.water' } });
+        carry.take('sponge');
+        game.controls.drop('right', { spot: { slot: 'basin.water' } });
         game.time.advance(1);
         carry.take('basin');
         const out = { took: carry.held(), forced: game.controls.forced?.mode };
@@ -456,7 +456,7 @@ for (const size of [[1280, 800], [390, 844]]) {
             game.gotchii.setCare({ dirt: 0.8, tangle: 0.8, fatigue: 0.95 }); // too tired to lean over his controller
             carry.take(id);
             if (id !== 'blanket') game.debug.moveTo([4, 0, 6]);
-            if (id === 'sponge') Object.assign(carry.of(id), { charge: 1 }).flags.wet = true;
+            if (id === 'sponge') game.link.control('set', 'Sponge is Wet, has Water 4.');
             if (id !== 'blanket') game.time.advance(0.6);
             const there = game.scenes.goTo('floor', { fade: 0 });
             felt.length = 0;

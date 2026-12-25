@@ -23,5 +23,7 @@ export const mirror = {
   narrow: { aspect: 0.9, spawns: { gotchii: [0, 0, -5.8], camera: [-13.3, 0, 5.6] }, rest: [10, 3, 22] },
   /** Where photos can be stuck on the glass. */
   fixtures: glassPlaces,
+  /** From near (§10.7) the eye is lower than elsewhere: his reflection stays in the picture. */
+  near: { level: 19, high: 30 },
   looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 32, pitch: 14 }, right: { yaw: -42, pitch: 10 } },
 };
