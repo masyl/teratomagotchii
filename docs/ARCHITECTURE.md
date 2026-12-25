@@ -1324,7 +1324,7 @@ it goes along to another place with him, stays on him there, and is home again a
 - **On the wool hat** (`cuttable`, a press like on Gotchii: `cutsUp` in GrabSystem.js): two holes (`act` `cut`, two tufts of wool). Pulled down over his eyes he then looks out of them: not `blind`, no freezing, no sleep.
   Saved with the hat (`holed`). Only Reset › Scene brings a whole one. The sock has its hole from the start.
 
-### 9.12 The menu "Hair": grow, shave, hair cream
+### 9.12 The menu "Hair": grow, shave, hair cream, hair removal cream
 
 His hair is a **list of patches** (`src/gotchii/patches.js`): the three he is born with, always the first ones, and those that came of the cream. Each has a place on the globe of him, a radius, a length, a
 thickness, and locks; each lock has its own length `long`, 1 as it was born. `src/gotchii/hair.js` draws them all in one mesh with room for `HAIR.locks`; the three are, up to their first length, the same to the
@@ -1334,13 +1334,15 @@ last corner as before there were others (`scripts/lib/hairPin.mjs`). Every numbe
 gotchii.groom.why                  // why nothing can be done now: 'inside' (out) | 'covered' | null
 gotchii.groom.grow() → boolean     // all of it a step longer, seen within a second and a bit; isLongest: there is nothing left to grow
 gotchii.groom.shave({ point, dt, by }) → { cut, tuft }   // the razor is on him there, each frame
-gotchii.groom.plan(point) → { how }   // what a dab there would do: 'new' | 'larger' | 'thicker' | 'rub', or why not: 'inside' | 'covered' | 'eyes' | 'mouth' | 'full' | 'thick'
+gotchii.groom.plan(point) → { how }   // what a dab there would do: 'new' | 'larger' | 'thicker' | 'rub', or why not: 'inside' | 'covered' | 'eyes' | 'mouth' | 'bald' | 'full' | 'thick'
 gotchii.groom.dab({ point }) → { how }   // the dab; groom.rub(point, cm): something moves over it; groom.dabs: how many have not sunk in
-gotchii.groom.own(), .isOwn        // his own hair back: the three patches as they were, uncombed. Reset › Gotchii does it too
+gotchii.groom.dabBare({ point }), planBare(point) → { how }   // the same of the hair removal cream: 'bare' | 'rub', or why not: 'inside' | 'covered' | 'eyes' | 'mouth'
+gotchii.groom.bald, .isBald        // the spots where nothing grows any more: [{ at: [azimuth, elevation], size (degrees) }]; whether he has no hair at all
+gotchii.groom.own(), .isOwn        // his own hair back: the three patches as they were, uncombed, no bald spot. Reset › Gotchii does it too
 gotchii.groom.coat(point)          // 'hair' | 'stubble' | 'skin' (`contact` calls all of a patch `hair`, also when it is shorn)
-gotchii.groom.told()               // every patch as a part of the kind `hair` of BODY.md: [{ at: [azimuth, elevation], size (cm), length (cm), thick (0..1) }], with `comb` (degrees), `style` and `set` when it is combed
+gotchii.groom.told()               // every patch as a part of the kind `hair` of BODY.md: [{ at: [azimuth, elevation], size (cm), length (cm), thick (0..1) }], with `comb` (degrees), `style` and `set` when it is combed, and `bald`: [{ at, size (cm) }] when it has bald spots. A patch with no hair left is not told
 gotchii.groom.locks(), .longest    // [{ patch, long, dir }]; the longest `long`
-gotchii.groom.ask(words)           // what `hair=` says, one after the other: `stubble`, `half` (the left half shorn), `long`, a number (so many times the first length), `az/el` (a patch there, grown: `20/-25`)
+gotchii.groom.ask(words)           // what `hair=` says, one after the other: `stubble`, `half` (the left half shorn), `long`, a number (so many times the first length), `az/el` (a patch there, grown: `20/-25`), `bald` (all of him), `bald:az/el` (a spot there)
 ```
 
 - **Grow**: 0.5 more for every lock at each press, to 3 at most, each lock with its own start and speed. Longer than 1.5 a lock **falls** (`src/gotchii/hairFall.js`): up and over, then down along him, over what is in the way and never through him or
@@ -1351,9 +1353,12 @@ gotchii.groom.ask(words)           // what `hair=` says, one after the other: `s
   fall as from the scissors, some hair falls on him (`cut`), less than from the scissors. It cannot hurt him.
 - **The tube** (`cream`, `src/objects/cream.js`): a press leaves a dab on the very place under the pointer (`src/gotchii/dabs.js`), five at most at once. It is cold (`felt` `cold`: a gasp, a blink, a little less warmth). Moving over it, with the tube or a bare hand, rubs it in; else it sinks in within 4 s. Then
   a new patch sprouts (`felt` `sprout`), 0.4 of its length at first. Within 9 degrees of a patch the dab makes that one larger, inside it thicker. At most 12 patches and 210 locks. Where there can be none the hand shakes and the tube says why (`own.words`, §11).
-- **Both are things of a hand, not of a place** (`src/objects/hairTools.js`, `game.objects.hairTools`: `current`, `take(id)`, `putAway()`): no footprint, no slot, not in `objects.list`, nothing saved. They have `passing`: a press beside him does not lay them down, and a press on
+- **The other tube** (`remover`, `src/objects/remover.js`, made by `tube()` of cream.js; blue where that is rose, and so are its dabs): hair removal cream. A press, the dab, the cold and the rubbing are the same. When it is in, every lock with its root within 12 degrees (`HAIR.remover`) comes off
+  (`felt` `shed`, one to three tufts on the table), and that spot is **bald for good**: `patches.isBald` keeps every lock out of it, those of the hair cream (`plan` → `bald`, in words over the action button) and those that stray after the scissors. Its skin has no stubble and no tint, and `contact` calls it `skin`. On bare skin it only tickles (`felt` `tickle`) and
+  the spot is bald in advance. A spot that others cover is dropped; at 160 the two nearest become one. A born lock that is off stays in the list as `gone`, one of the cream is taken out, and a patch of the cream without locks goes. With no hair at all his tangle is 0. Only `own()` undoes it, and its entry in the menu says so.
+- **All three are things of a hand, not of a place** (`src/objects/hairTools.js`, `game.objects.hairTools`: `current`, `take(id)`, `putAway()`): no footprint, no slot, not in `objects.list`, nothing saved. They have `passing`: a press beside him does not lay them down, and a press on
   another thing takes that instead. The camera comes near with them (`closeWork`, §10.7); there `Escape` first steps back. They are gone (`act` `away`) with the action button, `Q`, `Escape`, their entry in the menu, whatever else is taken, a close-up, another place, or Reset › Scene.
-- **Saved** with Gotchii: `locks` (the born ones: also longer than 1), `patches` (what the cream made: the patch and each of its locks) and `cream` (dabs that have not sunk in: they have when the game is loaded).
+- **Saved** with Gotchii: `locks` (the born ones: also longer than 1), `patches` (what the cream made: the patch and each of its locks), `cream` and `remover` (dabs that have not sunk in: they have when the game is loaded) and `bald` (the spots). A `long` of 0 in `locks` is a born lock that is off for good.
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -1727,7 +1732,7 @@ Seen from the room, over the board to the panes and the roofs across the street.
 
 With a tool for fine work in the hand, or to look at him with empty hands, the room's own camera comes near Gotchii. It is no close-up: he stays where he is, and his body, hair, ink, dirt, slots and care go on as ever.
 
-- **A tool asks for it in its definition**: `closeWork: { lift, tip }`. `lift`: how far its handle stands off his skin (0 along it, 1 as much off as along). Optional: `tip`, its working point near him, when another one than `tip` lets more be seen. They have it: brush, comb, scissors, markers, the razor and the hair cream (§9.12). Not the sponge, towel and spoon, which go to and fro between him and the table and lie under the hand, nor the magnifier,
+- **A tool asks for it in its definition**: `closeWork: { lift, tip }`. `lift`: how far its handle stands off his skin (0 along it, 1 as much off as along). Optional: `tip`, its working point near him, when another one than `tip` lets more be seen. They have it: brush, comb, scissors, markers, the razor and the two creams (§9.12). Not the sponge, towel and spoon, which go to and fro between him and the table and lie under the hand, nor the magnifier,
   which is a view from near itself.
 - **When**: such a tool is the only thing in the player's hands and has been over him for `DWELL`, not pressed. A press that comes first is finished in the wide view. It stays near while the pointer leaves him. Back: the tool is gone from the hand,
   something is in the other hand too, `Esc`, the button `near-close` (the look and place of `closeup-close`), a look aside, another place, a close-up, he is covered, turned inside out or taken up, both resets, the setting `near` off (switch `render-near` in the rendering

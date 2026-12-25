@@ -23,6 +23,7 @@ const PARTS = {
   update: 'a real build, with a new release while it is played',
   views: 'one game, told and in the room',
   near: 'the near view',
+  hair: 'the menu "Hair"',
 };
 const asked = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1].split(',') : Object.keys(PARTS);
 for (const part of asked) {
@@ -3968,12 +3969,12 @@ for (const size of sizes('near', [[1280, 800], [390, 844]])) {
   }
 }
 // The menu "Hair" (ARCHITECTURE §9.12), with a real mouse and a finger.
-for (const size of [[1280, 800], [390, 844]]) {
+for (const size of sizes('hair', [[1280, 800], [390, 844]])) {
   const narrow = size[0] < 720;
   const tag = narrow ? ' (390x844)' : '';
   const p = await launch({ size, phone: narrow, query: 'mode=right&fresh=1&lang=en&footsteps=0' });
   try {
-    await check(`126 his hair is grown, shaved on one side and sprouts where the cream was; it is there after a reload, and his own comes back${tag}`, async () => {
+    await check(`126 his hair is grown, shaved on one side and sprouts where the cream was; it is there after a reload, and his own comes back; the other cream takes hair off for good${tag}`, async () => {
       const wait = (s) => p.game((game, s) => (game.time.advance(s), null), s);
       const press = async (name) => {
         await pressBar(p.page, name, (button) => (narrow ? button.tap() : button.click()));
@@ -4028,6 +4029,21 @@ for (const size of [[1280, 800], [390, 844]]) {
       await press('hair');
       await press('hair-own');
       assert.deepEqual([await read(), await p.game((game) => [game.gotchii.groom.isOwn, game.debug.errors])], [{ held: null, menu: 'hair', patches: 3, long: 0, shorn: 0 }, [true, []]]);
+      // The hair removal cream, on the front of his head: bare, and so it stays, grown and after a reload.
+      const spots = () => p.game((game) => [game.gotchii.groom.bald.length, game.gotchii.groom.locks().length]);
+      await press('hair-remover');
+      await along([[-3, 5.2, 3.6], [-2.6, 5.2, 3.8], [-3, 5.2, 3.6]]);
+      await wait(5);
+      const [count, left] = await spots();
+      assert.deepEqual([(await read()).held, count, left < 30], ['remover', 1, true], JSON.stringify([count, left]));
+      await agrees(p, '3d');
+      await press('hair');
+      await press('hair-grow');
+      await p.game((game) => (game.gotchii.neglect(3600), game.store.save()));
+      await p.page.goto(p.page.url());
+      await p.page.waitForFunction(() => window.__game?.ready);
+      await p.game((game) => game.ready.then(() => null));
+      assert.deepEqual([await spots(), await p.game((game) => game.debug.errors)], [[1, left], []]);
     });
   } finally {
     await p.close();

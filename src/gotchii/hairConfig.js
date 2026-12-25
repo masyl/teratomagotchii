@@ -20,6 +20,11 @@ export const HAIR = {
    * degrees and locks of `length` cm, `sprouts` of that at first, `thick`; one inside a patch makes it `thicker`, one beside it larger, up to `widest` degrees.
    */
   cream: { reach: 9, sinks: 4, rubs: 5, pressed: 5, near: 16, size: [12, 16], length: [1.8, 2.6], thick: 0.6, thicker: 0.2, widest: 32, sprouts: 0.4, seconds: [0.9, 1.5], late: 0.7, cold: 0.05 },
+  /**
+   * The hair removal cream: a dab makes a spot of `size` degrees bald for good (and what has its root within `edge` more), rubbed in as the other. New hair keeps `clear` away from it. At
+   * most `most` spots are kept apart; for a tuft on the table it takes `tuft` locks, and one dab makes no more than `tufts`.
+   */
+  remover: { size: 12, edge: 0.15, clear: 0.5, most: 160, tuft: 3, tufts: 3 },
   /** Hair of a dab's patch covers the skin this far around each lock, degrees; how near an eye or the mouth it may have its root, degrees more than they are wide. */
   root: 7.5,
   clear: { eyes: 4, mouth: 3 },

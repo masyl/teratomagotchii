@@ -1447,3 +1447,19 @@ Decisions taken (all provisional), contract in [ARCHITECTURE.md](ARCHITECTURE.md
 2. **A loupe beside him brings the player near with empty hands**, to look at every side of him, poke and stroke him. A tool can come and go meanwhile.
 3. **Left is left**: the left arrow takes his face to the left of the picture. Before, it was the player who went round him to the left.
 4. **One press on his face brings it back.**
+
+## 66. Hair removal cream, 2026-12-24
+
+The owner's words:
+
+> add another hair cream but for epilation, it removes hair from a spot and does not grow anymore.
+>
+> after that, ability to turn Gotchii on it axis to allow grooming and examination of 360 degree
+
+Decisions taken on the first sentence (all provisional), contract in [ARCHITECTURE.md](ARCHITECTURE.md) 9.12:
+
+1. **A second tube beside the first**, used in the same way, blue where the hair cream is rose. In the menu each has its colours before its name.
+2. **A dab makes a spot of 12 degrees bald**, as wide as the razor reaches: three to six dabs for each of the patches he is born with.
+3. **For good means against everything that grows**, the hair cream too, which says so in words. Only what the player asks for by name brings it back: "His own hair back" and Reset › Gotchii.
+4. **It is cold and it tickles; it never hurts.** Nothing of it makes him dirty but the tufts on the table, as all cut hair does.
+5. **On bare skin it works in advance.** Not on his eyes, not on his mouth.

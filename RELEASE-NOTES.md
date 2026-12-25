@@ -9,6 +9,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: close up, the edge round his large eye is still a plain ring of skin, without lashes, and by lamplight a red glow remains where his shadow begins. The drop at his mouth is hardly seen. Not verified: a real phone, Safari, Firefox, what a child thinks of him.
 
+## 2026-12-24 · Hair removal cream
+
+- A second tube in the menu **Hair**: the **hair removal cream**, blue where the hair cream is rose (key 4; his own hair back is now key 5). Press on Gotchii for a dab, rub it in or wait a few seconds: the hair on that spot falls off in tufts, and the skin is smooth.
+- **Nothing grows there again**: not by itself, not with Grow hair, not with the hair cream, which says why. It is remembered with the game. On bare skin it tickles him, and the spot stays smooth in advance.
+- Three to six dabs take off one of the three patches he is born with; about thirteen make him wholly bald. A Gotchii without a hair never has tangles.
+- The way back is **His own hair back**, or Reset › Gotchii.
+
+Known rough edges: the hair is gone in one moment and its tufts float down beside him. The other views (text, from above, the device, 3D realism) still draw or tell his usual hair. Nobody has heard the new sounds. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
 ## 2026-12-24 · Round, the Gotchii of the pixel room in 3D realism
 
 - "Other shapes" has a fourth one: **Round** (« Rond »), second after Slumped. He is the Gotchii of the pixel room, in real skin: the same round body, one big and one smaller wide-open eye, the small crooked mouth with its one tooth, the three tufts of dark hair.
