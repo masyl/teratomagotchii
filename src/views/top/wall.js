@@ -1,4 +1,5 @@
 /** What hangs on the walls and stands along them, from close by. [x, y]: the top left of a thing that hangs, the middle of the foot of one that stands. */
+import { thirstOf } from '../../game/plant.js';
 import { parseRows } from './screen.js';
 import { shadow, solid } from './solid.js';
 import { write } from './font.js';
@@ -215,8 +216,10 @@ export function bulb(s, x, y, isOn) {
   s.rect(x - 2, y - 2, 1, 2, isOn ? 3 : 15);
 }
 
-/** A geranium in its pot; [x, y]: the middle of its foot. 36 wide, 44 high. */
-export function geranium(s, x, y) {
+/** A geranium in its pot; [x, y]: the middle of its foot. 36 wide, 44 high. water, grown: 0..1 (src/game/plant.js): dry, its leaves hang and go pale; its flowers come one after the other. */
+export function geranium(s, x, y, { water = 0.6, grown = 1 } = {}) {
+  const hangs = thirstOf(water);
+  const [deep, mid, light] = hangs > 0.3 ? [2, 5, 6] : [12, 13, 14];
   s.disc(x + 3, y - 1, 13, 4, 6);
   for (let j = 0; j < 14; j++) {
     const half = 10 - Math.floor(j / 4);
@@ -226,14 +229,16 @@ export function geranium(s, x, y) {
   s.box(x - 12, y - 19, 25, 6, 5, 0);
   s.rect(x - 11, y - 18, 22, 1, 6);
   // Leaves: round, one over the other, dark below.
-  for (const [i, j, r] of [[-12, -21, 5], [12, -22, 5], [-5, -20, 5], [5, -21, 5], [-15, -28, 4], [15, -29, 4], [-8, -28, 6], [8, -29, 6], [0, -26, 6], [-3, -34, 5], [6, -35, 4]]) {
+  for (const [i, j, r] of [[-12, -21, 5], [12, -22, 5], [-5, -20, 5], [5, -21, 5], [-15, -28, 4], [15, -29, 4], [-8, -28, 6], [8, -29, 6], [0, -26, 6], [-3, -34, 5], [6, -35, 4]].map(([a, b, c]) => [a * (1 + 0.15 * hangs), b * (1 - 0.28 * hangs), c]).map((one) => one.map(Math.round))) {
     s.disc(x + i, y + j, r + 1, r, 0);
-    s.disc(x + i, y + j, r, r - 1, j < -25 ? 13 : 12);
-    s.disc(x + i - 1, y + j - 1, r - 2, r - 2.6, j < -25 ? 14 : 13);
-    s.put(x + i, y + j + 1, 12);
+    s.disc(x + i, y + j, r, r - 1, j < -25 ? mid : deep);
+    s.disc(x + i - 1, y + j - 1, r - 2, r - 2.6, j < -25 ? light : mid);
+    s.put(x + i, y + j + 1, deep);
   }
-  for (const [i, j] of [[-10, -36], [2, -41], [13, -36]]) {
-    s.rect(x + i, y + j, 1, 7, 12);
+  for (const [i, high, from] of [[-10, -36, 0.4], [2, -41, 0.65], [13, -36, 0.85]]) {
+    if (grown < from) continue;
+    const j = Math.round(high * (1 - 0.25 * hangs));
+    s.rect(x + i, y + j, 1, 7, deep);
     s.disc(x + i, y + j, 5, 4.4, 0);
     s.disc(x + i, y + j, 4, 3.4, 5);
     for (const [a, b] of [[-2, -2], [1, -2], [-1, 0], [2, 0], [-3, 1], [0, 1]]) s.put(x + i + a, y + j + b, 6);

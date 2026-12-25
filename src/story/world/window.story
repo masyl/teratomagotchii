@@ -34,6 +34,23 @@ Window World {
         has Description "A snow globe on a brass foot. In it stands a tiny house like this one, with its light on.",
         has Refusal "It stays where it is."
 
+    // At its place for good. How it is: src/game/plant.js.
+    Geranium belongs at Window Far Right.
+    Window Far Right is a Mark of the Window.
+    Geranium is on the Window,
+        has Text "the geranium",
+        has Words "geranium, plant, flower",
+        has Description "A geranium in a clay pot. It came in from outside, and does not say what it is like there.",
+        has Refusal "It stays where it is. Plants do not like to be carried about."
+    Geranium Seen Thirsty has Telling "Its leaves hang. It wants water."
+        when { Toma looks at the Geranium. Geranium is Thirsty. }
+    Geranium Seen Flowering has Telling "It is in flower, red as anything."
+        when { Toma looks at the Geranium. Geranium is Flowering. }
+    Watering is an Action, has Text "Water the geranium with the mister", has Words "water, spray, mist",
+        has Telling "Pshht, pshht, pshht. The drops run down the leaves into the pot, and the earth goes dark.",
+        has Refusal "You need the plant mister in your hand."
+        when { Toma mists the Geranium. Toma holds the Mister. }
+
     // ─── What they do. The pixel 3D does it by the second and with its own hands: it says none of the deeds on him, only the switch and the shaking ───
     Misting is an Action, has Text "Mist Gotchii", has Words "mist, spray",
         has Telling "Pshht. He blinks in a fine cool cloud, and every hair of his has a drop on it.",
@@ -72,6 +89,15 @@ Window World {
 }
 
 Window World In French {
+    Geranium has Text "le géranium",
+        has Words "géranium, plante, fleur",
+        has Description "Un géranium dans un pot de terre cuite. Il vient de dehors, et ne dit pas comment c'est là-bas.",
+        has Refusal "Il reste où il est. Les plantes n'aiment pas qu'on les promène."
+    Geranium Seen Thirsty has Telling "Ses feuilles pendent. Il a soif."
+    Geranium Seen Flowering has Telling "Il est en fleur, d'un beau rouge."
+    Watering has Text "Arroser le géranium au vaporisateur", has Words "arroser, arrose, vaporiser, vaporise",
+        has Telling "Pschitt, pschitt, pschitt. Les gouttes coulent des feuilles jusque dans le pot, et la terre devient foncée.",
+        has Refusal "Il te faut le vaporisateur à plantes en main."
     Mister has Text "le vaporisateur à plantes",
         has Words "vaporisateur, vaporisateur à plantes",
         has Description "Un vaporisateur blanc à gâchette rouge, avec une feuille sur l'étiquette. C'est pour le géranium.",

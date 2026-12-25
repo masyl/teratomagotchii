@@ -34,7 +34,7 @@ const STAYS = ['Gotchii'];
 const FIRST = ['Basin', 'Bowl', 'Pillow', 'Jar'];
 /** What is laid beside him, and the game says so. */
 export const COMPANY = ['Bottle', 'Rabbit'];
-export const WALL = ['Lamp', 'Radio', 'Calendar', 'Bulb', 'Nightstand Lamp'];
+export const WALL = ['Lamp', 'Radio', 'Calendar', 'Bulb', 'Nightstand Lamp', 'Geranium'];
 
 /** The name in the tables of a thing of the game: `Music Box` → `Musicbox`. */
 const kinds = new Map(Object.keys(SIZES).map((name) => [name.toLowerCase(), name]));

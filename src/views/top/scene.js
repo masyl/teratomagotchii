@@ -94,7 +94,7 @@ export function createScene() {
       const middle = [his[0] + 32, his[1] + 32].map((n, i) => Math.round(n + (moved.Gotchii?.[i] ?? 0)));
       // The hollow in the duvet stays where it is, also while he is on the pillow or on his way there.
       const nest = (([c, r]) => [scene.x + c * SQUARE + 32, scene.y + r * SQUARE + 32])(homeOf(scene.form, state.here, 'Gotchii'));
-      const how = { ...lit, beat: lit.radio ? beat : 0, beats, isOver: state.act.phase === 'epilogue', period, month: null, isAway: Boolean(sheet) };
+      const how = { ...lit, beat: lit.radio ? beat : 0, beats, isOver: state.act.phase === 'epilogue', period, month: null, isAway: Boolean(sheet), plant: state.here === 'Window' && state.plant ? { water: Math.round(state.plant.water * 10) / 10, grown: Math.round(state.plant.grown * 10) / 10 } : undefined };
       const key = JSON.stringify([state.here, scene, how, nest, state.time.date]);
       if (key !== groundOf) {
         groundOf = key;

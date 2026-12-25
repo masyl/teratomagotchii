@@ -1,5 +1,5 @@
 /**
- * How the things in his hand are set, in the 3D (docs/VIEWS.md parts 6 and 10.2): the hand fan runs or not, which way the comb combs, which marker is open, what is drawn on the paper, what is on a photo. The game has
+ * How the things in his hand are set, in the 3D (docs/VIEWS.md parts 6 and 10.2): the hand fan runs or not, which way the comb combs, which marker is open, what is drawn on the paper, what is on a photo; and the geranium on the sill. The game has
  * it (src/story/world/, src/game/sheet.js, src/game/photos.js); the picture only shows it, and says what was done to it here. A thing that was just laid down knows nothing yet: it is shown as the game has it.
  */
 import { is, value } from '../../game/read.js';
@@ -36,6 +36,33 @@ export function createTools(game) {
       deed: `Toma tears ${name}.`,
     }])),
   };
+  /** The geranium on the sill: it lives here by the same rules, and only a spray is news. */
+  const plant = () => game.room?.part?.('window')?.plant;
+  const NEAR = 0.004;
+  const isLike = (a, b) => Math.abs(a.water - b.water) < NEAR && Math.abs(a.grown - b.grown) < NEAR;
+  /** What both agreed on last, or what the game was told and has not answered yet. */
+  let agreed = null;
+  let waits = 0;
+  function sayPlant(here) {
+    lastPlant = now;
+    agreed = here;
+    waits += 1;
+    link.control('plant', here).then(({ ok, why }) => {
+      waits -= 1;
+      if (!ok) console.warn(`[ttg] the game did not take how the plant is: ${why}`);
+    });
+  }
+  function tellPlant(all) {
+    const [it, there] = [plant(), link.state.plant];
+    if (!it?.setting || !there) return;
+    const here = it.setting();
+    if (waits) return void (all && !isLike(here, agreed) && sayPlant(here));
+    if (!agreed || !isLike(there, agreed)) {
+      if (!isLike(here, there)) it.set(there, !agreed);
+      agreed = there;
+    } else if (!isLike(here, there) && (all || now - lastPlant >= EVERY)) sayPlant(here);
+  }
+  let lastPlant = -EVERY;
   const isSame = (a, b) => a === b || (a !== null && b !== null && typeof a === 'object' && a.picture === b.picture && a.marks === b.marks && a.isDeveloped === b.isDeveloped);
 
   events.on('act', ({ id, what }) => {
@@ -61,6 +88,7 @@ export function createTools(game) {
   /** all: what is drawn too, though some of it was said just now. */
   function tell(all = true) {
     if (!isReady) return;
+    tellPlant(all);
     for (const [id, { of, tell: say_, isSlow }] of Object.entries(TOOLS)) {
       const it = objects.get?.(id);
       if (!it?.setting) continue;

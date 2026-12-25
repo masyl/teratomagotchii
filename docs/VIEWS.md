@@ -259,7 +259,7 @@ Toma has Free Hands 1.               // said by the core (in play.js, so `create
 - `Putting Down` asks for `It is a Prop.` as `Taking` does: what a report put into a hand (a ball) is no Prop, and no other view can move it.
 - `do(sentence, { hand: 'left' })` says which hand takes. Without it: the right one, or the left when the right is full. Putting down frees the hand that held it.
 - Views 1 and 4 name no hand. The 3D and view 3, which show the hands, name the one that did it.
-- What the 3D holds with two hands (the basin, the pillow, the camera) is in one hand of the text, and leaves the other one free. Gotchii is put on the pillow, and off it, with one free hand; the pillow has to lie there for it.
+- What the 3D holds with two hands (the basin, the pillow, the camera) is in one hand of the text, and leaves the other one free. The 3D has both hands round it for as long as the game has nothing in the other one; then it is held by its side. Gotchii is put on the pillow, and off it, with one free hand; the pillow has to lie there for it.
 
 ### 5.3 A gesture becomes a sentence
 
@@ -333,6 +333,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Handfan is On`; `Comb has Style "spike"`; `Markers has Colour "red"` | text (`window.story`, `mirror.story`, `floor.story`) | record `game` | the same; the 3D shows it and says what is done to it (`src/views/three/tools.js`) | done 2026-12-25 | their `own` in the record `objects` |
 | `Paper is Drawn On`; what is drawn on the paper | the core (`src/game/sheet.js`, `state.paper`: part 6.5) | record `game` (`paper`) | the same | done 2026-12-25 | its `own` in the record `objects` |
 | `Photo One is on <Place>`, which hand holds it, `is Developed`; its picture and what is drawn on it; `Camera is Empty` | the core (`src/game/photos.js`, `state.photos`: part 6.5) | record `game` (`photos`) | the same; the slot it is in (another photo, the glass of the mirror) and how far it has come: `objects` | done 2026-12-25 | their `own` in the record `objects` |
+| `Geranium is Thirsty`, `is Flowering`; its water and its growth | the core (`src/game/plant.js`, `state.plant`: part 6.5) | record `game` (`plant`) | the same; the pixel 3D lives it by the same rules, and says what was sprayed on it (`src/views/three/tools.js`) | done 2026-12-25 | the record `plant` |
 | `Toma holds <thing>`, `grabs`, `releases`, `lands` of every other object (the razor, the creams, what puts a tattoo on him, a candy, Gotchii himself) | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
 | `Gotchii is Held` | `controls` | no | stays a report | | |
 | `Toma looks Left/Right/Front`, `Gotchii goes Home` | `scenes`, `gotchii` | no | a moment that the 3D carries out; nothing elsewhere | C2 | bindings |
@@ -407,6 +408,9 @@ as points of his front and his back. The list is the same one until something in
 - **The photos**: `state.photos` is `{ 'Photo One': { picture, marks } }`, twelve at most; a picture is 32 × 32, two characters each (`pixelsOf`), the marks 40 × 43 as on the paper. One that was not taken is nowhere and no `Prop`: nothing can be
   asked of it. A view with a lens says its own (`control('photo', { name, picture, isDeveloped })`, `isGone` when it is torn); `Toma pokes Camera.` in any other view makes a plain one, Gotchii in the flash: flat, two unlike eyes, one tooth. It is grey until it is shaken or a pulse goes by. No reset and no
   going back takes one away; it stays where it was. Torn (`Toma tears Photo One.`), its sheet is in the camera again.
+
+- **The geranium**: `state.plant` is `{ water, grown }`, 0..1. It lives by the clock of the game: three days from full to dry, seven days with water to full size. `control('plant', { water, grown })` says what a view sprayed on it; `Toma mists Geranium.` is three
+  puffs. `Geranium is Thirsty` and `is Flowering` are plain to see. A reset at the window is its beginning; no story changes it.
 
 **Deeds that a view does by the second.** The pixel 3D mists, fans, combs, cuts and draws with a hand that is somewhere, for as long as it is held there: it says what came of it (the sums, his hair, the ink), never the deed. Every other view says the deed
 (`Toma mists`, `fans`, `studies`, `combs`, `trims`, `draws on Gotchii`, `cuts Hat`, `rolls Ball`), and the text has what comes of it. So nothing counts twice. What is one press in every view (the fan's switch, the next style, the next marker, a fresh sheet, a shake of the globe) is the same sentence from all of them.
@@ -569,7 +573,7 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 
 ### 10.3 Stays in the 3D alone for now
 
-What the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the small TV and its game, the fort and the shadow puppets, the wall plate and the thermostat, the weather, the daylight's picture, the plant, footsteps and notes under the door,
+What the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the small TV and its game, the fort and the shadow puppets, the wall plate and the thermostat, the weather, the daylight's picture, footsteps and notes under the door,
 the ambiences, the radio's dial between stations, the looks to the sides; **lifting Gotchii** (he is where Toma is, or on the pillow, once he is let go). They work in the 3D as today; the facts they
 report are true everywhere, and no other view can change them. Each one is a later release of its own: its text, and its report deleted.
 
@@ -755,7 +759,7 @@ Drawn by the view in its own pixels (`hands.js`), as one round shape in the four
 | the sponge, the towel, the brush on Gotchii, moving | rubbing | `Toma washes Gotchii.` (`dries`, `brushes`), as in 5.3: a meter of contact, one sentence for each full second |
 | the full spoon at his mouth | feeding | `Toma feeds Gotchii.` once each time it comes |
 | full hand, anywhere else | puts it down | `Toma puts the <Prop> on the <Place>.` |
-| on the wall: poster, notes, books, pencils, cactus, curtain, stickers, photos, wardrobe, geranium, handle, foot board, cushion, TV | a finger on it | nothing: a line of the view's own, no fact in it |
+| on the wall: poster, notes, books, pencils, cactus, curtain, stickers, photos, wardrobe, handle, foot board, cushion, TV | a finger on it | nothing: a line of the view's own, no fact in it |
 | on the calendar | opens its page | nothing (11.6) |
 | on the story's leaf | tells it | nothing |
 

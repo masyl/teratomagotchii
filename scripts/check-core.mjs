@@ -614,7 +614,7 @@ check('the calendar turned to a day: the date and nothing else, one entry for ev
   assert.deepEqual(entry(), [{ name: 'Turning The Calendar', sentence: turnTo('2026-12-25'), object: null, with: null, text: 'Turn the calendar to Friday, December 25', day: 'Turn the calendar to …' }]);
   assert.deepEqual(read.actionsOn(core.state(), 'Calendar').map(({ sentence: said }) => said), ['Toma looks at Calendar.', turnTo('2026-12-25')]);
   assert.deepEqual([read.can(core.state(), 'Toma turns the Calendar "2027-02-01".')].map(({ sentence: said, text }) => [said, text])[0], [turnTo('2027-02-01'), 'Turn the calendar to Monday, February 1']);
-  const rest = (state) => state.facts.filter((fact) => !/^(Clock has Date|Today is Circled)/.test(fact));
+  const rest = (state) => state.facts.filter((fact) => !/^(Clock has Date|Today is Circled|Geranium is (Thirsty|Flowering))/.test(fact));
   const before = core.state();
   for (const id of ['2026-12-31', '2027-06-02', '2026-12-23', '2024-02-29', '2026-12-23']) {
     const turn = core.do(`Toma turns the Calendar "${id}".`);
@@ -993,7 +993,7 @@ check('what lies at the window, on the trunk and on the rug: taken, carried alon
     const core = game({ lang });
     for (const [place, things] of Object.entries(HOMES)) {
       core.do(`Toma goes to ${place}.`);
-      assert.deepEqual(read.thingsAt(core.state(), place).filter((thing) => thing !== 'Gotchii').sort(), things);
+      assert.deepEqual(read.thingsAt(core.state(), place).filter((thing) => !['Gotchii', 'Geranium'].includes(thing)).sort(), things);
       assert.equal(new Set(things.map((thing) => read.markOf(core.state(), thing))).size, things.length, 'each on a mark of its own');
       for (const thing of things) {
         const seen = core.do(`Toma looks at ${thing}.`);
@@ -1066,6 +1066,33 @@ check('the basin, the bowl, the jar and the pillow are carried: from place to pl
   assert.deepEqual([at('Pillow'), at('Jar'), is('Gotchii is on Pillow')], [{ spot: 'Window' }, { spot: 'Bed' }, true]);
 });
 
+check('the geranium: with water it grows by the clock, without it hangs; watered in words or by a view that sprays, kept, taken over, begun anew at the window', () => {
+  const core = game();
+  const go = (...said) => said.forEach((each) => assert(core.do(each).ok, each));
+  const is = (...facts) => facts.map((fact) => read.is(core.state(), fact));
+  const days = (n) => {
+    const to = new Date(core.play.now().getTime() + n * 864e5);
+    assert(core.control('set', `Clock has Date "${[to.getFullYear(), to.getMonth() + 1, to.getDate()].map((one) => String(one).padStart(2, '0')).join('-')}". Clock has Hour ${to.getHours()}.`).ok);
+  };
+  go('Toma goes to the Window.');
+  assert.deepEqual([core.state().plant, is('Geranium is Thirsty', 'Geranium is Flowering', 'Geranium is a Prop')], [{ water: 0.6, grown: 0 }, [false, false, false]]);
+  days(2.5);
+  assert.deepEqual([core.state().plant.water, is('Geranium is Thirsty')], [0, [true]]);
+  assert.equal(core.do('Toma mists the Geranium.').ok, false, 'the mister is not in his hand');
+  go('Toma takes the Mister.', 'Toma mists the Geranium.');
+  assert.deepEqual([core.state().plant.water, is('Geranium is Thirsty')], [0.6, [false]]);
+  for (let i = 0; i < 5; i++) (days(1), go('Toma mists the Geranium.'));
+  assert(is('Geranium is Flowering')[0], JSON.stringify(core.state().plant));
+  assert(core.control('plant', { water: 0.1, grown: 0.9 }).ok && !core.control('plant', { water: 2, grown: 0 }).ok);
+  assert.deepEqual([core.state().plant, is('Geranium is Thirsty')], [{ water: 0.1, grown: 0.9 }, [true]]);
+  assert.deepEqual(game({ saved: JSON.parse(JSON.stringify(core.save())) }).state().plant, core.state().plant);
+  assert(core.control('reset', 'scene').ok);
+  assert.deepEqual([core.state().plant, is('Geranium is Thirsty')], [{ water: 0.6, grown: 0 }, [false]]);
+  const old = core.save();
+  delete old.plant;
+  assert.deepEqual(game({ saved: old, before: { plant: { water: 0.3, grown: 0.5, at: null } } }).state().plant, { water: 0.3, grown: 0.5 });
+});
+
 check('the photos: taken, shaken, carried, torn; twelve at most; kept over a reset and a reload', () => {
   for (const lang of ['en', 'fr']) {
     const core = game({ lang });
@@ -1116,7 +1143,7 @@ check('the save: found again as it was, without the world', () => {
   core.control('open', 'visitor');
   for (const step of VISITOR.steps.slice(0, 7)) core.do(step);
   const saved = asJson(core.save());
-  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'body', 'format', 'hair', 'ink', 'marks', 'owns', 'paper', 'photos', 'rules', 'session', 'story', 'tattoos']);
+  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'body', 'format', 'hair', 'ink', 'marks', 'owns', 'paper', 'photos', 'plant', 'rules', 'session', 'story', 'tattoos']);
   assert.equal(saved.format, 2);
   assert.doesNotMatch(JSON.stringify(saved), /Desk World|Room World|Turning In/);
   const size = JSON.stringify(saved).length;

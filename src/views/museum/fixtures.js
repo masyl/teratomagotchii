@@ -15,7 +15,7 @@ function listOf(game) {
   const root = room.part().group;
   const [desk, bed, window] = ['desk', 'bed', 'window'].map((name) => room.part(name));
   const light = (name) => onOff((on) => room.lights.set(name, on));
-  const plant = (water, grown) => () => game.store.give('plant', { water, grown, at: null });
+  const plant = (water, grown) => () => (window.plant.set({ water, grown }, true), link.control('plant', { water, grown }));
   return [
     { id: 'desk-lamp', nameKey: 'object.lamp', file: 'src/scene/defs/deskProps.js', home: 'desk', nodes: [desk.lamp.group], states: light('lamp') },
     { id: 'desk-radio', nameKey: 'object.radio', file: 'src/scene/defs/deskProps.js', home: 'desk', nodes: [desk.radio.group], states: onOff((on) => link.control('set', `Radio is ${on ? 'On' : 'Off'}.`)) },

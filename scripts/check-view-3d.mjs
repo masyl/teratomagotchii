@@ -685,7 +685,7 @@ for (const [size, phone] of only && !['bed', 'wear', 'toys'].includes(only) ? []
     await check(`the basin, the bowl, the jar and the pillow: taken and carried in another view and in the room (${where})`, async () => {
       const stands = () => h.game((game) => Object.fromEntries(['basin', 'bowl', 'jar', 'pillow'].map((id) => [id, (game.objects.list.find((it) => it.id === id)?.heldBy ?? []).join('+') || game.objects.placeOf(id)])));
       await other('Toma goes to Desk.', 'Toma takes Basin.');
-      assert.equal((await stands()).basin.length > 0 && !['desk', 'bed'].includes((await stands()).basin), true, JSON.stringify(await stands()));
+      assert.equal((await stands()).basin, 'left+right', 'both hands round it');
       await other('Toma goes to Floor.', 'Toma puts Basin on Floor.', 'Toma goes to Desk.', 'Toma takes Jar.', 'Toma goes to Bed.', 'Toma puts Jar on Bed.');
       await steady('the jar at the bed');
       assert.deepEqual([await stands(), await so('Basin is on Floor', 'Jar is on Bed', 'Bowl is on Desk')], [{ basin: 'floor', bowl: 'desk', jar: 'bed', pillow: 'bed' }, [true, true, true]]);
@@ -696,6 +696,22 @@ for (const [size, phone] of only && !['bed', 'wear', 'toys'].includes(only) ? []
       await h.game((game) => { game.controls.drop('all', { force: true }); game.time.advance(1.5); });
       assert.deepEqual([await so('Toma holds Pillow', 'Pillow is on Bed'), (await stands()).pillow], [[false, true], 'bed']);
       await steady('the pillow back');
+    });
+    await check(`the geranium: watered in another view it stands up here, sprayed here the game knows (${where})`, async () => {
+      const here = () => h.game((game) => { game.time.advance(4); return { ...game.room.part('window').plant.state(), game: game.link.state.plant, isThirsty: game.link.state.facts.includes('Geranium is Thirsty.') }; });
+      await other('Toma goes to Window.');
+      await h.game((game) => game.link.control('plant', { water: 0, grown: 0.5 }).then(() => null));
+      let s = await here();
+      assert(s.hangs > 0.9 && s.water < 0.01 && Math.abs(s.grown - 0.5) < 0.01 && s.isThirsty, JSON.stringify(s));
+      await other('Toma takes Mister.', 'Toma mists Geranium.');
+      s = await here();
+      assert(s.hangs === 0 && Math.abs(s.water - 0.6) < 0.01 && !s.isThirsty, JSON.stringify(s));
+      await h.game((game) => { game.room.part('window').plant.mist(1); return null; });
+      await here();
+      await after(1.5);
+      s = await here();
+      assert(s.water > 0.79 && Math.abs(s.water - s.game.water) < 0.01, JSON.stringify(s));
+      await other('Toma puts Mister on Window.');
     });
     if (only === 'toys') continue;
     await check(`the bottle and the rabbit beside him, by the hands and by another view; lifted away from them he is alone (${where})`, async () => {
