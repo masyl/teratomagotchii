@@ -56,7 +56,7 @@ Window World {
     Window Back Middle is a Mark of the Window.
     Pane is at the Window,
         has Text "the window glass",
-        has Words "window glass, window pane, panes, window",
+        has Words "window glass, window pane, panes",
         has Description "Cold glass, with the street behind it. Whatever breathes or sprays on it fogs it up.",
         has Refusal "It is part of the window."
     Pane Seen Fogged has Telling "It is fogged, as if somebody were waiting for a finger."
@@ -120,7 +120,7 @@ Window World In French {
         has Telling "Pschitt, pschitt, pschitt. Les gouttes coulent des feuilles jusque dans le pot, et la terre devient foncée.",
         has Refusal "Il te faut le vaporisateur à plantes en main."
     Pane has Text "la vitre",
-        has Words "vitre, fenêtre, carreau",
+        has Words "vitre, carreau",
         has Description "Une vitre froide, et la rue derrière. Tout ce qui souffle ou vaporise dessus l'embue.",
         has Refusal "Elle fait partie de la fenêtre."
     Pane Seen Fogged has Telling "Elle est embuée, comme si elle attendait un doigt."

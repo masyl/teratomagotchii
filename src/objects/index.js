@@ -776,7 +776,7 @@ export function createObjects(game) {
     fill: (id, share) => void (get(id)?.def.takes && fill(get(id), share)),
     /** The place where a thing is, and the game's word for where it lies (src/views/three/props.js). */
     placeOf: (id) => placeOf(catalog.find((it) => it.id === id)),
-    isThere: (id) => isThere(catalog.find((it) => it.id === id)),
+    isThere: (id) => catalog.some((it) => it.id === id && isThere(it)),
     /** The place it goes back to. */
     homeOf: (id) => travel.placeOf(catalog.find((it) => it.id === id)),
     lieAt: (id, place, how) => lieAt(catalog.find((it) => it.id === id), place, how),

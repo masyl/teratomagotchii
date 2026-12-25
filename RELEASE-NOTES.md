@@ -8,6 +8,9 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: where an eye has no room to grow, his skin would go through itself: it goes back to the largest that was good, and the panel says why. Something that comes out of his skin or goes under it is there about a quarter of a second later. Not tried on a real phone.
 
+## 2026-12-25 · The text: "go to the window" goes there again
+
+- Typing "go to the window" (or "va à la fenêtre") asked whether the window or its glass was meant, since the glass became a thing of its own. It goes to the window again; the glass is "the window glass", "the pane" or "la vitre".
 ## 2026-12-25 · Editor: take his parts in your hand
 
 - In the editor you can take hold of him: point at an eye, a tooth, his mouth or a tuft of hair and its name is there; click to choose it, drag it over his skin, and turn it by the ring round it. The panel opens at its settings and goes along.
