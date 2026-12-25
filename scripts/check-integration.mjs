@@ -3556,6 +3556,26 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       assert.deepEqual(await p.ttg(({ link: { state } }) => [state.time.hour, state.time.minute, state.time.device]), [20, 30, false]);
       assert.match(await p.page.locator('body').textContent(), /Evening, 20:30/);
     });
+    await check(`144 his condition, set beside the time in the room, is what the text says, and set in the page menu of the text it is what the room shows; saved${tag}`, async () => {
+      const press = (locator) => (narrow ? locator.tap() : locator.click());
+      const four = (state) => ['Hunger', 'Dirt', 'Tangle', 'Fatigue'].map((what) => Number(state.facts.find((fact) => fact.startsWith(`Gotchii has ${what} `)).split(' ').at(-1).slice(0, -1)));
+      await visit('mode=right&fresh=1&lang=en', '__game');
+      await pressBar(p.page, 'condition', press);
+      await press(p.page.locator(ui('condition-bad')));
+      await p.game((game) => (game.time.advance(1), game.say.flush()));
+      await agrees(p, '3d');
+      await visit('view=told&fast=1&lang=en', '__ttg');
+      assert.deepEqual(four(await p.ttg(({ link }) => link.state)), [1, 1, 1, 1]);
+      assert.match(await p.page.locator('body').textContent(), /filthy/);
+      await press(p.page.locator(ui('page-menu-open')).first());
+      await press(p.page.locator('[data-menu="condition-well"]'));
+      await press(p.page.locator('[data-menu="condition-tangle-some"]'));
+      await p.page.waitForFunction(() => document.querySelector('[data-menu="condition-tangle-some"]').getAttribute('aria-pressed') === 'true');
+      await visit('mode=right&lang=en', '__game');
+      const shown = await p.game((game) => (game.time.advance(0.5), [Object.values(game.gotchii.care).slice(0, 4), game.debug.errors]));
+      assert.deepEqual(shown, [[0, 0, 0.5, 0], []]);
+      await agrees(p, '3d');
+    });
     await check(`119 a day chosen on the calendar of the text is the day in the room, one chosen in the room is the day of the text, and under a story neither is${tag}`, async () => {
       const turnTo = (id) => `Toma turns Calendar "${id}".`;
       const press = (locator) => (narrow ? locator.tap() : locator.click());

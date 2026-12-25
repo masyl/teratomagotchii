@@ -2,6 +2,25 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · PlayCanvas asks less of the device
+
+- If PlayCanvas draws, the page now asks the graphics card for less than three.js does: about a tenth less in the room in 3D, a quarter less in 3D realism (it was more than three.js before). What a phone would have to carry to its memory after each picture is dropped. The picture is the same.
+- PlayCanvas kept some of the card's memory each time the size of the picture changed. It is given back now.
+
+Known rough edges: tried in Chrome on a Mac only, not on a phone or tablet.
+
+## 2026-12-25 · 3D realism: nothing loaded in vain
+
+- On a device that cannot draw 3D realism, the drawing engine is no longer loaded for nothing. The checks of 3D realism run again since there are two engines.
+
+## 2026-12-25 · Gotchii's condition, in the menus
+
+- You choose how Gotchii is: "Well cared for", "A little neglected", "Neglected" or "In a sorry state", all of him at once. Below that hunger, dirt, tangles and fatigue one by one: none, some or a lot.
+- In the room in 3D it is the heart beside the time, or the key E; then 1 to 4 for the steps and 5 to 8 for the four states. In the told view, from above and on the device it is in the menu "Views" (O).
+- It shows how he is now, he changes at once in every view, and it is saved. It works during a story too.
+- To begin with it: `condition=bad`, or `condition=hunger:lot,dirt:none`, in the address.
+
+Known rough edges: the told view and the device have words for three levels only, so small differences are seen in the room alone. Nobody has tried it on a real phone, nor with a screen reader.
 ## 2026-12-25 · PlayCanvas gives way to three.js where it cannot draw
 
 - If you chose PlayCanvas and it cannot start, does not load, or the device refuses one of its shaders, three.js draws at once and a line says so. Your choice is kept; PlayCanvas is tried again when you choose it again, or in a new tab.

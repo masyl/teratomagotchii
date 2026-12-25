@@ -2,7 +2,7 @@
 import { STRINGS } from '../../i18n/strings.js';
 
 /** These are those of the 3D game. */
-const FROM_GAME = /^(time\.(night|dawn|morning|noon|afternoon|dusk|evening)|vision\..+|lang\..+|update\.(notice|version)|sound\.volume|engine\..+)$/;
+const FROM_GAME = /^(time\.(night|dawn|morning|noon|afternoon|dusk|evening)|vision\..+|lang\..+|update\.(notice|version)|sound\.volume|engine\..+|condition\..+|care\.(hunger|dirt|tangle|fatigue)|text\.pair)$/;
 const ofGame = (lang) => Object.fromEntries(Object.entries(STRINGS[lang]).filter(([key]) => FROM_GAME.test(key)));
 
 export const SHARED = {

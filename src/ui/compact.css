@@ -176,11 +176,11 @@
   #hud .tools {
     column-gap: 3px;
   }
-  /* There the drawer lies over him: it is not to be seen while his hair grows. */
-  #hud .tools:has([data-ui='hair-menu']:not([hidden])) {
+  /* There the drawer lies over him: it is not to be seen while his hair grows, or his condition is set. */
+  #hud .tools:has(:is([data-ui='hair-menu'], [data-ui='condition-menu']):not([hidden])) {
     visibility: hidden;
   }
-  #hud .menu[data-ui='hair-menu'] {
+  #hud .menu:is([data-ui='hair-menu'], [data-ui='condition-menu']) {
     visibility: visible;
   }
   #hud .periods {
@@ -276,5 +276,21 @@
   }
   #hud .tools .menu button > .label {
     display: inline;
+  }
+}
+/* His condition: upright at the lower edge, so that he is seen while it changes him; sideways under the drawer like the others. */
+@media (max-width: 720px) and (min-height: 481px) {
+  #hud .tools .menu[data-ui='condition-menu'] {
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: min(366px, 100vw - 24px);
+    max-height: 45%;
+  }
+}
+@media (max-height: 480px) {
+  #hud .tools .menu[data-ui='condition-menu'] {
+    position: absolute;
+    top: calc(100% + 9px);
+    left: 0;
   }
 }

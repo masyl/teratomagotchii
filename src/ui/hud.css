@@ -514,3 +514,31 @@
 #hud [data-ui='hair-remover']::before {
   background: linear-gradient(#4a86d8 6px, #f3ead6 6px);
 }
+/* How Gotchii is (conditionMenu.js): his four states, each a row of three. */
+#hud .menu[data-ui='condition-menu'] {
+  position: fixed; /* at the side, so that he is seen while it changes him */
+  top: calc(21px + var(--bar, 45px) + env(safe-area-inset-top));
+  right: auto;
+  left: calc(12px + env(safe-area-inset-left));
+  box-sizing: border-box;
+  grid-template-columns: 1fr 1fr;
+  width: 366px;
+}
+#hud .menu[data-ui='condition-menu'] > button > .label {
+  white-space: normal;
+}
+#hud .menu[data-ui='condition-menu'] > :is(header, .state, .note) {
+  grid-column: 1 / -1;
+}
+#hud .menu .state {
+  display: grid;
+  grid-template-columns: 72px repeat(3, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+#hud .menu .state > button {
+  padding-inline: 3px;
+}
+#hud .menu .state > button:disabled {
+  opacity: 0.5;
+}

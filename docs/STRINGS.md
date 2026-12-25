@@ -571,6 +571,15 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `held.remover` | the hair removal cream | la crème dépilatoire |
 | `object.tattoopaper` | Water tattoo | Tatouage à l’eau |
 | `held.tattoopaper` | the water tattoo | le tatouage à l’eau |
+| `condition.label` | Gotchii’s condition | État de Gotchii |
+| `condition.well` | Well cared for | Bien soigné |
+| `condition.little` | A little neglected | Un peu négligé |
+| `condition.neglected` | Neglected | Négligé |
+| `condition.bad` | In a sorry state | Dans un sale état |
+| `condition.none` | None | Non |
+| `condition.some` | Some | Un peu |
+| `condition.lot` | A lot | Beaucoup |
+| `condition.bald` | He is bald: nothing left to tangle | Il est chauve : plus rien à emmêler |
 | `action.putAway` | Put away | Ranger |
 
 ## Near him

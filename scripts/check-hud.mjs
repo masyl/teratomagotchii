@@ -294,11 +294,11 @@ await run({ query: 'hud=1' }, async (h, ui) => {
   await ui('care-wet').fill('0.5');
   assert.equal(await h.game((game) => game.gotchii.wet), 0.5);
 
-  // Time.
-  const before = await h.game((game) => ({ ...game.gotchii.care }));
+  // Time: he dries, and that is all it does to him.
+  const before = await h.game((game) => ({ ...game.gotchii.care, wet: game.gotchii.wet }));
   await ui('skip-5m').click();
-  const after = await h.game((game) => ({ ...game.gotchii.care }));
-  for (const state of Object.keys(before)) assert(after[state] > before[state], `+5 min raises ${state}`);
+  const after = await h.game((game) => ({ ...game.gotchii.care, wet: game.gotchii.wet }));
+  assert.deepEqual(after, { ...before, wet: 0 });
   await ui('skip-1m').click();
   await ui('flip').click();
   assert.equal(await h.game((game) => game.gotchii.flipped), true);
@@ -390,7 +390,7 @@ await run({ size: [390, 844], query: 'lang=fr' }, async (h, ui) => {
   await ui('tools').click();
   await h.shot('hud-mobile-drawer');
   assert.deepEqual(await overflows(h), []);
-  for (const name of ['mode-right', 'tools', 'vision', 'lang', 'time', 'density', 'sound', 'skin', 'render', 'reset', 'action', 'hair']) {
+  for (const name of ['mode-right', 'tools', 'vision', 'lang', 'time', 'density', 'sound', 'skin', 'render', 'reset', 'action', 'hair', 'condition']) {
     const { width, height } = await ui(name).boundingBox();
     assert(width >= 40 && height >= 40, `${name} is a finger wide: ${width}×${height}`);
   }
@@ -409,7 +409,7 @@ await run({ size: [390, 844], query: 'lang=fr' }, async (h, ui) => {
   await h.page.keyboard.press('r');
   assert(await ui('sound').isHidden());
   await ui('tools').click();
-  for (const id of ['time', 'sound', 'skin', 'render', 'reset', 'hair']) {
+  for (const id of ['time', 'sound', 'skin', 'render', 'reset', 'hair', 'condition']) {
     await ui(id).click();
     await h.shot(`hud-mobile-${id}`);
     assert.deepEqual(await overflows(h), []);

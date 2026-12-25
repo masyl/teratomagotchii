@@ -7,10 +7,11 @@ import { createEvents } from '../core/events.js';
 import { createSettings } from '../core/settings.js';
 import { createStore } from '../core/store.js';
 import { createUpdater, VERSION } from '../core/updater.js';
+import { conditionAsked, conditionSaid, createCondition } from '../game/condition.js';
 import { createCore } from '../game/core.js';
 import { is, timeSaid } from '../game/read.js';
 import { stories, world } from '../game/texts.js';
-import { chooseEngine, DEFAULT_ENGINE, engineFor, engineReady, engineTrouble, forgetTrouble, isTroubleKept, onEngineTrouble } from '../render/engine.js';
+import { DEFAULT_ENGINE, engineFor, engineTrouble, forgetTrouble, isTroubleKept, onEngineTrouble, useEngine } from '../render/engine.js';
 import { stationAt, STATIONS } from '../sound/radio/stations.js';
 import { VIEWS, viewsOf } from '../views/index.js';
 import { paper } from '../views/shared/paper.js';
@@ -41,15 +42,16 @@ else openPage();
 /** Mounts one view; says so when it cannot be loaded. → the view, or null */
 async function mount(id, { link, page, ...own }) {
   try {
-    if (VIEWS[id].draws) {
-      chooseEngine(own.settings.get('engine'));
-      if (id !== 'real') engineReady().catch(() => {}); // whoever waits for it says so. The view real asks first whether the device can draw at all.
+    const { draws } = VIEWS[id];
+    const engine = () => useEngine(own.settings.get('engine')).catch(() => {}); // whoever waits for it says so
+    if (draws) {
+      if (draws !== 'asks') engine();
       const fell = () => page.get('engine') !== DEFAULT_ENGINE && showNotice(page, 'engine.fell', FELL);
       onEngineTrouble(fell);
       if (engineTrouble()) fell();
     }
     const { mount: open } = await VIEWS[id].load();
-    return await open({ root, link, page, ...(VIEWS[id].owns && own) });
+    return await open({ root, link, page, ...(VIEWS[id].owns && own), ...(draws === 'asks' && { engine }) });
   } catch (err) {
     console.error(`[ttg] view ${id} failed`, err);
     tell(page, 'host.noView');
@@ -122,6 +124,7 @@ async function openPage() {
     again: () => renew('engine', isTroubleKept() ? settings.asked('engine') : DEFAULT_ENGINE),
     restart: () => link.control('reset', 'scene'),
     stories: createStories({ stories, link }),
+    condition: createCondition(link),
     isActive: (pane) => pane === null || panes?.active === pane,
     next: () => panes?.select((panes.active + 1) % ids.length),
     width: () => innerWidth,
@@ -199,6 +202,9 @@ async function createGame(store, ids) {
   if (STATIONS.includes(station)) said.push(`Radio has Station "${station}".`);
   const time = settings.get('clock') ?? left.time;
   if (time && !Number.isNaN(time.getTime())) said.push(timeSaid(time));
+  const { numbers, unknown } = conditionAsked(settings.get('condition') ?? []);
+  if (unknown.length) console.warn(`[ttg] condition: no "${unknown.join(', ')}"`);
+  if (Object.keys(numbers).length) said.push(conditionSaid(numbers));
   // Only the 3D has the music box run by the second.
   if (!ids.includes('3d') && is(core.state(), 'Musicbox is Running')) said.push('Musicbox is not Running.');
   if (said.length) core.control('set', said.join(' '));

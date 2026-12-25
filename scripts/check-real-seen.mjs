@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 
 const asked = process.argv.slice(2);
-const game = await launch({ view: 'told', engine: true, size: [640, 400] });
+const game = await launch({ view: 'told', withEngine: true, size: [640, 400] });
 /** A place with him, all of him, at the level `light`. `run(world, tools, more)` runs in the page; tools.him(): the colours of him in the picture, 0..1, with where they are. */
 const at = (id, state, run, more = null) => game.page.evaluate(async ([id, state, run, more]) => {
   const { createWorld, placeOf } = await import('/src/views/real/world/index.js');
