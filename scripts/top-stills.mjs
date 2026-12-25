@@ -114,6 +114,19 @@ for (const size of ['', '-390', '-844']) {
 }
 still('tuck-pull', '', { said: COVERED, aim: { on: 'end-right' }, gesture: { kind: 'tuck', end: 'Right', part: 0.8 } });
 still('tuck-ball', '', { said: ['Toma flips Gotchii.', ...COVERED], aim: { on: 'Blanket' } });
+// What keeps him company, the pillow, the music box, the flashlight.
+const AT_BED = 'Toma goes to Bed.';
+const COMPANY = [AT_BED, 'Toma takes Bottle.', 'Toma puts Bottle at Gotchii.', 'Toma takes Rabbit.', 'Toma puts Rabbit at Gotchii.'];
+for (const size of ['', '-390', '-844']) {
+  still('bed-side', size, { said: [AT_BED, 'Toma takes Bottle.'], aim: { on: 'Gotchii' } });
+  still('bed-near', size, { said: [...COMPANY, 'Toma takes Blanket.', 'Toma puts Blanket on Gotchii.'], aim: { on: 'Rabbit' } });
+  still('bed-pillow', size, { said: [...COMPANY, 'Toma puts Gotchii on Pillow.'], aim: { on: 'Pillow' } });
+  still('bed-wind', size, { said: [AT_BED, 'Toma winds Musicbox.'], aim: { on: 'crank' }, gesture: { kind: 'wind', part: 0.4 } });
+  still('bed-torch', size, { at: 'night', said: [AT_BED, 'Toma pokes Nightstand Lamp.', 'Toma takes Flashlight.', 'Toma pokes Flashlight.'], aim: { on: 'Rabbit' } });
+}
+still('bed-box', '', { said: [AT_BED, 'Toma takes Musicbox.', 'Toma winds Musicbox.'], aim: [230, 190], side: 'right', both: false });
+still('bed-torch-lies', '', { at: 'night', said: [AT_BED, 'Toma pokes Nightstand Lamp.', 'Toma takes Flashlight.', 'Toma pokes Flashlight.', 'Toma puts Flashlight on Bed.'], aim: { on: 'Rabbit' }, spots: { Flashlight: { c: 7, r: 5, quarter: 0 } } });
+still('bed-seat', '', { at: 'night', said: [AT_BED, 'Toma puts Gotchii on Pillow.', 'Toma takes Blanket.', 'Toma puts Blanket on Gotchii.', 'Toma tucks Blanket at Right.'], aim: { on: 'end-left' } });
 still('mirror-tips', '', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [260, 70], him: {} });
 still('mirror-tips', '-390', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [66, 84], skin: 'ebony' });
 /** Everything there is of him, of the things and of the hands, on one sheet. */

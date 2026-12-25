@@ -579,7 +579,7 @@ nearest({ grid, taken, footprint, aim, … }) → { c, r, x, z, w, d, quarter, t
 
 | Thing | Squares | In the hand it is held by | Slots it fits, first wins |
 | --- | --- | --- | --- |
-| Gotchii | 4 × 4 | stays in his place | is a host: `gotchii.top`, `gotchii.side`; H3 `gotchii.under` |
+| Gotchii | 4 × 4 | stays in his place | is a host: `gotchii.top`, `gotchii.side`; on the pillow he has its squares (`pillow.seat`) |
 | Basin | 5 × 5 | stays | is a host: `basin.water`, `basin.rim`, `basin.edge` |
 | Bowl | 4 × 4 | stays | is a host: `bowl.mush` |
 | Jar | 2 × 2 | stays | |
@@ -588,11 +588,11 @@ nearest({ grid, taken, footprint, aim, … }) → { c, r, x, z, w, d, quarter, t
 | Brush | 5 × 2 | the end of its handle | `gotchii.side`, beside him, turned a quarter |
 | Spoon | 5 × 2 | the end of its handle | `bowl.mush` |
 | Blanket | 3 × 2, folded | its near right corner | none of the view's own: round him it is where the game says it is (`Blanket is on Gotchii.`), in `gotchii.cover`, which is never kept in the record and closes `gotchii.top`. Its two ends are targets of their own until they are tucked in |
-| Pillow | 4 × 4 | its near edge, both hands drawn | `gotchii.side` (as a wall); Gotchii on it: `pillow.seat` |
-| Bottle | 3 × 2 | its neck | `gotchii.under`, `gotchii.side` |
-| Rabbit | 2 × 2 | round its middle | `gotchii.top`, `gotchii.side` |
-| Music box | 3 × 2 | its near right corner; the other hand winds | `pillow.under` |
-| Flashlight | 2 × 2 | round its body | `gotchii.side` |
+| Pillow | 4 × 4 | stays: the text does not have it carried | none. A press on it puts him on it, `pillow.seat`, or takes him off: the game says which |
+| Bottle | 3 × 2 | its neck | none of the view's own: beside him (`gotchii.side`) while the game says `Bottle is at Gotchii.` |
+| Rabbit | 2 × 2 | round its middle | the same, `Rabbit is at Gotchii.`, sitting up |
+| Music box | 3 × 2 | its near corner, the crank toward the other hand, which winds | none; its crank is a target of its own |
+| Flashlight | 2 × 2 | round its body, the glass away from the hand | none |
 
 The footprints are the 3D's `footprint.half` in squares of 3.8 cm; `check-view-top` holds the table against `src/objects/defs.js` and `bed.js`, slots by name included, so the two cannot drift apart. A thing the table does not know is a parcel of 2 × 2.
 
@@ -601,7 +601,7 @@ Where things lie when nothing else is known, by their marks (column, row of the 
 | | wide, 24 × 9 | upright, 12 × 14 |
 | --- | --- | --- |
 | Desk | Gotchii 10,3 · Basin 2,0 · Bowl 18,0 · Sponge 2,6 · Towel 6,6 · Brush 17,7 · Spoon 17,5 · Jar 11,0 | Gotchii 4,5 · Basin 0,0 · Bowl 8,0 · Sponge 0,5 · Towel 0,8 · Brush 6,12 · Spoon 7,10 · Jar 5,0 |
-| Bed | Gotchii 10,3 · Pillow 16,0 · Rabbit 7,2 · Music box 2,3 · Flashlight 21,6 · Bottle 4,6 · Blanket 15,6 | Gotchii 4,5 · Pillow 0,0 · Rabbit 10,3 · Music box 8,0 · Flashlight 0,8 · Bottle 0,5 · Blanket 7,10 |
+| Bed | Gotchii 10,3 · Pillow 16,0 · Rabbit 7,2 · Music box 2,3 · Flashlight 21,6 · Bottle 4,6 · Blanket 16,6 | Gotchii 4,5 · Pillow 1,0 · Rabbit 10,3 · Music box 8,0 · Flashlight 0,8 · Bottle 0,5 · Blanket 7,10 |
 | Window, Mirror, Floor | Gotchii 10,3 | Gotchii 4,5 |
 | the spare marks, as aims, in all five | One 8,1 · Two 15,1 · Three 17,6 | One 6,2 · Two 10,7 · Three 3,12 |
 
@@ -1059,6 +1059,19 @@ Decided:
 - **One press for an end**, on the end itself, with whichever hand is free; or the action button, which offers the next end while a hand is on him or on an end. With both hands each takes the end on its own side.
 - **The blanket is teal and white checks**, as the text says it is green ones; it was red.
 - **On a phone on its side** a finger's plan does not put a hand on the words any more: they lie over the picture and swallowed the press.
+
+**H3, second part, 2026-12-24: what keeps him company.** The bottle and the rabbit go beside him, he goes on the pillow and off it, the music box is wound, stopped and let go on by its crank, the flashlight shines. Each with one
+press of a mouse, a finger or Enter where it lies, and nothing of it only in the menu. `src/objects/lullaby.js` (new, out of `musicbox.js`): the tune as notes, for the 3D and for this view.
+
+Decided:
+
+- **Where the game has a fact, the view has no slot of its own.** 11.3 named slots that the text does not know: under the blanket, under the pillow, on the crown (the rabbit), beside him (the pillow, the flashlight). They are not
+  built: they would be seen in this view alone, and from above most of them would be hidden. What the game says is beside him lies at the side that was nearer to the hand, a square farther while the blanket's ends hang there.
+- **On the pillow** he sits 14 px higher; the near edge of the pillow stays free, and a press on it takes him off. The hollow in the duvet stays.
+- **What is held works by the action button**: the flashlight's switch by the thumb, the crank by the other hand. A press on the bed puts it down, and `Q`.
+- **The flashlight throws a round of light** ahead of the hand, on the wall or the bed: what is there gets a tone lighter, also under a lamp. No shadow is thrown. In his eyes, he squints.
+- **The lullaby is the 3D's tune**, heard where the box is, while this pane is the one in use; slower for the last thing that Toma does before it is down.
+- **The target of a thing that is partly covered** is a part that is free.
 
 ### lcd
 

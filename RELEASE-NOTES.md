@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · From above, the things on the bed do what they are for
+
+- The hot-water bottle and the plush rabbit can be put beside Gotchii: carry one to him and let go. By the bottle he gets pink cheeks.
+- A press on the pillow puts him on it. A press on its front edge takes him off again.
+- The music box has a crank that turns: press it to wind the box, again to stop the tune, again to let it go on. With the box in one hand, the button at the bottom has the other hand wind it. It plays the lullaby that it has in the 3D room.
+- The flashlight goes on and off with the button while it is in the hand, and throws a round of light ahead of it. He squints when it falls on him.
+- The bottle, the rabbit, the music box, the flashlight and the pillow are drawn anew, as the words have them: a red flashlight with a cream head, two different buttons for the rabbit's eyes, a blue patch, stripes.
+
+Known rough edges: on an upright phone there is room for one thing only right beside him on the pillow; the second one lies a little farther off. Checked in a desktop Chrome with simulated fingers, not on a real phone. Nobody has listened to the lullaby or the new sounds of this view.
+
 ## 2026-12-24 · Put him to bed, from above
 
 - In the view from above, the blanket can be put round Gotchii: carry it to him and let go. Only his face looks out.
