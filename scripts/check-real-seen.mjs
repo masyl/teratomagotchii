@@ -5,7 +5,8 @@
  *   pane     the window at night by the lamp: the room in the glass is one soft glow, no streaks, no rings
  *   glass    before the mirror he has the colour of skin in the glass too, not much darker than from the front
  *   round    from every side, far and near, nothing stands before him
- *   bun scripts/check-real-seen.mjs [sun pane glass round …]
+ *   lens     the reading glass on the sill makes the ladybird under it larger than it is without it
+ *   bun scripts/check-real-seen.mjs [sun pane glass round lens …]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -48,6 +49,21 @@ const at = (id, state, run, more = null) => game.page.evaluate(async ([id, state
 }, [id, state, String(run), more]);
 
 const PARTS = {
+  async lens() {
+    const told = await at('window', { hour: 13 }, (world, { look }) => {
+      const red = () => {
+        const colour = look();
+        let n = 0;
+        for (let y = 277; y < 299; y++) for (let x = 122; x < 174; x++) { const [r, g] = colour((x + 0.5) / 640, (y + 0.5) / 400); n += r > g * 1.35 && r > 0.12; }
+        return n;
+      };
+      const through = red();
+      world.set({ marks: { magnifier: { away: true } } }, { fast: true });
+      return { through, bare: red() };
+    });
+    assert(told.through > 12 && told.through > 2.2 * Math.max(1, told.bare), `the reading glass does not magnify ${JSON.stringify(told)}`);
+    console.log(`ok   the ladybird under the reading glass: ${JSON.stringify(told)}`);
+  },
   async sun() {
     for (const id of ['floor', 'desk']) {
       const told = await at(id, { hour: 8.5 }, (world, { him }) => {

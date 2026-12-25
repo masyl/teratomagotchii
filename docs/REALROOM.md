@@ -90,6 +90,7 @@ await desk.load({ whole: false }); desk.enter();   // it is the one that is show
 | `pane` | the window at night by the lamp: the room in the glass is one soft glow, no streaks and no rings |
 | `glass` | before the mirror he has the colour of skin in the glass too, and is not much darker than from the front |
 | `round` | from eight sides, far and near, at every place, at least four fifths of him are to be seen |
+| `lens` | the reading glass on the sill makes the ladybird under it more than twice as large as it is without it |
 
 ## 3. A place
 
@@ -264,7 +265,7 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 ## 7. What is not there yet
 
 - In direct sun ink on paper is pale, and strong colours turn a little neon: give what lies in the sun a duller `colour`.
-- Glass bends nothing behind it, and what stands in water is only lifted, not broken at the surface.
+- Glass bends nothing behind it, but for the snow globe and the reading glass on the sill (that one enlarges the board and what is painted on it, not a thing that lies under it), and what stands in water is only lifted, not broken at the surface.
 - Light that glass and water gather on a table (caustics).
 - Shining things show the place as it is from one spot, `probe`: what lies on the table is in it as if it were flat, and sits a little wrong when it is tall or close.
 - `light` was seen in a phone's size, not on a phone.

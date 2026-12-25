@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: the magnifying glass magnifies
+
+- On the window sill the magnifying glass shows the paint under it about twice as large, cracks and all. A ladybird sleeps there for the winter; it is best seen through the glass.
+
+Known rough edges: only the sill is enlarged, not a thing that lies under the glass, and not him. The ladybird is painted on the board and does nothing. On a wide screen the glass lies in the shade of the geranium at noon, so it is easier to see close by.
+
 ## 2026-12-24 · 3D realism: a brush with real bristles
 
 - The bristles of the hair brush are brown, darker towards the cushion and lighter at their tips, each tuft a little different. Before, they were pale straw that glowed in the morning sun. The cushion under them is less dusty.
