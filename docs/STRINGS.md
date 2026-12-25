@@ -479,6 +479,11 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `do.flip.short` | Turn | Tourner |
 | `do.cover.short` | Cover | Couvrir |
 | `do.tuck.short` | Tuck in | Border |
+| `do.give.short` | Give | Donner |
+| `do.wind.short` | Wind | Tourner |
+| `do.stop.short` | Stop | Arrêt |
+| `do.play.short` | Play | Jouer |
+| `do.switch.short` | Switch | Bouton |
 | `do.touch` | Poke, press, or stroke him | Le toucher, le presser ou le caresser |
 | `do.rub` | Hold and rub | Tiens et frotte |
 | `do.story` | Read what is left to do | Lire ce qui reste à faire |
@@ -534,6 +539,7 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `own.story` | the note about the story | le mot sur l’histoire |
 | `own.end-left` | the left end of the blanket | le bout gauche de la couverture |
 | `own.end-right` | the right end of the blanket | le bout droit de la couverture |
+| `own.crank` | the crank of the music box | la manivelle de la boîte à musique |
 | `hair.label` | Hair and tattoos | Cheveux et tatouages |
 | `hair.grow` | Grow hair | Faire pousser |
 | `hair.longest` | As long as it gets | Longueur maximale |

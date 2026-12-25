@@ -1377,6 +1377,7 @@ Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7:
 5. **He looks at the pointer now and then**, and mostly elsewhere: nothing says whether he notices.
 6. **He lies on the desk with more than half of his width**, as a soft toy that gives way, and goes round over it. His approved outline above that is as it was.
 7. **His hair is sparse**, turns out of a whorl and lets the skin show through; on fair skin it is a light brown. **The slit has round corners and a line that is not ruled.**
+8. **Upright keeps his lean and the mild hollow at his side**, since that is the shape the owner approved. A fresh pair of eyes would fill the hollow, for it can be read as a waist under a head: that would be a new shape and waits for his word.
 
 ## 61. The bar on a phone, and the tasks out of the way, 2026-12-24
 
@@ -1588,6 +1589,10 @@ From the owner's words on the view from above (part 52). Provisional, until he s
 2. **Each end is drawn in under his chin with one press on it.** When both are in, his lids come down to half.
 3. **Curled up inside out, he is covered whole**, and there is nothing to tuck in.
 4. **The blanket is green and white checks in this view too**, as the words say.
+5. **The bottle and the rabbit** are laid beside him with one press, and he is warm and pinker by the bottle.
+6. **One press on the pillow puts him on it**, one on its edge takes him off.
+7. **The music box has its crank**: a press winds it, stops the tune, lets it go on. It plays the same lullaby as in the room.
+8. **The flashlight shines ahead of the hand.** It never throws a shadow of anybody.
 
 ## 77. Tattoos put on in the pixel 3D, 2026-12-24
 

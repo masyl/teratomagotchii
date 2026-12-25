@@ -10,6 +10,32 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - When something cannot be done and you try again, the answer shakes instead of piling up.
 
 Known rough edges: nobody has heard the new sounds; they are only known to be asked for.
+## 2026-12-24 · 3D realism: a second look at Gotchii
+
+- He sits with his weight: fuller at the bottom, and no foot sticks out under Upright any more. The sealed eye is a broad swell, without a dark ditch round it. The three shapes you approved are kept.
+- The edge of the lamp's light on him is narrower and no longer rust brown; his shaded side is warmer.
+- By day his eye mirrors one window, no target with a ring. Its threads and the edge of the iris are sharp.
+- The upper lid has a crease, the lower one is thinner, and the lashes start nearer to its edge.
+- From very close in the room, his own shadow has no steps and no woven pattern.
+- The mouth is dark and wet inside, with less white on the lip. Inside out he is softer, with folds, more pinks, and vessels that branch.
+- No more curly red threads or leathery cracks on the skin. Hair differs more from strand to strand. The nail has no rings round it, and Upright's tooth is no longer a grain of rice.
+
+Known rough edges: Upright still has a mild hollow at his side, as in the approved shape. The lower lid still looks full in lamplight. On a phone, at the lowest graphics, there is still a red-brown patch under Slumped's eye. The nail still shows a pale rim, and Upright's tooth does not fill its gum. Inside out, the window still shines on him as a streaky grey patch, and the backs of his parts are not shown. Looked at in a desktop Chrome only, not on a real phone.
+## 2026-12-24 · 3D realism: a brush with real bristles
+
+- The bristles of the hair brush are brown, darker towards the cushion and lighter at their tips, each tuft a little different. Before, they were pale straw that glowed in the morning sun. The cushion under them is less dusty.
+
+Known rough edges: the bristles stand still; they do not bend when the brush is used.
+
+## 2026-12-24 · From above, the things on the bed do what they are for
+
+- The hot-water bottle and the plush rabbit can be put beside Gotchii: carry one to him and let go. By the bottle he gets pink cheeks.
+- A press on the pillow puts him on it. A press on its front edge takes him off again.
+- The music box has a crank that turns: press it to wind the box, again to stop the tune, again to let it go on. With the box in one hand, the button at the bottom has the other hand wind it. It plays the lullaby that it has in the 3D room.
+- The flashlight goes on and off with the button while it is in the hand, and throws a round of light ahead of it. He squints when it falls on him.
+- The bottle, the rabbit, the music box, the flashlight and the pillow are drawn anew, as the words have them: a red flashlight with a cream head, two different buttons for the rabbit's eyes, a blue patch, stripes.
+
+Known rough edges: on an upright phone there is room for one thing only right beside him on the pillow; the second one lies a little farther off. Checked in a desktop Chrome with simulated fingers, not on a real phone. Nobody has listened to the lullaby or the new sounds of this view.
 ## 2026-12-24 · The pocket device: a phone held sideways
 
 - On a phone held sideways the device has a shape of its own: the screen in the middle, the buttons at both sides of it, under your thumbs. Before, it was so small that the buttons were hard to hit.

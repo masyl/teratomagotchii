@@ -1118,7 +1118,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
   every 3.5 to 7 s he shrugs, `felt { how: 'sulk' }`.
 - Under the blanket and inside-out he answers nothing. Saved: its place only.
 
-**Music box** (`musicbox`, `src/objects/musicbox.js`, one hand, upright): 3 x 2 squares with its crank.
+**Music box** (`musicbox`, `src/objects/musicbox.js`, its tune in `lullaby.js`, one hand, upright): 3 x 2 squares with its crank.
 - **Winding**: the primary action gives the free hand a script source (§7.3) for 1.2 s; it turns the crank twice, which is 0.34 of the spring. Pressed again meanwhile it goes on. When that
   hand holds something: `refuse`, `why: 'busy'`. The crank is on the side of the free hand. Let go, laid down or reset, the script ends (`stopWinding`).
 - **The tune**: `makeTune(seed)`, 48 steps in F made up by rule, the same one always. It runs on the game's time in `held` and `idle`, so a pause stops it: each note is an `act`

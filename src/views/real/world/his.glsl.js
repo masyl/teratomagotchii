@@ -34,6 +34,13 @@ bool isSun(int k) { return uKeyColour[k].w > 3.5; }
 vec3 lampFrom(vec3 p) { return isSun(uMain) ? uKeyAt[uMain].xyz : normalize(uKeyAt[uMain].xyz - p); }
 vec3 lampLight(vec3 p) { if (uKeyColour[uMain].w < 0.5) return vec3(0.0); vec3 to; float wide; return keyLight(uMain, p, to, wide) / uHisUnit; }
 vec3 windowFrom() { return normalize(vec3(-1.0, 0.45, 0.1)); }
+/** Where he is seen from the light at uv, against \`far\`: between the four nearest points of the map, or its points show up close as steps. */
+float hisFree(int k, vec2 uv, float far) {
+  vec2 size = vec2(textureSize(uHis, 0).xy), at = uv * size - 0.5, f = fract(at);
+  ivec2 i = ivec2(floor(at)), top = ivec2(size) - 1;
+  #define FREE_AT(x, y) smoothstep(-0.25, 0.0, texelFetch(uHis, ivec3(clamp(i + ivec2(x, y), ivec2(0), top), k), 0).r - far + 0.12)
+  return mix(mix(FREE_AT(0, 0), FREE_AT(1, 0), f.x), mix(FREE_AT(0, 1), FREE_AT(1, 1), f.x), f.y);
+}
 float hisDepth(int k, vec3 p, vec2 off, out float far) {
   vec4 q = uHisView[k] * vec4(p, 1.0);
   far = distance(isSun(k) ? uSunHis : uKeyAt[k].xyz, p);
@@ -65,10 +72,12 @@ float lampReaches(vec3 p, vec3 n) {
     vec3 q = p + n * 0.06;
     // Soft as from a lamp that is a hand away: his own bumps are a cm or two high.
     float reach = max(wide * 1.6, 0.035) / max(uSpan[uMain].y * (isSun(uMain) ? distance(uSunHis, p) : distance(uKeyAt[uMain].xyz, p)), 1e-3);
+    vec4 seen = uHisView[uMain] * vec4(q, 1.0);
+    vec2 uv = seen.xy / seen.w * 0.5 + 0.5;
+    float far = distance(isSun(uMain) ? uSunHis : uKeyAt[uMain].xyz, q);
     for (int i = 0; i < SHADE_TAPS; i++) {
-      float r = sqrt((float(i) + 0.5) / float(SHADE_TAPS)) * reach, a = float(i) * 2.39996 + turn, far;
-      float d = hisDepth(uMain, q, r * vec2(cos(a), sin(a)), far);
-      sum += smoothstep(-0.25, 0.0, d - far + 0.12);
+      float r = sqrt((float(i) + 0.5) / float(SHADE_TAPS)) * reach, a = float(i) * 2.39996 + turn;
+      sum += hisFree(uMain, uv + r * vec2(cos(a), sin(a)), far);
     }
     sum /= float(SHADE_TAPS);
   }
