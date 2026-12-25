@@ -41,7 +41,7 @@ function noteTry(version) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** What is pressed, in every window that is watched: a stroke, a drag, a key that is held. Nothing is broken off by a reload. */
-function createRest({ rest }) {
+function createRest({ rest, midway }, isMidway) {
   /** 'pointer 1', 'key Space'. */
   const pressed = new Set();
   let last = -Infinity;
@@ -68,14 +68,15 @@ function createRest({ rest }) {
     },
     /** Resolves once nothing was pressed for a while: what a stroke began has come to its end by then, and is saved. */
     async reached() {
-      while (pressed.size || performance.now() - last < rest) await sleep(100);
+      while (pressed.size || performance.now() - last < (isMidway() ? midway : rest)) await sleep(100);
     },
   };
 }
 
-export function createUpdater({ config, settings, store, events }) {
+/** isMidway: whether something is half done that a reload would throw away. */
+export function createUpdater({ config, settings, store, events, isMidway = () => false }) {
   const { every, notice } = config.update;
-  const hands = createRest(config.update);
+  const hands = createRest(config.update, isMidway);
   let busy = false;
 
   const updater = {

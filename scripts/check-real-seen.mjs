@@ -2,7 +2,8 @@
 /**
  * What once looked wrong at the realistic places (docs/REALROOM.md part 2.3), each with the one number that shows it, at the simplest level, one place and hour each:
  *   sun      on the rug and the desk in the morning sun he keeps the colour of skin: not burnt out, nowhere green or yellow
- *   bun scripts/check-real-seen.mjs [sun …]
+ *   pane     the window at night by the lamp: the room in the glass is one soft glow, no streaks, no rings
+ *   bun scripts/check-real-seen.mjs [sun pane …]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -56,6 +57,21 @@ const PARTS = {
       assert(told.burnt < 0.03 && told.green < 0.01 && told.warm > 0.1, `${id}: he is burnt out ${JSON.stringify(told)}`);
       console.log(`ok   sun on him, ${id}: ${JSON.stringify(told)}`);
     }
+  },
+  async pane() {
+    // What the lamplight adds in the glass, seen through a roof: how unruly it is from one spot to the next, for how bright it is.
+    const told = await at('window', { hour: 23, lamp: true, bulb: true }, (world, { look }) => {
+      const colour = look(), lum = (x, y) => colour(x, y).reduce((a, b) => a + b, 0) / 3;
+      let [sum, rough, most, count] = [0, 0, 0, 0];
+      for (let y = 0.03; y < 0.42; y += 0.0025) for (let x = 0.36; x < 0.66; x += 0.0015625) {
+        const here = lum(x, y);
+        sum += here; count += 1; most = Math.max(most, here);
+        rough += Math.abs(2 * here - lum(x - 0.003125, y) - lum(x + 0.003125, y));
+      }
+      return { mean: sum / count, rough: rough / sum, most };
+    });
+    assert(told.rough < 0.032 && told.most < 0.45, `the pane is unruly ${JSON.stringify(told)}`);
+    console.log(`ok   the room in the pane: ${JSON.stringify(told)}`);
   },
 };
 try {

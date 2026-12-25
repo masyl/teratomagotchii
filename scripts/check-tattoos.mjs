@@ -369,4 +369,43 @@ const fits = (h) => h.page.evaluate(() => {
     await h.close();
   }
 }
+{
+  const h = await start({ size: [390, 844], phone: true, query: '&first=round' });
+  const { page } = h;
+  try {
+    await check('a corner over an eye of the round one is pulled like any other: the paper comes, he is not turned', async () => {
+      await page.waitForFunction(() => window.__ttg.views[0].picture, null, { timeout: 60000 });
+      const have = await h.ttg((ttg) => ttg.link.state.tattoos.have);
+      const isMidway = () => h.ttg((ttg) => Boolean(ttg.views[0].midway));
+      assert.equal(await isMidway(), false);
+      await ui(h, 'real-tattoos').tap();
+      await ui(h, `folder-page-${Object.values(PAGES).findIndex((ids) => ids.some((id) => have[id])) + 1}`).tap();
+      await page.locator('.sheet[data-at="open"] .take').first().tap();
+      await settled(h);
+      assert.equal(await isMidway(), true, 'an update waits');
+      const hand = await handOf(h, true);
+      await hand.down([195, 354]);
+      await hand.move([195, 228]);
+      await hand.up();
+      await settled(h);
+      for (let i = 0; i < 12 && (await laying(h)).step === 'wet'; i++) {
+        await page.keyboard.press('Enter');
+        await settled(h);
+      }
+      const { step, corners } = await laying(h);
+      assert.equal(step, 'peel');
+      const [a, b, , d] = corners.map(([x, y]) => [x * 390, y * 844]);
+      const at = (k) => [0, 1].map((i) => a[i] + (b[i] - a[i]) * k + (d[i] - a[i]) * k);
+      await hand.down(at(0.95));
+      for (const k of [0.7, 0.5, 0.3, 0.05, -0.1]) await hand.move(at(k));
+      await hand.up();
+      await page.waitForFunction(() => window.__ttg.views[0].laying?.step === 'there', null, { timeout: 10000 });
+      await h.shot('tattoos-round-390x844');
+      await page.keyboard.press('Enter');
+      assert.equal(await isMidway(), false);
+    });
+  } finally {
+    await h.close();
+  }
+}
 console.log(`tattoos: ${count} checks passed`);

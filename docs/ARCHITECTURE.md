@@ -289,6 +289,8 @@ updater.watch(w)   // a window that is played in: the page itself, and each pane
   `store.save()`, `location.reload()`. What is in the hand is still in it then, as after any reload, but for the razor and the two creams (§9.12), which are nowhere.
 - **A reload never breaks off a stroke.** The hand is at rest when no pointer and no key has been down in any watched window for `CONFIG.update.rest`
   (what a stroke began is over by then, and in the game). A press under the notice is waited for in the same way, with the notice still there; there is no longest wait. A page out of sight is at rest.
+- While a view says `midway` (something is half done that a reload would throw away: a tattoo half on him), nothing must have been pressed for
+  `CONFIG.update.midway`, two minutes, instead.
 - A plain reload gets the new files: the site sends `index.html` with `Cache-Control: no-cache`, so the browser asks for
   it again, and it names assets whose names change with their content. `scripts/publish.sh` puts the assets in place first,
   then `index.html`, then `version.json`, and takes the old files away last.

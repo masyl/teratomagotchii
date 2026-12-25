@@ -87,6 +87,7 @@ await desk.load({ whole: false }); desk.enter();   // it is the one that is show
 | Part | What must hold |
 | --- | --- |
 | `sun` | on the rug and the desk in the morning sun he keeps the colour of skin: not burnt out, nowhere green or yellow |
+| `pane` | the window at night by the lamp: the room in the glass is one soft glow, no streaks and no rings |
 
 ## 3. A place
 

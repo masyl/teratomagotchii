@@ -110,6 +110,15 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     const spot = scene().hit(...at);
     return spot && !(spot.wall > 0.3) ? spot : null;
   };
+  /** Where on the paper that is, each from -1 to 1, as it lies in the picture; null beside it. An eye, a tooth or a fold under it does not matter, nor does a finger's breadth. */
+  const onPaper = (at) => {
+    if (!on.frame) return null;
+    const [mid, right, top] = [[0, 0], [1, 0], [0, 1]].map((corner) => scene().see(cornerAt(corner)));
+    const [ax, ay, bx, by, x, y] = [right[0] - mid[0], right[1] - mid[1], top[0] - mid[0], top[1] - mid[1], at[0] - mid[0], at[1] - mid[1]];
+    const area = ax * by - ay * bx;
+    const spot = [(x * by - y * bx) / area, (ax * y - ay * x) / area];
+    return spot.every((v) => Math.abs(v) < 1.3) ? spot : null;
+  };
   /** Under the pointer; where there is nothing of him it stays where it was. */
   function lie(isQuick) {
     const spot = spotAt(on.pointer) ?? (on.frame ? null : [0, 0.1, -0.1, 0.2, -0.2].flatMap((x) => [0.45, 0.55, 0.65, 0.35].map((y) => spotAt([0.5 + x, y]))).find(Boolean));
@@ -366,16 +375,17 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
         return;
       }
       const spot = spotAt(at);
-      one.does = spot && on.step !== 'there' ? on.step : 'look';
+      const paper = onPaper(at);
+      one.does = (spot || paper) && on.step !== 'there' ? on.step : 'look';
       on.idle = 0;
       if (one.does === 'lay') [on.pointer, on.isMoved] = [at, true];
       if (one.does === 'wet') {
         on.hold = sponge(at, 1);
-        wetten(spot.position, 0.3);
+        if (spot) wetten(spot.position, 0.3);
         synth.noise({ ms: 120, gain: 0.09, band: 650 });
       }
       if (one.does === 'peel') {
-        const [x, y] = onto(on.frame, SIZE, spot.position);
+        const [x, y] = paper ?? onto(on.frame, SIZE, spot.position);
         // Any corner will do: the nearest one, as long as none was pulled.
         if (!on.isPulled) Object.assign(on, { corner: [x < 0 ? -1 : 1, y < 0 ? -1 : 1], front: 0.25 * SIZE, isPulled: true });
         const [a, b] = [on.corner, on.corner.map((v) => -v)].map((corner) => scene().see(cornerAt(corner)));
