@@ -9,8 +9,8 @@ const LONGER = 1.12;
 const ROOM = 0.5;
 
 /** Him inside out: the same body, and his mouth shut, which is only a seam there. */
-export const createInside = (recipe) =>
-  createBody({ ...recipe, parts: recipe.parts.map((part) => (part.kind === 'mouth' ? { ...part, open: 0 } : part)) }, { inside: true });
+export const createInside = (recipe, how = {}) =>
+  createBody({ ...recipe, parts: recipe.parts.map((part) => (part.kind === 'mouth' ? { ...part, open: 0 } : part)) }, { ...how, inside: true });
 
 /** The normal of each spot, from the triangles round it. */
 export function normalsOf(position, index, out = new Float32Array(position.length)) {
@@ -42,7 +42,7 @@ export function opened({ half, gape, open, reach }, share) {
 }
 
 /**
- * → { position, normal, globe, wall, rim, index, count, held, heldNormal, mouths }: body.mesh() with so many triangles; the same as nothing is under him; and
+ * → { measured, position, normal, globe, wall, rim, index, count, held, heldNormal, mouths }: body.mesh() with so many triangles; the same as nothing is under him; and
  * inside: inside out; for each mouth { id, spots, position, normal }: how far its spots go from `position` and `normal`, at each of STEPS steps, one after the other.
  */
 export function makeSkin({ recipe, triangles, inside = false }) {
@@ -80,7 +80,7 @@ export function makeSkin({ recipe, triangles, inside = false }) {
     Object.assign(cap, asIs);
     return made;
   });
-  return { position, normal, globe, wall, rim, index, count, held, heldNormal: normalsOf(held, index), mouths };
+  return { measured: body.measured, position, normal, globe, wall, rim, index, count, held, heldNormal: normalsOf(held, index), mouths };
 }
 
 /** Its arrays, to hand over. */

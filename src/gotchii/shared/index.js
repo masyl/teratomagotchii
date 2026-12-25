@@ -44,10 +44,9 @@ const untilStill = async (shape) => {
 
 /** → { shape, eyes, createSkin(…), createLining(), createFace(…) } */
 export async function createModel({ triangles, of = recipe }) {
-  const making = made({ recipe: of, triangles });
-  const body = createBody(of);
+  const skin = await made({ recipe: of, triangles });
+  const body = createBody(of, { measured: skin.measured });
   const shape = createSharedShape(body);
-  const skin = await making;
   return {
     recipe: of,
     shape,
@@ -59,7 +58,7 @@ export async function createModel({ triangles, of = recipe }) {
       await whenIdle();
       const inside = await made({ recipe: of, triangles, inside: true });
       const lining = createSharedSkin(shape, inside, { plain: 1, lining: new Color(PALETTE.lining) });
-      const inner = createInside(of);
+      const inner = createInside(of, { measured: inside.measured });
       await untilStill(shape);
       shape.inner = inner;
       return lining;
