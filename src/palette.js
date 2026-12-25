@@ -1,6 +1,4 @@
-import * as THREE from 'three';
-
-/** Shared named colours, sRGB hex; skin colours come from game.skin. The world is authored in full colour (vision is a post-process). */
+/** Shared named colours, sRGB hex; skin colours come from game.skin. The world is authored in full colour (vision is a post-process). Pure: the flat views read it too. */
 export const PALETTE = {
   // Gotchii
   lining: '#a8718f',
@@ -22,11 +20,3 @@ export const PALETTE = {
   // Lines
   ink: '#1b1620',
 };
-
-/**
- * A colour as raw display (sRGB) components, for uniforms of the composite's look chunks, which work
- * on display colour. A plain `new THREE.Color(hex)` is linear: right for materials, not for chunks.
- */
-export function displayColor(hex) {
-  return new THREE.Color(hex).convertLinearToSRGB();
-}

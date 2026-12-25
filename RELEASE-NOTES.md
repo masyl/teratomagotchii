@@ -12,6 +12,23 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: without a story nothing makes him hungry any more, so once he is well cared for he stays so, until the choice of his condition in the menus comes (next release).
 
+## 2026-12-24 · The pixel 3D closes what it opened
+
+- When the pixel 3D view is closed, its engine gives back all its memory on the graphics card, with three.js and with PlayCanvas. Nothing looks different.
+
+## 2026-12-24 · Gotchii stays on the pillow, and other repairs
+
+- On a phone, with no room left on the table for the pillow, he sits down on it. The next moment he was taken off again and stood in the middle of it. Now he stays on it, and the text knows.
+- On the small TV by the rug, your hand in the game has the skin colour that you chose.
+- The mirror's description says what is there: a bank of fog from edge to edge, clear glass under it.
+- The view from above loads nothing of the 3D again (since the tattoos it did).
+
+Not verified: the small TV of 3D realism still draws its hand in one colour, but nothing puts that TV on yet.
+## 2026-12-24 · 3D realism: daylight without shadows
+
+- With **Shadows** switched off, or at the lowest graphics of all, the bed and the rest of the room are no longer dark by day: the sun comes in by the window only, as it should. Without shadows the picture is a little faster now too.
+
+Known rough edges: with shadows off the sun shines through him and the things on the window sill.
 ## 2026-12-24 · PlayCanvas can draw both 3D views
 
 - Add `engine=playcanvas` to the address and PlayCanvas draws the pixel 3D and 3D realism in place of three.js. For example: https://teratomagotchii.helpinghands.dev/?view=3d&engine=playcanvas, and with `view=real` for 3D realism.

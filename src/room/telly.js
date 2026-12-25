@@ -5,7 +5,7 @@ import { DISPLAY } from './corner.js';
 
 /**
  * The small TV on the floor and the game in its console (ARCHITECTURE §10.5): a ball between a hand and a round thing with hair, one button
- * each. The hand is the player's, with his controller; the other is Gotchii's, with what he really mashes on his.
+ * each. The hand is the player's, in his skin colour, with his controller; the other is Gotchii's, with what he really mashes on his.
  */
 
 /** Every number of the game; s. */
@@ -36,7 +36,7 @@ const TINT = '#a9c2ff';
 const COLLAPSE = 0.3;
 
 const [W, H] = DISPLAY;
-const C = { sky: '#22327a', dusk: '#4a5fc0', ground: '#b0935a', ball: '#fff6a0', hand: '#f3c9a2', him: '#ef8fa4', hair: '#2a1730', white: '#ffffff', dim: '#45549c', pad: '#e8e4da' };
+const C = { sky: '#22327a', dusk: '#4a5fc0', ground: '#b0935a', ball: '#fff6a0', him: '#ef8fa4', hair: '#2a1730', white: '#ffffff', dim: '#45549c', pad: '#e8e4da' };
 /** What is drawn, 1 character = 1 texel. */
 const PICTURES = {
   hand: ['.h.h.', '.hhh.', 'hhhh.', '.hhh.'],
@@ -45,10 +45,13 @@ const PICTURES = {
   hisSwing: ['.k.k.', '.ggg.', 'wgwgg', 'ggggg', 'ggg..'],
   pad: ['ppppppp', 'pkppkpp', 'pp...pp'],
 };
-const INK = { h: C.hand, g: C.him, k: C.hair, w: C.white, p: C.pad };
+const INK = { g: C.him, k: C.hair, w: C.white, p: C.pad };
 
 export function createTelly(game) {
   const { settings, events } = game;
+  /** The lit side of the hands' colour: the darkest too stands out from the sky. */
+  const inkOf = (c) => (c === 'h' ? game.skin.shades.light : INK[c]);
+  events.on('skin', () => (shown = -1));
   const rng = mulberry32(517);
   const light = new THREE.SpotLight(TINT, 0, 170, 1.35, 1, 1); // only to the front
   light.name = 'telly-light';
@@ -162,7 +165,7 @@ export function createTelly(game) {
       return;
     }
     const blink = Math.floor(clock * 3) % 2 === 0;
-    const picture = (name, x, y, scale = 1) => PICTURES[name].forEach((row, j) => [...row].forEach((c, i) => c !== '.' && put(Math.round(x) + i * scale, Math.round(y) + j * scale, INK[c], scale, scale)));
+    const picture = (name, x, y, scale = 1) => PICTURES[name].forEach((row, j) => [...row].forEach((c, i) => c !== '.' && put(Math.round(x) + i * scale, Math.round(y) + j * scale, inkOf(c), scale, scale)));
     put(0, 0, phase === 'over' && blink ? C.dusk : C.sky, W, H);
     put(0, H - 2, C.ground, W, 2);
     if (phase === 'over') {
@@ -182,7 +185,7 @@ export function createTelly(game) {
     } else {
       // The points, in from both sides.
       for (let i = 0; i < RULES.points; i++) {
-        put(1 + i * 3, 1, i < score[0] ? C.hand : C.dim, 2, 2);
+        put(1 + i * 3, 1, i < score[0] ? inkOf('h') : C.dim, 2, 2);
         put(W - 3 - i * 3, 1, i < score[1] ? C.him : C.dim, 2, 2);
       }
       if (phase === 'missed') return;

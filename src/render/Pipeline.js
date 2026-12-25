@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { clamp } from '../util/math.js';
 import { assembleComposite, COMPOSITE_VERTEX } from './compositeShader.js';
-import { displayColor } from '../palette.js';
+import { displayColor } from './displayColor.js';
 import { CLOSEUP_LAYER, HANDS_LAYER, WORLD_LAYER } from './layers.js';
 import { Marks } from './Marks.js';
 

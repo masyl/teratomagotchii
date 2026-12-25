@@ -193,7 +193,8 @@ if (first) try {
 
     // By day: the sun with the window's picture, the furniture in its way.
     for (const [name, clock] of isWhole ? [['noon', '2026-12-31T12:20'], ['late', '2026-12-31T15:40']] : [['noon', '2026-12-31T12:20']]) {
-      await open(`clock=${clock}`);
+      await open(`daylight=1&clock=${clock}`); // the lights put out above are kept, the daylight's switch too
+      check(await g((game) => game.settings.get('daylight')), `${name}: the daylight comes in`);
       for (const place of isWhole ? ['desk', 'bed', 'mirror', 'window', 'floor'] : ['desk', 'bed']) {
         await go(place);
         await compare(`${name}-${place}`);
@@ -217,13 +218,14 @@ if (first) try {
     const left = await g((game) => {
       const { playcanvas } = window.__engines;
       const { device } = playcanvas;
-      playcanvas.dispose();
-      playcanvas.forceContextLoss();
+      const { render } = game.pipeline;
+      window.__engines.use('playcanvas');
+      window.__ttg.views[0].unmount();
       game.pipeline.resize();
-      game.pipeline.render(); // once more: nothing happens
+      render.call(game.pipeline); // once more: nothing happens
       return { textures: device.textures.size, targets: device.targets.size, buffers: device.buffers.size, shaders: device.shaders.length, bytes: device._vram.tex + device._vram.vb + device._vram.ib };
     });
-    check(Object.values(left).every((n) => n === 0), `closed, it leaves nothing: ${JSON.stringify(left)}`);
+    check(Object.values(left).every((n) => n === 0), `the view is closed, its engine leaves nothing: ${JSON.stringify(left)}`);
     if (isWhole) {
       await h.page.setViewportSize({ width: 390, height: 844 });
       await open();

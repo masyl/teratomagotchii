@@ -166,6 +166,11 @@ export async function mount({ root, link, page, settings, ...own }) {
       game.follow.off();
       off();
       removeEventListener('keydown', onKey);
+      // The engine is closed whole (ARCHITECTURE §5.1); the loop goes on and draws nothing.
+      const { renderer } = game.pipeline;
+      game.pipeline.render = () => {};
+      renderer.dispose();
+      renderer.forceContextLoss();
       canvas.remove();
       hud.remove();
     },

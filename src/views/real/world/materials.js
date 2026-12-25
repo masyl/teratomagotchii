@@ -411,6 +411,8 @@ export function createMaterials(gpu, tiles, room, defines = {}) {
             vec3 p = uSpot + 5.0 * vec3(float(i & 3) - 1.5, 0.0, float(i >> 2) - 1.5);
             vec4 q = uStillView[k] * vec4(p, 1.0);
             float far = uKeyColour[k].w > 3.5 ? dot(to, uSunFrom - p) : distance(uKeyAt[k].xyz, p);
+            // The sun's map is as wide as the window lets it in: beside it is shade.
+            if (uKeyColour[k].w > 3.5 && any(greaterThan(abs(q.xy), vec2(q.w)))) continue;
             in_ += step(far - 1.0, textureLod(uStill, vec3(q.xy / q.w * 0.5 + 0.5, float(k)), 0.0).r) / 16.0;
           }
           if (k == 0) o.w = in_;

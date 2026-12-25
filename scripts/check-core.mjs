@@ -828,7 +828,7 @@ check('the text world: its files, and nothing said in one language alone', () =>
 });
 
 check('nothing of the game, the host, the body or the flat views reaches three.js', () => {
-  const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|body\/|game\/|host\/|views\/|story\/|i18n\/|gotchii\/careConfig\.js|sound\/(?:radio\/|(?:engine|voice|buffers)\.js)|util\/(?:math|rng)\.js|vision\/modes\.js|objects\/lullaby\.js))/;
+  const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|palette\.js|tattoos\/(?:flat|pixels|told|strings)\.js|body\/|game\/|host\/|views\/|story\/|i18n\/|gotchii\/careConfig\.js|sound\/(?:radio\/|(?:engine|voice|buffers)\.js)|util\/(?:math|rng|inks)\.js|vision\/modes\.js|objects\/lullaby\.js))/;
   // The two views that draw with it, and what draws them: each is loaded when it is asked for.
   const DOORS = ['src/views/three/index.js', 'src/views/real/index.js', 'src/render/engine.js'];
   assert.doesNotMatch(readFileSync(join(root, 'src/render/engine.js'), 'utf8'), /^\s*import\s*[^(\s]|^\s*export\s.*\sfrom\s/m, 'src/render/engine.js loads an engine only when it is asked for');

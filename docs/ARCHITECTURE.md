@@ -136,7 +136,7 @@ then leaves the address, what is played from there replaces the saved state, and
 - **Layers** (`src/render/layers.js`): `WORLD_LAYER = 0` (room, objects, Gotchii), `HANDS_LAYER = 1`
   (the hands), `MARK_LAYER = 2` (what gets the outline, only while its silhouette is drawn), `CLOSEUP_LAYER = 3` (an open close-up, §10.2). Everything lives in one `THREE.Scene`, `game.world`.
 - **Colours** are authored as sRGB hex strings. Shared named colours are in `src/palette.js`. Colour
-  uniforms of a look chunk work on display colour: make them with `displayColor(hex)` (same file); a
+  uniforms of a look chunk work on display colour: make them with `displayColor(hex)` (`src/render/displayColor.js`); a
   plain `new THREE.Color(hex)` is linear.
 - **Identifiers**: `gotchii`, `toma`; storage and log prefix `ttg`. Text never hard-coded: `t(key)`.
 - **Tunable numbers** live in data: `src/config.js` (shell, hands, pixels), `src/gotchii/careConfig.js`
@@ -470,9 +470,9 @@ Both 3D views, `3d` and `real`, are drawn by three.js or by PlayCanvas (2.25.0, 
 same: pixel for pixel in the pixel 3D, to 1 of 255 in 3D realism. Only the chosen engine is loaded.
 
 - **The scenes are described once**, with three.js's data classes: vectors, geometries, groups, materials, lights, targets. `import … from 'three'` gives `src/render/three.js` (`vite.config.js`): those classes (`three-core`, three's
-  `three.core.js`), `WebGLCubeRenderTarget`, and a `WebGLRenderer` that is the one of the engine in use. The drawing half of three.js (`three-drawing`) is asked for by `src/render/threeRenderer.js` alone. The scripts that Bun runs without Vite get the whole of three.js.
+  `three.core.js`), `WebGLCubeRenderTarget`, and a `WebGLRenderer` that is the one of the engine in use. Any other name of the drawing half (`ShaderChunk`, `ShaderLib`, `UniformsLib`, `PMREMGenerator`) is `undefined` there, and no build says so. The drawing half of three.js (`three-drawing`) is asked for by `src/render/threeRenderer.js` alone. The scripts that Bun runs without Vite get the whole of three.js.
 - **`engine.js`**: `useEngine(name)` begins to load one, and renderers made from then on are its (the host calls it for a view with `draws` in `views/index.js`, beside the code of the view); `engineReady()` is waited for before the first
-  renderer; `engineName()`. A renderer goes on with the engine that made it. `dispose()` of a renderer gives back all it has on the card and hears nothing any more; `forceContextLoss()` after it frees the context.
+  renderer; `engineName()`. A renderer goes on with the engine that made it. `dispose()` of a renderer gives back all it has on the card and hears nothing any more; `forceContextLoss()` after it frees the context. Both views do so in `unmount()`.
 - **`src/pc/`** answers the calls that the game makes on a `WebGLRenderer`, with PlayCanvas's graphics device; its scenes, lights, shadows and batches are not used. `index.js` the renderer, `programs.js` the shaders with what three puts before
   them, `lit.js` three's own materials in GLSL of ours, `lights.js` their lights, `textures.js` pictures and targets, `states.js` blending and depth, `watch.js` hears `dispose` of three's objects.
 - **The lights of the pixel picture** (`lights_fragment_begin`) are our own text for both engines, `src/render/lights.glsl.js`; `room/shade.js` puts the furniture in it.
@@ -1709,7 +1709,7 @@ and nothing else (§9.4). Checked by `scripts/check-floor.mjs`.
 - **The gap** under the door is open: 7 high (`DOOR.gap`), as wide as the leaf, a hole in the wall `door`. Behind it are the first 34 cm (`HALL`) of the hallway. Its light does not depend on the room's
   switches or on the hour; it is a picture with its own light and lights nothing but the boards before the door, on which its spill is painted.
 - **The TV, the console in its crate and the cushion** are part of the room (`corner.js`), seen from every place. The screen is the group `tv-screen`, the light of the console `console-light`.
-- **The small TV** (`src/room/telly.js`, `room.telly`: `on`, `set(on)`, `level`, `game`, `light`) is the fixture `telly` there: a free finger puts it on and off. Whether it is on is the setting `telly`;
+- **The small TV** (`src/room/telly.js`, `room.telly`: `on`, `set(on)`, `level`, `game`, `light`) is the fixture `telly` there: a free finger puts it on and off. The player's hand on its screen has the skin colour of the settings (`skin.shades.light`). Whether it is on is the setting `telly`;
   it stays on when the player goes elsewhere. Its screen is a picture of 20 × 15 texels, drawn 12 times a second; with each its light jumps a little (`level`, 0..1). That is a wide spot from the
   screen to the front, always in the room, at 0 when it is off. The hands take their share by the scene's `telly` (`lightHands`). `see(share)` keeps the screen from blinding an eye that is used to the dark.
 - **The game** in the console runs only while the TV is on. A ball flies between a hand, the player's, and a round thing with hair, Gotchii's. One button each: any button of the controllers (`act` `press`,
@@ -1993,7 +1993,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `index.html` | F | `#root`, the area of the views; base CSS, also of `#view` and `#hud`; no web fonts |
 | `src/main.js` | F | `start(…)`: boot (§4), package loading with stubs, the frame loop |
 | `src/config.js` | F | `CONFIG` (handScale, handResolution, pixel, outline, camera, hand: from, follow, hover, gap, rest; update) |
-| `src/palette.js` | F | `PALETTE`: shared named colours; `displayColor(hex)` (§3) |
+| `src/palette.js` | F | `PALETTE`: shared named colours (§3); pure, the flat views read it too. `displayColor(hex)` is in `src/render/displayColor.js` |
 | `src/core/events.js`, `clock.js`, `time.js`, `settings.js`, `store.js`, `reset.js`, `updater.js`, `pointer.js`, `skin.js`, `debug.js` | F | §4, §7.1, §13 |
 | `src/render/Pipeline.js`, `compositeShader.js`, `Marks.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
