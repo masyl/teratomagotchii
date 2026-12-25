@@ -32,7 +32,7 @@ async function heard(h, isLoud, station = null) {
   await h.page.evaluate(() => (window.since = null));
 }
 const set = (h, key, to) => h.ttg((ttg, given) => ttg.page.set(...given), [key, to]);
-const FLAT = Object.keys(VIEWS).filter((id) => !VIEWS[id].owns && !VIEWS[id].stub);
+const FLAT = Object.keys(VIEWS).filter((id) => !VIEWS[id].owns && !VIEWS[id].stub && !VIEWS[id].looks);
 
 for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
   const where = size.join('x');

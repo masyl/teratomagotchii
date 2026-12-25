@@ -9,6 +9,36 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The note of that release said that everything is finer from near. Only the markers and the scissors are; it is corrected below.
 
 Known: three checks fail for reasons older than the near view (one of the controls, the mister at the window, the skin menu at the desktop size), and one of the told story takes longer than the second it is given.
+## 2026-12-24 · Gotchii in 3D realism
+
+- A new view: **3D realism**, in the page menu (O), alone or beside another view, or at `?view=real`. Gotchii by himself on the desk in lamplight, as he would really look: skin with pores and veins, fine hair, a wet eye, a tooth.
+- There are three of him to choose from: slumped, upright, spread out. The buttons are under the picture (keys 1, 2, 3), with one more for the light: lamp, daylight, from behind (K).
+- Drag to go round him. Wheel, pinch or + and − to come closer, down to the pores; two taps or 0 to go back. Poke him and he wobbles; press and the dent takes a while to fill.
+- It is the same game: washed, wet, tangled, tired or inside out in another view, he is so here, in the skin colour of your settings. Here you only look at him; he is cared for in the other views.
+- The picture is made simpler by itself where a device is slow. Without WebGL 2 it says so in words. The other views load nothing of it.
+
+Known rough edges: which of the three he is changes in this view alone, the other views keep their own Gotchii. From very close the picture gets a little softer to stay smooth. He takes some seconds to appear. The corner of the eye is a little rough from as close as one can get. Not verified: a real phone, Safari and Firefox, and slower computers. He makes no sound here; the desk radio, when it is on, plays on as in the other views, and nobody has listened to it here.
+## 2026-12-24 · Checks that stay near the change, behind the scenes
+
+- Nothing changes on the site with this release.
+- A track checks what it changed and lands. Every check then runs once on the release, by itself, while the work goes on.
+- The big check of everything together can be run in ten parts, and the check of the clock no longer sits through a minute and a half each time.
+
+Known rough edges: a fault that only a far-off check sees is now found shortly after a release and not before it, and repaired by the next one.
+## 2026-12-24 · Hair
+
+- There is a new button, Hair (key C), with three things to do and one to undo them.
+- **Grow hair**: each press makes all of Gotchii's hair grow a step while you watch, up to three times as long as it was. Long hair hangs, falls over his face a little, sways when he moves and streams in front of the fan. One eye always looks out.
+- **Shave**: an electric razor in your hand. Hold it down on him and move it: hair comes off where it goes, down to stubble, and only there. Half a haircut is possible. He keeps very still in his hair, and it tickles where he has none.
+- **Hair cream**: a tube in your hand. Press on his skin and a cold dab stays there. Rub it in, or wait a few seconds, and hair sprouts on that spot. A dab beside hair he has makes that patch larger, one inside it makes it thicker. The tube says so when there is no room, and it does not go in his eyes or his mouth.
+- New hair is hair like the rest: brush it, comb it, cut it, wet it, put the hat on it. It is kept with the game.
+- With the razor or the tube over him you come closer, as with the scissors.
+- The razor and the tube go away with "Put away", Escape (from near, Escape first steps back), Q, or when you take something else.
+- **His own hair back**, last in the menu, gives him the three patches he came with. Reset, Gotchii does too.
+- Unless the window is very wide, the size of the pixels stands under its icon, to make room for the new button.
+
+Known rough edges: hair does not cast a shadow of its own on his face. Under the hat, the long hair of the top of his head is tucked away altogether. The other views (told, from above, the device, up close) do not know of new patches, shaving or length yet. How fast it grows and how many patches he can have are guesses. The new sounds (razor, tube, hair that comes) have been measured, but nobody has heard them. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+
 ## 2026-12-24 · Music in every view
 
 - Turn the desk radio on in the text, from above or on the device, and it plays: the same five stations as in the room, as loud as they are set there. Mute and volume are in the page's menu, as for everything else.
