@@ -406,13 +406,13 @@ glTF has [no extension](https://github.com/KhronosGroup/glTF/blob/main/extension
 
 The setting `body` (`own` or `shared`; `body=shared` in the address; menu "Rendering") says which Gotchii the view `3d` draws. `own` is the default until the owner has played the other one. With `shared`:
 
-- **The same body, any recipe**: `createModel({ triangles, of })` takes one; `round` is the one that ships. Nothing in the directory names a shape or a part by its id: eyes, lids, mouth, tongue, tooth, nails, bones and things come from `body.parts` and `body.caps`. His hair is still that of `src/gotchii/hair.js`, rooted on this skin.
-- **How many triangles** is a budget, not a property of the shape: `detail` = `low`, `medium` (default) or `high`, 4 000, 12 000 or 30 000 for the skin (`DETAILS` in `src/gotchii/model.js`). It is woven once, when the page loads, in a worker (`maker.js`); it does not change with the distance or the speed of the device. The menu counts what he is drawn with now (`gotchii.triangles`).
+- **The same body, any recipe**: `createModel({ triangles, of })` takes the one of the game (`state.body`, part 6), when the page is loaded; without one it is `round`. Nothing in the directory names a shape or a part by its id: eyes, lids, mouth, tongue, tooth, nails, bones and things come from `body.parts` and `body.caps`. His hair is still that of `src/gotchii/hair.js`, rooted on this skin.
+- **How many triangles** is a budget, not a property of the shape: `detail` = `low`, `medium` (default) or `high`, 4 000, 12 000 or 30 000 for the skin (`DETAILS` in `src/gotchii/model.js`). It is woven once, when the page loads, in a worker (`maker.js`), begun beside the code of the view (`begin` in `src/views/index.js`); it does not change with the distance or the speed of the device. The menu counts what he is drawn with now (`gotchii.triangles`).
 - **`shape.js` has the interface of `src/gotchii/shape.js`**, so the game does not know which it has. A direction is a place of the globe, a distance is counted from the skin there: hair, cloth, hands and tools go through `surface`, `relax`, `deform` and `meet` (a ray). The springs and dents are those of `createMotion()`; a jerk that the game gives is scaled so that it goes as far as before, only slower. `body.lifted(point)` is where the same flesh is when nothing is under him: held, he is round below.
 - **The pose is worked out in JS** (`poseAll`), so that the outline, the mirror, photos, both renderers and both engines all have it without a shader of their own: about 0.5 ms for 6 000 spots.
 - **`skin.js`**: the world's Lambert light with smooth normals. Colours are not in the triangles: they are in two small pictures round the globe, six sides of a die (32² pixels a side for the skin, 96² for the ink), read without blending. So a stain has the same crisp pixels at every `detail`. The ink keeps the cells and the save of `ink.js`: a drawing is the same with either body.
 - **The mouth** is the hole of the skin, woven at six steps from as the recipe has it to wide open (`make.js`). **An eye** is a ball in its socket, with a lid of its own that comes out from under the skin's.
-- **Inside out** he is still the plain ball with the pucker, and the turn goes through the two balls of `src/gotchii/shape.js`, from the shape he has.
+- **Inside out** he is the same recipe with `inside: true`, his mouth shut, and the knot of `PUCKER` in the middle of his folds: smooth, and as soft as outside. It is woven once the page has nothing else to do; until then his lining is the plain ball of `body.js`. The turn goes through the two balls of `src/gotchii/shape.js`, from the shape he has to the shape he gets.
 
 `bun scripts/check-one-body.mjs [--logic]`; `TTG_BODY=shared` before any check of the 3D runs it with this body.
 
@@ -527,7 +527,7 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 | **B2c** (done 2026-12-24) | `body` | ten more, found the same way: weight, the bulge, the edge of the light, lids, the window in the eye, wetness and mouth, the lining, nail and tooth, veins and threads, hair | B2b |
 | **B3** | `body` | what the owner says of the three as he sees them on the site; a real phone, Safari, Firefox; the budget close up | B2, his word |
 | **B4** (done 2026-12-25 but for the facts) | `editor` | the recipe in the shared game, its facts and its save (part 6) | B3, his choice |
-| **B5** (first part done 2026-12-25) | `one-body` | the pixel 3D from the shared body, behind a switch (7.7); to come: his hair, the inside | |
+| **B5** (done 2026-12-25, but for his hair) | `one-body` | the pixel 3D from the shared body, behind a switch (7.7) | |
 | **B6**, **B7** | owners of those views | the view from above, the device from the recipe | B4 |
 | **S1** | `core` | sleep apart from inside out (5.4) | B4 |
 | **G1** … | later | shaping (5.1, 5.2), orifices by hand, parts that come and go (5.3), a flashlight through him, things put in and on him, pens, paint, clothes | S1, B5 |

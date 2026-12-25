@@ -1,4 +1,4 @@
-/** Makes his skin beside the page, so that the picture does not wait for it (make.js). Asked { recipe, triangles } → { made } or { error }. */
+/** Makes his skin beside the page, so that the picture does not wait for it (make.js). Asked { recipe, triangles, inside } → { made } or { error }. */
 import { buffersOf, makeSkin } from './make.js';
 
 onmessage = ({ data }) => {

@@ -5,6 +5,13 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 ## 2026-12-25 · Checks by either engine
 
 - Nothing changes in the game. A check that is asked to run with PlayCanvas fails now when three.js had to step in for it, so that it cannot pass by the other engine.
+## 2026-12-25 · The shared model: inside out too
+
+- With "Shared model" on in the menu "Rendering", Gotchii is smooth and soft inside out as well, and gives way under a finger there. Before, his inside was the old ball with its corners.
+- A shape made in the editor is seen so in the room in 3D, outside and inside.
+- The first picture with the shared model comes sooner than in the first release of it. With "As before" nothing changes.
+
+Known rough edges: his hair is still the old one. With the hair at its longest and the wind behind him, his larger eye can be all hidden. In the sock, shaken hard, his skin can show through for an instant.
 
 ## 2026-12-25 · The editor: use him in the game
 
