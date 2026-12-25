@@ -4,9 +4,9 @@
  *
  * Three kinds:
  * - The lamp, the bulb, the radio: the picture shows a press at once, and the sentence that goes with it follows. What is done to Gotchii: desk.js; the dial of the radio: radio.js. What is done
- *   with the sponge, the towel, the brush and the spoon: props.js.
+ *   with the sponge, the towel, the brush and the spoon: props.js; at the bed: bed.js.
  * - What the packages do to his numbers that the text does not have (the comb, a marker, a lullaby): one sum, said as `Gotchii loses Tangle 0.03.`
- * - What is only so in the picture (who holds any other thing, where the basin, the bowl and the jar stand, tucked in): said when it is another than what was said before.
+ * - What is only so in the picture (who holds any other thing, where the basin, the bowl and the jar stand): said when it is another than what was said before.
  */
 import { is } from '../../game/read.js';
 import { parse, sentence } from '../../story/lang.js';
@@ -17,7 +17,7 @@ import { PROPS } from './props.js';
 /** What the text has on the desk and only the hands of the 3D can carry away. */
 const VESSELS = ['basin', 'bowl', 'jar'];
 /** The sentences of the third kind. */
-const OURS = /^(Toma holds (?!(Sponge|Towel|Brush|Spoon)\.).+|Gotchii is (Held|Tucked In)|(Basin|Bowl|Jar) is on .+|Nightstand Lamp is On)\.$/;
+const OURS = new RegExp(`^(Toma holds (?!(${PROPS.map(nameOf).join('|')})\\.).+|Gotchii is Held|(Basin|Bowl|Jar) is on .+)\\.$`);
 
 const TOUCHES = { poke: 'pokes', stroke: 'strokes', press: 'presses' };
 /** Something that goes on is said again after this long without it, s. */
@@ -53,9 +53,10 @@ export function createSay(game) {
   const report = (sentences, options) => sentences.length && answered(link.report(sentences, options));
   const set = (text) => answered(link.control('set', text));
 
-  // ─── The lamp, the bulb, the radio ───
+  // ─── The lamps, the bulb, the radio ───
 
-  const SWITCHES = { Lamp: () => room.lights.get('lamp'), Bulb: () => room.lights.get('bulb'), Radio: () => sound.radio.on };
+  const LIGHTS = { lamp: 'Lamp', bulb: 'Bulb', nightstand: 'Nightstand Lamp' };
+  const SWITCHES = { Lamp: () => room.lights.get('lamp'), Bulb: () => room.lights.get('bulb'), 'Nightstand Lamp': () => room.lights.get('nightstand'), Radio: () => sound.radio.on };
   function changed(thing) {
     if (!isReady || isFollowing) return;
     const on = SWITCHES[thing]();
@@ -82,7 +83,7 @@ export function createSay(game) {
     for (const [thing, on] of switched) set(`${thing} is ${on ? 'On' : 'Off'}.`);
     switched.clear();
   }
-  events.on('light', ({ name }) => ['lamp', 'bulb'].includes(name) && changed(name === 'lamp' ? 'Lamp' : 'Bulb'));
+  events.on('light', ({ name }) => LIGHTS[name] && changed(LIGHTS[name]));
   events.on('radio', () => changed('Radio'));
 
   // ─── What happens ───
@@ -94,7 +95,7 @@ export function createSay(game) {
     seen.set(text, now);
   };
   events.on('touch', ({ id, verb, side = null }) => {
-    if (id === 'lamp' && verb === 'poke') return void pressed.push(['Lamp', side]);
+    if (LIGHTS[id] && verb === 'poke') return void pressed.push([LIGHTS[id], side]);
     // It is not the radio that is pressed: it is looked at from near by.
     if (!TOUCHES[verb] || !nameOf(id) || ['gotchii', 'lamp', 'radio'].includes(id)) return;
     const text = `Toma ${TOUCHES[verb]} ${nameOf(id)}.`;
@@ -112,7 +113,6 @@ export function createSay(game) {
     const all = new Map();
     const put = (text, hand = null) => all.set(text, hand);
     const held = (name, { length, 0: side }) => put(`Toma holds ${name}.`, length === 1 ? side : null);
-    if (gotchii.tucked) put('Gotchii is Tucked In.');
     const him = game.interactables.get('gotchii')?.heldBy ?? [];
     if (him.length) {
       put('Gotchii is Held.');
@@ -124,7 +124,6 @@ export function createSay(game) {
       if (heldBy.length) inHand.add(id);
     }
     for (const id of VESSELS) if (!inHand.has(id)) put(`${nameOf(id)} is on ${nameOf(objects.placeOf?.(id) ?? 'desk')}.`);
-    if (room.lights.get('nightstand')) put('Nightstand Lamp is On.');
     return all;
   }
 

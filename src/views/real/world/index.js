@@ -6,8 +6,10 @@ import { BARE } from './bare.js';
  *   const place = await placeOf('desk');
  *   const world = createWorld({ canvas, place, size: 'full', level: LEVELS.full, body, makers, look, state });
  *   await world.load(); world.size(w, h, devicePixelRatio); … world.frame(seconds)
+ *
+ * Several places that share what is dear: `openHouse({ canvas, level, size, makers, look })`, and `house` in createWorld (part 2.2).
  */
-export { createWorld, WORLD_LEVELS } from './stage.js';
+export { createWorld, openHouse, WORLD_LEVELS } from './stage.js';
 export { BARE };
 
 /** The scenes that are built, each in a chunk of its own. A place without one is the bare room there. */

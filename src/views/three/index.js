@@ -65,11 +65,37 @@ function pointFor(game, middle, side, suits, reach = 160) {
   return null;
 }
 
+/** The blanket that a hand holds, laid on him by a press on him. */
+function onHim(game) {
+  const side = holderOf(game, 'blanket');
+  const at = side && pointFor(game, 'gotchii', side, ({ kind, places }) => kind === 'place' && Boolean(places[0].spot.slot?.startsWith('gotchii.')));
+  return at && [...withHand(game, side), ...press(game, { onScreen: at })];
+}
+/** An end of the blanket around him: a press of the bare hand low on that side of him. */
+function tuck(game, end) {
+  const side = freeHand(game);
+  if (!side) return null;
+  const { x, y, z } = game.gotchii.center();
+  const at = pointFor(game, [x + (end === 'Left' ? -5 : 5), y - 2, z + 4], side, ({ kind, it }) => kind === 'touch' && it?.id === 'gotchii', 24);
+  return at && [...withHand(game, side), ...press(game, { onScreen: at })];
+}
+
+/** The lamp beside the bed is to be seen in the look to the right. */
+function nightstand(game, sentence) {
+  const wait = waits(game);
+  const first = (name) => [{ click: `[data-ui="${name}"]` }, wait(1), { wait: 'settled' }, { plan: sentence }];
+  if (game.near.on) return first('near-close');
+  if (game.scenes.looking !== 'right') return first('turn-right');
+  const side = freeHand(game);
+  return side && [...withHand(game, side), ...press(game, 'nightstand'), { click: '[data-ui="turn-left"]' }, wait(1)];
+}
+
 /** With the sponge, the towel, the brush and the spoon: taken by a press on it, put down by one on the free table near its place, dipped by one on what is in the basin or the bowl. */
 function withProp(game, sentence) {
   const { controls, objects, scenes, slots } = game;
   const [, took] = /^Toma takes (?:the )?(\w+)\.$/.exec(sentence) ?? [];
   const [, putDown, place] = /^Toma puts (?:the )?(\w+) on (?:the )?(.+)\.$/.exec(sentence) ?? [];
+  if (/^Toma puts (the )?Blanket on Gotchii\.$/.test(sentence)) return onHim(game);
   const [, dipped, into] = /^Toma dips (?:the )?(\w+) in (?:the )?(\w+)\.$/.exec(sentence) ?? [];
   const id = propOf(took ?? putDown ?? dipped);
   const it = id && objects.list.find((each) => each.id === id);
@@ -126,8 +152,11 @@ export async function mount({ root, link, page, settings, ...own }) {
       const line = /^Toma says (.+)\.$/.exec(sentence)?.[1];
       if (line) return [...(ui('story').getAttribute('aria-expanded') === 'true' ? [] : [{ click: '[data-ui="story"]' }]), { click: `[data-line="${line}"]` }, { wait: 'settled' }];
       if (/^Toma pokes (the )?Lamp\.$/.test(sentence) && game.scenes.current.id === 'desk') return freeHand(game) && [...withHand(game, freeHand(game)), ...press(game, 'lamp')];
+      if (/^Toma pokes (the )?Nightstand Lamp\.$/.test(sentence) && game.interactables.get('nightstand')) return nightstand(game, sentence);
       const prop = withProp(game, sentence);
       if (prop) return prop;
+      const end = /^Toma tucks (?:the )?Blanket at (?:the )?(Left|Right)\.$/.exec(sentence)?.[1];
+      if (end) return tuck(game, end);
       const dial = /^Toma (pokes|tunes) (?:the )?Radio\.$/.exec(sentence)?.[1];
       if (dial) {
         // In a compact window the sounds are in the bar's drawer.
@@ -192,6 +221,8 @@ export async function mount({ root, link, page, settings, ...own }) {
         ...(left && left !== right && nameOf(left.id) ? [`Left Hand holds ${nameOf(left.id)}.`] : []),
         ...lying.flatMap(({ id }) => (nameOf(id) ? [`${nameOf(id)} is on ${here}.`] : [])),
         ...(game.interactables.get('calendar') ? [`Calendar is at ${here}.`] : []),
+        ...(game.interactables.get('nightstand') ? [`Nightstand Lamp is at ${here}.`, ...(game.room.lights.get('nightstand') ? ['Nightstand Lamp is On.'] : [])] : []),
+        ...(objects.get('blanket')?.slot?.startsWith('gotchii.') ? ['Blanket is on Gotchii.'] : []),
         // He sits where the picture is, whatever has him there.
         ...(game.interactables.get('gotchii') ? [`Gotchii is on ${nameOf(scenes.current.id)}.`] : []),
         ...(scenes.lampOn ? ['Lamp is On.'] : []),

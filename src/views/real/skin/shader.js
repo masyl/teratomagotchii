@@ -1,5 +1,6 @@
 import { RADIUS } from '../../../body/globe.js';
 import { LIGHT_GLSL, OUT_GLSL, POSE_GLSL } from '../common.js';
+import { INK_GLSL } from '../tattoos/ink.js';
 import { NOISE_GLSL } from './noise.js';
 import { SKY_ALL, STEEP } from './bake.js';
 
@@ -50,7 +51,7 @@ void main() {
 }`;
 
 export const FRAGMENT = /* glsl */ `
-${LIGHT_GLSL}${OUT_GLSL}${NOISE_GLSL}
+${LIGHT_GLSL}${OUT_GLSL}${NOISE_GLSL}${INK_GLSL}
 in vec3 vPoint; in vec3 vNormal; in float vAway; in vec3 vGlobe; in vec2 vStretch; in float vThick; in float vWall; in float vRim; in vec4 vSky; in vec2 vPressed; in vec3 vRest; in float vPulled;
 uniform samplerCube uRelief;
 uniform samplerCube uFlesh;
@@ -226,6 +227,18 @@ void main() {
   colour = colour * (1.0 - ink.a) + colour * ink.rgb * 1.2 + ink.rgb * 0.12 * ink.a;
   #endif
 
+  // A water tattoo: a thin film of ink on it, that the pores and furrows still show through (../tattoos/ink.js).
+  float inkKind, inkWorn;
+  vec4 tattoo_ = inkOn(vRest, inkKind, inkWorn);
+  float film_ = tattoo_.a * (1.0 - lined) * (1.0 - 0.8 * lip);
+  if (film_ > 0.0) {
+    vec3 ink_ = tattoo_.rgb * (1.0 - 0.45 * pit) * (1.0 - 0.18 * furrow) * (0.96 + 0.10 * hill);
+    ink_ = mix(ink_, mix(vec3(dot(ink_, vec3(0.3, 0.55, 0.15))), uTone, 0.35), 0.5 * inkWorn);
+    colour = mix(colour, ink_, film_ * (0.95 - 0.15 * inkWorn));
+    // The light under it is dimmer and takes some of its colour: it is spread, and has no edge.
+    colourSoft = mix(colourSoft, colourSoft * mix(vec3(1.0), ink_, 0.5) , film_);
+  }
+
   // ─── Dirt, dryness, wet ───
   float settle = flesh.a + 0.35 * pit + 0.22 * folded - 0.2 * hill;
   float dirty = uDirt * smoothstep(0.92 - 0.75 * uDirt, 1.25 - 0.62 * uDirt, settle + 0.12) * (1.0 - lined * 0.7);
@@ -287,6 +300,9 @@ void main() {
   float grease = clamp(0.35 + 0.9 * (fleshSoft.a - 0.35) + 0.25 * taut + 0.5 * uDirt - 0.7 * dry - 0.4 * dirty, 0.05, 1.0);
   float rough1 = clamp(0.56 - 0.08 * taut - 0.06 * pulled + 0.16 * dry + 0.1 * dirty, 0.3, 0.9);
   float rough2 = clamp(0.34 - 0.06 * taut - 0.04 * pulled + 0.06 * (1.0 - grease), 0.15, 0.7);
+  // The film is smoother than skin.
+  grease = mix(grease, max(grease, 0.85 - 0.5 * inkWorn), film_);
+  rough2 = mix(rough2, 0.27 + 0.12 * inkWorn, film_ * 0.8);
   float a1 = sqrt(rough1 * rough1 * rough1 * rough1 + lost + wideLamp * wideLamp * 0.25);
   float a2 = sqrt(rough2 * rough2 * rough2 * rough2 + lost + wideLamp * wideLamp * 0.25);
   float mirror = 0.028 + 0.972 * pow(1.0 - vh, 5.0);

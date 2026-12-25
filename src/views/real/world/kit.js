@@ -53,12 +53,12 @@ export function createKit({ root, materials, tiles, level, state }) {
   return kit;
 }
 
-/** Frees shapes and materials under a node. Tiles stay: they are the world's. */
-export function clear(node) {
+/** Frees shapes and materials under a node. Tiles stay: they are the world's. give: what becomes of a material (house.js). */
+export function clear(node, give = (material) => material.dispose()) {
   node.traverse((one) => {
     one.geometry?.dispose();
     one.dispose?.(); // what many of one shape have for themselves
-    for (const material of [one.material].flat()) material?.dispose?.();
+    for (const material of [one.material].flat()) if (material?.dispose) give(material);
   });
   node.removeFromParent();
 }

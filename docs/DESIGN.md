@@ -1430,10 +1430,13 @@ The owner's words:
 Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md):
 
 1. **24 designs of our own**, one hand and one set of inks for all, each with a joke; four pages of six: beasts, space, tough, odd and sweet. The skull and the dagger are cartoons, no blood.
-2. **The folder is the game's, not a view's.** Six different ones in a new game, a pack of three different ones for each day of the game that had none yet. Turning the calendar back and forth gives nothing twice; days that nobody played bring nothing afterwards.
+2. **The folder is the game's, not a view's.** Six different ones in a new game, a pack of three different ones for each day of the game that had none yet. Turning the calendar back and forth gives nothing twice, turning it on to a day that was not there yet does bring a pack; days that nobody played bring nothing afterwards.
 3. **Doubles are kept and counted.** What one does not have is a grey outline with its name.
 4. **Starting over leaves the folder as it is**: it is a collection. Only a new game has a new one.
 5. **The folder lies over the picture of 3D realism**, behind the button "Tattoos" (« Tatouages »). The other views do not show it yet.
+6. **On him with water, one thing at a time**: where it goes, rub it wet, pull the paper off. Each step has a moving picture, so that nobody has to read. The sponge is the pointer. Through the paper one sees the picture the right way round, as it will be on him.
+7. **The tattoo leaves its pocket when the paper is off.** Until then ✕ puts it back.
+8. **Washing takes it off in any view**, three or four times over him; water alone and the days only make it dull. Starting over leaves those on him where they are. At most 24 at once.
 
 ## 65. Turning Gotchii round, 2026-12-24
 
@@ -1478,3 +1481,22 @@ Decisions taken (all provisional):
 1. **The icon is Gotchii's face** as the pixel 3D has it, drawn on a grid of 64 before the violet wall of the bedroom.
 2. **On the home screen it is called Gotchii**; the whole name stays in the title and in the manifest.
 3. **Metadata only, no service worker**: nothing is kept for playing without a network, and nothing stands between an open game and the next release.
+
+## 68. Put to bed, in every view, 2026-12-24
+
+From the owner's plan for one game with several views side by side (part 51). Provisional, until he says otherwise:
+
+- "Tuck him in" can be played from its first line to its end by typing or by buttons, like in the room: the lamp, the bed, the blanket around him, one end after the other.
+- Taken to another place he leaves the blanket behind, where he sat.
+- Inside out nothing can be tucked in: the blanket goes over all of the ball.
+- The lamp on the nightstand belongs to the game now, not to the settings: it is as it was left in every view, and Start over lights it.
+
+## 69. Speed of the realistic places, 2026-12-24
+
+Asked for the places in 3D realism: the first one under 3 s, a change under 1.5 s, back at the last one at once, and no black page while one waits.
+
+Decisions taken (all provisional):
+
+1. **The last places stay as they were**, two of them on a computer, one on a phone.
+2. **The first picture has a quicker light**, nearly the same; in the next half minute it gets as fine as before, without anything to be seen of it.
+3. **While one waits the old picture stays, darker**, with the words over it. At the very first there is a plain warm brown.

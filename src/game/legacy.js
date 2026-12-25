@@ -9,22 +9,20 @@
 import { parse, thingId, verbId } from '../story/lang.js';
 
 /** The things that a hand takes in the text. */
-const DESK = ['Sponge', 'Towel', 'Brush', 'Spoon'];
+const TAKEN = ['Sponge', 'Towel', 'Brush', 'Spoon', 'Blanket'];
 
 export const LEGACY = [
-  { pattern: 'Toma holds Something', except: DESK },
-  { pattern: 'Toma grabs Something', except: DESK },
-  { pattern: 'Toma releases Something', except: DESK },
-  { pattern: 'Something lands', except: DESK },
+  { pattern: 'Toma holds Something', except: TAKEN },
+  { pattern: 'Toma grabs Something', except: TAKEN },
+  { pattern: 'Toma releases Something', except: TAKEN },
+  { pattern: 'Something lands', except: TAKEN },
   // Only the hands of the 3D carry these two (part 10.3).
   { pattern: 'Basin is on Something' },
   { pattern: 'Bowl is on Something' },
   { pattern: 'Gotchii is Held' },
-  { pattern: 'Gotchii is Tucked In' },
   { pattern: 'Gotchii gains Something' },
   { pattern: 'Gotchii loses Something' },
-  { pattern: 'Nightstand Lamp is On' },
-  ...['pokes', 'strokes', 'presses'].map((verb) => ({ pattern: `Toma ${verb} Something`, except: ['Gotchii', 'Lamp', 'Radio'] })),
+  ...['pokes', 'strokes', 'presses'].map((verb) => ({ pattern: `Toma ${verb} Something`, except: ['Gotchii', 'Lamp', 'Radio', 'Nightstand Lamp'] })),
   // The jar of candies stays where it is in the text; here it is carried about.
   { pattern: 'Jar is on Something' },
 ];

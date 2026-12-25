@@ -41,11 +41,11 @@ const NIGHT_LIGHT = 13;
 const NIGHT_REACH = 240;
 
 /**
- * The lights that can be let in or kept out. The lamp and the bulb are the game's (docs/VIEWS.md part 6.1), which follows a change made here; the state of
- * the others is the setting of the same name.
+ * The lights that can be let in or kept out. The lamp, the bulb and the lamp on the nightstand are the game's (docs/VIEWS.md part 6.1), which follows a change made here; the state of
+ * the daylight is the setting of the same name.
  */
 const LIGHTS = ['bulb', 'lamp', 'daylight', 'nightstand'];
-const OF_THE_GAME = { bulb: 'Bulb is On', lamp: 'Lamp is On' };
+const OF_THE_GAME = { bulb: 'Bulb is On', lamp: 'Lamp is On', nightstand: 'Nightstand Lamp is On' };
 
 export function createRoom(game) {
   const { settings, events, world, clock, link } = game;
@@ -140,7 +140,7 @@ export function createRoom(game) {
     return of[name];
   };
 
-  /** How the two of the game are here, from how it is found. */
+  /** How those of the game are here, from how it is found. */
   const lit = Object.fromEntries(Object.entries(OF_THE_GAME).map(([name, fact]) => [name, is(link.state, fact)]));
   const lights = {
     names: LIGHTS,
@@ -227,7 +227,7 @@ export function createRoom(game) {
     },
     /** The furniture in the way of the daylight (shade.js). */
     shade,
-    /** The daylight, the light on the nightstand, the temperature and the small TV as at the start; nobody is at the door. The lamp and the bulb begin anew with the game. */
+    /** The daylight, the temperature and the small TV as at the start; nobody is at the door. The lamps and the bulb begin anew with the game. */
     reset() {
       for (const name of LIGHTS) if (!(name in lit)) lights.set(name, settings.defaultOf(name));
       temperature.reset();

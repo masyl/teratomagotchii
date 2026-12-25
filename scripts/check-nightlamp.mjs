@@ -121,7 +121,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     }
     passed(say('the hands have the light of the place'), Object.fromEntries(rows.filter((r) => r.renderer === 'stable' && r.hour === 23).map((r) => [`${r.place}${r.lit ? '' : ' dark'}`, [r.hand, r.him]])));
 
-    // Kept, taken back, and the address.
+    // Kept, taken back, and the address, which is told to the game: so it stays.
     await g((game) => (game.reset.scene(), game.room.lights.set('nightstand', false), game.store.save()));
     await open('&scene=bed');
     const kept = await g((game) => [game.room.lights.get('nightstand'), game.room.group.getObjectByName('nightstand-light').intensity]);
@@ -129,8 +129,8 @@ for (const size of [[1280, 800], [390, 844]]) {
     const asked = await g((game) => game.room.lights.get('nightstand'));
     await open('&scene=bed');
     const again = await g((game) => game.room.lights.get('nightstand'));
-    const reset = await g((game) => (game.reset.scene(), [game.room.lights.get('nightstand'), game.room.group.getObjectByName('nightstand-light').intensity > 0]));
-    assert.deepEqual([kept, asked, again, reset], [[false, 0], true, false, [true, true]]);
+    const reset = await g(async (game) => (game.room.lights.set('nightstand', false), game.time.advance(0.1), game.reset.scene(), game.time.advance(0.1), [game.room.lights.get('nightstand'), game.room.group.getObjectByName('nightstand-light').intensity > 0]));
+    assert.deepEqual([kept, asked, again, reset], [[false, 0], true, true, [true, true]]);
     // In both languages; and at the desk there is nothing of it to touch.
     const words = await g(async (game) => {
       const out = ['en', 'fr'].map((lang) => (game.i18n.setLang(lang), game.i18n.t('object.nightlamp')));

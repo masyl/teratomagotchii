@@ -135,6 +135,8 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
   /** What the layers' own state says (`Episode One is Off`), for whoever asks about them by name. */
   let about = createIndex();
   let counting = [];
+  /** What those say together, the highest one winning. */
+  let merged = createIndex();
   let rules = [];
   let signature = null;
   /** Per rule: how often it happened and whether its `when` was true when last looked at. */
@@ -381,10 +383,12 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
       }
     }
     rules = [...byName.values()];
+    merged = createIndex();
+    for (const layer of counting) for (const fact of layer.index.all()) merged.put(fact);
   }
 
   /** The indexes from the top down. */
-  const pile = () => [moments, session, about, ...counting.map((layer) => layer.index).reverse(), world];
+  const pile = () => [moments, session, about, merged, world];
 
   function resolve({ s, v, o }) {
     for (const index of pile()) {
@@ -397,8 +401,7 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
   /** Every fact that wins and passes the test, lowest layer first, but for the state of the layers. `v` narrows it to one verb. */
   function facts(test, v) {
     const found = new Map();
-    for (const index of pile().reverse()) {
-      if (index === about) continue;
+    for (const index of [world, ...(v === undefined ? counting.map((layer) => layer.index) : [merged]), session, moments]) {
       for (const fact of v === undefined ? index.all() : index.of(v)) found.set(slot(fact.s, fact.v, fact.o), fact);
     }
     return [...found.values()].filter(test);

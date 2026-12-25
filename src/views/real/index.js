@@ -1,6 +1,6 @@
 /**
- * The view `real`: Gotchii at his place in the room, as he would look, or alone on a simple desk in a light of its own (docs/BODY.md part 7). It looks and does nothing in the game: what is so of him is shown, and he is
- * cared for in the other views; it only goes to another place. Which body he has (`first`), the light and how fine the picture is are its own, in `localStorage` (`ttg:real`) and in the address.
+ * The view `real`: Gotchii at his place in the room, as he would look, or alone on a simple desk in a light of its own (docs/BODY.md part 7). What is so of him in the game is shown, and he is
+ * cared for in the other views; it only goes to another place, and puts tattoos on him (docs/TATTOOS.md part 6). Which body he has (`first`), the light and how fine the picture is are its own, in `localStorage` (`ttg:real`) and in the address.
  */
 import { createSkin } from '../../core/skin.js';
 import { is, value } from '../../game/read.js';
@@ -13,6 +13,8 @@ import { LIGHTS } from './lights.js';
 import { createShapes, SHAPES_STYLE } from './shapes.js';
 import { STRINGS } from './strings.js';
 import { STYLE } from './style.js';
+import { LAYING_STYLE } from './tattoos/hints.js';
+import { createLaying } from './tattoos/laying.js';
 
 const KEPT = 'ttg:real';
 /** In the room, in the light that is there; and the three lights of the simple desk. */
@@ -97,12 +99,19 @@ export async function mount({ root, link, page }) {
     look: () => state.tattoos,
     seen: () => link.control('tattoos', 'seen'),
     turned: (number) => keep({ folder: number }),
-    /** Over all the rest, which is out of reach meanwhile. */
-    toggled(shown) {
-      if (shown) box.append(shown);
-      for (const node of box.children) if (node !== shown) node.inert = shown !== null;
+    toggled: (shown) => over(shown),
+    take(id) {
+      if (!laying.can()) return false;
+      folder.shut();
+      return laying.begin(id);
     },
   });
+  /** Over all the rest, which is out of reach meanwhile. */
+  function over(shown) {
+    if (shown) box.append(shown);
+    for (const node of box.children) if (node !== shown) node.inert = shown !== null;
+  }
+  const laying = createLaying({ page, picture, scene: () => scene, toggled: over, put: (tattoo) => link.control('tattoos', { put: tattoo }), more: () => folder.open() });
   const note = make('p', { class: 'note', 'data-ui': 'real-note' });
   const text = make('p');
   const again = make('button', { type: 'button', 'data-ui': 'real-again', hidden: true });
@@ -114,7 +123,7 @@ export async function mount({ root, link, page }) {
   const menu = page.menu();
   const low = make('div', { class: 'low' }, [make('div', { class: 'set', 'data-ui': 'real-set' }, [shapes.opener, lamp, folder.opener]), make('div', { class: 'set' }, [places]), note, shapes.list]);
   const box = make('main', { class: 'real', 'data-fast': page.fast }, [picture, words, make('div', { class: 'menu' }, [menu]), low, heard, status.element]);
-  root.append(make('style', { text: STYLE + SHAPES_STYLE + FOLDER_STYLE }), box);
+  root.append(make('style', { text: STYLE + SHAPES_STYLE + FOLDER_STYLE + LAYING_STYLE }), box);
   // A press with a pointer leaves the keys where they were.
   box.addEventListener('mousedown', (event) => !event.target.closest('[data-ui="page-menu-list"]') && event.preventDefault());
 
@@ -126,13 +135,14 @@ export async function mount({ root, link, page }) {
   const placeShown = () => (light === 'room' && !isBare ? placeOf(state) : null);
   /** The room is too much for this machine. */
   let isBare = false;
-  const facts = () => roomOf(state, { nightstand: page.get('nightstand') });
+  const facts = () => roomOf(state);
   let isTurned = false;
   let saying = 0;
   const has = (what) => Number(value(state, 'Gotchii', what) ?? 0);
   const lookOf = () => ({
     tone: hexOf(page.get('skin')), dirt: has('Dirt'), wet: has('Wetness'), tangle: has('Tangle'), tired: Math.max(0, (has('Fatigue') - 0.3) / 0.7),
     asleep: is(state, 'Gotchii is Asleep') || is(state, 'Gotchii is Inside Out'), inside: is(state, 'Gotchii is Inside Out'),
+    tattoos: laying.with(state.tattoos.on),
   });
 
   // ─── Words ───
@@ -150,6 +160,7 @@ export async function mount({ root, link, page }) {
   function draw() {
     shapes.draw(first);
     folder.draw();
+    laying.draw();
     names.forEach((name, i) => {
       const button = places.children[i];
       button.textContent = say(`real.place.${PLACES[name]}`);
@@ -171,6 +182,7 @@ export async function mount({ root, link, page }) {
     low.hidden = ['real.none', 'real.poor'].includes(message);
     const name = nameOfAll();
     picture.setAttribute('aria-label', name);
+    picture.toggleAttribute('data-waits', ['real.wait', 'real.goes'].includes(message));
     if (isTurned) heard.textContent = name;
     isTurned = false;
     status.draw(state);
@@ -237,6 +249,7 @@ export async function mount({ root, link, page }) {
   function end(key) {
     off.forEach((each) => each());
     off = [];
+    laying.stop();
     const old = scene;
     scene = null;
     old?.dispose();
@@ -294,6 +307,8 @@ export async function mount({ root, link, page }) {
     }
     if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input, select, textarea, [popover]:not([data-ui="real-shapes"])')) return undefined;
     const key = keyOf(event);
+    // What it does not know turns the camera; the rest waits.
+    if (laying.isOn && (laying.key(event) || (PRESSED[key] && key !== 'KeyK'))) return event.preventDefault();
     if (HELD[key]) {
       event.preventDefault();
       if (event.repeat || !scene) return undefined;
@@ -347,19 +362,23 @@ export async function mount({ root, link, page }) {
   begin();
   const asksFolder = Number(query.get('folder'));
   if (asksFolder >= 1 && asksFolder <= 4) folder.open(asksFolder);
+  const asksTattoo = query.get('tattoo');
+  if (state.tattoos.have[asksTattoo]) starting.then(() => scene?.settled()).then(() => !isGone && laying.begin(asksTattoo));
 
   return {
     unmount() {
       isGone = true;
       offs.forEach((each) => each());
       end();
+      laying.dispose();
       root.replaceChildren();
     },
-    /** It only looks. */
+    /** What a sentence says is done in the other views. */
     plan: () => null,
     async settled() {
       await starting;
-      await scene?.settled();
+      do await scene?.settled();
+      while (scene && laying.isBusy);
     },
     /** Of him it draws what it can; all the rest is in its words, which a screen reader hears. */
     shown: () => status.shown(),
@@ -370,6 +389,12 @@ export async function mount({ root, link, page }) {
     /** For the checks: the page of the folder that is up, null when it is shut. */
     get folder() {
       return folder.now;
+    },
+    /** One of the folder, to be put on him now → whether it can be. */
+    lay: (design) => Boolean(state.tattoos.have[design]) && laying.begin(design),
+    /** For the checks: how far the tattoo is that is being put on him, null when there is none. */
+    get laying() {
+      return laying.now;
     },
     /** For the checks: where a part of him is in the picture, shares from its top left corner. */
     where: (id) => scene?.where(id) ?? null,

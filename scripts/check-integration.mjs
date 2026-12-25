@@ -3289,6 +3289,10 @@ for (const size of sizes('story', [[1280, 800], [390, 844]])) {
         await tap(await p.game((game, side) => (({ x, y, z }) => [x + side * 5, y - 2, z + 4])(game.gotchii.center()), side));
       }
       assert.deepEqual([await done(), await p.game((game) => game.story.act().phase)], [[true, true, true], 'epilogue']);
+      // Each of it a sentence of the game, for every view.
+      const has = await p.game((game) => ['Blanket is on Gotchii.', 'Left End is Tucked.', 'Right End is Tucked.', 'Gotchii is Tucked In.', 'Toma holds Blanket.'].map((fact) => game.link.state.facts.includes(fact)));
+      assert.deepEqual(has, [true, true, true, true, false]);
+      await agrees(p, '3d');
       await p.shot(`play-story-end${narrow ? '-390x844' : ''}`);
       await p.page.click(ui('story-end-act'));
       await advance(0.2);
@@ -3504,6 +3508,23 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
         Object.assign(shown, await p.ttg((ttg) => ttg.views[0].folder.have));
       }
       assert.deepEqual(Object.fromEntries(Object.entries(shown).filter(([, many]) => many)), counts);
+    });
+    if (!narrow) await check('139 a tattoo put on him in the view real is gone when he was washed in the text', async () => {
+      await visit('view=real&fresh=1&fast=1&quality=light&light=lamp', '__ttg');
+      await p.page.waitForFunction(() => window.__ttg.views[0].picture, null, { timeout: 60000 });
+      const settled = () => p.ttg((ttg) => ttg.views[0].settled());
+      const worn = () => p.ttg((ttg) => ttg.link.state.tattoos.on.length);
+      await p.ttg((ttg) => ttg.views[0].lay(Object.keys(ttg.link.state.tattoos.have)[0]));
+      for (let i = 0; i < 12 && !(await worn()); i++) {
+        await settled();
+        await p.page.keyboard.press('Enter');
+      }
+      assert.equal(await worn(), 1);
+      await p.ttg((ttg) => ttg.own.store.save().then(() => null));
+      await visit('view=told&fast=1', '__ttg');
+      assert.equal(await worn(), 1);
+      for (const said of ['Toma takes Sponge.', 'Toma dips Sponge in Basin.', ...Array(4).fill('Toma washes Gotchii.')]) await p.ttg((ttg, one) => ttg.link.do(one).then(() => null), said);
+      assert.equal(await worn(), 0);
     });
     await check(`118 "Let time pass" in the bar: the hour, the light at the window and Gotchii go on once, and the text shows the same${tag}`, async () => {
       await visit('mode=right&fresh=1&lang=en', '__game');
@@ -3884,6 +3905,12 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await actIn(p, '3d', 'Toma goes to the Bed.', { touch: narrow });
       await visit('view=real&fast=1&quality=light&light=room&lang=en', '__ttg');
       await there('bed');
+      await p.page.locator('[data-ui="real-place-window"]').click();
+      await there('window');
+      // Back at the place just left at once, in the same canvas.
+      await p.page.locator('[data-ui="real-place-bed"]').click();
+      await there('bed');
+      assert.equal(await p.page.locator('[data-ui="real-picture"] canvas').count(), 1);
       await p.page.locator('[data-ui="real-place-window"]').click();
       await there('window');
       await visit('mode=right&lang=en', '__game');

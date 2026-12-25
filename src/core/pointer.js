@@ -32,7 +32,8 @@ export function createPointer({ canvas, camera, events }) {
 
   let wheel = 0;
   const pointer = {
-    primary: make(1, 'mouse'),
+    // On a phone a finger, from the start: its first press may be a button of the page, of which the canvas hears nothing.
+    primary: make(1, matchMedia('(hover: none) and (pointer: coarse)').matches ? 'touch' : 'mouse'),
     /** The pointers that are down now. */
     touches: [],
     ray(nx, ny, target = new THREE.Ray()) {

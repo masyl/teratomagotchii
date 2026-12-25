@@ -3,7 +3,7 @@ import { is } from '../game/read.js';
 import { parse, sentence, thingId } from '../story/lang.js';
 
 /** Those that text cannot play to their end yet (docs/VIEWS.md part 14.3): listed, not to be begun. A release that makes one whole takes it out. */
-const COMING = new Set(['bedtime']);
+const COMING = new Set();
 
 /**
  * What a story text calls itself → { key, titles }. key: the fact that is so while it is loaded (a State has it). titles, by language ('' for the layers that

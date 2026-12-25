@@ -98,8 +98,8 @@ function filterOf(mode) {
   return matrix.map((row, r) => [...row.map((v, c) => (1 - part) * (r === c ? 1 : 0) + part * (luma[c] + (v - luma[c]) * saturation)), 0, 0].join(' ')).join(' ') + ' 0 0 0 1 0';
 }
 
-/** page: of the view; look(): state.tattoos; seen(): the game is told that nothing is new any more; turned(page): kept → { opener, element, … } */
-export function createFolder({ page, look, seen, turned, toggled }) {
+/** page: of the view; look(): state.tattoos; seen(): the game is told that nothing is new any more; turned(page): kept; take(id): one is chosen to be put on him, and the folder shut → whether that can be now → { opener, element, … } */
+export function createFolder({ page, look, seen, turned, toggled, take }) {
   const say = page.t(TATTOOS);
   const opener = make('button', { type: 'button', class: 'tattoos-open', 'data-ui': 'real-tattoos' });
   opener.addEventListener('click', () => open());
@@ -198,8 +198,11 @@ export function createFolder({ page, look, seen, turned, toggled }) {
         canvas.getContext('2d').drawImage(many ? print : line, 0, 0);
         const words = make('p', { text: name, 'aria-hidden': 'true' });
         if (many && SHINES[id]) words.append(make('small', { text: say(`tattoos.${SHINES[id]}`) }));
+        const hold = many ? make('button', { type: 'button', class: 'take', 'data-ui': `folder-take-${id}`, 'aria-label': say('tattoos.take', { name }) }) : '';
+        // With the keys; a pointer is the page's, which may be on its way to turn (swipe).
+        if (many) hold.addEventListener('click', ({ detail }) => detail || choose(id));
         const pocket = make('li', { class: 'pocket', 'data-design': id, 'data-have': many, 'data-more': many > 1, 'aria-label': many ? say('tattoos.pocket', { name, count: many }) : say('tattoos.pocket.none', { name }) }, [
-          ...(many ? [make('div', { class: 'card' })] : []), canvas, words, make('div', { class: 'film' }),
+          ...(many ? [make('div', { class: 'card' })] : []), canvas, words, make('div', { class: 'film' }), hold,
           ...(many > 1 ? [make('span', { class: 'many', text: `×${many}`, 'aria-hidden': 'true' })] : []),
           ...(news.has(id) ? [make('span', { class: 'fresh', text: say('tattoos.fresh') })] : []),
         ]);
@@ -229,6 +232,11 @@ export function createFolder({ page, look, seen, turned, toggled }) {
     const count = say('tattoos.count', { have: DESIGNS.filter((id) => have[id]).length });
     parts.words.textContent = news.size ? `${say('tattoos.pack', { names: DESIGNS.filter((id) => news.has(id)).map((id) => say(`tattoos.${id}`)).join(', ') })} · ${count}` : count;
   }
+  /** Out of its pocket and onto him. */
+  function choose(id) {
+    if (!look().have[id]) return;
+    if (!take(id)) parts.words.textContent = say('tattoos.inside');
+  }
   function turn(to) {
     const next = Math.min(NAMES.length - 1, Math.max(0, to));
     if (next === at) return lie();
@@ -249,6 +257,10 @@ export function createFolder({ page, look, seen, turned, toggled }) {
       const by = event.type === 'pointercancel' ? 0 : event.clientX - from;
       const isFast = Math.abs(last.speed) > FAST && Math.sign(last.speed) === Math.sign(by);
       if (sheet) void sheet.offsetWidth;
+      if (!sheet && event.type === 'pointerup' && Math.abs(by) < 6) {
+        const pocket = document.elementFromPoint(event.clientX, event.clientY)?.closest('.pocket');
+        if (pocket) return choose(pocket.dataset.design);
+      }
       turn(Math.abs(by) > width() * FAR || (isFast && Math.abs(by) > 24) ? at - Math.sign(by) : at);
     };
     element.addEventListener('pointerdown', (event) => {

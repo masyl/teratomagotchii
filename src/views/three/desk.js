@@ -88,6 +88,9 @@ export function createDesk(game) {
     deeds.push({ kind: verb, hand: side });
     if (verb === 'stroke') stroke = { hand: side, seconds: 0, isOn: false, still: 0 };
   });
+  // An end of the blanket went in under his chin: that is what the hand did, and one deed (bed.js).
+  let isTucking = false;
+  events.on('act', ({ what }) => what === 'tuck' && (isTucking = true));
   events.on('felt', ({ how, speed }) => {
     if (how === 'stroke' && stroke && speed > SLOW) stroke.isOn = true;
   });
@@ -147,8 +150,10 @@ export function createDesk(game) {
     update(dt) {
       now += dt;
       if (turning !== null) turn(turning);
-      const done = deeds;
+      const done = isTucking ? deeds.filter(({ kind }) => !['poke', 'stroke', 'press'].includes(kind)) : deeds;
       deeds = [];
+      if (isTucking) stroke = null;
+      isTucking = false;
       for (const { kind, hand } of done) {
         if (rubs[kind]) {
           rubs[kind].hand = hand;
