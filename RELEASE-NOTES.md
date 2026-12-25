@@ -11,6 +11,19 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: how fast is too fast was set with a mouse on one computer; nobody has tried it with a real finger. A tooth pokes through the paper that lies over it. Nobody has heard the sound of the tear. Not verified: a real phone, Safari and Firefox.
 
+## 2026-12-24 · 3D realism: he lies down, and his skin is skin
+
+In the view "3D realism" (`?view=real`), after a hard look at the first pictures. The three shapes are the same ones.
+
+- He no longer balances like an egg. He lies on the desk with more than half of his width, rolls softly over it, and the wood is dark right where he touches it.
+- The lamplight has no drawn end on him any more: it goes over into the shade through a dull red. In the shade his skin stays warm, and red comes in blotches.
+- From close by: lines that follow the way his skin is drawn, pores of all sizes and patches without any, instead of one net of cells. The scar is a thin thread with a few faint dots; the veins branch and fade; moles are soft and round.
+- In the room he no longer glows red like a coal, or glitters at the edge, on the bed and before the mirror: the sun shines through him only where it reaches him.
+- Hair as a newborn has it: sparse, fair, turning out of a whorl, with the scalp showing through. The lashes are one row of short pale ones, and there are fewer single hairs.
+- The eye has a black pupil, a small sharp light and a wet line at the lid; the knot in its corner is gone.
+- The mouth has round corners, a wandering line and a lip, and is dark red inside instead of black. Gum and skin hold the tooth and the nail, and neither glows in the shade.
+
+Known rough edges: the nail, from very close, still looks a little set in. Where the lamp grazes him the skin lines are strong from close by, most of all on Upright. Spread out and Slumped still look somewhat alike from the front; turn them. The band of red between light and shade is broad and can look like clay on the lower side. Round keeps his shape, his eyes and his dark tufts. The other views keep their own Gotchii. Not verified: a real phone, Safari and Firefox.
 ## 2026-12-24 · 3D realism gets its fine picture back
 
 - When the computer was busy for a while, **3D realism** made its picture simpler and it stayed so until the view was opened again. Now it gets as fine as before by itself, some ten seconds after there is time again, while you go on looking at him.

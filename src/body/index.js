@@ -24,7 +24,9 @@ const INSIDE = 0.55;
  * How he lies on a table. soft: how round the edge of his flat underside is, cm; slope: what is under it goes on down by so little; roll: his weight pushes him
  * out by so much of his width, most at the height `at`, over `over` cm up and down: the soft roll that he sits on.
  */
-const LIE = { soft: 0.75, slope: 0.05, roll: 0.05, at: 3, over: 2.6 };
+const LIE = { soft: 0.3, slope: 0.012, roll: 0.085, at: 1.2, over: 1.7 };
+/** The healthy one (`calm`) stands rounder: his outline is that of the pixel 3D (docs/BODY.md part 2.6). */
+const ROUNDER = { soft: 0.75, slope: 0.05, roll: 0.05, at: 3, over: 2.6 };
 /** The meshes for what he measures himself with: his volume, and where a ray goes in. */
 const ROUGH = 0.8;
 const PROBE = 0.42;
@@ -42,10 +44,11 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
   const caps = createCaps(recipe.parts ?? [], flesh, inside);
 
   // ─── From the shape to where it lies ───
+  const lie = (recipe.surface?.calm ?? 0) > 0.5 ? ROUNDER : LIE;
   let [cx, cz, floor, size, drop] = [0, 0, 0, 1, 0];
   /** The height over the floor after he lay down on it, from the one before: always growing, so nothing goes through anything. */
-  const down = (h) => LIE.slope * h + (1 - LIE.slope) * LIE.soft * (h > 30 * LIE.soft ? h / LIE.soft : Math.log1p(Math.exp(h / LIE.soft)));
-  const spread = (h) => 1 + LIE.roll * Math.exp(-(((h - LIE.at) / LIE.over) ** 2));
+  const down = (h) => lie.slope * h + (1 - lie.slope) * lie.soft * (h > 30 * lie.soft ? h / lie.soft : Math.log1p(Math.exp(h / lie.soft)));
+  const spread = (h) => 1 + lie.roll * Math.exp(-(((h - lie.at) / lie.over) ** 2));
   function settleDown(p) {
     const h = p[1] - floor;
     const k = lying ? spread(h) * size : size;
@@ -58,7 +61,7 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
     const want = p[1] / size + drop;
     let h = want;
     if (lying) for (let i = 0; i < 60; i++) {
-      const slope = LIE.slope + (1 - LIE.slope) / (1 + Math.exp(-h / LIE.soft));
+      const slope = lie.slope + (1 - lie.slope) / (1 + Math.exp(-h / lie.soft));
       const step = (down(h) - want) / slope;
       h -= clamp(step, -2, 2);
       if (Math.abs(step) < 1e-10) break;

@@ -22,9 +22,9 @@ try {
     const { createHair, createParts, createSkin } = await import('/src/views/real/standins.js');
     const place = await placeOf('bed');
     const wrong = [];
-    const make = async (which, size, [w, h, ratio] = [450, 280, 1], state = {}) => {
+    const make = async (which, size, [w, h, ratio] = [450, 280, 1], state = {}, skin = createSkin) => {
       const world = createWorld({
-        place: which, size, level: LEVELS[size], body: createBody(FIRST.slumps), makers: [createSkin, createParts, createHair],
+        place: which, size, level: LEVELS[size], body: createBody(FIRST.slumps), makers: [skin, createParts, createHair],
         look: { tone: '#e2c4a0', dirt: 0, wet: 0, tangle: 0, flush: 0, gaze: [0, 0], asleep: false }, state: { hour: 22.5, lamp: false, bulb: true, nightstand: true, ...state },
       });
       world.renderer.debug.onShaderError = (gl, program, vertex, fragment) => wrong.push([vertex, fragment].map((s) => gl.getShaderInfoLog(s)).join('\n').slice(0, 500));
@@ -113,6 +113,13 @@ try {
     world.set(flags('flashlight', { on: true }));
     out.states.flashlight = apart(dark, see(world));
     world.dispose();
+    // In the evening the sun stands behind him and the wall keeps it off the bed: his own skin does not glow through with it.
+    const evening = await make(place, 'light', undefined, { hour: 18, lamp: true, bulb: false, nightstand: false }, (await import('/src/views/real/skin/index.js')).createSkin);
+    await evening.settle();
+    const at = see(evening);
+    out.glows = 0;
+    for (let i = 0; i < at.length; i += 4) if (at[i] > 190 && at[i] - at[i + 1] > 90) out.glows++;
+    evening.dispose();
     return { ...out, wrong };
   }, { bench, levels: Object.keys(MOST) });
   assert.deepEqual(told.wrong, [], 'a shader does not compile');
@@ -139,6 +146,7 @@ try {
     for (const name of ['back', 'folded', 'pillow down', 'sits again']) assert(states[name] <= 25, `"${name}" is not as before: ${states[name]}`);
     for (const id of ['blanket', 'pillow', 'rabbit', 'bottle']) assert(states[`${id} wet`] > 3 && states[`${id} dry`] === 0, `the ${id}: wet cannot be seen, or stays`);
     assert(told.turns > 0.1, 'the drum stands still');
+    assert(told.glows < 3, `he glows with a sun that does not reach him: ${told.glows} spots`);
   }
   console.log('ok');
 } finally {

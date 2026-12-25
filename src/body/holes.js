@@ -95,6 +95,10 @@ export function createCaps(parts, flesh, inside) {
 /** The lip: how high the skin stands at `u` (0 at the edge of the hole, 1 at the edge of the cap), of its height. */
 const roll = (u) => 2.5 * Math.sin(Math.PI * u) * (1 - u) * (1 - u);
 
+/** How round the corners of a slit are; and how far its line wanders, of its half. */
+const CORNERS = { soft: 0.03, round: 0.19, one: 1.03 ** 0.19 };
+const WANDERS = 0.022;
+
 /** Two heights, the greater, without an edge where they meet. */
 const over = (a, b, k) => {
   const h = Math.max(k - Math.abs(a - b), 0) / k;
@@ -136,9 +140,11 @@ export function throughCap(cap, dx, dy, dz, flesh, out) {
   const sink = lids ? ramp(SEALED / 2, SEALED, cap.open) : k;
   const half = cap.half * lerp(0.8, 1, Math.sqrt(cap.open));
   const high = Math.max(0.012, (cap.gape / 2) * cap.open);
+  // A slit is nowhere ruled: its corners are round, and its edges wander a little, both together, for they lie on each other when it shuts.
+  const sr = lids ? s : (s * CORNERS.one) / (s * s + CORNERS.soft) ** CORNERS.round;
   const edgeX = half * c;
-  const edgeY = high * s;
-  const bow = (px) => cap.curve * half * ((px / half) ** 2 - 0.5);
+  const edgeY = high * sr;
+  const bow = (px) => half * (cap.curve * ((px / half) ** 2 - 0.5) + (lids ? 0 : WANDERS * (Math.sin((px / half) * 2.9 + 0.7) + 0.55 * Math.sin((px / half) * 6.1 + 2.1))));
   const outside = t >= RIM;
   const u = outside ? (t - RIM) / (1 - RIM) : 0;
   const w = smooth(u);
@@ -154,15 +160,20 @@ export function throughCap(cap, dx, dy, dz, flesh, out) {
   const qy = lerp(y, isTight && outside ? outward(edgeY + bow(edgeX), s) : lerp(edgeY * near + bow(edgeX * near), y, w), k);
   look.wall = sink * (outside ? 0.55 * (1 - ramp(0, 0.3, u)) : lerp(1, 0.55, ramp(0.8, 1, t / RIM)));
   const seam = (1 - k) * Math.exp(-(((y - bow(x)) / SEAM.wide) ** 2)) * (1 - ramp(0.7, 1.05, Math.abs(x) / half));
-  look.rim = Math.max(k * Math.exp(-(((t - RIM) / 0.07) ** 2)), 0.7 * seam);
+  // The red of a lip goes up over its round.
+  look.rim = Math.max(k * Math.exp(-(((t - RIM) / (outside && !lids ? 0.15 : 0.07)) ** 2)), 0.7 * seam);
 
   if (cap.type === 'hole') {
-    if (outside) return lay(qx, qy, k * cap.lip * roll(u) - SEAM.deep * seam);
+    // Fuller below than above, fullest in the middle, and with small folds that run into it.
+    if (outside) {
+      const full = (1.22 - 0.3 * s) * (0.62 + 0.38 * s * s) * (1 + 0.035 * Math.sin(c * 11 + 1.3) + 0.03 * Math.sin(c * 23 + s * 2));
+      return lay(qx, qy, k * cap.lip * full * roll(u) - SEAM.deep * seam);
+    }
     const b = (1 - t / RIM) * (Math.PI / 2);
     const [sin, cos] = [Math.sin(b), Math.cos(b)];
     // Behind its edge it widens: room for what is put into it.
     const inX = half * lerp(1, 1.12, smooth(sin)) * cos * c;
-    const inY = lerp(high, Math.max(high, half * 0.62), smooth(sin)) * cos * s;
+    const inY = lerp(high, Math.max(high, half * 0.62), smooth(sin)) * cos * sr;
     return lay(lerp(x, inX, k), lerp(y, inY + bow(half * cos * c), k), -k * cap.deep * sin - SEAM.deep * seam);
   }
 

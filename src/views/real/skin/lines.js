@@ -1,4 +1,4 @@
-import { RADIUS, along, clamp, cross, dirOf, dot, frameAt, lerp, times, unit } from '../../../body/globe.js';
+import { RADIUS, along, clamp, cross, dirOf, dot, frameAt, lerp, ramp, times, unit } from '../../../body/globe.js';
 
 /** What runs along the skin as lines on the globe: veins, small broken vessels, what a pen drew. Pure: no three.js. */
 
@@ -17,38 +17,45 @@ export function dice(seed) {
 
 
 /**
- * One vessel, wandering over the globe from `dir`: → its branches with it, each { points: [{ dir, wide }], deep, red }. wide: half its width, cm.
- * deep: 0 right under the skin … 1 as deep as one still sees it.
+ * One vessel, wandering over the globe from `dir`: → its branches with it, each { points: [{ dir, wide, deep, much }], red }. wide: half its width, cm.
+ * deep: 0 right under the skin … 1 as deep as one still sees it, and it goes deeper to its ends; much: how much of it comes through. thinner: how wide its end is.
+ * met(dir, own): another vessel is there already: then it goes under it, and is not seen further.
  */
-function grow(random, { dir, heading, long, wide, deep, red, wander, forks, thinner = 0.35, step = 0.1 }) {
+function grow(random, { dir, heading, long, wide, deep, red, wander, forks, thinner = 0.35, step = 0.1, met = null }) {
   const all = [];
-  const go = (dir, ahead, long, wide, left) => {
+  const go = (dir, ahead, long, wide, deep, left) => {
     const points = [];
     const count = Math.max(3, Math.round(long / step));
     let [bend, d, a] = [0, dir, ahead];
     let since = 0;
     for (let i = 0; i <= count; i++) {
       const t = i / count;
-      points.push({ dir: d, wide: wide * lerp(1, thinner, t) * (0.85 + 0.3 * random()) });
+      if (met && i > 4 && met(d, all)) break;
+      const down = red ? deep : Math.min(1, deep + 0.75 * t * t);
+      points.push({ dir: d, wide: wide * lerp(1, thinner, t) * (0.85 + 0.3 * random()), deep: down, much: red ? 1 : (1 - 0.62 * down) * (1 - ramp(0.5, 1, t)) * ramp(-0.02, 0.12, t) * Math.min(1, wide / 0.06) ** 0.55 });
       bend = bend * 0.72 + (random() - 0.5) * wander;
       a = unit(along(along(a, cross(d, a), bend), d, 0));
       const next = unit(along(d, a, step / RADIUS));
       a = unit(along(a, next, -dot(a, next)));
       d = next;
       since += step;
-      if (left > 0 && since > 5 * step && t < 0.85 && random() < 0.2) {
+      if (left > 0 && since > 9 * step && t < 0.8 && random() < 0.16) {
         since = 0;
         const side = random() < 0.5 ? 1 : -1;
-        const turn = side * (0.45 + 0.6 * random());
-        go(d, unit(along(times(a, Math.cos(turn)), cross(d, a), Math.sin(turn))), long * (1 - t) * (0.5 + 0.5 * random()), wide * lerp(1, thinner, t) * 0.68, left - 1);
-        bend -= side * 0.12;
+        const turn = side * (0.4 + 0.45 * random());
+        // As a tree: two go on, together about as much as the one was.
+        go(d, unit(along(times(a, Math.cos(turn)), cross(d, a), Math.sin(turn))), long * (1 - t) * (0.55 + 0.45 * random()), wide * lerp(1, thinner, t) * lerp(0.6, 0.9, random()), Math.min(1, down + 0.05), left - 1);
+        bend -= side * 0.1;
+        wide *= 0.86;
       }
     }
-    // A thin one that lies deep is not seen as a line, but as a faint shade.
-    all.push({ points, deep, red, least: red ? 0 : lerp(0.035, 0.075, deep) });
+    if (points.length < 4) return;
+    // It ends in nothing wherever it ends.
+    points.forEach((p, i) => { if (!red) p.much *= Math.min(1, (points.length - 1 - i) / 5); });
+    all.push({ points, red, least: red ? 0 : 0.03 });
   };
   const { east, north } = frameAt(dir);
-  go(dir, along(times(east, Math.cos(heading)), north, Math.sin(heading)), long, wide, forks);
+  go(dir, along(times(east, Math.cos(heading)), north, Math.sin(heading)), long, wide, deep, forks);
   return all;
 }
 
@@ -59,6 +66,9 @@ const anywhere = (random) => {
   return [r * Math.sin(a), y, r * Math.cos(a)];
 };
 
+/** Two trees come no nearer than this, the cosine of the way between them. */
+const APART = Math.cos(0.32 / RADIUS);
+
 /** All vessels of a body. `inside`: of his lining too, that shows many more of them. */
 export function vessels(body) {
   const { surface = {}, seed } = body.recipe;
@@ -67,14 +77,19 @@ export function vessels(body) {
   const share = 1 - (body.inside ? 0 : surface.calm ?? 0);
   const random = dice(seed + 77);
   const all = [];
-  const trunks = Math.round((4 + amount * 18) * share);
+  const trunks = Math.round((3 + amount * 11) * share);
   const from = [];
+  /** Where the trees are that are there already. */
+  const taken = [];
+  const met = (d) => taken.some((e) => dot(d, e) > APART);
   for (let i = 0; i < trunks; i++) {
-    const deep = random();
+    const deep = 0.55 * random();
     // Apart from each other: of some places the one that is farthest from those before.
     const dir = Array.from({ length: 6 }, () => anywhere(random)).map((d) => [d, Math.max(-1, ...from.map((e) => dot(d, e)))]).sort((a, b) => a[1] - b[1])[0][0];
     from.push(dir);
-    all.push(...grow(random, { dir, heading: random() * 6.3, long: 5 + 6 * random(), wide: lerp(0.075, 0.2, deep) * (0.7 + 0.6 * random()), deep, red: 0, wander: 0.26, forks: 2, thinner: 0.5 }));
+    const tree = grow(random, { dir, heading: random() * 6.3, long: 6 + 7 * random(), wide: lerp(0.05, 0.13, random() ** 1.5), deep, red: 0, wander: 0.15, forks: 3, thinner: 0.28, met });
+    for (const { points } of tree) for (const { dir: d } of points) taken.push(d);
+    all.push(...tree);
   }
   // Small red ones, close to the skin, where it is thin: round what opens or lifts it, and here and there.
   const near = body.parts.filter(({ kind }) => ['eye', 'mouth', 'tooth', 'scar'].includes(kind));
@@ -111,14 +126,15 @@ export function penned({ line, wide }) {
   return points;
 }
 
-/** Lines → strips on the globe: { dir (3), side (−1 … 1), own (four numbers of the line), index }. `own(line, wide)` gives the four of a spot. */
+/** Lines → strips on the globe: { dir (3), side (−1 … 1), own (four numbers of the line), index }. `own(line, wide, point)` gives the four of a spot. */
 export function strips(lines, own) {
   const [dir, side, of, index] = [[], [], [], []];
   for (const line of lines) {
     const { points } = line;
-    points.forEach(({ dir: d, wide }, i) => {
+    points.forEach((point, i) => {
+      const { dir: d, wide } = point;
       const [a, b] = [points[Math.max(0, i - 1)].dir, points[Math.min(points.length - 1, i + 1)].dir];
-      const mine = own(line, wide);
+      const mine = own(line, wide, point);
       const across = unit(cross(d, along(b, a, -1)));
       for (const s of [-1, 1]) {
         dir.push(...unit(along(d, across, (s * Math.max(wide, line.least ?? 0)) / RADIUS)));
