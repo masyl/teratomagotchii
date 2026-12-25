@@ -1,7 +1,7 @@
 import { RADIUS, VOLUME, along, ball, clamp, cross, dirOf, dot, frameAt, length, minus, times, unit } from './globe.js';
 import { createFlesh, solve } from './flesh.js';
 import { createCaps, look, seat, throughCap } from './holes.js';
-import { createTree, crossings, measure, volumeOf, weave } from './mesh.js';
+import { createTree, crossings, measure, volumeOf, weave, weaveFor } from './mesh.js';
 import { KINDS, seenOf, sunkOf } from './parts.js';
 import { applyPose, poseFrame, unpose } from './pose.js';
 import { overlapping, validate } from './recipe.js';
@@ -294,11 +294,12 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
     hit: (from, direction, numbers = null) => body.rays(from, direction, numbers)[0] ?? null,
     /**
      * The skin as triangles for a picture. edge: the longest side, cm; most: how many spots at most; thickness: false leaves that out (it is the slow part).
+     * triangles: in the place of both, for a picture that can have only so many (from about 2 000): shared out over him, a little finer at lids and lips.
      * → { position, normal, globe (three to a spot), stretch (two: the most, the least), thickness, wall, rim (one), index, count }
      * globe: the spot's place on the ball: what sticks to the skin is found by it.
      */
-    mesh({ edge = 0.3, most = 200000, thickness = true } = {}) {
-      const web = weave({ skin, caps, edge, most });
+    mesh({ edge = 0.3, most = 200000, triangles = 0, thickness = true } = {}) {
+      const web = triangles ? weaveFor({ skin, caps, triangles }) : weave({ skin, caps, edge, most });
       const count = web.dirs.length;
       const numbers = measure(web);
       const [wall, rim, thick] = [new Float32Array(count).fill(lined(0)), new Float32Array(count), new Float32Array(thickness ? count : 0)];
