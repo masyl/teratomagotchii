@@ -48,6 +48,24 @@ function boxIn(position) {
 /** In so many pieces a ray is bent. */
 const BENDS = 48;
 
+/** The spots that he is weighed by, of the one before: { words, before, points }; before: as they were before the last stroke. While he is shaped by one stroke only that one is worked out. */
+let weights = null;
+function weighed(flesh, dirs) {
+  const { words, count } = flesh;
+  const isSame = (n) => weights?.words.length === words.length && words.slice(0, n).every((word, i) => word === weights.words[i]);
+  if (!isSame(words.length)) {
+    const upTo = Math.max(0, count - 1);
+    // (Before the first stroke there is only the cast: that goes along with it.)
+    const before = isSame(words.length - 1) ? weights.before : dirs.map((d) => (upTo ? flesh.move(times(d, RADIUS), 0, upTo) : times(d, RADIUS)));
+    weights = { words, before, points: before.map((p) => flesh.move([...p], upTo)) };
+  }
+  // A copy: they are laid down next.
+  return weights.points.map((p) => [...p]);
+}
+
+/** The square of how long a direction is, from which on it is one of his skin: what is under it by less than a ten thousandth of a cm is on it. */
+const ON_SKIN = (1 - 1e-5) ** 2;
+
 /**
  * recipe: validated. inside: he is inside out, his lining on the outside, and a part is as deep as it was far from his middle.
  * lying: his underside is flat on y = 0; false: he is held.
@@ -135,7 +153,7 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     box = measured.box;
   } else {
     const { dirs, index } = (BALL ??= ball(14));
-    const points = dirs.map((d) => flesh.move(times(d, RADIUS)));
+    const points = weighed(flesh, dirs);
     const all = volumeOf(points, index);
     for (let f = 0; f < index.length; f += 3) {
       const [a, b, c] = [points[index[f]], points[index[f + 1]], points[index[f + 2]]];
@@ -337,6 +355,47 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
       rim[i / 3] = look.rim;
     }
   }
+  /** What was asked of him by `told()`, by its name; and what is known of that, since the card told it with his mesh. */
+  const asked = new Map();
+  /** What the one before was asked. (Not the one before itself: each would keep all those before it.) */
+  const askedBefore = like?.asked ?? null;
+  const known = new Map();
+  /** All that was asked of the one before, of this one, in the order in which the card takes it: first what is in the flesh, then what is in each cap. → { points, starts, order, names: [[key, from, count]] } */
+  function questions() {
+    const names = [];
+    const lists = [];
+    let count = 0;
+    for (const [key, make] of askedBefore ?? []) {
+      const list = make(body);
+      if (!list) continue;
+      names.push([key, make, count, list.length / 3]);
+      lists.push(list);
+      count += list.length / 3;
+    }
+    const [own, group] = [new Float32Array(count * 3), new Uint8Array(count)];
+    const starts = new Uint32Array(caps.length + 2);
+    let n = 0;
+    for (const list of lists) for (let i = 0; i < list.length; i += 3, n++) {
+      const [x, y, z] = [list[i], list[i + 1], list[i + 2]];
+      const isSkin = x * x + y * y + z * z > ON_SKIN;
+      if (isSkin) for (let c = 0; c < caps.length; c++) if (x * caps[c].dir[0] + y * caps[c].dir[1] + z * caps[c].dir[2] > caps[c].cos) {
+        group[n] = c + 1;
+        break;
+      }
+      own[n * 3] = x;
+      own[n * 3 + 1] = y;
+      own[n * 3 + 2] = z;
+      starts[group[n] + 1]++;
+    }
+    for (let g = 1; g < starts.length; g++) starts[g] += starts[g - 1];
+    const next = starts.slice();
+    const [points, order] = [new Float32Array(count * 3), new Uint32Array(count)];
+    for (let i = 0; i < count; i++) {
+      const to = (order[i] = next[group[i]]++);
+      for (let a = 0; a < 3; a++) points[to * 3 + a] = own[i * 3 + a];
+    }
+    return { points, starts, order, names };
+  }
   /** The same by the graphics card (card.js) → whether it did. */
   function layOn(card, mesh) {
     // Where two of them share skin, the first has it: that is found out here.
@@ -344,7 +403,14 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     // The pocket behind a lid has a way of its own, found with the first spot of it.
     for (const cap of caps) if (cap.type === 'lids') skin(cap.dir, [0, 0, 0]);
     mesh.way = null;
-    if (!card.lay(mesh, { numbers: flesh.numbers, caps, lie, now: { cx, cz, floor, drop, size, lying }, fills, lined })) return false;
+    const asks = questions();
+    const told = card.lay(mesh, { numbers: flesh.numbers, caps, lie, now: { cx, cz, floor, drop, size, lying }, fills, lined, asks });
+    if (!told) return false;
+    for (const [key, make, from, count] of asks.names) {
+      const list = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) for (let a = 0; a < 3; a++) list[i * 3 + a] = told[asks.order[from + i] * 3 + a];
+      known.set(key, { make, list });
+    }
     const { first } = mesh.web;
     const p = [0, 0, 0];
     for (const [cap, other] of shared) {
@@ -394,6 +460,16 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
       }
       return out;
     },
+    /**
+     * Many spots that whoever draws him wants of each of his shapes: where they are, or null when that is not known yet: then they are asked one by one, or by many(). make(body) → three numbers to a
+     * spot: a unit vector on the globe is on his skin, a shorter one in his flesh, 1 − its depth. What was asked of the one before under a name is asked of the next one (`like` it) by itself,
+     * together with his mesh, where the graphics card does that (`fit`). So make() knows only the body that it is given, and the same name is the same question.
+     */
+    told(key, make) {
+      asked.set(key, make);
+      return known.get(key)?.list ?? null;
+    },
+    get asked() { return asked.size ? asked : askedBefore; },
     /** The `thickness` of a mesh, for one that was made without it or has moved. */
     thicken({ position, normal }) {
       return Float32Array.from({ length: position.length / 3 }, (_, i) => thicknessAt([position[i * 3], position[i * 3 + 1], position[i * 3 + 2]], [normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2]]));
@@ -469,6 +545,7 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
       const k = Math.cbrt((mesh.full * VOLUME) / volumeIn(position, index));
       size *= k;
       for (let i = 0; i < position.length; i++) position[i] *= k;
+      for (const { list } of known.values()) for (let i = 0; i < list.length; i++) list[i] *= k;
       body.box = boxIn(position);
       if (isOnCard) {
         // Of the ball itself it said that as well, where it lies there; round the parts it is measured, as always.

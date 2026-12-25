@@ -36,6 +36,14 @@ try {
     for (const [name, recipe, how] of cases) {
       // From another shape of the same parts, as when he is shaped.
       const like = createBody({ ...recipe, flesh: { ...recipe.flesh, sag: 1.3 } }, how);
+      // What is asked beside his mesh: spots of the skin all over him, and the same ones 0 … 40 % deep.
+      const [some, deep] = [500, 40];
+      const make = () => Float32Array.from({ length: some * 6 }, (_, k) => {
+        const [i, a, isDeep] = [Math.floor(k / 3) % some, k % 3, k >= some * 3];
+        const [y, r] = [1 - (2 * i + 1) / some, i * 2.399963];
+        return [Math.cos(r) * Math.sqrt(1 - y * y), y, Math.sin(r) * Math.sqrt(1 - y * y)][a] * (isDeep ? 1 - ((i % 9) + 1) / 9 * (deep / 100) : 1);
+      });
+      if (like.told('some', make)) throw new Error('it is known before it was asked');
       const [a, b] = [0, 1].map(() => like.mesh({ rows: 36, fine: 2, thickness: false }));
       const [byPage, byCard] = [0, 1].map(() => createBody(tidy(recipe), { ...how, like }));
       byPage.fit(a);
@@ -55,6 +63,15 @@ try {
         const turned = (Math.acos(Math.min(1, p[3] * q[3] + p[4] * q[4] + p[5] * q[5])) * 180) / Math.PI;
         if (i < a.web.spots) row.turns.push(turned);
         if (i < a.web.spots) row.stretched = Math.max(row.stretched, Math.abs(a.stretch[i * 2] - b.stretch[i * 2]), Math.abs(a.stretch[i * 2 + 1] - b.stretch[i * 2 + 1]));
+      }
+      const told = byCard.told('some', make);
+      const points = make();
+      row.told = 0;
+      for (let i = 0; i < some * 2; i++) {
+        const d = [0, 1, 2].map((k) => points[i * 3 + k]);
+        const long = Math.hypot(...d);
+        const at = byPage.many(d.map((v) => v / long), i < some ? 0 : (1 - long) * 100, [0, 0, 0]);
+        row.told = Math.max(row.told, Math.hypot(...at.map((v, k) => v - told[i * 3 + k])));
       }
       row.turns.sort((x, y) => x - y);
       row.turned = [0.5, 0.99, 1].map((k) => +row.turns[Math.min(row.turns.length - 1, Math.floor(row.turns.length * k))].toFixed(2));
@@ -93,6 +110,8 @@ try {
   const worst = (key) => all.rows.reduce((a, b) => (b[key] > a[key] ? b : a));
   assert(all.rows.every(({ off, look, size }) => off < 0.01 && look < 0.03 && size < 1e-4), JSON.stringify([worst('off'), worst('look'), worst('size')]));
   console.log(`ok  the card has every spot where the page has it: ${all.rows.length} shapes, ${(worst('off').off * 10).toFixed(4)} mm at most (${worst('off').name}, ${worst('off').where})`);
+  assert(all.rows.every(({ told }) => told < 0.01), JSON.stringify(worst('told')));
+  console.log(`ok  and what is asked beside his mesh, on his skin and in him: ${(worst('told').told * 10).toFixed(4)} mm at most (${worst('told').name})`);
   assert(all.rows.every(({ turned }) => turned[1] < 3), JSON.stringify(all.rows.filter(({ turned }) => turned[1] >= 3)));
   console.log(`ok  and its normals, of 99 % of the spots: ${Math.max(...all.rows.map(({ turned }) => turned[1]))}° at most`);
   assert(all.lost.off < 1e-6 && all.lost.again === null, JSON.stringify(all.lost));

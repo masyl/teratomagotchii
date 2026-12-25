@@ -133,7 +133,7 @@ const capGlsl = ({ RIM, BEHIND, SOFTLY, PRESSED, CORNERS, WANDERS, SEAM, SEALED 
 ${FLESH_GLSL}
 in vec3 globe;
 out vec3 oPosition; out vec2 oLook;
-uniform int uType;          // 0 hole, 1 lids, 2 collar
+uniform int uType;          // 0 hole, 1 lids, 2 collar, 3 none: a spot in the flesh
 uniform vec4 uEast, uNorth, uDir; // w: reach, half, gape
 uniform vec4 uCap;          // open, curve, lip, deep; of a collar: wide, high
 uniform vec4 uMiddle, uBehind, uOut; // w: ball, lid, uneven
@@ -163,6 +163,7 @@ vec3 onBall(vec2 p) {
   return normalize(uBehind.xyz - uMiddle.xyz + e * (m + sqrt(m * m + uMiddle.w * uMiddle.w * (1.0 - BEHIND * BEHIND))));
 }
 vec3 through() {
+  if (uType == 3) return (oLook = vec2(0.0), fleshMove(globe * RADIUS));
   float reach = uEast.w;
   vec2 p = RADIUS * vec2(dot(globe, uEast.xyz), dot(globe, uNorth.xyz));
   float rho = length(p), t = min(1.0, rho / reach);
@@ -318,6 +319,13 @@ export function createCard(gl, numbers) {
     return its;
   }
 
+  /** For what is asked beside his mesh: another number of spots each time. */
+  const [asked, answered, askedAs] = [gl.createBuffer(), gl.createBuffer(), gl.createVertexArray()];
+  gl.bindVertexArray(askedAs);
+  gl.bindBuffer(gl.ARRAY_BUFFER, asked);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
   function flesh({ at }, { numbers: { rows, count, lattice }, lie, now, fills }) {
     gl.uniform1i(at('uCount'), count);
     gl.uniform4f(at('uCastIs'), ...(lattice ? [lattice.gain, lattice.half, lattice.cell, lattice.nodes] : [0, 1, 1, 1]));
@@ -348,7 +356,7 @@ export function createCard(gl, numbers) {
     get isLost() { return gl.isContextLost(); },
     /**
      * A mesh of web.js to where the body has its spots: position, wall, rim, and of the spots of the ball also normal and stretch. of: { numbers: flesh.numbers, caps, lie, now: { cx, cz, floor, drop, size, lying },
-     * fills, lined(wall) }. The spots of the ball that a patch covers are where they were without it. → false: it did not, and nothing was changed.
+     * fills, lined(wall), asks: { points, starts } }: other spots of his, those in the flesh first, then those in each cap, from `starts` on. The spots of the ball that a patch covers are where they were without it. → where those other spots are; null: it did not do it, and nothing was changed.
      */
     lay(mesh, of) {
       const { web, globe, position, normal, stretch, wall, rim, count } = mesh;
@@ -365,8 +373,9 @@ export function createCard(gl, numbers) {
         gl.activeTexture(gl.TEXTURE1);
         gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA32F, nodes, nodes, nodes, 0, gl.RGBA, gl.FLOAT, all);
       }
-      const run = (at, floats, start, length) => {
-        gl.bindBufferRange(gl.TRANSFORM_FEEDBACK_BUFFER, 0, to, at * 4, length * floats * 4);
+      const run = (at, floats, start, length, into = to) => {
+        if (!length) return;
+        gl.bindBufferRange(gl.TRANSFORM_FEEDBACK_BUFFER, 0, into, at * 4, length * floats * 4);
         gl.beginTransformFeedback(gl.POINTS);
         gl.drawArrays(gl.POINTS, start, length);
         gl.endTransformFeedback();
@@ -375,19 +384,38 @@ export function createCard(gl, numbers) {
       flesh(ball, of);
       run(0, OF_BALL, 0, spots);
       const start = spots * OF_BALL;
-      if (of.caps.length) {
+      const { points, starts } = of.asks;
+      const others = new Float32Array((points.length / 3) * OF_PATCH);
+      if (of.caps.length || others.length) {
         gl.useProgram(patch.program);
         flesh(patch, of);
         of.caps.forEach((cap, i) => {
           capOf(patch, cap);
           run(start + (first[i] - spots) * OF_PATCH, OF_PATCH, first[i], (first[i + 1] ?? count) - first[i]);
         });
+        if (others.length) {
+          gl.bindVertexArray(askedAs);
+          gl.bindBuffer(gl.ARRAY_BUFFER, asked);
+          gl.bufferData(gl.ARRAY_BUFFER, points, gl.STREAM_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, null);
+          gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, answered);
+          gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, others.byteLength, gl.STREAM_READ);
+          for (let i = 0; i + 1 < starts.length; i++) {
+            if (i) capOf(patch, of.caps[i - 1]);
+            else gl.uniform1i(patch.at('uType'), TYPES.length);
+            run(starts[i] * OF_PATCH, OF_PATCH, starts[i], starts[i + 1] - starts[i], answered);
+          }
+        }
       }
       gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null);
       gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, to);
       gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, back);
+      if (others.length) {
+        gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, answered);
+        gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, others);
+      }
       // One that is lost gives nothing back.
-      if (gl.isContextLost() || !(back[0] || back[1] || back[2])) return false;
+      if (gl.isContextLost() || !(back[0] || back[1] || back[2])) return null;
       for (let i = 0, o = 0; i < spots; i++, o += OF_BALL) {
         const p = i * 3;
         position[p] = back[o];
@@ -409,7 +437,13 @@ export function createCard(gl, numbers) {
         wall[i] = of.lined(back[o + 3]);
         rim[i] = back[o + 4];
       }
-      return true;
+      const told = new Float32Array(points.length);
+      for (let i = 0, o = 0; i < told.length; i += 3, o += OF_PATCH) {
+        told[i] = others[o];
+        told[i + 1] = others[o + 1];
+        told[i + 2] = others[o + 2];
+      }
+      return told;
     },
     dispose: () => gl.getExtension('WEBGL_lose_context')?.loseContext(),
   };

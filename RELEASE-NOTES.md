@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Editor: 30 pictures a second at High
+
+- At High Gotchii follows a slider or a handle in the editor about 30 times a second in 3D realism, at Medium about 40, at Low 60. This morning it was 10 at High.
+
+Known rough edges: with both renderings beside each other it is about 20 at High. With PlayCanvas a little less than with three.js (27 to 33). Where a part was a moment ago its folds stay in the skin for up to half a second when it is moved fast (before, longer). Not tried on a phone or on another graphics card than this Mac's.
+
 ## 2026-12-25 · Editor: at High he follows twice as fast
 
 - With the graphics on High or Medium, Gotchii follows a slider or a handle in the editor about twice as smoothly: at High about 20 times a second instead of 10, at Medium 27 to 45. Low is as quick as it was.

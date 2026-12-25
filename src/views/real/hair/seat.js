@@ -1,5 +1,5 @@
 import { along, dot, frameAt } from '../../../body/globe.js';
-import { createGround } from './ground.js';
+import { createGround, spotsOf } from './ground.js';
 import { STATES, reachOf } from './grow.js';
 
 /**
@@ -16,9 +16,12 @@ const [STEP, LEAST] = [0.5, 4];
 /** A frame in space, twice: a vector that goes with the first → with the second. */
 const turner = (from, to) => (v) => along(along(along([0, 0, 0], to.across, dot(v, from.across)), to.up, dot(v, from.up)), to.out, dot(v, from.out));
 
+let heads = 0;
 export function createSeats(grown, body) {
   const { count, nodes, lines, about, locks, sheets, sheet, seats, eyes } = grown;
   const all = STATES * count * nodes;
+  // Another head of hair has other sheets.
+  const name = `hair ${heads++}`;
   /** Where the sheets are for the parts of this body. */
   const framesOf = (on) => sheets.map((sheet) => {
     const part = sheet.of && on.parts.find(({ id }) => id === sheet.of);
@@ -27,7 +30,10 @@ export function createSeats(grown, body) {
     const own = { ...sheet, dir: part.dir, across: east, up: north };
     return sheet.size ? { ...own, reach: reachOf(part.size, part.length), size: part.size, long: part.length } : own;
   });
-  const groundsOn = (on, frames = framesOf(on)) => frames.map(({ reach, ...frame }) => createGround(on, frame, reach, STEP, LEAST));
+  const groundsOn = (on, frames = framesOf(on)) => frames.map(({ reach, ...frame }, i) => createGround(on, frame, reach, STEP, LEAST, on.told(`${name} ${i}`, (of) => {
+    const { reach, ...frame } = framesOf(of)[i];
+    return spotsOf(frame, reach, STEP, LEAST);
+  })));
   const word = (frames) => frames.map(({ dir, across, size = 0, long = 0 }) => [...dir, ...across, size, long].map((v) => v.toFixed(5))).join();
   let placed = word(sheets);
   const framesOn = (on) => eyes.map((id) => on.part(id));

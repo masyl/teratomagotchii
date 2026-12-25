@@ -343,6 +343,16 @@ function squareOf(side, spots, size) {
   return x1 > x0 && y1 > y0 && right > left && high > low ? [left, low, right - left, high - low] : null;
 }
 
+/** The same in pieces of so many pixels at most: he goes on following a hand meanwhile. */
+const PIECE = 160000;
+function stripsOf(square) {
+  if (!square) return [];
+  const [x, y, wide, high] = square;
+  const n = Math.ceil((wide * high) / PIECE);
+  const row = (i) => Math.round((i * high) / n);
+  return Array.from({ length: n }, (_, i) => [x, y + row(i), wide, row(i + 1) - row(i)]).filter(([, , , high]) => high > 0);
+}
+
 /** The materials of the bakes before this one: renderer → Map(shader → material). */
 const last = new WeakMap();
 
@@ -416,15 +426,13 @@ export function createBake({ geometry, body, size }) {
     function* around(target, ...list) {
       const smaller = target.texture.generateMipmaps;
       list.forEach((one, i) => { one.renderOrder = i; });
-      const squares = [0, 1, 2, 3, 4, 5].map((side) => (at ? squareOf(side, at, target.width) : true));
-      const end = squares.findLastIndex(Boolean);
-      for (let side = 0; side < 6; side++) {
-        if (!squares[side]) continue;
+      const pieces = at ? [0, 1, 2, 3, 4, 5].flatMap((side) => stripsOf(squareOf(side, at, target.width)).map((cut) => ({ side, cut }))) : [0, 1, 2, 3, 4, 5].map((side) => ({ side }));
+      for (const [i, { side, cut }] of pieces.entries()) {
         show(list);
         uSide.value = side;
-        target.scissorTest = Boolean(at);
-        if (at) target.scissor.set(...squares[side]);
-        target.texture.generateMipmaps = smaller && side === end;
+        target.scissorTest = Boolean(cut);
+        if (cut) target.scissor.set(...cut);
+        target.texture.generateMipmaps = smaller && i === pieces.length - 1;
         renderer.setRenderTarget(target, side);
         renderer.clear();
         renderer.render(scene, camera);

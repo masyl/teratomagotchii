@@ -234,7 +234,7 @@ Measured on the owner's Mac (Apple M5), one thread. `check-body.mjs` allows seve
 | `hit` | 27 µs, posed 82 µs | 0.5 ms |
 | `mesh` with thickness: 0.35 / 0.2 / 0.12 cm | 0.4 / 0.6 / 1.0 s | 1.5 s, in a worker (7.5) |
 | another shape on the same triangles: `fit()` at High, on the graphics card (3.8) / in JS | 4 / 40 ms, with 30 strokes more 8 / 85 ms | |
-| pictures a second while a slider moves (3D realism alone, three.js, 2 pixels to a point): Low / Medium / High | 55 to 60 / 27 to 45 / 18 to 34 | 30 |
+| pictures a second while a slider moves (3D realism alone, three.js, 2 pixels to a point): Low / Medium / High | 58 to 60 / 38 to 50 / 29 to 36; PlayCanvas at High 27 to 33 | 30 |
 
 ### 3.6 The material: between gel and starch
 
@@ -285,7 +285,10 @@ stage.rest({ thickness, contact, isHurried })             // he stays like that:
 - **In the game** (`scene.js`, `become`): another `state.body` with the same parts (`same.js`, `partsWord`) is followed the same way, at every place and on the simple desk, and so are the shapes of the menu; his hair for it and the rest come from the workers. Hair that is cut or combed changes only the hair. A stroke by hand is that: a new recipe for every picture.
 - **While one stroke is changed** again and again, `fit()` keeps where those before it have brought each spot (`mesh.way`): only that one, and what comes after it, is worked out.
 - **What a tooth or a nail lies on** (`parts/near.js`): the skin round it is asked of the body once, on a grid of 0.35 or 1.2 mm, with a cubic between: 0.02 mm beside the skin itself.
-- **The maps of his skin** go along where a part is moved: only the squares on the cube that it left and that it came to are made again, one side with each picture (`skin/bake.js`, `again(body, 'maps', spots)`).
+- **What is hard stays as hard**: the points of a tooth, a bone or a thing are kept in the frame of their part (`stand()` in `parts/hard.js`), and only laid where that is now.
+- **`body.told(name, make)`**: many spots that a maker wants of each of his shapes (the rings of a lid, the sheets under a tooth and under his hair, the tongue). What was asked of the one before is asked of the next one by itself, together with his mesh (3.8); null: not known yet, it is asked with `many()`. `make(body)` knows only the body that it is given, and holds none.
+- **He is weighed** on spots that are kept up to the last stroke: while that one is changed, or only his sag, or a part, the rest is known.
+- **The maps of his skin** go along where a part is moved: only the squares on the cube that it left and that it came to are made again, a piece of 160 000 pixels with each picture (`skin/bake.js`, `again(body, 'maps', spots)`).
 - **The same spots** as of a body made anew, within 0.01 mm at the four shapes (`check-body.mjs`).
 
 ### 3.8 The formula on the graphics card
@@ -293,6 +296,7 @@ stage.rest({ thickness, contact, isHurried })             // he stays like that:
 `src/body/card.js` is the way of every spot of his skin once more, in GLSL: cast, strokes, holes, lids and collars, lying down. Transform feedback, in a WebGL2 context of its own, one pixel large; the numbers are read back into the lists of the mesh. So neither three.js nor PlayCanvas nor any shader of a picture knows of it, and rays, eyes, nails and the workers go on with the same lists.
 
 - **Who uses it**: whoever follows him gives it along, `next.fit(mesh, cardOf())`: 3D realism, the pixel 3D from the shared body, and the editor. `createBody`, `skin`, `at` and `hit` stay in JS, and so does every first making of him: the JS is the formula, the card says the same.
+- **What was asked of him beside that** (`body.told`, 3.7) goes along and comes back with it: one way there and back for all of him.
 - **What comes back**: of a spot of the ball its place, which way is out and how far it is drawn out, from two more spots 0.2 mm beside it; of a spot of a patch its place, `wall` and `rim`. The normals of the patches and seams are measured on the triangles, as in JS. Where two patches lie over each other, the first has the spot: those few are asked in JS.
 - **The same within 0.1 mm**: `bun scripts/check-body-card.mjs`, 37 shapes, 0.03 mm at most. Whoever changes `flesh.js`, `holes.js` or `settleDown()` changes `card.js` with it. The numbers of `holes.js` come from there (`NUMBERS`).
 - **Where it cannot run** `cardOf()` is null and `fit()` does it in JS, as before: no WebGL2, a program that does not link, a context that was lost (then for good, until the page is loaded again), and the moments until its programs are there (they are made beside the page when a view opens).

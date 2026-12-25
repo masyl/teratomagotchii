@@ -20,16 +20,20 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 
 /** The points of the skin on the ring `t` of a part's cap, against the clock from its right: [[x, y, z], …]. */
 export function ringOf(body, id, t = RIM, count = 48) {
-  const cap = body.caps.find((one) => one.id === id);
-  if (!cap) return null;
-  const dirs = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const a = (i / count) * Math.PI * 2;
-    const [x, y] = [t * cap.reach * Math.cos(a), t * cap.reach * Math.sin(a)];
-    const z = Math.sqrt(Math.max(1e-6, 49 - x * x - y * y));
-    for (let k = 0; k < 3; k++) dirs[i * 3 + k] = (cap.east[k] * x + cap.north[k] * y + cap.dir[k] * z) / 7;
-  }
-  const flat = body.many(dirs, 0);
+  const dirsOf = ({ caps }) => {
+    const cap = caps.find((one) => one.id === id);
+    if (!cap) return null;
+    const dirs = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const [x, y] = [t * cap.reach * Math.cos(a), t * cap.reach * Math.sin(a)];
+      const z = Math.sqrt(Math.max(1e-6, 49 - x * x - y * y));
+      for (let k = 0; k < 3; k++) dirs[i * 3 + k] = (cap.east[k] * x + cap.north[k] * y + cap.dir[k] * z) / 7;
+    }
+    return dirs;
+  };
+  if (!body.caps.some((one) => one.id === id)) return null;
+  const flat = body.told(`ring ${id} ${t} ${count}`, dirsOf) ?? body.many(dirsOf(body), 0);
   return Array.from({ length: count }, (_, i) => Array.from(flat.subarray(i * 3, i * 3 + 3)));
 }
 

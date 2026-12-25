@@ -74,18 +74,46 @@ void main() {
 }`,
 });
 
-/** Points in the frame of the part, [x, y, z] cm, → a mesh on him. lean: [aside, up] degrees that it stands out of the straight. */
-function stand(part, rows, columns, point, { hollow, points = [], lean = [0, 0], flip = false } = {}) {
-  const [a, b] = lean.map((v) => (v * Math.PI) / 180);
-  const local = [];
-  const geometry = sheet(rows, columns, (i, j) => {
-    const [x, y, z] = point(i, j);
-    local.push(x, y, z);
-    const [x1, z1] = [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - x * Math.sin(a)];
-    const [y1, z2] = [y * Math.cos(b) + z1 * Math.sin(b), z1 * Math.cos(b) - y * Math.sin(b)];
-    return part.position.map((v, k) => v + part.across[k] * x1 + part.up[k] * y1 + part.out[k] * z2);
-  }, hollow, { round: true, flip, points });
-  return geometry.setAttribute('local', new THREE.Float32BufferAttribute(local, 3));
+/** All of a part that its own shape is made of. */
+const wordOf = ({ body }, { id, kind, size, shape, grown, what }) => [body.recipe.seed, id, kind, size, shape, grown, what];
+/** What stands on him is as hard when he is another shape: the newest of them, in the frame of their part. Its word → { spots, normals, local, hollow, index, … }. */
+const stood = new Map();
+const KEPT = 24;
+/**
+ * Points in the frame of the part, [x, y, z] cm, → a mesh on him. lean: [aside, up] degrees that it stands out of the straight.
+ * word: all that its points are made of beside the frame: with the same one they are not worked out again.
+ */
+function stand(part, rows, columns, point, { hollow, points = [], lean = [0, 0], flip = false, word } = {}) {
+  const name = JSON.stringify([word, rows, columns, some(100).length, lean, flip]);
+  let its = stood.get(name);
+  const axes = [part.across, part.up, part.out];
+  if (!its) {
+    const [a, b] = lean.map((v) => (v * Math.PI) / 180);
+    const [local, spots] = [[], []];
+    const made = sheet(rows, columns, (i, j) => {
+      const [x, y, z] = point(i, j);
+      local.push(x, y, z);
+      const [x1, z1] = [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - x * Math.sin(a)];
+      const [y1, z2] = [y * Math.cos(b) + z1 * Math.sin(b), z1 * Math.cos(b) - y * Math.sin(b)];
+      spots.push(x1, y1, z2);
+      return part.position.map((v, k) => v + part.across[k] * x1 + part.up[k] * y1 + part.out[k] * z2);
+    }, hollow, { round: true, flip, points });
+    const normal = made.attributes.normal.array;
+    const normals = normal.map((_, i) => { const o = i - (i % 3); return axes[i % 3].reduce((sum, v, k) => sum + v * normal[o + k], 0); });
+    its = { spots: Float32Array.from(spots), normals, local: Float32Array.from(local), hollow: made.attributes.hollow.array, index: made.index.array, shape: made.userData };
+    made.dispose();
+  } else stood.delete(name);
+  stood.set(name, its);
+  if (stood.size > KEPT) stood.delete(stood.keys().next().value);
+  const [position, normal] = [new Float32Array(its.spots.length), new Float32Array(its.spots.length)];
+  for (let o = 0; o < position.length; o += 3) for (let k = 0; k < 3; k++) {
+    position[o + k] = part.position[k] + axes[0][k] * its.spots[o] + axes[1][k] * its.spots[o + 1] + axes[2][k] * its.spots[o + 2];
+    normal[o + k] = axes[0][k] * its.normals[o] + axes[1][k] * its.normals[o + 1] + axes[2][k] * its.normals[o + 2];
+  }
+  const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(position, 3)).setAttribute('hollow', new THREE.BufferAttribute(its.hollow, 1)).setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+  geometry.setIndex(new THREE.BufferAttribute(its.index, 1));
+  geometry.userData = { ...its.shape };
+  return geometry.setAttribute('local', new THREE.BufferAttribute(its.local, 3));
 }
 
 // ─── Teeth ───
@@ -159,7 +187,7 @@ export function crownIn(at, place, keep) {
     const [x, y] = [r * Math.cos(a), r * Math.sin(a)];
     return [x, y, mix(-0.4, long * (1 + 0.07 * (x / wide) - 0.08 * (x / wide) ** 2), t)];
   };
-  const geometry = stand(place, ROWS, COLUMNS, point, { points: [ROWS - 1], lean: [6, 4], hollow: (i, j) => 0.55 + 0.45 * ramp(-0.1, 0.35, point(i, j)[2]) });
+  const geometry = stand(place, ROWS, COLUMNS, point, { points: [ROWS - 1], lean: [6, 4], hollow: (i, j) => 0.55 + 0.45 * ramp(-0.1, 0.35, point(i, j)[2]), word: [at.body.recipe.seed, place.id, wide, long] });
   keep.put(geometry, hard(at, place, keep, { uSize: { value: long }, uGum: { value: -0.25 }, uYoung: { value: 0 }, uSeed: { value: random() * 20 } }, ENAMEL), { shade: keep.stillShade(), name: place.id });
 }
 
@@ -187,7 +215,7 @@ function tooth(at, part, keep) {
     return 1 - Math.min(0.6, Math.max(0, (about - shape.top(x, y) * crown) / s) * 4) * ramp(0.7, 1, (z - root) / (shape.top(x, y) * crown - root));
   };
   const lean = shape.lean.map((v) => v * (0.7 + 0.6 * random()));
-  const geometry = stand(part, ROWS, COLUMNS, point, { hollow, points: [ROWS - 1], lean });
+  const geometry = stand(part, ROWS, COLUMNS, point, { hollow, points: [ROWS - 1], lean, word: wordOf(at, part) });
   const gumWave = random() * 6;
   const gum = part.sunk + 0.24 * s;
   keep.put(geometry, hard(at, part, keep, { uSize: { value: s }, uGum: { value: gum }, uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 } }, ENAMEL), { shade: keep.stillShade(), name: part.id });
@@ -328,7 +356,7 @@ function bone(at, part, keep) {
   const random = dice(at.body.recipe.seed, part.id);
   const { rows, columns, point } = BONES[part.shape ?? 'knob'](part.size, random() * 6);
   const one = (i, j) => point(i / (rows - 1), (j / columns) * TAU);
-  keep.put(stand(part, rows, columns, one, { points: part.shape === 'rib' ? [] : [rows - 1], flip: part.shape === 'rib' }), hard(at, part, keep, { uSize: { value: part.size }, uSeed: { value: random() * 20 }, uYoung: { value: 1 - (part.grown ?? 1) } }, `
+  keep.put(stand(part, rows, columns, one, { points: part.shape === 'rib' ? [] : [rows - 1], flip: part.shape === 'rib', word: wordOf(at, part) }), hard(at, part, keep, { uSize: { value: part.size }, uSeed: { value: random() * 20 }, uYoung: { value: 1 - (part.grown ?? 1) } }, `
   float cloud = noise3s(q * 3.0 + uSeed);
   float pores = smoothstep(0.55, 0.95, noise3s(q * 46.0 + uSeed) + 0.25 * noise3(q * 5.0));
   base = mix(${colour('#cdb68c')}, ${colour('#ddd0b4')}, cloud) * (1.0 - 0.6 * pores);
@@ -385,7 +413,7 @@ function thing(at, part, keep) {
       return [s * x * Math.sin(far) * Math.cos(a), s * y * Math.sin(far) * Math.sin(a), s * z * Math.cos(far)];
     };
   }
-  keep.put(stand(part, rows, COLUMNS, point, { points, lean: [(random() - 0.5) * 12, (random() - 0.5) * 12], flip: true }), hard(at, part, keep, { uSize: { value: s }, uSeed: { value: random() * 20 } }, look), { shade: keep.stillShade(), name: part.id });
+  keep.put(stand(part, rows, COLUMNS, point, { points, lean: [(random() - 0.5) * 12, (random() - 0.5) * 12], flip: true, word: wordOf(at, part) }), hard(at, part, keep, { uSize: { value: s }, uSeed: { value: random() * 20 } }, look), { shade: keep.stillShade(), name: part.id });
   createStain(at, part, keep, { kind: 'thing', wide: s * 0.9, high: s * 0.9 });
 }
 

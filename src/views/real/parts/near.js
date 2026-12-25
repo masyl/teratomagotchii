@@ -5,8 +5,10 @@ import { RADIUS } from '../../../body/globe.js';
  * are needed, with a cubic between them: 0.01 mm beside body.at(), in a tenth of the time. x, y: cm on the resting ball, as body.beside() has them. Pure: no three.js.
  */
 
-/** Between two knots, cm: on plain skin, and where a lip, a lid or a gum is about. Farther out than REACH the body itself is asked. */
-const [PLAIN, FINE, REACH] = [0.12, 0.035, 1.7];
+/** Between two knots, cm: on plain skin, and where a lip, a lid or a gum is about. */
+const [PLAIN, FINE] = [0.12, 0.035];
+/** Farther out than this, for a part of that size, the body itself is asked. */
+const reachOf = (size) => 1.25 * size + 0.4;
 
 const sheets = new WeakMap();
 /** → (x, y) → { position, normal } */
@@ -17,13 +19,29 @@ export function nearOf(body, part) {
   return its.get(part.id);
 }
 
-function createNear(body, part) {
-  const middle = body.beside(part.id, 0, 0);
-  const isPlain = !body.caps.some(({ dir, angle }) => Math.acos(Math.min(1, dir.reduce((sum, v, a) => sum + v * middle[a], 0))) < angle + (1.2 * part.size + 0.6) / RADIUS);
+/** The sheet of a part as this body has it: how far it is between two knots, how many there are to a side, and how far the outermost ones are. */
+function sheetOf(body, id) {
+  const { size } = body.part(id);
+  const middle = body.beside(id, 0, 0);
+  const isPlain = !body.caps.some(({ dir, angle }) => Math.acos(Math.min(1, dir.reduce((sum, v, a) => sum + v * middle[a], 0))) < angle + (1.2 * size + 0.6) / RADIUS);
   const step = isPlain ? PLAIN : FINE;
-  const n = 2 * Math.ceil(REACH / step) + 4;
-  const far = ((n - 1) / 2) * step;
-  const knots = new Float64Array(n * n * 3).fill(NaN);
+  const n = 2 * Math.ceil(reachOf(size) / step) + 4;
+  return { step, n, far: ((n - 1) / 2) * step };
+}
+
+/** All of them as directions, of any body that has the part. */
+const knotsOf = (id) => (on) => {
+  if (!on.part(id)) return null;
+  const { step, n, far } = sheetOf(on, id);
+  const dirs = new Float32Array(n * n * 3);
+  for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o += 3) dirs.set(on.beside(id, i * step - far, j * step - far), o);
+  return dirs;
+};
+
+function createNear(body, part) {
+  const { step, n, far } = sheetOf(body, part.id);
+  const all = body.told(`near ${part.id}`, knotsOf(part.id));
+  const knots = all ?? new Float64Array(n * n * 3).fill(NaN);
   const one = [0, 0, 0];
   function knot(i, j) {
     const o = (j * n + i) * 3;
