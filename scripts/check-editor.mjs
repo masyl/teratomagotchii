@@ -6,7 +6,6 @@
  */
 import assert from 'node:assert/strict';
 import { SHAPES } from '../src/body/first/index.js';
-import { webOf } from '../src/views/real/common.js';
 import { askedChoice, choiceFrom, specOf } from '../src/views/real/graphics/settings.js';
 import { KINDS, createBody, createMotion, prove, tidy, validate } from '../src/body/index.js';
 import { addPart, addStroke, kindsToAdd, twicePart, withPart } from '../src/views/editor/edit.js';

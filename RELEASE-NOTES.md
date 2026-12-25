@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Gotchii's body: one way to make his triangles
+
+- Nothing looks another way. All pictures of the shared body now use the triangles that go along with him; the older way of sharing them out is gone from the code.
+
 ## 2026-12-25 · Pixel 3D, shared model: another body is there at once
 
 - With the shared model (menu "Rendering", or `body=shared`), Gotchii becomes another one in the next picture when the game gives him another body: no reload any more. His eyes, mouth and hair go along, and so does his inside.

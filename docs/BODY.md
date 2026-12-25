@@ -202,7 +202,6 @@ A finger, a pen, a flashlight and a click all go through `hit()`; what they leav
 body.mesh({ rows: 36, fine: 2 })   // what 3D realism draws (webOf(level)): the triangles that go along with him, whatever is changed (web.js, 3.7)
 // → { position, normal, globe (3 each), stretch (2: the most, the least), thickness, wall, rim (1 each), index, count }
 body.mesh({ edge = 0.3, most = 200000, thickness = true, lips = 1 })   // or: sides of at most `edge` cm
-body.mesh({ triangles: 12000 })   // or: at most so many, from about 2 000; a lip, a lid or a collar gets sides about a quarter as long as the plain skin, whatever the recipe (weaveFor in mesh.js)
 ```
 
 Of any density; finer by itself at rims and lids. `globe` is the spot's `dir`: whatever sticks to the skin is found by it. The ball stays a ball: no seam, no hole, no edge.
