@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The game thinks less about a sentence
+
+- Nothing new to see. What a sentence costs (about 3 thousandths of a second) is a seventh less: the game looked up the same things again and again while it read one. Every word of the visitor's story, on every way through it, is as before.
+
+Known rough edges: none known; measured on one computer, not on a phone.
+
 ## 2026-12-24 · No sound of taking when nothing is taken
 
 - When the room in 3D opened with a tool in the hand, as it was left, the game made the sound of picking it up. It is there already, so nothing is heard now.

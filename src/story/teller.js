@@ -376,10 +376,10 @@ export function createTeller(play, { lang = 'en' } = {}) {
     return !second || isThing(second, each.where) || each.tools.some((tool) => isThing(tool, second));
   }
 
-  /** Does the first of these Actions that can be done now, or says why the first cannot. */
-  function perform(asked, thing) {
+  /** Does the first of these Actions that can be done now, or says why the first cannot. listed(): all that can be done, when the caller has asked for it already. */
+  function perform(asked, thing, listed = play.actions) {
     const sentences = asked.map((each) => ({ each, text: sentence(each.open ? { ...each.fact, object: thing } : each.fact) }));
-    const able = sentences.length > 1 ? play.actions() : [];
+    const able = sentences.length > 1 ? listed() : [];
     if (sentences[0].each.name === TURNING) return month();
     const { each, text } = sentences.find((one) => able.some(({ name, sentence: now }) => name === one.each.name && now === one.text)) ?? sentences.find((one) => play.reaches(one.text)) ?? sentences[0];
     return answer(play.do(text, { by: each.name }));
@@ -413,6 +413,9 @@ export function createTeller(play, { lang = 'en' } = {}) {
     if (found[0]?.each.name === TURNING) return toDay(found[0].rest.filter((word) => !between.has(word)));
     let refused = null;
     const near = found.length ? callable() : [];
+    // All that can be done, asked for once: nothing happens until the end of this.
+    let able = null;
+    const listed = () => (able ??= play.actions());
     for (const { least } of found) {
       const level = found.filter((one) => one.least === least).map((one) => ({ ...one, ...readThings(one.rest, near) }));
       const right = level.filter(({ each, things, wrong, unclear, startsBetween }) => !wrong && !unclear && fits(each, things, startsBetween));
@@ -421,9 +424,9 @@ export function createTeller(play, { lang = 'en' } = {}) {
       if (asks.length && !right.some(({ each }) => !each.object)) return ask(asks.map(({ each }) => each));
       const whole = right.filter(({ each, things }) => !each.open || things.length);
       // `go` alone asks where.
-      const several = whole.filter(({ each, things }) => each.object && !things.length && play.actions().some(({ name }) => name === each.name));
+      const several = whole.filter(({ each, things }) => each.object && !things.length && listed().some(({ name }) => name === each.name));
       if (new Set(several.map(({ each }) => each.object)).size > 1) return ask(several.map(({ each }) => each));
-      if (whole.length) return perform([...new Set(whole.map(({ each }) => each))], whole[0].things[0]);
+      if (whole.length) return perform([...new Set(whole.map(({ each }) => each))], whole[0].things[0], listed);
       const { wrong, unclear, each } = level[0];
       if (unclear) refused ??= choose(unclear, (name) => perform([each], name));
       else refused ??= [wrong ? say('noThing', { text: wrong.join(' ') }) : words.useless];

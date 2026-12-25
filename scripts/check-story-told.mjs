@@ -258,11 +258,32 @@ await check('every choice of lines, and every order of the beats', () => {
     feed: ['take spoon', 'fill spoon', 'feed gotchii', 'fill spoon', 'feed gotchii', 'put spoon'],
     brush: ['take brush', 'brush gotchii', 'brush gotchii', 'put brush'],
   };
-  const { play, type } = game({ story: visitor });
+  const { play, type: enter } = game({ story: visitor });
+  /**
+   * What a sentence costs, however busy the machine is: how often it has the World read, and how long it takes next to reading the text of the story,
+   * done right after it (0.2 ms on this workstation when it is idle).
+   */
+  let reads = 0;
+  play.engine.bind('Check has Reads', { read: () => void (reads += 1) });
+  let cost = { reads: [], ms: [], text: [] };
+  const timed = (fn) => {
+    const from = performance.now();
+    fn();
+    return performance.now() - from;
+  };
+  const type = (text) => {
+    const before = reads;
+    let answer;
+    cost.ms.push(timed(() => (answer = enter(text))));
+    cost.reads.push(reads - before);
+    cost.text.push(timed(() => parse(visitor)));
+    return answer;
+  };
+  const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
   /** Tries every way from here: any line on offer, any care not given yet (or, `inOrder`, the next one only), and the end of the act. */
   function walk({ inOrder }) {
     const seen = { ways: 0, ended: 0, endings: new Set() };
-    const from = performance.now();
+    cost = { reads: [], ms: [], text: [] };
     (function go(way, left) {
       const here = play.mark();
       const step = (name, texts, rest = left) => {
@@ -285,17 +306,18 @@ await check('every choice of lines, and every order of the beats', () => {
         play.back(here);
       }
     })([], Object.keys(CARE));
-    seen.ms = performance.now() - from;
-    return seen;
+    return { ...seen, sentences: cost.ms.length, ms: middle(cost.ms), texts: middle(cost.ms) / middle(cost.text), reads: Math.max(...cost.reads) };
   }
   const before = play.engine.save();
+  const say = (what, { ways, sentences, ms, texts, reads: most }) => console.log(`    ${what}: ${ways} ways to the end, ${sentences} sentences; one costs ${ms.toFixed(1)} ms, as much as reading the story ${texts.toFixed(1)} times, and has the World read ${most} times at most`);
   const lines = walk({ inOrder: true });
-  console.log(`    every choice of lines: ${lines.ways} ways to the end, in ${lines.ms.toFixed(0)} ms`);
+  say('every choice of lines', lines);
   const all = walk({ inOrder: false });
-  console.log(`    with every order of the beats: ${all.ways} ways, in ${all.ms.toFixed(0)} ms`);
+  say('with every order of the beats', all);
   assert.deepEqual([lines.ways, all.ways], [20, 120]);
   for (const { endings } of [lines, all]) assert.deepEqual([...endings].sort(), ['', 'Toma feels Cross.', 'Toma feels Kind.']);
-  assert(lines.ms < 1000, `${lines.ms} ms`);
+  // Far less than a frame, so that no story makes the page stutter.
+  for (const { texts, reads: most } of [lines, all]) assert(texts < 25 && most <= 32, `a sentence costs ${texts} texts, ${most} readings of the World`);
   assert.equal(play.engine.save().session, before.session, 'back where it began');
 });
 
