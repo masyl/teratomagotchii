@@ -10,7 +10,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - As many as you like, up to 24, also on top of each other. They stay in the same place on every one of his shapes, and are saved with the game.
 - **Washing him takes them off**, in flakes, in whichever view you wash him: three or four times over him and one is gone. Water alone only makes it dull.
 
-Known rough edges: washing takes them off evenly, not where you rub. The other views do not show them yet. The paper cannot tear and leaves no dry spots yet; foil, glitter and glow are only printed. Hair grows through the picture and is not in the way. Under the paper a hand would be: there are none in this view yet. Nobody has heard the new sounds. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox, and no child has tried it.
+Known rough edges: washing takes them off evenly, not where you rub. The other views do not show them yet. The paper cannot tear and leaves no dry spots yet; foil, glitter and glow are only printed. Hair grows through the picture and is not in the way. Paper that is pulled off over a tooth folds up jagged. Under the paper a hand would be: there are none in this view yet. Nobody has heard the new sounds. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox, and no child has tried it.
 
 ## 2026-12-24 · Turning him: the hand and the loupe out of the way
 
