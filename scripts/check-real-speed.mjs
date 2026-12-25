@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 /**
  * How long the view `real` keeps one waiting (docs/REALROOM.md part 2.2). First: twenty changes of place leave nothing on the card, and a picture that was made simpler
- * comes back by itself. Then, on a build as the site has it and
+ * comes back by itself. With --times instead, by the clock on the wall and so not in the sweep, on a build as the site has it and
  * with nothing kept by the browser: from the address to the first picture, from a press on a place to its picture, and back to the place just left.
- *   bun scripts/check-real-speed.mjs [desk bed …]     --changes: what is done with the picture; --times: only the times
+ *   bun scripts/check-real-speed.mjs [desk bed …]     --times: how long it takes, instead; with it:
  *     --first: each place as the first one too     --parts: what the time went into     --light: also until the light is as fine as it gets     --size 1280x800
  */
 import assert from 'node:assert/strict';
@@ -111,7 +111,73 @@ if (!has('times')) {
   } finally { await h.close(); }
 }
 
-if (!has('changes')) {
+if (!has('times')) {
+  // The same clock. Too slow for the room: the simple desk, and the room again later, as index.js asks for it. And level after level: one graphics context lives, no more.
+  const h = await launch({ view: 'told', size: [500, 400] });
+  try {
+    const told = await h.page.evaluate(async () => {
+      const { createScene } = await import('/src/views/real/scene.js');
+      const next = window.requestAnimationFrame.bind(window);
+      let [ms, time] = [16.7, 0];
+      window.requestAnimationFrame = (call) => next(() => call((time += ms)));
+      const contexts = new Set();
+      const open = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...a) {
+        const gl = open.call(this, kind, ...a);
+        if (gl && kind.startsWith('webgl')) contexts.add(gl);
+        return gl;
+      };
+      const alive = () => [...contexts].filter((gl) => !gl.isContextLost()).length;
+      const none = () => {};
+      const run = async (levels, act) => {
+        const said = [];
+        const scene = createScene({
+          box: document.body, first: 'slumps', inside: false, place: 'floor', light: 'lamp', levels, vision: 'toma', fast: false, isFixed: false, isUsed: () => true,
+          facts: { hour: 22.5, weather: 'fair', date: '2026-12-10T12:00:00', lamp: true, bulb: false, nightstand: true, radio: false, away: [], flags: {} },
+          look: { tone: '#e2c4a0', dirt: 0, wet: 0, tangle: 0, tired: 0, asleep: false },
+          on: { first: (now) => said.push(`${now.place ?? 'simple desk'}, ${now.level}`), still: none, level: none, going: none, bare: () => said.push('bare'), room: () => { said.push('room'); scene.place('floor'); }, poor: () => said.push('poor'), lost: (error) => said.push(String(error?.stack ?? 'lost')) },
+        });
+        scene.size(160, 100, 1);
+        const until = async (what) => {
+          for (let i = 0; i < 9000 && !what(); i++) await new Promise(next);
+          for (let i = 0; i < 60; i++) await new Promise(next); // the old picture has faded
+        };
+        const out = await act({ scene, said, until });
+        scene.dispose();
+        return out;
+      };
+      const state = () => ({ alive: alive(), canvases: document.body.querySelectorAll('canvas').length });
+      const desk = await run(['light'], async ({ scene, said, until }) => {
+        await until(() => said.length);
+        ms = 70;
+        await until(() => said.includes('simple desk, light'));
+        ms = 16.7;
+        await until(() => said.filter((one) => one === 'floor, light').length === 2);
+        return { said, place: scene.now.place, ...state() };
+      });
+      const swings = await run(['middle', 'light'], async ({ scene, said, until }) => {
+        const seen = [];
+        await until(() => said.length);
+        for (let i = 0; i < 4; i++) {
+          const n = said.length;
+          ms = i % 2 ? 16.7 : 33;
+          await until(() => said.length > n);
+          seen.push({ level: scene.now.level, ...state(), ...scene.now.card });
+        }
+        return { said, seen };
+      });
+      return { desk, swings, opened: contexts.size, left: state() };
+    });
+    console.log(JSON.stringify(told));
+    assert.deepEqual(told.desk, { said: ['floor, light', 'bare', 'simple desk, light', 'room', 'floor, light'], place: 'floor', alive: 1, canvases: 1 });
+    assert.deepEqual(told.swings.said, ['floor, middle', 'floor, light', 'floor, middle', 'floor, light', 'floor, middle']);
+    for (const one of told.swings.seen) assert.deepEqual([one.alive, one.canvases], [1, 1], JSON.stringify(one));
+    assert.deepEqual(told.left, { alive: 0, canvases: 0 });
+    console.log('ok   from the simple desk back into the room; four changes of level leave one context, and none when the view goes');
+  } finally { await h.close(); }
+}
+
+if (has('times')) {
   const site = serveSite();
   /** Until its picture is there → ms on the page's clock. isFine: until its light is as fine as it gets. */
   const there = (h, id, isFine = false) => h.page.evaluate(([want, isFine]) => new Promise((done) => {
