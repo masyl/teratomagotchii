@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The Rendering menu on a phone
+
+- On a phone, the menu Rendering, longer since it has the choice of the engine, lay over the button at the bottom of the screen. It ends above it now, and the rest of it scrolls.
+
 ## 2026-12-25 · The realistic model in the pixel 3D, to try
 
 - The room in 3D can draw Gotchii from the same model as 3D realism, in its own pixels, colours and dots: a smooth, rounder body, real eyelids and a real mouth, and the slower, softer material. He gives way under a finger, keeps some of the dent and fills out again.
