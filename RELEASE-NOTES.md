@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Bald is bald, in every view
+
+- Take off all his hair with the hair removal cream and the other views know it: the text tells of his shining head instead of his hair, from above and on the pocket device he has none.
+- Brushing a bald Gotchii works in 3D as well: there is nothing to brush, he purrs all the same, and the story "Make him presentable" can be finished with him.
+- His own hair back and Reset › Gotchii end it everywhere. Starting over leaves him bald, as in the room.
+
+Known rough edges: only wholly bald is told; with a few bare spots the other views still show all his hair. 3D realism still gives him hair. A game in which he was bald before this release shows it in the other views once the room in 3D was opened. At the end of the story he is still called combed. Checked in a desktop Chrome; the window at the size of a phone, not a real one.
+
 ## 2026-12-24 · The game always starts
 
 - Take the brush in the text view or on the pocket device, go to the mirror, then change to the room in 3D: the game did not start any more, and stayed that way. Now it opens with the brush in the hand. The same held for the sponge, the towel, the spoon and the blanket, at every place but their own.

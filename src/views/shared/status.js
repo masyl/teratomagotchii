@@ -2,7 +2,7 @@
  * What is so now, in a few words: where, the time, the hands, Gotchii, the story. For the told view and for the views that are not built yet.
  * Each fact is a node of its own that carries it, so what is shown can be read back from the page (docs/VIEWS.md part 13.3).
  */
-import { nameOf, surfaceOf, visible } from '../../game/read.js';
+import { is, nameOf, surfaceOf, visible } from '../../game/read.js';
 import { SHARED } from './strings.js';
 
 const two = (number) => String(number).padStart(2, '0');
@@ -45,7 +45,7 @@ export function createStatus(page) {
       row(say('status.time'), [[null, `${say(`time.${state.time.period}`)}, ${state.time.hour}:${two(state.time.minute)}`]]);
       for (const hand of ['right', 'left']) row(say(`hand.${hand}`), take(new RegExp(`^${hand === 'left' ? 'Left' : 'Right'} Hand holds (.+)\\.$`), ([, thing]) => nameOf(state, thing)));
       row(say('status.gotchii'), [
-        ...take(/^Gotchii has (\w+) "(\w+)"\.$/, ([, what, band]) => say(`status.${what.toLowerCase()}.${band}`)),
+        ...take(/^Gotchii has (\w+) "(\w+)"\.$/, ([, what, band]) => say(what === 'Tangle' && is(state, 'Gotchii is Bald') ? 'status.bald' : `status.${what.toLowerCase()}.${band}`)),
         ...take(/^Gotchii is Inside Out\.$/, word('status.inside')),
         ...take(/^Gotchii is Tucked In\.$/, word('status.tucked')),
       ]);

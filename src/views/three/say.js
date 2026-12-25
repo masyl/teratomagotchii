@@ -6,7 +6,7 @@
  * - The lamp, the bulb, the radio: the picture shows a press at once, and the sentence that goes with it follows. What is done to Gotchii: desk.js; the dial of the radio: radio.js. What is done
  *   with the sponge, the towel, the brush and the spoon: props.js; at the bed: bed.js.
  * - What the packages do to his numbers that the text does not have (the comb, a marker, a lullaby): one sum, said as `Gotchii loses Tangle 0.03.`
- * - What is only so in the picture (who holds any other thing, where the basin, the bowl and the jar stand): said when it is another than what was said before.
+ * - What is only so in the picture (who holds any other thing, that he has no hair left, where the basin, the bowl and the jar stand): said when it is another than what was said before.
  */
 import { is } from '../../game/read.js';
 import { parse, sentence } from '../../story/lang.js';
@@ -17,7 +17,7 @@ import { PROPS } from './props.js';
 /** What the text has on the desk and only the hands of the 3D can carry away. */
 const VESSELS = ['basin', 'bowl', 'jar'];
 /** The sentences of the third kind. */
-const OURS = new RegExp(`^(Toma holds (?!(${PROPS.map(nameOf).join('|')})\\.).+|Gotchii is Held|(Basin|Bowl|Jar) is on .+)\\.$`);
+const OURS = new RegExp(`^(Toma holds (?!(${PROPS.map(nameOf).join('|')})\\.).+|Gotchii is (?:Held|Bald)|(Basin|Bowl|Jar) is on .+)\\.$`);
 
 const TOUCHES = { poke: 'pokes', stroke: 'strokes', press: 'presses' };
 /** Something that goes on is said again after this long without it, s. */
@@ -118,6 +118,7 @@ export function createSay(game) {
       put('Gotchii is Held.');
       held('Gotchii', him);
     }
+    if (gotchii.groom?.isBald) put('Gotchii is Bald.');
     const inHand = new Set();
     for (const { id, heldBy } of objects.list ?? []) {
       if (heldBy.length && isOther(id)) held(nameOf(id), heldBy);

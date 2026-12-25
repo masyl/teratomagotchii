@@ -55,6 +55,8 @@ const HAIR = {
     [['.###.', '#.#.#', '##.##', '#.#.#', '.###.', '#.##.', '.#...'], 18, 10],
   ],
 };
+/** On a bare head. */
+const SHINE = ['...####', '.##....', '#......'];
 const PLACES = {
   /** Specks of dirt: from his middle, from the row he sits on. */
   middle: [[-14, 9], [12, 6], [2, 4], [-5, 25], [14, 16]],
@@ -73,7 +75,7 @@ const RUMBLE = ['#..', '.#.', '..#', '..#', '.#.', '#..'];
 const GROWL = [['#..#', '.##.'], ['.##.', '#..#']];
 
 /**
- * p: the painter; x: his middle; y: the row he sits on. how: { hunger, dirt, tangle, fatigue: bands, isBall, isAsleep, isTucked, wet: 0..1 }.
+ * p: the painter; x: his middle; y: the row he sits on. how: { hunger, dirt, tangle, fatigue: bands, isBall, isAsleep, isTucked, isBald, wet: 0..1 }.
  * pose: { eyes, mouth: one of the above, over what the facts give; squash: rows he is lower; stretch: rows he is taller; lean: dots to a side; heart: up to three }.
  */
 export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, lean = 0, hearts = 0, beat = 0, still = false } = {}) {
@@ -109,9 +111,10 @@ export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, lean = 0, h
   const face = top + 7 - Math.round(low * 0.35);
   const chin = face + 10 - Math.round(low * 0.25);
   const fx = mid(9);
-  // The hair.
-  say('Tangle', how.tangle, () => HAIR[how.tangle].forEach(([rows, dx, dy]) => p.rows(rows, mid(0) + dx - Math.floor(rows[0].length / 2) + (dx > 15 ? wider : 0), top + dy - rows.length + 1, { halo: 0 })));
-  if (how.tangle === 'high') p.rows(beat ? ['.#', '#.', '.#'] : ['#.', '.#', '#.'], mid(0) - 15, top - 1);
+  // The hair; without any, how his head shines.
+  if (how.isBald) say('Tangle', how.tangle, () => p.rows(SHINE, mid(0) - 7, top + 2));
+  else say('Tangle', how.tangle, () => HAIR[how.tangle].forEach(([rows, dx, dy]) => p.rows(rows, mid(0) + dx - Math.floor(rows[0].length / 2) + (dx > 15 ? wider : 0), top + dy - rows.length + 1, { halo: 0 })));
+  if (how.tangle === 'high' && !how.isBald) p.rows(beat ? ['.#', '#.', '.#'] : ['#.', '.#', '#.'], mid(0) - 15, top - 1);
 
   // The eyes: how tired he is.
   const look = eyes ?? { low: 'open', middle: 'half', high: 'heavy' }[how.fatigue];
@@ -175,8 +178,9 @@ function drawBall(p, x, y, how, { squash, lean, beat, say }) {
     }
   });
   say('Tangle', how.tangle, () => {
+    if (how.isBald) return p.rows(SHINE, x - 5, top + 1);
     const rows = { low: ['#..#..#', '.#.#.#.', '..###..'], middle: ['.##...##.', '#..#.#..#', '....#..#.', '...###...'], high: ['..###.###..', '.#.#.#..#.#', '#.##.##.##.', '.##.#.##.##', '..#####.#..'] }[how.tangle];
-    p.rows(rows, x - Math.floor(rows[0].length / 2), top - rows.length + 1);
+    return p.rows(rows, x - Math.floor(rows[0].length / 2), top - rows.length + 1);
   });
   say('Hunger', how.hunger, () => {
     const count = { low: 1, middle: 2, high: 3 }[how.hunger];

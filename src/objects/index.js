@@ -436,8 +436,9 @@ export function createObjects(game) {
     if (it.speed < MOTION.rubSpeed * (game.near?.on ? 0.55 : 1)) return; // the same move of the mouse is a smaller one there
     const contact = gotchii.contact(tip, def.tipRadius);
     if (!contact) return;
-    // Inside out he has no hair.
-    if (def.use.zone && contact.zone !== def.use.zone) return void (gotchii.flipped && events.emit('vain', { kind: def.use.kind, tool: it.id }));
+    // Inside out he has no hair. Without one left the brush goes over his bare head, and that is a deed too: no story waits for it in vain.
+    const isBare = def.use.kind === 'brush' && !gotchii.flipped && gotchii.groom?.isBald;
+    if (def.use.zone && contact.zone !== def.use.zone && !isBare) return void (gotchii.flipped && events.emit('vain', { kind: def.use.kind, tool: it.id }));
     care({ amount: def.use.rate * dt, point: contact.point, ...it.own.how?.() });
   }
 

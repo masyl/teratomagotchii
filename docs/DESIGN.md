@@ -1504,3 +1504,11 @@ Decisions taken (all provisional):
 2. **The first picture has a quicker light**, nearly the same; in the next half minute it gets as fine as before, without anything to be seen of it.
 3. **While one waits the old picture stays, darker**, with the words over it. At the very first there is a plain warm brown.
 4. **A picture that was made simpler comes back by itself**: tried after ten seconds without a late picture, and four times later each time that it did not hold. Nothing is said about it, only when it gets simpler.
+
+## 70. Bald in every view, 2026-12-24
+
+Follows from the owner's hair removal cream (part 66) and his one game with several views (part 51). Provisional, until he says otherwise:
+
+- When not one hair is left on Gotchii, every view knows it: the text says so and he seems rather proud of it, from above and on the device his head shines.
+- Brushing him then is a deed like any other. There is nothing to brush, he purrs all the same, and a story that wants him brushed goes on.
+- Starting over does not give him his hair back; "His own hair back" and Reset › Gotchii do.

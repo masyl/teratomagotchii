@@ -355,6 +355,7 @@ the languages from the table above.
 | `status.dirt.middle` | dirty | sale |
 | `status.dirt.high` | filthy | crasseux |
 | `status.tangle.low` | combed | coiffé |
+| `status.bald` | bald | chauve |
 | `status.tangle.middle` | tangled | dépeigné |
 | `status.tangle.high` | all in knots | plein de nœuds |
 | `status.fatigue.low` | rested | reposé |
