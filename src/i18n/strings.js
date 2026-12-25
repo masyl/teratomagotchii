@@ -339,6 +339,11 @@ export const STRINGS = {
     'held.remover': 'the hair removal cream',
     'object.tattoopaper': 'Water tattoo',
     'held.tattoopaper': 'the water tattoo',
+    'engine.label': 'Engine',
+    'engine.three': 'three.js',
+    'engine.playcanvas': 'PlayCanvas',
+    'engine.what': 'What draws the picture, which looks the same with both. A change loads the page again.',
+    'engine.draws': 'Drawn by {name}',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -676,5 +681,10 @@ export const STRINGS = {
     'held.remover': 'la crème dépilatoire',
     'object.tattoopaper': 'Tatouage à l’eau',
     'held.tattoopaper': 'le tatouage à l’eau',
+    'engine.label': 'Moteur',
+    'engine.three': 'three.js',
+    'engine.playcanvas': 'PlayCanvas',
+    'engine.what': 'Ce qui dessine l’image, pareille avec les deux. En changer recharge la page.',
+    'engine.draws': 'Dessiné par {name}',
   },
 };

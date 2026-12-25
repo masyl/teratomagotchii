@@ -42,6 +42,11 @@ the code holds; change both together. `{name}` is a placeholder.
 | `stable.texelSize` | Texel size, in pixels | Taille des texels, en pixels |
 | `stable.hold` | Hold the view between steps | Garder la vue entre les pas |
 | `stable.tint` | Show the grids | Montrer les grilles |
+| `engine.label` | Engine | Moteur |
+| `engine.three` | three.js | three.js |
+| `engine.playcanvas` | PlayCanvas | PlayCanvas |
+| `engine.what` | What draws the picture, which looks the same with both. A change loads the page again. | Ce qui dessine l’image, pareille avec les deux. En changer recharge la page. |
+| `engine.draws` | Drawn by {name} | Dessiné par {name} |
 | `skin.label` | Skin colour | Couleur de peau |
 | `skin.beige` | Beige | Beige |
 | `skin.porcelain` | Porcelain | Porcelaine |

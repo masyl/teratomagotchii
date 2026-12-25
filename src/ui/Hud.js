@@ -1,4 +1,5 @@
 import { STRINGS } from '../i18n/strings.js';
+import { ENGINE_NAMES } from '../render/engine.js';
 import { compact, twoHomes } from './compact.js';
 import { icon } from './icons.js';
 import { sideButtons } from './sides.js';
@@ -449,6 +450,17 @@ export class Hud {
     );
   }
 
+  /** What draws the 3D views, here and in the view `real`: another one loads the page anew. */
+  _engines(ui) {
+    const { page } = this.game;
+    return ENGINE_NAMES.map((id) => this._button(`${ui}-${id}`, { text: () => this._t(`engine.${id}`), pressed: () => page.get('engine') === id, onClick: () => page.shared.draw(id) }));
+  }
+
+  /** By the canvas itself, not by the setting. */
+  _drawnBy() {
+    return this._t('engine.draws', { name: this.game.pipeline.renderer.domElement.dataset.engine });
+  }
+
   _render() {
     const { pipeline } = this.game;
     const { stable } = pipeline;
@@ -474,6 +486,9 @@ export class Hud {
       own('fine', () => stable.options.fine, (on) => stable.set('fine', on)),
       own('texels', () => stable.texels, (on) => stable.setTexels(on)),
       this._button('render-near', { text: () => this._t('near.label'), pressed: () => this.game.settings.get('near'), onClick: () => this.game.near.set(!this.game.near.enabled) }),
+      this._text('h2', () => this._t('engine.label')),
+      el('div.choices', {}, ...this._engines('render-engine')),
+      this._text('p.note', () => this._t('engine.what')),
     );
   }
 
@@ -618,6 +633,7 @@ export class Hud {
           ...Object.keys(stable.options).map((name) =>
             choices(this._button(`stable-${name}`, { text: t(`stable.${name}`), pressed: () => stable.options[name], onClick: () => stable.set(name, !stable.options[name]) })),
           ),
+          this._text('p.note', () => this._drawnBy()),
         ),
         section(
           'stable.texelSize',

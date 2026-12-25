@@ -83,19 +83,30 @@ async function openPage() {
     link = createLocalLink(core, { by: isAlone ? ids[0] : null });
   }
 
+  /** The page is loaded anew, without that word in its address. */
+  async function renew(word) {
+    await store.save();
+    const url = new URL(location.href);
+    url.searchParams.delete(word);
+    // The same address again is not loaded by itself.
+    history.replaceState(history.state, '', url);
+    location.reload();
+  }
+
   const shared = createShared({
     settings,
     views: ids,
     version: VERSION,
     /** Other views: the page is loaded anew with them. */
-    async show(views) {
+    show(views) {
       settings.set('views', views);
-      await store.save();
-      const url = new URL(location.href);
-      url.searchParams.delete('view');
-      // The same address again is not loaded by itself.
-      history.replaceState(history.state, '', url);
-      location.reload();
+      return renew('view');
+    },
+    /** Another engine for the 3D views: only a page that begins with it has nothing of the other one. */
+    async draw(engine) {
+      if (engine === page.get('engine')) return;
+      settings.set('engine', engine);
+      await renew('engine');
     },
     restart: () => link.control('reset', 'scene'),
     stories: createStories({ stories, link }),

@@ -605,7 +605,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     get weight() { return { bytes: stage?.bytes?.() ?? null, triangles: stage?.triangles?.() ?? null }; },
     get isBusy() { return Boolean(making); },
     get drawn() { return drawn; },
-    get now() { return now && { ...now, key: now.level, level: specs.get(now.level).name, light: wanted.light, size: canvas && [canvas.width, canvas.height], fine: isFixed ? 1 : pace.fine, ms: pace.ms, drawn, took: stage?.took, card: stage && { ...stage.renderer.info.memory }, isFine: !stage?.busy?.(true) }; },
+    get now() { return now && { ...now, key: now.level, level: specs.get(now.level).name, light: wanted.light, size: canvas && [canvas.width, canvas.height], fine: isFixed ? 1 : pace.fine, ms: pace.ms, drawn, took: stage?.took, card: stage && { ...stage.renderer.info.memory }, engine: canvas?.dataset.engine, isFine: !stage?.busy?.(true) }; },
     dispose() {
       isGone = true;
       cancelAnimationFrame(frame);

@@ -116,7 +116,7 @@ export async function mount({ root, link, page }) {
     now: () => ({
       choice, adjusts, trouble, isBusy: Boolean(scene?.isBusy), drawn: scene?.drawn ?? 0,
       size: (ppi) => sizeOf().map((v) => Math.round(v * ratioOf(ppi, ...sizeOf(), devicePixelRatio || 1, page.touch))),
-      shown: scene?.now && { size: scene.now.size.map((v) => Math.round(v * scene.now.fine)), isLower: scene.now.fine < 1 || scene.now.key !== specOf(choice).key },
+      shown: scene?.now && { size: scene.now.size.map((v) => Math.round(v * scene.now.fine)), engine: scene.now.engine, isLower: scene.now.fine < 1 || scene.now.key !== specOf(choice).key },
     }),
     choose: (change_) => refine({ ...choice, ...change_ }),
     adjust: (may) => refine(choice, may),

@@ -1638,4 +1638,4 @@ Decisions taken (all provisional), contract in ARCHITECTURE §5.1:
 
 1. **PlayCanvas draws both 3D views** when the address says `engine=playcanvas`. three.js stays the default until it was tried on a real phone.
 2. **The rooms and things go on being described with three.js's data classes**, so everything is written once. PlayCanvas does all the drawing; its own lights and shadows are not used, because they cannot make this picture.
-3. **No button for it yet**: the picture is the same, so there is nothing to choose for a player.
+3. **A player chooses the engine for both views at once**, in the menu "Rendering" of the room and in the Graphics screen of 3D realism. The page is loaded again then: only a page that begins with an engine has nothing of the other one.

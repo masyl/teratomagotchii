@@ -6,6 +6,7 @@ const ENGINES = {
   three: () => import('./threeRenderer.js'),
   playcanvas: () => import('../pc/index.js'),
 };
+export const ENGINE_NAMES = Object.keys(ENGINES);
 export const DEFAULT_ENGINE = 'three';
 
 let name = null;

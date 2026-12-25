@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Choose the engine: three.js or PlayCanvas
+
+- The room in 3D has the choice at the end of its menu **Rendering** (the checkered button), and 3D realism near the end of its **Graphics** screen. It is one choice for both views, it is kept, and the page loads again when you change it.
+- The debug panel (H) and the Graphics screen say which engine drew the picture. three.js is still what you get without choosing.
+
+Known rough edges: a pressed choice loads the page again, so what a hand holds is put down. Nobody has tried PlayCanvas on a real phone or tablet, or in Safari.
+
 ## 2026-12-24 · The pixel 3D closes what it opened
 
 - When the pixel 3D view is closed, its engine gives back all its memory on the graphics card, with three.js and with PlayCanvas. Nothing looks different.
