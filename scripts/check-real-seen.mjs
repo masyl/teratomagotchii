@@ -50,17 +50,19 @@ const at = (id, state, run, more = null) => game.page.evaluate(async ([id, state
 
 const PARTS = {
   async lens() {
-    const told = await at('window', { hour: 13 }, (world, { look }) => {
+    // In the sun, with nothing else that is red near it; the brass of the glass is brown.
+    const [gone, there] = [{ away: true }, { at: [11.4, 7.6] }];
+    const told = await at('window', { hour: 13, marks: { globe: gone, mister: gone, magnifier: there } }, (world, { look }, gone) => {
       const red = () => {
         const colour = look();
         let n = 0;
-        for (let y = 277; y < 299; y++) for (let x = 122; x < 174; x++) { const [r, g] = colour((x + 0.5) / 640, (y + 0.5) / 400); n += r > g * 1.35 && r > 0.12; }
+        for (let y = 260; y < 400; y++) for (let x = 340; x < 500; x++) { const [r, g] = colour((x + 0.5) / 640, (y + 0.5) / 400); n += r > g * 1.8 && r > 0.3; }
         return n;
       };
       const through = red();
-      world.set({ marks: { magnifier: { away: true } } }, { fast: true });
+      world.set({ marks: { globe: gone, mister: gone, magnifier: gone } }, { fast: true });
       return { through, bare: red() };
-    });
+    }, gone);
     assert(told.through > 12 && told.through > 2.2 * Math.max(1, told.bare), `the reading glass does not magnify ${JSON.stringify(told)}`);
     console.log(`ok   the ladybird under the reading glass: ${JSON.stringify(told)}`);
   },
