@@ -96,6 +96,9 @@ export const STRINGS = {
     'editor.no.skin': 'His skin would go through itself.',
     'editor.no.out': 'It would come out of him.',
     'editor.no.limit': 'No farther than this.',
+    'editor.hand.turn': 'Turn',
+    'editor.hand.size': 'Size',
+    'editor.hand.depth': 'Depth',
   },
   fr: {
     ...named(1),
@@ -189,5 +192,8 @@ export const STRINGS = {
     'editor.no.skin': 'Sa peau passerait à travers elle-même.',
     'editor.no.out': 'Ça sortirait de lui.',
     'editor.no.limit': 'Pas plus loin que ça.',
+    'editor.hand.turn': 'Tourner',
+    'editor.hand.size': 'Taille',
+    'editor.hand.depth': 'Profondeur',
   },
 };

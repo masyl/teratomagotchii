@@ -1785,3 +1785,4 @@ Of part 84: "Sliders and direct handles", and "one can click a part to select it
 2. **The part stays under the hand**, on his skin; beside him it goes along his edge. Another part in its way is not pushed: it slides round that.
 3. **The ring round a part turns it**; Delete takes it away, Alt with a drag leaves a copy behind. On a phone both are buttons of the panel.
 4. **Whatever a hand does is one step back**, and the panel shows it while it is done. What is chosen in the panel is marked on him, and he turns until it is seen.
+5. **Two knobs beside the ring**: to the lower right his part grows with the way from its middle, to the lower left down is deeper, by as much as the hand goes. What can only lie on the skin (a mouth, an opening, a scar) has no depth.

@@ -1,7 +1,9 @@
+import { KINDS } from '../../body/index.js';
+import { RADIUS, clamp } from '../../body/globe.js';
 import { onto, twicePart, withPart, withoutPart } from './edit.js';
 
 /**
- * What a hand does to him on the picture itself (docs/VIEWS.md, editor): it chooses a part, takes it over his skin and turns it. It lies over the picture as lines and knobs, and knows of a
+ * What a hand does to him on the picture itself (docs/VIEWS.md, editor): it chooses a part, takes it over his skin, turns it, and makes it larger or deeper. It lies over the picture as lines and knobs, and knows of a
  * picture only what `half()` gives: { seat(id), hit(x, y), held(without) }, all in shares of the picture and places of the globe (scene.js), so that any picture of him will do.
  * Whatever a hand does here is done by `edit`, as a slider does it. A pointer that it takes does not come to the picture any more; the others turn the view and poke him as before.
  */
@@ -10,8 +12,11 @@ import { onto, twicePart, withPart, withoutPart } from './edit.js';
 const NEAR = 22;
 const RING = { mouse: 36, touch: 48 };
 const STILL = { mouse: 4, touch: 9 };
-/** The knob that turns him is as large as this, px. */
-const KNOB = { mouse: 7, touch: 11 };
+/** The knobs are as large as this, px; those for its size and its depth lie so far outside the ring, to the lower right and the lower left. */
+const KNOB = { mouse: 8, touch: 12 };
+const OUTSIDE = { mouse: 24, touch: 34 };
+/** What is drawn on them, on a square from -4 to 4. */
+const SIGNS = { size: 'M-3 3L3 -3M-0.5 -3H3V0.5M0.5 3H-3V-0.5', depth: 'M0 -4V4M-3 1L0 4L3 1' };
 
 const SVG = 'http://www.w3.org/2000/svg';
 const node = (tag, attributes = {}, children = []) => {
@@ -32,15 +37,24 @@ const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const round = (degrees) => ((((degrees + 180) % 360) + 360) % 360) - 180;
 
 /**
- * box: the element with the picture. now(): { recipe, picked: the id of the part that is chosen, or null }. pick(id | null). edit: as index.js has it. name(part): what it is called.
+ * box: the element with the picture. now(): { recipe, picked: the id of the part that is chosen, or null }. pick(id | null). edit: as index.js has it. name(part): what it is called; word(do): what a knob is for.
  * → { draw(): after each picture, remove(): of the chosen one, get isBusy, off() }
  */
-export function createHandles({ box, half, now, pick, edit, name }) {
+export function createHandles({ box, half, now, pick, edit, name, word: wordFor }) {
   const [over, mark, ring] = [line('circle', 'over'), line('circle', 'mark'), line('circle', 'ring')];
   const spoke = line('line', 'spoke');
-  const knob = line('circle', 'knob');
+  const knob = line('circle', 'knob turn');
+  /** For its size and its depth. */
+  const more = Object.fromEntries(Object.entries(SIGNS).map(([key, d]) => {
+    const [own, sign] = [line('circle', `knob ${key}`), node('path', { d, class: 'sign' })];
+    own.element.append(sign);
+    return [key, { element: own.element, put(x, y, size) {
+      own.put({ cx: x, cy: y, r: size });
+      put(sign, { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(size / 8).toFixed(2)})` });
+    } }];
+  }));
   const word = node('text', { class: 'word', 'text-anchor': 'middle' });
-  const chosen = node('g', { 'data-ui': 'editor-chosen' }, [mark.element, spoke.element, ring.element, knob.element]);
+  const chosen = node('g', { 'data-ui': 'editor-chosen' }, [mark.element, spoke.element, ring.element, knob.element, more.size.element, more.depth.element]);
   const sheet = node('svg', { class: 'handles', 'aria-hidden': 'true' }, [over.element, word, chosen]);
   box.append(sheet);
 
@@ -67,7 +81,15 @@ export function createHandles({ box, half, now, pick, edit, name }) {
     return { ...its, at: [its.at[0] * w, its.at[1] * h], r: its.r * h };
   }
   const ringOf = ({ r }) => Math.min(Math.max(by(RING), r * 1.3 + 8), Math.min(...wide()) * 0.42);
-  const knobOf = (its, size) => [its.at[0] + size * Math.cos(its.turn), its.at[1] + size * Math.sin(its.turn)];
+  const onRing = ({ at: [x, y], turn }, size) => [x + size * Math.cos(turn), y + size * Math.sin(turn)];
+  /** Where the knobs of a part are: they stay in the picture. */
+  function knobsOf(id, its) {
+    const size = ringOf(its);
+    const { most } = KINDS[partOf(id).kind];
+    const aside = (size + by(OUTSIDE)) * Math.SQRT1_2;
+    const inside = (p) => p.map((v, i) => clamp(v, NEAR, wide()[i] - NEAR));
+    return { turn: onRing(its, size), size: inside([its.at[0] + aside, its.at[1] + aside]), ...(most > 0 && { depth: inside([its.at[0] - aside, its.at[1] + aside]) }) };
+  }
 
   /** The part under a spot of the picture: a hard one before a hole, and hair only where there is nothing else. */
   function partAt(p) {
@@ -84,10 +106,11 @@ export function createHandles({ box, half, now, pick, edit, name }) {
   /** What a hand would take there: { do, part }. */
   function under(p) {
     const { picked } = now();
-    const its = picked && seat(picked);
+    const its = picked && partOf(picked) && seat(picked);
     if (its?.isBefore) {
       const size = ringOf(its);
-      if (far(p, knobOf(its, size)) <= NEAR) return { do: 'turn', part: picked };
+      const [near] = Object.entries(knobsOf(picked, its)).map(([key, on]) => ({ do: key, part: picked, away: far(p, on) })).sort((a, b) => a.away - b.away);
+      if (near.away <= NEAR) return near;
       const away = far(p, its.at);
       if (away <= Math.max(Math.min(its.r, size - 8), 12)) return { do: 'move', part: picked };
       if (Math.abs(away - size) <= by({ mouse: 8, touch: 14 })) return { do: 'turn', part: picked };
@@ -125,6 +148,26 @@ export function createHandles({ box, half, now, pick, edit, name }) {
         // Down is more on a screen: against the clock is less there, and more for a part.
         const turn = round(it.was - ((angle - it.angle) * 180) / Math.PI);
         return (recipe) => withPart(recipe, it.part, (part) => ({ ...part, turn }));
+      },
+    },
+    /** As much larger as the hand is farther from its middle. */
+    size: {
+      begin: (it) => ((it.middle = seat(it.part).at), (it.was = partOf(it.part))),
+      to(it, p) {
+        const [least, most] = KINDS[it.was.kind].sizes;
+        const size = clamp((it.was.size * far(p, it.middle)) / Math.max(1, far(it.from, it.middle)), least, most);
+        return (recipe) => withPart(recipe, it.part, (part) => ({ ...part, size }));
+      },
+    },
+    /** Down is deeper, by as many cm of him as the hand goes. */
+    depth: {
+      begin(it) {
+        it.was = partOf(it.part);
+        it.cm = it.was.size / seat(it.part).r;
+      },
+      to(it, p) {
+        const depth = clamp((it.was.depth ?? 0) + (((p[1] - it.from[1]) * it.cm) / RADIUS) * 100, 0, KINDS[it.was.kind].most);
+        return (recipe) => withPart(recipe, it.part, (part) => ({ ...part, depth }));
       },
     },
   };
@@ -171,7 +214,8 @@ export function createHandles({ box, half, now, pick, edit, name }) {
     if (held?.id === event.pointerId) {
       event.stopPropagation();
       if (!held.moved) {
-        if (far(p, held.from) < by(STILL) || !half()?.where(held.part)) return;
+        // On a knob nothing else can be meant.
+        if (far(p, held.from) < (held.do === 'move' ? by(STILL) : 2) || !half()?.where(held.part)) return;
         held.moved = true;
         DO[held.do].begin(held, held);
       }
@@ -214,7 +258,8 @@ export function createHandles({ box, half, now, pick, edit, name }) {
     hovered = what && !held && what.part !== picked ? what.part : null;
     box.dataset.hand = what ? (held?.moved ? 'holds' : what.do) : '';
     const its = hovered && seat(hovered);
-    for (const one of [over.element, word]) one.style.display = its ? '' : 'none';
+    over.element.style.display = its ? '' : 'none';
+    word.textContent = '';
     if (its) {
       const r = Math.max(its.r, 9) + 4;
       over.put({ cx: its.at[0], cy: its.at[1], r });
@@ -227,12 +272,23 @@ export function createHandles({ box, half, now, pick, edit, name }) {
     // On his other side, or in him: only where it is.
     chosen.setAttribute('class', `chosen${mine.isBefore ? '' : ' behind'}${mine.isDeep ? ' deep' : ''}`);
     const size = ringOf(mine);
-    const [kx, ky] = knobOf(mine, size);
-    const [ex, ey] = knobOf(mine, Math.min(size, Math.max(mine.r, 6) + 4));
+    const knobs = knobsOf(picked, mine);
+    const [kx, ky] = knobs.turn;
+    const [ex, ey] = onRing(mine, Math.min(size, Math.max(mine.r, 6) + 4));
     mark.put({ cx: mine.at[0], cy: mine.at[1], r: Math.max(mine.r, 6) + 4 });
     ring.put({ cx: mine.at[0], cy: mine.at[1], r: size });
     spoke.put({ x1: ex, y1: ey, x2: kx, y2: ky });
     knob.put({ cx: kx, cy: ky, r: by(KNOB) });
+    for (const [key, one] of Object.entries(more)) {
+      one.element.style.display = knobs[key] ? '' : 'none';
+      if (knobs[key]) one.put(...knobs[key], by(KNOB));
+    }
+    // What the one under the mouse, or in the hand, is for.
+    const on = what?.part === picked && mine.isBefore && knobs[what.do];
+    if (on) {
+      word.textContent = wordFor(what.do);
+      put(word, { x: clamp(on[0], 40, wide()[0] - 40), y: on[1] > wide()[1] - 40 || what.do === 'turn' ? on[1] - by(KNOB) - 8 : on[1] + by(KNOB) + 16 });
+    }
   }
 
   return {
