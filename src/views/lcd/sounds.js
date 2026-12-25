@@ -58,6 +58,10 @@ export function createSounds(page) {
     crank: () => { for (let i = 0; i < 8; i++) later(i * 62, CONTROLS.ratchet); later(520, CONTROLS['crank-end']); },
     bars: () => { synth.noise({ ms: 20, band: 1300, gain: 0.18 }); return run([[988, 34], [1319, 46]], { type: 'square', gain: 0.035 }); },
     grille: () => synth.noise({ ms: 90, band: 1900, gain: 0.16 }) + synth.tone({ freq: 460, ms: 26, type: 'triangle', gain: 0.1 }),
+    // The slider falls into its notch; the wheel clicks on its spring, and hisses past what lies between two stations.
+    place: () => { synth.noise({ ms: 70, band: 850, gain: 0.2 }); later(70, () => { synth.noise({ ms: 16, band: 1700, gain: 0.3 }); synth.tone({ freq: 330, slide: 247, ms: 60, type: 'triangle', gain: 0.13 }); }); },
+    radio: () => { synth.noise({ ms: 14, band: 2900, gain: 0.28 }); synth.tone({ freq: 1560, ms: 16, type: 'square', gain: 0.05 }); later(55, () => synth.tone({ freq: 392, slide: 294, ms: 80, type: 'triangle', gain: 0.1 })); },
+    tune: () => { synth.noise({ ms: 150, band: 3100, gain: 0.09 }); synth.tone({ freq: 1250, slide: 2300, ms: 90, type: 'sine', gain: 0.045 }); later(110, CONTROLS.ratchet); },
     pinhole: () => synth.tone({ freq: 2640, ms: 14, type: 'sine', gain: 0.09 }) + synth.noise({ ms: 10, band: 5200, gain: 0.12 }),
     jam: () => synth.noise({ ms: 46, band: 380, gain: 0.3 }) + synth.tone({ freq: 132, ms: 50, type: 'square', gain: 0.05 }),
   };

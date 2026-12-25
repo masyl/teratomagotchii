@@ -1136,7 +1136,7 @@ Decisions taken for the device (all provisional):
 2. **The screen has 96 × 64 dots**, and shows Gotchii, the things of the place and Toma's hands coming in from the top. Never Toma himself.
 3. **Nothing is told on the screen** but the name of what the dial is on. What is said comes out of the speaker, one bubble after the other, each with its sound; the story is a note stuck beside the device.
 4. **Dial, then Do.** What is likeliest is ready at once; Select goes through the rest.
-5. **What stands on the shell is a short way**: everything can be done with the dial, Select and Do too. The slider of the places and the radio are moulded on it and still closed: they open in the next release.
+5. **What stands on the shell is a short way**: everything can be done with the dial, Select and Do too. A slider goes from place to place, a wheel with the stations printed on it is the radio.
 6. **Each control moves as such a part does**: grips of rubber that stay pressed in while the hand is full, a switch that slides, a lever, a crank with a ratchet, a button that stays down, a plate behind the holes of the speaker. Each has a word printed under it, a click and a key.
 7. **A control shows how things are and keeps nothing.** It moves by itself when a story moves what it stands for, and springs back when it may not go.
 8. **The crank is time**: once round is the next part of the day, or the end of the act. While a story holds the time it is folded in.

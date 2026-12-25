@@ -108,13 +108,6 @@ export const STYLE = `
 .pinhole [data-ui='page-menu-list'] button[aria-pressed='true'] { background: var(--pressed); border-color: var(--accent); }
 .pinhole .label { top: calc(50% + ${u(2.9)}); }
 
-/* ─── Places that are closed for now: a cover that lies flush, with its picture pressed into it ─── */
-.cover { border-radius: ${u(2.6)}; background: var(--grain), linear-gradient(160deg, var(--cream), var(--low)); box-shadow: inset 0 0 0 max(1px, ${u(0.25)}) rgb(90 68 34 / 0.55), inset ${u(0.35)} ${u(0.45)} 0 ${u(0.25)} rgb(255 255 255 / 0.6), ${u(0.15)} ${u(0.3)} 0 rgb(255 255 255 / 0.65); display: grid; place-items: center; }
-.cover > i:not([class]) { display: block; width: ${u(6)}; height: ${u(6)}; color: rgb(110 84 44 / 0.4); filter: drop-shadow(${u(0.15)} ${u(0.3)} 0 rgb(255 255 255 / 0.8)); }
-.cover > i svg { display: block; width: 100%; height: 100%; }
-.place { grid-auto-flow: row; padding: ${u(2)} 0; border-radius: ${u(5)}; }
-.place b { width: ${u(3.4)}; height: ${u(0.9)}; border-radius: ${u(0.5)}; background: rgb(110 84 44 / 0.36); box-shadow: ${u(0.15)} ${u(0.25)} 0 rgb(255 255 255 / 0.8); }
-
 /* ─── What is said ─── */
 .said { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; overflow: hidden auto; scrollbar-width: none; padding: 22px 22px 22px 26px; }
 .said { mask-image: linear-gradient(rgb(0 0 0 / 0), #000 20px); -webkit-mask-image: linear-gradient(rgb(0 0 0 / 0), #000 20px); }
