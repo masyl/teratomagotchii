@@ -280,7 +280,7 @@ export async function mount({ root, link, page, engine }) {
     const isAlone = page.shared.views.length < 2;
     const levels = levelsNow();
     scene = createScene({
-      box: picture, first, light: light === 'room' ? 'lamp' : light, place: placeShown(), facts: facts(), levels, isFixed: isFixed(), isOne: page.touch, fast: page.fast, vision: page.get('vision'), isUsed: () => page.audible, look: lookOf(), inside: lookOf().inside,
+      box: picture, first, light: light === 'room' ? 'lamp' : light, place: placeShown(), facts: facts(), levels, isFixed: isFixed(), isOne: page.touch, fast: page.fast, vision: page.get('vision'), isUsed: () => page.audible, look: lookOf(), inside: lookOf().inside, hair: state.hair,
       on: {
         first() {
           startNote.end();
@@ -449,6 +449,7 @@ export async function mount({ root, link, page, engine }) {
       scene?.place(placeShown());
       scene?.facts(facts());
       scene?.look(lookOf());
+      scene?.hair(state.hair);
       draw();
     }),
     page.on(({ key, value: to }) => {

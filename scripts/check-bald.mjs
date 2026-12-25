@@ -23,7 +23,7 @@ for (const [lang, seen, brushed] of [['en', 'boiled egg', 'nothing to brush'], [
     return turn.telling.filter(({ kind }) => kind === 'told').map(({ text }) => text).join(' ');
   };
   assert(HAIRY.test(does('Toma looks at Gotchii.')));
-  assert(core.report([BALD]).ok);
+  assert(core.control('hair', { patches: [] }).ok);
   const looked = does('Toma looks at Gotchii.');
   assert(looked.includes(seen) && !HAIRY.test(looked), looked);
   assert(core.control('open', 'visitor').ok);
@@ -41,7 +41,7 @@ for (const [lang, seen, brushed] of [['en', 'boiled egg', 'nothing to brush'], [
   const { facts } = createCore({ world, stories, lang, today: TODAY, saved: JSON.parse(JSON.stringify(core.save())) }).state();
   assert(facts.includes(BALD), 'saved');
   core.control('reset', 'gotchii');
-  assert(!core.state().facts.includes(BALD));
+  assert(!core.state().facts.includes(BALD) && core.state().hair.own);
 }
 console.log('ok  the game alone, EN and FR: told, brushed, the story to its end, the resets, the save');
 

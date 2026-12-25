@@ -231,10 +231,11 @@ check('his condition is set and read (game/condition.js): four steps, each state
   for (let i = 0; i < 40; i++) core.control('pulse', 15);
   assert.equal(levels(), 'lot none lot lot');
   assert.deepEqual(numbersOf(game({ saved: core.save() })), [1, 0, 1, 1]);
-  core.control('set', 'Gotchii is Bald.');
+  core.control('hair', { patches: [] });
   condition.step('bad');
   assert.deepEqual([condition.now(), numbersOf(core)], [{ step: 'bad', levels: { hunger: 'lot', dirt: 'lot', tangle: 'none', fatigue: 'lot' }, isBald: true }, [1, 1, 0, 1]]);
-  core.control('set', 'Gotchii is not Bald, is Inside Out.');
+  core.control('reset', 'gotchii');
+  core.control('set', 'Gotchii is Inside Out.');
   condition.step('neglected');
   assert.equal(condition.now().step, 'neglected');
   core.control('pulse', 15);
@@ -818,12 +819,73 @@ check('what the 3D has beside the sentences: plain facts under a story, what a c
   assert.deepEqual(core.control('tell', 'Toma looks Left. Gotchii goes Home. Narrator says "Rain."').moments, ['Toma looks Left.', 'Gotchii goes Home.', 'Narrator says "Rain."'].slice(0, 2));
 });
 
+check('his hair: told by a view and kept, what time, water, knots and the brush do to it, the facts of it, saved, taken over once from the room in 3D', () => {
+  const core = game();
+  const said = () => core.state().facts.filter((fact) => /Bald|Shaved|Cropped|Long Haired|Hairstyle/.test(fact));
+  const { hair } = core.state();
+  assert.deepEqual([hair.own, hair.patches.map(({ id, locks }) => [id, locks.length]), said(), core.save().hair], [true, [['p0', 15], ['p1', 9], ['p2', 6]], [], { own: true }]);
+  assert(core.state().hair === (core.control('pulse', 15), core.state().hair), 'nothing new until something changes');
+  const locks = (patch, long) => patch.locks.map(([az, el, , name]) => [az, el, long, name]);
+  const all = (long, more = {}) => ({ patches: hair.patches.map((patch) => ({ ...patch, ...more, locks: locks(patch, long) })) });
+  const of = (given) => (core.control('reset', 'gotchii'), assert(core.control('hair', given).ok), said());
+  assert.deepEqual(of(all(0.03)), ['Gotchii is Shaved.']);
+  assert.deepEqual(of({ patches: hair.patches.with(0, { ...hair.patches[0], locks: locks(hair.patches[0], 0.03) }) }), ['Gotchii is Shaved In Places.']);
+  assert.deepEqual(of(all(0.4)), ['Gotchii is Cropped.']);
+  assert.deepEqual(of(all(1.5)), ['Gotchii is Long Haired.']);
+  assert.deepEqual(of({ patches: hair.patches.slice(1), bald: [{ at: [-50, 67], size: 3 }] }), ['Gotchii is Bald In Places.']);
+  assert.deepEqual(of({ patches: [] }), ['Gotchii is Bald.']);
+  assert.equal(core.control('hair', { patches: 3 }).ok, false);
+  // Told when he is looked at, each in both languages.
+  const told = Object.fromEntries(['en', 'fr'].map((lang) => {
+    const one = game({ lang });
+    return [lang, [{ patches: hair.patches }, all(0.03), all(0.4), all(1.5), { patches: hair.patches.slice(1) }, { patches: [] }, ...['part', 'spike', 'flat'].map((style) => all(1, { style, set: 1 }))].map((given) => (one.control('reset', 'gotchii'), one.control('hair', given), one.do('Toma looks at Gotchii.').telling.map((line) => line.text ?? line).join(' ')))];
+  }));
+  for (const lines of Object.values(told)) assert.equal(new Set(lines).size, lines.length);
+  assert.match(told.en[1], /He is shaved\./);
+  assert.match(told.fr[7], /dressés en pics/);
+  assert.doesNotMatch(told.fr.join(), /He is shaved|spikes|grown long/);
+  // A style: brushed out, washed out, matted; not by time, nor when the room starts over.
+  const spiked = () => of(all(1, { style: 'spike', set: 1 }));
+  const set = () => core.state().hair.patches[0].set;
+  assert.deepEqual([spiked(), core.state().hair.patches[0].comb], [['Gotchii has Hairstyle "spike".'], 0]);
+  for (let i = 0; i < 8; i++) core.control('pulse', 15);
+  core.control('reset', 'room');
+  assert.deepEqual([set(), said()], [1, ['Gotchii has Hairstyle "spike".']]);
+  core.control('set', 'Gotchii has Tangle 0.');
+  assert(core.do('Toma takes the Brush.').ok);
+  core.control('hair', { brushed: true });
+  core.do('Toma brushes Gotchii.');
+  assert.equal(set(), 1, 'where the brush was is said already');
+  core.do('Toma brushes Gotchii.');
+  assert.deepEqual([set(), said()], [0.2, []]);
+  spiked();
+  core.control('set', 'Gotchii has Wetness 1.');
+  core.control('pulse', 15);
+  assert(core.state().hair.own, 'soaked');
+  spiked();
+  core.control('set', 'Gotchii has Tangle 0.8.');
+  assert(core.state().hair.own, 'matted');
+  // It grows back, and then it is his own again.
+  of(all(0.4));
+  assert.deepEqual(asJson(game({ saved: asJson(core.save()) }).state().hair), asJson(core.state().hair));
+  for (let i = 0; i < 25; i++) core.control('pulse', 15);
+  assert(core.state().hair.own);
+  // From before: the record of the room in 3D, once.
+  const before = { hair: [['spike', 1, 0], 0, 0, ['flat', 0.5]], locks: [[0, 0], [1, 0.1, -0.238, 0.895, -0.376], [15, 2]], patches: [{ is: 3, at: [20, -20], size: 14, length: 2.2, thick: 0.6, serial: 101, locks: [[20, -20, 0.4, 101000]] }], bald: [{ at: [-40, 67], size: 12 }], cream: [[0, 0, 1]] };
+  const { hair: _, ...old } = asJson(game().save());
+  const found = game({ saved: old, before });
+  const now = found.state().hair;
+  assert.deepEqual(now.patches.map(({ id, style, set: much, locks: some }) => [id, style, much, some.length]), [['p0', 'spike', 1, 14], ['p1', null, 0, 9], ['p2', null, 0, 6], ['c101', 'flat', 0.5, 1]]);
+  assert.deepEqual([now.patches[0].locks[0], now.patches[1].locks[0][2], now.patches[3].size, now.bald, now.cream], [[-147.7, 63.6, 0.1, 'b1'], 2, 1.71, [{ at: [-40, 67], size: 1.466 }], [{ what: 'cream', at: [0, 0] }]]);
+  assert(game({ saved: asJson(game().save()), before }).state().hair.own, 'the game that has hair keeps its own');
+});
+
 check('the save: found again as it was, without the world', () => {
   const core = game();
   core.control('open', 'visitor');
   for (const step of VISITOR.steps.slice(0, 7)) core.do(step);
   const saved = asJson(core.save());
-  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'format', 'marks', 'rules', 'session', 'story', 'tattoos']);
+  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'format', 'hair', 'marks', 'rules', 'session', 'story', 'tattoos']);
   assert.equal(saved.format, 2);
   assert.doesNotMatch(JSON.stringify(saved), /Desk World|Room World|Turning In/);
   const size = JSON.stringify(saved).length;
@@ -890,7 +952,7 @@ check('the text world: its files, and nothing said in one language alone', () =>
 });
 
 check('nothing of the game, the host, the body or the flat views reaches three.js', () => {
-  const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|palette\.js|tattoos\/(?:flat|pixels|told|strings)\.js|body\/|game\/|host\/|views\/|story\/|i18n\/|gotchii\/careConfig\.js|sound\/(?:radio\/|(?:engine|voice|buffers)\.js)|util\/(?:math|rng|inks)\.js|vision\/modes\.js|objects\/lullaby\.js))/;
+  const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|palette\.js|tattoos\/(?:flat|pixels|told|strings)\.js|body\/|game\/|host\/|views\/|story\/|i18n\/|gotchii\/(?:careConfig|hairConfig)\.js|sound\/(?:radio\/|(?:engine|voice|buffers)\.js)|util\/(?:math|rng|inks)\.js|vision\/modes\.js|objects\/lullaby\.js))/;
   // The two views that draw with it, and what draws them: each is loaded when it is asked for.
   const DOORS = ['src/views/three/index.js', 'src/views/real/index.js', 'src/render/engine.js'];
   assert.doesNotMatch(readFileSync(join(root, 'src/render/engine.js'), 'utf8'), /^\s*import\s*[^(\s]|^\s*export\s.*\sfrom\s/m, 'src/render/engine.js loads an engine only when it is asked for');

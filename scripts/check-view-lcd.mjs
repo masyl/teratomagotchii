@@ -269,6 +269,26 @@ await pure('his water tattoos are stamps of nine dots, each another one; what th
   }
   return `${count(plain, worn)} dots`;
 });
+await pure('his hair as the game has it: shaved, cut, long, a patch gone, in each style, each another picture; what the facts say of him can still be made out', () => {
+  const core = newGame();
+  core.control('reset', 'gotchii');
+  const { patches } = core.state().hair;
+  const draw = (state = core.state()) => drawScene({ state, target: 'Gotchii' });
+  const own = draw();
+  const all = (long, more = {}) => ({ patches: patches.map((patch) => ({ ...patch, ...more, locks: patch.locks.map(([az, el, , name]) => [az, el, long, name]) })) });
+  const cream = (at) => ({ ...patches[2], id: 'c101', at, locks: [[...at, 1, 101000]] });
+  const pictures = [all(0.03), all(0.4), all(2), all(3), { patches: patches.slice(1) }, { patches: patches.slice(0, 1) }, ...['part', 'spike', 'flat'].map((style) => all(1, { style, set: 1 })), { patches: [...patches, cream([10, 15])] }, { patches: [cream([170, 0])] }, { patches: [] }].map((given, i) => {
+    core.control('reset', 'gotchii');
+    core.control('hair', given);
+    const one = draw();
+    assert.deepEqual([i, one.seen()], [i, own.seen()]);
+    return one.bits.join('');
+  });
+  // (The last two are bald for whoever stands before him.)
+  assert.equal(new Set([own.bits.join(''), ...pictures]).size, pictures.length);
+  core.control('reset', 'gotchii');
+  assert.deepEqual(draw().bits, own.bits, 'his own again');
+});
 await pure('the device goes into every page and pane, whole dots of the screen, with room beside or over it', () => {
   const sizes = [[1280, 800], [1440, 900], [1920, 1080], [1024, 768], [390, 844], [390, 664, 3], [360, 740, 3], [844, 390, 3], [667, 375, 2], [636, 796], [386, 416], [386, 416, 3], [636, 396]];
   return sizes.map(([width, height, dense = 1]) => {
@@ -593,7 +613,7 @@ if (has('desk')) {
       await key(h, 'KeyM');
       const strip = h.page.locator('[data-ui="lcd-strip"]');
       await part('crank').hover();
-      assert.match(await strip.innerText(), /^time\s+W\s+Let time pass$/i);
+      assert.match(await strip.innerText(), /^time\s+W\s+Wait a few hours$/i);
       await dialTo(h, 'Sponge');
       await part('pad-right').hover();
       assert.match(await strip.innerText(), /^right hand\s+D\s+Take the sponge$/i);
@@ -606,7 +626,7 @@ if (has('desk')) {
       await h.page.mouse.move(5, 5);
       assert.equal(await strip.evaluate((node) => node.classList.contains('shown')), false);
       // As a screen reader finds them.
-      for (const [role, name] of [['switch', 'Lamp'], ['switch', 'Inside out'], ['switch', 'Sound'], ['button', 'Right hand: Take the sponge'], ['button', 'Time: Let time pass'], ['button', 'Talk'], ['button', 'Vitals']]) assert.equal(await h.page.getByRole(role, { name, exact: true }).count(), 1, name);
+      for (const [role, name] of [['switch', 'Lamp'], ['switch', 'Inside out'], ['switch', 'Sound'], ['button', 'Right hand: Take the sponge'], ['button', 'Time: Wait a few hours'], ['button', 'Talk'], ['button', 'Vitals']]) assert.equal(await h.page.getByRole(role, { name, exact: true }).count(), 1, name);
     });
 
     await check('by the mouse: the three buttons, the dial pressed, dragged and with the wheel; the keys stay free', async () => {
@@ -718,7 +738,7 @@ if (has('desk')) {
       assert.equal(await isOn('crank'), false);
       for (const go of [() => key(h, 'KeyW'), () => click(h, 'crank'), () => drag('crank', ...round(-60, 400))]) {
         await go();
-        assert.match(await last(h).innerText(), /Time waits until the story is over/);
+        assert.match(await last(h).innerText(), /The clock stands still until the story is over/);
       }
       assert.deepEqual((await stateOf(h)).time, time);
       assert.equal((await stateOf(h)).turn, turn + 3, 'asked once each');

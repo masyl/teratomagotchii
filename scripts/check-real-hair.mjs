@@ -14,6 +14,10 @@ import { KIND, bareOf, growHair } from '../src/views/real/hair/grow.js';
 import { LEVELS } from '../src/views/real/common.js';
 import { mostOf } from '../src/views/real/hair/most.js';
 import { launch } from './lib/harness.mjs';
+import { SHAPES } from '../src/body/first/index.js';
+import { RADIUS, angle, dirOf } from '../src/body/globe.js';
+import { createHair as createGameHair } from '../src/game/hair.js';
+import { withHair } from '../src/views/real/hair/his.js';
 
 const args = process.argv.slice(2);
 const has = (word) => args.includes(word);
@@ -67,6 +71,15 @@ const STILLS = [
   { name: 'spreads-brow', body: 'spreads', at: 'hair-brow', cm: 14 },
 ];
 
+// ─── His hair as the game has it (docs/VIEWS.md part 6.4): the first patch long and in spikes, the second shaved, the third half bald ───
+const HIS = createGameHair();
+{
+  const [top, side, cheek] = HIS.look().patches;
+  const cut = (patch, long) => patch.locks.map(([az, el, , name]) => [az, el, long, name]);
+  HIS.set({ patches: [{ ...top, style: 'spike', set: 1, locks: cut(top, 1.75) }, { ...side, locks: cut(side, 0.03) }, { ...cheek, locks: cheek.locks.slice(0, 5) }], bald: [{ at: [-46, -8], size: 0.9 }] });
+}
+for (const body of Object.keys(SHAPES)) STILLS.push({ name: `his-${body}`, body, turn: -20, rise: 28, his: HIS.look() }, { name: `his-shaved-${body}`, body, turn: 75, rise: 28, his: HIS.look() });
+
 const checks = !has('--stills') && !has('--time');
 
 // ─── What is grown, without a picture ───
@@ -118,12 +131,35 @@ if (checks) for (const version of Object.keys(FIRST)) for (const inside of [fals
   console.log(`${version}: ${one.count} hairs, ${one.locks.length} locks, ${high.length} points measured, the deepest ${(-deepest).toFixed(3)} cm in the skin, roots within ${farthest.toFixed(3)} cm, ${thin.toFixed(4)} … ${thick.toFixed(4)} cm thick`);
 }
 
+if (checks) for (const [name, recipe] of Object.entries(SHAPES)) {
+  const own = createGameHair();
+  assert.equal(withHair(recipe, own.look()).recipe, recipe, `${name}: as it is until something was done to it`);
+  const [nodes, most] = [LEVELS.light.segments + 1, mostOf(LEVELS.light.hairs)];
+  const grow = (one) => {
+    const body = createBody(one);
+    const { count, lines, about } = growHair({ body, nodes, most });
+    return { body, hairs: Array.from({ length: count }, (_, i) => ({ dir: body.where(Array.from(lines.subarray(i * nodes * 4, i * nodes * 4 + 3))).dir, long: about[i * 16 + 7], kind: about[i * 16 + 14] })).filter(({ kind }) => kind === KIND.fine) };
+  };
+  const { patches, bald } = HIS.look();
+  const { hairs } = grow(withHair(recipe, HIS.look()).recipe);
+  const by = ({ at, size }, share = 0.9) => hairs.filter(({ dir }) => angle(dir, dirOf(at)) * RADIUS < size * share);
+  const longest = (list) => list.reduce((most_, { long }) => Math.max(most_, long), 0);
+  assert(by(patches[1]).length > 60 && longest(by(patches[1])) < 0.25, `${name}: shaved: ${by(patches[1]).length} hairs, up to ${longest(by(patches[1]))} cm`);
+  assert(longest(by(patches[0])) > 3, `${name}: grown: ${longest(by(patches[0]))} cm`);
+  assert.equal(by(bald[0], 0.85).length, 0, `${name}: bald`);
+  assert(by(patches[2]).length > 20, `${name}: beside the bald spot`);
+  const none = createGameHair();
+  none.set({ patches: [], bald: patches.map(({ at, size }) => ({ at, size })) });
+  assert(!createBody(withHair(recipe, none.look()).recipe).parts.some(({ kind }) => kind === 'hair'), `${name}: no hair, none told`);
+  console.log(`${name}: his hair as the game has it: ${hairs.length} hairs, shaved ${by(patches[1]).length}, the longest ${longest(by(patches[0])).toFixed(1)} cm`);
+}
+
 mkdirSync('shots', { recursive: true });
 const game = await launch({ view: 'told', withEngine: true, size: [1280, 800] });
 try {
   const { page } = game;
   await page.evaluate(async ({ LIGHTS, LOOK }) => {
-    const [{ createBody, poseNumbers }, { FIRST }, { LEVELS }, { createStage }, standins, { createHair }] = await Promise.all(['/src/body/index.js', '/src/body/first/index.js', '/src/views/real/common.js', '/src/views/real/stage.js', '/src/views/real/standins.js', '/src/views/real/hair/index.js'].map((path) => import(path)));
+    const [{ createBody, poseNumbers }, { FIRST }, { LEVELS }, { createStage }, standins, { createHair }, { SHAPES }, { withHair }] = await Promise.all(['/src/body/index.js', '/src/body/first/index.js', '/src/views/real/common.js', '/src/views/real/stage.js', '/src/views/real/standins.js', '/src/views/real/hair/index.js', '/src/body/first/index.js', '/src/views/real/hair/his.js'].map((path) => import(path)));
     const kept = {};
     const told = window.__hair = {
       createBody, poseNumbers, FIRST, LEVELS, LOOK, LIGHTS, standins, createHair, createStage,
@@ -135,11 +171,11 @@ try {
         }
       },
       /** A stage of that body and level, kept: making one takes a second. */
-      stage({ body = 'slumps', level = 'full', inside = false, hair = true, size = [1280, 800], ratio = 2 }) {
-        const key = [body, level, inside, hair, size, ratio].join();
+      stage({ body = 'slumps', level = 'full', inside = false, hair = true, size = [1280, 800], ratio = 2, his = null }) {
+        const key = [body, level, inside, hair, size, ratio, Boolean(his)].join();
         if (!kept[key]) {
           told.drop();
-          const flesh = createBody(FIRST[body], { inside });
+          const flesh = createBody(his ? withHair(SHAPES[body], his).recipe : FIRST[body], { inside });
           const one = createStage({ body: flesh, level: LEVELS[level], look: LOOK, makers: [standins.createSkin, standins.createParts, ...(hair ? [createHair] : [])] });
           one.flesh = flesh;
           one.home = Object.fromEntries(['uLampAt', 'uLampColour', 'uLampWide', 'uWindowTo', 'uWindowColour'].map((name) => [name, one.shared[name].value]));

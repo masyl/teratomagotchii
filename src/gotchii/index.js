@@ -334,9 +334,6 @@ export function createGotchii(game) {
     owe: ledger.owe,
     cut: (what) => gotchii.applyCare({ kind: 'cut', ...what }),
   });
-  /** How the address wants his hair (groom.js, `ask`), over what was saved. */
-  const asked = game.settings?.asked('hair') ?? [];
-
   const gotchii = {
     radius: RADIUS,
     /** Whether he is drawn from the shared body; and how many triangles he is drawn with now. */
@@ -680,7 +677,7 @@ export function createGotchii(game) {
         events.emit('washed', { at: [Math.round(Math.atan2(x, z) * 57.3), Math.round(Math.asin(Math.max(-1, Math.min(1, y))) * 57.3)] });
       }
       if (kind === 'comb') amount = combed(point, style, amount);
-      if (kind === 'brush' && point) hair.hairdo.loosen((amount / 0.25) * CARE.hair.brush, dirAt(point));
+      if (kind === 'brush' && point) groom.brush(amount / 0.25, dirAt(point));
       // What the text has too (`said`) is a deed once there is enough of it: src/views/three/desk.js counts, from the event.
       let applied = amount;
       if (rule.raises) applied = ledger.owe(rule.raises, clamp((rule.most ?? 1) - now[rule.raises], 0, amount));
@@ -880,8 +877,7 @@ export function createGotchii(game) {
 
     update(dt) {
       time += dt;
-      const lived = ledger.update(dt);
-      if (lived > 0) hair.grow(lived);
+      ledger.update(dt);
       undo(dt);
       groom.update(dt);
       rest(dt);
@@ -1262,15 +1258,12 @@ export function createGotchii(game) {
       // Never moved: his place may be another one on another screen.
       const { x, z } = held() || it.slot ? object.position : it.spot;
       const spot = held() || it.slot || moved ? [x, z] : null;
-      return { at: scenes.current.id, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }), ...(hair.hairdo.save() && { hair: hair.hairdo.save() }), ...(hair.save().length && { locks: hair.save() }), ...groom.save() };
+      return { at: scenes.current.id, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }) };
     },
     load(data) {
-      // (One of before has his numbers too: they are the game's now, src/host/index.js.)
+      // (One of before has his numbers and his hair too: they are the game's now, src/host/index.js.)
       if (!(data.spot ?? [0, 0]).every(Number.isFinite)) throw new Error('not numbers');
       body.ink.load(data.ink);
-      groom.load(data); // the patches before what the comb made of them
-      hair.hairdo.load(data.hair);
-      groom.ask(asked, true);
       comfort.setHeat(Number.isFinite(data.heat) ? clamp(data.heat) : 0);
       // Another view took him to another place meanwhile.
       if (!data.spot || (data.at ?? scenes.current.id) !== scenes.current.id) return spawn();
@@ -1283,7 +1276,6 @@ export function createGotchii(game) {
       }
     },
   });
-  groom.ask(asked, true);
   gotchii.update(0);
   return gotchii;
 }

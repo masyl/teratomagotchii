@@ -37,7 +37,10 @@ const sizes = (part, all) => (asked.includes(part) ? all : []);
 
 const failed = [];
 let count = 0;
+/** `--only 116,146`: just those of the part, while one is at work on them. */
+const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1].split(',') : null;
 async function check(name, fn) {
+  if (only && !only.includes(name.split(' ')[0])) return;
   count++;
   try {
     const note = await fn();
@@ -2593,11 +2596,12 @@ if (h) try {
   const g = h.game;
   await suite(h, [1280, 800], false);
 
-  await check('6 neglect and care, from the debug panel', async () => {
+  await check('6 in a sorry state from the menu, and care from the debug panel', async () => {
     await g(() => play.fresh('right'));
     await h.page.keyboard.press('h');
-    await h.page.click(ui('skip-5m'));
-    const gross = await g((game) => (game.time.advance(1), game.gotchii.grossness));
+    for (const key of 'e4e') await h.page.keyboard.press(key);
+    // The grime comes over a few seconds.
+    const gross = await g((game) => (game.time.advance(4), game.gotchii.grossness));
     assert(gross > 0.7, `grossness ${gross}`);
     await h.page.locator(ui('care-dirt')).fill('0.3');
     assert(Math.abs((await g((game) => game.gotchii.care.dirt)) - 0.3) < 0.02);
@@ -3312,12 +3316,12 @@ for (const size of sizes('story', [[1280, 800], [390, 844]])) {
       assert.deepEqual([await p.page.locator(ui('story-go')).isVisible(), await goesOn()], [true, [false, 0, 0]]);
       await p.game((game) => (game.story.load(''), game.time.advance(0.1), game.store.save().then(() => null)));
       const none = [false, false, false, false, false];
-      assert.deepEqual([await shown(), await goesOn()], [none, [true, 0.2, -0.8]]);
+      assert.deepEqual([await shown(), await goesOn()], [none, [true, 0, -0.8]]);
       await p.page.goto(p.page.url().replace('&story=bedtime', ''));
       await p.page.waitForFunction(() => window.__game?.ready);
       await p.game((game) => game.ready.then(() => null));
       await p.game((game) => void game.time.advance(0.2));
-      assert.deepEqual([await shown(), await goesOn()], [none, [true, 0.2, -0.8]]);
+      assert.deepEqual([await shown(), await goesOn()], [none, [true, 0, -0.8]]);
     });
   } finally {
     await p.close();
@@ -3428,6 +3432,36 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await visit('mode=right', '__game');
       assert.deepEqual(await p.game((game) => [game.scenes.lampOn, Math.round(game.gotchii.care.hunger * 10)]), [true, 8]);
       await agrees(p, '3d');
+    });
+    await check(`146 shaved and styled in the room, his hair is so in 3D realism and after a reload${tag}`, async () => {
+      await visit('mode=right&fresh=1', '__game');
+      const patches = () => p.page.evaluate(() => (window.__ttg ?? window.__game).link.state.hair.patches.map(({ id, style, locks }) => [id, style, locks.filter(([, , long]) => long < 0.1).length]));
+      await p.game((game) => {
+        const at = (az, el) => { const [a, e] = [az, el].map((v) => (v * Math.PI) / 180); return game.gotchii.center().add({ x: Math.sin(a) * Math.cos(e) * 7, y: Math.sin(e) * 7, z: Math.cos(a) * Math.cos(e) * 7 }); };
+        for (const [az, el] of [[84, 32], [74, 40], [94, 24], [74, 24], [94, 40], [84, 46], [84, 18], [70, 32], [98, 32]]) (game.gotchii.groom.shave({ point: at(az, el), dt: 0.02, by: 'razor' }), game.time.advance(0.02));
+        for (let i = 0; i < 20; i++) game.gotchii.applyCare({ kind: 'comb', amount: 0.1, point: at(-50, 67), tool: 'comb', style: 'spike' });
+        game.time.advance(1.1);
+        return null;
+      });
+      const done = [['p0', 'spike', 0], ['p1', null, 9], ['p2', null, 0]];
+      assert.deepEqual(await patches(), done);
+      await visit('view=told&fast=1&lang=en', '__ttg');
+      assert.match(await p.page.locator('[data-ui="status"]').first().textContent(), /shaved in places.*hair in spikes/);
+      await p.shot(`views-hair-told${narrow ? '-390x844' : ''}`);
+      if (!narrow) for (const first of ['slumps', 'round']) {
+        await visit(`view=real&fast=1&graphics=lowest&light=lamp&first=${first}`, '__ttg');
+        await p.page.waitForFunction(() => window.__ttg.views[0]?.picture, null, { timeout: 60000 });
+        await p.page.evaluate(() => window.__ttg.views[0].settled());
+        const seen = await p.page.evaluate(() => window.__ttg.views[0].scene.body.parts.filter(({ kind }) => kind === 'hair').map(({ at, his }) => [at, his.neat, his.locks.filter(([, , long]) => !long).length]));
+        assert.deepEqual([await patches(), seen], [done, [[[-50, 67], 1, 0], [[84, 32], 0, 9], [[-54, -4], 0, 0]]], first);
+        await p.shot(`views-hair-real-${first}`);
+      }
+      await visit('mode=right', '__game');
+      await p.game((game) => (game.time.advance(1.1), null));
+      assert.deepEqual([await patches(), await p.game((game) => [game.gotchii.hair[0].style, game.debug.errors])], [done, ['spike', []]]);
+      // The next ones begin with him as he always was.
+      await p.game((game) => (game.link.control('reset', 'gotchii'), game.time.advance(0.3), null));
+      assert.equal(await p.game((game) => game.link.state.hair.own), true);
     });
     await check(`116 the told view plays a story to its end, and the room is as it left it${tag}`, async () => {
       await visit('view=told&story=visitor&fast=1', '__ttg');
@@ -4196,7 +4230,7 @@ for (const size of sizes('hair', [[1280, 800], [390, 844]])) {
       await press('tattoo-done');
     });
     // The other model of him, out of the menu "Rendering" (BODY.md part 7.7): the page is loaded again, and he is as he was.
-    await check(`145 drawn from the shared model he has his hair and his tattoo, and a touch goes in${tag}`, async () => {
+    await check(`147 drawn from the shared model he has his hair and his tattoo, and a touch goes in${tag}`, async () => {
       const wait = (s) => p.game((game, s) => (game.time.advance(s), null), s);
       const him = () => p.game((game) => [game.gotchii.state().tattoos, game.gotchii.groom.told().length]);
       const was = await him();

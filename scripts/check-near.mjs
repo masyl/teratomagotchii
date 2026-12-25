@@ -880,7 +880,7 @@ if (!only || only === 'turn') {
             play.down();
             game.time.advance(0.7);
             play.up();
-            const lies = game.gotchii.groom.save()[id];
+            const lies = game.gotchii.groom.lying()[id].map((dir) => dir.toArray());
             game.objects.hairTools.putAway();
             game.gotchii.groom.own();
             return { under, lies, turned: game.near.turned };

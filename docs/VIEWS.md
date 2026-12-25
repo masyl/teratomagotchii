@@ -55,6 +55,7 @@ product), made in code, with every text in English and French.
 | `src/game/read.js` | pure helpers over a `State` (part 4.3) | no |
 | `src/game/texts.js` | browser only: the world texts and the stories, `?raw` | no |
 | `src/game/legacy.js` | what a 3D package may still report (part 6.2) | no |
+| `src/game/hair.js` | his hair, for every view (part 6.4) | no |
 | `src/game/tattoos.js`, `src/tattoos/` | which water tattoos one has; their drawings and names, for every view (TATTOOS.md part 6) | no |
 | `src/story/world/*.story` | the text world, one file per place (part 10) | |
 | `src/story/play.js`, `teller.js`, `engine.js`, `lang.js` | the story language, and the game over it; the core is built on `createPlay` | no |
@@ -118,6 +119,7 @@ State = {
   time: { date: '2026-12-24', hour: 20, minute: 30, period: 'evening', device: false },   // device: whether it is the device's own time
   story: { lines: 5 },               // the story that is loaded: how many lines it has, on offer or not; null without one
   tattoos: { have: { snail: 1 }, fresh: [], on: [] },   // the folder of water tattoos, and those on him (TATTOOS.md part 6)
+  hair: { own: true, patches: [ … ], bald: [], cream: [] },   // his hair (part 6.4)
 }
 
 Turn = {
@@ -193,13 +195,14 @@ world (`Waiting has Text "Wait a few hours".`), so they are in `state.actions` l
 | `'tattoos', 'seen'` | the folder of tattoos was looked at: nothing in it is new any more | the view `real` and the 3D |
 | `'tattoos', { put: { design, at, turn, size, left } }` | one of the folder is on Gotchii now (TATTOOS.md part 6) | the view `real` and the 3D |
 | `'tattoos', { rubbed: [[az, el], …] }` | there on the globe of his body he is washed next: only there tattoos come off | the 3D |
+| `'hair', { patches, bald, cream, brushed }` | his hair is so now (part 6.4): whichever of the three is another, whole; `brushed: true`: where the brush went is in it already | the 3D |
 | `'back', 'act' \| 'line'` | `engine.rollback` | the test panel |
 
 ### 4.6 The save
 
 | | |
 | --- | --- |
-| What | `Saved = { format: 2, story, session, rules, act, marks, ahead, tattoos }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it; it counts from where somebody put the clock, or from where a story that was closed left it. |
+| What | `Saved = { format: 2, story, session, rules, act, marks, ahead, tattoos, hair }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it; it counts from where somebody put the clock, or from where a story that was closed left it. |
 | Where | The document that holds the core writes it: record `game` of the database `ttg` (`src/core/store.js`, which has no three.js; `store.peek(key, version)` reads it before the core is made), after every turn that was not refused and when the page is hidden. With the terminal holding the core: the file `.ttg/save.json` at the root of the repository (ignored by git), or the one of `--save`; `--fresh` starts without it. The terminal without `--serve` saves nothing, as today. |
 | Time, hands | Facts of the Session, so they are in it. |
 | Old saves | The records `gotchii`, `objects` stay for what the 3D still owns. Of the record `story`, the first boot without a record `game` takes the story text and what was played; an act that was under way begins anew. The same boot takes from the 3D's records how he is (`gotchii`), where they are (`scene`) and the time (`clock`), two records that nothing writes any more, and whether the radio is on (`radio`), and from the old settings `lamp` and `bulb`, which then go. Without them, a game that begins with the 3D among its views begins with the numbers of its new Gotchii, all at 0. |
@@ -300,7 +303,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Gotchii has Grossness` | nobody: `grossness(state)`; the 3D's own is the look of it, eased | no | the same | C4 (done) | its binding |
 | `Gotchii is Inside Out`, `is Asleep`; `Gotchii flips` | text (`Turning In`, `Turning Back`, `Falling Asleep`) | record `game` | the same | C4 (done) | bindings; the rest by the second inside out; `flipped`, `asleep` in the record. `flip()` stays, as the picture of it; called by the debug panel or a check it says `control('set', 'Gotchii is Inside Out.')`. |
 | `Gotchii is Fed`, `Washed`, `Dried`, `Brushed` | text (`Fed lasts an Act.`) | record `game` | the same | C4 (done) | `cared` and its part of the record. |
-| `Gotchii is Bald` (not one hair left) | the 3D (`gotchii.groom.isBald`, by `report`) | record `game`; his patches in the record `gotchii` | the same | done | Starting over and going back keep it; Reset › Gotchii ends it. As he is found, the 3D is right. A few bald spots are no fact yet. |
+| His hair, and what is plain to see of it: `Gotchii is Bald`, `Bald In Places`, `Shaved`, `Shaved In Places`, `Cropped`, `Long Haired`, `Gotchii has Hairstyle "spike"` | the core (`src/game/hair.js`, part 6.4) | record `game` (`hair`) | the same | done | Starting over and going back keep it; Reset › Gotchii ends it. What the record `gotchii` had of it is taken over once, by a game that was saved without it. |
 | `Toma holds <desk prop>`, `grabs`, `releases`, `<prop> lands`; `<prop> is on the Desk` | text (`Taking`, `Putting Down`) and the core (hands) | record `game` | the same; where on the surface it lies: `objects` | C5 (done) | binding `Toma holds Something` and the moments from `grab`, `release`, `land` for the sponge, towel, brush, spoon |
 | `Sponge is Wet`, `Sponge has Water`, `Spoon is Loaded` | text (`Soaking`, `Loading`, `Wrung Out`) | record `game` | the same; how they look: `objects.fill(id, share)`, called by `props.js` alone | C5 (done) | the filling by the picture itself (a dip, a slot); `use.lasts`; the flags and the charge in the record. The mister, which the text does not have, says `control('set', 'Sponge is Wet, has Water …')`. |
 | `Basin is on <Place>`, `Bowl is on <Place>`, `Jar is on <Place>`, once a hand of the 3D has carried them | `objects` | record `objects` | stays a report (part 10.3) | | |
@@ -339,6 +342,39 @@ One 3D view in a page: a second one is left out by `viewsOf`, since both would r
 text takes its pattern out in the same commit. `check-core.mjs` fails when a pattern fits a sentence that a rule of the world makes so, unless it has an `until`:
 the release up to which both make it so.
 `gains` and `loses` are left out of that: they add up, whoever says them.
+
+### 6.3 The whole truth is the core's
+
+The owner, 2026-12-25, 00:15:
+
+> Yea, make sure that things like the state of his hair has a way to be in the shared state even if they are rendered differently or not even rendered everywhere. Also, as the game improves how we keep the gameplay equivalent between views, there will be less and less of this state data that is used in only one view. For example, the rendering of the pixel vs realism 3d views might not share the same model, but they will soon have to.
+
+The rule: the shared core (`src/game/`) holds the whole truth of the game; a view draws of it what it can, and what it cannot draw is still there. No view keeps a state of the game in a record of its own; what a
+picture needs for itself alone (a camera, an easing, a hair in the wind) is no state. New state is never put into a view again.
+
+### 6.4 His hair
+
+```js
+state.hair = {                       // src/game/hair.js: plain data on places of the ball, as state.tattoos
+  own: true,                         // nobody has done anything to it, or all of that is undone: a view that has hair of its own for him shows that
+  patches: [{                        // each a part of the kind `hair` of BODY.md, with its roots; one without a hair left is not there. 12 at most, 210 locks in all
+    id: 'p0', kind: 'hair',          // p0, p1, p2: those he is born with; c<n>: made by the hair cream
+    at: [-50, 67], size: 2.81,       // its middle, degrees; its radius on the ball, cm
+    length: 2.6, thick: 0.506,       // cm of a hair with `long` 1; 0..1
+    style: null, set: 0, comb: null, // 'part' | 'spike' | 'flat', how much of it, and which way it goes then (BODY.md)
+    locks: [[-40.2, 66.7, 1, 'b0'], …],   // [azimuth, elevation, long, name]: long 1 as he was born with it, 0.03 stubble, up to 3; one that is gone for good is not there
+  }, …],
+  bald: [{ at: [az, el], size }],    // nothing grows there any more; size in cm
+  cream: [{ what: 'cream' | 'remover', at }],   // dabs that have not sunk in
+}
+```
+
+- **It is changed through one call**, `control('hair', …)`: a view with tools for his hair shows at once what they do and says how his hair is then; of a stroke that goes on, about once a second, and before any deed it says.
+- **The core itself**, whatever view is there: cut hair grows back with every pulse (600 s for all of it), a wash that soaks him takes half of a style out and dripping the rest, knots all of it, `Toma brushes Gotchii` most of it, unless the view said where.
+- **The facts** of 6.1 are made from it after every turn, in words and without a place: they are for the text and the stories. No view and no story can say them.
+- The object is the same one until something in it changes.
+
+What each view shows of it: part 16.
 
 ## 7. The view interface
 
@@ -1335,8 +1371,8 @@ free hand, as the switch does. `can(state, 'Toma tunes the Radio "funk".')` give
 
 - **The mirror of the 3D has the bank of 11.2**, since 2026-12-24: `src/room/glass.js`, ARCHITECTURE.md 10.4. There what is before the fog stays clear, however high it is held. The clothes hang in covers, and no photo in
   the room shows a person: the one with the star is turned round, the X-ray is Gotchii's. From above the wardrobe is a closed board beside the glass. The text of the basket (`walls.story`) says that there are clothes in it, not which.
-- **Behind a close-up time goes on as in the room.** `scripts/check-closeups.mjs` says a pulse while the radio's close-up is open, and holds each of his four numbers against `CARE.rise` one and five
-  seconds later, to the hundredth that the core keeps of what a pulse does. Between two pulses, once what the last one did has shown, his numbers stand still: a check that waits a second and looks for a change needs a pulse first (5.1).
+- **Behind a close-up time goes on as in the room.** `scripts/check-closeups.mjs` says a pulse while the radio's close-up is open, and holds how he dries to `CARE.wet.drying` one and five
+  seconds later. Between two pulses, once what the last one did has shown, he stays as he is: a check that waits a second and looks for a change needs a pulse first (5.1).
 
 ### body
 
@@ -1356,3 +1392,15 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 ### tattoos
 
 **The folder of water tattoos, 2026-12-24.** Everything is in [TATTOOS.md](TATTOOS.md). `state.tattoos` is the first thing of the State that is no fact of the text: it is random, and the playthroughs compare facts. The views `real` and `3d` show it and put them on him; the others show those that are on him (TATTOOS.md part 9); washing him in any view takes them off.
+
+### hair
+
+**His hair is the game's, 2026-12-25.** Part 6.4 has what it is. The core does not work out what a razor or a cream does: the pixel 3D has those tools, and says what came of them.
+
+| View | What it shows of `state.hair` | What not |
+| --- | --- | --- |
+| the pixel 3D | all of it, and has the tools | |
+| 3D realism | on whichever shape: the patches where they are, each hair as long as the lock beside it, 0.17 cm where it is shaved, none in a bald spot; combed one way, in spikes, flat; darkness and thickness stay the shape's own. Made anew in the worker when it is another (`src/views/real/hair/his.js`), what was cut in steps of an eighth of its length. As long as `own`: the shape as it is | cream that lies on him; a style less than an eighth done; a born lock that sprouted far outside its patch |
+| from above | the three tufts he always had, each lock as long as those of its patch there: none, a few dots, short, long; combed to both sides, in spikes, flat; a small tuft where the hair cream made one, when it is on his front; the same from behind in the mirror (`src/views/shared/hair.js`: how a flat view gets it) | where exactly a bald spot is; how much of a style is in it; cream that lies on him; stubble and other patches in the mirror |
+| the device | his three tufts from the front: gone, a row of dots, half as high, half as high again or twice; to both sides, in spikes, flat; three dots where the hair cream made one | where in a tuft it was cut, but roughly; the rest as from above |
+| told | the facts of 6.1: in "Look at Gotchii" (`Seen Shaved`, `Seen Shaved Here`, `Seen Bald Here`, `Seen Long Haired`, `Seen Cropped`, `Seen Parted`, `Seen In Spikes`, `Seen Flat` in `desk.story`) and in the line of what is so of him | where on him, how many patches, a tuft that the cream made |

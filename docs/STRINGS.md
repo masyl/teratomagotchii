@@ -364,6 +364,14 @@ the languages from the table above.
 | `status.dirt.high` | filthy | crasseux |
 | `status.tangle.low` | combed | coiffé |
 | `status.bald` | bald | chauve |
+| `status.shaved` | shaved | rasé |
+| `status.shaved.here` | shaved in places | rasé par endroits |
+| `status.bald.here` | bald in places | chauve par endroits |
+| `status.long` | long hair | cheveux longs |
+| `status.cropped` | short hair | cheveux courts |
+| `status.style.part` | hair to the side | cheveux sur le côté |
+| `status.style.spike` | hair in spikes | cheveux en pics |
+| `status.style.flat` | hair combed flat | cheveux à plat |
 | `status.tangle.middle` | tangled | dépeigné |
 | `status.tangle.high` | all in knots | plein de nœuds |
 | `status.fatigue.low` | rested | reposé |

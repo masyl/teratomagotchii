@@ -77,7 +77,7 @@ async function waitForQuietMachine() {
  * @param {string} [options.view] the views to show, "told" or "top,lcd" (docs/VIEWS.md part 8): waits for them instead of the 3D game
  * @param {number} [options.density] device pixels to a CSS px
  * @param {boolean} [options.asPlayer] the view `real` begins as for a player. Without it, and when `query` says nothing of how fine it is, it is at its lowest: half the spots, nothing costly.
- * @param {boolean} [options.withEngine] three.js is loaded (src/render/engine.js), for a check that makes a stage or a room by itself in a page that shows none
+ * @param {boolean} [options.withEngine] three.js, or what TTG_ENGINE says, is loaded (src/render/engine.js), for a check that makes a stage or a room by itself in a page that shows none
  * @param {string} [options.url] load the game from here (lib/site.mjs) instead of a dev server of its own
  * @returns {Promise<{ page, errors: string[], game(fn, arg), ttg(fn, arg), ready(), shot(name), close() }>}
  *   game(fn, arg): runs `fn(game, arg)` in the page (it sees nothing of the caller's scope) and
@@ -170,7 +170,7 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
       }
     };
     await ready();
-    if (withEngine) await page.evaluate(async () => void (await (await import('/src/render/engine.js')).engineReady()));
+    if (withEngine) await page.evaluate(async (asked) => void (await (await import('/src/render/engine.js')).useEngine(asked)), process.env.TTG_ENGINE ?? 'three');
 
     const loaded = await page.evaluate(() => window.__game?.loaded ?? {});
     for (const key of only) {
