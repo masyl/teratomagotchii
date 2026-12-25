@@ -2,6 +2,26 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Round looks glad to see you
+
+- In 3D realism the round Gotchii (key 4) has the tousled hair of the pixel room: three tufts that stand off him, each its own way. Wet, they lie down.
+- His mouth smiles a little, crooked, over its one tooth. His pupils are black with a large clear glint, the red under his eyes and lips is gone or faint, and his skin is lighter.
+
+Known rough edges: close up, the edge round his large eye is still a plain ring of skin, without lashes, and by lamplight a red glow remains where his shadow begins. The drop at his mouth is hardly seen. Not verified: a real phone, Safari, Firefox, what a child thinks of him.
+
+## 2026-12-24 · Gotchii on your home screen
+
+- The game can be installed as an app, called **Gotchii**. On an iPhone or iPad: Safari, Share, Add to Home Screen. On Android: the menu of Chrome, Install app or Add to Home screen. On a computer: the install button in the address bar of Chrome or Edge. It opens in a window of its own, without the bars of the browser.
+- It has an icon: Gotchii himself, with his big eye and his small one, one tooth and his hair on end. The tab of the browser has it too.
+
+Known rough edges: it still needs the network. On an iPhone or iPad the app on the home screen keeps a game of its own: it does not begin where the game in Safari is. The name and the words of the app are in English only. Chrome was asked whether it would install it; nobody has done it on a real phone or in Safari.
+
+## 2026-12-24 · What is drawn on the two tubes
+
+- The hair cream shows a head with hairs now, and the hair removal cream a smooth round one. The drawing was on the first tube before, but where nobody could see it.
+
+Known rough edges: in the hand the fist hides most of a tube; its colour tells more than its drawing.
+
 ## 2026-12-24 · Turn him with a finger, and groom him from every side
 
 - Near Gotchii, put a finger or the mouse **beside** him and pull: he turns with it, and swings on a little when you let go. A press on him stops him. The mouse wheel turns him too.
@@ -21,6 +41,7 @@ Known rough edges: his back is plain skin with a few bumps; hair is there only i
 - The way back is **His own hair back**, or Reset › Gotchii.
 
 Known rough edges: the hair is gone in one moment and its tufts float down beside him. The other views (text, from above, the device, 3D realism) still draw or tell his usual hair. Nobody has heard the new sounds. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · Round, the Gotchii of the pixel room in 3D realism
 
 - "Other shapes" has a fourth one: **Round** (« Rond »), second after Slumped. He is the Gotchii of the pixel room, in real skin: the same round body, one big and one smaller wide-open eye, the small crooked mouth with its one tooth, the three tufts of dark hair.
