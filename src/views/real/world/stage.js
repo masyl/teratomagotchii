@@ -556,6 +556,13 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
       house.wear(next, mesh_, ready);
       if (tree) lay(); // what lies under or on him goes by his shape
     },
+    /** As those of ../stage.js. */
+    follow(next, ready, isStill) {
+      if (!house.follow(next, ready, isStill)) return false;
+      if (tree && !isStill) lay();
+      return true;
+    },
+    rest: house.rest,
     /** labours: so many steps of the work that waits; ahead: also of that which can wait longer. */
     frame(seconds = 0, { labours = 1, ahead = true } = {}) {
       seconds_ += seconds;

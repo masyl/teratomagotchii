@@ -194,10 +194,13 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     return probe;
   };
   const EPS = 2e-4;
+  /** On one side only: nearer, for the edge of a lid is sharp. */
+  const BESIDE = 5e-5;
   const posed = (p, numbers) => (numbers ? applyPose(p, numbers) : p);
-  /** Two sides of the skin at `d`, along `frame`, per rad. */
-  function slopes(d, { east, north }, numbers) {
+  /** Two sides of the skin at `d`, along `frame`, per rad; here: where that spot is, when it is known: then it is asked only on one side of it. */
+  function slopes(d, { east, north }, numbers, here = null) {
     const step = (side, k) => posed(skin(unit(along(d, side, k)), [0, 0, 0]), numbers);
+    if (here) return [east, north].map((side) => times(minus(step(side, BESIDE), here), 1 / BESIDE));
     return [east, north].map((side) => times(minus(step(side, EPS), step(side, -EPS)), 1 / (2 * EPS)));
   }
 
@@ -241,7 +244,7 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
       spot.wall = lined(0);
       spot.rim = 0;
     }
-    const [e, n] = depth === 0 ? slopes(dir, frame) : [frame.east, frame.north].map((side) => times(minus(under(unit(along(dir, side, EPS)), cm, [0, 0, 0]), under(unit(along(dir, side, -EPS)), cm, [0, 0, 0])), 1 / (2 * EPS)));
+    const [e, n] = depth === 0 ? slopes(dir, frame, null, spot.position) : [frame.east, frame.north].map((side) => times(minus(under(unit(along(dir, side, EPS)), cm, [0, 0, 0]), under(unit(along(dir, side, -EPS)), cm, [0, 0, 0])), 1 / (2 * EPS)));
     const out = cross(e, n);
     const big = length(out);
     const outward = big > 1e-9 ? times(out, 1 / big) : unit(minus(under(dir, cm - 0.01, [0, 0, 0]), spot.position));
@@ -398,12 +401,36 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
       // Whether other spots are joined now.
       mesh.isRelaid = placed !== mesh.web?.placed;
       const { globe, position, wall, rim, index } = mesh;
+      /** The spots of the ball itself: they are always the same ones. */
+      const plain = (mesh.web?.spots ?? 0) * 3;
       if (spots) {
         const [d, p] = [[0, 0, 0], [0, 0, 0]];
+        // While one stroke is changed again and again, what those before it do to the ball is the same: it is kept, where that many of them brought each spot that no hole touches.
+        const words = flesh.words;
+        const was = mesh.way;
+        let same = 0;
+        while (was && same < words.length && words[same] === was.words[same]) same++;
+        const isKept = same > 0 && was.upTo === same - 1;
+        const upTo = Math.max(0, same - 1);
+        const at = was?.at ?? new Float32Array(position.length);
+        mesh.way = { words, upTo, at };
+        if (!isKept) at.fill(0);
         for (let i = 0; i < position.length; i += 3) {
           d[0] = globe[i];
           d[1] = globe[i + 1];
           d[2] = globe[i + 2];
+          if (i < plain && !caps.some(({ dir, cos }) => d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2] > cos)) {
+            if (!at[i] && !at[i + 1] && !at[i + 2]) {
+              for (let a = 0; a < 3; a++) p[a] = d[a] * RADIUS;
+              flesh.move(p, 0, upTo);
+              at.set(p, i);
+            } else for (let a = 0; a < 3; a++) p[a] = at[i + a];
+            settleDown(flesh.move(p, upTo));
+            for (let a = 0; a < 3; a++) position[i + a] = p[a];
+            wall[i / 3] = lined(0);
+            rim[i / 3] = 0;
+            continue;
+          }
           skin(d, p);
           position[i] = p[0];
           position[i + 1] = p[1];

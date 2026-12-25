@@ -213,7 +213,7 @@ Of any density; finer by itself at rims and lids. `globe` is the spot's `dir`: w
 | --- | --- | --- | --- |
 | Low | 14 / 1 | 7 000 | 0.21 mm (0.5; 0.6 deep in a hole) |
 | Medium | 36 / 2 | 37 000 | 0.04 mm (0.12; 0.16) |
-| High | 110 / 4 | 290 000 | 0.01 mm (0.05) |
+| High | 56 / 3 | 82 000 | 0.014 mm (0.05; 0.1) |
 
 ### 3.4 The pose
 
@@ -234,7 +234,7 @@ Measured on the owner's Mac (Apple M5), one thread. `check-body.mjs` allows seve
 | `many`, 10 000 | 9 ms | 25 ms |
 | `hit` | 27 µs, posed 82 µs | 0.5 ms |
 | `mesh` with thickness: 0.35 / 0.2 / 0.12 cm | 0.4 / 0.6 / 1.0 s | 1.5 s, in a worker (7.5) |
-| another shape on the same triangles (3.7): Low, page and picture | 20 to 35 ms | the next picture |
+| another shape on the same triangles (3.7), page and picture: Low / Medium / High | 25 to 40 / 60 to 90 / 120 to 200 ms | the next picture |
 
 ### 3.6 The material: between gel and starch
 
@@ -282,6 +282,9 @@ stage.rest({ thickness, contact, isHurried })             // he stays like that:
 - **Hair** goes along with its patch, a brow and lashes with their eye. What is changed about the hair itself, and what it now has to go round, grows beside the page.
 - **`follow.js`** asks each kind of part 8 for `follow({ body, mesh, … }, isStill)`. The skin sends its lists again. The hair keeps for each of its points the place on its sheet and the height over it, and is laid on the sheets of the new shape (`hair/seat.js`): the same hairs, and back on the first shape they are where they grew. Eyes, teeth, nails and what lies in a slit are few points and are made again, with their drawings kept and their life going on (`at.was`). The formula of the lids goes on with the same uniforms (`carryLiving`).
 - **What is known only of all of him** comes after he is let go: how thick he is behind each spot and what he keeps from the ground, from a worker; which spots see the sky, and the maps of his skin where it wrinkles, on the graphics card, three pieces with each picture.
+- **In the game** (`scene.js`, `become`): another `state.body` with the same parts (`same.js`, `partsWord`) is followed the same way, at every place and on the simple desk, and so are the shapes of the menu; his hair for it and the rest come from the workers. Hair that is cut or combed changes only the hair. A stroke by hand is that: a new recipe for every picture.
+- **While one stroke is changed** again and again, `fit()` keeps where those before it have brought each spot (`mesh.way`): only that one, and what comes after it, is worked out.
+- **Why not on the graphics card**: on Low the formula is 10 of 30 ms, on High a third; eyes, nails and lashes, rays and his size need it in JS in any case, and it would be written twice. Fewer, better placed triangles and what is kept brought as much.
 - **The same spots** as of a body made anew, within 0.01 mm at the four shapes (`check-body.mjs`).
 
 ## 4. Orifices

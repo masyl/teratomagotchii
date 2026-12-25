@@ -406,8 +406,7 @@ export function createBake({ geometry, body, size }) {
         yield;
       }
     }
-    const lines = (list, numbers, fragment, more) => {
-      const made = strips(list, numbers);
+    const lines = (made, fragment, more) => {
       const one = keep(new THREE.BufferGeometry());
       for (const [key, n] of [['dir', 3], ['side', 1], ['own', 4]]) one.setAttribute(key, new THREE.BufferAttribute(made[key], n));
       one.setIndex(new THREE.BufferAttribute(made.index, 1));
@@ -415,12 +414,12 @@ export function createBake({ geometry, body, size }) {
     };
 
     const most = { blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
-    yield* around(flesh, new THREE.Mesh(geometry, material(OVER_GLOBE, FLESH, places)), lines(vessels(body), ({ red }, wide, { deep, much }) => [deep, red, much, 0], VESSEL, most));
+    yield* around(flesh, new THREE.Mesh(geometry, material(OVER_GLOBE, FLESH, places)), lines(vessels(body), VESSEL, most));
     if (part === 'flesh') return;
     const height = keep(cube(size, { type: THREE.HalfFloatType, format: THREE.RedFormat, generateMipmaps: false, minFilter: THREE.LinearFilter }));
     yield* around(height, new THREE.Mesh(geometry, material(OVER_GLOBE, HEIGHT, places)));
     yield* around(relief, new THREE.Mesh(geometry, material(OVER_GLOBE, RELIEF, { uHeight: { value: height.texture }, uStep: { value: 2 / size } })));
-    if (marks) yield* around(marks, ...inkedOf().map((mark) => lines([{ points: penned(mark) }], () => [...new THREE.Color(mark.ink ?? '#000000').toArray(), mark.left ?? 1], PEN, { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
+    if (marks) yield* around(marks, ...inkedOf().map((mark) => lines(strips([{ points: penned(mark) }], () => [...new THREE.Color(mark.ink ?? '#000000').toArray(), mark.left ?? 1]), PEN, { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
 
     if (part === 'maps') return;
 

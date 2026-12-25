@@ -312,6 +312,65 @@ for (const size of [[1280, 800], [390, 844]]) {
       await press('zoo-again');
       assert.deepEqual((await look()).here, ['ball', 'basin', 'sponge', 'towel']);
     });
+    if (!phone) await check('his condition: the selector of the game is that of the game in memory, and the saved one hears nothing of it', async () => {
+      await go('wash');
+      await press('condition');
+      await press('condition-neglected');
+      await view((v) => v.game.time.advance(0.3));
+      const now = await look();
+      assert.deepEqual([now.hunger, now.dirt, now.tangle, now.fatigue].map((much) => Math.round(much * 20) / 20), [0.6, 0.75, 0.75, 0.6]);
+      await press('condition-close');
+      await same('after the selector');
+    });
+    if (!phone) await check('3D realism: the same things at the same places, played by the same hands; what it lacks is named; another stage and back to the pixels', async () => {
+      await open('stage=wash&zooreal=1&graphics=lowest');
+      const real = (id) => view(async (v, id) => {
+        if (v.stage.id !== id) v.go(id);
+        await v.realism(true);
+        v.game.time.advance(0.3);
+        await v.real.settle();
+        v.draw();
+        v.game.pipeline.render();
+        const pen = Object.assign(document.createElement('canvas'), { width: 64, height: 40 }).getContext('2d');
+        pen.drawImage(v.real.canvas, 0, 0, 64, 40);
+        const { data } = pen.getImageData(0, 0, 64, 40);
+        return { ...v.real.look(), colours: new Set(Array.from({ length: 2560 }, (_, i) => data.slice(i * 4, i * 4 + 3).join())).size, place: v.real.place };
+      }, id);
+      const wash = await real('wash');
+      assert.deepEqual([wash.things.sort(), wash.cards, wash.place], [['ball', 'basin', 'sponge', 'towel'], [], null]);
+      assert(wash.colours > 200, `${wash.colours} colours`);
+      await act('wash');
+      assert((await look()).done.includes('wash'), 'the sponge washes him there too');
+      await p.shot('zoo-real');
+      await view((v) => v.add('jar'));
+      await act('spill');
+      await view((v) => v.game.pipeline.render());
+      assert((await view((v) => v.real.look())).cards.some((id) => id.startsWith('candy')), 'the candies are named');
+      assert.deepEqual((await real('window')).place, 'window');
+      assert.equal(new URL(p.page.url()).searchParams.get('zooreal'), '1');
+      await press('zoo-real');
+      assert.equal(await p.page.locator('.zoo-real').isVisible(), false);
+      assert.equal(new URL(p.page.url()).searchParams.has('zooreal'), false);
+    });
+    if (!phone) await check('his shape and model: the shared one, slumped, and the old one again', async () => {
+      const model = () => view((v) => [v.body, v.game.gotchii.isShared, v.game.link.state.body !== null]);
+      assert.deepEqual(await model(), ['own', false, false]);
+      const choose = async (id) => {
+        await Promise.all([p.page.waitForEvent('load'), p.page.locator('[data-ui="zoo-body"]').selectOption(id)]);
+        await p.ready();
+        await view(install);
+      };
+      await press('zoo-more');
+      await choose('slumps');
+      assert.deepEqual(await model(), ['slumps', true, true]);
+      await go('wash');
+      await p.shot('zoo-slumps');
+      await act('wash');
+      assert((await look()).done.includes('wash'));
+      await press('zoo-more');
+      await choose('own');
+      assert.deepEqual(await model(), ['own', false, false]);
+    });
     await check(`the saved game is as it was, in the zoo and after it${tag}`, async () => {
       await same('in the zoo');
       assert.deepEqual(await view((v) => v.game.debug.errors), []);

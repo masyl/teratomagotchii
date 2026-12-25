@@ -136,13 +136,15 @@ export function createFlesh({ strokes = [], cast = null } = {}, gain = 1) {
   const flesh = {
     /** How many strokes a point goes through at most. */
     count: n,
-    /** Where a point of the resting ball (cm, its middle at 0) is now. Changes `out` in place, and returns it. */
-    move(out) {
+    /** Of each stroke a word: the same first words, the same way so far. */
+    get words() { return [JSON.stringify([gain, cast?.data]), ...strokes.map((one) => JSON.stringify(one))]; },
+    /** Where a point of the resting ball (cm, its middle at 0) is now. Changes `out` in place, and returns it. from, to: only that part of the way, in strokes. */
+    move(out, from = 0, to = n) {
       p[0] = out[0];
       p[1] = out[1];
       p[2] = out[2];
-      if (lattice) lattice.move(p, gain);
-      for (let i = 0; i < n; i++) stroke(i, false);
+      if (lattice && !from) lattice.move(p, gain);
+      for (let i = from; i < to; i++) stroke(i, false);
       out[0] = p[0];
       out[1] = p[1];
       out[2] = p[2];

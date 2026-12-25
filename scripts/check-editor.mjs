@@ -274,6 +274,19 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
         await h.ttg((ttg) => ttg.link.control('hair', { patches: ttg.link.state.hair.patches.map((patch) => ({ ...patch, locks: patch.locks.map(([az, el, , name]) => [az, el, 0.4, name]) })) }).then(() => null));
         await settled();
         assert.deepEqual((await seen()).hair, saved.recipe.parts.filter(({ kind }) => kind === 'hair').map(({ id, at }) => [id, at.join(), true]));
+        // Shaped while he is looked at: he becomes it, with the triangles that he has.
+        const isKept = await h.ttg(async (ttg, recipe) => {
+          const { scene } = ttg.views[0];
+          const { mesh } = scene;
+          await ttg.link.control('body', { recipe, name: 'Tall one' });
+          let pictures = 0;
+          for (; scene.body.recipe.flesh.sag !== recipe.flesh.sag; pictures++) await new Promise(requestAnimationFrame);
+          return [mesh === scene.mesh, pictures];
+        }, { ...saved.recipe, flesh: { ...saved.recipe.flesh, sag: 1.1 } });
+        assert(isKept[0] && isKept[1] <= 2, `${isKept}`);
+        await settled();
+        await h.ttg((ttg) => ttg.link.control('body', 'back').then(() => null));
+        await settled();
         // Another one while he is looked at, and the one before again.
         await h.ttg((ttg, recipe) => ttg.link.control('body', { recipe, name: 'Flat' }).then(() => null), { ...SHAPES.spreads, feel: { wobble: 2 } });
         await settled();

@@ -9,7 +9,7 @@
  *   wet, inside   0..1, and whether he is inside out
  *   light    day, lamp or dark; hour: when the sun comes in low enough for the magnifying glass, [hours, minutes]; by day it is noon otherwise
  *   place    window, mirror or floor: it stands there and not on the table, for what needs that place (ground.js); upright: where things lie there in an upright window
- *   give     a package as a save has it: { plant: { … } }
+ *   plant    how the geranium is, as the game has it: { water, grown }
  * What can be tried on it is worked out: every row of tries.js whose things are all there.
  */
 export const STAGES = [
@@ -66,7 +66,7 @@ export const STAGES = [
     things: { magnifier: [15, 12], camera: [-17, -3], markers: [17, -3], paper: [0, 14] },
   },
   {
-    id: 'window', name: { en: 'At the window', fr: 'À la fenêtre' }, light: 'day', place: 'window', give: { plant: { water: 0.1, grown: 0.4, at: null } },
+    id: 'window', name: { en: 'At the window', fr: 'À la fenêtre' }, light: 'day', place: 'window', plant: { water: 0.1, grown: 0.4 },
     things: { mister: [15, 3] }, upright: { mister: [8, 6] },
   },
   {

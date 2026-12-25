@@ -10,6 +10,23 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Notes come under the door again in the pixel 3D: since the release of the camera and the photos the first one to come made an error instead.
 
 Known rough edges: the game against Gotchii is played in the pixel 3D only. Reset › Scene turns it off when you are by the rug, no longer from another place, as with the lamp on the nightstand.
+## 2026-12-25 · Zoo: what 3D realism lacks
+
+- The line that says what the zoo does not draw in 3D realism names the marker on his skin too.
+
+## 2026-12-25 · 3D realism: another shape is there at once
+
+- When Gotchii gets another shape in the game, or another one of the shapes in the menu is picked, he becomes it in the next picture, in the room too, as long as he has the same parts. Before, he was made again beside the page and swapped, after a second or more.
+- When his hair is cut or combed only his hair changes; his skin is not made again.
+- On High he is drawn with a third of the triangles and looks the same: they are where he bends. In the editor he follows a slider there about four times as quick.
+
+Known rough edges: on High he follows with some six pictures a second, on Medium with twelve to fifteen. Hair that belongs to the new shape comes a moment after it. Not tried on a real phone.
+## 2026-12-25 · The zoo in 3D realism, and his shape there
+
+- A switch "3D realism" in the bar of the zoo shows every stage that way, and you play on in it with the same hands: he wears the hat and the sock, lies under the blanket, sits on the pillow, turns inside out, gets dirty, wet and tattooed. At the window, the mirror and the door it is the realistic room.
+- Under "Set up" you choose his shape and model: the old one, the shared one slumped, upright, spread out or round, or yours from the editor. The page starts again with it, in both renderings; the setting of the game stays as it is.
+
+Known rough edges: in 3D realism there are no hands yet, a ring shows where each is; the beam of the flashlight, spray, drops, foam, fog on the glass, cut hair, candies, the razor, the creams and the paper of a tattoo are not drawn there, though all of it happens. He does not give way under a finger there. Tried on one computer at the lowest graphics; nobody has tried it on a phone.
 
 ## 2026-12-25 · The geranium, in every view
 

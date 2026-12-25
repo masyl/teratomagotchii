@@ -5,7 +5,7 @@ import { RADIUS, ball, dot } from './globe.js';
  * together at its edge. Where a part goes its patch goes along: only the few triangles between the patch and the ball are laid anew, and no spot of his skin is asked for that.
  *
  * createWeb({ rows, fine, caps }) → { globe, index, count, drawn, … }
- *   rows: an edge of the twenty sides of the ball has so many triangles; fine: 1, 2, 4: each ring and each step of a patch in so many.
+ *   rows: an edge of the twenty sides of the ball has so many triangles; fine: 1, 2, 3: each ring and each step of a patch in so many.
  *   globe: three numbers to a spot; index: three spots to a triangle, `drawn` numbers of it, the rest is room; a triangle that a patch covers has the same spot three times.
  * layWeb(web, caps): the same kinds of caps in the same order (fitsWeb), somewhere else or of another size.
  */
@@ -60,7 +60,7 @@ const seamOf = (patch, rows) => patch.around + 40 + 14 * rows;
 
 /** The web of about so many triangles for a body with these caps: { rows, fine }. */
 export function websOf(triangles, caps) {
-  const fine = triangles < 24000 ? 1 : triangles < 90000 ? 2 : 4;
+  const fine = triangles < 24000 ? 1 : triangles < 60000 ? 2 : 3;
   const its = caps.map(({ type }) => patchFor(type, fine));
   // Beside those of the ball that no patch covers: each patch, and the seam round it.
   const own = its.reduce((sum, { index, around }) => sum + index.length / 3 + around * 1.5, 0);
@@ -179,34 +179,48 @@ function sew({ rows, spots, globe, index, covered }, base, { reach, east, north,
 
 const area = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 
-/** The triangles between a closed line and another one in it, both against the clock; at: a spot → [x, y]. */
+/**
+ * The triangles between a closed line and another one in it, both against the clock; at: a spot → [x, y] seen from the middle of the inner one. Of all ways to go round both together the
+ * one with the roundest triangles; none when each of them has a triangle that lies the wrong way round.
+ */
 function close(outer, inner, at) {
-  const spot = new Map([...outer, ...inner].map((i) => [i, at(i)]));
-  const p = (i) => spot.get(i);
+  const p = new Map([...outer, ...inner].map((i) => [i, at(i)]));
   const [n, m] = [outer.length, inner.length];
-  // From the inner one's first spot to the nearest of the outer one, and on from there round both, always by the shorter way across.
   let start = 0;
-  const far = (a, b) => (p(a)[0] - p(b)[0]) ** 2 + (p(a)[1] - p(b)[1]) ** 2;
-  for (let i = 1; i < n; i++) if (far(outer[i], inner[0]) < far(outer[start], inner[0])) start = i;
-  const list = [];
-  let isGood = true;
-  for (let i = 0, k = 0; i < n || k < m;) {
-    const [a, b] = [outer[(start + i) % n], inner[k % m]];
-    const [a2, b2] = [outer[(start + i + 1) % n], inner[(k + 1) % m]];
-    const [byOuter, byInner] = [i < n ? area(p(a), p(a2), p(b)) : -1, k < m ? area(p(a), p(b2), p(b)) : -1];
-    if (byOuter <= 0 && byInner <= 0) {
-      isGood = false;
-      break;
-    }
-    if (byInner <= 0 || (byOuter > 0 && far(a2, b) < far(a, b2))) {
-      list.push(a, a2, b);
-      i++;
-    } else {
-      list.push(a, b2, b);
-      k++;
+  const far = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+  for (let i = 1; i < n; i++) if (far(p.get(outer[i]), p.get(inner[0])) < far(p.get(outer[start]), p.get(inner[0]))) start = i;
+  const [a, b] = [Array.from({ length: n + 1 }, (_, i) => outer[(start + i) % n]), Array.from({ length: m + 1 }, (_, k) => inner[k % m])];
+  const [pa, pb] = [a.map((i) => p.get(i)), b.map((i) => p.get(i))];
+  /** What the best way costs to where i of the outer and k of the inner line are done, and which of the two it came by. Only where they are about as far round. */
+  const wide = Math.ceil(m * 0.12) + 4;
+  const cost = new Float64Array((n + 1) * (m + 1)).fill(Infinity);
+  const by = new Uint8Array(cost.length);
+  cost[0] = 0;
+  const price = (u, v, w) => {
+    const size = area(u, v, w);
+    return size <= 0 ? Infinity : (far(u, v) + far(v, w) + far(w, u)) / size;
+  };
+  for (let i = 0; i <= n; i++) {
+    const middle = (i * m) / n;
+    for (let k = Math.max(0, Math.floor(middle - wide)); k <= Math.min(m, Math.ceil(middle + wide)); k++) {
+      const o = i * (m + 1) + k;
+      if (i && cost[o - m - 1] < Infinity) {
+        const c = cost[o - m - 1] + price(pa[i - 1], pa[i], pb[k]);
+        if (c < cost[o]) [cost[o], by[o]] = [c, 1];
+      }
+      if (k && cost[o - 1] < Infinity) {
+        const c = cost[o - 1] + price(pa[i], pb[k], pb[k - 1]);
+        if (c < cost[o]) [cost[o], by[o]] = [c, 2];
+      }
     }
   }
-  return isGood ? list : ears([...Array.from({ length: n + 1 }, (_, i) => outer[(start + i) % n]), ...Array.from({ length: m + 1 }, (_, k) => inner[(m - k) % m])], p);
+  if (cost[cost.length - 1] === Infinity) return ears([...a, ...b.reverse()], (i) => p.get(i));
+  const list = [];
+  for (let i = n, k = m; i || k;) {
+    if (by[i * (m + 1) + k] === 1) list.push(a[i - 1], a[i], b[k]), i--;
+    else list.push(a[i], b[k], b[k - 1]), k--;
+  }
+  return list;
 }
 
 /** Any closed line, ear after ear, the roundest first; where it comes too near to itself for one that nothing is in, the best that there is: it is closed, whatever it is like. */

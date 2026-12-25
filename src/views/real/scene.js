@@ -2,6 +2,7 @@ import { SHAPES } from '../../body/first/index.js';
 import { REST, applyPose, createBody, createMotion } from '../../body/index.js';
 import { engineFailed, engineName, engineReady, onEngineTrouble } from '../../render/engine.js';
 import { VISION_MODES } from '../../vision/modes.js';
+import { fitsWeb } from '../../body/web.js';
 import { createCamera } from './camera.js';
 import { LEVELS, webOf } from './common.js';
 import { MAKERS } from './him.js';
@@ -9,6 +10,7 @@ import { bodyWith, withHair } from './hair/his.js';
 import { createIdle } from './idle.js';
 import { createPace } from './pace.js';
 import { createPlaced } from './placed.js';
+import { partsWord } from './same.js';
 import { createStage } from './stage.js';
 import { weave as weaveHere } from './weave.js';
 import { WORLD_LEVELS, openHouse, placeOf } from './world/index.js';
@@ -111,6 +113,7 @@ export function createScene({ box, first, recipe: given_ = null, inside, hair = 
   const woven = new Map();
   /** what: 'mesh' or 'hair': each has a worker of its own. */
   async function weave(what, message) {
+    const hand = what === 'rest' ? 'mesh' : what;
     if (!weavers.has(what)) {
       const waits = new Map();
       const worker = new Worker(new URL('./weaver.js', import.meta.url), { type: 'module' });
@@ -182,6 +185,56 @@ export function createScene({ box, first, recipe: given_ = null, inside, hair = 
     };
   }
 
+  // ─── The same parts, another shape or other hair: he becomes it (docs/BODY.md part 3.7) ───
+  const isKin = (want) => stage && now && ['level', 'place', 'engine', 'inside'].every((key) => now[key] === want[key]) && dressed?.canvas === canvas && partsWord(recipeOf(want.first), want.inside) === partsWord(body.recipe, want.inside);
+  /** What he has on that was made beside the page: { hair, canvas: of the stage that has it }. */
+  let dressed = null;
+  /** → whether he is that one now. Until something else is asked for, what comes a moment later is waited for. */
+  async function become(want) {
+    const { level: { segments, hairs } } = specs.get(want.level);
+    const about = `${want.first} ${want.inside}`;
+    const recipe = want.cut ? haired(want.first).recipe : recipeOf(want.first);
+    const { mesh } = stage;
+    forget(want.cut);
+    const isStill = want.first === now.first;
+    let bare = bodies.get(`${about} `) ?? body;
+    if (!isStill) {
+      bare = createBody(recipeOf(want.first), { inside: want.inside, like: body });
+      if (!fitsWeb(mesh.web, bare.caps)) return false;
+      // These lists are not those of the one before any more.
+      for (const key of woven.keys()) if (key.startsWith('mesh ')) woven.delete(key);
+      bare.fit(mesh);
+    }
+    const next = want.cut ? bodyWith(bare, recipe) : bare;
+    if (!isStill) {
+      if (!stage.follow(next, { hair: dressed.hair }, false)) return false;
+      for (const key of bodies.keys()) if (key.startsWith(about)) bodies.delete(key);
+      bodies.set(`${about} `, bare);
+      if (want.cut) bodies.set(`${about} ${want.cut}`, next);
+    }
+    body = next;
+    taken(want);
+    const isLeft = () => isGone || dressed?.canvas !== canvas || !sameAs(wants(), want);
+    const measured = bare.measured;
+    const later = async () => {
+      const hair = await ask('hair', `${about} ${Object.values(webOf(specs.get(want.level).level))} ${segments} ${hairs} ${want.cut}`, { recipe, inside: want.inside, nodes: segments + 1, hairs });
+      if (isLeft()) return;
+      stage.follow(next, { hair }, true);
+      dressed = { hair, canvas };
+      isDirty = true;
+      if (isStill) return;
+      const found = await either('rest', { recipe: recipeOf(want.first), inside: want.inside, measured, mesh: { position: mesh.position, normal: mesh.normal } });
+      if (isLeft()) return;
+      stage.rest({ ...found, isHurried: fast });
+      isDirty = true;
+    };
+    await Promise.race([later(), new Promise((go) => (another = go))]);
+    another = null;
+    return true;
+  }
+  /** To be called when something else is asked for. */
+  let another = null;
+
   // ─── Which one, how fine: made again when either is another ───
   const sameAs = (a, b) => a && a.first === b.first && a.inside === b.inside && a.cut === b.cut && a.level === b.level && a.place === b.place && a.engine === b.engine;
   /**
@@ -244,10 +297,10 @@ export function createScene({ box, first, recipe: given_ = null, inside, hair = 
     home.stood.set(id, placed);
     return placed;
   }
+  const wants = () => ({ first: wanted.first, inside: wanted.inside, cut: haired(wanted.first).key, level: pace.level, place: placeNow(), engine: engineName() });
   /** → whether all is as it was asked for */
   async function makeOne() {
     await engineReady();
-    const wants = () => ({ first: wanted.first, inside: wanted.inside, cut: haired(wanted.first).key, level: pace.level, place: placeNow(), engine: engineName() });
     const want = wants();
     if (stage && sameAs(now, want)) {
       // Another place was asked for and then not: the house was at work for that one.
@@ -256,6 +309,7 @@ export function createScene({ box, first, recipe: given_ = null, inside, hair = 
     }
     by = want.engine;
     doing = `${want.place ?? 'simple desk'}, ${specs.get(want.level).name}`;
+    if (isKin(want) && (await become(want))) return false;
     const web = partsOf(want.first, want.inside, want.level, want.cut);
     const isSame = stage && now && now.level === want.level && now.place === want.place && now.engine === want.engine;
     const next = web.body();
@@ -265,6 +319,7 @@ export function createScene({ box, first, recipe: given_ = null, inside, hair = 
       body = next;
       stage.enter?.();
       stage.swap(next, mesh, { hair });
+      dressed = { hair, canvas };
       if (house) house.him = `${want.first} ${want.inside} ${want.cut}`;
       settle();
     } else {
@@ -335,12 +390,21 @@ export function createScene({ box, first, recipe: given_ = null, inside, hair = 
       // What changed in the game meanwhile.
       if (made.set?.(facts, { fast: true }) || fast) settle();
     }
-    const isOther = seenAs?.first !== want.first || seenAs.inside !== want.inside || seenAs.place !== want.place;
+    const { hair } = await web.woven;
+    dressed = { hair, canvas };
+    taken(want);
+    return false;
+  }
+  /** That is what is in the picture from now on. */
+  function taken(want) {
+    // The one of the game goes on where he is.
+    const isOther = seenAs?.inside !== want.inside || seenAs.place !== want.place || (seenAs.first !== want.first && !(SHAPES[seenAs.first] === undefined && SHAPES[want.first] === undefined));
+    if (house) house.him = `${want.first} ${want.inside} ${want.cut}`;
     now = seenAs = want;
-    motion.feel = next.recipe.feel;
+    motion.feel = body.recipe.feel;
     calm = 0;
     if (isOther) {
-      idle = createIdle(next.recipe.seed);
+      idle = createIdle(body.recipe.seed);
       camera.home(homeOf(), true);
       for (let i = 0; i < 4; i++) motion.release(i);
     }
@@ -348,12 +412,13 @@ export function createScene({ box, first, recipe: given_ = null, inside, hair = 
     stage.fine(isFixed ? 1 : pace.fine);
     isDirty = isNew = true;
     isHeld = false;
-    return false;
   }
+  let isAsked = false;
   /** What was shown last, also while there is nothing. */
   let seenAs = null;
   async function make() {
     while (!isGone) {
+      isAsked = false;
       try {
         if (await makeOne()) return;
       } catch (error) {
@@ -429,7 +494,16 @@ export function createScene({ box, first, recipe: given_ = null, inside, hair = 
     if (fall(error)) remake();
     else on.lost(error);
   }
-  const remake = () => (making ??= make().catch((error) => on.lost(error)).finally(() => (making = null, isHeld = false)));
+  const remake = () => {
+    another?.();
+    isAsked = true;
+    making ??= make().catch((error) => on.lost(error)).finally(() => {
+      making = null;
+      isHeld = false;
+      // Asked for while it was just done.
+      if (isAsked && !isGone) remake();
+    });
+  };
 
   // ─── Frames ───
   let size = [1, 1, 1];
@@ -662,6 +736,7 @@ export function createScene({ box, first, recipe: given_ = null, inside, hair = 
       }
     },
     /** How heavy it is: bytes on the card by what they are for, triangles of the room, the place and him. */
+    get mesh() { return stage?.mesh ?? null; },
     get weight() { return { bytes: stage?.bytes?.() ?? null, triangles: stage?.triangles?.() ?? null }; },
     get isBusy() { return Boolean(making); },
     get drawn() { return drawn; },
