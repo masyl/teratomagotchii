@@ -1514,3 +1514,12 @@ Follows from the owner's hair removal cream (part 66) and his one game with seve
 - When not one hair is left on Gotchii, every view knows it: the text says so and he seems rather proud of it, from above and on the device his head shines.
 - Brushing him then is a deed like any other. There is nothing to brush, he purrs all the same, and a story that wants him brushed goes on.
 - Starting over does not give him his hair back; "His own hair back" and Reset › Gotchii do.
+
+## 71. What keeps him company at the bed, in every view, 2026-12-24
+
+From the owner's plan for one game with several views side by side (part 51). Provisional, until he says otherwise:
+
+- In text too he can be given the hot-water bottle and the plush rabbit beside him, sit on the pillow, and hear the music box; the flashlight goes on and off.
+- Where no seconds go by, the lullaby lasts for three more things that Toma does, and each makes him a little less tired. In the 3D it plays for as long as its spring.
+- Taken along, he leaves all of it at the bed.
+- The pillow is not carried in text: it takes both hands.

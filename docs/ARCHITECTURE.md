@@ -1133,7 +1133,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
 - **Under the pillow**: the slot `pillow.under`; the pillow has a lump there. The notes go through a low-pass, his lids are heavier and he rests 1.6 times faster.
 - **Stopped**: its crank is a fixture of its own, `crank` (there while the box is), that `meets` a finger only while there is spring left, and never the hands that hold the box. A poke stops the
   tune and keeps the spring (`act` `stop`), the next lets it go on (`go`), and so does winding. The rest of the box is picked up as ever.
-- Saved: `{ wound, at, side, stopped }` (`musicbox=stopped` in the address), so it goes on after a reload. Reset › Scene lets the spring down.
+- Saved: `{ wound, at, side, stopped }` (`musicbox=stopped` in the address, told to the game), so it goes on after a reload. That it is wound and plays is a fact of the game. Reset › Scene lets the spring down.
 
 **Flashlight** (`flashlight`, `src/objects/flashlight.js`, one hand): 2 x 2 squares, round, so it can lie pointing anywhere. The primary action switches it (`act` `on`, `off`).
 - **The beam** is one spot light, `flashlight-beam`, in `game.world` (inside the object the stable renderer would drop it to the screen's grid, §15), always there and dark when it is
@@ -1148,7 +1148,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
   from before him into a picture of 96 texels, and the blanket's material (`takesShadow`) looks each point up in it: the shadow is 0.52 to 0.62 of the hand's size, kept near the middle on the lit side, and falls as if the light stood most of the way to the player's eyes.
   A hand driven alone over the bare table before him, in the beam, makes a figure (`FIGURES`: `rabbit`, `dog`, `cat`; `it.plays`, §8). A click is the next one; it talks while the button is down or the hand moves
   (`act` with its id), and he laughs, `felt` `play`. On him, on a thing, or in `both` mode the hand works as ever. The blanket saves `{ figure }`; `figure=rabbit|dog|cat` in the address sets it. Reset › Scene: the rabbit.
-- What it would do to his mood goes through `soothe`; what it shows of his health has its place in `glow.js`: the shape inside. Saved: `{ on }`; `flashlight=0|1` in the address sets it until the player switches it. Reset › Scene puts it out.
+- What it would do to his mood goes through `soothe`; what it shows of his health has its place in `glow.js`: the shape inside. Saved: `{ on }`; that it is lit is a fact of the game, and `flashlight=0|1` in the address is told to it. Reset › Scene puts it out.
 
 **Comfort** (`src/gotchii/comfort.js`, numbers in `CARE.comfort`), read from the slots each frame: `settled` 0..1 (slow deep breath, heavy lids, no twitch) and `rest`,
 which multiplies how fast fatigue falls inside-out (1.6 when covered, 2.2 in the nest).
@@ -2037,7 +2037,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/objects/staged.js`, `src/objects/jar.js`, `src/sound/sweets.js`, `scripts/check-jar.mjs` | placement | staged physics (§8.3) and the jar of candies (§9.10) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
 | `src/gotchii/ledger.js`, `src/views/three/desk.js`, `scripts/check-view-3d.mjs` | core | care: gestures as sentences, and his numbers under the hand (§9.1, VIEWS.md part 5.3), with a real mouse and a real finger |
-| `src/story/world/bed.story`, `src/views/three/bed.js` | bed | the bed as text: the blanket, tucking him in, the lamp on the nightstand (VIEWS.md part 10.2); `check-view-3d.mjs bed` |
+| `src/story/world/bed.story`, `src/views/three/bed.js` | bed | the bed as text and as the 3D shows it: the blanket, tucking him in, the bottle and the rabbit beside him, him on the pillow, the music box, the flashlight, the lamp on the nightstand (VIEWS.md part 10.2); `check-view-3d.mjs bed` |
 | `src/views/three/props.js`, `scripts/check-view-3d.mjs`, `scripts/check-views-save.mjs` | core | the four things of the desk in the hands of every view (VIEWS.md parts 5.3, 6.1); one story and one save from view to view |
 | `scripts/check-time.mjs` | core | time in every view: how fast it goes, what it does to him, once; "Let time pass"; a page out of sight (VIEWS.md part 5.1) |
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |

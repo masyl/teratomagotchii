@@ -20,8 +20,13 @@ MOMENTS.push('Toma puts Something', 'Toma dips Something', 'Toma looks around', 
 // The 3D view carries these out; elsewhere nothing comes of them.
 MOMENTS.push('Toma looks Left', 'Toma looks Right', 'Toma looks Front', 'Gotchii goes Home');
 MOMENTS.push('Toma tunes Radio');
-MOMENTS.push('Toma tucks Something');
+MOMENTS.push('Toma tucks Something', 'Toma winds Something', 'Toma lifts Something');
+/** Whatever Toma did, after what came of it: for what goes on meanwhile. Not told to the views. */
+const ACTS = 'Toma acts.';
+MOMENTS.push('Toma acts');
 MOMENTS.push('Act ends', 'Period ends', 'Day ends', 'Moment passes');
+/** How a thing can be to Gotchii: laid on him, or beside him. */
+const BESIDE = ['on', 'at'];
 /** What a story hears of and cannot say, as in the browser (docs/STORY.md part 5). A null stands for any thing. */
 const REPORTED = [
   ['toma', 'hold', null], ['left hand', 'hold', null], ['right hand', 'hold', null], ['toma', 'is asked to', null], ['clock', 'have', 'period'], ['gotchii', 'have', 'grossness'], ['sponge', 'is', 'wet'], ['spoon', 'is', 'loaded'],
@@ -145,13 +150,13 @@ export function createPlay({ world, lang = 'en' }) {
         engine.keep(`${Object.fromEntries(HANDS)[id]} holds ${object}.`);
         // What is in a hand lies nowhere.
         for (const { subject, verb, object: at } of lying()) if (thingId(subject) === thingId(object)) engine.keep(`${subject} is not ${verb.slice(3)} ${at}.`);
-        for (const { subject } of facts(`${object} is on Gotchii`)) engine.keep(`${subject} is not on Gotchii.`);
+        for (const prep of BESIDE) for (const { subject } of facts(`${object} is ${prep} Gotchii`)) engine.keep(`${subject} is not ${prep} Gotchii.`);
         used = id;
       }
     },
   });
-  // What is laid on him lies where he is, too.
-  engine.bind('Something is on Gotchii', { set: ({ subject, not }) => void (not || engine.keep(`${subject} is on ${place()}.`)) });
+  // What is laid on him or beside him lies where he is, too.
+  for (const prep of BESIDE) engine.bind(`Something is ${prep} Gotchii`, { set: ({ subject, not }) => void (not || engine.keep(`${subject} is on ${place()}.`)) });
   engine.bind('Toma has Free Hands', { read: (now) => handsOf(now.value('Toma', 'Hands')).filter(([, name]) => !now.things(name, 'holds').length).length });
 
   for (const text of MOMENTS) engine.bind(text);
@@ -237,7 +242,7 @@ export function createPlay({ world, lang = 'en' }) {
   /** The verb of what Toma is doing. */
   let deed = null;
   engine.on(({ type, name, text: words, object }) => {
-    if (type === 'moment') moments.push(words);
+    if (type === 'moment' && words !== ACTS) moments.push(words);
     if (type === 'act') followAct();
     if (type === 'line') telling.push({ kind: 'said', who: 'Toma', text: words });
     if (type === 'action' && deed === 'look around') telling.push(around());
@@ -363,6 +368,8 @@ export function createPlay({ world, lang = 'en' }) {
       const answer = engine.perform(said, { by, against: (needs) => (hand && before[hand] && needs.find(isFree)) || null });
       wanted = null;
       if (answer.ok) {
+        const { happened } = engine.enact(ACTS);
+        answer.happened = [...answer.happened, ...happened];
         const { needs } = engine.deeds().find(({ name }) => name === answer.action);
         const tool = needs.map(toolOf).find(Boolean);
         const free = needs.some(isFree) ? (hand ?? handsOf(valueOf('Toma', 'Hands')).find(([id]) => !before[id])?.[0]) : null;
@@ -529,20 +536,20 @@ export function createPlay({ world, lang = 'en' }) {
       return found;
     },
     /** What Toma can do now: { name (of the Action), sentence, object (when it is for any thing), with (what has to be held for it), text }, and day for what can be done with any day (`turning`). */
-    actions() {
+    actions: () => engine.reading(() => {
       const far = reach();
       const tools = new Map(engine.deeds().map(({ name, needs }) => [name, needs.map(toolOf).find(Boolean) ?? null]));
       return [...engine.actions().filter(({ sentence: said }) => !far(deedOf(said))).map((each) => ({ ...each, with: tools.get(each.name) })), ...OWN.filter(doable).map(({ name, sentence: said }) => ({ name, sentence: said, object: null, with: null }))].map((each) => ({ ...each, text: filled(text(each.name), each.object) || each.sentence })).concat(turning());
-    },
+    }),
     /** Whether what a sentence names is where Toma is, or in his hands. */
     reaches: (said) => reach()(deedOf(said)) === null,
     /** The lines on offer now: { name, text }. */
     lines: engine.lines,
     act: engine.act,
     /** Every Action, doable now or not: { name, deed, needs, text, words }, with the blank `…` of an Action that is for any thing. */
-    deeds: () => [...engine.deeds(), ...[...OWN, TURNING].filter(({ name }) => name !== TURNING.name || text(name)).map(({ name, sentence: said }) => ({ name, deed: said, needs: [] }))].map((each) => ({ ...each, text: text(each.name), words: text(each.name, 'Words') })),
+    deeds: () => engine.reading(() => [...engine.deeds(), ...[...OWN, TURNING].filter(({ name }) => name !== TURNING.name || text(name)).map(({ name, sentence: said }) => ({ name, deed: said, needs: [] }))].map((each) => ({ ...each, text: text(each.name), words: text(each.name, 'Words') }))),
     /** Whatever can be looked at: { name, text, words }. */
-    things: () => facts('Something has Description').map(({ subject }) => ({ name: subject, text: nameOf(subject), words: text(subject, 'Words') })),
+    things: () => engine.reading(() => facts('Something has Description').map(({ subject }) => ({ name: subject, text: nameOf(subject), words: text(subject, 'Words') }))),
     nameOf,
   };
 }

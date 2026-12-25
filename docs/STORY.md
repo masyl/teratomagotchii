@@ -219,6 +219,8 @@ others of the place), each place by its name (`Desk`).
   (two decimals)
 - `Gotchii is Inside Out.` `Gotchii is Asleep.` `Gotchii is Held.` `Gotchii is Tucked In.` (both ends of the
   blanket around him: `Blanket is on Gotchii.`, `Left End is Tucked.`, `Right End is Tucked.`; done by `Toma tucks the Blanket at the Left.`)
+- At the bed: `Bottle is at Gotchii.` (then `Gotchii is Warm.`) `Rabbit is at Gotchii.` `Gotchii is on Pillow.` `Musicbox is On.` `Musicbox is Wound.` `Flashlight is On.`
+- `Toma acts.` is so for a moment after everything Toma does: a rule can count by it.
 - `Gotchii is Fed.` `Gotchii is Washed.` `Gotchii is Dried.` `Gotchii is Brushed.`: done at least once in
   this act; no longer so once it has ended
 - `Toma holds the Sponge.` `Sponge is Wet.` `Spoon is Loaded.`
@@ -972,7 +974,7 @@ As built:
 - What time does to him is a rule of the world (`Ageing`, `Getting Hungry` and the others in `room.story`). A story that does not want what the
   end of an act does switches it off: `Getting Hungry is Off.`
 - The warmth of the hot-water bottle still passes in its few seconds: it is a reaction, not a
-  condition, and the story does not know it.
+  condition. The story knows that he `is Warm` while the bottle lies beside him, not for how long he stays so.
 - Without a story all is as before.
 
 ### 9.7 Between two acts

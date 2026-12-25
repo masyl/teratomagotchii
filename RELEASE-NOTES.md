@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The bed keeps him company, in text too
+
+- At the bed everything can now be used without the 3D: "put the bottle beside him" (he gets warm), "put the rabbit beside him", "put him on the pillow", "wind the music box", "turn on the flashlight". In French too, and in the terminal.
+- It is one bed: what the text does is seen in the 3D room beside it, and what the hands do there the text knows.
+- In text the lullaby plays while you do three more things, and he gets a little less tired with each. In the 3D room it plays as long as before.
+- Reset › Gotchii also takes him off the pillow for the text.
+
+Known rough edges: the pillow itself cannot be carried in text. From above these things can be taken and put down, but not yet put beside him, wound or switched on; the 3D realism view shows neither the light of the flashlight nor him on the pillow. A game saved with him on the pillow, the flashlight lit or the music box playing opens with him on the duvet, the light out and the box silent, once. Checked in a desktop Chrome with a mouse and simulated fingers, not on a real phone, and not heard.
 ## 2026-12-24 · Tattoos: hair is in the way, and the sponge takes off what it rubs
 
 - On his hair a tattoo **holds only between the hairs**. On bare skin it is whole.

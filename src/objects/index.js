@@ -619,17 +619,17 @@ export function createObjects(game) {
   /** The place of this room where it is: here, where it was left, or its own. */
   const placeOf = (it) => (list.includes(it) ? scenes.current.id : (Object.keys(kept).find((place) => kept[place][it.id]?.carried) ?? travel.placeOf(it)));
 
-  /** The game has it lie at that place, whoever put it there: here at its own place or, brought along, at the nearest free one. A hand that holds it lets it go there. slot: the one it lies in there; null: in none. */
-  function lieAt(it, place, { slot: into } = {}) {
+  /** The game has it lie at that place, whoever put it there: here at its own place or, brought along, at the nearest free one. A hand that holds it lets it go there. slot: the one it lies in there; null: in none. near: { x, z }, as near to that as there is room. */
+  function lieAt(it, place, { slot: into, near } = {}) {
     const isHeld = it.heldBy.length > 0;
     if (place === scenes.current.id && isHeld) {
       const { x, z, yaw, slot = into } = home(it);
-      const spot = slot && slots.open(it, slot) ? { slot } : placement.find(it, { x, z, yaw });
+      const spot = slot && slots.open(it, slot) ? { slot } : placement.find(it, near ?? { x, z, yaw });
       game.controls?.drop(it.heldBy[0], { force: true, spot });
       if (!it.spot && !it.slot) reset({ keep: true }); // no room at all
       return;
     }
-    if (place === scenes.current.id && list.includes(it)) return void (into !== undefined && move(it, into));
+    if (place === scenes.current.id && list.includes(it)) return void ((into !== undefined || near) && move(it, into, near));
     if (list.includes(it)) vanish(it);
     for (const things of Object.values(kept)) delete things[it.id];
     if (place !== scenes.current.id) {
@@ -637,12 +637,17 @@ export function createObjects(game) {
       return;
     }
     appear(it);
-    if (!arrange(new Map([[it, home(it)]]))) reset({ keep: true });
+    if (!arrange(new Map([[it, { ...home(it), ...near }]]))) reset({ keep: true });
   }
 
-  /** Out of the slot it is in, and into another one, when that takes it; null: onto the table. */
-  function move(it, slot) {
+  /** Out of the slot it is in, and into another one, when that takes it, or near a place on the table; null: onto the table. */
+  function move(it, slot, near) {
     const was = it.slot;
+    const spot = near && placement.find(it, near);
+    if (spot) {
+      it.slot = null;
+      return void release(it, spot);
+    }
     if (slot === null) return void (was && slipOff(it));
     it.slot = null;
     if (slots.open(it, slot)) release(it, { slot });

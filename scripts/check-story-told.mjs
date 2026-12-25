@@ -314,6 +314,30 @@ await check('giving up, and going where a story asks', () => {
   assert.match(other.type('stroke gotchii'), /You're so warm/);
 });
 
+await check('what keeps him company at the bed, typed in both languages: the bottle, the rabbit, the pillow, the music box, the flashlight', () => {
+  const typed = {
+    en: [
+      ['go to the bed', /the hot-water bottle, the plush rabbit, the pillow, the music box, the flashlight/], ['take the pillow', /both hands/], ['take the bottle', /hot-water bottle/],
+      ['put the bottle beside him', /pink/], ['look at him', /warm and pink/], ['take the rabbit', /plush rabbit/], ['put the rabbit beside gotchii', /leans on it/], ['put him on the pillow', /sinks in/],
+      ['lift him off the pillow', /back into the hollow/], ['wind the music box', /lullaby/], ['stop the music box', /middle of a bar/], ['touch the music box', /goes on/], ['turn on the flashlight', /in your hand first/],
+      ['take the flashlight', /You take the flashlight/], ['turn on the flashlight', /Click.*before its last note/s], ['put the flashlight on the bed', /on the bed/], ['look at the flashlight', /It is on/],
+    ],
+    fr: [
+      ['aller au lit', /la bouillotte, le lapin en peluche, l'oreiller, la boîte à musique, la lampe de poche/], ["prendre l'oreiller", /deux mains/], ['prendre la bouillotte', /bouillotte/],
+      ['mettre la bouillotte contre lui', /rosit/], ['regarder gotchii', /tout rose/], ['prendre le lapin', /lapin/], ['mettre le lapin à côté de lui', /s'appuie/], ["mettre gotchii sur l'oreiller", /soupir/],
+      ["enlever gotchii de l'oreiller", /creux de la couette/], ['remonter la boîte à musique', /berceuse/], ['arrêter la boîte à musique', /milieu d'une mesure/], ['toucher la boîte à musique', /reprend/], ['allumer la lampe de poche', /d'abord en main/],
+      ['prendre la lampe de poche', /Tu prends la lampe de poche/], ['allumer la lampe de poche', /Clic.*dernière note/s], ['mettre la lampe de poche sur le lit', /sur le lit/], ['regarder la lampe de poche', /allumée/],
+    ],
+  };
+  const ends = ['en', 'fr'].map((lang) => {
+    const { type, play, log } = game({ lang });
+    for (const [text, want] of typed[lang]) assert.match(type(text), want, `${lang}: ${text}`);
+    if (lang === 'fr') assert.doesNotMatch(log.flat().join('\n'), /\b(the|you|your|hand|pillow)\b/i, 'no English in it');
+    return play.engine.save().session;
+  });
+  assert.equal(...ends);
+});
+
 await check('he is put to bed, typed to the end of the act, with one hand, in both languages', () => {
   const typed = {
     en: ['1', 'turn off the lamp', 'go to the bed', 'tuck', 'take the blanket', 'put the blanket on him', 'tuck in the left end', 'tuck', 'look at him', 'end'],
