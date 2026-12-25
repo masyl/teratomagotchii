@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · His hair on the device
+
+- The device shows his hair as it is too: shaved, cut, long, a tuft that is gone, combed to both sides, in spikes or flat, and a few dots where the hair cream made more.
+
+Known rough edges: at the longest it reaches up to the bubbles. Dots are few: half a shaved tuft is a guess.
+
 ## 2026-12-25 · His hair from above
 
 - From above he has the hair that was done to him in the room in 3D: shaved it is a few dots, a patch that is gone is gone, cut hair is short, grown hair long; combed to both sides, in spikes or flat; and a small tuft where the hair cream made one. The mirror shows it from behind.
