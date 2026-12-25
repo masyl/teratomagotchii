@@ -3482,8 +3482,9 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
     });
     if (!narrow) await check('143 the engine is a setting: PlayCanvas draws the room, alone and in a pane beside the text, and the lamp goes out in it as it is told', async () => {
       const drawnBy = () => p.page.evaluate(() => [window, ...Array.from(window)].flatMap((one) => [...one.document.querySelectorAll('canvas[data-engine]')].map((canvas) => canvas.dataset.engine.split(' ')[0])).join());
-      await visit('mode=right&fresh=1&engine=playcanvas', '__game');
-      await p.game((game) => (game.settings.set('engine', 'playcanvas'), game.time.advance(0.5), null));
+      await visit('mode=right&fresh=1&engine=three', '__game');
+      await p.page.locator(ui('render')).click();
+      await Promise.all([p.page.waitForEvent('load'), p.page.locator(ui('render-engine-playcanvas')).click()]);
       await visit('mode=right', '__game');
       assert.equal(await drawnBy(), 'PlayCanvas');
       assert.deepEqual(await p.game((game) => (game.time.advance(0.5), game.debug.errors)), []);
@@ -3525,7 +3526,7 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       const worn = await p.game((game) => (game.time.advance(0.1), [game.gotchii.state().tattoos, game.link.state.tattoos.on.length]));
       assert.equal(...worn, 'he shows those that he has');
     });
-    await check(`118 "Let time pass" in the bar: the hour, the light at the window and Gotchii go on once, and the text shows the same${tag}`, async () => {
+    await check(`118 the time selector: the hour and the light at the window go on, Gotchii stays as he is, and the text shows the same${tag}`, async () => {
       await visit('mode=right&fresh=1&lang=en', '__game');
       const press = (name) => pressBar(p.page, name, (button) => (narrow ? button.tap() : button.click()));
       const look = () =>
@@ -3540,15 +3541,15 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await press('time-dusk');
       await press('time');
       const before = await look();
-      await p.shot(`time-pass-before${narrow ? '-390x844' : ''}`);
+      await p.shot(`time-before${narrow ? '-390x844' : ''}`);
       await press('time');
-      await press('time-pass');
+      await press('time-evening');
       await press('time');
       const after = await look();
-      await p.shot(`time-pass-after${narrow ? '-390x844' : ''}`);
-      assert.deepEqual([before.hour, before.care.hunger, after.hour, after.period, after.hunger, after.errors], [[18, 0], 0.2, [20, 30], 'evening', 'Gotchii has Hunger 0.35.', []]);
-      for (const [state, to] of Object.entries({ hunger: 0.35, dirt: 0.3, tangle: 0.3, fatigue: 0.35 })) assert(Math.abs(after.care[state] - to) < 0.011, `${state}: ${after.care[state]}, not ${to}`);
-      assert(after.wet < 0.011 && JSON.stringify(after.light) !== JSON.stringify(before.light), JSON.stringify([after.wet, before.light, after.light]));
+      await p.shot(`time-after${narrow ? '-390x844' : ''}`);
+      assert.deepEqual([before.hour, before.care.hunger, after.hour, after.period, after.hunger, after.errors], [[18, 0], 0.2, [20, 30], 'evening', 'Gotchii has Hunger 0.2.', []]);
+      assert.deepEqual(after.care, before.care);
+      assert(JSON.stringify(after.light) !== JSON.stringify(before.light), JSON.stringify([before.light, after.light]));
       await agrees(p, '3d');
       await p.game((game) => game.say.flush());
       await visit('view=told&lang=en', '__ttg');
@@ -4150,7 +4151,7 @@ for (const size of sizes('hair', [[1280, 800], [390, 844]])) {
       await agrees(p, '3d');
       await press('hair');
       await press('hair-grow');
-      await p.game((game) => (game.gotchii.neglect(3600), game.store.save()));
+      await p.game((game) => (game.gotchii.pass(3600), game.store.save()));
       await p.page.goto(p.page.url());
       await p.page.waitForFunction(() => window.__game?.ready);
       await p.game((game) => game.ready.then(() => null));

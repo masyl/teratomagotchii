@@ -6,6 +6,7 @@ import { createSkin } from '../../core/skin.js';
 import { is, value } from '../../game/read.js';
 import { paper } from '../shared/paper.js';
 import { createStatus } from '../shared/status.js';
+import { DEFAULT_ENGINE, engineFailed, engineName, engineReady } from '../../render/engine.js';
 import { litBy, PLACES, placeOf, roomOf, wayTo } from './facts.js';
 import { createFolder } from './folder.js';
 import { FOLDER_STYLE } from './folder-style.js';
@@ -108,6 +109,11 @@ export async function mount({ root, link, page, engine }) {
     choice = LOWEST;
     keep({ graphics: choice });
   }
+  let missing = whatIsMissing(quality !== null);
+  if (!missing) engine();
+  /** It did not come at the lowest either: with the other engine it may (ARCHITECTURE §5.1). */
+  const isOther = !missing && startNote.before > 1 && engineName() !== DEFAULT_ENGINE;
+  if (isOther) engineFailed('the page ended before the picture was there');
   const picture = make('div', { class: 'picture', 'data-ui': 'real-picture', role: 'img' });
   const shapes = createShapes({ page, names: LISTED, choose });
   const graphics = createGraphics({
@@ -115,7 +121,7 @@ export async function mount({ root, link, page, engine }) {
     now: () => ({
       choice, adjusts, trouble, isBusy: Boolean(scene?.isBusy), drawn: scene?.drawn ?? 0,
       size: (ppi) => sizeOf().map((v) => Math.round(v * ratioOf(ppi, ...sizeOf(), devicePixelRatio || 1, page.touch))),
-      shown: scene?.now && { size: scene.now.size.map((v) => Math.round(v * scene.now.fine)), isLower: scene.now.fine < 1 || scene.now.key !== specOf(choice).key },
+      shown: scene?.now && { size: scene.now.size.map((v) => Math.round(v * scene.now.fine)), engine: scene.now.engine, isLower: scene.now.fine < 1 || scene.now.key !== specOf(choice).key },
     }),
     choose: (change_) => refine({ ...choice, ...change_ }),
     adjust: (may) => refine(choice, may),
@@ -161,8 +167,7 @@ export async function mount({ root, link, page, engine }) {
 
   /** Begun before the game is there: this is most of what has to come over the wire. Not where it is of no use. */
   let code = null;
-  const fetched = () => (code ??= Promise.all([import('./scene.js'), import('./touch.js'), engine()]));
-  let missing = whatIsMissing(quality !== null);
+  const fetched = () => (code ??= Promise.all([import('./scene.js'), import('./touch.js'), engineReady()]));
   if (!missing) fetched().catch(() => {}); // whoever waits for it says so
   await link.ready;
   let state = link.state;
@@ -254,7 +259,10 @@ export async function mount({ root, link, page, engine }) {
   let isTold = false;
   async function start() {
     tell('real.wait');
-    if (missing) missing = whatIsMissing(quality !== null);
+    if (missing) {
+      missing = whatIsMissing(quality !== null);
+      if (!missing) engine();
+    }
     if (missing) {
       trouble = missing;
       return tell('real.none');
@@ -262,8 +270,8 @@ export async function mount({ root, link, page, engine }) {
     const [{ createScene }, { createTouch }] = await fetched();
     if (isGone) return undefined;
     // The start before this one did not even come up on the lowest level: he is on the simple desk now.
-    isBare = startNote.before > 1;
-    if (startNote.before > 2 && !isAgain) {
+    isBare = startNote.before > 1 && !isOther;
+    if (startNote.before > 2 && !isAgain && !isOther) {
       startNote.forget();
       return tell('real.lost');
     }

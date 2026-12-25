@@ -4,13 +4,8 @@
  * States go from 0 (fine) to 1 (worst); times are seconds.
  */
 export const CARE = {
-  /** Rise per second while he is right side out: a few minutes to full. */
-  rise: { hunger: 1 / 300, dirt: 1 / 360, tangle: 1 / 420, fatigue: 1 / 480 },
-
   /** Inside-out he rests. */
   insideOut: {
-    /** Speed of hunger, dirt and tangle, as a share of `rise`. */
-    riseFactor: 0.25,
     /** Fall of fatigue per second. */
     recovery: 1 / 60,
     /** Seconds of the turn itself. */
@@ -123,20 +118,20 @@ export const CARE = {
 
   /**
    * The style that the comb sets. With more tangle than `snags` it catches in it instead: every `every` s it tugs, `tug` of the tangle comes out, he
-   * jerks. `sets`: of a blotch, per second of combing. `holds`, `firm` (combed damp), `soaked`, `tangled`: seconds until it is gone. `brush`: what a second of the
+   * jerks. `sets`: of a blotch, per second of combing. It stays until something undoes it, never by itself: `soaked`, in so many seconds; `brush`: what a second of the
    * brush takes of it. `hat`: hat hair, per second, and at most.
    */
   hair: {
     snags: 0.3, every: 0.7, tug: 0.012, kick: 0.9, snagged: { mood: -1 / 40 }, lowers: 0.04, soothes: { mood: 1 / 60 },
-    sets: 0.7, holds: 480, firm: 1800, soaked: 5, tangled: 60, brush: 0.8, hat: { rate: 1 / 8, most: 0.6 },
+    sets: 0.7, soaked: 5, brush: 0.8, hat: { rate: 1 / 8, most: 0.6 },
   },
 
   /**
    * The hair scissors. One snip shortens the locks within `reach` degrees to `leaves` of their length, `least` at the shortest. Of what comes off (1: a patch of
-   * hair; from near they reach only `fine` degrees), `dirt` falls on him, `tangle` goes with it; short hair gets tangled as much slower as it is short, `slowest` at the least. It grows back in `grows` s, and
-   * of the locks cut to the skin a `share` comes up `from` … `to` degrees outside its patch. `litter`: the dirt of each tuft that lies near him, per second.
+   * hair; from near they reach only `fine` degrees), `dirt` falls on him, `tangle` goes with it. It grows back in `grows` s, and
+   * of the locks cut to the skin a `share` comes up `from` … `to` degrees outside its patch.
    */
-  scissors: { reach: 15, fine: 7.5, leaves: 0.55, least: 0.1, dirt: 0.06, tangle: 0.35, slowest: 0.2, grows: 600, strays: { share: 0.3, from: 5, to: 20 }, litter: 1 / 5000 },
+  scissors: { reach: 15, fine: 7.5, leaves: 0.55, least: 0.1, dirt: 0.06, tangle: 0.35, grows: 600, strays: { share: 0.3, from: 5, to: 20 } },
 
   /** Marker on his skin: the dirt of each inked triangle, and the most that all of it makes. No washing brings his dirt under it. */
   ink: { each: 0.0016, most: 0.5 },

@@ -105,7 +105,7 @@ Without an address, a story is begun from the page menu (key O; in the 3D also t
 390x844 and 844x390 and tries the controls alone at six more sizes. **A new control, menu or panel joins its `buried` and `outside` by being in `#hud`**: a finger has to get at it, and all of it has to be on the screen.
 
 **The view `real` is opened at its lowest graphics** (`graphics=lowest`: half the spots, nothing costly) unless the query says how fine it is to be (`graphics=`, `quality=`, `ppi=`, `models=`, `textures=`, `on=`, `off=`).
-What a check asks of a finer level (its budget, one switch, the glass of the mirror) is asked there once, with one shape at one place; pictures and benches name their level. `launch({ asPlayer: true })` begins as for a player, for the checks of that beginning itself. `launch({ view: 'told', engine: true })` has three.js loaded, for a check that makes a stage or a room by itself.
+What a check asks of a finer level (its budget, one switch, the glass of the mirror) is asked there once, with one shape at one place; pictures and benches name their level. `launch({ asPlayer: true })` begins as for a player, for the checks of that beginning itself. `launch({ view: 'told', withEngine: true })` has three.js loaded, for a check that makes a stage or a room by itself.
 
 A check that waits for silence starts with `footsteps=0`, or a walk may come into it.
 Each `launch` of the harness has its own empty browser storage, so a check inherits nothing from another run; a check that
@@ -466,13 +466,14 @@ only this pass draws it) and puts it there, as it will look. A hand has a target
 
 ### 5.1 Two engines (`src/render/engine.js`, `src/pc/`)
 
-Both 3D views, `3d` and `real`, are drawn by three.js or by PlayCanvas (2.25.0, pinned): the setting `engine`, `'three'` (default) or `'playcanvas'`, in the address `engine=`. No button has it. The picture is the
+Both 3D views, `3d` and `real`, are drawn by three.js or by PlayCanvas (2.25.0, pinned): the setting `engine`, `'three'` (default) or `'playcanvas'`, in the address `engine=`. The player
+chooses it for both together, in the menu "Rendering" of the room (`render-engine-<name>`) and in the Graphics screen of `real` (`graphics-engine-<name>`): `page.shared.draw(name)` keeps it and loads the whole page anew, without `engine=` in its address. The debug panel and the Graphics screen say which one draws, by `canvas.dataset.engine`. The picture is the
 same: pixel for pixel in the pixel 3D, to 1 of 255 in 3D realism. Only the chosen engine is loaded.
 
 - **The scenes are described once**, with three.js's data classes: vectors, geometries, groups, materials, lights, targets. `import … from 'three'` gives `src/render/three.js` (`vite.config.js`): those classes (`three-core`, three's
-  `three.core.js`), `WebGLCubeRenderTarget`, and a `WebGLRenderer` that is the one of the engine in use. The drawing half of three.js (`three-drawing`) is asked for by `src/render/threeRenderer.js` alone. The scripts that Bun runs without Vite get the whole of three.js.
+  `three.core.js`), `WebGLCubeRenderTarget`, and a `WebGLRenderer` that is the one of the engine in use. Any other name of the drawing half (`ShaderChunk`, `ShaderLib`, `UniformsLib`, `PMREMGenerator`) is `undefined` there, and no build says so. The drawing half of three.js (`three-drawing`) is asked for by `src/render/threeRenderer.js` alone. The scripts that Bun runs without Vite get the whole of three.js.
 - **`engine.js`**: `useEngine(name)` begins to load one, and renderers made from then on are its (the host calls it for a view with `draws` in `views/index.js`, beside the code of the view; with `draws: 'asks'`, as `real`, the view gets `engine()` and calls it once it knows that there is WebGL 2); `engineReady()` is waited for before the first
-  renderer; `engineName()`. A renderer goes on with the engine that made it. `dispose()` of a renderer gives back all it has on the card and hears nothing any more; `forceContextLoss()` after it frees the context.
+  renderer; `engineName()`. **Where PlayCanvas cannot draw** (its file does not come, it does not start, a shader is not taken: `renderer.onBroken`), `engineFailed(why)` makes three.js the engine at once and tells `onEngineTrouble(fn)`: the view `real` makes its picture anew beside the old one (`scene.js`), as fine as before; the pixel 3D loads the page again (`page.shared.again()`), because all in it belongs to one engine. The reason stays in `sessionStorage` (`ttg:engine-trouble`) and goes before the setting and the address until the player chooses an engine again or the tab is closed; `engineFor(chosen)` is the one that draws. The host says so in one line (`engine.fell`), and both menus do. In `real` a second start in a row that did not come to its picture counts as trouble too. A renderer goes on with the engine that made it. `dispose()` of a renderer gives back all it has on the card and hears nothing any more; `forceContextLoss()` after it frees the context. Both views do so in `unmount()`.
 - **`src/pc/`** answers the calls that the game makes on a `WebGLRenderer`, with PlayCanvas's graphics device; its scenes, lights, shadows and batches are not used. `index.js` the renderer, `programs.js` the shaders with what three puts before
   them, `lit.js` three's own materials in GLSL of ours, `lights.js` their lights, `textures.js` pictures and targets, `states.js` blending and depth, `watch.js` hears `dispose` of three's objects.
 - **The lights of the pixel picture** (`lights_fragment_begin`) are our own text for both engines, `src/render/lights.glsl.js`; `room/shade.js` puts the furniture in it.
@@ -483,7 +484,7 @@ same: pixel for pixel in the pixel 3D, to 1 of 255 in 3D realism. Only the chose
 - `MeshLambertMaterial`, `MeshBasicMaterial` and `LineBasicMaterial` know in PlayCanvas: `map`, `emissiveMap`, `vertexColors` (3 numbers), `flatShading`, `alphaTest`, `side`, blending, depth, `polygonOffset`; lights without shadow maps. Something else is added in `lit.js` and, with its
   uniform and define, in `ownSource` of `programs.js`. A patch (`onBeforeCompile`) may lean on the marks in `CHUNKS` of `lit.js` and on the names between them; another mark is added there.
 - A picture in another format: `FORMATS` of `textures.js`. An array under an attribute keeps its size. What PlayCanvas does not know is an error in the console or is thrown, so every check that runs with it fails.
-- Then `bun scripts/check-playcanvas.mjs`: both engines on the same frames of both views, what is left when one is closed, and what a build loads. `--whole` (the sweep): every place, light, look and close-up. It is run before the version of either engine is changed too: `src/pc/` reads some inner parts of PlayCanvas.
+- Then `bun scripts/check-playcanvas.mjs`: both engines on the same frames of both views, the choice in the menus, each trouble and a card that is taken and comes back, what is left when an engine is closed, and what a build loads. `TTG_ENGINE=playcanvas` in the environment makes it the default for any check on the dev server. `--whole` (the sweep): every place, light, look and close-up. It is run before the version of either engine is changed too: `src/pc/` reads some inner parts of PlayCanvas.
 
 ## 6. Hands
 
@@ -911,9 +912,9 @@ in two hands: he asks (`flip:ask`), and turns when the game says so. Flipping ba
 
 **Care states** (`src/gotchii/careConfig.js`, the one place for these numbers; all provisional):
 `hunger`, `dirt`, `tangle`, `fatigue`, each 0 (fine) to 1 (worst). They are the game's (VIEWS.md part 6.1),
-and so is what time and the tools of the desk do to them. `wet` (0..1) is a transient surface flag, not a care state: it rises when washed
+and so is what the tools of the desk and a story do to them. Time makes none of them worse (DESIGN.md part 81). `wet` (0..1) is a transient surface flag, not a care state: it rises when washed
 and dries by itself or with the towel. How a number shows is in `src/gotchii/ledger.js`: what the game has, with what a hand is in the middle of,
-eased over 0.3 s, and what time did over as long as it took. What else happens to him in the 3D (the comb, the scissors, a marker, play, wind and spray, a lullaby, a blanket) goes into one sum there,
+eased over 0.3 s, and what time did (he dries, he rests) over as long as it took. What else happens to him in the 3D (the comb, the scissors, a marker, play, wind and spray, a lullaby, a blanket) goes into one sum there,
 `owe`, which `say.js` reports by the hundredth. Nothing else writes them. **Grossness** (0..1) is derived: a weighted blend of the four
 states, smoothed over a few seconds. It drives the look, both ways: sallow tint and grime patches
 (dirt), matted and drooping hair (tangle), drool and an open mouth (hunger), drooping lids
@@ -932,7 +933,7 @@ gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   /
 gotchii.mouthWorld(target)        // world Vector3
 gotchii.surface(anchor)           // fills an anchor of shape.js with where that spot of him is now, in his frame (§9.11)
 gotchii.groom                     // his hair grown, shaved, new patches from the cream, his own hair back (§9.12)
-gotchii.hair                      // the style of each blotch, those of the cream after the three he is born with: [{ style: 'part' | 'spike' | 'flat' | null, set: 0..1, firm }] (§9.11)
+gotchii.hair                      // the style of each blotch, those of the cream after the three he is born with: [{ style: 'part' | 'spike' | 'flat' | null, set: 0..1 }] (§9.11)
 gotchii.trim({ point, by }) → cut // the scissors close in his hair: how much came off, 1: a whole patch (§9.11); gotchii.hairLong: 0..1 of all of it
 gotchii.wrapped                   // nothing reaches his skin: under the blanket, or in the sock; `applyCare` returns 0
 gotchii.blind, gotchii.dozing     // a hat is over his eyes; he sleeps under it, right side out (§9.11)
@@ -952,7 +953,7 @@ gotchii.placeAt(point)            // a point of the room → the place [azimuth,
 gotchii.eat({ tool, amount })     // the game gave him a spoonful: he chews
 gotchii.reset()                   // let go, right side out (at once if he was turning in), clean, dry, back at his spawn
 gotchii.goHome()                  // back at his spawn, as he is; things that lie there make room
-gotchii.neglect(seconds)          // debug: fast-forward the rise of the states
+gotchii.pass(seconds)             // debug: so many seconds go by for him at once: he dries, rests inside out, his hair grows back
 gotchii.live(seconds, facts)      // so much time went by in the game and he is so now ({ hunger, …, wet }): it shows over as many seconds (views/three/desk.js, after each pulse)
 gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z], tattoos }   // tattoos: how many
 ```
@@ -1329,9 +1330,9 @@ it goes along to another place with him, stays on him there, and is home again a
 `STYLES` (`part`, `spike`, `flat`; `act` `style`), its button names the one it combs (`action.comb.*`); `comb=part|spike|flat` in the address sets it until the player changes it. Saved: the style; Reset › Scene: the parting. Numbers: `CARE.hair`.
 
 - **With more tangle than 0.3 it snags**: every 0.7 s of combing a tug (`felt` `snag`), he jerks and blinks, 0.012 of the tangle comes out, `soothe` is told of a worse mood; no style. So: the brush first.
-- **After that it sets the style** of the blotch under it, all of it in about 1.5 s, with `src/gotchii/hairdo.js`: per blotch `{ style, set, firm }`; `arrange` moves each lock from where it stands by itself to where the
+- **After that it sets the style** of the blotch under it, all of it in about 1.5 s, with `src/gotchii/hairdo.js`: per blotch `{ style, set }`; `arrange` moves each lock from where it stands by itself to where the
   style has it, `set` of the way. Another style first takes the old one away. A little tangle goes too.
-- **Damp hair** (the mister; `CARE.wet.eases`) takes it 1.5 times faster, and is `firm`: it holds 30 minutes instead of 8. It goes sooner soaked (5 s), tangled again (60 s), under the brush, and
+- **Damp hair** (the mister; `CARE.wet.eases`) takes it 1.5 times faster. A style stays as long as nothing undoes it: water while he drips (5 s), the brush, hair that gets more tangled than 0.3 (at once); and
   the top of his head goes flat under a hat or the sock: hat hair, at most 0.6 of it.
 - Saved with Gotchii (`hair` in his record, only when there is a style), cleared by Reset › Gotchii.
 
@@ -1339,11 +1340,11 @@ it goes along to another place with him, stays on him there, and is home again a
 0.38 s. Only what is hair is cut. Numbers: `CARE.scissors`.
 
 - **`gotchii.trim`**: every lock within 15 degrees (7.5 from near, §10.7: one or two locks) gets 0.55 of its length, 0.1 at the shortest (`long` of each lock in hair.js, so a cut has a shape). Of what comes off, some falls on him (`applyCare` `cut`: dirt) and
-  the tangle in it goes; as long as his hair is short it tangles slower, down to a fifth.
-- **It grows back** in 10 minutes (with `live` and `neglect`). Of the locks cut to the skin a third comes up 5 to 20 degrees outside its patch, never toward his face, and stays there.
+  the tangle in it goes.
+- **It grows back** in 10 minutes (with `live` and `pass`). Of the locks cut to the skin a third comes up 5 to 20 degrees outside its patch, never toward his face, and stays there.
   Saved with Gotchii (`locks`: only those that are shorter or have moved); Reset › Gotchii gives him all of it, where it was.
-- **Tufts** (`src/objects/tufts.js`, `game.objects.tufts`): each cut drops one on the table around him, 24 at most, on no square of the grid and in nobody's way. Those within 13 cm of him make him dirty
-  (`gotchii.litter`). Wiped off (`act` `sweep`) by a bare hand pressed on the table (`controls.touching(side)`), or by the sponge, the towel or the brush carried over them (`controls.over(side)`). The hand
+- **Tufts** (`src/objects/tufts.js`, `game.objects.tufts`): each cut drops one on the table around him, 24 at most, on no square of the grid and in nobody's way.
+  Wiped off (`act` `sweep`) by a bare hand pressed on the table (`controls.touching(side)`), or by the sponge, the towel or the brush carried over them (`controls.over(side)`). The hand
   fan aims at them and blows them along, over the edge too. Each place keeps its own (store `tufts`); Reset › Scene clears this one's.
 - **On the wool hat** (`cuttable`, a press like on Gotchii: `cutsUp` in GrabSystem.js): two holes (`act` `cut`, two tufts of wool). Pulled down over his eyes he then looks out of them: not `blind`, no freezing, no sleep.
   Saved with the hat (`holed`). Only Reset › Scene brings a whole one. The sock has its hole from the start.
@@ -2060,7 +2061,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/gotchii/ledger.js`, `src/views/three/desk.js`, `scripts/check-view-3d.mjs` | core | care: gestures as sentences, and his numbers under the hand (§9.1, VIEWS.md part 5.3), with a real mouse and a real finger |
 | `src/story/world/bed.story`, `src/views/three/bed.js` | bed | the bed as text and as the 3D shows it: the blanket, tucking him in, the bottle and the rabbit beside him, him on the pillow, the music box, the flashlight, the lamp on the nightstand (VIEWS.md part 10.2); `check-view-3d.mjs bed` |
 | `src/views/three/props.js`, `scripts/check-view-3d.mjs`, `scripts/check-views-save.mjs` | core | the four things of the desk in the hands of every view (VIEWS.md parts 5.3, 6.1); one story and one save from view to view |
-| `scripts/check-time.mjs` | core | time in every view: how fast it goes, what it does to him, once; "Let time pass"; a page out of sight (VIEWS.md part 5.1) |
+| `scripts/check-time.mjs` | core | time in every view: how fast it goes, that he dries and rests by it, once; the time selector; a page out of sight (VIEWS.md part 5.1) |
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |
 | `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up; `wallCalendar.js` the calendar in the room, `month.js` what is on its page) |
 | `scripts/check-calendar.mjs` | closeups | the wall calendar and its close-up (§10.2) |

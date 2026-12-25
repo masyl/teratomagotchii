@@ -42,6 +42,12 @@ the code holds; change both together. `{name}` is a placeholder.
 | `stable.texelSize` | Texel size, in pixels | Taille des texels, en pixels |
 | `stable.hold` | Hold the view between steps | Garder la vue entre les pas |
 | `stable.tint` | Show the grids | Montrer les grilles |
+| `engine.label` | Engine | Moteur |
+| `engine.three` | three.js | three.js |
+| `engine.playcanvas` | PlayCanvas | PlayCanvas |
+| `engine.what` | What draws the picture, which looks the same with both. A change loads the page again. | Ce qui dessine l’image, pareille avec les deux. En changer recharge la page. |
+| `engine.draws` | Drawn by {name} | Dessiné par {name} |
+| `engine.fell` | PlayCanvas cannot draw here, so three.js does. | PlayCanvas ne peut pas dessiner ici : c’est three.js qui le fait. |
 | `skin.label` | Skin colour | Couleur de peau |
 | `skin.beige` | Beige | Beige |
 | `skin.porcelain` | Porcelain | Porcelaine |
@@ -194,8 +200,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `time.dusk` | Dusk | Crépuscule |
 | `time.evening` | Evening | Soir |
 | `time.device` | This device’s time | Heure de l’appareil |
-| `time.pass` | Let time pass | Laisser passer le temps |
-| `time.held` | the story holds it | l’histoire le retient |
 | `debug.clock` | Game clock | Horloge du jeu |
 | `debug.clock.set` | Set to another time | Réglée à une autre heure |
 | `object.calendar` | Wall calendar | Calendrier mural |

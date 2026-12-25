@@ -3,6 +3,7 @@
  * `createShared` once; every pane makes a `createPage` over the same one.
  */
 import { createMenu } from './menu.js';
+import { DEFAULT_ENGINE, ENGINE_NAMES } from '../render/engine.js';
 import { DEFAULT_VIEWS, VIEWS, viewsOf } from '../views/index.js';
 import { VOLUME } from '../sound/radio/stations.js';
 import { DEFAULT_MODE, VISION_MODES } from '../vision/modes.js';
@@ -18,14 +19,15 @@ const KEYS = {
   mute: (value) => value === true,
   views: (value) => viewsOf(value ?? DEFAULT_VIEWS),
   skin: (value) => String(value),
+  engine: (value) => (ENGINE_NAMES.includes(value) ? value : DEFAULT_ENGINE),
 };
 
 /**
- * views: what this page shows, by id; show(views): shows others; restart(): starts the game over; stories: those that can be begun (stories.js); isActive(pane): whether that pane is the one in use;
+ * views: what this page shows, by id; show(views): shows others; draw(engine): has the 3D views drawn by another engine; again(): loads the page as it is, with three.js in the place of an engine that failed; restart(): starts the game over; stories: those that can be begun (stories.js); isActive(pane): whether that pane is the one in use;
  * next(): the keys go
  * to the next pane; width(): of the whole page, px; version: of the build.
  */
-export function createShared({ settings, views, show, restart, stories, isActive, next, width, version }) {
+export function createShared({ settings, views, show, draw, again, restart, stories, isActive, next, width, version }) {
   const listeners = new Set();
   let isFinger = matchMedia('(pointer: coarse)').matches;
   let isKnown = false;
@@ -53,6 +55,8 @@ export function createShared({ settings, views, show, restart, stories, isActive
     },
     views,
     show,
+    draw,
+    again,
     restart,
     stories,
     isActive,

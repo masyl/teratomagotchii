@@ -1,4 +1,5 @@
 import { STRINGS } from '../i18n/strings.js';
+import { DEFAULT_ENGINE, ENGINE_NAMES, engineFor } from '../render/engine.js';
 import { compact, twoHomes } from './compact.js';
 import { icon } from './icons.js';
 import { sideButtons } from './sides.js';
@@ -305,9 +306,9 @@ export class Hud {
     return this._t('time.now', { period: this._t(`time.${clock.period()}`), time: this._clockTime(now.getHours(), now.getMinutes()) });
   }
 
-  /** The period with the clock time; its menu lets time pass to the next period, jumps to one, or goes back to the device's time. */
+  /** The period with the clock time; its menu jumps to one, or goes back to the device's time: the clock alone, nothing comes of it for him. */
   _time() {
-    const { clock, link } = this.game;
+    const { clock } = this.game;
     const says = () => this._timeNow();
     const isDark = () => ['night', 'evening'].includes(clock.period());
     const jumps = clock.periods.map(({ id, at }) =>
@@ -317,26 +318,11 @@ export class Hud {
         this._text('span.at', () => this._clockTime(...at)),
       ),
     );
-    // What time does to him comes with this one; a jump is a tool, and changes the clock alone.
-    const waits = () => link.state.actions.some(({ name }) => name === 'Waiting');
-    const next = () => clock.periods[(clock.periods.findIndex(({ id }) => id === clock.period()) + 1) % clock.periods.length].id;
-    const pass = this._button(
-      'time-pass',
-      {
-        text: () => this._t('time.pass'),
-        onClick: () => {
-          this.game.say.flush();
-          link.do('Toma waits.');
-        },
-      },
-      this._text('span.at', () => this._t(waits() ? `time.${next()}` : 'time.held')),
-    );
-    this._bind(waits, (can) => (pass.disabled = !can));
     return this._popover(
       'time',
       { name: () => this._pair('time.label', says()), children: [...this._eitherIcon(isDark, 'moon', 'sun'), this._text('span.label', says)] },
       this._text('h2', () => this._pair('time.label', says())),
-      el('div.periods', {}, pass, ...jumps, this._button('time-device', { text: () => this._t('time.device'), pressed: () => clock.isDevice, onClick: () => clock.reset() })),
+      el('div.periods', {}, ...jumps, this._button('time-device', { text: () => this._t('time.device'), pressed: () => clock.isDevice, onClick: () => clock.reset() })),
     );
   }
 
@@ -449,6 +435,23 @@ export class Hud {
     );
   }
 
+  /** What draws the 3D views, here and in the view `real`: another one loads the page anew. */
+  _engines(ui) {
+    const { page } = this.game;
+    return ENGINE_NAMES.map((id) => this._button(`${ui}-${id}`, { text: () => this._t(`engine.${id}`), pressed: () => engineFor(page.get('engine')) === id, onClick: () => page.shared.draw(id) }));
+  }
+
+  /** What a choice does, or why it is not the one that draws. */
+  _aboutEngine() {
+    const chosen = this.game.page.get('engine');
+    return this._t(chosen !== DEFAULT_ENGINE && engineFor(chosen) !== chosen ? 'engine.fell' : 'engine.what');
+  }
+
+  /** By the canvas itself, not by the setting. */
+  _drawnBy() {
+    return this._t('engine.draws', { name: this.game.pipeline.renderer.domElement.dataset.engine });
+  }
+
   _render() {
     const { pipeline } = this.game;
     const { stable } = pipeline;
@@ -474,6 +477,9 @@ export class Hud {
       own('fine', () => stable.options.fine, (on) => stable.set('fine', on)),
       own('texels', () => stable.texels, (on) => stable.setTexels(on)),
       this._button('render-near', { text: () => this._t('near.label'), pressed: () => this.game.settings.get('near'), onClick: () => this.game.near.set(!this.game.near.enabled) }),
+      this._text('h2', () => this._t('engine.label')),
+      el('div.choices', {}, ...this._engines('render-engine')),
+      this._text('p.note', () => this._aboutEngine()),
     );
   }
 
@@ -585,7 +591,7 @@ export class Hud {
             'debug.skip',
             choices(
               ...Object.entries(SKIPS).map(([id, seconds]) =>
-                this._button(`skip-${id}`, { text: t(`debug.skip.${id}`), onClick: () => game.gotchii.neglect(seconds) }),
+                this._button(`skip-${id}`, { text: t(`debug.skip.${id}`), onClick: () => game.gotchii.pass(seconds) }),
               ),
             ),
           ),
@@ -618,6 +624,7 @@ export class Hud {
           ...Object.keys(stable.options).map((name) =>
             choices(this._button(`stable-${name}`, { text: t(`stable.${name}`), pressed: () => stable.options[name], onClick: () => stable.set(name, !stable.options[name]) })),
           ),
+          this._text('p.note', () => this._drawnBy()),
         ),
         section(
           'stable.texelSize',

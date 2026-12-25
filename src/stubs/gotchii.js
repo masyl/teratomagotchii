@@ -13,10 +13,7 @@ const GRAVITY = 400;
 const HAIR_FROM = 0.6; // normal.y
 const MOUTH = new THREE.Vector3(0, -0.2, 1).normalize();
 const MOUTH_SIZE = 2.2;
-/** Rise per second while he is right side out. */
-const RATES = { hunger: 1 / 300, dirt: 1 / 360, tangle: 1 / 420, fatigue: 1 / 480 };
 const RECOVERY = 1 / 60;
-const FLIPPED_RATE = 0.25;
 const DRYING = 1 / 60;
 const SLEEP_AFTER = 1;
 
@@ -56,12 +53,6 @@ export function createGotchii(game) {
     onStroke: count('onStroke'),
     onPress: count('onPress'),
   });
-
-  /** The states' rise over `dt` seconds. */
-  function age(dt) {
-    for (const [name, rate] of Object.entries(RATES)) ledger.owe(name, (gotchii.flipped ? (name === 'fatigue' ? -RECOVERY : rate * FLIPPED_RATE) : rate) * dt);
-    ledger.owe('wet', -DRYING * dt);
-  }
 
   const dress = () => object.material.color.set(gotchii.flipped ? PALETTE.lining : skin.hex);
   events.on('skin', dress);
@@ -139,7 +130,10 @@ export function createGotchii(game) {
       gotchii.flip(false);
       object.position.set(x, y + RADIUS, z);
     },
-    neglect: (seconds) => age(seconds),
+    pass(seconds) {
+      if (gotchii.flipped) ledger.owe('fatigue', -RECOVERY * seconds);
+      ledger.owe('wet', -DRYING * seconds);
+    },
     /** The menu "Hair" (ARCHITECTURE §9.12): his hair is a zone of the ball, so all of it is only counted. */
     groom: {
       why: null,

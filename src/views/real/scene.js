@@ -1,5 +1,6 @@
 import { SHAPES } from '../../body/first/index.js';
 import { REST, applyPose, createBody, createMotion } from '../../body/index.js';
+import { engineFailed, engineName, engineReady, onEngineTrouble } from '../../render/engine.js';
 import { VISION_MODES } from '../../vision/modes.js';
 import { createCamera } from './camera.js';
 import { LEVELS } from './common.js';
@@ -87,6 +88,8 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   let isNew = false;
   /** Where it was, doing what: for the words when it fails. */
   let doing = 'start';
+  /** By which engine. */
+  let by = null;
   /** How often it failed, and was tried more simply. */
   let falls = 0;
   const camera = createCamera({ at, ground: (from, way) => body?.hit(from, way) ?? null });
@@ -153,7 +156,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   }
 
   // ─── Which one, how fine: made again when either is another ───
-  const sameAs = (a, b) => a && a.first === b.first && a.inside === b.inside && a.level === b.level && a.place === b.place;
+  const sameAs = (a, b) => a && a.first === b.first && a.inside === b.inside && a.level === b.level && a.place === b.place && a.engine === b.engine;
   /**
    * The house (world/house.js) that the places stand in: { it, canvas, level, stood: Map(id → placed), him }; null while he is on the simple desk. Another level is
    * another house, and the old one stays in the picture until the new one is there.
@@ -161,9 +164,11 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   let house = null;
   /** The house is at work for another place, with the light that the picture would need: the picture stands still. */
   let isHeld = false;
+  /** The house can take another place: it is as fine as is asked for, and of the engine in use. */
+  const isGood = (level) => house !== null && house.level === level && house.engine === engineName();
   function openFor(level) {
     const sheet = document.createElement('canvas');
-    return { it: openHouse({ canvas: sheet, level: specs.get(level).level, own: specs.get(level).own, makers: MAKERS, look: { ...look, flush: 0, gaze: [0, 0] } }), canvas: sheet, level, stood: new Map(), him: null };
+    return { it: openHouse({ canvas: sheet, level: specs.get(level).level, own: specs.get(level).own, makers: MAKERS, look: { ...look, flush: 0, gaze: [0, 0] } }), canvas: sheet, level, engine: engineName(), stood: new Map(), him: null };
   }
   function close(one) {
     for (const placed of one.stood.values()) placed.dispose();
@@ -214,16 +219,18 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   }
   /** → whether all is as it was asked for */
   async function makeOne() {
-    const wants = () => ({ first: wanted.first, inside: wanted.inside, level: pace.level, place: placeNow() });
+    await engineReady();
+    const wants = () => ({ first: wanted.first, inside: wanted.inside, level: pace.level, place: placeNow(), engine: engineName() });
     const want = wants();
     if (stage && sameAs(now, want)) {
       // Another place was asked for and then not: the house was at work for that one.
       stage.enter?.();
       return true;
     }
+    by = want.engine;
     doing = `${want.place ?? 'simple desk'}, ${specs.get(want.level).name}`;
     const web = partsOf(want.first, want.inside, want.level);
-    const isSame = stage && now && now.level === want.level && now.place === want.place;
+    const isSame = stage && now && now.level === want.level && now.place === want.place && now.engine === want.engine;
     const next = web.body();
     if (isSame) {
       const { mesh, hair } = await web.woven;
@@ -237,15 +244,15 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
       let made = null;
       let home = null;
       // One context at a time: the old picture stays as a still, and what drew it goes first.
-      const isLast = isOne && stage && (!want.place || house?.level !== want.level);
-      if (stage && now.place !== want.place && !house?.stood.has(want.place)) on.going();
+      const isLast = isOne && stage && (!want.place || !isGood(want.level));
+      if (stage && now.place !== want.place && !(isGood(want.level) && house.stood.has(want.place))) on.going();
       if (isLast) {
         ghost(true);
         drop();
         now = null;
       }
       if (want.place) {
-        home = house?.level === want.level ? house : null;
+        home = isGood(want.level) ? house : null;
         try {
           // The words are seen before the work begins.
           if (!home) await new Promise((r) => setTimeout(r));
@@ -332,6 +339,11 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   function fall(error) {
     console.warn(`view real: ${doing}: ${error.stack ?? error}`);
     on.trouble?.(`${doing}: ${String(error.message ?? error).slice(0, 200)}`);
+    // Another engine first, as fine as before; from then on it is three.js that fails.
+    if (by === 'playcanvas' && !error.isLost) {
+      engineFailed(error.message ?? error);
+      return true;
+    }
     const next = levels.indexOf(pace.level) + 1;
     if (!falls && next < levels.length) {
       levels = levels.slice(next);
@@ -375,9 +387,15 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   }
   function lost() {
     if (isGone) return;
-    canvas.remove();
-    [stage, house, canvas, now] = [null, null, null, null];
-    trouble(new Error('the graphics card was lost'));
+    drop(); // else the engine would bring all of it back, for nobody
+    now = null;
+    const error = Object.assign(new Error('the graphics card was lost'), { isLost: true });
+    if (!document.hidden) return trouble(error);
+    // Taken while nobody looked, as phones do: it is made again as fine as it was, once somebody looks.
+    console.warn(`view real: ${error.message}, out of sight`);
+    on.going();
+    const seen = () => document.hidden || (document.removeEventListener('visibilitychange', seen), isGone || remake());
+    document.addEventListener('visibilitychange', seen);
   }
   function trouble(error) {
     if (fall(error)) remake();
@@ -492,6 +510,8 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     if (levels.indexOf(pace.level) > levels.indexOf(now.level)) on.level(specs.get(pace.level).name);
     remake();
   }
+  /** A shader failed, maybe in the middle: the old picture stays until three.js has made the new one. */
+  const offTrouble = onEngineTrouble(() => isGone || remake());
   // The code of the place comes with that of the view.
   if (place) placeOf(place).catch(() => {});
   remake();
@@ -605,9 +625,10 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     get weight() { return { bytes: stage?.bytes?.() ?? null, triangles: stage?.triangles?.() ?? null }; },
     get isBusy() { return Boolean(making); },
     get drawn() { return drawn; },
-    get now() { return now && { ...now, key: now.level, level: specs.get(now.level).name, light: wanted.light, size: canvas && [canvas.width, canvas.height], fine: isFixed ? 1 : pace.fine, ms: pace.ms, drawn, took: stage?.took, card: stage && { ...stage.renderer.info.memory }, isFine: !stage?.busy?.(true) }; },
+    get now() { return now && { ...now, key: now.level, level: specs.get(now.level).name, light: wanted.light, size: canvas && [canvas.width, canvas.height], fine: isFixed ? 1 : pace.fine, ms: pace.ms, drawn, took: stage?.took, card: stage && { ...stage.renderer.info.memory }, engine: canvas?.dataset.engine, isFine: !stage?.busy?.(true) }; },
     dispose() {
       isGone = true;
+      offTrouble();
       cancelAnimationFrame(frame);
       for (const { worker } of weavers.values()) worker.terminate();
       frozen?.remove();

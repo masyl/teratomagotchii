@@ -33,7 +33,7 @@ const TOP_BACK = 1.5;
 const MOUTH_SIZE = 2.1;
 /** The slots of what he wears: their frame is his own, at the crown of him at rest. */
 const WORN = { hat: true, eyes: true, sock: true, bag: true };
-const STATES = Object.keys(CARE.rise);
+const STATES = Object.keys(CARE.grossness.weights);
 
 export function createGotchii(game) {
   const { scenes, interactables, events, world, placement } = game;
@@ -148,13 +148,15 @@ export function createGotchii(game) {
 
   const weigh = () => STATES.reduce((sum, name) => sum + now[name] * CARE.grossness.weights[name], 0);
 
-  /** `seconds` of the time that went by in the game, for his hair: it grows, and loses its style. */
-  function wear(seconds) {
-    hair.grow(seconds);
-    hair.hairdo.age(seconds, { tangle: now.tangle, wet: now.wet });
+  /** Whether his hair is matted; null until it was looked at once. */
+  let isMatted = null;
+  /** What undoes a style beside the brush and a hat: water, as long as he drips, and knots, all at once when they come. Time does not. */
+  function undo(dt) {
+    if (now.wet > CARE.wet.eases.to) hair.hairdo.loosen(dt / CARE.hair.soaked);
+    const was = isMatted;
+    isMatted = now.tangle > CARE.hair.snags;
+    if (isMatted && was === false) hair.hairdo.clear();
   }
-  /** Hair that is cut short gets tangled more slowly. */
-  const tangles = () => Math.max(CARE.scissors.slowest, hair.long);
   /** What does him good beside the rest that the game gives him inside out: under a blanket he has more of it; and what lulls him, awake too. */
   function rest(dt) {
     const more = flipped ? CARE.insideOut.recovery * (Math.max(comfort.rest, dress.rest) - 1) : 0;
@@ -359,8 +361,8 @@ export function createGotchii(game) {
       return object.localToWorld(target.copy(position));
     },
     ahead: ledger.ahead,
-    /** So many seconds went by in the game, and he is so after them: it shows over as many here; short hair gets less of its tangle. */
-    live: (seconds, facts) => ledger.live(seconds, facts, { slower: tangles() }),
+    /** So many seconds went by in the game, and he is so after them: it shows over as many here. */
+    live: ledger.live,
     /** What was done to him here that the game is to hear of: { dirt: 0.03 }. */
     owes: ledger.owes,
     /** Adds to that: { dirt: −0.1, … }. */
@@ -421,8 +423,6 @@ export function createGotchii(game) {
     },
     /** What the menu "Hair" does to him (groom.js). */
     groom,
-    /** `count` tufts of cut hair lie near him for `dt` seconds. */
-    litter: (count, dt) => void ledger.owe('dirt', CARE.scissors.litter * count * dt),
     /** How long his hair is, 0..1 of all of it; its colour. */
     get hairLong() {
       return hair.long;
@@ -434,7 +434,7 @@ export function createGotchii(game) {
     get hairColour() {
       return tones.hair;
     },
-    /** The style of each blotch of his hair: [{ style: 'part' | 'spike' | 'flat' | null, set: 0..1, firm }]. */
+    /** The style of each blotch of his hair: [{ style: 'part' | 'spike' | 'flat' | null, set: 0..1 }]. */
     get hair() {
       return hair.hairdo.state.map((it) => ({ ...it }));
     },
@@ -850,13 +850,12 @@ export function createGotchii(game) {
     hush: (amount) => void (hush = amount),
     /** Back at his place, as he is; what lies there makes room. */
     goHome: () => spawn(),
-    neglect(seconds) {
-      const { rise, insideOut, wet: { drying } } = CARE;
-      for (const name of STATES) if (!flipped || name !== 'fatigue') ledger.owe(name, rise[name] * (flipped ? insideOut.riseFactor : 1) * (name === 'tangle' ? tangles() : 1) * seconds);
-      if (flipped) ledger.owe('fatigue', -insideOut.recovery * seconds);
-      ledger.owe('wet', -drying * seconds);
+    /** So many seconds go by for him at once (debug): he dries, rests inside out, his hair grows back. */
+    pass(seconds) {
+      if (flipped) ledger.owe('fatigue', -CARE.insideOut.recovery * seconds);
+      ledger.owe('wet', -CARE.wet.drying * seconds);
       rest(seconds);
-      wear(seconds);
+      hair.grow(seconds);
       grossness = weigh();
     },
     state: () => ({
@@ -870,7 +869,8 @@ export function createGotchii(game) {
     update(dt) {
       time += dt;
       const lived = ledger.update(dt);
-      if (lived > 0) wear(lived);
+      if (lived > 0) hair.grow(lived);
+      undo(dt);
       groom.update(dt);
       rest(dt);
       grossness = damp(grossness, weigh(), 1 / CARE.grossness.smoothing, dt);
@@ -1124,7 +1124,7 @@ export function createGotchii(game) {
     if (now.tangle <= snags) {
       const { from, to, times } = CARE.wet.eases;
       const damp = now.wet > from && now.wet < to;
-      hair.hairdo.comb(dirAt(point), style, amount * sets * (damp ? times : 1), damp);
+      hair.hairdo.comb(dirAt(point), style, amount * sets * (damp ? times : 1));
       for (const [state, rate] of Object.entries(soothes)) gotchii.soothe({ state, amount: rate * amount, by: 'comb' });
       return amount * lowers;
     }

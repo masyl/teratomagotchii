@@ -28,7 +28,7 @@ const SIDES = { front: 0, right: 90, back: 180, left: -90 };
 const sides = flags.from ? flags.from.split(',') : [null];
 const [w, h] = (flags.size ?? '1200x900').split('x').map(Number);
 
-const game = await launch({ view: 'told', engine: true, size: [w, h] });
+const game = await launch({ view: 'told', withEngine: true, size: [w, h] });
 try {
   for (const name of names.length ? names : ['slumps']) for (const side of sides) {
     const told = await game.page.evaluate(async ({ name, real, flags, turn, w, h }) => {

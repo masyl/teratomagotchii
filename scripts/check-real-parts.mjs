@@ -279,7 +279,7 @@ async function bench({ BODIES, LIGHTS, TONES, skinAt }) {
 
 const [w, h] = flag('size', '1200x900').split('x').map(Number);
 mkdirSync(new URL('../shots/', import.meta.url), { recursive: true });
-const game = await launch({ view: 'told', engine: true, size: [1200, 900] });
+const game = await launch({ view: 'told', withEngine: true, size: [1200, 900] });
 const { page } = game;
 try {
   await page.evaluate(bench, { BODIES, LIGHTS, TONES, skinAt: flag('skin', '').startsWith('/') ? flag('skin') : null });

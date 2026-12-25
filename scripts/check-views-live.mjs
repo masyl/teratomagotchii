@@ -552,7 +552,7 @@ try {
     const server = serve({ core, dist: join(root, 'dist'), port: 0, pulse: 1000 });
     const h = await launch({ url: server.url, view, query: 'link=1' });
     try {
-      await check(`inside out he rests once, and the rest of time does its own once too (link=1, view=${view})`, async () => {
+      await check(`inside out he rests once, and dries once (link=1, view=${view})`, async () => {
         const room = (fn, arg) => h.page.evaluate(({ source, given }) => (0, eval)(`(${source})`)(window.__game ?? window.__ttg.panes[0].__game, given), { source: String(fn), given: arg });
         await room((game) => (game.time.advance(3), game.say.flush()));
         const numbers = () => Object.fromEntries(['Hunger', 'Dirt', 'Tangle', 'Fatigue', 'Wetness'].map((what) => [what, Number(new RegExp(`Gotchii has ${what} ([\\d.]+)\\.(?:\\n|$)`).exec(core.state().facts.join('\n'))[1])]));
@@ -566,8 +566,8 @@ try {
           const shown = await room((game) => game.gotchii.care.fatigue);
           assert(Math.abs(numbers().Fatigue - (1 - 0.25 * i)) < 1e-9 && Math.abs(shown - (1 - 0.25 * i)) < 0.0051, `${i}: ${numbers().Fatigue} in the game, ${shown} in the room`);
         }
-        const [after, shown] = [numbers(), await room((game) => ({ Hunger: game.gotchii.care.hunger, Dirt: game.gotchii.care.dirt, Tangle: game.gotchii.care.tangle, Wetness: game.gotchii.wet }))];
-        for (const [what, rate] of Object.entries({ Hunger: 0.0125, Dirt: 0.01042, Tangle: 0.00893, Wetness: -0.25 })) {
+        const [after, shown] = [numbers(), await room((game) => ({ Wetness: game.gotchii.wet }))];
+        for (const [what, rate] of Object.entries({ Wetness: -0.25 })) {
           const to = before[what] + rate * 3;
           assert(Math.abs(after[what] - to) < 0.0051 && Math.abs(shown[what] - to) < 0.0101, `${what}: ${after[what]}, ${shown[what]} in the room, not ${to}`);
         }

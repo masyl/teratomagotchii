@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
- * Time is the game's (docs/VIEWS.md part 5.1), in every view the same: without a story the clock runs with the device and Gotchii's numbers go as fast as
- * careConfig.js says, inside out, under a blanket and with short hair too; nothing goes by twice, and the room says nothing back; under a story all of it
- * stands still; "Let time pass" in the bar. By pulses that the check gives, then, asked for, for a minute and a half as a player has it, room and text side by side.
+ * Time is the game's (docs/VIEWS.md part 5.1), in every view the same: without a story the clock runs with the device, a wet Gotchii dries and inside out
+ * he rests, as fast as careConfig.js says, under a blanket too, and his hair grows; nothing goes by twice, and the room says nothing back; under a story all of it
+ * stands still; the time selector of the bar. (That time makes him no worse: check-core.mjs.) By pulses that the check gives, then, asked for, for a minute and a half as a player has it, room and text side by side.
  * → shots/time-*.png
  *   --whole   with the minute and a half, which takes that long (the sweep after a release does it, ARCHITECTURE §2)
  */
@@ -19,9 +19,9 @@ async function check(name, fn) {
 }
 const near = (a, b, slack) => Math.abs(a - b) <= slack;
 /** What one second does to him. */
-const { rise, insideOut, wet, comfort, scissors } = CARE;
-const OUT = { ...rise, wet: -wet.drying };
-const INSIDE = { hunger: rise.hunger * insideOut.riseFactor, dirt: rise.dirt * insideOut.riseFactor, tangle: rise.tangle * insideOut.riseFactor, fatigue: -insideOut.recovery, wet: -wet.drying };
+const { insideOut, wet, comfort } = CARE;
+const OUT = { wet: -wet.drying };
+const INSIDE = { fatigue: -insideOut.recovery, ...OUT };
 
 /** In the page of the 3D, as window.t. */
 const install = (game) => {
@@ -73,14 +73,13 @@ for (const size of [[1280, 800], [390, 844]]) {
     if (!phone) {
       const live = (seconds) => g((game, s) => (t.live(s), { shown: t.shown(), facts: t.facts(), reports: t.reports.length }), seconds);
 
-      await check('right side out: 45 s and 2 min 15 s of time do to him what they did when the room aged him by itself; the room says nothing back', async () => {
+      await check('right side out: 45 s of time dry him by the numbers of careConfig.js, and he is dry after a minute; the room says nothing back', async () => {
         await g((game, start) => t.set(start), START);
         const short = await live(45);
         went(START, short, OUT, 45);
         const long = await live(90);
         went(START, long, OUT, 135);
         assert.deepEqual([short.reports, long.reports], [0, 0]);
-        return long.facts;
       });
 
       await check('it shows all along and not by steps, and never goes back', async () => {
@@ -94,24 +93,24 @@ for (const size of [[1280, 800], [390, 844]]) {
           return all;
         }, START);
         for (let i = 1; i < seen.length; i++) {
-          for (const [key, rate] of Object.entries(OUT)) assert(near(seen[i][key] - seen[i - 1][key], rate * 0.5, 0.0012), `${key} at ${i / 2} s: ${seen[i][key] - seen[i - 1][key]}, not ${rate * 0.5}`);
+          for (const [key, rate] of Object.entries(OUT)) assert(near(seen[i][key] - seen[i - 1][key], seen[i][key] ? rate * 0.5 : 0, seen[i][key] ? 0.0012 : 0.01), `${key} at ${i / 2} s: ${seen[i][key] - seen[i - 1][key]}, not ${rate * 0.5}`);
         }
       });
 
       await check('what is done to him meanwhile is not lost, nor what time did', async () => {
         const s = await g((game) => {
-          t.set({ hunger: 0.5, dirt: 0.5, tangle: 0.5, fatigue: 0.5, wet: 0 });
+          t.set({ hunger: 0.5, dirt: 0.5, tangle: 0.5, fatigue: 0.5, wet: 0.9 });
           game.link.control('pulse', 15);
           game.time.advance(5);
-          game.gotchii.owe({ hunger: -0.3 });
+          game.gotchii.owe({ wet: -0.3 });
           game.time.advance(10);
           game.say.flush();
           return { shown: t.shown(), facts: t.facts() };
         });
-        for (const each of [s.shown.hunger, s.facts.hunger]) assert(near(each, 0.25, 0.006), JSON.stringify(s));
+        for (const each of [s.shown.wet, s.facts.wet]) assert(near(each, 0.35, 0.006), JSON.stringify(s));
       });
 
-      await check('inside out: he rests as fast as before, the rest rises a quarter as fast; under the blanket his rest is faster by as much as before', async () => {
+      await check('inside out he rests; under the blanket faster', async () => {
         const start = { ...START, fatigue: 0.95 };
         await g((game) => (game.gotchii.flip(true), game.time.advance(3)));
         await g((game, care) => t.set(care), start);
@@ -135,7 +134,7 @@ for (const size of [[1280, 800], [390, 844]]) {
         return { bare: bare.facts.fatigue, covered: covered.facts.fatigue };
       });
 
-      await check('hair that is cut short gets tangled more slowly, and grows with the time that goes by', async () => {
+      await check('hair that is cut short grows with the time that goes by', async () => {
         const s = await g((game, start) => {
           const { gotchii } = game;
           const { x, y, z } = gotchii.center();
@@ -146,14 +145,11 @@ for (const size of [[1280, 800], [390, 844]]) {
           t.set(start);
           const long = gotchii.hairLong;
           t.live(60);
-          return { long, grown: gotchii.hairLong, shown: t.shown(), facts: t.facts() };
+          return { long, grown: gotchii.hairLong };
         }, START);
         assert(s.long < 0.6 && s.grown > s.long + 0.02, JSON.stringify(s));
-        // (It grows meanwhile: between how it was and how it is.)
-        const [least, most] = [s.long, s.grown].map((long) => START.tangle + rise.tangle * Math.max(scissors.slowest, long) * 60);
-        for (const it of [s.shown, s.facts]) assert(it.tangle > least - 0.0101 && it.tangle < most + 0.0101, `${it.tangle}, not from ${least} to ${most}`);
         await g((game) => game.reset.gotchii());
-        return { long: +s.long.toFixed(2), tangle: s.facts.tangle };
+        return s;
       });
 
       await check('left in the middle of it, he is found with all that time did', async () => {
@@ -182,38 +178,28 @@ for (const size of [[1280, 800], [390, 844]]) {
           return Promise.resolve().then(() => out);
         }, START);
         assert.deepEqual([s.refused, s.to - s.from, s.device, s.after - s.from], [true, 0, false, 1]);
-        went(START, s, { hunger: 0, dirt: 0, tangle: 0, fatigue: 0, wet: 0 }, 20);
+        went(START, s, { wet: 0 }, 20);
         went(START, s.then, OUT, 60);
       });
     }
 
-    await check(`"Let time pass" (${where}): the next period and what it does to him, in both languages; under a story it says why not`, async () => {
+    await check(`the time selector (${where}): the hours and the device's time; a jump changes the clock alone, under a story too`, async () => {
       await g((game) => (game.reset.scene(), game.clock.setTime(18), t.set({ hunger: 0.1, dirt: 0.1, tangle: 0.1, fatigue: 0.1, wet: 0.5 })));
-      const text = async () => (await g((game) => game.hud.refresh()), (await ui('time-pass').textContent()).replace(/\s+/g, ' '));
       await pressBar(h.page, 'time', press);
-      assert.match(await text(), /Let time pass/);
-      assert.match(await text(), /Evening/);
-      await h.shot(`time-menu-en-${size[0]}`);
-      await press(ui('time-pass'));
-      const s = await g((game) => (game.time.advance(0.1), { period: game.clock.period(), hour: game.clock.now().getHours(), minute: game.clock.now().getMinutes(), facts: t.facts(), device: game.clock.isDevice, free: document.activeElement === document.body, bar: document.querySelector('[data-ui="time"] .label').textContent }));
-      assert.deepEqual([s.period, s.hour, s.minute, s.device, s.free], ['evening', 20, 30, false, true]);
-      assert.match(s.bar, /^Evening · 8:30/);
-      assert.deepEqual(s.facts, { hunger: 0.25, dirt: 0.2, tangle: 0.2, fatigue: 0.25, wet: 0 }, 'once, by the text');
-      // A jump is a tool: the clock alone.
+      const names = () => g(() => [...document.querySelectorAll('[data-ui="time-menu"] button')].map((node) => node.dataset.ui));
+      assert.deepEqual(await names(), ['time-dawn', 'time-morning', 'time-noon', 'time-afternoon', 'time-dusk', 'time-evening', 'time-night', 'time-device']);
       await press(ui('time-morning'));
-      assert.deepEqual(await g((game) => (game.time.advance(0.1), [game.clock.period(), t.facts().hunger])), ['morning', 0.25]);
-      await g((game) => (game.story.load(game.story.texts.visitor), game.story.say('Steps On The Stairs'), game.i18n.setLang('fr'), null));
-      assert.match(await text(), /Laisser passer le temps/);
-      assert.match(await text(), /l’histoire le retient/);
-      assert.equal(await ui('time-pass').isDisabled(), true);
+      const now = () => g((game) => (game.time.advance(0.1), [game.clock.period(), document.querySelector('[data-ui="time"] .label').textContent.slice(0, 7), ...Object.values(t.facts())]));
+      assert.deepEqual(await now(), ['morning', 'Morning', 0.1, 0.1, 0.1, 0.1, 0.5]);
+      await h.shot(`time-menu-${size[0]}`);
+      await g((game) => (game.story.load(game.story.texts.visitor), game.story.say('Steps On The Stairs'), t.set({ hunger: 0.1 }), null));
       // In a compact window the tasks of the story that began took the place of the menu.
       if (size[0] < 720) await pressBar(h.page, 'time', press);
-      const [menu, button] = [await ui('time-menu').boundingBox(), await ui('time-pass').boundingBox()];
-      assert(menu.x >= 0 && menu.x + menu.width <= size[0] && menu.y + menu.height <= size[1] && button.x >= menu.x && button.x + button.width <= menu.x + menu.width, JSON.stringify([menu, button]));
-      assert(await ui('time-pass').evaluate((node) => ((words) => (words.selectNodeContents(node), ((r, box) => r.left >= box.left && r.right <= box.right && r.bottom <= box.bottom)(words.getBoundingClientRect(), node.getBoundingClientRect())))(document.createRange())), 'why time does not pass fits in the button');
-      const wide = await g(() => [...document.querySelectorAll('[data-ui="time-menu"] button')].filter((node) => node.scrollWidth > node.clientWidth + 1).map((node) => node.textContent));
-      assert.deepEqual(wide, []);
-      await h.shot(`time-menu-fr-${size[0]}`);
+      await press(ui('time-device'));
+      assert.equal((await now())[2], 0.1);
+      const menu = await ui('time-menu').boundingBox();
+      assert(menu.x >= 0 && menu.x + menu.width <= size[0] && menu.y + menu.height <= size[1], JSON.stringify(menu));
+      assert.deepEqual(await g(() => [...document.querySelectorAll('[data-ui="time-menu"] button')].filter((node) => node.scrollWidth > node.clientWidth + 1).map((node) => node.textContent)), []);
     });
     assert.deepEqual(await g((game) => game.debug.errors), []);
   } finally {
@@ -269,7 +255,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
     });
 
     if (phone || !process.argv.includes('--whole')) continue;
-    await check('for a minute and a half as a player has it: the clock with the device, he as fast as ever, once, in both', async () => {
+    await check('for a minute and a half as a player has it: the clock with the device, he dries once, in both', async () => {
       await page.goto(`${new URL(page.url()).origin}/?view=3d,told&fresh=1&footsteps=0&lang=en`);
       await h.ready();
       await page.evaluate(() => window.__ttg.link.control('set', 'Gotchii has Hunger 0.1, has Dirt 0.1, has Tangle 0.1, has Fatigue 0.1, has Wetness 1.').then(() => null));
@@ -288,7 +274,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       return after.facts;
     });
 
-    await check('a page that was out of sight for an hour: the clock is right as soon as it is seen, and he is no older', async () => {
+    await check('a page that was out of sight for an hour: the clock is right as soon as it is seen, and he is no drier than a moment makes him', async () => {
       const before = await read();
       await page.evaluate(() => {
         const show = (hidden) => {
@@ -305,7 +291,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       const gone = after.minutes[0] - before.minutes[0];
       assert(gone === 60 || gone === 61 || gone === 60 - 24 * 60 || gone === 61 - 24 * 60, String(gone));
       same(after);
-      for (const [key, value] of Object.entries(after.facts)) assert(near(value, before.facts[key], key === 'wet' ? 0.251 : 0.06), `${key}: ${before.facts[key]} → ${value}`);
+      for (const [key, value] of Object.entries(after.facts)) assert(near(value, before.facts[key], key === 'wet' ? 0.251 : 0), `${key}: ${before.facts[key]} → ${value}`);
     });
   } finally {
     await h.close();
