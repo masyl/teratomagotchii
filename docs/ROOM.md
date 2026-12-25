@@ -94,7 +94,7 @@ One release per line, each live as soon as it works.
 Order with the other tracks: placement P.2 and P.3, then R.1, R.2, scenes stage 0 (changing
 place, objects per scene), C.1, C.2, C.3, the bed, placement P.4.
 
-The bar on a phone (one row and a drawer) and the tasks that fold, done 2026-12-24: DESIGN.md part 60, ARCHITECTURE.md §11 and §16.
+The bar on a phone (one row and a drawer) and the tasks that fold, done 2026-12-24: DESIGN.md part 61, ARCHITECTURE.md §11 and §16.
 
 ## 6. Names the tracks share
 

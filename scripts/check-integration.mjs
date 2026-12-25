@@ -3898,7 +3898,7 @@ for (const size of [[1280, 800], [390, 844]]) {
   }
 }
 
-// The row at the top of a phone, its drawer, and the tasks out of the way (DESIGN part 60), with a real mouse and a real finger.
+// The row at the top of a phone, its drawer, and the tasks out of the way (DESIGN part 61), with a real mouse and a real finger.
 for (const size of sizes('story', [[1280, 800], [390, 844]])) {
   const narrow = size[0] < 720;
   const p = await launch({ size, phone: narrow, query: 'mode=right&fresh=1&footsteps=0&lang=en' });
