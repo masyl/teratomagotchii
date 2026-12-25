@@ -2,6 +2,18 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: a second look at Gotchii
+
+- He sits with his weight: fuller at the bottom, and no foot sticks out under Upright any more. The sealed eye is a broad swell, without a dark ditch round it. The three shapes you approved are kept.
+- The edge of the lamp's light on him is narrower and no longer rust brown; his shaded side is warmer.
+- By day his eye mirrors one window, no target with a ring. Its threads and the edge of the iris are sharp.
+- The upper lid has a crease, the lower one is thinner, and the lashes start nearer to its edge.
+- From very close in the room, his own shadow has no steps and no woven pattern.
+- The mouth is dark and wet inside, with less white on the lip. Inside out he is softer, with folds, more pinks, and vessels that branch.
+- No more curly red threads or leathery cracks on the skin. Hair differs more from strand to strand. The nail has no rings round it, and Upright's tooth is no longer a grain of rice.
+
+Known rough edges: Upright still has a mild hollow at his side, as in the approved shape. The lower lid still looks full in lamplight. On a phone, at the lowest graphics, there is still a red-brown patch under Slumped's eye. The nail still shows a pale rim, and Upright's tooth does not fill its gum. Inside out, the window still shines on him as a streaky grey patch, and the backs of his parts are not shown. Looked at in a desktop Chrome only, not on a real phone.
+
 ## 2026-12-24 · The pocket device: your own hands, and the bed
 
 - The hands on the small screen are yours now: they reach up from below, the right one at the right, and end at the wrist. Before, they hung in from the top like those of somebody sitting opposite.

@@ -1377,6 +1377,7 @@ Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7:
 5. **He looks at the pointer now and then**, and mostly elsewhere: nothing says whether he notices.
 6. **He lies on the desk with more than half of his width**, as a soft toy that gives way, and goes round over it. His approved outline above that is as it was.
 7. **His hair is sparse**, turns out of a whorl and lets the skin show through; on fair skin it is a light brown. **The slit has round corners and a line that is not ruled.**
+8. **Upright keeps his lean and the mild hollow at his side**, since that is the shape the owner approved. A fresh pair of eyes would fill the hollow, for it can be read as a waist under a head: that would be a new shape and waits for his word.
 
 ## 61. The bar on a phone, and the tasks out of the way, 2026-12-24
 
