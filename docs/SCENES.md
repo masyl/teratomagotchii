@@ -138,7 +138,7 @@ Toma it is noted for that later step.
 | Mister + window glass | Fog the pane; draw on it with a finger; Gotchii watches the drops run. | Built 2026-12-23, on the lower part of both panes. |
 | Mister + comb | Damp hair takes a style and holds it. | Built 2026-12-23. |
 | Mister + plant (window prop) | The plant grows over the days; one more living thing to keep. | Built 2026-12-23: the geranium. The avocado is scenery. |
-| Magnifying glass + sunlight | A burning spot: scorch a mark on paper, pop a bubble. Never on him for long. | Built 2026-12-23, on paper and photos. Nothing makes bubbles yet. |
+| Magnifying glass + sunlight | A burning spot: scorch a mark on paper, pop a bubble. Never on him for long. | Built 2026-12-23, on paper and photos. Nothing makes bubbles yet. On the sill itself the light falls before the board at every hour (found in the zoo, 2026-12-25): it works on the desk. |
 | Hand fan + mister | A cool mist: the fastest way to bring a fever down. | Built 2026-12-23. A fever waits for health as a state. |
 | Hand fan + cut hair, snow globe, paper | It blows light things about: a mess, or a game. | Paper, photos, the ball and the globe’s snow: built 2026-12-23. Cut hair: built 2026-12-23. |
 | Hat + sock | A full outfit; the photo of it is worth keeping. | Built 2026-12-23; the photo of it is an ordinary photo. |

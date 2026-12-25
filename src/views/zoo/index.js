@@ -19,13 +19,15 @@ import { createPanel } from './panel.js';
 import { STAGES } from './stages.js';
 import { STRINGS } from './strings.js';
 import { STYLE } from './style.js';
-import { triesWith } from './tries.js';
+import { TRIES, hasOf, triesWith } from './tries.js';
 
 /** All that a hand takes in the text is here for the game in memory, whatever stands on the stage. */
 const HERE = PROPS.map((id) => `${nameOf(id)} is on the Desk.`).join(' ');
 /** The light is the game's own too: the flashlight, the sun and the hands go by it. */
 const HOURS = { day: [12, 0], lamp: [23, 0], dark: [23, 0] };
-const lampSaid = (light) => `Lamp is ${light === 'lamp' ? 'On' : 'Off'}. Bulb is Off. Nightstand Lamp is Off. Radio is Off.`;
+/** On the table the desk lamp, at a place of the room the bulb. */
+const lampSaid = (light, place) => `Lamp is ${light === 'lamp' && !place ? 'On' : 'Off'}. Bulb is ${light === 'lamp' && place ? 'On' : 'Off'}. Nightstand Lamp is Off. Radio is Off.`;
+const WEATHERS = { fair: ['birds'], rain: ['rain'], storm: ['storm'] };
 /** The folder of tattoos is no thing of its own: its papers are. */
 const FOLDER = 'tattoo';
 
@@ -70,7 +72,7 @@ export async function mount({ root, page, settings, updater, updates }) {
   const set = (text) => link.control('set', text).then(({ ok, why }) => ok || console.warn(`[ttg] zoo: \`${text}\`: ${why}`));
 
   // ─── What happens ───
-  for (const name of new Set(triesWith([...objects.all.map(({ id }) => id), 'razor', 'cream', 'remover', FOLDER]).flatMap(({ on }) => (on ? [on[0]] : [])))) {
+  for (const name of new Set(TRIES.flatMap(({ on }) => (on ? [on[0]] : [])))) {
     game.events.on(name, (event) => {
       if (isLaying) return;
       for (const { id, on } of tries) if (on?.[0] === name && !done.has(id) && on[1](event, game)) happened(id);
@@ -88,15 +90,22 @@ export async function mount({ root, page, settings, updater, updates }) {
   }
   let seen = '';
   const tools = () => stage.tools ?? [];
-  const listTries = () => void (tries = triesWith([...objects.list.map(({ id }) => id), ...tools()]));
+  const listTries = () => void (tries = triesWith(hasOf(stage, objects.list.map(({ id }) => id))));
 
   // ─── The stages ───
   let light = LIGHTS.includes(address.get('stagelight')) ? address.get('stagelight') : stage.light;
   function shine(to) {
     light = to;
     ground.light = to;
-    set(lampSaid(to));
-    game.clock.setTime(...HOURS[to]);
+    set(lampSaid(to, stage.place));
+    game.clock.setTime(...((to === 'day' && stage.hour) || HOURS[to]));
+    redraw();
+  }
+  /** What is outside goes with the sounds, as in the room; null: neither. */
+  let weather = null;
+  function blow(to) {
+    weather = to;
+    for (const id of Object.values(WEATHERS).flat()) game.sound.set(id, WEATHERS[to]?.includes(id) ?? false);
     redraw();
   }
   /** What is not of the stage goes. */
@@ -115,11 +124,13 @@ export async function mount({ root, page, settings, updater, updates }) {
     objects.hairTools.putAway();
     objects.tattooTools.putAway();
     game.say.flush(); // the game too has nothing in a hand now, or it would give it back
-    ground.set(stage);
+    if (ground.set(stage)) game.scenes.cutTo('desk', { fade: 0 });
     clear();
     link.control('reset', 'gotchii');
     link.control('reset', 'scene');
     clear();
+    for (const [key, data] of Object.entries(stage.give ?? {})) own.store.give(key, data);
+    blow(stage.place === 'window' ? 'fair' : null);
     // The reset turns him back, which takes a moment; a stage begins at once.
     game.gotchii.lie(Boolean(stage.inside));
     const his = `Gotchii is ${stage.inside ? '' : 'not '}Inside Out, has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 0, has Wetness ${stage.wet ?? 0}. ${stage.say ?? ''}`;
@@ -181,14 +192,14 @@ export async function mount({ root, page, settings, updater, updates }) {
   const panel = createPanel({
     say, lang: () => page.get('lang'), menu: page.menu(), stages: STAGES, isRoomy: innerWidth > 720 && innerHeight > 480,
     now: () => ({
-      stage, light, tries, done, isFull,
+      stage, light, weather, tries, done, isFull,
       wet: (value(link.state, 'Gotchii', 'Wetness') ?? 0) > 0.04, inside: is(link.state, 'Gotchii is Inside Out'),
       things: objects.list.filter(({ def }) => !def.of).map((it) => ({ id: it.id, name: nameIt(it) })),
       others: canCome.filter((it) => !objects.list.includes(it)).map((it) => ({ id: it.id, name: nameIt(it) })).sort((a, b) => a.name.localeCompare(b.name)),
       tools: tools().map((id) => ({ id, name: id === FOLDER ? game.tattooing.label : nameIt(objects.hairTools.all[id]), isHeld: objects.hairTools.current === id })),
     }),
     go, step, again: begin, add, away, tool,
-    light: (to) => (shine(to), keep()),
+    light: (to) => (shine(to), keep()), blow, weathers: Object.keys(WEATHERS),
     wet: (to) => (game.say.flush(), set(`Gotchii has Wetness ${to ? 1 : 0}.`), redraw()),
     inside: (to) => (game.say.flush(), set(`Gotchii is ${to ? '' : 'not '}Inside Out.`), redraw()),
     moved: (y) => [root, hud].forEach((node) => node.style.setProperty('--under', `${y}px`)),

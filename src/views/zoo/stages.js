@@ -7,7 +7,9 @@
  *   tools    what comes out of the menu "Hair and tattoos" for it
  *   say      how he is, and what stands there, at the start, as the game is told it (`control('set', …)`)
  *   wet, inside   0..1, and whether he is inside out
- *   light    day, lamp or dark
+ *   light    day, lamp or dark; hour: when the sun comes in low enough for the magnifying glass, [hours, minutes]; by day it is noon otherwise
+ *   place    window, mirror or floor: it stands there and not on the table, for what needs that place (ground.js); upright: where things lie there in an upright window
+ *   give     a package as a save has it: { plant: { … } }
  * What can be tried on it is worked out: every row of tries.js whose things are all there.
  */
 export const STAGES = [
@@ -60,7 +62,19 @@ export const STAGES = [
     things: { sponge: [14, 11], basin: [-19, 0] }, tools: ['tattoo'],
   },
   {
-    id: 'look', name: { en: 'Looking', fr: 'Regarder' }, light: 'day', say: 'Gotchii has Dirt 0.6, has Tangle 0.6.',
-    things: { magnifier: [14, 12], camera: [-17, 6], markers: [2, 15] },
+    id: 'look', name: { en: 'Looking', fr: 'Regarder' }, light: 'day', hour: [15, 30], say: 'Gotchii has Dirt 0.6, has Tangle 0.6.',
+    things: { magnifier: [15, 12], camera: [-17, -3], markers: [17, -3], paper: [0, 14] },
+  },
+  {
+    id: 'window', name: { en: 'At the window', fr: 'À la fenêtre' }, light: 'day', place: 'window', give: { plant: { water: 0.1, grown: 0.4, at: null } },
+    things: { mister: [15, 3] }, upright: { mister: [8, 6] },
+  },
+  {
+    id: 'mirror', name: { en: 'At the mirror', fr: 'Au miroir' }, light: 'lamp', place: 'mirror',
+    things: { camera: [-20.9, 1.8], hat: [16, 4], flashlight: [18, -10] }, upright: { camera: [-13.3, 5.6], hat: [11, 7], flashlight: [12, -8] },
+  },
+  {
+    id: 'floor', name: { en: 'On the rug, at the door', fr: 'Sur le tapis, à la porte' }, light: 'lamp', place: 'floor',
+    things: { ball: [15.2, 9.4], controller: [20.9, -5.8], 'controller-2': [-17.1, -13.4] }, upright: { ball: [7.6, 13.2], controller: [13.3, 1.8], 'controller-2': [13.3, -13.4] },
   },
 ];

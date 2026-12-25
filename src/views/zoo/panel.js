@@ -4,10 +4,10 @@ import { LIGHTS } from '../museum/stage.js';
 /** The bar and the two boxes of the zoo. It holds nothing but which box is open: what is so is asked (`now`), and what is pressed is told. */
 
 /**
- * now(): { stage: a row of stages.js, light, wet, inside, tries: [{ id, en, fr }], done: a Set of their ids, things: [{ id, name }], others: [{ id, name }], tools: [{ id, name, isHeld }], isFull }.
+ * now(): { stage: a row of stages.js, light, weather: one of `weathers` or null where nothing of it is seen, wet, inside, tries: [{ id, en, fr }], done: a Set of their ids, things: [{ id, name }], others: [{ id, name }], tools: [{ id, name, isHeld }], isFull }.
  * → { element, draw() }
  */
-export function createPanel({ say, lang, menu, stages, now, go, step, again, light, wet, inside, add, away, tool, isRoomy, moved }) {
+export function createPanel({ say, lang, menu, stages, now, go, step, again, light, wet, inside, add, away, tool, blow, weathers, isRoomy, moved }) {
   const button = (ui, press, more = {}) => make('button', { type: 'button', 'data-ui': ui, on: { click: () => (press(), document.activeElement?.blur()) }, ...more });
   const before = button('zoo-before', () => step(-1), { class: 'step', text: '‹' });
   const next = button('zoo-next', () => step(1), { class: 'step', text: '›' });
@@ -25,18 +25,21 @@ export function createPanel({ say, lang, menu, stages, now, go, step, again, lig
   const [toolsTitle, lightTitle, himTitle, hereTitle] = Array.from({ length: 4 }, () => make('h3'));
   const toolsRow = make('div', { class: 'row' });
   const lights = LIGHTS.map((id) => button(`zoo-light-${id}`, () => light(id)));
+  const skyTitle = make('h3');
+  const skies = weathers.map((id) => button(`zoo-sky-${id}`, () => blow(id)));
+  const skyRow = make('div', { class: 'row' }, skies);
   const isWet = button('zoo-wet', () => wet(!now().wet));
   const isInside = button('zoo-inside', () => inside(!now().inside));
   const here = make('div', { class: 'row' });
   const others = make('select', { 'data-ui': 'zoo-add', on: { change: () => (add(others.value), others.blur()) } });
   const note = make('p', { class: 'note', role: 'status' });
-  const moreBox = make('section', { class: 'box', 'data-ui': 'zoo-more-box' }, [toolsTitle, toolsRow, himTitle, make('div', { class: 'row' }, [isWet, isInside]), lightTitle, make('div', { class: 'row' }, lights), hereTitle, here, make('div', { class: 'row', style: 'margin-top: 6px' }, [others]), note]);
+  const moreBox = make('section', { class: 'box', 'data-ui': 'zoo-more-box' }, [toolsTitle, toolsRow, himTitle, make('div', { class: 'row' }, [isWet, isInside]), lightTitle, make('div', { class: 'row' }, lights), skyTitle, skyRow, hereTitle, here, make('div', { class: 'row', style: 'margin-top: 6px' }, [others]), note]);
   const element = make('main', { class: 'zoo' }, [top, triesBox, moreBox]);
   new ResizeObserver(() => moved(Math.round(top.getBoundingClientRect().bottom))).observe(top);
 
   let [listed, stood] = ['', ''];
   function draw() {
-    const { stage, light: lit, wet: w, inside: i, tries: rows, done, things, others: free, tools, isFull } = now();
+    const { stage, light: lit, weather, wet: w, inside: i, tries: rows, done, things, others: free, tools, isFull } = now();
     const its = lang();
     element.dataset.stage = stage.id;
     const key = [its, stage.id, ...rows.map(({ id }) => id)].join();
@@ -50,7 +53,8 @@ export function createPanel({ say, lang, menu, stages, now, go, step, again, lig
       isWet.textContent = say('zoo.wet');
       isInside.textContent = say('zoo.inside');
       lights.forEach((node, n) => (node.textContent = say(`zoo.light.${LIGHTS[n]}`)));
-      for (const [node, word] of [[toolsTitle, 'tools'], [lightTitle, 'light'], [himTitle, 'him'], [hereTitle, 'here']]) node.textContent = say(`zoo.${word}`);
+      skies.forEach((node, n) => (node.textContent = say(`zoo.sky.${weathers[n]}`)));
+      for (const [node, word] of [[toolsTitle, 'tools'], [lightTitle, 'light'], [himTitle, 'him'], [hereTitle, 'here'], [skyTitle, 'sky']]) node.textContent = say(`zoo.${word}`);
     }
     select.value = stage.id;
     for (const node of list.children) node.toggleAttribute('data-done', done.has(node.dataset.try));
@@ -68,6 +72,8 @@ export function createPanel({ say, lang, menu, stages, now, go, step, again, lig
     note.hidden = !isFull;
     isWet.setAttribute('aria-pressed', w);
     isInside.setAttribute('aria-pressed', i);
+    skyRow.hidden = skyTitle.hidden = !weather;
+    skies.forEach((node, n) => node.setAttribute('aria-pressed', weathers[n] === weather));
     lights.forEach((node, n) => node.setAttribute('aria-pressed', LIGHTS[n] === lit));
     for (const [node, box, id] of [[tries, triesBox, 'tries'], [more, moreBox, 'more']]) {
       node.setAttribute('aria-expanded', open === id);

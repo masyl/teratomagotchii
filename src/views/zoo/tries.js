@@ -2,7 +2,7 @@
  * What can be tried in the zoo, a row each: the interactions of docs/SCENES.md parts 5.1 and 5.2 and the first care objects. No imports, so scripts read it too.
  *
  *   of     the row of SCENES.md it is of, word for word as in its first column; none: of the care objects, which came before that list
- *   uses   the things (or tools) it takes: it is on every stage that has them all
+ *   uses   the things (or tools, or the place of a stage, or `sun` for one with an hour) it takes: it is on every stage that has them all
  *   on     [event of `game.events`, (what it says, game) → whether that is it]: it has happened
  *   is     (game) → whether it is so now, asked in every step
  */
@@ -82,6 +82,19 @@ export const TRIES = [
   { id: 'puppet', of: 'Sock + hand', uses: ['sock'], en: 'Wear the sock on the hand: it talks to him', fr: 'Enfile le bas sur la main : il lui parle', on: act('sock', 'say') },
   { id: 'sheet', uses: ['markers', 'paper'], en: 'Draw on the paper', fr: 'Dessine sur le papier', on: ['draw', ({ on }) => on === 'paper'] },
   { id: 'scrub', uses: ['markers', 'sponge', 'basin'], en: 'Wash the marker off him', fr: 'Lave le marqueur sur lui', on: care('wash', (e, game) => game.gotchii.ink > 0) },
+  // ─── What needs a place of the room ───
+  { id: 'fog', of: 'Mister + window glass', uses: ['mister', 'window'], en: 'Spray the window: the glass fogs up', fr: 'Vaporise la fenêtre : la vitre s’embue', is: (game) => (game.interactables.get('pane')?.state().fogged ?? 0) > 0.005 },
+  { id: 'finger', of: 'Mister + window glass', uses: ['mister', 'window'], en: 'Draw in the fog with a finger', fr: 'Dessine du doigt dans la buée', on: ['draw', (e) => e.on === 'pane'] },
+  { id: 'drop', of: 'Mister + window glass', uses: ['mister', 'window'], en: 'Spray one spot until a drop runs: he watches it', fr: 'Vaporise au même endroit jusqu’à ce qu’une goutte coule : il la suit des yeux', is: (game) => game.interactables.get('pane')?.state().running > 0 },
+  { id: 'plant', of: 'Mister + plant (window prop)', uses: ['mister', 'window'], en: 'Water the plant: it stands up again', fr: 'Arrose la plante : elle se redresse', on: act('plant', 'perk') },
+  { id: 'burn', of: 'Magnifying glass + sunlight', uses: ['magnifier', 'sun'], en: 'Gather the sun on him: he flinches', fr: 'Concentre le soleil sur lui : il tressaille', on: felt('burn') },
+  { id: 'scorch', of: 'Magnifying glass + sunlight', uses: ['magnifier', 'paper', 'sun'], en: 'Gather the sun on the paper: it scorches', fr: 'Concentre le soleil sur le papier : ça roussit', on: ['scorch', () => true] },
+  { id: 'mirror', of: 'Camera + mirror', uses: ['camera', 'mirror'], en: 'Take a photo of him before the mirror: only fog where you would be', fr: 'Prends une photo de lui devant le miroir : que de la brume à ta place', on: act('camera', 'shutter') },
+  { id: 'gap', of: 'Rubber ball + door gap (floor)', uses: ['ball', 'floor'], en: 'Roll the ball under the door', fr: 'Fais rouler la balle sous la porte', on: act('ball', 'under') },
+  { id: 'back', of: 'Rubber ball + door gap (floor)', uses: ['ball', 'floor'], en: 'Wait: somebody sends it back', fr: 'Attends : quelqu’un la renvoie', on: act('ball', 'back') },
+  { id: 'telly', of: 'Controller + small TV (floor prop)', uses: ['controller', 'floor'], en: 'Turn the small TV on', fr: 'Allume la petite télé', on: ['telly', (e) => e.on] },
+  { id: 'mash', of: 'Controller', uses: ['controller-2', 'floor'], en: 'Put the second controller in front of him: he mashes it', fr: 'Pose la deuxième manette devant lui : il pianote dessus', on: ['act', (e) => e.what === 'press' && e.by === 'gotchii'] },
+  { id: 'game', of: 'Controller + small TV (floor prop)', uses: ['controller', 'controller-2', 'floor'], en: 'With the TV on, press your button: a game against him', fr: 'La télé allumée, appuie sur ton bouton : une partie contre lui', on: act('telly', 'start') },
 ];
 
 /** Rows of SCENES.md that no stage has yet, and why: word for word as in their first column. */
@@ -99,14 +112,9 @@ export const WAITS = {
   'clippers-dish': { of: 'Clippers or tweezers + kidney dish (nightstand prop)', why: 'waits for all three' },
   'scissors-gauze': { of: 'Scissors + gauze', why: 'waits for the gauze' },
   'markers-gauze': { of: 'Markers + gauze', why: 'waits for the gauze' },
-  controller: { of: 'Controller', why: 'needs the small TV: the floor stage comes next' },
-  pane: { of: 'Mister + window glass', why: 'the window stage comes next' },
-  plant: { of: 'Mister + plant (window prop)', why: 'the window stage comes next' },
-  sun: { of: 'Magnifying glass + sunlight', why: 'the window stage comes next' },
-  mirror: { of: 'Camera + mirror', why: 'the mirror stage comes next' },
-  gap: { of: 'Rubber ball + door gap (floor)', why: 'the floor stage comes next' },
-  telly: { of: 'Controller + small TV (floor prop)', why: 'the floor stage comes next' },
 };
 
 /** What can be tried with these things: the rows whose things are all there. */
 export const triesWith = (ids) => TRIES.filter(({ uses }) => uses.every((id) => ids.includes(id)));
+/** All that a row of stages.js has for them; `here`: the things that stand there now. */
+export const hasOf = ({ things, tools = [], place, hour }, here = Object.keys(things)) => [...here, ...tools, ...(place ? [place] : []), ...(hour ? ['sun'] : [])];

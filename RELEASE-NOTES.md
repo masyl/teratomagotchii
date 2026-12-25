@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The zoo: window, mirror, door
+
+- Three more stages, on a bare piece of the room each. At the window: fog the glass, draw in it, water the plant, and choose fair weather, rain or a storm under "Set up". At the mirror: a photo with the glass in it. On the rug at the door: the ball under the door and back, the small TV, and a game against him with the two controllers.
+- On the stage "Looking" the sun comes in: gather it with the magnifying glass on him or on the paper.
+- In the museum the photos are there again, and the marker's colours and the drawing on the paper can be chosen again. They had stopped with today's change that made them the game's.
+
+Known rough edges: a storm there is as loud as in the room. In the room itself the magnifying glass finds no sun on the windowsill, only on the desk.
+
 ## 2026-12-25 · The zoo
 
 - "Zoo" is new at the end of the menu "Views": 13 small stages on a bare table, each with Gotchii and only the objects that belong together. Washing, feeding, hair, wet and dry, clothes, blanket and pillow, keeping warm, lulling, light and shadow, toys, drawing, water tattoos, looking.

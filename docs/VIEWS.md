@@ -1528,11 +1528,12 @@ said by the events `made` and `unmade` of `objects`. 3D realism shows none: its 
 | --- | --- |
 | `stages.js` | **a stage is data**: a row with its id, its names, its things with their places, how he is and which light at the start. A new stage is one more row; the list, the menus and the check have it by itself. No imports |
 | `tries.js` | **what can be tried**: a row for each interaction of SCENES.md 5.1 and 5.2 (`of`: its first column, word for word) and of the first care objects: which things it takes, its line in both languages, and how one knows that it happened (an event of the game, or what is so of him). It is on every stage that has all its things. `WAITS`: the rows of SCENES.md that no stage has, and why |
-| `ground.js` | what the things stand on: the museum's table, which does not move. In an upright window the places are drawn together |
+| `ground.js` | what the things stand on: the museum's table, which does not move, or a place of the room with nothing of the room but that (`place` in the row): the window and its sill, the mirror over the trunk, the door and the small TV on the rug, from the definitions in `src/scene/defs/`. In an upright window the places of the things are drawn together, or as the row's `upright` says |
 | `index.js`, `panel.js`, `strings.js`, `style.js` | the stages one after another, the bar and its two boxes, the keys, the address |
 
 - **The bar**: the stage before and after, the list, "Start again", "What can be tried" with a tick for each that has happened since the stage began, "Set up": wet, inside out (which is how he sleeps), the light, the things on the stage (press one and it is gone) and every other object of the game to add. Under it the game's own bar with the hands, his condition, the sounds, and "Hair and tattoos".
 - **"Start again"** resets the game in memory, lays the row's things and gives him the row's numbers, at once. What was made (photos) and what was added is gone.
+- **Outside** (fair, rain, storm) is in "Set up" at the window, with its sounds, as in the room.
 - The light is the game's too: the hour and the desk lamp of the game in memory are set with it, so that the flashlight and the hands go by it.
 - **Keys**: Page Up and Page Down the stage before and after, R start again; the others are the room's.
 - **The address**: `stage=` its id, `stagelight=day|lamp|dark` when it is not the stage's own. No other view has these words.
