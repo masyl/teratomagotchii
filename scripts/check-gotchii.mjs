@@ -94,7 +94,7 @@ try {
   check('neglect(300) = 300 s of rise', near(s.care.hunger, 1) && near(s.care.dirt, CARE.rise.dirt * 300), s.care);
   check('grossness follows', s.grossness > 0.6, s.grossness);
 
-  // Rubbing gives what it is worth, and a candy takes his hunger; what the text has is a deed of the game (check-view-3d.mjs).
+  // Rubbing gives what it is worth; what the text has is a deed of the game (check-view-3d.mjs).
   const applied = await h.game((game) => {
     const g = game.gotchii;
     const point = g.center().add({ x: 0, y: 5, z: 4 });
@@ -102,7 +102,9 @@ try {
     window.__asked = [];
     game.events.on('offer', ({ tool }) => window.__asked.push(tool));
     out.spoon = g.applyCare({ kind: 'feed', amount: 0.2, point, tool: 'spoon' });
-    for (const [kind, state] of [['wash', 'dirt'], ['treat', 'hunger'], ['brush', 'tangle']]) {
+    const hungry = g.care.hunger;
+    out.candy = [g.applyCare({ kind: 'treat', amount: 1, point, tool: 'candy-1' }), g.care.hunger - hungry];
+    for (const [kind, state] of [['wash', 'dirt'], ['brush', 'tangle']]) {
       const before = g.care[state];
       out[kind] = { returned: g.applyCare({ kind, amount: 0.4, point, tool: 'test' }), fell: before - g.care[state] };
     }
@@ -118,11 +120,10 @@ try {
     return out;
   });
   for (const kind of ['wash', 'brush']) check(`${kind} counts, and changes nothing by itself`, near(applied[kind].returned, 0.4) && near(applied[kind].fell, 0), applied[kind]);
-  check('a candy lowers his hunger', near(applied.treat.returned, 0.4) && near(applied.treat.fell, 0.4), applied.treat);
   check('damp, the brush counts the same, since more comes of the deed (VIEWS.md part 5.3); dry counts', near(applied.damp, 0.4) && near(applied.dry, 0.3), applied);
-  check('a spoonful is offered, and is his when the game says so', applied.spoon === 0 && applied.asked.join() === 'spoon', applied);
+  check('a spoonful and a candy are offered, and are his when the game says so; the candy is taken', applied.spoon === 0 && applied.candy.join() === '1,0' && applied.asked.join() === 'spoon,candy-1', applied);
   check('unknown kind throws', applied.unknownThrows);
-  check('care events', (await h.game(() => window.__events.filter((e) => e.name === 'care').map((e) => e.kind).join())) === 'wash,feed,brush,brush,dry');
+  check('care events', (await h.game(() => window.__events.filter((e) => e.name === 'care').map((e) => e.kind).join())) === 'wash,brush,brush,dry,feed');
   await h.game((game) => game.time.advance(1));
   const falling = await h.game((game) => {
     const g = game.gotchii;

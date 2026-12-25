@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * What the desk does as text alone (docs/VIEWS.md part 10.2), beside what check-core.mjs and check-story-told.mjs play: his rest inside out, damp hair, the stations of the radio. No browser.
+ * What the desk does as text alone (docs/VIEWS.md part 10.2), beside what check-core.mjs and check-story-told.mjs play: his rest inside out, damp hair, the stations of the radio, the jar of candies. No browser.
  */
 import assert from 'node:assert/strict';
 import { createCore } from '../src/game/core.js';
@@ -8,6 +8,7 @@ import { can, is, plain, value } from '../src/game/read.js';
 import { STATIONS } from '../src/sound/radio/stations.js';
 import { STYLES } from '../src/sound/radio/styles/index.js';
 import { CARE } from '../src/gotchii/careConfig.js';
+import { createTeller } from '../src/story/teller.js';
 import { TODAY } from './lib/playthrough.mjs';
 import { stories, world } from './lib/texts.mjs';
 
@@ -152,6 +153,56 @@ check('a story hears the dial, and has the radio at the station that it wants', 
   does(core, 'Toma pokes the Radio.');
   does(core, 'Toma tunes the Radio "funk".');
   assert.equal(core.state().act.phase, 'epilogue');
+});
+
+check('a candy from the jar feeds him a little, with a free hand; the last one is the last one', () => {
+  const core = game();
+  const CANDY = 'Toma feeds Gotchii at the Jar.';
+  const deed = can(core.state(), CANDY);
+  assert.deepEqual([deed.name, deed.text], ['Giving A Candy', 'Give Gotchii a candy']);
+  const turn = does(core, CANDY);
+  assert.deepEqual([of(core, 'Hunger'), of(core, 'Candies', 'Jar'), is(core.state(), 'Gotchii is Fed')], [0.45, 11, true]);
+  assert.deepEqual(told(turn), ['You fish a candy out of the jar. He takes it from your fingers, and it cracks on his one tooth.', 'He opens his mouth again: he wants more.']);
+  // A full spoon in the other hand stays full, and is for the other sentence.
+  for (const each of ['Toma takes the Spoon.', 'Toma dips the Spoon in the Bowl.', CANDY]) does(core, each);
+  assert.deepEqual([of(core, 'Hunger'), is(core.state(), 'Spoon is Loaded')], [0.4, true]);
+  does(core, 'Toma feeds Gotchii.');
+  assert.deepEqual([of(core, 'Hunger'), of(core, 'Candies', 'Jar'), is(core.state(), 'Spoon is Loaded')], [0.2, 10, false]);
+  does(core, 'Toma takes the Brush.');
+  assert.match(core.do(CANDY).refusal, /^Your hand is full/);
+  for (const each of ['Toma puts the Brush on the Desk.', 'Toma flips Gotchii.']) does(core, each);
+  assert.match(core.do(CANDY).refusal, /^He is inside out/);
+  does(core, 'Toma flips Gotchii.');
+  core.control('set', 'Jar has Candies 1.');
+  assert(told(does(core, CANDY)).includes('That was the last one.'));
+  assert.equal(core.do(CANDY).refusal, 'The jar is empty.');
+  assert.equal(can(core.state(), CANDY), null);
+  assert(told(does(core, 'Toma looks at the Jar.')).includes('It is empty, but for a little sugar at the bottom.'));
+  assert.equal(of(game({ saved: core.save() }), 'Candies', 'Jar'), 0);
+  // The room as at the start: twelve again.
+  core.control('reset', 'room');
+  assert.deepEqual([of(core, 'Candies', 'Jar'), can(core.state(), CANDY)?.name], [12, 'Giving A Candy']);
+  assert.equal(core.do('Toma takes the Jar.').refusal, 'The jar is fine there. It tips over easily.');
+});
+
+check('a story that waits for him to be fed hears the candy', () => {
+  for (const when of ['Toma feeds Gotchii.', 'Gotchii is Fed.', 'Toma feeds Gotchii at the Jar.']) {
+    const core = game();
+    assert(core.control('open', `One { Snack is a Story, has Text "a snack". Eaten is a Beat of Snack, has Text "Feed him" when { ${when} } Begin when { Toma pokes Gotchii. } then { Snack is Begun. } }`).ok);
+    does(core, 'Toma pokes Gotchii.');
+    does(core, 'Toma feeds Gotchii at the Jar.');
+    assert.deepEqual(core.state().act.beats.map(({ done }) => done), [true], when);
+  }
+});
+
+check('typed: a candy, in both languages', () => {
+  for (const [lang, all, says] of [['en', ['give gotchii a candy', 'give a candy', 'feed gotchii a candy', 'feed him candy'], /fish a candy/], ['fr', ['donner un bonbon à gotchii', 'donne un bonbon'], /pêches un bonbon/]]) {
+    for (const typed of all) {
+      const teller = createTeller(game({ lang }).play, { lang });
+      teller.start();
+      assert.match(teller.enter(typed).join(' '), says, typed);
+    }
+  }
 });
 
 console.log(`desk told: ${count} checks passed`);

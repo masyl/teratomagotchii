@@ -1,5 +1,5 @@
 /** The things on the dots, in rows of characters: `#` dark, `o` clear, `.` whatever is behind. Each stands on its lowest row. */
-import { is } from '../../game/read.js';
+import { is, value } from '../../game/read.js';
 
 const SPONGE = [
   '.###########.',
@@ -129,6 +129,12 @@ function calendarOf(state) {
   const side = 'o'.repeat((9 - rows[0].length) / 2);
   return ['.....#.....', '###########', '###########', '#ooooooooo#', ...rows.map((row) => `#${side}${row}${side}#`), '#ooooooooo#', '###########'];
 }
+/** The jar, with as many rows of sweets in it as there are fours. */
+function jarOf(state) {
+  const rows = Math.ceil((value(state, 'Jar', 'Candies') ?? 0) / 4);
+  const inside = Array.from({ length: 3 }, (_, i) => (i < 3 - rows ? '#ooooooo#' : i % 2 ? '##.##.###' : '#.##.##.#'));
+  return ['.#######.', '.#ooooo#.', '.#######.', '#ooooooo#', ...inside, '#########', '.#######.'];
+}
 /** What has no picture here yet: a small parcel tied with string. */
 const PARCEL = ['..##.##..', '...###...', '#########', '#ooo#ooo#', '#ooo#ooo#', '#########', '#ooo#ooo#', '#ooo#ooo#', '#########'];
 
@@ -143,6 +149,7 @@ const PICTURES = {
   Lamp: () => LAMP,
   Radio: () => RADIO,
   Calendar: calendarOf,
+  Jar: jarOf,
 };
 export const pictureOf = (state, thing) => (PICTURES[thing] ?? (() => PARCEL))(state);
 

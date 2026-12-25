@@ -110,13 +110,12 @@ export function createGotchii(game) {
         events.emit('vain', { kind, tool });
         return 0;
       }
-      if (kind === 'feed') {
+      if (kind === 'feed' || kind === 'treat') {
         events.emit('offer', { kind, tool });
-        return 0;
+        return kind === 'feed' ? 0 : amount;
       }
-      const applied = kind === 'treat' ? -ledger.owe('hunger', -amount) : amount;
-      events.emit('care', { kind: kind === 'treat' ? 'feed' : kind, amount: applied, tool, speed });
-      return applied;
+      events.emit('care', { kind, amount, tool, speed });
+      return amount;
     },
     eat: ({ tool, amount = 0 } = {}) => events.emit('care', { kind: 'feed', amount, tool }),
     flip(to = !gotchii.flipped) {

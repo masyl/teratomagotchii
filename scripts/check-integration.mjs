@@ -3692,6 +3692,59 @@ for (const size of [[1280, 800], [390, 844]]) {
       await actIn(p, 'told', 'Toma looks at the Radio.', { touch: narrow });
       assert.match(await p.page.locator('body').textContent(), /quelques accords chauds, comme d'une cassette usée/);
     });
+    await check(`126 the jar of candies: given in the text, from above and on the device, one less in the room each time; eaten in the room, the text knows; a new start fills it${tag}`, async () => {
+      const CANDY = 'Toma feeds Gotchii at the Jar.';
+      const ofJar = () => p.ttg(({ link }) => link.state.facts.filter((fact) => /^Jar (has|is on)/.test(fact)));
+      const inRoom = () => p.game((game) => { game.time.advance(0.2); return [game.objects.get('jar').own.state().inside, game.objects.get('jar').own.state().eaten]; });
+      let left = 12;
+      for (const id of ['told', 'top', 'lcd']) {
+        await visit(`view=${id}&fast=1${left === 12 ? '&fresh=1' : ''}&lang=en`, '__ttg');
+        await actIn(p, id, CANDY, { touch: narrow });
+        left -= 1;
+        assert.deepEqual(await ofJar(), [`Jar has Candies ${left}.`, 'Jar is on Desk.'], id);
+        await agrees(p, id);
+        await p.shot(`jar-${id}${narrow ? '-390x844' : ''}`);
+      }
+      await visit('mode=right&lang=en&footsteps=0', '__game');
+      assert.deepEqual(await inRoom(), [9, 3]);
+      await p.shot(`jar-room${narrow ? '-390x844' : ''}`);
+      // One that lies on the desk, taken with the mouse or a finger and held before his mouth.
+      const id = await p.game((game) => {
+        // Where nothing is before it.
+        for (const [x, z] of [[-20, 12], [0, 13], [-6, 14], [6, 14], [11, 11], [-11, 11], [0, 17]]) {
+          const candy = game.objects.emerge('candy-1', game.objects.get('jar').object3D.position.clone().set(x, 6, z));
+          game.time.advance(3);
+          const { x: sx, y: sy } = game.debug.screenOf('candy-1');
+          if (sx > 20 && sx < innerWidth - 20 && game.interactables.pick(game.pointer.ray((sx / innerWidth) * 2 - 1, 1 - (sy / innerHeight) * 2))?.it === candy) return candy.id;
+          game.objects.unspawn('candy-1');
+        }
+        return null;
+      });
+      const at = (what) => p.game((game, what) => { const { x, y } = game.debug.screenOf(what === 'mouth' ? game.gotchii.mouthWorld() : what); return [x, y]; }, what);
+      const press = async ([x, y]) => (narrow ? p.page.touchscreen.tap(x, y) : p.page.mouse.click(x, y));
+      if (!narrow) await p.page.mouse.move(...(await at(id)), { steps: 6 });
+      await p.game((game) => game.time.advance(0.5));
+      await press(await at(id));
+      await p.game((game) => game.time.advance(1));
+      assert.equal(await p.game((game) => Object.values(game.controls.state().holding).find(Boolean) ?? null), id);
+      if (!narrow) await p.page.mouse.move(...(await at('mouth')), { steps: 12 });
+      else await press(await at('mouth'));
+      await p.game((game) => game.time.advance(1.5));
+      if (await p.game((game) => Boolean(game.objects.get('candy-1')))) await press(await at('mouth'));
+      await p.game((game) => game.time.advance(1.5));
+      assert.deepEqual([await ofJar(), await p.game((game) => [game.objects.get('candy-1') ?? null, game.debug.errors])], [['Jar has Candies 8.', 'Jar is on Desk.'], [null, []]]);
+      await agrees(p, '3d');
+      // Nearly empty, by the text.
+      await p.game((game) => (game.link.control('set', 'Jar has Candies 2.'), null));
+      assert.deepEqual(await inRoom(), [2, 10]);
+      await visit('view=told&fast=1&lang=fr', '__ttg');
+      await actIn(p, 'told', 'Toma looks at the Jar.', { touch: narrow });
+      assert.match(await p.page.locator('body').textContent(), /Il n'en reste pas beaucoup\./);
+      await p.ttg(({ link }) => link.control('reset', 'room').then(() => null));
+      assert.deepEqual(await ofJar(), ['Jar has Candies 12.', 'Jar is on Desk.']);
+      await visit('mode=right&lang=en&footsteps=0', '__game');
+      assert.deepEqual(await inRoom(), [12, 0]);
+    });
     await check(`123 the calendar from above: off the wall by a press, a day chosen is the day in the room, the day of the game there is the day on the sheet, and under a story none is chosen${tag}`, async () => {
       const settled = () => p.ttg((ttg) => ttg.views[0].settled());
       const press = async (selector) => {

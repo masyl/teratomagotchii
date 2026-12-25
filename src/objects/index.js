@@ -428,7 +428,7 @@ export function createObjects(game) {
     const care = (what) => (has ? gotchii.applyCare({ kind: def.use.kind, tool: it.id, speed: it.speed, ...what }) : events.emit('vain', { kind: def.use.kind, tool: it.id }));
     if (!def.use.rub) {
       const near = tip.distanceTo(gotchii.mouthWorld(_mouth)) < def.use.reach;
-      // One offer each time it comes near. A spoonful is a deed: it is empty once he has it (`fill`). A candy he takes, or not.
+      // One offer each time it comes near. Both are deeds: the spoon is empty once he has had it (`fill`), the candy is gone at once.
       if (near && !it.offered && care({ amount: def.use.amount, point: _mouth.clone() }) > 0) it.own.used?.();
       it.offered = near;
       return;
