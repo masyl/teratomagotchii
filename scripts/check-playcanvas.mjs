@@ -193,7 +193,8 @@ if (first) try {
 
     // By day: the sun with the window's picture, the furniture in its way.
     for (const [name, clock] of isWhole ? [['noon', '2026-12-31T12:20'], ['late', '2026-12-31T15:40']] : [['noon', '2026-12-31T12:20']]) {
-      await open(`clock=${clock}`);
+      await open(`daylight=1&clock=${clock}`); // the lights put out above are kept, the daylight's switch too
+      check(await g((game) => game.settings.get('daylight')), `${name}: the daylight comes in`);
       for (const place of isWhole ? ['desk', 'bed', 'mirror', 'window', 'floor'] : ['desk', 'bed']) {
         await go(place);
         await compare(`${name}-${place}`);
