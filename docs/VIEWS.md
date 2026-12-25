@@ -58,6 +58,7 @@ product), made in code, with every text in English and French.
 | `src/story/world/*.story` | the text world, one file per place (part 10) | |
 | `src/story/play.js`, `teller.js`, `engine.js`, `lang.js` | the story language, and the game over it; the core is built on `createPlay` | no |
 | `src/host/index.js` | the page's entry (`index.html` loads it) | no |
+| `src/host/radio.js` | the music of the desk radio for a page whose view in use has no sound package: loads `src/sound/radio/alone.js` when it is first to be heard | no |
 | `src/host/page.js`, `menu.js`, `stories.js`, `panes.js`, `links/local.js`, `links/parent.js`, `links/remote.js` | shared page parts, the page menu, panes, the three links | no |
 | `src/views/index.js` | the registry `VIEWS`: `{ told, '3d', top, lcd }`, each `{ load: () => import(…), nameKey }` and, where it holds, `stub: true` (it only says what it will be), `owns: true` (it has settings and records of its own: `mount` gets more, 7.1; there is one of it in a page). A track that builds a view takes its `stub` out. `viewsOf(asked, most)` → the ids that can be shown together | no |
 | `src/views/shared/` | `synth.js`, `vision.js`, `pixels.js`, `strings.js`, `told.js`, `status.js`, `paper.js`, `stub.js` (part 7.4) | no |
@@ -70,7 +71,7 @@ product), made in code, with every text in English and French.
 | `src/views/real/` | the view `real`, begun, not registered yet (BODY.md parts 7 and 8) | yes |
 
 `src/game/`, `src/host/`, `src/body/`, `src/views/shared|told|top|lcd/` must never import `three`, `src/main.js` nor a package of
-the picture. `check-core.mjs` reads the import graph and fails otherwise.
+the picture; of `src/sound/` only the radio and its engine, which have no three.js. `check-core.mjs` reads the import graph and fails otherwise.
 
 ## 4. The core
 
@@ -866,7 +867,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | `live` | V1 | `tell.mjs --serve`, the remote link, the save in a file | `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `src/host/links/remote.js`, `.gitignore` (`.ttg/`), `scripts/check-views-live.mjs` | C1 | `check-views-live`, `check-story-told` |
 | `told` | V2 | the told view whole: beats, groups, a screen reader gone through | `src/views/told/**`, `scripts/check-view-told.mjs` | C1 | `check-view-told` |
 | `places` | W1 (done 2026-12-24) | `Going`, `Following`, `asked` answered by a sentence, the 3D's cut driven by the fact | `world/room.story`, `src/views/three/places.js`, `src/scene/index.js`, `src/objects/travel.js`, `scripts/check-places.mjs`, `check-scene.mjs`, `check-carry.mjs`; and, their lines about places alone: `src/story/index.js`, `window.js`, `src/gotchii/index.js` (the `scene` listener) | C2 | those, `check-core`, `check-view-3d` |
-| `radio` | W3 | the stations in text; the jar; rest inside out; damp hair | `world/radio.story`, `world/desk.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `src/closeups/defs/` (the radio's), `src/objects/jar.js`, `scripts/check-radio.mjs`, `check-jar.mjs` | C2 (the jar and the rest: C4) | those, `check-core` |
+| `radio` | W3 | the stations in text, and their music in every view (both done); the jar; rest inside out; damp hair | `world/radio.story`, `world/desk.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `src/closeups/defs/` (the radio's), `src/objects/jar.js`, `scripts/check-radio.mjs`, `check-jar.mjs` | C2 (the jar and the rest: C4) | those, `check-core` |
 | `bed` | W2 | `bed.story`; `bedtime.story` to its end in text and in the 3D | `world/bed.story`, `src/views/three/bed.js`, `src/objects/bed.js`, `tuck.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js`, `src/gotchii/comfort.js`, `src/story/stories/bedtime.story`, `scripts/check-bed.mjs`, `check-nightlamp.mjs`, `BEDTIME` in `playthrough.mjs`; and, one row each: `src/room/index.js` (the nightstand lamp), `src/views/three/say.js` and `src/game/legacy.js` (`Tucked In`), `src/host/stories.js` (`bedtime` out of `COMING`: the menu lets it be begun), and its line in the menu check of `check-view-told.mjs` | C5; W1 to get there in views 1, 3, 4 | those, `check-core`, `check-view-3d` |
 | `calendar` | K1 (done 2026-12-24) | the calendar can be looked at from the desk in every view and tells the day and what is circled; the posters and notes, the bin, the basket | `world/walls.story`, `src/story/today.js`, `src/core/month.js`, `scripts/check-calendar.mjs`; lines in others: part 16, walls | C3, W1 | `check-calendar`, `check-core`, `check-story-told`, `check-view-told`, `check-view-top`, `check-view-lcd`, `check-places` |
 | | K2 (done 2026-12-24) | a day is chosen by one sentence in every view, and refused under a story; the page in words in the told view and the terminal | `play.js` (`Turning The Calendar`), `world/walls.story`, `src/story/today.js` (`monthIn`), `src/core/month.js`, `src/closeups/defs/calendar.js`; lines in others: part 16, walls | K1, C3 | `check-core`, `check-calendar`, `check-clock`, `check-story-told`, `check-view-told`, `check-view-lcd`, `check-integration` |
@@ -1180,7 +1181,9 @@ free hand, as the switch does. `can(state, 'Toma tunes the Radio "funk".')` give
   every deed on the radio. For a picture of its own: `Tuning` in `DEEDS` and `ICON`.
 - *From above* (`top`) a press on the radio is its switch; the stations are in the list of what can be done.
 - *In the 3D* `src/views/three/radio.js`: the knob is a deed once it is let go or rests for a quarter of a second, with nothing for the stations that it went by; the menu is `control('set', …)`; a turn from elsewhere moves the needle, never while a hand is on the knob.
-- Repairs: `src/sound/radio/stations.js` is new and may be imported from the host (`check-core.mjs` has a word for it); the volume is a key of the page (part 7.3), `radiovolume`.
+- *The music* is heard in every view (the open question of 14.3): `src/host/radio.js` in the page that holds the game, one player for all its panes. It follows `Radio is On`, `Radio has Station` and the keys `volume`, `mute`, `radiovolume`, and stops while the
+  pane in use is the 3D, which plays its own. The code (14 kB packed) is loaded when the radio is on and the player has touched the page. `check-radio-heard.mjs` measures it. The view `lcd` mutes with the page, so its grille closes the radio too.
+- Repairs: part 3 lets the host import the radio of `src/sound/` (the engine, the voices, the stations; `check-core.mjs` still follows every import down to none of three.js); the volume is a key of the page (part 7.3), `radiovolume`.
 - Files beside those of 14.3: `src/story/play.js`, `world/index.js`, `src/game/read.js`, `legacy.js`, `src/host/index.js`, `page.js`, `src/core/settings.js`, `src/main.js`, `src/views/three/say.js`, `follow.js`, `index.js`, `src/stubs/sound.js`, `scripts/lib/drive.mjs`, and the checks `store`, `closeups`, `views-split`, `integration`.
 
 ### mirror

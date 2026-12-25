@@ -20,6 +20,7 @@ import { createRemoteLink } from './links/remote.js';
 import { mostPanes } from './menu.js';
 import { createPage, createShared, viewName } from './page.js';
 import { createPanes } from './panes.js';
+import { createHouseRadio } from './radio.js';
 import { createStories } from './stories.js';
 
 /** The record of the game in the database. */
@@ -107,6 +108,7 @@ async function openPage() {
   const ttg = { link, page, ids, own, views: [], panes: [], select: (n) => panes?.mark(n) };
   window.__ttg = ttg;
   followLang(link, page);
+  ttg.radio = createHouseRadio({ link, page, settings, isElsewhere: () => Boolean(VIEWS[ids[panes?.active ?? 0]].owns) });
 
   if (core) keep(core, store);
   // A view that has a notice of its own shows it.
@@ -129,7 +131,7 @@ async function openPage() {
     }
     if (!isOwning) restored();
     paper(root, page);
-    panes = createPanes({ root, views: ids, name: (id) => viewName(page.t(SHARED), id) });
+    panes = createPanes({ root, views: ids, name: (id) => viewName(page.t(SHARED), id), marked: () => ttg.radio.follow() });
     ttg.panes = panes.windows;
     addEventListener('keydown', nextPane(page));
     await panes.ready;
@@ -301,4 +303,6 @@ function nextPane(page) {
   };
 }
 
+// A browser plays nothing before a gesture, in whatever pane; a phone may stop it at any time. (Lifting a finger is one, putting it down is not.)
+for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => (isPane ? window.parent : window).__ttg?.radio.follow(), { capture: true, passive: true });
 addEventListener('pointerdown', ({ pointerType }) => window.__ttg?.page.shared.pointer(pointerType), true);

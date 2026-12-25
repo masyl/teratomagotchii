@@ -401,7 +401,7 @@ await run({ size: [390, 844], query: 'lang=fr' }, async (h, ui) => {
   await ui('tools').click();
   await h.shot('hud-mobile-drawer');
   assert.deepEqual(await overflows(h), []);
-  for (const name of ['mode-right', 'tools', 'vision', 'lang', 'time', 'density', 'forearms', 'sound', 'skin', 'render', 'reset', 'action']) {
+  for (const name of ['mode-right', 'tools', 'vision', 'lang', 'time', 'density', 'forearms', 'sound', 'skin', 'render', 'reset', 'action', 'hair']) {
     const { width, height } = await ui(name).boundingBox();
     assert(width >= 40 && height >= 40, `${name} is a finger wide: ${width}×${height}`);
   }
@@ -420,7 +420,7 @@ await run({ size: [390, 844], query: 'lang=fr' }, async (h, ui) => {
   await h.page.keyboard.press('r');
   assert(await ui('sound').isHidden());
   await ui('tools').click();
-  for (const id of ['time', 'sound', 'skin', 'render', 'reset']) {
+  for (const id of ['time', 'sound', 'skin', 'render', 'reset', 'hair']) {
     await ui(id).click();
     await h.shot(`hud-mobile-${id}`);
     assert.deepEqual(await overflows(h), []);

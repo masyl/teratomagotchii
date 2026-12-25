@@ -110,6 +110,27 @@
   #hud .tools :is(.pop, [data-ui='page-menu']) > button {
     width: 100%;
   }
+  /* His hair: at the lower edge, so that he is seen while it grows. */
+  #hud .tools .menu[data-ui='hair-menu'] {
+    position: fixed;
+    top: auto;
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(3, 1fr);
+    box-sizing: border-box;
+    width: min(366px, 100vw - 24px);
+    max-height: 45%;
+  }
+  #hud .menu[data-ui='hair-menu'] > :is(header, .note, .small) {
+    grid-column: 1 / -1;
+  }
+  #hud .menu[data-ui='hair-menu'] > button {
+    justify-content: center;
+    text-align: center;
+  }
+  #hud .menu[data-ui='hair-menu'] > .apart {
+    margin-top: 0;
+  }
   /* The drawer lies there. */
   #hud .bar:has(.tools:not([hidden])) .lock {
     display: none;

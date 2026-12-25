@@ -36,7 +36,9 @@ shadow or silhouette, in no picture, text, icon, reflection, photo or sound. The
 | `bun run publish:site` | build, and upload to https://teratomagotchii.helpinghands.dev (`scripts/publish.sh`); open games then reload themselves (§4) |
 | `bun run check` | self-tests without a browser of the kept rig and finger maths (`scripts/rig-selftest.mjs`, `scripts/control-selftest.mjs`) |
 | `bun run smoke [options]` | headless load on its own Vite server and free port, console-error check, screenshot under `shots/` |
-| `bun run check:all [names]` | every check, one after another, and a table of how each went with its time (`scripts/run-checks.mjs`, below); about twenty minutes |
+| `bun run check:all [names] [--jobs n]` | every check, one after another or n side by side, and a table of how each went with its time (`scripts/run-checks.mjs`, below) |
+| `bun scripts/check-integration.mjs --part story,near` | these parts of the integration check; its parts are listed at its top. Without `--part`, all of them |
+| `scripts/sweep.sh` | every check on the released main, in a worktree of its own; `scripts/land.sh` starts it (below) |
 
 `scripts/smoke.mjs` options: `--only a,b` (load these packages for real and stub all others),
 `--stub a,b` (stub these), `--query "k=v&k=v"`, `--size 1280x800`, `--eval "<js>"` (repeatable; the
@@ -53,9 +55,13 @@ await h.shot('gotchii-idle');                    // shots/gotchii-idle.png
 await h.close();                                 // throws if h.errors.length
 ```
 
-**Everything together.** A track runs the checks near its change; `bun run check:all` runs them all, strictly one after another: the
-self-tests (`rig`, `control`), the build, the smoke test, then every `scripts/check-*.mjs`, found by its name, so a new check joins by
-being there. `bun run check:all ball smoke` runs these only. What fails runs once more at the end, alone, since other tracks load the
+**Near the change, then everything once.** A track runs the checks near its change and the part of the integration check it touches
+(CLAUDE.md, "Checks"). Everything runs after the release: `scripts/land.sh` starts `scripts/sweep.sh`, which runs `check:all --jobs 2` on main in the
+worktree `teratomagotchii-wt/sweep`, at a low priority, one sweep at a time, always the newest release. `.git/sweep/log` of the main checkout has a line for each,
+"ok" or "FAIL" with the names, `<commit>.md` the table, `<commit>/` what the failed checks printed. A failure is repaired by a release of its own.
+
+**`bun run check:all`** runs the self-tests (`rig`, `control`), the build, the smoke test, then every `scripts/check-*.mjs`, found by its name, so a new check joins by
+being there; each part of the integration check counts as one, and `check-time` runs with its minute and a half of real time. `bun run check:all ball smoke` runs these only. What fails runs once more at the end, alone, since other tracks load the
 machine; the table says "pass", "pass, 2nd run" or "FAIL" (both times). The output of each is in `shots/checks/<name>.log`, of a second
 run in `<name>.2.log`. Exit code 1 when a check failed twice. One that runs longer than 30 minutes (`TTG_CHECK_LIMIT=<minutes>` for another limit; what
 the harness waits for the machine does not count) is stopped with its browser, counts as failed, "FAIL, timed out", and the next one starts. A check must therefore end with an exit code other than 0 when it fails.
@@ -75,7 +81,7 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..6` (the pixel density: 2, 3, 4, 6, 9 and, `px=6`, 1 CSS px per pixel), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `nightstand=0|1` (the lamp beside the bed), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
-`grid=0|1` (the placement grid drawn, for debugging), `near=0|1` (the near view, §10.7), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one: `Toma goes to` it, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `musicbox=stopped` (wound, its crank stopped, §9.7), `tucked=1` (the blanket is tucked in as soon as it is around him, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`, `story=example|bedtime` (a story to begin with, when the saved game has none, §16). Settings (language, vision, mode, density,
+`grid=0|1` (the placement grid drawn, for debugging), `near=0|1` (the near view, §10.7), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one: `Toma goes to` it, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `musicbox=stopped` (wound, its crank stopped, §9.7), `tucked=1` (the blanket is tucked in as soon as it is around him, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`, `story=example|bedtime` (a story to begin with, when the saved game has none, §16), `hair=<words>` (Gotchii's hair at the start, over the saved one, §9.12). Settings (language, vision, mode, density,
 skin, forearms, nightstand, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, radio volume, auto-update, grid, renderer, dither, fine, texels, `views`, `mute`) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..5, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `nightstand`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
@@ -330,6 +336,8 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'tucked' }` (once, §9.7), `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7); `{ how: 'dazzle' }`: a flash in his eyes (§9.8); `{ how: 'mist', strength }`: a puff of spray, `{ how: 'blow', strength }`: wind, each frame, `{ how: 'burn' }`: the sun through a glass (§9.9); `{ how: 'freeze' }`, `{ how: 'doze' }`: a hat over his eyes, `{ how: 'snag' }`: the comb catches (§9.11) | gotchii |
 | `blow` | `{ id, strength }`: the fan runs, each frame (§9.9) | objects |
 | `scorch` | `{ id, on }`: the glass burns the thing `on`, each frame (§9.9) | objects |
+| `shave` | `{ id, strength }`: the razor runs, each frame; `strength` 0..1: how much hair is in it (§9.12) | objects |
+| `smear` | `{ id, speed }`: the tube rubs cream in, each frame (§9.12) | objects |
 | `bounce` | `{ id, on, speed }`: a thing that moves by itself bounced on the table (`on: 'table'`, not the first touch: that is `land`) or off a thing | objects |
 | `roll` | `{ id, speed }`: it rolls over the table, each frame | objects |
 | `spill` | `{ id, count }`: that many pieces are about to fall out of it (§9.10) | objects |
@@ -344,7 +352,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `closeup:use` | `{ id, part, how: 'press' \| 'tick', what }`: a part was pressed (`what`: what its `press` returned), or one that turns went past a notch | closeups |
 | `near` | `{ on }`: the camera goes near Gotchii, or back (§10.7) | near |
 
-**Keys**: `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
+**Keys**: `C` the menu "Hair", and `1` to `4` its entries while it is open; `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
 `V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `R` reset menu, `G` the next place and `Shift+G` the one before (while there are several, and not from a close-up), `L` switch language, `H` debug panel, `←` `→` look to that side (not from a close-up), `Esc` close a popover (hud). While a close-up is open, `Esc` closes it (an open popover goes first), `←` `→` go from part to part,
 `↑` `↓` turn or press the part (or go a row up or down, on the calendar), and `F` or `Space` act on it (closeups, §10.2). `T` opens and closes Toma's window while there is a story with a Line, and a focused button of the story takes `Tab`, `Space`, `Enter` and `Esc` (story, §16). Near Gotchii `←` `→` go around him and `Esc` steps back (near, §10.7). No other package binds keys.
 **Right click** on the scene: cycle mode, as `Tab` (controls).
@@ -579,6 +587,8 @@ controls.target(side)            // what this hand would act on if the button we
 controls.landing(side)           // where what this hand holds would go if the button went down now: { it, x, z, yaw } (§8.1), with
                                  //   `slot` (and y) or `beside` when it is a place in relation to another thing (§8.2), or null
 controls.working(side)           // what the thing in this hand is pressed on now, an interactable or null
+controls.workingAt(side)         // where on it the pointer is, or null
+controls.give(it, side, appears) → boolean   // puts a thing into that hand at once (§9.12); what it holds goes down first, and without room for that nothing happens. `appears()` is called when it does
 controls.touching(side)          // where this bare hand is pressed on the table now: a point or null
 controls.over(side)              // the spot of the bare table that this hand is over: a point or null
 controls.drop(side | 'all', { force = false } = {})   // to the nearest free place; without one the hand keeps it, unless forced (a reset)
@@ -893,7 +903,8 @@ gotchii.applyCare({ kind, amount, point, tool, speed }) → applied   // kind: '
 gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   // zone: 'skin' | 'hair' | 'mouth'
 gotchii.mouthWorld(target)        // world Vector3
 gotchii.surface(anchor)           // fills an anchor of shape.js with where that spot of him is now, in his frame (§9.11)
-gotchii.hair                      // the style of each blotch: [{ style: 'part' | 'spike' | 'flat' | null, set: 0..1, firm }] (§9.11)
+gotchii.groom                     // his hair grown, shaved, new patches from the cream, his own hair back (§9.12)
+gotchii.hair                      // the style of each blotch, those of the cream after the three he is born with: [{ style: 'part' | 'spike' | 'flat' | null, set: 0..1, firm }] (§9.11)
 gotchii.trim({ point, by }) → cut // the scissors close in his hair: how much came off, 1: a whole patch (§9.11); gotchii.hairLong: 0..1 of all of it
 gotchii.wrapped                   // nothing reaches his skin: under the blanket, or in the sock; `applyCare` returns 0
 gotchii.blind, gotchii.dozing     // a hat is over his eyes; he sleeps under it, right side out (§9.11)
@@ -1304,6 +1315,37 @@ it goes along to another place with him, stays on him there, and is home again a
 - **On the wool hat** (`cuttable`, a press like on Gotchii: `cutsUp` in GrabSystem.js): two holes (`act` `cut`, two tufts of wool). Pulled down over his eyes he then looks out of them: not `blind`, no freezing, no sleep.
   Saved with the hat (`holed`). Only Reset › Scene brings a whole one. The sock has its hole from the start.
 
+### 9.12 The menu "Hair": grow, shave, hair cream
+
+His hair is a **list of patches** (`src/gotchii/patches.js`): the three he is born with, always the first ones, and those that came of the cream. Each has a place on the globe of him, a radius, a length, a
+thickness, and locks; each lock has its own length `long`, 1 as it was born. `src/gotchii/hair.js` draws them all in one mesh with room for `HAIR.locks`; the three are, up to their first length, the same to the
+last corner as before there were others (`scripts/lib/hairPin.mjs`). Every number: `src/gotchii/hairConfig.js`.
+
+```js
+gotchii.groom.why                  // why nothing can be done now: 'inside' (out) | 'covered' | null
+gotchii.groom.grow() → boolean     // all of it a step longer, seen within a second and a bit; isLongest: there is nothing left to grow
+gotchii.groom.shave({ point, dt, by }) → { cut, tuft }   // the razor is on him there, each frame
+gotchii.groom.plan(point) → { how }   // what a dab there would do: 'new' | 'larger' | 'thicker' | 'rub', or why not: 'inside' | 'covered' | 'eyes' | 'mouth' | 'full' | 'thick'
+gotchii.groom.dab({ point }) → { how }   // the dab; groom.rub(point, cm): something moves over it; groom.dabs: how many have not sunk in
+gotchii.groom.own(), .isOwn        // his own hair back: the three patches as they were, uncombed. Reset › Gotchii does it too
+gotchii.groom.coat(point)          // 'hair' | 'stubble' | 'skin' (`contact` calls all of a patch `hair`, also when it is shorn)
+gotchii.groom.told()               // every patch as a part of the kind `hair` of BODY.md: [{ at: [azimuth, elevation], size (cm), length (cm), thick (0..1) }], with `comb` (degrees), `style` and `set` when it is combed
+gotchii.groom.locks(), .longest    // [{ patch, long, dir }]; the longest `long`
+gotchii.groom.ask(words)           // what `hair=` says, one after the other: `stubble`, `half` (the left half shorn), `long`, a number (so many times the first length), `az/el` (a patch there, grown: `20/-25`)
+```
+
+- **Grow**: 0.5 more for every lock at each press, to 3 at most, each lock with its own start and speed. Longer than 1.5 a lock **falls** (`src/gotchii/hairFall.js`): up and over, then down along him, over what is in the way and never through him or
+  the table; it sways, hangs together when tangled, streams in the wind and follows the comb. It may cover part of his larger eye, never the smaller one. Under a hat the locks of the top of his head are tucked in.
+- **By itself** hair grows to 1 and no further; what was grown longer stays. `gotchii.hairLong` counts up to 1 only.
+- **Stubble** (0.03 of the length): short dots on a skin that is tinted between them.
+- **The razor** (`razor`, `src/objects/razor.js`): pressed on him, hair within 12 degrees of its blade goes down to stubble, and nowhere else. Event `shave` each frame it is in a hand. He holds very still for it (as under the hat); on bare skin it tickles (`felt` `tickle`). Tufts
+  fall as from the scissors, some hair falls on him (`cut`), less than from the scissors. It cannot hurt him.
+- **The tube** (`cream`, `src/objects/cream.js`): a press leaves a dab on the very place under the pointer (`src/gotchii/dabs.js`), five at most at once. It is cold (`felt` `cold`: a gasp, a blink, a little less warmth). Moving over it, with the tube or a bare hand, rubs it in; else it sinks in within 4 s. Then
+  a new patch sprouts (`felt` `sprout`), 0.4 of its length at first. Within 9 degrees of a patch the dab makes that one larger, inside it thicker. At most 12 patches and 210 locks. Where there can be none the hand shakes and the tube says why (`own.words`, §11).
+- **Both are things of a hand, not of a place** (`src/objects/hairTools.js`, `game.objects.hairTools`: `current`, `take(id)`, `putAway()`): no footprint, no slot, not in `objects.list`, nothing saved. They have `passing`: a press beside him does not lay them down, and a press on
+  another thing takes that instead. They are gone (`act` `away`) with the action button, `Q`, `Escape`, their entry in the menu, whatever else is taken, a close-up, another place, or Reset › Scene.
+- **Saved** with Gotchii: `locks` (the born ones: also longer than 1), `patches` (what the cream made: the patch and each of its locks) and `cream` (dabs that have not sunk in: they have when the game is loaded).
+
 ## 10. Scenes (package `scene`: `src/scene/`)
 
 A scene is a place in the one bedroom (§10.1): a view, the things to touch there, and where things may be put. The places are listed in
@@ -1676,7 +1718,7 @@ Seen from the room, over the board to the panes and the roofs across the street.
 
 With a tool for fine work in the hand the room's own camera comes near Gotchii. It is no close-up: he stays where he is, and his body, hair, ink, dirt, slots and care go on as ever.
 
-- **A tool asks for it in its definition**: `closeWork: { lift, tip }`. `lift`: how far its handle stands off his skin (0 along it, 1 as much off as along). Optional: `tip`, its working point near him, when another one than `tip` lets more be seen. They have it: brush, comb, scissors, markers. Not the sponge, towel and spoon, which go to and fro between him and the table and lie under the hand, nor the magnifier,
+- **A tool asks for it in its definition**: `closeWork: { lift, tip }`. `lift`: how far its handle stands off his skin (0 along it, 1 as much off as along). Optional: `tip`, its working point near him, when another one than `tip` lets more be seen. They have it: brush, comb, scissors, markers, the razor and the hair cream (§9.12). Not the sponge, towel and spoon, which go to and fro between him and the table and lie under the hand, nor the magnifier,
   which is a view from near itself.
 - **When**: such a tool is the only thing in the player's hands and has been over him for `DWELL`, not pressed. A press that comes first is finished in the wide view. It stays near while the pointer leaves him. Back: the tool is gone from the hand,
   something is in the other hand too, `Esc`, the button `near-close` (the look and place of `closeup-close`), a look aside, another place, a close-up, he is covered, turned inside out or taken up, both resets, the setting `near` off (switch `render-near` in the rendering
@@ -1731,7 +1773,7 @@ A change persists and emits `sound`.
 
 **The radio** (`src/sound/radio/`). Whether it is on and at which station are the game's facts, `Radio is On` and `Radio has Station "jazz"` (`src/story/world/radio.story`), and `radio=`, `station=`, `dial=` are said to
 the game when it is made. `src/views/three/radio.js` stands between the two: the needle goes where the fact is, and the knob let go, or at rest for 0.25 s, is `Toma tunes the Radio "funk".`; the menu is no deed. How far the needle stands beside a
-station is only here, and a reload finds it on the station. The volume is a setting (`radiovolume`), shared by the views of a page.
+station is only here, and a reload finds it on the station. In a page whose view in use is another one than the 3D, `src/host/radio.js` plays the same radio (`radio/alone.js`: the engine and the radio, nothing else of the sound), loaded when it is first to be heard. The volume is a setting (`radiovolume`), shared by the views of a page.
 
 ```js
 sound.radio.stations       // ids along the dial, in order: 'jazz' (smooth jazz), 'rock', 'bossa' (bossa nova), 'funk', 'lofi' (lo-fi hip hop)
@@ -1826,6 +1868,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `door.knock`; `note.slide`, `note.tear`, `note.flutter` | `act`: the bedroom door and what goes under it (§10.5; `src/sound/doorstep.js`) |
 | `globe.shake`, `globe.chime` | `act`: while it is shaken; now and then while the snow comes down |
 | `scissors.snip`, `hat.cut`, `tufts.sweep` | `act` (`src/sound/dressing.js`) |
+| `razor.hum`, `razor.bite`; `cream.squeeze`, `cream.rub`; `razor.away`, `cream.away`; `gotchii.grow`, `gotchii.cold`, `gotchii.sprout`, `gotchii.tickle` | `shave`: higher in hair, with the bite; `act`, `smear`; `act`; `act`, `felt` (`src/sound/hair.js`) |
 | `comb.style`; `gotchii.comb`, `gotchii.snag` | `act`; `care` of kind `comb`; `felt` (`src/sound/dressing.js`) |
 | `sock.puppet`, `sock.bare`, `sock.say`, `sock.nibble` | `act` of the puppet: over the hand, off it, one syllable, at him (`src/sound/dressing.js`) |
 | `sock.on`, `sock.tuck`, `sock.off` | `act`: over his head, into it, off (`src/sound/dressing.js`) |
@@ -1851,7 +1894,7 @@ and emits `lang`.
 **HUD** (`src/ui/`): DOM inside `#hud`, which has `pointer-events: none`: each control sets
 `pointer-events: auto` for itself. It lies over the canvas, reading `game` and events only. Always visible, small: the
 three mode buttons (locked look while forced), the place button (`place`: where we are; it is there only while there are two places or more), the time button (`time`: the period and the clock time), the vision button, the language button, the pixel density button (`density`: goes around the five and
-shows the size), the forearms button (`forearms`: a hand with or without its arm), the sound button (`sound`), the skin button (`skin`: shows the colour), the rendering button (`render`), the reset button (`reset`), and an action
+shows the size), the forearms button (`forearms`: a hand with or without its arm), the sound button (`sound`), the skin button (`skin`: shows the colour), the hair button (`hair`, lit while the razor or the cream is in a hand), the rendering button (`render`), the reset button (`reset`), and an action
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
 control mode and each hand's source and holding; vision mode; pixel density; the renderer with all its options (§15);
 Gotchii's four states, wet and grossness as sliders, skip-ahead buttons (+1 min,
@@ -1865,20 +1908,20 @@ room (event `home`), a line in the upper left corner names it and its place, onc
 **Looking aside** (`src/ui/sides.js`): `turn-left` and `turn-right`, one in each lower corner (in a compact window side by side in the row), go to the next of the place's `looks` on that side (left, front, right). One is hidden when there is
 nothing further on its side, both while a close-up is open and in a place without `looks`. The look is not saved. The button of the story stands to the right of `turn-left`'s corner.
 
-The names in brackets are `data-ui` attributes; the checks find each control by them. Six buttons open a
+The names in brackets are `data-ui` attributes; the checks find each control by them. Seven buttons open a
 **popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press, left or right, does not reach the scene).
 No control keeps the focus, since Space and Tab are the hands' keys; the colour input holds it only while its
 picker is open, and the next key takes it away and still reaches the hands. `place-menu`: a button per place (`place-<id>`); a choice goes there and closes it. `time-menu`: a jump to each period (`time-<id>`) and back to the device's time (`time-device`); it stays open. `sound-menu`:
 one toggle per ambience (`sound-<id>`), the radio (`sound-radio`) with its station beside it (`sound-station`: the next one), the effects (`sound-effects`), the footsteps (`sound-footsteps`) and the volume (`sound-volume`). `skin-menu`: one swatch per
 preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `render-menu`: the renderers (`render-classic`, `render-stable`), the six pixel sizes
 (`render-density-1` … `-6`, `-6` first), the forearms (`render-forearms`), and what only the stable renderer has, disabled in the classic one:
-`render-dither`, `render-fine`, `render-texels` (texel shading on everything or nothing); its heading has a button that closes it (`render-close`). `reset-menu`: `reset-gotchii` and
+`render-dither`, `render-fine`, `render-texels` (texel shading on everything or nothing); its heading has a button that closes it (`render-close`). `hair-menu` (`src/ui/hairMenu.js`, §9.12): the same heading (`hair-close`), `hair-grow`, `hair-shave`, `hair-cream`, `hair-own`; what cannot be done is off, and a line says why he is not to be groomed now. Growing leaves it open, and in a compact window it is at the lower edge, so that he is seen. `reset-menu`: `reset-gotchii` and
 `reset-scene`; a choice acts at once and closes it. The right side wraps when the window is too narrow for one row, and the panel starts under
 what the bar takes (`--bar`, its height, kept by `Hud.js`).
 
 **A compact window** (`src/ui/compact.js`, `compact.css`: at most 720 px wide or 480 px high, one media query in both): only one row at the upper edge stays, 66 px with its margins, and the room under it is free. From left to right: the
 hand that is on (a press unfolds the other two over their neighbours, a choice folds them; locked as in the wide bar), `place`, `turn-left` and `turn-right` (a hidden one keeps its room), a gap, `story`, `story-act-toggle` (§16) and `tools`. The last one
-opens the **drawer** under the row, `.tools`, with all the rest of the bar; its popovers open under it. The drawer, the unfolded hands and a popover are shut by their button, by `Esc` or by a press elsewhere, which does not reach the scene; all are shut at every start.
+opens the **drawer** under the row, `.tools`, with all the rest of the bar; its popovers open under it (`hair-menu` at the lower edge, so that he is seen). The drawer, the unfolded hands and a popover are shut by their button, by `Esc` or by a press elsewhere, which does not reach the scene; all are shut at every start.
 The buttons of the near view (§10.7) are under the row at the right, and away while the drawer or the tasks lie there.
 Nothing is built twice: `twoHomes(node, small)` puts a node in `small` while the window is compact and back where it was after that; `compact.watch(fn)` tells of a change.
 A new button of the bar goes into a `.group` in `.tools`, in `Hud._bar`: it is then in the bar of a wide window and in the drawer of a compact one, without anything else. A check presses it with `pressBar(page, name)` (`scripts/lib/bar.mjs`), which opens the drawer where there is one.
@@ -1888,7 +1931,7 @@ columns, the period menu three, and the action button stands at the lower right.
 its button, and scrolls (`dvh`: without the browser's own bars; `--from`, its top, written when it opens and when the window changes).
 
 ```js
-hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('place' | 'time' | 'sound' | 'skin' | 'render' | 'reset' | null), hud.refresh()
+hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('place' | 'time' | 'sound' | 'skin' | 'hair' | 'render' | 'reset' | null), hud.refresh()
 hud.shelf, hud.setShelf('tools' | 'modes' | null)   // compact window only: the drawer, the unfolded hands. A menu whose button is in the drawer opens it too
 hud.close()                                          // the menu and the shelf
 ```
@@ -1922,6 +1965,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
 | `src/objects/mirror.js`, `camera.js`, `photo.js`, `sheet.js`, `src/render/snapshot.js`, `scripts/check-camera.mjs` | objects2 | the instant camera and its photos (§9.8); `sheet.js`: a flat thing to draw on |
 | `src/objects/hat.js`, `sock.js`, `puppet.js`, `worn.js`, `comb.js`, `scissors.js`, `tufts.js`, `src/gotchii/dress.js`, `hairdo.js`, `src/sound/dressing.js`, `scripts/check-dress.mjs` | objects | what he wears and is groomed with, before the mirror (§9.11) |
+| `src/gotchii/patches.js`, `hairConfig.js`, `hairFall.js`, `groom.js`, `dabs.js`, `src/objects/razor.js`, `cream.js`, `hairTools.js`, `src/ui/hairMenu.js`, `src/sound/hair.js`, `scripts/check-hair.mjs`, `scripts/lib/hairPin.mjs` | hairs | his patches of hair, and the menu "Hair" with its two tools (§9.12) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
@@ -1970,7 +2014,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/temperature.js`, `src/closeups/onWall.js`, `wallPlate.js`, `defs/plate.js`, `src/ui/sides.js`, `scripts/check-plate.mjs` | closeups | the room's temperature (§10.1), the thermostat with the light switches and its close-up (§10.2), the buttons to look aside (§11) |
 | `src/near/**`, `scripts/check-near.mjs`, `scripts/near-pictures.mjs` | near | `createNear(game)` §10.7 (`index.js` when, the camera, the hand; `buttons.js`, `near.css` Step back and Closer). `near-pictures.mjs` takes pictures to look at |
 | `src/util/pixelFont.js` | closeups | `print(put, text, x, y, colour, scale)`, `textWidth(text, scale)`: capitals 5 texels high, with accents, for what is written on things |
-| `src/story/world/radio.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `stations.js`, `src/closeups/defs/radio.js`, `scripts/check-radio.mjs` | radio | the stations as text, the dial of the 3D (§11, VIEWS.md part 16) |
+| `src/story/world/radio.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `stations.js`, `alone.js`, `src/host/radio.js`, `src/closeups/defs/radio.js`, `scripts/check-radio.mjs`, `check-radio-heard.mjs` | radio | the stations as text, the dial of the 3D, the music in the other views (§11, VIEWS.md part 16) |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
 | `src/room/door.js`, `corner.js`, `telly.js`, `doorstep.js`, `src/objects/note.js`, `src/ui/words.js`, `src/sound/telly.js`, `src/sound/doorstep.js`, `src/scene/defs/floor.js`, `scripts/check-floor.mjs`, `scripts/check-telly.mjs`, `scripts/check-doorstep.mjs` | places | the rug by the door (§10.5): the door with its gap, the rug, the cushion, the small TV with its game and their sounds; the place |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`, `compact.js`, `compact.css`); `scripts/lib/bar.mjs` presses its buttons in the checks |

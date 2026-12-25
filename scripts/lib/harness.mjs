@@ -126,7 +126,9 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
     const renderer = process.env.TTG_RENDERER;
     if (renderer || (!near && !process.env.TTG_NEAR)) {
       await page.route('**/src/core/settings.js*', async (route) => {
-        const response = await route.fetch();
+        // Whole: a pane, or a reload, asks whether what the browser has is still good, and the answer to that has no text.
+        const { 'if-none-match': known, ...headers } = route.request().headers();
+        const response = await route.fetch({ headers });
         const body = await response.text();
         const line = /renderer: ["']\w+["']/;
         if (!line.test(body)) throw new Error('TTG_RENDERER: core/settings.js has no default renderer');

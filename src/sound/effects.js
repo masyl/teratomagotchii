@@ -4,6 +4,7 @@ import { sweetEffects } from './sweets.js';
 import { doorstepEffects } from './doorstep.js';
 import { tellyEffects } from './telly.js';
 import { dressingEffects } from './dressing.js';
+import { hairEffects } from './hair.js';
 import { toyEffects } from './toys.js';
 import { windowEffects } from './windowsill.js';
 
@@ -513,4 +514,7 @@ export const EFFECTS = {
 
   // --- What he is dressed up and groomed with ---
   ...dressingEffects({ ping, puff, strike, rustle, squeak, squish, impact, WOOD, METAL }),
+
+  // --- The menu "Hair": the razor and the cream ---
+  ...hairEffects({ ping, puff, strike, rustle, squeak, squish, WOOD }),
 };

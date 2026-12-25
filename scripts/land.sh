@@ -34,4 +34,6 @@ git -C "$main" merge --ff-only "$(git rev-parse HEAD)"
 ( cd "$main" && bun install --silent && bun run publish:site && git push origin main )
 # A private copy on GitHub, for sessions started in the cloud; a failure here never stops a release.
 git -C "$main" remote get-url github >/dev/null 2>&1 && git -C "$main" push -q github main || echo "land: the GitHub copy was not updated"
+# Every check on the new main, once for all tracks; nobody waits for it.
+( cd "$main" && nohup scripts/sweep.sh < /dev/null > .git/sweep.out 2>&1 & )
 echo "landed: $(git -C "$main" log -1 --format='%h %s')"

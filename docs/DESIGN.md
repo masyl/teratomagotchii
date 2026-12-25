@@ -1297,6 +1297,7 @@ Decisions taken (all provisional):
 2. **Damp hair comes undone half as fast again**, in every view: wash him, dry him a little, then brush. Dripping wet or dry it is as before.
 3. **The station is the same in every view.** Changed anywhere, it is another one everywhere, and each has its words. In the room the needle still goes between two stations; whoever comes back finds it on the nearest one.
 4. **How loud the radio is, is a taste like the volume**, not part of the game: a new game leaves it.
+5. **The music is heard in every view**, in the text too: whoever turns the radio on hears it. With several views side by side one radio plays, that of the view in use.
 
 ## 57. The five places, realistic, 2026-12-24
 
@@ -1331,7 +1332,29 @@ Decisions taken (all provisional), contract in [ARCHITECTURE.md](ARCHITECTURE.md
 6. **From near a line is a third as wide, and a snip takes a lock or two.** The brush and the comb still work on a whole patch of hair.
 7. **Step back** (a button, or Esc) goes back with the tool still in the hand. It comes near again when the tool leaves him and comes back. A switch in the rendering menu puts all of it off.
 
-## 59. The bar on a phone, and the tasks out of the way, 2026-12-24
+## 59. Hair: grow, shave, cream, 2026-12-24
+
+The owner, verbatim:
+
+> A button to grow hair, shave them or add hair cream to ass growth spots, as the next feature.
+
+Read as: hair cream to add growth spots, that is, new places where hair grows.
+
+Decisions taken (all provisional):
+
+1. **One button, "Hair", three entries**, and a small one that gives him back his own hair.
+2. **Grow is a press, not a tool.** Four presses take him from the length he has today to three times as long. That is the end: the button says "As long as it gets".
+3. **Long hair may cover part of his larger eye, never the smaller one.** He always looks out.
+4. **Hair by itself grows back to its first length only.** What was grown longer stays until it is cut.
+5. **The razor and the tube live nowhere.** They come into the hand from the menu and are gone when put away. They are not among the things of the room, and nothing is cluttered by them.
+6. **The razor leaves stubble**, only where it goes. He holds very still while it is in his hair, and it tickles where there is none. It never hurts him.
+7. **A dab of cream is cold, and takes a few seconds.** Rubbed, it goes faster. A new patch is small and short at first. Beside a patch the cream makes it larger, inside it thicker.
+8. **Not in his eyes, not in his mouth**, and twelve patches are the most.
+9. **The three patches he is born with are as they were**, to the pixel.
+10. In French the button is « Cheveux ».
+11. **The camera comes near with the razor and with the tube**, as with the scissors (§58). They do the same from near as from afar. Escape first steps back, then puts the tool away.
+
+## 60. The bar on a phone, and the tasks out of the way, 2026-12-24
 
 The owner's words:
 
@@ -1340,6 +1363,6 @@ The owner's words:
 Decisions taken (all provisional):
 
 1. **One row at the top**: the hand that is on, the place, the two arrows to look aside, "Think aloud", the tasks, and "More" ("Plus"). The rest is in a drawer under "More". A larger window keeps the bar it had.
-2. **What is used while playing is in the row**, what is set once in a while is in the drawer: the hour, the vision, the language, the pixels, the forearms, the sound, the skin, the rendering, starting over and the views.
+2. **What is used while playing is in the row**, what is set once in a while is in the drawer: the hour, the vision, the language, the pixels, the forearms, the sound, the skin, the hair, the rendering, starting over and the views.
 3. **The tasks fold at the first press on the room, at every size**, into a button with their count. They come back by that button, and once by themselves when the story is resolved. A task done lights the button for a moment.
 4. **Two things stay low**: what Toma says, and the button of the thing in his hands, which is under the thumb there. On a phone a press on the room shuts the open window of what he says.

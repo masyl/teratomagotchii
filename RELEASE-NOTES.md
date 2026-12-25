@@ -5,12 +5,41 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 ## 2026-12-24 · Room to play on a phone
 
 - On a phone the buttons take one row at the top of the screen, and the rest is free: the lamp, the calendar, the plate on the wall and the whole desk can be seen and touched.
-- In the row: the hand you use (press it for the other one, or for both), the place, the two arrows to look aside, "Think aloud" as a little cloud, the tasks, and "More". Everything else is behind "More": the hour, the vision, the language, the pixels, the forearms, the sound, the skin, the rendering, starting over and the views. A press on the room shuts it again and does nothing else.
+- In the row: the hand you use (press it for the other one, or for both), the place, the two arrows to look aside, "Think aloud" as a little cloud, the tasks, and "More". Everything else is behind "More": the hour, the vision, the language, the pixels, the forearms, the sound, the skin, the hair, the rendering, starting over and the views. A press on the room shuts it again and does nothing else.
 - The tasks of a story step aside, on a phone and on a computer. They are shown when the story begins; the first time you touch the room they fold into a small button that counts them ("1/3"). Press it to read them again. It lights up when a task is done, and opens by itself, once, when the story is resolved.
 - On a phone, what Toma says is at the very bottom, and above the button for what you hold only while there is one. If his window is open, touching the room shuts it.
 - On a computer the bar is as it was.
 
 Known rough edges: the first touch on the room both folds the tasks and does what you touched. On the smallest phones (320 px wide) the unfolded tasks lie over the lamp until you fold them, and on a phone on its side they cover a little of Gotchii's right side. On a phone on its side the drawer has icons without words; there, and on phones under 390 px wide, long menus scroll. The tasks are unfolded again after a reload. Not verified: a real phone (checked with touch in a desktop Chrome at eight sizes), any browser but Chrome, a real screen reader. No new sound.
+## 2026-12-24 · Checks that stay near the change, behind the scenes
+
+- Nothing changes on the site with this release.
+- A track checks what it changed and lands. Every check then runs once on the release, by itself, while the work goes on.
+- The big check of everything together can be run in ten parts, and the check of the clock no longer sits through a minute and a half each time.
+
+Known rough edges: a fault that only a far-off check sees is now found shortly after a release and not before it, and repaired by the next one.
+## 2026-12-24 · Hair
+
+- There is a new button, Hair (key C), with three things to do and one to undo them.
+- **Grow hair**: each press makes all of Gotchii's hair grow a step while you watch, up to three times as long as it was. Long hair hangs, falls over his face a little, sways when he moves and streams in front of the fan. One eye always looks out.
+- **Shave**: an electric razor in your hand. Hold it down on him and move it: hair comes off where it goes, down to stubble, and only there. Half a haircut is possible. He keeps very still in his hair, and it tickles where he has none.
+- **Hair cream**: a tube in your hand. Press on his skin and a cold dab stays there. Rub it in, or wait a few seconds, and hair sprouts on that spot. A dab beside hair he has makes that patch larger, one inside it makes it thicker. The tube says so when there is no room, and it does not go in his eyes or his mouth.
+- New hair is hair like the rest: brush it, comb it, cut it, wet it, put the hat on it. It is kept with the game.
+- With the razor or the tube over him you come closer, as with the scissors.
+- The razor and the tube go away with "Put away", Escape (from near, Escape first steps back), Q, or when you take something else.
+- **His own hair back**, last in the menu, gives him the three patches he came with. Reset, Gotchii does too.
+- On a small screen the size of the pixels stands under its icon, to make room for the new button.
+
+Known rough edges: hair does not cast a shadow of its own on his face. Under the hat, the long hair of the top of his head is tucked away altogether. The other views (told, from above, the device, up close) do not know of new patches, shaving or length yet. How fast it grows and how many patches he can have are guesses. The new sounds (razor, tube, hair that comes) have been measured, but nobody has heard them. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
+
+## 2026-12-24 · Music in every view
+
+- Turn the desk radio on in the text, from above or on the device, and it plays: the same five stations as in the room, as loud as they are set there. Mute and volume are in the page's menu, as for everything else.
+- With several views side by side one radio plays at a time. Found on after a reload, it starts with the first key or press.
+- The music is only loaded once the radio is on, so these views stay as light as they were.
+
+Known rough edges: going from the room to another pane, or back, the station is the same but it is in another piece. Nobody has listened to it: the checks measure that sound comes out, how loud, and which station; whether it is pleasant beside the blips of the device is not known. Checked in a desktop Chrome only, not on a phone, nor in Safari, which is stricter about when a page may begin to sound.
+
 ## 2026-12-24 · The stations in every view
 
 - The radio can be tuned in every view: "Tune the radio" goes to the next of the five stations, and tells what comes out of the crackle. Look at the radio, and you are told what it plays.
