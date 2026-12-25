@@ -30,6 +30,7 @@ import { createSay } from './views/three/say.js';
 import { createTattooing } from './views/three/tattoos/index.js';
 import { createPlaces } from './views/three/places.js';
 import { createProps } from './views/three/props.js';
+import { createLies } from './views/three/lies.js';
 import { createDial } from './views/three/radio.js';
 import { loadModel } from './gotchii/model.js';
 
@@ -107,6 +108,7 @@ async function boot(game, canvas, model) {
   game.say = createSay(game);
   game.props = createProps(game);
   game.bed = createBed(game);
+  game.lies = createLies(game);
   game.tools = createTools(game);
   game.desk = createDesk(game);
   game.places = createPlaces(game);
@@ -117,7 +119,7 @@ async function boot(game, canvas, model) {
   game.desk.begin();
   await game.store.restore();
   // One of them that cannot take the saved game as it is leaves the picture as it was built: the game starts all the same.
-  for (const part of ['follow', 'props', 'bed', 'tools', 'say']) {
+  for (const part of ['follow', 'props', 'bed', 'lies', 'tools', 'say']) {
     try {
       game[part].begin();
     } catch (err) {
@@ -154,6 +156,7 @@ function step(dt) {
   });
   game.props.update();
   game.bed.update();
+  game.lies.update();
   game.tools.update(dt);
   game.desk.update(dt);
   game.dial.update(dt);

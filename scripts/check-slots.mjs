@@ -282,12 +282,12 @@ async function suite(size) {
     assert(back.off.every((d) => d < 0.3), JSON.stringify(back));
     await h.game(async (game) => {
       await game.store.save(); // from now on it writes nothing, as nothing changes
-      const data = await new Promise((ok) => { const r = indexedDB.open('ttg', 1); r.onsuccess = () => { const q = r.result.transaction('state').objectStore('state').get('objects'); q.onsuccess = () => { r.result.close(); ok(q.result.data); }; }; });
-      data.spoon.slot = 'cup.nowhere';
-      data.towel.slot = 'basin.water';
+      const data = await new Promise((ok) => { const r = indexedDB.open('ttg', 1); r.onsuccess = () => { const q = r.result.transaction('state').objectStore('state').get('game'); q.onsuccess = () => { r.result.close(); ok(q.result.data); }; }; });
+      data.lies.Spoon.slot = 'cup.nowhere';
+      data.lies.Towel.slot = 'basin.water';
       const w = (await new Promise((ok) => { const r = indexedDB.open('ttg', 1); r.onsuccess = () => ok(r.result); }));
       const t = w.transaction('state', 'readwrite');
-      t.objectStore('state').put({ key: 'objects', version: 1, data });
+      t.objectStore('state').put({ key: 'game', version: 1, data });
       await new Promise((ok) => (t.oncomplete = ok));
       w.close();
     });

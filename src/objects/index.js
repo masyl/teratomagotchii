@@ -550,9 +550,13 @@ export function createObjects(game) {
     return { x, z, yaw: THREE.MathUtils.degToRad(it.def.yaw ?? 0), slot: scenes.current.seats?.[it.id], moved: false };
   }
 
+  const area = (it) => it.footprint.half[0] * it.footprint.half[1];
+  /** The basin, the bowl, the pillow: on a small screen there may be no other place for one, so what is put there by the list goes next to it. */
+  const isLarge = (it) => area(it) > 36;
+
   /**
    * Lay things down at rest, each at the place it asks for (`places`: thing → { x, z, yaw, slot, moved, own }), or
-   * the nearest free one: first those that get what they ask for, then the largest, last what sits in another thing, and what
+   * the nearest free one: first those that get what they ask for, of these the ones that were put there and the large ones, by size, and then the small ones that nobody moved, last what sits in another thing, and what
    * is `late`. → false when one found no room; one that the scene gives no place is not there then instead.
    */
   function arrange(places) {
@@ -567,11 +571,11 @@ export function createObjects(game) {
         places.set(it, home(it));
       }
     }
-    const area = (it) => it.footprint.half[0] * it.footprint.half[1];
     const waiting = [];
     const seated = [];
     const put = (it, place, spot, moved) => lay(it, { ...place, spot, moved });
-    for (const [it, place] of [...places].sort(([a], [b]) => area(b) - area(a))) {
+    const goesAside = ([it, { moved }]) => !moved && !isLarge(it);
+    for (const [it, place] of [...places].sort((one, other) => goesAside(one) - goesAside(other) || area(other[0]) - area(one[0]))) {
       if (place.slot) {
         seated.push([it, place]);
         continue;
@@ -631,11 +635,12 @@ export function createObjects(game) {
   /** Whether there is such a thing: one that another makes is nowhere before. */
   const isThere = (it) => !it.def.made || list.includes(it) || away.has(it) || Object.values(kept).some((things) => things[it.id]);
 
-  /** The game has it lie at that place, whoever put it there: here at its own place or, brought along, at the nearest free one. A hand that holds it lets it go there. slot: the one it lies in there; null: in none. near: { x, z }, as near to that as there is room. */
+  /** The game has it lie at that place, whoever put it there: here at its own place or, brought along, at the nearest free one. A hand that holds it lets it go there. slot: the one it lies in there; null: in none. near: { x, z, yaw }, as near to that as there is room. */
   function lieAt(it, place, { slot: into, near } = {}) {
     const isHeld = it.heldBy.length > 0;
     if (place === scenes.current.id && isHeld) {
-      const { x, z, yaw, slot = into } = home(it);
+      const { x, z, yaw, slot: own } = home(it);
+      const slot = into !== undefined ? into : near ? null : own;
       const spot = slot && slots.open(it, slot) ? { slot } : placement.find(it, near ?? { x, z, yaw });
       game.controls?.drop(it.heldBy[0], { force: true, spot });
       if (!it.spot && !it.slot) reset({ keep: true }); // no room at all
@@ -651,7 +656,7 @@ export function createObjects(game) {
       return;
     }
     appear(it);
-    if (!arrange(new Map([[it, { ...home(it), ...near }]]))) reset({ keep: true });
+    if (!arrange(new Map([[it, { ...home(it), ...(near && { ...near, slot: null, moved: true }), ...(into !== undefined && { slot: into }) }]]))) reset({ keep: true });
   }
 
   /** Out of the slot it is in, and into another one, when that takes it, or near a place on the table; null: onto the table. */
@@ -676,13 +681,15 @@ export function createObjects(game) {
     if (places.size && !arrange(places)) reset({ keep: true });
   }
 
-  /** What is kept of it: a thing in the hand is kept as lying near where it is, one in the air where it goes. */
+  /** What is kept of it: a thing in the hand is kept as lying near where it is, one in the air where it goes. Where a thing of the game lies the game keeps (src/views/three/lies.js). */
   function saved(it) {
     const { x, z } = it.object3D.position;
     const held = it.heldBy.length > 0;
+    // The list of the game has it.
+    const isKnown = !held && !!game.lies?.of(it.id);
     const spot = held || !it.spot ? [x, z, pointing(it)] : [it.spot.x, it.spot.z, it.spot.yaw];
     // Never moved: its place may be another one on another screen. In a slot: that, and where it is, should the slot be gone.
-    return { spot: held || it.moved || !isListed(it) ? spot : null, ...(it.slot && { slot: it.slot }), ...(it.own.save && { own: it.own.save() }), ...(travel.isCarried(it) && { carried: true }) };
+    return { spot: !isKnown && (held || it.moved || !isListed(it)) ? spot : null, ...(it.slot && !isKnown && { slot: it.slot }), ...(it.own.save && { own: it.own.save() }), ...(travel.isCarried(it) && { carried: true }) };
   }
 
   const savedList = () => Object.fromEntries([...list.map((it) => [it.id, saved(it)]), ...[...away].map(([it, entry]) => [it.id, entry])]);
@@ -695,7 +702,10 @@ export function createObjects(game) {
     for (const it of catalog) if (((isHome(it) && !travel.elsewhere(it)) || (data[it.id] && (isTried(it) || it.def.made || isPiece(it) || data[it.id].carried))) && !list.includes(it)) appear(it);
     const places = new Map(list.filter((it) => !along.has(it)).map((it) => {
       const { spot, slot, own } = data[it.id] ?? {};
-      const place = spot ? { x: spot[0], z: spot[1], yaw: spot[2], slot, moved: true } : home(it);
+      // Of a thing of the game its list says where it lies (src/views/three/lies.js), and what is kept here only of the others.
+      const lies = game.lies?.of(it.id);
+      const isUnmoved = !it.def.made && isListed(it) && game.lies?.isHome(it.id);
+      const place = lies ? { ...lies, moved: true } : spot && !isUnmoved ? { x: spot[0], z: spot[1], yaw: spot[2], slot, moved: true } : home(it);
       return [it, { ...place, own }];
     }));
     if (!arrange(places)) reset({ keep: true });
@@ -781,6 +791,7 @@ export function createObjects(game) {
     homeOf: (id) => travel.placeOf(catalog.find((it) => it.id === id)),
     lieAt: (id, place, how) => lieAt(catalog.find((it) => it.id === id), place, how),
     makeRoom,
+    isLarge,
     spawn,
     unspawn,
     emerge,

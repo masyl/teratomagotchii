@@ -191,14 +191,64 @@ function holds(state, form, spots, thing, spot) {
 /** What lies at the place he is at, but for what is on the wall and what stands along it. */
 export const lying = (state) => thingsAt(state, state.here).filter((thing) => !WALL.includes(thing));
 
+// ─── Where the game has them ───
+
+/** A square, and what a point of the squares is on the table of the 3D (src/scene/defs/), cm from its middle: he sits at x 0, and at this z, on a wide screen and on a tall one. */
+const CM = 3.8;
+const HIS_Z = { wide: { Desk: -2, Bed: -2, Window: 0, Mirror: -5.8, Floor: -2 }, upright: { Desk: -5.8, Bed: -5.8, Window: -7.6, Mirror: -5.8, Floor: -5.8 } };
+const origin = (form, place) => [FORMS[form].cols / 2, HIS[form][1] + 2 - (HIS_Z[form][place] ?? 0) / CM];
+const toCm = (form, place, [x, y]) => (([c, r]) => [(x / SQUARE - c) * CM, (y / SQUARE - r) * CM])(origin(form, place));
+const toPixels = (form, place, [x, z]) => (([c, r]) => [(x / CM + c) * SQUARE, (z / CM + r) * SQUARE])(origin(form, place));
+
+/** What the game is told of a spot (src/game/lies.js). spots: those of the others, for what is in one of them. */
+export function lieOf(form, place, spots, thing, spot) {
+  const { c, r, quarter = 0, slot } = spot.c === undefined ? (spots[SLOTS[spot.slot]?.host] ?? {}) : spot;
+  if (c === undefined) return null;
+  const isIn = spot.c === undefined;
+  const [w, d] = isIn ? squaresOf(SLOTS[spot.slot].host, quarter) : squaresOf(thing, quarter);
+  return { at: [...toCm(form, place, [(c + w / 2) * SQUARE, (r + d / 2) * SQUARE]), isIn ? 0 : quarter * 90], ...(isIn && { slot: spot.slot }) };
+}
+
+/** Where that is on the squares of this view: { near: the point, c, r, quarter } when it is on squares of its own; { near, slot } in another thing. */
+function spotOf(form, place, thing, { at: [x, z, turn], slot }) {
+  const near = toPixels(form, place, [x, z]);
+  if (slot && FITS[kindOf(thing)]?.includes(slot)) return { near, slot };
+  const quarter = Math.abs(Math.round(turn / 90)) % 2;
+  const [w, d] = squaresOf(thing, quarter);
+  const [c, r] = [near[0] / SQUARE - w / 2, near[1] / SQUARE - d / 2].map((n) => (Math.abs(n - Math.round(n)) < 0.02 ? Math.round(n) + 0 : n));
+  return { near, c, r, quarter };
+}
+
+/** What this view had to itself before the game had one list: { thing: entry }, for createCore. record: what is kept as `ttg:top`; form: that of the page now, which wins. */
+export function liesBefore(record, form) {
+  if (record?.format !== 1) return {};
+  const found = {};
+  for (const each of [...Object.keys(FORMS).filter((other) => other !== form), form]) {
+    for (const [place, all] of Object.entries(Object(record[each]))) {
+      if (!HOMES[each][place] || !all) continue;
+      for (const [thing, spot] of Object.entries(all)) {
+        const home = homeOf(each, place, thing);
+        if (!spot || (spot.c === undefined ? !FITS[kindOf(thing)]?.includes(spot.slot) : ![spot.c, spot.r].every(Number.isInteger))) continue;
+        if (home && spot.c === home[0] && spot.r === home[1] && !spot.quarter) continue;
+        const spots = Object.fromEntries(FIRST.flatMap((host) => (HOMES[each][place][host] ? [[host, all[host] ?? { c: HOMES[each][place][host][0], r: HOMES[each][place][host][1] }]] : [])));
+        const his = homeOf(each, place, 'Gotchii');
+        const lie = lieOf(each, place, { ...spots, Gotchii: { c: his[0], r: his[1] } }, thing, spot);
+        if (lie) found[thing] = { on: place, ...lie };
+      }
+    }
+  }
+  return found;
+}
+
 /**
- * Where everything at the place lies → { thing: spot }. No two things share a square. kept: { thing: spot }, where they lay until now; what has none, or one
- * that does not hold any more, goes to the nearest free squares to where it belongs.
+ * Where everything at the place lies → { thing: spot }. No two things share a square. kept: { thing: spot }, where the game has them, or they lay until now, those that count most first; what has
+ * none, or one that does not hold any more, goes to the nearest free squares to `near`, its point in there, or to where it belongs.
  */
 export function layOut(state, form, kept = {}) {
   const spots = {};
   const things = lying(state);
   const isFixed = (thing) => STAYS.includes(kindOf(thing));
+  const aimed = (thing) => kept[thing]?.near ?? aimOf(state, form, thing);
   // What stays, then what has a place, then the others by name.
   for (const thing of things.filter(isFixed)) {
     const home = homeOf(form, state.here, thing);
@@ -207,19 +257,21 @@ export function layOut(state, form, kept = {}) {
   }
   for (const thing of FIRST.flatMap((kind) => things.filter((one) => kindOf(one) === kind))) {
     if (holds(state, form, spots, thing, kept[thing])) spots[thing] = tidy(kept[thing]);
-    // He may sit on it.
-    else if (kindOf(thing) === 'Pillow') spots[thing] = freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: aimOf(state, form, thing)[0] };
+    // Something lies in it, or it was put somewhere else.
+    else if (kept[thing]?.near || Object.values(kept).some((spot) => spot?.slot && SLOTS[spot.slot]?.host === thing)) spots[thing] = freeAt(form, spots, thing, aimed(thing)) ?? { band: aimed(thing)[0] };
+    // He sits on it.
+    else if (kindOf(thing) === 'Pillow' && is(state, 'Gotchii is on Pillow')) spots[thing] = freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: aimOf(state, form, thing)[0] };
   }
   if (spots.Gotchii && spots.Pillow?.c !== undefined && is(state, 'Gotchii is on Pillow')) spots.Gotchii = { ...spots.Pillow, slot: 'pillow.seat' };
   for (const thing of things) if (spots.Gotchii && slotOn(state, thing)) spots[thing] = { slot: slotOn(state, thing) };
   // Beside him, at the side where it was; where both are taken, as near as there is room.
   for (const thing of things.filter((one) => spots.Gotchii && isCompany(state, one))) {
-    const was = kept[thing]?.slot === 'gotchii.side' && kept[thing].c < spots.Gotchii.c ? -Infinity : Infinity;
+    const was = kept[thing]?.near?.[0] ?? (kept[thing]?.slot === 'gotchii.side' && kept[thing].c < spots.Gotchii.c ? -Infinity : Infinity);
     spots[thing] = sideOf(form, spots, thing, was) ?? freeAt(form, spots, thing, [(spots.Gotchii.c + 2) * SQUARE, (spots.Gotchii.r + 3) * SQUARE]) ?? { band: 0 };
   }
-  for (const thing of things.filter((one) => !isFixed(one) && !spots[one])) if (holds(state, form, spots, thing, kept[thing])) spots[thing] = tidy(kept[thing]);
-  const rest = things.filter((one) => !spots[one]);
-  for (const thing of [...FIRST.flatMap((kind) => rest.filter((one) => kindOf(one) === kind)), ...rest.filter((one) => !FIRST.includes(kindOf(one)))]) spots[thing] = freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: aimOf(state, form, thing)[0] };
+  for (const thing of [...Object.keys(kept).filter((one) => things.includes(one)), ...things].filter((one) => !isFixed(one))) if (!spots[thing] && holds(state, form, spots, thing, kept[thing])) spots[thing] = tidy(kept[thing]);
+  const rest = [...Object.keys(kept).filter((one) => kept[one]?.near), ...things].filter((one, i, all) => things.includes(one) && !spots[one] && all.indexOf(one) === i);
+  for (const thing of [...FIRST.flatMap((kind) => rest.filter((one) => kindOf(one) === kind)), ...rest.filter((one) => !FIRST.includes(kindOf(one)))]) spots[thing] = freeAt(form, spots, thing, aimed(thing)) ?? { band: aimed(thing)[0] };
   return spots;
 }
 const tidy = ({ c, r, quarter, slot }) => (c === undefined ? { slot } : slot ? { c, r, quarter, slot } : { c, r, quarter });
@@ -227,61 +279,55 @@ const tidy = ({ c, r, quarter, slot }) => (c === undefined ? { slot } : slot ? {
 // ─── The record ───
 
 export const RECORD = 'ttg:top';
-const FORMAT = 1;
-const empty = (mode = 'right') => ({ format: FORMAT, mode, wide: {}, upright: {} });
+/** 1 had where things lie too: now the game has that (`liesBefore`). */
+const FORMAT = 2;
 export const MODES = ['left', 'right', 'both'];
 
 /**
- * Where things lie, and which hand works, kept in the browser: createSpots(storage) → { of(state, form) → { thing: spot }, put(state, form, thing, spot),
- * take(state, thing), clear(), mode, use(mode) }. The state always wins over it; without it, or with one that cannot be read, everything lies where it belongs.
+ * Where things lie, as the game has it (`state.lies`), and which hand works, kept in the browser: createSpots(storage) → { of(state, form) → { thing: spot }, clear(), mode, use(mode) }.
+ * What nobody has put anywhere stays where this view laid it first, as long as it is open.
  */
 export function createSpots(storage) {
-  let record = empty();
+  let mode = 'right';
   try {
     const found = JSON.parse(storage?.getItem(RECORD) ?? 'null');
-    if (found?.format === FORMAT) record = { ...empty(MODES.includes(found.mode) ? found.mode : undefined), ...Object.fromEntries(Object.keys(FORMS).map((form) => [form, Object(found[form])])), format: FORMAT };
+    if (MODES.includes(found?.mode)) mode = found.mode;
   } catch {
     // One that cannot be read is as none.
   }
-  let written = '';
-  const write = () => {
-    const text = JSON.stringify(record);
-    if (text === written) return;
-    written = text;
-    try {
-      storage?.setItem(RECORD, text);
-    } catch {
-      // Full, or not allowed: the game goes on without it.
-    }
-  };
+  /** By form and place: { thing: { spot, lie: the entry it was laid out by } }. */
+  let last = {};
   return {
     of(state, form) {
-      const spots = layOut(state, form, record[form][state.here]);
-      record[form][state.here] = Object.fromEntries(Object.entries(spots).filter(([thing, spot]) => !STAYS.includes(kindOf(thing)) && spot.band === undefined && !SLOTS[spot.slot]?.isSaid));
-      write();
+      const key = `${form} ${state.here}`;
+      const was = last[key] ?? {};
+      const kept = {};
+      // The one that was put down last has its squares first.
+      for (const [thing, lie] of Object.entries(state.lies ?? {}).reverse()) {
+        if (lie.on !== state.here) continue;
+        const spot = spotOf(form, state.here, thing, lie);
+        // It could not lie there, and lies next to it: there it stays until it is put elsewhere.
+        kept[thing] = !spot.slot && was[thing]?.lie === JSON.stringify(lie) ? { ...was[thing].spot, near: spot.near } : spot;
+      }
+      for (const [thing, { spot, lie }] of Object.entries(was)) if (!lie) kept[thing] ??= spot;
+      const spots = layOut(state, form, kept);
+      last[key] = Object.fromEntries(Object.entries(spots).filter(([thing, spot]) => !STAYS.includes(kindOf(thing)) && spot.band === undefined && !SLOTS[spot.slot]?.isSaid).map(([thing, spot]) => [thing, { spot, lie: state.lies?.[thing]?.on === state.here ? JSON.stringify(state.lies[thing]) : null }]));
       return spots;
     },
-    /** It was put there by the player's hand: in the other form its place is no longer known. */
-    put(state, form, thing, spot) {
-      record[form][state.here] = { ...record[form][state.here], [thing]: spot };
-      for (const other of Object.keys(FORMS)) if (other !== form) delete record[other][state.here]?.[thing];
-      write();
-    },
-    /** What is in a hand lies nowhere. */
-    take(state, thing) {
-      for (const form of Object.keys(FORMS)) delete record[form][state.here]?.[thing];
-      write();
-    },
+    /** Everything at home again. */
     clear() {
-      record = empty(record.mode);
-      write();
+      last = {};
     },
     get mode() {
-      return record.mode;
+      return mode;
     },
-    use(mode) {
-      record.mode = mode;
-      write();
+    use(next) {
+      mode = next;
+      try {
+        storage?.setItem(RECORD, JSON.stringify({ format: FORMAT, mode }));
+      } catch {
+        // Full, or not allowed: the game goes on without it.
+      }
     },
   };
 }

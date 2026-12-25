@@ -3433,6 +3433,23 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       assert.deepEqual(await p.game((game) => [game.scenes.lampOn, Math.round(game.gotchii.care.hunger * 10)]), [true, 8]);
       await agrees(p, '3d');
     });
+    await check(`150 the brush, put down in the room, lies at the same spot from above, and in the room again${tag}`, async () => {
+      await visit('mode=right&fresh=1', '__game');
+      await p.game(install);
+      const put = await p.game((game, at) => {
+        play.tap('brush');
+        play.tap(at, 1.4);
+        return [game.objects.get('brush').spot, game.link.state.lies.Brush];
+      }, narrow ? [-9, 0, 12] : [22, 0, 3]);
+      assert.deepEqual([put[0].x, put[0].z].map((n) => Math.round(n * 10)), put[1].at.slice(0, 2).map((n) => Math.round(n * 10)));
+      await visit('view=top&fast=1', '__ttg');
+      const [lies, brush, home] = await p.ttg((ttg) => [ttg.link.state.lies, ttg.views[0].now().spots.Brush, ttg.views[0].now().layout.form]);
+      assert.deepEqual(lies.Brush, put[1]);
+      assert.notDeepEqual([brush.c, brush.r], home === 'wide' ? [17, 7] : [6, 12]);
+      await visit('mode=right', '__game');
+      assert.deepEqual(await p.game((game) => [game.objects.get('brush').spot.x, game.objects.get('brush').spot.z].map((n) => Math.round(n * 10))), [put[0].x, put[0].z].map((n) => Math.round(n * 10)));
+      await p.game((game) => (game.reset.scene(), game.time.advance(0.5), null));
+    });
     await check(`146 shaved and styled in the room, his hair is so in 3D realism and after a reload${tag}`, async () => {
       await visit('mode=right&fresh=1', '__game');
       const patches = () => p.page.evaluate(() => (window.__ttg ?? window.__game).link.state.hair.patches.map(({ id, style, locks }) => [id, style, locks.filter(([, , long]) => long < 0.1).length]));

@@ -8,11 +8,12 @@ import { createOwnBody } from './body.js';
 import { createHair } from './hair.js';
 import { createInk } from './ink.js';
 import { legacyOf } from './legacy.js';
+import { createLies, liesOf } from './lies.js';
 import { createPhotos } from './photos.js';
 import { createSheet } from './sheet.js';
 import { createGlass } from './pane.js';
 import { createPlant } from './plant.js';
-import { OWNS, paperOf, photosOf, takenOver } from './takeover.js';
+import { OWNS, paperOf, photosOf, PLACES, takenOver } from './takeover.js';
 import { createTattoos } from './tattoos.js';
 import { warmthAfter } from './warmth.js';
 
@@ -54,7 +55,7 @@ const wholeMinute = (date) => Math.floor(date.getTime() / MINUTE) * MINUTE;
  * world: [text, …] the text world, lowest first; stories: { name: text } that `open` knows by name; saved: what save() gave, or null for a new game (one
  * of the 3D game as it was before this, the record `story`, gives its story text and what was played); today: the device's date and time now, or
  * whatever a new game is to start at; random: what the tattoos are drawn with; before: { gotchii, objects }: the records of the pixel 3D from when it had
- * things of the game to itself (takeover.js), for a save without them. Throws on a save it cannot read.
+ * things of the game to itself (takeover.js), and { lies }: where the view from above had them (lies.js), for a save without them. Throws on a save it cannot read.
  */
 export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date(), random = Math.random, before = null }) {
   const born = Date.now();
@@ -79,7 +80,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
 
   if (saved === null) setTime(today);
   else if (saved?.format === FORMAT) {
-    const { tattoos: _, hair: __, ink: ___, owns: ____, body: _____, paper: ______, photos: _______, plant: ________, pane: _________, ...played } = saved;
+    const { tattoos: _, hair: __, ink: ___, owns: ____, body: _____, paper: ______, photos: _______, plant: ________, pane: _________, lies: __________, ...played } = saved;
     engine.restore({ ...played, format: 1 });
     ahead = Number.isFinite(saved.ahead) ? saved.ahead : 0;
     if (!play.hasStory()) setTime(new Date(today.getTime() + ahead));
@@ -139,6 +140,15 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     if (!ok) console.warn('[ttg] what the room in 3D had of the game cannot be taken over:', why);
   }
 
+  const lies = createLies({ saved: saved?.lies ?? null, before: { ...before?.lies, ...liesOf(before?.objects, PLACES) } });
+  /** And of what lies in what: of what is in a hand, or was taken to another place, nothing is known any more (lies.js). */
+  function sayLies() {
+    lies.agree(engine.facts(), play.place());
+    const owed = lies.owed(engine.facts());
+    return owed.length ? engine.enact(owed.join(' ')).happened : [];
+  }
+  sayLies();
+
   // ─── What comes out ───
 
   let turns = 0;
@@ -161,6 +171,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       photos: photos.look(),
       plant: plant.look(),
       pane: glass.look(),
+      lies: lies.look(),
       body: body.look(),
       act: play.act(),
       time: { ...play.time(), device: !play.hasStory() && ahead === 0 },
@@ -171,6 +182,8 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   let who = null;
   /** What a control is given beside its name. */
   let given = null;
+  /** Where the view that has something put down lays it (lies.js). */
+  let laid = null;
   const listeners = new Set();
   /** Turns to tell: one that is asked for by a listener waits until everybody has heard the one before it. */
   const waiting = [];
@@ -219,6 +232,14 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     sayPhotos();
     sayPlant();
     sayGlass();
+    if (play.place() !== before.here) ((news) => news.length && engine.enact(news.join(' ')))(lies.along(engine.facts(), play.place()));
+    if (laid && answer.ok) {
+      const has = Object.values(play.hands());
+      const down = Object.values(before.hands).filter((thing) => thing && !has.includes(thing));
+      if (down.length === 1) lies.set({ [down[0]]: laid }, engine.facts());
+    }
+    laid = null;
+    sayLies();
     state = look();
     const { kind, sentence: said, hand, ok, why, refusal, action, telling: told, moments, happened } = answer;
     const changed = differences(before.facts, state.facts);
@@ -285,10 +306,11 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   }
   const RESETS = {
     /** What was played and what happened are forgotten; the story stays, and begins where it began. Without one Toma stays where he is: it is that place that starts over. */
-    scene(kept = [], left = () => []) {
+    scene(kept = [], left = () => [], isRoom = false) {
       const here = play.place();
       if (!play.hasStory() && (here === 'Floor' || engine.facts().includes(`Paper is on ${here}.`))) paper.clear();
       engine.reset();
+      lies.reset(isRoom ? here : null);
       const all = [...kept, ...left()];
       const again = () => all.forEach((fact) => engine.keep(fact));
       again();
@@ -308,7 +330,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     room() {
       const all = engine.facts();
       const states = ['Inside Out', 'Asleep'].map((word) => (all.includes(`Gotchii is ${word}.`) ? `Gotchii is ${word}.` : `Gotchii is not ${word}.`));
-      return RESETS.scene([...all.filter((fact) => /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness|Warmth) /.test(fact)), ...states], leftElsewhere());
+      return RESETS.scene([...all.filter((fact) => /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness|Warmth) /.test(fact)), ...states], leftElsewhere(), true);
     },
     gotchii() {
       hair.own();
@@ -379,6 +401,11 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       const why = glass.set(given, play.now().getTime());
       return why ? { ok: false, why } : { ok: true, happened: sayGlass() };
     },
+    /** Where things lie now, by a view in which they were put there: { Sponge: { at: [x, z, turn], slot }, … }, null for where it belongs (lies.js). A reset forgets it for the place that starts over. */
+    lies(given) {
+      const why = lies.set(given, engine.facts());
+      return why ? { ok: false, why } : { ok: true, happened: sayLies() };
+    },
     /** How warm his skin is, 0..1, by a view that knows it by the second; until the next pulse nobody else counts it (warmth.js). */
     warmth(given) {
       if (!(given >= 0 && given <= 1)) return { ok: false, why: 'a number from 0 to 1 is missing' };
@@ -414,8 +441,12 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
 
   const core = {
     state: () => state,
-    /** Has Toma do what a sentence says. hand: which hand does it, 'left' or 'right'; by: the id of whoever asks. */
-    do: (said, { hand = null, by } = {}) => asking(by, () => (typeof said === 'string' ? play.do(said, { hand }) : refuse('do', String(said), 'a sentence is missing'))),
+    /** Has Toma do what a sentence says. hand: which hand does it, 'left' or 'right'; at: where it is put down, { at: [x, z, turn], slot }, when the view knows (lies.js); by: the id of whoever asks. */
+    do: (said, { hand = null, by, at = null } = {}) => asking(by, () => {
+      if (typeof said !== 'string') return void refuse('do', String(said), 'a sentence is missing');
+      laid = at;
+      play.do(said, { hand });
+    }),
     /** What the 3D says that only it knows: sentences, all of them or none. hand: the one that took what they say is held. */
     report: (sentences, { hand = null, by } = {}) =>
       asking(by, () => {
@@ -441,7 +472,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       // A rule that never happened and does not wait is what an unknown one is.
       const lean = (part) => part && { ...part, rules: part.rules.filter(({ count, was }) => count || was) };
       const { marks, ...rest } = lean(engine.save({ own: true }));
-      return { ...rest, format: FORMAT, marks: { act: lean(marks.act), lines: marks.lines.map(lean) }, ahead, tattoos: tattoos.save(), hair: hair.save(), ink: ink.save(), paper: paper.save(), photos: photos.save(), plant: plant.save(), pane: glass.save(), body: body.save(), owns: OWNS };
+      return { ...rest, format: FORMAT, marks: { act: lean(marks.act), lines: marks.lines.map(lean) }, ahead, tattoos: tattoos.save(), hair: hair.save(), ink: ink.save(), paper: paper.save(), photos: photos.save(), plant: plant.save(), pane: glass.save(), lies: lies.save(), body: body.save(), owns: OWNS };
     },
     play,
   };

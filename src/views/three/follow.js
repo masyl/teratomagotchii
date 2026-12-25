@@ -29,7 +29,7 @@ export function createFollow(game, say) {
     // Another turn may have come of this one already: what is so is read as it is by now.
     const { state } = link;
     const isAnew = kind === 'control' && ANEW.includes(sentence);
-    if (isAnew) [props, bed].forEach((each) => each.anew());
+    if (isAnew) [props, bed, game.lies].forEach((each) => each.anew());
     if (isAnew && sentence === 'reset' && arg === 'gotchii') say.quietly(() => game.reset.show.gotchii());
     if (isAnew && sentence === 'reset' && ['scene', 'room'].includes(arg)) say.quietly(() => game.reset.show.scene());
     if (isAnew) desk.anew();

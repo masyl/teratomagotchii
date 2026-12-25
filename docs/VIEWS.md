@@ -203,13 +203,14 @@ world (`Waiting has Text "Wait a few hours".`), so they are in `state.actions` l
 | `'ink', { marks, washed }` | what is drawn on him is so now (part 6.5); `washed: true`: what the sponge of that view took off is in it, now and at every wash of its | the 3D |
 | `'warmth', 0.4` | how warm he is; until the next pulse nobody else counts it (part 6.5) | the 3D |
 | `'body', { recipe, name }` | he is made by that recipe from now on (BODY.md part 6); `'back'`: by the one before | the editor |
+| `'lies', { Sponge: { at: [x, z, turn], slot }, … }` | they lie there now, each at the place where the facts have it; `null`: where it belongs (part 6.5) | the 3D, for what moves by itself |
 | `'back', 'act' \| 'line'` | `engine.rollback` | the test panel |
 
 ### 4.6 The save
 
 | | |
 | --- | --- |
-| What | `Saved = { format: 2, story, session, rules, act, marks, ahead, tattoos, hair, ink, body, owns }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it; it counts from where somebody put the clock, or from where a story that was closed left it. `owns`: how many steps of part 6.6 it has behind it. |
+| What | `Saved = { format: 2, story, session, rules, act, marks, ahead, tattoos, hair, ink, lies, body, owns }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it; it counts from where somebody put the clock, or from where a story that was closed left it. `owns`: how many steps of part 6.6 it has behind it. |
 | Where | The document that holds the core writes it: record `game` of the database `ttg` (`src/core/store.js`, which has no three.js; `store.peek(key, version)` reads it before the core is made), after every turn that was not refused and when the page is hidden. With the terminal holding the core: the file `.ttg/save.json` at the root of the repository (ignored by git), or the one of `--save`; `--fresh` starts without it. The terminal without `--serve` saves nothing, as today. |
 | Time, hands | Facts of the Session, so they are in it. |
 | Old saves | The records `gotchii`, `objects` stay for what the 3D still owns. Of the record `story`, the first boot without a record `game` takes the story text and what was played; an act that was under way begins anew. The same boot takes from the 3D's records how he is (`gotchii`), where they are (`scene`) and the time (`clock`), two records that nothing writes any more, and whether the radio is on (`radio`), and from the old settings `lamp` and `bulb`, which then go. Without them, a game that begins with the 3D among its views begins with the numbers of its new Gotchii, all at 0. |
@@ -293,8 +294,8 @@ Desk Middle is a Mark of the Desk.                             // one per place:
 `Desk Middle`, `Left` (sponge), `Right` (spoon), `Back Left` (basin), `Back Right` (bowl), `Front Left` (towel), `Front Right` (brush), `Far Left` (lamp),
 `Far Right` (radio), and the three spare ones. The other four places have their middle and the spare ones.
 
-A view has its own table from mark to picture (`src/views/top/grid.js`; the `spawns` of `src/scene/defs/`). No coordinate crosses the link: a view that lets the player choose the spot keeps
-it for itself (7.1), and what another view put down goes to the free squares nearest to its mark.
+A view has its own table from mark to picture (`src/views/top/grid.js`; the `spawns` of `src/scene/defs/`). Where on
+the place a thing lies that somebody has moved is in `state.lies` (6.5), in cm; one that is not in there lies at its mark in each view, which is not the same point in all of them.
 
 ## 6. Ownership
 
@@ -314,9 +315,9 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Hat is on Gotchii`, `Hat is Pulled Down`, `Hat is Cut`, `Sock is on Gotchii`, `Gotchii is Wrapped`; the sleep it gives him | text (`mirror.story`) | record `game` | the same; how it sits on him, and that he freezes under it first: the picture's (`src/views/three/bed.js`, `src/gotchii/dress.js`) | done | their report; `holed` and the slot in the record `objects`; the rest by the second of `gotchii/dress.js`. |
 | `Gotchii is Drawn On`; what is drawn on him | the core (`src/game/ink.js`, part 6.5) | record `game` (`ink`) | the same | done | `ink` in the record `gotchii`. Starting over and going back keep it; Reset › Gotchii ends it. |
 | `Gotchii has Warmth 0.4` | text, by a view that knows it by the second, else the core (`src/game/warmth.js`, part 6.5) | record `game` | the same | done | `heat` in the record `gotchii`. `Gotchii is Warm` is something else: the bottle lies beside him. |
-| `Toma holds <desk prop>`, `grabs`, `releases`, `<prop> lands`; `<prop> is on the Desk` | text (`Taking`, `Putting Down`) and the core (hands) | record `game` | the same; where on the surface it lies: `objects` | C5 (done) | binding `Toma holds Something` and the moments from `grab`, `release`, `land` for the sponge, towel, brush, spoon |
+| `Toma holds <desk prop>`, `grabs`, `releases`, `<prop> lands`; `<prop> is on the Desk` | text (`Taking`, `Putting Down`) and the core (hands) | record `game` | the same; where on the surface it lies: the core (`src/game/lies.js`, `state.lies`: part 6.5) | C5 (done) | binding `Toma holds Something` and the moments from `grab`, `release`, `land` for the sponge, towel, brush, spoon |
 | `Sponge is Wet`, `Sponge has Water`, `Spoon is Loaded` | text (`Soaking`, `Loading`, `Wrung Out`) | record `game` | the same; how they look: `objects.fill(id, share)`, called by `props.js` alone | C5 (done) | the filling by the picture itself (a dip, a slot); `use.lasts`; the flags and the charge in the record. The mister, which the text does not have, says `control('set', 'Sponge is Wet, has Water …')`. |
-| where the basin, the bowl, the jar and the pillow are, and which hand holds each | text (`desk.story`, `bed.story`) | record `game`; the spot, and whether the pillow stands: record `objects` | the same | done 2026-12-25 | their reports |
+| where the basin, the bowl, the jar and the pillow are, and which hand holds each | text (`desk.story`, `bed.story`) | record `game`; whether the pillow stands: record `objects` | the same | done 2026-12-25 | their reports |
 | `Toma pokes/strokes/presses Gotchii`, `washes`, `dries`, `feeds`, `brushes`, `flips` | text (the Actions); the 3D says them (`src/views/three/desk.js`) | no | the same | C4 (done) | the moments from `touch` and `care`, and their 0.5 s rest |
 | `Lamp is Lit/On`, `Bulb is Lit/On` | `room.lights` | settings `lamp`, `bulb` | text | C2 | the four bindings; the two settings (the address's `lamp=`, `bulb=` tell the fact each time the game is made: part 8) |
 | `Radio is On` | `sound.radio` | record `radio` | text | C2 | its binding; `on` in the record |
@@ -419,6 +420,12 @@ as points of his front and his back. The list is the same one until something in
   game, a step in 75 s. `Toma mists Pane.` fogs all of it, `Toma draws on Pane.` draws Gotchii in it, low on the right pane, then on the left. A view with a spray and a finger of its own says
   `control('pane', { marks, isDrawn })`. `of` counts what was done to it by the words, by a reset or by drying out: when it is another number, such a view takes the glass as it is there.
 
+- **Where things lie**: `state.lies` (`src/game/lies.js`) is `{ Sponge: { on: 'Desk', at: [x, z, turn], slot: 'basin.water' } }`: the middle of the thing in cm from the middle of the place, x to the right and z toward the player, and its turn in degrees: the measures of `src/scene/defs/`,
+  whose squares are 3.8 cm. `slot` is there when it is in another thing, and `at` is then where that is. The one that was put down last is the last one. Only what somebody has moved is in it. It is changed by what a player puts down (`at` with the sentence), and by what then moves by itself in the pixel 3D (the ball rolls on,
+  Gotchii sits down where it lay, it slips out of the water), never because a view had to show a thing beside its place: a screen that has no room for it there takes the nearest free squares and says nothing. What is taken into a hand, or is at another place than it was, is out of the list; what is in a thing that Toma carries goes along.
+  `Sponge is in Basin`, `is on Basin`, `Spoon is in Bowl`, `is on Bowl`, `Towel is on Basin`, `is on Gotchii`, `Rabbit is on Gotchii`, `Ball is in Basin` and `Musicbox is under Pillow` are made from it after every turn. The blanket, the hat and the sock on him are facts of the text, and not in it. Reset › Scene empties it for the place where Toma is,
+  "Start over" altogether; a photo stays. The old lists (record `objects`, `ttg:top` of format 1) are read once, that of the 3D first.
+
 **Deeds that a view does by the second.** The pixel 3D mists, fans, combs, cuts and draws with a hand that is somewhere, for as long as it is held there: it says what came of it (the sums, his hair, the ink), never the deed. Every other view says the deed
 (`Toma mists`, `fans`, `studies`, `combs`, `trims`, `draws on Gotchii`, `cuts Hat`, `rolls Ball`), and the text has what comes of it. So nothing counts twice. What is one press in every view (the fan's switch, the next style, the next marker, a fresh sheet, a shake of the globe) is the same sentence from all of them.
 
@@ -446,7 +453,7 @@ view.shown()               → string[]          // 13.3: the facts it shows now
 
 **A view holds no state of the game.** It keeps only what can be made again from a `State`: what is drawn, where a hand or a menu is, a meter of 5.3.
 Unmounted and mounted again, it shows the same game. It never keeps a fact that the state does not have, and never reads the database. One thing it may keep in a record of its own in
-`localStorage` (`ttg:<id>`): where on a surface a thing lies, which no other view asks for (`ttg:top`, 11.3); and what is only a taste of that view (`ttg:real`: which body, which light, BODY.md 7.2). The state wins over it, and the game is the same without it.
+`localStorage` (`ttg:<id>`): what is only a taste of that view (`ttg:top`: which hand works, 11.3; `ttg:real`: which body, which light, BODY.md 7.2). The state wins over it, and the game is the same without it.
 What the 3D packages still own (6.1, "report") is the one exception, and shrinks to part 10.3.
 
 ### 7.2 The link
@@ -455,7 +462,7 @@ What the 3D packages still own (6.1, "report") is the one exception, and shrinks
 link.kind                        // 'local' | 'parent' | 'remote'
 link.ready      → Promise<State>
 link.state                       // the last State, at once (for `can` in a frame)
-link.do(sentence, { hand } = {})  → Promise<Turn>
+link.do(sentence, { hand, at } = {})  → Promise<Turn>  // at: where it is put down, { at: [x, z, turn], slot } (6.5)
 link.report(sentences, { hand })  → Promise<Turn>      // the 3D alone
 link.control(name, arg)           → Promise<Turn>
 link.on(fn(turn))                 → off                // every turn, whoever asked, in order, the answer to one's own `do` included
@@ -584,7 +591,7 @@ What the wind of the fan carries along, the sun through the magnifying glass, an
 the ambiences, the radio's dial between stations, the looks to the sides; **lifting Gotchii** (he is where Toma is, or on the pillow, once he is let go). They work in the 3D as today; the facts they
 report are true everywhere, and no other view can change them. Each one is a later release of its own: its text, and its report deleted.
 
-**Where on a surface a thing lies and the slots** (a sponge left in the water, a towel on him) are no facts: the 3D and view 3 each keep their own (11.3), by the same rules. Both have the left hand, the right hand and both;
+**Where a thing lies that the game has no word for** (a candy, a note from under the door) is the 3D's own. The 3D and view 3 have the left hand, the right hand and both;
 view 3 has the calendar's page from H2 on (11.6), and the told view has it in words; all of them choose a day by the one sentence of 10.2. The other close-ups are the 3D's.
 
 **What of this is state of the game, and becomes shared, in this order** (owner, 2026-12-25: DESIGN.md part 82), each a release of its own:
@@ -593,9 +600,8 @@ view 3 has the calendar's page from H2 on (11.6), and the told view has it in wo
 2. **Lifting Gotchii**: he is in a hand, as any thing. The last report but the moments.
 3. **The fort and the pillow on its edge**: `Pillow is Standing`; the fort follows from it and the blanket over him.
 4. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
-5. **Where a thing lies on the squares** (record `objects` of the 3D, `ttg:top` of view 3): one list in the core, thing → [column, row, turn] on the grid of docs/PLACEMENT.md. A view with another grid takes the nearest free squares itself, and only what a player puts down there changes the list. The slots go with it, as facts (`Sponge is in Basin`).
-6. **The notes under the door**: which ones came, and which were read.
-7. **The daylight** let in or kept out: the setting `daylight`, which only the address has.
+5. **The notes under the door**: which ones came, and which were read.
+6. **The daylight** let in or kept out: the setting `daylight`, which only the address has.
 
 Not taken as state so far, and stays each view's own: the ball and the points on the small TV (a match is over in minutes and is not kept in the 3D either; a view that lets him play needs them shared), shadow puppets, wind, drops, sound, the looks to the sides, the needle of the radio.
 
@@ -691,7 +697,7 @@ nearest({ grid, taken, footprint, aim, … }) → { c, r, x, z, w, d, quarter, t
 | Towel | 3 × 3 | its near edge | `basin.edge`, `gotchii.top` |
 | Brush | 5 × 2 | the end of its handle | `gotchii.side`, beside him, turned a quarter |
 | Spoon | 5 × 2 | the end of its handle | `bowl.mush` |
-| Blanket | 3 × 2, folded | its near right corner | none of the view's own: round him it is where the game says it is (`Blanket is on Gotchii.`), in `gotchii.cover`, which is never kept in the record and closes `gotchii.top`. Its two ends are targets of their own until they are tucked in |
+| Blanket | 3 × 2, folded | its near right corner | none of the view's own: round him it is where the game says it is (`Blanket is on Gotchii.`), in `gotchii.cover`, which closes `gotchii.top`. Its two ends are targets of their own until they are tucked in |
 | Pillow | 4 × 4 | its near right corner | none. A press on it puts him on it, `pillow.seat`, or takes him off: the game says which; the action button and the menu take the pillow |
 | Bottle | 3 × 2 | its neck | none of the view's own: beside him (`gotchii.side`) while the game says `Bottle is at Gotchii.` |
 | Rabbit | 2 × 2 | round its middle | the same, `Rabbit is at Gotchii.`, sitting up |
@@ -717,16 +723,16 @@ Where things lie when nothing else is known, by their marks (column, row of the 
 - **No room**: nothing is asked of the game; the hand shakes, keeps the thing and the panel says so (a string of the view).
 - **`?grid=1`** draws the squares: free, taken (with the thing's letter), the slots, where the held thing would go. In the debug drawing only.
 
-**Its own spots.** The game knows `Brush is on the Desk`, no more; where on it is this view's own, and no coordinate crosses the link. They are kept so that a reload finds the desk as it was left:
+**Where things lie** is `state.lies` (6.5): `lieOf` makes what is said of a spot, and back again the squares are the same ones. This view shows the slots that it has; what is in another one lies beside it. Kept here is only the hand of the mode:
 
 ```js
-localStorage['ttg:top'] = { format: 1, mode: 'left' | 'right' | 'both', wide: { Desk: { Brush: { c, r, quarter } | { slot: 'gotchii.side' } } }, upright: { … } }
+localStorage['ttg:top'] = { format: 2, mode: 'left' | 'right' | 'both' }
 ```
 
-- The state always wins: an entry of a thing that is not there, or that does not fit any more, is dropped. What has none goes to the nearest free squares to its mark.
+- What was put down last is laid first; what does not fit where the game has it goes to the nearest free squares, and the game is not told. What nobody has moved goes to its mark, or beside it, and stays there while the view is open.
+- An upright page and a wide one, and the 3D, show what was moved at the same point of the table; what was not lies where each of them has it at home.
 - **What another view, the terminal or a story puts down** goes to the nearest free squares to its mark (`belongs at`, or the spare mark given out by the core), and slides in from the near edge. What it takes goes up into that hand.
-- Put down in one form, the thing loses its entry for that place in the other form. A page that was opened with `fresh=1`, and the turn of `control('reset', 'scene')`, clear the record.
-- **Which hand works** is kept there too, and stays when the desk is cleared; `mode=` in the address says it, as in the 3D. `grid`, `mode` and `fresh` count for a pane as well: it reads them from the page around it.
+- **Which hand works** is kept there too, and stays when the desk is cleared; `mode=` in the address says it, as in the 3D. `grid` and `mode` count for a pane as well: it reads them from the page around it.
 - Should another view bring more than the squares can take, it stands on the back band at its mark's column, and is taken from there.
 
 ### 11.4 The hands
@@ -841,7 +847,7 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 | `solid.js`, `hands.js`, `him.js`, `things.js`, `wall.js`, `desk.js`, `bed.js`, `tattoos.js` | the painter: shading, the hands, Gotchii and his tattoos (TATTOOS.md part 9), the things, what is on the walls, two scenes | built |
 | `window.js`, `mirror.js`, `floor.js` | the other scenes: ground and wall; what the glass of the mirror shows now (`reflect`) | built |
 | `sheet.js` | the calendar in the hand: where each day is on this page, and the drawing of a month. Pure | built |
-| `grid.js` | the two forms, the table of 11.3, the marks → squares, the slots, the record `ttg:top` | built |
+| `grid.js` | the two forms, the table of 11.3, the marks → squares, the slots, `state.lies` → squares and back, the record `ttg:top` | built |
 | `scene.js` | a state and the spots → one picture and the facts read back from it (`shown()`) | built |
 | `reach.js` | the aim: what is under it, what a press and the action do, the next thing for an arrow, the meter of rubbing. Pure, tested under Bun | built |
 | `index.js` | `mount`: inputs, frames, `plan`, `settled`, `shown` | built |
@@ -1490,6 +1496,9 @@ floats in the basin: for the game it is on the desk. `bun scripts/check-view-3d.
 
 **What those things do, 2026-12-25.** The deeds of 10.2, and how the things are (6.1). From above: a comb or a marker is rubbed over him, the others do their one thing at a press on him, the markers on the paper; the button switches, changes or shakes what is held (`WORKS` in `reach.js`); the fan turns, the paper shows
 the drawing, the open marker sticks out. The device and the told view offer all of them in their lists; the device's pictures do not change with them. 3D realism shows none of it yet.
+
+**Where things lie, 2026-12-25.** Part 6.5. The pixel 3D (`src/views/three/lies.js`) and the view from above show the list and change it. The device has its marks, and the told view the facts that come of it; 3D realism has its things where its places have them. Not the same in all views: where a thing is at home, so on a phone one that was
+moved in the one view can lie beside the basin of the other. From above the basin can be taken up with the sponge in it; until it is put down the sponge is seen on the table. `bun scripts/check-lies.mjs`.
 
 **The photos, 2026-12-25.** From above each shows its picture in five browns, what is drawn on it, and grey while it is not developed; on the device all of them are one picture, and those for which the three ledges at the back have no room lie one on the other. In the pixel 3D what is made and torn is
 said by the events `made` and `unmade` of `objects`. 3D realism shows none: its photos wait for `Photo One is on Mirror`.

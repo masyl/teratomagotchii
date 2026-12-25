@@ -15,6 +15,7 @@ import { DEFAULT_ENGINE, engineFor, engineTrouble, forgetTrouble, isTroubleKept,
 import { stationAt, STATIONS } from '../sound/radio/stations.js';
 import { VIEWS, viewsOf } from '../views/index.js';
 import { paper } from '../views/shared/paper.js';
+import { liesBefore, RECORD as TOP } from '../views/top/grid.js';
 import { SHARED } from '../views/shared/strings.js';
 import { createLocalLink } from './links/local.js';
 import { createParentLink } from './links/parent.js';
@@ -175,12 +176,22 @@ async function openPage() {
   })();
 }
 
+/** Where the view from above had things, from when it had a list of its own (src/views/top/grid.js). */
+function liesInTop() {
+  if (settings.get('fresh')) return {};
+  try {
+    return liesBefore(JSON.parse(localStorage.getItem(TOP) ?? 'null'), innerWidth >= 768 && innerWidth >= 0.9 * innerHeight ? 'wide' : 'upright');
+  } catch {
+    return {};
+  }
+}
+
 /**
  * The game as it was saved; a new one when there is none, or none that can be read. What the
  * address says of it is told to it: the lamp, the bulb, the lamp on the nightstand, the small TV, the radio and its station, the time, the place, and the story when there is none.
  */
 async function createGame(store, ids) {
-  const options = { world, stories, lang: settings.get('lang'), today: new Date(), before: { gotchii: await store.peek('gotchii', 1), objects: await store.peek('objects', 1), plant: await store.peek('plant', 1), pane: await store.peek('pane', 1) } };
+  const options = { world, stories, lang: settings.get('lang'), today: new Date(), before: { gotchii: await store.peek('gotchii', 1), objects: await store.peek('objects', 1), plant: await store.peek('plant', 1), pane: await store.peek('pane', 1), lies: liesInTop() } };
   const make = (saved) => {
     try {
       return saved && createCore({ ...options, saved });

@@ -101,6 +101,10 @@ Desk World {
         when { Toma looks at the Sponge. Sponge is Wet. }
     Sponge Seen Dry has Telling "It is dry."
         when { Toma looks at the Sponge. Sponge is not Wet. }
+    Sponge Seen Inside has Telling "It lies in the basin."
+        when { Toma looks at the Sponge. Sponge is in the Basin. }
+    Towel Seen Worn has Telling "It lies on his head."
+        when { Toma looks at the Towel. Towel is on Gotchii. }
     Spoon Seen Loaded has Telling "It is heaped with mush."
         when { Toma looks at the Spoon. Spoon is Loaded. }
     Spoon Seen Empty has Telling "It is empty."
@@ -358,6 +362,8 @@ Desk World In French {
     Radio Seen Off has Telling "Elle est éteinte."
     Sponge Seen Wet has Telling "Elle est trempée, et goutte."
     Sponge Seen Dry has Telling "Elle est sèche."
+    Sponge Seen Inside has Telling "Elle est dans la bassine."
+    Towel Seen Worn has Telling "Elle est posée sur sa tête."
     Spoon Seen Loaded has Telling "Elle déborde de purée."
     Spoon Seen Empty has Telling "Elle est vide."
     Jar Seen Low has Telling "Il n'en reste pas beaucoup."
