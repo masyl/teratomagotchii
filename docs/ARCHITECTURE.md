@@ -2200,10 +2200,10 @@ pixel per frame over 12 pixels, so eight frames per pixel of travel; approach is
 | hand and sponge, sideways | 2.8 % | 0.20 % | 88 % | 1.8 % |
 | sponge / hand / Gotchii, approach | 11.0 / 8.6 / 5.2 % | 2.5 / 4.1 / 3.9 % | 0 % | 3.7 / 5.8 / 6.2 % |
 | sponge / hand / Gotchii, turning | 2.3 / 4.0 / 5.7 % | 1.8 / 3.3 / 4.6 % | 0 % | 2.5 / 6.7 / 5.4 % |
-| hand and sponge carried by the pointer, 6 CSS px a frame, over Gotchii | 23.6 % | 11.4 % | 0 % | 25 % |
-| Gotchii carried in two hands: he / the hands | 30.6 / 26.4 % | 6.0 / 5.5 % | 0 % | 11 / 10 % |
+| hand and sponge carried by the pointer, 6 CSS px a frame, over Gotchii | 28.1 % | 10.0 % | 0 % | 30 % |
+| Gotchii carried in two hands: he / the hands | 30.2 / 34.0 % | 6.7 / 6.0 % | 0 % | 12 / 12 % |
 | `hold=1`: sponge, sideways | 2.7 % | 0.10 % | 99 % | 9 % |
-| `hold=1`: hand and sponge carried by the pointer | 23.7 % | 10.6 % | 68 % | 74 % |
+| `hold=1`: hand and sponge carried by the pointer | 28.0 % | 10.0 % | 40 % | 69 % |
 
 Part of what changes in the hands now is no crawl: the lamp's pool passes over them, and its light on a hand is dithered.
 
