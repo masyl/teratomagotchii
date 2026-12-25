@@ -10,7 +10,7 @@ import { parse, thingId, verbId } from '../story/lang.js';
 
 /** The things that a hand takes in the text. */
 const TAKEN = ['Sponge', 'Towel', 'Brush', 'Spoon', 'Blanket', 'Bottle', 'Rabbit', 'Musicbox', 'Flashlight', 'Hat', 'Sock',
-  'Mister', 'Handfan', 'Magnifier', 'Globe', 'Comb', 'Scissors', 'Camera', 'Ball', 'Markers', 'Paper', 'Controller', 'Controller Two', 'Basin', 'Bowl', 'Jar', 'Pillow'];
+  'Mister', 'Handfan', 'Magnifier', 'Globe', 'Comb', 'Scissors', 'Camera', 'Ball', 'Markers', 'Paper', 'Controller', 'Controller Two', 'Basin', 'Bowl', 'Jar', 'Pillow', 'Razor', 'Cream', 'Remover', 'Water Tattoo'];
 
 export const LEGACY = [
   { pattern: 'Toma holds Something', except: TAKEN },

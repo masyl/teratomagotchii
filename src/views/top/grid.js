@@ -26,6 +26,7 @@ const SIZES = {
   Blanket: [3, 2], Pillow: [4, 4], Bottle: [3, 2], Rabbit: [2, 2], Musicbox: [3, 2], Flashlight: [2, 2], Jar: [2, 2], Hat: [3, 3], Sock: [3, 2],
   Mister: [2, 2], Handfan: [2, 2], Magnifier: [4, 2], Globe: [2, 2], Comb: [3, 2], Scissors: [3, 2], Camera: [3, 2],
   Ball: [2, 2], Markers: [3, 2], Paper: [3, 3], Controller: [3, 2], Controllertwo: [3, 2], Photo: [2, 2],
+  Razor: [2, 2], Cream: [2, 2], Remover: [2, 2], Watertattoo: [2, 2],
 };
 const PARCEL = [2, 2];
 /** Who stays where he sits, and what is on the wall or along it and takes no squares. */

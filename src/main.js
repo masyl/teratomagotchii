@@ -22,6 +22,7 @@ import { createSlots } from './world/slots.js';
 import { createCloseups } from './closeups/index.js';
 import { createStory } from './story/index.js';
 import { createBed } from './views/three/bed.js';
+import { createKit } from './views/three/kit.js';
 import { createTools } from './views/three/tools.js';
 import { createDesk } from './views/three/desk.js';
 import { createFollow } from './views/three/follow.js';
@@ -108,6 +109,7 @@ async function boot(game, canvas, model) {
   game.say = createSay(game);
   game.props = createProps(game);
   game.bed = createBed(game);
+  game.kit = createKit(game);
   game.lies = createLies(game);
   game.tools = createTools(game);
   game.desk = createDesk(game);
@@ -119,7 +121,7 @@ async function boot(game, canvas, model) {
   game.desk.begin();
   await game.store.restore();
   // One of them that cannot take the saved game as it is leaves the picture as it was built: the game starts all the same.
-  for (const part of ['follow', 'props', 'bed', 'lies', 'tools', 'say']) {
+  for (const part of ['follow', 'props', 'bed', 'lies', 'tools', 'say', 'kit']) {
     try {
       game[part].begin();
     } catch (err) {
@@ -156,6 +158,7 @@ function step(dt) {
   });
   game.props.update();
   game.bed.update();
+  game.kit.update();
   game.lies.update();
   game.tools.update(dt);
   game.desk.update(dt);

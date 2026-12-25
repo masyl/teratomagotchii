@@ -221,6 +221,8 @@ export function createProps(game) {
      * Whether a hand may close on it. When the game says no it is asked all the same, for its words; should it say yes by then, the thing comes into the hand.
      */
     mayTake(it, sides) {
+      // What came out of the pocket goes back there for it.
+      game.kit.makeWay();
       // Tried here while its own place is not built: then this is where it is.
       const there = isOurs(it.id) ? where(link.state, nameOf(it.id))?.spot : null;
       if (there && idOfPlace(there) === null) tells(it.id, `${nameOf(it.id)} is on ${nameOf(scenes.current.id)}.`);

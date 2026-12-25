@@ -614,7 +614,9 @@ for (const phone of asked.includes('on') ? [false, true] : []) {
       assert.deepEqual([(await own()).step, await holds(), (await on()).length, await isDeskSponge()], ['wet', 'tattoosponge', 0, false]);
       await ui(h, 'tattoo-again').waitFor();
       assert.equal(await ui(h, 'tattoo-peel').isVisible(), false);
-      const facts = await h.game((game) => game.link.state.facts);
+      // But that the paper is in his hand.
+      const factsNow = () => h.game((game) => game.link.state.facts.filter((fact) => !/Water Tattoo|Free Hands/.test(fact)));
+      const facts = await factsNow();
       const dab = async (u, v) => hand.move(await place(u, v));
       await hand.down(await place(-0.8, 0.8));
       for (let v = 0.8; v > -1 && (await own()).step === 'wet'; v -= 0.25) {
@@ -634,7 +636,7 @@ for (const phone of asked.includes('on') ? [false, true] : []) {
       await hand.up();
       await go(1.5);
       assert.deepEqual([await holds(), await isDeskSponge(), await h.game((game) => game.world.getObjectByName('tattooflap') ?? null)], [null, true, null]);
-      assert.deepEqual(await h.game((game) => game.link.state.facts), facts, 'to the text nothing was done');
+      assert.deepEqual(await factsNow(), facts, 'to the text nothing was done');
       const [one, ...more] = await on();
       assert([...one.left].filter((spot) => spot === 'f').length > 240, one.left);
       assert.deepEqual([one.design, more.length, (await own()).step], [id, 0, 'there']);

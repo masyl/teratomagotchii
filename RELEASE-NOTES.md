@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The razor and the creams are in the hand in every view
+
+- Take the razor, a cream or a water tattoo in the pixel 3D and open another view: it is in the hand there too, and can be put away from there. The words know them.
+- After a reload the razor is still in the hand.
+
+Known rough edges: shaving and rubbing in are done in the pixel 3D only, so the other views offer no more than looking at the thing and putting it away. A water tattoo that was not on him yet goes back into the folder with a reload. Not tried on a real phone.
+
 ## 2026-12-25 · The pillow stands up, and the fort is there, in every view
 
 - Stand the pillow up on its edge in any view, in words too, and put it against Gotchii: he leans on it. With the blanket over him it is a fort, and every view knows it.

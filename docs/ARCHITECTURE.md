@@ -289,7 +289,7 @@ updater.watch(w)   // a window that is played in: the page itself, and each pane
 - The game asks for that file, past every cache, every 30 s (`CONFIG.update.every`) and when the tab shows again. Anything
   but a JSON `version` text (no network, a missing file, for which the site answers with `index.html`) means nothing is known, and nothing happens.
 - Another version than the one that runs: once the hand is at rest, `update` is emitted, the HUD shows "Updating…" for `CONFIG.update.notice`,
-  `store.save()`, `location.reload()`. What is in the hand is still in it then, as after any reload, but for the razor and the two creams (§9.12), which are nowhere.
+  `store.save()`, `location.reload()`. What is in the hand is still in it then, as after any reload; a water tattoo that is not on him yet is back in the folder.
 - **A reload never breaks off a stroke.** The hand is at rest when no pointer and no key has been down in any watched window for `CONFIG.update.rest`
   (what a stroke began is over by then, and in the game). A press under the notice is waited for in the same way, with the notice still there; there is no longest wait. A page out of sight is at rest.
 - While a view says `midway` (something is half done that a reload would throw away: a tattoo half on him), nothing must have been pressed for

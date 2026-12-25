@@ -42,7 +42,7 @@ export const lookAt = (target) => (target === TOMA ? 'Toma looks around.' : `Tom
 /** Putting a thing down where Toma is, as the world says it when it can be done. */
 export const putDown = (state, thing) => {
   const said = `Toma puts the ${thing} on the ${state.here}.`;
-  return can(state, said)?.sentence ?? said;
+  return (can(state, `Toma stows ${thing}.`) ?? can(state, said))?.sentence ?? said;
 };
 
 /**
