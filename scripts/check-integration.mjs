@@ -3715,7 +3715,7 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await actIn(p, 'told', 'Toma looks at the Radio.', { touch: narrow });
       assert.match(await p.page.locator('body').textContent(), /quelques accords chauds, comme d'une cassette usée/);
     });
-    await check(`126 the jar of candies: given in the text, from above and on the device, one less in the room each time; eaten in the room, the text knows; a new start fills it${tag}`, async () => {
+    await check(`127 the jar of candies: given in the text, from above and on the device, one less in the room each time; eaten in the room, the text knows; a new start fills it${tag}`, async () => {
       const CANDY = 'Toma feeds Gotchii at the Jar.';
       const ofJar = () => p.ttg(({ link }) => link.state.facts.filter((fact) => /^Jar (has|is on)/.test(fact)));
       const inRoom = () => p.game((game) => { game.time.advance(0.2); return [game.objects.get('jar').own.state().inside, game.objects.get('jar').own.state().eaten]; });

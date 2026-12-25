@@ -123,7 +123,8 @@ try {
   check('damp, the brush counts the same, since more comes of the deed (VIEWS.md part 5.3); dry counts', near(applied.damp, 0.4) && near(applied.dry, 0.3), applied);
   check('a spoonful and a candy are offered, and are his when the game says so; the candy is taken', applied.spoon === 0 && applied.candy.join() === '1,0' && applied.asked.join() === 'spoon,candy-1', applied);
   check('unknown kind throws', applied.unknownThrows);
-  check('care events', (await h.game(() => window.__events.filter((e) => e.name === 'care').map((e) => e.kind).join())) === 'wash,brush,brush,dry,feed');
+  // The candy is his in the next frame.
+  check('care events', (await h.game((game) => (game.time.advance(0.1), window.__events).filter((e) => e.name === 'care').map((e) => e.kind).join())) === 'wash,brush,brush,dry,feed');
   await h.game((game) => game.time.advance(1));
   const falling = await h.game((game) => {
     const g = game.gotchii;

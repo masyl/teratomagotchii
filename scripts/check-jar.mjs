@@ -324,7 +324,7 @@ async function suite(size) {
       out.about = [play.it().own.state().inside, (left(), play.it().own.state().inside), about - play.out().length];
       link.control('set', 'Jar has Candies 12.');
       out.back = left();
-      // Inside out: he does not take it, it stays in the hand, and Toma says why.
+      // Inside out his mouth is within: he does not take it, and it stays in the hand.
       play.fresh();
       play.fall(innerWidth < 500 ? [9, 0, 6] : undefined);
       play.tap('jar');
@@ -338,11 +338,11 @@ async function suite(size) {
       game.debug.moveTo(game.gotchii.mouthWorld());
       time.advance(1.2);
       stop();
-      out.inside = [play.holding().right === id, play.it().own.state().eaten, said.every((text) => text.startsWith('He is inside out')), said.length <= 1, game.debug.errors];
+      out.inside = [play.holding().right === id, play.it().own.state().eaten, said, game.debug.errors];
       play.fresh();
       return out;
     });
-    assert.deepEqual([s.one, s.back.slice(1), s.inside], [[11, 1, 12, 'feed candy'], [0, 12], [true, 0, true, true, []]], JSON.stringify(s));
+    assert.deepEqual([s.one, s.back.slice(1), s.inside], [[11, 1, 12, 'feed candy'], [0, 12], [true, 0, [], []]], JSON.stringify(s));
     assert.deepEqual(s.about.slice(1), [0, 1], JSON.stringify(s));
     passed(`${size}: a candy given in another view is gone here, he chews; all are back when the game has them; inside out he takes none`);
 

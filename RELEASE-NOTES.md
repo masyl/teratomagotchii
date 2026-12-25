@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Candies in every view
+
+- The jar of candies is in the text, on the device and in the view from above: give Gotchii one with a free hand. It takes a little of his hunger, a quarter of what a spoonful does, and a story that waits for him to be fed takes a candy too.
+- It is one jar: a candy given elsewhere is gone from the jar in the room, and one that he eats in the room is gone for the text. When it is empty it says so. "Reset › Scene" fills it.
+- Inside out he takes no candy.
+
+Known rough edges: from above the jar is still drawn as a brown parcel. Only in the room can it be picked up, carried and spilt. Of a jar that was begun before this release the eaten candies are back once. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · Checks that stay near the change, behind the scenes
 
 - Nothing changes on the site with this release.

@@ -1298,6 +1298,8 @@ Decisions taken (all provisional):
 3. **The station is the same in every view.** Changed anywhere, it is another one everywhere, and each has its words. In the room the needle still goes between two stations; whoever comes back finds it on the nearest one.
 4. **How loud the radio is, is a taste like the volume**, not part of the game: a new game leaves it.
 5. **The music is heard in every view**, in the text too: whoever turns the radio on hears it. With several views side by side one radio plays, that of the view in use.
+6. **The jar of candies is one jar in every view.** A candy is given with a free hand, takes a quarter of what a spoonful does, and counts as feeding him, also for a story. In the other views the jar stays where it is and does not tip over.
+7. **An empty jar stays empty** until "Reset › Scene", as in the room.
 
 ## 57. The five places, realistic, 2026-12-24
 
