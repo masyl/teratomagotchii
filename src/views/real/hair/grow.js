@@ -10,7 +10,7 @@ import { baldAt, longAt } from './his.js';
  *
  * step: cm between two spots of the sheets that they are laid on: a wide one is quicker, for what is being changed.
  * growHair({ body, nodes, most, step }) → { count, single (so many are coarse ones and lashes, and come first), nodes, lines (3 states × count × nodes × [x, y, z, how high over the skin]), about (count × 16 numbers), locks }
- * sheets, sheet, seats: what each of them lies on, for seat.js: the sheets { dir, across, up, reach }; of each hair the number of its sheet, or −1 − that of `eyes` (ids) for a lash; and
+ * sheets, sheet, seats: what each of them lies on, for seat.js: the sheets { dir, across, up, reach, of: the part that it goes along with, or null }; of each hair the number of its sheet, or −1 − that of `eyes` (ids) for a lash; and
  * of each of its points the place on that sheet (3 states × count × nodes × [x, y]).
  * about: [normal at the root, thickness cm], [normal at the tip, length cm], [lock, a random number, how dark 0…1, how much it gives way], [hair round it 0…1, how high the patch is there, what it is, 0]
  */
@@ -168,7 +168,7 @@ export function growHair({ body, nodes, most, step }) {
     const { neat = 0, up = 0, flat = 0 } = part.his ?? {};
     const longOf = longAt(part);
     const { east, north } = frameAt(part.dir, part.turn);
-    const ground = groundOf({ dir: part.dir, across: east, up: north }, size + long * 1.25 + 0.4, step);
+    const ground = groundOf({ dir: part.dir, across: east, up: north, of: part.id }, size + long * 1.25 + 0.4, step);
     const comb = Math.PI / 2 + (part.comb * Math.PI) / 180;
     /** 1 in the middle of the patch, ragged toward its edge, thin here and there. */
     const thickness = (x, y) => {
@@ -267,7 +267,7 @@ export function growHair({ body, nodes, most, step }) {
       if (bare(dir)) continue;
       const { east, north } = frameAt(dir, 0);
       const length = 0.4 + 0.9 * random() ** 1.6;
-      const ground = groundOf({ dir, across: east, up: north }, length * 1.2 + 0.3, 0.12);
+      const ground = groundOf({ dir, across: east, up: north, of: null }, length * 1.2 + 0.3, 0.12);
       const base = { x: 0, y: 0, length: length * 1.1, heading: random() * 6.283, phase: random() * 6.283, curl: ((random() < 0.5 ? -1 : 1) * (0.5 + 1.1 * random())) / Math.sqrt(length), wave: 0.4 * random(), weight: 0.35 };
       const stand = 0.25 + 0.55 * random();
       const way = { tight: 0, off: [0, 0], out: 0, soon: 0.35 + 0.3 * length, layer: 0, droop: 0.35, wide: 0.02, waves: [random() * 6.283, 4, random() * 6.283, 7] };
@@ -327,7 +327,7 @@ export function growHair({ body, nodes, most, step }) {
     const arc = cap.reach * 0.93;
     const over = unit(along(cap.dir, cap.north, (arc + 0.4) / RADIUS));
     if (patches.some((part) => dot(over, part.dir) > Math.cos((part.size * 0.7) / RADIUS))) continue;
-    const ground = groundOf({ dir: cap.dir, across: cap.east, up: cap.north }, arc + 1.2, 0.12);
+    const ground = groundOf({ dir: cap.dir, across: cap.east, up: cap.north, of: cap.id }, arc + 1.2, 0.12);
     // From the side of his middle outward, whichever that is.
     const away = random() < 0.5 ? 1 : -1;
     for (let i = 0; i < 130; i++) {

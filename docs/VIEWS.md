@@ -1485,12 +1485,13 @@ said by the events `made` and `unmade` of `objects`. 3D realism shows none: its 
 | `wire.js` | the sides of his triangles as lines |
 | `store.js` | `ttg:editor` in `localStorage`: `now`, `base` (what "Start over" gives back), `from`, `saved: [{ name, recipe }]`, `open`, `stage` |
 | `scene.js`, `keys.js` | the picture: the stage of the view `real` with another ground (`ground.js`) |
-| `weave.js`, `worker.js` | what takes long, in four workers: a coarse one, fine skin, hair, and whether he can be so |
+| `weave.js`, `worker.js` | what takes long, in three workers: him with other parts and what is known only of all of him, his hair, and whether he can be so |
 
-- **A change** (`scene.show(recipe, { isDragged })`) is in the next picture, at his full fineness, as long as his triangles stay (`keys.js`: `web`): his flesh, and how a part or his skin looks. How: BODY.md part 3.7. How thick he is, what he keeps from the ground and the light in his folds come softly once he is let go.
-- **Where and how large a hole, a lid or a nail's collar is, and his hair**, is made by the workers: while a slider moves a coarse skin of some 8 000 triangles with at most 700 hairs, of the newest value, one job at a time (`rough`); the fine one and all his hairs once it is let go. The page makes the same body from those numbers in a millisecond (`{ measured, web }`). The maps of his skin are those of the last fine one (`createBake({ like })`) until then.
+- **A change** (`scene.show(recipe, { isDragged })`) is in the next picture, at his full fineness, as long as he has the same parts (`keys.js`: `web`): his flesh, where a part is and how large, open or deep, and how it or his skin looks. How: BODY.md part 3.7. How thick he is, what he keeps from the ground and the light in his folds come softly once he is let go.
+- **His hair** goes along at once. While a slider of the hair itself moves it grows again beside the page, one head of hair at a time, the newest, on coarser sheets (`isSoon`); after any other change, once it is let go.
+- **A part added or taken away, and his other side**, are made by a worker; the page makes the same body from those numbers in a millisecond (`measured`).
 - **Use it in the game** proves him once more if he was not, and calls `control('body', …)`; with a name when he is as one of the saved ones is. "Put the former one back" is there while the game has one.
-- **Refused** is what `validate()` says at once; what only the shape can tell (`crossings` on the coarse mesh while the slider moves, `prove()` once it is let go) comes a moment later, and he goes back to the last that was good. Between two good values a slider may go over bad ones.
+- **Refused** is what `validate()` says at once; what only the shape can tell (`crossings` on 9 000 triangles while the slider moves, `prove()` once it is let go) comes a moment later, and he goes back to the last that was good. Between two good values a slider may go over bad ones.
 - **Keys**: arrows, `+`, `-` and `0` as in `real`; `Ctrl`/`Cmd`+`Z` undoes, with `Shift` or by `Y` it does again. No control keeps the focus.
 - **Condition** is `look` of the makers as in `real` (`dirt`, `wet`, `tangle`, `tired`, `asleep`), and his other side for `inside`. `real` draws no hunger; here his skin goes sallow with it as in the pixel 3D. Tired shows in how he sags and how seldom he looks up.
 - **Movement** is `feel` of the recipe (BODY.md part 3.6): undone, saved under a name and used in the game with him. "Poke him" pokes him where the camera looks at him.

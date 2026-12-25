@@ -9,7 +9,7 @@ export function createWire({ mesh, shared, look }) {
     const sides = [];
     const { index, position, normal } = mesh;
     // Each side is in two triangles, the other way round.
-    for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) {
+    for (let i = 0; i < index.length; i += 3) if (index[i] !== index[i + 1]) for (let k = 0; k < 3; k++) {
       const [a, b] = [index[i + k], index[i + ((k + 1) % 3)]];
       if (a < b) sides.push(a, b);
     }

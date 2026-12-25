@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Editor: his parts follow the slider
+
+- An eye, the mouth, a nail or a tooth that is moved, turned, opened, or made larger or deeper is there in the next picture, on the fine Gotchii. The coarse one that stood in while a slider moved is gone.
+- A patch of hair goes along when it is moved; its length and thickness are there about a tenth of a second later.
+- A new shape is measured much quicker, so that everything that makes him anew takes less time.
+- The slider for his triangles goes from 6,000 to 60,000.
+
+Known rough edges: on the spot where a part was, shade and folds come right a moment after the slider is let go. Adding or removing a part, and turning him inside out, still take about half a second. With the models on High he follows slower, two or three pictures a second.
 ## 2026-12-25 · The shared model: any shape is cared for, and what he wears fits
 
 - With "Shared model" on, a Gotchii of another shape than the round one can be fed, washed and brushed like the round one, all the way to his edge. Before, the spoon missed a mouth low on his side and was put down behind him, and the sponge jumped up when it slid off his widest part.

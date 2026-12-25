@@ -1,4 +1,4 @@
-import { along, dot } from '../../../body/globe.js';
+import { along, dot, frameAt } from '../../../body/globe.js';
 import { createGround } from './ground.js';
 import { STATES } from './grow.js';
 
@@ -6,7 +6,8 @@ import { STATES } from './grow.js';
  * His hair on another shape of his flesh, without growing it again (docs/BODY.md part 3.7): each point of a hair keeps its place on the sheet that it was laid on and how high it is over
  * that; a lash goes with its eye. Pure: no three.js.
  *
- * createSeats(grown, body) → { move(body) }: `lines`, `about` and `locks` of growHair() as they lie on that body, in place; body: the one that it grew on. The sheets are
+ * createSeats(grown, body) → { move(body), isAt(body) }: `lines`, `about` and `locks` of growHair() as they lie on that body, in place; body: one with the skin that it grew on. A sheet goes
+ * along with the part that it is of; isAt: whether all of those are where they were. The sheets are
  * asked for coarsely, STEP cm, and only by how much one is another counts: on the body that it grew on every hair is where it was.
  */
 const [STEP, LEAST] = [0.5, 4];
@@ -17,7 +18,16 @@ const turner = (from, to) => (v) => along(along(along([0, 0, 0], to.across, dot(
 export function createSeats(grown, body) {
   const { count, nodes, lines, about, locks, sheets, sheet, seats, eyes } = grown;
   const all = STATES * count * nodes;
-  const groundsOn = (on) => sheets.map(({ reach, ...frame }) => createGround(on, frame, reach, STEP, LEAST));
+  /** Where the sheets are for the parts of this body. */
+  const framesOf = (on) => sheets.map((sheet) => {
+    const part = sheet.of && on.parts.find(({ id }) => id === sheet.of);
+    if (!part) return sheet;
+    const { east, north } = frameAt(part.dir, part.turn);
+    return { ...sheet, dir: part.dir, across: east, up: north };
+  });
+  const groundsOn = (on, frames = framesOf(on)) => frames.map(({ reach, ...frame }) => createGround(on, frame, reach, STEP, LEAST));
+  const word = (frames) => frames.map(({ dir, across }) => [...dir, ...across].map((v) => v.toFixed(5))).join();
+  let placed = word(sheets);
   const framesOn = (on) => eyes.map((id) => on.part(id));
   /** As it grew. cell: the corner of its sheet that a point is beside, and how far it is on to the next ones; under: the sheet there, and how high over it. */
   let first = null;
@@ -33,7 +43,7 @@ export function createSeats(grown, body) {
   }
   const hairOf = (n) => ((n / nodes) | 0) % count;
   function begin() {
-    const grounds = groundsOn(body);
+    const grounds = groundsOn(body, sheets);
     first = { lines: lines.slice(), about: about.slice(), eyes: framesOn(body), cell: new Uint32Array(all), on: new Float32Array(all * 2), under: new Float32Array(all * 7) };
     for (let n = 0; n < all; n++) {
       const its = sheet[hairOf(n)];
@@ -56,9 +66,12 @@ export function createSeats(grown, body) {
     for (const o of [i * 16, i * 16 + 4]) about.set(turn([first.about[o], first.about[o + 1], first.about[o + 2]]), o);
   }
   return {
+    isAt: (on) => word(framesOf(on)) === placed,
     move(to) {
       if (!first) begin();
-      const grounds = groundsOn(to);
+      const frames = framesOf(to);
+      placed = word(frames);
+      const grounds = groundsOn(to, frames);
       const there = framesOn(to);
       const turns = there.map((frame, i) => turner(first.eyes[i], frame));
       const { cell, on, under, lines: was, about: said } = first;
