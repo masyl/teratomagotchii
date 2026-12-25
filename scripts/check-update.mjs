@@ -295,9 +295,11 @@ try {
     await reloadAfter(() => button.click()); // on again: it asks at once
     assert.deepEqual(await g((game) => [game.updater.version, game.updater.on]), [last, true]);
     // Something is half done, a tattoo that is on its way onto him: the hand at rest is not enough.
-    await h.page.goto(`${site.url}?paused=1&mode=right&tattoo=snail`);
+    const own = await g((game) => Object.keys(game.link.state.tattoos.have)[0]);
+    await h.page.goto(`${site.url}?paused=1&mode=right&tattoo=${own}`);
     await ready();
     assert.deepEqual([await h.ttg((ttg) => ttg.views[0].midway), await g((game) => game.tattooing.now?.step)], [true, 'lay']);
+    await h.page.keyboard.press('h'); // (nobody has played on this page yet, and then nothing is waited for)
     site.release();
     const { rest, notice: shown } = await g((game) => game.config.update);
     const before = loads;
