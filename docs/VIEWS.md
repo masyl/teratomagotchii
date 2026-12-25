@@ -59,7 +59,7 @@ product), made in code, with every text in English and French.
 | `src/story/play.js`, `teller.js`, `engine.js`, `lang.js` | the story language, and the game over it; the core is built on `createPlay` | no |
 | `src/host/index.js` | the page's entry (`index.html` loads it) | no |
 | `src/host/page.js`, `menu.js`, `stories.js`, `panes.js`, `links/local.js`, `links/parent.js`, `links/remote.js` | shared page parts, the page menu, panes, the three links | no |
-| `src/views/index.js` | the registry `VIEWS`: `{ told, '3d', top, lcd }`, each `{ load: () => import(…), nameKey }` and, where it holds, `stub: true` (it only says what it will be), `owns: true` (it has settings and records of its own: `mount` gets more, 7.1; there is one of it in a page). A track that builds a view takes its `stub` out. `viewsOf(asked, most)` → the ids that can be shown together | no |
+| `src/views/index.js` | the registry `VIEWS`: `{ told, '3d', top, lcd, real }`, each `{ load: () => import(…), nameKey }` and, where it holds, `stub: true` (it only says what it will be), `owns: true` (it has settings and records of its own: `mount` gets more, 7.1; there is one of it in a page), `looks: true` (it shows the game and plays nothing: `plan` gives null for every sentence, and the checks that play leave it out). A track that builds a view takes its `stub` out. `viewsOf(asked, most)` → the ids that can be shown together | no |
 | `src/views/shared/` | `synth.js`, `vision.js`, `pixels.js`, `strings.js`, `told.js`, `status.js`, `paper.js`, `stub.js` (part 7.4) | no |
 | `src/views/told/`, `src/views/top/`, `src/views/lcd/` | views 1, 3 and 4 | no |
 | `src/views/three/` | view 2: `index.js` (mount), `follow.js` (turns → packages), `say.js` (events → sentences and reports), `names.js`, `menu.css` and one adapter per place | yes |
@@ -67,7 +67,7 @@ product), made in code, with every text in English and French.
 | `src/core/squares.js` | the rules of the squares on which things lie, for the 3D and for view 3 (11.3) | no |
 | `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `scripts/lib/texts.mjs` | the terminal; the same texts read from disk | no |
 | `src/body/` | Gotchii's body, from which every view is to draw him (BODY.md) | no |
-| `src/views/real/` | the view `real`, begun, not registered yet (BODY.md parts 7 and 8) | yes |
+| `src/views/real/` | the view `real`: Gotchii alone, as he would look (BODY.md parts 7 and 8) | yes |
 
 `src/game/`, `src/host/`, `src/body/`, `src/views/shared|told|top|lcd/` must never import `three`, `src/main.js` nor a package of
 the picture. `check-core.mjs` reads the import graph and fails otherwise.
@@ -349,7 +349,7 @@ view.shown()               → string[]          // 13.3: the facts it shows now
 
 **A view holds no state of the game.** It keeps only what can be made again from a `State`: what is drawn, where a hand or a menu is, a meter of 5.3.
 Unmounted and mounted again, it shows the same game. It never keeps a fact that the state does not have, and never reads the database. One thing it may keep in a record of its own in
-`localStorage` (`ttg:<id>`): where on a surface a thing lies, which no other view asks for (`ttg:top`, 11.3). The state wins over it, and the game is the same without it.
+`localStorage` (`ttg:<id>`): where on a surface a thing lies, which no other view asks for (`ttg:top`, 11.3); and what is only a taste of that view (`ttg:real`: which body, which light, BODY.md 7.2). The state wins over it, and the game is the same without it.
 What the 3D packages still own (6.1, "report") is the one exception, and shrinks to part 10.3.
 
 ### 7.2 The link
@@ -870,7 +870,8 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | `bed` | W2 | `bed.story`; `bedtime.story` to its end in text and in the 3D | `world/bed.story`, `src/views/three/bed.js`, `src/objects/bed.js`, `tuck.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js`, `src/gotchii/comfort.js`, `src/story/stories/bedtime.story`, `scripts/check-bed.mjs`, `check-nightlamp.mjs`, `BEDTIME` in `playthrough.mjs`; and, one row each: `src/room/index.js` (the nightstand lamp), `src/views/three/say.js` and `src/game/legacy.js` (`Tucked In`), `src/host/stories.js` (`bedtime` out of `COMING`: the menu lets it be begun), and its line in the menu check of `check-view-told.mjs` | C5; W1 to get there in views 1, 3, 4 | those, `check-core`, `check-view-3d` |
 | `calendar` | K1 (done 2026-12-24) | the calendar can be looked at from the desk in every view and tells the day and what is circled; the posters and notes, the bin, the basket | `world/walls.story`, `src/story/today.js`, `src/core/month.js`, `scripts/check-calendar.mjs`; lines in others: part 16, walls | C3, W1 | `check-calendar`, `check-core`, `check-story-told`, `check-view-told`, `check-view-top`, `check-view-lcd`, `check-places` |
 | | K2 (done 2026-12-24) | a day is chosen by one sentence in every view, and refused under a story; the page in words in the told view and the terminal | `play.js` (`Turning The Calendar`), `world/walls.story`, `src/story/today.js` (`monthIn`), `src/core/month.js`, `src/closeups/defs/calendar.js`; lines in others: part 16, walls | K1, C3 | `check-core`, `check-calendar`, `check-clock`, `check-story-told`, `check-view-told`, `check-view-lcd`, `check-integration` |
-| `body` | B1 (done 2026-12-24) | Gotchii's body as one recipe from which every view is to be drawn, and its contract, [BODY.md](BODY.md): nothing of it is on the site yet. The fifth view, `real`, and what comes after it: BODY.md part 9 | `src/body/**`, `src/views/real/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `real-bench.mjs`, `scripts/lib/clay.mjs` | | `check-body`, `check-body-gl` |
+| `body` | B1 (done 2026-12-24) | Gotchii's body as one recipe from which every view is to be drawn, and its contract, [BODY.md](BODY.md): what comes after it: BODY.md part 9 | `src/body/**`, `src/views/real/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `real-bench.mjs`, `scripts/lib/clay.mjs` | | `check-body`, `check-body-gl` |
+| | B2 (done 2026-12-24) | the fifth view, `real`, on the site: Gotchii alone in lamplight, as he would look, to be turned and looked at from close by | `src/views/real/**`, `scripts/check-view-real.mjs`, `real-stills.mjs`; lines in `src/views/index.js`, `shared/strings.js` | B1 | `check-view-real` |
 
 ```
 C1 ──┬── T1 ── H1 (W1) ── H2 ── H3 (W2)
@@ -1183,7 +1184,9 @@ A story that wants him tired at its next act says so there. Checked by `scripts/
 ### body
 
 **B1, 2026-12-24.** Everything is in [BODY.md](BODY.md): its part 6 says how the shared game will own Gotchii's shape, its part 5.4 what changes here when sleep and inside out are two facts (6.1, 13.3).
-This document speaks of four views; `real` is a fifth, which shows him alone and plays nothing. It is not in `src/views/index.js` until B2 registers it. Like the 3D it draws with three.js and is loaded when it is asked for; `check-core.mjs` knows it as the second view that may, and keeps `src/body/` free of it (one repair of that check, in `core`'s file).
+This document speaks of four views; `real` is a fifth, which shows him alone and plays nothing (`looks` in the registry). Like the 3D it draws with three.js and is loaded when it is asked for; `check-core.mjs` knows it as the second view that may, and keeps `src/body/` free of it (one repair of that check, in `core`'s file).
+
+**B2, 2026-12-24.** The view, as BODY.md part 7 has it. `plan()` gives null for every sentence and `shown()` what the state has to show; `check-views-split.mjs` and `check-places.mjs`, which play in every view, leave out the views that only look. Beside another view it draws at most eight pictures a second while that one is in use.
 
 ### real-room
 

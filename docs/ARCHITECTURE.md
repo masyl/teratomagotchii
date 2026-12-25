@@ -84,8 +84,8 @@ ambience ids, default empty), `effects` (default true), `footsteps` (default tru
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
-Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
-`mute`, default false), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
+Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`, `real`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
+`mute`, default false), `first=slumps|rises|spreads`, `light=lamp|day|behind`, `quality=full|middle|light` (the view `real` alone; what is chosen there is in its own record `ttg:real`, which the address goes before: BODY.md 7.2), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
 Without an address, a story is begun from the page menu (key O; in the 3D also the ☰ at the end of the bar).
 
 `launch({ view: 'told' })` opens other views than the 3D and waits for them; `h.ttg(fn, arg)` then runs in the page with `window.__ttg`, and `h.ready()` waits again after a reload.
@@ -1943,8 +1943,8 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/host/links/remote.js`, `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `scripts/check-views-live.mjs` | live | the game of a terminal, and its pages (VIEWS.md part 9) |
 | `src/game/**`, `scripts/check-core.mjs`, `scripts/lib/playthrough.mjs`, `drive.mjs`, `texts.mjs` | core | the game without a picture (VIEWS.md parts 4 to 6 and 13) |
 | `scripts/check-desk-told.mjs` | radio | what the desk does as text (VIEWS.md part 10.2): his rest inside out, damp hair. No browser |
-| `src/body/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `scripts/lib/clay.mjs` | body | Gotchii's body as one recipe, without a picture (BODY.md parts 2 to 4); plain clay pictures of it without a browser. No view uses it yet: `src/gotchii/` still draws him in the 3D |
-| `src/views/real/**`, `scripts/real-bench.mjs` | body; `skin/`, `hair/`, `parts/` have tracks of their own | the view `real`, begun (BODY.md parts 7 and 8): its light, its passes and stand-ins, seen on the bench alone |
+| `src/body/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `scripts/lib/clay.mjs` | body | Gotchii's body as one recipe, without a picture (BODY.md parts 2 to 4); plain clay pictures of it without a browser. The view `real` alone uses it: `src/gotchii/` still draws him in the 3D |
+| `src/views/real/**`, `scripts/check-view-real.mjs`, `real-bench.mjs`, `real-stills.mjs` | body; `skin/`, `hair/`, `parts/` have tracks of their own | the view `real`: Gotchii alone, as he would look (BODY.md parts 7 and 8) |
 | `src/views/real/world/**`, `scripts/real-place.mjs`, `scripts/check-real-room.mjs` | real-room | the room of the view `real` round Gotchii (REALROOM.md): walls, light, materials, the stage that a scene stands on. Nothing loads it yet |
 | `src/views/real/places/<desk, bed, window, floor, mirror>/**`, `scripts/check-real-<place>.mjs` | a track each | the five places in it (REALROOM.md part 3) |
 

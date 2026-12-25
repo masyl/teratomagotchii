@@ -51,7 +51,7 @@ void main() {
   float shine = pow(max(0.0, sine * sqrt(max(0.0, 1.0 - tv * tv)) - tl * tv), 24.0);
   vec3 colour = mix(uTone, vec3(0.80, 0.66, 0.48), 0.35 + 0.4 * dot(uTone, vec3(0.33)));
   vec3 light = colour * (lampLight(vPoint) * reach * (0.24 * sine + 1.5 * ahead + 0.20 * shine) + roomLight(vOut) * 0.7);
-  oLight = vec4(0.0, 0.0, 0.0, vCover);
+  oLight = vec4(0.0);
   oShine = vec4(light * vCover, vCover);
 }`;
 

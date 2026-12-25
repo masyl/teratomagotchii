@@ -71,7 +71,7 @@ export function createEyeLife(eye, seed) {
       if (sealed) return { shut: 0, gaze, pupil: 0.4 };
       nextBlink -= seconds;
       if (!blink && awake && nextBlink <= 0) {
-        blink = { down: between(0.1, 0.17), hold: between(0.03, 0.16), up: between(0.32, 0.75), full: random() < 0.3 ? between(0.45, 0.8) : 1 };
+        blink = { down: between(0.1, 0.17), hold: between(0.03, 0.16) + 0.35 * (look.tired ?? 0), up: between(0.32, 0.75) * (1 + 0.8 * (look.tired ?? 0)), full: random() < 0.3 ? between(0.45, 0.8) : 1 };
         since = 0;
         // Sometimes a second one right after it.
         nextBlink = random() < 0.18 ? between(0.9, 1.4) : between(4, 11);
@@ -82,7 +82,9 @@ export function createEyeLife(eye, seed) {
         shut = blinkAt(since, blink);
         if (since > blink.down + blink.hold + blink.up) blink = null;
       }
-      lids = toward(lids, awake ? 0 : 1, awake ? 0.5 : 1.1, seconds);
+      // Tired, they are heavy, and it is long before they are up again.
+      const tired = clamp(look.tired ?? 0);
+      lids = toward(lids, awake ? 0.42 * tired : 1, awake ? 0.5 : 1.1, seconds);
       // The upper lid goes a little with the eye.
       const heavy = 0.05 * Math.sin(time * 0.37 + seed) - 0.012 * clamp(gaze[1] - aim[1], -12, 12);
       const want = clamp(0.56 - 0.34 * light, 0.2, 0.62) + 0.006 * Math.sin(time * 1.9 + seed) + 0.005 * Math.sin(time * 3.1);

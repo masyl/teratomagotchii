@@ -309,20 +309,23 @@ Today inside out **is** sleep: `Falling Asleep` of `src/story/world/desk.story` 
 
 ## 7. The view `real`
 
-Id `real`, address `?view=real`. EN **Up close**, FR **De tout près** (`view.real`). It is registered in `src/views/index.js` by release B2, and not before.
+Id `real`, address `?view=real`. EN **3D realism**, FR **Réalisme 3D** (`view.real`). It shows him and plays nothing: caring for him happens in the other views, and it says so under the picture.
 
 ### 7.1 The stage and the camera
 
-Gotchii alone on the desk at night: a warm lamp up on the left (a disc of 5 cm half its width, so its shadows are soft), the window at the back right as a cold faint light, the dark of the room. The desk is wood without an object. No hands yet: they come with shaping.
+Gotchii alone on the desk in a dark room. The desk is wood without an object, its far end out of focus; behind it a soft dark, with the window in it. No hands: they come with shaping.
 
-- **Drag** turns him under the light: the camera goes round, all the way, and from 3° to 85° above the desk. It goes on turning a little when let go, and stops. **Wheel and pinch** come closer: from all of him to 3 cm of skin (`away` 1 … 0.12); closer than 0.5 the camera looks at the point under the pointer. A double tap goes back.
-- **Touch**: a short tap pokes him (3.6); held still, it presses. That, with the breath, is all he does in the first version. He may look at the pointer, slowly and not always.
-- **Keys**: arrows turn, `+` and `-` come closer, `0` goes back, `1` `2` `3` choose the version, `I` turns him inside out, `L` the lamp. No key of the hands is taken, and no control keeps the focus.
-- **For a screen reader**: the canvas is an image whose name tells the version and the side one looks at ("Gotchii, slumped, from his left: a half-open eye, a tooth"), from the words of part 6, and says it anew when turning stops.
+- **Three lights** (`lights.js`): `lamp`, warm, low on the left, so that it rakes over him (its shadows are soft); `day`, from the window; `behind`, a lamp behind him that shines through what is thin.
+- **Drag** turns him under the light: the camera goes round, all the way, and from 3° to 85° above the desk. It goes on turning a little when let go, and stops. **Wheel and pinch** come closer (`away` 1 … 0.12): closer than 0.5 the camera looks at the point under the pointer, and never stands in him. A double tap goes back.
+- **Touch**: a short tap pokes him (3.6); held still, it presses. That squeezes him in this view alone: the game is told nothing. By himself he breathes, blinks late, sags a little, and looks at the pointer now and then, never always (`idle.js`).
+- **Keys**: arrows turn, `+` and `-` come closer, `0` goes back, `1` `2` `3` choose the version, `K` the light. `L`, `V` and `O` are the page's. No control keeps the focus.
+- **From the shared game** he is dirty, wet, tangled, tired, asleep and inside out, as the other views have him, and has the skin of the settings. Turning him inside out is a deed of the game, so there is no control for it here.
+- **The way Toma sees** (`vision`): the mode `toma` is laid over the picture at two fifths, or skin would lose what this view is for; the other modes whole.
+- **For a screen reader**: the canvas is an image whose name tells the version, the light, the side one looks at and what is seen from there ("Gotchii on the desk, slumped, in lamplight, seen from the left: a half-open eye, a tooth"), and it is said anew when turning stops.
 
 ### 7.2 Choosing between the three
 
-Three buttons with their names under the picture, one always chosen; the thumb reaches them at 390 × 844. The choice is the setting `first` (`first=slumps|rises|spreads` in the address), and is saved. "Inside out" is a fourth control. Until part 6 is built the choice changes this view alone, and the page says so.
+Three buttons with their names under the picture, one always chosen, and beside them one for the light; the thumb reaches them at 390 × 844. Until part 6 is built the choice changes this view alone. The view keeps its choices in a record of its own, `ttg:real` in `localStorage`: `{ first, light, quality }`. The address goes before it and is not kept: `first=slumps|rises|spreads`, `light=lamp|day|behind`, `quality=full|middle|light`.
 
 ### 7.3 The renderer: WebGL2, through three.js
 
@@ -336,12 +339,14 @@ What it needs of WebGL2: pictures of half floats (`EXT_color_buffer_float` or `E
 
 ### 7.4 The picture
 
-Four passes (`src/views/real/stage.js`, built):
+Four passes (`src/views/real/stage.js`):
 
 1. **The shadows**: the scene from the lamp, how far each point is from it, cm. From it come soft shadows (`lampReaches`) and how much flesh the light has gone through (`lampDepth`).
 2. **The picture**, with four samples, into two outputs: `oLight`, the light that comes back out of flesh, with its distance from the camera; `oShine`, everything else.
 3. **The spread**: `oLight` is spread in cm, not pixels, red furthest, across and then up, never over an edge in depth. This is what makes it flesh.
-4. **On the screen**: both together, a shoulder for the bright end that keeps the hue, sRGB, a fine grain against bands.
+4. **On the screen**: `oLight × oShine.a + oShine`, since `oShine.a` is how much of the flesh is still seen under what lies over it; the exposure of the light; a shoulder for the bright end that keeps the hue; the vision; sRGB; a fine grain against bands. A picture drawn with fewer spots (7.5) is made as large as the screen here.
+
+Only the desk and what is behind it go out of focus, worked out in their own shaders. He is sharp everywhere.
 
 **Colour**: all light is linear, sRGB primaries; colours in code are sRGB and go through `THREE.Color`. Only pass 4 encodes. No other tone mapping: `renderer.toneMapping` stays off.
 
@@ -355,7 +360,7 @@ Four passes (`src/views/real/stage.js`, built):
 
 ### 7.5 Levels, and what a frame costs
 
-`LEVELS` in `common.js`. Measured in headless Chrome on the owner's Mac (Apple M5, WebGL2 over Metal) with **stand-ins of the same weight** (noise, twenty shadow taps, four lights, spread, hair, waiting for the card): `bun scripts/check-body-gl.mjs --bench`. The real materials are not written yet; they have to stay within the budget.
+`LEVELS` in `common.js`. Measured in headless Chrome on the owner's Mac (Apple M5, WebGL2 over Metal) with **stand-ins of the same weight** (noise, twenty shadow taps, four lights, spread, hair, waiting for the card): `bun scripts/check-body-gl.mjs --bench`. The real materials have to stay within the budget; close up they go over it (part 10), which the fewer spots take back.
 
 | Level | Picture | Mesh, hairs | Measured | Budget a frame | of which skin / hair / parts / stage |
 | --- | --- | --- | --- | --- | --- |
@@ -363,9 +368,10 @@ Four passes (`src/views/real/stage.js`, built):
 | `middle` | 1.34 px, 4 samples | 0.2 cm, 25 000 | 5.7 ms at 2016 × 1260 | 8 ms | 3 / 2 / 1 / 2 |
 | `light` | 2 px on a phone, 1 sample, no spread (the skin warms its own shadow edge) | 0.35 cm, 8 000 | 2.8 ms at 780 × 1688 | 4 ms here, for 16 ms on a phone | 1.5 / 1 / 0.5 / 1 |
 
-- **Choosing** (`quality=full|middle|light`, a setting; without one by itself): touch devices begin at `light`, others at `full`; when the middle of 60 frames is over 20 ms it goes one down, says so once, and does not go up again by itself.
-- A picture in which nothing moves is not drawn again: he breathes, so that is only when the page is out of sight.
-- **The mesh is made in a worker** (`src/views/real/weaver.js`, B2): `createBody` and `mesh` are pure, and their arrays are handed over without a copy. Until it comes, the rough mesh (0.6 cm, 0.15 s) is there. Hair does its roots with `body.many()`.
+- **Choosing** (`quality=full|middle|light`; without one by itself, `pace.js`): touch devices begin at `light`, others at `full`. The middle of 30 times between two pictures decides, the first forty pictures left out. Over 20 ms, fewer spots are drawn, in five steps down to 0.48 of the width, and the last pass makes them as large as the screen; only with the fewest still too slow does it go to the next level, and says so once. In time for long enough, it goes a step back up, later each time that it did not hold. It does not go up a level. A `quality` that was asked for is kept as it is.
+- With the least of all still under twenty pictures a second, it says that the device is too slow and offers the other views.
+- Out of sight it draws nothing. Beside another view that is the one in use, it draws at most eight pictures a second.
+- **The mesh is made, and the hair grown, in a worker** (`weaver.js`): the arrays are handed over without a copy, and kept for each version, side and level. Nothing rough is shown first: the light comes on when he is there, some 3 s after the page began on the owner's Mac.
 
 ### 7.6 The model for ray tracing (not built yet)
 
@@ -376,7 +382,7 @@ glTF has [no extension](https://github.com/KhronosGroup/glTF/blob/main/extension
 
 | Files | Track |
 | --- | --- |
-| `src/body/**`, `src/views/real/index.js`, `stage.js`, `common.js`, `standins.js`, `weaver.js`, `controls.js`, `strings.js`, `style.js`; `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `real-bench.mjs`, `scripts/lib/clay.mjs`; this document | `body` |
+| `src/body/**`, `src/views/real/index.js`, `stage.js`, `common.js`, `standins.js`, `him.js`, `weaver.js`, `scene.js`, `desk.js`, `lights.js`, `camera.js`, `touch.js`, `idle.js`, `pace.js`, `strings.js`, `style.js`; `scripts/check-body.mjs`, `check-body-gl.mjs`, `check-view-real.mjs`, `body-stills.mjs`, `real-bench.mjs`, `real-stills.mjs`, `scripts/lib/clay.mjs`; this document | `body` |
 | `src/views/real/skin/**`, `scripts/check-real-skin.mjs` | `body-skin` |
 | `src/views/real/hair/**`, `scripts/check-real-hair.mjs` | `body-hair` |
 | `src/views/real/parts/**`, `scripts/check-real-parts.mjs` | `body-parts` |
@@ -413,12 +419,14 @@ at = {
   shared,    // createShared(): spread it into a material's uniforms ({ ...shared, uMine }): the { value } objects stay the same ones. The stage writes, the three read
   level,     // one of LEVELS: { scale, edge, hairs, segments, shade, taps, samples, spread, frame }
   look,      // see below; the first one
-  seeds,     // {} for now
+  seeds,     // { hair }: what the worker grew; without it hair is grown on the spot
+  down,      // false: hair leaves its down out, since the skin draws its own (`him.js`)
 }
 look = {
   tone: '#e2c4a0',       // the player's skin colour, sRGB; any colour is possible
   dirt, wet, tangle, flush,   // 0 … 1, facts of the game
   gaze: [x, y],          // degrees aside and up, on top of the part's own aimX, aimY
+  tired,                 // 0 … 1: heavier lids, longer blinks
   asleep,                // true: breath only; no gaze
 }
 ```
@@ -434,14 +442,15 @@ look = {
 | `POSE_GLSL` | vertex shader: `vec3 poseBody(vec3 p)`, `vec3 poseNormal(vec3 p, vec3 n)`, `vec3 poseTurn(vec3 p, vec3 v)` for a direction along the skin or a hair |
 | `LIGHT_GLSL` | fragment shader: `vec3 lampFrom(p)`, `vec3 lampLight(p)`, `float lampReaches(p, n)`, `float lampDepth(p)`, `vec3 roomLight(n)`, `vec3 roomShine(p, d, rough)`, `vec3 windowFrom()` |
 | `OUT_GLSL` | `out vec4 oLight; out vec4 oShine;`, below |
-| `blendsOver(THREE)` | the settings of a material that is seen through |
+| `blendsOver(THREE)` | the settings of a material that is seen through and lies over the flesh: hair, films of water |
+| `blendsInto(THREE)` | the same for what goes over into the flesh and is spread with it: the hem of a gum, the shadow of a hair on the skin |
 | `SHADE_FRAGMENT` | the fragment shader of what throws a shadow; `shadeOf(shared)` of `stage.js` is the whole material for points at rest |
 
 **Rules for every material**
 
 1. `THREE.ShaderMaterial`, `glslVersion: THREE.GLSL3`, `uniforms: { ...shared, … }`, `defines: definesFor(level)`. The vertex shader puts the point through `poseBody` and hands it on; `frustumCulled = false` on the mesh.
 2. **Both outputs, always.** Flesh: `oLight = vec4(light out of it, distance from the camera in cm)`, that is `-(viewMatrix * p).z`; `oShine = vec4(shine, 1.0)`. Everything that is not flesh: `oLight = vec4(0.0)`.
-3. **Seen through**: `blendsOver(THREE)`, `oLight = vec4(0.0, 0.0, 0.0, cover)`, `oShine = vec4(light * cover, cover)`, `renderOrder` `ORDER.hair` or `ORDER.wet`.
+3. **Seen through**: `blendsOver(THREE)`, `oLight = vec4(0.0)`, `oShine = vec4(light * cover, cover)`, `renderOrder` `ORDER.hair` or `ORDER.wet`. It takes nothing from `oLight`: what it hides is in `oShine.a`, and pass 4 takes the light of the flesh away there, after the spread. What is to be spread with the flesh writes both, with `blendsInto(THREE)`. The room (`world/materials.js`, `finish.js`) keeps to the same rule, since the same skin and hair stand in it.
 4. **Throwing a shadow**: the mesh has `userData.shade`, a material with `SHADE_FRAGMENT` and its own vertex shader when it needs one. A mesh without it throws none. Lines throw none: a ribbon is a mesh.
 5. Light only by `LIGHT_GLSL`. No lamp of one's own, no picture from a file, no `THREE.Light`.
 6. It stays within its part of the budget (7.5).
@@ -466,13 +475,15 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 | `bun scripts/check-body-gl.mjs` | the pose on the graphics card is the pose in JS; the shared light compiles, has every uniform, and lights a ball. `--bench`: 7.5 | yes |
 | `bun scripts/body-stills.mjs [names] [--closer] [--inside]` | plain clay from four sides, to be looked at: `shots/body-first.png` | no |
 | `bun scripts/real-bench.mjs` | 8.4 | yes |
+| `bun scripts/check-view-real.mjs` | the view with a real mouse, wheel, keys and fingers, at 1280 × 800 and 390 × 844: the three, the lights, turning, coming closer, a press that gives way and comes back, what is kept, both languages, the vision, the skins, the state of the game beside the told view, the card lost, no WebGL2; that no other view loads it. `--bench`: times between two pictures on this machine as it is | yes |
+| `bun scripts/real-stills.mjs [slumps rises spreads three] [--light …] [--skin …] [--do "…"] [--phone]` | the pictures to be looked at: `shots/real-<version>.png`, `-close`, `-390`, `real-three.png` | yes |
 
 | Release | Track | What | Needs |
 | --- | --- | --- | --- |
 | **B1** (done 2026-12-24) | `body` | this contract, `src/body/`, the three first days, the light, the stage and the bench; the site does not change | |
-| **B2** | `body` | `?view=real` on the site: 7.1, 7.2, the worker, the levels, strings, phone, screen reader, `check-view-real.mjs`; with the stand-ins until the others land | B1 |
-| **BS1**, **BH1**, **BP1** | `body-skin`, `body-hair`, `body-parts` | the real skin, hair and parts, each by itself | B1; seen on the site with B2 |
-| **B3** | `body` | all together: light, budget, phones; pictures of the three for the owner to choose from | B2, BS1, BH1, BP1 |
+| **B2** (done 2026-12-24) | `body` | `?view=real` on the site: 7.1, 7.2, the worker, the levels, strings, phone, screen reader, `check-view-real.mjs`, with the real skin, hair and parts | B1, BS1, BH1, BP1 |
+| **BS1**, **BH1**, **BP1** (done 2026-12-24) | `body-skin`, `body-hair`, `body-parts` | the real skin, hair and parts, each by itself | B1; seen on the site with B2 |
+| **B3** | `body` | what the owner says of the three as he sees them on the site; a real phone, Safari, Firefox; the budget close up | B2, his word |
 | **B4** | `body` | the recipe in the shared game, its facts and its save (part 6) | B3, his choice |
 | **B5**, **B6**, **B7** | owners of those views | the 3D, the view from above, the device from the recipe | B4 |
 | **S1** | `core` | sleep apart from inside out (5.4) | B4 |
@@ -485,11 +496,16 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 
 **B1, 2026-12-24.** Parts 2, 3, 4, `common.js`, `stage.js`, `standins.js` and the bench. Known edges:
 
-- The stand-ins are no picture of him. An eye's iris there is a plain cap.
+- The stand-ins are no picture of him; the view does not use them. An eye's iris there is a plain cap.
 - A dent right on an eye flattens the eye with its lids: it goes through the same pose as the skin. Kept, since the other way it would come through its lid.
-- A blink is not possible yet: lids are part of the mesh. The way to do it: a second position for the points of that cap, from `many(mesh.globe)` of the same body with `open: 0`, and the shader goes between the two.
 - Two lids close to each other lose some of the smooth ring round them.
-- The bench has been run on one Mac, in Chrome alone. Safari, Firefox and phones are to be looked at with B2.
+- The bench has been run on one Mac, in Chrome alone.
+
+**B2, 2026-12-24.** The view. `index.js` mounts it (controls, words, what the game says), `scene.js` makes him and draws the frames, `him.js` names the three makers as they are joined: skin and hair both in `withLiving`, so that lids, lashes and slits move together, and the down of the skin alone. Known edges:
+
+- The whole picture keeps to 60 a second on the owner's Mac at 1280 × 800 in double density. Close up `full` does not at every spot, and is drawn with fewer.
+- Safari, Firefox and a real phone have not been looked at.
+- From the front on the phone the near edge of the desk shows behind the controls.
 
 ### body-skin
 
@@ -522,7 +538,7 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 
 **BH1.** `createHair(at)` as part 8.1 has it. It also gives `layers: { cast, caster, roots, down, strands }` (each a mesh that can be hidden by itself), `told` (how many hairs, for the checks) and `swayed` (how far the farthest tip is from its place, cm).
 
-**What the stage owes it.** On the stage of B1, what lies over the flesh takes its light away before the spread, and the spread then brings the light of the skin back over the hair: on skin at `full` and `middle` hair is an orange blur. Three lines of the track `body` repair it: in `blendsOver` `blendDstAlpha: THREE.OneMinusSrcAlphaFactor`, so that `oShine.a` holds how much of the flesh is still seen; in the last pass of `stage.js` `light.rgb * shine.a + shine.rgb`; and what is seen through (the films of the parts, their stand-in too) writes `oLight = vec4(0.0)`. The hair sees by `blendsOver` which of the two stages it is on and works on both. It takes `POSE_GLSL` and `LIGHT_GLSL` from `common.js` with two changes made in their text (no walk over dents when there are none; no `lampReaches` in a vertex shader): when those are written anew, look at the top of `shaders.js`. `check-real-hair.mjs` serves the three lines changed; `--stage main` leaves them as they are.
+It keeps to rule 3 of 8.3: hair over skin is not blurred by the spread. It takes `POSE_GLSL` and `LIGHT_GLSL` from `common.js` with two changes made in their text (no walk over dents when there are none; no `lampReaches` in a vertex shader): when those are written anew, look at the top of `shaders.js`.
 
 - **Grown once** (`grow.js`, `ground.js`): patches → locks → wisps → hairs, thinner and paler to the edge of a patch, a few loose; single coarse ones by holes and anywhere; lashes at an open eye; a brow that is only begun over an open eye which has no patch there. Each hair in three states (combed, tangled, wet) as points in a picture; the same seed gives the same hairs. Roots are on the skin, never in a hole, on a nail or in the scar. How many at most: `most.js`.
 - **Drawn** (`shaders.js`): ribbons that face the eye. Under a pixel a hair gets paler, not thinner, by how much of the pixel it covers. Light is worked out at the points of a hair: the white shine off it, what goes through it, what comes back out of it with its colour, and what goes from hair to hair; the shadow of hair on hair by how far behind the first one a point is in the map of the shadows. On the skin: a fine shadow of one hair in four, and a follicle at each root, both before the spread.

@@ -132,7 +132,7 @@ void main() {
   float turn = atan(at.y, at.x);
   vec4 drawn = texture(uWhite, 0.5 + 0.5 * vec2(cos(turn), sin(turn)) * min(far / ${WHITE_TO.toFixed(3)}, 1.0));
   float back = smoothstep(1.2, 1.8, far);
-  vec3 white = mix(${colour('#d0cabd')}, ${colour('#c2ae8c')}, smoothstep(0.75, 1.3, far + 0.35 * (noise3s(vEye * 2.6 + uSeed) - 0.5)));
+  vec3 white = mix(${colour('#b7b0a3')}, ${colour('#ab9979')}, smoothstep(0.75, 1.3, far + 0.35 * (noise3s(vEye * 2.6 + uSeed) - 0.5)));
   // Near the cornea it is thin, and the dark behind it comes through as blue.
   white = mix(white, ${colour('#aeb4b8')}, 0.45 * (1.0 - smoothstep(CORNEA, CORNEA + 0.22, far)));
   white *= 0.93 + 0.14 * noise3s(vEye * 5.0 + 9.0);
@@ -375,7 +375,7 @@ function wetten(at, part, opening, live, keep) {
   const lump = dice(seed, `${id} corner`);
   const [a1, a2] = [lump() * 6, lump() * 6];
   const [wide, high] = [0.24 / (2 * ball), 0.15 / (2 * ball)];
-  const [cx, cy] = [inner[0] - Math.sign(toMouth) * wide * 0.55, inner[1]];
+  const [cx, cy] = [inner[0] - Math.sign(toMouth) * wide * 0.8, inner[1]];
   const corner = sheet(16, 48, (i, j) => {
     const r = i / 15;
     const a = (j / 48) * Math.PI * 2;

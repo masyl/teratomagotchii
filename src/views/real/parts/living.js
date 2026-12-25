@@ -159,8 +159,9 @@ vec3 livingPoint(vec3 p) {
 }
 `;
 
-/** POSE_GLSL whose poseBody() lives first, and poseTurn() and poseNormal() with it. */
-export const POSE_LIVING_GLSL = POSE_GLSL.replace('vec3 poseBody(', 'vec3 poseStill(').replace('vec3 poseTurn(', `${LIVING_GLSL}vec3 poseBody(vec3 p) {\n  return poseStill(livingPoint(p));\n}\nvec3 poseTurn(`);
+/** A text with POSE_GLSL in it, or with one that was made of it (that of the hair): its poseBody() lives first, and poseTurn() and poseNormal() with it. */
+const alive = (text) => text.replace('vec3 poseBody(', 'vec3 poseStill(').replace('vec3 poseTurn(', `${LIVING_GLSL}vec3 poseBody(vec3 p) {\n  return poseStill(livingPoint(p));\n}\nvec3 poseTurn(`);
+export const POSE_LIVING_GLSL = alive(POSE_GLSL);
 
 /** create: createSkin or createHair of part 8 → the same, living. */
 export const withLiving = (create) => (at) => {
@@ -169,8 +170,8 @@ export const withLiving = (create) => (at) => {
   if (living.count) made.object.traverse(({ material, userData, renderOrder }) => {
     if (material && renderOrder === ORDER.skin) living.worn = true;
     for (const one of [material, userData.shade]) {
-      if (!one?.vertexShader?.includes(POSE_GLSL)) continue;
-      one.vertexShader = one.vertexShader.replace(POSE_GLSL, POSE_LIVING_GLSL);
+      if (!one?.vertexShader?.includes('vec3 poseBody(') || one.uniforms.uLiving) continue;
+      one.vertexShader = alive(one.vertexShader);
       one.uniforms = { ...one.uniforms, uLiving: living.uniform };
       one.defines = { ...one.defines, LIVING: living.count };
       one.needsUpdate = true;

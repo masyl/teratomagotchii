@@ -207,8 +207,6 @@ void main() {
 
 export const HAIR_FRAGMENT = `${OUT_GLSL}
 in vec3 vLight; in vec4 vSide;
-/** 1: it covers the light that comes out of the flesh behind it at once, in this pass; 0: the stage does it after the spread (docs/BODY.md part 10, body-hair). */
-uniform float uCovers;
 /** The share of a pixel up to x, with a pixel that weighs most in its middle and nothing a pixel away: wherever a thin line runs, its pixels add up to the same. */
 float upTo(float x) { x = clamp(x, -1.0, 1.0); return 0.5 + x - 0.5 * x * abs(x); }
 void main() {
@@ -220,7 +218,7 @@ void main() {
   float x = min(a / max(r, 1e-5), 1.0);
   float broad = smoothstep(1.2, 4.0, 2.0 * r / px);
   vec3 light = vLight * (1.0 + broad * (0.22 - 0.6 * x * x));
-  oLight = vec4(0.0, 0.0, 0.0, cover * uCovers);
+  oLight = vec4(0.0);
   oShine = vec4(light * cover, cover);
 }`;
 

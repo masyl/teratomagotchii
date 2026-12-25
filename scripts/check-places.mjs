@@ -450,7 +450,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
 }
 
 // Every view that is built goes round the room by its own inputs, beside the 3D; the 3D beside the told view.
-for (const id of Object.keys(VIEWS).filter((each) => !VIEWS[each].stub)) {
+for (const id of Object.keys(VIEWS).filter((each) => !VIEWS[each].stub && !VIEWS[each].looks)) {
   const other = id === '3d' ? 'told' : '3d';
   for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
     const h = await launch({ view: `${id},${other}`, query: 'fast=1&fresh=1', size, phone });

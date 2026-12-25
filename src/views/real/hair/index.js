@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ORDER, SHADE_FRAGMENT, blendsOver, definesFor } from '../common.js';
+import { ORDER, SHADE_FRAGMENT, blendsInto, blendsOver, definesFor } from '../common.js';
 import { growDown } from './down.js';
 import { STATES, growHair } from './grow.js';
 import { downOf, mostOf } from './most.js';
@@ -42,22 +42,20 @@ function pictureOf(data, size = 4) {
 export function createHair(at) {
   const { body, mesh, shared, level } = at;
   const nodes = level.segments + 1;
-  const grown = growHair({ body, nodes, most: mostOf(level.hairs) });
-  const down = body.inside ? { count: 0 } : growDown({ body, mesh, count: downOf(level.hairs) });
+  const grown = at.seeds?.hair ?? growHair({ body, nodes, most: mostOf(level.hairs) });
+  const down = body.inside || at.down === false ? { count: 0 } : growDown({ body, mesh, count: downOf(level.hairs) });
   const { count, single, locks } = grown;
   const sway = createSway(locks);
 
   const [lines, about, swaying, order] = [pictureOf(grown.lines), pictureOf(grown.about), pictureOf(sway.offset), pictureOf(Float32Array.from({ length: Math.max(1, count) }, (_, i) => i), 1)];
-  // The stage of B1 lets hair take the light of the flesh behind it before that light is spread; the other way (BODY.md part 10) says so by its blending.
   const over = blendsOver(THREE);
-  const covers = over.blendDstAlpha === THREE.OneMinusSrcAlphaFactor ? 0 : 1;
-  /** A shadow takes light away before it goes into the flesh: always before the spread, and the distance stays. */
-  const dims = { ...over, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
+  /** A shadow takes light away before it goes into the flesh. */
+  const dims = { ...blendsInto(THREE), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
 
   const own = {
     uLines: { value: lines }, uAbout: { value: about }, uSway: { value: swaying }, uOrder: { value: order }, uCount: { value: count },
     uTangle: { value: 0 }, uWet: { value: 0 }, uGrease: { value: 0 }, uTone: { value: new THREE.Color() }, uPigment: { value: new THREE.Vector2() },
-    uPixel: { value: 0.0003 }, uTexel: { value: 0.0003 }, uSoft: { value: level.samples ? 1 : 1.15 }, uDented: { value: false }, uSingle: { value: single }, uEveryShade: { value: 3 }, uEveryCast: { value: CAST_EVERY }, uCovers: { value: covers },
+    uPixel: { value: 0.0003 }, uTexel: { value: 0.0003 }, uSoft: { value: level.samples ? 1 : 1.15 }, uDented: { value: false }, uSingle: { value: single }, uEveryShade: { value: 3 }, uEveryCast: { value: CAST_EVERY },
   };
   const uniforms = { ...shared, ...own };
   const material = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms, defines: { ...definesFor(level), NODES: nodes }, vertexShader, fragmentShader, side: THREE.DoubleSide, ...more });
@@ -146,7 +144,7 @@ export function createHair(at) {
   const hair = {
     object,
     /** What there is, for the checks. */
-    told: { hairs: count, down: down.count, locks: locks.length, states: STATES, covers },
+    told: { hairs: count, down: down.count, locks: locks.length, states: STATES },
     layers: { cast, caster, roots, down: fuzz, strands },
     update(seconds, look) {
       const tone = own.uTone.value.set(look.tone);

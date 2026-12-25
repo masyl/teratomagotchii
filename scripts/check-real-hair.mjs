@@ -4,7 +4,6 @@
  *   bun scripts/check-real-hair.mjs                     the checks
  *   bun scripts/check-real-hair.mjs --stills [words]    pictures to be looked at: shots/real-hair-<name>.png; words: only the names with one of them in it
  *   bun scripts/check-real-hair.mjs --time              what the hair costs, ms a frame
- *   --stage main     the stage as it is on main; without it: with the hair laid over the flesh after its light was spread (COVER, below)
  */
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -18,17 +17,6 @@ import { launch } from './lib/harness.mjs';
 
 const args = process.argv.slice(2);
 const has = (word) => args.includes(word);
-const main = has('--stage') && args[args.indexOf('--stage') + 1] === 'main';
-
-/**
- * What the stage needs so that hair can be seen on skin at `full` and `middle`: what lies over the flesh is counted in oShine.a and covers its light after the spread.
- * It is two lines in files of the track `body`; until it takes them over, this script serves them changed.
- */
-const COVER = [
-  ['**/src/views/real/common.js*', 'blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor', 'blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor'],
-  ['**/src/views/real/stage.js*', 'texelFetch(uLight, at, 0).rgb + texelFetch(uShine, at, 0).rgb', 'texelFetch(uLight, at, 0).rgb * texelFetch(uShine, at, 0).a + texelFetch(uShine, at, 0).rgb'],
-  ['**/src/views/real/standins.js*', 'oLight = vec4(0.0, 0.0, 0.0, k)', 'oLight = vec4(0.0)'],
-];
 
 /** Lights that the stage does not have yet: the same uniforms, other numbers. */
 const LIGHTS = {
@@ -134,12 +122,6 @@ mkdirSync('shots', { recursive: true });
 const game = await launch({ view: 'told', size: [1280, 800] });
 try {
   const { page } = game;
-  if (!main) for (const [where, from, to] of COVER) await page.route(where, async (route) => {
-    const response = await route.fetch();
-    const text = await response.text();
-    if (!text.includes(from) && !text.includes(to)) throw new Error(`${where}: the line to change is not there`);
-    await route.fulfill({ response, body: text.replace(from, to) });
-  });
   await page.evaluate(async ({ LIGHTS, LOOK }) => {
     const [{ createBody, poseNumbers }, { FIRST }, { LEVELS }, { createStage }, standins, { createHair }] = await Promise.all(['/src/body/index.js', '/src/body/first/index.js', '/src/views/real/common.js', '/src/views/real/stage.js', '/src/views/real/standins.js', '/src/views/real/hair/index.js'].map((path) => import(path)));
     const kept = {};
@@ -205,14 +187,14 @@ try {
   }, { LIGHTS, LOOK });
 
   if (has('--stills')) {
-    const words = args.filter((word, i) => !word.startsWith('--') && args[i - 1] !== '--stage');
+    const words = args.filter((word, i) => !word.startsWith('--'));
     for (const still of STILLS.filter(({ name }) => !words.length || words.some((word) => name.includes(word)))) {
       const { picture, error, told } = await page.evaluate((still) => {
         const stage = window.__hair.draw(still);
         return { picture: stage.renderer.domElement.toDataURL('image/png'), error: stage.renderer.getContext().getError(), told: stage.kinds.at(-1).told };
       }, still);
       assert.equal(error, 0, 'a WebGL error');
-      const file = `shots/real-hair-${still.name}${main ? '-main' : ''}.png`;
+      const file = `shots/real-hair-${still.name}.png`;
       writeFileSync(file, Buffer.from(picture.split(',')[1], 'base64'));
       console.log(file, JSON.stringify(told));
     }

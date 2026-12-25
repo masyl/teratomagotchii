@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LIGHT_GLSL, ORDER, OUT_GLSL, blendsOver, definesFor } from '../common.js';
+import { LIGHT_GLSL, ORDER, OUT_GLSL, blendsInto, blendsOver, definesFor } from '../common.js';
 import { shadeOf } from '../stage.js';
 import { NOISE_GLSL } from './glsl.js';
 import { POSE_LIVING_GLSL } from './living.js';
@@ -29,7 +29,7 @@ void main() {
 export function fleshMaterial(at, live, { colour: pale, blood, grain = 14, bumps = 0.35, tone, own = 0.8, like = [0.95, 0.5, 0.44], fades = false, wet = 1, rough = 0.05, stays = 0, onto = null }) {
   const { uniforms, defines } = living(at, live);
   return new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3, uniforms: { ...uniforms, uTone: tone, ...(onto && { uOntoAt: { value: onto.at }, uOnto: { value: onto.out } }) }, defines, vertexShader: VERTEX.replace('void main() {', onto ? 'uniform vec3 uOntoAt; uniform vec3 uOnto; flat out vec3 vOnto;\nvoid main() {\n  vOnto = poseTurn(uOntoAt, uOnto);' : 'void main() {'), ...(fades && { ...blendsOver(THREE), side: THREE.DoubleSide }),
+    glslVersion: THREE.GLSL3, uniforms: { ...uniforms, uTone: tone, ...(onto && { uOntoAt: { value: onto.at }, uOnto: { value: onto.out } }) }, defines, vertexShader: VERTEX.replace('void main() {', onto ? 'uniform vec3 uOntoAt; uniform vec3 uOnto; flat out vec3 vOnto;\nvoid main() {\n  vOnto = poseTurn(uOntoAt, uOnto);' : 'void main() {'), ...(fades && { ...blendsInto(THREE), side: THREE.DoubleSide }),
     fragmentShader: `${LIGHT_GLSL}${OUT_GLSL}${NOISE_GLSL}
 uniform vec3 uTone; ${onto ? 'flat in vec3 vOnto;' : ''}
 in vec3 vPoint; in vec3 vNormal; in vec3 vRest; in float vAway; in float vHollow;
@@ -77,7 +77,7 @@ void main() {
   float through = pow(clamp(0.5 - 0.5 * dot(n, to), 0.0, 1.0), 3.0);
   vec3 light = k * roomShine(vPoint, reflect(-v, n), 0.012) * mix(0.35, 1.0, reach) + glow * mix(0.25, 1.0, reach) + (0.05 * through + ${cloudy.toFixed(3)}) * (lampLight(vPoint) * reach + roomLight(n));
   float cover = clamp(k + ${(0.05 + cloudy).toFixed(3)}, 0.0, 1.0) * thick;
-  oLight = vec4(0.0, 0.0, 0.0, cover);
+  oLight = vec4(0.0);
   oShine = vec4(light * thick, cover);
 }`,
   });
