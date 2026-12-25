@@ -50,7 +50,7 @@ export function* bedstead(kit) {
   kit.put(bed, cloth, { name: 'sheet', still: { shape: new THREE.BoxGeometry(84, 18, HEAD - FOOT - 10).translate(0, -11, (HEAD + FOOT) / 2) } });
   yield;
 
-  const { both, rim } = cushion([30, 17.5], [6.4, 5.2], { cells: [Math.round(48 * fineness(dense)), Math.round(30 * fineness(dense))], seed: 8, creases: 2.0, ears: 0.05, sat: 0.35, sit: 0.36 });
+  const { both, rim } = cushion([30, 17.5], [6.4, 5.2], { cells: [Math.round(48 * fineness(dense)), Math.round(30 * fineness(dense))], seed: 8, creases: 2.0, ears: 0.05, sat: 0 });
   const pillow = kit.group(kit.root, [-3, 5.4, 65.5], 4);
   pillow.rotation.x = -0.17;
   const slip = kit.make('cotton', { scale: 0.62, colour: '#dcd6df', fuzz: 0.2, soft: 0.25, bump: 0.7, own: CREASE_OWN, uniforms: creases(kit), surface: CREASED(1.0), age: [0, 0, 0.3, 0.2] });

@@ -121,7 +121,7 @@ const PATCHES = /* glsl */ `
     colour = mix(colour * (1.0 - 0.42 * smoothstep(0.35, 0.0, d)), felt, is);
     if (px < 0.12 && abs(d) < 0.9) {
       // Its edge is turned under and stands up.
-      vec2 slope = vec2(starAt(p + vec2(0.04, 0.0), turn) - starAt(p - vec2(0.04, 0.0), turn), starAt(p + vec2(0.0, 0.04), turn) - starAt(p - vec2(0.0, 0.04), turn)) / 0.08;
+      vec2 slope = vec2(starAt(p + vec2(0.05, 0.0), turn) - d, starAt(p + vec2(0.0, 0.05), turn) - d) / 0.05;
       tilt += slope * (0.55 * exp(-pow((d + 0.02) / 0.09, 2.0)) - 0.30 * exp(-pow((d + 0.42) / 0.16, 2.0)));
       float n = l_ / 0.62, bit = abs(fract(n) - 0.5) * 0.62;
       thread = smoothstep(0.035 + 0.6 * px, 0.035 - 0.4 * px, bit) * smoothstep(0.10, 0.06, d) * smoothstep(-0.42, -0.36, d) * 0.9;
@@ -151,7 +151,7 @@ const PATCHES = /* glsl */ `
   float spill = length((at.cm - vec2(-25.0, 11.5)) * vec2(1.0, 1.15)) - 4.2 - 0.9 * (at.cloud.b - 0.5) - 0.5 * (at.fine.r - 0.5);
   colour *= mix(vec3(1.0), vec3(0.95, 0.90, 0.80), 0.40 * smoothstep(0.5, -0.4, spill) * (0.5 + at.fine.b) + 0.5 * exp(-pow(spill / 0.22, 2.0)));
   // Lint and a hair or two, as on every bed.
-  if (px < 0.05) for (int n_ = 0; n_ < 2; n_++) {
+  if (px < 0.035) for (int n_ = 0; n_ < 2; n_++) {
     float wide_ = n_ == 0 ? 2.7 : 7.3; vec2 m_ = at.cm / wide_ + float(n_) * 0.37; vec3 r_ = rand(ivec2(floor(m_)), 71 + n_); if (r_.z > (n_ == 0 ? 0.42 : 0.30)) continue;
     vec2 o = (fract(m_) - 0.5) * wide_ - (r_.xy - 0.5) * wide_ * 0.4; float w_ = r_.x * 43.0, cs = cos(w_), sn = sin(w_); o = mat2(cs, sn, -sn, cs) * o;
     float half_ = n_ == 0 ? 0.14 + 0.35 * r_.y : 1.6, bow = o.y - (n_ == 0 ? 0.6 : 0.16) * o.x * o.x * (r_.y - 0.3) - 0.05 * sin(o.x * (4.0 + 5.0 * r_.y));

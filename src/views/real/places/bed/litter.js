@@ -117,8 +117,9 @@ export function* nightstand(kit) {
   const steel = kit.make('steel', { rough: [1, 0.06] });
   const handle = (y) => [pipe([[-4.4, 0, 0.9], [-4.3, 0, -0.9], [-3.6, 0, -1.5], [3.6, 0, -1.5], [4.3, 0, -0.9], [4.4, 0, 0.9]], 0.42, { sides: n(12), steps: n(50) }), { at: [x, y, z0 - 1.3] }];
   const castors = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [x + a * (w / 2 - 4), z + b * (d / 2 - 4)]);
-  kit.put(merge([handle(-8), handle(-21.5), ...castors.map(([a, b]) => [new THREE.CylinderGeometry(1.1, 1.1, 4, 14), { at: [a, FLOOR + 5.5, b] }])]), steel, {});
-  if (kit.level.dense > 0.5) kit.put(merge(castors.map(([a, b]) => [turned([[0, -0.9], [2, -0.9, 0.4], [2.2, 0, 0.3], [2, 0.9, 0.4], [0, 0.9]], { sides: n(24), parts: 1 }), { at: [a, FLOOR + 2.2, b], turn: [0, a * 30, 90] }])), kit.make('rubber', { colour: '#2c282c' }), {});
+  const wheels = castors.map(([a, b]) => [turned([[0, -0.9], [2, -0.9, 0.4], [2.2, 0, 0.3], [2, 0.9, 0.4], [0, 0.9]], { sides: n(24), parts: 1 }), { at: [a, FLOOR + 2.2, b], turn: [0, a * 30, 90] }]);
+  kit.put(merge([handle(-8), handle(-21.5), ...castors.map(([a, b]) => [new THREE.CylinderGeometry(1.1, 1.1, 4, 14), { at: [a, FLOOR + 5.5, b] }]), ...(kit.level.dense > 0.5 ? [] : wheels)]), steel, {});
+  if (kit.level.dense > 0.5) kit.put(merge(wheels), kit.make('rubber', { colour: '#2c282c' }), {});
   yield;
 
   // Tissues, the last one pulled half out.

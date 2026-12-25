@@ -96,8 +96,10 @@ try {
     seen('sits on it', { marks: { gotchii: { at: [22.8, -13.4, 1.4] } } });
     out.press.gone = high(him.x, him.z, 3);
     seen('sits again', { marks: { gotchii: { at: [him.x, him.z] } } });
-    seen('wet', { flags: { blanket: { wet: 1 }, pillow: { wet: 1 }, rabbit: { wet: 1 } } });
-    seen('dry', { flags: { blanket: { wet: 0 }, pillow: { wet: 0 }, rabbit: { wet: 0 } } });
+    for (const id of ['blanket', 'pillow', 'rabbit', 'bottle']) {
+      seen(`${id} wet`, flags(id, { wet: 1 }));
+      seen(`${id} dry`, flags(id, { wet: 0 }));
+    }
     world.set(flags('musicbox', { playing: true }));
     let drum;
     world.things.get('musicbox').object.traverse((one) => { if (one.name === 'drum') drum = one.parent; });
@@ -133,8 +135,9 @@ try {
     console.log('the cloth, cm:', press, 'spots of 5760 that changed:', states, 'the drum turned', told.turns);
     assert(press.him < 0.05 && press.bottle < 0.05 && press.there < 0.05, 'what lies on the duvet does not press it');
     assert(press.round > 0.8 && press.left > 0.6 && press.gone > 0.6, 'the duvet does not come up again');
-    for (const name of ['moved', 'worn', 'tucked', 'covered', 'pillow up', 'sits on it', 'wet', 'flashlight']) assert(states[name] > 25, `"${name}" cannot be seen`);
-    for (const name of ['back', 'folded', 'pillow down', 'sits again', 'dry']) assert(states[name] <= 25, `"${name}" is not as before: ${states[name]}`);
+    for (const name of ['moved', 'worn', 'tucked', 'covered', 'pillow up', 'sits on it', 'flashlight']) assert(states[name] > 25, `"${name}" cannot be seen`);
+    for (const name of ['back', 'folded', 'pillow down', 'sits again']) assert(states[name] <= 25, `"${name}" is not as before: ${states[name]}`);
+    for (const id of ['blanket', 'pillow', 'rabbit', 'bottle']) assert(states[`${id} wet`] > 3 && states[`${id} dry`] === 0, `the ${id}: wet cannot be seen, or stays`);
     assert(told.turns > 0.1, 'the drum stands still');
   }
   console.log('ok');

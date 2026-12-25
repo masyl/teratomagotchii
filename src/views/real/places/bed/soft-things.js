@@ -62,7 +62,11 @@ export function blanket(kit) {
   kit.put(merge(threads), kit.make('wool', { tile: 'cotton', colour: '#c3b183', scale: 1.2, fuzz: 0.6 }), place);
   const nap = woollen(kit, { fibre: NAP, surface: '' });
   const [x0, z0] = [wide / 2 - 0.5, 3.0];
-  if (dense > 0.5) fibres(kit, cloth, nap, { per: 8, lean: 1.2, vary: 0.75, pieces: 2, keep: (p) => (p.y > 4.2 || Math.abs(p.x) > x0 || Math.abs(p.z) > z0 ? 1 : 0), ...place });
+  const loose = dense > 0.5 && fibres(kit, cloth, nap, { per: 8, lean: 1.2, vary: 0.75, pieces: 2, keep: (p) => (p.y > 4.2 || Math.abs(p.x) > x0 || Math.abs(p.z) > z0 ? 1 : 0), ...place });
+  // Its loose hairs are for who comes close: from where one sits by the bed they are thinner than can be seen.
+  const spot = new THREE.Vector3();
+  let lies = true;
+  if (loose) kit.every((_seconds, world) => (loose.visible = lies && object.getWorldPosition(spot).distanceTo(world.lens.position) < 55));
   const both = woollen(kit, { side: THREE.DoubleSide });
   const over = worn(kit, both, object);
   return {
@@ -70,7 +74,8 @@ export function blanket(kit) {
     set: (change) => [wool, nap, both].forEach((one) => one.set(change)),
     /** on: 'top' over his head, 'cover' all over him, null folded on the bed. */
     show({ on = null, body = null, tucked }) {
-      folded.traverse((one) => { if (one.isMesh) one.visible = !(on && body); });
+      lies = !(on && body);
+      folded.traverse((one) => { if (one.isMesh) one.visible = lies; });
       over.show(on, body, tucked);
     },
   };
@@ -104,7 +109,8 @@ export function pillow(kit) {
     return part;
   });
   return {
-    object, cloth,
+    object,
+    set: (change) => [cloth, cord].forEach((one) => one.set(change)),
     /** weight: he sits on it; up: it stands on its long edge, the side he sits on forward (src/objects/pillow.js). */
     show({ weight = 0, up = 0 }) {
       const sat = weight > 0.5 && !up;
