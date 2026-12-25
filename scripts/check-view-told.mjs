@@ -448,11 +448,15 @@ for (const [size, phone, lang] of [[[1280, 800], false, 'en'], [[390, 844], true
       await menu(h, 'louder').click();
       assert.deepEqual(await h.page.evaluate(() => ((all) => [all.mute, all.volume, all.lang, all.vision])(JSON.parse(localStorage.getItem('ttg:settings')))), [true, 0.7, 'fr', 'full']);
       await menu(h, 'lang-en').click();
+      await h.ttg((ttg) => ttg.link.control('tattoos', { put: { design: Object.keys(ttg.link.state.tattoos.have)[0], at: [0, 40], turn: 0, size: 1.8 } }));
       await menu(h, 'reset').click();
       assert.equal((await h.ttg((ttg) => ttg.link.state.hands)).right, 'Sponge', 'not at the first press');
       await menu(h, 'reset').click();
       assert.deepEqual(await h.ttg((ttg) => [ttg.link.state.hands.right, ttg.link.state.time.hour]), [null, 22]);
       assert.equal(await menu(h, 'reset').isVisible(), false);
+      // Starting over is no washing.
+      assert.doesNotMatch(await text(h), /Washed off/);
+      assert.equal(await h.page.locator('[data-ui="told-tattoos"]').count(), await h.ttg((ttg) => ttg.link.state.tattoos.on.length));
       await h.page.keyboard.press('v');
       await h.page.keyboard.press('v');
       await h.page.keyboard.press('l');

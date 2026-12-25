@@ -253,6 +253,12 @@ await pure('his water tattoos are stamps of nine dots, each another one; what th
   assert.deepEqual(worn.seen(), plain.seen());
   core.control('tattoos', { put: { design: two, at: [180, 0], turn: 0, size: 1.8 } });
   assert.equal(count(worn, drawScene({ state: core.state(), target: 'Gotchii' })), 0, 'one on his back is not seen');
+  const ball = newGame();
+  assert(ball.control('tell', 'Gotchii is Inside Out.').ok);
+  const bare = drawScene({ state: ball.state(), target: 'Gotchii' });
+  ball.control('tattoos', { put: { design: Object.keys(ball.state().tattoos.have)[0], at: [-50, -25], turn: 0, size: 1.8 } });
+  assert.equal(ball.state().tattoos.on.length, 1);
+  assert.equal(count(bare, drawScene({ state: ball.state(), target: 'Gotchii' })), 0, 'inside out none is seen');
   // Full of them he is still told by a glance.
   const [first] = core.state().tattoos.on;
   const full = Array.from({ length: 24 }, (_, i) => ({ ...first, design: DESIGNS[i], at: [i * 30 - 180, (i % 5) * 25 - 50] }));

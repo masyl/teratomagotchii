@@ -9,6 +9,10 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Without that word nothing changes: three.js draws, and nothing of PlayCanvas is loaded. The pixel 3D then loads about 4 KB more than before, 3D realism about 7 KB. With PlayCanvas they load 11 KB and 9 KB less than before.
 
 Known rough edges: there is no button for it. It is not faster, as far as this Mac can tell. Nobody has tried it on a real phone or tablet, or in Safari. Some of three.js is still loaded beside PlayCanvas: the part that describes shapes and materials, which draws nothing.
+## 2026-12-24 · A French word on a tattoo
+
+- In French the dinosaur has "un suçon", as one says in Quebec.
+- Nothing else changes for the player. Checked now: inside out no tattoo is seen from above or on the device, and starting over is not told as a washing.
 
 ## 2026-12-24 · Told: his tattoos
 
