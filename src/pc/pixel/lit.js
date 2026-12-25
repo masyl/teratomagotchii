@@ -129,7 +129,7 @@ export const CHUNKS = {
   project_vertex: 'vec4 mvPosition = vec4( transformed, 1.0 );\nmvPosition = modelViewMatrix * mvPosition;\ngl_Position = projectionMatrix * mvPosition;',
   map_fragment: '#ifdef USE_MAP\ndiffuseColor *= texture2D( map, vMapUv );\n#endif',
   color_fragment: '#ifdef USE_COLOR\ndiffuseColor.rgb *= vColor;\n#endif',
-  emissivemap_fragment: '',
+  emissivemap_fragment: '#ifdef USE_EMISSIVEMAP\ntotalEmissiveRadiance *= texture2D( emissiveMap, vEmissiveMapUv ).rgb;\n#endif',
   normal_fragment_begin: `float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;
 #ifdef FLAT_SHADED
 vec3 normal = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) );
@@ -148,6 +148,9 @@ const VARYINGS = /* glsl */ `
 #ifdef USE_MAP
 varying vec2 vMapUv;
 #endif
+#ifdef USE_EMISSIVEMAP
+varying vec2 vEmissiveMapUv;
+#endif
 #ifdef USE_COLOR
 varying vec3 vColor;
 #endif
@@ -157,6 +160,9 @@ const VERTEX = (lit) => /* glsl */ `
 ${VARYINGS}
 #ifdef USE_MAP
 uniform mat3 mapTransform;
+#endif
+#ifdef USE_EMISSIVEMAP
+uniform mat3 emissiveMapTransform;
 #endif
 ${lit ? `varying vec3 vViewPosition;
 #ifndef FLAT_SHADED
@@ -169,6 +175,9 @@ varying vec4 vSpotLightCoord[ NUM_SPOT_LIGHT_MAPS ];
 void main() {
 	#ifdef USE_MAP
 	vMapUv = ( mapTransform * vec3( uv, 1 ) ).xy;
+	#endif
+	#ifdef USE_EMISSIVEMAP
+	vEmissiveMapUv = ( emissiveMapTransform * vec3( uv, 1 ) ).xy;
 	#endif
 	#ifdef USE_COLOR
 	vColor = color;
@@ -195,6 +204,9 @@ ${lit ? 'uniform vec3 emissive;\nvarying vec3 vViewPosition;\n#ifndef FLAT_SHADE
 ${VARYINGS}
 #ifdef USE_MAP
 uniform sampler2D map;
+#endif
+#ifdef USE_EMISSIVEMAP
+uniform sampler2D emissiveMap;
 #endif
 #ifdef USE_ALPHATEST
 uniform float alphaTest;

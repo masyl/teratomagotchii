@@ -15,6 +15,7 @@ export function createRenderer(options) {
   let now = engines.three;
   globalThis.__engines = {
     ...engines,
+    pictures: () => import('../../render/snapshot.js'), // a build has no other way to it
     use(name) {
       now = engines[name];
       over.style.visibility = name === 'pc' ? 'visible' : 'hidden';

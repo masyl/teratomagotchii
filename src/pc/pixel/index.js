@@ -133,6 +133,10 @@ export class PcRenderer {
   constructor({ canvas }) {
     this.domElement = canvas;
     this.device = new WebglGraphicsDevice(canvas, { alpha: false, depth: false, stencil: false, antialias: false, xrCompatible: false });
+    // The engine takes a triangle's flat values from its first corner, the game's shaders (stable/texels.js) mean the last, as WebGL has it.
+    const { gl } = this.device;
+    const corner = gl.getExtension('WEBGL_provoking_vertex');
+    corner?.provokingVertexWEBGL(corner.LAST_VERTEX_CONVENTION_WEBGL);
     this.capabilities = { maxTextureSize: this.device.maxTextureSize };
     this.debug = { onShaderError: null };
     this.info = { render: { calls: 0, triangles: 0, frame: 0 } };
@@ -409,24 +413,32 @@ export class PcRenderer {
     if (!material.isShaderMaterial) {
       const { count } = lights;
       if (material.map) defines.USE_MAP = '';
+      if (isLit && material.emissiveMap) defines.USE_EMISSIVEMAP = '';
       if (material.vertexColors) defines.USE_COLOR = '';
       if (material.flatShading) defines.FLAT_SHADED = '';
       if (material.side === THREE.DoubleSide) defines.DOUBLE_SIDED = '';
       if (material.alphaTest > 0) defines.USE_ALPHATEST = '';
       if (!material.transparent) defines.OPAQUE = '';
       if (isLit) Object.assign(defines, { NUM_POINT_LIGHTS: count.point, NUM_SPOT_LIGHTS: count.spot, NUM_DIR_LIGHTS: count.dir, NUM_HEMI_LIGHTS: count.hemi, NUM_SPOT_LIGHT_MAPS: count.map });
-      const mapTransform = new THREE.Matrix3();
+      /** A picture of the material, and how it lies on the surface. */
+      const picture = (name) => {
+        if (!material[name]) return null;
+        const matrix = new THREE.Matrix3();
+        return {
+          [name]: { get value() { return material[name]; } },
+          [`${name}Transform`]: { get value() {
+            if (material[name].matrixAutoUpdate) material[name].updateMatrix();
+            return matrix.copy(material[name].matrix);
+          } },
+        };
+      };
+      const emissive = new THREE.Color();
       source.uniforms = {
         diffuse: { value: material.color }, opacity: { get value() { return material.opacity; } },
-        ...(isLit && { emissive: { value: material.emissive } }), // (nothing here has another strength than 1)
+        ...(isLit && { emissive: { get value() { return emissive.copy(material.emissive).multiplyScalar(material.emissiveIntensity); } } }),
         ...(material.alphaTest > 0 && { alphaTest: { get value() { return material.alphaTest; } } }),
-        ...(material.map && {
-          map: { get value() { return material.map; } },
-          mapTransform: { get value() {
-            if (material.map.matrixAutoUpdate) material.map.updateMatrix();
-            return mapTransform.copy(material.map.matrix);
-          } },
-        }),
+        ...picture('map'),
+        ...(isLit && picture('emissiveMap')),
       };
       Object.assign(source, isLit ? LIT : UNLIT);
     }
