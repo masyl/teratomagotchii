@@ -4,6 +4,7 @@
  */
 import { parse, sentence, thingId, verbId } from '../story/lang.js';
 import { createPlay } from '../story/play.js';
+import { createHair } from './hair.js';
 import { legacyOf } from './legacy.js';
 import { createTattoos } from './tattoos.js';
 
@@ -33,14 +34,17 @@ function freeze(value) {
   }
   return value;
 }
+/** A number of his, of these facts. */
+const his = (facts, what) => Number(facts.find((fact) => fact.startsWith(`Gotchii has ${what} `))?.split(' ')[3].slice(0, -1) ?? 0);
 const wholeMinute = (date) => Math.floor(date.getTime() / MINUTE) * MINUTE;
 
 /**
  * world: [text, …] the text world, lowest first; stories: { name: text } that `open` knows by name; saved: what save() gave, or null for a new game (one
  * of the 3D game as it was before this, the record `story`, gives its story text and what was played); today: the device's date and time now, or
- * whatever a new game is to start at; random: what the tattoos are drawn with. Throws on a save it cannot read.
+ * whatever a new game is to start at; random: what the tattoos are drawn with; before: the record `gotchii` of the pixel 3D from when only it knew his hair, for a save without
+ * it. Throws on a save it cannot read.
  */
-export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date(), random = Math.random }) {
+export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date(), random = Math.random, before = null }) {
   const born = Date.now();
   /** The device's time, as `today` has it. */
   const device = () => new Date(today.getTime() + Date.now() - born);
@@ -63,7 +67,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
 
   if (saved === null) setTime(today);
   else if (saved?.format === FORMAT) {
-    const { tattoos: _, ...played } = saved;
+    const { tattoos: _, hair: __, ...played } = saved;
     engine.restore({ ...played, format: 1 });
     ahead = Number.isFinite(saved.ahead) ? saved.ahead : 0;
     if (!play.hasStory()) setTime(new Date(today.getTime() + ahead));
@@ -75,6 +79,18 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   engine.update();
   const tattoos = createTattoos({ saved: saved?.tattoos, date: play.time().date, random });
   tattoos.day(play.time().date);
+  const hair = createHair({ saved: saved?.hair, before });
+  /** What is plain to see of his hair is so for the text, whatever was forgotten, gone back to or said meanwhile → the rules that happened */
+  function sayHair() {
+    const facts = engine.facts();
+    const news = Object.entries(hair.told()).flatMap(([what, so]) => {
+      const now = facts.find((fact) => fact.startsWith(what === 'Hairstyle' ? 'Gotchii has Hairstyle ' : `Gotchii is ${what}.`)) ?? null;
+      const wanted = !so ? null : what === 'Hairstyle' ? `Gotchii has Hairstyle "${so}".` : `Gotchii is ${what}.`;
+      return now === wanted ? [] : [wanted ?? (what === 'Hairstyle' ? 'Gotchii does not have Hairstyle.' : `Gotchii is not ${what}.`)];
+    });
+    return news.length ? engine.enact(news.join(' ')).happened : [];
+  }
+  sayHair();
 
   // ─── What comes out ───
 
@@ -92,6 +108,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       lines: play.lines(),
       story: play.story(),
       tattoos: tattoos.look(),
+      hair: hair.look(),
       act: play.act(),
       time: { ...play.time(), device: !play.hasStory() && ahead === 0 },
     });
@@ -117,12 +134,17 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     const isPut = ['date', 'hour', 'minute'].some((word) => stands[word] !== before.time[word]);
     if (answer.sentence !== 'pulse' && !play.hasStory() && (isPut || before.story)) measure();
     tattoos.day(stands.date);
-    const wet = (facts) => Number(/^Gotchii has Wetness ([\d.]+)\.$/.exec(facts.find((fact) => fact.startsWith('Gotchii has Wetness ')) ?? '')?.[1] ?? 0);
+    const wet = (facts) => his(facts, 'Wetness');
     if (answer.moments.includes('Toma washes Gotchii.')) tattoos.wash(rubbed.splice(0));
     else if (tattoos.look().on.length) {
       const soaked = wet(engine.facts()) - wet(before.facts);
       if (soaked > 0) tattoos.soak(soaked);
     }
+    const facts = engine.facts();
+    if (answer.moments.includes('Toma brushes Gotchii.')) hair.brushed();
+    if (answer.moments.includes('Toma washes Gotchii.')) hair.washed(wet(facts));
+    hair.tangled(his(facts, 'Tangle'), his(before.facts, 'Tangle'));
+    sayHair();
     state = look();
     const { kind, sentence: said, hand, ok, why, refusal, action, telling: told, moments, happened } = answer;
     const changed = differences(before.facts, state.facts);
@@ -165,13 +187,6 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   function saysHour() {
     const said = parse(engine.export({ own: true })).statements.flatMap((one) => (one.kind === 'layer' ? one.statements : [one]));
     return said.some((one) => one.kind === 'fact' && thingId(one.subject) === 'clock' && one.object && thingId(one.object) === 'hour');
-  }
-  /** His head is as it was: only the picture gives him hair back, or Reset › Gotchii. */
-  function headKept(fn) {
-    const isBald = engine.facts().includes('Gotchii is Bald.');
-    const answer = fn();
-    if (isBald && answer.ok && !engine.facts().includes('Gotchii is Bald.')) return { ...answer, happened: [...(answer.happened ?? []), ...engine.enact('Gotchii is Bald.').happened] };
-    return answer;
   }
   /**
    * How the things are that lie at another place than Toma, and belong at another one: nothing there starts over with his place (ARCHITECTURE.md part 4). All that is
@@ -219,7 +234,10 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       const states = ['Inside Out', 'Asleep'].map((word) => (all.includes(`Gotchii is ${word}.`) ? `Gotchii is ${word}.` : `Gotchii is not ${word}.`));
       return RESETS.scene([...all.filter((fact) => /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness) /.test(fact)), ...states], leftElsewhere());
     },
-    gotchii: () => engine.enact('Gotchii has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 0, has Wetness 0, is not Inside Out, is not Asleep, is not on Pillow, is not Bald.'),
+    gotchii() {
+      hair.own();
+      return engine.enact('Gotchii has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 0, has Wetness 0, is not Inside Out, is not Asleep, is not on Pillow.');
+    },
   };
   const CONTROLS = {
     lang(to) {
@@ -228,7 +246,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       play.setLang(to);
       return { ok: true };
     },
-    reset: (what) => (Object.hasOwn(RESETS, what) ? (what === 'gotchii' ? RESETS.gotchii() : headKept(() => RESETS[what]())) : { ok: false, why: `there is no reset "${what}"` }),
+    reset: (what) => (Object.hasOwn(RESETS, what) ? RESETS[what]() : { ok: false, why: `there is no reset "${what}"` }),
     /**
      * Lets so many seconds pass, and a moment with every fifteen of them. A period that begins this way is no `Period ends`. The clock is never behind the
      * device's by it: what went by while nobody looked moves the clock alone.
@@ -240,12 +258,21 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       lived += given;
       const moments = Math.round(lived / MOMENT);
       lived -= moments * MOMENT;
+      hair.pass(given, { wet: his(engine.facts(), 'Wetness') });
       const happened = Array.from({ length: moments }, () => engine.enact('Moment passes.').happened).flat();
       return { ok: true, happened: moments ? happened : engine.update() };
     },
     /** Plain facts, said as a rule says them whatever story is loaded: a tool of a view, that no sentence of Toma's stands for. */
     set: (text) => engine.enact(text),
-    back: (to) => headKept(() => engine.rollback(to)),
+    back: (to) => engine.rollback(to),
+    /**
+     * How his hair is now, by a view that did something to it: { patches, bald, cream }, whichever of them is another now, whole (hair.js); brushed: where the brush was is in
+     * it. Of a stroke that goes on it is said about once a second. It is no part of a story, and only Reset › Gotchii starts it over.
+     */
+    hair(given) {
+      const why = hair.set(given);
+      return why ? { ok: false, why } : { ok: true, happened: sayHair() };
+    },
     /** 'seen': the folder of tattoos was opened. { put: { design, at, turn, size, left } }: one of them is on Gotchii now. { rubbed: [[az, el], …] }: there he is washed next. It is no part of a story, and nothing starts it over. */
     tattoos(what) {
       if (what?.put) {
@@ -292,7 +319,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       // A rule that never happened and does not wait is what an unknown one is.
       const lean = (part) => part && { ...part, rules: part.rules.filter(({ count, was }) => count || was) };
       const { marks, ...rest } = lean(engine.save({ own: true }));
-      return { ...rest, format: FORMAT, marks: { act: lean(marks.act), lines: marks.lines.map(lean) }, ahead, tattoos: tattoos.save() };
+      return { ...rest, format: FORMAT, marks: { act: lean(marks.act), lines: marks.lines.map(lean) }, ahead, tattoos: tattoos.save(), hair: hair.save() };
     },
     play,
   };

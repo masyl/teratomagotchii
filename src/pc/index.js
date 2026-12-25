@@ -1,13 +1,13 @@
 import {
   BUFFER_DYNAMIC, BUFFER_STATIC, CLEARFLAG_COLOR, CLEARFLAG_DEPTH, CLEARFLAG_STENCIL, CULLFACE_BACK, CULLFACE_FRONT, CULLFACE_NONE, FRONTFACE_CCW, FRONTFACE_CW, INDEXFORMAT_UINT16,
-  INDEXFORMAT_UINT32, INDEXFORMAT_UINT8, IndexBuffer, PRIMITIVE_LINELOOP, PRIMITIVE_LINES, PRIMITIVE_LINESTRIP, PRIMITIVE_POINTS, PRIMITIVE_TRIANGLES, TYPE_FLOAT32, TYPE_INT16,
+  INDEXFORMAT_UINT32, INDEXFORMAT_UINT8, IndexBuffer, PRIMITIVE_LINELOOP, PRIMITIVE_LINES, PRIMITIVE_LINESTRIP, PRIMITIVE_POINTS, PRIMITIVE_TRIANGLES, RenderPass, TYPE_FLOAT32, TYPE_INT16,
   TYPE_INT32, TYPE_INT8, TYPE_UINT16, TYPE_UINT32, TYPE_UINT8, VertexBuffer, VertexFormat, WebglGraphicsDevice,
 } from 'playcanvas';
 import { BackSide, Color, DoubleSide, Frustum, LinearSRGBColorSpace, Matrix4, StaticDrawUsage, Vector4, WebGLCoordinateSystem } from 'three-core';
 import { createLights, isOfLights } from './lights.js';
 import { Program, textOf } from './programs.js';
 import { statesOf } from './states.js';
-import { createTextures } from './textures.js';
+import { createTextures, listed } from './textures.js';
 import { createWatch } from './watch.js';
 
 /**
@@ -78,6 +78,7 @@ export class Renderer {
     /** By their whole text. */
     const programs = new Map();
     const materials = new WeakMap();
+    let count_ = 0;
     const lists = [];
     const eye = new Matrix4();
     const frustum = new Frustum();
@@ -89,9 +90,12 @@ export class Renderer {
     const size = { w: canvas.width, h: canvas.height };
     /** Where it draws now: three's target, its layer, its smaller copy, PlayCanvas's target. */
     const now = { target: null, layer: 0, mip: 0, it: null };
+    /** Targets that are being drawn into, a picture inside a picture last. */
+    const under = [];
     const area = new Vector4(0, 0, size.w, size.h);
     let shown = null; // what of `entryOf` the card has the values of
     let litBy = null; // the list whose lights it has
+    let seenBy = null; // and whose camera
     let isLost = false;
     let isGone = false;
     const loss = gl.getExtension('WEBGL_lose_context'); // a lost card gives no more of them
@@ -101,7 +105,7 @@ export class Renderer {
     const lastCorner = () => device.extProvokingVertex?.provokingVertexWEBGL(device.extProvokingVertex.LAST_VERTEX_CONVENTION_WEBGL);
     device.on('devicerestored', () => {
       isLost = false;
-      shown = litBy = null;
+      shown = litBy = seenBy = null;
       device.updateBackbuffer();
       lastCorner();
     });
@@ -194,7 +198,7 @@ export class Renderer {
       const key = `${text.vertex}\n§\n${text.fragment}`;
       let program = programs.get(key);
       if (!program) {
-        program = Object.assign(new Program(device, text, material.name || material.type, isLit), { key });
+        program = Object.assign(new Program(device, text, material.name || material.type, isLit), { key, id: ++count_ });
         programs.set(key, program);
         info.programs.push(program);
       }
@@ -227,7 +231,6 @@ export class Renderer {
       program.places = program.attributes.filter(([name]) => active.has(name) && name !== 'instanceMatrix');
       program.many = program.attributes.find(([name]) => active.has(name) && name === 'instanceMatrix')?.[1];
       program.inputs = all.filter(({ name }) => !OF_OBJECT.has(name) && !OF_CAMERA.has(name) && !(program.isLit && isOfLights(name)));
-      program.camera = all.filter(({ name }) => OF_CAMERA.has(name));
       program.object = all.filter(({ name }) => OF_OBJECT.has(name));
       return true;
     }
@@ -246,11 +249,17 @@ export class Renderer {
     /** What a uniform is that nobody gives a value: zero. PlayCanvas would leave there what another material gave by that name. */
     const LONG = { [gl.FLOAT_VEC2]: 2, [gl.FLOAT_VEC3]: 3, [gl.FLOAT_VEC4]: 4, [gl.FLOAT_MAT3]: 9, [gl.FLOAT_MAT4]: 16, [gl.INT_VEC2]: 2, [gl.INT_VEC3]: 3, [gl.INT_VEC4]: 4 };
     const nothingOf = (type, count) => (LONG[type] || count > 1 ? new Float32Array((LONG[type] ?? 1) * count) : 0);
+    /** What goes by one name is one value for all programs, and each asks for it anew only when it has changed: one room for it, by name and size. */
+    const rooms = new Map();
+    function roomFor({ name }, long) {
+      const key = `${name} ${long}`;
+      return rooms.get(key) ?? rooms.set(key, new Float32Array(long)).get(key);
+    }
     /** A value for the card: said only if it is another, or somebody else used the name since. */
     function give(input, value) {
       const { scope } = input;
       if (input.isSampler) {
-        if (input.isList) scope.setValue(value.map((one) => (one && textures.of(one)) ?? textures.nothing(input.kind)));
+        if (input.isList) scope.setValue(listed(value.map((one) => (one && textures.of(one)) ?? textures.nothing(input.kind))));
         else {
           const it = (value && textures.of(value)) ?? textures.nothing(input.kind);
           if (scope.value !== it) scope.setValue(it);
@@ -258,12 +267,47 @@ export class Renderer {
       } else if (typeof value === 'number' || typeof value === 'boolean') {
         if (scope.value !== value) scope.setValue(value);
       } else {
-        const data = (input.data ??= new Float32Array(sizeOf(value)));
+        const data = (input.data ??= roomFor(scope, sizeOf(value)));
         if (write(data, value) || scope.value !== data) scope.setValue(data);
       }
     }
 
+    const camera_ = { projection: device.scope.resolve('projectionMatrix'), view: device.scope.resolve('viewMatrix'), at: device.scope.resolve('cameraPosition'), isFlat: device.scope.resolve('isOrthographic') };
+    /** Once for all that is seen by it. */
+    function giveCamera(camera) {
+      for (const [scope, value] of [[camera_.projection, camera.projectionMatrix.elements], [camera_.view, camera.matrixWorldInverse.elements], [camera_.at, camera.matrixWorld.elements.slice(12, 15)]]) {
+        const data = roomFor(scope, value.length);
+        if (write(data, value) || scope.value !== data) scope.setValue(data);
+      }
+      if (camera_.isFlat.value !== !!camera.isOrthographicCamera) camera_.isFlat.setValue(!!camera.isOrthographicCamera);
+    }
+
     // ─── Where to ───
+
+    const leaving = new RenderPass(device);
+    /**
+     * The target is done with: the samples become the picture, and the smaller copies are made, once for all that was drawn. The depth that nobody reads and the samples are
+     * dropped: a phone would carry them from the card to its memory. Who draws into it again clears it first.
+     */
+    function leave() {
+      const { target, it, mip } = now;
+      if (!target || !it || isLost || under.includes(it) || !textures.has(target, it)) return;
+      if (it.isDrawn && mip === 0) textures.finish(target, it);
+      if (!it.isDrawn) return;
+      it.isDrawn = false;
+      const hasSamples = it.samples > 1;
+      const hasDepth = target.depthBuffer && mip === 0 && !target.depthTexture;
+      if (!hasSamples && !hasDepth) return;
+      device.setRenderTarget(it);
+      device.updateBegin();
+      leaving.init(it);
+      leaving.setStoreColor(!hasSamples);
+      for (const ops of leaving.colorArrayOps) ops.resolve = ops.genMipmaps = false;
+      leaving.depthStencilOps.resolveDepth = false;
+      leaving.setStoreDepth(!hasDepth);
+      device.endRenderPass(leaving);
+      it.lacks = { colour: hasSamples, depth: hasDepth };
+    }
 
     const bind = () => {
       device.setRenderTarget(now.it);
@@ -328,13 +372,16 @@ export class Renderer {
       const { program } = entry;
       if (!ready(program)) return;
       device.setShader(program.shader);
+      if (seenBy !== list) {
+        giveCamera(camera);
+        seenBy = list;
+      }
       if (program.isLit && litBy !== list) {
         lights.give(list.lights, camera);
         litBy = list;
       }
       if (shown !== entry || material.uniformsNeedUpdate) {
         for (const input of program.inputs) give(input, entry.uniforms[input.name]?.value ?? input.nothing);
-        for (const input of program.camera) give(input, input.name === 'projectionMatrix' ? camera.projectionMatrix : input.name === 'viewMatrix' ? camera.matrixWorldInverse : input.name === 'cameraPosition' ? spot.setFromMatrixPosition(camera.matrixWorld) && [spot.x, spot.y, spot.z] : !!camera.isOrthographicCamera);
         material.uniformsNeedUpdate = false;
         shown = entry;
       }
@@ -390,6 +437,10 @@ export class Renderer {
     function clearWith({ r, g, b }, a, isColour = true, isDepth = true, isStencil = true) {
       if (isLost) return;
       const hasStencil = isStencil && !!now.it?.stencil;
+      if (now.it?.lacks) {
+        if (isColour) now.it.lacks.colour = false;
+        if (isDepth) now.it.lacks.depth = false;
+      }
       device.clear({ color: [r * a, g * a, b * a, a], depth: 1, stencil: 0, flags: (isColour ? CLEARFLAG_COLOR : 0) | (isDepth ? CLEARFLAG_DEPTH : 0) | (hasStencil ? CLEARFLAG_STENCIL : 0) });
     }
 
@@ -406,6 +457,7 @@ export class Renderer {
         if (!now.target) this_.setRenderTarget(null);
       },
       setRenderTarget(target, layer = 0, mip = 0) {
+        if (!isGone && (target !== now.target || layer !== now.layer || mip !== now.mip)) leave();
         now.target = target;
         now.layer = layer;
         now.mip = mip;
@@ -440,29 +492,33 @@ export class Renderer {
         const list = (lists[deep] ??= { pool: [], used: 0, solid: [], over: [], lights: [], count: NONE });
         list.used = list.solid.length = list.over.length = list.lights.length = 0;
         collect(scene, camera, 0, list);
-        list.solid.sort(byShader);
-        list.over.sort(fromBehind);
         list.count = list.lights.length ? lights.count(list.lights) : NONE;
         // All programs first: the driver makes them side by side, and only the first picture with one waits for it.
-        if (!scene.overrideMaterial) for (const { material, many } of [...list.solid, ...list.over]) entryOf(material, many === 1, list.count);
+        for (let i = 0; i < list.used; i++) {
+          const one = list.pool[i];
+          one.program = scene.overrideMaterial ? 0 : entryOf(one.material, one.many === 1, list.count).program.id;
+        }
+        list.solid.sort(byShader);
+        list.over.sort(fromBehind);
         info.render.frame++;
         if (info.autoReset) info.reset();
-        shown = litBy = null;
+        shown = litBy = seenBy = null;
         deep++;
+        under.push(now.it);
         bind();
         if (scene.background?.isColor) clearWith(scene.background, 1);
         else if (this_.autoClear) this_.clear();
         if (scene.background && !scene.background.isColor) say('a picture as the background is not known (src/pc/index.js)');
         if (scene.fog) say('fog is not known (src/pc/lit.js)');
+        const lacks = now.it?.lacks;
+        if (lacks?.depth || lacks?.colour) say(`a target of ${now.target.width} x ${now.target.height} is drawn into again without a clear: its depth and samples are gone (src/pc/index.js, leave)`);
         for (const one of list.solid) drawOne(one, list, scene, camera);
         for (const one of list.over) drawOne(one, list, scene, camera);
         device.unbindVertexArray();
-        if (now.target && now.mip === 0) {
-          textures.finish(now.target, now.it);
-          bind();
-        }
+        if (now.it) now.it.isDrawn = true;
+        under.pop();
         deep--;
-        shown = litBy = null;
+        shown = litBy = seenBy = null;
         if (scene.isScene) scene.onAfterRender(this_, scene, camera);
       },
       async compileAsync(scene, camera, where = scene) {
@@ -482,6 +538,8 @@ export class Renderer {
         return scene;
       },
       readRenderTargetPixels(target, x, y, w, h, to, side = 0, which = 0) {
+        if (isLost || isGone) return;
+        if (target === now.target) textures.finish(target, now.it);
         const it = textures.target(target, side);
         device.initRenderTarget?.(it);
         device.setFramebuffer(it.samples > 1 ? it.impl._glResolveFrameBuffer : it.impl._glFrameBuffer);
@@ -490,6 +548,8 @@ export class Renderer {
         bind();
       },
       async readRenderTargetPixelsAsync(target, x, y, w, h, to, side = 0, which = 0) {
+        if (isLost || isGone) return to;
+        if (target === now.target) textures.finish(target, now.it);
         const asked = device.readTextureAsync(textures.of(target.textures[which]), x, y, w, h, { renderTarget: textures.target(target, side), data: to });
         bind();
         await asked;
