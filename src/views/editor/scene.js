@@ -1,5 +1,5 @@
 import { REST, applyPose, createBody, createMotion, poseFrame } from '../../body/index.js';
-import { along, cross, dot, minus, unit } from '../../body/globe.js';
+import { along, cross, dirOf, dot, minus, times, unit, walk } from '../../body/globe.js';
 import { overlapping } from '../../body/recipe.js';
 import { fitsWeb, websOf } from '../../body/web.js';
 import { engineFailed, engineName, engineReady, onEngineTrouble } from '../../render/engine.js';
@@ -73,7 +73,20 @@ function createKept(most) {
  * on: { shown({ isDragged, ms }): he is in the picture as he was asked for, so long after it, drawn(): there is a new picture, lost(error) }.
  */
 export function createScene({ box, level, look, light = 'lamp', ground: colour, vision, fast, isUsed, on }) {
-  const at = { turn: 0, rise: 14, away: 1, spot: null };
+  const at = { turn: 0, rise: 14, away: 1, spot: null, frame: null };
+  /** A hand has him: the picture stays laid as it is, whatever becomes of him; when it lets go it goes softly round him as he is then. */
+  let isHeld = false;
+  function lay(seconds) {
+    if (!at.frame || isHeld) return;
+    const k = fast ? 1 : 1 - 2 ** (-seconds / 0.12);
+    let left = 0;
+    for (const end of ['least', 'most']) at.frame[end] = at.frame[end].map((v, a) => {
+      left = Math.max(left, Math.abs(body.box[end][a] - v));
+      return v + (body.box[end][a] - v) * k;
+    });
+    if (left < 0.01 || k === 1) at.frame = null;
+    isDirty = true;
+  }
   const [skinner, barber, judge] = [createHand(), createHand(), createHand()];
   const hairs = createKept(KEPT);
   const motion = createMotion();
@@ -220,6 +233,7 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
   // ─── Frames ───
   function draw(seconds) {
     if (!stage) return;
+    lay(seconds);
     if (camera.step(seconds, fast) || !motion.settled) isDirty = true;
     if (fast && !isDirty && seconds > 0) return;
     Object.assign(stage.camera, at);
@@ -243,6 +257,8 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
   }
   frame = requestAnimationFrame(onFrame);
 
+  /** The last line that was asked for, at rest. */
+  let line = null;
   const scene = {
     camera, at,
     /** isDragged: it goes on changing. */
@@ -251,6 +267,12 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
       wanted = { recipe, inside, isDragged, since: performance.now(), keys: keysOf(recipe, inside) };
       if (before && !before.isDragged) before.leave?.();
       begin();
+    },
+    /** A hand takes him, or lets him go. */
+    hold(is) {
+      isHeld = is;
+      if (is) at.frame = { least: [...body.box.least], most: [...body.box.most] };
+      isDirty = true;
     },
     look(change) {
       const slept = look.asleep;
@@ -313,8 +335,6 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     prove: (recipe) => judge.ask('proved', { recipe }),
     /** Of the one in the picture: two of his parts share skin. */
     get isNear() { return overlapping(body?.caps ?? []).length > 0; },
-    /** Of the one in the picture: whether his skin goes through itself. */
-    crossed: () => (shown ? judge.ask('crossed', about(shown.want, shown.measured)) : Promise.resolve(false)),
     pointer() {},
     hit(x, y) {
       if (!stage || !body) return null;
@@ -349,6 +369,52 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
         its.isSeen = !met || met.away > Math.hypot(...way) - part.size * 1.2 - 0.6;
       }
       return its;
+    },
+    /**
+     * What a hand takes hold of there, as he is now, or null: { dir, normal: of the skin, at rest; high: how much of the height of the picture a cm is there; by(x, y): how far the hand
+     * has gone since, side on, cm of his flesh }.
+     */
+    grab(x, y) {
+      if (!stage || !body || !numbers) return null;
+      const { from, way } = stage.aim(x, y);
+      const met = body.hit(from, way, numbers);
+      if (!met) return null;
+      const { position, dir } = met;
+      const ahead = stage.aim(0.5, 0.5).way;
+      const deep = dot(minus(position, from), ahead);
+      const large = body.measured.numbers[3];
+      return {
+        dir, normal: body.at(dir).normal,
+        high: (Math.abs(stage.see(along(position, unit(cross(ahead, [0, 1, 0])), 1))[0] - stage.see(position)[0]) * size[0]) / size[1],
+        by(x_, y_) {
+          const to = stage.aim(x_, y_);
+          return times(minus(along(to.from, to.way, deep / dot(to.way, ahead)), position), 1 / large);
+        },
+      };
+    },
+    /** A line round a place of the globe on his skin as it is now, so many cm off through the air: shares of the picture. */
+    round(place, cm) {
+      if (!stage || !body || !numbers) return [];
+      const dir = place.length === 2 ? dirOf(place) : place;
+      const key = `${dir} ${cm}`;
+      if (line?.key !== key || line.of !== body) {
+        // Under the skin by a little: over a hole as if it were sealed.
+        const at = (one) => body.many(one, 1);
+        const middle = at(dir);
+        const off = (p) => Math.hypot(p[0] - middle[0], p[1] - middle[1], p[2] - middle[2]);
+        const points = Array.from({ length: 28 }, (_, i) => {
+          let [last, was] = [middle, 0];
+          for (let k = 1; k <= 24; k++) {
+            const next = at(walk(dir, (i / 28) * 360, Math.min(21, k * cm * 0.22)));
+            const now = off(next);
+            if (now >= cm) return Array.from(last, (v, a) => v + ((next[a] - v) * (cm - was)) / (now - was));
+            [last, was] = [next, now];
+          }
+          return Array.from(last);
+        });
+        line = { key, of: body, points };
+      }
+      return line.points.map((p) => stage.see(applyPose([...p], numbers)));
     },
     /** Him as he is now without one of his parts, for as long as a hand takes that over his skin → (x, y) → the place of the globe there, a unit vector; beside him: at his edge, the nearest way to his middle. */
     held(id) {

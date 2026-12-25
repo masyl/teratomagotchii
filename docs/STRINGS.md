@@ -1019,9 +1019,15 @@ Told (`src/tattoos/told.js`): `WORDS` and, of each design, `PICTURES`, what is s
 | `editor.moles` | Moles | Grains de beauté |
 | `editor.full` | He has as many as there can be. | Il en a autant qu’il peut en avoir. |
 | `editor.no.near` | Too close to another part. | Trop près d’une autre partie. |
-| `editor.no.skin` | His skin would go through itself. | Sa peau passerait à travers elle-même. |
+| `editor.no.skin` | His skin folds over itself somewhere. He can stay so. | Sa peau se replie sur elle-même quelque part. Il peut rester ainsi. |
 | `editor.no.out` | It would come out of him. | Ça sortirait de lui. |
 | `editor.no.limit` | No farther than this. | Pas plus loin que ça. |
+| `editor.hand.none` | Choose | Choisir |
+| `editor.hint.pull` | Pull on his skin. The wheel, or − and +, change the hold. | Tire sur sa peau. La molette, ou − et +, changent la prise. |
+| `editor.hint.press` | On his skin: down presses in, up draws out. | Sur sa peau : vers le bas, ça enfonce; vers le haut, ça étire. |
+| `editor.hint.turn` | On his skin: to the right or to the left. | Sur sa peau : vers la droite ou vers la gauche. |
+| `editor.reach.less` | A smaller hold | Une prise plus petite |
+| `editor.reach.more` | A larger hold | Une prise plus grande |
 | `editor.hand.turn` | Turn | Tourner |
 | `editor.hand.size` | Size | Taille |
 | `editor.hand.depth` | Depth | Profondeur |

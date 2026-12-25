@@ -27,10 +27,10 @@ const written = (value, step) => String(Number(value.toFixed(step % 1 ? 2 : 0)))
  * game: { use, back }: of the game; now() has { body: `state.body`, isUsed } too.
  * look(change of stage.js, { isDragged }): how he is looked at; now() has { stage, stageBase, drawn: { ms, triangles, hairs, size } }; poke(); tones: [{ id, hex }].
  * edit(change: recipe → recipe, { key: of the row, isDragged }); start(name, its recipe); names: { save, rename, remove }; undo, redo, reset; folded(keys that are open).
- * choosing(id | null): a part was chosen, or none any more.
+ * choosing(id | null): a part was chosen, or none any more; marking(i | null): a stroke.
  * → { element, draw(), choose(id | null): the same from outside: its rows are there, isTimed }
  */
-export function createPanel({ say, now, edit, start, names, game, look, poke, tones, undo, redo, reset, open, folded, choosing }) {
+export function createPanel({ say, now, edit, start, names, game, look, poke, tones, undo, redo, reset, open, folded, choosing, marking }) {
   const button = (ui, text, press, more = {}) => make('button', { type: 'button', 'data-ui': ui, text, on: { click: press }, ...more });
   const chosen = { parts: null, hair: null, stroke: null, mole: null };
   /** A name that is being given, or a deletion that is asked about: { what: 'rename' | 'delete', name }. */
@@ -202,12 +202,13 @@ export function createPanel({ say, now, edit, start, names, game, look, poke, to
         const { recipe, i: at } = addStroke(now().recipe, what, now().turn);
         chosen.stroke = at;
         edit(() => recipe);
+        marking(at);
       };
       return [
         ...fleshFields.map((field) => line('flesh', field, flesh)),
         heading('editor.strokes'),
-        chips(strokes.map((stroke, k) => button(`editor-stroke-${k}`, `${k + 1} ${say(`editor.kind.${stroke.do}`)}`, () => ((chosen.stroke = k === i ? null : k), draw()), { 'aria-pressed': String(k === i) }))),
-        chips([...['pull', 'press', 'turn'].map((what) => button(`editor-add-${what}`, `+ ${say(`editor.kind.${what}`)}`, () => add(what))), ...(i === null ? [] : [button('editor-remove-stroke', say('editor.remove'), () => ((chosen.stroke = null), edit((recipe) => withoutStroke(recipe, i))))])]),
+        chips(strokes.map((stroke, k) => button(`editor-stroke-${k}`, `${k + 1} ${say(`editor.kind.${stroke.do}`)}`, () => (marking((chosen.stroke = k === i ? null : k)), draw()), { 'aria-pressed': String(k === i) }))),
+        chips([...['pull', 'press', 'turn'].map((what) => button(`editor-add-${what}`, `+ ${say(`editor.kind.${what}`)}`, () => add(what))), ...(i === null ? [] : [button('editor-remove-stroke', say('editor.remove'), () => (marking((chosen.stroke = null)), edit((recipe) => withoutStroke(recipe, i))))])]),
         ...(i === null ? [] : strokeFields(strokes[i]).map((field) => line(`stroke-${i}`, field, one))),
       ];
     },
@@ -366,5 +367,5 @@ export function createPanel({ say, now, edit, start, names, game, look, poke, to
     draw();
     all.scrollTop = node.offsetTop - all.offsetTop;
   }
-  return { element, draw, choose, get isTimed() { return detail.node.open; } };
+  return { element, draw, choose, set stroke(i) { chosen.stroke = i; }, get isTimed() { return detail.node.open; } };
 }

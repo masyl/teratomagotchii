@@ -1,10 +1,11 @@
-import { KINDS } from '../../body/index.js';
+import { KINDS, LIMITS } from '../../body/index.js';
 import { RADIUS, clamp } from '../../body/globe.js';
-import { onto, twicePart, withPart, withoutPart } from './edit.js';
+import { onto, strokeOf, twicePart, withNewStroke, withPart, withRoom, withoutPart } from './edit.js';
 
 /**
- * What a hand does to him on the picture itself (docs/VIEWS.md, editor): it chooses a part, takes it over his skin, turns it, and makes it larger or deeper. It lies over the picture as lines and knobs, and knows of a
- * picture only what `half()` gives: { seat(id), hit(x, y), held(without) }, all in shares of the picture and places of the globe (scene.js), so that any picture of him will do.
+ * What a hand does to him on the picture itself (docs/VIEWS.md, editor): it chooses a part, takes it over his skin, turns it, and makes it larger or deeper; and with a
+ * tool it pulls, presses and turns his flesh. It lies over the picture as lines and knobs, and knows of a
+ * picture only what `half()` gives: { seat(id), where(id), held(id), hit(x, y), grab(x, y), round(place, cm), hold(is) }, all in shares of the picture and places of the globe (scene.js), so that any picture of him will do.
  * Whatever a hand does here is done by `edit`, as a slider does it. A pointer that it takes does not come to the picture any more; the others turn the view and poke him as before.
  */
 
@@ -33,15 +34,23 @@ const line = (tag, name) => {
   const both = [node(tag, { class: 'dark' }), node(tag, { class: 'light' })];
   return { element: node('g', { class: name }, both), put: (values) => both.forEach((one) => put(one, values)) };
 };
+/** Where a stroke does half of what it does in its middle, of its reach: that is the line round it (flesh.js: (1 - rho^2)^3). */
+const halfway = ({ reach, core = 0 }) => reach * (core + (1 - core) * 0.454);
+/** A press goes so far in by a cm of the hand; a turn by so many degrees for a px. */
+const PRESSES = 0.3;
+const TURNS = 0.7;
+
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const round = (degrees) => ((((degrees + 180) % 360) + 360) % 360) - 180;
 
 /**
- * box: the element with the picture. now(): { recipe, picked: the id of the part that is chosen, or null }. pick(id | null). edit: as index.js has it. name(part): what it is called; word(do): what a knob is for.
+ * box: the element with the picture. now(): { recipe, picked: the id of the part that is chosen, or null; hand, reach: of stage.js; stroke: one whose hold is to be seen, or null }.
+ * wider(times): the reach. pick(id | null). edit: as index.js has it. name(part): what it is called; word(do): what a knob is for.
  * → { draw(): after each picture, remove(): of the chosen one, get isBusy, off() }
  */
-export function createHandles({ box, half, now, pick, edit, name, word: wordFor }) {
+export function createHandles({ box, half, now, pick, edit, name, wider, word: wordFor }) {
   const [over, mark, ring] = [line('circle', 'over'), line('circle', 'mark'), line('circle', 'ring')];
+  const hold = line('path', 'hold');
   const spoke = line('line', 'spoke');
   const knob = line('circle', 'knob turn');
   /** For its size and its depth. */
@@ -55,7 +64,7 @@ export function createHandles({ box, half, now, pick, edit, name, word: wordFor 
   }));
   const word = node('text', { class: 'word', 'text-anchor': 'middle' });
   const chosen = node('g', { 'data-ui': 'editor-chosen' }, [mark.element, spoke.element, ring.element, knob.element, more.size.element, more.depth.element]);
-  const sheet = node('svg', { class: 'handles', 'aria-hidden': 'true' }, [over.element, word, chosen]);
+  const sheet = node('svg', { class: 'handles', 'aria-hidden': 'true' }, [over.element, hold.element, word, chosen]);
   box.append(sheet);
 
   let isFinger = matchMedia('(pointer: coarse)').matches;
@@ -92,9 +101,10 @@ export function createHandles({ box, half, now, pick, edit, name, word: wordFor 
   }
 
   /** The part under a spot of the picture: a hard one before a hole, and hair only where there is nothing else. */
-  function partAt(p) {
+  function partAt(p, { isBare = false } = {}) {
     let [best, least] = [null, Infinity];
     for (const { id, kind } of now().recipe.parts) {
+      if (isBare && (kind === 'hair' || kind === 'scar')) continue;
       const its = seat(id);
       if (!its?.isBefore || its.isDeep) continue;
       const k = far(p, its.at) / Math.max(its.r, by({ mouse: 9, touch: 18 }));
@@ -103,9 +113,9 @@ export function createHandles({ box, half, now, pick, edit, name, word: wordFor 
     }
     return best;
   }
-  /** What a hand would take there: { do, part }. */
+  /** What a hand would take there: { do, part }, or with a tool his flesh: { do: 'stroke', what }. */
   function under(p) {
-    const { picked } = now();
+    const { picked, hand } = now();
     const its = picked && partOf(picked) && seat(picked);
     if (its?.isBefore) {
       const size = ringOf(its);
@@ -115,8 +125,11 @@ export function createHandles({ box, half, now, pick, edit, name, word: wordFor 
       if (away <= Math.max(Math.min(its.r, size - 8), 12)) return { do: 'move', part: picked };
       if (Math.abs(away - size) <= by({ mouse: 8, touch: 14 })) return { do: 'turn', part: picked };
     }
-    const part = partAt(p);
-    return part && { do: 'move', part };
+    // With a tool a finger takes his skin wherever it is, and a mouse where nothing sits in it.
+    const part = hand && isFinger ? null : partAt(p, { isBare: Boolean(hand) });
+    if (part) return { do: 'move', part };
+    const dir = hand && half().hit(...share(p))?.dir;
+    return dir ? { do: 'stroke', what: hand, dir } : null;
   }
 
   // ─── What is held ───
@@ -171,7 +184,31 @@ export function createHandles({ box, half, now, pick, edit, name, word: wordFor 
       },
     },
   };
+  /** One stroke, from where the hand took him. */
+  DO.stroke = {
+    begin(it) {
+      it.grab = half().grab(...share(it.from));
+      // As many as there can be: the older ones are melted together, once.
+      it.room = withRoom(now().recipe);
+    },
+    to(it, p) {
+      if (!it.grab) return null;
+      const { reach } = now();
+      const stroke = strokeOf(it.what, { ...it.grab, reach });
+      const [dx, dy] = [p[0] - it.from[0], p[1] - it.from[1]];
+      if (it.what === 'pull') {
+        const by = it.grab.by(...share(p));
+        const k = Math.min(1, (LIMITS.pull * reach * 0.99) / Math.max(1e-6, Math.hypot(...by)));
+        stroke.by = by.map((v) => v * k);
+      } else if (it.what === 'press') stroke.amount = clamp((dy / wide()[1] / it.grab.high) * PRESSES, -LIMITS.press, LIMITS.press);
+      // To the right is with the clock.
+      else stroke.angle = clamp(-dx * TURNS, -LIMITS.turn, LIMITS.turn);
+      const isNothing = Math.hypot(dx, dy) < 2;
+      return (recipe) => (isNothing ? recipe : withNewStroke(it.room, stroke));
+    },
+  };
   function move(p) {
+    held.at = p;
     const change = DO[held.do].to(held, p);
     if (!change) return;
     held.change = change;
@@ -182,6 +219,7 @@ export function createHandles({ box, half, now, pick, edit, name, word: wordFor 
   function letGo() {
     const it = held;
     held = null;
+    if (it?.moved) half()?.hold(false);
     if (!it?.change) return;
     edit(it.change);
     if (it.twin && !partOf(it.twin)) pick(it.first);
@@ -202,11 +240,11 @@ export function createHandles({ box, half, now, pick, edit, name, word: wordFor 
     const p = spot(event);
     const what = others.size ? null : under(p);
     // A finger that goes round him may begin on a part: it takes only the one that is chosen.
-    if (!what || (isFinger && what.part !== now().picked)) return void others.set(event.pointerId, { from: p, moved: false, part: what?.part ?? null });
+    if (!what || (isFinger && what.do !== 'stroke' && what.part !== now().picked)) return void others.set(event.pointerId, { from: p, moved: false, part: what?.part ?? null });
     event.stopPropagation();
     box.setPointerCapture(event.pointerId);
     held = { ...what, id: event.pointerId, from: p, moved: false, altKey: event.altKey };
-    if (what.part !== now().picked) pick(what.part);
+    if ((what.part ?? null) !== now().picked) pick(what.part ?? null);
     show();
   });
   listen('pointermove', (event) => {
@@ -215,8 +253,9 @@ export function createHandles({ box, half, now, pick, edit, name, word: wordFor 
       event.stopPropagation();
       if (!held.moved) {
         // On a knob nothing else can be meant.
-        if (far(p, held.from) < (held.do === 'move' ? by(STILL) : 2) || !half()?.where(held.part)) return;
+        if (far(p, held.from) < (['move', 'stroke'].includes(held.do) ? by(STILL) : 2) || !half() || (held.part && !half().where(held.part))) return;
         held.moved = true;
+        half().hold(true);
         DO[held.do].begin(held, held);
       }
       return void move(p);
@@ -244,6 +283,16 @@ export function createHandles({ box, half, now, pick, edit, name, word: wordFor 
   listen('pointerup', up);
   listen('pointercancel', up);
   listen('lostpointercapture', (event) => held?.id === event.pointerId && letGo());
+  // The wheel over his skin, with a tool: a larger or a smaller hold. Two fingers that pinch come nearer as ever.
+  listen('wheel', (event) => {
+    if (event.ctrlKey || !(held ? held.do === 'stroke' : at && half() && under(at)?.do === 'stroke')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const by_ = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+    wider(Math.exp(clamp(-by_ * 0.0015, -0.2, 0.2)));
+    if (held?.moved) move(held.at);
+    show();
+  });
   const leave = () => ((at = null), show());
   box.addEventListener('pointerleave', leave);
   offs.push(() => box.removeEventListener('pointerleave', leave));
@@ -255,8 +304,14 @@ export function createHandles({ box, half, now, pick, edit, name, word: wordFor 
   function draw() {
     const { picked } = now();
     const what = held ?? (at && half() ? under(at) : null);
-    hovered = what && !held && what.part !== picked ? what.part : null;
+    hovered = what?.part && !held && what.part !== picked ? what.part : null;
     box.dataset.hand = what ? (held?.moved ? 'holds' : what.do) : '';
+    // The hold of a stroke: of the one that a hand would make or makes, or of the one that is chosen in the panel.
+    const { reach, stroke } = now();
+    const ofStroke = what?.do === 'stroke' ? { ...strokeOf(what.what, { dir: [0, 0, 1], reach }), at: what.grab?.dir ?? what.dir } : stroke;
+    const edge = ofStroke && half() ? half().round(ofStroke.at, halfway(ofStroke)) : [];
+    hold.element.style.display = edge.length ? '' : 'none';
+    if (edge.length) hold.put({ d: `M${edge.map(([x, y]) => `${(x * wide()[0]).toFixed(1)} ${(y * wide()[1]).toFixed(1)}`).join('L')}Z` });
     const its = hovered && seat(hovered);
     over.element.style.display = its ? '' : 'none';
     word.textContent = '';

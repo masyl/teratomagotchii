@@ -1739,7 +1739,7 @@ Decisions taken (all provisional), contract in VIEWS.md part 16 (editor):
 2. **Nothing that is done here touches the game before "Use it in the game"** is pressed. Then 3D realism shows him at once, and the pixel 3D when its "Shared model" is on. "Put the former one back" goes back, up to three times, and then every view has its own again. Reset never changes it. What was done to his hair in the game stays on the patches that are still there.
 3. **Every row has a slider, a number, and the name that the field has in the recipe, small**; an arrow gives back what it was in the one he was begun from.
 4. **"Taller", "Wider", "Deeper", "Leans" and "Twisted" are each one stroke** over all of him, seen in the list of strokes with the others.
-5. **While a slider moves he follows it** (part 86). What pushes his skin through itself or one part into another is said at the slider, and he goes back to the last that was good.
+5. **While a slider moves he follows it** (part 86). What pushes one part into another is said, and he goes back to the last that was good. Where a lid folds over the skin beside it, that is said too, and he stays so: on a round one with large eyes nearly every pull does it.
 6. **A saved one is deleted only after a question.** What is being edited is there again after a reload.
 7. **How soft, slow and wobbly he is belongs to him**: it is saved with his name and used in the game with him, in both 3D views. His condition, the light, the background, the tone and the detail are only how one looks at him here: they are kept in the browser, and never go into the game.
 8. **Hunger** colours his skin in the editor as in the pixel 3D; 3D realism in the game does not show hunger.
@@ -1786,3 +1786,6 @@ Of part 84: "Sliders and direct handles", and "one can click a part to select it
 3. **The ring round a part turns it**; Delete takes it away, Alt with a drag leaves a copy behind. On a phone both are buttons of the panel.
 4. **Whatever a hand does is one step back**, and the panel shows it while it is done. What is chosen in the panel is marked on him, and he turns until it is seen.
 5. **Two knobs beside the ring**: to the lower right his part grows with the way from its middle, to the lower left down is deeper, by as much as the hand goes. What can only lie on the skin (a mouth, an opening, a scar) has no depth.
+6. **Three tools for his bare skin**, in a bar under the picture: "Pull", "Press" and "Turn", as in the list of strokes; "Choose" is without one. One drag is one stroke, from where the hand took him, and joins that list. Pull: the skin stays under the hand. Press: down presses in, up draws out. Turn: to the right is with the clock.
+7. **The line round the hand** is where a stroke does half of what it does in its middle. The wheel over him makes it larger or smaller, or "−" and "+" in the bar. Beside him the wheel comes nearer as before, and a drag goes round him.
+8. **While a hand holds him the picture does not move**; when it lets go it is laid round him as he is then.

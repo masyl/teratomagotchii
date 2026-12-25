@@ -11,10 +11,11 @@ import { paper } from '../shared/paper.js';
 import { reasonOf } from './edit.js';
 import { createHandles } from './handles.js';
 import { createPanel, make } from './panel.js';
-import { STAGE, hungryTone, levelOf, stageFrom } from './stage.js';
+import { REACH, STAGE, hungryTone, levelOf, stageFrom } from './stage.js';
 import { createStore } from './store.js';
 import { STRINGS } from './strings.js';
 import { STYLE } from './style.js';
+import { createTools } from './tools.js';
 
 /** So many steps back. */
 const STEPS = 100;
@@ -64,7 +65,7 @@ export async function mount({ root, link, page, engine }) {
   const [past, future] = [[], []];
   /** The last of which it is known that he can be so. */
   let proven = recipe;
-  /** While a slider is held: { before, now: the last that could be, sure: the last whose skin does not go through itself }. */
+  /** While a slider or he himself is held: { before, now: the last that could be, sure: the last of which no two parts share skin }. */
   let drag = null;
   let refused = null;
   let [note, noting] = [null, 0];
@@ -95,6 +96,8 @@ export async function mount({ root, link, page, engine }) {
     const isOther = (...keys) => keys.some((key) => was[key] !== stage[key]);
     for (const key of Object.keys(stage)) if (isOther(key)) touched.add(key);
     if (isOther('light')) scene?.light(stage.light);
+    // The handles of a part would lie where the tool is to go.
+    if (isOther('hand') && stage.hand) pick(null, { isOnHim: true });
     if (isOther('ground')) scene?.ground(stage.ground);
     if (isOther('hunger', 'dirt', 'tangle', 'tired', 'wet', 'asleep', 'inside', 'tone', 'wire')) scene?.look(lookOf());
     if (isOther('inside')) showNow(recipe);
@@ -106,6 +109,8 @@ export async function mount({ root, link, page, engine }) {
       time();
     }
     panel.draw();
+    tools.draw();
+    handles?.draw();
   }
   /** What the picture is made of, and how long one takes; looked at only while somebody can read it. */
   let drawn = { ms: null, triangles: 0, hairs: 0, size: [0, 0] };
@@ -148,16 +153,24 @@ export async function mount({ root, link, page, engine }) {
     take(now);
   }
   let proving = null;
+  /** His flesh cannot go through itself (src/body/flesh.js), only a lid or a lip can fold over the skin beside it: that is how he looks, and nothing that takes a stroke back. */
+  const isWrong = (words) => reasonOf(words) !== 'skin';
   /** What only his shape can tell is known a moment later: then he goes back to the last that was good. */
   async function prove(before, now, sure, key) {
     if (!scene || same(before, now)) return;
-    const wrong = await scene.prove(now);
+    const all = await scene.prove(now);
+    const wrong = all.filter(isWrong);
     if (isGone) return;
-    if (!wrong.length) return void (proven = now);
+    if (!wrong.length) {
+      proven = now;
+      // A fold is said, and is his.
+      if (all.length && recipe === now && !drag) (refused = { key, why: reasonOf(all[0]) }), panel.draw();
+      return;
+    }
     // What was wrong is no step to go back to, either.
     for (const list of [past, future]) for (let i = list.length; i--;) if (list[i] === now) list.splice(i, 1);
     if (recipe !== now) return;
-    const good = same(sure, now) || same(sure, before) || (await scene.prove(sure)).length ? proven : sure;
+    const good = same(sure, now) || same(sure, before) || (await scene.prove(sure)).some(isWrong) ? proven : sure;
     if (isGone || recipe !== now) return;
     refused = { key, why: reasonOf(wrong[0]) };
     if (same(past.at(-1), good)) past.pop();
@@ -210,7 +223,7 @@ export async function mount({ root, link, page, engine }) {
     async use() {
       await proving;
       const its = recipe;
-      const wrong = same(its, proven) || !scene ? [] : await scene.prove(its);
+      const wrong = same(its, proven) || !scene ? [] : (await scene.prove(its)).filter(isWrong);
       if (isGone || recipe !== its) return;
       const name = all.saved.find((one) => same(one.recipe, its))?.name ?? null;
       if (!wrong.length) await link.control('body', { recipe: its, name });
@@ -226,8 +239,11 @@ export async function mount({ root, link, page, engine }) {
 
   // ─── Which part is chosen: in the panel, or on him ───
   let picked = null;
+  /** The stroke that is chosen in the panel, by its place in the list. */
+  let stroke = null;
   /** isOnHim: a hand did it on the picture; from the panel the view goes round to where it is. */
   function pick(id, { isOnHim = false } = {}) {
+    if (isOnHim) panel.stroke = stroke = null;
     if (id === picked) return;
     picked = id;
     if (isOnHim) panel.choose(id);
@@ -247,13 +263,14 @@ export async function mount({ root, link, page, engine }) {
   const words = make('div', { class: 'words', role: 'status' }, [text, again]);
   const menu = page.menu();
   const panel = createPanel({
-    say, edit, start, names, game, look, tones, choosing: (id) => pick(id), poke: () => scene?.poke(), undo, redo,
+    say, edit, start, names, game, look, tones, choosing: (id) => pick(id), marking: (i) => ((stroke = i), handles?.draw()), poke: () => scene?.poke(), undo, redo,
     reset: () => ((refused = null), settleOn(recipe, base)),
     open: all.open ?? OPEN,
     folded: (keys) => (store.keep({ open: keys }), time()),
     now: () => ({ stage, stageBase: STAGE, drawn, body: link.state.body, isUsed: isUsed(), recipe: drag?.now ?? recipe, base, from, saved: all.saved, refused, note, held: drag?.key ?? null, turn: scene?.camera.goal.turn ?? 0, canUndo: past.length > 0, canRedo: future.length > 0, isChanged: !same(recipe, base), name: nameOf(from) }),
   });
-  const box = make('main', { class: 'editor', 'data-fast': page.fast }, [picture, words, panel.element, make('div', { class: 'menu' }, [menu])]);
+  const tools = createTools({ say, now: () => stage, look: (change) => look(change), limits: REACH });
+  const box = make('main', { class: 'editor', 'data-fast': page.fast }, [picture, words, tools.element, panel.element, make('div', { class: 'menu' }, [menu])]);
   root.append(make('style', { text: STYLE }), box);
 
   let message = 'editor.wait';
@@ -269,24 +286,17 @@ export async function mount({ root, link, page, engine }) {
   let [scene, handles, isGone, off] = [null, null, false, () => {}];
   /** ms from a change to its picture, for the checks and the report. */
   const took = [];
-  let judging = false;
   function shown({ isDragged, ms }) {
     took.push(Math.round(ms));
     if (took.length > 100) took.shift();
     if (message === 'editor.wait') tell(null);
-    if (!isDragged || !drag || judging || stage.inside) return;
-    // While the slider moves on, another worker looks whether his skin goes through itself.
-    const its = scene.shown.want;
-    judging = true;
-    Promise.resolve(scene.isNear ? 'near' : scene.crossed().then((is) => is && 'skin')).then((why) => {
-      if (!drag) return;
-      if (!why) drag.sure = its.recipe;
-      else drag.bad = { recipe: its.recipe, why };
-      if (why && drag.now === its.recipe) {
-        refused = { key: drag.key, why };
-        panel.draw();
-      }
-    }).catch(() => {}).finally(() => (judging = false));
+    if (!isDragged || !drag || stage.inside) return;
+    const { recipe: its } = scene.shown.want;
+    if (!scene.isNear) return void (drag.sure = its);
+    drag.bad = { recipe: its, why: 'near' };
+    if (drag.now !== its) return;
+    refused = { key: drag.key, why: 'near' };
+    panel.draw();
   }
   async function start_() {
     tell('editor.wait');
@@ -307,7 +317,7 @@ export async function mount({ root, link, page, engine }) {
         },
       },
     });
-    handles = createHandles({ box: picture, half: () => (scene?.shown ? scene : null), now: () => ({ recipe: drag?.now ?? recipe, picked }), pick: (id) => pick(id, { isOnHim: true }), edit, name: ({ kind }) => say(`editor.kind.${kind}`), word: (key) => say(`editor.hand.${key}`) });
+    handles = createHandles({ box: picture, half: () => (scene?.shown ? scene : null), now: () => { const its = drag?.now ?? recipe; return { recipe: its, picked, hand: stage.hand, reach: stage.reach, stroke: its.flesh.strokes[stroke] ?? null }; }, wider: tools.wider, pick: (id) => pick(id, { isOnHim: true }), edit, name: ({ kind }) => say(`editor.kind.${kind}`), word: (key) => say(`editor.hand.${key}`) });
     off = createTouch({ element: picture, scene, back: scene.home });
     resize();
     showNow(recipe);
@@ -374,7 +384,7 @@ export async function mount({ root, link, page, engine }) {
     page.on(({ key, value }) => {
       if (key === 'skin') scene?.look(lookOf());
       if (key === 'vision') scene?.vision(value);
-      if (key === 'lang') tell(message), panel.draw();
+      if (key === 'lang') tell(message), panel.draw(), tools.draw();
     }),
     () => ['keydown', 'keyup', 'blur'].forEach((type, i) => removeEventListener(type, [onKeyDown, onKeyUp, letGo][i])),
     () => watch.disconnect(),
@@ -382,6 +392,7 @@ export async function mount({ root, link, page, engine }) {
     () => menu.remove(),
   ];
   panel.draw();
+  tools.draw();
   begin();
   await link.ready;
 

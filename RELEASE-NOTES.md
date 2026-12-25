@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Editor: pull, press and turn his skin
+
+- Under the picture of the editor there are three tools: "Pull", "Press" and "Turn". Choose one, take his bare skin and drag: he goes along at once. Down presses in, up draws out; to the right turns with the clock.
+- The line round your hand shows how large your hold is; the wheel changes it, or "−" and "+". Each drag is one stroke in the list of the panel, and one "Undo".
+- Beside him a drag still goes round him, and with "Choose" everything is as before.
+- When his skin folds over itself somewhere, the editor says so and leaves him as you made him. Until now it took the change back, and on a round one with large eyes that was nearly every pull.
+
+Known rough edges: a hard pull close to an eye folds the lid over the skin beside it, and it looks torn there. A press goes along the skin's own direction, not the view's. Not tried on a real phone.
+
 ## 2026-12-25 · Editor: larger and deeper, by hand
 
 - The part that you chose in the editor has two more knobs beside its ring: drag the one at the lower right to make it larger or smaller, and the one at the lower left down to push it deeper into him, or up to bring it out.

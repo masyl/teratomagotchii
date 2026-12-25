@@ -93,11 +93,17 @@ export const withStroke = (recipe, i, change) => withStrokes(recipe, recipe.fles
 export const withoutStroke = (recipe, i) => withStrokes(recipe, recipe.flesh.strokes.filter((_, k) => k !== i));
 /** With as many as there can be, the older ones go into the cast: they shape him as before, and cannot be chosen any more. → { recipe, i } */
 export function addStroke(recipe, what, turn = 0) {
-  const room = recipe.flesh.strokes.length < LIMITS.strokes ? recipe : settle(recipe, { always: true });
+  const room = withRoom(recipe);
   const at = [((((turn + 180) % 360) + 360) % 360) - 180, 30].map(Math.round);
   const stroke = { ...NEW[what], at, ...(what === 'pull' && { by: dirOf(at).map((v) => Math.round(v * 25) / 10) }) };
   return { recipe: withStrokes(room, [...room.flesh.strokes, stroke]), i: room.flesh.strokes.length };
 }
+
+/** A stroke that a hand begins at `dir`: with the skin there under it, and pressed or turned along the way out of him. */
+export const strokeOf = (what, { dir, normal, reach }) => ({ ...NEW[what], at: placeOf(dir), reach, ...(what === 'pull' ? { by: [0, 0, 0] } : { [what === 'press' ? 'along' : 'about']: normal }) });
+/** So that there is room for one more. */
+export const withRoom = (recipe) => (recipe.flesh.strokes.length < LIMITS.strokes ? recipe : settle(recipe, { always: true }));
+export const withNewStroke = (recipe, stroke) => withStrokes(recipe, [...recipe.flesh.strokes, stroke]);
 
 export function withFeel({ feel = {}, ...recipe }, change) {
   const next = change(feel);

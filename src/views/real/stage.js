@@ -14,6 +14,7 @@ import { watchShaders } from './world/gpu.js';
  * makers: [create, …], each as in part 8. canvas: null makes one. swap(body, mesh = null, seeds = {}): another body in the same picture.
  * follow(body, seeds, isStill): the same mesh, that body.fit() has moved → false: it has to be swap(). rest({ thickness, contact, isHurried }): he stays like that; what was found out beside the page comes in softly, or at once.
  * camera: { turn, rise: degrees round him; away: 1 is all of him; spot: null, or the point that it looks at when it is close, cm }.
+ *   frame: null, or the box { least, most } that the picture is laid round in the place of his own.
  * mesh: what body.mesh() gives, when it was made elsewhere; seeds: { hair } from growHair(), the same (weaver.js).
  * light(name, dim = 1): one of lights.js, or one's own values; dim: 0 … 1, how much of it there is. fine(k): the picture has so many spots to one of the screen's, 0 … 1, and is made as large as the screen at the end.
  * ground(at) → as createDesk() of desk.js: another ground than the desk.
@@ -29,7 +30,7 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no half-float pictures here');
   const shared = createShared();
   const now = { ...look };
-  const view = { turn: 0, rise: 12, away: 1, spot: null };
+  const view = { turn: 0, rise: 12, away: 1, spot: null, frame: null };
   let numbers = poseNumbers(REST, body.box.most[1]);
 
   const scene = new THREE.Scene();
@@ -142,19 +143,19 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
     across.dispose = () => across.forEach((one) => one.dispose());
     camera.aspect = wide_ / high_;
   }
-  const whereabouts = () => {
-    const { least, most } = body.box;
+  const whereabouts = ({ least, most } = body.box) => {
     return { middle: new THREE.Vector3(0, most[1] * 0.47, 0), wide: Math.max(Math.hypot(most[0], most[2]), Math.hypot(least[0], least[2]), most[1] * 0.5) };
   };
   /** The camera, where `view` says. */
   function place() {
-    const { middle, wide } = whereabouts();
+    const box = view.frame ?? body.box;
+    const { middle, wide } = whereabouts(box);
     const [turn, rise] = [view.turn, view.rise].map((v) => (v * Math.PI) / 180);
     // Close to a spot the way is measured from there; without one, or from afar, from his middle, and he is as wide as he is.
     const t = view.spot ? Math.min(1, Math.max(0, (1 - view.away) / 0.55)) : 0;
     const near = t * t * (3 - 2 * t);
     // On a wide picture it is his height that has to go in, on a high one his width.
-    const whole = Math.max((wide * 1.2) / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect), (Math.max(body.box.most[1] * 0.5, wide * 0.62) * 1.62) / Math.tan((camera.fov * Math.PI) / 360));
+    const whole = Math.max((wide * 1.2) / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect), (Math.max(box.most[1] * 0.5, wide * 0.62) * 1.62) / Math.tan((camera.fov * Math.PI) / 360));
     const far = whole * view.away + (view.away < 1 ? wide * (1 - view.away) * (1 - near) : 0);
     if (near > 0) middle.lerp(new THREE.Vector3(...view.spot), near);
     camera.position.set(Math.sin(turn) * Math.cos(rise), Math.sin(rise), Math.cos(turn) * Math.cos(rise)).multiplyScalar(far).add(middle);

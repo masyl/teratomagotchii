@@ -232,10 +232,65 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       return `${eye.at} → ${moved.at}, turned by ${by.toFixed(0)}°, ${was.size} → ${large} cm, ${was.depth} → ${depth} % deep`;
     });
   }
+  async function tools() {
+    await check(`${where}: with a tool a hand pulls, presses and turns his skin, one stroke each`, async () => {
+      const before = await now();
+      /** Where a place of the globe is, px of the page. */
+      const see = async (place) => {
+        const { x, y, width, height } = await ui('editor-picture').boundingBox();
+        const at = await h.ttg((ttg, place) => ttg.views[0].scene.stage.see(ttg.views[0].scene.body.at(place).position), place);
+        return [x + at[0] * width, y + at[1] * height];
+      };
+      const strokes = async () => (await now()).recipe.flesh.strokes;
+      const count = before.recipe.flesh.strokes.length;
+      const far = {};
+      const bare = [-2, 4];
+      await press('editor-hand-pull');
+      const view = await h.ttg((ttg) => ttg.views[0].scene.camera.goal.turn);
+      if (!phone) {
+        await page.mouse.move(...(await see(bare)));
+        await page.mouse.wheel(0, 200);
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      } else await press('editor-reach-less');
+      const { reach } = await h.ttg((ttg) => ttg.views[0].now.stage);
+      assert(reach < 8 && reach > 5, `the hold: ${reach} cm`);
+      assert.equal(await h.ttg((ttg) => ttg.views[0].scene.camera.goal.away), 1, 'and no nearer');
+      for (const [what, by] of [['pull', phone ? [-16, -20] : [-40, -50]], ['press', [0, phone ? 40 : 80]], ['turn', [60, 0]]]) {
+        await press(`editor-hand-${what}`);
+        const from = await see(bare);
+        const to = from.map((v, a) => v + by[a]);
+        const during = await draw([from, to], { steps: 6, during: () => what === 'turn' || h.shot(`editor-${what}-${where}`) });
+        const all = await strokes();
+        const { refused } = await now();
+        assert.equal(all.length, count + 1, `${what}: ${JSON.stringify(refused)}`);
+        assert.equal(all.at(-1).do, what);
+        assert.equal(all.at(-1).reach, reach);
+        assert.deepEqual(during.recipe.flesh.strokes.at(-1), all.at(-1));
+        const is = await see(bare);
+        far[what] = what === 'pull' ? Math.hypot(is[0] - to[0], is[1] - to[1]) : all.at(-1).amount ?? all.at(-1).angle;
+        if (what === 'turn') await h.shot(`editor-turn-${where}`);
+        await press('editor-undo');
+        await settled();
+        assert.deepEqual((await now()).recipe, before.recipe, 'one step back');
+      }
+      assert(far.pull < 14 && far.press > 0.2 && far.turn < -20, JSON.stringify(far));
+      assert.equal(await h.ttg((ttg) => ttg.views[0].scene.camera.goal.turn), view, 'the view stays');
+      // Beside him a drag goes round him.
+      const { x, y } = await ui('editor-picture').boundingBox();
+      await draw([[x + 40, y + 100], [x + 90, y + 100]]);
+      assert.notEqual(await h.ttg((ttg) => ttg.views[0].scene.camera.goal.turn), view);
+      await page.evaluate(() => window.__ttg.views[0].scene.home());
+      await press('editor-hand-none');
+      await settled();
+      assert.deepEqual((await now()).recipe, before.recipe);
+      return JSON.stringify(far);
+    });
+  }
   try {
     await settled();
     if (process.argv.includes('--hand')) {
       await hands();
+      await tools();
       assert.deepEqual(await page.evaluate(() => window.__game?.debug?.errors ?? []), []);
       continue;
     }
@@ -247,6 +302,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await h.shot(`editor-${where}`);
     });
     await hands();
+    await tools();
     await check(`${where}: a slider makes him taller, in the next picture and as fine as he is; undo and redo`, async () => {
       const before = await now();
       const during = await slide('flesh.taller', 0.85);

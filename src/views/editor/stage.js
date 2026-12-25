@@ -1,5 +1,6 @@
 import { PRESETS, PPI, SWITCHES, THREE_STEPS, askedChoice, choiceFrom, nameOf, specOf } from '../real/graphics/settings.js';
 import { LIGHTS } from '../real/lights.js';
+import { LIMITS } from '../../body/index.js';
 import { plainField } from './fields.js';
 
 /**
@@ -11,9 +12,13 @@ export const STAGE = {
   hunger: 0, dirt: 0, tangle: 0, tired: 0, wet: 0, asleep: false, inside: false,
   light: 'lamp', ground: '#8d857e', tone: null,
   graphics: PRESETS.low, triangles: null, hairs: null, wire: false,
+  hand: null, reach: 8,
 };
 export const GROUNDS = ['#8d857e', '#ffffff', '#7f7f7f', '#141414', '#2f7d4f', '#2f5f9e', '#b9524a'];
 export const LIT = Object.keys(LIGHTS);
+/** What a hand does on his bare skin: a stroke of the recipe (docs/BODY.md part 2.1), with a hold of so many cm (`reach`); null: it turns the view. */
+export const HANDS = ['pull', 'press', 'turn'];
+export const REACH = [LIMITS.reach[0], 20];
 export { PPI, PRESETS, SWITCHES, THREE_STEPS, nameOf };
 
 const share = (key) => plainField(key, [0, 1], { none: 0 });
@@ -21,11 +26,13 @@ export const moodFields = ['hunger', 'dirt', 'tangle', 'tired', 'wet'].map(share
 export const detailFields = [plainField('triangles', [6000, 60000]), plainField('hairs', [300, 60000])];
 
 const RANGES = Object.fromEntries([...moodFields, ...detailFields].map(({ key, from, to }) => [key, [from, to]]));
+RANGES.reach = REACH;
 const isHex = (v) => /^#[0-9a-f]{6}$/i.test(v ?? '');
 function good(key, v) {
   if (RANGES[key]) return v === null ? STAGE[key] === null : typeof v === 'number' && v >= RANGES[key][0] && v <= RANGES[key][1];
   if (typeof STAGE[key] === 'boolean') return typeof v === 'boolean';
   if (key === 'light') return LIT.includes(v);
+  if (key === 'hand') return v === null || HANDS.includes(v);
   return key === 'graphics' ? Boolean(v) && typeof v === 'object' : isHex(v) || (key === 'tone' && v === null);
 }
 /** What was kept, and before it what the address says. */
@@ -33,7 +40,7 @@ export function stageFrom(kept, query) {
   const stage = { ...STAGE };
   for (const key of Object.keys(STAGE)) {
     const said = query.get(key);
-    const asked = said === null || key === 'graphics' ? undefined : RANGES[key] ? Number(said) : typeof STAGE[key] === 'boolean' ? said === '1' : key === 'light' ? said : `#${said.replace('#', '')}`;
+    const asked = said === null || key === 'graphics' ? undefined : RANGES[key] ? Number(said) : typeof STAGE[key] === 'boolean' ? said === '1' : ['light', 'hand'].includes(key) ? said : `#${said.replace('#', '')}`;
     const value = [asked, kept?.[key]].find((one) => one !== undefined && good(key, one));
     if (value !== undefined) stage[key] = value;
   }

@@ -18,6 +18,11 @@ export const STYLE = `
 .editor .handles .chosen:is(.behind, .deep) .mark .light { stroke-dasharray: 4 4; }
 .editor .handles .behind { opacity: 0.6; }
 .editor .handles .behind :is(.ring, .spoke, .knob) { display: none; }
+.editor .handles path { fill: none; stroke: #fff; stroke-width: 1.5; }
+.editor .tools { position: absolute; left: 0; right: 372px; bottom: max(10px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 6px; padding: 0 10px; pointer-events: none; }
+.editor .tools p { margin: 0; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; text-align: center; }
+.editor .tools .chips { margin: 0; justify-content: center; }
+.editor .tools button { pointer-events: auto; min-width: 44px; }
 .editor .handles .word { fill: #fff; stroke: #000; stroke-width: 3; stroke-opacity: 0.6; paint-order: stroke; font-size: 13px; }
 .editor .words { position: absolute; inset: 0 372px 0 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; font-size: 15px; pointer-events: none; }
 .editor .words button { pointer-events: auto; }
@@ -64,6 +69,7 @@ export const STYLE = `
 .editor .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 @media (max-width: 760px) {
   .editor .picture, .editor .words { inset: 0 0 50dvh; }
+  .editor .tools { right: 0; bottom: calc(50dvh + 6px); }
   .editor .panel { inset: auto 0 0; width: 100%; height: 50dvh; border-left: 0; border-top: 2px solid var(--line); }
   .editor button, .editor select, .editor input[type='text'] { min-height: 44px; }
   .editor .swatch { width: 44px; }
