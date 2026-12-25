@@ -11,7 +11,7 @@ export const STYLE = `
 .real .low { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 7px; padding: 26px 12px max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
 .real .set { display: flex; gap: 10px; }
 .real .firsts { display: flex; }
-.real .set button { font: inherit; color: var(--soft); background: rgb(14 11 10 / 0.5); border: 1px solid rgb(255 236 214 / 0.16); min-height: 38px; padding: 0 14px; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; transition: color 0.15s, background 0.15s; }
+.real .set button { font: inherit; color: color-mix(in srgb, var(--soft), var(--ink) 40%); background: rgb(14 11 10 / 0.66); border: 1px solid rgb(255 236 214 / 0.16); min-height: 38px; padding: 0 14px; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; transition: color 0.15s, background 0.15s; }
 .real .firsts button + button { border-left: 0; }
 .real .firsts button:first-child { border-radius: 19px 0 0 19px; }
 .real .firsts button:last-child { border-radius: 0 19px 19px 0; }

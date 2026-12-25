@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: Gotchii on his real bed
+
+- The second real place: the **bed**. The patchwork quilt gives way under him, and beside him lie the rabbit, the pillow, the hot-water bottle, the music box, the flashlight and the folded blanket.
+- Two buttons under the picture, **Desk** and **Bed** (or the key G), take him there, in every view at once. Going to the bed in another view brings him there here too.
+- The buttons are easier to read over a bright picture.
+
+Known rough edges: each change of place takes some five seconds. In daylight a hard white shine can lie on his head at the bed. The things on the bed lie where they lie at the start of the game, wherever the 3D has put them; the nightstand's lamp is as the 3D left it when this view opened. The weather is always fair. Not verified: a real phone, Safari and Firefox, slower computers.
 ## 2026-12-24 · 3D realism: Gotchii on his real desk
 
 - In **3D realism** Gotchii now lies on the desk in the bedroom: worn wood, the lamp, the basin, the jar of candies, the towel, the bowl of mush, the calendar with today on it, all as real as he is.
