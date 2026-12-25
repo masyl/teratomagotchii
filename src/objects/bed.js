@@ -182,7 +182,7 @@ function behaveBlanket(game, it) {
       tuck.gone();
     },
     save: () => ({ ...figures.save(), ...tuck.save() }),
-    thing: { patted: tuck.patted, tucks: tuck.tucks, plays: figures.plays, figures: figures.state, figurePicture: figures.picture },
+    thing: { patted: tuck.patted, tucks: tuck.tucks, ends: tuck.ends, tuck: tuck.set, plays: figures.plays, figures: figures.state, figurePicture: figures.picture },
     ghost: () => ({ nest: game.gotchii?.seated, fort: game.gotchii?.walled }),
     view: () => ({ tucked: tuck.view(), nest: game.gotchii?.nested, fort: game.gotchii?.fort, bulge: !!game.slots.guest('gotchii.under'), light: { tent: game.interactables.get('flashlight')?.tents?.() ? 1 : 0, dark: darkness(game) } }),
   };

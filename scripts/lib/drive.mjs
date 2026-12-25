@@ -96,7 +96,7 @@ async function play(h, frame, id, sentence, touch, some = (steps) => steps) {
   const plan = await inView(frame, (view, said) => view.plan(said), sentence);
   const steps = plan && some(plan);
   assert(steps, `${id} has no way to do "${sentence}"`);
-  for (const step of steps) await send(h, frame, step, touch);
+  for (const step of steps) await (step.plan ? play(h, frame, id, step.plan, touch) : send(h, frame, step, touch));
   await inView(frame, (view) => view.settled());
 }
 /** One sentence through a view's own inputs, whatever the game is at. some: which of the steps are done, for what comes before the sentence is said. */
@@ -125,10 +125,9 @@ export async function drive(h, id, playthrough, { from = 0, to = playthrough.ste
     const state = await stateOf(h);
     const where = i ? `after "${playthrough.steps[i - 1]}"` : 'before the first step';
     // The clock is told by `time`; a page that began at another minute than the reference is no other game.
-    // The room in 3D says a thing more than the text has (src/game/legacy.js).
     // Without a story nothing holds his needs still while the page is driven: they are compared as numbers.
     const needs = /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness) ([\d.]+)\.$/;
-    const facts = (all) => all.facts.filter((fact) => !/^Nightstand Lamp is On/.test(fact) && (from === 0 || !fact.startsWith('Clock has')) && (playthrough.story || !needs.test(fact)));
+    const facts = (all) => all.facts.filter((fact) => (from === 0 || !fact.startsWith('Clock has')) && (playthrough.story || !needs.test(fact)));
     if (!playthrough.story) {
       const numbers = (all) => all.facts.flatMap((fact) => (needs.test(fact) ? [fact.match(needs).slice(1)] : []));
       const [has, wants] = [numbers(state), new Map(numbers(states[i]))];

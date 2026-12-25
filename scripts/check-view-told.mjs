@@ -12,7 +12,7 @@ import { groupsOf } from '../src/views/told/groups.js';
 import { SHARED } from '../src/views/shared/strings.js';
 import { act, agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
-import { reference, VISITOR } from './lib/playthrough.mjs';
+import { BEDTIME, reference, VISITOR } from './lib/playthrough.mjs';
 import { serveSite } from './lib/site.mjs';
 import { stories, world } from './lib/texts.mjs';
 
@@ -311,6 +311,16 @@ for (const [size, phone, lang] of [[[1280, 800], false, 'en'], [[390, 844], true
 {
   const h = await launch({ view: 'told', query: 'fast=1&fresh=1' });
   try {
+    await check('he is put to bed, by the buttons, from the line to the end of the act', async () => {
+      await h.page.goto(h.page.url().replace(/\?.*/, '?view=told&fast=1&fresh=1&paused=1&story=bedtime'));
+      await h.ready();
+      await drive(h, 'told', BEDTIME, { to: BEDTIME.steps.length - 1 });
+      assert.match(await text(h), /Only his face looks out[\s\S]*He is warm and tucked in/);
+      await h.shot('told-bedtime');
+      const end = await drive(h, 'told', BEDTIME, { from: BEDTIME.steps.length - 1 });
+      assert.equal(end.act.phase, 'open');
+    });
+
     await check('a story asks him to come: to go or to stay, side by side, before all the rest', async () => {
       await h.page.goto(h.page.url().replace(/\?.*/, '?view=told&fast=1&fresh=1&paused=1&story=bedtime'));
       await h.ready();
@@ -330,7 +340,7 @@ for (const [size, phone, lang] of [[[1280, 800], false, 'en'], [[390, 844], true
       assert.deepEqual(await asked(), []);
       await agrees(h, 'told');
       // And from there anywhere: the page says where he is, and what is there.
-      assert.match(await text(h), /You go to the bed, Gotchii with you\.[\s\S]*On the bed: Gotchii\./);
+      assert.match(await text(h), /You go to the bed, Gotchii with you\.[\s\S]*On the bed: .*Gotchii.*\./);
       await until('Toma goes to Window.');
       assert.match(await h.page.locator('.side').textContent(), /On the windowsill/);
       await agrees(h, 'told');
@@ -422,7 +432,7 @@ for (const [size, phone, lang] of [[[1280, 800], false, 'en'], [[390, 844], true
       };
       await h.page.keyboard.press('o');
       assert.deepEqual(await h.page.locator('[data-menu^="story-"]').evaluateAll((nodes) => nodes.map((node) => [node.textContent, node.disabled])), [
-        ['Tuck him in (coming)', true],
+        ['Tuck him in', false],
         ["Oh, you don't look so good…", false],
         ['Make him presentable', false],
         ['No story', false],

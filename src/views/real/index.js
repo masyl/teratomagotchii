@@ -126,7 +126,7 @@ export async function mount({ root, link, page }) {
   const placeShown = () => (light === 'room' && !isBare ? placeOf(state) : null);
   /** The room is too much for this machine. */
   let isBare = false;
-  const facts = () => roomOf(state, { nightstand: page.get('nightstand') });
+  const facts = () => roomOf(state);
   let isTurned = false;
   let saying = 0;
   const has = (what) => Number(value(state, 'Gotchii', what) ?? 0);
