@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { block, cut, merge, pipe, sheet, turned } from '../../world/shapes.js';
 import { chance } from '../../world/soft.js';
 import { FLOOR } from './hall.js';
-import { ring, rounded } from './forms.js';
+import { written } from './writing.js';
+import { cuts, ring, rounded } from './forms.js';
 
 /**
  * The small TV on its crate, the console in the crate, and their leads (measures and colours: src/room/corner.js; the game: src/room/telly.js). In the set's own frame:
@@ -96,18 +97,17 @@ export function* telly(kit, world, hall) {
   }), { parent: set, still: { shape: merge([[[31, 1.2, 13], [0, 0.65, 2.4]], [[31, 1.2, 13], [0, 9.4, 2.4]], [[1.3, 7.6, 13], [-14.8, 5, 2.4]], [[1.3, 7.6, 13], [14.8, 5, 2.4]], [[28.3, 7.4, 0.5], [0, 5, -4]]].map(([size, at]) => [new THREE.BoxGeometry(...size), { at }])), tint: [0.29, 0.17, 0.08] }, name: 'crate' });
   yield;
   // ─── The console ───
-  const cream = kit.make('plastic', { colour: '#bfb8a6', age: [0, 0.35, 0.8, 0.55], surface: 'float seam = smoothstep(0.05, 0.02, abs(at.local.y - 2.35)) * step(at.local.y, 4.0); s.tint *= 1.0 - 0.75 * seam; s.deep *= 1.0 - 0.6 * seam;' });
-  kit.put(merge([[block([17, 3.2, 10.2], 0.55, { parts: 3 }), { at: [-2, 2.95, 1.9] }], [block([6.6, 2.5, 1.5], 0.18, { parts: 2 }), { at: [-1, 6.35, 0.6], turn: [0, 0, 1.2] }]]), cream, { parent: set, name: 'console' });
-  const ribs = [];
-  for (let i = 0; i < 9; i++) ribs.push([block([0.5, 0.34, 6.4], 0.12, { parts: 1 }), { at: [-8.2 + i * 0.95 + (i > 4 ? 7.7 : 0), 5.02, 2.6] }]);
-  kit.put(merge([[block([15, 0.7, 9.2], 0.25, { parts: 2 }), { at: [-2, 4.8, 1.8] }], ...ribs, [block([1.7, 0.7, 0.5], 0.15, { parts: 2 }), { at: [1.6, 2.4, 7.05] }]]), kit.make('plastic', { colour: '#857f75', age: [0, 0.5, 0.7, 0.35] }), { parent: set, name: 'console-lid' });
+  const cream = kit.make('plastic', { colour: '#bfb8a6', age: [0, 0.35, 0.8, 0.55], surface: 'if (at.local.y > 4.42 || at.local.z > 7.02) s.tint *= at.local.y > 5.4 ? vec3(0.32, 0.38, 0.40) : vec3(0.44, 0.44, 0.47); float seam = smoothstep(0.05, 0.02, abs(at.local.y - 2.35)) * step(at.local.y, 4.0); s.tint *= 1.0 - 0.75 * seam; s.deep *= 1.0 - 0.6 * seam;' });
+  const ribs = [[block([17, 3.2, 10.2], 0.55, { parts: 3 }), { at: [-2, 2.95, 1.9] }], [block([6.6, 2.5, 1.5], 0.18, { parts: 2 }), { at: [-1, 6.35, 0.6], turn: [0, 0, 1.2] }]];
+  for (let i = 0; i < 9; i++) ribs.push([block([0.5, 0.34, 6.4], 0.12, { parts: 1 }), { at: [-8.3 + i * 0.95 + (i > 4 ? 4.6 : 0), 5.02, 2.6] }]);
+  kit.put(merge([[block([15, 0.7, 9.2], 0.25, { parts: 2 }), { at: [-2, 4.8, 1.8] }], ...ribs, [block([1.7, 0.7, 0.5], 0.15, { parts: 2 }), { at: [1.6, 2.4, 7.05] }]]), cream, { parent: set, name: 'console' });
   const black = kit.make('newPlastic', { colour: '#1d1b20', rough: [1, 0.12], age: [0, 0.4, 0.5, 0] });
   const sockets = [-7.5, -4.4].flatMap((x) => [[ring(2.3, 1.2, 0.35, [[0, -0.2], [0, 0.16, 0.05], [0.18, 0.16, 0.05], [0.26, -0.15]], { corner: 4, parts: 2 }), { at: [x, 2.6, 7.0] }], [block([1.9, 0.8, 0.1], 0.02, { parts: 1 }), { at: [x, 2.6, 6.98] }]]);
   yield;
   // ─── The set: a front plate with two openings, the case behind it, a tail ───
   const plate = new THREE.Shape(rounded(28, 19.5, 1.5, 8).map(([x, y]) => new THREE.Vector2(x, y + 20)));
   const [sx, sy] = SCREEN.at;
-  plate.holes.push(new THREE.Path(rounded(21, 16.2, 2.0, 8).map(([x, y]) => new THREE.Vector2(x + sx, y + sy)).reverse()));
+  plate.holes.push(new THREE.Path(rounded(20.1, 15.4, 1.9, 8).map(([x, y]) => new THREE.Vector2(x + sx, y + sy)).reverse()));
   const shell = kit.make('plastic', {
     colour: '#6f6673', bump: 1.5, rough: [1, 0.08], edges: true, under: '#8d8592', age: [0.3, 0.75, 0.75, 0.25],
     surface: `
@@ -116,7 +116,7 @@ export function* telly(kit, world, hall) {
       s.tint *= 1.0 - 0.96 * slot; s.deep *= 1.0 - 0.8 * slot; s.fuzz = vec3(0.0);`,
   });
   kit.put(merge([
-    [cut(plate, 1.5, 0.32, { parts: 3, curve: 4 }), { at: [0, 0, 7.05] }],
+    [cut(plate, 1.5, 0.26, { parts: 3, curve: 4 }), { at: [0, 0, 7.05] }],
     [ring(27.5, 19.0, 1.4, [[0.9, -2.4, 0], [0, -2.0, 0.5], [0, 7.05, 0.05], [0.35, 7.1]], { corner: 6 }), { at: [0, 20, 0] }],
     [block([24, 16, 0.4], 0.1, { parts: 1 }), { at: [0, 20, -2.2] }], [block([17, 12, 3.4], 1.3, { parts: 3 }), { at: [0, 19.5, -3.6] }],
     // Two feet.
@@ -126,10 +126,10 @@ export function* telly(kit, world, hall) {
   // Round the tube a dark funnel; right of it the panel with its knobs and the loudspeaker behind bars.
   const bars = Array.from({ length: 7 }, (_, i) => [block([3.8, 0.34, 0.5], 0.14, { parts: 2 }), { at: [10.4, 13.1 + i * 0.72, 8.75] }]);
   kit.put(merge([
-    ...sockets, [ring(21.2, 16.4, 2.0, [[-0.05, 8.2], [0.15, 8.62, 0.15], [0.55, 8.4, 0.2], [1.15, 7.35, 0.1], [1.3, 6.6]], { corner: 8, parts: 3 }), { at: [sx, sy, 0] }],
+    ...sockets, [ring(20.0, 15.3, 1.9, [[-0.1, 7.6], [0.02, 8.62, 0.12], [0.35, 8.5, 0.15], [0.75, 7.4, 0.1], [0.85, 6.4]], { corner: cuts(kit, 7), parts: 2 }), { at: [sx, sy, 0] }],
     [block([5, 16.4, 0.3], 0.12, { parts: 2 }), { at: [10.4, sy, 8.55] }], ...bars,
   ]), kit.make('newPlastic', { colour: '#26222b', rough: [1, 0.1], age: [0, 0.4, 0.6, 0] }), { parent: set, name: 'tv-front' });
-  const knob = (y, tilt) => [turned([[1.55, 0], [1.6, 0.12, 0.05], [1.45, 0.3, 0.05], [1.3, 0.34], [1.18, 1.15, 0.12], [0, 1.2]], { sides: 72, parts: 2, bend: (p, a, t) => { const r = Math.hypot(p.x, p.z); if (r > 1.1 && p.y > 0.34) { const k = 1 + (0.045 * Math.cos(a * 18)) / r; p.x *= k; p.z *= k; } } }), { at: [10.4, y, 8.7], turn: [90, 0, tilt] }];
+  const knob = (y, tilt) => [turned([[1.55, 0], [1.6, 0.12, 0.05], [1.45, 0.3, 0.05], [1.3, 0.34], [1.18, 1.15, 0.12], [0, 1.2]], { sides: cuts(kit, 54), parts: 1, bend: (p, a, t) => { const r = Math.hypot(p.x, p.z); if (r > 1.1 && p.y > 0.34) { const k = 1 + (0.045 * Math.cos(a * 18)) / r; p.x *= k; p.z *= k; } } }), { at: [10.4, y, 8.7], turn: [90, 0, tilt] }];
   kit.put(merge([knob(25.4, -38), knob(21, 22)]), kit.make('newPlastic', {
     colour: '#cfc8ba', age: [0, 0.2, 0.9, 0.5],
     surface: 'float d_ = at.local.y > 23.2 ? 25.4 : 21.0; vec2 l = at.local.xy - vec2(10.4, d_); float a_ = at.local.y > 23.2 ? -0.66 : 0.38; vec2 w_ = vec2(sin(-a_), cos(a_)); float mark = step(9.75, at.local.z) * smoothstep(0.10, 0.07, abs(dot(l, vec2(w_.y, -w_.x)))) * step(0.35, dot(l, w_)); s.tint = mix(s.tint, vec3(0.05), 0.85 * mark); float tick = step(at.local.z, 9.1) * step(1.38, length(l)); s.tint *= 1.0 - 0.7 * tick * step(0.72, 0.5 + 0.5 * cos(atan(l.y, l.x) * 12.0));',
@@ -138,7 +138,7 @@ export function* telly(kit, world, hall) {
   // ─── The tube: a thick curved glass. Dark, it shows the room; on, the game in lines and dots ───
   const picture = createPicture(set);
   const [w, h] = [19.4, 14.6];
-  const glass = new THREE.PlaneGeometry(2, 2, 30, 24);
+  const glass = new THREE.PlaneGeometry(2, 2, cuts(kit, 24), cuts(kit, 18));
   const { position, uv } = glass.attributes;
   for (let i = 0; i < position.count; i++) {
     const [u, v] = [position.getX(i), position.getY(i)];
@@ -177,11 +177,11 @@ export function* telly(kit, world, hall) {
   kit.put(glass, tube, { parent: set, at: [sx, sy, 6.75], still: { shuts: false }, casts: false, name: 'tv-tube' });
   yield;
   // ─── A price that somebody began to scratch off ───
-  const tag = kit.make('paper', { colour: '#d3be7c', through: 0, age: [0, 0.2, 0.8, 0.5], surface: 'float torn = step(at.cm.x + at.cm.y * 0.5 + 0.7 * at.fine.r, 1.15); s.tint = mix(s.tint, vec3(0.62, 0.58, 0.52), torn); vec2 l = at.cm - vec2(1.6, 1.5); float ink = step(abs(l.y - 0.3), 0.42) * step(abs(l.x), 0.95) * step(0.32, abs(fract(l.x * 1.6 + 0.2) - 0.5) + 0.35 * step(0.3, abs(l.y - 0.3))); s.tint = mix(s.tint, vec3(0.30, 0.05, 0.05), 0.75 * ink * (1.0 - torn));' });
-  kit.put(sheet([3, 3], [8, 8], 0.012, (u, v) => [u, -v, 0.02 + 0.5 * Math.max(0, (u - v) / 3 - 0.55) ** 2]), tag, { parent: set, at: [-12.2, 12.3, 8.56], turn: [0, 0, 14], casts: false, name: 'price' });
+  const tag = kit.make('paper', { colour: '#cdb878', tile: written('5.-', [3, 3], 'floor-price', { size: 1.7, left: 0.55, top: 2.75, thin: 0.09, ink: 0x5a1512, px: 128 }), through: 0, age: [0, 0.2, 0.8, 0.5], surface: 'float torn = step(at.cm.x + (3.0 - at.cm.y) * 0.6 + 0.8 * at.fine.r, 1.25); s.tint = mix(s.tint, vec3(0.50, 0.46, 0.40), torn);' });
+  kit.put(sheet([3, 3], [8, 8], 0.012, (u, v) => [u, v, 0.02 + 0.5 * Math.max(0, (u + v) / 3 - 0.55) ** 2]), tag, { parent: set, at: [-10.4, 11.6, 8.56], turn: [0, 0, 14], casts: false, name: 'price' });
   // ─── A coat hanger for an aerial, held with tape, a ball of foil at its tip ───
   const wire = kit.make('steel', { colour: '#a7a1ab', rough: [1, 0.12], age: [0, 0.1, 0.8, 0] });
-  const foil = new THREE.IcosahedronGeometry(1.05, 3);
+  const foil = new THREE.IcosahedronGeometry(1.05, 2);
   for (let i = 0; i < foil.attributes.position.count; i++) {
     const p = new THREE.Vector3().fromBufferAttribute(foil.attributes.position, i);
     p.multiplyScalar(1 + 0.10 * Math.sin(p.x * 5 + 2 * Math.sin(p.y * 4)) + 0.09 * Math.sin(p.z * 7 + p.y * 6));
@@ -189,20 +189,22 @@ export function* telly(kit, world, hall) {
   }
   foil.computeVertexNormals();
   kit.put(merge([
-    [pipe([[1, 27.5, 0.2], [1, 30.2, 0.1], [0.2, 32, 0], [-4, 36.4, -0.6], [-8, 41, -1]], 0.15, { sides: 6, steps: 26 }), {}],
-    [pipe([[1.4, 27.5, 0], [1.4, 30.2, 0], [2.6, 32, -0.1], [6.5, 35.8, -0.5], [10, 39, -1], [11.6, 39.4, -1.2], [12.2, 38.3, -1.2], [11.4, 37.4, -1.1]], 0.15, { sides: 6, steps: 36 }), {}],
+    [pipe([[1, 27.5, 0.2], [1, 30.2, 0.1], [0.2, 32, 0], [-4, 36.4, -0.6], [-8, 41, -1]], 0.15, { sides: 5, steps: 18 }), {}],
+    [pipe([[1.4, 27.5, 0], [1.4, 30.2, 0], [2.6, 32, -0.1], [6.5, 35.8, -0.5], [10, 39, -1], [11.6, 39.4, -1.2], [12.2, 38.3, -1.2], [11.4, 37.4, -1.1]], 0.15, { sides: 5, steps: 26 }), {}],
     [foil, { at: [-8.1, 41.2, -1] }],
   ]), wire, { parent: set, name: 'aerial' });
-  kit.put(turned([[0.55, 0], [0.62, 0.1, 0.05], [0.5, 1.5, 0.1], [0.24, 1.6]], { sides: 16, parts: 2, bend: (p, a) => p.multiply(new THREE.Vector3(1.35 + 0.08 * Math.sin(a * 5), 1, 1)) }), black, { parent: set, at: [1.2, 29.6, 0.1], name: 'aerial-tape' });
   // ─── The console's small lamp, and the leads ───
   const small = kit.make('glow', { colour: '#5a1a14', rough: [0.6, 0], glow: [0, 0, 0] });
   kit.put(new THREE.SphereGeometry(0.34, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), small, { parent: set, at: [4.4, 2.7, 6.98], casts: false, seen: false, name: 'console-lamp' });
-  const y0 = 0.28;
+  // In the place's own frame: the socket is on the wall (corner.js).
+  const [y0, sides] = [FLOOR + 0.24, cuts(kit, 6)];
+  const plug = (x) => [[block([2.0, 2.5, 2.6], 0.5, { parts: 2 }), { at: [x, 14.2, -44.7] }], [turned([[0.42, 0], [0.32, 0.9], [0.24, 1.4]], { sides, parts: 1 }), { at: [x, 12.4, -44.3], turn: [180, 0, 0] }]];
+  const tape = [turned([[0.55, 0], [0.62, 0.1], [0.5, 1.5], [0.24, 1.6]], { sides: cuts(kit, 14), parts: 1, bend: (p, a) => p.multiply(new THREE.Vector3(1.35 + 0.08 * Math.sin(a * 5), 1, 1)) }), { matrix: new THREE.Matrix4().compose(new THREE.Vector3(...SET.at), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(SET.yaw)), new THREE.Vector3(1, 1, 1)).multiply(new THREE.Matrix4().makeTranslation(1.2, 29.6, 0.1)) }];
   kit.put(merge([
-    [pipe([[13.4, 4, -3.2], [16.6, 3, -3.4], [18.2, y0, -1.4], [20.5, y0, 1.6], [24.5, y0, 0.4], [25.8, y0, -3.4], [23.6, y0 + 0.3, -5.2], [21.8, y0 + 0.5, -2.8], [24.6, y0 + 0.4, -0.6], [28, y0, -1.8], [29.6, 1.4, -4.4], [30, 8, -5.6], [30.1, 12.2, -5.5]], 0.24, { sides: 7, steps: 90 }), {}],
-    [pipe([[13.6, 17, -2.6], [15.4, 13, -2.9], [16.4, 6, -3.1], [17.4, 1, -2.4], [20.6, y0 + 0.1, -3.2], [26.4, y0, -4.8], [28.2, 1.6, -5.6], [28.0, 8, -6.1], [27.4, 12.6, -5.9]], 0.2, { sides: 7, steps: 70 }), {}],
-    ...[[30.1, 13.2], [27.4, 13.5]].map(([x, y]) => [block([2.1, 2.6, 2.4], 0.5, { parts: 2 }), { at: [x, y, -4.95 + (x - 30) * -0.27], turn: [0, 15, 0] }]),
-  ]), black, { parent: set, name: 'leads' });
+    [pipe([[36.5, 14, -38.5], [38.4, 10, -39.6], [39.4, 3, -40], [41, y0, -39.2], [44.5, y0, -36.4], [48.5, y0, -37.6], [48.8, y0, -41], [45.6, y0 + 0.25, -41.8], [44.4, y0 + 0.45, -39], [47.6, y0 + 0.4, -36.8], [52, y0, -38.6], [54.4, y0 + 0.8, -42.4], [53.8, 5, -44.2], [53.2, 11.2, -44.3]], 0.24, { sides, steps: cuts(kit, 84) }), {}],
+    [pipe([[36, 5, -41], [38.6, 2, -42], [41, y0, -42.6], [45.6, y0, -43.4], [48.6, y0 + 0.5, -43.8], [49.8, 4, -44.3], [49.6, 11.2, -44.3]], 0.2, { sides, steps: cuts(kit, 50) }), {}],
+    ...plug(53.2), ...plug(49.6), tape,
+  ]), black, { name: 'leads' });
   yield;
 
   set.updateWorldMatrix(true, true);

@@ -10,6 +10,8 @@ import { toys } from './toys.js';
 /** The rug by the door (docs/REALROOM.md part 8, floor; the 3D's: src/scene/defs/floor.js). x runs along the wall with the door, which is at z = −47; the rug's top is y = 0. */
 export const place = {
   ...BARE.floor,
+  /** The eye rests between him and the door, not on the darkest spot of the rug; little of a sunny noon ever gets here. */
+  meter: [-8, 0, -24], sunny: 0.012, exposure: 1,
   without: ['rug', 'telly', 'door'],
   *build(kit, world) {
     const hall = createHall(kit);

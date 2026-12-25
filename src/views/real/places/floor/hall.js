@@ -14,7 +14,7 @@ export const WALL = -47;
 /** The middle of the door and half its width. */
 export const DOORWAY = { x: -30, half: 37, gap: 6.4 };
 /** The hallway's light. */
-const HALL = [1.5, 0.88, 0.39];
+const HALL = [1.0, 0.60, 0.27];
 
 export function createHall(kit) {
   const uniforms = {
@@ -54,7 +54,7 @@ float gapOn(vec3 q) {
   off += uFeet.y * (lat((uFeet.x + 5.0 - q.x) / D) - lat((uFeet.x - 5.0 - q.x) / D));
   off += uFeet.w * (lat((uFeet.z + 5.0 - q.x) / D) - lat((uFeet.z - 5.0 - q.x) / D));
   float in_ = smoothstep(0.8, 0.0, abs(q.x + 30.0) - 36.6);
-  float strip = 0.75 * smoothstep(8.5, 3.5, d) * in_ * (1.0 - 0.94 * legs(q.x, 5.0, 0.8 + 0.16 * d));
+  float strip = 0.30 * smoothstep(8.5, 3.5, d) * in_ * (1.0 - 0.94 * legs(q.x, 5.0, 0.8 + 0.16 * d));
   float soft = 0.75 * (1.0 - d / sqrt(d * d + 41.0)) * all;
   return strip - soft * min(0.96, 2.6 * off / max(all, 1e-3) + 0.75 * legs(q.x, 5.0, 1.0 + 0.14 * d) * smoothstep(40.0, 5.0, d));
 }
@@ -83,7 +83,7 @@ const LIT = (shine) => /* glsl */ `
   vec3 q_ = vPoint - uSeat;
   light += s.tint * uHall * gapOn(q_) * max(0.0, flat_.y) * mix(0.6, 1.0, seen.x);
   { vec3 v = normalize(cameraPosition - vPoint); float nv = clamp(dot(s.n, v), 0.02, 1.0);
-    light += (0.03 + 0.97 * pow(1.0 - nv, 5.0)) * ${shine} * shines(q_, reflect(-v, s.n), 0.16 + 1.1 * s.rough * s.rough); }
+    light += 0.30 * (0.03 + 0.97 * pow(1.0 - nv, 5.0)) * ${shine} * shines(q_, reflect(-v, s.n), 0.16 + 1.1 * s.rough * s.rough); }
   light = max(light, vec3(0.0));`;
 export const onFloor = (hall, shine = '1.0') => ({ uniforms: hall.uniforms, own: HALL_GLSL, last: LIT(shine) });
 
@@ -127,7 +127,7 @@ export function* floorBoards(kit, hall) {
         boards.push([one, { at: [(from + to) / 2, FLOOR - 0.3 + 0.03 * (random() - 0.5), z], turn: [0.12 * (random() - 0.5), 0, 0] }]);
         for (const end of [from + 1.6, to - 1.6, (from + to) / 2]) for (const side of [-1, 1]) {
           const at = [end + 0.5 * random(), FLOOR - 0.01, z + side * (4.6 + 0.5 * random())];
-          if (at[2] < 60 && Math.abs(at[0]) < 100) nails.push([turned([[0.30, 0.015], [0.24, 0.035, 0.02], [0, 0.03]].reverse().reverse(), { sides: 12, parts: 1 }), { at }]);
+          if (at[2] < 60 && Math.abs(at[0]) < 100) nails.push([new THREE.CircleGeometry(0.27, 9), { at: [at[0], FLOOR + 0.012, at[2]], turn: [-90, 0, 0] }]);
         }
       }
       x += long;
@@ -149,13 +149,13 @@ export function* floorBoards(kit, hall) {
   yield;
   // The ground of the gaps: grey fluff, crumbs, a century of floor wax.
   kit.put(flat([303, 220]), kit.make('soil', { colour: '#8d8378', scale: 0.7, bump: 0.6 }), { at: [44.5, FLOOR - 0.13, 63], turn: [-90, 0, 0], casts: false, name: 'gaps' });
-  kit.put(merge(nails), kit.make('steel', { colour: '#5d5753', rough: [1, 0.25], age: [0, 0.3, 1, 0] }), { casts: false, name: 'nails' });
+  if (kit.level.dense > 0.5) kit.put(merge(nails), kit.make('steel', { colour: '#5d5753', rough: [1, 0.25], age: [0, 0.3, 1, 0] }), { casts: false, name: 'nails' });
   yield;
 }
 
 /** Behind the door: as much as the gap shows. Boards in a lamplight whose lamp nobody sees, a wall far back; on them, when somebody stands there, the shade of two legs. */
 export function hallway(kit, hall) {
-  const lit = (more) => kit.make('glow', { colour: '#000000', rough: [1, 0], glow: HALL.map((v) => v * 0.62), uniforms: hall.uniforms, own: `${HALL_GLSL} float line_(float x, float w) { return smoothstep(w, 0.0, abs(fract(x) - 0.5)); }`, ...more });
+  const lit = (more) => kit.make('glow', { colour: '#000000', rough: [1, 0], glow: HALL.map((v) => v * 0.17), uniforms: hall.uniforms, own: `${HALL_GLSL} float line_(float x, float w) { return smoothstep(w, 0.0, abs(fract(x) - 0.5)); }`, ...more });
   const near = { casts: false, seen: false, still: { shuts: false } };
   kit.put(flat([260, 100]), lit({
     surface: `
@@ -167,7 +167,7 @@ export function hallway(kit, hall) {
       // The lamp is up and to the right, some way off; its shine lies on the varnish.
       float far_ = length(vec2(c.x + 22.0, c.y + 62.0));
       light *= 0.42 + 1.05 * exp(-far_ * far_ / 3600.0);
-      light += uHall * 0.55 * exp(-pow((c.x + 26.0 + 0.2 * c.y) / 17.0, 2.0)) * smoothstep(0.0, -24.0, c.y) * (0.5 + 0.7 * streak.g);
+      light += uHall * 0.13 * exp(-pow((c.x + 26.0 + 0.2 * c.y) / 17.0, 2.0)) * smoothstep(0.0, -24.0, c.y) * (0.5 + 0.7 * streak.g);
       // The leaf keeps some of it off, right under it.
       light *= 0.62 + 0.38 * smoothstep(0.5, -6.0, c.y);
       light *= 1.0 - 0.93 * legs(q_.x, 5.2 + 0.03 * c.y, 1.6 + 0.02 * -c.y);`,
@@ -182,7 +182,7 @@ export function hallway(kit, hall) {
 
 /** Where a carpet ended once: a strip of dull aluminium over its edge, one screw missing. */
 export function carpetBar(kit, hall) {
-  const { uniforms, own, last } = onFloor(hall, '6.0');
+  const { uniforms, own, last } = onFloor(hall, '3.0');
   const strip = block([2 * DOORWAY.half - 0.6, 0.22, 3.1], 0.1, { parts: 2 });
   const screws = [-31, -10.5, 31].map((x) => [turned([[0.42, 0], [0.38, 0.05, 0.03], [0, 0.07]], { sides: 16, parts: 2 }), { at: [x, 0.11, 0.1] }]);
   kit.put(merge([[strip, {}], ...screws]), kit.make('steel', {

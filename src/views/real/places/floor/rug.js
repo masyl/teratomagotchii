@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { merge, pipe, sheet } from '../../world/shapes.js';
 import { chance, fibres } from '../../world/soft.js';
+import { cuts } from './forms.js';
 import { FLOOR, onFloor } from './hall.js';
 
 /** The rug: hand-knotted and cheap, its pile gone where one sits; colours and lozenges of src/room/corner.js. x runs along it (80 cm), z across (48 cm); what lies on it lies at y = 0. */
@@ -33,7 +34,7 @@ vec3 pattern(vec2 c) {
   return field;
 }
 void paint(vec2 p, inout Paint s) {
-  vec2 cm = vec2(80.0, 48.0), u = p / cm, size = vec2(0.32, 0.30);
+  vec2 cm = vec2(80.0, 48.0), u = p / cm, size = vec2(0.227272, 0.2);
   // No row is quite straight.
   vec2 bent = p + 0.16 * vec2(bumps(u * vec2(10.0, 6.0), ivec2(10, 6), 3), bumps(u * vec2(12.0, 5.0), ivec2(12, 5), 4));
   vec2 k = floor(bent / size), f = fract(bent / size) - 0.5, c = (k + 0.5) * size;
@@ -48,12 +49,13 @@ void paint(vec2 p, inout Paint s) {
   float worn = clamp(0.62 * sat + 1.3 * slow + 0.5 * fine - 0.10, 0.0, 1.0);
   float bare = smoothstep(0.62, 0.95, worn + 0.45 * (h.z - 0.5));
   // Each knot: two ends of wool, brushed towards the front.
+  float brushed = rough(u * vec2(24.0, 14.0), ivec2(24, 14), 4, 41);
   float two = 0.5 + 0.5 * cos(f.x * 12.566), dome = (1.0 - smoothstep(0.20, 0.62, length(f * vec2(0.95, 0.85)))) * (0.72 + 0.28 * two);
   float hairs = rough(p / cm * vec2(560.0, 130.0), ivec2(560, 130), 3, 31);
   float pile = dome * (1.0 - 0.8 * bare) * (1.0 - 0.45 * worn);
-  s.tint = col * (0.52 + 0.60 * dome + 0.34 * hairs) * (1.0 + 0.30 * worn);
+  s.tint = col * (0.74 + 0.30 * dome + 0.55 * hairs + 0.16 * fine) * (1.0 + 0.30 * worn);
   // The ground: cotton threads over and under.
-  vec2 t = bent / vec2(0.16, 0.15); float over = mod(floor(t.x) + floor(t.y), 2.0);
+  vec2 t = bent / vec2(0.113636, 0.1); float over = mod(floor(t.x) + floor(t.y), 2.0);
   float thread = over > 0.5 ? cos((fract(t.x) - 0.5) * 3.0) : cos((fract(t.y) - 0.5) * 3.0);
   vec3 ground = mix(hex(0x8f806a), col * 1.2, 0.45) * (0.50 + 0.60 * thread + 0.25 * hairs);
   s.tint = mix(s.tint, ground, bare * 0.85);
@@ -61,8 +63,8 @@ void paint(vec2 p, inout Paint s) {
   float r = length((p - vec2(17.0, 33.0)) * vec2(1.0, 1.25)) + 1.6 * slow;
   s.tint *= 1.0 - 0.22 * smoothstep(4.4, 4.0, r) - 0.18 * smoothstep(0.45, 0.0, abs(r - 4.2));
   s.rough = 0.95;
-  s.high = 0.085 * pile + 0.012 * hairs * (1.0 - bare) + 0.03 * bare * 0.4 * thread + 0.05 * slow;
-  s.deep = mix(0.35 + 0.65 * dome, 0.45 + 0.55 * thread, bare);
+  s.high = 0.040 * pile + 0.022 * hairs * (1.0 - bare) + 0.05 * brushed + 0.03 * bare * 0.4 * thread + 0.05 * slow;
+  s.deep = mix(0.62 + 0.38 * dome, 0.45 + 0.55 * thread, bare);
   s.other = bare;
 }`,
 };
@@ -78,8 +80,7 @@ export function lies(u, v) {
 export function* rug(kit, hall) {
   const at = { at: [MIDDLE[0], 0, MIDDLE[1]] };
   const { dense } = kit.level;
-  const fine = dense > 0.5 ? 1 : 0.6;
-  const cloth = sheet([LONG, WIDE], [Math.round(56 * fine), Math.round(34 * fine)], 0.4, (u, v) => [u, lies(u, v), v]);
+  const cloth = sheet([LONG, WIDE], [cuts(kit, 46), cuts(kit, 28)], 0.4, (u, v) => [u, lies(u, v), v]);
   const { uniforms, own, last } = onFloor(hall, '0.0');
   const wool = { colour: undefined, tile: RUG, tint: [0.17, 0.07, 0.07], fuzz: 0.1, shine: 0.02, age: [0, 0.18, 0.15, 0] };
   kit.put(cloth, kit.make('wool', {
@@ -92,7 +93,7 @@ export function* rug(kit, hall) {
   yield;
   const random = chance(19);
   // Its long sides are bound with wool, round and round.
-  const bound = [-1, 1].map((side) => [pipe(Array.from({ length: 21 }, (_, i) => { const u = -LONG / 2 + (LONG * i) / 20; return [u, lies(u, (side * WIDE) / 2) + 0.02, side * (WIDE / 2 + 0.02) + 0.12 * Math.sin(i * 1.9 + side)]; }), 0.27, { sides: 7, steps: Math.round(110 * fine) }), {}]);
+  const bound = [-1, 1].map((side) => [pipe(Array.from({ length: 21 }, (_, i) => { const u = -LONG / 2 + (LONG * i) / 20; return [u, lies(u, (side * WIDE) / 2) + 0.02, side * (WIDE / 2 + 0.02) + 0.12 * Math.sin(i * 1.9 + side)]; }), 0.27, { sides: 5, steps: cuts(kit, 70) }), {}]);
   kit.put(merge(bound), kit.make('wool', { colour: '#74384a', tile: 'cotton', surface: 'float turn_ = 0.5 + 0.5 * sin((at.cm.x * 2.6 + at.cm.y * 0.5) * 6.2832); s.tint *= 0.55 + 0.55 * turn_; s.deep *= 0.5 + 0.5 * turn_; tilt.x += 0.45 * cos((at.cm.x * 2.6 + at.cm.y * 0.5) * 6.2832);' }), { ...at, name: 'rug-binding' });
   // The fringe: what is left of the warp, knotted in bundles; some are gone, some are trodden flat.
   const [threads, knots] = [[], []];
@@ -102,21 +103,22 @@ export function* rug(kit, hall) {
     const u = side * (LONG / 2);
     const from = new THREE.Vector3(u + side * 0.45, lies(u, v) - 0.02, v + 0.25 * (random() - 0.5));
     const aim = (random() - 0.5) * 1.1 + 0.25 * Math.sin(v * 0.6 + side);
-    if (!gone) knots.push([new THREE.SphereGeometry(0.2, 7, 5), { at: [from.x, from.y, from.z], size: [1.5, 0.85, 0.95] }]);
+    if (!gone) knots.push([new THREE.SphereGeometry(0.2, 5, 3), { at: [from.x, from.y, from.z], size: [1.5, 0.85, 0.95] }]);
     const drop = Math.max(0, from.y - FLOOR - 0.06);
-    for (let i = 0; i < (gone ? 3 : 15); i++) {
+    for (let i = 0; i < (gone ? 3 : dense > 0.5 ? 13 : 7); i++) {
       const long = (gone ? 0.35 : 1) * (0.72 + 0.4 * random());
       const way = new THREE.Vector3(side, -drop / 3, aim + 0.55 * (random() - 0.5)).normalize();
       threads.push({ p: from.clone().add(new THREE.Vector3(side * 0.1, 0.10 * (random() - 0.4), 0.22 * (random() - 0.5))), n: way, skin: up, uv: [v * 3 + i, i], long });
     }
   }
   const cotton = { colour: '#b9a980', age: [0, 0.2, 0.7, 0.3] };
-  kit.put(merge(knots), kit.make('cotton', cotton), { ...at, name: 'rug-knots' });
-  fibres(kit, null, kit.make('cotton', { ...cotton, fibre: [3.1, 0.034, 0.5, 0.35] }), { spots: threads, lean: 0.05, vary: 0.2, pieces: 3, ...at, name: 'rug-fringe' });
+  if (dense > 0.5) kit.put(merge(knots), kit.make('cotton', cotton), { ...at, name: 'rug-knots' });
+  fibres(kit, null, kit.make('cotton', { ...cotton, fibre: [3.1, 0.05, 0.5, 0.35] }), { spots: threads, lean: 0.05, vary: 0.2, pieces: 3, ...at, name: 'rug-fringe' });
   yield;
+  if (dense < 0.5) return;
   // Loose wool that stands off it, most of it at the front, where one looks.
   const stray = [];
-  for (let i = 0; i < 5200 * dense; i++) {
+  for (let i = 0; i < 2600 * dense; i++) {
     const [u, v] = [(random() - 0.5) * LONG, (0.5 - random() ** 1.4) * WIDE];
     stray.push({ p: new THREE.Vector3(u, lies(u, v) + 0.19, v), n: up, uv: [u + LONG / 2, v + WIDE / 2] });
   }

@@ -80,12 +80,12 @@ function shape(c) {
 }
 
 /** The sheet with a text on it as a tile: a ball pen that skips. cm: of the sheet. */
-export function written(text, cm, name) {
-  const list = strokes(text, { top: cm[1] - 0.6, wide: cm[0] - 1 });
+export function written(text, cm, name, { thin = 0.045, ink = 0x202c66, px = 1024, ...how } = {}) {
+  const list = strokes(text, { top: cm[1] - 0.6, wide: cm[0] - 1, ...how });
   const many = Math.max(1, list.length);
   const numbers = (list.length ? list : [[-9, -9, -9, -9]]).map((s) => `vec4(${s.map((v) => v.toFixed(3)).join()})`).join();
   return {
-    name, cm, px: [1024, 512],
+    name, cm, px: [px, cm[0] > cm[1] ? px / 2 : px],
     glsl: /* glsl */ `
 const vec4 STROKES[${many}] = vec4[${many}](${numbers});
 void paint(vec2 p, inout Paint s) {
@@ -94,8 +94,8 @@ void paint(vec2 p, inout Paint s) {
   vec2 w = p + 0.035 * vec2(bumps(q * 16.0, ivec2(16), 7), bumps(q * 16.0, ivec2(16), 8));
   float near = 9.0;
   for (int i = 0; i < ${many}; i++) { vec4 l = STROKES[i]; vec2 d = l.zw - l.xy, a = w - l.xy; near = min(near, length(a - d * clamp(dot(a, d) / max(dot(d, d), 1e-5), 0.0, 1.0))); }
-  float ink = smoothstep(0.075, 0.045, near + 0.012 * fibre) * (0.80 + 0.20 * smoothstep(-0.35, 0.1, fibre + 0.5 * slow));
-  s.tint = mix(vec3(0.965 + 0.03 * slow + 0.03 * fibre), hex(0x202c66), ink);
+  float ink = smoothstep(${(thin * 1.65).toFixed(3)}, ${thin.toFixed(3)}, near + 0.012 * fibre) * (0.80 + 0.20 * smoothstep(-0.35, 0.1, fibre + 0.5 * slow));
+  s.tint = mix(vec3(0.965 + 0.03 * slow + 0.03 * fibre), hex(${ink}), ink);
   s.rough = 0.80 - 0.25 * ink; s.high = 0.003 * fibre + 0.02 * slow - 0.012 * ink; s.other = ink;
 }`,
   };

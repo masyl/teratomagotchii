@@ -3,7 +3,7 @@ import { FLOOR_DEFS } from '../../../../objects/floor.js';
 import { INKS } from '../../../../util/inks.js';
 import { ball as sphere, block, merge, pipe, sheet, turned } from '../../world/shapes.js';
 import { chance } from '../../world/soft.js';
-import { slab, through } from './forms.js';
+import { cuts, slab, through } from './forms.js';
 import { written } from './writing.js';
 
 /**
@@ -19,7 +19,7 @@ function ball(kit) {
   const start = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5, 0.2, 0.6));
   skin.quaternion.copy(start);
   const red = kit.make('rubber', {
-    colour: '#b8443b', rough: [0.85, 0], coat: 0.35, coatRough: 0.42, age: [0, 0.22, 0.55, 0.12],
+    colour: '#a63f37', rough: [0.9, 0], coat: 0.22, coatRough: 0.46, age: [0, 0.3, 0.6, 0.15],
     surface: `
       vec3 d = normalize(at.local); float h = asin(d.y) * 3.0, wob = 0.03 * (at.fine.r - 0.5);
       vec3 plain = s.tint / uColour;
@@ -32,7 +32,7 @@ function ball(kit) {
       float plug = length(d.xz * 3.0) + step(d.y, 0.0) * 9.0; s.tint *= 1.0 - 0.6 * smoothstep(0.04, 0.0, abs(plug - 0.42)) - 0.5 * smoothstep(0.1, 0.05, plug);
       float scuff = smoothstep(0.55, 0.75, at.fine.b * 0.6 + at.cloud.a * 0.5); s.tint = mix(s.tint, vec3(0.30, 0.20, 0.17), 0.35 * scuff); s.coat *= 1.0 - scuff; s.rough += 0.16 * scuff;`,
   });
-  kit.put(sphere(3, { sides: kit.level.dense > 0.5 ? 60 : 40 }), red, { parent: skin, name: 'ball' });
+  kit.put(sphere(3, { sides: cuts(kit, 50) }), red, { parent: skin, name: 'ball' });
   kit.thing(definition('ball'), { object, show: ({ turn }) => skin.quaternion.copy(turn ? new THREE.Quaternion(...turn) : start) });
 }
 
@@ -43,7 +43,7 @@ function markers(kit) {
   const bundle = kit.group(object);
   const barrel = [[0, 3.32], [0.40, 3.32, 0.05], [0.44, 3.05, 0.04], [0.60, 3.0, 0.08], [THICK, 2.9, 0.06], [THICK, -2.95, 0.05], [0.62, -3.0, 0.04], [0.60, -3.35, 0.05], [0.42, -3.6, 0.1], [0.38, -4.02, 0.05], [0.24, -4.06]].reverse();
   const cap = [[0, -4.75], [0.52, -4.72, 0.12], [0.70, -3.9, 0.2], [0.80, -2.6, 0.03], [0.76, -2.5, 0.03], [THICK, -2.5]];
-  const sides = kit.level.dense > 0.5 ? 26 : 16;
+  const sides = cuts(kit, 20);
   const pens = INKS.map((colour, i) => {
     const pen = kit.group(bundle, [0, Math.cos((i * Math.PI) / 2) * -THICK * 0.985, Math.sin((i * Math.PI) / 2) * -THICK * 0.985]);
     pen.rotation.set(0, 0, -Math.PI / 2);
@@ -70,7 +70,7 @@ function markers(kit) {
     const a = (i / 24) * Math.PI * 2, r = 0.10 + THICK * (1 + 0.985 * Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))));
     return [BACK + 1.15 + 0.34 * Math.cos(a / 2) + 0.05 * Math.sin(a * 3), r * Math.cos(a), r * Math.sin(a)];
   });
-  kit.put(pipe(round, 0.13, { sides: 7, steps: 150, closed: true, flat: 1 }), kit.make('rubber', { colour: '#b98a5a', through: 0.12, age: [0, 0.1, 0.5, 0.4] }), { parent: object, name: 'band' });
+  kit.put(pipe(round, 0.13, { sides: 5, steps: cuts(kit, 110), closed: true, flat: 1 }), kit.make('rubber', { colour: '#b98a5a', through: 0.12, age: [0, 0.1, 0.5, 0.4] }), { parent: object, name: 'band' });
   kit.thing(definition('markers'), {
     object, show: ({ colour = 0 }) => {
       bundle.rotation.x = (-colour * Math.PI) / 2;
@@ -94,9 +94,9 @@ function paper(kit) {
   free.dispose = () => map.dispose();
   object.add(free);
   const curl = (k, lift) => (u, v) => { const c = Math.max(0, (u + v) / 11 - 0.62), e = Math.max(0, (-u - v) / 11 - 0.80); return [u, 0.05 * k + lift * c * c * 3 + 0.5 * e * e + 0.02 * Math.sin(u * 0.7 + k) * Math.sin(v * 0.6), v]; };
-  const under = [[-0.20, 3.4, 0.05], [-0.13, -2.2, 0.1], [-0.05, 1.3, 0.16]].map(([y, turn, lift], i) => [sheet([w - 0.1, d - 0.1], [12, 12], 0.05, curl(0.2, lift * 3)), { at: [0.1 * i - 0.1, y, 0.06 * i], turn: [0, turn, 0] }]);
+  const under = [[-0.20, 3.4, 0.05], [-0.13, -2.2, 0.1], [-0.05, 1.3, 0.16]].map(([y, turn, lift], i) => [sheet([w - 0.1, d - 0.1], [6, 6], 0.05, curl(0.2, lift * 3)), { at: [0.1 * i - 0.1, y, 0.06 * i], turn: [0, turn, 0] }]);
   kit.put(merge(under), kit.make('paper', { colour: '#e2d9c2', through: 0, age: [0, 0.05, 0.35, 0.35] }), { parent: object, name: 'pad' });
-  kit.put(sheet([w, d], [26, 26], 0.022, curl(1, 1.7)), kit.make('paper', {
+  kit.put(sheet([w, d], [cuts(kit, 18), cuts(kit, 18)], 0.022, curl(1, 1.7)), kit.make('paper', {
     colour: '#ebe4d1', through: 0, age: [0, 0.03, 0.25, 0.2], uniforms: { uMarks: { value: map }, uInks: { value: INKS.map((c) => new THREE.Color(c)) } },
     own: `uniform sampler2D uMarks; uniform vec3 uInks[${INKS.length}];
       int inkAt(ivec2 c) { return any(lessThan(c, ivec2(0))) || any(greaterThanEqual(c, ivec2(${ACROSS}, ${DOWN}))) ? 0 : int(texelFetch(uMarks, c, 0).r * 255.0 + 0.5); }
@@ -133,13 +133,12 @@ function controller(kit, id, { shell, dark, buttons, bitten }) {
   // Seen from above, y away from the player.
   const half = [[0, 3.0], [1.6, 3.02], [3.4, 2.98], [4.7, 2.7], [5.4, 1.9], [5.58, 0.4], [5.55, -1.3], [5.1, -2.7], [4.0, -3.4], [2.9, -3.0], [2.2, -1.95], [1.1, -1.62], [0, -1.6]];
   const points = [...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y])].reverse();
-  let line = through(points, kit.level.dense > 0.5 ? 84 : 48);
+  let line = through(points, bitten ? cuts(kit, 84) : cuts(kit, 60));
   if (bitten) {
     // Three teeth went in here, more than once.
     line = line.map(([x, y]) => [x, y > 2.2 ? y - [-4.1, -3.45, -2.8].reduce((sum, a) => sum + 0.42 * Math.exp(-(((x - a) / 0.2) ** 2)), 0) : y]);
   }
   const profile = [[1.0, -0.9], [0.22, -0.72, 0.4], [0, -0.1, 0.2], [0.02, -0.05, 0.02], [0.09, -0.02, 0.02], [0.09, 0.02, 0.02], [0.02, 0.05, 0.02], [0, 0.2, 0.2], [0.24, 0.76, 0.42], [1.0, 0.9]];
-  const flatten = { turn: [-90, 0, 0] };
   const skin = kit.make('plastic', {
     colour: shell, edges: true, under: bitten ? '#93aca4' : '#cbc5b6', bump: 1.5, age: [0.2, 0.22, 0.85, bitten ? 0.05 : 0.5], own: 'uniform float uBitten;', uniforms: { uBitten: { value: bitten ? 1 : 0 } },
     surface: `
@@ -153,29 +152,30 @@ function controller(kit, id, { shell, dark, buttons, bitten }) {
       float bite = uBitten * smoothstep(-1.9, -2.5, at.local.z) * smoothstep(1.35, 0.9, abs(at.local.x + 3.45)); float mark_ = smoothstep(0.24, 0.10, abs(fract((at.local.x + 4.42) / 0.65) - 0.5) * 0.65);
       s.tint = mix(s.tint, uUnder * (0.7 + 0.5 * at.fine.r), 0.7 * bite * smoothstep(0.3, 0.6, at.fine.g + 0.3 * mark_)); s.tint *= 1.0 - 0.5 * bite * mark_; s.rough += 0.25 * bite; tilt += bite * 0.5 * (at.fine.rb - 0.5);`,
   });
-  const body = slab(line, profile, { parts: 3 }).rotateX(-Math.PI / 2);
+  const body = slab(line, profile, { parts: 2 }).rotateX(-Math.PI / 2);
   kit.put(body, skin, { parent: object, name: id });
   const [grey, first, second] = [buttons[0], buttons[3], buttons[4]].map((colour) => kit.make('newPlastic', { colour, rough: [0.9, 0], age: [0, 0.15, 0.6, 0] }));
   const plain = [[0, -0.7], [0, 0.2, 0.12], [0.16, 0.24]];
   const cross = [[0.38, 0.38], [0.38, 1.15], [-0.38, 1.15], [-0.38, 0.38], [-1.15, 0.38], [-1.15, -0.38], [-0.38, -0.38], [-0.38, -1.15], [0.38, -1.15], [0.38, -0.38], [1.15, -0.38], [1.15, 0.38]];
   const caps = BUTTONS.map(({ at: [x, z], round }, i) => {
     const one = kit.group(object, [x, 0.9, z]);
-    const shape = round ? turned([[round, -0.7], [round, 0.22, 0.14], [round - 0.2, 0.30, 0.1], [0, 0.24]], { sides: 30, parts: 3 })
+    const shape = round ? turned([[round, -0.7], [round, 0.22, 0.14], [round - 0.2, 0.30, 0.1], [0, 0.24]], { sides: cuts(kit, 24), parts: 2 })
       : i ? slab([[0.42, -0.24], [0.42, 0.24], [-0.42, 0.24], [-0.42, -0.24]], plain, { parts: 2 }).rotateX(-Math.PI / 2)
-        : merge([[slab(cross, plain, { parts: 2 }).rotateX(-Math.PI / 2), {}], [turned([[0.30, 0.25], [0.24, 0.29, 0.03], [0, 0.22]], { sides: 18, parts: 2 }), {}]]);
-    kit.put(shape, i < 3 ? grey : i === 3 ? first : second, { parent: one, ...(i ? {} : flatten && {}), name: `${id}-${i}` });
+        : merge([[slab(cross, plain, { parts: 2 }).rotateX(-Math.PI / 2), {}], [turned([[0.30, 0.25], [0.24, 0.29], [0, 0.22]], { sides: 12, parts: 1 }), {}]]);
+    kit.put(shape, i < 3 ? grey : i === 3 ? first : second, { parent: one, name: `${id}-${i}` });
     return one;
   });
   // The dark field between them, a sleeve for the lead, and the lead: cut with scissors, or bitten through.
-  const lead = bitten ? [[1.6, 0.1, -2.8], [1.6, 0.1, -3.5], [1.7, 0.02, -4.1]] : [[0, 0.1, -2.8], [0, 0.1, -3.5], [-0.05, 0.05, -4.0]];
-  kit.put(merge([
-    [block([4.5, 0.14, 1.0], 0.06, { parts: 2 }), { at: [0, 0.91, -1.6] }],
-    [turned([[0.42, 0], [0.42, 0.18, 0.05], [0.34, 0.2], [0.34, 0.34], [0.4, 0.36], [0.4, 0.5], [0.3, 0.52], [0.3, 0.7], [0.2, 0.72]], { sides: 14, parts: 1 }), { at: [lead[0][0], 0.1, -2.9], turn: [-90, 0, 0] }],
-    [pipe(lead, 0.17, { sides: 9, steps: 10 }), {}],
-  ]), kit.make('newPlastic', { colour: dark, rough: [1, 0.12], age: [0, 0.3, 0.7, 0], surface: 'float print = step(0.975, at.local.y) * step(abs(at.local.z + 1.6), 0.17) * step(abs(at.local.x), 1.5) * step(0.3, fract(at.local.x * 1.9 + 0.3)) * step(0.2, abs(fract(at.local.x * 3.8) - 0.5) + 0.3 * step(0.07, abs(at.local.z + 1.6))); s.tint = mix(s.tint, vec3(0.55, 0.52, 0.45), 0.6 * print);' }), { parent: object, name: `${id}-field` });
+  const lead = bitten ? [[1.6, 0.1, -2.8], [1.6, 0.1, -3.5], [1.7, 0.02, -4.0]] : [[0, 0.1, -2.8], [0, 0.1, -3.5], [-0.05, 0.05, -4.0]];
   const [end, strands, random] = [lead.at(-1), [], chance(bitten ? 5 : 3)];
-  for (let i = 0; i < 7; i++) { const a = i * 0.9, r = i ? 0.08 : 0; strands.push([pipe([[r * Math.cos(a), r * Math.sin(a), 0], [r * 1.5 * Math.cos(a), r * 1.5 * Math.sin(a), -0.2], [r * (2 + 2 * random()) * Math.cos(a), r * 2.6 * Math.sin(a), -0.3 - 0.25 * random()]], 0.022, { sides: 4, steps: 4 }), { at: end }]); }
-  kit.put(merge(strands), kit.make('brass', { colour: '#c47a48' }), { parent: object, casts: false, name: `${id}-copper` });
+  for (let i = 0; i < 7; i++) { const a = i * 0.9, r = i ? 0.08 : 0; strands.push([pipe([[r * Math.cos(a), r * Math.sin(a), 0], [r * 1.5 * Math.cos(a), r * 1.5 * Math.sin(a), -0.2], [r * (2 + 2 * random()) * Math.cos(a), r * 2.6 * Math.sin(a), -0.3 - 0.25 * random()]], 0.022, { sides: 3, steps: 3 }), { at: end }]); }
+  kit.put(merge([
+    [block([4.5, 0.14, 1.0], 0.06, { parts: 1 }), { at: [0, 0.91, -1.6] }],
+    [turned([[0.42, 0], [0.42, 0.18], [0.34, 0.2], [0.34, 0.34], [0.4, 0.36], [0.4, 0.5], [0.3, 0.52], [0.3, 0.7], [0.2, 0.72]], { sides: 10, parts: 1 }), { at: [lead[0][0], 0.1, -2.9], turn: [-90, 0, 0] }],
+    [pipe(lead, 0.17, { sides: 7, steps: 8 }), {}], ...strands,
+  ]), kit.make('newPlastic', { colour: dark, rough: [1, 0.12], age: [0, 0.3, 0.7, 0], surface: `float print = step(0.975, at.local.y) * step(abs(at.local.z + 1.6), 0.17) * step(abs(at.local.x), 1.5) * step(0.3, fract(at.local.x * 1.9 + 0.3)) * step(0.2, abs(fract(at.local.x * 3.8) - 0.5) + 0.3 * step(0.07, abs(at.local.z + 1.6))); s.tint = mix(s.tint, vec3(0.55, 0.52, 0.45), 0.6 * print);
+    // The lead's copper.
+    float copper = step(at.local.z, -4.01); s.tint = mix(s.tint, vec3(0.72, 0.32, 0.15), copper); s.metal = copper; s.rough = mix(s.rough, 0.35, copper);`, uniforms: {} }), { parent: object, name: `${id}-field` });
   kit.thing(definition(id), { object, show: ({ down = [] }) => caps.forEach((one, i) => (one.position.y = 0.9 - (down[i] > 0 ? 0.24 : 0))) });
 }
 
@@ -184,7 +184,7 @@ function note(kit, n) {
   const id = `note-${n}`;
   const object = kit.group();
   const [w, d] = [11, 7.5];
-  const shape = sheet([w, d], [28, 16], 0.02, (u, v) => { const fold = Math.abs(u + 0.2 * Math.sin(n)); return [u, 0.015 + 0.42 * Math.max(0, fold / 5.5) ** 1.5 * (0.6 + 0.4 * Math.sin(n * 2 + Math.sign(u))) - 0.08 + 0.10 * Math.exp(-fold * 3) + 0.03 * Math.sin(v * 0.9 + u * 0.4), v]; });
+  const shape = sheet([w, d], [cuts(kit, 12), cuts(kit, 6)], 0.02, (u, v) => { const fold = Math.abs(u + 0.2 * Math.sin(n)); return [u, 0.015 + 0.42 * Math.max(0, fold / 5.5) ** 1.5 * (0.6 + 0.4 * Math.sin(n * 2 + Math.sign(u))) - 0.08 + 0.10 * Math.exp(-fold * 3) + 0.03 * Math.sin(v * 0.9 + u * 0.4), v]; });
   const colour = ['#efe6cf', '#ece3cd', '#e9e2d2', '#f0e6c8', '#e8dfcc', '#ede4d0'][n - 1];
   const material = kit.make('paper', { colour, through: 0, uniforms: {}, surface: `float fold_ = smoothstep(0.10, 0.0, abs(at.cm.x - ${(w / 2 - 0.2 * Math.sin(n)).toFixed(2)})); s.tint *= 1.0 - 0.16 * fold_;` });
   const { uTint, uForm, uTile } = material.uniforms;

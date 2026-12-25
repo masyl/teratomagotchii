@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { block, merge, strip, turned } from '../../world/shapes.js';
 import { DOOR } from '../../../../room/plan.js';
 import { WALL } from './hall.js';
-import { ring } from './forms.js';
+import { cuts, ring } from './forms.js';
 
 /**
  * The bedroom door from the rug: a leaf of stiles and rails with four fielded panels, painted many times, kicked for years, and sawn off below by somebody without a
@@ -27,7 +27,7 @@ export function* door(kit) {
     s.coat *= 1.0 - gone; s.rough = mix(s.rough, 0.7, gone); s.tint *= 1.0 - 0.35 * smoothstep(0.03, 0.0, abs(c_.x - size_)) * step(0.001, size_);
     float hand = exp(-dot(vec2(at.local.x + 29.0, (at.local.y - 97.0) * 0.6) / 9.0, vec2(at.local.x + 29.0, (at.local.y - 97.0) * 0.6) / 9.0));
     s.tint *= 1.0 - 0.28 * hand * at.cloud.a; s.rough -= 0.10 * hand;`;
-  const paint = kit.make('paint', { colour: '#a9bcc0', edges: true, bump: 0.55, rough: [0.8, 0.12], age: [0.5, 0.25, 0.6, 0.12], under: '#7d6248', surface: kicked });
+  const paint = kit.make('paint', { colour: '#a9bcc0', edges: true, bump: 0.55, rough: [0.8, 0.12], age: [0.34, 0.25, 0.6, 0.12], under: '#8a7a5c', surface: kicked });
   // Stiles and rails.
   const leaf = H - 1 - GAP;
   const [low, high] = [[GAP + 12, GAP + 74], [118, 190]];
@@ -42,8 +42,13 @@ export function* door(kit) {
   });
   // The panels lie deeper: a moulding down to them, a slope up to their field.
   const profile = [[-0.02, 2.38], [0.25, 2.42, 0.12], [0.75, 2.05, 0.35], [1.05, 1.35, 0.2], [1.35, 1.2, 0.08], [2.1, 1.18, 0.1], [4.9, 1.72, 0.12], [5.05, 1.95, 0.08], [5.4, 1.96]];
-  const panels = [low, high].flatMap(([a, b]) => [-1, 1].map((side) => [ring(23, b - a, 0, profile, { parts: 4, fill: true }), { at: [side * 16.5, (a + b) / 2, 0] }]));
-  kit.put(merge([...wood, ...panels]), paint, { parent: at, still: { shape: new THREE.BoxGeometry(W, leaf, 3).translate(0, GAP + leaf / 2, 0.6), tint: [0.36, 0.44, 0.46] }, name: 'leaf' });
+  const panels = [low, high].flatMap(([a, b]) => [-1, 1].map((side) => [ring(23, b - a, 0, profile, { parts: 3, fill: true }), { at: [side * 16.5, (a + b) / 2, 0] }]));
+    // Hinges, painted over with the leaf more than once.
+  const round_ = cuts(kit, 10);
+  const hinge = (y) => [...[0, 1, 2, 3, 4].map((i) => [turned([[0.35, 0], [0.6, 0.06], [0.6, 1.70], [0.35, 1.76]], { sides: round_, parts: 1 }), { at: [W / 2 - 0.1, y + i * 1.82, 2.75] }]), [turned([[0.45, 0], [0.4, 0.5], [0, 0.8]], { sides: round_, parts: 1 }), { at: [W / 2 - 0.1, y + 9.1, 2.75] }], [block([2.3, 9.1, 0.25], 0.1, { parts: 1 }), { at: [W / 2 - 1.3, y + 4.55, 2.42] }]];
+  // Behind the panels: no light comes through where they meet the frame.
+  const back = [new THREE.BoxGeometry(W - 2, leaf - 0.6, 0.3), { at: [0, GAP + leaf / 2, -0.6] }];
+  kit.put(merge([...wood, ...panels, back, ...[24, 172].flatMap(hinge)]), paint, { parent: at, still: { shape: new THREE.BoxGeometry(W, leaf, 3).translate(0, GAP + leaf / 2, 0.6), tint: [0.36, 0.44, 0.46] }, name: 'leaf' });
   yield;
   // The saw went askew: bare wood, its fibres torn, a bead of paint left over the edge.
   const raw = kit.make('wood', { colour: '#a57a50', coat: 0, scale: 0.5, rough: [1, 0.3], age: [0, 0.1, 0.7, 0] });
@@ -61,10 +66,7 @@ export function* door(kit) {
   const screw = (x, y, z) => [turned([[0.42, 0], [0.36, 0.1, 0.06], [0, 0.12]], { sides: 14, parts: 2 }), { at: [x, y, z], turn: [90, 0, 0] }];
   kit.put(merge([
     [block([5, 15, 0.35], 0.14, { parts: 3 }), { at: [-31.5, 98.4, 2.5] }], ...[92, 104.8].map((y) => screw(-31.5, y, 2.66)),
-    [turned([[0, 0], [1.5, 0, 0.1], [1.2, 0.5, 0.2], [0.95, 1.4, 0.4], [1.3, 2.4, 0.5], [2.6, 3.2, 0.9], [2.75, 4.6, 0.9], [1.5, 5.7, 0.7], [0, 5.8]], { sides: 40 }), { at: [-31.5, 101, 2.66], turn: [90, 0, 0] }],
+    [turned([[0, 0], [1.5, 0, 0.1], [1.2, 0.5, 0.2], [0.95, 1.4, 0.4], [1.3, 2.4, 0.5], [2.6, 3.2, 0.9], [2.75, 4.6, 0.9], [1.5, 5.7, 0.7], [0, 5.8]], { sides: cuts(kit, 26), parts: 3 }), { at: [-31.5, 101, 2.66], turn: [90, 0, 0] }],
   ]), kit.make('brass', { surface: 'float key_ = smoothstep(0.03, -0.03, min(length(at.local.xy - vec2(-31.5, 95.4)) - 0.42, max(abs(at.local.x + 31.5) - 0.17, abs(at.local.y - 94.6) - 0.8))); s.tint *= 1.0 - 0.97 * key_; s.metal *= 1.0 - key_; s.rough = mix(s.rough, 0.9, key_);' }), { parent: at, still: { shuts: false }, name: 'door-knob' });
-  // Hinges, painted over with the leaf more than once.
-  const hinge = (y) => [...[0, 1, 2, 3, 4].map((i) => [turned([[0, 0], [0.6, 0, 0.1], [0.6, 1.74, 0.1], [0, 1.74]], { sides: 14, parts: 2 }), { at: [W / 2 - 0.1, y + i * 1.82, 2.75] }]), [turned([[0, 0], [0.45, 0, 0.1], [0.35, 0.7, 0.3], [0, 0.8]], { sides: 12, parts: 2 }), { at: [W / 2 - 0.1, y + 9.1, 2.75] }], [block([2.3, 9.1, 0.25], 0.1, { parts: 1 }), { at: [W / 2 - 1.3, y + 4.55, 2.42] }]];
-  kit.put(merge([24, 172].flatMap(hinge)), kit.make('paint', { colour: '#8f9da2', edges: false, bump: 1.4, age: [0, 0.3, 1, 0.1] }), { parent: at, name: 'hinges' });
   yield;
 }
