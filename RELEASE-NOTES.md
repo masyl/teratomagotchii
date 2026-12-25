@@ -9,6 +9,11 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: in the room in 3D the page loads once more when PlayCanvas fails, so what a hand holds is put down. The card was taken away by a test here, not by a real phone.
 
+## 2026-12-25 · Each view played once
+
+- Nothing new to see. Told, the room in 3D, from above and the device were each played on the live site: two things used, to the bed and back, the beginning of "Make him presentable", a reload. Nothing was lost and nothing was in the way.
+
+Not verified: other browsers than Chrome, a real phone, and the sounds.
 ## 2026-12-25 · Choose the engine: three.js or PlayCanvas
 
 - The room in 3D has the choice at the end of its menu **Rendering** (the checkered button), and 3D realism near the end of its **Graphics** screen. It is one choice for both views, it is kept, and the page loads again when you change it.

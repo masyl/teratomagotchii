@@ -885,6 +885,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | | K2 (done 2026-12-24) | a day is chosen by one sentence in every view, and refused under a story; the page in words in the told view and the terminal | `play.js` (`Turning The Calendar`), `world/walls.story`, `src/story/today.js` (`monthIn`), `src/core/month.js`, `src/closeups/defs/calendar.js`; lines in others: part 16, walls | K1, C3 | `check-core`, `check-calendar`, `check-clock`, `check-story-told`, `check-view-told`, `check-view-lcd`, `check-integration` |
 | `body` | B1 (done 2026-12-24) | Gotchii's body as one recipe from which every view is to be drawn, and its contract, [BODY.md](BODY.md): what comes after it: BODY.md part 9 | `src/body/**`, `src/views/real/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `real-bench.mjs`, `scripts/lib/clay.mjs` | | `check-body`, `check-body-gl` |
 | | B2 (done 2026-12-24) | the fifth view, `real`, on the site: Gotchii alone in lamplight, as he would look, to be turned and looked at from close by | `src/views/real/**`, `scripts/check-view-real.mjs`, `real-stills.mjs`; lines in `src/views/index.js`, `shared/strings.js` | B1 | `check-view-real` |
+| `core` | P1 (done 2026-12-25) | the short proof: the open failures of the checks looked into, each view played once on the live site | `src/views/three/bed.js`, `src/palette.js`, `src/render/displayColor.js`, `src/room/telly.js`, `scripts/check-core.mjs`, `check-hud.mjs`, `check-telly.mjs`, `check-integration.mjs` | all | the checks that had failed, each once |
 
 ```
 C1 ──┬── T1 ── H1 (W1) ── H2 ── H3 (W2)
@@ -1012,6 +1013,10 @@ Touched beside the files that part 14.2 gives it: `src/input/index.js` (`entrust
 `core`, `store`, `controls`, `view-3d`, `views-live`, `views-split`, `views-save` (new), `carry`, `slots`, `spare`, `placement`, `places`, `story`, `integration`.
 
 Left: to W2 what is tucked in.
+
+**P1, 2026-12-25: the short proof.** On the live site, by each view's own controls and in real time: told, the 3D, from above and the device at 1280x800, the last two with a finger at 390x844 too. From the start two
+things used, to the bed and back, `VISITOR` begun from the page menu, its first four sentences, a reload: the same facts and the same act, no error. What the picture of the bed's things does by itself (on a table
+without room he sits down on the pillow) is told to the game before the picture is made as the game has it, and all of it in one sentence (`src/views/three/bed.js`).
 
 ### top
 
