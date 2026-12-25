@@ -8,6 +8,12 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - As long as nothing was done to his hair, each of his shapes keeps the hair it always had there. "His own hair back" gives that back too.
 
 Known rough edges: from the first cut on his patches are where the room in 3D has them, which is not where the shape itself had them. The change comes a moment after it was done (the hair is made anew beside the page). Cream that has not sunk in is not seen there. Nobody looked at it on a phone.
+## 2026-12-25 · PlayCanvas asks less of the device
+
+- If PlayCanvas draws, the page now asks the graphics card for less than three.js does: about a tenth less in the room in 3D, a quarter less in 3D realism (it was more than three.js before). What a phone would have to carry to its memory after each picture is dropped. The picture is the same.
+- PlayCanvas kept some of the card's memory each time the size of the picture changed. It is given back now.
+
+Known rough edges: tried in Chrome on a Mac only, not on a phone or tablet.
 
 ## 2026-12-25 · His hair belongs to the game
 

@@ -2596,11 +2596,12 @@ if (h) try {
   const g = h.game;
   await suite(h, [1280, 800], false);
 
-  await check('6 neglect and care, from the debug panel', async () => {
+  await check('6 in a sorry state from the menu, and care from the debug panel', async () => {
     await g(() => play.fresh('right'));
     await h.page.keyboard.press('h');
-    await h.page.click(ui('skip-5m'));
-    const gross = await g((game) => (game.time.advance(1), game.gotchii.grossness));
+    for (const key of 'e4e') await h.page.keyboard.press(key);
+    // The grime comes over a few seconds.
+    const gross = await g((game) => (game.time.advance(4), game.gotchii.grossness));
     assert(gross > 0.7, `grossness ${gross}`);
     await h.page.locator(ui('care-dirt')).fill('0.3');
     assert(Math.abs((await g((game) => game.gotchii.care.dirt)) - 0.3) < 0.02);
@@ -3315,12 +3316,12 @@ for (const size of sizes('story', [[1280, 800], [390, 844]])) {
       assert.deepEqual([await p.page.locator(ui('story-go')).isVisible(), await goesOn()], [true, [false, 0, 0]]);
       await p.game((game) => (game.story.load(''), game.time.advance(0.1), game.store.save().then(() => null)));
       const none = [false, false, false, false, false];
-      assert.deepEqual([await shown(), await goesOn()], [none, [true, 0.2, -0.8]]);
+      assert.deepEqual([await shown(), await goesOn()], [none, [true, 0, -0.8]]);
       await p.page.goto(p.page.url().replace('&story=bedtime', ''));
       await p.page.waitForFunction(() => window.__game?.ready);
       await p.game((game) => game.ready.then(() => null));
       await p.game((game) => void game.time.advance(0.2));
-      assert.deepEqual([await shown(), await goesOn()], [none, [true, 0.2, -0.8]]);
+      assert.deepEqual([await shown(), await goesOn()], [none, [true, 0, -0.8]]);
     });
   } finally {
     await p.close();
