@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · His hair, told
+
+- Looking at Gotchii in words tells his hair as it is now: shaved, shaved in places, a spot where nothing grows, cut short, grown long, combed to the side, in spikes or flat. The line of what is so of him says it in a word or two.
+
+Known rough edges: it is told that he has a bald spot, not where. Brushing him when he is shaved is told as if he had hair.
+
 ## 2026-12-25 · His hair on the device
 
 - The device shows his hair as it is too: shaved, cut, long, a tuft that is gone, combed to both sides, in spikes or flat, and a few dots where the hair cream made more.

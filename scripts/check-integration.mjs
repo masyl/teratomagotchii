@@ -3445,6 +3445,9 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       });
       const done = [['p0', 'spike', 0], ['p1', null, 9], ['p2', null, 0]];
       assert.deepEqual(await patches(), done);
+      await visit('view=told&fast=1&lang=en', '__ttg');
+      assert.match(await p.page.locator('[data-ui="status"]').first().textContent(), /shaved in places.*hair in spikes/);
+      await p.shot(`views-hair-told${narrow ? '-390x844' : ''}`);
       if (!narrow) for (const first of ['slumps', 'round']) {
         await visit(`view=real&fast=1&graphics=lowest&light=lamp&first=${first}`, '__ttg');
         await p.page.waitForFunction(() => window.__ttg.views[0]?.picture, null, { timeout: 60000 });
