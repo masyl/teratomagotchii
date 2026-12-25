@@ -10,6 +10,7 @@ import { act as actIn, agrees, drive } from './lib/drive.mjs';
 import { VISITOR } from './lib/playthrough.mjs';
 import { serveSite } from './lib/site.mjs';
 import { pressBar, showDrawer } from './lib/bar.mjs';
+import { endsWell, wristEnds } from './lib/wrist.mjs';
 
 /** What each part goes through. A track runs the part it touches (ARCHITECTURE §2). */
 const PARTS = {
@@ -491,7 +492,7 @@ async function suite(h, size, narrow) {
     const holding = { left: 'gotchii', right: 'gotchii' };
     for (const lang of ['en', 'fr']) {
       await g((game, lang) => game.i18n.setLang(lang), lang);
-      for (const name of ['time', 'density', 'forearms', 'sound', 'skin', 'render', 'reset', 'time-menu', 'sound-menu', 'skin-menu', 'render-menu', 'reset-menu']) {
+      for (const name of ['time', 'density', 'sound', 'skin', 'render', 'reset', 'time-menu', 'sound-menu', 'skin-menu', 'render-menu', 'reset-menu']) {
         const id = name.split('-menu')[0];
         if (name.endsWith('-menu')) await pressBar(h.page, id);
         else await showDrawer(h.page);
@@ -538,56 +539,21 @@ async function suite(h, size, narrow) {
     assert(!(await isOpen('skin')));
   });
 
-  await check(`16 forearms on and off, by the button and by B${tag}`, async () => {
-    // Pixels the hands and their arms change.
-    const measure = () =>
-      g((game) => {
-        const { pipeline } = game;
-        const read = () => game.debug.pixels().data;
-        const show = (on) => {
-          for (const hand of Object.values(game.hands)) for (const o of [hand.mirror, hand.forearm.object]) o.visible = on;
-        };
-        const withHands = read();
-        show(false);
-        const without = read();
-        show(true);
-        pipeline.render();
-        let drawn = 0;
-        for (let i = 0; i < withHands.length; i += 4) if ([0, 1, 2].some((c) => withHands[i + c] !== without[i + c])) drawn++;
-        return drawn;
-      });
-    const palm = () => g((game) => game.debug.screenOf(game.hands.right.markerWorld('palm_center')));
-    const drawn = {};
-    for (const mode of ['left', 'right', 'both']) {
-      await g((game, mode) => (play.fresh(mode), game.debug.moveTo([0, 0, 4]), game.time.advance(1)), mode);
-      const on = await measure();
-      const at = await palm();
-      await (mode === 'both' ? h.page.keyboard.press('b') : pressBar(h.page, 'forearms'));
-      assert(await unfocused(), 'no focus left');
-      assert.equal(await g((game) => (game.time.advance(1 / 60), game.state().forearms)), false);
-      const off = await measure();
-      assert(off < on - 50 && off > on * 0.3, `${mode}: ${on} then ${off} pixels`);
-      const same = await palm();
-      assert(Math.hypot(at.x - same.x, at.y - same.y) < 1, 'the hand itself does not move');
-      await h.shot(`forearms-off-${mode}${narrow ? '-390x844' : ''}`);
-      await h.page.keyboard.press('b');
-      assert.equal(await g((game) => (game.time.advance(1 / 60), game.state().forearms)), true);
-      drawn[mode] = [on, off];
+  await check(`16 a hand that reaches far ends in nothing at the wrist, in both renderers and in small and large pixels${tag}`, async () => {
+    const ends = {};
+    for (const side of ['left', 'right']) {
+      await g((game, side) => (play.fresh(side), game.debug.moveTo([0, 6, -16]), game.time.advance(1)), side);
+      for (const [renderer, step] of [['classic', 1], ['stable', 5], ['stable', 1], ['stable', 4]]) {
+        await g((game, [renderer, step]) => (game.pipeline.setRenderer(renderer), game.pipeline.setDensity(step)), [renderer, step]);
+        const name = `${side}, ${renderer}, size ${step + 1}`;
+        ends[name] = await g(wristEnds, side);
+        assert(endsWell(ends[name]), `${name}: ${ends[name]}`);
+      }
+      await g((game) => game.pipeline.setDensity(1));
+      await h.shot(`wrist-${side}${narrow ? '-390x844' : ''}`);
     }
-    // Holding works the same without them, at every density.
-    await h.page.keyboard.press('b');
-    for (const [id, mode] of [['sponge', 'right'], ['basin', 'both'], ['gotchii', 'both']]) {
-      const held = await g((game, [id, mode]) => (play.fresh(mode), play.tap(id, 1), game.state().controls.holding.right), [id, mode]);
-      assert.equal(held, id);
-      await h.shot(`forearms-off-${id}${narrow ? '-390x844' : ''}`);
-    }
-    for (const step of [0, 1, 2, 3, 4]) {
-      await g((game, step) => (game.pipeline.setDensity(step), game.time.advance(0)), step);
-      await h.shot(`forearms-off-density-${step + 1}${narrow ? '-390x844' : ''}`);
-    }
-    await h.page.keyboard.press('b');
-    await g((game) => (game.pipeline.setDensity(1), play.fresh('right')));
-    return drawn;
+    await g((game) => (game.pipeline.setRenderer(game.settings.defaultOf('renderer')), play.fresh('right')));
+    return ends;
   });
 
   await check(`17 a right click changes the hand and nothing else${tag}`, async () => {
@@ -986,8 +952,8 @@ async function suite(h, size, narrow) {
   });
 
   await check(`28 the rendering menu: each switch at once on the picture, and kept${tag}`, async () => {
-    const state = () => g((game) => (game.time.advance(1 / 60), game.debug.pixels(), { ...game.state().renderer, px: game.pipeline.pixel.size, forearms: game.state().forearms }));
-    const start = { id: await g((game) => game.settings.defaultOf('renderer')), dither: true, fine: true, texels: [], px: 3, forearms: true };
+    const state = () => g((game) => (game.time.advance(1 / 60), game.debug.pixels(), { ...game.state().renderer, px: game.pipeline.pixel.size }));
+    const start = { id: await g((game) => game.settings.defaultOf('renderer')), dither: true, fine: true, texels: [], px: 3 };
     assert.deepEqual(await state(), start, 'at the start the texels are off');
     const all = ['objects', 'hands', 'gotchii'];
     const click = async (name) => (await h.page.click(ui(`render-${name}`)), assert(await unfocused(), 'no focus left'), state());
@@ -999,7 +965,7 @@ async function suite(h, size, narrow) {
     assert.deepEqual(await click('stable'), { ...start, id: 'stable' });
     const now = { ...start, id: 'stable' };
     const picture = () => g((game) => [...game.debug.pixels().data].reduce((sum, v, i) => (sum * 31 + v * ((i % 7) + 1)) % 1e9, 7));
-    for (const [name, change] of [['dither', { dither: false }], ['fine', { fine: false }], ['texels', { texels: all }], ['density-4', { px: 6 }], ['forearms', { forearms: false }]]) {
+    for (const [name, change] of [['dither', { dither: false }], ['fine', { fine: false }], ['texels', { texels: all }], ['density-4', { px: 6 }]]) {
       const before = await picture();
       assert.deepEqual(await click(name), Object.assign(now, change), name);
       assert.notEqual(await picture(), before, `${name} shows on the picture`);
@@ -1011,16 +977,15 @@ async function suite(h, size, narrow) {
     await g(install);
     assert.deepEqual(await state(), now, 'after a reload');
     await pressBar(h.page, 'render');
-    for (const name of ['dither', 'fine', 'texels', 'density-2', 'forearms', start.id]) await click(name);
+    for (const name of ['dither', 'fine', 'texels', 'density-2', start.id]) await click(name);
     assert.deepEqual(await state(), start);
     await h.page.keyboard.press('Escape');
     await g((game) => game.sound.footsteps.set(false));
   });
 
-  await check(`15 density, forearms, sound and skin survive a reload${tag}`, async () => {
+  await check(`15 density, sound and skin survive a reload, and what the game no longer knows is dropped${tag}`, async () => {
     await g((game) => game.sound.setVolume(0.5));
     await pressBar(h.page, 'density'); // 3 → 4 px
-    await pressBar(h.page, 'forearms');
     await pressBar(h.page, 'sound');
     await h.page.click(ui('sound-rain'));
     await h.page.click(ui('sound-fan'));
@@ -1031,8 +996,6 @@ async function suite(h, size, narrow) {
         play.fresh('right');
         game.debug.moveTo('bowl');
         game.time.advance(0.6);
-        // Whole hands for the reading: without forearms the palm dissolves, and the drifting fingers move its holes.
-        game.handLook.setForearms(true);
       });
       // The palm drifts by a pixel or two over its dithered tones: the mean of some moments of it.
       const seen = [];
@@ -1040,26 +1003,26 @@ async function suite(h, size, narrow) {
         seen.push(await skins());
         await g((game) => (game.time.advance(0.7), null));
       }
-      await g((game) => game.handLook.setForearms(false));
       const mean = (part) => [0, 1, 2].map((c) => seen.reduce((sum, s) => sum + s[part][c], 0) / seen.length);
       return { hand: mean('hand'), body: mean('body') };
     };
     const before = await dressed();
+    await g(() => localStorage.setItem('ttg:settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('ttg:settings')), gone: true })));
     await h.page.reload();
     await h.page.waitForFunction(() => window.__game?.ready);
     await g((game) => game.ready.then(() => null));
     await g(install);
     const after = await dressed();
     assert(far(after.hand, before.hand) < 12 && far(after.body, before.body) < 12, `the hand and Gotchii: ${JSON.stringify([before, after])}`);
-    const s = await g((game) => ({ px: game.pipeline.pixel.size, same: String(game.pipeline.sizes.hand) === String(game.pipeline.sizes.scene), forearms: game.handLook.forearms, tone: game.skin.tone, lit: game.handLook.params.lit, sound: game.sound.state() }));
-    assert.deepEqual(s, { px: 4, same: true, forearms: false, tone: 'chestnut', lit: '#9a623d', sound: { context: 'none', active: ['rain', 'fan'], effects: true, footsteps: false, volume: 0.5, level: 0 } });
+    const s = await g((game) => ({ px: game.pipeline.pixel.size, same: String(game.pipeline.sizes.hand) === String(game.pipeline.sizes.scene), tone: game.skin.tone, lit: game.handLook.params.lit, sound: game.sound.state() }));
+    assert.deepEqual(s, { px: 4, same: true, tone: 'chestnut', lit: '#9a623d', sound: { context: 'none', active: ['rain', 'fan'], effects: true, footsteps: false, volume: 0.5, level: 0 } });
+    assert.equal(await g((game) => (game.sound.setVolume(0.4), game.sound.setVolume(0.5), 'gone' in JSON.parse(localStorage.getItem('ttg:settings')))), false);
     await h.page.mouse.click(size[0] / 2, size[1] * 0.8);
     await h.page.waitForFunction(() => window.__game.sound.state().level > 1e-4, null, { timeout: 5000 });
     await g((game) => {
       for (const id of game.sound.active) game.sound.set(id, false);
       game.sound.setVolume(0.6);
       game.skin.set('beige');
-      game.handLook.setForearms(true);
       game.pipeline.setDensity(1);
       game.controls.setMode('right');
     });
@@ -1125,7 +1088,7 @@ async function suite(h, size, narrow) {
   await check(`23 the reset menu: Gotchii, or the scene with its sounds; never the player's own choices${tag}`, async () => {
     const read = () =>
       g((game) => {
-        const { gotchii, objects, lamp, sound, radio, lang, vision, pixel, renderer, skin, forearms, controls } = game.state();
+        const { gotchii, objects, lamp, sound, radio, lang, vision, pixel, renderer, skin, controls } = game.state();
         return {
           gotchii: { clean: Object.values(gotchii.care).every((v) => v < 0.05), dry: gotchii.wet === 0, flipped: gotchii.flipped, home: Math.hypot(gotchii.position[0] - game.scenes.current.spawns.gotchii[0], gotchii.position[2] - game.scenes.current.spawns.gotchii[2]) < 0.01 },
           scene: {
@@ -1133,7 +1096,7 @@ async function suite(h, size, narrow) {
             flags: objects.some(({ id, flags }) => !game.scenes.current.seats[id] && Object.values(flags).some(Boolean)),
             lamp, radio: radio.on, ambiences: sound.active, effects: sound.effects, footsteps: sound.footsteps, volume: sound.volume,
           },
-          own: { lang, vision, step: pixel.step, renderer, tone: skin.tone, forearms, mode: controls.mode },
+          own: { lang, vision, step: pixel.step, renderer, tone: skin.tone, mode: controls.mode },
           holding: controls.holding,
         };
       });
@@ -1147,7 +1110,6 @@ async function suite(h, size, narrow) {
         game.pipeline.stable.set('dither', false);
         game.pipeline.stable.setTexels(true);
         game.skin.set('umber');
-        game.handLook.setForearms(false);
         game.gotchii.flip(true);
         game.time.advance(3);
         game.interactables.get('gotchii').onRelease({ spot: { x: 0, z: game.scenes.current.spawns.gotchii[2] - 3.8, yaw: 0 } });
@@ -1165,7 +1127,7 @@ async function suite(h, size, narrow) {
         game.sound.footsteps.set(false);
         game.sound.setVolume(0.2);
       });
-    const own = { lang: 'fr', vision: 'full', step: 2, renderer: { id: 'stable', dither: false, fine: true, texels: ['objects', 'hands', 'gotchii'] }, tone: 'umber', forearms: false, mode: 'left' };
+    const own = { lang: 'fr', vision: 'full', step: 2, renderer: { id: 'stable', dither: false, fine: true, texels: ['objects', 'hands', 'gotchii'] }, tone: 'umber', mode: 'left' };
     const mess = {
       gotchii: { clean: false, dry: false, flipped: true, home: false },
       scene: { home: false, flags: true, lamp: false, radio: true, ambiences: ['rain', 'tv'], effects: false, footsteps: false, volume: 0.2 },
@@ -1221,7 +1183,6 @@ async function suite(h, size, narrow) {
       game.pipeline.stable.set('dither', true);
       game.pipeline.stable.setTexels(false);
       game.skin.set('beige');
-      game.handLook.setForearms(true);
       play.fresh('right');
     });
   });
@@ -2747,7 +2708,6 @@ if (h) try {
       game.pipeline.setRenderer('classic');
       game.pipeline.stable.set('fine', false);
       game.pipeline.stable.setTexels(true);
-      game.handLook.setForearms(false);
       game.scenes.setLamp(false);
       game.skin.set('honey');
       game.sound.set('fan', true);
@@ -2755,22 +2715,22 @@ if (h) try {
       game.sound.footsteps.set(false);
       game.sound.setVolume(0.4);
     });
-    const read = () => g((game) => [game.i18n.lang, game.vision.mode, game.controls.mode, game.pipeline.pixel.size, game.handLook.forearms, game.scenes.lampOn, game.skin.tone, game.sound.active, game.sound.effects, game.sound.volume, game.sound.radio.on, game.sound.footsteps.on, Object.values(game.state().renderer)]);
+    const read = () => g((game) => [game.i18n.lang, game.vision.mode, game.controls.mode, game.pipeline.pixel.size, game.scenes.lampOn, game.skin.tone, game.sound.active, game.sound.effects, game.sound.volume, game.sound.radio.on, game.sound.footsteps.on, Object.values(game.state().renderer)]);
     const url = new URL(h.page.url());
     const open = async (query) => {
       await h.page.goto(`${url.origin}/?paused=1${query}`);
       await h.page.waitForFunction(() => window.__game?.ready);
       await g((game) => game.ready);
     };
-    const stored = ['fr', 'mono', 'left', 6, false, false, 'honey', ['fan'], false, 0.4, false, false, ['classic', true, false, ['objects', 'hands', 'gotchii']]];
+    const stored = ['fr', 'mono', 'left', 6, false, 'honey', ['fan'], false, 0.4, false, false, ['classic', true, false, ['objects', 'hands', 'gotchii']]];
     await open('');
     assert.deepEqual(await read(), stored);
-    await open('&lang=en&vision=full&mode=both&px=5&forearms=1&lamp=1&skin=a1b2c3&sound=rain,birds&effects=1&volume=0.2&radio=1&footsteps=1&renderer=stable&dither=0&fine=1&texels=none');
+    await open('&lang=en&vision=full&mode=both&px=5&lamp=1&skin=a1b2c3&sound=rain,birds&effects=1&volume=0.2&radio=1&footsteps=1&renderer=stable&dither=0&fine=1&texels=none');
     await g((game) => game.store.save());
-    assert.deepEqual(await read(), ['en', 'full', 'both', 9, true, true, 'custom', ['rain', 'birds'], true, 0.2, true, true, ['stable', false, true, []]]);
+    assert.deepEqual(await read(), ['en', 'full', 'both', 9, true, 'custom', ['rain', 'birds'], true, 0.2, true, true, ['stable', false, true, []]]);
     await open('');
     // The lamp and the radio are the game's, which keeps what the address said of them (docs/VIEWS.md part 8); the rest are settings.
-    const [lamp, radio] = [5, 10];
+    const [lamp, radio] = [4, 9];
     assert.deepEqual(await read(), stored.map((value, i) => (i === lamp || i === radio ? true : value)));
   });
 } finally {
@@ -3936,13 +3896,18 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await visit('view=real&fast=1&lang=en', '__ttg');
       await there('window');
       assert.deepEqual(await p.page.evaluate(() => { const { level, size: [w, h] } = window.__ttg.views[0].picture; return [level, w <= innerWidth && w * h <= 1.3e6]; }), ['low', true]);
+      await p.page.locator('[data-ui="real-graphics-open"]').click();
+      await p.page.locator('[data-ui="graphics-ppi-0.75"]').click();
+      await p.page.waitForFunction(() => window.__ttg.views[0].picture?.size[0] === Math.round(innerWidth * 0.75));
+      await p.page.locator('[data-ui="graphics-low-again"]').click();
+      await p.page.locator('[data-ui="real-graphics-close"]').click();
       await visit('mode=right&lang=en', '__game');
       await p.game((game) => (game.time.advance(1), null));
       assert.deepEqual(await p.game((game) => [game.scenes.current.id, game.debug.errors]), ['window', []]);
       await agrees(p, '3d');
     });
     // What check-real-seen asks of the places by themselves, once in the view as the player opens it.
-    if (!narrow) await check('141 in 3D realism he keeps his colour on the rug in the morning sun, and the pane at night shows no streaks', async () => {
+    if (!narrow) await check('141 in 3D realism he keeps his colour on the rug in the morning sun, the pane at night shows no streaks, and in the mirror he has his colour too', async () => {
       const look = async (query, run) => {
         await visit(`view=real&fast=1&quality=light&light=room&lang=en&${query}`, '__ttg');
         await p.page.waitForFunction(() => window.__ttg?.views[0]?.picture, null, { timeout: 90000 });
@@ -3967,6 +3932,13 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
         return most;
       });
       assert(most < 170, `the pane at night: ${most}`);
+      const glass = await look('scene=mirror&clock=2026-12-24T22:30&lamp=1&bulb=1', (at) => {
+        const all = [];
+        for (let y = 0.41; y < 0.48; y += 0.01) for (let x = 0.465; x < 0.53; x += 0.005) all.push(at(x, y));
+        return [0, 1, 2].map((c) => all.reduce((sum, one) => sum + one[c], 0) / all.length);
+      });
+      assert(glass[0] > 110 && glass[0] > 1.3 * glass[2], `in the mirror: ${glass}`);
+      return `on the rug ${[r, g, b].map(Math.round)}, the pane ${most}, in the mirror ${glass.map(Math.round)}`;
     });
   } finally {
     await p.close();

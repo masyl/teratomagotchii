@@ -5,7 +5,7 @@ import { COMPOSITE_VERTEX } from '../render/compositeShader.js';
 import { Grid, tileSize } from './grids.js';
 import { ownThings } from './things.js';
 import { assembleStable } from './shader.js';
-import { armDither, dressHand } from './handTexels.js';
+import { dressHand } from './handTexels.js';
 import { createTexelMaterials, dressSoft, dressThing } from './texels.js';
 
 /**
@@ -132,25 +132,6 @@ export function withStableRenderer(pipeline, game) {
     return scene;
   }
 
-  /** The forearm's fade at the edge of the screen, told where the screen is in a tile. */
-  function armMaterial(material, uTexelDither) {
-    const edge = '1.0 - abs(vClip.xy / vClip.w)';
-    if (!material.fragmentShader?.includes(edge)) return { material, uScreen: null };
-    const uScreen = { value: new THREE.Vector4(1, 1, 0, 0) };
-    const own = new THREE.ShaderMaterial({
-      name: 'forearm-stable',
-      glslVersion: material.glslVersion,
-      vertexShader: material.vertexShader,
-      fragmentShader: armDither(material.fragmentShader)
-        .replace('void main() {', 'uniform vec4 uScreen;\nvoid main() {')
-        .replace(edge, '1.0 - abs(vClip.xy / vClip.w * uScreen.xy + uScreen.zw)'),
-      defines: { ...material.defines },
-      blending: material.blending,
-    });
-    own.uniforms = { ...material.uniforms, uScreen, uTexelDither }; // the same uniform objects as the classic one
-    return { material: own, uScreen };
-  }
-
   /** `count`: how many things there is room for. */
   function make(count) {
     const all = count + 4; // the hands, and the silhouettes of the outline
@@ -218,12 +199,8 @@ export function withStableRenderer(pipeline, game) {
       dresses: new Map(), // a thing's object3D → its texel dress, made when first worn
       objectScenes: Array.from({ length: count }, () => view()),
       markScenes: HANDS.map(() => view()),
-      handScenes: HANDS.map((side) => view(game.hands[side].mirror, game.hands[side].forearm.object)),
-      bothHands: view(...HANDS.flatMap((side) => [game.hands[side].mirror, game.hands[side].forearm.object])),
-      arms: HANDS.map((side) => {
-        const arm = game.hands[side].forearm.object;
-        return { arm, classic: arm.material, ...armMaterial(arm.material, handDither) };
-      }),
+      handScenes: HANDS.map((side) => view(game.hands[side].mirror)),
+      bothHands: view(...HANDS.map((side) => game.hands[side].mirror)),
     };
   }
 
@@ -231,7 +208,6 @@ export function withStableRenderer(pipeline, game) {
     if (!parts) return;
     // (After a failure in the middle of a frame some of it is still worn.)
     for (const dress of [...parts.dresses.values(), ...(parts.handDresses ?? [])]) dress.off();
-    for (const { arm, classic } of parts.arms) arm.material = classic;
     parts.tiles.depthTexture.dispose();
     parts.tiles.dispose();
     parts.handTiles.dispose();
@@ -240,7 +216,6 @@ export function withStableRenderer(pipeline, game) {
     for (const dress of parts.dresses.values()) dress.dispose();
     for (const dress of parts.handDresses ?? []) dress.dispose();
     parts.materials.dispose();
-    for (const { material, uScreen } of parts.arms) if (uScreen) material.dispose();
     parts = null;
   }
 
@@ -461,14 +436,7 @@ export function withStableRenderer(pipeline, game) {
     const shown = options.hands ? parts.handScenes : [parts.bothHands];
     shown.forEach((scene, i) => {
       const grid = gridOf(handGrid(HANDS[i]), placed);
-      const swapped = options.hands ? [i] : [0, 1];
-      for (const s of swapped) {
-        const { arm, material, uScreen } = parts.arms[s];
-        arm.material = material;
-        uScreen?.value.copy(screenOf(grid));
-      }
       drawTile(scene, parts.handTiles, parts.count + i, [i, 0], grid, HANDS_LAYER);
-      for (const s of swapped) parts.arms[s].arm.material = parts.arms[s].classic;
       parts.on[options.hands ? HANDS[i] : 'hands'] = grid.key;
     });
 
@@ -478,19 +446,6 @@ export function withStableRenderer(pipeline, game) {
     pipeline._uniforms.uFar.value = camera.far;
     renderer.setRenderTarget(null);
     renderer.render(parts.screen, pipeline._screenCamera);
-  }
-
-  /** Clip coordinates of a tile → of the screen: (scale, offset). */
-  const _screen = new THREE.Vector4();
-  function screenOf({ shift, pitch, anchorPx }) {
-    const { css, tile } = parts.view;
-    const [sx, sy] = [(tile[0] * pitch.x) / css[0], (tile[1] * pitch.y) / css[1]];
-    return _screen.set(
-      sx,
-      sy,
-      (2 * (shift.x + (tile[0] / 2 - anchorPx.x) * pitch.x)) / css[0] - 1,
-      (2 * (shift.y + (tile[1] / 2 - anchorPx.y) * pitch.y)) / css[1] - 1,
-    );
   }
 
   Object.assign(pipeline, {

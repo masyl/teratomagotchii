@@ -52,9 +52,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `skin.ebony` | Ebony | Ébène |
 | `skin.pink` | Pink | Rose |
 | `skin.custom` | Your own colour | Ta propre couleur |
-| `forearms.label` | Forearms | Avant-bras |
-| `forearms.on` | shown | visibles |
-| `forearms.off` | hidden | cachés |
 | `sound.label` | Sound | Son |
 | `sound.none` | none | aucun |
 | `sound.rain` | Rain | Pluie |
@@ -445,6 +442,17 @@ The device: `src/views/lcd/strings.js`. The names of things and deeds are those 
 | `bar.Dirt` | dirt | saleté |
 | `bar.Tangle` | tangles | nœuds |
 | `bar.Fatigue` | fatigue | fatigue |
+| `place` | Place | Lieu |
+| `radio` | Radio | Radio |
+| `lamp.bed` | Night light | Chevet |
+| `place.what` | where Toma goes, Gotchii with him | où Toma va, avec Gotchii |
+| `radio.what` | press: on or off; turn: another station | appuyer : marche ou arrêt ; tourner : autre poste |
+| `shift` | Shift | Maj |
+| `station.jazz` | JAZZ | JAZZ |
+| `station.rock` | ROCK | ROCK |
+| `station.bossa` | BOSSA | BOSSA |
+| `station.funk` | FUNK | FUNK |
+| `station.lofi` | LO-FI | LO-FI |
 
 The view from above: `src/views/top/strings.js`. All else in its panel is what the game and the teller say. `own.…` are the names and lines of what the game knows nothing of.
 
@@ -469,6 +477,8 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `do.squeeze.short` | Squeeze | Tordre |
 | `do.look.short` | Look | Voir |
 | `do.flip.short` | Turn | Tourner |
+| `do.cover.short` | Cover | Couvrir |
+| `do.tuck.short` | Tuck in | Border |
 | `do.touch` | Poke, press, or stroke him | Le toucher, le presser ou le caresser |
 | `do.rub` | Hold and rub | Tiens et frotte |
 | `do.story` | Read what is left to do | Lire ce qui reste à faire |
@@ -522,6 +532,8 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `own.footboard` | the foot of the bed | le pied du lit |
 | `own.footboard.line` | Good solid wood. Everybody has bumped into it once. | Du bon bois solide. Tout le monde s’y est cogné une fois. |
 | `own.story` | the note about the story | le mot sur l’histoire |
+| `own.end-left` | the left end of the blanket | le bout gauche de la couverture |
+| `own.end-right` | the right end of the blanket | le bout droit de la couverture |
 | `hair.label` | Hair | Cheveux |
 | `hair.grow` | Grow hair | Faire pousser |
 | `hair.longest` | As long as it gets | Longueur maximale |
@@ -569,6 +581,45 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 | --- | --- | --- |
 | `real.why` | What went wrong: {why} | Ce qui n’a pas marché : {why} |
 | `real.lowest` | The last start did not come to its picture, so it begins with the lowest graphics now. | La dernière fois, l’image n’est pas venue : on commence donc avec les graphismes les plus simples. |
+| `real.graphics` | Graphics | Graphismes |
+| `real.graphics.open` | Graphics. Now: {name} | Graphismes. Maintenant : {name} |
+| `real.graphics.all` | All at once | Tout à la fois |
+| `real.graphics.low` | Low | Basse |
+| `real.graphics.medium` | Medium | Moyenne |
+| `real.graphics.high` | High | Élevée |
+| `real.graphics.custom` | Custom | Personnalisée |
+| `real.graphics.lowest` | Lowest | La plus basse |
+| `real.graphics.ppi` | Resolution | Résolution |
+| `real.graphics.screen` | Screen | Écran |
+| `real.graphics.models` | Model detail | Détail des modèles |
+| `real.graphics.textures` | Textures | Textures |
+| `real.graphics.costs` | What costs most | Ce qui coûte le plus |
+| `real.graphics.shadows` | Shadows | Ombres |
+| `real.graphics.shadows.what` | Things and Gotchii throw them. | Celles des objets et de Gotchii. |
+| `real.graphics.soft` | Soft shadows | Ombres douces |
+| `real.graphics.soft.what` | Blurred edges, and darker corners. | Bords flous, coins plus sombres. |
+| `real.graphics.bounce` | Bounced light | Lumière renvoyée |
+| `real.graphics.bounce.what` | Light comes back off walls and things. It takes a moment. | Les murs et les objets renvoient la lumière. Ça prend un moment. |
+| `real.graphics.mirror` | Reflections | Reflets |
+| `real.graphics.mirror.what` | The room in glass and metal, a sharp mirror. | La pièce dans le verre et le métal, un miroir net. |
+| `real.graphics.glow` | Glow round lamps | Halo des lampes |
+| `real.graphics.glow.what` | What is very bright shines over its edge. | Ce qui est très clair déborde un peu. |
+| `real.graphics.flesh` | Soft skin | Peau douce |
+| `real.graphics.flesh.what` | Light goes a little way into his skin. | La lumière entre un peu dans sa peau. |
+| `real.graphics.hair` | Hair and fibres | Poils et fibres |
+| `real.graphics.hair.what` | All of his hair, and the nap of cloth. | Tous ses poils, et le duvet des tissus. |
+| `real.graphics.blur` | Distance blur | Flou au loin |
+| `real.graphics.blur.what` | What is far behind him is out of focus. | Ce qui est loin derrière lui est flou. |
+| `real.graphics.edges` | Smooth edges | Bords lisses |
+| `real.graphics.edges.what` | No little steps along the edges. | Pas de petites marches le long des bords. |
+| `real.graphics.adjusts` | Adjust by itself | Ajuster tout seul |
+| `real.graphics.adjusts.what` | Goes lower when it is too slow, and back. Never above your choice. | Baisse quand c’est trop lent, puis remonte. Jamais plus haut que ton choix. |
+| `real.graphics.now` | {rate} pictures a second · {w} × {h} | {rate} images par seconde · {w} × {h} |
+| `real.graphics.size` | {w} × {h} | {w} × {h} |
+| `real.graphics.busy` | One moment… | Un instant… |
+| `real.graphics.lower` | lower for now | plus bas pour le moment |
+| `real.graphics.trouble` | Last trouble: {why} | Dernier problème : {why} |
+| `real.graphics.again` | Back to Low | Revenir à Basse |
 | `real.shapes` | Other shapes | Autres formes |
 | `real.shapes.now` | Other shapes. Now: {name} | Autres formes. Maintenant : {name} |
 | `real.first` | His shape, in this view alone | Sa forme, dans cette vue seulement |

@@ -1,7 +1,7 @@
 /**
  * The handLook chunk (ARCHITECTURE §5): from the tHands data to flat pixels. Edges are
  * found on what is covered and not hidden by the scene, never on the dither, so the holes of a
- * dissolving forearm get no outline of their own.
+ * dissolving wrist get no outline of their own.
  */
 export const HAND_LOOK_GLSL = /* glsl */ `
 uniform vec3 uHandLit, uHandShade, uHandDark, uHandInk, uHandTint;
@@ -55,7 +55,7 @@ vec4 handLook(vec2 handPx, float sceneDepth) {
   bool line = false;
   float drop[4];
   for (int i = 0; i < 4; i++) {
-    // Seen through the hole of a dissolving arm, the arm beside this pixel is no edge.
+    // Seen through the hole of a dissolving wrist, the wrist beside this pixel is no edge.
     drop[i] = n[i].a > 0.5 && n[i].g > solidEnough ? h.b - n[i].b : 0.0;
     if (n[i].a > 0.5 && !handShows(h, sceneDepthAt(handPx + SIDE[i]))) line = true;
   }
@@ -76,7 +76,7 @@ vec4 handLook(vec2 handPx, float sceneDepth) {
   if (outline && line) return vec4(uHandInk, 1.0);
 
   // Tones: flat, with an ordered dither where one turns into the next. Another phase of the
-  // pattern than the dissolve's, or a fading arm would keep only its dark pixels.
+  // pattern than the dissolve's, or a fading wrist would keep only its dark pixels.
   float light = h.r - uHandContact.x * handContact(handPx, h.b, solidEnough);
   light += (bayer4(handPx + vec2(2.0, 1.0)) - 0.5) * uHandTones.z;
   vec3 tone = light > uHandTones.x ? uHandLit : light > uHandTones.y ? uHandShade : uHandDark;

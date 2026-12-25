@@ -9,7 +9,8 @@ import { createStatus } from '../shared/status.js';
 import { litBy, PLACES, placeOf, roomOf, wayTo } from './facts.js';
 import { createFolder } from './folder.js';
 import { FOLDER_STYLE } from './folder-style.js';
-import { LOWEST, askedChoice, choiceFrom, ratioOf, stepsFrom } from './graphics/settings.js';
+import { GRAPHICS_STYLE, createGraphics } from './graphics/panel.js';
+import { LOWEST, askedChoice, choiceFrom, ratioOf, specOf, stepsFrom } from './graphics/settings.js';
 import { createStartNote } from './graphics/start.js';
 import { LIGHTS } from './lights.js';
 import { createShapes, SHAPES_STYLE } from './shapes.js';
@@ -82,7 +83,7 @@ export async function mount({ root, link, page }) {
   // `light` of the record is from before there was a room, and says nothing about it.
   let light = [query.get('light'), own.seen].find((one) => SEEN.includes(one)) ?? 'room';
   // The levels as the benches have them, by their names: for the checks. They are no choice of a player, and nothing of them is kept.
-  const quality = LEVELS.find((name) => name === query.get('quality')) ?? null;
+  let quality = LEVELS.find((name) => name === query.get('quality')) ?? null;
   /** How fine the picture is (graphics/settings.js): what the player chose, else the lowest preset, on every device. */
   let choice = choiceFrom(own.graphics);
   /** What the view may go down to by itself when pictures are late. */
@@ -109,6 +110,16 @@ export async function mount({ root, link, page }) {
   }
   const picture = make('div', { class: 'picture', 'data-ui': 'real-picture', role: 'img' });
   const shapes = createShapes({ page, names: LISTED, choose });
+  const graphics = createGraphics({
+    page,
+    now: () => ({
+      choice, adjusts, trouble, isBusy: Boolean(scene?.isBusy), drawn: scene?.drawn ?? 0,
+      size: (ppi) => sizeOf().map((v) => Math.round(v * ratioOf(ppi, ...sizeOf(), devicePixelRatio || 1))),
+      shown: scene?.now && { size: scene.now.size.map((v) => Math.round(v * scene.now.fine)), isLower: scene.now.fine < 1 || scene.now.key !== specOf(choice).key },
+    }),
+    choose: (change_) => refine({ ...choice, ...change_ }),
+    adjust: (may) => refine(choice, may),
+  });
   const lamp = make('button', { type: 'button', 'data-ui': 'real-light' });
   const names = Object.keys(PLACES);
   const places = make('div', { class: 'firsts', role: 'group', 'data-ui': 'real-places' }, names.map((name) => make('button', { type: 'button', 'data-ui': `real-place-${PLACES[name]}` })));
@@ -142,8 +153,9 @@ export async function mount({ root, link, page }) {
   status.element.classList.add('unseen');
   const menu = page.menu();
   const low = make('div', { class: 'low' }, [make('div', { class: 'set', 'data-ui': 'real-set' }, [shapes.opener, lamp, folder.opener]), make('div', { class: 'set' }, [places]), note, shapes.list]);
-  const box = make('main', { class: 'real', 'data-fast': page.fast }, [picture, words, make('div', { class: 'menu' }, [menu]), low, heard, status.element]);
-  root.append(make('style', { text: STYLE + SHAPES_STYLE + FOLDER_STYLE + LAYING_STYLE }), box);
+  const fine = make('div', { class: 'set fine' }, [graphics.opener, graphics.list]);
+  const box = make('main', { class: 'real', 'data-fast': page.fast }, [picture, words, make('div', { class: 'menu' }, [menu]), low, fine, heard, status.element]);
+  root.append(make('style', { text: STYLE + SHAPES_STYLE + GRAPHICS_STYLE + FOLDER_STYLE + LAYING_STYLE }), box);
   // A press with a pointer leaves the keys where they were.
   box.addEventListener('mousedown', (event) => !event.target.closest('[data-ui="page-menu-list"]') && event.preventDefault());
 
@@ -185,6 +197,7 @@ export async function mount({ root, link, page }) {
   }
   function draw() {
     shapes.draw(first);
+    graphics.draw();
     folder.draw();
     laying.draw();
     names.forEach((name, i) => {
@@ -205,8 +218,9 @@ export async function mount({ root, link, page }) {
     why.textContent = ['real.none', 'real.poor', 'real.lost'].includes(message) && trouble ? say('real.why', { why: trouble }) : '';
     again.textContent = say('real.again');
     again.hidden = message !== 'real.lost';
-    // Nothing to choose where he cannot be shown.
+    // Nothing to choose where he cannot be shown, but how fine: with less of it he may be.
     low.hidden = ['real.none', 'real.poor'].includes(message);
+    fine.hidden = message === 'real.none';
     const name = nameOfAll();
     picture.setAttribute('aria-label', name);
     picture.toggleAttribute('data-waits', ['real.wait', 'real.goes'].includes(message));
@@ -236,6 +250,8 @@ export async function mount({ root, link, page }) {
   const isFixed = () => quality !== null || !adjusts;
   const levelsNow = () => (quality ? [quality] : stepsFrom(choice));
   let off = [];
+  /** That it begins with the lowest graphics is said once. */
+  let isTold = false;
   async function start() {
     tell('real.wait');
     if (missing) missing = whatIsMissing(quality !== null);
@@ -260,7 +276,8 @@ export async function mount({ root, link, page }) {
       on: {
         first() {
           startNote.end();
-          if (startNote.before) sayFor('real.lowest');
+          if (startNote.before && !isTold) sayFor('real.lowest');
+          isTold = true;
           if (['real.wait', 'real.goes'].includes(message)) message = null;
           draw();
           // On the lowest level nothing is fetched before it is asked for.
@@ -311,12 +328,31 @@ export async function mount({ root, link, page }) {
     old?.dispose();
     if (key) tell(key);
   }
+  const sizeOf = () => [picture.clientWidth, picture.clientHeight];
   function resize() {
-    const [w, h] = [picture.clientWidth, picture.clientHeight];
+    const [w, h] = sizeOf();
     if (w && h) scene?.size(w, h, quality ? devicePixelRatio || 1 : ratioOf(choice.ppi, w, h, devicePixelRatio || 1));
   }
 
   // ─── What is asked of it ───
+  /** How fine it is, by the player: seen at once, or when it is made; until then the old picture stays. */
+  function refine(next, may = adjusts) {
+    [choice, adjusts, quality] = [next, may, null];
+    keep({ graphics: choice, adjusts });
+    if (isBare) isBare = false;
+    if (message === 'real.bare') message = null;
+    if (scene) {
+      // A page that a phone ends here says nothing: the next start is a careful one.
+      startNote.begin();
+      scene.levels(levelsNow(), { isFixed: isFixed() });
+      scene.place(placeShown());
+      resize();
+      draw();
+    } else if (message !== 'real.wait') {
+      isAgain = true;
+      begin();
+    }
+  }
   const goBack = () => {
     hasMoved = true;
     scene?.home();
@@ -366,7 +402,7 @@ export async function mount({ root, link, page }) {
       if (!event.ctrlKey && !event.metaKey && !event.altKey && folder.key(event)) event.preventDefault();
       return undefined;
     }
-    if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input, select, textarea, [popover]:not([data-ui="real-shapes"])')) return undefined;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input, select, textarea, [popover]:not([data-ui="real-shapes"], [data-ui="real-graphics"])')) return undefined;
     const key = keyOf(event);
     // What it does not know turns the camera; the rest waits.
     if (laying.isOn && (laying.key(event) || (PRESSED[key] && key !== 'KeyK'))) return event.preventDefault();
@@ -416,6 +452,7 @@ export async function mount({ root, link, page }) {
     () => ['keydown', 'keyup', 'blur'].forEach((type, i) => removeEventListener(type, [onKeyDown, onKeyUp, letGo][i])),
     () => watch.disconnect(),
     () => startNote.leave(),
+    () => graphics.stop(),
     () => clearTimeout(saying),
     () => menu.remove(),
   ];

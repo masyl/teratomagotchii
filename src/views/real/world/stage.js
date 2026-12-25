@@ -172,6 +172,9 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
     };
     const main = keyed.map((_, k) => at(k)).reduce((best, v, k, all_) => (v > all_[best] ? k : best), 0);
     his.uMain.value = main;
+    const { z = 0, half = 0, from = 0, to = 0 } = place.silver ?? {};
+    his.uSilver.value.set(z - him.z, half, from - him.y, to - him.y);
+    his.uSilverAt.value = -him.x;
     his.uHisUnit.value = Math.max(1, ...light.uKeyColour.value[keyed.indexOf('sun')].toArray().slice(0, 3).map((v) => v / LAMP));
     const [p, c] = [light.uKeyAt.value[main], light.uKeyColour.value[main]];
     // The sun has a way and no place: for who asks for one it is a lamp far out on that way.
@@ -553,7 +556,7 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
       const spreads = level?.spread ? kinds.find((kind) => kind.spread)?.spread : null;
       finish.show({
         picture: target, depth: view.looks.depthTexture, clip: [camera.near, camera.far], exposure: eye.white.map((v) => v * eye.exposure), seed: Math.floor(seconds_ * 24) % 64,
-        focus: [camera.position.distanceTo(new THREE.Vector3(0, 4, 0)) * 1.5, own.blur * perCm * 0.004],
+        focus: [camera.position.distanceTo(new THREE.Vector3(0, 4, 0)) * (own.focus ?? 1.5), own.blur * perCm * 0.004],
         wide: spreads, perCm, box: spreads ? himBox() : null,
       });
     },

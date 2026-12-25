@@ -123,19 +123,19 @@ const install = (game, off) => {
     wall(side, on, tip) {
       const { body, def: { opening } } = it(on);
       const outside = (p) => { const q = body.worldToLocal(p.clone()); return Math.hypot(q.x, q.z) > opening.radius; };
-      const points = [game.hands[side].rig.object, game.controls.holding(side).object3D].flatMap((o) => verts(o, 1)).filter((p) => p.distanceTo(tip) > 6 && outside(p));
+      const points = [game.hands[side].rig.mesh, game.controls.holding(side).object3D].flatMap((o) => verts(o, 1)).filter((p) => p.distanceTo(tip) > 6 && outside(p));
       return deep(points, faces(it(on).object3D));
     },
     /** How deep the right hand and what it holds are in the left one and what that holds, cm. */
     between() {
-      const of = (side) => [game.hands[side].rig.object, game.controls.holding(side)?.object3D].filter(Boolean);
+      const of = (side) => [game.hands[side].rig.mesh, game.controls.holding(side)?.object3D].filter(Boolean);
       return Math.max(...of('left').map((root) => { const f = faces(root); return Math.max(...of('right').map((o) => deep(verts(o, 9), f))); }));
     },
     /** How deep the hands `sides` and what they hold are in everything else, cm: { 'right/bowl': 2.1 }, over `slack`. */
     faults(sides, { slack, except = [] }) {
       const out = {};
       const held = new Set(sides.map((side) => game.controls.holding(side)).filter(Boolean));
-      const movers = sides.map((side) => [side, verts(game.hands[side].rig.object, 3)]);
+      const movers = sides.map((side) => [side, verts(game.hands[side].rig.mesh, 3)]);
       for (const thing of held) movers.push([thing.id, verts(thing.object3D, 1)]);
       for (const [name, points] of movers) {
         const low = Math.max(0, ...points.filter(({ x, z }) => Math.abs(x) < 37 && z > -23 && z < 17).map(({ y }) => -y));

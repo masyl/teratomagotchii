@@ -88,6 +88,7 @@ await desk.load({ whole: false }); desk.enter();   // it is the one that is show
 | --- | --- |
 | `sun` | on the rug and the desk in the morning sun he keeps the colour of skin: not burnt out, nowhere green or yellow |
 | `pane` | the window at night by the lamp: the room in the glass is one soft glow, no streaks and no rings |
+| `glass` | before the mirror he has the colour of skin in the glass too, and is not much darker than from the front |
 
 ## 3. A place
 
@@ -192,6 +193,8 @@ One cube at `probe`, of the empty room, made anew when a light or a thing has ch
 His shaders call the names of `LIGHT_GLSL`; the stage puts the room's light behind them. `lampFrom`, `lampLight`, `lampComes`, `lampReaches`, `lampDepth` are the strongest key at his spot (by day the sun); the others are in `roomLight` and `roomShine`. A material of his must take the text of `LIGHT_GLSL` whole, or it gets no light of the room. `lampLight` knows of no wall: what takes it without `lampReaches` (light through flesh, a tooth, the down) takes `lampComes` with it, or he glows with a sun that is behind the house.
 
 His shaders keep what they answer under 8 for the flesh and under 30 for its shine, which is much for a lamp and little for the sun (46). So they work in a unit of their own: `uHisUnit`, 1 by lamplight and some 11 in the sun; `lampLight`, `roomLight` and `roomShine` are divided by it, and `inHisUnit` multiplies what they write. Whoever calls `keyLight` or `roomDiffuse` himself in a shader of his has to divide too. His hair takes the light as it is, and so does what only multiplies the light that is there.
+
+A mirror behind him lights his back: `place.silver` ({ z, half, from, to }: the glass, facing along z, its middle at x = 0) and `silverLight` in `his.glsl.js`: each key once more from where it stands in the glass, when its light gets to the glass and the way goes through it, and the lit room. For him alone; a place without `silver` pays one comparison. A camera of a second picture with him (the glass's `eye`) has `userData.aside`: his hair is not sorted and does not sway for it. Whoever joins the two pictures of such a view takes `light * shine.a + shine`, as `finish.js` does, or his hair and his dirt are lost.
 
 ### 4.7 The eye and the picture
 

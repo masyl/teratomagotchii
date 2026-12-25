@@ -1,13 +1,13 @@
 /**
  * A state, and where things and hands are, → one picture of the place in palette numbers, the light over it, and the facts that were laid down in it
- * (docs/VIEWS.md parts 11.2 and 11.7). Pure. Of Toma it draws his two hands with their forearms, and nothing else.
+ * (docs/VIEWS.md parts 11.2 and 11.7). Pure. Of Toma it draws his two hands, and nothing else.
  */
 import { dateOf, monthPage } from '../../core/month.js';
 import { bandOf, is, value } from '../../game/read.js';
 import { bedWall, drawBed } from './bed.js';
 import { deskWall, drawDesk, drawMat } from './desk.js';
 import { drawFloor, floorWall } from './floor.js';
-import { FITS, kindOf, SLOTS, SQUARE, squares, squaresOf } from './grid.js';
+import { covers, FITS, kindOf, SLOTS, SQUARE, squares, squaresOf } from './grid.js';
 import { drawHand } from './hands.js';
 import { drawHim } from './him.js';
 import { lightOf, sunOn } from './light.js';
@@ -48,10 +48,13 @@ export function himOf(state, less = {}) {
     insideOut: is(state, 'Gotchii is Inside Out'),
     asleep: is(state, 'Gotchii is Asleep'),
     bald: is(state, 'Gotchii is Bald'),
+    covered: Boolean(covers(state)),
     tucked: is(state, 'Gotchii is Tucked In'),
   };
 }
 const howOf = (state, thing) => (thing === 'Sponge' ? { wet: is(state, 'Sponge is Wet') } : thing === 'Spoon' ? { full: is(state, 'Spoon is Loaded') } : thing === 'Flashlight' ? { lit: is(state, 'Flashlight is On') } : {});
+/** How the blanket is around him: which ends are in, or over all of him. */
+const wrapOf = (state) => ({ left: is(state, 'Left End is Tucked'), right: is(state, 'Right End is Tucked'), isBall: is(state, 'Gotchii is Inside Out') });
 
 export function createScene() {
   let ground = null;
@@ -62,7 +65,7 @@ export function createScene() {
 
   return {
     /**
-     * ctx: as in reach.js. hands: [{ side, at, pose: numbers, tool: [x, y] or null, lift, elbow }], the one that works last. does: what a press would do (reach.js),
+     * ctx: as in reach.js. hands: [{ side, at, pose: numbers, tool: [x, y] or null, lift }], the one that works last. does: what a press would do (reach.js),
      * for the outline. him: what drawHim takes beside the state: { look, squash, suds, …, less }. moved: { thing: [dx, dy] }: where a thing is still on its way.
      * drops: [{ kind, x, y }]: what flies about. beat: twice a second. grid: draws the squares. sheet: { picture, at: [x, y], over: the hand that points at it, or
      * null }: the calendar in the hand, over all but that one hand and always lit.
@@ -119,11 +122,14 @@ export function createScene() {
         const [x, y] = at(thing);
         const { slot, c, quarter } = spots[thing];
         const pose = slot && c === undefined ? { slot } : { quarter };
-        lay(s, pictureOf(thing, { ...howOf(state, thing), ...pose, beat }), x, y);
+        lay(s, pictureOf(thing, { ...howOf(state, thing), ...(slot === 'gotchii.cover' ? wrapOf(state) : {}), ...pose, beat }), x, y);
         if (isHere(thing)) facts.push(isHere(thing));
+        if (slot !== 'gotchii.cover') return;
+        const { left, right, isBall } = wrapOf(state);
+        facts.push(`${thing} is on Gotchii.`, ...(isBall ? [] : [left && 'Left End is Tucked.', right && 'Right End is Tucked.'].filter(Boolean)));
       };
       if (state.here === 'Mirror') reflect(s, scene, {
-        things: [...order, ...guests].filter((thing) => kindOf(thing) !== 'Gotchii').map((thing) => (([x, y]) => ({ picture: pictureOf(thing, { ...howOf(state, thing), quarter: spots[thing].quarter ?? 0, beat }), x, y, foot: spots[thing].c === undefined ? y : nearEdge(thing) }))(at(thing))),
+        things: [...order, ...guests].filter((thing) => kindOf(thing) !== 'Gotchii' && !SLOTS[spots[thing].slot]?.isSaid).map((thing) => (([x, y]) => ({ picture: pictureOf(thing, { ...howOf(state, thing), quarter: spots[thing].quarter ?? 0, beat }), x, y, foot: spots[thing].c === undefined ? y : nearEdge(thing) }))(at(thing))),
         gotchii: spots.Gotchii ? { at: middle, him: himOf(state, him.less), beat } : null,
         hands,
       });
@@ -145,18 +151,18 @@ export function createScene() {
       if (grid) drawGrid(s, ctx, does);
 
       // ─── The outline where a slot or a use waits, then the hands, each over what it holds ───
-      const drawOne = ({ side, at: back, pose, tool, lift = 0, elbow }) => {
+      const drawOne = ({ side, at: back, pose, tool, lift = 0 }) => {
         const held = state.hands[side];
         if (held && does?.side === side) {
           const hint = hintOf(ctx, does, tool);
-          if (hint) outline(s, pictureOf(hint.thing, { ...howOf(state, held), ...(hint.slot ? { slot: hint.slot } : { quarter: hint.quarter ?? 0, isHeld: Boolean(hint.isHeld), flip: Boolean(hint.isHeld) && side === 'left' }) }), ...hint.at);
+          if (hint) outline(s, pictureOf(hint.thing, { ...howOf(state, held), ...(hint.slot ? { slot: hint.slot, ...(hint.slot === 'gotchii.cover' ? wrapOf(state) : {}) } : { quarter: hint.quarter ?? 0, isHeld: Boolean(hint.isHeld), flip: Boolean(hint.isHeld) && side === 'left' }) }), ...hint.at);
         }
         if (held && tool) {
           shade(s, held, tool[0] + 4 + lift, tool[1] + 5 + lift);
           lay(s, pictureOf(held, { ...howOf(state, held), isHeld: true, flip: side === 'left' }), ...tool);
           facts.push(`${side === 'left' ? 'Left' : 'Right'} Hand holds ${held}.`);
         }
-        drawHand(s, side, back, pose, { elbow, ground: 4 + Math.round(lift) });
+        drawHand(s, side, back, pose, { ground: 4 + Math.round(lift) });
       };
       for (const hand of hands) if (hand.side !== sheet?.over) drawOne(hand);
       for (const { kind, x, y } of drops) if (SIGNS[kind]) s.draw(SIGNS[kind], Math.round(x), Math.round(y));
