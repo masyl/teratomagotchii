@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The pocket device: your own hands, and the bed
+
+- The hands on the small screen are yours now: they reach in from below, the right one at the right. Before, they hung in from the top like those of somebody sitting opposite.
+- The bed is drawn with all that is on it: the blanket, the pillow, the hot-water bottle, the plush rabbit, the music box, the flashlight and the lamp. The blanket goes around him like a hood; tuck in one end, then the other. He can sit on the pillow, with the bottle and the rabbit against him.
+- Each thing done at the bed has its picture and its sound. Wound up, the music box plays a small tune of its own.
+- The story in which he is tucked in can be played on the device from beginning to end, with keys or fingers.
+
+Known rough edges: with everything around him at once the bed is crowded on so few dots; on a phone held sideways the device and its buttons are small, that comes next. Checked in a desktop Chrome with simulated fingers, not on a real phone; nobody has heard the sounds.
 ## 2026-12-24 · The pocket device: from place to place, and its radio
 
 - The slider at the left of the device is open: five notches, for the desk, the bed, the window, the mirror and the rug. Press one, push the thumb there, or use the keys 1 to 5. The picture moves over to the new place. When a story asks to go somewhere, that notch is lit.

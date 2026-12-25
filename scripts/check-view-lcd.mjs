@@ -16,7 +16,7 @@ import { drawScene, lasts } from '../src/views/lcd/scene.js';
 import { STRINGS } from '../src/views/lcd/strings.js';
 import { act, agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
-import { PLACES as ROUND, reference, TODAY, VISITOR } from './lib/playthrough.mjs';
+import { BEDTIME, PLACES as ROUND, reference, TODAY, VISITOR } from './lib/playthrough.mjs';
 import { serveSite } from './lib/site.mjs';
 import { stories, world } from './lib/texts.mjs';
 
@@ -24,6 +24,7 @@ const PARTS = {
   pure: 'the model, the dots and the sizes, without a browser',
   desk: 'the desk and the shell at 1280x800, by keys and by the mouse, and a story',
   places: 'the slider of the places and the wheel of the radio, both sizes, and the switch at the bed',
+  bedtime: 'the story of the bed: by the keys, by fingers in French on both phones, then the rest of the bed',
   calendar: 'the calendar on the wall, both sizes',
   phone: 'a story with a finger at 390x844, in French',
   shell: 'the same with the controls of the shell, in English',
@@ -176,8 +177,8 @@ await pure('the dots show each state: every place, both hands full, every band, 
     for (const beat of [0, 1]) {
       for (const target of targetsOf(core.state())) {
         const seen = drawScene({ state: core.state(), target, beat }).seen();
-        // The act is told by the note and by the shapes of the glass.
-        assert.deepEqual(visible(core.state()).filter((fact) => !fact.startsWith('Act has') && !seen.includes(fact)), [], `${what}, the dial on ${target}, beat ${beat}`);
+        // The act is told by the note and by the shapes of the glass, and so is the lamp away from the desk.
+        assert.deepEqual(visible(core.state()).filter((fact) => !fact.startsWith('Act has') && !(fact === 'Lamp is On.' && core.state().here !== 'Desk') && !seen.includes(fact)), [], `${what}, the dial on ${target}, beat ${beat}`);
       }
     }
   };
@@ -204,12 +205,26 @@ await pure('the dots show each state: every place, both hands full, every band, 
   for (const step of ['Toma takes Sponge.', 'Toma takes Brush.', 'Toma pokes Lamp.']) core.do(step);
   assert.deepEqual(Object.values(core.state().hands).filter(Boolean).length, 2);
   shows('both hands full');
-  // Nobody can go there in the text yet: the same facts, elsewhere.
   for (const place of ['Bed', 'Window', 'Mirror', 'Floor']) {
-    const state = core.state();
-    const there = { ...state, here: place, facts: state.facts.map((fact) => (/^(Toma is at|(Gotchii|Radio|Spoon|Towel) is on) Desk\./.test(fact) ? fact.replace('Desk', place) : fact)) };
-    const seen = drawScene({ state: there, target: 'Gotchii' }).seen();
-    assert.deepEqual(visible(there).filter((fact) => !fact.startsWith('Act has') && fact !== 'Lamp is On.' && !seen.includes(fact)), [], place);
+    assert(core.do(`Toma goes to the ${place}.`).ok);
+    shows(`${place}, both hands full`);
+  }
+  // The bed: what lies on it, on him, beside him and under him; then all that can be carried there and elsewhere at once.
+  for (const [what, ...steps] of [
+    ['bed', 'Toma goes to the Desk.', 'Toma puts the Sponge on the Desk.', 'Toma puts the Brush on the Desk.', 'Toma goes to the Bed.'],
+    ['in the hands', 'Toma takes the Rabbit.', 'Toma takes the Flashlight.', 'Toma pokes the Flashlight.'],
+    ['beside him', 'Toma puts the Rabbit at Gotchii.', 'Toma puts the Flashlight on the Bed.', 'Toma takes the Bottle.', 'Toma puts the Bottle at Gotchii.', 'Toma winds the Musicbox.'],
+    ['on the pillow', 'Toma puts Gotchii on the Pillow.', 'Toma pokes the Nightstand Lamp.'],
+    ['covered', 'Toma takes the Blanket.', 'Toma puts the Blanket on Gotchii.'],
+    ['the left end', 'Toma tucks the Blanket at the Left.'],
+    ['both ends', 'Toma tucks the Blanket at the Right.'],
+    ['a covered ball', 'Toma takes the Blanket.', 'Toma flips Gotchii.', 'Toma puts the Blanket on Gotchii.'],
+    ['bare, two things carried off', 'Toma takes the Blanket.', 'Toma takes the Rabbit.', 'Toma goes to the Window.'],
+    ['one put down there', 'Toma puts the Rabbit on the Window.'],
+    ['both put down there', 'Toma puts the Blanket on the Window.'],
+  ]) {
+    for (const step of steps) assert(core.do(step).ok, `${what}: ${step} ${core.do(step).why}`);
+    shows(what);
   }
   return `dots between two bands: ${looks.join(', ')}`;
 });
@@ -229,18 +244,30 @@ await pure('the device goes into every page and pane, whole dots of the screen, 
 });
 
 await pure('what a deed looks like can be drawn at every moment of it', () => {
-  const states = reference(VISITOR);
-  let count = 0;
-  VISITOR.steps.forEach((step, i) => {
+  const bed = [
+    'Toma goes to the Bed.', 'Toma takes the Bottle.', 'Toma puts the Bottle at Gotchii.', 'Toma takes the Rabbit.', 'Toma puts the Rabbit at Gotchii.', 'Toma winds the Musicbox.', 'Toma pokes the Musicbox.', 'Toma pokes the Musicbox.',
+    'Toma takes the Flashlight.', 'Toma pokes the Flashlight.', 'Toma pokes the Flashlight.', 'Toma puts the Flashlight on the Bed.', 'Toma puts Gotchii on the Pillow.', 'Toma takes Gotchii.', 'Toma pokes the Nightstand Lamp.', 'Toma pokes the Nightstand Lamp.',
+    'Toma flips Gotchii.', 'Toma takes the Blanket.', 'Toma puts the Blanket on Gotchii.', 'Toma goes to the Desk.', 'Toma flips Gotchii.', 'Toma feeds Gotchii at the Jar.', 'Toma tunes the Radio.',
+  ];
+  const names = new Set();
+  for (const { story, steps } of [VISITOR, BEDTIME, { story: null, steps: bed }]) {
     const core = newGame();
-    core.control('open', 'visitor');
-    for (const one of VISITOR.steps.slice(0, i)) core.do(one);
-    const { action, hand } = core.do(step);
-    if (!lasts(action)) return;
-    for (let t = 0; t <= 1; t += 0.05) assert(drawScene({ state: states[i + 1], target: 'Gotchii', deed: { name: action, t, hand: hand ?? 'right', before: states[i], thing: null } }).bits.some(Boolean));
-    count += 1;
-  });
-  return `${count} deeds`;
+    if (story) core.control('open', story);
+    for (const step of steps) {
+      const before = core.state();
+      const { ok, why, refusal, action, hand } = core.do(step);
+      if (!ok && step === 'Toma takes Gotchii.') continue;
+      assert(ok, `${step} ${why} ${refusal}`);
+      if (step.startsWith('Toma says')) continue;
+      assert(lasts(action) > 0, `no picture for ${action}`);
+      const still = drawScene({ state: core.state(), target: 'Gotchii' }).bits.join('');
+      let moved = 0;
+      for (let t = 0; t <= 1; t += 0.05) moved += drawScene({ state: core.state(), target: 'Gotchii', deed: { name: action, t, hand: hand ?? 'right', before, thing: /^Toma (?:takes|puts) (?:the )?(.+?)(?: (?:on|at) .+)?\.$/.exec(step)?.[1] ?? null } }).bits.join('') !== still;
+      assert(moved > 5, `${action}: hardly anything moves`);
+      names.add(action);
+    }
+  }
+  return `${names.size} deeds`;
 });
 
 // ─── Wide, in English, by its keys, then by the mouse ───
@@ -857,6 +884,29 @@ for (const [size, phone] of !has('places') ? [] : [[[1280, 800], false], [[390, 
       await press();
       assert.match(await last(h).innerText(), /cannot get to the radio/);
       await isOn(true);
+    });
+  } finally {
+    await h.close();
+  }
+}
+
+// ─── The bed: its story by the keys, then by fingers in both directions; what the story does not ask for ───
+for (const [size, phone, lang] of !has('bedtime') ? [] : [[[1280, 800], false, 'en'], [[390, 844], true, 'fr'], [[844, 390], true, 'fr']]) {
+  const h = await launch({ view: 'lcd', query: `fast=1&fresh=1&lang=${lang}&story=bedtime`, size, phone });
+  const at = `at ${size.join('x')}`;
+  try {
+    await check(`the story of the bed ${at}, ${phone ? 'by fingers' : 'by the keys'}: from Good Night to its end, the note beside the device ticked off`, async () => {
+      await drive(h, 'lcd', BEDTIME, { touch: phone });
+      await h.shot(`lcd-bedtime-${size[0]}`);
+    });
+    await check(`the bed ${at}: all that its story does not ask for, as the text has it`, async () => {
+      for (const step of ['Toma takes the Bottle.', 'Toma puts the Bottle at Gotchii.', 'Toma takes the Rabbit.', 'Toma puts the Rabbit at Gotchii.', 'Toma winds the Musicbox.', 'Toma takes the Blanket.', 'Toma puts Gotchii on the Pillow.', 'Toma takes the Flashlight.', 'Toma pokes the Flashlight.']) {
+        const { turn } = await stateOf(h);
+        await act(h, 'lcd', step, { touch: phone });
+        assert.equal((await stateOf(h)).turn, turn + 1, step);
+        await agrees(h, 'lcd');
+      }
+      await h.shot(`lcd-bed-${size[0]}`);
     });
   } finally {
     await h.close();

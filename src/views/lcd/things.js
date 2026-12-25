@@ -1,5 +1,7 @@
 /** The things on the dots, in rows of characters: `#` dark, `o` clear, `.` whatever is behind. Each stands on its lowest row. */
 import { is, value } from '../../game/read.js';
+import { drawHand } from './hands.js';
+import { BEAM, BED, FLASHLIGHT_UP, SHINE } from './things-bed.js';
 
 const SPONGE = [
   '.###########.',
@@ -54,6 +56,35 @@ const HEAPED = [
   '#oo##oo#.....',
   '#ooooo#......',
   '.#####.......',
+];
+/** In a hand the spoon and the brush stand on their handles, the right one's to the left. */
+const SPOON_UP = [
+  '.#####.......',
+  '#ooooo#......',
+  '#oooooo#.....',
+  '#oooo##o#....',
+  '.####..#o#...',
+  '........#o#..',
+  '.........#o#.',
+  '..........#o#',
+  '...........##',
+];
+const HEAPED_UP = ['..##.........', '.####.#......', '#######......', ...SPOON_UP.slice(1)];
+const BRUSH_UP = [
+  '....#####.',
+  '#####ooo#.',
+  '....#o#o#.',
+  '#####ooo#.',
+  '....#o#o#.',
+  '#####ooo#.',
+  '....#o#o#.',
+  '#####ooo#.',
+  '....#ooo#.',
+  '.....###..',
+  '.....#o#..',
+  '.....#o#..',
+  '.....#o#..',
+  '.....#o#..',
 ];
 const BASIN = [
   '#################',
@@ -150,56 +181,30 @@ const PICTURES = {
   Radio: () => RADIO,
   Calendar: calendarOf,
   Jar: jarOf,
+  ...BED,
 };
-export const pictureOf = (state, thing) => (PICTURES[thing] ?? (() => PARCEL))(state);
+const HELD = { Spoon: (state) => (is(state, 'Spoon is Loaded') ? HEAPED_UP : SPOON_UP), Brush: () => BRUSH_UP, Flashlight: () => FLASHLIGHT_UP };
+export const pictureOf = (state, thing, isHeld = false) => ((isHeld && HELD[thing]) || (PICTURES[thing] ?? (() => PARCEL)))(state);
 
-/** Draws a thing with its middle at x and its foot on y, and what goes on about it. beat: 0 or 1, twice a second. */
-export function drawThing(p, state, thing, x, y, beat) {
-  const rows = pictureOf(state, thing);
-  const left = x - Math.floor(rows[0].length / 2);
+/** Draws a thing with its middle at x and its foot on y, and what goes on about it. beat: 0 or 1, twice a second; held: by which hand, or null. */
+export function drawThing(p, state, thing, x, y, beat, held = null) {
+  const rows = pictureOf(state, thing, held !== null);
+  const wide = Math.max(...rows.map((row) => row.length));
+  const left = x - Math.floor(wide / 2);
   const top = y - rows.length + 1;
-  p.rows(rows, left, top, { halo: 1 });
-  if (thing === 'Sponge' && is(state, 'Sponge is Wet')) p.rows(DRIPS[beat], left, y + 1);
+  p.rows(rows, left, top, { halo: 1, flip: held === 'left' });
+  if (thing === 'Sponge' && is(state, 'Sponge is Wet')) p.rows(DRIPS[beat], left, held ? top - 3 : y + 1);
   if (thing === 'Basin') p.rows([RIPPLES[beat]], left, top + 1);
   if (thing === 'Bowl') p.rows(STEAM[beat], left + 3, top - 4);
   if (thing === 'Lamp' && is(state, 'Lamp is On')) p.part('Lamp is On.', () => p.rows(RAYS, left + 3, top + 10));
   if (thing === 'Radio' && is(state, 'Radio is On')) p.part('Radio is On.', () => p.rows(NOTES[beat], left + 2 + beat, top - 1 - beat));
+  if (thing === 'Musicbox' && is(state, 'Musicbox is On')) for (const i of [0, 1]) p.rows(NOTES[(beat + i) % 2], left + 2 + i * 6, top - 6 - ((beat + i) % 2) * 2, { halo: 1 });
+  if (thing === 'Nightstand Lamp' && is(state, 'Nightstand Lamp is On')) p.rows(SHINE, left, top + 8);
+  if (thing === 'Flashlight' && is(state, 'Flashlight is On') && held) p.rows(BEAM, x - 6, top - BEAM.length, {});
 }
 
-/** A hand that comes in from the top edge, its fingers down: the right one; mirrored, the left. */
-const HAND = [
-  '...#ooooo#....',
-  '...#ooooo#....',
-  '..#ooooooo##..',
-  '.#oooooooooo#.',
-  '#oo#oo#oo#ooo#',
-  '#oo#oo#oo##oo#',
-  '#oo#oo#oo##oo#',
-  '.##.##.##..##.',
-];
-const POINTING = [
-  '...#ooooo#....',
-  '...#ooooo#....',
-  '..#ooooooo##..',
-  '.#oooooooooo#.',
-  '#oooo##o##ooo#',
-  '#ooo#..##..##.',
-  '#oo#..........',
-  '#oo#..........',
-  '#oo#..........',
-  '.##...........',
-];
-/** The hand with its wrist at x and its fingers' ends at y; the wrist goes up out of the screen. */
-export function drawHand(p, x, y, { flip = false, pointing = false } = {}) {
-  const rows = pointing ? POINTING : HAND;
-  const top = y - rows.length + 1;
-  const sleeve = Array.from({ length: Math.max(0, top) }, () => '...#ooooo#....');
-  p.rows([...sleeve, ...rows], x - 7, top - sleeve.length, { flip, halo: 1 });
-}
-
-/** A thing in a hand: x its middle, y the fingers' ends. */
-export function drawHeld(p, state, thing, x, y, beat, { flip = false } = {}) {
-  const rows = pictureOf(state, thing);
-  drawThing(p, state, thing, x, y - 2 + rows.length, beat);
-  drawHand(p, x, y, { flip });
+/** A thing in a hand: x the middle of the fist, y its topmost row, out of which the thing stands; root: where the arm leaves the picture. */
+export function drawHeld(p, state, thing, x, y, beat, { left = false, root = x } = {}) {
+  drawThing(p, state, thing, x, y + 1, beat, left ? 'left' : 'right');
+  drawHand(p, x, y, { left, kind: 'fist', root });
 }
