@@ -115,9 +115,19 @@ Desk World {
 
     Seen Inside Out has Telling "He is inside out just now: a smooth ball that breathes slowly. He sleeps."
         when { Toma looks at Gotchii. Gotchii is Inside Out. }
-    // Without a hair (the hair removal cream, in the room in 3D) his head is told instead.
+    // What is plain to see of his hair the core says (docs/VIEWS.md part 6.4). Without a hair his head is told instead.
     Seen Hairy has Telling "His hair grows in patches, wherever it likes."
-        when { Toma looks at Gotchii. Gotchii is not Inside Out. Gotchii is not Bald. }
+        when { Toma looks at Gotchii. Gotchii is not Inside Out. Gotchii is not Bald. Gotchii is not Shaved. }
+    Seen Shaved has Telling "He is shaved. What is left is stubble, and it prickles."
+        when { Toma looks at Gotchii. Gotchii is not Inside Out. Gotchii is Shaved. }
+    Seen Shaved Here has Telling "Part of it is shaved down to the stubble."
+        when { Toma looks at Gotchii. Gotchii is not Inside Out. Gotchii is Shaved In Places. }
+    Seen Bald Here has Telling "In one spot nothing grows any more: bare skin, a little shiny."
+        when { Toma looks at Gotchii. Gotchii is not Inside Out. Gotchii is Bald In Places. }
+    Seen Long Haired has Telling "It has grown long."
+        when { Toma looks at Gotchii. Gotchii is not Inside Out. Gotchii is Long Haired. }
+    Seen Cropped has Telling "It is cut short."
+        when { Toma looks at Gotchii. Gotchii is not Inside Out. Gotchii is Cropped. }
     Seen Starving has Telling "He drools. His belly growls: he is very hungry."
         when { Toma looks at Gotchii. Gotchii has Hunger at least 0.7. Gotchii is not Inside Out. }
     Seen Hungry has Telling "He looks a little hungry."
@@ -133,9 +143,15 @@ Desk World {
     Seen Bald has Telling "There is not one hair left on him. His head shines like a boiled egg, and he seems rather proud of it."
         when { Toma looks at Gotchii. Gotchii is Bald. Gotchii is not Inside Out. }
     Seen Tangled has Telling "His hair hangs in knots."
-        when { Toma looks at Gotchii. Gotchii has Tangle at least 0.3. Gotchii is not Inside Out. Gotchii is not Bald. }
+        when { Toma looks at Gotchii. Gotchii has Tangle at least 0.3. Gotchii is not Inside Out. Gotchii is not Bald. Gotchii is not Shaved. }
     Seen Combed has Telling "His hair stands up, free of knots."
-        when { Toma looks at Gotchii. Gotchii has Tangle less than 0.3. Gotchii is not Inside Out. Gotchii is not Bald. }
+        when { Toma looks at Gotchii. Gotchii has Tangle less than 0.3. Gotchii is not Inside Out. Gotchii is not Bald. Gotchii is not Shaved. Gotchii does not have Hairstyle. }
+    Seen Parted has Telling "His hair is combed to the side, free of knots."
+        when { Toma looks at Gotchii. Gotchii is not Inside Out. Gotchii has Hairstyle "part". }
+    Seen In Spikes has Telling "His hair is combed up into spikes, free of knots."
+        when { Toma looks at Gotchii. Gotchii is not Inside Out. Gotchii has Hairstyle "spike". }
+    Seen Flat has Telling "His hair is combed flat, free of knots."
+        when { Toma looks at Gotchii. Gotchii is not Inside Out. Gotchii has Hairstyle "flat". }
     Seen Tired has Telling "His lids are heavy."
         when { Toma looks at Gotchii. Gotchii has Fatigue at least 0.5. Gotchii is not Inside Out. }
     Seen Wet has Telling "He is wet."
@@ -360,6 +376,14 @@ Desk World In French {
     Seen Dirty has Telling "Il est un peu sale."
     Seen Clean has Telling "Il est propre."
     Seen Hairy has Telling "Ses cheveux poussent par touffes, là où ça leur chante."
+    Seen Shaved has Telling "Il est rasé. Il ne reste que du poil ras, qui pique."
+    Seen Shaved Here has Telling "Ils sont rasés par endroits."
+    Seen Bald Here has Telling "À un endroit, plus rien ne pousse : la peau y est nue, un peu luisante."
+    Seen Long Haired has Telling "Ils sont devenus longs."
+    Seen Cropped has Telling "Ils sont coupés court."
+    Seen Parted has Telling "Ses cheveux sont peignés sur le côté, sans un nœud."
+    Seen In Spikes has Telling "Ses cheveux sont dressés en pics, sans un nœud."
+    Seen Flat has Telling "Ses cheveux sont peignés à plat, sans un nœud."
     Seen Bald has Telling "Il ne lui reste plus un cheveu. Sa tête brille comme un œuf dur, et il en a l'air plutôt fier."
     Seen Tangled has Telling "Ses cheveux pendent, tout emmêlés."
     Seen Combed has Telling "Ses cheveux se dressent, sans un nœud."

@@ -1400,6 +1400,7 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 | View | What it shows of `state.hair` | What not |
 | --- | --- | --- |
 | the pixel 3D | all of it, and has the tools | |
-| 3D realism | nothing yet | |
-| from above, the device | `Gotchii is Bald` | the rest |
-| told | `Gotchii is Bald` | the rest |
+| 3D realism | on whichever shape: the patches where they are, each hair as long as the lock beside it, 0.17 cm where it is shaved, none in a bald spot; combed one way, in spikes, flat; darkness and thickness stay the shape's own. Made anew in the worker when it is another (`src/views/real/hair/his.js`), what was cut in steps of an eighth of its length. As long as `own`: the shape as it is | cream that lies on him; a style less than an eighth done; a born lock that sprouted far outside its patch |
+| from above | the three tufts he always had, each lock as long as those of its patch there: none, a few dots, short, long; combed to both sides, in spikes, flat; a small tuft where the hair cream made one, when it is on his front; the same from behind in the mirror (`src/views/shared/hair.js`: how a flat view gets it) | where exactly a bald spot is; how much of a style is in it; cream that lies on him; stubble and other patches in the mirror |
+| the device | his three tufts from the front: gone, a row of dots, half as high, half as high again or twice; to both sides, in spikes, flat; three dots where the hair cream made one | where in a tuft it was cut, but roughly; the rest as from above |
+| told | the facts of 6.1: in "Look at Gotchii" (`Seen Shaved`, `Seen Shaved Here`, `Seen Bald Here`, `Seen Long Haired`, `Seen Cropped`, `Seen Parted`, `Seen In Spikes`, `Seen Flat` in `desk.story`) and in the line of what is so of him | where on him, how many patches, a tuft that the cream made |

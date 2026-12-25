@@ -5,6 +5,11 @@
 import { is, nameOf, surfaceOf, visible } from '../../game/read.js';
 import { SHARED } from './strings.js';
 
+/** What is plain to see of his hair (docs/VIEWS.md part 6.4), beside how tangled it is. */
+const HAIR = [
+  ['Gotchii is Long Haired.', 'status.long'], ['Gotchii is Cropped.', 'status.cropped'], ['Gotchii is Shaved In Places.', 'status.shaved.here'], ['Gotchii is Bald In Places.', 'status.bald.here'],
+  ...['part', 'spike', 'flat'].map((style) => [`Gotchii has Hairstyle "${style}".`, `status.style.${style}`]),
+];
 const two = (number) => String(number).padStart(2, '0');
 
 /** page → { element, draw(state), shown() } */
@@ -45,7 +50,8 @@ export function createStatus(page) {
       row(say('status.time'), [[null, `${say(`time.${state.time.period}`)}, ${state.time.hour}:${two(state.time.minute)}`]]);
       for (const hand of ['right', 'left']) row(say(`hand.${hand}`), take(new RegExp(`^${hand === 'left' ? 'Left' : 'Right'} Hand holds (.+)\\.$`), ([, thing]) => nameOf(state, thing)));
       row(say('status.gotchii'), [
-        ...take(/^Gotchii has (\w+) "(\w+)"\.$/, ([, what, band]) => say(what === 'Tangle' && is(state, 'Gotchii is Bald') ? 'status.bald' : `status.${what.toLowerCase()}.${band}`)),
+        ...take(/^Gotchii has (\w+) "(\w+)"\.$/, ([, what, band]) => say(what === 'Tangle' && is(state, 'Gotchii is Bald') ? 'status.bald' : what === 'Tangle' && is(state, 'Gotchii is Shaved') ? 'status.shaved' : `status.${what.toLowerCase()}.${band}`)),
+        ...HAIR.filter(([fact]) => state.facts.includes(fact)).map(([, key]) => [null, say(key)]),
         ...take(/^Gotchii is Inside Out\.$/, word('status.inside')),
         ...take(/^Gotchii is Tucked In\.$/, word('status.tucked')),
       ]);
