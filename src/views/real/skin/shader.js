@@ -233,11 +233,26 @@ void main() {
   #endif
 
   // A water tattoo: a thin film of ink on it, that the pores and furrows still show through (../tattoos/ink.js).
-  float inkKind, inkWorn;
-  vec4 tattoo_ = inkOn(vRest, inkKind, inkWorn);
+  float inkKind, inkShines, inkWorn;
+  vec4 tattoo_ = inkOn(vRest, inkKind, inkShines, inkWorn);
   float film_ = tattoo_.a * (1.0 - lined) * (1.0 - 0.8 * lip);
+  vec3 glow_ = vec3(0.0);
   if (film_ > 0.0) {
-    vec3 ink_ = tattoo_.rgb * (1.0 - 0.45 * pit) * (1.0 - 0.18 * furrow) * (0.96 + 0.10 * hill);
+    // Old, or drawn wide, it cracks: here a lot, there not at all; and where he is slack it lies in creases.
+    float old = clamp(1.3 * inkWorn + 0.9 * pulled, 0.0, 1.0);
+    float cracks = 0.0;
+    if (old > 0.05) {
+      vec4 bent_ = waves(vRest * 5.0);
+      vec4 plate_ = fields(vRest * 6.0 + 0.10 * bent_.yzw + 0.02 * waves(vRest * 23.0).yzw);
+      cracks = old * smoothstep(0.75 - old, 1.05 - 0.55 * old, 0.5 + 0.5 * waves(vRest * 1.1 + 7.0).x) * exp(-plate_.x * mix(34.0, 13.0, old));
+      cracks = smoothstep(0.18, 0.55, cracks);
+    }
+    film_ *= (1.0 - 0.92 * cracks) * (1.0 - 0.16 * pulled);
+    inkShines *= (1.0 - cracks) * (1.0 - 0.5 * inkWorn);
+    vec3 ink_ = tattoo_.rgb * (1.0 - 0.45 * pit) * (1.0 - (0.18 + 0.45 * slack) * furrow) * (0.96 + 0.10 * hill);
+    if (inkKind > 2.5) glow_ = 0.06 * vec3(0.42, 1.0, 0.30) * dot(tattoo_.rgb, vec3(0.3, 0.6, 0.1)) * inkShines * film_ * (1.0 - 0.7 * uDirt * flesh.a);
+    // Metal has no colour but what it mirrors.
+    if (inkKind > 0.5 && inkKind < 1.5) ink_ *= 1.0 - 0.72 * inkShines;
     ink_ = mix(ink_, mix(vec3(dot(ink_, vec3(0.3, 0.55, 0.15))), uTone, 0.35), 0.5 * inkWorn);
     colour = mix(colour, ink_, film_ * (0.95 - 0.15 * inkWorn));
     // The light under it is dimmer and takes some of its colour: it is spread, and has no edge.
@@ -325,6 +340,29 @@ void main() {
   // The lamp is in it already.
   shine += grazing * hide * FREE(R) * roomShine(vPoint, R, 0.45) * (1.0 - 0.9 * smoothstep(0.55, 0.9, dot(R, L)));
 
+  // Foil: every colour, another one from every side. Glitter: grains that lie each its own way, and flash.
+  if (inkShines > 0.01 && inkKind < 2.5) {
+    vec3 m = normalize(mix(soft, n, 0.45));
+    vec3 to_ = reflect(-V, m);
+    float mh = clamp(dot(m, H), 0.0, 1.0);
+    if (inkKind < 1.5) {
+      vec3 hue = 0.52 + 0.48 * cos(6.2832 * (dot(vRest, vec3(0.21, 0.32, 0.17)) + 1.3 * nv + vec3(0.02, 0.36, 0.68)));
+      hue = mix(hue, vec3(0.92), 0.22);
+      shine = mix(shine, hue * (lamp * reach * nl * (0.30 * ggx(mh, 0.16) + 0.10 * ggx(mh, 0.45)) + 1.15 * FREE(to_) * roomShine(vPoint, to_, 0.16)) * hide, 0.9 * inkShines * film_);
+    } else {
+      for (int k = 0; k < 2; k++) {
+        vec3 x = vRest * (k == 0 ? 21.0 : 38.0);
+        vec3 cell = floor(x);
+        vec3 r = random3(cell + 300.0);
+        vec3 lies = normalize(m + (r - 0.5) * 1.15);
+        float grain_ = 1.0 - smoothstep(0.30, 0.46, length(x - cell - 0.5));
+        grain_ = mix(grain_, 0.35, smoothstep(0.02, 0.05, fine * (k == 0 ? 1.0 : 1.8)));
+        vec3 tint_ = mix(vec3(1.0), 0.5 + 0.5 * cos(6.2832 * (r.x + vec3(0.0, 0.33, 0.67))), 0.55);
+        shine += inkShines * film_ * grain_ * tint_ * (lamp * reach * step(0.0, dot(m, L)) * 0.55 * pow(max(0.0, dot(lies, H)), 260.0) * 3.0 + 0.35 * roomShine(vPoint, reflect(-V, lies), 0.1) * FREE(to_));
+      }
+    }
+  }
+
   // Drops, when he was washed: each a small lens.
   vec4 drop = vec4(0.0);
   if (uWet > 0.02 && lined < 0.5) {
@@ -360,7 +398,7 @@ void main() {
   shine += fuzz * 0.12 * (lamp * reach * (0.35 + 0.65 * max(0.0, dot(N, L))) * (1.0 + 2.5 * past_) + around) * (uTone * 0.9 + 0.12);
 
   // One bad pixel would be spread over many.
-  vec3 rest = shine + topLight - deepLight;
+  vec3 rest = shine + glow_ + topLight - deepLight;
   oLight = vec4(any(isnan(deepLight)) ? vec3(0.0) : clamp(deepLight, 0.0, 8.0), vAway);
   oShine = vec4(any(isnan(rest)) ? vec3(0.0) : clamp(rest, -8.0, 30.0), 1.0);
 }`;

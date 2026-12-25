@@ -1,24 +1,26 @@
 import * as THREE from 'three';
 import { MOST, SPOTS } from '../../../game/tattoos.js';
 import { SHINES, tattoo } from '../../../tattoos/index.js';
-import { frameOf } from './frame.js';
+import { frameOf, under } from './frame.js';
 
 /**
  * The tattoos in his skin (docs/TATTOOS.md part 6): a picture for each, one layer of one texture, and where it lies. The skin's shader (../skin/shader.js) asks
  * `inkOn()` for each of its spots; so they move, are lit, get dirty and wet as the skin does.
  */
 const KINDS = { foil: 1, glitter: 2, glow: 3 };
+/** Where it is special stands in a layer of its own; a layer counts so much beside the kind. */
+const BESIDE = 4;
 
 export const INK_GLSL = /* glsl */ `
 uniform highp sampler2DArray uInks;
 uniform int uInkMany;
 uniform vec4 uInkAt[${MOST}];    // where, and half its width
 uniform vec4 uInkRight[${MOST}]; // its right, and how worn
-uniform vec4 uInkUp[${MOST}];    // its up, and what is special about its ink
-/** p: the spot at rest. rgb: the ink, linear; a: how much of it covers. kind: of the topmost one. */
-vec4 inkOn(vec3 p, out float kind, out float worn) {
+uniform vec4 uInkUp[${MOST}];    // its up, and what is special about its ink: KINDS + ${BESIDE} × the layer that says where
+/** p: the spot at rest. rgb: the ink, linear; a: how much of it covers. kind: of the topmost one, and shines: how much of that is here. */
+vec4 inkOn(vec3 p, out float kind, out float shines, out float worn) {
   vec4 all = vec4(0.0);
-  kind = worn = 0.0;
+  kind = shines = worn = 0.0;
   if (uInkMany == 0) return all;
   vec3 px = dFdx(p), py = dFdy(p);
   for (int i = 0; i < uInkMany; i++) {
@@ -29,9 +31,16 @@ vec4 inkOn(vec3 p, out float kind, out float worn) {
     vec2 q = vec2(dot(d, r), dot(d, u)) / at.w;
     if (max(abs(q.x), abs(q.y)) > 1.0 || abs(dot(d, cross(r, u))) > at.w * 1.2) continue;
     vec2 k = vec2(0.5, -0.5) / at.w;
-    vec4 one = textureGrad(uInks, vec3(q * vec2(0.5, -0.5) + 0.5, float(i)), vec2(dot(px, r), dot(px, u)) * k, vec2(dot(py, r), dot(py, u)) * k);
+    vec2 x = q * vec2(0.5, -0.5) + 0.5, dx = vec2(dot(px, r), dot(px, u)) * k, dy = vec2(dot(py, r), dot(py, u)) * k;
+    vec4 one = textureGrad(uInks, vec3(x, float(i)), dx, dy);
     all = vec4(mix(all.rgb, one.rgb, one.a), 1.0 - (1.0 - all.a) * (1.0 - one.a));
-    if (one.a > 0.5) { kind = uInkUp[i].w; worn = uInkRight[i].w; }
+    float own = uInkUp[i].w;
+    shines *= 1.0 - one.a;
+    if (one.a > 0.5) {
+      worn = uInkRight[i].w;
+      kind = mod(own, ${BESIDE}.0);
+      if (kind > 0.5) shines = one.a * textureGrad(uInks, vec3(x, floor(own / ${BESIDE}.0)), dx, dy).r;
+    }
   }
   if (all.a > 0.0) all.rgb /= all.a;
   return all;
@@ -117,6 +126,7 @@ export function createInk({ body, level }) {
   const none = () => new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1);
   const uniforms = { uInks: { value: none() }, uInkMany: { value: 0 }, uInkAt: { value: four() }, uInkRight: { value: four() }, uInkUp: { value: four() } };
   let last = null;
+  /** What stands in each layer. */
   let layers = [];
   uniforms.uInks.value.needsUpdate = true;
 
@@ -124,7 +134,7 @@ export function createInk({ body, level }) {
   function room(count) {
     const { image } = uniforms.uInks.value;
     if (image.width === size && image.depth >= count) return;
-    const depth = Math.min(MOST, Math.ceil(count / 4) * 4);
+    const depth = Math.ceil(count / 4) * 4;
     const data = new Uint8Array(size * size * 4 * depth);
     if (image.width === size) data.set(image.data);
     uniforms.uInks.value.dispose();
@@ -143,19 +153,29 @@ export function createInk({ body, level }) {
       const shown = body.inside ? [] : list.slice(-MOST);
       uniforms.uInkMany.value = shown.length;
       if (!shown.length) return;
-      room(shown.length);
+      const special = shown.filter(({ design }) => SHINES[design]).map(({ design }) => design);
+      room(shown.length + new Set(special).size);
       const texture = uniforms.uInks.value;
-      shown.forEach((one, i) => {
-        const { position, right, up } = frameOf(body.at(one.at), one.turn);
-        uniforms.uInkAt.value[i].set(...position, one.size);
-        uniforms.uInkRight.value[i].set(...right, one.wear ?? 0);
-        uniforms.uInkUp.value[i].set(...up, KINDS[SHINES[one.design]] ?? 0);
-        const key = `${one.design} ${one.left}`;
+      const layer = (i, key, data) => {
         if (layers[i] === key) return;
         layers[i] = key;
-        texture.image.data.set(pictureOf(one, size), i * size * size * 4);
+        texture.image.data.set(data(), i * size * size * 4);
         texture.addLayerUpdate(i);
         texture.needsUpdate = true;
+      };
+      const where = [...new Set(special)];
+      where.forEach((design, i) => layer(shown.length + i, `shines ${design}`, () => {
+        // Black is where it does not: its edge is as soft as the print's.
+        const { data } = tattoo(design, size).shine.getContext('2d').getImageData(0, 0, size, size);
+        for (let k = 0; k < data.length; k += 4) data.fill(data[k + 3], k, k + 3);
+        return data;
+      }));
+      shown.forEach((one, i) => {
+        const { position, right, up } = frameOf(under(body, one.at), one.turn);
+        uniforms.uInkAt.value[i].set(...position, one.size);
+        uniforms.uInkRight.value[i].set(...right, one.wear ?? 0);
+        uniforms.uInkUp.value[i].set(...up, SHINES[one.design] ? KINDS[SHINES[one.design]] + BESIDE * (shown.length + where.indexOf(one.design)) : 0);
+        layer(i, `${one.design} ${one.left}`, () => pictureOf(one, size));
       });
     },
     dispose() {

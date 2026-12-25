@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Tattoos that shine, glitter, glow and grow old
+
+- **Glow in the dark**: put the moon or the ghost on him, wait for the night and turn the lamps off.
+- The beetle is real **foil**: it has another colour from every side. The comet has real **glitter**: its grains flash as you go round him.
+- A tattoo **grows old**: every day in the game, and each time he gets wet, it gets paler and cracks like old paint.
+- A tattoo beside his eye lies flat now. It was smeared across the lid.
+
+Known rough edges: the lamps are turned off in the other views; 3D realism then shows the dark. Nothing charges what glows, it always does. Glitter shimmers a little when he is far away. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · Tattoos: dry spots, and paper that tears
 
 - You need not wait until the paper is wet all over: a green button takes it off already. **Where it was still dry, the picture stays on the paper**, and he has a tattoo with a hole. You see the rest of it on the back of the paper.

@@ -41,8 +41,8 @@ function plate(size) {
 }
 
 /** What a design draws with. */
-function createPen({ under, colour, line, random }) {
-  const all = [under, colour, line];
+function createPen({ under, colour, line, shine, random }) {
+  const all = [under, colour, line, shine];
   let last = null;
   const within = (g, clip, fn) => {
     g.save();
@@ -50,6 +50,12 @@ function createPen({ under, colour, line, random }) {
     fn(g);
     g.restore();
   };
+  /** Whether what is drawn here shines by itself. */
+  const mark = (path, clip, does) => within(shine, clip, (g) => {
+    g.globalCompositeOperation = does ? 'source-over' : 'destination-out';
+    g.fillStyle = '#ffffff';
+    g.fill(path);
+  });
   const pen = {
     INK,
     random,
@@ -83,6 +89,8 @@ function createPen({ under, colour, line, random }) {
         line.stroke(path);
         line.restore();
       }
+      // What lies over it hides what shines.
+      mark(path, path, ink === INK.glow);
       last = path;
       return path;
     },
@@ -199,6 +207,7 @@ function createPen({ under, colour, line, random }) {
     // ─── What shines ───
     /** Metal that has every colour: bands across, in a slant. */
     foil(path, hues, clip = path, turn = 24) {
+      mark(path, clip, true);
       within(colour, clip, (g) => {
         const way = (turn * Math.PI) / 180;
         const g2 = g.createLinearGradient(500 - 520 * Math.cos(way), 500 - 520 * Math.sin(way), 500 + 520 * Math.cos(way), 500 + 520 * Math.sin(way));
@@ -213,6 +222,7 @@ function createPen({ under, colour, line, random }) {
     },
     /** Glitter in glue: grains of every size, some of them caught by the light. */
     glitter(path, hues, count = 2600) {
+      mark(path, path, true);
       within(colour, path, (g) => {
         for (let i = 0; i < count; i++) {
           const [x, y, r] = [random() * SHEET, random() * SHEET, 3 + random() * 8];
@@ -258,10 +268,10 @@ const fits = new Map();
 function fitOf(draw) {
   if (!fits.has(draw)) {
     const size = 280;
-    const small = Array.from({ length: 3 }, () => plate(size));
+    const small = Array.from({ length: 4 }, () => plate(size));
     // Half as large, in the middle: nothing of it is cut off.
     small.forEach((g) => (g.translate(250, 250), g.scale(0.5, 0.5)));
-    draw(createPen({ under: small[0], colour: small[1], line: small[2], random: seeded(1) }));
+    draw(createPen({ under: small[0], colour: small[1], line: small[2], shine: small[3], random: seeded(1) }));
     const { data } = small[0].getImageData(0, 0, size, size);
     let [left, top, right, bottom] = [size, size, 0, 0];
     for (let i = 3; i < data.length; i += 4) {
@@ -279,13 +289,13 @@ function fitOf(draw) {
 
 /**
  * draw(pen): the design; size: px of the canvas; seed: for its grains.
- * → { print: canvas, the tattoo as it is on the paper, line: canvas, its dark line alone, white: canvas, its silhouette }
+ * → { print: canvas, the tattoo as it is on the paper, line: canvas, its dark line alone, white: canvas, its silhouette, shine: canvas, where its foil, its glitter or what glows is }
  */
 export function print(draw, { size, seed = 1 }) {
   const random = seeded(seed * 7919);
-  const [under, colour, line] = [plate(size), plate(size), plate(size)];
+  const [under, colour, line, shine] = [plate(size), plate(size), plate(size), plate(size)];
   const { x, y, large } = fitOf(draw);
-  const plates = { under, colour, line };
+  const plates = { under, colour, line, shine };
   Object.values(plates).forEach((g) => (g.save(), g.scale(large, large), g.translate(-x, -y)));
   draw(createPen({ ...plates, random }));
   Object.values(plates).forEach((g) => g.restore());
@@ -296,5 +306,8 @@ export function print(draw, { size, seed = 1 }) {
   out.drawImage(under.canvas, 0, 0);
   out.drawImage(colour.canvas, OFF[0] * k, OFF[1] * k);
   out.drawImage(line.canvas, 0, 0);
-  return { print: out.canvas, line: line.canvas, white: under.canvas };
+  shine.setTransform(1, 0, 0, 1, 0, 0);
+  shine.globalCompositeOperation = 'destination-out';
+  shine.drawImage(line.canvas, 0, 0);
+  return { print: out.canvas, shine: shine.canvas, line: line.canvas, white: under.canvas };
 }
