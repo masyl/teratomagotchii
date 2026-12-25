@@ -100,9 +100,9 @@ float lampDepth(vec3 p) {
   return max(0.0, s.z - texture(uShade, s.xy).r);
 }
 vec3 roomLight(vec3 n) {
-  vec3 dark = vec3(0.028, 0.026, 0.03);
-  vec3 desk = uLampColour * vec3(0.05, 0.034, 0.02);
-  return mix(desk, dark, smoothstep(-0.7, 0.5, n.y)) + uWindowColour * pow(0.5 + 0.5 * dot(n, windowFrom()), 2.0);
+  vec3 dark = vec3(0.032, 0.027, 0.025);
+  vec3 desk = uLampColour * vec3(0.066, 0.045, 0.028);
+  return mix(desk, dark, smoothstep(-0.8, 0.65, n.y)) + uWindowColour * pow(0.5 + 0.5 * dot(n, windowFrom()), 2.0);
 }
 vec3 roomShine(vec3 p, vec3 d, float rough) {
   float soft = 0.015 + rough * 0.9;

@@ -24,7 +24,7 @@ const INSIDE = 0.55;
  * How he lies on a table. soft: how round the edge of his flat underside is, cm; slope: what is under it goes on down by so little; roll: his weight pushes him
  * out by so much of his width, most at the height `at`, over `over` cm up and down: the soft roll that he sits on.
  */
-const LIE = { soft: 0.75, slope: 0.05, roll: 0.05, at: 3, over: 2.6 };
+const LIE = { soft: 0.3, slope: 0.012, roll: 0.085, at: 1.2, over: 1.7 };
 /** The meshes for what he measures himself with: his volume, and where a ray goes in. */
 const ROUGH = 0.8;
 const PROBE = 0.42;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LIGHT_GLSL, OUT_GLSL, definesFor } from './common.js';
+import { SPOTS, contactOf } from './contact.js';
 import { createGpu } from './world/gpu.js';
 import { createTiles } from './world/tiles.js';
 
@@ -35,22 +36,25 @@ vec3 behind(vec3 d, float blur) {
   return wall + uWindowColour * uPanes * edge.x * edge.y * wood.x * wood.y * step(0.05, ahead) * (0.45 + 0.35 * smoothstep(-0.3, 0.3, q.y));
 }`;
 
-/** → { object, light({ wall, panes }), focus(cm), under(body), dispose() } */
+/** → { object, light({ wall, panes }), focus(cm), under(body, mesh), dispose() } */
 export function createDesk({ renderer, shared, level }) {
   const gpu = createGpu(renderer);
   const tiles = createTiles(gpu, { shrink: level.samples ? 1 : 2 });
   const planks = tiles.get('planks');
   const own = {
     uWall: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uPanes: { value: 0 }, uFocus: { value: 40 },
-    uTint: { value: planks.tint }, uForm: { value: planks.form }, uHim: { value: new THREE.Vector4(0, 4, 0, 5) }, uTone: { value: new THREE.Color() },
+    uTint: { value: planks.tint }, uForm: { value: planks.form }, uOpen: { value: null }, uOpenAt: { value: new THREE.Vector3(0, 0, 1) }, uTone: { value: new THREE.Color() },
   };
+  const open = new THREE.DataTexture(new Uint8Array(SPOTS * SPOTS).fill(255), SPOTS, SPOTS, THREE.RedFormat);
+  open.minFilter = open.magFilter = THREE.LinearFilter;
+  own.uOpen.value = open;
   const uniforms = { ...shared, ...own };
   const material = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms, defines: definesFor(level), vertexShader, fragmentShader, ...more });
 
   const top = new THREE.Mesh(new THREE.PlaneGeometry(HALF[0] * 4, HALF[1] * 5).rotateX(-Math.PI / 2), material(
     'out vec3 vPoint; void main() { vPoint = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
     `${LIGHT_GLSL}${OUT_GLSL}${BEHIND}
-uniform float uFocus; uniform sampler2D uTint; uniform sampler2D uForm; uniform vec4 uHim; uniform vec3 uTone;
+uniform float uFocus; uniform sampler2D uTint; uniform sampler2D uForm; uniform sampler2D uOpen; uniform vec3 uOpenAt; uniform vec3 uTone;
 in vec3 vPoint;
 void main() {
   vec3 from = vPoint - cameraPosition;
@@ -75,10 +79,9 @@ void main() {
   vec3 to = lampFrom(vPoint);
   float reach = lampReaches(vPoint, vec3(0.0, 1.0, 0.0));
   // He keeps the light of the room from the wood beside him, and gives it some of his colour.
-  vec3 him = uHim.xyz - vPoint;
-  float near = dot(him, him);
-  float kept = clamp(uHim.w * uHim.w / near * him.y / sqrt(near), 0.0, 1.0);
-  kept = kept * kept * (3.0 - 2.0 * kept) * 0.9 + 0.08 * kept;
+  vec2 beside = (vPoint.xz - uOpenAt.xy) / uOpenAt.z;
+  vec2 rim = smoothstep(vec2(0.0), vec2(0.12), beside) * smoothstep(vec2(0.0), vec2(0.12), 1.0 - beside);
+  float kept = (1.0 - texture(uOpen, beside).r) * rim.x * rim.y;
   vec3 light = lampLight(vPoint) * max(0.0, dot(n, to)) * reach + roomLight(n) * (1.0 - kept) * form.z;
   light += uTone * kept * (1.0 - kept) * lampLight(vPoint) * 0.05;
   vec3 colour = tint.rgb * 0.34 * light;
@@ -110,16 +113,19 @@ void main() {
     },
     tone: (colour) => own.uTone.value.set(colour),
     focus: (cm) => (own.uFocus.value = cm),
-    /** Where he lies: a ball that keeps as much light away as he does. */
-    under({ box: { least, most } }) {
-      const [x, z] = [0, 2].map((a) => (least[a] + most[a]) / 2);
-      own.uHim.value.set(x, most[1] * 0.45, z, ((most[0] - least[0] + most[2] - least[2]) / 4) * 0.92);
+    /** Who lies on it: how much of the room he keeps from the wood. */
+    under({ box }, { position }) {
+      const { data, from, wide } = contactOf(position, box);
+      open.image.data.set(data);
+      open.needsUpdate = true;
+      own.uOpenAt.value.set(...from, wide);
     },
     dispose() {
       for (const one of [top, room]) {
         one.geometry.dispose();
         one.material.dispose();
       }
+      open.dispose();
       tiles.dispose();
       gpu.dispose();
     },
