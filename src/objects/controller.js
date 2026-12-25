@@ -22,8 +22,8 @@ const BUTTONS = [
 ];
 /** The colours of the player's and of his, for the 3D and for the realistic place (its floor/toys.js): our own, like those of no console that was ever sold. */
 export const COLOURS = {
-  controller: { shell: '#b8805a', dark: '#5d3a3c', buttons: ['#f0e2bd', '#5d3a3c', '#5d3a3c', '#3f7f88', '#f0e2bd'] },
-  'controller-2': { shell: '#7e8a4e', dark: '#4a4f38', buttons: ['#e7dcc0', '#4a4f38', '#4a4f38', '#d0798c', '#8fb4c6'] },
+  controller: { shell: '#d39a6c', dark: '#5d3a3c', buttons: ['#f0e2bd', '#5d3a3c', '#5d3a3c', '#3f7f88', '#f0e2bd'] },
+  'controller-2': { shell: '#95a35c', dark: '#4a4f38', buttons: ['#e7dcc0', '#4a4f38', '#4a4f38', '#d0798c', '#8fb4c6'] },
 };
 const LEFT = [0, 0, 1];
 const RIGHT = [3, 4, 2];

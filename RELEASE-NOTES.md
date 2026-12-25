@@ -2,6 +2,11 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Small repairs: the peel, the controllers
+
+- One hears the backing of a tattoo come off: it was some four times too quiet.
+- The two game controllers are a little lighter, so that they are seen on the rug at night. They keep their own colours.
+
 ## 2026-12-25 · 3D realism: his light in the mirror at Low
 
 - At Low he was too dark in the wardrobe mirror since "The first visit at Medium": his light there was worked out for the wrong spot. He is as bright in the glass again as beside it.
