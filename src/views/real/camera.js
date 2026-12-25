@@ -10,6 +10,24 @@ const HOME = { slumps: [6, 13], rises: [14, 11], spreads: [16, 15], round: [0, 1
 const HALF = 0.055;
 const SWING = 0.32;
 
+/** Where the camera is for what `at` says, round the box { least, most } that he fills, with a lens so many degrees high → { position, middle: what it looks at, far, wide, near: 0 … 1, at a spot }. */
+export function standAt({ turn, rise, away, spot }, { least, most }, fov, aspect) {
+  let middle = [0, most[1] * 0.47, 0];
+  const wide = Math.max(Math.hypot(most[0], most[2]), Math.hypot(least[0], least[2]), most[1] * 0.5);
+  const [t, r] = [turn, rise].map((v) => (v * Math.PI) / 180);
+  // Close to a spot the way is measured from there; without one, or from afar, from his middle, and he is as wide as he is.
+  const k = spot ? Math.min(1, Math.max(0, (1 - away) / 0.55)) : 0;
+  const near = k * k * (3 - 2 * k);
+  // On a wide picture it is his height that has to go in, on a high one his width.
+  const lens = Math.tan((fov * Math.PI) / 360);
+  const whole = Math.max((wide * 1.2) / (lens * aspect), (Math.max(most[1] * 0.5, wide * 0.62) * 1.62) / lens);
+  const far = whole * away + (away < 1 ? wide * (1 - away) * (1 - near) : 0);
+  if (near > 0) middle = middle.map((v, a) => v + (spot[a] - v) * near);
+  const position = [Math.sin(t) * Math.cos(r), Math.sin(r), Math.cos(t) * Math.cos(r)].map((v, a) => v * far + middle[a]);
+  position[1] = Math.max(0.7, position[1]);
+  return { position, middle, far, wide, near };
+}
+
 /** at: what the stage reads: { turn, rise, away, spot }. ground(from, way) → { position } | null: what of him a ray meets. */
 export function createCamera({ at, ground }) {
   const goal = { turn: 0, rise: 12, away: 1, spot: null };

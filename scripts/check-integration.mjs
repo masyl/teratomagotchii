@@ -4081,6 +4081,8 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await p.page.mouse.up();
       await settled();
       assert((await eye()).of[1] > was.of[1] + 1, 'it goes with the hand');
+      const beside = await p.ttg((ttg) => ttg.views[0].pixels.where('eye'));
+      assert(Math.hypot(...(await eye()).at.map((v, a) => v - beside[a])) < 0.02, 'and so it does in the pixel 3D beside him');
       assert.equal(await p.ttg((ttg) => JSON.stringify([...ttg.link.state.facts])), state);
       await visit('view=editor&fast=1&graphics=lowest', '__ttg');
       await settled();

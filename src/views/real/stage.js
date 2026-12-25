@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { REST, poseNumbers } from '../../body/index.js';
 import { POSE_GLSL, SHADE_FRAGMENT, createShared, setPose, webOf } from './common.js';
 import { createDesk } from './desk.js';
+import { standAt } from './camera.js';
 import { createSoftContact, followKinds } from './follow.js';
 import { LIGHTS } from './lights.js';
 import { watchShaders } from './world/gpu.js';
@@ -143,24 +144,15 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
     across.dispose = () => across.forEach((one) => one.dispose());
     camera.aspect = wide_ / high_;
   }
-  const whereabouts = ({ least, most } = body.box) => {
+  const whereabouts = () => {
+    const { least, most } = body.box;
     return { middle: new THREE.Vector3(0, most[1] * 0.47, 0), wide: Math.max(Math.hypot(most[0], most[2]), Math.hypot(least[0], least[2]), most[1] * 0.5) };
   };
   /** The camera, where `view` says. */
   function place() {
-    const box = view.frame ?? body.box;
-    const { middle, wide } = whereabouts(box);
-    const [turn, rise] = [view.turn, view.rise].map((v) => (v * Math.PI) / 180);
-    // Close to a spot the way is measured from there; without one, or from afar, from his middle, and he is as wide as he is.
-    const t = view.spot ? Math.min(1, Math.max(0, (1 - view.away) / 0.55)) : 0;
-    const near = t * t * (3 - 2 * t);
-    // On a wide picture it is his height that has to go in, on a high one his width.
-    const whole = Math.max((wide * 1.2) / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect), (Math.max(box.most[1] * 0.5, wide * 0.62) * 1.62) / Math.tan((camera.fov * Math.PI) / 360));
-    const far = whole * view.away + (view.away < 1 ? wide * (1 - view.away) * (1 - near) : 0);
-    if (near > 0) middle.lerp(new THREE.Vector3(...view.spot), near);
-    camera.position.set(Math.sin(turn) * Math.cos(rise), Math.sin(rise), Math.cos(turn) * Math.cos(rise)).multiplyScalar(far).add(middle);
-    camera.position.y = Math.max(0.7, camera.position.y);
-    camera.lookAt(middle);
+    const { position, middle, far, wide, near } = standAt(view, view.frame ?? body.box, camera.fov, camera.aspect);
+    camera.position.set(...position);
+    camera.lookAt(...middle);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();

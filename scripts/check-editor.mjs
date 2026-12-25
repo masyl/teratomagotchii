@@ -89,7 +89,7 @@ await check('how he moves: slower, softer and more wobbly than he is, each does 
 
 for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
   const where = size.join('x');
-  const h = await launch({ view: 'editor', query: 'fast=1&fresh=1&graphics=lowest&first=slumps', size, phone });
+  const h = await launch({ view: 'editor', query: `fast=1&fresh=1&graphics=lowest&first=slumps${phone ? '&halves=real' : ''}`, size, phone });
   const { page } = h;
   const ui = (name) => page.locator(`[data-ui="${name}"]`);
   const press = (name) => (phone ? ui(name).tap() : ui(name).click());
@@ -125,7 +125,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
     const at = await h.ttg((ttg, id) => ttg.views[0].scene.where(id), id);
     return [x + at[0] * width, y + at[1] * height];
   };
-  const knobOf = (name) => page.locator(`.handles .${name} .light`).evaluate((one) => {
+  const knobOf = (name) => page.locator(`[data-ui="editor-picture"] .handles .${name} .light`).evaluate((one) => {
     const { x, y, width, height } = one.getBoundingClientRect();
     if (!width) throw new Error('not in the picture');
     return [x + width / 2, y + height / 2];
@@ -286,11 +286,68 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       return JSON.stringify(far);
     });
   }
+  async function halves() {
+    await check(`${where}: the same one in the pixel 3D beside him: turned, taken and poked on either, each alone by a switch`, async () => {
+      await press('editor-halves-both');
+      await settled();
+      const before = await now();
+      /** Where his eye is in each half, shares of it. */
+      const eyes = () => h.ttg((ttg) => [ttg.views[0].scene, ttg.views[0].pixels].map((half) => half.where('eye')));
+      const together = async (what) => {
+        const [a, b] = await eyes();
+        const apart = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        assert(apart < 0.02, `${what}: ${a} and ${b}`);
+        return a;
+      };
+      const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const first = await together('at first');
+      await h.shot(`editor-both-${where}`);
+      const { x, y, width, height } = await ui('editor-pixels').boundingBox();
+      // Beside him: round him, in both.
+      await draw([[x + 24, y + height - 60], [x + 64, y + height - 60]]);
+      await frames();
+      assert(Math.abs((await together('turned'))[0] - first[0]) > 0.02);
+      await page.evaluate(() => window.__ttg.views[0].scene.home());
+      await frames();
+      await settled();
+      // His eye, by the pixel half.
+      const at = (share) => [x + share[0] * width, y + share[1] * height];
+      const from = at((await eyes())[1]);
+      if (phone) await tap(from);
+      await draw([from, [from[0] - 4, from[1] + 24]], { steps: 4 });
+      await settled();
+      assert.equal(await picked(), 'eye');
+      const moved = (await now()).recipe.parts.find(({ id }) => id === 'eye');
+      const was = before.recipe.parts.find(({ id }) => id === 'eye');
+      assert(moved.at[1] < was.at[1] - 4, `${was.at} → ${moved.at}`);
+      await together('dragged');
+      await h.shot(`editor-both-held-${where}`);
+      await press('editor-undo');
+      await settled();
+      assert.deepEqual((await now()).recipe, before.recipe);
+      // A poke on the one goes into both.
+      await tap(at([0.5, 0.62]));
+      const beat = await h.ttg((ttg) => [!ttg.views[0].scene.isCalm, Math.abs(ttg.views[0].pixels.game.model.shape.tall.v) > 0.1]);
+      assert.deepEqual(beat, [true, true]);
+      await settled();
+      const drawn = await h.ttg((ttg) => { const { pixels } = ttg.views[0]; return { triangles: pixels.triangles, size: pixels.drawnSize }; });
+      assert(drawn.triangles > 3000, JSON.stringify(drawn));
+      for (const [which, there] of [['pixels', [false, true]], ['real', [true, false]]]) {
+        await press(`editor-halves-${which}`);
+        await settled();
+        assert.deepEqual([await ui('editor-picture').isVisible(), await ui('editor-pixels').isVisible()], there);
+        if (which === 'pixels') await h.shot(`editor-pixels-${where}`);
+      }
+      await ui('editor-parts').locator('summary').click();
+      return JSON.stringify(drawn);
+    });
+  }
   try {
     await settled();
     if (process.argv.includes('--hand')) {
       await hands();
       await tools();
+      await halves();
       assert.deepEqual(await page.evaluate(() => window.__game?.debug?.errors ?? []), []);
       continue;
     }
@@ -303,6 +360,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
     });
     await hands();
     await tools();
+    await halves();
     await check(`${where}: a slider makes him taller, in the next picture and as fine as he is; undo and redo`, async () => {
       const before = await now();
       const during = await slide('flesh.taller', 0.85);

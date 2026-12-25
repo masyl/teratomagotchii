@@ -21,6 +21,10 @@ import { createTools } from './tools.js';
 const STEPS = 100;
 /** ms that a word about what was done stands there. */
 const SAID = 5000;
+/** A poke of the button: how deep, and how long, ms. */
+const POKE = { deep: 0.9, ms: 130 };
+/** What handles.js has to know of a picture (grip.js). */
+const grips = ({ seat, where, held, hit, grab, round }) => ({ seat, where, held, hit, grab, round });
 /** Folded out at first. */
 const OPEN = ['who', 'flesh'];
 
@@ -88,18 +92,27 @@ export async function mount({ root, link, page, engine }) {
     time();
     panel.draw();
   }
-  const showNow = (next, how = {}) => scene?.show(next, { inside: stage.inside, ...how });
+  function showNow(next, how = {}) {
+    scene?.show(next, { inside: stage.inside, ...how });
+    pixels?.show(next);
+  }
+  const pixelLook = () => ({ ...stage, tone: stage.tone ?? hexOf(page.get('skin')) });
+  function lookNow() {
+    scene?.look(lookOf());
+    pixels?.look(pixelLook());
+  }
   /** Another light, another condition, finer: he is the same. */
   function look(change, { isDragged = false } = {}) {
     const was = stage;
     stage = { ...stage, ...change };
     const isOther = (...keys) => keys.some((key) => was[key] !== stage[key]);
     for (const key of Object.keys(stage)) if (isOther(key)) touched.add(key);
-    if (isOther('light')) scene?.light(stage.light);
+    if (isOther('halves')) arrange();
+    if (isOther('light')) [scene, pixels].forEach((each) => each?.light(stage.light));
     // The handles of a part would lie where the tool is to go.
     if (isOther('hand') && stage.hand) pick(null, { isOnHim: true });
-    if (isOther('ground')) scene?.ground(stage.ground);
-    if (isOther('hunger', 'dirt', 'tangle', 'tired', 'wet', 'asleep', 'inside', 'tone', 'wire')) scene?.look(lookOf());
+    if (isOther('ground')) [scene, pixels].forEach((each) => each?.ground(stage.ground));
+    if (isOther('hunger', 'dirt', 'tangle', 'tired', 'wet', 'asleep', 'inside', 'tone', 'wire')) lookNow();
     if (isOther('inside')) showNow(recipe);
     // What has to be made anew waits until the slider is let go.
     if (!isDragged) {
@@ -110,16 +123,16 @@ export async function mount({ root, link, page, engine }) {
     }
     panel.draw();
     tools.draw();
-    handles?.draw();
+    drawHands();
   }
   /** What the picture is made of, and how long one takes; looked at only while somebody can read it. */
-  let drawn = { ms: null, triangles: 0, hairs: 0, size: [0, 0] };
+  let drawn = { ms: null, triangles: 0, hairs: 0, size: [0, 0], pixels: null };
   async function time() {
     if (!panel.isTimed) return;
     await scene?.settled();
     if (isGone || !scene?.shown) return;
     const { hair } = scene.shown;
-    drawn = { ms: scene.time(), triangles: scene.triangles, hairs: hair.count, size: scene.drawnSize };
+    drawn = { ms: scene.time(), triangles: scene.triangles, hairs: hair.count, size: scene.drawnSize, isReal: stage.halves !== 'pixels', pixels: pixels && stage.halves !== 'real' ? { triangles: pixels.triangles, size: pixels.drawnSize } : null };
     panel.draw();
   }
   function edit(change, { key = null, isDragged = false } = {}) {
@@ -253,24 +266,27 @@ export async function mount({ root, link, page, engine }) {
       const { turn, rise } = scene.camera.goal;
       scene.camera.turn(((((az - turn + 180) % 360) + 360) % 360) - 180, el - rise);
     }
-    handles?.draw();
+    drawHands();
   }
 
   // ─── The page ───
   const picture = make('div', { class: 'picture', 'data-ui': 'editor-picture', role: 'img' });
+  /** The other half: the same one in the pixel 3D (pixels.js). */
+  const beside = make('div', { class: 'picture', 'data-ui': 'editor-pixels', role: 'img' }, [make('p')]);
+  const halves = make('div', { class: 'halves' }, [picture, beside]);
   const text = make('p');
   const again = make('button', { type: 'button', 'data-ui': 'editor-again', hidden: true, on: { click: () => begin() } });
   const words = make('div', { class: 'words', role: 'status' }, [text, again]);
   const menu = page.menu();
   const panel = createPanel({
-    say, edit, start, names, game, look, tones, choosing: (id) => pick(id), marking: (i) => ((stroke = i), handles?.draw()), poke: () => scene?.poke(), undo, redo,
+    say, edit, start, names, game, look, tones, choosing: (id) => pick(id), marking: (i) => ((stroke = i), drawHands()), poke, undo, redo,
     reset: () => ((refused = null), settleOn(recipe, base)),
     open: all.open ?? OPEN,
     folded: (keys) => (store.keep({ open: keys }), time()),
     now: () => ({ stage, stageBase: STAGE, drawn, body: link.state.body, isUsed: isUsed(), recipe: drag?.now ?? recipe, base, from, saved: all.saved, refused, note, held: drag?.key ?? null, turn: scene?.camera.goal.turn ?? 0, canUndo: past.length > 0, canRedo: future.length > 0, isChanged: !same(recipe, base), name: nameOf(from) }),
   });
   const tools = createTools({ say, now: () => stage, look: (change) => look(change), limits: REACH });
-  const box = make('main', { class: 'editor', 'data-fast': page.fast }, [picture, words, tools.element, panel.element, make('div', { class: 'menu' }, [menu])]);
+  const box = make('main', { class: 'editor', 'data-fast': page.fast }, [halves, words, tools.element, tools.above, panel.element, make('div', { class: 'menu' }, [menu])]);
   root.append(make('style', { text: STYLE }), box);
 
   let message = 'editor.wait';
@@ -279,17 +295,22 @@ export async function mount({ root, link, page, engine }) {
     text.textContent = key ? say(key) : '';
     again.textContent = say('editor.again');
     again.hidden = key !== 'editor.lost';
-    picture.setAttribute('aria-label', say('editor.picture', { parts: [...new Set(recipe.parts.map(({ kind }) => say(`editor.kind.${kind}`)))].join(', ') }));
+    for (const half of [picture, beside]) half.setAttribute('aria-label', say('editor.picture', { parts: [...new Set(recipe.parts.map(({ kind }) => say(`editor.kind.${kind}`)))].join(', ') }));
   }
 
   // ─── The picture ───
-  let [scene, handles, isGone, off] = [null, null, false, () => {}];
+  let [scene, pixels, isGone] = [null, null, false];
+  /** What a hand does on each of the pictures that are there (handles.js). */
+  const hands = [];
+  const touches = [];
+  const drawHands = () => hands.forEach((each) => each.draw());
   /** ms from a change to its picture, for the checks and the report. */
   const took = [];
   function shown({ isDragged, ms }) {
     took.push(Math.round(ms));
     if (took.length > 100) took.shift();
     if (message === 'editor.wait') tell(null);
+    if (stage.halves !== 'real') beginPixels();
     if (!isDragged || !drag || stage.inside) return;
     const { recipe: its } = scene.shown.want;
     if (!scene.isNear) return void (drag.sure = its);
@@ -302,14 +323,15 @@ export async function mount({ root, link, page, engine }) {
     tell('editor.wait');
     if (!canDraw()) return tell('editor.none');
     engine();
-    const [{ createScene }, { createTouch }] = await Promise.all([import('./scene.js'), import('../real/touch.js'), engineReady()]);
+    const [{ createScene }, touch] = await Promise.all([import('./scene.js'), import('../real/touch.js'), engineReady()]);
+    ({ createTouch } = touch);
     if (isGone) return undefined;
     scene = createScene({
       box: picture, level: levelOf(stage), light: stage.light, ground: stage.ground, vision: page.get('vision'), fast: page.fast, isUsed: () => page.audible,
       look: { ...lookOf(), tattoos: [] },
       on: {
         shown,
-        drawn: () => handles?.draw(),
+        drawn: () => hands[0]?.draw(),
         lost(error) {
           console.warn(`view editor: ${error.stack ?? error}`);
           end();
@@ -317,8 +339,8 @@ export async function mount({ root, link, page, engine }) {
         },
       },
     });
-    handles = createHandles({ box: picture, half: () => (scene?.shown ? scene : null), now: () => { const its = drag?.now ?? recipe; return { recipe: its, picked, hand: stage.hand, reach: stage.reach, stroke: its.flesh.strokes[stroke] ?? null }; }, wider: tools.wider, pick: (id) => pick(id, { isOnHim: true }), edit, name: ({ kind }) => say(`editor.kind.${kind}`), word: (key) => say(`editor.hand.${key}`) });
-    off = createTouch({ element: picture, scene, back: scene.home });
+    takeHold(picture, scene, () => (scene?.shown && stage.halves !== 'pixels' ? scene : null));
+    scene.rest(stage.halves === 'pixels');
     resize();
     showNow(recipe);
     time();
@@ -326,14 +348,81 @@ export async function mount({ root, link, page, engine }) {
   }
   let starting = null;
   const begin = () => (starting = start_());
+  /** What a press on one of the pictures does, both of him do. */
+  const both = {
+    press(spot, deep) {
+      return [scene, pixels].map((each) => each?.press(spot, deep) ?? null);
+    },
+    move: (ids, spot) => [scene, pixels].forEach((each, i) => ids[i] !== null && each?.move(ids[i], spot)),
+    release: (ids) => [scene, pixels].forEach((each, i) => ids[i] !== null && each?.release(ids[i])),
+    pointer() {},
+    home: () => scene?.home(),
+  };
+  let createTouch = null;
+  /** Hands on one of the pictures. half(): him in it, once he can be taken. */
+  function takeHold(element, him, half) {
+    hands.push(createHandles({
+      box: element, wider: tools.wider, pick: (id) => pick(id, { isOnHim: true }), edit,
+      half: () => half() && { ...grips(him), hold: scene.hold, body: him.body },
+      now: () => {
+        const its = drag?.now ?? recipe;
+        return { recipe: its, picked, hand: stage.hand, reach: stage.reach, stroke: its.flesh.strokes[stroke] ?? null };
+      },
+      name: ({ kind }) => say(`editor.kind.${kind}`), word: (key) => say(`editor.hand.${key}`),
+    }));
+    touches.push(createTouch({ element, scene: { ...both, camera: scene.camera, hit: him.hit }, back: both.home }));
+  }
+  /** A finger pokes him where he is nearest. */
+  function poke() {
+    const him = stage.halves === 'pixels' ? pixels : scene;
+    const spot = [0.5, 0.6, 0.4, 0.7, 0.8].map((y) => him?.hit(0.5, y)).find(Boolean);
+    if (!spot) return;
+    const ids = both.press(spot, POKE.deep);
+    setTimeout(() => both.release(ids), POKE.ms);
+  }
+  let making = null;
+  /** The pixel half comes once the other one is there, the first time that it is wanted. */
+  function beginPixels() {
+    making ??= (async () => {
+      const [text] = beside.children;
+      text.textContent = say('editor.wait');
+      try {
+        const { createPixels } = await import('./pixels.js');
+        if (isGone || !scene) return;
+        const made = await createPixels({ box: beside, page, at: scene.at, recipe, look: pixelLook(), light: stage.light, ground: stage.ground, on: { drawn: () => hands[1]?.draw() } });
+        if (isGone || !scene) return void made.dispose();
+        pixels = made;
+        text.textContent = '';
+        // What was changed meanwhile.
+        pixels.show(drag?.now ?? recipe);
+        pixels.look(pixelLook());
+        pixels.light(stage.light);
+        pixels.ground(stage.ground);
+        pixels.rest(stage.halves === 'real');
+        takeHold(beside, pixels, () => (pixels?.body && stage.halves !== 'real' ? pixels : null));
+        time();
+      } catch (error) {
+        console.warn(`view editor: ${error.stack ?? error}`);
+        text.textContent = say('editor.pixels.none');
+      }
+    })();
+  }
+  /** One picture, or both beside each other. */
+  function arrange() {
+    box.dataset.halves = stage.halves;
+    picture.hidden = stage.halves === 'pixels';
+    beside.hidden = stage.halves === 'real';
+    scene?.rest(picture.hidden);
+    pixels?.rest(beside.hidden);
+    if (scene?.shown && !beside.hidden) beginPixels();
+    resize();
+  }
   function end() {
-    handles?.off();
-    handles = null;
-    off();
-    off = () => {};
-    const old = scene;
-    scene = null;
-    old?.dispose();
+    for (const each of hands.splice(0)) each.off();
+    for (const each of touches.splice(0)) each();
+    const old = [scene, pixels];
+    scene = pixels = making = null;
+    old.forEach((each) => each?.dispose());
   }
   function resize() {
     const [w, h] = [picture.clientWidth, picture.clientHeight];
@@ -356,7 +445,7 @@ export async function mount({ root, link, page, engine }) {
     if (page.key(event)) return void event.preventDefault();
     if (event.ctrlKey || event.metaKey || event.altKey || !scene) return;
     if (event.code === 'Digit0') return void scene.home();
-    if (event.code === 'Delete' || event.code === 'Backspace') return void (event.preventDefault(), handles?.remove());
+    if (event.code === 'Delete' || event.code === 'Backspace') return void (event.preventDefault(), hands[0]?.remove());
     if (event.code === 'Escape' && picked) return void pick(null, { isOnHim: true });
     if (!HELD[event.code]) return;
     event.preventDefault();
@@ -382,8 +471,8 @@ export async function mount({ root, link, page, engine }) {
     paper(box, page),
     link.on(() => panel.draw()),
     page.on(({ key, value }) => {
-      if (key === 'skin') scene?.look(lookOf());
-      if (key === 'vision') scene?.vision(value);
+      if (key === 'skin') lookNow();
+      if (key === 'vision') [scene, pixels].forEach((each) => each?.vision(value));
       if (key === 'lang') tell(message), panel.draw(), tools.draw();
     }),
     () => ['keydown', 'keyup', 'blur'].forEach((type, i) => removeEventListener(type, [onKeyDown, onKeyUp, letGo][i])),
@@ -391,6 +480,7 @@ export async function mount({ root, link, page, engine }) {
     () => clearTimeout(noting),
     () => menu.remove(),
   ];
+  arrange();
   panel.draw();
   tools.draw();
   begin();
@@ -409,6 +499,8 @@ export async function mount({ root, link, page, engine }) {
       await scene?.settled();
       await proving;
       await scene?.settled();
+      await making;
+      pixels?.game.time.advance(0.1);
     },
     shown: () => [],
     /** For the checks: what is edited, what is in the picture, and how long it took. */
@@ -416,6 +508,7 @@ export async function mount({ root, link, page, engine }) {
       return { stage, drawn, recipe: drag?.now ?? recipe, picked, from, took, refused, triangles: scene?.triangles ?? 0, hairs: scene?.shown?.hair.count ?? 0 };
     },
     get scene() { return scene; },
+    get pixels() { return pixels; },
     edit,
   };
 }

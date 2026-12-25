@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Editor: both renderings beside each other
+
+- The editor shows him twice: in 3D realism and in the pixel 3D, made from the same settings. On an upright phone one is above the other. "Both", "3D realism" and "Pixel 3D" at the top choose.
+- They turn together, and what you do on one happens to both: taking a part, pulling, pressing and turning his skin, a poke.
+- His condition, the light and the ground change in both. "Detail and graphics" says how many triangles each has.
+
+Known rough edges: with both, a drag is less smooth than with one (about 20 pictures a second on this Mac while his shape changes). "Asleep" does not close his eyes in the pixel 3D. On a phone each half is small; take one alone to work on him. How fine the pixel half is follows the settings of the pixel 3D, not those of the editor. Not tried on a real phone.
+
 ## 2026-12-25 · Editor: pull, press and turn his skin
 
 - Under the picture of the editor there are three tools: "Pull", "Press" and "Turn". Choose one, take his bare skin and drag: he goes along at once. Down presses in, up draws out; to the right turns with the clock.

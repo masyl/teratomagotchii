@@ -25,7 +25,7 @@ const written = (value, step) => String(Number(value.toFixed(step % 1 ? 2 : 0)))
 /**
  * now(): { recipe, base, from, saved: [{ name, recipe }], refused: { key, why } | null, held: the key of the row whose slider is held, turn: of the camera, canUndo, canRedo }.
  * game: { use, back }: of the game; now() has { body: `state.body`, isUsed } too.
- * look(change of stage.js, { isDragged }): how he is looked at; now() has { stage, stageBase, drawn: { ms, triangles, hairs, size } }; poke(); tones: [{ id, hex }].
+ * look(change of stage.js, { isDragged }): how he is looked at; now() has { stage, stageBase, drawn: { ms, triangles, hairs, size, isReal, pixels: { triangles, size } | null } }; poke(); tones: [{ id, hex }].
  * edit(change: recipe → recipe, { key: of the row, isDragged }); start(name, its recipe); names: { save, rename, remove }; undo, redo, reset; folded(keys that are open).
  * choosing(id | null): a part was chosen, or none any more; marking(i | null): a stroke.
  * → { element, draw(), choose(id | null): the same from outside: its rows are there, isTimed }
@@ -351,8 +351,11 @@ export function createPanel({ say, now, edit, start, names, game, look, poke, to
     // What is refused is said at its slider; what has none, here.
     told.textContent = note ?? (refused && !refused.key ? say(`editor.no.${refused.why}`) : '');
     for (const each of groups) each.draw();
-    const { ms, triangles, hairs, size } = now().drawn;
-    drawn.textContent = triangles ? say('editor.drawn', { ms: ms === null ? '–' : ms.toFixed(1), triangles, hairs, size: size.join(' × ') }) : '';
+    const { ms, triangles, hairs, size, isReal, pixels } = now().drawn;
+    drawn.textContent = !triangles ? '' : [
+      isReal && say('editor.drawn', { ms: ms === null ? '–' : ms.toFixed(1), triangles, hairs, size: size.join(' × ') }),
+      pixels && say('editor.drawn.pixels', { triangles: pixels.triangles, size: pixels.size.join(' × ') }),
+    ].filter(Boolean).join('\n');
   }
   function choose(id) {
     const part = now().recipe.parts.find((one) => one.id === id);

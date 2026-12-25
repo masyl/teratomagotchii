@@ -74,6 +74,9 @@ export async function createModel({ triangles, hairs, of = recipe }) {
   const model = {
     isOther: false,
     get recipe() { return of; },
+    /** As he is drawn now, for a hand that takes hold of him in the picture (src/views/editor/pixels.js); inner: inside out, once it is there. */
+    get body() { return body; },
+    get inner() { return lining?.body ?? null; },
     shape,
     /** For the bags under them, and what is kept off them: { dir, radius }. */
     eyes: shape.eyes,

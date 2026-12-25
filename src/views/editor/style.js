@@ -1,9 +1,14 @@
 /** The editor: him on the one side, the panel on the other; on a phone the panel is the lower half. */
 export const STYLE = `
 .editor { position: absolute; inset: 0; overflow: hidden; background: #2b2826; color: var(--ink); font: 13px/1.4 ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
-.editor .picture { position: absolute; inset: 0 372px 0 0; touch-action: none; cursor: grab; outline: none; }
+.editor .halves { position: absolute; inset: 0 372px 0 0; display: flex; gap: 2px; }
+.editor .picture { position: relative; flex: 1; min-width: 0; min-height: 0; touch-action: none; cursor: grab; outline: none; }
 .editor .picture:active { cursor: grabbing; }
-.editor .picture canvas { position: absolute; inset: 0; display: block; }
+.editor .picture canvas { position: absolute; inset: 0; display: block; pointer-events: none; }
+.editor .picture #view { position: absolute; }
+.editor .picture > p { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; }
+.editor .above { position: absolute; top: max(10px, env(safe-area-inset-top)); right: calc(372px + 10px); margin: 0; }
+.editor [data-ui='editor-drawn'] { white-space: pre-line; }
 .editor .picture[data-hand='move'] { cursor: move; }
 .editor .picture[data-hand='size'] { cursor: nwse-resize; }
 .editor .picture[data-hand='depth'] { cursor: ns-resize; }
@@ -68,7 +73,9 @@ export const STYLE = `
 .editor [hidden] { display: none !important; }
 .editor .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 @media (max-width: 760px) {
-  .editor .picture, .editor .words { inset: 0 0 50dvh; }
+  .editor .halves, .editor .words { inset: 0 0 50dvh; }
+  .editor[data-halves='both'] .halves { flex-direction: column; bottom: calc(50dvh + 56px); }
+  .editor .above { right: 10px; flex-direction: column; }
   .editor .tools { right: 0; bottom: calc(50dvh + 6px); }
   .editor .panel { inset: auto 0 0; width: 100%; height: 50dvh; border-left: 0; border-top: 2px solid var(--line); }
   .editor button, .editor select, .editor input[type='text'] { min-height: 44px; }

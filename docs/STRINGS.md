@@ -980,7 +980,12 @@ Told (`src/tattoos/told.js`): `WORDS` and, of each design, `PICTURES`, what is s
 | `editor.stage.on-flesh` | Light in the flesh | Lumière dans la chair |
 | `editor.stage.on-hair` | Fine hair | Cheveux fins |
 | `editor.stage.on-edges` | Smooth edges | Contours lisses |
-| `editor.drawn` | {ms} ms a picture · {triangles} triangles · {hairs} hairs · {size} | {ms} ms par image · {triangles} triangles · {hairs} cheveux · {size} |
+| `editor.halves.both` | Both | Les deux |
+| `editor.halves.real` | 3D realism | Réalisme 3D |
+| `editor.halves.pixels` | Pixel 3D | Pixels 3D |
+| `editor.pixels.none` | The pixel version cannot be shown here. | La version en pixels ne peut pas s’afficher ici. |
+| `editor.drawn.pixels` | Pixel 3D: {triangles} triangles · {size} | Pixels 3D : {triangles} triangles · {size} |
+| `editor.drawn` | 3D realism: {ms} ms a picture · {triangles} triangles · {hairs} hairs · {size} | Réalisme 3D : {ms} ms par image · {triangles} triangles · {hairs} cheveux · {size} |
 | `editor.from` | Start from | Partir de |
 | `editor.shape.slumps` | Slumped | Affalé |
 | `editor.shape.round` | Round | Rond |
