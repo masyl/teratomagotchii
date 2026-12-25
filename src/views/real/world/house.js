@@ -131,6 +131,8 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
     kinds.forEach(dress);
     lie();
   }
+  /** What gives back what is not drawn any more, a picture later. */
+  const free = [];
   /** One of them out of it → what gives back what he had on the card. */
   function undress(kind) {
     people.remove(kind.object);
@@ -148,6 +150,7 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
   }
   /** Takes him out → a function that gives back what he had on the card. */
   function empty() {
+    for (const one of free.splice(0)) one();
     const old = [kinds, [...himself]];
     for (const kind of kinds) people.remove(kind.object);
     for (const one of himself) one.removeFromParent();
@@ -212,7 +215,8 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
     },
     /** As `follow` and `rest` of ../stage.js. */
     follow(next, ready = {}, isStill = false) {
-      const free = [];
+      // Those before were drawn once more since then: the new ones have their shaders from them.
+      for (const one of free.splice(0)) one();
       const swap = (old, made) => {
         free.push(undress(old));
         dress(made);
@@ -221,7 +225,6 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
       if (!all) return false;
       [kinds, body, seeds] = [all, next, ready];
       lie();
-      for (const one of free) one();
       if (house.here) house.here.stale.his = true;
       return true;
     },

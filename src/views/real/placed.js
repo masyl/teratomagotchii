@@ -35,10 +35,11 @@ export async function createPlaced({ house, place: id, level, him, facts }) {
     renderer: world.renderer, camera, rise,
     /** ahead: whether what can wait is worked at too. */
     busy: (ahead) => world.work.some(({ idle }) => ahead || !idle),
+    get mesh() { return world.mesh; },
     get things() { return [...world.things.values()].map(({ id: thing, object }) => ({ id: thing, seen: object.visible })); },
     /** How long each part of making it took, ms. */
     get took() { return took; },
-    size: world.size, fine: world.fine, pose: world.pose, look: world.look, swap: world.swap, vision: world.vision, settle: world.settle, dispose: world.dispose, enter: world.enter,
+    size: world.size, fine: world.fine, pose: world.pose, look: world.look, swap: world.swap, follow: world.follow, rest: world.rest, vision: world.vision, settle: world.settle, dispose: world.dispose, enter: world.enter,
     bytes: world.bytes, triangles: world.triangles,
     /** Its light is the room's. */
     light() {},

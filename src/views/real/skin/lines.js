@@ -2,10 +2,10 @@ import { RADIUS, along, clamp, cross, dirOf, dot, frameAt, lerp, ramp, times, un
 
 /** What runs along the skin as lines on the globe: veins, small broken vessels, what a pen drew. Pure: no three.js. */
 
-/** The same numbers for the same seed. */
+/** The same numbers for the same seed. `at()`: how far it is; `at(there)`: it goes on from there. */
 export function dice(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;
-  return () => {
+  const roll = () => {
     s ^= s << 13;
     s >>>= 0;
     s ^= s >>> 17;
@@ -13,6 +13,8 @@ export function dice(seed) {
     s >>>= 0;
     return s / 4294967296;
   };
+  roll.at = (there = s) => (s = there);
+  return roll;
 }
 
 
@@ -69,12 +71,16 @@ const anywhere = (random) => {
 /** Two trees come no nearer than this, the cosine of the way between them. */
 const APART = Math.cos(0.32 / RADIUS);
 
-/** All vessels of a body. `inside`: of his lining too, that shows many more of them. */
-export function vessels(body) {
-  const { surface = {}, seed } = body.recipe;
-  const amount = surface.veins ?? 0;
-  /** Of a healthy skin there is none to be seen. */
-  const share = 1 - (body.inside ? 0 : surface.calm ?? 0);
+/** What was made last, by what it was made of: while he is shaped his vessels are asked for again and again, and only few changes are about them. */
+const last = {};
+function kept(name, of, make) {
+  const key = JSON.stringify(of);
+  if (last[name]?.key !== key) last[name] = { key, made: make() };
+  return last[name].made;
+}
+
+/** The large ones, that go by nothing but his seed and how much of them he has: → { trees, there: how far the dice are after them }. */
+function treesOf(seed, amount, share) {
   const random = dice(seed + 77);
   const all = [];
   const trunks = Math.round((3 + amount * 11) * share);
@@ -91,8 +97,25 @@ export function vessels(body) {
     for (const { points } of tree) for (const { dir: d } of points) taken.push(d);
     all.push(...tree);
   }
-  // Small red ones, close to the skin, where it is thin: round what opens or lifts it, and here and there.
+  return { trees: all, there: random.at() };
+}
+
+/** All vessels of a body, as strips (below). `inside`: of his lining too, that shows many more of them. */
+export function vessels(body) {
+  const { surface = {}, seed } = body.recipe;
+  /** Of a healthy skin there is none to be seen. */
+  const share = 1 - (body.inside ? 0 : surface.calm ?? 0);
   const near = body.parts.filter(({ kind }) => ['eye', 'mouth', 'tooth', 'scar'].includes(kind));
+  const { trees, there } = kept('trees', [seed, surface.veins, share], () => treesOf(seed, surface.veins ?? 0, share));
+  return kept('all', [seed, surface.veins, share, surface.mottle, body.inside, near.map(({ id, kind, at, turn, size }) => [id, kind, at, turn, size])],
+    () => strips([...trees, ...smallOnes(body, near, share, there)], ({ red }, wide, { deep, much }) => [deep, red, much, 0]));
+}
+function smallOnes(body, near, share, there) {
+  const { surface = {} } = body.recipe;
+  const random = dice(0);
+  random.at(there);
+  const all = [];
+  // Small red ones, close to the skin, where it is thin: round what opens or lifts it, and here and there.
   const spots = [
     ...near.flatMap((part) => Array.from({ length: Math.round((part.kind === 'eye' ? 16 : 8) * share) }, () => {
       const [a, r] = [random() * Math.PI * 2, part.size * (0.9 + 1.3 * random())];

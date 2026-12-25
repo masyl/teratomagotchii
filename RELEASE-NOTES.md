@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · 3D realism: another shape is there at once
+
+- When Gotchii gets another shape in the game, or another one of the shapes in the menu is picked, he becomes it in the next picture, in the room too, as long as he has the same parts. Before, he was made again beside the page and swapped, after a second or more.
+- When his hair is cut or combed only his hair changes; his skin is not made again.
+- On High he is drawn with a third of the triangles and looks the same: they are where he bends. In the editor he follows a slider there about four times as quick.
+
+Known rough edges: on High he follows with some six pictures a second, on Medium with twelve to fifteen. Hair that belongs to the new shape comes a moment after it. Not tried on a real phone.
 ## 2026-12-25 · Editor: his parts follow the slider
 
 - An eye, the mouth, a nail or a tooth that is moved, turned, opened, or made larger or deeper is there in the next picture, on the fine Gotchii. The coarse one that stood in while a slider moved is gone.
