@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The shared model: the other shapes by the address
+
+- To look at one of the other shapes in the pixel 3D, add `?body=shared&first=slumps` (or `rises`, `spreads`, `round`) to the address of the game. It is only for that page: your game keeps the Gotchii it has.
+
+Known rough edges: `body=shared` in the address goes before what the menu "Rendering" says, until it is taken out of the address. Not tried on a real phone.
+
 ## 2026-12-25 · The shared model: a finger held still is a press
 
 - With "Shared model" on, a finger that is held still on Gotchii is felt as a press. Before, it sank so far into his soft skin that he took it for a stroke as well.
