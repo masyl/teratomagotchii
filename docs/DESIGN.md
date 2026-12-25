@@ -1541,5 +1541,5 @@ Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md) part 7:
 
 1. **Each is drawn anew by hand on 16 × 16 pixels**, from the same joke; what does not fit is left out (the rocket stands upright, the snail's window has four panes).
 2. **They are seen on him in the pixel 3D**, where they were put on in 3D realism. They are put on in 3D realism alone.
-3. **They are not brighter than he is**: they lie in his skin, in its light and in Toma's eyes.
+3. **They lie in his skin**, in its light and in Toma's eyes, but a third brighter than their inks, so that one knows them by lamplight.
 4. **With 24 on him the folder says so before one begins**, with a picture.

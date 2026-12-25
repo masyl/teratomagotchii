@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Pixel tattoos: brighter, and six drawn better
+
+- The pixel tattoos are brighter than the skin they lie on, so that one still knows them in the lamplight and in Toma's eyes.
+- Drawn better: the tooth has a halo that floats and two roots, the beetle has legs, horns and a wide smile, the duckling under the cat is one, the cow has a face, the mushroom greets with its hat, and the moon sleeps under a cap with a tail.
+
+Known rough edges: on the lower side of him, in his own shade, a tattoo stays dark (but the moon and the ghost). On a phone from afar one sees only a coloured spot. Looked at in a desktop Chrome, not on a real phone.
+
 ## 2026-12-24 · Pixel tattoos
 
 - The tattoos that were put on Gotchii in 3D realism are now seen on him in the pixel 3D too, at the same place, as pixel art: all 24, each drawn anew by hand. They bend and squash with him, his hair lies over them, and where one rubs him with the wet sponge they come off in flakes.

@@ -76,11 +76,11 @@ vec3 tattooed(vec3 skin, inout vec3 light) {
     if (ink.a < 0.01) continue;
     vec3 colour = ink.rgb / ink.a;
     light = mix(light, colour * GLOW * glows, ink.a);
-    skin = mix(skin, mix(colour * lit, skin, 0.08 + 0.4 * uTatRight[i].w), ink.a);
+    skin = mix(skin, mix(colour * lit * GAIN, skin, 0.08 + 0.4 * uTatRight[i].w), ink.a);
   }
   return skin;
 }
-`.replace('SOFT', '0.7').replace('GLOW', '0.3');
+`.replace('SOFT', '0.7').replace('GLOW', '0.3').replace('GAIN', '1.35');
 
 /** skin: { mesh, geometry's directions } of body.js; hair: hair.js */
 export function createTattoos({ material, geometry, dirs, hair }) {
