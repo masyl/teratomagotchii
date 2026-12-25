@@ -122,6 +122,51 @@ void main() {
   oB = uShare * vec4(sum0.b, sumX.b, sumY.b, sumZ.b);
 }`;
 
+/**
+ * The simple light (`bounce` off): no ray is sent. What a source throws on what is before it is one bright patch, and the rest of it is in the whole room, a little
+ * more on its side; its own light goes through things.
+ */
+const PLAIN = /* glsl */ `
+layout(location = 0) out vec4 oR;
+layout(location = 1) out vec4 oG;
+layout(location = 2) out vec4 oB;
+${SHAPE_GLSL}
+${SOURCE_GLSL}
+uniform vec3 uFrom, uSize, uCount;
+uniform float uLayer, uStraight;
+void main() {
+  vec3 p = uFrom + uSize * (vec3(gl_FragCoord.xy - 0.5, uLayer) + 0.5) / uCount;
+  vec3 sum0 = vec3(0.0), sumX = vec3(0.0), sumY = vec3(0.0), sumZ = vec3(0.0);
+  if (uStraight > 0.5) {
+    for (int i = 0; i < 4; i++) {
+      vec3 to; float far;
+      vec3 light = fromSource(p, vec2(i & 1, i >> 1) * 0.5 + 0.25, to, far) * 0.0625;
+      sum0 += light; sumX += light * to.x; sumY += light * to.y; sumZ += light * to.z;
+    }
+  } else {
+    // All that it sends out, and where the middle of what it falls on is.
+    float area = 4.0 * length(uAcross) * length(uUp);
+    vec3 all_ = uStrength * (uKind == 1 ? 12.0 : uKind == 2 ? 2.3 : uKind == 3 ? 5.0 : uKind == 4 ? area * max(0.0, uAxis.x * sign(uAxis.x)) : area);
+    vec3 low = uFrom, on = uAt;
+    if (uKind == 2) on = uAt + uAxis * 26.0;
+    if (uKind == 4) on = uAt - uAxis * min(260.0, (uAt.y - low.y) / max(uAxis.y, 0.05));
+    if (uKind == 5) on = vec3(uAt.xz + uAxis.xz * 90.0, low.y + 12.0).xzy;
+    vec3 d = on - p;
+    float far = max(length(d), 1.0);
+    vec3 way = d / far;
+    float wide = uKind == 2 ? 24.0 : 45.0;
+    vec3 patch_ = uKind == 1 || uKind == 3 ? vec3(0.0) : all_ * vec3(0.80, 0.56, 0.38) * (0.35 + 0.65 * max(0.0, -way.y)) / (3.14159265 * (far * far + wide * wide)) * 0.25;
+    float walls = 2.0 * (uSize.x * uSize.y + uSize.y * uSize.z + uSize.z * uSize.x);
+    vec3 round_ = all_ * vec3(0.72, 0.58, 0.50) / walls;
+    vec3 back = patch_ + round_ * 0.35;
+    sum0 = patch_ + round_;
+    sumX = back * way.x; sumY = back * way.y; sumZ = back * way.z;
+  }
+  oR = vec4(sum0.r, sumX.r, sumY.r, sumZ.r);
+  oG = vec4(sum0.g, sumX.g, sumY.g, sumZ.g);
+  oB = vec4(sum0.b, sumX.b, sumY.b, sumZ.b);
+}`;
+
 /** Neighbours share a little of what they have, so that no point stands out: the rays are few. */
 const EVEN = /* glsl */ `
 layout(location = 0) out vec4 oR;
@@ -167,15 +212,15 @@ export const bytesOf = ([w, h, d]) => w * h * d * 3 * 8;
  * One grid of points in a box (world space): { from, size, cell } → { count, sum: its target, bake(source, …), add(list) }.
  * `coarse`: the grid of the room, from which a fine one takes what was thrown back more than once.
  */
-export function createVolume(gpu, { from, size, cell, rays = 64, turns = 2, bounces = 3, coarse = null }) {
+export function createVolume(gpu, { from, size, cell, rays = 64, turns = 2, bounces = 3, coarse = null, isPlain = false }) {
   const count = size.map((s) => Math.max(4, Math.round(s / cell)));
   const uniforms = Object.fromEntries(['uTree', 'uNodes', 'uKind', 'uAt', 'uAxis', 'uAcross', 'uUp', 'uWide', 'uStrength', 'uSky', 'uOldR', 'uOldG', 'uOldB', 'uOldFrom', 'uOldSize', 'uLayer', 'uTurn', 'uRays', 'uPatches', 'uShots', 'uShare', 'uStraight', 'uAgain'].map((name) => [name, { value: 0 }]));
   Object.assign(uniforms, { uFrom: { value: from }, uSize: { value: size }, uCount: { value: count } });
-  const gather = pass(uniforms, GATHER, adds);
+  const gather = isPlain ? pass(uniforms, PLAIN) : pass(uniforms, GATHER, adds);
   const added = pass({ uR: { value: null }, uG: { value: null }, uB: { value: null }, uLayer: { value: 0 }, uTimes: { value: [1, 1, 1] } }, ADD, adds);
   const even = pass({ uR: { value: null }, uG: { value: null }, uB: { value: null }, uLayer: { value: 0 } }, EVEN);
   const layers = new Map();
-  const spare = coarse ? null : [volume(count), volume(count)];
+  const spare = coarse || isPlain ? null : [volume(count), volume(count)];
   const sum = volume(count);
   const { renderer } = gpu;
   const wipe = (target) => {
@@ -187,7 +232,7 @@ export function createVolume(gpu, { from, size, cell, rays = 64, turns = 2, boun
   };
   wipe(sum);
   return {
-    from, size, count, cell, sum, layers, passes: [gather, added, even],
+    from, size, count, cell, sum, layers, passes: isPlain ? [gather, added] : [gather, added, even],
     bytes: () => bytesOf(count) * (layers.size + 1 + (spare ? 2 : 0)),
     /**
      * The layer of one source, a few layers at a time: a generator, one step a yield. source: { id, kind, at, axis, across, up, wide, strength, sky }; tree: of
@@ -195,6 +240,17 @@ export function createVolume(gpu, { from, size, cell, rays = 64, turns = 2, boun
      * quick: { rays, turns, patches, shots } in the place of those of the level: soon there, and a little uneven.
      */
     *bake(source, tree, { straight = false, slices = 4, quick = null } = {}) {
+      if (isPlain) {
+        const [id, target] = [straight ? `${source.id}:straight` : source.id, volume(count)];
+        for (const [key, value] of Object.entries({ uKind: source.kind, uAt: source.window ?? source.at ?? [0, 0, 0], uAxis: source.axis ?? [0, 1, 0], uAcross: source.across ?? [0, 0, 0], uUp: source.up ?? [0, 0, 0], uWide: source.wide ?? 0, uStrength: source.strength, uSky: source.sky ? 1 : 0, uStraight: straight ? 1 : 0 })) uniforms[key].value = value;
+        for (let z = 0; z < count[2]; z++) {
+          uniforms.uLayer.value = z;
+          gpu.draw(gather, target, z);
+        }
+        layers.get(id)?.dispose();
+        layers.set(id, target);
+        return void (yield);
+      }
       const times = quick?.turns ?? turns;
       const set = (values) => Object.entries(values).forEach(([key, value]) => (uniforms[key].value = value));
       set({ uTree: tree.texture, uNodes: tree.nodes, uKind: source.kind, uAt: source.window ?? source.at ?? [0, 0, 0], uAxis: source.axis ?? [0, 1, 0], uAcross: source.across ?? [0, 0, 0], uUp: source.up ?? [0, 0, 0], uWide: source.wide ?? 0, uStrength: source.strength, uSky: source.sky ? 1 : 0, uShare: 1 / times, uRays: quick?.rays ?? rays, uPatches: quick?.patches ?? 40, uShots: quick?.shots ?? 16 });
