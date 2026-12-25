@@ -1613,3 +1613,12 @@ Decisions taken (all provisional):
 1. **The jar from above is glass and shows the candies that are left.** One press on it gives Gotchii one.
 2. **The hands are rounder**, with sinews, folds over the joints and a narrower wrist; nothing behind the wrist, as in part 75.
 3. **The trunk has two old labels on its lid**, a mountain and a boat. They tell nothing about Toma.
+
+## 79. Tattoos in the flat views, 2026-12-24
+
+The owner's words are those of part 1 of [TATTOOS.md](TATTOOS.md): "tatoos have a realist and 2d pixel version."
+
+Decisions taken (all provisional), contract in TATTOOS.md part 9:
+
+1. **The views from above, LCD and told show what he wears**; one puts tattoos on in the two 3D views.
+2. **They lie flat and whole on the small pictures**, wherever round him they are, as long as that is his front.

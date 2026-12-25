@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · From above: his tattoos
+
+- The view from above draws the water tattoos he wears: small, in that view's sixteen colours, where they are on him. The mirror there shows those on his back.
+- What is half washed off is half gone there too.
+
+Known rough edges: they are put on in 3D realism and in the pixel 3D only. There is no green among the sixteen colours; the dinosaur is blue. Tried in desktop Chrome, not on a real phone.
+
 ## 2026-12-24 · From above, a candy, and better hands
 
 - The jar on the desk is a glass jar now, with the candies that are left in it. A press on it gives Gotchii one: the hand brings it to his mouth and he chews. Twelve in all; "start over" fills it.

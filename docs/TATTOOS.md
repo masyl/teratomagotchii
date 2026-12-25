@@ -1,6 +1,6 @@
 # Kids' tattoos
 
-Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. They age and crack, foil and glitter shine, two of them glow in the dark, and hair is in the way. And the 24 as pixel art, seen on him in the pixel 3D (part 7), and put on him there out of the same folder with the same water and peeling (part 8). Not built yet: the views told, from above and LCD.
+Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. They age and crack, foil and glitter shine, two of them glow in the dark, and hair is in the way. And the 24 as pixel art, seen on him in the pixel 3D (part 7), and put on him there out of the same folder with the same water and peeling (part 8). The view from above draws those on him (part 9). Not built yet: the views told and LCD.
 
 ## 1. The owner's words, 2026-12-24 (verbatim)
 
@@ -133,3 +133,11 @@ So a pixel of a tattoo is never smaller than one of the game but on a phone from
 A card at the lower edge shows the step as a small moving picture (`hints.js`), with few words. Whoever takes something else, changes place or steps back has the paper back in its pocket.
 
 **Check**: `bun scripts/check-tattoos.mjs --part on`.
+
+## 9. In the other views
+
+They read `state.tattoos.on` and nothing else; a tattoo is put on in the two 3D views, and washed off in any. No fact and no line of a story depends on them.
+
+**From above and LCD** he is drawn from his front in few pixels. `src/tattoos/flat.js`: a tattoo lies there flat and whole at its place, not foreshortened, and turned by quarters, or nobody would know it again. One on his back is not seen.
+
+- **From above** (`src/views/top/tattoos.js`): he is 60 pixels wide, so each of the 16 × 16 pixels of `src/tattoos/pixels.js` is one of the screen, in the nearest of the sixteen colours (there is no green: what is green is blue-green). Hair, eyes and the blanket lie over it; what is washed off is dithered away. The mirror shows those on his back, two thirds as large.

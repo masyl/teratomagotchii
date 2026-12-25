@@ -190,8 +190,8 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | `'pulse', seconds` | lets time run (5.1), 0 too: then the clock alone comes up to the device's; refused while a story is loaded | the host of the core alone |
 | `'tell', text` | `engine.tell`: for an agent, the test panel and the checks. With no story loaded, plain facts are said as a rule says them and go to the Session | the door |
 | `'set', text` | plain facts are so, whatever story is loaded, and go to the Session: what is so without a deed of Toma's | the host (4.6), the 3D (the lamp of the ceiling, the time), the terminal's own game |
-| `'tattoos', 'seen'` | the folder of tattoos was looked at: nothing in it is new any more | the view `real` |
-| `'tattoos', { put: { design, at, turn, size, left } }` | one of the folder is on Gotchii now (TATTOOS.md part 6) | the view `real` |
+| `'tattoos', 'seen'` | the folder of tattoos was looked at: nothing in it is new any more | the view `real` and the 3D |
+| `'tattoos', { put: { design, at, turn, size, left } }` | one of the folder is on Gotchii now (TATTOOS.md part 6) | the view `real` and the 3D |
 | `'tattoos', { rubbed: [[az, el], …] }` | there on the globe of his body he is washed next: only there tattoos come off | the 3D |
 | `'back', 'act' \| 'line'` | `engine.rollback` | the test panel |
 
@@ -732,7 +732,7 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 | `light.js` | the rounds of light and the patch of sun of one place | built |
 | `panel.js` | words, lists, the buttons' pictures | built |
 | `sprites.js` | the small signs (`SIGNS`: a hand, a question, z, a drop, a bubble, a note, a mark) | built |
-| `solid.js`, `hands.js`, `him.js`, `things.js`, `wall.js`, `desk.js`, `bed.js` | the painter: shading, the hands, Gotchii, the things, what is on the walls, two scenes | built |
+| `solid.js`, `hands.js`, `him.js`, `things.js`, `wall.js`, `desk.js`, `bed.js`, `tattoos.js` | the painter: shading, the hands, Gotchii and his tattoos (TATTOOS.md part 9), the things, what is on the walls, two scenes | built |
 | `window.js`, `mirror.js`, `floor.js` | the other scenes: ground and wall; what the glass of the mirror shows now (`reflect`) | built |
 | `sheet.js` | the calendar in the hand: where each day is on this page, and the drawing of a month. Pure | built |
 | `grid.js` | the two forms, the table of 11.3, the marks → squares, the slots, the record `ttg:top` | built |
@@ -1352,4 +1352,4 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 
 ### tattoos
 
-**The folder of water tattoos, 2026-12-24.** Everything is in [TATTOOS.md](TATTOOS.md). `state.tattoos` is the first thing of the State that is no fact of the text: it is random, and the playthroughs compare facts. The view `real` alone shows it; those that are on him one sees there and in the 3D; washing him in any view takes them off.
+**The folder of water tattoos, 2026-12-24.** Everything is in [TATTOOS.md](TATTOOS.md). `state.tattoos` is the first thing of the State that is no fact of the text: it is random, and the playthroughs compare facts. The views `real` and `3d` show it and put them on him; the others show those that are on him (TATTOOS.md part 9); washing him in any view takes them off.
