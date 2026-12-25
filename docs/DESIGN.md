@@ -1524,7 +1524,14 @@ From the owner's plan for one game with several views side by side (part 51). Pr
 - Taken along, he leaves all of it at the bed.
 - The pillow is not carried in text: it takes both hands.
 
-## 72. 3D realism begins low, 2026-12-24
+## 72. What looked worst at the realistic places, 2026-12-24
+
+Repairs of the places in 3D realism after a hard look at them, one release each. Decisions taken (all provisional):
+
+1. **In the sun the picture is made for him**: his skin keeps its colour, and what lies in the shade gets darker for it.
+2. **In the window at night the room is a soft glow** and nothing in it can be made out; of what stands on the sill nothing is in the glass, as he is not. The town outside stays what one looks at.
+
+## 73. 3D realism begins low, 2026-12-24
 
 The owner:
 

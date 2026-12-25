@@ -95,6 +95,7 @@ export function createSound({ settings, events, link }) {
       footsteps.set(settings.defaultOf('footsteps'));
       sound.setVolume(settings.defaultOf('volume'));
     },
+    begin() {},
     setMuted() {},
     state: () => ({ context: 'none', active: [...sound.active], effects: sound.effects, footsteps: footsteps.on, volume: sound.volume, level: 0 }),
     update() {},

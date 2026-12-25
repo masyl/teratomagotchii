@@ -80,6 +80,15 @@ await desk.load({ whole: false }); desk.enter();   // it is the one that is show
 - **Checks**: `bun scripts/check-real-speed.mjs`: twenty changes leave nothing more on the card, a simpler picture comes back, from the simple desk back into the room, one graphics context whatever the level. `--times` (`--first`, `--parts`, `--light`): the times, by the clock on the wall, not in the sweep.
 - three.js itself keeps 4 textures and 3 framebuffers for every renderer and does not give them back in `dispose` (`check-real-room` prints them as `left`): they go with the context. The view has one renderer, so they do not add up there.
 
+### 2.3 What looked wrong once, and is looked at again
+
+`bun scripts/check-real-seen.mjs [part …]`: each fault with the number that shows it, at the simplest level.
+
+| Part | What must hold |
+| --- | --- |
+| `sun` | on the rug and the desk in the morning sun he keeps the colour of skin: not burnt out, nowhere green or yellow |
+| `pane` | the window at night by the lamp: the room in the glass is one soft glow, no streaks and no rings |
+
 ## 3. A place
 
 ### 3.1 Files and owners
@@ -182,9 +191,11 @@ One cube at `probe`, of the empty room, made anew when a light or a thing has ch
 
 His shaders call the names of `LIGHT_GLSL`; the stage puts the room's light behind them. `lampFrom`, `lampLight`, `lampComes`, `lampReaches`, `lampDepth` are the strongest key at his spot (by day the sun); the others are in `roomLight` and `roomShine`. A material of his must take the text of `LIGHT_GLSL` whole, or it gets no light of the room. `lampLight` knows of no wall: what takes it without `lampReaches` (light through flesh, a tooth, the down) takes `lampComes` with it, or he glows with a sun that is behind the house.
 
+His shaders keep what they answer under 8 for the flesh and under 30 for its shine, which is much for a lamp and little for the sun (46). So they work in a unit of their own: `uHisUnit`, 1 by lamplight and some 11 in the sun; `lampLight`, `roomLight` and `roomShine` are divided by it, and `inHisUnit` multiplies what they write. Whoever calls `keyLight` or `roomDiffuse` himself in a shader of his has to divide too. His hair takes the light as it is, and so does what only multiplies the light that is there.
+
 ### 4.7 The eye and the picture
 
-`sunny` in `bare.js`: how much the eye minds sun beside him (a sunny desk gets a shorter exposure; the bed, where no sun lies near, does not). A look at his spot on the card says how bright it is there and in what colour. The eye follows by 84 %, so that night stays darker than noon, and gets used to half of the colour. The same curve as in body's stage, a glare round what is too bright, a far blur, a fine grain. `renderer.toneMapping` stays off; only the last pass encodes.
+`sunny` in `bare.js`: how much the eye minds sun beside him (a sunny desk gets a shorter exposure; the bed, where no sun lies near, does not); `ON_HIM` in `stage.js`: how much it minds the sun on himself, by the share of his spot that is in it. A look at his spot on the card says how bright it is there and in what colour. The eye follows by 84 %, so that night stays darker than noon, and gets used to half of the colour. The same curve as in body's stage, a glare round what is too bright, a far blur, a fine grain. `renderer.toneMapping` stays off; only the last pass encodes.
 
 ## 5. Materials
 
@@ -260,6 +271,7 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 
 - **In the view, 2026-12-24**: he is shown at all five places.
 - **Speed, 2026-12-24**: one house for all places, a quick light first, the last places stay (part 2.2); what was made simpler comes back by itself (BODY.md 7.5).
+- **What looked worst, 2026-12-24**: part 2.3, one after the other.
 - **The base, 2026-12-24**: `world/`: the stage, the light, the shell of the room, the simple furniture, 19 tiles, the bench and its check. Seen at morning, noon, evening and night in all five places.
 - **The mirror in small things, 2026-12-24**: what shines shows the table it stands on in the right place; light that is given up half way leaves nothing on the card, and the check closes a place in the middle of it.
 - **The materials, 2026-12-24**: `soft.js`, all materials looked at on a ball and on a shape by lamp and in the morning sun, and the corner of the desk (`shots/real-proof-evening-lamp.png`, `real-proof-morning-none.png`). It has 1.5 million triangles and takes 13 to 19 ms with nothing else in the picture: seven times what a scene may add; its things are there to be looked at, not to be copied whole.

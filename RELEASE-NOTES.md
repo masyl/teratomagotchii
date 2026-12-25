@@ -9,6 +9,41 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - If the last start never got to its picture, the next one begins with the lowest graphics of all, and says so.
 
 Known rough edges: the bristles of the brush stand up straighter at the low level; shadows have hard edges. Nobody has tried it on a real iPhone, iPad or in Safari: a tablet was imitated in a desktop Chrome with what it lacks taken away. If it does not start on yours, please tell us the small line under the message.
+## 2026-12-24 · No sound of taking when nothing is taken
+
+- When the room in 3D opened with a tool in the hand, as it was left, the game made the sound of picking it up. It is there already, so nothing is heard now.
+
+Known rough edges: hardly anybody will have heard it, since a browser is silent until the first touch of the page; an older browser that does not tell of that touch may have played it. Nobody has listened: a check in a desktop Chrome says so.
+
+## 2026-12-24 · 3D realism: a quieter window at night
+
+- In the window at night the lit room stood in the glass as pale wavy streaks, with a rippled ring and a dark block over the roofs. Now it is a soft glow, and one sees the town and its lit windows through it.
+- The finger marks on the glass are fainter, and by night the dust on it no longer shines.
+
+Known rough edges: with the ceiling light on, the town is dim, as from a lit room. Things on the sill are not mirrored in the glass. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · The music box left behind runs down
+
+- Wound in the 3D room and left at the bed, the music box no longer plays on for ever in the text: it goes down with what Toma does elsewhere, from where its spring was, and is silent when he comes back later.
+
+Tried at 1280x800 and at 390x844 with a simulated finger. Not heard.
+## 2026-12-24 · Tattoos: the paper comes off over an eye, and no update in the middle
+
+- On the round Gotchii the paper often reaches over an eye. Pulling or rubbing it there turned him round instead; now it works anywhere on the paper, and a finger's breadth beside it.
+- A new version no longer loads while a tattoo is half on him. It waits until that is done, or until nothing was touched for two minutes.
+
+Known rough edges: a paper that reaches over an eye has a ragged edge there. Checked in a desktop Chrome with simulated fingers, not on a real phone.
+## 2026-12-24 · From above, the sponge and the towel are back in their places
+
+- In the view from above on an upright screen, the jar of candies had no place of its own: it stood pressed against Gotchii and pushed the sponge and the towel down. Now it has one, between the basin and the bowl, and the sponge and the towel lie where they belong. On a wide screen the jar stands behind him, a little farther back.
+
+Known rough edges: from above the jar is still drawn as a parcel. Whoever opened that view in the last hours keeps the sponge and the towel a little lower until everything is put back in its place. Checked in a desktop Chrome; the window at the size of a phone, not a real one.
+
+## 2026-12-24 · 3D realism: in the sun he keeps his colour
+
+- On the rug in the morning sun Gotchii was burnt out, almost white and yellow. Now one sees his skin there, its patches and its veins, as in the lamplight.
+- At the desk in the morning the sunny half of him is less glaring, and so is everything the sun lies on.
+
+Known rough edges: where the sun only grazes him, on the desk most of all, a red blotch goes over into the shade: that is his skin, which another repair is at. What lies in the shade beside the sun is a little darker than before. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
 
 ## 2026-12-24 · Tattoos: small repairs
 

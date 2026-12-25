@@ -4,7 +4,7 @@ import { LIGHT_GLSL, createShared, setPose } from '../common.js';
 import { VERTEX_LIGHT } from '../hair/shaders.js';
 import { createFinish } from './finish.js';
 import { createGpu, makeRenderer, picture } from './gpu.js';
-import { HAIR_LIGHT_GLSL, HIS_LIGHT_GLSL } from './his.glsl.js';
+import { HAIR_LIGHT_GLSL, HIS_LIGHT_GLSL, inHisUnit } from './his.glsl.js';
 import { KEYS } from './light.glsl.js';
 import { createMaterials } from './materials.js';
 import { createShadows } from './shadows.js';
@@ -37,7 +37,7 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
     uHimAt: { value: new THREE.Vector4() }, uHimTone: { value: new THREE.Vector3() },
     ...Object.fromEntries(['uRoom', 'uNear'].flatMap((a) => ['R', 'G', 'B'].map((c) => [a + c, { value: null }]))),
   };
-  const his = { ...light, uMain: { value: 0 }, ...Object.fromEntries(['uStill', 'uHis', 'uStillView', 'uHisView', 'uSpan', 'uSunFrom', 'uSunHis', 'uHim', 'uBack', 'uCoarse'].map((name) => [name, shadows.uniforms[name]])) };
+  const his = { ...light, uMain: { value: 0 }, uHisUnit: { value: 1 }, ...Object.fromEntries(['uStill', 'uHis', 'uStillView', 'uHisView', 'uSpan', 'uSunFrom', 'uSunHis', 'uHim', 'uBack', 'uCoarse'].map((name) => [name, shadows.uniforms[name]])) };
   // Without a veil the things of the room ask the maps themselves.
   if (defines.STRAIGHT) for (const name of ['uStill', 'uHis', 'uStillView', 'uHisView', 'uSpan', 'uSunFrom', 'uSunHis', 'uHim', 'uCoarse']) light[name] = shadows.uniforms[name];
   Object.assign(shadows.uniforms, { uKeyAt: light.uKeyAt, uKeyColour: light.uKeyColour });
@@ -81,7 +81,11 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
         for (const material of [one.material].flat()) {
           const isLit = [material?.fragmentShader?.includes(LIGHT_GLSL), material?.vertexShader?.includes(VERTEX_LIGHT)];
           if (!isLit.some(Boolean)) continue;
-          if (isLit[0]) material.fragmentShader = material.fragmentShader.replace(LIGHT_GLSL, HIS_LIGHT_GLSL);
+          if (isLit[0]) {
+            const lit = material.fragmentShader.replace(LIGHT_GLSL, HIS_LIGHT_GLSL);
+            // What only multiplies the light that is there has none of its own.
+            material.fragmentShader = material.blendDst === THREE.SrcColorFactor ? lit : inHisUnit(lit);
+          }
           if (isLit[1]) material.vertexShader = material.vertexShader.replace(VERTEX_LIGHT, HAIR_LIGHT_GLSL);
           Object.assign(material.uniforms, his);
           material.defines = { ...material.defines, ...defines };

@@ -1,4 +1,5 @@
 import { BARE } from '../../world/bare.js';
+import { ON_HIM } from '../../world/stage.js';
 import { birds } from './birds.js';
 import { frame } from './frame.js';
 import { panes } from './pane.js';
@@ -23,8 +24,8 @@ export const place = {
    */
   get exposure() {
     if (!now?.eye.from) return 1;
-    const [up, on, side] = now.eye.from;
-    const own = Math.min(40, (1.2 / Math.max(1e-4, 0.35 * up + 0.55 * on + 0.1 * side + this.sunny * now.light.uKeyColour.value[0].y)) ** 0.84);
+    const [up, on, side, sun] = now.eye.from;
+    const own = Math.min(40, (1.2 / Math.max(1e-4, 0.35 * up + 0.55 * on + 0.1 * side + (this.sunny + ON_HIM * sun) * now.light.uKeyColour.value[0].y)) ** 0.84);
     const [r, g, b] = now.sources.sky.bands[2];
     const most = Math.min(DARK, SKY[now.kit.state.weather] / (0.25 * r + 0.6 * g + 0.15 * b));
     return (own ** -3 + most ** -3) ** (-1 / 3) / own;

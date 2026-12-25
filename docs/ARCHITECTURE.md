@@ -289,6 +289,8 @@ updater.watch(w)   // a window that is played in: the page itself, and each pane
   `store.save()`, `location.reload()`. What is in the hand is still in it then, as after any reload, but for the razor and the two creams (§9.12), which are nowhere.
 - **A reload never breaks off a stroke.** The hand is at rest when no pointer and no key has been down in any watched window for `CONFIG.update.rest`
   (what a stroke began is over by then, and in the game). A press under the notice is waited for in the same way, with the notice still there; there is no longest wait. A page out of sight is at rest.
+- While a view says `midway` (something is half done that a reload would throw away: a tattoo half on him), nothing must have been pressed for
+  `CONFIG.update.midway`, two minutes, instead.
 - A plain reload gets the new files: the site sends `index.html` with `Cache-Control: no-cache`, so the browser asks for
   it again, and it names assets whose names change with their content. `scripts/publish.sh` puts the assets in place first,
   then `index.html`, then `version.json`, and takes the old files away last.
@@ -1787,6 +1789,7 @@ sound.isOn(id), sound.set(id, on), sound.toggle(id)
 sound.effects, sound.setEffects(on)
 sound.volume               // 0..1; of everything
 sound.setVolume(v)
+sound.begin()              // the saved game is shown (main.js): no effect is heard before, a tool that is put back into the hand is not taken now
 sound.setMuted(is)          // the page's mute, or a pane that is not in use: main says it each frame. The setting stays
 sound.radio                // the desk radio, below
 sound.footsteps            // somebody in the house, below
@@ -2061,7 +2064,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/body/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `scripts/lib/clay.mjs` | body | Gotchii's body as one recipe, without a picture (BODY.md parts 2 to 4); plain clay pictures of it without a browser. The view `real` alone uses it: `src/gotchii/` still draws him in the 3D |
 | `src/views/real/**`, `scripts/check-view-real.mjs`, `real-bench.mjs`, `real-stills.mjs` | body; `skin/`, `hair/`, `parts/` have tracks of their own | the view `real`: Gotchii as he would look, at his place or alone on a simple desk (BODY.md parts 7 and 8) |
 | `src/tattoos/**`, `src/game/tattoos.js`, `src/views/real/folder.js`, `folder-style.js`, `src/views/real/tattoos/**`, `scripts/check-tattoos.mjs`, `tattoo-sheet.mjs` | tattoos | the 24 water tattoos, which of them one has and which are on him, the folder in the view `real`, and putting them on him there (TATTOOS.md part 6) |
-| `src/views/real/world/**`, `src/views/real/facts.js`, `src/views/real/placed.js`, `scripts/real-place.mjs`, `scripts/check-real-room.mjs`, `scripts/check-real-places.mjs`, `scripts/check-real-speed.mjs` | real-room | the room of the view `real` round Gotchii (REALROOM.md): walls, light, materials, the stage that a scene stands on; which places the view shows, and what of the game it shows there |
+| `src/views/real/world/**`, `src/views/real/facts.js`, `src/views/real/placed.js`, `scripts/real-place.mjs`, `scripts/check-real-room.mjs`, `scripts/check-real-places.mjs`, `scripts/check-real-speed.mjs`, `scripts/check-real-seen.mjs` | real-room | the room of the view `real` round Gotchii (REALROOM.md): walls, light, materials, the stage that a scene stands on; which places the view shows, and what of the game it shows there |
 | `src/views/real/places/<desk, bed, window, floor, mirror>/**`, `scripts/check-real-<place>.mjs` | a track each | the five places in it (REALROOM.md part 3) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a
