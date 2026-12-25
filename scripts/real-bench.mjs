@@ -5,7 +5,8 @@
  *   bun scripts/real-bench.mjs [slumps rises spreads]          one version or more; without a name: slumps
  *     --with skin,hair,parts     which are the real ones (src/views/real/<name>/index.js); without it: all stand-ins
  *     --level full|middle|light  --tone "#4a2c1e"  --turn 40  --rise 15  --away 0.4  --look '{"wet":0.6}'  --inside  --size 1200x900
- *     --from front,right,back,left  several sides    --time    what a frame costs here, ms    --name <word>  in the name of the picture
+ *     --at eye       the part that is looked at when `away` is under 1
+ *     --from front,right,back,left  several sides    --light lamp|day|behind    --time    what a frame costs here, ms    --name <word>  in the name of the picture
  *
  * → shots/real-bench-<version>-<level>[-<name>][-<side>].png
  */
@@ -38,11 +39,19 @@ try {
       const standins = await import('/src/views/real/standins.js');
       const makers = [];
       for (const [key, word] of [['skin', 'createSkin'], ['parts', 'createParts'], ['hair', 'createHair']]) makers.push((real.includes(key) ? await import(`/src/views/real/${key}/index.js`) : standins)[word]);
+      if (real.length === 3) makers.splice(0, 3, ...(await import('/src/views/real/him.js')).MAKERS);
       const start = performance.now();
-      const stage = createStage({ body: createBody(FIRST[name], { inside: Boolean(flags.inside) }), level: LEVELS[flags.level ?? 'full'], makers, look: { tone: flags.tone ?? '#e2c4a0', dirt: 0, wet: 0, tangle: 0, flush: 0, gaze: [0, 0], asleep: false, ...JSON.parse(flags.look ?? '{}') } });
+      const body = createBody(FIRST[name], { inside: Boolean(flags.inside) });
+      const stage = createStage({ body, level: LEVELS[flags.level ?? 'full'], light: flags.light ?? 'lamp', makers, look: { tone: flags.tone ?? '#e2c4a0', dirt: 0, wet: 0, tangle: 0, flush: 0, gaze: [0, 0], asleep: false, ...JSON.parse(flags.look ?? '{}') } });
       const made = performance.now() - start;
       stage.size(w, h, 2);
       Object.assign(stage.camera, { turn, rise: Number(flags.rise ?? 12), away: Number(flags.away ?? 1) });
+      if (flags.at) {
+        const { surface, out } = stage.kinds.length && body.part(flags.at);
+        stage.camera.spot = surface;
+        if (!flags.turn && !flags.from) stage.camera.turn = (Math.atan2(out[0], out[2]) * 180) / Math.PI;
+      }
+      stage.frame(0);
       stage.frame(0);
       const gl = stage.renderer.getContext();
       const error = gl.getError();

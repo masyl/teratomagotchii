@@ -204,7 +204,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
 }
 
 /** The pairs of the views that are built; `told` plays the whole story, the 3D what of it is the game's. */
-const built = Object.keys(VIEWS).filter((id) => !VIEWS[id].stub);
+const built = Object.keys(VIEWS).filter((id) => !VIEWS[id].stub && !VIEWS[id].looks);
 const pairs = built.flatMap((a, i) => built.slice(i + 1).map((b) => [a, b]));
 for (const pair of pairs) {
   for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {

@@ -7,6 +7,8 @@
  * bun scripts/check-near.mjs [ways|places|fine|look]
  */
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { PARTS, WIDTH, createInk } from '../src/gotchii/ink.js';
 import { launch } from './lib/harness.mjs';
 
 const only = process.argv[2];
@@ -314,6 +316,33 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true], [[844, 39
   }
 }
 
+if (!only || only === 'fine') {
+  await check('the ink: a fine line has no gap, what is saved comes back cell by cell, and what an older game saved is whole triangles', () => {
+    const { position } = new THREE.IcosahedronGeometry(1, 8).attributes;
+    const corners = Array.from({ length: position.count / 3 }, (_, f) => [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(position, f * 3 + k)));
+    const ink = createInk(corners);
+    const [a, b] = [new THREE.Vector3(-0.6, 0.1, 0.8).normalize(), new THREE.Vector3(0.7, 0.3, 0.6).normalize()];
+    ink.draw(a, b, 2, WIDTH.fine);
+    const parted = corners.filter((_, f) => ink.parted(f)).length;
+    assert(parted > 5);
+    const saved = ink.save();
+    const again = createInk(corners);
+    again.load(JSON.parse(JSON.stringify(saved)));
+    assert.deepEqual([again.total, again.save()], [ink.total, saved]);
+    let gaps = 0;
+    for (let i = 0; i <= 400; i++) {
+      const at = a.clone().lerp(b, i / 400).normalize();
+      if (again.draw(null, at, 2, 1e-4) > 0) gaps++;
+    }
+    assert.equal(gaps, 0, 'places on the line without ink');
+    // As it was saved before the cells: triangle * 100 + colour * 10 + tenths.
+    const old = [3 * 100 + 1 * 10 + 9, 250 * 100 + 3 * 10 + 9];
+    again.load(old);
+    assert.deepEqual([again.total, again.save(), again.parted(3)], [2, old, false]);
+    return { parted, cells: PARTS ** 2 };
+  });
+}
+
 if (!only || only === 'places') {
   const h = await launch({ near: true, query: 'mode=right&footsteps=0&fresh=1' });
   try {
@@ -352,6 +381,106 @@ if (!only || only === 'places') {
         }
       }
       return offs;
+    });
+    await check('on the pillow too: in, strokes where it is pointed, around, out, and he sits there as before', async () => {
+      const s = await h.game(async (game) => {
+        const him = game.interactables.get('gotchii');
+        const it = game.interactables.get('brush');
+        const held = () => ['left', 'right'].map((side) => game.controls.holding(side)?.id ?? null);
+        await play.go('desk');
+        await play.with('brush', 'right');
+        await play.go('bed');
+        game.controls.drop('all', { force: true });
+        game.time.advance(1);
+        // Both hands seat him; then the brush again, from where it lies on the bed.
+        game.controls.setMode('both');
+        play.click('gotchii');
+        const lifted = held();
+        play.click('pillow');
+        game.time.advance(1.5);
+        const seat = [him.slot, held()];
+        game.controls.setMode('right');
+        play.click('brush');
+        play.aside();
+        game.time.advance(1);
+        const stand = () => [...him.object3D.position.toArray(), ...him.object3D.quaternion.toArray()];
+        const was = stand();
+        const out = { lifted, seat, held: held()[1], in: play.in(), offs: [] };
+        for (const spot of [[-4, 4, 4], [3, 3, 5]]) {
+          play.to(play.on(...spot), 0.8);
+          play.down();
+          game.time.advance(0.5);
+          out.offs.push(+play.off(it).toFixed(1));
+          play.up();
+          game.time.advance(0.5);
+        }
+        game.near.around(1);
+        game.time.advance(1);
+        out.around = [game.near.on, game.near.steps];
+        out.slot = him.slot;
+        return { ...out, was };
+      });
+      await h.shot('near-on-the-pillow');
+      const after = await h.game((game) => {
+        game.near.stepBack();
+        game.time.advance(2);
+        const { object3D, slot } = game.interactables.get('gotchii');
+        return { wide: play.wide(), slot, at: [...object3D.position.toArray(), ...object3D.quaternion.toArray()], errors: game.debug.errors };
+      });
+      const text = JSON.stringify([s, after]);
+      assert(s.lifted.includes('gotchii'), text);
+      assert.deepEqual([s.seat, s.held, s.in], [['pillow.seat', [null, null]], 'brush', true], text);
+      assert(Math.max(...s.offs) < 3, text);
+      assert.deepEqual([s.around, s.slot], [[true, 1], 'pillow.seat'], text);
+      assert.deepEqual([after.wide, after.slot, after.errors], [true, 'pillow.seat', []], text);
+      assert(Math.hypot(...after.at.slice(0, 3).map((n, i) => n - s.was[i])) < 0.5, text);
+      return { offs: s.offs, slot: after.slot };
+    });
+    await check('at the mirror: from near nothing shows through the fog where his head would be, from the front and from behind him', async () => {
+      const s = await h.game(async (game) => {
+        await play.go('desk');
+        await play.with('brush', 'right');
+        await play.go('mirror');
+        play.aside();
+        const { mesh } = game.pipeline.mirrors[0];
+        const V = game.camera.position.constructor;
+        const things = [game.room.part('desk').group, game.room.group.getObjectByName('wall-desk')];
+        const read = (from = -12, to = 12) => {
+          const eye = mesh.worldToLocal(game.camera.position.clone());
+          const a = game.debug.pixels();
+          for (const o of things) o.visible = false;
+          const b = game.debug.pixels();
+          for (const o of things) o.visible = true;
+          let [n, seen] = [0, 0];
+          for (let high = from; high <= to; high += 2) {
+            for (let x = -14.5; x <= 14.5; x += 0.5) {
+              const at = mesh.localToWorld(new V(x, eye.y + high / 2, 0)).project(game.camera);
+              if (Math.abs(at.x) >= 1 || Math.abs(at.y) >= 1) continue;
+              const i = (Math.floor(((at.y + 1) / 2) * a.h) * a.w + Math.floor(((at.x + 1) / 2) * a.w)) * 4;
+              n++;
+              if ([0, 1, 2].some((c) => Math.abs(a.data[i + c] - b.data[i + c]) > 14)) seen++;
+            }
+          }
+          return [n, seen];
+        };
+        // The same reading under the fog, from the wide view, does see the room behind it.
+        const out = [read(-28, -16)];
+        play.in();
+        play.line([play.on(0, -1, 6), play.on(1, -1, 6)], 0.2);
+        play.up();
+        game.time.advance(1);
+        for (const steps of [0, 2, 2]) {
+          game.near.around(steps);
+          game.time.advance(1);
+          out.push(read());
+        }
+        return out;
+      });
+      const [control, ...near] = s;
+      assert(control[1] / control[0] > 0.02, `the reading sees nothing at all: ${JSON.stringify(s)}`);
+      for (const [n, seen] of near) assert(n > 50 && seen / n < 0.02, JSON.stringify(s));
+      await h.shot('near-mirror-behind-him');
+      return s;
     });
   } finally {
     await h.close();
@@ -491,10 +620,13 @@ if (!only || only === 'look') {
       await h.close();
     }
   }
-  const h = await launch({ near: true, query: 'mode=right&footsteps=0&fresh=1&fast=1' });
+  const h = await launch({ near: true, query: 'mode=right&footsteps=0' });
   try {
+    await h.page.emulateMedia({ reducedMotion: 'reduce' });
+    await h.page.reload();
+    await h.ready();
     await h.game(install);
-    await check('without animations it is a cut; the setting is kept, and near=0 in the address switches it off without being kept', async () => {
+    await check('for who asks for less motion it is a cut; the setting is kept, and near=0 in the address switches it off without being kept', async () => {
       const cut = await h.game(async (game) => {
         await play.with('brush');
         play.to(play.on(0, 2, 6.5), 0);

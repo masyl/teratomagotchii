@@ -1,7 +1,7 @@
 #!/bin/sh
 # Every check on what main is now, once for all tracks: scripts/land.sh starts it after a release and does not wait for it.
 #   scripts/sweep.sh            one at a time; a release that lands meanwhile is swept when this one is through, the newest only
-# It works in a worktree of its own, at a low priority. Results, in the main checkout's .git/sweep/: <commit>.md (the table),
+# It works in a worktree of its own, at a low priority, one check at a time (TTG_SWEEP_JOBS=2 for two). Results, in the main checkout's .git/sweep/: <commit>.md (the table),
 # <commit>/ (what the failed checks printed), log (one line per sweep: "ok <commit>" or "FAIL <commit>: names").
 set -eu
 main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
@@ -22,7 +22,7 @@ while head=$(git -C "$main" rev-parse --short main) && [ "$head" != "$done" ]; d
   git checkout -q --detach "$head"
   bun install --silent
   rm -rf shots/checks
-  if nice -n 10 bun run check:all --jobs 2 > "$out/$head.md" 2>&1; then
+  if nice -n 10 bun run check:all --jobs "${TTG_SWEEP_JOBS:-1}" > "$out/$head.md" 2>&1; then
     echo "ok $head" >> "$out/log"
   else
     mkdir -p "$out/$head"
