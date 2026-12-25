@@ -10,6 +10,10 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The story in which he is tucked in can be played on the device from beginning to end, with keys or fingers.
 
 Known rough edges: with everything around him at once the bed is crowded on so few dots; on a phone held sideways the device and its buttons are small, that comes next. Checked in a desktop Chrome with simulated fingers, not on a real phone; nobody has heard the sounds.
+## 2026-12-24 · The checks: the lamp repaired, the longest one twice as quick
+
+- Nothing new to see. The check of the desk lamp measured the handle of the spoon, which lies across the bowl now, instead of the bare table; it looks at the table again. The longest check, that hands go through nothing, needs less than half of the computer's time and measures the same, to the last digit.
+
 ## 2026-12-24 · Put him to bed, from above
 
 - In the view from above, the blanket can be put round Gotchii: carry it to him and let go. Only his face looks out.
