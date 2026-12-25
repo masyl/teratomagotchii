@@ -1,6 +1,8 @@
 import { createBody } from '../../body/index.js';
 import recipe from '../../body/first/round.js';
-import { makeSkin } from './make.js';
+import { Color } from 'three';
+import { PALETTE } from '../../palette.js';
+import { createInside, makeSkin } from './make.js';
 import { createSharedFace } from './face.js';
 import { createSharedShape } from './shape.js';
 import { createSharedSkin } from './skin.js';
@@ -32,7 +34,15 @@ function made(order) {
   });
 }
 
-/** → { shape, eyes, createSkin(…), createFace(…) } */
+/** When there is nothing else to do: the first picture does not wait for it. */
+const whenIdle = () => new Promise((resolve) => (window.requestIdleCallback ? requestIdleCallback(resolve, { timeout: 3000 }) : setTimeout(resolve, 300)));
+
+/** Not in the middle of a turn. */
+const untilStill = async (shape) => {
+  while (shape.turning) await new Promise((resolve) => setTimeout(resolve, 100));
+};
+
+/** → { shape, eyes, createSkin(…), createLining(), createFace(…) } */
 export async function createModel({ triangles, of = recipe }) {
   const making = made({ recipe: of, triangles });
   const body = createBody(of);
@@ -44,6 +54,16 @@ export async function createModel({ triangles, of = recipe }) {
     /** For the bags under them, and what is kept off them: { dir, radius }. */
     eyes: shape.eyes,
     createSkin: (how) => createSharedSkin(shape, skin, how),
+    /** His inside: until this is there it is the plain ball of body.js. */
+    async createLining() {
+      await whenIdle();
+      const inside = await made({ recipe: of, triangles, inside: true });
+      const lining = createSharedSkin(shape, inside, { plain: 1, lining: new Color(PALETTE.lining) });
+      const inner = createInside(of);
+      await untilStill(shape);
+      shape.inner = inner;
+      return lining;
+    },
     createFace: (tones) => createSharedFace(shape, body, tones),
   };
 }

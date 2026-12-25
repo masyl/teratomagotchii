@@ -812,7 +812,10 @@ if (!only || only === 'turn') {
         return data;
       };
       /** The place on him of one of his patches, world. */
-      play.patch = (az, el) => him.localToWorld(new V(Math.sin(az * 0.01745) * Math.cos(el * 0.01745), Math.sin(el * 0.01745), Math.cos(az * 0.01745) * Math.cos(el * 0.01745)).multiplyScalar(7));
+      play.patch = (az, el) => {
+        const at = him.localToWorld(new V(Math.sin(az * 0.01745) * Math.cos(el * 0.01745), Math.sin(el * 0.01745), Math.cos(az * 0.01745) * Math.cos(el * 0.01745)).multiplyScalar(7));
+        return game.gotchii.isShared ? game.gotchii.skinAt(game.gotchii.placeAt(at)) : at;
+      };
       return null;
     };
     /** As at the start, every thing at its own place. */
