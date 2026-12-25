@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: Gotchii on his real desk
+
+- In **3D realism** Gotchii now lies on the desk in the bedroom: worn wood, the lamp, the basin, the jar of candies, the towel, the bowl of mush, the calendar with today on it, all as real as he is.
+- It is the desk of the game: put the lamp or the bulb out in another view, change the hour, take the sponge in a hand, wet it, and it is so here.
+- Slumped, Upright and Spread out, turning and zooming are as they were. From close you see the room behind him; from behind him you see the bed and the window.
+- The button beside them says "The room" now. Press it (or K) for Gotchii alone in the three lights of before: lamp, daylight, from behind.
+- At the other four places he is still on the simple desk. They come next, one by one.
+
+Known rough edges: the room takes some five seconds to appear. The picture is a little softer than it could be on this Mac, to stay smooth: the real desk is the heaviest place. In the morning sun the shadowed side of him glows too red. Things that the 3D moved about on the desk lie at their first places here, and what is brought from elsewhere is not shown. The weather is always fair. Going round behind him, the camera can pass through the lamp or the books. Not verified: a real phone, Safari and Firefox, slower computers.
 ## 2026-12-24 · Room to play on a phone
 
 - On a phone the buttons take one row at the top of the screen, and the rest is free: the lamp, the calendar, the plate on the wall and the whole desk can be seen and touched.

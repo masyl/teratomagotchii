@@ -17,6 +17,7 @@ export const STYLE = `
 .real .firsts button:last-child { border-radius: 0 19px 19px 0; }
 .real .set > button { border-radius: 19px; }
 .real .set button:hover { color: var(--ink); background: rgb(38 30 26 / 0.7); }
+.real .set button:disabled { opacity: 0.5; cursor: default; }
 .real .set button[aria-pressed='true'] { color: var(--ink); background: rgb(92 70 52 / 0.62); }
 .real button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .real .set svg { display: inline-block; width: 15px; height: 15px; margin-right: 7px; vertical-align: -2.5px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }

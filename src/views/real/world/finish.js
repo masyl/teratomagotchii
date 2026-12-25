@@ -65,9 +65,9 @@ export function createFinish(gpu) {
       }
       o = vec4(c / 12.0, 1.0);
     }`, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, transparent: true });
-  const show = pass({ uLight: { value: null }, uShine: { value: null }, uGlare: { value: null }, uBlur: { value: null }, uDepth: { value: null }, uClip: { value: [1, 600] }, uExposure: { value: [1, 1, 1] }, uFocus: { value: [50, 0] }, uSeed: { value: 0 } }, `
+  const show = pass({ uLight: { value: null }, uShine: { value: null }, uGlare: { value: null }, uBlur: { value: null }, uDepth: { value: null }, uClip: { value: [1, 600] }, uExposure: { value: [1, 1, 1] }, uFocus: { value: [50, 0] }, uSeed: { value: 0 }, uSees: { value: new THREE.Matrix3() }, uVivid: { value: 1 } }, `
     uniform sampler2D uLight, uShine, uGlare, uBlur; uniform highp sampler2D uDepth;
-    uniform vec2 uClip, uFocus; uniform vec3 uExposure; uniform float uSeed; out vec4 oColour;
+    uniform vec2 uClip, uFocus; uniform vec3 uExposure; uniform float uSeed, uVivid; uniform mat3 uSees; out vec4 oColour;
     ${CURVE_GLSL}
     float farOf(float d) { return 2.0 * uClip.x * uClip.y / (uClip.y + uClip.x - (d * 2.0 - 1.0) * (uClip.y - uClip.x)); }
     void main() {
@@ -94,6 +94,8 @@ export function createFinish(gpu) {
       vec2 q = vUv * 2.0 - 1.0;
       c *= 1.0 - 0.16 * dot(q, q) * 0.5;
       c = curve(c);
+      c = clamp(uSees * c, 0.0, 1.0);
+      c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, uVivid);
       float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed * 5.588238, vec2(0.06711056, 0.00583715)))) - 0.5;
       oColour = vec4(c + grain / 255.0, 1.0);
     }`);
@@ -105,6 +107,10 @@ export function createFinish(gpu) {
     across = [];
   };
   return {
+    vision({ matrix, saturation }) {
+      show.uniforms.uSees.value.set(...matrix.flat());
+      show.uniforms.uVivid.value = saturation;
+    },
     size(w, h, spreads) {
       free();
       for (let i = 1; i < 7 && Math.min(w, h) >> i > 8; i++) glare.push(picture(w >> i, h >> i));
@@ -118,6 +124,13 @@ export function createFinish(gpu) {
         [[1, 0], [0, 1]].forEach(([x, y], i) => {
           spread.uniforms.uFrom.value = light;
           spread.uniforms.uStep.value.set(x * perCm, y * perCm);
+          if (box) {
+            // Outside of the box there is none of his light, nor what was left there when he stood elsewhere in the picture.
+            across[i].scissorTest = false;
+            gpu.renderer.setRenderTarget(across[i]);
+            gpu.renderer.setClearColor(0x000000, 0);
+            gpu.renderer.clear(true, false, false);
+          }
           across[i].scissorTest = !!box;
           if (box) across[i].scissor.set(...box);
           gpu.draw(spread, across[i]);

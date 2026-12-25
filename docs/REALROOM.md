@@ -42,11 +42,23 @@ world.frame(seconds);                          // draws; does one piece of waiti
 | `camera` | `{ turn, rise, away, look: [yaw, pitch], free: { position, target, fov } }`, read every frame. `turn`, `rise` in degrees round him from the camera of the definition; `away` 1 … 0.12. It never leaves the room |
 | `settle()` | everything that waits is done now |
 | `costs(median)`, `triangles()`, `bytes()` | for the bench |
+| `fine(k)`, `vision({ matrix, saturation })`, `aim(x, y)`, `see(point)` | as the stage of BODY.md 8.2 has them. `camera.spot`: the point of him that is looked at from close |
 | `dispose()` | gives everything back; `check-real-room.mjs` counts it |
 
 **The world's frame is Gotchii's** (BODY.md part 3): y = 0 is what he lies on, +Z looks to the camera, cm. `world.root` is **the place's frame**, that of its definition in `src/scene/defs/`: everything a scene builds is in it, and it is moved by −(his mark). Shaders get world points; a scene seldom needs more than `at.cm` and `at.local`.
 
-`stage.js` of track body stays as it is: Gotchii alone. The view joins the two when the first scene is there. Then `createWorld` stands where `createStage` stood; the names of BODY.md 8.2 hold.
+### 2.1 In the view
+
+`stage.js` of track body is Gotchii alone on the simple desk; `placed.js` gives the world the same names, and `scene.js` takes the one or the other.
+
+- **Which places** the view shows: `PLACES` in `facts.js`, by the game's names. A place comes in there when it works; anywhere else he is on the simple desk.
+- **Where**: `Toma is at <Place>`, whoever said so. The view's own buttons (`real-place-<id>`, from two places on) and `G` say `Toma goes to <Place>.` as every view does. The old room is given back before the next one is made: two are more than a card should hold.
+- **What of the game** (`roomOf(state, …)`): the hour and the date, Lamp, Bulb, Radio; the nightstand's lamp from its setting, which the 3D owns; what a hand holds, and those of sponge, towel, brush and spoon that are at another place, are not there; the sponge and the towel are wet, the spoon loaded, Gotchii tucked in. Everything else lies where the 3D's definition has it at the start: the link carries no coordinates.
+- **Not known to the game, so not shown**: the weather (it is fair), what the 3D moved about on the bed, the sill, the rug and the trunk, the TV, a thing that was brought from another place.
+- **The camera** begins as the front view of the place and goes round him as on the simple desk, no further out than the walls.
+- **His hair** is lit at its points: `HAIR_LIGHT_GLSL` stands in the place of its `VERTEX_LIGHT`.
+- **What a frame costs with the real Gotchii** at `full`, 1280 × 800 @2x, the least of 40, by the bench with only the desk lamp lit: desk 22.6 ms, bed 15.9, window 16.8, rug 16.0, mirror 21.3. By itself the view then draws fewer spots (BODY.md 7.5).
+- Check: `bun scripts/check-real-places.mjs` (`--shots`, `--pace`).
 
 ## 3. A place
 
@@ -226,6 +238,7 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 
 ### real-room
 
+- **In the view, 2026-12-24**: the desk is the first place that he is shown at.
 - **The base, 2026-12-24**: `world/`: the stage, the light, the shell of the room, the simple furniture, 19 tiles, the bench and its check. Seen at morning, noon, evening and night in all five places.
 - **The mirror in small things, 2026-12-24**: what shines shows the table it stands on in the right place; light that is given up half way leaves nothing on the card, and the check closes a place in the middle of it.
 - **The materials, 2026-12-24**: `soft.js`, all materials looked at on a ball and on a shape by lamp and in the morning sun, and the corner of the desk (`shots/real-proof-evening-lamp.png`, `real-proof-morning-none.png`). It has 1.5 million triangles and takes 13 to 19 ms with nothing else in the picture: seven times what a scene may add; its things are there to be looked at, not to be copied whole.

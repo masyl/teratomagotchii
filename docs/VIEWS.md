@@ -374,7 +374,7 @@ A `do` never fails: when nobody can answer, it gives a refused Turn, which every
 ### 7.3 The page (shared, `src/host/page.js`)
 
 ```js
-page.get(key), page.set(key, value)    // 'lang', 'vision', 'volume', 'mute', 'views', 'skin'; kept in localStorage `ttg:settings` (every other key there is the 3D's own)
+page.get(key), page.set(key, value)    // 'lang', 'vision', 'volume', 'mute', 'views', 'skin', 'nightstand' (the lamp there, the 3D's own: only read); kept in localStorage `ttg:settings` (every other key there is the 3D's own)
 page.on(fn({ key, value })) → off      // a pane hears what another changed
 page.t(strings)  → (key, vars) => text // strings: { en: {…}, fr: {…} } of the view, identical key sets; follows `lang`
 page.menu()      → HTMLElement         // the one shared control, data-ui="page-menu": a button and its list

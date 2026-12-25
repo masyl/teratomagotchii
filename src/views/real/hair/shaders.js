@@ -15,7 +15,7 @@ ivec2 spotAt(int i) { return ivec2(i % ${WIDE}, i / ${WIDE}); }
 const POSE_GLSL = `uniform bool uDented;${POSE.replace('for (int i = 0;', 'if (uDented) for (int i = 0;')}`;
 
 /** The shared light for a vertex shader: hair is lit at its points, not at its pixels. `lampReaches` goes by the pixel, and is left out. */
-const VERTEX_LIGHT = /* glsl */ `
+export const VERTEX_LIGHT = /* glsl */ `
 ${LIGHT.replace(/float lampReaches\([\s\S]*?\n}\n/, '')}
 /** How much of the lamp comes to p through the hair before it, 0 … 1; behind his body none. thick: how much a cm of hair takes away. */
 float lampThrough(vec3 p, float thick, float turn) {

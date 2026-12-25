@@ -1378,3 +1378,18 @@ Decisions taken (all provisional):
 2. **What is used while playing is in the row**, what is set once in a while is in the drawer: the hour, the vision, the language, the pixels, the forearms, the sound, the skin, the hair, the rendering, starting over and the views.
 3. **The tasks fold at the first press on the room, at every size**, into a button with their count. They come back by that button, and once by themselves when the story is resolved. A task done lights the button for a moment.
 4. **Two things stay low**: what Toma says, and the button of the thing in his hands, which is under the thumb there. On a phone a press on the room shuts the open window of what he says.
+
+## 62. Gotchii in his realistic room, 2026-12-24
+
+The owner's words, of the scenes and of how they come to the site:
+
+> start building the 3D Realist Scenes in parallel
+
+> remember to release what you finish at every new features. Its a prototype, not a released app with users
+
+Decisions taken (all provisional), contract in [REALROOM.md](REALROOM.md) part 2.1:
+
+1. **The view opens in the room**, at the place where the game has him, in the light that is there: the hour, the lamp, the bulb. The simple desk with its three lights stays one press away, on the button that was the light's.
+2. **A place comes in when it works**, not when it is finished.
+3. **Going to another place is the same deed as in every view**, so all views go along. It is the only thing that this view does in the game.
+4. **A device for which the room is too much** gets the simple desk, and says so.

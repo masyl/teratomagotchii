@@ -6,6 +6,7 @@ import { LEVELS } from './common.js';
 import { MAKERS } from './him.js';
 import { createIdle } from './idle.js';
 import { createPace } from './pace.js';
+import { createPlaced } from './placed.js';
 import { createStage } from './stage.js';
 
 /**
@@ -27,13 +28,24 @@ function seenIn(mode) {
 
 /**
  * box: takes the canvas. look: { tone, dirt, wet, tangle, tired, asleep }. levels: names of LEVELS that may be used, the best first. fast: nothing moves by itself.
- * isUsed(): whether this is the view that is played in now. on: { first(), still(), level(name), poor(), lost() }; still: the camera has stopped.
+ * isUsed(): whether this is the view that is played in now.
+ * place: the realistic place that he is at, or null: alone on the simple desk, in the light of that name. facts: of the room (facts.js). on: { going(), bare(), first(), still(), level(name), poor(), lost() }; still: the camera has stopped.
  */
-export function createScene({ box, first, inside, light, look, levels, vision, fast, isFixed, isUsed, on }) {
+export function createScene({ box, first, inside, place, facts, light, look, levels, vision, fast, isFixed, isUsed, on }) {
   const at = { turn: 0, rise: 12, away: 1, spot: null };
-  const pace = createPace(levels);
+  let pace = createPace(levels);
   const motion = createMotion();
-  const wanted = { first, inside, light };
+  const wanted = { first, inside, light, place };
+  /** A place was too much for this machine, or could not be made: from then on he is on the simple desk. */
+  let isBare = false;
+  const placeNow = () => (isBare ? null : wanted.place);
+  /** What of the room has to be worked out before a picture that stands still is right. */
+  let settling = Promise.resolve();
+  const settle = () => {
+    if (!fast || !stage?.settle) return;
+    const mine = stage;
+    settling = settling.then(() => mine === stage && mine.settle()).then(() => void (isDirty = true));
+  };
   let now = null;
   let stage = null;
   let canvas = null;
@@ -94,47 +106,78 @@ export function createScene({ box, first, inside, light, look, levels, vision, f
   }
 
   // ─── Which one, how fine: made again when either is another ───
-  const sameAs = (a, b) => a && a.first === b.first && a.inside === b.inside && a.level === b.level;
+  const sameAs = (a, b) => a && a.first === b.first && a.inside === b.inside && a.level === b.level && a.place === b.place;
   async function make() {
     while (!isGone) {
-      const want = { first: wanted.first, inside: wanted.inside, level: pace.level };
+      const wants = () => ({ first: wanted.first, inside: wanted.inside, level: pace.level, place: placeNow() });
+      const want = wants();
       if (sameAs(now, want)) return;
+      const isSame = now && now.level === want.level && now.place === want.place;
+      if (stage && now.place !== want.place) {
+        // Two rooms are more than a card should have to hold.
+        drop();
+        now = null;
+        on.going();
+      }
       const { woven: web, body: bodyOf } = partsOf(want.first, want.inside, want.level);
       const { mesh, hair } = await web;
-      if (isGone || !sameAs({ first: wanted.first, inside: wanted.inside, level: pace.level }, want)) continue;
+      if (isGone || !sameAs(wants(), want)) continue;
       const next = bodyOf();
       const level = LEVELS[want.level];
-      if (now?.level === want.level) {
+      if (isSame) {
         body = next;
         stage.swap(next, mesh, { hair });
+        settle();
       } else {
         const sheet = document.createElement('canvas');
-        const made = createStage({ canvas: sheet, body: next, level, look: { ...look, flush: 0, gaze: [0, 0] }, makers: MAKERS, mesh, seeds: { hair }, light: shining.name });
-        made.vision(seenIn(vision));
-        made.camera.spot = null;
-        made.size(size[0], size[1], size[2]);
-        if (!fast) await made.ready();
-        if (isGone) return made.dispose();
-        // Another one may have been asked for while the card was made ready: the turn of the loop sees to it.
+        const given = { canvas: sheet, body: next, level, look: { ...look, flush: 0, gaze: [0, 0] }, makers: MAKERS, mesh, seeds: { hair } };
+        let made = null;
+        try {
+          made = want.place ? await createPlaced({ ...given, place: want.place, size: want.level, facts }) : createStage({ ...given, light: shining.name });
+          made.vision(seenIn(vision));
+          made.camera.spot = null;
+          made.size(size[0], size[1], size[2]);
+          if (want.place || !fast) await made.ready();
+        } catch (error) {
+          made?.dispose();
+          made?.renderer.forceContextLoss();
+          if (!want.place) throw error;
+          console.warn(`view real: ${want.place}: ${error.stack ?? error}`);
+          isBare = true;
+          on.bare();
+          continue;
+        }
+        // Another one may have been asked for while the card was made ready.
+        if (isGone || (want.place && !sameAs(wants(), want))) {
+          made.dispose();
+          made.renderer.forceContextLoss();
+          if (isGone) return;
+          continue;
+        }
         drop();
+        if (made.renderer.getContext().isContextLost()) throw new Error('the card was lost while he was made ready');
         [stage, canvas, body] = [made, sheet, next];
         sheet.addEventListener('webglcontextlost', lost);
         box.append(sheet);
         made.light(shining.name, shining.dim);
+        // What changed in the game meanwhile.
+        if (made.set?.(facts, { fast: true })) settle();
       }
-      const isOther = now?.first !== want.first || now.inside !== want.inside;
+      const isOther = now?.first !== want.first || now.inside !== want.inside || now.place !== want.place;
       now = want;
-      Object.assign(stage.camera, at);
       if (isOther) {
         idle = createIdle(next.recipe.seed);
-        camera.home(want.first, true);
+        camera.home(homeOf(), true);
         for (let i = 0; i < 4; i++) motion.release(i);
       }
+      Object.assign(stage.camera, at);
       stage.fine(isFixed ? 1 : pace.fine);
       isDirty = true;
       on.first({ ...now });
     }
   }
+  /** Where the camera begins: at a place where its own front view is. */
+  const homeOf = () => (stage?.rise ? [0, stage.rise] : wanted.first);
   function drop() {
     if (!stage) return;
     canvas.removeEventListener('webglcontextlost', lost);
@@ -168,6 +211,7 @@ export function createScene({ box, first, inside, light, look, levels, vision, f
     return z < 0.25 ? null : [(Math.atan2(x, z) * 180) / Math.PI - (eye.aimX ?? 0), (Math.asin(y) * 180) / Math.PI - (eye.aimY ?? 0)];
   }
   function shine(seconds) {
+    if (now.place) return void (shining = { name: wanted.light, dim: 1 });
     const { name, dim } = shining;
     if (name === wanted.light && dim === 1) return;
     if (fast) shining = { name: wanted.light, dim: 1 };
@@ -207,8 +251,15 @@ export function createScene({ box, first, inside, light, look, levels, vision, f
     if (!isMine && ms < ASIDE) return;
     last = time;
     draw(Math.min(0.1, ms / 1000));
-    if (isFixed || fast || !isMine) return;
+    // While light is worked out beside the pictures they say nothing about this machine.
+    if (isFixed || fast || !isMine || stage.busy) return;
     if (!pace.frame(ms, at.away)) return;
+    if (pace.isPoor && now.place) {
+      isBare = true;
+      pace = createPace(levels);
+      on.bare();
+      return void remake();
+    }
     if (pace.isPoor) return on.poor();
     stage.fine(pace.fine);
     if (pace.level !== now.level) {
@@ -229,6 +280,23 @@ export function createScene({ box, first, inside, light, look, levels, vision, f
       wanted.light = name;
       isDirty = true;
     },
+    /** To the place of that id; null: to the simple desk. */
+    place(id) {
+      if (id === wanted.place) return;
+      wanted.place = id;
+      remake();
+    },
+    /** What the game says of the room: all of it, each time. */
+    facts(next) {
+      facts = next;
+      if (stage?.set?.(next, { fast })) {
+        settle();
+        isDirty = true;
+      }
+    },
+    home: () => camera.home(homeOf()),
+    /** What lies at the place: [{ id, seen }]. */
+    get things() { return stage?.things ?? []; },
     /** What the game says of him; look: as it comes, or only what is another. */
     look(change) {
       const { inside: isInside, ...others } = change;
@@ -282,7 +350,8 @@ export function createScene({ box, first, inside, light, look, levels, vision, f
       for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
       for (;;) {
         while (making) await making;
-        if (isGone || !stage || (isStill && motion.settled && shining.dim === 1 && shining.name === wanted.light && !isDirty)) return;
+        await settling;
+        if (isGone || !stage || (isStill && motion.settled && !making && shining.dim === 1 && shining.name === wanted.light && !isDirty)) return;
         await new Promise(requestAnimationFrame);
       }
     },
