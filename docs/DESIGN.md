@@ -77,6 +77,9 @@ owner's word.
    `Gotchii` (identifier `gotchii`), `Toma`, and the title "Tera Tōma Gotchii".
 2. **Engine.** three.js (Infinite Side Quests' default engine; Hands already uses it). No code and
    no file of that game was read.
+   The owner on 2026-12-24: "I'm surprised that you are still using three js. I had asked at the start of the project to use PlayCanvas, the engine used in the
+   Infinite Side Quest game. Can you validate this decision for both 3D modes and then create this alternate renderer." That game depends on both, three.js as its
+   default; this choice was never put to him and should have been. PlayCanvas becomes a second renderer for both 3D views (tracks `pc-pixel`, `pc-real`).
 3. **The one scene** is Toma's desk top: a table against the back wall, two side walls, a lamp.
 4. **Pixel size.** See parts 4 and 5.
 5. **Hand look.** Flat fill in the skin colour (parts 4 and 5), three dithered tones, a one-pixel dark outline, a slight tint
