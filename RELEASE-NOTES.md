@@ -12,7 +12,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - With the razor or the tube over him you come closer, as with the scissors.
 - The razor and the tube go away with "Put away", Escape (from near, Escape first steps back), Q, or when you take something else.
 - **His own hair back**, last in the menu, gives him the three patches he came with. Reset, Gotchii does too.
-- On a small screen the size of the pixels stands under its icon, to make room for the new button.
+- Unless the window is very wide, the size of the pixels stands under its icon, to make room for the new button.
 
 Known rough edges: hair does not cast a shadow of its own on his face. Under the hat, the long hair of the top of his head is tucked away altogether. The other views (told, from above, the device, up close) do not know of new patches, shaving or length yet. How fast it grows and how many patches he can have are guesses. The new sounds (razor, tube, hair that comes) have been measured, but nobody has heard them. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
 

@@ -1336,7 +1336,7 @@ gotchii.groom.ask(words)           // what `hair=` says, one after the other: `s
 - **The tube** (`cream`, `src/objects/cream.js`): a press leaves a dab on the very place under the pointer (`src/gotchii/dabs.js`), five at most at once. It is cold (`felt` `cold`: a gasp, a blink, a little less warmth). Moving over it, with the tube or a bare hand, rubs it in; else it sinks in within 4 s. Then
   a new patch sprouts (`felt` `sprout`), 0.4 of its length at first. Within 9 degrees of a patch the dab makes that one larger, inside it thicker. At most 12 patches and 210 locks. Where there can be none the hand shakes and the tube says why (`own.words`, §11).
 - **Both are things of a hand, not of a place** (`src/objects/hairTools.js`, `game.objects.hairTools`: `current`, `take(id)`, `putAway()`): no footprint, no slot, not in `objects.list`, nothing saved. They have `passing`: a press beside him does not lay them down, and a press on
-  another thing takes that instead. They are gone (`act` `away`) with the action button, `Q`, `Escape`, their entry in the menu, whatever else is taken, a close-up, another place, or Reset › Scene.
+  another thing takes that instead. The camera comes near with them (`closeWork`, §10.7); there `Escape` first steps back. They are gone (`act` `away`) with the action button, `Q`, `Escape`, their entry in the menu, whatever else is taken, a close-up, another place, or Reset › Scene.
 - **Saved** with Gotchii: `locks` (the born ones: also longer than 1), `patches` (what the cream made: the patch and each of its locks) and `cream` (dabs that have not sunk in: they have when the game is loaded).
 
 ## 10. Scenes (package `scene`: `src/scene/`)

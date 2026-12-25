@@ -12,6 +12,8 @@ const only = process.argv[2];
 const wants = (part) => !only || only === part;
 let failed = 0;
 
+/** What the store held for him before there were patches, written by that release. */
+const SAVED = {"key": "gotchii", "version": 1, "data": {"at": "desk", "spot": null, "hair": [["spike", 1, 0], ["spike", 1, 0], 0], "locks": [[0, 0.1], [1, 0.1, -0.238, 0.895, -0.376], [2, 0.1], [3, 0.1], [4, 0.1], [5, 0.1], [6, 0.1], [7, 0.1], [8, 0.1], [9, 0.1], [10, 0.1, -0.584, 0.734, -0.348], [11, 0.1, 0.324, 0.946, -0.022], [12, 0.1, -0.771, 0.637, -0.007], [13, 0.1], [14, 0.1, -0.147, 0.952, -0.27], [24, 0.1, -0.954, -0.139, 0.266], [25, 0.1], [26, 0.1], [27, 0.166], [28, 0.166], [29, 0.1]]}};
 /** [corners of the locks, colours of the skin], from before his hair was a list of patches (lib/hairPin.mjs). */
 const PIN = {
   calm: ['5380024c0fde', '156c634726b9'],
@@ -463,7 +465,7 @@ async function suite(size) {
         return s;
       });
 
-      await check('patches, a dab that has not sunk in and stubble are saved; a game from before loads; "His own hair back" and Reset › Gotchii undo all of it', async () => {
+      await check('patches, a dab that has not sunk in and stubble are saved; "His own hair back" and Reset › Gotchii undo all of it', async () => {
         const read = () => g((game) => ({ told: game.gotchii.groom.told(), locks: hair.locks().map(({ patch, long, dir }) => [patch, +long.toFixed(2), ...dir.map((v) => +v.toFixed(1))]) }));
         await open('fresh=1&hair=60/10,-10/-25,0.5');
         const before = await read();
@@ -482,12 +484,30 @@ async function suite(size) {
           gotchii.groom.ask(['60/10', 'long']);
           gotchii.reset();
           out.reset = [gotchii.groom.told().length, gotchii.groom.longest, gotchii.groom.isOwn];
-          // As it was saved before there were patches: two locks cut, one of them elsewhere, the patch on his head combed.
-          const all = JSON.parse(localStorage.getItem('ttg:game') ?? 'null');
-          out.store = !!all;
           return out;
         });
         assert.deepEqual([s.sprouted, s.dabs, s.own, s.reset], [6, 0, [3, 1, 30, true, true], [3, 1, true]], JSON.stringify(s));
+      });
+
+      await check('a game saved by the release before this one (cut in 21 places, two patches combed) comes back as it was', async () => {
+        const origin = new URL(h.page.url()).origin;
+        await h.page.route('**/blank', (route) => route.fulfill({ contentType: 'text/html', body: '<p>' }));
+        await h.page.goto(`${origin}/blank`); // no game that would save over it
+        await h.page.evaluate((record) => new Promise((done, no) => {
+          const opening = indexedDB.open('ttg', 1);
+          opening.onerror = () => no(opening.error);
+          opening.onsuccess = () => {
+            const put = opening.result.transaction('state', 'readwrite').objectStore('state').put(record);
+            put.onsuccess = () => (opening.result.close(), done());
+            put.onerror = () => no(put.error);
+          };
+        }), SAVED);
+        await open('');
+        const s = await g((game) => ({ long: hair.locks().map(({ long }) => long), dir: hair.locks().map(({ dir }) => [...dir]), styles: game.gotchii.hair.map(({ style, set }) => [style, set]), told: game.gotchii.groom.told().length }));
+        const cut = new Map(SAVED.data.locks.map(([i, long, ...at]) => [i, { long, at }]));
+        assert.deepEqual([s.long.length, s.told, s.styles], [30, 3, [['spike', 1], ['spike', 1], [null, 0]]]);
+        for (const [i, long] of s.long.entries()) assert.equal(+long.toFixed(3), cut.get(i)?.long ?? 1, `lock ${i}`);
+        for (const [i, { at }] of cut) if (at.length) assert(Math.hypot(...at.map((v, n) => v - s.dir[i][n])) < 0.01, `lock ${i}: ${s.dir[i]}`);
       });
 
       await check('inside out or covered nothing of it can be done, and the menu says why', async () => {
