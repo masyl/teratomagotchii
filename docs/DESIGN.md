@@ -1603,3 +1603,5 @@ Decisions taken (all provisional), contract in TATTOOS.md part 8:
 1. **The folder is in the menu of his hair**, now "Hair and tattoos": where he is groomed, not one more button.
 2. **The paper lies on him before it is pressed on**, white with the picture faintly through it, and follows the hand.
 3. **A press lays it.** One can turn him and the paper until then.
+4. **The sponge that wets it is the one of the desk**, but wet without the basin, and at every place: he can be tattooed in bed too.
+5. **It is pulled off toward the hand**, from the far corner, so that the hand does not lie over what it uncovers.

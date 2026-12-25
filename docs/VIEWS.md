@@ -185,7 +185,7 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | `'open', 'visitor'` or a story text | lays a story over the world, in the place of the one there was; refused, that one stays. | the page menu, `story=` in the address, the terminal, the test panel |
 | `'close'` | takes the story away | the page menu, the test panel |
 | `'reset', 'scene'` | empties the Session, opens the act anew, the Clock to the device's time, or to the hour that the story itself says; the story stays, and Toma is back where it begins. Without a story he stays where he is | the page menu ("Start over") |
-| `'reset', 'room'` | as `'reset', 'scene'`, but Gotchii stays as he is: his five numbers, inside out, asleep | the 3D's Reset menu ("Scene") |
+| `'reset', 'room'` | as `'reset', 'scene'`, but Gotchii stays as he is (his five numbers, inside out, asleep), and so do the props and the jar that lie at another place than Toma and belong at another one: where they lie, wet, full, lit, wound. Under a story, which begins anew, only where they lie. What he holds goes home | the 3D's Reset menu ("Scene") |
 | `'reset', 'gotchii'` | as today: his five numbers at 0, right side out, awake | the 3D's Reset menu |
 | `'pulse', seconds` | lets time run (5.1), 0 too: then the clock alone comes up to the device's; refused while a story is loaded | the host of the core alone |
 | `'tell', text` | `engine.tell`: for an agent, the test panel and the checks. With no story loaded, plain facts are said as a rule says them and go to the Session | the door |
