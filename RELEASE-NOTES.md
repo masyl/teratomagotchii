@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The museum in 3D realism
+
+- In the museum there is a button "3D realism": the same row, at the same place, as 3D realism has it. 45 of the 99 objects are there: the things of the desk, the bed, the window, the rug and the mirror. Turn them, come nearer, change the light, and see the sponge wet, the spoon full or a photo as it develops.
+- What 3D realism does not have yet stands there by its name, with "not in 3D realism yet". So does a state it cannot show.
+- A short push of the table now always goes at least one object on, however large the one in the middle is.
+
+Known rough edges: in 3D realism the objects are to look at; "Take it" is in the pixel 3D only. The razor, the cream, the tufts, the loose candies, the tattoos and the fixed things of the room are not in it. The first time takes a few seconds. Nobody has tried it on a real phone.
+
 ## 2026-12-25 · The museum: the things of the room
 
 - The museum has a new theme, "Of the room": the desk lamp, the radio, the bedside lamp, the ceiling bulb, the small TV, the geranium, the window, the door, the mirror, the wardrobe, the calendar and the thermostat. Switch them on and off, and see the geranium young, thirsty and grown.
