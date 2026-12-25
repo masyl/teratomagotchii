@@ -9,6 +9,16 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - A tattoo laid on his mouth stands the right way up on all his shapes.
 
 Known rough edges: you do not see the tattoo in the pixel 3D, so you rub blind and look in 3D realism; there he always has his usual hair, shaved or not. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · Bald is bald, in every view
+
+- Take off all his hair with the hair removal cream and the other views know it: the text tells of his shining head instead of his hair, from above and on the pocket device he has none.
+- Brushing a bald Gotchii works in 3D as well: there is nothing to brush, he purrs all the same, and the story "Make him presentable" can be finished with him.
+- His own hair back and Reset › Gotchii end it everywhere. Starting over leaves him bald, as in the room.
+
+Known rough edges: only wholly bald is told; with a few bare spots the other views still show all his hair. 3D realism still gives him hair. A game in which he was bald before this release shows it in the other views once the room in 3D was opened. At the end of the story he is still called combed. Checked in a desktop Chrome; the window at the size of a phone, not a real one.
+## 2026-12-24 · Round has one clear glint by daylight again
+
+- By daylight each pupil of the round Gotchii has one clear glint, without the ring round it that came with the new eyes. The eyes of the other three are untouched.
 
 ## 2026-12-24 · Tattoos that shine, glitter, glow and grow old
 

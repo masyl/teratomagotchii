@@ -27,7 +27,7 @@ Desk World {
     // ─── Gotchii: 0 is fine, 1 is the worst ───
     Gotchii is on the Desk,
         has Text "Gotchii",
-        has Description "A lump of skin the colour of your own, with two eyes that are not the same size, a small mouth, one tooth, and three patches of hair.",
+        has Description "A lump of skin the colour of your own, with two eyes that are not the same size, a small mouth, and one tooth.",
         has Refusal "He is fine where he sits.",
         has Hunger 0.5, has Dirt 0.6, has Tangle 0.6, has Fatigue 0.3, has Wetness 0.
     Inside Out has Refusal "He is inside out: a smooth ball, no mouth and no hair. Turn him back first."
@@ -115,6 +115,9 @@ Desk World {
 
     Seen Inside Out has Telling "He is inside out just now: a smooth ball that breathes slowly. He sleeps."
         when { Toma looks at Gotchii. Gotchii is Inside Out. }
+    // Without a hair (the hair removal cream, in the room in 3D) his head is told instead.
+    Seen Hairy has Telling "His hair grows in patches, wherever it likes."
+        when { Toma looks at Gotchii. Gotchii is not Inside Out. Gotchii is not Bald. }
     Seen Starving has Telling "He drools. His belly growls: he is very hungry."
         when { Toma looks at Gotchii. Gotchii has Hunger at least 0.7. Gotchii is not Inside Out. }
     Seen Hungry has Telling "He looks a little hungry."
@@ -127,10 +130,12 @@ Desk World {
         when { Toma looks at Gotchii. Gotchii has Dirt at least 0.1. Gotchii has Dirt less than 0.5. Gotchii is not Inside Out. }
     Seen Clean has Telling "He is clean."
         when { Toma looks at Gotchii. Gotchii has Dirt less than 0.1. Gotchii is not Inside Out. }
+    Seen Bald has Telling "There is not one hair left on him. His head shines like a boiled egg, and he seems rather proud of it."
+        when { Toma looks at Gotchii. Gotchii is Bald. Gotchii is not Inside Out. }
     Seen Tangled has Telling "His hair hangs in knots."
-        when { Toma looks at Gotchii. Gotchii has Tangle at least 0.3. Gotchii is not Inside Out. }
+        when { Toma looks at Gotchii. Gotchii has Tangle at least 0.3. Gotchii is not Inside Out. Gotchii is not Bald. }
     Seen Combed has Telling "His hair stands up, free of knots."
-        when { Toma looks at Gotchii. Gotchii has Tangle less than 0.3. Gotchii is not Inside Out. }
+        when { Toma looks at Gotchii. Gotchii has Tangle less than 0.3. Gotchii is not Inside Out. Gotchii is not Bald. }
     Seen Tired has Telling "His lids are heavy."
         when { Toma looks at Gotchii. Gotchii has Fatigue at least 0.5. Gotchii is not Inside Out. }
     Seen Wet has Telling "He is wet."
@@ -209,11 +214,20 @@ Desk World {
     Brushing is an Action, has Text "Brush Gotchii", has Words "brush, comb",
         has Telling "The bristles go through his hair. He purrs.",
         has Refusal "You need the brush in your hand."
-        when { Toma brushes Gotchii. Toma holds the Brush. Gotchii is not Inside Out. }
+        when { Toma brushes Gotchii. Toma holds the Brush. Gotchii is not Inside Out. Gotchii is not Bald. }
         then { Gotchii loses Tangle 0.25, is Brushed. }
+    // A deed all the same: a story that wants him brushed goes on.
+    Brushing Him Bald is an Action, has Text "Brush Gotchii", has Words "brush, comb",
+        has Telling "There is nothing to brush. The bristles squeak over his bare head, and he purrs all the same.",
+        has Refusal "You need the brush in your hand."
+        when { Toma brushes Gotchii. Toma holds the Brush. Gotchii is not Inside Out. Gotchii is Bald. }
+        then { Gotchii is Brushed. }
+    Nothing To Tangle
+        when { Gotchii is Bald. Gotchii has Tangle more than 0. }
+        then { Gotchii has Tangle 0. }
     // Damp, neither dry nor dripping, half as much again: `CARE.wet.eases` of src/gotchii/careConfig.js.
     Brushed Damp has Telling "His hair is damp, and more of it comes undone."
-        when { Toma brushes Gotchii. Gotchii has Wetness more than 0.04. Gotchii has Wetness less than 0.6. }
+        when { Toma brushes Gotchii. Gotchii has Wetness more than 0.04. Gotchii has Wetness less than 0.6. Gotchii is not Bald. }
         then { Gotchii loses Tangle 0.125. }
     Brushed In Part has Telling "The brush still catches in knots."
         when { Toma brushes Gotchii. Gotchii has Tangle at least 0.225. }
@@ -221,7 +235,7 @@ Desk World {
     Brushed Nearly has Telling "The last knots give way."
         when { Toma brushes Gotchii. Gotchii has Tangle at least 0.1. Gotchii has Tangle less than 0.225. }
     Brushed Smooth has Telling "His hair stands up, free of knots."
-        when { Toma brushes Gotchii. Gotchii has Tangle less than 0.1. }
+        when { Toma brushes Gotchii. Gotchii has Tangle less than 0.1. Gotchii is not Bald. }
 
     // ─── With a bare hand ───
     Stroking is an Action, has Text "Stroke Gotchii", has Words "stroke, pet, caress",
@@ -241,7 +255,7 @@ Desk World {
         when { Toma flips Gotchii. Gotchii is not Inside Out. }
         then { Gotchii is Inside Out, flips. }
     Turning Back is an Action, has Text "Turn Gotchii back", has Words "turn, flip, turn … back",
-        has Telling "He creaks, and pops back out: eyes, tooth, hair. He blinks."
+        has Telling "He creaks, and pops back out: two eyes, one tooth, all of him. He blinks."
         when { Toma flips Gotchii. Gotchii is Asleep. }
         then { Gotchii is not Inside Out, flips. }
     // Inside out he rests, also when it is the story that turned him.
@@ -288,7 +302,7 @@ Desk World {
 }
 
 Desk World In French {
-    Gotchii has Description "Un tas de peau de la même couleur que la tienne, avec deux yeux qui n'ont pas la même taille, une petite bouche, une dent et trois touffes de cheveux.",
+    Gotchii has Description "Un tas de peau de la même couleur que la tienne, avec deux yeux qui n'ont pas la même taille, une petite bouche et une dent.",
         has Refusal "Il est bien, là où il est."
     Inside Out has Refusal "Il est à l'envers : une boule lisse, sans bouche ni cheveux. Remets-le à l'endroit d'abord."
     Asleep has Refusal "Il est déjà à l'endroit."
@@ -345,6 +359,8 @@ Desk World In French {
     Seen Filthy has Telling "Il est crasseux, gris dans les plis."
     Seen Dirty has Telling "Il est un peu sale."
     Seen Clean has Telling "Il est propre."
+    Seen Hairy has Telling "Ses cheveux poussent par touffes, là où ça leur chante."
+    Seen Bald has Telling "Il ne lui reste plus un cheveu. Sa tête brille comme un œuf dur, et il en a l'air plutôt fier."
     Seen Tangled has Telling "Ses cheveux pendent, tout emmêlés."
     Seen Combed has Telling "Ses cheveux se dressent, sans un nœud."
     Seen Tired has Telling "Ses paupières sont lourdes."
@@ -386,6 +402,9 @@ Desk World In French {
     Brushing has Text "Brosser Gotchii", has Words "brosser, brosse, peigner, peigne, coiffer, coiffe",
         has Telling "Les poils de la brosse passent dans ses cheveux. Il ronronne.",
         has Refusal "Il te faut la brosse en main."
+    Brushing Him Bald has Text "Brosser Gotchii", has Words "brosser, brosse, peigner, peigne, coiffer, coiffe",
+        has Telling "Il n'y a rien à brosser. Les poils de la brosse couinent sur sa tête nue, et il ronronne quand même.",
+        has Refusal "Il te faut la brosse en main."
     Brushed Damp has Telling "Ses cheveux sont humides, et ils se démêlent mieux."
     Brushed In Part has Telling "La brosse accroche encore dans les nœuds."
     Brushed Nearly has Telling "Les derniers nœuds cèdent."
@@ -403,7 +422,7 @@ Desk World In French {
     Turning In has Text "Retourner Gotchii à l'envers", has Words "retourner, retourne",
         has Telling "Il grince comme du caoutchouc, de plus en plus aigu, et pop : une boule lisse qui respire lentement."
     Turning Back has Text "Remettre Gotchii à l'endroit", has Words "retourner, retourne, remettre … à l'endroit, remets … à l'endroit",
-        has Telling "Il grince, et pop, le revoilà : les yeux, la dent, les cheveux. Il cligne des yeux."
+        has Telling "Il grince, et pop, le revoilà : deux yeux, une dent, tout y est. Il cligne des yeux."
     Slept On has Telling "Gotchii a dormi tout ce temps-là. Il est reposé."
     Putting The Lamp Out has Text "Éteindre la lampe", has Words "éteindre, éteins, toucher, touche",
         has Telling "Clic. La lampe est éteinte.",

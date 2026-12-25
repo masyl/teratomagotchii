@@ -155,7 +155,7 @@ export function drawScene({ state: now, target, beat = 0, scroll = 0, deed = nul
     const band = (what) => bandOf(value(state, 'Gotchii', what) ?? 0);
     const how = {
       hunger: band('Hunger'), dirt: band('Dirt'), tangle: band('Tangle'), fatigue: band('Fatigue'),
-      isBall: is(state, 'Gotchii is Inside Out'), isAsleep: is(state, 'Gotchii is Asleep'), isTucked: is(state, 'Gotchii is Tucked In'),
+      isBall: is(state, 'Gotchii is Inside Out'), isAsleep: is(state, 'Gotchii is Asleep'), isTucked: is(state, 'Gotchii is Tucked In'), isBald: is(state, 'Gotchii is Bald'),
       wet: value(state, 'Gotchii', 'Wetness') ?? 0,
     };
     p.part(him, () => drawGotchii(p, ...HIM, how, { beat, ...moment.pose }));

@@ -46,6 +46,9 @@ export function createDesk(game) {
   /** When something was last tried that does nothing: kind → time. */
   const tried = new Map();
   let stroke = null;
+  /** That there is nothing to brush was said since the brush was taken. */
+  let isToldBare = false;
+  events.on('grab', ({ id }) => id === 'brush' && (isToldBare = false));
   /** Inside out or not, when he could not turn yet. */
   let turning = null;
 
@@ -211,8 +214,13 @@ export function createDesk(game) {
       if (!treats && left !== undefined) objects.get?.('jar')?.own?.agree?.(left);
     },
     /** What a turn made of him, whoever asked for it. */
-    follow({ kind, sentence, arg }) {
+    follow({ kind, sentence, arg, action, telling }) {
       const { state } = link;
+      if (action === 'Brushing Him Bald' && !isToldBare) {
+        isToldBare = true;
+        const [words] = telling.filter(({ kind: what }) => what === 'told');
+        if (words) events.emit('story:say', { who: 'Narrator', text: words.text });
+      }
       const facts = theirs(state);
       if (kind === 'control' && sentence === 'pulse') gotchii.live(arg, facts);
       const deed = kind === 'do' ? Object.keys(SAID).find((each) => SAID[each] === sentence) : null;

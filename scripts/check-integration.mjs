@@ -4093,6 +4093,16 @@ for (const size of sizes('hair', [[1280, 800], [390, 844]])) {
       await p.page.waitForFunction(() => window.__game?.ready);
       await p.game((game) => game.ready.then(() => null));
       assert.deepEqual([await spots(), await p.game((game) => game.debug.errors)], [[1, left], []]);
+      // Without a hair he is bald for the game too, until his own hair is back.
+      const isBald = () => p.game((game) => game.link.state.facts.includes('Gotchii is Bald.'));
+      await p.game((game) => (game.gotchii.groom.ask(['bald']), null));
+      await wait(0.5);
+      assert.equal(await isBald(), true);
+      await agrees(p, '3d');
+      await press('hair');
+      await press('hair-own');
+      await wait(0.5);
+      assert.equal(await isBald(), false);
     });
   } finally {
     await p.close();
