@@ -114,8 +114,8 @@ export function tonesOf({ name, inside }) {
       for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
         const k = (j * w + i) * 4;
         const beside = Math.max(all[k + 5], all[k - 3], all[k + 1 + w * 4], all[k + 1 - w * 4]);
-        // And so is a black one in the middle of light ones.
-        if (all[k + 1] > beside + 110 || (all[k + 2] > all[k] + 90) || (all[k] + all[k + 1] + all[k + 2] === 0 && beside > 60)) bad++;
+        // And so is a black one with lit skin on all four sides of it; at his outline the black goes on.
+        if (all[k + 1] > beside + 110 || (all[k + 2] > all[k] + 90) || (all[k] + all[k + 1] + all[k + 2] === 0 && [4, -4, w * 4, -w * 4].every((step) => [1, 2, 3, 4, 5].some((far) => all[k + 1 + step * far] > 40)))) bad++;
       }
       told.push({ level, tone, middle: mean(picture, 0.5, 0.48), bad, error: stage.renderer.getContext().getError() });
     }

@@ -14,7 +14,7 @@ In the view "3D realism" (`?view=real`), after a hard look at the first pictures
 - The eye has a black pupil, a small sharp light and a wet line at the lid; the knot in its corner is gone.
 - The mouth has round corners, a wandering line and a lip, and is dark red inside instead of black. Gum and skin hold the tooth and the nail, and neither glows in the shade.
 
-Known rough edges: the nail, from very close, still looks a little set in. Skin lines on the upper edge of a bulge are strong where the lamp grazes them. Spread out and Slumped still look somewhat alike from the front; turn them. The band of red between light and shade is broad and can look like clay on the lower side. The other views keep their own Gotchii. Not verified: a real phone, Safari and Firefox.
+Known rough edges: the nail, from very close, still looks a little set in. Where the lamp grazes him the skin lines are strong from close by, most of all on Upright. Spread out and Slumped still look somewhat alike from the front; turn them. The band of red between light and shade is broad and can look like clay on the lower side. The other views keep their own Gotchii. Not verified: a real phone, Safari and Firefox.
 
 ## 2026-12-24 · 3D realism: Gotchii before the real mirror
 
