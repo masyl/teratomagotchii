@@ -242,6 +242,11 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 
 ### bed
 
+- **The bed, 2026-12-24**: `places/bed/`, all of it by the 3D's plan, marks, footprints and colours. `duvet.js`: the patchwork (18 cm patches in the 3D's order, two yellow and two pink stars in sixteen, prints, seams, stitches, creases, lint) with its fill as shape; `press()` takes the fill out from under what lies there, by the outline of his own mesh for him. `lying.js` calls it when the last of the six is laid. `bedstead.js`, `litter.js` (comic, sock, nightstand with tissues, glass, tablets), `soft-things.js` (blanket, pillow), `worn.js` (the blanket on him), `rabbit.js`, `bottle.js`, `works.js` (music box, flashlight), `cloth.js` (skins, cushions, creases).
+- **What it reads of the flags**: `blanket { slot: 'gotchii.top' | 'gotchii.cover', tucked: [left, right], wet }`, `pillow { up, wet }` (sat down when his mark is on it, y over 1), `musicbox { playing, crank, drum, side }`, `flashlight { on }`, `rabbit`/`bottle { wet }`. A thing on or under him in another slot has no picture of its own yet: it lies where its mark says.
+- **Its size**: 195 000 triangles more than the bare room at `full`, 116 000 at `middle`, 40 000 at `light`; 48, 48 and 40 draws; 25, 6 and 2 MB of tiles. `scripts/check-real-bed.mjs` holds it to that; `--bench` puts it beside the bare bed. A frame costs about 3 ms more than the bare bed's at `full` (12.5 → 15.5, the least of 40, on a machine that was busy), twice what part 4 allows: about 1 ms of it is the shader of the duvet, 1 the things.
+- **For the base**: when he moves or the camera turns, a pale piece of him stays where he was (`finish.js`: the spread is cut to the box he is in, and what is outside it is never cleared). His hair goes through whatever is laid on his head. `check-real-room --bench` allows 260 000 triangles at `full`, part 4 of this page 377 000. The tile `quilt` has patches of 9 cm and no stars; the bed has its own. There is no lamp a thing can carry: the flashlight lights only the duvet.
+
 ### window
 
 ### floor
