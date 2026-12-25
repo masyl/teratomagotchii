@@ -52,7 +52,9 @@ float legs(float x, float half_, float soft) {
 }
 /** The gap on the floor at q (the place's frame). x: the strip of the lamp, which the base lacks; y: how much of the base's soft light legs keep off. */
 vec2 gapOn(vec3 q) {
-  float d = max(0.4, q.z + 46.0);
+  float d = max(0.4, q.z + 46.0), there = uFeet.y + uFeet.w;
+  // Without legs only the strip is left, and that is near the door.
+  if (there < 0.01 && d > 8.5) return vec2(0.0);
   float all = lat((7.0 - q.x) / d) - lat((-67.0 - q.x) / d);
   float D = d + 24.0, off = 0.0;
   off += uFeet.y * (lat((uFeet.x + 5.0 - q.x) / D) - lat((uFeet.x - 5.0 - q.x) / D));
@@ -89,8 +91,8 @@ const LIT = (shine) => /* glsl */ `
     // Never more than most of what there is: how much of it came from the gap is only a guess here.
     light -= min(s.tint * uHall / uDay * gap_.y, 0.72 * light);
     light += s.tint * uHall * gap_.x; }
-  { vec3 v = normalize(cameraPosition - vPoint); float nv = clamp(dot(s.n, v), 0.02, 1.0);
-    light += 0.30 * (0.03 + 0.97 * pow(1.0 - nv, 5.0)) * ${shine} * shines(q_, reflect(-v, s.n), 0.16 + 1.1 * s.rough * s.rough); }
+  ${shine === '0.0' ? '' : `if (q_.z < 60.0) { vec3 v = normalize(cameraPosition - vPoint); float nv = clamp(dot(s.n, v), 0.02, 1.0);
+    light += 0.30 * (0.03 + 0.97 * pow(1.0 - nv, 5.0)) * ${shine} * shines(q_, reflect(-v, s.n), 0.16 + 1.1 * s.rough * s.rough); }`}
   light = max(light, vec3(0.0));`;
 export const onFloor = (hall, shine = '1.0') => ({ uniforms: hall.uniforms, own: HALL_GLSL, last: LIT(shine) });
 
