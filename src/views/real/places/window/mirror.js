@@ -17,10 +17,10 @@ const NEAR = GLASS_Z - EYE[2];
 const SIZE = { 1: [1200, 860], 2: [800, 574], 4: [480, 344] };
 
 export const MIRROR_GLSL = /* glsl */ `
-uniform sampler2D uRoomSeen;
+uniform sampler2D uRoomSeen; uniform vec4 uHere; // where the place's middle is; w: whether there is a picture
 /** From p on the glass in the direction d into the room, world space. */
 vec3 roomSeen(vec3 p, vec3 d, float dull) {
-  vec3 q = p + uHere, eye = vec3(${EYE.map((v) => v.toFixed(1)).join()});
+  vec3 q = p + uHere.xyz, eye = vec3(${EYE.map((v) => v.toFixed(1)).join()});
   vec2 uv = vec2(0.5); float far = 150.0;
   for (int i = 0; i < 3; i++) {
     vec3 e = q + d * (far / max(d.z, 0.05)) - eye;
@@ -34,7 +34,7 @@ vec3 roomSeen(vec3 p, vec3 d, float dull) {
 
 /** hidden: () → what must not be in it (the sashes stand in the glass itself). → { uniforms } */
 export function createMirror(kit, world, hidden) {
-  const { gpu, scene, root, shadows, light, sources, stale, work } = world;
+  const { gpu, scene, root, roomRoot, shadows, light, sources, stale, work } = world;
   const { renderer } = gpu;
   const [w, h] = SIZE[kit.level.tiles] ?? SIZE[2];
   const seen = picture(w, h, { minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true });
@@ -47,7 +47,7 @@ export function createMirror(kit, world, hidden) {
   // It looks into the room: what is right there is left here.
   eye.projectionMatrix.makePerspective(-(PART[0] + PART[2] - EYE[0]) * k, -(PART[0] - EYE[0]) * k, (PART[1] + PART[3] - EYE[1]) * k, (PART[1] - EYE[1]) * k, eye.near, eye.far);
   eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-  const uniforms = { uRoomSeen: { value: seen.texture } };
+  const uniforms = { uRoomSeen: { value: seen.texture }, uHere: { value: new THREE.Vector4() } };
 
   function* look() {
     const kept = { target: renderer.getRenderTarget(), clear: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), him: shadows.uniforms.uHim.value, ball: light.uHimAt.value.w };
@@ -73,6 +73,7 @@ export function createMirror(kit, world, hidden) {
       light.uClip.value = [eye.near, eye.far];
       light.uVeiled.value = 1;
       eye.layers.set(0);
+      roomRoot.userData.seenBy?.(new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse)));
       renderer.setRenderTarget(target);
       renderer.clear(true, true, false);
       renderer.render(scene, eye);
@@ -96,10 +97,13 @@ export function createMirror(kit, world, hidden) {
   let old = true;
   // The stage asks this before every frame, and once more when the light is another.
   world.roomKit.every(() => {
-    if (stale.sum) old = true;
-    if (!old || !sources.settled || work.some(({ name }) => name === 'mirror')) return;
+    if (stale.sum || stale.still.size) old = true;
+    // By day the pane shows the town and no more.
+    const dark = sources.sky.day < 0.45;
+    uniforms.uHere.value.set(-root.position.x, -root.position.y, -root.position.z, dark ? 1 : 0);
+    if (!dark || !old || stale.sum || stale.probe || !sources.settled || work.some(({ name }) => name === 'mirror' || name === 'probe')) return;
     old = false;
-    work.push({ name: 'mirror', steps: look() });
+    work.unshift({ name: 'mirror', steps: look() });
   });
   return { uniforms, dispose: () => [seen, both].forEach((one) => one.dispose()) };
 }

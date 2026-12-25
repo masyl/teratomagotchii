@@ -3,7 +3,8 @@ import { GLOBE } from '../../../../objects/globe.js';
 import { HANDFAN } from '../../../../objects/handfan.js';
 import { MAGNIFIER } from '../../../../objects/magnifier.js';
 import { MISTER } from '../../../../objects/mister.js';
-import { ball, carve, cut, merge, pipe, turned as wheel } from '../../world/shapes.js';
+import { ball, carve, cut, merge, pipe } from '../../world/shapes.js';
+import { folded, turned as wheel } from './round.js';
 import { LOOK_GLSL } from './town.js';
 
 /**
@@ -57,7 +58,7 @@ function mister(kit, sides) {
   kit.put(turned([[2.665, -2.72], [2.70, -2.70, 0.01], [2.70, -0.98, 0.01], [2.665, -0.96]], { sides, parts: 1 }), kit.make('tape', {
     colour: '#efe5c3', through: 0.05, rough: [0.5, 0.4], age: [0, 0.1, 0.8, 0.3], surface: `
       float torn = 0.06 * sin(at.cm.x * 5.0) + 0.05 * sin(at.cm.x * 13.0); 
-      vec2 q = vec2(mod(at.cm.x + 4.25, 8.5) - 4.25, at.local.y + 1.85); q.x *= sign(at.local.z);
+      vec2 q = vec2(atan(at.local.x * sign(at.local.z), abs(at.local.z)) * 2.7, at.local.y + 1.85);
       q = mat2(0.86, 0.5, -0.5, 0.86) * q; float t = clamp((q.x + 0.75) / 1.5, 0.0, 1.0);
       float half_ = 0.38 * sin(3.1416 * pow(t, 0.8)), in_ = step(abs(q.x), 0.75);
       float hand = 0.03 * sin(q.x * 9.0), pen = smoothstep(0.05, 0.02, abs(abs(q.y + hand) - half_)) * in_;

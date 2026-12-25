@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SILL_PROPS } from '../../../../room/sillPlan.js';
-import { lump, merge, pipe, turned } from '../../world/shapes.js';
+import { lump, merge, pipe } from '../../world/shapes.js';
+import { turned } from './round.js';
 import { LEAF, chance, leaf, water } from '../../world/soft.js';
 
 /**
@@ -234,7 +235,7 @@ export function* plants(kit) {
         return min(d, length((p - vec2(-0.50, 0.08)) * mat2(0.8, 0.6, -0.6, 0.8) * vec2(0.8, 2.2)) - 0.16);
       }`, surface: `
       float gone = smoothstep(0.72, 0.75, at.fine.r * 0.55 + at.cloud.b * 0.35 + clouds(at.cm, 2.1).g * 0.25);
-      vec2 q = vec2(at.cm.x - 9.0, at.local.y - 2.72); float d = duck(q);
+      vec2 q = vec2((atan(-at.local.x, -at.local.z) - 0.393) * 2.5, at.local.y - 2.72); float d = duck(q);
       s.tint = mix(s.tint, vec3(0.80, 0.78, 0.70), smoothstep(0.02, 0.0, d)); s.tint = mix(s.tint, vec3(0.10, 0.07, 0.05), smoothstep(0.035, 0.015, abs(d)));
       s.tint = mix(s.tint, vec3(0.05), smoothstep(0.045, 0.03, length(q - vec2(0.40, 0.34)))); if (gl_FrontFacing == false) s.tint *= 0.8;`, last: 'cover = 1.0 - gone; light *= cover;' }), { ...from, order: 4, name: 'duck' });
   const wet = { water: 4.4, wetTo: [4.5, 0.4] };

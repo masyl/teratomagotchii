@@ -1,17 +1,10 @@
 import * as THREE from 'three';
 import { WINDOW } from '../../../../room/plan.js';
 import { SILL } from '../../../../room/sillPlan.js';
-import { block, flat, merge, pipe, sheet, strip as backwards, turned } from '../../world/shapes.js';
+import { block, flat, merge, pipe, sheet } from '../../world/shapes.js';
 import { PAINT } from './paint.js';
+import { skin, strip, turned } from './round.js';
 
-/** `strip` of world/shapes.js, whose faces look to its back: turned about. */
-function strip(...own) {
-  const geometry = backwards(...own);
-  const { array } = geometry.index;
-  for (let i = 0; i < array.length; i += 3) [array[i + 1], array[i + 2]] = [array[i + 2], array[i + 1]];
-  geometry.computeVertexNormals();
-  return geometry;
-}
 const linear = (hex) => new THREE.Color(hex);
 /** The frame of the window's wall in that of the place (src/scene/defs/window.js). */
 export const WALL = [-SILL.at[0], -WINDOW.y[0], -SILL.at[1]];
@@ -32,7 +25,7 @@ const FOCUS = /* glsl */ `
       float comes_ = smoothstep(5.8, 7.0, on.y) * smoothstep(0.0, 0.5, abs(on.x - uSpan.y) - 5.4) * smoothstep(uSpan.x, uSpan.x + 1.0, on.x) * smoothstep(uSpan.z, uSpan.z - 1.0, on.x);
       float wave = pow(max(0.0, 1.0 - abs(a * 0.55 + b * 0.35)), 5.0);
       vec3 got = key * max(0.0, dot(flat_, to)) * s.tint * 0.32;
-      light += got * seen.y * 0.70 * wave;
+      light += got * seen.y * 0.45 * wave;
       for (int i = 0; i < 2; i++) {
         vec4 g = i == 0 ? uGlobe : uLens;
         if (g.w <= 0.0) continue;
@@ -152,7 +145,7 @@ export function* frame(kit) {
           s.tint = mix(s.tint, s.tint * vec3(1.10, 1.06, 1.0), smoothstep(0.25, 0.8, at.cloud.g) * (1.0 - scar.x));
         }`,
     }),
-    colour: '#646d90', under: '#b4b2c0', rough: [0.6, 0.40], edges: true, uniforms: { uWood: { value: linear('#80664f') }, ...focus }, last: FOCUS,
+    colour: '#646d90', under: '#b4b2c0', rough: [0.5, 0.52], shine: 0.03, edges: true, uniforms: { uWood: { value: linear('#80664f') }, ...focus }, last: FOCUS,
   });
   const lies = new THREE.Vector3();
   kit.every(() => {
@@ -166,7 +159,7 @@ export function* frame(kit) {
     }
   });
   blue.uniforms.uAge.value.set(0, 0.22, 0.5, 0);
-  const board = kit.put(block(size, 0.85, { parts: 5 }), blue, { parent: group, at: [(bx0 + bx1) / 2, y0 - 1.5, SILL.out - size[2] / 2], still: { shape: new THREE.BoxGeometry(...size), tint: linear('#646d90').toArray() }, name: 'sill' });
+  const board = kit.put(block(size, 0.85, { parts: 5 }), blue, { parent: group, at: [(bx0 + bx1) / 2, y0 - 1.5, SILL.out - size[2] / 2], still: { shape: new THREE.BoxGeometry(...size), tint: linear('#7f88ab').toArray() }, name: 'sill' });
   // Iron brackets under what stands out; nobody sees them on a phone.
   const fineEnough = kit.level.dense >= 0.5;
   const iron = kit.make('iron', { colour: '#4a3f58' });

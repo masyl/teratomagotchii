@@ -3,6 +3,7 @@ import { WINDOW } from '../../../../room/plan.js';
 import { merge } from '../../world/shapes.js';
 import { chance } from '../../world/soft.js';
 import { WALL } from './frame.js';
+import { MIRROR_GLSL, createMirror } from './mirror.js';
 import { LOOK_GLSL } from './town.js';
 
 /**
@@ -20,7 +21,7 @@ const DIRTY = /* glsl */ `
     float size = i == 0 ? 1.7 : 0.8; vec2 q = on / size; ivec2 c = ivec2(floor(q));
     vec3 r = rand(c + 200, 31 + i); vec2 m = fract(q) - 0.5 - 0.5 * (r.xy - 0.5);
     float l = length(m * vec2(1.0, 0.85)), wide = 0.10 + 0.16 * r.z;
-    dirt += step(0.62, rand(c + 77, 5 + i).x) * (0.05 * smoothstep(0.06, 0.0, abs(l - wide)) + 0.014 * smoothstep(wide, wide * 0.8, l));
+    dirt += smoothstep(0.80, 1.0, rand(c + 77, 5 + i).x) * smoothstep(0.35, 0.75, much.b) * (0.030 * smoothstep(0.05, 0.0, abs(l - wide)) * smoothstep(0.2, 0.7, grit.a) + 0.012 * smoothstep(wide, wide * 0.6, l));
   }
   // Two fingers were on it, low on the right, and somebody has wiped with a sleeve.
   for (int i = 0; i < 4; i++) {
@@ -41,7 +42,14 @@ const DIRTY = /* glsl */ `
   float fog = clamp(uFog.x * (0.55 + 0.9 * much.g) + uFog.y * low * (0.7 + 0.6 * grit.g), 0.0, 0.88);
   fog *= 0.86 + 0.28 * clouds(on, 1.9).r;
   vec3 out_ = townAt(normalize(-v), 5.5);
-  light += fog * (out_ * 0.72 + 0.30 * roomDiffuse(vPoint, flat_)); cover = fog;`;
+  light += fog * (out_ * 0.72 + 0.30 * roomDiffuse(vPoint, flat_)); cover = fog;
+  // The room in it, twice: a pane has two faces, and neither is quite even. By day there is nothing to be seen of it.
+  if (uHere.w > 0.5) {
+    vec3 wave = vec3(sin(on.y * 0.31 + 1.7 * sin(on.x * 0.13)) + 0.5 * sin(on.y * 0.83 + on.x * 0.35), 0.7 * sin(on.x * 0.21 + 1.3 * sin(on.y * 0.17 + 2.0)) + 0.4 * sin(on.x * 0.71 - on.y * 0.2), 0.0);
+    vec3 face = normalize(flat_ + 0.0035 * wave), other = normalize(flat_ + 0.0035 * wave.yxz * vec3(1.0, -1.0, 0.0) + vec3(0.0045, 0.0025, 0.0));
+    light += (1.0 - fog) * (1.0 - dirt) * f * (0.52 * roomSeen(vPoint, reflect(-v, face), 0.0) + 0.44 * roomSeen(vPoint, reflect(-v, other), 0.7));
+  }
+  float thrown = f; f = 0.0;`;
 
 /** A drop lies on the glass like a lens: under it is the sky, over it the street; its rim is dark. uv: cm from its middle; `drop`: its radius, how it is bent, how long its trail is. */
 const DROP = /* glsl */ `
@@ -65,12 +73,13 @@ const DROP = /* glsl */ `
   nv = clamp(dot(n, v), 0.02, 1.0); f = 0.06 + 0.94 * pow(1.0 - nv, 4.0); rough_ = 0.04; dirt = 0.0;
   cover = smoothstep(1.0, 0.86, l); light *= cover; f *= cover;`;
 
-export function* panes(kit, town) {
+export function* panes(kit, town, world) {
   const { x: [x0, x1], y: [y0, y1], deep } = WINDOW;
   const at = -deep + 3, middle = (x0 + x1) / 2, rail = y0 + (y1 - y0) * 0.68;
   const group = kit.group(kit.root, WALL);
   group.name = 'panes';
   const fog = { value: new THREE.Vector4(0, 0, 0, 0) };
+  const mirror = createMirror(kit, world, () => [group, ...kit.root.children.flatMap((one) => (one.name === 'window' ? one.children.filter(({ name }) => ['sashes', 'window-handle'].includes(name)) : []))]);
   const boxes = [];
   for (const [a, b] of [[x0 + 1.42, middle - 0.06], [middle + 0.06, x1 - 1.42]]) for (const [lo, hi] of [[y0 + 5.95, rail - 1], [rail + 1, y1 - 4.8]]) boxes.push([a + 3.5, lo, b - 3.5, hi]);
   // Four in one draw; none was set quite straight, so that each throws back something else.
@@ -82,9 +91,11 @@ export function* panes(kit, town) {
   }));
   all.setAttribute('box', new THREE.Float32BufferAttribute(boxes.flatMap((one) => [one, one, one, one].flat()), 4));
   const glass = kit.make('glass', {
-    age: [0, 0, 0, 0], rough: [0.3, 0.14], before: 'in vec4 box; flat out vec4 vPaneBox;', shape: 'vPaneBox = box;', own: `flat in vec4 vPaneBox; uniform vec4 uFog; ${LOOK_GLSL}`, surface: DIRTY, uniforms: { ...town.uniforms, uFog: fog },
+    age: [0, 0, 0, 0], rough: [0.3, 0.14], before: 'in vec4 box; flat out vec4 vPaneBox;', shape: 'vPaneBox = box;', own: `flat in vec4 vPaneBox; uniform vec4 uFog; ${LOOK_GLSL}${MIRROR_GLSL}`, surface: DIRTY, last: 'cover = clamp(cover + thrown, 0.0, 1.0);', uniforms: { ...town.uniforms, ...mirror.uniforms, uFog: fog },
   });
-  kit.put(all, glass, { parent: group, casts: false, seen: false, order: 3, still: { shuts: false }, name: 'pane' });
+  kit.put(all, glass, { parent: group, casts: false, seen: false, order: 3, still: { shuts: false }, name: 'pane' }).dispose = mirror.dispose;
+  // For the veil and for the eye the opening ends at the glass. Without this what stands before it would be as soft as what is a street away.
+  kit.put(new THREE.PlaneGeometry(x1 - x0, y1 - y0), glass, { parent: group, at: [middle, (y0 + y1) / 2, at - 0.1], casts: false, name: 'pane-depth' }).layers.disable(0);
   yield;
 
   // ─── Rain on the glass ───

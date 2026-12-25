@@ -17,7 +17,7 @@ const AWAY = 2500;
 /** For each level: the picture, the sky, the shadow of the sun, how often it is painted. */
 const SIZE = { 1: [2048, 960, 2048, 1536, 12], 2: [1536, 720, 1024, 1024, 8], 4: [1024, 480, 1024, 768, 6] };
 /** Half the width of a spot far away, in slopes: how open the lens is. */
-const SOFT = 0.0016;
+const SOFT = 0.0036;
 
 /** For everything that looks out: `townAt(way)`, and `skyIn(way)`: linear light. */
 export const LOOK_GLSL = /* glsl */ `
