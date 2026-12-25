@@ -306,9 +306,9 @@ export class Hud {
     return this._t('time.now', { period: this._t(`time.${clock.period()}`), time: this._clockTime(now.getHours(), now.getMinutes()) });
   }
 
-  /** The period with the clock time; its menu lets time pass to the next period, jumps to one, or goes back to the device's time. */
+  /** The period with the clock time; its menu jumps to one, or goes back to the device's time: the clock alone, nothing comes of it for him. */
   _time() {
-    const { clock, link } = this.game;
+    const { clock } = this.game;
     const says = () => this._timeNow();
     const isDark = () => ['night', 'evening'].includes(clock.period());
     const jumps = clock.periods.map(({ id, at }) =>
@@ -318,26 +318,11 @@ export class Hud {
         this._text('span.at', () => this._clockTime(...at)),
       ),
     );
-    // What time does to him comes with this one; a jump is a tool, and changes the clock alone.
-    const waits = () => link.state.actions.some(({ name }) => name === 'Waiting');
-    const next = () => clock.periods[(clock.periods.findIndex(({ id }) => id === clock.period()) + 1) % clock.periods.length].id;
-    const pass = this._button(
-      'time-pass',
-      {
-        text: () => this._t('time.pass'),
-        onClick: () => {
-          this.game.say.flush();
-          link.do('Toma waits.');
-        },
-      },
-      this._text('span.at', () => this._t(waits() ? `time.${next()}` : 'time.held')),
-    );
-    this._bind(waits, (can) => (pass.disabled = !can));
     return this._popover(
       'time',
       { name: () => this._pair('time.label', says()), children: [...this._eitherIcon(isDark, 'moon', 'sun'), this._text('span.label', says)] },
       this._text('h2', () => this._pair('time.label', says())),
-      el('div.periods', {}, pass, ...jumps, this._button('time-device', { text: () => this._t('time.device'), pressed: () => clock.isDevice, onClick: () => clock.reset() })),
+      el('div.periods', {}, ...jumps, this._button('time-device', { text: () => this._t('time.device'), pressed: () => clock.isDevice, onClick: () => clock.reset() })),
     );
   }
 
@@ -600,7 +585,7 @@ export class Hud {
             'debug.skip',
             choices(
               ...Object.entries(SKIPS).map(([id, seconds]) =>
-                this._button(`skip-${id}`, { text: t(`debug.skip.${id}`), onClick: () => game.gotchii.neglect(seconds) }),
+                this._button(`skip-${id}`, { text: t(`debug.skip.${id}`), onClick: () => game.gotchii.pass(seconds) }),
               ),
             ),
           ),

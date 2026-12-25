@@ -237,7 +237,7 @@ async function suite(size) {
         await reload(); // in the middle of it
         const s = await g((game) => {
           const before = hair.locks().map(({ long }) => long);
-          game.gotchii.neglect(900);
+          game.gotchii.pass(900);
           return [before, hair.locks().map(({ long }) => long)];
         });
         assert(s[0].every((v) => v === 1.5) && s[1].every((v) => v === 1.5), JSON.stringify(s));
@@ -342,7 +342,7 @@ async function suite(size) {
           gotchii.groom.grow();
           time.advance(1.5);
           out.pressed = gotchii.hairLong;
-          gotchii.neglect(620);
+          gotchii.pass(620);
           out.whole = gotchii.hairLong;
           return out;
         });
@@ -381,8 +381,7 @@ async function suite(size) {
         await h.shot(`hair-sprouted${suffix}`);
         const u = await g((game) => {
           const { gotchii } = game;
-          gotchii.neglect(620);
-          gotchii.setCare({ tangle: 0 }); // (tangled hair is not styled)
+          gotchii.pass(620);
           const mine = () => hair.locks().filter(({ patch }) => patch === 3).map(({ long }) => long);
           const out = { grown: mine().every((v) => v === 1) };
           const point = gotchii.center().set(...hair.at(...gotchii.groom.told()[3].at, 7.2));
@@ -569,7 +568,7 @@ async function suite(size) {
           const { gotchii, objects, time } = game;
           const { groom } = gotchii;
           while (groom.grow()) time.advance(1.2);
-          gotchii.neglect(86400);
+          gotchii.pass(86400);
           time.advance(1);
           // The hair cream there: refused, in words. Beside it: hair, but none in the spots.
           objects.hairTools.take('cream');
@@ -633,7 +632,7 @@ async function suite(size) {
           const out = { again: gotchii.groom.told()[3], styles: gotchii.hair.map(({ style }) => style) };
           gotchii.groom.ask(['bald']);
           gotchii.setCare({ tangle: 0.8 });
-          gotchii.neglect(600);
+          gotchii.pass(600);
           time.advance(1);
           hud.setMenu('hair');
           return { ...out, tangle: gotchii.care.tangle, long: gotchii.hairLong, longest: gotchii.groom.longest, isBald: gotchii.groom.isBald, grow: [hair.text('hair-grow'), hair.off('hair-grow')], told: gotchii.groom.told() };

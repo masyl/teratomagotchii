@@ -8,6 +8,15 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The debug panel (H) and the Graphics screen say which engine drew the picture. three.js is still what you get without choosing.
 
 Known rough edges: a pressed choice loads the page again, so what a hand holds is put down. Nobody has tried PlayCanvas on a real phone or tablet, or in Safari.
+## 2026-12-24 · Time makes Gotchii no worse
+
+- Gotchii no longer gets hungry, dirty, tangled or tired because time goes by: not by the minute, not by the hour, not when an act ends, not while you are away. Only what happens to him does that: what a story says, or what is done to him.
+- The way his hair is combed stays until something undoes it: water, the brush, a hat. Before, it was gone after eight minutes.
+- Cut hair that lies beside him no longer makes him dirtier. That too was time going by.
+- "Let time pass" is gone from the time menu; the hours of the day and the calendar are still there. In words it is now "Wait a few hours", and only the clock moves.
+- A game that was saved opens as it was, and stays so. A new one begins as before, a little hungry, dirty and tangled.
+
+Known rough edges: without a story nothing makes him hungry any more, so once he is well cared for he stays so, until the choice of his condition in the menus comes (next release).
 
 ## 2026-12-24 · The pixel 3D closes what it opened
 

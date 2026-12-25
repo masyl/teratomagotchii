@@ -159,10 +159,6 @@
   }
 }
 @media (max-width: 380px) {
-  /* Time that passes, and why it cannot. */
-  #hud .periods > button:first-child {
-    white-space: normal;
-  }
   #hud .near {
     gap: var(--step);
   }

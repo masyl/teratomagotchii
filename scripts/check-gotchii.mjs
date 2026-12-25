@@ -55,9 +55,8 @@ await h.game((game) => {
 });
 
 try {
-  // The states rise with the time of the game (check-time.mjs has how fast), and with neglect.
   let s = await h.game((game) => (game.gotchii.setCare({ hunger: 0, dirt: 0, tangle: 0, fatigue: 0 }), game.time.advance(10), game.gotchii.state()));
-  check('by the frames alone nothing rises', Object.values(s.care).every((v) => v === 0), s.care);
+  check('by the frames nothing rises', Object.values(s.care).every((v) => v === 0), s.care);
   s = await h.game((game) => {
     game.gotchii.live(20, { hunger: 0.2, dirt: 0.1, tangle: 0, fatigue: 0, wet: 0.4 });
     game.time.advance(10);
@@ -90,8 +89,8 @@ try {
   check('one number of three: the picture stays where a deed meets it, and eases where it does not', JSON.stringify(s.slice(0, 7)) === JSON.stringify([0.8, 0.6, 0.6, 0.6, 0.45, 0.3, 0.3268]), s);
   check('the sum gives what is to be reported by the hundredth, once, and not under 0', JSON.stringify(s.slice(7)) === JSON.stringify([{ dirt: 0.02 }, {}, 0.3268]), s.slice(7));
   await fresh();
-  s = await h.game((game) => (game.gotchii.setCare({ hunger: 0, dirt: 0, tangle: 0, fatigue: 0 }), game.gotchii.neglect(300), game.gotchii.state()));
-  check('neglect(300) = 300 s of rise', near(s.care.hunger, 1) && near(s.care.dirt, CARE.rise.dirt * 300), s.care);
+  s = await h.game((game) => (game.gotchii.setCare({ hunger: 1, dirt: 0.8, tangle: 0.6, fatigue: 0.5, wet: 1 }), game.gotchii.pass(30), game.gotchii.state()));
+  check('pass(30): half a minute dries him by half, and does nothing else', near(s.wet, 0.5) && near(s.care.hunger, 1) && near(s.care.dirt, 0.8) && near(s.care.tangle, 0.6) && near(s.care.fatigue, 0.5), s);
   check('grossness follows', s.grossness > 0.6, s.grossness);
 
   // Rubbing gives what it is worth; what the text has is a deed of the game (check-view-3d.mjs).
@@ -263,7 +262,7 @@ try {
     await shot('half');
     await fresh(all(1));
     await shot('worst');
-    for (const state of Object.keys(CARE.rise)) {
+    for (const state of Object.keys(CARE.grossness.weights)) {
       await fresh({ [state]: 1 });
       await shot(state);
     }

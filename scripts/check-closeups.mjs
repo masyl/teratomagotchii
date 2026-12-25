@@ -284,16 +284,17 @@ for (const size of [[1280, 800], [390, 844]]) {
       });
       assert.deepEqual(s, { held: 'sponge', opened: true, again: false, unknown: false, now: null });
       await wait(1);
-      // Time comes to him with the pulse of the game (docs/VIEWS.md part 5.1) and shows over the seconds after it, here as fast as in the room.
+      // A wet skin dries by the pulse of the game (docs/VIEWS.md part 5.1), and it shows over the seconds after it, here as fast as in the room.
       const lived = await g(async (game) => {
+        game.gotchii.setCare({ wet: 1 });
         const { ok } = await game.link.control('pulse', 15);
-        const from = game.state().gotchii.care;
-        const seen = [1, 4].map((seconds) => (game.time.advance(seconds), game.state().gotchii.care));
+        const from = game.gotchii.wet;
+        const seen = [1, 4].map((seconds) => (game.time.advance(seconds), game.gotchii.wet));
         return { ok, open: game.closeups.current?.id, from, seen };
       });
       assert.deepEqual([lived.ok, lived.open], [true, 'radio']);
       // The game keeps his numbers to a hundredth: so much can be missing of what a pulse of 15 s does.
-      for (const [name, rate] of Object.entries(CARE.rise)) [1, 5].forEach((seconds, i) => near(lived.seen[i][name] - lived.from[name], rate * seconds, (0.01 * seconds) / 15));
+      [1, 5].forEach((seconds, i) => near(lived.from - lived.seen[i], CARE.wet.drying * seconds, (0.01 * seconds) / 15));
       const view = await g((game) => game.pipeline.backdrop.camera.position.toArray());
       await page.setViewportSize({ width: size[1], height: size[0] });
       await page.waitForFunction((w) => window.__game.pipeline.sizes.css[0] === w, size[1]);

@@ -912,9 +912,9 @@ in two hands: he asks (`flip:ask`), and turns when the game says so. Flipping ba
 
 **Care states** (`src/gotchii/careConfig.js`, the one place for these numbers; all provisional):
 `hunger`, `dirt`, `tangle`, `fatigue`, each 0 (fine) to 1 (worst). They are the game's (VIEWS.md part 6.1),
-and so is what time and the tools of the desk do to them. `wet` (0..1) is a transient surface flag, not a care state: it rises when washed
+and so is what the tools of the desk and a story do to them. Time makes none of them worse (DESIGN.md part 81). `wet` (0..1) is a transient surface flag, not a care state: it rises when washed
 and dries by itself or with the towel. How a number shows is in `src/gotchii/ledger.js`: what the game has, with what a hand is in the middle of,
-eased over 0.3 s, and what time did over as long as it took. What else happens to him in the 3D (the comb, the scissors, a marker, play, wind and spray, a lullaby, a blanket) goes into one sum there,
+eased over 0.3 s, and what time did (he dries, he rests) over as long as it took. What else happens to him in the 3D (the comb, the scissors, a marker, play, wind and spray, a lullaby, a blanket) goes into one sum there,
 `owe`, which `say.js` reports by the hundredth. Nothing else writes them. **Grossness** (0..1) is derived: a weighted blend of the four
 states, smoothed over a few seconds. It drives the look, both ways: sallow tint and grime patches
 (dirt), matted and drooping hair (tangle), drool and an open mouth (hunger), drooping lids
@@ -933,7 +933,7 @@ gotchii.contact(point, radius = 0) → null | { point, normal, zone, depth }   /
 gotchii.mouthWorld(target)        // world Vector3
 gotchii.surface(anchor)           // fills an anchor of shape.js with where that spot of him is now, in his frame (§9.11)
 gotchii.groom                     // his hair grown, shaved, new patches from the cream, his own hair back (§9.12)
-gotchii.hair                      // the style of each blotch, those of the cream after the three he is born with: [{ style: 'part' | 'spike' | 'flat' | null, set: 0..1, firm }] (§9.11)
+gotchii.hair                      // the style of each blotch, those of the cream after the three he is born with: [{ style: 'part' | 'spike' | 'flat' | null, set: 0..1 }] (§9.11)
 gotchii.trim({ point, by }) → cut // the scissors close in his hair: how much came off, 1: a whole patch (§9.11); gotchii.hairLong: 0..1 of all of it
 gotchii.wrapped                   // nothing reaches his skin: under the blanket, or in the sock; `applyCare` returns 0
 gotchii.blind, gotchii.dozing     // a hat is over his eyes; he sleeps under it, right side out (§9.11)
@@ -953,7 +953,7 @@ gotchii.placeAt(point)            // a point of the room → the place [azimuth,
 gotchii.eat({ tool, amount })     // the game gave him a spoonful: he chews
 gotchii.reset()                   // let go, right side out (at once if he was turning in), clean, dry, back at his spawn
 gotchii.goHome()                  // back at his spawn, as he is; things that lie there make room
-gotchii.neglect(seconds)          // debug: fast-forward the rise of the states
+gotchii.pass(seconds)             // debug: so many seconds go by for him at once: he dries, rests inside out, his hair grows back
 gotchii.live(seconds, facts)      // so much time went by in the game and he is so now ({ hunger, …, wet }): it shows over as many seconds (views/three/desk.js, after each pulse)
 gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z], tattoos }   // tattoos: how many
 ```
@@ -1330,9 +1330,9 @@ it goes along to another place with him, stays on him there, and is home again a
 `STYLES` (`part`, `spike`, `flat`; `act` `style`), its button names the one it combs (`action.comb.*`); `comb=part|spike|flat` in the address sets it until the player changes it. Saved: the style; Reset › Scene: the parting. Numbers: `CARE.hair`.
 
 - **With more tangle than 0.3 it snags**: every 0.7 s of combing a tug (`felt` `snag`), he jerks and blinks, 0.012 of the tangle comes out, `soothe` is told of a worse mood; no style. So: the brush first.
-- **After that it sets the style** of the blotch under it, all of it in about 1.5 s, with `src/gotchii/hairdo.js`: per blotch `{ style, set, firm }`; `arrange` moves each lock from where it stands by itself to where the
+- **After that it sets the style** of the blotch under it, all of it in about 1.5 s, with `src/gotchii/hairdo.js`: per blotch `{ style, set }`; `arrange` moves each lock from where it stands by itself to where the
   style has it, `set` of the way. Another style first takes the old one away. A little tangle goes too.
-- **Damp hair** (the mister; `CARE.wet.eases`) takes it 1.5 times faster, and is `firm`: it holds 30 minutes instead of 8. It goes sooner soaked (5 s), tangled again (60 s), under the brush, and
+- **Damp hair** (the mister; `CARE.wet.eases`) takes it 1.5 times faster. A style stays as long as nothing undoes it: water while he drips (5 s), the brush, hair that gets more tangled than 0.3 (at once); and
   the top of his head goes flat under a hat or the sock: hat hair, at most 0.6 of it.
 - Saved with Gotchii (`hair` in his record, only when there is a style), cleared by Reset › Gotchii.
 
@@ -1340,11 +1340,11 @@ it goes along to another place with him, stays on him there, and is home again a
 0.38 s. Only what is hair is cut. Numbers: `CARE.scissors`.
 
 - **`gotchii.trim`**: every lock within 15 degrees (7.5 from near, §10.7: one or two locks) gets 0.55 of its length, 0.1 at the shortest (`long` of each lock in hair.js, so a cut has a shape). Of what comes off, some falls on him (`applyCare` `cut`: dirt) and
-  the tangle in it goes; as long as his hair is short it tangles slower, down to a fifth.
-- **It grows back** in 10 minutes (with `live` and `neglect`). Of the locks cut to the skin a third comes up 5 to 20 degrees outside its patch, never toward his face, and stays there.
+  the tangle in it goes.
+- **It grows back** in 10 minutes (with `live` and `pass`). Of the locks cut to the skin a third comes up 5 to 20 degrees outside its patch, never toward his face, and stays there.
   Saved with Gotchii (`locks`: only those that are shorter or have moved); Reset › Gotchii gives him all of it, where it was.
-- **Tufts** (`src/objects/tufts.js`, `game.objects.tufts`): each cut drops one on the table around him, 24 at most, on no square of the grid and in nobody's way. Those within 13 cm of him make him dirty
-  (`gotchii.litter`). Wiped off (`act` `sweep`) by a bare hand pressed on the table (`controls.touching(side)`), or by the sponge, the towel or the brush carried over them (`controls.over(side)`). The hand
+- **Tufts** (`src/objects/tufts.js`, `game.objects.tufts`): each cut drops one on the table around him, 24 at most, on no square of the grid and in nobody's way.
+  Wiped off (`act` `sweep`) by a bare hand pressed on the table (`controls.touching(side)`), or by the sponge, the towel or the brush carried over them (`controls.over(side)`). The hand
   fan aims at them and blows them along, over the edge too. Each place keeps its own (store `tufts`); Reset › Scene clears this one's.
 - **On the wool hat** (`cuttable`, a press like on Gotchii: `cutsUp` in GrabSystem.js): two holes (`act` `cut`, two tufts of wool). Pulled down over his eyes he then looks out of them: not `blind`, no freezing, no sleep.
   Saved with the hat (`holed`). Only Reset › Scene brings a whole one. The sock has its hole from the start.
@@ -2061,7 +2061,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/gotchii/ledger.js`, `src/views/three/desk.js`, `scripts/check-view-3d.mjs` | core | care: gestures as sentences, and his numbers under the hand (§9.1, VIEWS.md part 5.3), with a real mouse and a real finger |
 | `src/story/world/bed.story`, `src/views/three/bed.js` | bed | the bed as text and as the 3D shows it: the blanket, tucking him in, the bottle and the rabbit beside him, him on the pillow, the music box, the flashlight, the lamp on the nightstand (VIEWS.md part 10.2); `check-view-3d.mjs bed` |
 | `src/views/three/props.js`, `scripts/check-view-3d.mjs`, `scripts/check-views-save.mjs` | core | the four things of the desk in the hands of every view (VIEWS.md parts 5.3, 6.1); one story and one save from view to view |
-| `scripts/check-time.mjs` | core | time in every view: how fast it goes, what it does to him, once; "Let time pass"; a page out of sight (VIEWS.md part 5.1) |
+| `scripts/check-time.mjs` | core | time in every view: how fast it goes, that he dries and rests by it, once; the time selector; a page out of sight (VIEWS.md part 5.1) |
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |
 | `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up; `wallCalendar.js` the calendar in the room, `month.js` what is on its page) |
 | `scripts/check-calendar.mjs` | closeups | the wall calendar and its close-up (§10.2) |

@@ -273,7 +273,7 @@ Goodbye.
 
 | File | What |
 | --- | --- |
-| `src/story/world/room.story`, `desk.story`, `walls.story` | the text world, in the order of `world/index.js`: Toma, the clock, the five places, what a period does; then the things of the desk, their descriptions, what each action needs, does and tells; the French layers have only the texts |
+| `src/story/world/room.story`, `desk.story`, `walls.story` | the text world, in the order of `world/index.js`: Toma, the clock, the five places; then the things of the desk, their descriptions, what each action needs, does and tells; the French layers have only the texts |
 | `src/story/play.js` | the engine over a world, which hand holds what, the clock, waiting, going where a story asks: what Toma does as sentences, and what came of it (a list of what to tell) |
 | `src/story/teller.js` | what is typed, and the lines that answer; it finds an Action by its texts and its sentence, so those of a story work at once |
 | `scripts/tell.mjs`, `scripts/lib/texts.mjs` | the prompt; the texts read from disk (`alone`: the world with one hand) |
@@ -289,8 +289,8 @@ Decided while building it (all provisional):
 - **One action is one step**, not a time: a wash takes 0.25 of his dirt, a spoonful 0.2 of his hunger, a stroke of the
   brush 0.25 of his tangles, a rub 0.35 of what is wet. They are numbers in the text.
 - **He begins** a little hungry, dirty and tangled (0.5, 0.6, 0.6), so that there is something to do. It is evening;
-  the end of an act goes to the next period, and so does `wait`, which a story that is under way refuses. Each period
-  makes him a little hungrier, dirtier, more tangled and tired (`room.story`).
+  the end of an act goes to the next period, and so does `wait`, which a story that is under way refuses. Only the
+  clock moves by it: time makes him no worse (DESIGN.md part 81).
 - **Numbers are told in words** (`There is still dirt on him.`). `play.js` gives what changed as sentences beside them.
 - **A story is refused** where the browser would refuse it (`Toma holds the Spoon.`), and also when it calls a Line, a
   Beat or a Story by the name of a rule of the world (`Washing`), which would take that action away.

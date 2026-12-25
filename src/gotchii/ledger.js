@@ -73,14 +73,13 @@ export function createLedger({ isFast = () => false, least = () => 0 } = {}) {
       ahead = { ...zeros(), ...next };
       draw();
     },
-    /** So many seconds went by in the game, and he is so after them: it shows over as many here. slower: how much of a tangle his hair gets, 0..1 of what the text says. */
-    live(seconds, facts, { slower = 1 } = {}) {
+    /** So many seconds went by in the game, and he is so after them: it shows over as many here. */
+    live(seconds, facts) {
       pass(due.seconds);
       for (const name of NAMES) {
         due.changes[name] = facts[name] - had[name];
         had[name] = facts[name];
       }
-      if (due.changes.tangle > 0) due.changes.tangle += add('tangle', due.changes.tangle * (slower - 1));
       due.seconds = seconds;
       draw();
     },
