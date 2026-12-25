@@ -3962,6 +3962,17 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       assert(Math.abs(behind[1] - from) > 150 && behind[0] > 8 && behind[0] < 80, `from behind at the window: ${behind}`);
       return `on the rug ${[r, g, b].map(Math.round)}, the pane ${most}, in the mirror ${glass.map(Math.round)}, from behind ${behind[0]} spots`;
     });
+    if (!narrow) await check('142 a tattoo put on him in the room is told, and drawn from above and on the device', async () => {
+      await visit('mode=right', '__game');
+      await p.ttg((ttg) => ttg.link.control('tattoos', { put: { design: Object.keys(ttg.link.state.tattoos.have)[0], at: [0, 40], turn: 0, size: 1.8 } }));
+      await visit('view=told&fast=1', '__ttg');
+      assert.match(await p.page.locator('[data-ui="told-tattoos"]').innerText(), /on his forehead, /);
+      for (const id of ['top', 'lcd']) {
+        await visit(`view=${id}&fast=1`, '__ttg');
+        assert.equal(await p.ttg((ttg) => ttg.link.state.tattoos.on.length), 1, id);
+        await agrees(p, id);
+      }
+    });
   } finally {
     await p.close();
   }
