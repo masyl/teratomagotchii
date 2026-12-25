@@ -474,8 +474,8 @@ void main() {
   oForm = vec4(tilt * 0.5 + 0.5, clamp(s.deep, 0.0, 1.0), clamp(s.other, 0.0, 1.0));
 }`;
 
-/** → { tint, form, cm, bytes }: painted when it is asked for the first time. `shrink`: 2 halves its size each way, for a phone. */
-export function createTiles(gpu, { shrink = 1, sharp = 8 } = {}) {
+/** → { tint, form, cm, bytes }: painted when it is asked for the first time. `shrink`: 2 halves its size each way, for a phone. stay: names of those that are never given back before the end. */
+export function createTiles(gpu, { shrink = 1, sharp = 8, stay = [] } = {}) {
   const made = new Map();
   const ready = new Map(); // shaders that were compiled ahead
   const passFor = (own) => {
@@ -483,6 +483,7 @@ export function createTiles(gpu, { shrink = 1, sharp = 8 } = {}) {
     return pass({ uCm: { value: own.cm }, uStep: { value: [own.cm[0] / w, own.cm[1] / h] } }, PAINT(own.glsl));
   };
   const tiles = {
+    stay: new Set(stay), users: new Map(),
     /** Compiles the shaders of all these beside each other, then paints one a step. */
     *prepare(names) {
       const wanted = names.filter((name) => !made.has(name) && TILES[name]);
@@ -525,4 +526,34 @@ export function createTiles(gpu, { shrink = 1, sharp = 8 } = {}) {
     dispose: () => [...made.keys()].forEach(tiles.free),
   };
   return tiles;
+}
+
+/**
+ * The tiles as one place has them, of those of a house: the same names, but a tile of the place's own is its own, and `dispose` gives back only what no other place uses.
+ */
+export function leaseTiles(tiles, id) {
+  const { users, stay } = tiles;
+  const held = new Set();
+  const keyOf = (name) => (TILES[name] || stay.has(name) ? name : `${id}/${name}`);
+  function hold(key) {
+    if (held.has(key)) return key;
+    held.add(key);
+    users.set(key, (users.get(key) ?? 0) + 1);
+    return key;
+  }
+  function letGo(key) {
+    if (!held.delete(key)) return;
+    const left = users.get(key) - 1;
+    users.set(key, left);
+    if (!left && !stay.has(key)) tiles.free(key);
+  }
+  return {
+    prepare: (names) => tiles.prepare(names.filter((name) => TILES[name]).map(hold)),
+    get: (name, own = TILES[name]) => tiles.get(hold(keyOf(name)), own),
+    has: (name) => held.has(keyOf(name)),
+    get bytes() { return [...held].reduce((sum, key) => sum + tiles.get(key, null).bytes, 0); },
+    names: () => [...held],
+    free: (name) => letGo(keyOf(name)),
+    dispose: () => [...held].forEach(letGo),
+  };
 }

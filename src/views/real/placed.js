@@ -4,9 +4,12 @@ import { createWorld, placeOf } from './world/index.js';
 
 /**
  * Gotchii at his place in the room, for scene.js: the names of `createStage` (stage.js), with the world of docs/REALROOM.md behind them. What it has beside them:
- * `rise`, how high the front view of the place looks down, degrees; `set(facts)`, those of facts.js; `settle()`; `busy`, whether light is still being worked out.
+ * `rise`, how high the front view of the place looks down, degrees; `set(facts)`, those of facts.js; `settle()`; `busy`, whether something is worked out in the pictures
+ * now; `enter()`: it is the one that the house shows.
+ *
+ * house: of world/index.js `openHouse`; him: a promise of { body, mesh, seeds }.
  */
-export async function createPlaced({ canvas, place: id, size, level, body, look, makers, mesh, seeds, facts }) {
+export async function createPlaced({ house, place: id, size, level, him, facts }) {
   const place = await placeOf(id);
   const { position, target } = place.camera ?? place.def.camera;
   const [x, y, z] = position.map((v, i) => v - target[i]);
@@ -25,20 +28,22 @@ export async function createPlaced({ canvas, place: id, size, level, body, look,
     return Object.keys(rest).length ? rest : null;
   }
   const { away: _, ...first } = facts;
-  const world = createWorld({ canvas, place, size, level, body, mesh, makers, look, seeds, state: first });
+  const world = createWorld({ house, place, size, level, him, state: first });
   const aimed = () => Object.assign(world.camera, camera, { rise: camera.rise - rise });
   return {
     renderer: world.renderer, camera, rise,
-    get busy() { return world.work.length > 0; },
+    /** ahead: whether what can wait is worked at too. */
+    busy: (ahead) => world.work.some(({ idle }) => ahead || !idle),
     get things() { return [...world.things.values()].map(({ id: thing, object }) => ({ id: thing, seen: object.visible })); },
-    size: world.size, fine: world.fine, pose: world.pose, look: world.look, swap: world.swap, vision: world.vision, settle: world.settle, dispose: world.dispose,
+    size: world.size, fine: world.fine, pose: world.pose, look: world.look, swap: world.swap, vision: world.vision, settle: world.settle, dispose: world.dispose, enter: world.enter,
     /** Its light is the room's. */
     light() {},
     aim: (...at) => (aimed(), world.aim(...at)),
     see: (point) => (aimed(), world.see(point)),
-    frame: (seconds) => (aimed(), world.frame(seconds)),
-    async ready() {
-      await world.load();
+    frame: (seconds, ahead = true) => (aimed(), world.frame(seconds, { ahead })),
+    /** whole: with all its light, for a still. */
+    async ready(whole) {
+      await world.load({ whole });
       const more = change(facts);
       if (more) world.set(more, { fast: true });
     },
