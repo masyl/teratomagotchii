@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The music box left behind runs down
+
+- Wound in the 3D room and left at the bed, the music box no longer plays on for ever in the text: it goes down with what Toma does elsewhere, from where its spring was, and is silent when he comes back later.
+
+Tried at 1280x800 and at 390x844 with a simulated finger. Not heard.
+
 ## 2026-12-24 · The bed keeps him company, in text too
 
 - At the bed everything can now be used without the 3D: "put the bottle beside him" (he gets warm), "put the rabbit beside him", "put him on the pillow", "wind the music box", "turn on the flashlight". In French too, and in the terminal.

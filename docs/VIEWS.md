@@ -231,7 +231,7 @@ Resting            // inside out: Fatigue 0.25 less, in every view
 - A story stops what comes by itself by switching the rule off (`Getting Hungry is Off.`). `Gotchii has Pace` is accepted and does nothing.
 - Deleted in the 3D: `age()` and `dry()` by the second, `gotchii.drift`, `timeScale` on the care states, `clock.hold`, the clock that runs from the device (the pulse takes their place, and the picture eases between two of them: `gotchii.live(seconds, facts)`). `game.clock` stays as a reader of `state.time` (`now()`, `period()`, the event `clock`), so the daylight, the plant and the calendar follow; its `set` and `setTime` say `Clock has Date … Hour … Minute …` through `control('set')`.
 - His numbers are whole hundredths; what a `gains` or a `loses` leaves over is kept in `play.js` and counts the next time, so that small steps add up to what they say.
-- The 3D adds, by the second, only what a blanket over all of him, the bottle, a costume or a lullaby gives him beside `Resting`, and that hair which was cut short gets tangled more slowly, since no text knows of these yet: into the sum of 6.1, which it reports. So under a story, when no moment passes, he rests by falling asleep (0.5 at once) and by those alone.
+- The 3D adds, by the second, only what a blanket over all of him, the warmth of the bottle, a costume or the lullaby of its own spring gives him beside `Resting`, and that hair which was cut short gets tangled more slowly, since the text knows of these only that they are so, or not at all: into the sum of 6.1, which it reports. So under a story, when no moment passes, he rests by falling asleep (0.5 at once) and by those alone.
 - What lasts a moment and belongs to the picture (a blink, a turn of 1.5 s, the warmth of the bottle) is not time of the game.
 
 **How a new game begins** is what the text says, in every view: Gotchii at 0.5, 0.6, 0.6, 0.3 (hunger, dirt, tangle, fatigue), the lamp lit, the radio off, the spoon empty and
@@ -297,7 +297,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | Fact | Owner now | Saved now | Owner after | Moves in | Deleted then |
 | --- | --- | --- | --- | --- | --- |
 | `Gotchii has Hunger`, `Dirt`, `Tangle`, `Fatigue`, `Wetness`; `gains`, `loses` | text (`desk.story`, `room.story`); how they show: `gotchii` (`ledger.js`) | record `game` | the same | C4 (done) | bindings `Gotchii has/gains/loses <State>`; `age`, `dry` (C3), the sums of `applyCare` for wash, dry, feed, brush; `care`, `wet` in the record. `gotchii.setCare` stays, for the debug panel and the checks: in the picture at once, and `control('set', …)`. |
-| the same, by what is not in text yet (comb, scissors, markers, candies, play, mister, fan, bottle, the blanket over all of him, costumes, music box, snow globe; what a meter still held) | `gotchii`, in one sum (`ledger.owe`) | | text, with its object | later | Every write to `care` and `wet` in the package goes into that sum, which reports `Gotchii loses Tangle 0.03.` from 0.01 on. |
+| the same, by what is not in text yet, or lasts by the second in the 3D (comb, scissors, markers, candies, play, mister, fan, bottle, the blanket over all of him, costumes, music box, snow globe; what a meter still held) | `gotchii`, in one sum (`ledger.owe`) | | text, with its object | later | Every write to `care` and `wet` in the package goes into that sum, which reports `Gotchii loses Tangle 0.03.` from 0.01 on. |
 | `Gotchii has Grossness` | nobody: `grossness(state)`; the 3D's own is the look of it, eased | no | the same | C4 (done) | its binding |
 | `Gotchii is Inside Out`, `is Asleep`; `Gotchii flips` | text (`Turning In`, `Turning Back`, `Falling Asleep`) | record `game` | the same | C4 (done) | bindings; the rest by the second inside out; `flipped`, `asleep` in the record. `flip()` stays, as the picture of it; called by the debug panel or a check it says `control('set', 'Gotchii is Inside Out.')`. |
 | `Gotchii is Fed`, `Washed`, `Dried`, `Brushed` | text (`Fed lasts an Act.`) | record `game` | the same | C4 (done) | `cared` and its part of the record. |
@@ -1220,13 +1220,15 @@ Files beside those of 14.3: `src/story/play.js`, `engine.js` (what all layers sa
 
 For H3 and L3: the facts are above, `BEDTIME` is the list; the device plays it to its end already, by its general way, and draws the blanket once he is tucked in. From above the lamp answers and the blanket is taken and put down, but there is no way yet to put it on him: until H3 the story cannot be finished there.
 
-**W2, second piece, 2026-12-24: what keeps him company.** The bottle and the rabbit beside him, him on the pillow, the music box and the flashlight are in `bed.story` (10.2 has the sentences) and in the 3D, both ways.
+**W2, second piece, 2026-12-24: what keeps him company.** Corrected in this document: beside him is `at Gotchii` and he is lifted off the pillow by `Toma lifts Gotchii.` (10.2 had no sentences for them); the lullaby lasts for 3 more *deeds* of Toma's, whichever they are, not 3 Actions of its own; the pillow takes no hand of the text, but he is put on it (part 6).
+
+The bottle and the rabbit beside him, him on the pillow, the music box and the flashlight are in `bed.story` (10.2 has the sentences) and in the 3D, both ways.
 
 Decided:
 
 - **Beside him is `at Gotchii`**: laid on him is `on`, beside him `at`; either way it lies at his place too. Near enough, in the 3D, is what does him good there: 13 cm for the bottle, 15 for the rabbit, middle to middle. Put down that near by a hand, it is the deed; if he is lifted away or it is pushed away, it is no longer so.
 - **`Toma acts.`** is enacted after every deed of Toma's that happened (`src/story/play.js`), for what goes on meanwhile: the lullaby counts by it. It is told to no view.
-- **The music box has two springs.** In text it lasts for three more deeds; in the 3D by the second, as before. While the 3D has it playing it says `Musicbox is Running.`, and the text does not count: nothing rests him twice. A game opened without the 3D counts again.
+- **The music box has two springs.** In text it lasts for three more deeds; in the 3D by the second, as before. While the 3D has it playing it says `Musicbox is Running.`, and the text does not count. Only the winding itself, or letting it play on, gives the 0.03 of one deed on top. Left behind at another place, or in a game opened without the 3D, it counts again, from where the spring was.
 - **Everything of the bed stays where he sat** when he is taken along, and he comes off the pillow; the 3D did so already. Reset › Gotchii takes him off the pillow.
 - **The pillow is not taken in text** (two hands, part 10.3); the 3D carries it, and says where it is.
 - **Only the picture has**: the rabbit on his head and what it says, the bottle pressed to his side or in the sock with him, the pillow stood up as a wall, the fort, the music box muffled under the pillow, the tent of light and the shadow figures.

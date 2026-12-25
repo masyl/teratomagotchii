@@ -24,6 +24,8 @@ export function createBed(game) {
   const known = new Map();
   /** The game changed while the picture was at another place, or a close-up over the room. */
   let isLate = false;
+  /** How far the spring of the music box was when it was last seen. */
+  let spring = 0;
   /** The winding that was said is still going on. */
   let isWinding = false;
   /** For the checks and to show someone: ?tucked=1, both ends go in as soon as it is on him, until he is lifted out of it, or a reset. */
@@ -178,6 +180,10 @@ export function createBed(game) {
       if (isLate) show();
       if (isLate || isAway()) return;
       heed();
+      const box = objects.get?.('musicbox');
+      if (box?.spring) spring = box.spring().wound;
+      // Left behind at another place it goes down with what Toma does, from where it was: there is nobody here to say when it is down.
+      else if (!box && has('Musicbox is Running')) set(`Musicbox is not Running. Musicbox has Tunes ${1 + Math.ceil((spring / WINDING.gives) * (WINDING.tunes - 1))}.`);
       if (isAsked && has('Blanket is on Gotchii') && !has('Gotchii is Tucked In')) set('Left End is Tucked. Right End is Tucked.');
     },
   };
