@@ -1,9 +1,12 @@
+import { compact, twoHomes } from '../ui/compact.js';
+import { icon } from '../ui/icons.js';
 import './story.css';
 
 /**
  * The window in which Toma talks to himself (docs/STORY.md part 4b): what was said lately, and under it the lines he can
  * say now. Beside it, on their own: the buttons that ask before he goes to another place, and, while the window is
- * closed, the last thing said, for a few seconds. Plain DOM in the look of the HUD, under #hud.
+ * closed, the last thing said, for a few seconds. Plain DOM in the look of the HUD, under #hud. In a compact window its button is in the bar's
+ * row, an icon alone, and a press on the scene closes the window.
  */
 
 const KEPT = 6;
@@ -31,6 +34,9 @@ export function createWindow(game, access, { lines, say, accept, stay }) {
   const log = el('div', 'story-said', 'story-said');
   const offer = el('div', 'story-lines', 'story-lines');
   const toggle = el('button', 'story-toggle', 'story');
+  const [thought, cross] = [icon('thought'), icon('close')];
+  const name = el('span', 'label');
+  toggle.append(thought, cross, name);
   // The live region says what is said, whether this is open or not.
   log.setAttribute('role', 'log');
   log.setAttribute('aria-live', 'off');
@@ -39,6 +45,8 @@ export function createWindow(game, access, { lines, say, accept, stay }) {
   panel.append(log, offer);
   root.append(prompt, caption, panel, toggle);
   document.querySelector('#hud').append(root);
+  access.join(toggle);
+  twoHomes(toggle, game.hud.far);
 
   let available = false;
   let open = false;
@@ -55,7 +63,10 @@ export function createWindow(game, access, { lines, say, accept, stay }) {
     prompt.hidden = !asked;
     log.hidden = !log.childElementCount;
     const label = i18n.t(open ? 'story.close' : 'story.talk');
-    toggle.textContent = label;
+    name.textContent = label;
+    toggle.setAttribute('aria-label', label);
+    thought.toggleAttribute('hidden', open);
+    cross.toggleAttribute('hidden', !open);
     panel.setAttribute('aria-label', i18n.t('story.talk'));
     toggle.title = i18n.t('text.key', { label, key: 'T' });
     toggle.setAttribute('aria-expanded', String(open));
@@ -82,6 +93,7 @@ export function createWindow(game, access, { lines, say, accept, stay }) {
   }
 
   toggle.addEventListener('click', () => setOpen(!open));
+  document.querySelector('#view').addEventListener('pointerdown', () => compact.on && open && setOpen(false));
   go.addEventListener('click', accept);
   no.addEventListener('click', stay);
   // A control keeps no focus: Space and Tab are the hands' keys.

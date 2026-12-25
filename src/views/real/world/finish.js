@@ -42,7 +42,7 @@ export function createFinish(gpu) {
       vec3 sum = vec3(0.0); float all = 0.0;
       for (int i = 0; i < 4; i++) {
         vec2 at = vUv + px * (vec2(i & 1, i >> 1) * 2.0 - 1.0);
-        vec3 c = max(texture(uLight, at).rgb + texture(uShine, at).rgb, 0.0) * uExposure;
+        vec3 c = max(texture(uLight, at).rgb * texture(uShine, at).a + texture(uShine, at).rgb, 0.0) * uExposure;
         float k = 1.0 / (1.0 + max(c.r, max(c.g, c.b)));
         sum += c * k; all += k;
       }
@@ -72,7 +72,7 @@ export function createFinish(gpu) {
     float farOf(float d) { return 2.0 * uClip.x * uClip.y / (uClip.y + uClip.x - (d * 2.0 - 1.0) * (uClip.y - uClip.x)); }
     void main() {
       ivec2 at = ivec2(gl_FragCoord.xy);
-      vec3 c = max(texelFetch(uLight, at, 0).rgb + texelFetch(uShine, at, 0).rgb, 0.0) * uExposure;
+      vec3 c = max(texelFetch(uLight, at, 0).rgb * texelFetch(uShine, at, 0).a + texelFetch(uShine, at, 0).rgb, 0.0) * uExposure;
       if (uFocus.y > 0.0) {
         // Only what is behind him goes soft: the eye rests on him and on what lies about him.
         float away = farOf(texture(uDepth, vUv).r);

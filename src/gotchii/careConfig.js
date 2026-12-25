@@ -106,8 +106,8 @@ export const CARE = {
     dry: { said: true, insideOut: true, dent: 0.7, sway: 1.5 },
     feed: { said: true, insideOut: false, dent: 0.35, sway: 0, chew: 1.5 },
     brush: { said: true, insideOut: false, dent: 0.35, sway: 4 },
-    /** A candy, which the text does not have yet: he eats it all the same. */
-    treat: { as: 'feed', lowers: 'hunger', insideOut: false, dent: 0.35, sway: 0, chew: 1.5 },
+    /** A candy. */
+    treat: { said: true, insideOut: false, dent: 0.35, sway: 0, chew: 1.5 },
     /** The comb: only a little of the tangle goes; what it sets is in `hair`. */
     comb: { lowers: 'tangle', insideOut: false, dent: 0.25, sway: 2 },
     /** Cut hair falls on him; the rest is in `scissors`. */

@@ -329,6 +329,8 @@ export const STRINGS = {
     'object.cream': 'Hair cream',
     'held.cream': 'the hair cream',
     'action.putAway': 'Put away',
+    'tools.label': 'More',
+    'story.tasks': '{name}: {n} of {total} done',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -656,5 +658,7 @@ export const STRINGS = {
     'object.cream': 'Crème à cheveux',
     'held.cream': 'la crème à cheveux',
     'action.putAway': 'Ranger',
+    'tools.label': 'Plus',
+    'story.tasks': '{name}\u00a0: {n} sur {total} de fait',
   },
 };

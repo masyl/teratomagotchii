@@ -8,6 +8,47 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The check of it looked at a spot in the shade beside his eye, where pink and beige are nearly the same, and how far he was in a breath decided. It now looks at bare skin in the light of the lamp, and he holds his breath for it.
 
 Known rough edges: none known.
+## 2026-12-24 · The radio where it was
+
+- A game that was saved before the stations came to every view finds its radio at the station it was at, not back at the first one.
+
+Known rough edges: whoever opened the game since then has the first station already; the older place is not known any more.
+
+## 2026-12-24 · Candies in every view
+
+- The jar of candies is in the text, on the device and in the view from above: give Gotchii one with a free hand. It takes a little of his hunger, a quarter of what a spoonful does, and a story that waits for him to be fed takes a candy too.
+- It is one jar: a candy given elsewhere is gone from the jar in the room, and one that he eats in the room is gone for the text. When it is empty it says so. "Reset › Scene" fills it.
+- Inside out he takes no candy.
+
+Known rough edges: from above the jar is still drawn as a brown parcel. Only in the room can it be picked up, carried and spilt. Of a jar that was begun before this release the eaten candies are back once. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
+
+## 2026-12-24 · Room to play on a phone
+
+- On a phone the buttons take one row at the top of the screen, and the rest is free: the lamp, the calendar, the plate on the wall and the whole desk can be seen and touched.
+- In the row: the hand you use (press it for the other one, or for both), the place, the two arrows to look aside, "Think aloud" as a little cloud, the tasks, and "More". Everything else is behind "More": the hour, the vision, the language, the pixels, the forearms, the sound, the skin, the hair, the rendering, starting over and the views. A press on the room shuts it again and does nothing else.
+- The tasks of a story step aside, on a phone and on a computer. They are shown when the story begins; the first time you touch the room they fold into a small button that counts them ("1/3"). Press it to read them again. It lights up when a task is done, and opens by itself, once, when the story is resolved.
+- On a phone, what Toma says is at the very bottom, and above the button for what you hold only while there is one. If his window is open, touching the room shuts it.
+- On a computer the bar is as it was.
+
+Known rough edges: the first touch on the room both folds the tasks and does what you touched. On the smallest phones (320 px wide) the unfolded tasks lie over the lamp until you fold them, and on a phone on its side they cover a little of Gotchii's right side. On a phone on its side the drawer has icons without words; there, and on phones under 390 px wide, long menus scroll. The tasks are unfolded again after a reload. Not verified: a real phone (checked with touch in a desktop Chrome at eight sizes), any browser but Chrome, a real screen reader. No new sound.
+
+## 2026-12-24 · Closer for close work, its checks repaired, behind the scenes
+
+- Nothing changes in the game. The release "Closer for close work" broke the checks that load the page twice (three of them: the views side by side, the places, the clock) and the one of the update notice. The first three were repaired with "Music in every view", the last one is now.
+- New checks of the near view: on the pillow, the fog of the mirror from near, lines without gaps, drawings saved by an older version, and a cut instead of a movement for who asks their device for less motion.
+- The note of that release said that everything is finer from near. Only the markers and the scissors are; it is corrected below.
+
+Known: three checks fail for reasons older than the near view (one of the controls, the mister at the window, the skin menu at the desktop size), and one of the told story takes longer than the second it is given.
+
+## 2026-12-24 · Gotchii in 3D realism
+
+- A new view: **3D realism**, in the page menu (O), alone or beside another view, or at `?view=real`. Gotchii by himself on the desk in lamplight, as he would really look: skin with pores and veins, fine hair, a wet eye, a tooth.
+- There are three of him to choose from: slumped, upright, spread out. The buttons are under the picture (keys 1, 2, 3), with one more for the light: lamp, daylight, from behind (K).
+- Drag to go round him. Wheel, pinch or + and − to come closer, down to the pores; two taps or 0 to go back. Poke him and he wobbles; press and the dent takes a while to fill.
+- It is the same game: washed, wet, tangled, tired or inside out in another view, he is so here, in the skin colour of your settings. Here you only look at him; he is cared for in the other views.
+- The picture is made simpler by itself where a device is slow. Without WebGL 2 it says so in words. The other views load nothing of it.
+
+Known rough edges: which of the three he is changes in this view alone, the other views keep their own Gotchii. From very close the picture gets a little softer to stay smooth. He takes some seconds to appear. The corner of the eye is a little rough from as close as one can get. Not verified: a real phone, Safari and Firefox, and slower computers. He makes no sound here; the desk radio, when it is on, plays on as in the other views, and nobody has listened to it here.
 
 ## 2026-12-24 · Checks that stay near the change, behind the scenes
 
@@ -16,6 +57,7 @@ Known rough edges: none known.
 - The big check of everything together can be run in ten parts, and the check of the clock no longer sits through a minute and a half each time.
 
 Known rough edges: a fault that only a far-off check sees is now found shortly after a release and not before it, and repaired by the next one.
+
 ## 2026-12-24 · Hair
 
 - There is a new button, Hair (key C), with three things to do and one to undo them.
@@ -26,7 +68,7 @@ Known rough edges: a fault that only a far-off check sees is now found shortly a
 - With the razor or the tube over him you come closer, as with the scissors.
 - The razor and the tube go away with "Put away", Escape (from near, Escape first steps back), Q, or when you take something else.
 - **His own hair back**, last in the menu, gives him the three patches he came with. Reset, Gotchii does too.
-- On a small screen the size of the pixels stands under its icon, to make room for the new button.
+- Unless the window is very wide, the size of the pixels stands under its icon, to make room for the new button.
 
 Known rough edges: hair does not cast a shadow of its own on his face. Under the hat, the long hair of the top of his head is tucked away altogether. The other views (told, from above, the device, up close) do not know of new patches, shaving or length yet. How fast it grows and how many patches he can have are guesses. The new sounds (razor, tube, hair that comes) have been measured, but nobody has heard them. Checked in a desktop Chrome at desktop and phone sizes, not on a real phone.
 
@@ -52,7 +94,7 @@ Known rough edges: the music itself is heard in the room only; the other views t
 - Bring the brush, the comb, the scissors or a marker over Gotchii, and you come closer to him. He fills most of the picture, the rest of the room goes dark and cannot be touched, and the hand that does not work goes away.
 - It is still the room: he breathes, blinks and watches the tool. He only keeps a little calmer.
 - The picture never moves while you brush, cut or draw. The tip of the tool stays under the mouse; under a finger it is a little above it, so that you see what you do.
-- Everything is finer from there: a marker draws a line a third as wide as before, and the scissors take a lock or two instead of a whole patch.
+- A marker and the scissors are finer from there: a marker draws a line a third as wide as before, and the scissors take a lock or two instead of a whole patch.
 - The arrows at the sides (or ← and →) go around him, so you can cut and draw at his back too.
 - "Step back" (the × at the top right, or Esc) goes back to the room with the tool still in your hand, "Closer" goes in again. Putting the tool down, going to another place or opening a close-up goes back too.
 - It works at all five places, with either hand, by day and at night. At the mirror his reflection stays in the picture as long as you work low enough on him.

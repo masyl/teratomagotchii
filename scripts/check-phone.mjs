@@ -6,6 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
+import { pressBar } from './lib/bar.mjs';
 
 const MENUS = ['place', 'time', 'sound', 'skin', 'render', 'reset', 'hair'];
 const failed = [];
@@ -24,7 +25,7 @@ async function check(name, fn) {
 /** Each control of the HUD that shows and that a finger would not get, at its middle or near one of its corners: off the screen, or under another one. */
 const buried = () =>
   [...document.querySelectorAll('#hud button, #hud input, #hud .lock')]
-    .filter((node) => node.checkVisibility())
+    .filter((node) => node.checkVisibility({ visibilityProperty: true }))
     .flatMap((node) => {
       const r = node.getBoundingClientRect();
       const list = node.closest('.scroll, .menu')?.getBoundingClientRect();
@@ -38,10 +39,40 @@ const buried = () =>
     });
 /** The boxes of the page that stick out of the screen. */
 const outside = () =>
-  [...document.querySelectorAll('#hud .menu, #hud .panel, #hud .lock, #hud .closeup-says, #hud .bar button, #hud .turn, #hud .action')]
+  [...document.querySelectorAll('#hud .menu, #hud .tools, #hud .story-act, #hud .panel, #hud .lock, #hud .closeup-says, #hud .bar button, #hud .turn, #hud .action')]
     .filter((node) => node.checkVisibility())
-    .filter((node) => ((r) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight)(node.getBoundingClientRect()))
+    .filter((node) => {
+      const r = node.getBoundingClientRect();
+      // Under the drawer of the smallest screens a menu is longer than what is left, and scrolls: above and below, its list cuts it off (see `unreached`).
+      const isListed = (innerWidth < 390 || innerHeight <= 390) && !!node.parentElement.closest('.menu');
+      return r.left < 0 || r.right > innerWidth || (!isListed && (r.top < 0 || r.bottom > innerHeight));
+    })
     .map((node) => node.dataset.ui ?? node.className);
+
+/** The buttons of the open menu whose words do not fit in them. */
+const tight = () =>
+  [...document.querySelectorAll('#hud .menu button')]
+    .filter((node) => node.checkVisibility())
+    .filter((node) => {
+      const words = document.createRange();
+      words.selectNodeContents(node);
+      const [r, box] = [words.getBoundingClientRect(), node.getBoundingClientRect()];
+      return r.width && (r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom);
+    })
+    .map((node) => node.dataset.ui);
+
+/** The controls of the open menu that no scrolling brings whole into its box. */
+const unreached = () => {
+  const list = [...document.querySelectorAll('#hud .menu')].find((node) => node.checkVisibility());
+  if (!list) return ['no menu'];
+  const bad = [...list.querySelectorAll('button, input')].filter((node) => {
+    node.scrollIntoView({ block: 'nearest' });
+    const [r, box] = [node.getBoundingClientRect(), list.getBoundingClientRect()];
+    return r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.left < box.left || r.right > box.right;
+  });
+  list.scrollTop = 0;
+  return bad.map((node) => node.dataset.ui);
+};
 
 async function phone(size, query, body) {
   const h = await launch({ size, phone: true, query: `footsteps=0&${query}` });
@@ -70,9 +101,11 @@ async function phone(size, query, body) {
       await wait(0.4);
     },
     async ui(name, settle = 0.7) {
-      const box = await h.page.locator(`[data-ui="${name}"]`).boundingBox();
-      assert(box, `${name} shows`);
-      await p.tap({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, settle);
+      await pressBar(h.page, name, async (button) => {
+        const box = await button.boundingBox();
+        assert(box, `${name} shows`);
+        await p.tap({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, settle);
+      });
     },
     menu: () => h.game((game) => game.hud.menu),
     held: () => h.game((game) => ['left', 'right'].map((side) => game.controls.holding(side)?.id ?? null)),
@@ -94,6 +127,7 @@ async function phone(size, query, body) {
 for (const size of [[320, 568], [360, 640], [390, 844], [844, 390], [667, 375], [740, 360], [768, 1024], [1024, 768]]) {
   await check(`${size.join('x')}: no control lies on another, in any language, place, vision and time of day; the menus, the debug panel`, async () => {
     await phone(size, '', async (p) => {
+      const small = size[0] <= 720 || size[1] <= 480;
       const [langs, places, visions] = await p.game((game) => [game.i18n.langs, game.scenes.list(), game.vision.modes]);
       for (const lang of langs) {
         for (const place of places) {
@@ -104,12 +138,23 @@ for (const size of [[320, 568], [360, 640], [390, 844], [844, 390], [667, 375], 
               await p.clear([lang, place, vision, period].join(' '));
             }
           }
+          if (!small) continue;
+          await p.game((game) => game.hud.setShelf('tools'));
+          for (let period = 0; period < 7; period++) {
+            await p.game((game, i) => (game.clock.setTime(...game.clock.periods[i].at), game.hud.refresh()), period);
+            await p.clear([lang, place, period, 'the drawer'].join(' '));
+          }
+          await p.game((game) => game.hud.setShelf('modes'));
+          await p.clear([lang, place, 'the hands'].join(' '));
+          await p.game((game) => game.hud.close());
         }
         for (const menu of MENUS) {
           await p.game((game, menu) => game.hud.setMenu(menu), menu);
           assert.deepEqual(await p.game(outside), [], `${lang} ${menu}: the menu is on the screen`);
+          assert.deepEqual(await p.game(tight), [], `${lang} ${menu}: every word fits in its button`);
+          assert.deepEqual(await p.game(unreached), [], `${lang} ${menu}: all of it can be reached`);
         }
-        await p.game((game) => (game.hud.setMenu(null), game.hud.setDebug(true)));
+        await p.game((game) => (game.hud.close(), game.hud.setDebug(true)));
         const under = await p.game(buried);
         assert.deepEqual(under.filter((id) => !id.startsWith('turn-') || size[0] < 720 || size[1] < 480), [], `${lang}: the debug panel hides no control (on a tablet it may lie over the arrow)`);
         await p.game((game) => game.hud.setDebug(false));
@@ -143,7 +188,7 @@ for (const size of [[390, 844], [844, 390]]) {
         }
         const presses = await p.game((game) => ((window.presses = 0), (window.count ??= game.events.on('pointerdown', () => window.presses++)), window.presses));
         const { y, height } = await p.page.locator(`[data-ui="${menu}-menu"]`).boundingBox();
-        await p.tap({ x: 30, y: upright ? Math.max(size[1] / 2, y + height + 30) : size[1] / 2 });
+        await p.tap({ x: menu === 'place' ? size[0] - 30 : 30, y: upright ? Math.max(size[1] / 2, y + height + 30) : size[1] / 2 });
         assert.equal(await p.menu(), null, `${menu} closes`);
         assert.equal(await p.game(() => window.presses), presses, 'the tap does not reach the room');
       }
@@ -151,8 +196,9 @@ for (const size of [[390, 844], [844, 390]]) {
 
     await check(`${tag}: a menu that is too long scrolls, also after the phone was turned`, async () => {
       await p.ui('sound');
-      await p.page.setViewportSize({ width: 667, height: 260 });
-      await p.page.waitForFunction(() => innerHeight === 260 && document.querySelector('[data-ui="sound-menu"]').getBoundingClientRect().bottom <= 260);
+      // (Not lower: a finger that starts within some 90 px of the lower edge of a turned Chrome window scrolls nothing, on any page.)
+      await p.page.setViewportSize({ width: 667, height: 320 });
+      await p.page.waitForFunction(() => innerHeight === 320 && document.querySelector('[data-ui="sound-menu"]').getBoundingClientRect().bottom <= 320);
       assert(await p.game(() => ((box) => box.scrollHeight > box.clientHeight)(document.querySelector('[data-ui="sound-menu"]'))), 'there is more than what shows');
       // A thumb on one of its buttons drags the list and switches nothing.
       const box = (name) => p.page.locator(`[data-ui="${name}"]`).boundingBox();
@@ -168,7 +214,7 @@ for (const size of [[390, 844], [844, 390]]) {
       await p.page.setViewportSize({ width: size[0], height: size[1] });
       await p.page.waitForFunction((h) => innerHeight === h, size[1]);
       await p.wait(0.3);
-      await p.game((game) => game.hud.setMenu(null));
+      await p.game((game) => game.hud.close());
     });
 
     await check(`${tag}: the debug panel closes with its button, and leaves the lower row free`, async () => {

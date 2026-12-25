@@ -140,14 +140,12 @@ async function suite(size) {
           bed.tap('gotchii');
           bed.away(4);
           const out = { hint, slot: bed.of('blanket').slot, hidden: game.gotchii.hidden, spot: bed.of('blanket').spot ?? null };
-          const before = game.gotchii.care.hunger;
-          game.gotchii.applyCare({ kind: 'treat', amount: 1 });
-          out.fed = game.gotchii.care.hunger - before;
+          out.fed = game.gotchii.applyCare({ kind: 'treat', amount: 1 });
           return out;
         });
         await h.shot(`blanket-cape${suffix}`);
         assert.deepEqual([s.slot, s.hidden], ['gotchii.top', false], JSON.stringify(s));
-        assert(s.fed < 0, JSON.stringify(s));
+        assert(s.fed > 0, JSON.stringify(s));
       });
       await sounds(['blanket.tuck', 'blanket.loose']);
       await check('blanket: around him, a hand low on each side tucks it in under his chin: he settles and drowses, his mouth is free; lifted, it comes loose', async () => {
@@ -187,8 +185,7 @@ async function suite(size) {
           });
           out.under = +(mouth - Math.max(...edge)).toFixed(1);
           game.gotchii.setCare({ hunger: 0.8 });
-          game.gotchii.applyCare({ kind: 'treat', amount: 1 });
-          out.fed = game.gotchii.care.hunger < 0.8;
+          out.fed = game.gotchii.applyCare({ kind: 'treat', amount: 1 }) > 0;
           out.acts = [...acts];
           off();
           return out;

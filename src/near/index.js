@@ -325,7 +325,7 @@ export function createNear(game) {
   events.on('scene', leave);
   events.on('closeup:open', leave);
   addEventListener('keydown', (e) => {
-    if (e.code !== 'Escape' || !on || game.hud?.menu || e.target.closest?.('input, select, textarea')) return;
+    if (e.code !== 'Escape' || !on || game.hud?.menu || game.hud?.shelf || e.target.closest?.('input, select, textarea')) return;
     near.stepBack();
   }, true);
   return near;

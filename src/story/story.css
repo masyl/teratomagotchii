@@ -1,4 +1,4 @@
-/* The window of the story, in the lower left corner. The look of the buttons is the HUD's (src/ui/hud.css). */
+/* The window of the story, in the lower left corner. What of the story is in the bar's row of a compact window: at the end of this file. The look of the buttons is the HUD's (src/ui/hud.css). */
 #hud .story {
   position: absolute;
   z-index: 1;
@@ -65,6 +65,9 @@
     background: #fff;
   }
 }
+#hud .story-toggle svg {
+  display: none;
+}
 /* Clear of the action button, in the middle of a narrow screen. */
 @media (max-width: 860px) {
   #hud .story-toggle {
@@ -72,24 +75,11 @@
   }
 }
 /* Beside the button that looks to the left (`.turn`: hud.css), also while that is away because Toma looks to the left already. */
-@media (min-width: 561px) {
+@media (min-width: 721px) and (min-height: 481px) {
   #hud:has(.turn:not([hidden])) .story {
     bottom: calc(24px + env(safe-area-inset-bottom));
     left: calc(69px + env(safe-area-inset-left));
     max-width: calc(100vw - 81px);
-  }
-}
-/* On an upright phone a long label of the action button reaches the left corner: the story stands above it. */
-@media (max-width: 560px) {
-  #hud .story {
-    bottom: calc(81px + env(safe-area-inset-bottom));
-  }
-  #hud .story-window {
-    max-height: calc(60vh - 69px);
-  }
-  /* The debug panel is there while it is open. */
-  #hud:has(.panel:not([hidden])) .story {
-    display: none;
   }
 }
 
@@ -110,8 +100,35 @@
   background: rgb(27 22 32 / 0.92);
   pointer-events: auto;
 }
+/* Its button is the head of the list, and what stays of it when it is folded: at the same spot in both. */
+#hud .story-act-toggle {
+  position: absolute;
+  top: calc(27px + var(--bar, 45px) + env(safe-area-inset-top));
+  left: calc(12px + env(safe-area-inset-left));
+  padding: 3px 12px;
+  white-space: nowrap;
+}
+@media (min-width: 721px) and (min-height: 481px) {
+  #hud .story-act-toggle[aria-expanded='true'] {
+    box-shadow: none;
+  }
+  #hud .story-act-toggle[aria-expanded='true']:not(:hover) {
+    background: none;
+  }
+}
+/* Something was done, or all of it. */
+#hud .story-act-toggle:is(.lit, .lit:hover):not([aria-expanded='true']) {
+  background: var(--paper);
+  color: var(--ink);
+}
+#hud .story-act-toggle .count:empty {
+  display: none;
+}
+#hud .story-act h2 {
+  visibility: hidden; /* its button says it */
+}
 /* Under the text of a locked mode. */
-#hud:has(.lock:not([hidden])) .story-act {
+#hud:has(.lock:not([hidden])) :is(.story-act, .story-act-toggle) {
   margin-top: 36px;
 }
 #hud .story-act header {
@@ -161,50 +178,14 @@
   background: var(--paper);
   color: var(--ink);
 }
-/* A narrow screen has room between the bar with the time under it and Gotchii: the button goes beside the beats. */
-@media (max-width: 720px) {
-  #hud .story-act {
-    top: calc(78px + var(--bar, 45px) + env(safe-area-inset-top));
-    width: auto;
-    right: calc(12px + env(safe-area-inset-right));
-    gap: 6px 12px;
-    padding: 6px 9px 9px;
-  }
-  #hud .story-act.over {
-    grid-template-columns: 1fr auto;
-    align-items: end;
-  }
-  #hud .story-act.over > :is(header, .story-ending) {
-    grid-column: 1 / -1;
-  }
-  #hud .story-act .story-ending {
-    padding: 6px 9px;
-  }
-  /* More beats than there is room for scroll: they never reach Gotchii. */
-  #hud .story-act ul {
-    gap: 3px;
-    max-height: 72px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
-    scrollbar-width: thin;
-    scrollbar-color: var(--dim) transparent;
-  }
-}
-/* On an upright phone the head of the desk lamp is in that corner: on the stage it stays clear, so it can be seen and touched. */
-@media (min-width: 360px) and (max-width: 480px) {
-  #hud .story-act:not(.over) {
-    left: calc(150px + env(safe-area-inset-left));
-  }
-  #hud .story-act:not(.over) ul {
-    max-height: 90px;
-  }
-}
 /* An upright tablet: the lamp is as large as that corner, so the act is in the other one. */
-@media (min-width: 721px) and (orientation: portrait) {
+@media (min-width: 721px) and (min-height: 481px) and (orientation: portrait) {
   #hud .story-act:not(.over) {
     right: calc(12px + env(safe-area-inset-right));
     left: auto;
+  }
+  #hud .story-act-toggle:not(.over) {
+    left: calc(100vw - 312px - env(safe-area-inset-right));
   }
 }
 
@@ -236,4 +217,77 @@
 #hud :is(.story, .story-act) button:focus-visible {
   outline: var(--step) solid var(--paper);
   outline-offset: var(--step);
+}
+
+/*
+ * A compact window (src/ui/compact.js): the buttons of the window and of the act are icons in the bar's row, the list of the act is under it where the
+ * drawer is too, and what Toma says is at the lower edge.
+ */
+@media (max-width: 720px), (max-height: 480px) {
+  #hud .story-toggle {
+    margin: 0;
+  }
+  #hud .story-toggle svg {
+    display: block;
+  }
+  #hud :is(.story-toggle, .story-act-toggle) .label {
+    display: none;
+  }
+  #hud .story-act-toggle {
+    position: static;
+    margin: 0 !important;
+  }
+  #hud .story-act {
+    top: calc(21px + var(--bar, 42px) + env(safe-area-inset-top));
+    right: calc(12px + env(safe-area-inset-right));
+    left: auto;
+    width: max-content;
+  }
+  #hud .story-act h2 {
+    visibility: visible;
+  }
+  #hud .story-act.over {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 9px 12px;
+  }
+  #hud .story-act.over > :is(header, .story-ending) {
+    grid-column: 1 / -1;
+  }
+  #hud .story-act ul {
+    max-height: 40vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: var(--dim) transparent;
+  }
+  /* The debug panel is there while it is open. */
+  #hud:has(.panel:not([hidden])) .story {
+    display: none;
+  }
+}
+/* Upright, the action button is in the middle: over it while it is there, and over the words of a notice. */
+@media (max-width: 720px) and (min-height: 481px), (max-width: 639px) {
+  #hud:has(.action:not([hidden])) .story {
+    bottom: calc(81px + env(safe-area-inset-bottom));
+  }
+  #hud:has(.notice:not(:empty)) .story {
+    bottom: calc(144px + env(safe-area-inset-bottom));
+  }
+  #hud:has(.action:not([hidden])) .story-window {
+    max-height: calc(60vh - 69px);
+  }
+}
+/* Sideways Gotchii is in the middle: the ending stays on the right of him. */
+@media (max-height: 480px) and (min-width: 640px) {
+  #hud .story-act {
+    max-width: 44vw;
+  }
+}
+/* The text of a locked mode takes two lines there. */
+@media (max-width: 340px) {
+  #hud:has(.lock:not([hidden])) .story-act {
+    margin-top: 48px;
+  }
 }

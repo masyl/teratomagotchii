@@ -19,6 +19,18 @@ owner's words), `docs/ROOM.md`, `docs/SCENES.md`, `docs/PLACEMENT.md`, `RELEASE-
 - The checks drive headless Chrome through `playwright-core` (`channel: 'chrome'`); if no Chrome
   is installed where you run, say which checks you could not run.
 
+## Release each feature the moment it works
+
+The owner, 2026-12-24: "remember to release what you finish at every new features. Its a prototype, not a released app with
+users". So:
+
+- It works when you try it: land it. Rough edges go in the release note and into the next release, they do not hold this one back.
+- Try it once at 1280x800 and once at 390x844, run your own check, land. The first landing of a feature comes within minutes of
+  it working, not after a round of polishing, pictures or tests.
+- A check that fails somewhere else, or failed before you, does not stop you: name it in your report and land.
+- Main moves on while you work. Merge, resolve, land at once: whoever waits merges again.
+- A large feature lands in pieces that each can be seen or played.
+
 ## Checks: only what you touched
 
 This goes before anything else you were told about checks, your brief included. Checking took 71 % of all working time on
