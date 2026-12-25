@@ -79,6 +79,7 @@ export async function mount({ root, link, page }) {
       'pad-left': under.left, 'pad-right': under.right, lamp: isLampOn(state), radio: isSo.radio, latch: isSo.turn, talk: isSo.talk, crank: can(state, crankOf(state).sentence) !== null,
       bars: ui.page === 'bars', grille: !page.get('mute'),
     });
+    box.toggleAttribute('data-lit', isLampOn(state));
     shell.placeAt(state.here, nameOf(state, state.here), state.asked);
     shell.stationAt(STATIONS.indexOf(stationOf(state)), (i) => say(`station.${STATIONS[((i % STATIONS.length) + STATIONS.length) % STATIONS.length]}`));
     const does = ({ sentence }) => (sentence && can(state, sentence)?.text) || null;

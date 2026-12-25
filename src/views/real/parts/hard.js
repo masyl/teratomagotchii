@@ -91,10 +91,10 @@ function stand(part, rows, columns, point, { hollow, points = [], lean = [0, 0],
 
 const ENAMEL = `
   float high = clamp((q.z - uGum) / uSize, 0.0, 1.0);
-  float thin = smoothstep(0.35, 0.95, high);
+  float thin = smoothstep(0.72, 1.0, high);
   float cloud = noise3s(q * 5.0 + uSeed);
   // Under the enamel the yellow of the tooth itself; toward the edge there is only enamel, grey and clear.
-  base = mix(${colour('#c3a06a')}, ${colour('#dccfb2')}, smoothstep(-0.05, 0.4, high + 0.16 * (cloud - 0.5)));
+  base = mix(${colour('#b98f52')}, ${colour('#d8c9a8')}, smoothstep(-0.05, 0.62, high + 0.16 * (cloud - 0.5)));
   base = mix(base, ${colour('#b8b6a8')}, thin * 0.55);
   // Chalky patches of one that is not ready.
   base = mix(base, ${colour('#ece6d8')}, uYoung * smoothstep(0.5, 0.75, noise3s(q * 7.0 + uSeed + 4.0)) * 0.8);
@@ -107,10 +107,10 @@ const ENAMEL = `
   vec3 rings = vec3(0.0, 0.0, 1.0) * sin(q.z * 210.0 / (0.6 + uSize) + 3.0 * cloud);
   bump = (vec3(noise3(q * 16.0), noise3(q * 16.0 + 9.0), noise3(q * 16.0 + 21.0)) - 0.5) * 0.13;
   bump += 0.012 * rings;
-  rough = 0.13 + 0.1 * cloud + 0.12 * uYoung;
+  rough = 0.24 + 0.14 * cloud + 0.12 * uYoung;
   soft = 0.5;
-  clear = 0.35 + 0.9 * thin;
-  mirror = 0.055;
+  clear = 0.10 + 0.9 * thin;
+  mirror = 0.042;
   inFlesh = 0.3;`;
 
 /** Its outline and its crown: wide(a, z01) → how far from its axis; top(x, y) → how high the crown stands there. s: its size. */
@@ -134,12 +134,12 @@ const TEETH = {
     round: 5,
   }),
   shard: (s, r) => ({
-    lean: [9, 5],
-    wide: (a, t) => s * (0.5 + 0.12 * t) / Math.hypot(Math.cos(a), Math.sin(a) / (0.66 - 0.36 * t)) * (1 + 0.02 * Math.sin(a * 4 + r)),
-    // Broken off aslant, with a chip out of it.
+    lean: [0, -3],
+    wide: (a, t) => s * (0.54 + 0.05 * t) / Math.hypot(Math.cos(a), Math.sin(a) / (0.92 - 0.16 * t)) * (1 + 0.02 * Math.sin(a * 4 + r)),
+    // Broken off aslant.
     top: (x, y) => {
       const u = x / s;
-      return s * (0.72 + 0.42 * u + 0.045 * Math.sin(u * 9 + r) + 0.012 * Math.sin(u * 17 + (y / s) * 5) - 0.2 * Math.exp(-(((u - 0.2) / 0.15) ** 2)) - 0.18 * (y / s));
+      return s * (0.78 + 0.26 * u + 0.035 * Math.sin(u * 9 + r) + 0.012 * Math.sin(u * 17 + (y / s) * 5) - 0.12 * (y / s));
     },
     round: 9,
   }),
@@ -196,7 +196,7 @@ function tooth(at, part, keep) {
   const proud = end - level;
   const neck = Math.min(0.8, (level - root) / (end - root));
   if (proud > 0.02) hem(at, part, keep, {
-    count: 84, name: `${part.id} gum`, high: 0.12 * s + 0.03, wide: 0.27 * s + 0.07, colour: colour('#c4726a'), blood: colour('#a04a46'), own: 0.55, stays: 0.3, grain: 12, bumps: 0.07, wet: 0.65, rough: 0.2,
+    count: 84, name: `${part.id} gum`, high: 0.14 * s + 0.03, wide: 0.19 * s + 0.05, colour: colour('#c4726a'), blood: colour('#a04a46'), own: 0.55, stays: 0.3, grain: 12, bumps: 0.07, wet: 0.65, rough: 0.2,
     outline: (j) => { const a = (j / 84) * TAU; const r = shape.wide(a, neck) * 0.96; return [r * Math.cos(a), r * Math.sin(a)]; }, much: (j) => ramp(0, 0.3, proud) * (0.85 + 0.15 * Math.sin((j / 84) * TAU * 3 + gumWave) - 0.1 * Math.cos((j / 84) * TAU * 2)),
   });
   // Where it comes through, it is wet.
@@ -245,7 +245,7 @@ function nail(at, part, keep) {
     const ragged = v > 0.5 ? ((v - 0.5) / 0.5) * (0.03 * Math.sin(u * 2.3 + r1) + 0.004 * Math.sin(u * 9 + r2)) * s : 0;
     // Its free edge is a bow, with no corners.
     let y = v * long + ragged - (0.42 * u ** 4 + 0.12 * u * u) * s * ramp(0.1, 1, v);
-    let h = 0.022 + lift + 0.1 * (1 - u * u) * narrow - 0.15 * ramp(0.55, 1, Math.abs(u)) * (1 - 0.75 * ramp(0.4, 1, v)) - 0.2 * ramp(-0.4, -1, v) + 0.01 * ramp(0.35, 1, v);
+    let h = 0.012 + lift + 0.07 * (1 - u * u) * narrow - 0.15 * ramp(0.55, 1, Math.abs(u)) * (1 - 0.3 * ramp(0.4, 1, v)) - 0.2 * ramp(-0.4, -1, v) - 0.03 * ramp(0.35, 1, v);
     h += 0.012 * Math.sin(u * 2.4 + v * 2 + r3);
     if (curl) {
       // The free end turns up and over.
@@ -262,13 +262,13 @@ function nail(at, part, keep) {
   const geometry = sheet(ROWS, HALF * 2, point, () => 1, { round: true });
   geometry.setAttribute('local', new THREE.Float32BufferAttribute(local, 3));
   // It throws no shadow of its own: so flat on him it would only throw it on itself, in steps. The stain has that shadow.
-  keep.put(geometry, hard(at, part, keep, { uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 }, uFree: { value: curl ? 0.3 : 0.76 } }, `
+  keep.put(geometry, hard(at, part, keep, { uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 }, uFree: { value: curl ? 0.3 : 0.84 } }, `
   float free = smoothstep(-0.05, 0.05, q.y - uFree - 0.07 * (1.0 - q.x * q.x) + 0.05 * (noise3(vec3(q.x * 4.0, uSeed, 0.0)) - 0.5));
   float moon = 1.0 - smoothstep(-0.03, 0.09, q.y + 0.68 + 0.5 * q.x * q.x);
   // The flesh under it shows: pink, paler where it was pressed, the pale moon at its root.
   vec3 bed = mix(uTone * vec3(1.0, 0.62, 0.56), ${colour('#c98a7c')}, 0.45);
   bed *= 0.9 + 0.2 * noise3s(vec3(q.x * 3.0, q.y * 2.0, uSeed));
-  bed = mix(bed, mix(uTone, ${colour('#e2cfc0')}, 0.6), moon * 0.6);
+  bed = mix(bed, mix(uTone, ${colour('#e2cfc0')}, 0.75), moon * 0.85);
   vec3 plate = mix(uTone, ${colour('#d9c4a4')}, 0.5) * (0.86 + 0.2 * noise3s(vec3(q.x * 6.0, q.y * 2.0, uSeed + 3.0)));
   base = mix(bed, plate, free);
   // The line where it leaves the flesh, and what gathers under it.
@@ -286,11 +286,11 @@ function nail(at, part, keep) {
   inFlesh = 0.75 - 0.35 * free;`), { name: part.id });
   // The fold of skin that it comes out of: over its root and along its sides, none at its free edge.
   hem(at, part, keep, {
-    count: 96, closed: false, name: `${part.id} fold`, high: 0.04 + 0.07 * s, wide: 0.1 + 0.13 * s, colour: colour('#c07466'), blood: colour('#a3544a'), own: 0.16, like: [0.50, 0.39, 0.35], stays: 0.1, grain: 24, bumps: 0.14, wet: 0.4, rough: 0.4,
+    count: 96, closed: false, name: `${part.id} fold`, high: 0.055 + 0.10 * s, wide: 0.1 + 0.17 * s, colour: colour('#c07466'), blood: colour('#a3544a'), own: 0.16, like: [0.50, 0.39, 0.35], stays: 0.1, grain: 24, bumps: 0.14, wet: 0.4, rough: 0.4,
     outline: (j) => {
       const a = 0.42 - (j / 95) * (Math.PI + 0.84);
       const one = (v) => Math.sign(v) * Math.abs(v) ** (2 / 2.9);
-      return [wide * 0.8 * one(Math.cos(a)), long * 0.8 * one(Math.sin(a))];
+      return [wide * 0.93 * one(Math.cos(a)), long * 0.93 * one(Math.sin(a))];
     },
     much: (j) => ramp(0, 0.36, Math.min(j, 95 - j) / 95) * (1 + 0.1 * Math.sin(j * 0.21 + r2)),
   });

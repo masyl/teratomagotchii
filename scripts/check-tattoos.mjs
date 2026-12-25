@@ -112,7 +112,7 @@ await check('every design as pixel art: a square of its own, a dark outline, few
 // ─── In the view ───
 const now = (h) => h.ttg((ttg) => ttg.views[0].folder);
 const ui = (h, name) => h.page.locator(`[data-ui="${name}"]`);
-const start = (options) => launch({ view: 'real', ...options, query: `fresh=1&fast=1&quality=light&light=lamp${options.query ?? ''}` });
+const start = (options) => launch({ view: 'real', ...options, query: `fresh=1&fast=1&light=lamp${options.query ?? ''}` });
 /** Another day, without a view that has a calendar. */
 /** How far the one is that is put on him; a hand, which is the mouse or a finger. */
 const laying = (h) => h.ttg((ttg) => ttg.views[0].laying);
@@ -541,6 +541,26 @@ for (const phone of asked.includes('on') ? [false, true] : []) {
   }, seconds);
   const own = () => h.game((game) => game.tattooing.now);
   const on = () => h.game((game) => game.link.state.tattoos.on);
+  const holds = () => h.game((game) => game.controls.state().holding.right);
+  const isDeskSponge = () => h.game((game) => game.interactables.get('sponge').object3D.visible);
+  /** Where the hand is to point for a place of the paper, -1 to 1 to the right and up. */
+  const place = async (u, v) => {
+    const { x, y } = await h.game((game, [u, v]) => {
+      const { at, turn } = game.tattooing.now;
+      const [a, t] = [((v * 1.8) / 7) * (180 / Math.PI), (turn * Math.PI) / 180];
+      const b = ((u * 1.8) / 7) * (180 / Math.PI);
+      return game.debug.screenOf(game.gotchii.skinAt([at[0] + (b * Math.cos(t) - a * Math.sin(t)) / Math.cos((at[1] * Math.PI) / 180), at[1] + b * Math.sin(t) + a * Math.cos(t)]));
+    }, [u, v]);
+    // What a finger holds is a little above it.
+    return [x, y + (phone ? 46 : 0)];
+  };
+  const cdp = phone ? await page.context().newCDPSession(page) : null;
+  const touch = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+  const hand = {
+    down: async (at) => (phone ? touch('touchStart', at) : (await page.mouse.move(...at), await go(0.6), await page.mouse.down())),
+    move: (at) => (phone ? touch('touchMove', at) : page.mouse.move(...at)),
+    up: () => (phone ? touch('touchEnd') : page.mouse.up()),
+  };
   const middle = () => h.game((game) => {
     const { x, y } = game.debug.screenOf('gotchii');
     return [x, y];
@@ -550,7 +570,7 @@ for (const phone of asked.includes('on') ? [false, true] : []) {
     assert(x >= 0 && y >= 0 && x + width <= size[0] && y + height <= size[1] && height >= (phone ? 42 : 24), `${name}: ${[x, y, width, height]}`);
   };
   try {
-    await check(`in the pixel 3D, ${phone ? 'with a finger, in French' : 'with the mouse'}: the menu opens the folder, one is laid on him where one points, turned as he is, and it is on him`, async () => {
+    await check(`in the pixel 3D, ${phone ? 'with a finger, in French' : 'with the mouse'}: the menu opens the folder, one is laid on him where one points, turned as he is, rubbed wet and peeled, and it is on him`, async () => {
       if (phone) await press('tools');
       await press('hair');
       await press('hair-tattoos');
@@ -574,6 +594,7 @@ for (const phone of asked.includes('on') ? [false, true] : []) {
       if (phone) {
         // The paper is a little above the finger.
         await page.touchscreen.tap(x, y + 60);
+        await go(0.3);
       } else {
         await page.mouse.move(x, y);
         await go(0.6);
@@ -586,10 +607,36 @@ for (const phone of asked.includes('on') ? [false, true] : []) {
         await page.mouse.down();
         await go(0.1);
         await page.mouse.up();
+        await go(0.3);
       }
+      // Rubbed wet with the sponge, then pulled off by the corner that is up.
+      assert.deepEqual([(await own()).step, await holds(), (await on()).length, await isDeskSponge()], ['wet', 'tattoosponge', 0, false]);
+      await ui(h, 'tattoo-again').waitFor();
+      assert.equal(await ui(h, 'tattoo-peel').isVisible(), false);
+      const facts = await h.game((game) => game.link.state.facts);
+      const dab = async (u, v) => hand.move(await place(u, v));
+      await hand.down(await place(-0.8, 0.8));
+      for (let v = 0.8; v > -1 && (await own()).step === 'wet'; v -= 0.25) {
+        for (const u of [-0.8, -0.3, 0.3, 0.8]) (await dab(u, v), await go(0.25));
+        if (Math.abs(v) < 0.1) await h.shot(`tattoos-3d-wet${phone ? '-390x844' : ''}`);
+      }
+      await hand.up();
       await go(0.8);
+      assert.deepEqual([(await own()).step, await holds(), (await on()).length], ['peel', 'tattoopull', 0], JSON.stringify(await own()));
+      const [from, to] = [await place(-0.9, 0.9), await place(0.9, -0.9)];
+      await hand.down(from);
+      for (let k = 0.1; k < 3 && (await own()).step === 'peel'; k += 0.1) {
+        await hand.move(from.map((v, i) => v + (to[i] - v) * k));
+        await go(0.1);
+        if (Math.abs(k - 0.7) < 0.01) await h.shot(`tattoos-3d-peel${phone ? '-390x844' : ''}`);
+      }
+      await hand.up();
+      await go(1.5);
+      assert.deepEqual([await holds(), await isDeskSponge(), await h.game((game) => game.world.getObjectByName('tattooflap') ?? null)], [null, true, null]);
+      assert.deepEqual(await h.game((game) => game.link.state.facts), facts, 'to the text nothing was done');
       const [one, ...more] = await on();
-      assert.deepEqual([one?.design, more.length, (await own()).step], [id, 0, 'there']);
+      assert([...one.left].filter((spot) => spot === 'f').length > 240, one.left);
+      assert.deepEqual([one.design, more.length, (await own()).step], [id, 0, 'there']);
       const off = Math.abs(((one.at[0] + turned + 540) % 360) - 180);
       assert(off < 25 && Math.abs(one.at[1]) < 60, `${one.at} with him turned ${turned}`);
       assert.equal((await h.game((game) => game.link.state.tattoos.have))[id] ?? 0, have[id] - 1);
@@ -599,7 +646,7 @@ for (const phone of asked.includes('on') ? [false, true] : []) {
       assert.deepEqual([await own(), await h.game((game) => game.near.on), await h.game((game) => game.controls.holding('right') ?? null)], [null, false, null]);
     });
     if (phone) continue;
-    await check('with the keys: 6 in the menu, a page by its number, R turns, Enter lays, Esc puts it back', async () => {
+    await check('with the keys: 6 in the menu, a page by its number, R turns, Esc puts it back, Enter does it all; peeled half dry, a part of it stays on the paper, and the one before is as it was', async () => {
       const have = await h.game((game) => game.link.state.tattoos.have);
       for (const key of ['c', '6']) (await page.keyboard.press(key), await go(0.1));
       await page.keyboard.press('ArrowRight');
@@ -612,6 +659,26 @@ for (const phone of asked.includes('on') ? [false, true] : []) {
       await go(1);
       assert.deepEqual([await own(), (await on()).length, await h.game((game) => game.near.on)], [null, 1, false]);
       assert.deepEqual(await h.game((game) => game.link.state.tattoos.have), have);
+      const [before] = await on();
+      for (const dry of [false, true]) {
+        const next = Object.keys(await h.game((game) => game.link.state.tattoos.have))[0];
+        await h.game((game, one) => (game.tattooing.folder.open(one), null), Object.values(PAGES).findIndex((ids) => ids.includes(next)) + 1);
+        await go(0.1);
+        await press(`folder-take-${next}`, 1.5);
+        let wets = 0;
+        for (let i = 0; i < 12 && (await own()).step !== 'there'; i++) {
+          if (dry && (await own()).step === 'wet' && wets++ === 2) await press('tattoo-peel');
+          else await page.keyboard.press('Enter');
+          await go(0.4);
+        }
+        const all = await on();
+        assert.deepEqual(all[0], before);
+        const whole = [...all.at(-1).left].filter((spot) => spot === 'f').length;
+        assert(dry ? whole > 90 && whole < 220 : whole === 256, `${dry}: ${whole}`);
+        await page.keyboard.press('Enter');
+        await go(1);
+        assert.equal(await own(), null);
+      }
     });
   } finally {
     await h.close();

@@ -1377,6 +1377,7 @@ Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7:
 5. **He looks at the pointer now and then**, and mostly elsewhere: nothing says whether he notices.
 6. **He lies on the desk with more than half of his width**, as a soft toy that gives way, and goes round over it. His approved outline above that is as it was.
 7. **His hair is sparse**, turns out of a whorl and lets the skin show through; on fair skin it is a light brown. **The slit has round corners and a line that is not ruled.**
+8. **Upright keeps his lean and the mild hollow at his side**, since that is the shape the owner approved. A fresh pair of eyes would fill the hollow, for it can be read as a waist under a head: that would be a new shape and waits for his word.
 
 ## 61. The bar on a phone, and the tasks out of the way, 2026-12-24
 
@@ -1603,3 +1604,23 @@ Decisions taken (all provisional), contract in TATTOOS.md part 8:
 1. **The folder is in the menu of his hair**, now "Hair and tattoos": where he is groomed, not one more button.
 2. **The paper lies on him before it is pressed on**, white with the picture faintly through it, and follows the hand.
 3. **A press lays it.** One can turn him and the paper until then.
+4. **The sponge that wets it is the one of the desk**, but wet without the basin, and at every place: he can be tattooed in bed too.
+5. **It is pulled off toward the hand**, from the far corner, so that the hand does not lie over what it uncovers.
+
+## 78. A candy, and the pictures from above gone over, 2026-12-24
+
+Decisions taken (all provisional):
+
+1. **The jar from above is glass and shows the candies that are left.** One press on it gives Gotchii one.
+2. **The hands are rounder**, with sinews, folds over the joints and a narrower wrist; nothing behind the wrist, as in part 75.
+3. **The trunk has two old labels on its lid**, a mountain and a boat. They tell nothing about Toma.
+
+## 79. Tattoos in the flat views, 2026-12-24
+
+The owner's words are those of part 1 of [TATTOOS.md](TATTOOS.md): "tatoos have a realist and 2d pixel version."
+
+Decisions taken (all provisional), contract in TATTOOS.md part 9:
+
+1. **The views from above, LCD and told show what he wears**; one puts tattoos on in the two 3D views.
+2. **They lie flat and whole on the small pictures**, wherever round him they are, as long as that is his front.
+3. **On the device each has a small drawing of its own**, nine dots wide: made smaller by a rule, none could be told from another.

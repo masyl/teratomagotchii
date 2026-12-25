@@ -104,6 +104,9 @@ Without an address, a story is begun from the page menu (key O; in the 3D also t
 `launch({ phone: true })` is a touch screen: no mouse and no hover. Fingers are sent with `Input.dispatchTouchEvent`, as `scripts/check-phone.mjs` does, which goes through the game at
 390x844 and 844x390 and tries the controls alone at six more sizes. **A new control, menu or panel joins its `buried` and `outside` by being in `#hud`**: a finger has to get at it, and all of it has to be on the screen.
 
+**The view `real` is opened at its lowest graphics** (`graphics=lowest`: half the spots, nothing costly) unless the query says how fine it is to be (`graphics=`, `quality=`, `ppi=`, `models=`, `textures=`, `on=`, `off=`).
+What a check asks of a finer level (its budget, one switch, the glass of the mirror) is asked there once, with one shape at one place; pictures and benches name their level. `launch({ asPlayer: true })` begins as for a player, for the checks of that beginning itself.
+
 A check that waits for silence starts with `footsteps=0`, or a walk may come into it.
 Each `launch` of the harness has its own empty browser storage, so a check inherits nothing from another run; a check that
 wants what was saved reloads its page. The device's clock in the page says 2026-12-23 22:30, local time, when the browser starts
@@ -265,7 +268,7 @@ console warning; and a part of the 3D that fails as it is joined to the game lea
 the page menu in another view too. Each acts at once and saves.
 
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn; things that lie there move to the nearest free place.
-- `reset.scene()`: `closeups.reset()` (an open one closes at once), `objects.reset()`, `scenes.reset()`, `sound.reset()`; the clock is the game's, and back by then. Every object of the current place back where it was at the start in its first state, also one that was carried to another place; what was carried here goes home (§9.4). Those of the other places stay as they were left
+- `reset.scene()`: `closeups.reset()` (an open one closes at once), `objects.reset()`, `scenes.reset()`, `sound.reset()`; the clock is the game's, and back by then. Every object of the current place back where it was at the start in its first state, also one that was carried to another place; what was carried here goes home (§9.4). Those of the other places stay as they were left, for the game too (`leftElsewhere` in `src/game/core.js`)
   (the hands let them go), the room's lights lit, the daylight let in, its temperature back at 20 °C, the small TV off, nobody at the door and the notes gone (those of this place, §10.5), the device's date and time, the view to the front, all ambiences off, the radio off, at its first station and its first volume, the effects and the footsteps on, the default volume. Without a story the current scene stays; with one, all this is done to it and then Toma goes to the place where the story begins, whose things lie as they were left. Gotchii stays as well, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
 - Neither touches language, vision, mode, density, skin, auto-update or the drawn grid.
 
@@ -1927,7 +1930,7 @@ The **notice** (`updating`) shows low in the middle, above the action button, be
 In the same spot stands what is written on a held thing (`words`, `src/ui/words.js`): a thing says so with `own.words`, a string key (the notes, §10.5). At the largest pixels the letters on it cannot be read.
 
 **Where a thing is** (`src/ui/whereabouts.js`): in the place menu each place names, under its own name, what lies there and does not belong there (`things-<id>`, from `objects.away()`); nothing when all are at home. When a thing went home for want of
-room (event `home`), a line in the upper left corner names it and its place, once, for 6 s of game time (`went-home`), all that went in that time together; it looks like the line of a close-up, and hides behind one. In a compact window it is under the text of a locked mode.
+room (event `home`), a line in the upper left corner names it and its place, once, for 6 s of game time (`went-home`), all that went in that time together and is still there; it looks like the line of a close-up, and hides behind one. In a compact window it is under the text of a locked mode.
 
 **Looking aside** (`src/ui/sides.js`): `turn-left` and `turn-right`, one in each lower corner (in a compact window side by side in the row), go to the next of the place's `looks` on that side (left, front, right). One is hidden when there is
 nothing further on its side, both while a close-up is open, near Gotchii (§10.7) and in a place without `looks`. The look is not saved. The button of the story stands to the right of `turn-left`'s corner.

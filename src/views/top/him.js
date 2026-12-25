@@ -1,6 +1,7 @@
 /** Gotchii from close by: 60 wide on his four squares, a lump of skin with a face, and on it what is so of him. No numbers: more or less of each. */
 import { dithers } from './screen.js';
 import { shadow, solid } from './solid.js';
+import { drawTattoos } from './tattoos.js';
 
 /** His body about its middle: half of it across and down, and where it is not round. */
 const [RX, RY] = [30, 25];
@@ -88,7 +89,7 @@ function eye(screen, cx, cy, r, look, lid) {
 const AMOUNT = { low: 0.1, middle: 0.5, high: 0.85 };
 /**
  * him: { bands: { Hunger, Dirt, Tangle, Fatigue: 'low' | 'middle' | 'high' }, amounts: { Dirt, Tangle } 0..1, or as the bands say; wet, insideOut, asleep, tucked, bald,
- * warm: there is something hot against him; dazzled: a light is in his eyes; covered: something is on him, which is drawn over him (cover.js) };
+ * warm: there is something hot against him; dazzled: a light is in his eyes; covered: something is on him, which is drawn over him (cover.js); tattoos: `state.tattoos.on` };
  * [x, y]: the middle of his squares; look: [x, y], -1..1, where he looks; squash: 0..1, how flat he is pressed; swell: 0..1, on his way inside out; suds: 0..1,
  * side: 'right' or 'left', where they are. → { box: [x, y, wide, high], face: the part of him that nothing should cover, null when he has none; mouth }
  */
@@ -135,6 +136,7 @@ export function drawHim(screen, x, y, him, { beat = 0, look = [0, 0], squash = 0
   // A few pores, a mole.
   for (const [dx, dy] of [[-24, 7], [-21, 5], [20, 9], [23, 7], [8, 17], [-4, 18]]) if (isOn(x + dx, cy + dy)) screen.put(x + dx, Math.round(cy + dy), 9);
   screen.rect(x + 18, Math.round(cy + 4), 2, 2, 8);
+  drawTattoos(screen, him.tattoos, [x, cy], [rx, ry], isOn);
   // His cheeks, larger and pinker when he is warm.
   const [across, down] = him.warm ? [7, 5] : [5, 3];
   for (const side of [-19, 17]) for (let j = -down; j <= down; j++) for (let i = -across; i <= across; i++) if ((i / across) ** 2 + (j / down) ** 2 < 1 && dithers(x + side + i, Math.round(cy) + 6 + j, him.warm ? 0.75 : 0.5)) screen.put(x + side + i, Math.round(cy) + 6 + j, 6);
@@ -216,6 +218,7 @@ export function drawHisBack(screen, x, foot, him, { scale = 2 / 3, beat = 0 } = 
     for (let i = -16; i <= 16; i++) screen.put(Math.round(x + i), Math.round(cy + 3 + (1 - (i / 17) ** 2) * 4), 4);
     return;
   }
+  drawTattoos(screen, him.tattoos, [x, cy], [rx, ry], isOn, { scale, isBack: true });
   if (!him.bald) for (const { at, way, wide, many, long } of TUFTS) for (let k = 0; k < many; k += 1) {
     const part = many > 1 ? k / (many - 1) - 0.5 : 0;
     const wild = Tangle < 0.1 ? 0 : (((k * 7) % 11) / 11 - 0.5) * 80 * Tangle;

@@ -100,9 +100,9 @@ const end = (stage) => {
   stage.renderer.forceContextLoss();
 };
 
-export function tonesOf({ name, inside }) {
+export function tonesOf({ name, inside, levels = ['light'] }) {
   const told = [];
-  for (const level of ['full', 'middle', 'light']) {
+  for (const level of levels) {
     const { stage } = stageOf({ name, inside, level, bare: true, size: [640, 480], ratio: 1 });
     for (const tone of TONES) {
       stage.look({ tone });

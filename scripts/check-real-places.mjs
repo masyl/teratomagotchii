@@ -34,7 +34,7 @@ const apart = (a, b) => mean(a.map((v, i) => Math.abs(v - b[i])));
 
 if (shots || pace) {
   for (const id of ids) for (const phone of pace ? [false] : [false, true]) {
-    const h = await launch({ view: 'real', query: `scene=${id}${pace ? '&fresh=1' : '&fresh=1&fast=1'}${process.env.MORE ?? ''}`, size: phone ? [390, 844] : [1280, 800], phone, density: 2 });
+    const h = await launch({ view: 'real', query: `scene=${id}&${phone ? 'graphics=low' : 'quality=full'}${pace ? '&fresh=1' : '&fresh=1&fast=1'}${process.env.MORE ?? ''}`, size: phone ? [390, 844] : [1280, 800], phone, density: 2 });
     try {
       await ready(h, id);
       if (turn) await h.page.evaluate(async (turn) => {
@@ -64,7 +64,7 @@ if (shots || pace) {
   process.exit(0);
 }
 
-const h = await launch({ view: 'real', query: `fresh=1&fast=1&quality=light&scene=${ids[0]}`, size: [800, 500] });
+const h = await launch({ view: 'real', query: `fresh=1&fast=1&scene=${ids[0]}`, size: [800, 500] });
 try {
   for (const id of ids) {
     if (id !== ids[0]) await h.page.locator(`[data-ui="real-place-${id}"]`).click();

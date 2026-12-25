@@ -31,7 +31,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
   for (const first of FIRSTS) {
     const isAsked = wanted.includes(first);
     if (!isAsked && (phone || first === 'round' || !wanted.includes('three'))) continue;
-    const h = await launch({ view: 'real', query: `fresh=1&first=${first}${phone ? '' : '&quality=full'}${more}`, size, phone, density: 2 });
+    const h = await launch({ view: 'real', query: `fresh=1&first=${first}${phone ? '&graphics=low' : '&quality=full'}${more}`, size, phone, density: 2 });
     try {
       await h.page.waitForFunction(() => window.__ttg.views[0]?.picture, null, { timeout: 60000 });
       const settled = () => h.ttg((ttg) => ttg.views[0].settled());

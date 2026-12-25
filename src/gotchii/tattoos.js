@@ -11,8 +11,8 @@ import { SHEET, sheetAt } from '../tattoos/sheet.js';
  */
 
 const COLUMNS = 6;
-/** Beside those on him: the paper of one more, and the picture on it. */
-const ROOM = MOST + 2;
+/** Beside those on him: one more, its paper, and the picture on that. */
+const ROOM = MOST + 3;
 /** In the texture's alpha: what a pixel does besides. */
 const KINDS = { plain: 255, foil: 192, glitter: 128, glow: 64 };
 /** One goes through its foil in steps of so many degrees; a step back needs a little more. */
@@ -121,7 +121,7 @@ export function createTattoos({ material, geometry, dirs, hair }) {
   material.dress = dress;
 
   let list = [];
-  /** The paper that lies on him: { design, at, turn, size, wet, isGone, version }, or null. */
+  /** The paper that lies on him, or null: `lay`. */
   let paper = null;
   let wasPaper = '';
   let key = '';
@@ -131,8 +131,13 @@ export function createTattoos({ material, geometry, dirs, hair }) {
   const v = new THREE.Vector3();
   const spot = new THREE.Vector3();
 
-  /** The paper as two more pictures over all the others: the sheet, a little larger, and what is printed on it. */
-  const layers = () => (paper ? ['sheet', 'print'].map((layer) => ({ ...paper, id: layer, layer, size: paper.size * (layer === 'sheet' ? SHEET : 1) })) : []);
+  /** Over all the others: what the paper leaves on him, once it is pressed on; the sheet, a little larger; and what is printed on it. */
+  function layers() {
+    if (!paper) return [];
+    const { design, at: place, turn, size, wet, corner, front, left } = paper;
+    const sheets = ['sheet', 'print'].map((layer) => ({ id: layer, layer, design, at: place, turn, size: size * (layer === 'sheet' ? SHEET : 1), wet, corner, front }));
+    return left ? [{ id: 'new', design, at: place, turn, size, left: left.join('') }, ...sheets] : sheets;
+  }
 
   function paint() {
     data.fill(0);
@@ -173,7 +178,10 @@ export function createTattoos({ material, geometry, dirs, hair }) {
     set(on) {
       list = on.slice(-MOST);
     },
-    /** The paper of one that is being put on him, or null: { design, at, turn, size, wet, isGone, version }; src/tattoos/sheet.js says how each spot of it looks. A new `version` draws it anew. */
+    /**
+     * The paper of one that is being put on him, or null: { design, at, turn, size, version } and, once it is pressed on, what src/tattoos/water.js has of it: { wet, corner,
+     * front, left }. src/tattoos/sheet.js says how each spot of it looks. A new `version` draws it anew.
+     */
     lay(to) {
       paper = to;
     },

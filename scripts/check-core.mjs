@@ -632,6 +632,32 @@ check('the room starts over, and Gotchii stays as he is', () => {
   assert.deepEqual([read.value(core.state(), 'Gotchii', 'Hunger'), read.is(core.state(), 'Gotchii is Inside Out')], [0.5, false]);
 });
 
+check('the room starts over where Toma is: what lies at the other places stays as it was left', () => {
+  const core = game();
+  const go = (...steps) => steps.forEach((step) => ((done) => assert(done.ok, `${step} ${done.refusal}`))(core.do(step)));
+  const spots = () => ['Sponge', 'Flashlight', 'Rabbit', 'Brush'].map((thing) => read.where(core.state(), thing)?.spot);
+  const so = () => [read.is(core.state(), 'Sponge is Wet'), read.value(core.state(), 'Sponge', 'Water'), read.is(core.state(), 'Flashlight is On'), read.value(core.state(), 'Jar', 'Candies')];
+  go('Toma takes the Sponge.', 'Toma dips the Sponge in the Basin.', 'Toma goes to the Bed.', 'Toma puts the Sponge on the Bed.', 'Toma takes the Flashlight.', 'Toma pokes the Flashlight.', 'Toma puts the Flashlight on the Bed.');
+  go('Toma takes the Rabbit.', 'Toma goes to the Desk.', 'Toma puts the Rabbit on the Desk.', 'Toma takes the Brush.', 'Toma goes to the Floor.');
+  assert(core.control('set', 'Jar has Candies 7. Lamp is Off.').ok);
+  const water = read.value(core.state(), 'Sponge', 'Water');
+  // On the rug: nothing of it lies there, or belongs there. What is in the hand goes home, and the lights are on again.
+  assert(core.control('reset', 'room').ok);
+  assert.deepEqual([spots(), so(), core.state().hands.right, read.is(core.state(), 'Lamp is On'), core.state().here], [['Bed', 'Bed', 'Desk', 'Desk'], [true, water, true, 7], null, true, 'Floor']);
+  assert.deepEqual(core.state().facts.filter((fact) => /^(Sponge|Rabbit|Flashlight) is (on|in|at) /.test(fact)).length, 3, 'each at one place');
+  // At the desk: what lies there goes home, and what belongs there comes back.
+  go('Toma goes to the Desk.');
+  assert(core.control('reset', 'room').ok);
+  assert.deepEqual([spots(), so()], [['Desk', 'Bed', 'Bed', 'Desk'], [false, read.value(game().state(), 'Sponge', 'Water'), true, 12]]);
+  // Under a story, which begins anew, they lie where they were left. Starting over puts back all of it.
+  go('Toma takes the Sponge.', 'Toma dips the Sponge in the Basin.', 'Toma goes to the Bed.', 'Toma puts the Sponge on the Bed.', 'Toma goes to the Floor.');
+  assert(core.control('open', 'visitor').ok);
+  assert(core.control('reset', 'room').ok);
+  assert.deepEqual([read.where(core.state(), 'Sponge').spot, core.state().act.beats.some(({ done }) => done)], ['Bed', false]);
+  assert(core.control('reset', 'scene').ok);
+  assert.deepEqual(spots(), ['Desk', 'Bed', 'Bed', 'Desk']);
+});
+
 check('reports: only what the text does not have', () => {
   const core = game();
   const ball = core.report(['Toma holds Ball.', 'Toma grabs Ball.'], { by: '3d' });
