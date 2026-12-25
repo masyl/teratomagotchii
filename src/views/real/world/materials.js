@@ -183,7 +183,7 @@ void main() {
   vec3 light = surfaceLight(s, vPoint, seen);
   //LAST
 #ifdef BLENDED
-  oLight = vec4(0.0, 0.0, 0.0, cover);
+  oLight = vec4(0.0);
   oShine = vec4(light, cover);
 #else
   oLight = vec4(0.0, 0.0, 0.0, cover < 1.0 ? cover : 0.0);
@@ -228,7 +228,7 @@ void main() {
   light += tint * thick * 0.35 * roomDiffuse(vPoint, flat_);
   cover = clamp(cover + f + dirt + thick, 0.0, 1.0);
   //LAST
-  oLight = vec4(0.0, 0.0, 0.0, cover);
+  oLight = vec4(0.0);
   oShine = vec4(light, cover);
 }`;
 
@@ -248,7 +248,7 @@ void main() {
 /** What throws light back and covers what lies behind, as body's `blendsOver`. */
 export const BLENDS = {
   transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
-  blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+  blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
 };
 
 /**
