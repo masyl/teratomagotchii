@@ -297,11 +297,13 @@ for (const size of [[1280, 800], [390, 844]]) {
         await carry.go('desk');
         out.after = [him.heldBy.length, game.controls.forced, !!him.spot];
         await carry.go('bed');
-        him.onRelease({ sides: ['left', 'right'], spot: { slot: 'pillow.seat' } });
+        carry.tap('gotchii', 'both');
+        carry.tap('pillow', 'both');
         game.time.advance(1.5);
         out.sat = him.slot;
         const it = carry.of('pillow');
-        carry.take('pillow', 'both');
+        // By a corner that shows under him.
+        carry.tap([it.spot.x - 5, 2.4, it.spot.z + 4.5], 'both');
         out.took = carry.held();
         await carry.go('floor');
         out.there = [carry.held(), him.slot, !!him.spot, it.heldBy.length];
@@ -347,7 +349,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.deepEqual([s.kept, s.still, s.faults], [[null, 'musicbox'], [null, 'musicbox'], []]);
     });
 
-    await check('held at a place that is not its own when the game is closed: it lies there', async () => {
+    await check('held at a place that is not its own when the game is closed: what the game has is in the hand still, any other thing lies there', async () => {
       await open('&fresh=1&scene=bed');
       await g(async (game) => {
         carry.take('rabbit');
@@ -361,9 +363,23 @@ for (const size of [[1280, 800], [390, 844]]) {
         await carry.go('bed');
         return { ...out, bed: carry.here() };
       });
-      assert.deepEqual([s.here, s.held, s.faults], [[...DESK, 'rabbit'].sort(), [null, null], []]);
-      assert(s.spot);
-      assert.deepEqual(s.bed, BED.filter((id) => id !== 'rabbit'));
+      assert.deepEqual([s.here, s.held, s.faults], [[...DESK, 'rabbit'].sort(), [null, 'rabbit'], []]);
+      assert.deepEqual(s.bed, BED, 'brought home in the hand');
+      await open('&fresh=1&scene=floor');
+      await g(async (game) => {
+        carry.take('ball');
+        await carry.go('desk');
+        game.debug.moveTo([10, 0, 4]);
+        game.time.advance(0.6);
+      });
+      await reload();
+      const ball = await g(async () => {
+        const out = { here: carry.here(), held: carry.held(), faults: carry.faults(), spot: carry.spot('ball') };
+        await carry.go('floor');
+        return { ...out, isHome: carry.here().includes('ball') };
+      });
+      assert.deepEqual([ball.here, ball.held, ball.faults, ball.isHome], [[...DESK, 'ball'].sort(), [null, null], [], false]);
+      assert(ball.spot);
     });
 
     await check('everything of the bed carried to the desk, one by one: each lies there or stays in the hand, none is lost or doubled', async () => {

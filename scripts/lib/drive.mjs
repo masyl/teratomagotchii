@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { visible } from '../../src/game/read.js';
+import { nextCircled } from '../../src/story/today.js';
 import { reference } from './playthrough.mjs';
 
 /** The frame of a view: the page itself, or its pane. */
@@ -22,6 +23,13 @@ async function finger(page, type, points) {
 }
 /** Points on the way from one to the next. */
 const between = ([x0, y0], [x1, y1], count = 4) => Array.from({ length: count }, (_, i) => [x0 + ((x1 - x0) * (i + 1)) / count, y0 + ((y1 - y0) * (i + 1)) / count]);
+
+/** Whether a day, 'YYYY-MM-DD', is circled on the calendar: it is the next one of the day before it. */
+function isCircled(id) {
+  const [year, month, day] = id.split('-').map(Number);
+  const before = new Date(year, month - 1, day - 1, 12);
+  return nextCircled([before.getFullYear(), before.getMonth() + 1, before.getDate()].map((part) => String(part).padStart(2, '0')).join('-')) === id;
+}
 
 /** One step, as the player's hand does it. Coordinates are those of the view's own area. */
 async function send(h, frame, step, touch) {
@@ -127,7 +135,9 @@ export async function drive(h, id, playthrough, { from = 0, to = playthrough.ste
     // The clock is told by `time`; a page that began at another minute than the reference is no other game.
     // Without a story nothing holds his needs still while the page is driven: they are compared as numbers.
     const needs = /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness) ([\d.]+)\.$/;
-    const facts = (all) => all.facts.filter((fact) => (from === 0 || !fact.startsWith('Clock has')) && (playthrough.story || !needs.test(fact)));
+    // Nor is one that ends its act on the eve of a circled day: that goes by its own date.
+    assert.equal(state.facts.includes('Today is Circled.'), isCircled(state.time.date), `${state.time.date} and the calendar, ${where}`);
+    const facts = (all) => all.facts.filter((fact) => (from === 0 || !/^(Clock has|Today is Circled)/.test(fact)) && (playthrough.story || !needs.test(fact)));
     if (!playthrough.story) {
       const numbers = (all) => all.facts.flatMap((fact) => (needs.test(fact) ? [fact.match(needs).slice(1)] : []));
       const [has, wants] = [numbers(state), new Map(numbers(states[i]))];

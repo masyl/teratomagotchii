@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The checks: four that looked at the wrong thing
+
+- Nothing new to see. Things tried out on the desk are checked beside the things of the bed, no longer in their place; the calendar of a story that ends on the eve of a circled day goes by its own date; Gotchii is put on the pillow by the hands, as a player does it, before the ball is thrown at him; and what the hand held when the game was closed is looked for in the hand.
+
 ## 2026-12-24 · Reset › Scene leaves the other places alone again
 
 - "Reset › Scene" puts back the things of the place you are at, and only those. For some hours it also sent home the sponge, the towel, the brush, the spoon and the things of the bed from wherever you had left them, dried a wet sponge, and put the candies back in the jar. Leave the sponge on the bed, go to the rug, reset: the sponge is still on the bed, and still wet.
