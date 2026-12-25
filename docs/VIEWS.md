@@ -580,6 +580,7 @@ nearest({ grid, taken, footprint, aim, … }) → { c, r, x, z, w, d, quarter, t
 | Gotchii | 4 × 4 | stays in his place | is a host: `gotchii.top`, `gotchii.side`; H3 `gotchii.under` |
 | Basin | 5 × 5 | stays | is a host: `basin.water`, `basin.rim`, `basin.edge` |
 | Bowl | 4 × 4 | stays | is a host: `bowl.mush` |
+| Jar | 2 × 2 | stays | |
 | Sponge | 3 × 2 | its near right corner | `basin.water`, `basin.rim` |
 | Towel | 3 × 3 | its near edge | `basin.edge`, `gotchii.top` |
 | Brush | 5 × 2 | the end of its handle | `gotchii.side`, beside him, turned a quarter |
@@ -597,7 +598,7 @@ Where things lie when nothing else is known, by their marks (column, row of the 
 
 | | wide, 24 × 9 | upright, 12 × 14 |
 | --- | --- | --- |
-| Desk | Gotchii 10,3 · Basin 2,0 · Bowl 18,0 · Sponge 2,6 · Towel 6,6 · Brush 17,7 · Spoon 17,5 | Gotchii 4,5 · Basin 0,0 · Bowl 8,0 · Sponge 0,5 · Towel 0,8 · Brush 6,12 · Spoon 7,10 |
+| Desk | Gotchii 10,3 · Basin 2,0 · Bowl 18,0 · Sponge 2,6 · Towel 6,6 · Brush 17,7 · Spoon 17,5 · Jar 11,0 | Gotchii 4,5 · Basin 0,0 · Bowl 8,0 · Sponge 0,5 · Towel 0,8 · Brush 6,12 · Spoon 7,10 · Jar 5,0 |
 | Bed | Gotchii 10,3 · Pillow 16,0 · Rabbit 7,2 · Music box 2,3 · Flashlight 21,6 · Bottle 4,6 · Blanket 15,6 | Gotchii 4,5 · Pillow 0,0 · Rabbit 10,3 · Music box 8,0 · Flashlight 0,8 · Bottle 0,5 · Blanket 7,10 |
 | Window, Mirror, Floor | Gotchii 10,3 | Gotchii 4,5 |
 | the spare marks, as aims, in all five | One 8,1 · Two 15,1 · Three 17,6 | One 6,2 · Two 10,7 · Three 3,12 |
@@ -1246,7 +1247,7 @@ free hand, as the switch does. `can(state, 'Toma tunes the Radio "funk".')` give
 
 - *In the 3D* the candy at his mouth is that deed, offered as the spoon is (`offer`), and gone at once; the two reports `until: 'W3'` are out of `legacy.js`. New there: `Jar is on Something`, because the jar can be carried to another place. A spilt jar is nothing to the text: what lies about still counts.
 - *On the device* (`lcd`) the jar has a picture, behind the basin, with three rows, two, one or none; the deed is under the icon of the bowl.
-- *For the track `top`*: from above the jar is still the parcel of an unknown thing, behind Gotchii. To do there: `Jar` in `SIZES` (2 by 2), `STAYS` and `HOMES`, its picture in `THINGS`, and `Giving A Candy` in the sounds and in what a press on the jar does.
+- *From above* (`top`) the jar has its place, between the basin and the bowl behind Gotchii, and is drawn as the parcel of an unknown thing. To do there, for the track `top`: its picture in `THINGS`, and `Giving A Candy` in the sounds and in what a press on the jar does.
 - Files beside those of 14.3: `src/views/three/desk.js`, `say.js`, `src/game/legacy.js`, `src/gotchii/index.js`, `careConfig.js`, `src/objects/index.js`, `src/stubs/gotchii.js`, `src/views/lcd/scene.js`, `things.js`, `model.js`, and the checks `core`, `gotchii`, `bed`, `time`, `integration`.
 
 ### mirror

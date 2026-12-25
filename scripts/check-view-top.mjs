@@ -13,6 +13,7 @@ import { createCore } from '../src/game/core.js';
 import { can, is } from '../src/game/read.js';
 import { monthIn } from '../src/story/today.js';
 import { OBJECT_DEFS } from '../src/objects/defs.js';
+import { JAR } from '../src/objects/jar.js';
 import { TOLD } from '../src/story/teller.js';
 import { SHARED } from '../src/views/shared/strings.js';
 import { missing, widthOf, wrap } from '../src/views/top/font.js';
@@ -122,10 +123,10 @@ async function pure() {
   });
 
   await check('the squares and the slots are those of the 3D', async () => {
-    const own = Object.fromEntries(OBJECT_DEFS.map((def) => [def.id, def]));
+    const own = Object.fromEntries([...OBJECT_DEFS, JAR].map((def) => [def.id, def]));
     const text = (file) => readFileSync(new URL(`../src/objects/${file}.js`, import.meta.url), 'utf8');
     let held = 0;
-    for (const thing of ['Sponge', 'Towel', 'Brush', 'Spoon', 'Basin', 'Bowl']) {
+    for (const thing of ['Sponge', 'Towel', 'Brush', 'Spoon', 'Basin', 'Bowl', 'Jar']) {
       const { footprint, fits = [] } = own[thing.toLowerCase()];
       assert.deepEqual(squaresOf(thing), sizeOf(footprint, 3.8), thing);
       assert.deepEqual([...(FITS[thing] ?? [])].sort(), fits.map((fit) => fit.slot ?? fit).filter((slot) => SLOTS[slot]).sort(), `${thing}: its slots`);
