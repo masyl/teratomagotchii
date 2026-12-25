@@ -237,7 +237,7 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 - **States it shows**: period, weather and lamps by the base; `radio` (scale and red lamp), `flags` of sponge and towel (`wet`), spoon (`loaded`), bowl and basin (`full`), each mark. The calendar shows `state.date` if there is one, else this device's date, and turns by itself.
 - **For the bench**: `flags.desk.only: ['jar', 'basin']` builds only those beside the table.
 - **The eye**: `sunny` is a getter here, by the hour: the wall takes the evening sun full in the face, at noon hardly anything does.
-- **What it adds** (full, middle, light): 174 000, 103 000, 49 000 triangles; 52, 52, 40 draws; 40, 10, 2.5 MB of tiles. At 1280 × 800 @2x it costs about 2 ms more than the simple desk, over the 1.5 of a place, and most of that is triangles, not surface.
+- **What it adds** (full, middle, light): 174 000, 103 000, 49 000 triangles; 52, 52, 40 draws; 40, 10, 2.5 MB of tiles. At 1280 × 800 @2x a frame takes 2 to 3 ms more than with the simple desk, over the 1.5 of a place; at a quarter of the picture it is still 2, so it is not the surface that costs. What does is not found yet: a fifth fewer triangles made no difference that could be measured.
 - **Not there**: the spoon in the bowl, the sponge in the basin and the towel over the basin's edge (the base has marks, no slots); the radio's scale lights nothing; no steam over the bowl.
 
 ### bed
