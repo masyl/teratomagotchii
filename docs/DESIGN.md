@@ -1564,3 +1564,12 @@ Decisions taken (all provisional):
 2. **It never goes above what was chosen**, only below when pictures are late, and back.
 3. **When something fails it tries once more simply, then the simple desk, then it says in words what went wrong**, short enough to be read out.
 4. **A start that did not come to its picture makes the next one the lowest of all**, and says so.
+
+## 75. He is put to bed from above, 2026-12-24
+
+From the owner's words on the view from above (part 52). Provisional, until he says otherwise:
+
+1. **The blanket goes round his head and leaves his face free**, with an end hanging down on each side. One hand can do it, or both.
+2. **Each end is drawn in under his chin with one press on it.** When both are in, his lids come down to half.
+3. **Curled up inside out, he is covered whole**, and there is nothing to tuck in.
+4. **The blanket is green and white checks in this view too**, as the words say.

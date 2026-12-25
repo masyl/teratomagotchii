@@ -6,7 +6,7 @@
  * ctx: { state, scene, spots, wall }: the State, the scene, where everything lies (grid.js), what is on the wall (desk.js, deskWall, or of another place).
  */
 import { can, is } from '../../game/read.js';
-import { freeAt, kindOf, NEAR, SLOTS, slotAt, SQUARE, squaresOf, WALL } from './grid.js';
+import { covers, freeAt, kindOf, NEAR, SLOTS, slotAt, SQUARE, squaresOf, WALL } from './grid.js';
 import { handAt, POSES } from './hands.js';
 
 const clamp = (value, least, most) => Math.min(most, Math.max(least, value));
@@ -16,7 +16,7 @@ const isIn = ([x, y, w, h], [px, py], more = 0) => px >= x - more && px < x + w 
 // ─── What there is ───
 
 /** A thing in a slot is found here, from the upper left of its host. */
-const IN_SLOT = { 'basin.water': [16, 10, 48, 28], 'basin.rim': [40, 38, 46, 32], 'basin.edge': [0, 34, 40, 44], 'bowl.mush': [22, 18, 42, 32], 'gotchii.top': [6, -8, 52, 28] };
+const IN_SLOT = { 'basin.water': [16, 10, 48, 28], 'basin.rim': [40, 38, 46, 32], 'basin.edge': [0, 34, 40, 44], 'bowl.mush': [22, 18, 42, 32], 'gotchii.top': [6, -8, 52, 28], 'gotchii.cover': [0, -8, 64, 28] };
 /** Where a thing is in the scene: [x, y] the upper left of its squares, or of its host's. */
 export function cornerOf({ scene, spots }, thing) {
   const spot = spots[thing];
@@ -34,8 +34,12 @@ export function boxOf(ctx, thing) {
   return kindOf(thing) === 'Gotchii' ? [x, y - 8, w, h + 8] : [x, y, w, h];
 }
 
+/** Where an end of the blanket lies, px from the left of his squares; and which ends of it are still out, while it is around him. */
+const ENDS = { Left: -18, Right: 54 };
+export const endsOf = ({ state, spots }) => (spots.Gotchii && covers(state) === 'Blanket' && !is(state, 'Gotchii is Inside Out') ? Object.keys(ENDS).filter((end) => !is(state, `${end} End is Tucked`)) : []);
+
 /**
- * Everything a finger can be put on, what lies over another last: { id, thing: in the game or null, kind: 'thing' or 'wall', boxes, point: where an arrow takes the hand }.
+ * Everything a finger can be put on, what lies over another last: { id, thing: in the game or null, end: 'Left' or 'Right' of the blanket, kind: 'thing' or 'wall', boxes, point: where an arrow takes the hand }.
  */
 export function targetsOf(ctx) {
   const lies = Object.keys(ctx.spots).map((thing) => {
@@ -43,6 +47,9 @@ export function targetsOf(ctx) {
     const { slot, c } = ctx.spots[thing];
     return { id: thing, thing, kind: 'thing', boxes: [box], isOver: Boolean(slot && c === undefined), point: [box[0] + box[2] / 2, box[1] + box[3] / 2] };
   });
+  // The ends of the blanket that lie loose beside him.
+  const ends = endsOf(ctx).map((end) => ({ id: `end-${end.toLowerCase()}`, thing: null, end, kind: 'thing', boxes: [(([x, y]) => [x + ENDS[end], y + 40, 28, 32])(cornerOf(ctx, 'Gotchii'))], isOver: true }));
+  lies.push(...ends.map((one) => ({ ...one, point: [one.boxes[0][0] + 14, one.boxes[0][1] + 16] })));
   lies.sort((a, b) => a.isOver - b.isOver || a.boxes[0][1] + a.boxes[0][3] - b.boxes[0][1] - b.boxes[0][3]);
   const wall = ctx.wall.map(({ id, thing, boxes }) => ({ id, thing, kind: 'wall', boxes, point: [boxes[0][0] + boxes[0][2] / 2, boxes[0][1] + boxes[0][3] / 2] }));
   return [...wall, ...lies];
@@ -112,7 +119,7 @@ const putOf = (ctx, side, aim) => {
 /**
  * What a press of a hand at a point does → { kind, side, target, sentence?, … }:
  *   take · switch · look: said at once; dip: the tool goes in; rub: as long as it is rubbed; feed; touch: the bare hand on Gotchii, by how it moves;
- *   page: the calendar comes off the wall; put: { thing, spot }; full: there is no room to put it; own: a line of the view (`target.id`); story: the leaf; none
+ *   cover: the blanket around him; tuck: an end of it; page: the calendar comes off the wall; put: { thing, spot }; full: there is no room to put it; own: a line of the view (`target.id`); story: the leaf; none
  */
 export function doing(ctx, targets, side, aim) {
   const { state } = ctx;
@@ -124,14 +131,16 @@ export function doing(ctx, targets, side, aim) {
     const tool = TOOLS[kind];
     const dip = DIPS[kind];
     if (thing === 'Gotchii' && tool) return { kind: tool.isRubbed ? 'rub' : 'feed', side, target, sentence: tool.sentence };
+    if (kind === 'Blanket' && thing === 'Gotchii') return { kind: 'cover', side, target, sentence: 'Toma puts Blanket on Gotchii.' };
     if (dip && thing === dip.host && dip.isOfUse(state) && can(state, dip.sentence)) return { kind: 'dip', side, target, sentence: dip.sentence };
     // What only a finger is for, the other hand does, when it is free.
-    const isForFinger = target?.kind === 'wall';
+    const isForFinger = target?.kind === 'wall' || Boolean(target?.end);
     if (!isForFinger || state.hands[other(side)]) return { ...putOf(ctx, side, aim), target };
     side = other(side);
   }
   if (!target) return { kind: 'none', side, target };
   if (target.id === 'story') return { kind: 'story', side, target };
+  if (target.end) return { kind: 'tuck', side, target, sentence: `Toma tucks Blanket at ${target.end}.` };
   // What the text knows nothing of (the lamp on the nightstand, when the 3D is not there) has only a line of the view's.
   if (!thing || !state.texts[thing]) return { kind: 'own', side, target };
   if (thing === 'Gotchii') return { kind: 'touch', side, target };
@@ -147,10 +156,13 @@ export const puttingDown = (ctx, side, aim) => (ctx.state.hands[side] ? putOf(ct
 export function workingHand(state, mode, target) {
   if (mode !== 'both') return mode;
   const full = ['right', 'left'].filter((side) => state.hands[side]);
+  // Each end of the blanket has its hand.
+  const own = target?.end?.toLowerCase();
+  if (own && !state.hands[own]) return own;
   if (!full.length) return 'right';
   const isTool = (side) => TOOLS[kindOf(state.hands[side])];
   if (target?.thing === 'Gotchii') return full.find(isTool) ?? full[0];
-  if (target && (target.kind === 'wall' || is(state, `${target.thing} is a Prop`))) return ['right', 'left'].find((side) => !state.hands[side]) ?? 'right';
+  if (target && (target.kind === 'wall' || target.end || is(state, `${target.thing} is a Prop`))) return ['right', 'left'].find((side) => !state.hands[side]) ?? 'right';
   return full.find((side) => DIPS[kindOf(state.hands[side])]?.host === target?.thing) ?? full[0];
 }
 
@@ -188,6 +200,8 @@ const BESIDE = {
   Brush: { at: [42, -17], x: [-16, 10], y: [-4, 6] },
   Spoon: { at: [55, 40], x: [-1, 8], y: [-6, 6] },
 };
+/** The same for what is no tool. */
+const ELSE_BESIDE = { at: [57, 14], x: [-1, 8], y: [-8, 12] };
 /** His face from the upper left of his squares (him.js), and the bare hand's distance to it: how far to the side of it the aim stays, how far under it. */
 const FACE = { left: 12, right: 52, bottom: 51 };
 const APART = { side: { point: 6, press: 21, else: 19 }, under: { point: 10, else: 9 } };
@@ -218,7 +232,7 @@ export function restOf({ scene, state }, side, busy = null) {
 
 /**
  * Where a hand is while it aims at a point → { at: the middle of its back, pose, tool: [x, y] of the picture of what it holds, or null }.
- * on: { target, kind } as doing() gives it; gesture: { kind: 'poke' | 'press' | 'stroke' | 'rub' | 'feed' | 'dip' | 'wring' | 'cup', by: [x, y], part: 0..1 } or null.
+ * on: { target, kind } as doing() gives it; gesture: { kind: 'poke' | 'press' | 'stroke' | 'rub' | 'feed' | 'dip' | 'wring' | 'cup' | 'hem' | 'tuck', by: [x, y], part: 0..1 } or null.
  */
 export function handFor(ctx, side, aim, on, gesture = null) {
   const { state, spots } = ctx;
@@ -231,10 +245,10 @@ export function handFor(ctx, side, aim, on, gesture = null) {
   if (held) {
     const kind = kindOf(held);
     const { pose } = holdOf(held);
-    const beside = BESIDE[kind];
+    const beside = BESIDE[kind] ?? ELSE_BESIDE;
     let tool = toolAt(held, side, aim);
     if (isOnHim && gesture?.kind === 'feed') tool = toolAt(held, side, [his[0] + 33, his[1] + 46]);
-    else if (isOnHim && beside) {
+    else if (isOnHim) {
       // It goes with the aim, as far as it may.
       const [bx, by_] = [beside.at[0], beside.at[1]];
       const rest = [side === 'left' ? his[0] + 64 - bx - wideOf(held) : his[0] + bx, his[1] + by_];
@@ -246,6 +260,14 @@ export function handFor(ctx, side, aim, on, gesture = null) {
     const tips = gripOf(held, side, tool);
     return { at: handAt(POSES[poseNow], side, tips, pose === 'pinch' ? 'pinch' : 'tips'), pose: poseNow, tool };
   }
+  if (his && gesture?.kind === 'tuck') {
+    // From where the end lies to under his chin: it is drawn across him and pushed in.
+    const [x, y] = [his[0] + ENDS[gesture.end] + 14, his[1] + 58];
+    const part = Math.sin((Math.min(1, gesture.part * 1.25) * Math.PI) / 2);
+    return made('tuck', [x + (his[0] + 32 - x) * part * 0.72, y + 4 * Math.sin(part * Math.PI)], 'tips');
+  }
+  if (his && gesture?.kind === 'hem') return made('tuck', [his[0] + (side === 'left' ? 0 : 64), his[1] + 60]);
+  if (on?.target?.end) return made('tuck', [on.target.point[0], on.target.point[1] + 4]);
   if (isOnHim && gesture?.kind === 'cup') return made('cup', [his[0] + 32 + sign * 40, his[1] + 40], 'tips');
   if (isOnHim) {
     const pose = { poke: 'point', press: 'press', stroke: 'stroke' }[gesture?.kind] ?? 'reach';
@@ -269,6 +291,7 @@ export function hintOf(ctx, does, tool) {
     if (c !== undefined) return { thing: does.thing, quarter, at: [ctx.scene.x + c * SQUARE, ctx.scene.y + r * SQUARE] };
     return { thing: does.thing, slot, at: cornerOf(ctx, SLOTS[slot].host) };
   }
+  if (does.kind === 'cover') return { thing: 'Blanket', slot: 'gotchii.cover', at: cornerOf(ctx, 'Gotchii') };
   if (!['dip', 'rub', 'feed'].includes(does.kind) || !can(ctx.state, does.sentence)) return null;
   return { thing: ctx.state.hands[does.side], isHeld: true, at: tool };
 }

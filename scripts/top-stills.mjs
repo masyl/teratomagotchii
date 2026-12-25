@@ -104,6 +104,17 @@ for (const place of ['Bed', 'Window', 'Mirror', 'Floor']) {
 for (const [size, at] of [['', 'night'], ['', 'noon'], ['-390', 'night'], ['-844', 'dusk'], ['-half', 'evening']]) for (const place of ['Bed', 'Window', 'Mirror', 'Floor']) {
   still(`${place.toLowerCase()}-${at}`, size, { at, said: ['Toma takes Towel.', ['Toma takes Brush.', 'left'], `Toma goes to ${place}.`, `Toma puts Towel on ${place}.`, `Toma puts Brush on ${place}.`], aim: { on: { Bed: 'footboard', Window: 'handle', Mirror: 'glass-mirror', Floor: 'telly' }[place] } });
 }
+// Put to bed: the blanket carried to him, around him, an end drawn in by each hand, tucked in; over him when he is a ball.
+const COVERED = ['Toma goes to Bed.', 'Toma takes Blanket.', 'Toma puts Blanket on Gotchii.'];
+const HALF = [...COVERED, 'Toma tucks Blanket at Left.'];
+for (const size of ['', '-390', '-844']) {
+  still('tuck-1', size, { said: COVERED.slice(0, 2), aim: { on: 'Gotchii' } });
+  still('tuck-2', size, { said: COVERED, aim: { on: 'end-left' }, both: true, gesture: { kind: 'hem' } });
+  still('tuck-3', size, { said: HALF, aim: { on: 'end-right' } });
+  still('tuck-4', size, { said: [...HALF, 'Toma tucks Blanket at Right.'], at: 'night', aim: { on: 'Gotchii' } });
+}
+still('tuck-pull', '', { said: COVERED, aim: { on: 'end-right' }, gesture: { kind: 'tuck', end: 'Right', part: 0.8 } });
+still('tuck-ball', '', { said: ['Toma flips Gotchii.', ...COVERED], aim: { on: 'Blanket' } });
 still('mirror-tips', '', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [260, 70], him: {} });
 still('mirror-tips', '-390', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [66, 84], skin: 'ebony' });
 /** Everything there is of him, of the things and of the hands, on one sheet. */

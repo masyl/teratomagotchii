@@ -587,7 +587,7 @@ nearest({ grid, taken, footprint, aim, … }) → { c, r, x, z, w, d, quarter, t
 | Towel | 3 × 3 | its near edge | `basin.edge`, `gotchii.top` |
 | Brush | 5 × 2 | the end of its handle | `gotchii.side`, beside him, turned a quarter |
 | Spoon | 5 × 2 | the end of its handle | `bowl.mush` |
-| Blanket | 3 × 2 | its near right corner | `gotchii.top` |
+| Blanket | 3 × 2, folded | its near right corner | none of the view's own: round him it is where the game says it is (`Blanket is on Gotchii.`), in `gotchii.cover`, which is never kept in the record and closes `gotchii.top`. Its two ends are targets of their own until they are tucked in |
 | Pillow | 4 × 4 | its near edge, both hands drawn | `gotchii.side` (as a wall); Gotchii on it: `pillow.seat` |
 | Bottle | 3 × 2 | its neck | `gotchii.under`, `gotchii.side` |
 | Rabbit | 2 × 2 | round its middle | `gotchii.top`, `gotchii.side` |
@@ -1049,6 +1049,16 @@ Decided:
 - **Not taken over from the 3D**: the avocado on the sill, whether the TV is on there, its weather, the family photo's back. The game knows nothing of them (10.3).
 
 Left for H3: the bed's things in their slots; they have their pictures and squares, and their place in the hand.
+
+**H3, first part, 2026-12-24: he is put to bed.** `cover.js` (new) draws the blanket round him: over his crown and down his sides, the face free, each end loose or drawn in under the chin, or all of him under it when he is
+a ball. `BEDTIME` is driven to its end with the mouse and by keys alone at 1280 × 800, and with fingers at 390 × 844 and 844 × 390.
+
+Decided:
+
+- **The blanket on him is no slot that Toma chooses.** The game knows it and each end; the view reads it from there, so it is right whoever did it and gone when the game takes it off. 11.3 said `gotchii.top`, a slot of the view's own.
+- **One press for an end**, on the end itself, with whichever hand is free; or the action button, which offers the next end while a hand is on him or on an end. With both hands each takes the end on its own side.
+- **The blanket is teal and white checks**, as the text says it is green ones; it was red.
+- **On a phone on its side** a finger's plan does not put a hand on the words any more: they lie over the picture and swallowed the press.
 
 ### lcd
 

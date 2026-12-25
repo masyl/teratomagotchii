@@ -469,6 +469,8 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `do.squeeze.short` | Squeeze | Tordre |
 | `do.look.short` | Look | Voir |
 | `do.flip.short` | Turn | Tourner |
+| `do.cover.short` | Cover | Couvrir |
+| `do.tuck.short` | Tuck in | Border |
 | `do.touch` | Poke, press, or stroke him | Le toucher, le presser ou le caresser |
 | `do.rub` | Hold and rub | Tiens et frotte |
 | `do.story` | Read what is left to do | Lire ce qui reste à faire |
@@ -522,6 +524,8 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `own.footboard` | the foot of the bed | le pied du lit |
 | `own.footboard.line` | Good solid wood. Everybody has bumped into it once. | Du bon bois solide. Tout le monde s’y est cogné une fois. |
 | `own.story` | the note about the story | le mot sur l’histoire |
+| `own.end-left` | the left end of the blanket | le bout gauche de la couverture |
+| `own.end-right` | the right end of the blanket | le bout droit de la couverture |
 | `hair.label` | Hair | Cheveux |
 | `hair.grow` | Grow hair | Faire pousser |
 | `hair.longest` | As long as it gets | Longueur maximale |

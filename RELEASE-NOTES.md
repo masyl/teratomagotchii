@@ -2,6 +2,16 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Put him to bed, from above
+
+- In the view from above, the blanket can be put round Gotchii: carry it to him and let go. Only his face looks out.
+- Its two ends hang loose at his sides. Press one, or use the button "Tuck in", and a hand draws it in under his chin. With both hands chosen, each takes the end on its side.
+- The story "Bedtime" can now be played to its end in this view, with the mouse, by keys, and with a finger on an upright phone or one on its side.
+- The blanket is green checks, as the words always said, no longer red.
+- The button at the bottom no longer shows half a sentence.
+
+Known rough edges: from above, the bottle, the rabbit and the pillow cannot be given to him yet, nor can the music box be wound. That comes next. Checked in a desktop Chrome with simulated fingers, not on a real phone. Nobody has listened to the new sounds of the wool.
+
 ## 2026-12-24 · The game thinks less about a sentence
 
 - Nothing new to see. What a sentence costs (about 3 thousandths of a second) is a seventh less: the game looked up the same things again and again while it read one. Every word of the visitor's story, on every way through it, is as before.

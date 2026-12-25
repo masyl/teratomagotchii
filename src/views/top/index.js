@@ -12,7 +12,8 @@ import { handAt, mixPose, POSES } from './hands.js';
 import { isDark } from './light.js';
 import { CLEAR, mixed, packed, palettes } from './palette.js';
 import { endOf, firstFor, lettersOf, listOf, pagesOf, paintPanel } from './panel.js';
-import { cornerOf, doing, elbowOf, handFor, nextTarget, other, pointOn, puttingDown, restOf, targetAt, targetsOf, TOOLS, workingHand } from './reach.js';
+import { widthOf } from './font.js';
+import { cornerOf, doing, elbowOf, endsOf, handFor, nextTarget, other, pointOn, puttingDown, restOf, targetAt, targetsOf, TOOLS, workingHand } from './reach.js';
 import { createScene, wallOf } from './scene.js';
 import { createScreen } from './screen.js';
 import { dayAfter, monthAfter, monthsBetween, paintSheet, sheetOf } from './sheet.js';
@@ -33,7 +34,7 @@ const STILL = 160;
 /** A finger's drag has the hand so far above it, px. */
 const ABOVE = 25;
 /** How long the pictures of a deed are, ms. */
-const LASTS = { poke: 260, press: 450, stroke: 1000, rub: 1000, feed: 700, dip: 460, wring: 620 };
+const LASTS = { poke: 260, press: 450, stroke: 1000, rub: 1000, feed: 700, dip: 460, wring: 620, tuck: 620 };
 const SLIDE = 180;
 const SHAKE = 300;
 /** The colours of the next period come in so many steps, one every so many ms; from place to place it is dark in so many, and light again. */
@@ -60,7 +61,7 @@ function openedWith() {
 }
 
 /** What is seen of a deed, by the name of its action. */
-const MOVES = { Soaking: 'dip', Loading: 'dip', Washing: 'rub', Drying: 'rub', Brushing: 'rub', Feeding: 'feed', Stroking: 'stroke', Poking: 'poke', Pressing: 'press' };
+const MOVES = { Soaking: 'dip', Loading: 'dip', Washing: 'rub', Drying: 'rub', Brushing: 'rub', Feeding: 'feed', Stroking: 'stroke', Poking: 'poke', Pressing: 'press', 'Tucking The Left End': 'tuck', 'Tucking The Right End': 'tuck' };
 const clamp = (number, least, most) => Math.min(most, Math.max(least, number));
 const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -397,7 +398,7 @@ export async function mount({ root, link, page }) {
   /** What he can say, the story, time, what is done to Gotchii; and in a list of its own, all there is to look at. */
   function menuEntries() {
     const looks = actionsLike(/^Toma looks at /);
-    const own = actionsLike(/^Toma (?!looks at |takes |puts |goes to |stays|ends |turns )/);
+    const own = actionsLike(/^Toma (?!looks at |takes |puts (?!Gotchii)|goes to |stays|ends |turns )/);
     return [
       ...lineEntries(),
       ...actionsLike(/^Toma ends /).map(entryOf),
@@ -615,6 +616,10 @@ export async function mount({ root, link, page }) {
     if (isReading()) return { id: 'hang', text: say('do.hang'), short: say('do.hang.short'), run: () => hangSheet() };
     const held = heldBy(side);
     const target = isAiming ? does.target : null;
+    // The blanket: around him, then one end after the other.
+    if (does.kind === 'cover' && target && can(state, does.sentence)) return { id: 'cover', text: can(state, does.sentence).text, short: say('do.cover.short'), run: () => ask(does.sentence, does.side) };
+    const tuck = target && !held && (target.end || target.thing === 'Gotchii') ? tuckNow(target) : null;
+    if (tuck) return { id: 'tuck', text: tuck.text, short: say('do.tuck.short'), run: () => ask(tuck.sentence, tuck.hand) };
     if (mode === 'both' && target?.thing === 'Gotchii' && !heldBy('left') && !heldBy('right')) {
       const flip = can(state, 'Toma flips Gotchii.');
       if (flip) return { id: 'flip', text: flip.text, short: say('do.flip.short'), run: () => ask(flip.sentence) };
@@ -626,6 +631,12 @@ export async function mount({ root, link, page }) {
     }
     const looks = (target?.thing && can(state, `Toma looks at ${target.thing}.`)) || can(state, 'Toma looks around.');
     return looks && { id: 'look', text: looks.text, short: say('do.look.short'), run: () => ask(looks.sentence) };
+  }
+  /** The end of the blanket that is tucked in next: the one under the hand, else the first that is out; and the hand for it. */
+  function tuckNow(target) {
+    const end = target?.end ?? endsOf(ctx)[0];
+    const found = end && can(state, `Toma tucks Blanket at ${end}.`);
+    return found && { ...found, hand: [end.toLowerCase(), side, other(side)].find((hand) => !heldBy(hand) && (mode === 'both' || hand === side)) };
   }
   function pressAction() {
     if (open.kind === 'list') return shut();
@@ -1005,12 +1016,12 @@ export async function mount({ root, link, page }) {
   function wanted(hand) {
     if (isReading()) return atSheet(hand);
     const works = hand === side;
-    const deed = gesture && gesture.side === hand ? { kind: gesture.kind, by: gesture.by, part: Number.isFinite(gesture.lasts) ? partOf(gesture) : 0.5 } : null;
+    const deed = gesture && gesture.side === hand ? { kind: gesture.kind, end: gesture.end, by: gesture.by, part: Number.isFinite(gesture.lasts) ? partOf(gesture) : 0.5 } : null;
     const busy = handFor(ctx, side, aim, does, null).at;
     if (!isAiming && !deed) return restOf(ctx, hand);
     if (mode === 'both' && !heldBy('left') && !heldBy('right')) {
       const sign = hand === 'left' ? -1 : 1;
-      if (does.target?.thing === 'Gotchii') return handFor(ctx, hand, aim, does, deed ?? { kind: 'cup' });
+      if (does.target?.thing === 'Gotchii' || does.target?.end) return handFor(ctx, hand, aim, does.target.end ? { target: null } : does, deed ?? { kind: endsOf(ctx).includes(upper(hand)) ? 'hem' : 'cup' });
       return works ? handFor(ctx, hand, aim, does, deed) : handFor(ctx, hand, [aim[0] + sign * 48, aim[1] + 4], null, null);
     }
     if (!works && !deed) return restOf(ctx, hand, busy);
@@ -1071,7 +1082,8 @@ export async function mount({ root, link, page }) {
 
   const textsNow = (action) => {
     const [, , wide, high] = layout.buttons.action;
-    const isLong = wide >= 90 || high >= 40;
+    // Whole words, or the short ones: never the first half of a sentence.
+    const isLong = high >= 40 || (wide >= 90 && widthOf(action?.text ?? '') <= wide - 6);
     return { action: action ? (isLong ? action.text : action.short) : '', place: upper(nameOf(state, state.here).replace(/^(the|le|la|l’|l')\s*/i, '')), menu: say('menu'), views: say('views') };
   };
   function drawPanel(beat) {
@@ -1337,7 +1349,9 @@ export async function mount({ root, link, page }) {
         aimAt(pointOn(ctx, target, Boolean(hand)), target.id);
       }
     }
-    show(kind, turn.hand ?? side);
+    // The text does not say which hand drew it.
+    const end = kind === 'tuck' ? /(Left|Right)/.exec(turn.action)[1] : undefined;
+    show(kind, turn.hand ?? (kind === 'tuck' && mode === 'both' && !heldBy(end.toLowerCase()) ? end.toLowerCase() : side), { end });
   }
 
   // ─── To the page, and away again ───
@@ -1496,10 +1510,10 @@ export async function mount({ root, link, page }) {
 
   /** With the hand on the picture: which hand, where, and how it moves there. */
   function planHand(goal, by) {
-    const isPut = /^Toma puts (.+) on /.exec(goal);
+    const isPut = new RegExp(`^Toma puts (.+) on ${state.here}\\.$`).exec(goal);
     // What takes goes to the right hand, or to the left one when that is full; what is done with a thing, to the hand that has it.
     const free = ['right', 'left'].find((hand) => !heldBy(hand));
-    const hand = isPut ? ['right', 'left'].find((one) => heldBy(one) === isPut[1]) : /^Toma (takes|pokes|strokes|presses|looks)/.test(goal) ? free : ['right', 'left'].find((one) => does_(goal, one));
+    const hand = isPut ? ['right', 'left'].find((one) => heldBy(one) === isPut[1]) : /^Toma (takes|pokes|strokes|presses|looks|tucks)/.test(goal) ? free : ['right', 'left'].find((one) => does_(goal, one));
     if (!hand) return null;
     const steps_ = [];
     if (mode !== hand) steps_.push(by === 'keys' ? { press: hand === 'left' ? 'Digit1' : 'Digit2' } : layout.buttons[hand] ? { click: `[data-ui="hand-${hand}"]` } : null);
@@ -1558,17 +1572,19 @@ export async function mount({ root, link, page }) {
     cameraThen = cameraAt(layout, by === 'mouse' ? point : aim);
     const [x, y] = [point[0] - cameraThen[0], point[1] - cameraThen[1]];
     if (by === 'mouse') return (([px, py]) => [{ pointer: 'move', x: px, y: py }])(onPage(point, cameraThen));
-    const isSeen = x > 3 && y > 3 && x < layout.window.width - 3 && y < layout.window.height - 3 && !(open.kind === 'tell' && panelAt.words && layout.panel.kind === 'side' && isInBox(panelAt.words, [x, y]));
+    const isSeen = x > 3 && y > 3 && x < layout.window.width - 3 && y < layout.window.height - 3 && !isUnderWords([x, y]);
     if (isSeen) return [];
     // A drag beside him carries the picture along; it ends where the point can be seen.
     const share = [point[0] / layout.scene.width, point[1] / layout.scene.height];
     const [endX, endY] = underHand([share[0] * layout.window.width, share[1] * layout.window.height]);
     const end = [clamp(endX, 6, layout.window.width - 6), clamp(endY, 6, layout.window.height - 1)];
-    const start = [[8, layout.window.height - 8], [layout.window.width - 8, layout.window.height - 8], [8, layout.window.height / 2]].find((p) => targetAt(targets, [p[0] + camera[0], p[1] + camera[1]])?.thing !== 'Gotchii');
+    const start = [[8, layout.window.height - 8], [layout.window.width - 8, layout.window.height - 8], [8, layout.window.height / 2], [layout.window.width - 8, layout.window.height / 2]].find((p) => !isUnderWords(p) && targetAt(targets, [p[0] + camera[0], p[1] + camera[1]])?.thing !== 'Gotchii');
     const aimThen = sceneAt(layout, overFinger(end));
     cameraThen = cameraAt(layout, aimThen);
     return [{ drag: [start, end].map(([a, b]) => [layout.left + a * layout.scale, layout.top + b * layout.scale]) }, { wait: 'settled' }];
   }
+  /** On a phone on its side the words lie over the picture, and take the finger. */
+  const isUnderWords = (point) => open.kind === 'tell' && panelAt.words && layout.panel.kind === 'side' && isInBox(panelAt.words, point);
   const isInBox = ([x, y, w, h], [px, py]) => px >= x - 2 && px < x + w + 2 && py >= y - 2 && py < y + h + 2;
   function pressAt(point, kind) {
     const [x, y] = onPage(point, cameraThen);
