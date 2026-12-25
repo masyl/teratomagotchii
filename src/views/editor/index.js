@@ -3,12 +3,13 @@
  * Nothing done here touches the game, but for the button that gives him to it. What is edited and what was saved under a name is kept in the browser (store.js).
  */
 import { SHAPES } from '../../body/first/index.js';
-import { tidy, validate } from '../../body/index.js';
+import { placeOf, tidy, validate } from '../../body/index.js';
 import { createSkin } from '../../core/skin.js';
 import { engineReady } from '../../render/engine.js';
 import { ratioOf } from '../real/graphics/settings.js';
 import { paper } from '../shared/paper.js';
 import { reasonOf } from './edit.js';
+import { createHandles } from './handles.js';
 import { createPanel, make } from './panel.js';
 import { STAGE, hungryTone, levelOf, stageFrom } from './stage.js';
 import { createStore } from './store.js';
@@ -223,6 +224,22 @@ export async function mount({ root, link, page, engine }) {
     },
   };
 
+  // ─── Which part is chosen: in the panel, or on him ───
+  let picked = null;
+  /** isOnHim: a hand did it on the picture; from the panel the view goes round to where it is. */
+  function pick(id, { isOnHim = false } = {}) {
+    if (id === picked) return;
+    picked = id;
+    if (isOnHim) panel.choose(id);
+    const part = !isOnHim && id && scene?.body?.part(id);
+    if (part && !scene.seat(id)?.isBefore) {
+      const [az, el] = placeOf(part.out);
+      const { turn, rise } = scene.camera.goal;
+      scene.camera.turn(((((az - turn + 180) % 360) + 360) % 360) - 180, el - rise);
+    }
+    handles?.draw();
+  }
+
   // ─── The page ───
   const picture = make('div', { class: 'picture', 'data-ui': 'editor-picture', role: 'img' });
   const text = make('p');
@@ -230,7 +247,7 @@ export async function mount({ root, link, page, engine }) {
   const words = make('div', { class: 'words', role: 'status' }, [text, again]);
   const menu = page.menu();
   const panel = createPanel({
-    say, edit, start, names, game, look, tones, poke: () => scene?.poke(), undo, redo,
+    say, edit, start, names, game, look, tones, choosing: (id) => pick(id), poke: () => scene?.poke(), undo, redo,
     reset: () => ((refused = null), settleOn(recipe, base)),
     open: all.open ?? OPEN,
     folded: (keys) => (store.keep({ open: keys }), time()),
@@ -249,7 +266,7 @@ export async function mount({ root, link, page, engine }) {
   }
 
   // ─── The picture ───
-  let [scene, isGone, off] = [null, false, () => {}];
+  let [scene, handles, isGone, off] = [null, null, false, () => {}];
   /** ms from a change to its picture, for the checks and the report. */
   const took = [];
   let judging = false;
@@ -282,6 +299,7 @@ export async function mount({ root, link, page, engine }) {
       look: { ...lookOf(), tattoos: [] },
       on: {
         shown,
+        drawn: () => handles?.draw(),
         lost(error) {
           console.warn(`view editor: ${error.stack ?? error}`);
           end();
@@ -289,6 +307,7 @@ export async function mount({ root, link, page, engine }) {
         },
       },
     });
+    handles = createHandles({ box: picture, half: () => (scene?.shown ? scene : null), now: () => ({ recipe: drag?.now ?? recipe, picked }), pick: (id) => pick(id, { isOnHim: true }), edit, name: ({ kind }) => say(`editor.kind.${kind}`) });
     off = createTouch({ element: picture, scene, back: scene.home });
     resize();
     showNow(recipe);
@@ -298,6 +317,8 @@ export async function mount({ root, link, page, engine }) {
   let starting = null;
   const begin = () => (starting = start_());
   function end() {
+    handles?.off();
+    handles = null;
     off();
     off = () => {};
     const old = scene;
@@ -325,6 +346,8 @@ export async function mount({ root, link, page, engine }) {
     if (page.key(event)) return void event.preventDefault();
     if (event.ctrlKey || event.metaKey || event.altKey || !scene) return;
     if (event.code === 'Digit0') return void scene.home();
+    if (event.code === 'Delete' || event.code === 'Backspace') return void (event.preventDefault(), handles?.remove());
+    if (event.code === 'Escape' && picked) return void pick(null, { isOnHim: true });
     if (!HELD[event.code]) return;
     event.preventDefault();
     if (event.repeat) return;
@@ -379,7 +402,7 @@ export async function mount({ root, link, page, engine }) {
     shown: () => [],
     /** For the checks: what is edited, what is in the picture, and how long it took. */
     get now() {
-      return { stage, drawn, recipe: drag?.now ?? recipe, from, took, refused, triangles: scene?.triangles ?? 0, hairs: scene?.shown?.hair.count ?? 0 };
+      return { stage, drawn, recipe: drag?.now ?? recipe, picked, from, took, refused, triangles: scene?.triangles ?? 0, hairs: scene?.shown?.hair.count ?? 0 };
     },
     get scene() { return scene; },
     edit,

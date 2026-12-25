@@ -2,6 +2,7 @@
 /**
  * The editor stage (docs/VIEWS.md, editor): its table against the recipe, without a page; then with a real mouse at 1280 × 800 and with a finger at 390 × 844: a slider
  * changes him, a value that cannot be is refused, undo, a name, a reload. → shots/editor-*.png
+ *   --hand: only what a hand does on him
  *   --time: also how long it takes from a moved slider to the picture
  */
 import assert from 'node:assert/strict';
@@ -118,8 +119,111 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
     await settled();
     return during;
   }
+  /** Where a part is, px of the page; and the knob that turns it. */
+  const spotOf = async (id) => {
+    const { x, y, width, height } = await ui('editor-picture').boundingBox();
+    const at = await h.ttg((ttg, id) => ttg.views[0].scene.where(id), id);
+    return [x + at[0] * width, y + at[1] * height];
+  };
+  const knobOf = (name) => page.locator(`.handles .${name} .light`).evaluate((one) => {
+    const { x, y, width, height } = one.getBoundingClientRect();
+    return [x + width / 2, y + height / 2];
+  });
+  /** A finger or a mouse goes from one spot over others and lets go. */
+  async function draw(spots, { steps = 4, during = null } = {}) {
+    const cdp = phone ? await page.context().newCDPSession(page) : null;
+    const touch = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+    let last = spots[0];
+    if (phone) await touch('touchStart', last);
+    else (await page.mouse.move(...last), await page.mouse.down());
+    for (const to of spots.slice(1)) {
+      for (let i = 1; i <= steps; i++) {
+        const at = last.map((v, a) => v + ((to[a] - v) * i) / steps);
+        if (phone) await touch('touchMove', at);
+        else await page.mouse.move(...at);
+        // A browser hands a finger's way on with its next picture.
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        await h.ttg((ttg) => ttg.views[0].scene.settled());
+      }
+      last = to;
+    }
+    const mid = await now();
+    await during?.();
+    if (phone) await touch('touchEnd');
+    else await page.mouse.up();
+    await settled();
+    return mid;
+  }
+  const tap = ([x, y]) => (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  const picked = () => h.ttg((ttg) => ttg.views[0].now.picked);
+  const partOf = async (id) => (await now()).recipe.parts.find((one) => one.id === id);
+  async function hands() {
+    await check(`${where}: a part is chosen on him, taken over his skin, turned, copied and taken away`, async () => {
+      const before = await now();
+      const eye = await partOf('eye');
+      const from = await spotOf('eye');
+      await tap(from);
+      await settled();
+      assert.equal(await picked(), 'eye');
+      assert.equal(await ui('editor-part-eye').getAttribute('aria-pressed'), 'true');
+      assert(await ui('editor-row-eye.az').isVisible(), 'its rows are there');
+      if (!phone) {
+        await page.mouse.move(...(await spotOf('mouth')));
+        await h.shot(`editor-chosen-${where}`);
+      }
+      const to = [from[0] - 40, from[1] - 30];
+      const { drawn } = await h.ttg((ttg) => ({ drawn: ttg.views[0].scene.camera.goal.turn }));
+      const during = await draw([from, to], { during: () => h.shot(`editor-held-${where}`) });
+      const moved = await partOf('eye');
+      assert(moved.at[0] < eye.at[0] - 5 && moved.at[1] > eye.at[1] + 3, `${eye.at} → ${moved.at}`);
+      assert.deepEqual(during.recipe.parts.find(({ id }) => id === 'eye').at, moved.at, 'he follows it');
+      const is = await spotOf('eye');
+      assert(Math.hypot(is[0] - to[0], is[1] - to[1]) < 6, `it is under the hand: ${is} for ${to}`);
+      assert.equal(await h.ttg((ttg) => ttg.views[0].scene.camera.goal.turn), drawn, 'the view stays');
+      assert.equal(Number(await ui('editor-row-eye.az').locator('input[type=number]').inputValue()), Math.round(moved.at[0]), 'the panel goes along');
+      await press('editor-undo');
+      await settled();
+      assert.deepEqual((await now()).recipe, before.recipe, 'one step back');
+      // Onto another part: it stops beside it.
+      await draw([await spotOf('eye'), await spotOf('mouth')]);
+      const beside = (await now()).recipe;
+      assert.notDeepEqual(beside.parts.find(({ id }) => id === 'eye').at, eye.at);
+      assert.deepEqual(prove(beside).wrong, []);
+      await press('editor-undo');
+      await settled();
+      const [mid, knob] = [await spotOf('eye'), await knobOf('knob')];
+      const [x, y] = [knob[0] - mid[0], knob[1] - mid[1]];
+      await draw([knob, [mid[0] - y, mid[1] + x]].map(([a, b]) => [a, b]));
+      const { turn } = await partOf('eye');
+      const by = ((((turn - (eye.turn ?? 0)) % 360) + 540) % 360) - 180;
+      assert(Math.abs(by + 90) < 12, `a quarter with the clock: ${by}`);
+      if (!phone) {
+        const count = beside.parts.length;
+        await page.keyboard.down('Alt');
+        const at = await spotOf('eye');
+        await draw([at, [at[0] - 90, at[1] - 20]]);
+        await page.keyboard.up('Alt');
+        assert.equal((await now()).recipe.parts.length, count + 1);
+        assert.equal(await picked(), 'eye-1');
+        await h.shot(`editor-copied-${where}`);
+        await page.keyboard.press('Delete');
+        await settled();
+        assert.equal((await now()).recipe.parts.length, count);
+        assert.equal(await picked(), null);
+      }
+      await ui('editor-parts').locator('summary').click();
+      await press('editor-start-slumps');
+      await settled();
+      return `${eye.at} → ${moved.at}, turned by ${by.toFixed(0)}°`;
+    });
+  }
   try {
     await settled();
+    if (process.argv.includes('--hand')) {
+      await hands();
+      assert.deepEqual(await page.evaluate(() => window.__game?.debug?.errors ?? []), []);
+      continue;
+    }
     await check(`${where}: he is there, alone, beside the panel`, async () => {
       const [him, panel] = [await ui('editor-picture').boundingBox(), await ui('editor-panel').boundingBox()];
       assert(phone ? him.y + him.height <= panel.y + 1 && him.height > 350 : him.x + him.width <= panel.x + 1, 'the panel is beside him');
@@ -127,6 +231,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), size[0]);
       await h.shot(`editor-${where}`);
     });
+    await hands();
     await check(`${where}: a slider makes him taller, in the next picture and as fine as he is; undo and redo`, async () => {
       const before = await now();
       const during = await slide('flesh.taller', 0.85);

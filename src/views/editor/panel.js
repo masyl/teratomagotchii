@@ -27,11 +27,12 @@ const written = (value, step) => String(Number(value.toFixed(step % 1 ? 2 : 0)))
  * game: { use, back }: of the game; now() has { body: `state.body`, isUsed } too.
  * look(change of stage.js, { isDragged }): how he is looked at; now() has { stage, stageBase, drawn: { ms, triangles, hairs, size } }; poke(); tones: [{ id, hex }].
  * edit(change: recipe → recipe, { key: of the row, isDragged }); start(name, its recipe); names: { save, rename, remove }; undo, redo, reset; folded(keys that are open).
- * → { element, draw(), group(key, { build }) }
+ * choosing(id | null): a part was chosen, or none any more.
+ * → { element, draw(), choose(id | null): the same from outside: its rows are there, isTimed }
  */
-export function createPanel({ say, now, edit, start, names, game, look, poke, tones, undo, redo, reset, open, folded }) {
+export function createPanel({ say, now, edit, start, names, game, look, poke, tones, undo, redo, reset, open, folded, choosing }) {
   const button = (ui, text, press, more = {}) => make('button', { type: 'button', 'data-ui': ui, text, on: { click: press }, ...more });
-  const chosen = { part: null, hair: null, stroke: null, mole: null };
+  const chosen = { parts: null, hair: null, stroke: null, mole: null };
   /** A name that is being given, or a deletion that is asked about: { what: 'rename' | 'delete', name }. */
   let asks = null;
   let typed = '';
@@ -220,10 +221,15 @@ export function createPanel({ say, now, edit, start, names, game, look, poke, to
       build(line) {
         const all = mine();
         const part = all.find(({ id }) => id === chosen[key]) ?? null;
+        const take = (id) => {
+          chosen[key] = id;
+          choosing(id);
+        };
         const taken = (made) => {
           if (!made) return;
           chosen[key] = made.id;
           edit(() => made.recipe);
+          choosing(made.id);
         };
         const isFull = now().recipe.parts.length >= LIMITS.parts;
         const count = {};
@@ -232,11 +238,11 @@ export function createPanel({ say, now, edit, start, names, game, look, poke, to
           return `${say(`editor.kind.${kind}`)}${all.filter((one) => one.kind === kind).length > 1 ? ` ${count[kind]}` : ''}`;
         };
         return [
-          chips(all.map((one) => button(`editor-part-${one.id}`, nameOf(one), () => ((chosen[key] = one === part ? null : one.id), draw()), { 'aria-pressed': String(one === part), title: one.id }))),
+          chips(all.map((one) => button(`editor-part-${one.id}`, nameOf(one), () => (take(one === part ? null : one.id), draw()), { 'aria-pressed': String(one === part), title: one.id }))),
           ...(isFull ? [make('p', { class: 'note', text: say('editor.full') })] : []),
           ...(part ? [chips([
             button('editor-twice', say('editor.twice'), () => taken(twicePart(now().recipe, part.id, now().turn)), { disabled: isFull }),
-            button('editor-remove', say('editor.remove'), () => ((chosen[key] = null), edit((recipe) => withoutPart(recipe, part.id)))),
+            button('editor-remove', say('editor.remove'), () => (take(null), edit((recipe) => withoutPart(recipe, part.id)))),
           ]), ...partFields(part).map((field) => line(part.id, field, { read: ({ parts }) => parts.find(({ id }) => id === part.id), write: (recipe, change) => withPart(recipe, part.id, change) }))] : []),
           heading('editor.add'),
           chips(kinds.map((kind) => button(`editor-add-${kind}`, `+ ${say(`editor.kind.${kind}`)}`, () => taken(addPart(now().recipe, kind, now().turn)), { disabled: isFull }))),
@@ -347,5 +353,18 @@ export function createPanel({ say, now, edit, start, names, game, look, poke, to
     const { ms, triangles, hairs, size } = now().drawn;
     drawn.textContent = triangles ? say('editor.drawn', { ms: ms === null ? '–' : ms.toFixed(1), triangles, hairs, size: size.join(' × ') }) : '';
   }
-  return { element, draw, get isTimed() { return detail.node.open; } };
+  function choose(id) {
+    const part = now().recipe.parts.find((one) => one.id === id);
+    const key = part?.kind === 'hair' ? 'hair' : 'parts';
+    if (part && chosen[key] === id) return;
+    if (part) chosen[key] = id;
+    else chosen.parts = chosen.hair = null;
+    draw();
+    if (!part) return;
+    const { node } = groups.find((one) => one.key === key);
+    node.open = true;
+    draw();
+    all.scrollTop = node.offsetTop - all.offsetTop;
+  }
+  return { element, draw, choose, get isTimed() { return detail.node.open; } };
 }

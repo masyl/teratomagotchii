@@ -1,5 +1,5 @@
-import { KINDS, LIMITS, settle, tidy, validate } from '../../body/index.js';
-import { RADIUS, dirOf, dot } from '../../body/globe.js';
+import { KINDS, LIMITS, settle, sunkOf, tidy, validate } from '../../body/index.js';
+import { RADIUS, along, angle, clamp, dirOf, dot, placeOf, times, unit } from '../../body/globe.js';
 
 /** What the editor does to a recipe: each gives a new one, and the old one stays as it was. Pure. */
 
@@ -51,6 +51,41 @@ export function twicePart(recipe, id, turn = 0) {
   if (!part || recipe.parts.length >= LIMITS.parts) return null;
   const next = idFor(recipe.parts, part.kind);
   return { id: next, recipe: { ...recipe, parts: [...recipe.parts, { ...part, id: next, at: freeAt(recipe, part.size, turn) }] } };
+}
+
+/** How far apart two parts have to be, rad. caps: of the one in the picture; two that open the skin give way to each other down to so much (src/body/holes.js). */
+function apart(a, b, caps) {
+  const least = ({ id }) => {
+    const cap = caps.find((one) => one.id === id);
+    return cap ? Math.asin(Math.min(0.95, Math.min(cap.reach, cap.type === 'collar' ? cap.wide * 1.8 : cap.half * 1.3) / RADIUS)) : 0;
+  };
+  const [one, other] = [a, b].map(least);
+  const skin = one && other ? one + other : 0;
+  if ([a, b].some(({ kind }) => ['hair', 'scar', 'mouth', 'orifice'].includes(kind))) return skin;
+  // As validate() has it, for hard ones.
+  const [p, q] = [a, b].map((part) => RADIUS - sunkOf(part));
+  const room = (a.kind === 'eye' && b.kind === 'eye' ? 1 : 0.7) * (a.size + b.size);
+  return Math.max(skin, Math.acos(clamp((p * p + q * q - room * room) / (2 * p * q), -1, 1)));
+}
+/** The part at `dir`, a unit vector; where another one is in its way, beside that: it slides round it. like: the one whose cap it has, while it has none of its own. */
+export function onto(recipe, id, dir, caps = [], like = id) {
+  const part = recipe.parts.find((one) => one.id === id);
+  const others = recipe.parts.filter((one) => one !== part);
+  const own = like === id ? caps : caps.flatMap((cap) => (cap.id === like ? [cap, { ...cap, id }] : [cap]));
+  let to = dir;
+  for (let i = 0; i < 6; i++) {
+    let isFree = true;
+    for (const other of others) {
+      const [from, need] = [dirOf(other.at), apart(part, other, own)];
+      if (!need || angle(from, to) >= need) continue;
+      isFree = false;
+      let aside = along(to, from, -dot(to, from));
+      if (Math.hypot(...aside) < 1e-6) aside = along([0, 1, 0], from, -from[1]);
+      to = along(times(from, Math.cos(need + 0.004)), unit(aside), Math.sin(need + 0.004));
+    }
+    if (isFree) break;
+  }
+  return withPart(recipe, id, (one) => ({ ...one, at: placeOf(to) }));
 }
 
 const withStrokes = (recipe, strokes) => ({ ...recipe, flesh: { ...recipe.flesh, strokes } });
