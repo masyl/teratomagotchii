@@ -555,6 +555,84 @@ for (const [size, phone] of only && only !== 'bed' ? [] : SIZES) {
       assert.equal(await isLit(), (await facts()).includes(LIT));
       await agrees(h, '3d');
     });
+    const does = (sentence) => act(h, '3d', sentence, { touch: phone });
+    /** At the bed, everything where it is at first. */
+    const anew = async () => {
+      await h.game((game) => (game.link.control('reset', 'scene'), null));
+      await after(1);
+      await other('Toma goes to Bed.');
+    };
+    const so = (...facts) => h.game((game, facts) => facts.map((fact) => game.link.state.facts.includes(`${fact}.`)), facts);
+    const steady = async (what) => {
+      await after(0.5);
+      await agrees(h, '3d');
+      const { asked, faults } = await h.game((game) => ({ asked: game.props.isWaiting, faults: game.debug.errors }));
+      assert.deepEqual([asked, faults], [false, []], what);
+    };
+    await check(`the bottle and the rabbit beside him, by the hands and by another view; lifted away from them he is alone (${where})`, async () => {
+      await anew();
+      const both = ['Bottle is at Gotchii', 'Rabbit is at Gotchii', 'Gotchii is Warm'];
+      const near = () => h.game((game) => ['bottle', 'rabbit'].map((id) => game.bed.isBeside(id)));
+      assert.deepEqual([await so(...both), await near()], [[false, false, false], [false, false]]);
+      for (const step of ['Toma takes the Bottle.', 'Toma puts the Bottle at Gotchii.', 'Toma takes the Rabbit.', 'Toma puts the Rabbit at Gotchii.']) await does(step);
+      await steady('by the hands');
+      assert.deepEqual([await so(...both), await near()], [[true, true, true], [true, true]]);
+      await h.shot(`view-3d-company-${size[0]}`);
+      await other('Toma takes Bottle.', 'Toma puts Bottle on Bed.', 'Toma takes Rabbit.', 'Toma puts Rabbit on Bed.');
+      assert.deepEqual([await so(...both), await near()], [[false, false, false], [false, false]]);
+      await other('Toma takes Bottle.', 'Toma puts Bottle at Gotchii.', 'Toma takes Rabbit.', 'Toma puts Rabbit at Gotchii.');
+      await steady('by another view');
+      assert.deepEqual([await so(...both), await near()], [[true, true, true], [true, true]]);
+      await other('Toma goes to Window.', 'Toma goes to Bed.');
+      await steady('back again');
+      assert.deepEqual(await so(...both), await near().then(([bottle, rabbit]) => [bottle, rabbit, bottle]));
+    });
+    await check(`he sits on the pillow, and comes off it, by the hands and by another view (${where})`, async () => {
+      await anew();
+      const on = async () => [...(await so('Gotchii is on Pillow', 'Gotchii is on Bed', 'Pillow is on Bed')), await h.game((game) => game.interactables.get('gotchii').slot)];
+      await does('Toma puts Gotchii on the Pillow.');
+      await steady('on it');
+      assert.deepEqual(await on(), [true, true, true, 'pillow.seat']);
+      await h.shot(`view-3d-pillow-${size[0]}`);
+      await does('Toma lifts Gotchii.');
+      await steady('off it');
+      assert.deepEqual(await on(), [false, true, true, null]);
+      await h.game((game) => (game.controls.setMode('right'), null));
+      await other('Toma puts Gotchii on Pillow.');
+      assert.deepEqual(await on(), [true, true, true, 'pillow.seat']);
+      await other('Toma lifts Gotchii.');
+      await steady('off it again');
+      assert.deepEqual(await on(), [false, true, true, null]);
+    });
+    await check(`the music box is wound here and there, stopped with a finger, and runs down; the flashlight (${where})`, async () => {
+      await anew();
+      const box = async () => [...(await so('Musicbox is On', 'Musicbox is Wound')), await h.game((game) => Boolean(game.objects.get('musicbox').playing()))];
+      await does('Toma takes the Musicbox.');
+      await does('Toma winds the Musicbox.');
+      assert.deepEqual(await box(), [true, true, true]);
+      await does('Toma puts the Musicbox on the Bed.');
+      await does('Toma pokes the Musicbox.');
+      assert.deepEqual(await box(), [false, true, false]);
+      await other('Toma pokes Musicbox.');
+      assert.deepEqual(await box(), [true, true, true]);
+      // What he does meanwhile does not shorten it here: it plays for as long as its spring.
+      await other('Toma strokes Gotchii.', 'Toma strokes Gotchii.', 'Toma strokes Gotchii.', 'Toma strokes Gotchii.');
+      assert.deepEqual(await box(), [true, true, true]);
+      await h.shot(`view-3d-musicbox-${size[0]}`);
+      await after(30);
+      assert.deepEqual(await box(), [false, false, false], 'run down');
+      await other('Toma winds Musicbox.');
+      assert.deepEqual(await box(), [true, true, true]);
+      await after(40);
+      assert.deepEqual(await box(), [false, false, false], 'run down');
+      const lit = async () => [...(await so('Flashlight is On')), await h.game((game) => game.objects.get('flashlight').isLit())];
+      await does('Toma takes the Flashlight.');
+      await does('Toma pokes the Flashlight.');
+      assert.deepEqual(await lit(), [true, true]);
+      await other('Toma pokes Flashlight.');
+      assert.deepEqual(await lit(), [false, false]);
+      await steady('at the end');
+    });
     await check(`the game took all that was said (${where})`, async () => assert.deepEqual([errors, await h.game((game) => game.debug.errors)], [[], []]));
   } catch (err) {
     await h.shot('view-3d-bed-failed').catch(() => {});

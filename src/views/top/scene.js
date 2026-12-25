@@ -47,6 +47,7 @@ export function himOf(state, less = {}) {
     wet: is(state, 'Gotchii has Wetness more than 0'),
     insideOut: is(state, 'Gotchii is Inside Out'),
     asleep: is(state, 'Gotchii is Asleep'),
+    bald: is(state, 'Gotchii is Bald'),
     tucked: is(state, 'Gotchii is Tucked In'),
   };
 }

@@ -106,6 +106,9 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   const waiting = [];
   let telling = false;
 
+  /** Where he was rubbed since he was last washed, when the view that did it knows. */
+  const rubbed = [];
+
   play.on((answer) => {
     const before = state;
     turns += 1;
@@ -115,7 +118,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     if (answer.sentence !== 'pulse' && !play.hasStory() && (isPut || before.story)) measure();
     tattoos.day(stands.date);
     const wet = (facts) => Number(/^Gotchii has Wetness ([\d.]+)\.$/.exec(facts.find((fact) => fact.startsWith('Gotchii has Wetness ')) ?? '')?.[1] ?? 0);
-    if (answer.moments.includes('Toma washes Gotchii.')) tattoos.wash();
+    if (answer.moments.includes('Toma washes Gotchii.')) tattoos.wash(rubbed.splice(0));
     else if (tattoos.look().on.length) {
       const soaked = wet(engine.facts()) - wet(before.facts);
       if (soaked > 0) tattoos.soak(soaked);
@@ -163,6 +166,13 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     const said = parse(engine.export({ own: true })).statements.flatMap((one) => (one.kind === 'layer' ? one.statements : [one]));
     return said.some((one) => one.kind === 'fact' && thingId(one.subject) === 'clock' && one.object && thingId(one.object) === 'hour');
   }
+  /** His head is as it was: only the picture gives him hair back, or Reset › Gotchii. */
+  function headKept(fn) {
+    const isBald = engine.facts().includes('Gotchii is Bald.');
+    const answer = fn();
+    if (isBald && answer.ok && !engine.facts().includes('Gotchii is Bald.')) return { ...answer, happened: [...(answer.happened ?? []), ...engine.enact('Gotchii is Bald.').happened] };
+    return answer;
+  }
   const RESETS = {
     /** What was played and what happened are forgotten; the story stays, and begins where it began. Without one Toma stays where he is: it is that place that starts over. */
     scene(kept = []) {
@@ -187,7 +197,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       const states = ['Inside Out', 'Asleep'].map((word) => (all.includes(`Gotchii is ${word}.`) ? `Gotchii is ${word}.` : `Gotchii is not ${word}.`));
       return RESETS.scene([...all.filter((fact) => /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness) /.test(fact)), ...states]);
     },
-    gotchii: () => engine.enact('Gotchii has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 0, has Wetness 0, is not Inside Out, is not Asleep.'),
+    gotchii: () => engine.enact('Gotchii has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 0, has Wetness 0, is not Inside Out, is not Asleep, is not on Pillow, is not Bald.'),
   };
   const CONTROLS = {
     lang(to) {
@@ -196,7 +206,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       play.setLang(to);
       return { ok: true };
     },
-    reset: (what) => (Object.hasOwn(RESETS, what) ? RESETS[what]() : { ok: false, why: `there is no reset "${what}"` }),
+    reset: (what) => (Object.hasOwn(RESETS, what) ? (what === 'gotchii' ? RESETS.gotchii() : headKept(() => RESETS[what]())) : { ok: false, why: `there is no reset "${what}"` }),
     /**
      * Lets so many seconds pass, and a moment with every fifteen of them. A period that begins this way is no `Period ends`. The clock is never behind the
      * device's by it: what went by while nobody looked moves the clock alone.
@@ -213,12 +223,17 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     },
     /** Plain facts, said as a rule says them whatever story is loaded: a tool of a view, that no sentence of Toma's stands for. */
     set: (text) => engine.enact(text),
-    back: (to) => engine.rollback(to),
-    /** 'seen': the folder of tattoos was opened. { put: { design, at, turn, size, left } }: one of them is on Gotchii now. It is no part of a story, and nothing starts it over. */
+    back: (to) => headKept(() => engine.rollback(to)),
+    /** 'seen': the folder of tattoos was opened. { put: { design, at, turn, size, left } }: one of them is on Gotchii now. { rubbed: [[az, el], …] }: there he is washed next. It is no part of a story, and nothing starts it over. */
     tattoos(what) {
       if (what?.put) {
         const why = tattoos.put(what.put);
         return why ? { ok: false, why } : { ok: true };
+      }
+      if (Array.isArray(what?.rubbed)) {
+        rubbed.push(...what.rubbed.filter((at) => Array.isArray(at) && at.length === 2 && at.every(Number.isFinite)).slice(0, 40));
+        rubbed.splice(0, rubbed.length - 40);
+        return { ok: true };
       }
       if (what !== 'seen') return { ok: false, why: `there is no "${what}" for the tattoos` };
       tattoos.seen();

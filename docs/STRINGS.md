@@ -355,6 +355,7 @@ the languages from the table above.
 | `status.dirt.middle` | dirty | sale |
 | `status.dirt.high` | filthy | crasseux |
 | `status.tangle.low` | combed | coiffé |
+| `status.bald` | bald | chauve |
 | `status.tangle.middle` | tangled | dépeigné |
 | `status.tangle.high` | all in knots | plein de nœuds |
 | `status.fatigue.low` | rested | reposé |
@@ -653,7 +654,7 @@ For every view: `src/tattoos/strings.js` (`TATTOOS`). `tattoos.<design>` is the 
 | `tattoos.do.on` | Turn the paper to the right | Tourner le papier vers la droite |
 | `tattoos.do.again` | Put the paper somewhere else | Mettre le papier ailleurs |
 | `tattoos.do.stop` | Put the paper back | Ranger le papier |
-| `tattoos.do.peel` | Pull the paper off already | Déjà tirer le papier |
+| `tattoos.do.peel` | Pull the paper off already | Enlever le papier tout de suite |
 | `tattoos.do.more` | One more tattoo | Encore un tatouage |
 | `tattoos.do.done` | Done | Fini |
 | `tattoos.inside` | He is inside out now. A tattoo needs his skin. | Il est à l’envers en ce moment. Un tatouage a besoin de sa peau. |

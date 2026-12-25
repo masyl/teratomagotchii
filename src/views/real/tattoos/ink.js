@@ -46,6 +46,33 @@ vec4 inkOn(vec3 p, out float kind, out float shines, out float worn) {
   return all;
 }`;
 
+/** body → its hairs as growHair() gives them; the hair is made after the skin, so it tells them here. */
+const hairs = new WeakMap();
+export const tellHairs = (body, grown) => hairs.set(body, grown);
+/**
+ * Where his hairs keep the paper off him: a canvas with a line for each, or null when none lies in its square. Only their lower part: the tips give way.
+ * frame: of frame.js.
+ */
+function hairsIn(body, { position, right, up, out }, wide, size) {
+  const { lines, count, nodes } = hairs.get(body) ?? { count: 0 };
+  let g = null;
+  const at = (o, axis) => (lines[o] - position[0]) * axis[0] + (lines[o + 1] - position[1]) * axis[1] + (lines[o + 2] - position[2]) * axis[2];
+  for (let hair = 0; hair < count; hair++) {
+    const root = hair * nodes * 4;
+    if (Math.abs(at(root, out)) > wide * 1.2 || Math.max(Math.abs(at(root, right)), Math.abs(at(root, up))) > wide * 1.3) continue;
+    if (!g) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      g = canvas.getContext('2d', { willReadFrequently: true });
+      Object.assign(g, { lineWidth: (0.034 / wide / 2) * size, lineCap: 'round', strokeStyle: 'rgb(0 0 0 / 0.75)' });
+    }
+    g.beginPath();
+    for (let k = 0; k < Math.ceil(nodes * 0.7); k++) g.lineTo((at(root + k * 4, right) / wide / 2 + 0.5) * size, (0.5 - at(root + k * 4, up) / wide / 2) * size);
+    g.stroke();
+  }
+  return g?.canvas ?? null;
+}
+
 /** Flakes: which spot goes first, 0 … 1, as many of each; the same for all of them. */
 const flakes = new Map();
 function flakesOf(size) {
@@ -105,15 +132,17 @@ function restOf(left, size) {
   return out;
 }
 
-/** The print of a design with what is left of it, RGBA, `size` across. */
-export function pictureOf({ design, left }, size) {
+/** The print of a design with what is left of it, RGBA, `size` across. hairy: hairsIn(). */
+export function pictureOf({ design, left }, size, hairy = null) {
   const { print } = tattoo(design, size);
   const { data } = print.getContext('2d').getImageData(0, 0, size, size);
+  const between = hairy?.getContext('2d').getImageData(0, 0, size, size).data;
   const isWhole = !/[^f]/.test(left);
   const [rest, first] = isWhole ? [] : [restOf(left, size), flakesOf(size)];
   for (let i = 0; i < size * size; i++) {
     // Beside it the white of its rim, or its edge would be dark from afar.
     if (!data[i * 4 + 3]) data.fill(255, i * 4, i * 4 + 3);
+    if (between) data[i * 4 + 3] *= 1 - between[i * 4 + 3] / 255;
     if (!isWhole) data[i * 4 + 3] *= Math.min(1, Math.max(0, (rest[i] * 1.06 - first[i]) * 14));
   }
   return data;
@@ -126,6 +155,7 @@ export function createInk({ body, level }) {
   const none = () => new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1);
   const uniforms = { uInks: { value: none() }, uInkMany: { value: 0 }, uInkAt: { value: four() }, uInkRight: { value: four() }, uInkUp: { value: four() } };
   let last = null;
+  let known = null;
   /** What stands in each layer. */
   let layers = [];
   uniforms.uInks.value.needsUpdate = true;
@@ -147,8 +177,9 @@ export function createInk({ body, level }) {
   return {
     uniforms,
     set(list = []) {
-      if (list === last) return;
+      if (list === last && known === hairs.get(body)) return;
       last = list;
+      known = hairs.get(body);
       // The lining has none.
       const shown = body.inside ? [] : list.slice(-MOST);
       uniforms.uInkMany.value = shown.length;
@@ -171,11 +202,12 @@ export function createInk({ body, level }) {
         return data;
       }));
       shown.forEach((one, i) => {
-        const { position, right, up } = frameOf(under(body, one.at), one.turn);
+        const frame = frameOf(under(body, one.at), one.turn);
+        const { position, right, up } = frame;
         uniforms.uInkAt.value[i].set(...position, one.size);
         uniforms.uInkRight.value[i].set(...right, one.wear ?? 0);
         uniforms.uInkUp.value[i].set(...up, SHINES[one.design] ? KINDS[SHINES[one.design]] + BESIDE * (shown.length + where.indexOf(one.design)) : 0);
-        layer(i, `${one.design} ${one.left}`, () => pictureOf(one, size));
+        layer(i, `${one.design} ${one.left} ${known ? [one.at, one.turn] : ''}`, () => pictureOf(one, size, hairsIn(body, frame, one.size, size)));
       });
     },
     dispose() {

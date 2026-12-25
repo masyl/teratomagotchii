@@ -2,6 +2,41 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Tattoos: small repairs
+
+- After a press on one of the round buttons, Enter lays, wets and peels again, instead of pressing that button once more.
+- The button that takes the paper off early is no longer green: rubbing on is what makes a whole tattoo.
+- Foil no longer glimmers through the edge of a tattoo that lies on it.
+- How fast is too fast was tried in real time: a pull across the paper in a third of a second leaves it whole, in a fifth it tears a little, a flick of a tenth tears a lot.
+
+Known rough edges: with 24 tattoos on him the next one cannot be put on, and nothing says so yet. Not verified: a real finger, a real phone, Safari and Firefox.
+
+## 2026-12-24 · The bed keeps him company, in text too
+
+- At the bed everything can now be used without the 3D: "put the bottle beside him" (he gets warm), "put the rabbit beside him", "put him on the pillow", "wind the music box", "turn on the flashlight". In French too, and in the terminal.
+- It is one bed: what the text does is seen in the 3D room beside it, and what the hands do there the text knows.
+- In text the lullaby plays while you do three more things, and he gets a little less tired with each. In the 3D room it plays as long as before.
+- Reset › Gotchii also takes him off the pillow for the text.
+
+Known rough edges: the pillow itself cannot be carried in text. From above these things can be taken and put down, but not yet put beside him, wound or switched on; the 3D realism view shows neither the light of the flashlight nor him on the pillow. A game saved with him on the pillow, the flashlight lit or the music box playing opens with him on the duvet, the light out and the box silent, once. Checked in a desktop Chrome with a mouse and simulated fingers, not on a real phone, and not heard.
+## 2026-12-24 · Tattoos: hair is in the way, and the sponge takes off what it rubs
+
+- On his hair a tattoo **holds only between the hairs**. On bare skin it is whole.
+- In the pixel 3D the wet sponge takes a tattoo off **where you rub**: you can wash away half of it, or leave the one on his back. In the text, from above and on the device it still goes evenly, all over him.
+- A tattoo laid on his mouth stands the right way up on all his shapes.
+
+Known rough edges: you do not see the tattoo in the pixel 3D, so you rub blind and look in 3D realism; there he always has his usual hair, shaved or not. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · Bald is bald, in every view
+
+- Take off all his hair with the hair removal cream and the other views know it: the text tells of his shining head instead of his hair, from above and on the pocket device he has none.
+- Brushing a bald Gotchii works in 3D as well: there is nothing to brush, he purrs all the same, and the story "Make him presentable" can be finished with him.
+- His own hair back and Reset › Gotchii end it everywhere. Starting over leaves him bald, as in the room.
+
+Known rough edges: only wholly bald is told; with a few bare spots the other views still show all his hair. 3D realism still gives him hair. A game in which he was bald before this release shows it in the other views once the room in 3D was opened. At the end of the story he is still called combed. Checked in a desktop Chrome; the window at the size of a phone, not a real one.
+## 2026-12-24 · Round has one clear glint by daylight again
+
+- By daylight each pupil of the round Gotchii has one clear glint, without the ring round it that came with the new eyes. The eyes of the other three are untouched.
+
 ## 2026-12-24 · Tattoos that shine, glitter, glow and grow old
 
 - **Glow in the dark**: put the moon or the ghost on him, wait for the night and turn the lamps off.

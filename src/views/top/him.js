@@ -53,6 +53,12 @@ function hair(screen, x, y, tangle, beat) {
   });
 }
 
+/** The lamp on a bare head. */
+function shine(screen, x, y) {
+  for (let i = -8; i <= 3; i++) screen.rect(Math.round(x - 4 + i), Math.round(y - 20 + ((i + 1) / 6) ** 2 * 1.6), 1, i > -6 && i < 1 ? 2 : 1, 7);
+  screen.rect(x + 3, Math.round(y - 18), 2, 2, 7);
+}
+
 /** An eye: its middle, how large; look: [x, y], -1..1; lid: 0 open .. 1 shut. */
 function eye(screen, cx, cy, r, look, lid) {
   screen.disc(cx, cy, r + 1.4, r + 1.6, 9);
@@ -105,7 +111,7 @@ function blanket(screen, x, cy) {
 
 const AMOUNT = { low: 0.1, middle: 0.5, high: 0.85 };
 /**
- * him: { bands: { Hunger, Dirt, Tangle, Fatigue: 'low' | 'middle' | 'high' }, amounts: { Dirt, Tangle } 0..1, or as the bands say; wet, insideOut, asleep, tucked };
+ * him: { bands: { Hunger, Dirt, Tangle, Fatigue: 'low' | 'middle' | 'high' }, amounts: { Dirt, Tangle } 0..1, or as the bands say; wet, insideOut, asleep, tucked, bald };
  * [x, y]: the middle of his squares; look: [x, y], -1..1, where he looks; squash: 0..1, how flat he is pressed; swell: 0..1, on his way inside out; suds: 0..1,
  * side: 'right' or 'left', where they are. → { box: [x, y, wide, high], face: the part of him that nothing should cover, null when he has none; mouth }
  */
@@ -155,7 +161,8 @@ export function drawHim(screen, x, y, him, { beat = 0, look = [0, 0], squash = 0
   // His cheeks.
   for (const side of [-19, 17]) for (let j = -3; j <= 3; j++) for (let i = -5; i <= 5; i++) if ((i / 5) ** 2 + (j / 3) ** 2 < 1 && dithers(x + side + i, Math.round(cy) + 6 + j, 0.5)) screen.put(x + side + i, Math.round(cy) + 6 + j, 6);
 
-  hair(screen, x, cy, tangle, beat);
+  if (him.bald) shine(screen, x, cy);
+  else hair(screen, x, cy, tangle, beat);
   const lid = isBlinking || him.asleep ? 1 : { low: 0, middle: 0.3, high: 0.52 }[Fatigue];
   eye(screen, x - 9.5, cy - 3, 8, look, lid);
   eye(screen, x + 10.5, cy - 2, 5.6, look, lid);
@@ -230,7 +237,7 @@ export function drawHisBack(screen, x, foot, him, { scale = 2 / 3, beat = 0 } = 
     for (let i = -16; i <= 16; i++) screen.put(Math.round(x + i), Math.round(cy + 3 + (1 - (i / 17) ** 2) * 4), 4);
     return;
   }
-  for (const { at, way, wide, many, long } of TUFTS) for (let k = 0; k < many; k += 1) {
+  if (!him.bald) for (const { at, way, wide, many, long } of TUFTS) for (let k = 0; k < many; k += 1) {
     const part = many > 1 ? k / (many - 1) - 0.5 : 0;
     const wild = Tangle < 0.1 ? 0 : (((k * 7) % 11) / 11 - 0.5) * 80 * Tangle;
     lock(screen, x - (at[0] + part * 12) * scale, cy + (at[1] + Math.abs(part) * 5) * scale, -(way + part * wide) + wild * 0.4 + Math.sin(beat * 1.6 + k) * 2, long * scale - Math.abs(part) * 3, 1.7, -wild, k % 3 === 1 ? [2, 3] : [1, 2]);

@@ -648,6 +648,9 @@ export function createGotchii(game) {
         const inked = inkDirt();
         body.ink.wash(dirAt(point), amount);
         ledger.owe('dirt', inkDirt() - inked);
+        // His tattoos too: the game has them, by the places of the globe (src/game/tattoos.js).
+        const { x, y, z } = dirAt(point);
+        events.emit('washed', { at: [Math.round(Math.atan2(x, z) * 57.3), Math.round(Math.asin(Math.max(-1, Math.min(1, y))) * 57.3)] });
       }
       if (kind === 'comb') amount = combed(point, style, amount);
       if (kind === 'brush' && point) hair.hairdo.loosen((amount / 0.25) * CARE.hair.brush, dirAt(point));

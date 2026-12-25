@@ -1,81 +1,172 @@
 /**
- * The bed in the 3D (docs/VIEWS.md parts 6 and 10.2): how its things are to Gotchii. That the blanket is around him, and which of its ends are tucked in, the
- * game says, whoever did it; how it lies there, over his head or over all of him, is the picture's own. A hand that lays it on him or pats an end in says a
- * sentence (props.js); what the picture does by itself is said as it is: he has a hat on, so the blanket finds no hold.
+ * The bed in the 3D (docs/VIEWS.md parts 6 and 10.2): how its things are to Gotchii, and what they do. That the blanket is around him and which of its ends are
+ * tucked in, that the bottle or the rabbit is beside him, that he sits on the pillow, that the music box plays and the flashlight is lit: the game says so, whoever
+ * did it. How it looks (over his head or over all of him, how far the spring is, where the light falls) is the picture's own.
+ *
+ * What a hand does with them is a sentence, said with those of the props (props.js). What the picture does by itself is said as it is: he was lifted away from
+ * the rabbit, he has a hat on and the blanket finds no hold, the spring is down.
  */
-import { is } from '../../game/read.js';
+import { is, value } from '../../game/read.js';
 import { nameOf } from './names.js';
 
+/** So near, middle to middle, cm, is beside him: the same as what does him good there (gotchii/careConfig.js). */
+const BESIDE = { bottle: 13, rabbit: 15 };
+/** Where the bottle can be against him too. */
+const AGAINST = ['gotchii.under', 'gotchii.pocket'];
+/** How much of the spring one winding is; and how often it plays on in the game after one (`Winding` in bed.story). */
+const WINDING = { gives: 0.34, tunes: 4 };
+
 export function createBed(game) {
-  const { link, events, objects, scenes, gotchii, props, say } = game;
+  const { link, events, objects, scenes, gotchii, props, say, interactables } = game;
+  const query = new URLSearchParams(location.search);
   let isReady = false;
-  /** What the game has of it, as far as the picture knows. */
-  let known = '';
+  /** What the game has of each, as far as the picture knows. */
+  const known = new Map();
   /** The game changed while the picture was at another place, or a close-up over the room. */
   let isLate = false;
+  /** The winding that was said is still going on. */
+  let isWinding = false;
   /** For the checks and to show someone: ?tucked=1, both ends go in as soon as it is on him, until he is lifted out of it, or a reset. */
-  let isAsked = new URLSearchParams(location.search).get('tucked') === '1';
+  let isAsked = query.get('tucked') === '1';
 
+  const has = (fact) => is(link.state, fact);
   const set = (text) => link.control('set', text).then(({ ok, why }) => ok || console.warn(`[ttg] the game did not take \`${text}\`: ${why}`));
-  const blanket = () => objects.get?.('blanket');
   const isAway = () => Boolean(game.closeups?.current) || nameOf(scenes.current.id) !== link.state.here;
+  const him = () => interactables.get('gotchii');
 
-  /** What is so of the blanket in the picture. */
-  function picture() {
-    const it = blanket();
-    const isOn = Boolean(it.slot?.startsWith('gotchii.'));
-    const [left, right] = isOn ? it.ends() : [false, false];
-    return { 'Blanket is on Gotchii': isOn, 'Left End is Tucked': left, 'Right End is Tucked': right };
+  /** Whether it is beside him where it lies, or would be at that spot. */
+  function isBeside(id, spot = null) {
+    const [it, his] = [objects.get(id), him()];
+    if (!it || !his || his.heldBy.length || (!spot && it.heldBy.length)) return false;
+    const slot = spot ? spot.slot : it.slot;
+    if (slot) return id === 'bottle' && AGAINST.includes(slot);
+    const [a, b] = [spot ?? it.spot ?? it.object3D.position, his.spot ?? his.object3D.position];
+    return Math.hypot(a.x - b.x, a.z - b.z) < BESIDE[id];
   }
-  const saidOf = (facts) => Object.entries(facts).map(([fact, so]) => `${so ? fact : fact.replace(' is ', ' is not ')}.`).join(' ');
+  /** A place on the table beside him: the first side where there is room near enough. */
+  function besideHim(id) {
+    const [it, his] = [objects.get(id), him()];
+    if (!it || !his) return {};
+    const { x, z } = his.spot ?? his.object3D.position;
+    const sides = [[-1, 0.2], [1, 0.2], [-0.6, 0.8], [0.6, 0.8], [0, 1]].map(([dx, dz]) => ({ x: x + dx * (BESIDE[id] - 2), z: z + dz * (BESIDE[id] - 2) }));
+    const near = sides.find((at) => ((spot) => spot && isBeside(id, spot))(game.placement.find(it, at)));
+    return near ? { near } : {};
+  }
 
-  /** As the game has it. */
+  /** A thing of the picture: the facts of the game that it shows; `now`, which of them are so in the picture; `show`, as the game has it. */
+  const company = (id) => ({
+    facts: [`${nameOf(id)} is at Gotchii`],
+    now: () => [isBeside(id)],
+    show(it, [isThere]) {
+      if (isThere && !it.heldBy.length && !isBeside(id)) objects.lieAt(id, scenes.current.id, besideHim(id));
+    },
+  });
+  const THINGS = {
+    blanket: {
+      facts: ['Blanket is on Gotchii', 'Left End is Tucked', 'Right End is Tucked'],
+      now: (it) => (it.slot?.startsWith('gotchii.') ? [true, ...it.ends()] : [false, false, false]),
+      show(it, [isOn, ...ends]) {
+        // Over all of him there are no ends to tuck in.
+        const isAsSaid = isOn ? it.slot?.startsWith('gotchii.') && !(it.slot === 'gotchii.cover' && ends.some(Boolean)) : !it.slot?.startsWith('gotchii.');
+        if (!it.heldBy.length && !isAsSaid) objects.lieAt('blanket', scenes.current.id, { slot: isOn ? onHim() : null });
+        it.tuck(isOn ? ends : [false, false]);
+      },
+    },
+    bottle: company('bottle'),
+    rabbit: company('rabbit'),
+    pillow: {
+      facts: ['Gotchii is on Pillow'],
+      now: () => [him()?.slot === 'pillow.seat'],
+      show(it, [isOnIt]) {
+        const his = him();
+        if (!his || his.heldBy.length || isOnIt === (his.slot === 'pillow.seat')) return;
+        if (!isOnIt) his.stepOff();
+        else if (!it.heldBy.length && game.slots.open(his, 'pillow.seat')) his.onRelease({ spot: { slot: 'pillow.seat' } });
+      },
+    },
+    musicbox: {
+      facts: ['Musicbox is Wound', 'Musicbox is On', 'Musicbox is Running'],
+      now(it) {
+        const { wound, stopped } = it.spring();
+        return [wound > 0, wound > 0 && !stopped, wound > 0 && !stopped];
+      },
+      // Here the spring goes down by the second, and not with what Toma does: one more thing that he does, should the 3D be gone, and it is down. (Letting it play on is a thing that he does.)
+      more: ([isWound, isOn]) => (isWound ? ` Musicbox has Tunes ${isOn ? 1 : 2}.` : ''),
+      show(it, [isWound, isOn, isRunning]) {
+        const { wound, stopped, isTurning } = it.spring();
+        if (isTurning) return;
+        const left = isOn && !isRunning ? (WINDING.gives * Math.min(WINDING.tunes, value(link.state, 'Musicbox', 'Tunes') ?? 0)) / WINDING.tunes : 0;
+        if (isWound !== wound > 0 || (isWound && isOn === stopped) || left > wound) it.run({ wound: isWound ? Math.max(wound, left) || WINDING.gives : 0, stopped: !isOn });
+      },
+    },
+    flashlight: { facts: ['Flashlight is On'], now: (it) => [it.isLit()], show: (it, [isOn]) => it.light(isOn) },
+  };
+  const said = ({ facts, more }, now) => facts.map((fact, i) => `${now[i] ? fact : fact.replace(' is ', ' is not ')}.`).join(' ') + (more?.(now) ?? '');
+  /** Those that are here, and with which nothing is being done just now. (With the stand-in of the objects there is nothing of the bed.) */
+  const here = () => Object.entries(THINGS).map(([id, thing]) => [id, thing, objects.get?.(id)]).filter(([id, , it]) => it?.own && !props.isAsked(id));
+
+  /** The slot on him where the blanket goes. */
+  const onHim = () => (gotchii.flipped ? 'gotchii.cover' : 'gotchii.top');
+
+  /** All of it as the game has it. */
   function show() {
     isLate = isAway();
-    const it = blanket();
-    if (isLate || !it?.ends || props.isAsked('blanket')) return;
-    const { state } = link;
-    const ends = ['Left', 'Right'].map((side) => is(state, `${side} End is Tucked`));
-    say.quietly(() => {
-      const slot = slotOf('blanket');
-      // Over all of him there are no ends to tuck in.
-      const lies = slot === null ? it.slot : it.slot?.startsWith('gotchii.') && !(it.slot === 'gotchii.cover' && ends.some(Boolean)) ? slot : null;
-      if (!it.heldBy.length && lies !== slot) objects.lieAt('blanket', scenes.current.id, { slot });
-      it.tuck(slot ? ends : [false, false]);
-    });
-    known = saidOf(Object.fromEntries(Object.keys(picture()).map((fact) => [fact, is(state, fact)])));
-  }
-  /** Where on him a thing lies by the word of the game: a slot, or null. */
-  function slotOf(id) {
-    if (id !== 'blanket' || !is(link.state, 'Blanket is on Gotchii')) return null;
-    return gotchii.flipped ? 'gotchii.cover' : 'gotchii.top';
+    if (isLate) return;
+    for (const [id, thing, it] of here()) {
+      const now = thing.facts.map(has);
+      say.quietly(() => thing.show(it, now));
+      // What goes with it is the picture's to say: as long as the game has it otherwise, it is told (`heed`).
+      const more = thing.more?.(now).trim();
+      known.set(id, !more || link.state.facts.includes(more) ? said(thing, now) : null);
+    }
   }
 
   /** The picture is another by itself, or cannot be as the game has it: then that is so. */
   function heed() {
-    const it = blanket();
-    if (!it?.ends || it.heldBy.length || props.isAsked('blanket')) return;
-    const now = saidOf(picture());
-    if (now === known) return;
-    known = now;
-    set(now);
+    for (const [id, thing, it] of here()) {
+      const now = said(thing, thing.now(it));
+      if (now === known.get(id)) continue;
+      known.set(id, now);
+      set(now);
+    }
   }
 
   events.on('act', ({ id, what, side }) => {
-    if (id !== 'blanket' || !isReady || say.isQuiet) return;
-    if (what === 'tuck') props.does('blanket', `Toma tucks Blanket at ${side === 'left' ? 'Left' : 'Right'}.`);
-    if (what === 'loose') isAsked = false;
+    if (!isReady || say.isQuiet) return;
+    if (id === 'blanket' && what === 'tuck') props.does(id, `Toma tucks Blanket at ${side === 'left' ? 'Left' : 'Right'}.`);
+    if (id === 'blanket' && what === 'loose') isAsked = false;
+    if (id === 'musicbox' && what === 'wind' && !isWinding) {
+      isWinding = true;
+      props.does(id, 'Toma winds Musicbox.');
+    }
+    if ((id === 'musicbox' && ['stop', 'go'].includes(what)) || (id === 'flashlight' && ['on', 'off'].includes(what))) props.does(id, `Toma pokes ${nameOf(id)}.`);
+  });
+  events.on('release', ({ id }) => {
+    if (id === 'gotchii' && isReady && !say.isQuiet && him().slot === 'pillow.seat') props.does('pillow', 'Toma puts Gotchii on Pillow.');
   });
 
   return {
-    /** As the game is found, once the packages have their records back. */
+    /** As the game is found, once the packages have their records back. What the address says of them is told to the game: they are its own from then on. */
     begin() {
       isReady = true;
+      const asked = [
+        ...(query.has('flashlight') ? [`Flashlight is ${query.get('flashlight') === '1' ? 'On' : 'Off'}.`] : []),
+        ...(query.get('musicbox') === 'stopped' ? ['Musicbox is Wound. Musicbox is Off. Musicbox is not Running. Musicbox has Tunes 2.'] : []),
+      ];
+      if (asked.length) set(asked.join(' '));
       show();
     },
-    slotOf,
+    isBeside,
+    /** Where a thing goes that the game has here: on him, beside him, or null for its own place. */
+    placeOf(id) {
+      if (id === 'blanket') return { slot: has('Blanket is on Gotchii') ? onHim() : undefined };
+      return id in BESIDE && has(`${nameOf(id)} is at Gotchii`) ? besideHim(id) : {};
+    },
     /** The sentence for letting go of a thing, when it was put to use by that; or null: it is only put down. */
-    letGo: (it) => (it.id === 'blanket' && it.slot?.startsWith('gotchii.') ? 'Toma puts Blanket on Gotchii.' : null),
+    letGo({ id, slot }) {
+      if (id === 'blanket' && slot?.startsWith('gotchii.')) return 'Toma puts Blanket on Gotchii.';
+      return id in BESIDE && isBeside(id) ? `Toma puts ${nameOf(id)} at Gotchii.` : null;
+    },
     /** Every turn, whoever asked for it. */
     hear: () => isReady && show(),
     /** The game has begun anew, or went back. */
@@ -83,10 +174,11 @@ export function createBed(game) {
     /** Once a frame, after everything that can happen in it. */
     update() {
       if (!isReady) return;
+      if (isWinding && !objects.get('musicbox')?.spring?.().isTurning) isWinding = false;
       if (isLate) show();
       if (isLate || isAway()) return;
       heed();
-      if (isAsked && is(link.state, 'Blanket is on Gotchii') && !is(link.state, 'Gotchii is Tucked In')) set('Left End is Tucked. Right End is Tucked.');
+      if (isAsked && has('Blanket is on Gotchii') && !has('Gotchii is Tucked In')) set('Left End is Tucked. Right End is Tucked.');
     },
   };
 }

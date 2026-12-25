@@ -317,7 +317,22 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
     things: (thing, verb) => fitting({ s: key(thing), v: verbId(verb), o: ANY }).map(({ object }) => object),
   };
 
+  let isReading = false;
+  /** Asks many things of the game as it is now, and has the World read once for all of them. Nothing may be said in `ask`. */
+  function reading(ask) {
+    if (isReading) return ask();
+    refresh();
+    readWorld();
+    isReading = true;
+    try {
+      return ask();
+    } finally {
+      isReading = false;
+    }
+  }
+
   function readWorld() {
+    if (isReading) return;
     world = createIndex();
     for (const binding of bindings.values()) if (binding.read) readBinding(binding, world);
     stale = false;
@@ -1702,6 +1717,7 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
     say,
     ask,
     value: valueOf,
+    reading,
     facts: allFacts,
     texts,
     enact,

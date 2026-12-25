@@ -4,6 +4,8 @@
  * taken off in flakes by washing (part 6). Pure: no DOM.
  */
 
+import { RADIUS, along, angle, dirOf, frameAt, unit } from '../body/globe.js';
+
 /** The 24 designs, page by page, in the order of the pockets. Their drawings: src/tattoos/. */
 export const PAGES = {
   beasts: ['snail', 'bat', 'goldfish', 'trex', 'cat', 'beetle'],
@@ -26,6 +28,9 @@ const WHOLE = 'f'.repeat(SPOTS * SPOTS);
 export const SIZE = 1.8;
 /** What one washing takes of a spot, of 15: at least so much, and up to so many less one more. Three or four of them take one off. */
 const WASHED = [3, 4];
+/** Where the sponge was it takes so many times as much; so far from it, cm, all of that and nothing more. */
+const RUBBED = 1.8;
+const WIDE = [1.6, 3.2];
 /** How much duller a soaking makes it, and a day on him. */
 const SOAKED = 0.25;
 const AGED = 0.12;
@@ -98,8 +103,24 @@ export function createTattoos({ saved = null, date, random = Math.random }) {
       if (holds(one)) on = [...on, one];
       return null;
     },
-    /** He was washed: they come off in flakes, all over. */
-    wash: () => each((one) => ({ ...one, left: [...one.left].map((spot) => Math.max(0, parseInt(spot, 16) - WASHED[0] - Math.floor(random() * WASHED[1])).toString(16)).join('') })),
+    /** He was washed: they come off in flakes. where: the places of the globe that were rubbed, [[az, el], …], or none when nobody knows: then all over. */
+    wash(where = []) {
+      const rubbed = where.map(dirOf);
+      each((one) => {
+        const dir = dirOf(one.at);
+        const { east, north } = frameAt(dir, one.turn);
+        const across = (k) => (((k + 0.5) / SPOTS) * 2 - 1) * (one.size / RADIUS);
+        return { ...one, left: [...one.left].map((spot, i) => {
+          let much = WASHED[0] + Math.floor(random() * WASHED[1]);
+          if (rubbed.length) {
+            const here = unit(along(along(dir, east, across(i % SPOTS)), north, -across(Math.floor(i / SPOTS))));
+            const cm = Math.min(...rubbed.map((each_) => angle(each_, here))) * RADIUS;
+            much = Math.round(much * RUBBED * Math.min(1, Math.max(0, (WIDE[1] - cm) / (WIDE[1] - WIDE[0]))));
+          }
+          return Math.max(0, parseInt(spot, 16) - much).toString(16);
+        }).join('') };
+      });
+    },
     /** Water alone, of 1: it only dulls them. */
     soak: (much) => each((one) => ({ ...one, wear: Math.min(1, Math.round((one.wear + SOAKED * much) * 100) / 100) })),
     /** As `state.tattoos` has it. */

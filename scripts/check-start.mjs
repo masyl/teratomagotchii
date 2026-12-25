@@ -48,6 +48,19 @@ try {
   assert.deepEqual(await room(), ['mirror', 'sponge', 'Sponge', []]);
   console.log('ok  the address opens another place than the one of the save');
 
+  // The same, taken by a hand of the room, which leaves records of its own.
+  await open('view=3d&scene=desk&fresh=1');
+  await h.game(async (game) => {
+    game.controls.entrust(game.objects.get('spoon'), 'right');
+    game.time.advance(0.5);
+    await new Promise((done) => setTimeout(done));
+    game.time.advance(0.5);
+    await game.store.save();
+  });
+  await open('view=3d&scene=mirror');
+  assert.deepEqual(await room(), ['mirror', 'spoon', 'Spoon', []]);
+  console.log('ok  the same, saved by the room');
+
   // Something of it is broken: it cannot come into the hand.
   await played(['Toma takes Brush.', 'Toma goes to Mirror.']);
   await h.page.route('**/src/input/index.js*', async (route) => {

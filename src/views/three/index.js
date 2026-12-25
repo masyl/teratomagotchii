@@ -59,7 +59,7 @@ function pointFor(game, middle, side, suits, reach = 160) {
     const count = Math.max(1, Math.round(r / 2));
     for (let i = 0; i < count; i++) {
       const at = { x: x + Math.cos((i / count) * 2 * Math.PI) * r, y: y + Math.sin((i / count) * 2 * Math.PI) * r };
-      if (isBare(at) && suits(game.controls.foresee(at, [side]))) return at;
+      if (isBare(at) && suits(game.controls.foresee(at, [side].flat()))) return at;
     }
   }
   return null;
@@ -80,6 +80,25 @@ function tuck(game, end) {
   return at && [...withHand(game, side), ...press(game, { onScreen: at })];
 }
 
+/** The bottle or the rabbit that a hand holds, put down on the free table beside him. */
+function besideHim(game, id) {
+  const side = holderOf(game, id);
+  const { x, z } = game.gotchii.center();
+  const suits = ({ kind, places }) => kind === 'place' && game.bed.isBeside(id, places[0].spot);
+  const at = side && [[-10, 3], [10, 3], [-7, 9], [7, 9]].reduce((found, [dx, dz]) => found ?? pointFor(game, [x + dx, 0, z + dz], side, suits, 40), null);
+  return at && [...withHand(game, side), ...press(game, { onScreen: at })];
+}
+/** Gotchii in both hands, onto the pillow or, from there, onto the free table. */
+function moveHim(game, sentence, isOnto) {
+  const both = [{ click: '[data-ui="mode-both"]' }, waits(game)(0.1)];
+  if (game.controls.holding('left')?.id !== 'gotchii') {
+    if (game.controls.effectiveMode !== 'both') return document.querySelector('[data-ui="mode-both"]')?.offsetParent ? [...both, { plan: sentence }] : [{ click: '#hud .modes [aria-pressed="true"]' }, ...both, { plan: sentence }];
+    return [...press(game, 'gotchii'), { plan: sentence }];
+  }
+  const at = pointFor(game, isOnto ? 'pillow' : [0, 0, 4], ['left', 'right'], ({ kind, places }) => kind === 'place' && (places[0].spot?.slot === 'pillow.seat') === isOnto, 240);
+  return at && press(game, { onScreen: at });
+}
+
 /** The lamp beside the bed is to be seen in the look to the right. */
 function nightstand(game, sentence) {
   const wait = waits(game);
@@ -96,6 +115,8 @@ function withProp(game, sentence) {
   const [, took] = /^Toma takes (?:the )?(\w+)\.$/.exec(sentence) ?? [];
   const [, putDown, place] = /^Toma puts (?:the )?(\w+) on (?:the )?(.+)\.$/.exec(sentence) ?? [];
   if (/^Toma puts (the )?Blanket on Gotchii\.$/.test(sentence)) return onHim(game);
+  const beside = /^Toma puts (?:the )?(Bottle|Rabbit) at Gotchii\.$/.exec(sentence)?.[1];
+  if (beside) return besideHim(game, propOf(beside));
   const [, dipped, into] = /^Toma dips (?:the )?(\w+) in (?:the )?(\w+)\.$/.exec(sentence) ?? [];
   const id = propOf(took ?? putDown ?? dipped);
   const it = id && objects.list.find((each) => each.id === id);
@@ -157,6 +178,12 @@ export async function mount({ root, link, page, settings, ...own }) {
       if (prop) return prop;
       const end = /^Toma tucks (?:the )?Blanket at (?:the )?(Left|Right)\.$/.exec(sentence)?.[1];
       if (end) return tuck(game, end);
+      if (/^Toma puts Gotchii on (the )?Pillow\.$/.test(sentence)) return moveHim(game, sentence, true);
+      if (/^Toma lifts Gotchii\.$/.test(sentence)) return moveHim(game, sentence, false);
+      // What a thing in the hand does: the button for it. A crank that turns is stopped with a finger.
+      const does = /^Toma (?:winds|pokes) (?:the )?(Musicbox|Flashlight)\.$/.exec(sentence)?.[1];
+      if (does === 'Musicbox' && / pokes /.test(sentence)) return freeHand(game) && [...withHand(game, freeHand(game)), ...press(game, 'crank')];
+      if (does) return ((side) => side && [...withHand(game, side), ...click('action'), waits(game)(2)])(holderOf(game, propOf(does)));
       const dial = /^Toma (pokes|tunes) (?:the )?Radio\.$/.exec(sentence)?.[1];
       if (dial) {
         // In a compact window the sounds are in the bar's drawer.

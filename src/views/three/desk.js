@@ -46,6 +46,9 @@ export function createDesk(game) {
   /** When something was last tried that does nothing: kind → time. */
   const tried = new Map();
   let stroke = null;
+  /** That there is nothing to brush was said since the brush was taken. */
+  let isToldBare = false;
+  events.on('grab', ({ id }) => id === 'brush' && (isToldBare = false));
   /** Inside out or not, when he could not turn yet. */
   let turning = null;
 
@@ -70,8 +73,17 @@ export function createDesk(game) {
       return ok;
     });
   }
+  /** Where the sponge was since the last washing: places of the globe, some way from each other. */
+  let washed = [];
+  events.on('washed', ({ at }) => {
+    if (!washed.some((one) => Math.hypot(one[0] - at[0], one[1] - at[1]) < 8)) washed.push(at);
+  });
   function rub(kind) {
     const it = rubs[kind];
+    if (kind === 'wash' && washed.length) {
+      if (link.state.tattoos.on.length) link.control('tattoos', { rubbed: washed });
+      washed = [];
+    }
     it.asked.push(it.paid);
     it.paid = 0;
     act(kind, it.hand).then((ok) => {
@@ -202,8 +214,13 @@ export function createDesk(game) {
       if (!treats && left !== undefined) objects.get?.('jar')?.own?.agree?.(left);
     },
     /** What a turn made of him, whoever asked for it. */
-    follow({ kind, sentence, arg }) {
+    follow({ kind, sentence, arg, action, telling }) {
       const { state } = link;
+      if (action === 'Brushing Him Bald' && !isToldBare) {
+        isToldBare = true;
+        const [words] = telling.filter(({ kind: what }) => what === 'told');
+        if (words) events.emit('story:say', { who: 'Narrator', text: words.text });
+      }
       const facts = theirs(state);
       if (kind === 'control' && sentence === 'pulse') gotchii.live(arg, facts);
       const deed = kind === 'do' ? Object.keys(SAID).find((each) => SAID[each] === sentence) : null;

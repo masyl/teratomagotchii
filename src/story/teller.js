@@ -64,7 +64,7 @@ export const TOLD = {
     ],
     commands: { do: 'do, actions, menu', say: 'say, talk', beats: 'beats, story', end: 'end, end the act', giveUp: 'give up', help: 'help', quit: 'quit, exit, bye' },
     use: 'use',
-    between: 'in, into, on, onto, at, to, with, over',
+    between: 'in, into, on, onto, at, to, with, over, beside, against, near, off, from',
     him: 'him, he',
     it: 'it',
   },
@@ -120,7 +120,7 @@ export const TOLD = {
     ],
     commands: { do: 'faire, fais, actions, menu', say: 'dire, dis, parler', beats: 'étapes, histoire', end: 'finir, fin, finir l’acte', giveUp: 'abandonner', help: 'aide', quit: 'quitter, arrêter' },
     use: 'utiliser, utilise',
-    between: 'dans, sur, à, au, avec, contre',
+    between: 'dans, sur, à, au, avec, contre, côté, près, de',
     him: 'lui, il',
     it: 'ça',
   },
@@ -315,7 +315,7 @@ export function createTeller(play, { lang = 'en' } = {}) {
   // ─── What is done to things ───
 
   /** What can be named here, with the words for each. */
-  const callable = () => play.things().map(({ name, text, words: others }) => ({ name, text: wordsOf(text ?? ''), calls: [name, text, ...listOf(others)].map(wordsOf) }));
+  const callable = () => play.things().map(({ name, text, words: others }) => ({ name, calls: [name, text, ...listOf(others)].map(wordsOf) }));
   /** The things that these words may mean: one, several, or none. all: those of `callable`. */
   function named(typed, all) {
     if (!typed.length) return [];
@@ -352,11 +352,14 @@ export function createTeller(play, { lang = 'en' } = {}) {
   /** What was typed after the verb → { things: the two names, wrong: what is no thing here, unclear: [names] }. */
   function readThings(typed, all = callable()) {
     const parts = [[]];
-    // `the lamp on the nightstand` is one thing.
-    const isOne = typed.some((word) => between.has(word)) && all.some(({ text }) => same(text, typed));
-    for (const word of typed) {
-      if (!isOne && between.has(word)) parts.push([]);
-      else parts.at(-1).push(word);
+    // `the lamp on the nightstand` is one thing: the longest name that has such a word in it and stands here is taken whole.
+    const linked = all.flatMap(({ calls }) => calls.filter((call) => call.some((word) => between.has(word)))).sort((a, b) => b.length - a.length);
+    for (let i = 0; i < typed.length; ) {
+      const whole = linked.find((call) => startsWith(typed.slice(i), call));
+      if (whole) parts.at(-1).push(...whole);
+      else if (between.has(typed[i])) parts.push([]);
+      else parts.at(-1).push(typed[i]);
+      i += whole?.length ?? 1;
     }
     const found = parts.filter((part) => part.length).map((part) => ({ part, names: named(part, all) }));
     if (found[0]?.names.length === 1) [lastThing] = found[0].names;
