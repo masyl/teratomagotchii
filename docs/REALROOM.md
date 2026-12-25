@@ -27,7 +27,7 @@ const world = createWorld({
   state: { hour: 22.5, weather: 'fair', lamp: true, bulb: false, nightstand: false, radio: false, marks: {}, flags: {} },
 });
 world.size(cssWidth, cssHeight, devicePixelRatio);
-await world.load({ pause });                   // in steps; pause(): a promise between two of them, so that a loader can move. → ms of each part
+await world.load({ pause, whole: true });      // in steps; pause(): a promise between two of them. whole: false: a quick light first, finer while one looks (2.2). → ms of each part
 world.frame(seconds);                          // draws; does one piece of waiting work
 ```
 
@@ -52,13 +52,31 @@ world.frame(seconds);                          // draws; does one piece of waiti
 `stage.js` of track body is Gotchii alone on the simple desk; `placed.js` gives the world the same names, and `scene.js` takes the one or the other.
 
 - **Which places** the view shows: `PLACES` in `facts.js`, by the game's names. A place comes in there when it works; anywhere else he is on the simple desk.
-- **Where**: `Toma is at <Place>`, whoever said so. The view's own buttons (`real-place-<id>`, from two places on) and `G` say `Toma goes to <Place>.` as every view does. The old room is given back before the next one is made: two are more than a card should hold.
+- **Where**: `Toma is at <Place>`, whoever said so. The view's own buttons (`real-place-<id>`, from two places on) and `G` say `Toma goes to <Place>.` as every view does. What stays between two places, and what one waits for: part 2.2.
 - **What of the game** (`roomOf(state, …)`): the hour and the date, Lamp, Bulb, Radio; the nightstand's lamp from its setting, which the 3D owns; what a hand holds, and those of sponge, towel, brush and spoon that are at another place, are not there; the sponge and the towel are wet, the spoon loaded, Gotchii tucked in. Everything else lies where the 3D's definition has it at the start: the link carries no coordinates.
 - **Not known to the game, so not shown**: the weather (it is fair), what the 3D moved about on the bed, the sill, the rug and the trunk, the TV, a thing that was brought from another place.
 - **The camera** begins as the front view of the place and goes round him as on the simple desk, no further out than the walls.
 - **His hair** is lit at its points: `HAIR_LIGHT_GLSL` stands in the place of its `VERTEX_LIGHT`.
 - **What a frame costs with the real Gotchii** at `full`, 1280 × 800 @2x, the least of 40, by the bench with only the desk lamp lit: desk 22.6 ms, bed 15.9, window 16.8, rug 16.0, mirror 21.3. By itself the view then draws fewer spots (BODY.md 7.5).
 - Check: `bun scripts/check-real-places.mjs` (`--shots`, `--pace`).
+
+### 2.2 One house for all places, and what one waits for
+
+```js
+const house = openHouse({ canvas, level: LEVELS.full, size: 'full', makers, look });   // world/house.js
+const desk = createWorld({ house, place, size, level, him: Promise<{ body, mesh, seeds }>, state });
+await desk.load({ whole: false }); desk.enter();   // it is the one that is shown
+```
+
+- **The house has what is made once**: canvas and renderer, tiles, the pictures of a frame, the maps of the shadows, Gotchii, the uniforms of the light. A place has its shapes, materials, volumes, cube and lamps. `enter()` puts its light into the shared uniforms; only the place that is `house.here` may draw. `createWorld` without a `house` makes one of its own (the bench, the checks).
+- **Tiles** are lent to a place (`leaseTiles`): one of its own is known by the place's name too, and goes when no place uses it; those of `createRoom.tiles` stay.
+- **Shaders stay**: `house.give(material)` stands in the place of `dispose` and keeps the first material of every shader, so that a place that is built again compiles nothing. What a place disposes of by itself is compiled anew.
+- **How many places stay** beside the one that is shown: `KEPT` in `scene.js`: 2 at `full`, 3 at `middle`, 1 at `light`; the one that he was at the longest ago goes first. Back at one of them is one frame.
+- **Before the first picture**: tiles, room, place, then the rays while the shaders compile and two workers make his skin and his hair. Those rays are a sixth of all (`QUICK` in `stage.js`: fewer and one turn, the same three bounces). After 80 pictures, in which it is seen what the machine can draw, the rest follows, a step in every frame (`work`, marked `idle`): some 1300 pictures. `settle()`, and so `fast=1`, waits for all of it.
+- **While one waits** the old picture stands still and dimmed under the words; at first there is a plain warm ground. A picture of another canvas comes up over the old one.
+- Another level is another house; the old one goes on until the new one is there. The simple desk has a stage of its own and closes the house.
+- `picture.took` of the view: ms of each part of making the place; `picture.isFine`: all light is there; `picture.card`: what three.js has on the card.
+- **On the owner's Mac**, 1280 × 800 @2x at `full`, built, nothing kept by the browser, other tracks at work: first desk 3.0 s (before: 6.3 to 6.7), a change 0.8 to 1.4 s (3.5 to 4.4), back 0.01 to 0.04 s (4.2). Check: `bun scripts/check-real-speed.mjs` (`--parts`, `--first`, `--light`; `--changes`: twenty changes leave nothing more on the card).
 
 ## 3. A place
 
@@ -239,6 +257,7 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 ### real-room
 
 - **In the view, 2026-12-24**: he is shown at all five places.
+- **Speed, 2026-12-24**: one house for all places, a quick light first, the last places stay (part 2.2).
 - **The base, 2026-12-24**: `world/`: the stage, the light, the shell of the room, the simple furniture, 19 tiles, the bench and its check. Seen at morning, noon, evening and night in all five places.
 - **The mirror in small things, 2026-12-24**: what shines shows the table it stands on in the right place; light that is given up half way leaves nothing on the card, and the check closes a place in the middle of it.
 - **The materials, 2026-12-24**: `soft.js`, all materials looked at on a ball and on a shape by lamp and in the morning sun, and the corner of the desk (`shots/real-proof-evening-lamp.png`, `real-proof-morning-none.png`). It has 1.5 million triangles and takes 13 to 19 ms with nothing else in the picture: seven times what a scene may add; its things are there to be looked at, not to be copied whole.

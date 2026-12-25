@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism comes up faster
+
+- The first place in **3D realism** is there in about 3 seconds instead of 6 to 8, and another place in about one second instead of 4. Back at a place where you just were: at once.
+- No black page any more while you wait: the picture you had stays, a little darker, until the new one is there. At the very first there is a warm brown ground.
+- The game no longer builds the whole bedroom again at every change of place; twenty changes leave nothing behind on the graphics card.
+
+Known rough edges: the very first light is worked out more quickly and gets finer in the next half minute. The times were measured on one Mac with other work on it; a slow machine takes longer. More of the graphics card's memory is used than before, since the last places stay. Not verified: a real phone, Safari and Firefox.
+
 ## 2026-12-24 · Gotchii on your home screen
 
 - The game can be installed as an app, called **Gotchii**. On an iPhone or iPad: Safari, Share, Add to Home Screen. On Android: the menu of Chrome, Install app or Add to Home screen. On a computer: the install button in the address bar of Chrome or Edge. It opens in a window of its own, without the bars of the browser.

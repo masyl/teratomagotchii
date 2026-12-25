@@ -3886,6 +3886,12 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await there('bed');
       await p.page.locator('[data-ui="real-place-window"]').click();
       await there('window');
+      // Back at the place just left at once, in the same canvas.
+      await p.page.locator('[data-ui="real-place-bed"]').click();
+      await there('bed');
+      assert.equal(await p.page.locator('[data-ui="real-picture"] canvas').count(), 1);
+      await p.page.locator('[data-ui="real-place-window"]').click();
+      await there('window');
       await visit('mode=right&lang=en', '__game');
       await p.game((game) => (game.time.advance(1), null));
       assert.deepEqual(await p.game((game) => [game.scenes.current.id, game.debug.errors]), ['window', []]);

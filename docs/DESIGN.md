@@ -1478,3 +1478,13 @@ Decisions taken (all provisional):
 1. **The icon is Gotchii's face** as the pixel 3D has it, drawn on a grid of 64 before the violet wall of the bedroom.
 2. **On the home screen it is called Gotchii**; the whole name stays in the title and in the manifest.
 3. **Metadata only, no service worker**: nothing is kept for playing without a network, and nothing stands between an open game and the next release.
+
+## 68. Speed of the realistic places, 2026-12-24
+
+Asked for the places in 3D realism: the first one under 3 s, a change under 1.5 s, back at the last one at once, and no black page while one waits.
+
+Decisions taken (all provisional):
+
+1. **The last places stay as they were**, two of them on a computer, one on a phone.
+2. **The first picture has a quicker light**, nearly the same; in the next half minute it gets as fine as before, without anything to be seen of it.
+3. **While one waits the old picture stays, darker**, with the words over it. At the very first there is a plain warm brown.
