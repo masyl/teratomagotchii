@@ -44,7 +44,7 @@ export function createShapes({ page, names, choose }) {
   row.className = 'row';
   const each = names.map((name) => button(`real-${name}`, () => choose(name)));
   const his = button('real-mine', () => choose('mine'));
-  row.append(his, ...each);
+  row.append(...each);
   list.append(heading, row);
 
   // Over its button, however many rows there are under the picture.
@@ -61,7 +61,8 @@ export function createShapes({ page, names, choose }) {
     close,
     draw(chosen, mine = null) {
       const nameOf = (name) => (name === 'mine' ? mine : say(`real.first.${name}`));
-      his.hidden = !mine;
+      if (!mine) his.remove();
+      else if (!his.isConnected) row.prepend(his);
       his.textContent = mine ?? '';
       his.setAttribute('aria-pressed', chosen === 'mine');
       opener.textContent = say('real.shapes');
