@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Reset › Scene leaves the other places alone again
+
+- "Reset › Scene" puts back the things of the place you are at, and only those. For some hours it also sent home the sponge, the towel, the brush, the spoon and the things of the bed from wherever you had left them, dried a wet sponge, and put the candies back in the jar. Leave the sponge on the bed, go to the rug, reset: the sponge is still on the bed, and still wet.
+- "Start over" in the settings puts all of these back, as before.
+
+Known rough edge: when a story is on, what you left elsewhere stays where it lies, but the sponge is dry and the spoon empty again, since the act begins anew. Checked in a desktop Chrome at desktop and phone sizes.
+
 ## 2026-12-24 · 3D realism: all the way round him
 
 - At every place one can go round Gotchii and see him from all sides. Before, the camera went through the lamp and the books, and at the window and the mirror it ended up in him or behind the furniture.
