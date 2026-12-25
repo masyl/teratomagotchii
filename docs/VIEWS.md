@@ -751,7 +751,7 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 | --- | --- |
 | The screen | 96 × 64 dots, one colour: dark dots on a grey-green ground. Every dot that is off still shows at 8 %, and a dot that goes off fades over 120 ms (not when `page.fast`). The first toys of the kind had about 32 × 16: this is twelve times the area. |
 | Icons | A row of eight fixed shapes over the dots and one under, lit or ghosted. Light, radio, turn: it is so. Feed, wash, dry, brush, talk: it can be done now. A bar under one: it is what Do does. Under the dots: the seven periods, a story, its act that can end, each hand full. |
-| On the dots | Gotchii, about 40 × 36, in two frames at 2 a second, with what the facts say of him (as in part 11), a mark for each of his four numbers; the line of the place he is at (a desk's edge, a bed's head, a window's cross); every thing of the place at its mark, and what is held in a hand, its fingers down, whose outline breaks off at the wrist; the picture moves over to the next one when they go from place to place; an arrow at the one the dial is on, and its name under it, which scrolls when it is too long; a page of four bars for his numbers. |
+| On the dots | Gotchii, about 40 × 36, in two frames at 2 a second, with what the facts say of him (as in part 11), a mark for each of his four numbers; the line of the place he is at (a desk's edge, a bed's head, a window's cross); every thing of the place at its mark, and Toma's own hands as he sees them, the right one at the right: their fingers away from him who looks, never hanging in from the top like somebody else's; each is a hand alone whose outline breaks off at the wrist; what they hold stands out of the fist; the picture moves over to the next one when they go from place to place; an arrow at the one the dial is on, and its name under it, which scrolls when it is too long; a page of four bars for his numbers. |
 | The shell | A squat slab of cream plastic with rounded corners, wider than high, a thermometer's cousin: two screws, a lanyard loop, a speaker grille, a strip of surgical tape with "TOMA" in pen. Drawn in CSS, with every control a real element. Under each its word, with the picture that the glass has for it (the grips have a hand in their rubber). Amber paint shows where a control has moved away from: it is so. Not an egg, not a key ring. |
 | What a control does | Its word is printed on the shell. Under the mouse, or when Tab is on it, a strip out of a label maker says under the device (without room there, on the lowest part of the glass) what it is, its key, and what it does now; not under a finger. |
 | Dialogue | **Outside the screen**: bubbles of real text that come out of the speaker grille and pile up beside the device, each with its sound. The lines Toma can say are bubbles that are buttons. The story and its beats are a note stuck beside the device, each beat a checkbox. The last turn stays whole, and four in all; none goes by a timer. What Do does now stands under them. What is said is `aria-live`. |
@@ -810,7 +810,7 @@ with the reference. A view that cannot plan a sentence fails. All run with `fast
 | Check | What | Browser |
 | --- | --- | --- |
 | `check-core.mjs` | the core: `VISITOR` and `BEDTIME` by `do` in both languages, every choice of lines, save and load, time, hands, reports, the import graph | no |
-| `check-view-told.mjs`, `check-view-top.mjs`, `check-view-lcd.mjs` | `drive` of `VISITOR` (and `BEDTIME`: told now, top with H3, lcd with L3) at 1280 × 800 and, with fingers, at 390 × 844; `shown()`; unmount and mount; the page menu reachable; the strings' key sets | yes |
+| `check-view-told.mjs`, `check-view-top.mjs`, `check-view-lcd.mjs` | `drive` of `VISITOR` (and `BEDTIME`: told and lcd now, top with H3) at 1280 × 800 and, with fingers, at 390 × 844; `shown()`; unmount and mount; the page menu reachable; the strings' key sets | yes |
 | `check-view-3d.mjs` | the care of 5.3 with a real mouse at 1280 × 800 and a real finger at 390 × 844: his numbers in every frame, the sentences, the refusals in both languages, the sum, each deed by `plan()` with `agrees()` after it, a reload; `VISITOR`, `PLACES` and `BEDTIME` driven at both sizes (`bed` as its argument: the bed alone); a refused take, what another view takes and puts, both hands, a reload with the hand full | yes |
 | `check-views-save.mjs` | a part of `VISITOR` in each view that is built, in turn, the page loaded anew between them while a hand is full; as many rounds as views, so that each has each part: the facts hold across | yes |
 | `check-views-split.mjs` | `view=3d,told`; the page menu from the 3D's bar, and the keys given back to the hands; then every pair: driven through one, both `shown()` agree with the state after every step; those with the 3D also driven through it, at 1280 × 800; one story with its steps in the 3D and the told view in turn; upright, they are stacked | yes |
@@ -875,7 +875,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | | H3 | the bed's things and their slots, tucking him in, `BEDTIME` driven; the phone gone through with fingers in both directions; a last pass over all pictures | the same | H2, W2 | `check-view-top` |
 | `lcd` | L1 | the screen, the three buttons, the dial, the bubbles and their sounds; `VISITOR` driven | `src/views/lcd/**`, `scripts/check-view-lcd.mjs` | C1 | `check-view-lcd` |
 | | L2 | the whole shell: pads, lamp, crank, latch, talk, bars, grille | the same | C1 | the same |
-| | L3 | the place slider, the radio wheel, the bed, `BEDTIME` driven | the same | W1, W2, W3 | the same |
+| | L3 (the slider, the wheel, the bed and `BEDTIME` done 2026-12-24) | the place slider, the radio wheel, the bed, `BEDTIME` driven; the phone in both directions | the same | W1, W2, W3 | the same |
 | `live` | V1 | `tell.mjs --serve`, the remote link, the save in a file | `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `src/host/links/remote.js`, `.gitignore` (`.ttg/`), `scripts/check-views-live.mjs` | C1 | `check-views-live`, `check-story-told` |
 | `told` | V2 | the told view whole: beats, groups, a screen reader gone through | `src/views/told/**`, `scripts/check-view-told.mjs` | C1 | `check-view-told` |
 | `places` | W1 (done 2026-12-24) | `Going`, `Following`, `asked` answered by a sentence, the 3D's cut driven by the fact | `world/room.story`, `src/views/three/places.js`, `src/scene/index.js`, `src/objects/travel.js`, `scripts/check-places.mjs`, `check-scene.mjs`, `check-carry.mjs`; and, their lines about places alone: `src/story/index.js`, `window.js`, `src/gotchii/index.js` (the `scene` listener) | C2 | those, `check-core`, `check-view-3d` |
@@ -1106,6 +1106,15 @@ Decided:
 - **Muting cuts off** what still sounds. The click of the grille is heard while it is open.
 - **What moves by itself is heard**: the switch, the latch and the grips, whoever did it.
 - **The device is taller than in L1** (172 × 134 and 122 × 176 dots), for the words; on a phone the bubbles stand closer for it.
+
+**L3, second piece, 2026-12-24: his own hands, and the bed.** Until now the hands hung in from the top edge, as those of somebody who sits opposite: that was wrong for a game in the first person, and part 12 says so now. `hands.js` draws them (a fist, an open hand, one finger; the outline breaks off at the wrist), `spots.js` says where things are, `deeds.js` what each deed looks like, `things-bed.js` the things of the bed. `BEDTIME` is driven by the keys at 1280 × 800, by fingers at 390 × 844 and 844 × 390 (`--part bedtime`), and so is all of the bed that the story does not ask for.
+
+Decided:
+
+- **The blanket is part of his picture**: around him as a hood, each end across him once it is tucked in, all of it under his chin when both are.
+- **The things of the desk have moved inward**: the two lower corners are the hands'. What is carried to the desk stands on a small shelf at the wall, on the bed at its head.
+- **The music box plays two bars for each deed** while it goes, a tune of our own.
+- **While he is moved to the pillow one hand is seen**, at his side.
 
 **L3, first piece, 2026-12-24: the slider of the places and the wheel of the radio.** Both in `controls.js`; `placeOf`, `radioOf`, `tuneOf`, `lampAt` in `model.js`. `check-view-lcd.mjs` is in parts now (`--part places,desk`; listed at its top), each with a browser of its own.
 

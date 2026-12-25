@@ -266,7 +266,7 @@ export async function mount({ root, link, page }) {
       if (answer.ok) ui.line = null;
       const name = answer.ok ? answer.action : 'refused';
       if (!page.fast && lasts(name)) deed = { name, start: performance.now(), hand: answer.hand ?? 'right', before, thing: /^Toma (?:takes|puts) (.+?)(?: (?:on|at) .+)?\.$/.exec(answer.sentence)?.[1] ?? null };
-      sounds.deed(name, !answer.ok);
+      sounds.deed(name, !answer.ok, is(state, 'Musicbox is On') && state.here === 'Bed');
       const said = bubblesOf(answer, page, say('over'));
       if (said.length) {
         sounds.hush();

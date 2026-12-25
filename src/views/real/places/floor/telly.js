@@ -100,10 +100,10 @@ export function* telly(kit, world, hall) {
   }), { parent: set, still: { shape: merge([[[31, 1.2, 13], [0, 0.65, 2.4]], [[31, 1.2, 13], [0, 9.4, 2.4]], [[1.3, 7.6, 13], [-14.8, 5, 2.4]], [[1.3, 7.6, 13], [14.8, 5, 2.4]], [[28.3, 7.4, 0.5], [0, 5, -4]]].map(([size, at]) => [new THREE.BoxGeometry(...size), { at }])), tint: [0.29, 0.17, 0.08] }, name: 'crate' });
   yield;
   // ─── The console ───
-  const cream = kit.make('plastic', { colour: '#bfb8a6', age: [0, 0.35, 0.8, 0.55], surface: 'if (at.local.y > 4.42 || at.local.z > 7.02) s.tint *= at.local.y > 5.4 ? vec3(0.32, 0.38, 0.40) : vec3(0.44, 0.44, 0.47); float seam = smoothstep(0.05, 0.02, abs(at.local.y - 2.35)) * step(at.local.y, 4.0); s.tint *= 1.0 - 0.75 * seam; s.deep *= 1.0 - 0.6 * seam;' });
+  const petrol = kit.make('plastic', { colour: '#5f7f86', age: [0, 0.35, 0.8, 0.15], surface: 'if (at.local.y > 4.42 || at.local.z > 7.02) s.tint *= at.local.y > 5.4 ? vec3(0.32, 0.38, 0.40) : vec3(0.44, 0.44, 0.47); float seam = smoothstep(0.05, 0.02, abs(at.local.y - 2.35)) * step(at.local.y, 4.0); s.tint *= 1.0 - 0.75 * seam; s.deep *= 1.0 - 0.6 * seam;' });
   const ribs = [[block([17, 3.2, 10.2], 0.55, { parts: 3 }), { at: [-2, 2.95, 1.9] }], [block([6.6, 2.5, 1.5], 0.18, { parts: 2 }), { at: [-1, 6.35, 0.6], turn: [0, 0, 1.2] }]];
   for (let i = 0; i < 9; i++) ribs.push([block([0.5, 0.34, 6.4], 0.12, { parts: 1 }), { at: [-8.3 + i * 0.95 + (i > 4 ? 4.6 : 0), 5.02, 2.6] }]);
-  kit.put(merge([[block([15, 0.7, 9.2], 0.25, { parts: 2 }), { at: [-2, 4.8, 1.8] }], ...ribs, [block([1.7, 0.7, 0.5], 0.15, { parts: 2 }), { at: [1.6, 2.4, 7.05] }]]), cream, { parent: set, name: 'console' });
+  kit.put(merge([[block([15, 0.7, 9.2], 0.25, { parts: 2 }), { at: [-2, 4.8, 1.8] }], ...ribs, [block([1.7, 0.7, 0.5], 0.15, { parts: 2 }), { at: [1.6, 2.4, 7.05] }]]), petrol, { parent: set, name: 'console' });
   const black = kit.make('newPlastic', { colour: '#1d1b20', rough: [1, 0.12], age: [0, 0.4, 0.5, 0] });
   const sockets = [-7.5, -4.4].flatMap((x) => [[ring(2.3, 1.2, 0.35, [[0, -0.2], [0, 0.16, 0.05], [0.18, 0.16, 0.05], [0.26, -0.15]], { corner: 4, parts: 2 }), { at: [x, 2.6, 7.0] }], [block([1.9, 0.8, 0.1], 0.02, { parts: 1 }), { at: [x, 2.6, 6.98] }]]);
   yield;

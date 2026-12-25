@@ -11,6 +11,36 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The bottle, the rabbit, the music box, the flashlight and the pillow are drawn anew, as the words have them: a red flashlight with a cream head, two different buttons for the rabbit's eyes, a blue patch, stripes.
 
 Known rough edges: on an upright phone there is room for one thing only right beside him on the pillow; the second one lies a little farther off. Checked in a desktop Chrome with simulated fingers, not on a real phone. Nobody has listened to the lullaby or the new sounds of this view.
+## 2026-12-24 · 3D realism: a rug with a pile
+
+- The rug by the door looks like knotted wool: tufts of uneven height that lie over each other, and lozenges with ragged edges. Before, it looked like cross-stitch on a grid.
+
+Known rough edges: the pile is a relief in the picture of the rug, with loose wool on it; it does not give way under him. On the lowest graphics it is a little blurred.
+
+## 2026-12-24 · The game controllers have their own colours
+
+- The player's controller is terracotta, with one petrol and one cream button; Gotchii's is olive, with a pink and a pale blue one. The console is petrol. In the 3D and in 3D realism alike. The colours before were close to those of a console that was sold.
+
+Known rough edges: only the colours changed; a cross and two round buttons are still what a controller of that time looks like.
+
+## 2026-12-24 · 3D realism: all the way round him
+
+- At every place one can go round Gotchii and see him from all sides. Before, the camera went through the lamp and the books, and at the window and the mirror it ended up in him or behind the furniture.
+- What stands between him and the camera fades away: the lamp, the TV, a wall, the mirror. From behind the window one looks over him into the room.
+
+Known rough edges: a thing that has faded still throws its shadow; the edge of what fades is a little grainy on the lowest graphics; from outside the house what lies beside the room is black. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+
+## 2026-12-24 · The pocket device: your own hands, and the bed
+
+- The hands on the small screen are yours now: they reach up from below, the right one at the right, and end at the wrist. Before, they hung in from the top like those of somebody sitting opposite.
+- The bed is drawn with all that is on it: the blanket, the pillow, the hot-water bottle, the plush rabbit, the music box, the flashlight and the lamp. The blanket goes around him like a hood; tuck in one end, then the other. He can sit on the pillow, with the bottle and the rabbit against him.
+- Each thing done at the bed has its picture and its sound. Wound up, the music box plays a small tune of its own.
+- The story in which he is tucked in can be played on the device from beginning to end, with keys or fingers.
+
+Known rough edges: with everything around him at once the bed is crowded on so few dots; on a phone held sideways the device and its buttons are small, that comes next. Checked in a desktop Chrome with simulated fingers, not on a real phone; nobody has heard the sounds.
+## 2026-12-24 · The checks: the lamp repaired, the longest one twice as quick
+
+- Nothing new to see. The check of the desk lamp measured the handle of the spoon, which lies across the bowl now, instead of the bare table; it looks at the table again. The longest check, that hands go through nothing, needs less than half of the computer's time and measures the same, to the last digit.
 
 ## 2026-12-24 · Put him to bed, from above
 

@@ -34,31 +34,40 @@ vec3 pattern(vec2 c) {
   return field;
 }
 void paint(vec2 p, inout Paint s) {
-  vec2 cm = vec2(80.0, 48.0), u = p / cm, size = vec2(0.227272, 0.2);
+  vec2 cm = vec2(80.0, 48.0), u = p / cm, size = vec2(0.25, 0.25);
   // No row is quite straight.
   vec2 bent = p + 0.16 * vec2(bumps(u * vec2(10.0, 6.0), ivec2(10, 6), 3), bumps(u * vec2(12.0, 5.0), ivec2(12, 5), 4));
-  vec2 k = floor(bent / size), f = fract(bent / size) - 0.5, c = (k + 0.5) * size;
+  // A tuft at each knot: none stands quite where it was tied, each lies over the one in front of it, and the taller ones cover their neighbours.
+  vec2 g = bent / size; float up_ = -1.0; vec2 k = vec2(0.0), f = vec2(0.0);
+  for (int j = -1; j <= 2; j++) for (int i = -1; i <= 1; i++) {
+    vec2 n = floor(g) + vec2(i, j); vec3 q = rand(ivec2(n), 7), w = rand(ivec2(n), 9);
+    vec2 from = g - n - 0.5 - 0.85 * (q.xy - 0.5) - vec2(0.5 * mod(n.y, 2.0) - 0.25, 0.0);
+    from.x += (w.x - 0.5) * 0.9 * from.y;
+    float tall = 1.0 - length(from * vec2(1.05, from.y < 0.0 ? 0.62 : 1.0)) + 0.45 * (w.y - 0.5);
+    if (tall > up_) { up_ = tall; k = n; f = from; }
+  }
+  vec2 c = mix((k + 0.5) * size, p, 0.35);
   vec3 h = rand(ivec2(k), 7);
-  // Whoever knotted it counted wrong here and there, and the whole was pulled out of square since.
-  vec2 off_ = vec2(bumps(u * vec2(5.0, 3.0), ivec2(5, 3), 51), bumps(u * vec2(5.0, 3.0), ivec2(5, 3), 52)) * 0.9 + (step(0.93, h.xy) - step(h.xy, vec2(0.07))) * 0.24;
+  // Whoever knotted it counted wrong here and there, and the whole was pulled out of square since; the ends of the wools mingle.
+  vec2 off_ = vec2(bumps(u * vec2(5.0, 3.0), ivec2(5, 3), 51), bumps(u * vec2(5.0, 3.0), ivec2(5, 3), 52)) * 0.9 + 0.20 * vec2(bumps(u * vec2(150.0, 60.0), ivec2(150, 60), 53), bumps(u * vec2(150.0, 60.0), ivec2(150, 60), 54));
   vec3 col = pattern(clamp(c + off_ * smoothstep(0.0, 5.0, min(min(c.x, 80.0 - c.x), min(c.y, 48.0 - c.y))), vec2(0.02), cm - 0.02));
   // Faded, and the red ran into the light wools when it was washed.
   float fade = clamp(0.30 + 0.9 * rough(u * vec2(5.0, 3.0), ivec2(5, 3), 4, 61), 0.08, 0.72);
   col = mix(col, vec3(0.235, 0.120, 0.105), 0.62 * fade);
   // The wool was dyed in several pots, and the sun was on one end.
-  col *= 1.0 + 0.22 * rough(vec2(u.x * 26.0, u.y * 2.0), ivec2(26, 2), 3, 11) + 0.20 * (h.x - 0.5);
+  col *= 1.0 + 0.22 * rough(vec2(u.x * 26.0, u.y * 2.0), ivec2(26, 2), 3, 11) + 0.13 * (h.x - 0.5);
   col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(1.15, 1.0, 0.86), 0.16 + 0.16 * h.y);
   // Sat on: in the middle, and before it, where somebody's knees are.
   float slow = rough(u * vec2(10.0, 6.0), ivec2(10, 6), 5, 21), fine = rough(u * vec2(70.0, 42.0), ivec2(70, 42), 3, 23);
   float sat = exp(-dot((p - vec2(43.0, 38.0)) / vec2(17.0, 9.0), (p - vec2(43.0, 38.0)) / vec2(17.0, 9.0))) + 0.7 * exp(-dot((p - vec2(39.0, 23.0)) / vec2(13.0, 9.0), (p - vec2(39.0, 23.0)) / vec2(13.0, 9.0)));
   float worn = clamp(0.62 * sat + 1.3 * slow + 0.5 * fine - 0.10, 0.0, 1.0);
   float bare = smoothstep(0.62, 0.95, worn + 0.45 * (h.z - 0.5));
-  // Each knot: two ends of wool, brushed towards the front.
+  // The ends of the wool, brushed towards the front.
   float brushed = rough(u * vec2(24.0, 14.0), ivec2(24, 14), 4, 41);
-  float two = 0.5 + 0.5 * cos(f.x * 12.566), dome = (1.0 - smoothstep(0.20, 0.62, length(f * vec2(0.95, 0.85)))) * (0.72 + 0.28 * two);
-  float hairs = rough(p / cm * vec2(560.0, 130.0), ivec2(560, 130), 3, 31);
+  float dome = smoothstep(0.15, 1.0, up_) * (0.86 + 0.14 * cos(f.x * 16.0 + 6.0 * h.y));
+  float hairs = rough(vec2(u.x + 0.0012 * (h.x - 0.5) * f.y, u.y) * vec2(560.0, 150.0), ivec2(560, 150), 3, 31);
   float pile = dome * (1.0 - 0.8 * bare) * (1.0 - 0.45 * worn);
-  s.tint = col * (0.74 + 0.30 * dome + 0.55 * hairs + 0.16 * fine) * (1.0 + 0.30 * worn);
+  s.tint = col * (0.62 + 0.46 * dome + 0.55 * hairs + 0.24 * fine) * (1.0 + 0.30 * worn);
   // The ground: cotton threads over and under.
   vec2 t = bent / vec2(0.113636, 0.1); float over = mod(floor(t.x) + floor(t.y), 2.0);
   float thread = over > 0.5 ? cos((fract(t.x) - 0.5) * 3.0) : cos((fract(t.y) - 0.5) * 3.0);
