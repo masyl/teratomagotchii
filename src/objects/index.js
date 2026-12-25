@@ -79,6 +79,8 @@ export function createObjects(game) {
         return object3D.localToWorld(target.fromArray(pick.at));
       },
       grab: { forceMode: null, depthBias: 0, ...def.grab },
+      /** The hands that hold it: none, also before it is in the room for the first time. */
+      heldBy: [],
       /** In a hand it goes along to another place (§10); a piece of another thing does not. */
       travels: !def.of,
       touch: null,
@@ -545,7 +547,14 @@ export function createObjects(game) {
   function arrange(places) {
     for (const [it, { own }] of places) {
       it.spot = it.slot = null;
-      it.own.prepare?.(own);
+      try {
+        it.own.prepare?.(own);
+      } catch (err) {
+        if (!own) throw err;
+        console.warn(`[ttg] what was saved of "${it.id}" is ignored, it goes to its own place:`, err);
+        it.own.prepare();
+        places.set(it, home(it));
+      }
     }
     const area = (it) => it.footprint.half[0] * it.footprint.half[1];
     const waiting = [];
@@ -744,6 +753,8 @@ export function createObjects(game) {
     fill: (id, share) => void (get(id)?.def.takes && fill(get(id), share)),
     /** The place where a thing is, and the game's word for where it lies (src/views/three/props.js). */
     placeOf: (id) => placeOf(catalog.find((it) => it.id === id)),
+    /** The place it goes back to. */
+    homeOf: (id) => travel.placeOf(catalog.find((it) => it.id === id)),
     lieAt: (id, place, how) => lieAt(catalog.find((it) => it.id === id), place, how),
     makeRoom,
     spawn,

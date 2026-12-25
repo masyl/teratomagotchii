@@ -10,6 +10,12 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - A tattoo beside his eye lies flat now. It was smeared across the lid.
 
 Known rough edges: the lamps are turned off in the other views; 3D realism then shows the dark. Nothing charges what glows, it always does. Glitter shimmers a little when he is far away. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · The game always starts
+
+- Take the brush in the text view or on the pocket device, go to the mirror, then change to the room in 3D: the game did not start any more, and stayed that way. Now it opens with the brush in the hand. The same held for the sponge, the towel, the spoon and the blanket, at every place but their own.
+- Should something in a saved game be broken one day, that thing goes back to its own place and the game starts.
+
+Checked in a desktop Chrome only.
 
 ## 2026-12-24 · Tattoos: dry spots, and paper that tears
 
