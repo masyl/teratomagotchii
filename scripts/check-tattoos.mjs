@@ -412,7 +412,8 @@ if (asked.includes('real')) {
   }
 }
 if (asked.includes('real')) {
-  const h = await start({ size: [390, 844], phone: true, query: '&first=round' });
+  // In the room, where the paper comes to lie over his small eye.
+  const h = await launch({ view: 'real', size: [390, 844], phone: true, query: 'fresh=1&fast=1&quality=light&first=round' });
   const { page } = h;
   try {
     await check('a corner over an eye of the round one is pulled like any other: the paper comes, he is not turned', async () => {
