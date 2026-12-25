@@ -1701,6 +1701,7 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 22. **Gotchii is picked up and put down in every view.** In the hand he is still at his place, held up over it; what can be done to him is done there too. He stays in the hand on the way to another place and after a reload. On the device, Do on him still strokes first; picking him up is the wheel of a hand, or Select.
 23. **Cut hair is swept away in every view**, with one deed for the whole place and a free hand for it. A cut in words lets three tufts fall.
 24. **The notes from under the door are read, and thrown away, in every view** where Toma is with them. Somebody still brings them only while the pixel 3D shows the rug. One that was thrown away and comes again is unread.
+25. **Whether the daylight is let in belongs to the game**, and has no control yet, as before: only the address (`daylight=0`) and a story change it.
 
 ## 83. One body in the pixel 3D too, 2026-12-25
 

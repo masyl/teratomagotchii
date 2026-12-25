@@ -24,11 +24,11 @@ const NUMBERS = ['Hunger', 'Dirt', 'Tangle', 'Fatigue'];
 
 /** The five places. wall(scene, { beats }): what is on it and where; draw(screen, scene, how, his middle): its ground and its wall. */
 const PLACES = {
-  Desk: { wall: deskWall, draw: (s, scene, how, [x, y]) => (drawDesk(s, scene, how), sunOn(s, scene, how.weather ? 'evening' : how.period), drawMat(s, x - 32, y - 32)) },
-  Bed: { wall: bedWall, draw: (s, scene, how, [x, y]) => (drawBed(s, scene, how, [x, y + 4]), sunOn(s, scene, how.weather ? 'evening' : how.period, 'Bed')) },
-  Window: { wall: windowWall, draw: (s, scene, how) => (drawWindow(s, scene, how), sunOn(s, scene, how.weather ? 'evening' : how.period, 'Window')) },
-  Mirror: { wall: mirrorWall, draw: (s, scene, how) => (drawMirror(s, scene, how), sunOn(s, scene, how.weather ? 'evening' : how.period, 'Mirror')) },
-  Floor: { wall: floorWall, draw: (s, scene, how) => (drawFloor(s, scene, how), sunOn(s, scene, how.weather ? 'evening' : how.period, 'Floor')) },
+  Desk: { wall: deskWall, draw: (s, scene, how, [x, y]) => (drawDesk(s, scene, how), sunOn(s, scene, how.weather || how.isShut ? 'evening' : how.period), drawMat(s, x - 32, y - 32)) },
+  Bed: { wall: bedWall, draw: (s, scene, how, [x, y]) => (drawBed(s, scene, how, [x, y + 4]), sunOn(s, scene, how.weather || how.isShut ? 'evening' : how.period, 'Bed')) },
+  Window: { wall: windowWall, draw: (s, scene, how) => (drawWindow(s, scene, how), sunOn(s, scene, how.weather || how.isShut ? 'evening' : how.period, 'Window')) },
+  Mirror: { wall: mirrorWall, draw: (s, scene, how) => (drawMirror(s, scene, how), sunOn(s, scene, how.weather || how.isShut ? 'evening' : how.period, 'Mirror')) },
+  Floor: { wall: floorWall, draw: (s, scene, how) => (drawFloor(s, scene, how), sunOn(s, scene, how.weather || how.isShut ? 'evening' : how.period, 'Floor')) },
 };
 /** A place the view has no picture of is as the desk, with nothing on it. */
 const placeOf = (name) => PLACES[name] ?? PLACES.Desk;
@@ -95,17 +95,18 @@ export function createScene() {
       const middle = [his[0] + 32, his[1] + 32].map((n, i) => Math.round(n + (moved.Gotchii?.[i] ?? 0)));
       // The hollow in the duvet stays where it is, also while he is on the pillow or on his way there.
       const nest = (([c, r]) => [scene.x + c * SQUARE + 32, scene.y + r * SQUARE + 32])(homeOf(scene.form, state.here, 'Gotchii'));
-      const how = { ...lit, beat: lit.radio ? beat : 0, beats, isOver: state.act.phase === 'epilogue', period, month: null, isAway: Boolean(sheet), plant: state.here === 'Window' && state.plant ? { water: Math.round(state.plant.water * 10) / 10, grown: Math.round(state.plant.grown * 10) / 10 } : undefined, pane: state.here === 'Window' && state.pane?.marks ? state.pane.marks : undefined };
+      const isShut = is(state, 'Daylight is Off');
+      const how = { ...lit, isShut, beat: lit.radio ? beat : 0, beats, isOver: state.act.phase === 'epilogue', period, month: null, isAway: Boolean(sheet), plant: state.here === 'Window' && state.plant ? { water: Math.round(state.plant.water * 10) / 10, grown: Math.round(state.plant.grown * 10) / 10 } : undefined, pane: state.here === 'Window' && state.pane?.marks ? state.pane.marks : undefined };
       const key = JSON.stringify([state.here, scene, how, nest, state.time.date]);
       if (key !== groundOf) {
         groundOf = key;
         ground = ground?.width === scene.width && ground.height === scene.height ? ground : createScreen(scene.width, scene.height);
         placeOf(state.here).draw(ground, scene, { ...how, month: monthPage(dateOf(state.time.date)) }, nest);
       }
-      const lightKey = JSON.stringify([state.here, scene, period, lit]);
+      const lightKey = JSON.stringify([state.here, scene, period, lit, isShut]);
       if (lightKey !== maskOf) {
         maskOf = lightKey;
-        mask = lightOf(scene, state.here, { period, ...lit });
+        mask = lightOf(scene, state.here, { period: isShut ? 'night' : period, ...lit });
       }
       if (screen?.width !== scene.width || screen.height !== scene.height) screen = createScreen(scene.width, scene.height);
       const s = screen;

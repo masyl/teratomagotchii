@@ -3540,6 +3540,23 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await visit('mode=right', '__game');
       assert.equal(await p.game((game) => (game.time.advance(0.5), game.objects.list.filter(({ def }) => def.made === 'note').length)), 0);
     });
+    await check(`156 the daylight that was kept out in the settings of before is kept out in the game, in the room and from above; let in again it is so in both${tag}`, async () => {
+      await visit('mode=right&fresh=1&clock=2026-12-23T12:20', '__game');
+      await p.game((game) => game.store.save());
+      await p.page.evaluate(() => localStorage.setItem('ttg:settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('ttg:settings') ?? '{}'), daylight: false })));
+      await visit('mode=right', '__game');
+      assert.deepEqual(await p.game(async (game) => (await game.store.save(), [game.room.lights.get('daylight'), game.room.daylight.strength, game.link.state.facts.includes('Daylight is On.')])), [false, 0, false]);
+      await visit('view=top&fast=1&mode=right', '__ttg');
+      const seen = () => p.ttg((ttg) => ttg.link.state.facts.includes('Daylight is On.'));
+      assert.equal(await seen(), false);
+      await p.shot(`daylight-out-${size[0]}`);
+      await visit('view=top&fast=1&mode=right&daylight=1', '__ttg');
+      assert.equal(await seen(), true);
+      await p.shot(`daylight-in-${size[0]}`);
+      await p.ttg((ttg) => ttg.own.store.save());
+      await visit('mode=right', '__game');
+      assert.equal(await p.game((game) => game.room.daylight.strength > 0.9), true);
+    });
     await check(`146 shaved and styled in the room, his hair is so in 3D realism and after a reload${tag}`, async () => {
       await visit('mode=right&fresh=1', '__game');
       const patches = () => p.page.evaluate(() => (window.__ttg ?? window.__game).link.state.hair.patches.map(({ id, style, locks }) => [id, style, locks.filter(([, , long]) => long < 0.1).length]));

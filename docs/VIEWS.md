@@ -342,6 +342,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Toma holds` the razor, the cream, the hair removal cream, a water tattoo on its way onto him; `Toma stows` them | text (`kit.story`) | record `game` | the same; the 3D shows it (`src/views/three/kit.js`), and what is done with them is its own | done 2026-12-25 | their reports |
 | `Toma holds <thing>`, `grabs`, `releases`, `lands` of every other object (a candy, a note) | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
 | `Message One` … `Message Eight` `is Delivered`, `is Read`, `has Place "Floor"` (or `"gone"`) | text (`notes.story`: `Toma reads Message Four`, `Toma tears Message Four`) | record `game` | the same; the 3D brings them, says where they are and that one in a hand is read, and takes away what is gone (`src/views/three/letters.js`); where a note lies on the squares, and taking it in a hand, are its own; no other view draws them | done 2026-12-25 | the 3D's own notes |
+| `Daylight is On` | text (`room.story`; no deed, only the address: `daylight=0`) | record `game` | the same; the 3D and the view from above show it, words say so when it is kept out; the device and 3D realism do not | done 2026-12-25 | the setting `daylight`, taken over once (src/host/index.js) |
 | `<Place> has Tufts 0..24` | text (`tufts.story`: `Toma sweeps the <Place>`; `Toma trims Gotchii` adds three) | record `game` | the same; the 3D says what fell or was wiped, and lets as many fall as the game has (`src/views/three/litter.js`); where each lies, and the wind, is its own (record `tufts`); from above they lie around him; the device only says it | done 2026-12-25 | the 3D's own count |
 | `Toma holds Gotchii`, `Gotchii is Held` | text (`lift.story`: `Toma takes Gotchii`, `Toma puts Gotchii on <Place>`) | record `game` | the same; the 3D shows it (`src/views/three/kit.js`); how he is held and where he sits down is its own | done 2026-12-25 | the report |
 | `Toma looks Left/Right/Front`, `Gotchii goes Home` | `scenes`, `gotchii` | no | a moment that the 3D carries out; nothing elsewhere | C2 | bindings |
@@ -597,9 +598,7 @@ report are true everywhere, and no other view can change them. Each one is a lat
 **Where a thing lies that the game has no word for** (a candy, a note from under the door) is the 3D's own. The 3D and view 3 have the left hand, the right hand and both;
 view 3 has the calendar's page from H2 on (11.6), and the told view has it in words; all of them choose a day by the one sentence of 10.2. The other close-ups are the 3D's.
 
-**What of this is state of the game, and becomes shared, in this order** (owner, 2026-12-25: DESIGN.md part 82), each a release of its own:
-
-1. **The daylight** let in or kept out: the setting `daylight`, which only the address has.
+**What of this was still state of the game is shared since 2026-12-25** (owner, that day: DESIGN.md part 82): where a thing lies, the fort and the pillow, the tools of the pocket, lifting Gotchii, cut hair, the notes under the door, the daylight. The rows are in 6.1.
 
 Not taken as state so far, and stays each view's own: the ball and the points on the small TV (a match is over in minutes and is not kept in the 3D either; a view that lets him play needs them shared), shadow puppets, wind, drops, sound, the looks to the sides, the needle of the radio.
 

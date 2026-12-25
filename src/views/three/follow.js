@@ -12,7 +12,7 @@ export function createFollow(game, say) {
   const { link, room, sound, scenes, gotchii, events, desk, props, bed, dial } = game;
 
   function lights(state) {
-    for (const [name, thing] of [['lamp', 'Lamp'], ['bulb', 'Bulb'], ['nightstand', 'Nightstand Lamp']]) if (room.lights.get(name) !== is(state, `${thing} is On`)) room.lights.set(name, !room.lights.get(name));
+    for (const [name, thing] of [['lamp', 'Lamp'], ['bulb', 'Bulb'], ['nightstand', 'Nightstand Lamp'], ['daylight', 'Daylight']]) if (room.lights.get(name) !== is(state, `${thing} is On`)) room.lights.set(name, !room.lights.get(name));
     room.telly.set(is(state, 'Television is On'));
     if (sound.radio.on !== is(state, 'Radio is On')) sound.radio.set(!sound.radio.on);
   }

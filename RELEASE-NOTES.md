@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The daylight belongs to the game
+
+- Whether the daylight is let in at the window (`daylight=0` in the address) is kept with the game now, so it is dark from above too, and "Look around" says so. What was set before is taken over.
+
+Known rough edges: there is still no control for it on the screen; the device and 3D realism do not show it.
+
 ## 2026-12-25 · The notes from under the door in every view
 
 - A note that came under the bedroom door can be read from above (Menu), on the device (Toma) and in words, and thrown away once it was read; the game keeps which ones came and which were read. Notes from before are taken over.

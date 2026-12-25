@@ -17,8 +17,6 @@ const DEFAULTS = {
   texels: [],
   /** A preset id of core/skin.js, or '#rrggbb'. */
   skin: 'beige',
-  /** Whether the daylight comes in at the window. */
-  daylight: true,
   /** The ambiences that are on. */
   sound: [],
   /** Whether the hands, the objects and Gotchii make sounds. */
@@ -38,10 +36,11 @@ const DEFAULTS = {
   near: true,
   /** How loud the desk radio is set, 0..1: undefined until it is turned. */
   radiovolume: undefined,
-  /** Three lights and the small TV that were settings once: the game takes them over (host/index.js). */
+  /** Three lights, the daylight and the small TV that were settings once: the game takes them over (host/index.js). */
   lamp: undefined,
   bulb: undefined,
   nightstand: undefined,
+  daylight: undefined,
   telly: undefined,
   /** And how warm the room is, °C. */
   temperature: undefined,

@@ -127,6 +127,11 @@ Room World {
         when { Toma puts Something on the Floor. It is a Prop. Toma holds It. }
         then { Toma does not hold It. It is on the Floor. Toma releases It. It lands. }
 
+    // Whether the daylight is let in at the window. Nobody in here changes it; the address does (`daylight=0`), and a story may.
+    Daylight is On.
+    Daylight Seen Out has Telling "No daylight comes in at the window."
+        when { Toma looks around. Daylight is Off. }
+
     // The weather: "fair", "rain" or "storm". Nobody in here changes it; the pixel 3D says what is heard of it (src/views/three/tools.js), and a story may.
     Window has Weather "fair".
     Rain Heard has Telling "Rain runs down the window."
@@ -266,6 +271,7 @@ Room World In French {
         has Telling "Tu poses … sur le tapis.",
         has Refusal "Tu ne tiens pas …."
 
+    Daylight Seen Out has Telling "La lumière du jour n'entre pas par la fenêtre."
     Rain Heard has Telling "La pluie coule sur la vitre."
     Storm Heard has Telling "Un orage secoue la fenêtre. Quelque part derrière les toits, il tonne."
     Rain Seen has Telling "Il pleut."

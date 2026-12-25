@@ -117,11 +117,13 @@ export async function mount({ root, link, page }) {
   let sets;
   let painted = null;
   let fade = null;
+  /** With the daylight kept out it is as dark as at night. */
+  const lightNow = () => (is(state, 'Daylight is Off') ? 'night' : state.time.period);
   function paint() {
-    const { page: own, day, dark } = palettes({ skin: page.get('skin'), vision: page.get('vision'), period: state.time.period });
+    const { page: own, day, dark } = palettes({ skin: page.get('skin'), vision: page.get('vision'), period: lightNow() });
     pageColours = packed(own);
     own.forEach((hex, i) => main.style.setProperty(`--p${i}`, hex));
-    const { period } = state.time;
+    const period = lightNow();
     const from = () => (isDark(painted) && isDark(period) ? sets : isDark(painted) && !is(state, 'Bulb is On') ? [sets[1], sets[1]] : [sets[0], sets[0]]);
     fade = painted !== null && painted !== period && !page.fast ? { from: from(), since: now(), step: 0 } : null;
     painted = period;
@@ -1128,7 +1130,7 @@ export async function mount({ root, link, page }) {
 
   function draw() {
     if (!layout) return false;
-    if (painted !== state.time.period) paint();
+    if (painted !== lightNow()) paint();
     const time = now();
     const beat = page.fast ? 0 : Math.floor(time / BEAT);
     days.classList.toggle('pointed', isReading() && pointing() !== null);

@@ -151,8 +151,8 @@ for (const size of [[1280, 800], [390, 844]]) {
       }
 
       await check(say('at night the picture is the same with the window shut out; at noon that takes the day away, and the switch is kept'), async () => {
-        const s = await g((game) => {
-          const { room, clock, events, settings } = game;
+        const s = await g(async (game) => {
+          const { room, clock, events, link } = game;
           const log = [];
           const off = events.on('light', (e) => log.push([e.name, e.on]));
           const differ = (a, b) => a.filter((v, i) => v !== b[i]).length;
@@ -166,9 +166,10 @@ for (const size of [[1280, 800], [390, 844]]) {
           room.lights.set('daylight', true);
           out.noon = differ(night, d.raw()) / night.length;
           room.lights.set('daylight', false);
-          out.stored = settings.get('daylight');
+          game.time.advance(0.1);
+          out.stored = link.state.facts.includes('Daylight is On.');
           clock.setTime(23);
-          room.reset();
+          await link.control('reset', 'scene');
           out.reset = room.lights.get('daylight');
           off();
           return { ...out, log };

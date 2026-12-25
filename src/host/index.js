@@ -207,10 +207,10 @@ async function createGame(store, ids) {
   // Of a game from before this record: its story and what was played.
   const core = found ?? make(await store.peek('story', 1)) ?? createCore(options);
   const left = found ? {} : await leftByRoom(store);
-  // The lamp on the nightstand and the small TV were settings for longer than the others.
-  if (!settings.get('fresh')) for (const name of ['nightstand', 'telly']) left[name] = settings.get(name);
+  // The lamp on the nightstand, the small TV and the daylight were settings for longer than the others.
+  if (!settings.get('fresh')) for (const name of ['nightstand', 'telly', 'daylight']) left[name] = settings.get(name);
   const said = [...(left.said ?? [])];
-  for (const [name, thing] of [['lamp', 'Lamp'], ['bulb', 'Bulb'], ['nightstand', 'Nightstand Lamp'], ['telly', 'Television'], ['radio', 'Radio']]) {
+  for (const [name, thing] of [['lamp', 'Lamp'], ['bulb', 'Bulb'], ['nightstand', 'Nightstand Lamp'], ['daylight', 'Daylight'], ['telly', 'Television'], ['radio', 'Radio']]) {
     const isOn = settings.asked(name) ?? left[name];
     if (isOn !== undefined) said.push(`${thing} is ${isOn ? 'On' : 'Off'}.`);
   }
@@ -229,7 +229,7 @@ async function createGame(store, ids) {
   if (said.length) core.control('set', said.join(' '));
   goTo(core, settings.get('scene') ?? left.place);
   // They are the game's now, not settings.
-  for (const name of ['lamp', 'bulb', 'nightstand', 'telly', 'temperature']) if (settings.asked(name) === undefined && settings.get(name) !== undefined) settings.set(name, undefined);
+  for (const name of ['lamp', 'bulb', 'nightstand', 'daylight', 'telly', 'temperature']) if (settings.asked(name) === undefined && settings.get(name) !== undefined) settings.set(name, undefined);
   const story = settings.get('story');
   if (story && !core.play.hasStory() && !core.control('open', story).ok) console.warn(`[ttg] story: no story "${story}"`);
   return { core, isNew: !found };
