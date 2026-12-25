@@ -4,6 +4,18 @@ export const STYLE = `
 .editor .picture { position: absolute; inset: 0 372px 0 0; touch-action: none; cursor: grab; outline: none; }
 .editor .picture:active { cursor: grabbing; }
 .editor .picture canvas { position: absolute; inset: 0; display: block; }
+.editor .picture[data-hand='move'] { cursor: move; }
+.editor .picture[data-hand='turn'], .editor .picture[data-hand='holds'] { cursor: grabbing; }
+.editor .handles { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: hidden; }
+.editor .handles :is(circle, line) { fill: none; stroke: #fff; stroke-width: 1.5; }
+.editor .handles .dark { stroke: #000; stroke-width: 4; opacity: 0.4; }
+.editor .handles .chosen .light { stroke: var(--accent); }
+.editor .handles .chosen .ring .light { opacity: 0.7; }
+.editor .handles .chosen .knob .light { fill: var(--accent); stroke: #fff; }
+.editor .handles .chosen:is(.behind, .deep) .mark .light { stroke-dasharray: 4 4; }
+.editor .handles .behind { opacity: 0.6; }
+.editor .handles .behind :is(.ring, .spoke, .knob) { display: none; }
+.editor .handles .word { fill: #fff; stroke: #000; stroke-width: 3; stroke-opacity: 0.6; paint-order: stroke; font-size: 13px; }
 .editor .words { position: absolute; inset: 0 372px 0 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; font-size: 15px; pointer-events: none; }
 .editor .words button { pointer-events: auto; }
 .editor .menu { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); }

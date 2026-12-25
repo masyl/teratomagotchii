@@ -1,4 +1,5 @@
-import { REST, applyPose, createBody, createMotion } from '../../body/index.js';
+import { REST, applyPose, createBody, createMotion, poseFrame } from '../../body/index.js';
+import { along, cross, dot, minus, unit } from '../../body/globe.js';
 import { overlapping } from '../../body/recipe.js';
 import { fitsWeb, websOf } from '../../body/web.js';
 import { engineFailed, engineName, engineReady, onEngineTrouble } from '../../render/engine.js';
@@ -69,7 +70,7 @@ function createKept(most) {
 
 /**
  * box: takes the canvas. level: of stage.js. ground: a colour. look: { tone, dirt, wet, tangle, tired, asleep }. fast: nothing moves by itself.
- * on: { shown({ isDragged, ms }): he is in the picture as he was asked for, so long after it, lost(error) }.
+ * on: { shown({ isDragged, ms }): he is in the picture as he was asked for, so long after it, drawn(): there is a new picture, lost(error) }.
  */
 export function createScene({ box, level, look, light = 'lamp', ground: colour, vision, fast, isUsed, on }) {
   const at = { turn: 0, rise: 14, away: 1, spot: null };
@@ -229,6 +230,7 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     stage.frame(fast ? 0 : seconds, fast);
     isDirty = false;
     drawn++;
+    on.drawn?.();
     if (stage.renderer.broken) trouble(new Error(stage.renderer.broken));
   }
   function onFrame(time) {
@@ -327,6 +329,48 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     where(id) {
       const part = body?.part(id);
       return part && stage ? stage.see(applyPose([...(part.surface ?? part.position)], numbers)) : null;
+    },
+    /**
+     * Where a part is in the picture, for handles.js: { at: shares of it; r: its size, of the height; turn: where its up points, rad, 0 to the right and down is more; isBefore: it is on this
+     * side of him; isDeep: nothing of it is seen on his skin }; with isExact also isSeen: nothing of him is before it.
+     */
+    seat(id, { isExact = false } = {}) {
+      const part = body?.part(id);
+      if (!part || !stage || !numbers) return null;
+      const { position, out, up } = poseFrame(part, numbers);
+      const { from } = stage.aim(0.5, 0.5);
+      const way = minus(position, from);
+      const [at, above] = [stage.see(position), stage.see(along(position, up, 0.5))];
+      const aspect = size[0] / size[1];
+      const beside = stage.see(along(position, unit(cross(way, [0, 1, 0])), part.size));
+      const its = { at, r: Math.abs(beside[0] - at[0]) * aspect, turn: Math.atan2(above[1] - at[1], (above[0] - at[0]) * aspect), isBefore: dot(out, unit(way)) < 0.05, isDeep: ['under', 'deep'].includes(part.seen) };
+      if (isExact) {
+        const met = body.hit(from, way, numbers);
+        its.isSeen = !met || met.away > Math.hypot(...way) - part.size * 1.2 - 0.6;
+      }
+      return its;
+    },
+    /** Him as he is now without one of his parts, for as long as a hand takes that over his skin → (x, y) → the place of the globe there, a unit vector; beside him: at his edge, the nearest way to his middle. */
+    held(id) {
+      const { want: { recipe, inside }, measured } = shown;
+      const bare = createBody({ ...recipe, parts: recipe.parts.filter((part) => part.id !== id) }, { inside, measured });
+      const met = ([x, y]) => {
+        const { from, way } = stage.aim(x, y);
+        return bare.hit(from, way, numbers)?.dir ?? null;
+      };
+      return (x, y) => {
+        let on = met([x, y]);
+        if (on) return on;
+        const middle = stage.see(applyPose([0, bare.box.most[1] * 0.47, 0], numbers));
+        let [near, off] = [0, 1];
+        for (let i = 0; i < 9; i++) {
+          const k = (near + off) / 2;
+          const here = met(middle.map((v, a) => v + ([x, y][a] - v) * k));
+          if (here) [near, on] = [k, here];
+          else off = k;
+        }
+        return on;
+      };
     },
     get body() { return body; },
     get shown() { return shown; },

@@ -1504,6 +1504,7 @@ said by the events `made` and `unmade` of `objects`. 3D realism shows none: its 
 | `edit.js` | what is done to a recipe: a new one each time, pure |
 | `index.js` | what he is now, undo and redo (100 steps, not kept over a reload), refusals, keys, the page |
 | `panel.js`, `style.js` | the groups that fold: who he is, flesh, parts, hair, skin; condition, movement, light, detail |
+| `handles.js` | what a hand does on the picture: lines and knobs over it (SVG), and the pointers that they take. It knows of a picture only `seat(id)`, `where(id)` and `held(id)`, in shares of the picture and places of the globe |
 | `stage.js` | how he is looked at, `STAGE`: condition, light, ground, tone, how fine; pure. No part of the recipe, of undo or of the game |
 | `wire.js` | the sides of his triangles as lines |
 | `store.js` | `ttg:editor` in `localStorage`: `now`, `base` (what "Start over" gives back), `from`, `saved: [{ name, recipe }]`, `open`, `stage` |
@@ -1515,12 +1516,14 @@ said by the events `made` and `unmade` of `objects`. 3D realism shows none: its 
 - **A part added or taken away, and his other side**, are made by a worker; the page makes the same body from those numbers in a millisecond (`measured`).
 - **Use it in the game** proves him once more if he was not, and calls `control('body', …)`; with a name when he is as one of the saved ones is. "Put the former one back" is there while the game has one.
 - **Refused** is what `validate()` says at once; what only the shape can tell (`crossings` on 9 000 triangles while the slider moves, `prove()` once it is let go) comes a moment later, and he goes back to the last that was good. Between two good values a slider may go over bad ones.
-- **Keys**: arrows, `+`, `-` and `0` as in `real`; `Ctrl`/`Cmd`+`Z` undoes, with `Shift` or by `Y` it does again. No control keeps the focus.
+- **Hands on him**: what is under a mouse has a ring and its name. A click chooses a part, a drag takes it over his skin, the ring round it turns it; with Alt a copy goes along and the first stays. A finger drags only what is chosen; from anywhere else a drag turns the view and a tap pokes him, as in `real` (`handles.js` listens before `touch.js` and keeps the pointers that it takes). The place comes from a ray on him as he was when it was taken, without that part (`scene.held`), so nothing runs away under the hand; `onto()` in `edit.js` keeps it as far from the others as `validate()` and the holes want. All of it goes through `edit`, as from a slider: one step back.
+- **Chosen** is one part, `now.picked`, by the panel or on him; from the panel the view goes round until it is seen. What is on his other side or in him has a dashed ring, on his other side no handles.
+- **Keys**: arrows, `+`, `-` and `0` as in `real`; `Delete` takes the chosen part away, `Escape` chooses none; `Ctrl`/`Cmd`+`Z` undoes, with `Shift` or by `Y` it does again. No control keeps the focus.
 - **Condition** is `look` of the makers as in `real` (`dirt`, `wet`, `tangle`, `tired`, `asleep`), and his other side for `inside`. `real` draws no hunger; here his skin goes sallow with it as in the pixel 3D. Tired shows in how he sags and how seldom he looks up.
 - **Movement** is `feel` of the recipe (BODY.md part 3.6): undone, saved under a name and used in the game with him. "Poke him" pokes him where the camera looks at him.
 - **Detail**: the choices of the Graphics screen (`graphics/settings.js`), over them the triangles of his skin (`websOf()` in `src/body/web.js`) and `hairs` of the level: so many at most, his down among them. "ms a picture" is the page and the card together: seven pictures, each waited for, the middle one; taken when something changed while the group is open. A slider of these is taken up when it is let go.
 - **The address**: `first=slumps|round|rises|spreads`; of `stage.js` each by its name: `hunger=`, `dirt=`, `tangle=`, `tired=`, `wet=` 0 … 1, `asleep=1`, `inside=1`, `light=lamp|day|behind`, `ground=` and `tone=` rrggbb, `triangles=`, `hairs=`, `wire=1`; and `graphics=`, `ppi=`, … as in `real`. They go before what is kept; without either the preset Low.
-- `bun scripts/check-editor.mjs`; `--time` says how long it takes from a moved slider to the picture.
+- `bun scripts/check-editor.mjs`; `--hand`: only what a hand does on him; `--time` says how long it takes from a moved slider to the picture.
 
 ### museum
 
