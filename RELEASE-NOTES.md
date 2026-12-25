@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · His hair in 3D realism is the one of the game
+
+- Shave him, cut him, make his hair grow, comb it or make him bald in the room in 3D, and he has it so in 3D realism: stubble where the razor was, bare skin in a bald spot, long hair that hangs, spikes that stand.
+- As long as nothing was done to his hair, each of his shapes keeps the hair it always had there. "His own hair back" gives that back too.
+
+Known rough edges: from the first cut on his patches are where the room in 3D has them, which is not where the shape itself had them. The change comes a moment after it was done (the hair is made anew beside the page). Cream that has not sunk in is not seen there. Nobody looked at it on a phone.
+
 ## 2026-12-25 · His hair belongs to the game
 
 - What was done to Gotchii's hair in the room in 3D is no longer known to that room alone: patches, how long each lock is, bald spots, how it is combed. It is part of the game now, as his tattoos are, and saved with it. In the room it looks as before.

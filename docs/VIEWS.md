@@ -1400,6 +1400,6 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 | View | What it shows of `state.hair` | What not |
 | --- | --- | --- |
 | the pixel 3D | all of it, and has the tools | |
-| 3D realism | nothing yet | |
+| 3D realism | on whichever shape: the patches where they are, each hair as long as the lock beside it, 0.17 cm where it is shaved, none in a bald spot; combed one way, in spikes, flat; darkness and thickness stay the shape's own. Made anew in the worker when it is another (`src/views/real/hair/his.js`), what was cut in steps of an eighth of its length. As long as `own`: the shape as it is | cream that lies on him; a style less than an eighth done; a born lock that sprouted far outside its patch |
 | from above, the device | `Gotchii is Bald` | the rest |
 | told | `Gotchii is Bald` | the rest |

@@ -1673,6 +1673,6 @@ The owner, 2026-12-25, 00:15:
 Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 
 1. **His hair is kept where his tattoos are**: which patches, how long each lock is, where he is bald, how it is combed. The pixel 3D draws from it and keeps nothing of it for itself.
-2. **As long as nobody has done anything to his hair, each of the shapes of 3D realism keeps the hair it has**: those shapes are approved.
+2. **As long as nobody has done anything to his hair, each of the shapes of 3D realism keeps the hair it has**: those shapes are approved. From the first cut or combing on, his patches are where the game has them, on whichever shape, with that shape's own kind of hair; "His own hair back" gives the shape its own again.
 3. **Water, knots and the brush undo a style whatever view they happen in.** Washing him in words does it too.
 4. **The text knows what is plain to see**: bald, bald in places, shaved, shaved in places, cut short, long, and how it is combed.

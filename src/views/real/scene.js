@@ -5,6 +5,7 @@ import { VISION_MODES } from '../../vision/modes.js';
 import { createCamera } from './camera.js';
 import { LEVELS } from './common.js';
 import { MAKERS } from './him.js';
+import { bodyWith, withHair } from './hair/his.js';
 import { createIdle } from './idle.js';
 import { createPace } from './pace.js';
 import { createPlaced } from './placed.js';
@@ -33,6 +34,8 @@ const AGAIN = 60;
 const CALM = 80;
 /** With that work beside them so many pictures were late: it rests for as long, and what the machine can draw is found out first. */
 const [MANY, LATE, PAUSE] = [30, 20, 80];
+/** So many ways that his hair was are kept, made. */
+const CUTS = 6;
 /** ms in which a new picture comes up over the old one (style.js: real-in). */
 const FADES = 600;
 /** How much of Toma's own way of seeing there is in here: all of it would take the blood out of the skin that this view is for. The other modes are as everywhere. */
@@ -44,12 +47,12 @@ function seenIn(mode) {
 }
 
 /**
- * box: takes the canvas. look: { tone, dirt, wet, tangle, tired, asleep }. levels: names of LEVELS, or specs of graphics/settings.js, that may be used, the best first; isFixed: only the first, unless it fails. isOne: never two graphics contexts at a time: a phone or a tablet. fast: nothing moves by itself.
+ * box: takes the canvas. hair: `state.hair` (hair/his.js). look: { tone, dirt, wet, tangle, tired, asleep }. levels: names of LEVELS, or specs of graphics/settings.js, that may be used, the best first; isFixed: only the first, unless it fails. isOne: never two graphics contexts at a time: a phone or a tablet. fast: nothing moves by itself.
  * isUsed(): whether this is the view that is played in now.
  * place: the realistic place that he is at, or null: alone on the simple desk, in the light of that name. facts: of the room (facts.js). on: { going(), bare(), room(), first(), still(), level(name), trouble(words), poor(), lost() }; still: the camera has stopped; first: a new one
  * was drawn for the first time; trouble: something failed, and it is tried more simply.
  */
-export function createScene({ box, first, inside, place, facts, light, look, levels: given, vision, fast, isFixed, isOne = false, isUsed, on }) {
+export function createScene({ box, first, inside, hair = null, place, facts, light, look, levels: given, vision, fast, isFixed, isOne = false, isUsed, on }) {
   const at = { turn: 0, rise: 12, away: 1, spot: null };
   let specs = new Map();
   let levels = [];
@@ -60,7 +63,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   setLevels(given);
   let pace = createPace(levels);
   const motion = createMotion();
-  const wanted = { first, inside, light, place };
+  const wanted = { first, inside, light, place, hair };
   /** A place was too much for this machine, or could not be made: from then on he is on the simple desk. */
   let isBare = false;
   let again = AGAIN;
@@ -129,26 +132,42 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     console.warn(`view real: ${error.message}; it is made in the page`);
     return weaveHere({ what, ...message });
   });
-  function ask(key, message) {
-    if (woven.has(key)) return woven.get(key);
-    const answer = Promise.all([either('mesh', message), either('hair', message)]).then(([mesh, hair]) => ({ mesh, hair }));
-    woven.set(key, answer);
-    answer.catch(() => woven.delete(key));
+  function ask(what, key, message) {
+    const all = `${what} ${key}`;
+    if (woven.has(all)) return woven.get(all);
+    const answer = either(what, message);
+    woven.set(all, answer);
+    answer.catch(() => woven.delete(all));
     return answer;
   }
   const bodies = new Map();
-  function partsOf(name, isInside, levelName) {
+  /** Of the ways that his hair was, only the newest are kept: a razor makes many. */
+  const cuts = [];
+  function forget(cut) {
+    if (!cut || cuts.at(-1) === cut) return;
+    if (cuts.includes(cut)) cuts.splice(cuts.indexOf(cut), 1);
+    cuts.push(cut);
+    while (cuts.length > CUTS) {
+      const old = cuts.shift();
+      for (const made of [woven, bodies]) for (const key of made.keys()) if (key.endsWith(old)) made.delete(key);
+    }
+  }
+  /** cut: what his hair is, as withHair() told it. */
+  function partsOf(name, isInside, levelName, cut = '') {
     const { edge, segments, hairs } = specs.get(levelName).level;
-    const recipe = SHAPES[name];
+    const recipe = cut ? withHair(SHAPES[name], wanted.hair).recipe : SHAPES[name];
+    const message = { recipe, inside: isInside, edge, nodes: segments + 1, hairs };
+    forget(cut);
+    // The skin does not know of his hair.
     return {
-      woven: ask(`${name} ${isInside} ${edge} ${segments} ${hairs}`, { recipe, inside: isInside, edge, nodes: segments + 1, hairs }),
+      woven: Promise.all([ask('mesh', `${name} ${isInside} ${edge} ${segments} ${hairs}`, { ...message, recipe: SHAPES[name] }), ask('hair', `${name} ${isInside} ${edge} ${segments} ${hairs} ${cut}`, message)]).then(([mesh, hair]) => ({ mesh, hair })),
       body: () => {
-        const key = `${name} ${isInside}`;
+        const key = `${name} ${isInside} ${cut}`;
         if (!bodies.has(key)) {
-          const made = createBody(recipe, { inside: isInside });
+          const made = cut ? bodyWith(partsOf(name, isInside, levelName).body(), recipe) : createBody(recipe, { inside: isInside });
           bodies.set(key, made);
           // What he measures himself with is made at the first ray: here nobody waits for it yet.
-          setTimeout(() => made.hit([0, 60, 0], [0, -1, 0]));
+          if (!cut) setTimeout(() => made.hit([0, 60, 0], [0, -1, 0]));
         }
         return bodies.get(key);
       },
@@ -156,7 +175,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   }
 
   // ─── Which one, how fine: made again when either is another ───
-  const sameAs = (a, b) => a && a.first === b.first && a.inside === b.inside && a.level === b.level && a.place === b.place && a.engine === b.engine;
+  const sameAs = (a, b) => a && a.first === b.first && a.inside === b.inside && a.cut === b.cut && a.level === b.level && a.place === b.place && a.engine === b.engine;
   /**
    * The house (world/house.js) that the places stand in: { it, canvas, level, stood: Map(id → placed), him }; null while he is on the simple desk. Another level is
    * another house, and the old one stays in the picture until the new one is there.
@@ -189,8 +208,8 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     for (const [key, placed] of house.stood) if (placed !== stage) placed.dispose(), house.stood.delete(key);
   }
   /** → what shows that place in that house, as the game has it now, with him there */
-  async function stand(home, { first: name, inside: isInside, place: id }, { woven: web, body: bodyOf }) {
-    const him = `${name} ${isInside}`;
+  async function stand(home, { first: name, inside: isInside, cut, place: id }, { woven: web, body: bodyOf }) {
+    const him = `${name} ${isInside} ${cut}`;
     const coming = web.then(({ mesh, hair }) => ({ body: bodyOf(), mesh, seeds: { hair } }));
     coming.catch(() => {}); // whoever waits for it says so
     let placed = home.stood.get(id);
@@ -220,7 +239,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   /** → whether all is as it was asked for */
   async function makeOne() {
     await engineReady();
-    const wants = () => ({ first: wanted.first, inside: wanted.inside, level: pace.level, place: placeNow(), engine: engineName() });
+    const wants = () => ({ first: wanted.first, inside: wanted.inside, cut: withHair(SHAPES[wanted.first], wanted.hair).key, level: pace.level, place: placeNow(), engine: engineName() });
     const want = wants();
     if (stage && sameAs(now, want)) {
       // Another place was asked for and then not: the house was at work for that one.
@@ -229,7 +248,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     }
     by = want.engine;
     doing = `${want.place ?? 'simple desk'}, ${specs.get(want.level).name}`;
-    const web = partsOf(want.first, want.inside, want.level);
+    const web = partsOf(want.first, want.inside, want.level, want.cut);
     const isSame = stage && now && now.level === want.level && now.place === want.place && now.engine === want.engine;
     const next = web.body();
     if (isSame) {
@@ -238,7 +257,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
       body = next;
       stage.enter?.();
       stage.swap(next, mesh, { hair });
-      if (house) house.him = `${want.first} ${want.inside}`;
+      if (house) house.him = `${want.first} ${want.inside} ${want.cut}`;
       settle();
     } else {
       let made = null;
@@ -521,6 +540,12 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     camera, at,
     first(name) {
       wanted.first = name;
+      remake();
+    },
+    /** `state.hair`, each time. */
+    hair(next) {
+      if (next === wanted.hair) return;
+      wanted.hair = next;
       remake();
     },
     light(name) {
