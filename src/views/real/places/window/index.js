@@ -32,6 +32,11 @@ export const place = {
   * build(kit, world) {
     now = world;
     const town = createTown(kit, world);
+    const { dispose } = town.sheet;
+    town.sheet.dispose = () => {
+      dispose();
+      if (now === world) now = null;
+    };
     yield;
     yield* frame(kit);
     yield* panes(kit, town);

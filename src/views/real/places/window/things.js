@@ -13,6 +13,8 @@ import { LOOK_GLSL } from './town.js';
 /** How many flat pieces a round edge has: fewer on a phone. */
 let pieces = 4;
 const turned = (line, more) => wheel(line, { parts: pieces, ...more });
+/** What is smaller than a spot of a phone's picture is not drawn there. */
+const phone = (kit) => kit.level.dense < 0.5;
 const object = (kit, id) => {
   const group = kit.group(kit.root);
   group.name = id;
@@ -50,7 +52,7 @@ function mister(kit, sides) {
   const nozzle = turned([[0, 0], [0.62, 0, 0.06], [0.70, 0.5, 0.05], [0.60, 1.05, 0.1], [0.24, 1.08, 0.04], [0.15, 0.95]], { sides: 48, parts: 2, bend: (p, a) => { const r = Math.hypot(p.x, p.z); if (r > 0.58) { const k = 1 + 0.05 * Math.max(0, Math.cos(a * 12)); p.x *= k; p.z *= k; } } });
   const trigger = pipe([[-1.35, 3.0, 0], [-2.0, 2.5, 0], [-2.35, 1.7, 0], [-2.3, 0.95, 0], [-2.62, 0.35, 0]], (t) => 0.34 - 0.10 * t, { sides: 12, steps: 26, flat: 1.7 });
   kit.put(merge([[nozzle, { at: [-2.62, 3.5, 0], turn: [0, 0, 90] }], [trigger, {}]]), red, { ...from, name: 'trigger' });
-  kit.put(merge([[turned([[0, 0], [0.13, 0], [0.13, 0.04], [0, 0.04]], { sides: 12 }), { at: [-3.66, 3.5, 0], turn: [0, 0, 90] }], [pipe([[0.4, 2.2, 0], [0.5, -1, 0.1], [0.9, -3.9, 0.1]], 0.12, { sides: 6, steps: 10 }), {}]]), kit.make('rubber', { colour: '#2c2a2c' }), { ...from, name: 'hole' });
+  if (!phone(kit)) kit.put(merge([[turned([[0, 0], [0.13, 0], [0.13, 0.04], [0, 0.04]], { sides: 12 }), { at: [-3.66, 3.5, 0], turn: [0, 0, 90] }], [pipe([[0.4, 2.2, 0], [0.5, -1, 0.1], [0.9, -3.9, 0.1]], 0.12, { sides: 6, steps: 10 }), {}]]), kit.make('rubber', { colour: '#2c2a2c' }), { ...from, name: 'hole' });
   // A strip of paper tape all round, with a leaf drawn on it in pen, front and back.
   kit.put(turned([[2.665, -2.72], [2.70, -2.70, 0.01], [2.70, -0.98, 0.01], [2.665, -0.96]], { sides, parts: 1 }), kit.make('tape', {
     colour: '#efe5c3', through: 0.05, rough: [0.5, 0.4], age: [0, 0.1, 0.8, 0.3], surface: `
@@ -96,7 +98,7 @@ function handfan(kit, sides) {
   kit.put(merge([[turned([[0, 0], [0.42, 0, 0.04], [0.4, 0.22, 0.1], [0, 0.27]], { sides: 24 }), { at: [-1.02, -1.0, 0], turn: [0, 0, 88] }]]), kit.make('newPlastic', { scale: 0.3, colour: '#b8483f', rough: [0.7, 0.14] }), { ...from, name: 'button' });
   const lamp = kit.make('glow', { colour: '#2b3a2a', glow: [0, 0, 0] });
   kit.put(ball(0.13, { sides: 14 }), lamp, { ...from, at: [-1.10, -2.2, 0], casts: false, name: 'light' });
-  kit.put(merge([[screw(0.16), { at: [0.05, -4.2, 1.27], turn: [90, 0, 0] }], [screw(0.16), { at: [0.05, -0.4, 1.09], turn: [90, 0, 0] }]]), kit.make('steel', { colour: '#8d8f92' }), { ...from, name: 'screws' });
+  if (!phone(kit)) kit.put(merge([[screw(0.16), { at: [0.05, -4.2, 1.27], turn: [90, 0, 0] }], [screw(0.16), { at: [0.05, -0.4, 1.09], turn: [90, 0, 0] }]]), kit.make('steel', { colour: '#8d8f92' }), { ...from, name: 'screws' });
   // Three soft blades, twisted; when it runs one sees a wheel.
   const spins = kit.group(group, [0.4, 3.5, 0]);
   const blade = () => {
@@ -149,7 +151,7 @@ function magnifier(kit, sides) {
   ]), brass, { ...from, name: 'ring' });
   // Turned wood, black from hands in the middle.
   kit.put(turned([[0, 0], [0.70, 0, 0.05], [0.74, 0.25, 0.1], [0.62, 0.55, 0.3], [0.94, 2.6, 1.2], [0.98, 3.7, 0.5], [0.80, 4.05, 0.12], [0.96, 4.25, 0.06], [0, 4.3]], { sides: 28, parts: 4 }), kit.make('wood', { colour: '#6b3a28', under: '#a9764c', edges: true, scale: 0.5, coat: 0.7, coatRough: 0.2, age: [0.25, 0.15, 0.8, 0], surface: 's.tint *= 1.0 - 0.35 * smoothstep(0.9, 0.0, abs(at.local.y - 2.6)) * at.cloud.r;' }), { ...from, at: [2.35, 0, 0], turn: [0, 0, -90], name: 'handle' });
-  // The lens: thick in the middle. What lies under it is a little larger; at its rim it gathers the light of the room.
+  // The lens: thick in the middle. It does not enlarge what lies under it yet; at its rim it gathers the light of the room.
   const lens = (s) => turned([[3.23, 0.06 * s], [2.6, 0.24 * s], [1.8, 0.39 * s], [0.9, 0.48 * s], [0, 0.51 * s]], { sides });
   kit.put(lens(1), kit.make('glass', { colour: '#cfe3da', coat: 0, rough: [0.15, 0.015], age: [0, 0.35, 0.5, 0], surface: `
       float r = length(at.local.xz) / 3.23; float edge_ = smoothstep(0.80, 1.0, r);
@@ -245,7 +247,7 @@ function globe(kit, sides, town) {
   const brass = kit.make('brass', { colour: '#a8823f', rough: [1, 0.20], age: [0, 0.35, 1, 0], surface: 'float dull = smoothstep(0.35, 0.85, at.cloud.a * 0.6 + at.fine.r * 0.45); s.tint *= mix(vec3(1.0), vec3(0.45, 0.36, 0.26), dull * 0.8); s.rough += 0.2 * dull;' });
   const plate = new THREE.Shape().absellipse(0, 0, 1.15, 0.36, 0, Math.PI * 2);
   kit.put(merge([[turned([[2.7, -3.3], [3.3, -3.28, 0.12], [3.34, -2.9, 0.14], [3.1, -2.62, 0.1], [2.95, -2.6]], { sides }), {}], [cut(plate, 0.1, 0.03, { curve: 20 }), { at: [0, -3.92, 3.50], turn: [-8, 0, 0] }]]), brass, { ...from, name: 'band' });
-  kit.put(merge([-0.92, 0.92].map((x) => [screw(0.09), { at: [x, -3.92, 3.6], turn: [82, 0, 0] }])), kit.make('steel', { colour: '#7d7668' }), { ...from, name: 'rivets' });
+  if (!phone(kit)) kit.put(merge([-0.92, 0.92].map((x) => [screw(0.09), { at: [x, -3.92, 3.6], turn: [82, 0, 0] }])), kit.make('steel', { colour: '#7d7668' }), { ...from, name: 'rivets' });
   const u = { uTurned: { value: new THREE.Matrix3() }, uWhirl: { value: 0 }, uTime: { value: 0 }, uSunIn: { value: new THREE.Vector4() } };
   const glass = kit.make('glass', { coat: 0, rough: [0, 0.012], age: [0, 0.12, 0.30, 0], own: INSIDE, surface: SHOWS, uniforms: { ...town.uniforms, ...u } });
   const dome = kit.put(ball(3.9, { sides: sides + 8 }), glass, { ...from, casts: true, seen: true, order: 4, name: 'dome' });

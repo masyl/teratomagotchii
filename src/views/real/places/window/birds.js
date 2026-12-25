@@ -74,8 +74,10 @@ export function birds(kit, world, town) {
     const group = kit.group(kit.root);
     group.name = 'bird';
     group.scale.setScalar(it.size * 1.25);
-    const trunk = kit.put(body(), look, { ...from, parent: group });
-    const top = kit.put(head(), look, { ...from, parent: group, at: [3.6, 9.4, 0] });
+    // On a phone it keeps its head still: one draw instead of two.
+    const whole = kit.level.dense < 0.5;
+    const trunk = kit.put(whole ? merge([[body()], [head(), { at: [3.6, 9.4, 0] }]]) : body(), look, { ...from, parent: group });
+    const top = whole ? new THREE.Group() : kit.put(head(), look, { ...from, parent: group, at: [3.6, 9.4, 0] });
     const pair = [1, -1].map((s) => {
       const one = kit.put(wings(), look, { ...from, parent: group, at: [0.5, 6.6, s * 1.6] });
       one.scale.z = s;

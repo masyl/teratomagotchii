@@ -6,7 +6,7 @@ import { townShapes } from './townShapes.js';
 
 /**
  * What lies outside of the window (docs/REALROOM.md part 8, window): the sky of the hour and of the weather, wet roofs, chimneys, trees, the town down the slope. It
- * is painted into one picture when the hour or the weather has moved on, sixteen times through an open lens, so that what is far lies as softly as behind a real one and
+ * is painted into one picture when the hour or the weather has moved on, twelve times through an open lens, so that what is far lies as softly as behind a real one and
  * every lamp is a round spot; that picture stands 25 m behind the panes. Only the rain falls live. The glass (glass.js) is in it as well: what is seen swims a little.
  *
  * `VIEW`: the part of the outside that is painted, as slopes from `EYE`: to the left and right, down and up. Beside it there is only the sky.
@@ -15,9 +15,9 @@ const EYE = [0, 28, 20];
 const VIEW = { x: [-1.62, 1.62], y: [-0.56, 0.96] };
 const AWAY = 2500;
 /** For each level: the picture, the sky, the shadow of the sun, how often it is painted. */
-const SIZE = { 1: [2560, 1200, 2048, 1536, 16], 2: [1792, 840, 1024, 1024, 10], 4: [1024, 480, 1024, 768, 8] };
+const SIZE = { 1: [2048, 960, 2048, 1536, 12], 2: [1536, 720, 1024, 1024, 8], 4: [1024, 480, 1024, 768, 6] };
 /** Half the width of a spot far away, in slopes: how open the lens is. */
-const SOFT = 0.0024;
+const SOFT = 0.0016;
 
 /** For everything that looks out: `townAt(way)`, and `skyIn(way)`: linear light. */
 export const LOOK_GLSL = /* glsl */ `
@@ -230,15 +230,14 @@ void main() {
   o = vec4(max(c, 0.0), 1.0);
 }`;
 
-/** → { uniforms, paint(), group }: uniforms for LOOK_GLSL; `paint` makes the picture anew if the hour or the weather has moved. */
+/** → { uniforms, now, sheet }: uniforms for LOOK_GLSL; the picture is made anew, a look a frame, when the hour or the weather has moved. */
 export function createTown(kit, world) {
-  const { gpu, sources } = world;
+  const { gpu, sources, stale, work } = world;
   const { renderer } = gpu;
   const [w, h, skyWide, shade, times] = SIZE[kit.level.tiles] ?? SIZE[2];
   const many = { minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true };
-  const town = picture(w, h, many);
-  const sky = picture(skyWide, Math.round(skyWide * 0.375), { wrapS: THREE.RepeatWrapping });
-  const owned = [town, sky];
+  let town = picture(8, 4);
+  let sky = picture(8, 4, { wrapS: THREE.RepeatWrapping });
   const uniforms = {
     uTown: { value: town.texture }, uSky: { value: sky.texture }, uFlash: { value: 0 },
     uTownView: { value: [VIEW.x[0], VIEW.y[0], VIEW.x[1] - VIEW.x[0], VIEW.y[1] - VIEW.y[0]] },
@@ -247,18 +246,20 @@ export function createTown(kit, world) {
     uTop: { value: [1, 1, 1] }, uMiddle: { value: [1, 1, 1] }, uLow: { value: [1, 1, 1] }, uSunTo: { value: new THREE.Vector3(0, 1, 0) }, uSunColour: { value: new THREE.Vector3() }, uDayLight: { value: [1, 1, 1] },
     uStars: { value: 0 }, uRain: { value: 0 }, uStorm: { value: 0 }, uWet: { value: 0 }, uHour: { value: 12 }, uLit: { value: 0 }, uNight: { value: 0 }, uMist: { value: 1 / 40000 }, uDay: { value: 1 },
   };
+  /** The same two for the picture that is being made. */
+  const painted = { uSky: { value: null }, uTownView: { value: [...uniforms.uTownView.value] } };
   const skyPass = pass(now, SKY);
   const shapes = townShapes(kit.level.dense);
   const eye = new THREE.Camera();
   const scene = new THREE.Scene();
   const townPaint = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: VERTEX, fragmentShader: TOWN,
-    uniforms: { ...now, uEye: { value: new THREE.Vector3(...EYE) }, uSky: uniforms.uSky, uShade: { value: null }, uSunView: { value: new THREE.Matrix4() }, uSpan: { value: 1 } },
+    uniforms: { ...now, uEye: { value: new THREE.Vector3(...EYE) }, uSky: painted.uSky, uShade: { value: null }, uSunView: { value: new THREE.Matrix4() }, uSpan: { value: 1 } },
   });
   const all = new THREE.Mesh(shapes, townPaint);
   all.frustumCulled = false;
   scene.add(all);
-  const back = pass({ uSky: uniforms.uSky, uTownView: uniforms.uTownView }, `uniform sampler2D uSky; uniform vec4 uTownView; out vec4 o; void main() { vec3 d = normalize(vec3(uTownView.xy + vUv * uTownView.zw, -1.0));
+  const back = pass(painted, `uniform sampler2D uSky; uniform vec4 uTownView; out vec4 o; void main() { vec3 d = normalize(vec3(uTownView.xy + vUv * uTownView.zw, -1.0));
     o = vec4(textureLod(uSky, vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, asin(d.y) / 1.5707963 * 0.94 + 0.06), 0.0).rgb, 1.0); }`);
   const add = pass({ uFrom: { value: null }, uShare: { value: 1 } }, 'uniform sampler2D uFrom; uniform float uShare; out vec4 o; void main() { o = vec4(min(texture(uFrom, vUv).rgb, vec3(400.0)) * uShare, 1.0); }', { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
   const depthOnly = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }' });
@@ -292,60 +293,90 @@ export function createTown(kit, world) {
     const low = 1 - THREE.MathUtils.smoothstep(y, 0.1, 0.5);
     now.uMist.value = storm ? 1 / 17000 : rain ? 1 / 24000 : THREE.MathUtils.lerp(1 / 52000, 1 / 30000, low * (1 - night));
   }
-  let last = null;
-  function paint() {
-    const key = [Math.round(kit.state.hour * 30), kit.state.weather, sources.sky.day].join();
-    if (key === last) return;
-    last = key;
-    light();
-    const kept = { target: renderer.getRenderTarget(), auto: renderer.autoClear };
-    gpu.draw(skyPass, sky);
+  /** Between two of its steps the stage draws with the card as it finds it. */
+  function leaving(draw) {
+    const kept = { target: renderer.getRenderTarget(), clear: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha() };
+    renderer.setClearColor(0x000000, 0);
+    draw();
+    renderer.setRenderTarget(kept.target);
+    renderer.setClearColor(kept.clear, kept.alpha);
+  }
+  /** One look through the lens for every step: the old picture stays until the new one is done. */
+  function* paint() {
+    const [next, above] = [picture(w, h, many), picture(skyWide, Math.round(skyWide * 0.375), { wrapS: THREE.RepeatWrapping })];
     const depth = new THREE.DepthTexture(shade, shade, THREE.UnsignedIntType);
     const shadow = picture(shade, shade, { type: THREE.UnsignedByteType, depthBuffer: true, depthTexture: depth, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     const one = picture(w, h, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    const lit = now.uSunColour.value.x > 0.01;
+    const mine = [next, above];
     const u = townPaint.uniforms;
-    if (lit) {
-      const to = now.uSunTo.value;
-      fromSun.position.set(0, -200, -3400).addScaledVector(to, 9000);
-      fromSun.lookAt(0, -200, -3400);
-      fromSun.updateMatrixWorld();
-      fromSun.updateProjectionMatrix();
-      scene.overrideMaterial = depthOnly;
-      renderer.setRenderTarget(shadow);
-      renderer.clear(true, true, false);
-      renderer.render(scene, fromSun);
-      scene.overrideMaterial = null;
-      u.uShade.value = depth;
-      u.uSunView.value.multiplyMatrices(fromSun.projectionMatrix, fromSun.matrixWorldInverse);
+    try {
+      light();
+      leaving(() => {
+        gpu.draw(skyPass, above);
+        painted.uSky.value = above.texture;
+        if (now.uSunColour.value.x > 0.01) {
+          fromSun.position.set(0, -200, -3400).addScaledVector(now.uSunTo.value, 9000);
+          fromSun.lookAt(0, -200, -3400);
+          fromSun.updateMatrixWorld();
+          fromSun.updateProjectionMatrix();
+          scene.overrideMaterial = depthOnly;
+          renderer.setRenderTarget(shadow);
+          renderer.clear(true, true, false);
+          renderer.render(scene, fromSun);
+          scene.overrideMaterial = null;
+          u.uSunView.value.multiplyMatrices(fromSun.projectionMatrix, fromSun.matrixWorldInverse);
+        }
+        renderer.setRenderTarget(next);
+        renderer.clear(true, false, false);
+      });
+      yield;
+      eye.position.set(...EYE);
+      eye.updateMatrixWorld();
+      eye.matrixWorldInverse.copy(eye.matrixWorld).invert();
+      add.uniforms.uShare.value = 1 / times;
+      const n = 100;
+      for (let i = 0; i < times; i++) {
+        const [r, a] = [SOFT * Math.sqrt((i + 0.5) / times), i * 2.39996];
+        const [dx, dy] = [r * Math.cos(a), r * Math.sin(a)];
+        eye.projectionMatrix.makePerspective((VIEW.x[0] + dx) * n, (VIEW.x[1] + dx) * n, (VIEW.y[1] + dy) * n, (VIEW.y[0] + dy) * n, n, 120000);
+        eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
+        painted.uTownView.value[0] = VIEW.x[0] + dx;
+        painted.uTownView.value[1] = VIEW.y[0] + dy;
+        u.uShade.value = depth;
+        leaving(() => {
+          renderer.setRenderTarget(one);
+          renderer.clear(true, true, false);
+          gpu.draw(back, one);
+          renderer.render(scene, eye);
+          add.uniforms.uFrom.value = one.texture;
+          // The small pictures of it are made once, with the last look.
+          next.texture.generateMipmaps = i === times - 1;
+          gpu.draw(add, next);
+        });
+        if (i < times - 1) yield;
+      }
+      [[town, next], [sky, above]].forEach(([old, fresh], i) => {
+        old.dispose();
+        mine[i] = null;
+        if (i) sky = fresh;
+        else town = fresh;
+      });
+      uniforms.uTown.value = town.texture;
+      uniforms.uSky.value = sky.texture;
+      stale.probe = true;
+    } finally {
+      u.uShade.value = null;
+      for (const it of [depth, shadow, one, ...mine]) it?.dispose();
     }
-    eye.position.set(...EYE);
-    eye.updateMatrixWorld();
-    eye.matrixWorldInverse.copy(eye.matrixWorld).invert();
-    renderer.setRenderTarget(town);
-    renderer.setClearColor(0x000000, 0);
-    renderer.clear(true, false, false);
-    add.uniforms.uShare.value = 1 / times;
-    const n = 100;
-    for (let i = 0; i < times; i++) {
-      const [r, a] = [SOFT * Math.sqrt((i + 0.5) / times), i * 2.39996];
-      const [dx, dy] = [r * Math.cos(a), r * Math.sin(a)];
-      eye.projectionMatrix.makePerspective((VIEW.x[0] + dx) * n, (VIEW.x[1] + dx) * n, (VIEW.y[1] + dy) * n, (VIEW.y[0] + dy) * n, n, 120000);
-      eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-      uniforms.uTownView.value[0] = VIEW.x[0] + dx;
-      uniforms.uTownView.value[1] = VIEW.y[0] + dy;
-      renderer.setRenderTarget(one);
-      renderer.clear(true, true, false);
-      gpu.draw(back, one);
-      renderer.render(scene, eye);
-      add.uniforms.uFrom.value = one.texture;
-      gpu.draw(add, town);
-    }
-    uniforms.uTownView.value[0] = VIEW.x[0];
-    uniforms.uTownView.value[1] = VIEW.y[0];
-    renderer.setRenderTarget(kept.target);
-    u.uShade.value = null;
-    for (const it of [depth, shadow, one]) it.dispose();
+  }
+  let last = null;
+  function repaint() {
+    const key = [Math.round(kit.state.hour * 30), kit.state.weather, Math.max(...sources.sky.sky) > 0].join();
+    if (key === last) return;
+    last = key;
+    const old = work.findIndex(({ name }) => name === 'town');
+    if (old >= 0) work.splice(old, 1)[0].steps.return();
+    work.push({ name: 'town', steps: paint() });
   }
 
   // The picture itself, far behind the panes; the rain falls before it, in three depths.
@@ -383,7 +414,7 @@ export function createTown(kit, world) {
   const sheet = kit.put(new THREE.PlaneGeometry(24000, 24000), shown, { at: [EYE[0], EYE[1], EYE[2] - AWAY], casts: false, seen: false, order: 2, name: 'outside' });
   sheet.frustumCulled = false;
   // What was made here goes with the place.
-  sheet.dispose = () => [...owned, skyPass, townPaint, back, add, depthOnly, shapes].forEach((it) => it.dispose());
+  sheet.dispose = () => [town, sky, skyPass, townPaint, back, add, depthOnly, shapes].forEach((it) => it.dispose());
   // The simple street of the room is not needed: its picture is kept as small as it can be, and is never drawn.
   const { roomRoot } = world;
   const street = roomRoot.getObjectByName('street');
@@ -392,7 +423,7 @@ export function createTown(kit, world) {
     street.material.uniforms.uFrom.value.renderTarget?.setSize(4, 4);
   }
   const place = new THREE.Matrix4();
-  world.roomKit.every(paint);
+  world.roomKit.every(repaint);
   kit.every((seconds) => {
     shown.uniforms.uPlace.value.copy(place.copy(world.root.matrixWorld).invert());
     shown.uniforms.uTime.value += seconds;
@@ -402,5 +433,5 @@ export function createTown(kit, world) {
     shown.uniforms.uFallLight.value = s.map((v) => v * 0.9 + 0.002);
     uniforms.uFlash.value = (flags.sky?.flash ?? 0) * 2.5;
   });
-  return { uniforms, now, paint, sheet };
+  return { uniforms, now, sheet };
 }

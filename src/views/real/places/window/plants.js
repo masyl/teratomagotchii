@@ -207,7 +207,7 @@ export function* plants(kit) {
   // What fell: two petals and a dry leaf beside the saucer.
   const random = chance(77);
   kit.put(merge([[-2.3, 5.6], [4.9, 3.3], [5.6, 4.4], [-5.4, 2.0]].map(([x, z], i) => [petal(900 + i, 0.85, 0.2), { at: [x, 0.09, z], turn: [4, 360 * random(), 6 * (random() - 0.5)] }])), red, { parent: kit.group(kit.root, [gx, 0, gz]), name: 'petals' });
-  kit.put(leaf({ long: 2.3, wide: 1.9, curl: -0.35, cup: 0.5, cells: [8, 10] }), kit.make('leaf', { ...LEAF, colour: '#8a6236', through: 0.1 }), { at: [gx - 6.6, 0.12, gz + 4.6], turn: [0, 60, 0], name: 'dry-leaf' });
+  if (dense >= 0.5) kit.put(leaf({ long: 2.3, wide: 1.9, curl: -0.35, cup: 0.5, cells: [8, 10] }), kit.make('leaf', { ...LEAF, colour: '#8a6236', through: 0.1 }), { at: [gx - 6.6, 0.12, gz + 4.6], turn: [0, 60, 0], name: 'dry-leaf' });
   yield;
 
   // ─── The avocado: a mustard glass with a yellow band and a duck, the stone on three toothpicks ───
@@ -218,13 +218,14 @@ export function* plants(kit) {
   const inside = [[2.42, 4.95], [2.05, 0.75, 0.35], [0, 0.6]];
   const from = { parent: jar, casts: false, seen: false };
   const inner = { surface: 'f *= at.local.y < 4.4 ? 0.08 : 0.7;' };
-  kit.put(turned(inside, { sides }), glass({ ...inner, side: THREE.BackSide }), { ...from, order: 1 });
+  const phone = dense < 0.5;
+  if (!phone) kit.put(turned(inside, { sides }), glass({ ...inner, side: THREE.BackSide }), { ...from, order: 1 });
   water(kit, { radius: 2.33, y: 4.4, deep: 4, colour: '#a9bda0', murk: 0.09, parent: jar });
   kit.put(turned(inside, { sides }), glass(inner), { ...from, order: 3 });
   kit.put(turned([[0, 0], [2.15, 0, 0.3], [2.58, 4.9, 0.06], [2.5, 5.0, 0.05], [2.42, 4.95, 0.04]], { sides }), glass(), { ...from, order: 4 });
-  const ghost = (line) => kit.put(turned(line, { sides: 32, parts: 1 }), glass(), { parent: jar, seen: false }).layers.disable(0);
-  ghost([[1.7, 0.05], [2.2, 0.05], [2.2, 0.8], [1.7, 0.8]]);
-  ghost([[2.4, 4.7], [2.6, 4.7], [2.6, 5.0], [2.4, 5.0]]);
+  // A shadow as faint as that of glass: its foot and its rim.
+  const ghost = [[[1.7, 0.05], [2.2, 0.05], [2.2, 0.8], [1.7, 0.8]], [[2.4, 4.7], [2.6, 4.7], [2.6, 5.0], [2.4, 5.0]]].map((line) => [turned(line, { sides: 32, parts: 1 })]);
+  kit.put(merge(ghost), glass(), { parent: jar, seen: false, name: 'faint' }).layers.disable(0);
   // The print, worn by many washes: a band, and one duck on it.
   kit.put(turned([[2.375, 1.9], [2.505, 3.6]], { sides }), kit.make('enamel', { colour: '#e0b64c', age: [0, 0.05, 0.3, 0], blended: true, side: THREE.DoubleSide, own: `
       float duck(vec2 p) {
@@ -244,8 +245,8 @@ export function* plants(kit) {
   kit.put(merge(picks), kit.make('cane', { colour: '#d0ae78', scale: 0.2 }), { parent: jar, name: 'toothpicks' });
   const roots = Array.from({ length: 6 }, (_, i) => { const a = i * 1.05; const far = 0.8 + 0.7 * random(); return [pipe([[0.4 * Math.sin(a), 3.7, 0.4 * Math.cos(a)], [far * Math.sin(a + 0.4), 2.6, far * Math.cos(a + 0.4)], [far * 1.25 * Math.sin(a + 0.9), 1.6, far * 1.25 * Math.cos(a + 0.9)], [far * 0.8 * Math.sin(a + 1.8), 0.85 + 0.3 * random(), far * 0.8 * Math.cos(a + 1.8)]], (t) => 0.11 - 0.07 * t, { sides: 6, steps: 10 }), {}]; });
   kit.put(merge(roots), kit.make('leaf', { colour: '#d8cba8', through: 0.2, ...wet }), { parent: jar, name: 'roots' });
-  kit.put(merge([[pipe([[0, 7.6, 0.1], [0.1, 9.4, 0.15], [0.35, 11.2, 0.05], [0.4, 12.6, 0]], (t) => 0.19 - 0.07 * t, { sides: 9, steps: 18 }), {}]]), kit.make('leaf', { colour: '#8a9a4a', through: 0.08 }), { parent: jar, name: 'stem' });
-  kit.put(merge([[leaf({ long: 4.6, wide: 1.9, curl: 0.42, cup: 0.3, cells: [6, 12] }), { at: [0.4, 12.5, 0.05], turn: [-14, 62, 0] }], [leaf({ long: 3.7, wide: 1.6, curl: 0.5, cup: 0.3, cells: [6, 10] }), { at: [0.4, 12.4, 0], turn: [-22, 238, 0] }], [leaf({ long: 1.7, wide: 0.6, curl: 0.2, cup: 0.5, cells: [6, 8] }), { at: [0.4, 12.6, 0], turn: [-68, 140, 0] }]]), kit.make('leaf', { ...LEAF, colour: '#4c7f3e', rough: [0.4, 0.18] }), { parent: jar, name: 'avocado-leaves' });
+  const stem = [pipe([[0, 7.6, 0.1], [0.1, 9.4, 0.15], [0.35, 11.2, 0.05], [0.4, 12.6, 0]], (t) => 0.19 - 0.07 * t, { sides: 9, steps: 18 }), {}];
+  kit.put(merge([stem, [leaf({ long: 4.6, wide: 1.9, curl: 0.42, cup: 0.3, cells: [6, 12] }), { at: [0.4, 12.5, 0.05], turn: [-14, 62, 0] }], [leaf({ long: 3.7, wide: 1.6, curl: 0.5, cup: 0.3, cells: [6, 10] }), { at: [0.4, 12.4, 0], turn: [-22, 238, 0] }], [leaf({ long: 1.7, wide: 0.6, curl: 0.2, cup: 0.5, cells: [6, 8] }), { at: [0.4, 12.6, 0], turn: [-68, 140, 0] }]]), kit.make('leaf', { ...LEAF, surface: `${LEAF.surface} s.tint = mix(s.tint, vec3(0.25, 0.32, 0.07), smoothstep(12.7, 12.2, at.local.y) * step(length(at.local.xz - vec2(0.2, 0.05)), 0.45));`, colour: '#4c7f3e', rough: [0.4, 0.18] }), { parent: jar, name: 'avocado-leaves' });
   yield;
   return { grows: (world) => (world_ = world) };
 }

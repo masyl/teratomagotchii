@@ -167,9 +167,10 @@ export function* frame(kit) {
   });
   blue.uniforms.uAge.value.set(0, 0.22, 0.5, 0);
   const board = kit.put(block(size, 0.85, { parts: 5 }), blue, { parent: group, at: [(bx0 + bx1) / 2, y0 - 1.5, SILL.out - size[2] / 2], still: { shape: new THREE.BoxGeometry(...size), tint: linear('#646d90').toArray() }, name: 'sill' });
-  // Iron brackets under what stands out.
+  // Iron brackets under what stands out; nobody sees them on a phone.
+  const fineEnough = kit.level.dense >= 0.5;
   const iron = kit.make('iron', { colour: '#4a3f58' });
-  kit.put(merge([x0 + 14, x, x1 - 12].flatMap((b) => [[pipe([[b, y0 - 14, 0.8], [b, y0 - 9.5, 4.2], [b, y0 - 5.6, 9], [b, y0 - 3.4, 13]], 0.75, { sides: 10, steps: 20 }), {}], [block([2.4, 0.5, 13], 0.12, { parts: 1 }), { at: [b, y0 - 3.3, 7] }], [block([2.4, 13, 0.5], 0.12, { parts: 1 }), { at: [b, y0 - 9.5, 0.4] }]])), iron, { parent: group, name: 'brackets' });
+  if (fineEnough) kit.put(merge([x0 + 14, x, x1 - 12].flatMap((b) => [[pipe([[b, y0 - 14, 0.8], [b, y0 - 9.5, 4.2], [b, y0 - 5.6, 9], [b, y0 - 3.4, 13]], 0.75, { sides: 10, steps: 20 }), {}], [block([2.4, 0.5, 13], 0.12, { parts: 1 }), { at: [b, y0 - 3.3, 7] }], [block([2.4, 13, 0.5], 0.12, { parts: 1 }), { at: [b, y0 - 9.5, 0.4] }]])), iron, { parent: group, name: 'brackets' });
   yield;
 
   // ─── The curtains, drawn aside on their rail ───
@@ -182,6 +183,7 @@ export function* frame(kit) {
       s.tint *= 1.0 - 0.35 * hem; s.through *= at.cm.y > 121.4 ? 0.45 : 1.0;
       s.tint = mix(s.tint, vec3(dot(s.tint, vec3(0.33))) * 1.25, 0.22 * at.cloud.r);` });
   const fine = kit.level.dense;
+  const [hangs, boxes] = [[], []];
   for (const [middle, width, count, seed, cells] of [[x0 - 36, 24, 5, 3, 44], [x1 + 11.5, 14.5, 3, 8, 56]]) {
     const curtain = sheet([width, 126], [Math.round(cells * (0.5 + 0.5 * fine)), Math.round(20 * (0.4 + 0.6 * fine))], 0.09, (u, v) => {
       const down = Math.max(0, (v + 63) / 126);
@@ -194,9 +196,12 @@ export function* frame(kit) {
       // A fold leans over: rounder in front than behind.
       return [wide + 0.95 * Math.sin(2 * phase + 0.5) * down + 0.5 * Math.cos(phase) * (0.4 + down), -v - 0.7 * down * Math.sin(phase * 0.5 + seed), depth * (Math.sin(phase) + 0.22 * Math.sin(2 * phase + 1)) + crease];
     });
-    kit.put(curtain, cloth, { parent: group, at: [middle, y1 + 8 - 63, 8.5], still: { shape: new THREE.BoxGeometry(width, 126, 3) }, name: 'curtain' });
+    const where = { at: [middle, y1 + 8 - 63, 8.5] };
+    hangs.push([curtain, where]);
+    boxes.push([new THREE.BoxGeometry(width, 126, 3), where]);
     yield;
   }
+  kit.put(merge(hangs), cloth, { parent: group, still: { shape: merge(boxes) }, name: 'curtains' });
   const rod = kit.make('wood', { colour: '#6b452f' });
   const long = x1 + 18 - (x0 - 50);
   kit.put(merge([[turned([[0, 0], [0.8, 0], [0.8, long], [0, long]], { sides: 20 }), { at: [x0 - 50, y1 + 9.4, 8.5], turn: [0, 0, -90] }], ...[x0 - 50, x1 + 18].map((a) => [new THREE.SphereGeometry(1.5, 20, 14), { at: [a, y1 + 9.4, 8.5] }]), ...[x0 - 44, x1 + 3].map((a) => [block([1.4, 1.4, 9], 0.3), { at: [a, y1 + 9.4, 4.4] }])]), rod, { parent: group, name: 'rail' });

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { WINDOW } from '../../../../room/plan.js';
+import { merge } from '../../world/shapes.js';
 import { chance } from '../../world/soft.js';
 import { WALL } from './frame.js';
 import { LOOK_GLSL } from './town.js';
@@ -11,8 +12,8 @@ import { LOOK_GLSL } from './town.js';
 const DIRTY = /* glsl */ `
   // Dust of the street, washed down by the rain and left in the corners.
   vec2 on = at.cm; vec4 much = clouds(on * vec2(1.0, 0.16), 31.0), grit = clouds(on, 5.1);
-  vec2 rim = min(on - uPaneBox.xy, uPaneBox.zw - on);
-  float corner = exp(-max(0.0, min(rim.x, rim.y)) / 1.6) + 0.7 * exp(-(max(0.0, on.y - uPaneBox.y) + 0.35 * max(0.0, min(rim.x, 18.0))) / 3.5);
+  vec2 rim = min(on - vPaneBox.xy, vPaneBox.zw - on);
+  float corner = exp(-max(0.0, min(rim.x, rim.y)) / 1.6) + 0.7 * exp(-(max(0.0, on.y - vPaneBox.y) + 0.35 * max(0.0, min(rim.x, 18.0))) / 3.5);
   dirt = 0.012 + 0.055 * smoothstep(0.4, 0.8, much.r) * (0.6 + 0.8 * grit.g) + 0.22 * clamp(corner, 0.0, 1.0) * (0.35 + 0.9 * grit.r);
   // Dried drops: rings, thicker at their edge.
   for (int i = 0; i < 2; i++) {
@@ -36,7 +37,7 @@ const DIRTY = /* glsl */ `
   { vec3 to; float wide; vec3 key = keyLight(0, vPoint, to, wide);
     if (uKeyColour[0].w > 0.5) light += key * dirt * (0.020 + 0.16 * pow(max(0.0, dot(-v, to)), 6.0)); }
   // Fog: thicker towards the foot of the pane, where it is coldest; it shows the light outside, and nothing else.
-  float low = exp(-max(0.0, on.y - uPaneBox.y) / 5.0) + 0.55 * exp(-max(0.0, min(rim.x, 40.0)) / 3.0);
+  float low = exp(-max(0.0, on.y - vPaneBox.y) / 5.0) + 0.55 * exp(-max(0.0, min(rim.x, 40.0)) / 3.0);
   float fog = clamp(uFog.x * (0.55 + 0.9 * much.g) + uFog.y * low * (0.7 + 0.6 * grit.g), 0.0, 0.88);
   fog *= 0.86 + 0.28 * clouds(on, 1.9).r;
   vec3 out_ = townAt(normalize(-v), 5.5);
@@ -72,16 +73,18 @@ export function* panes(kit, town) {
   const fog = { value: new THREE.Vector4(0, 0, 0, 0) };
   const boxes = [];
   for (const [a, b] of [[x0 + 1.42, middle - 0.06], [middle + 0.06, x1 - 1.42]]) for (const [lo, hi] of [[y0 + 5.95, rail - 1], [rail + 1, y1 - 4.8]]) boxes.push([a + 3.5, lo, b - 3.5, hi]);
-  boxes.forEach(([l, lo, r, hi], i) => {
+  // Four in one draw; none was set quite straight, so that each throws back something else.
+  const all = merge(boxes.map(([l, lo, r, hi], i) => {
     const geometry = new THREE.PlaneGeometry(r - l + 0.8, hi - lo + 0.8);
     const { position, uv } = geometry.attributes;
     for (let k = 0; k < 4; k++) uv.setXY(k, position.getX(k) + (l + r) / 2, position.getY(k) + (lo + hi) / 2);
-    const glass = kit.make('glass', {
-      age: [0, 0, 0, 0], rough: [0.3, 0.14], own: `uniform vec4 uPaneBox, uFog; ${LOOK_GLSL}`, surface: DIRTY, uniforms: { ...town.uniforms, uPaneBox: { value: new THREE.Vector4(l, lo, r, hi) }, uFog: fog },
-    });
-    // None was set quite straight, so that each throws back something else.
-    kit.put(geometry, glass, { parent: group, at: [(l + r) / 2, (lo + hi) / 2, at], turn: [0.25 * Math.sin(i * 2.1), 0.3 * Math.cos(i * 1.7), 0], casts: false, seen: false, order: 3, still: { shuts: false }, name: 'pane' });
+    return [geometry, { at: [(l + r) / 2, (lo + hi) / 2, at], turn: [0.25 * Math.sin(i * 2.1), 0.3 * Math.cos(i * 1.7), 0] }];
+  }));
+  all.setAttribute('box', new THREE.Float32BufferAttribute(boxes.flatMap((one) => [one, one, one, one].flat()), 4));
+  const glass = kit.make('glass', {
+    age: [0, 0, 0, 0], rough: [0.3, 0.14], before: 'in vec4 box; flat out vec4 vPaneBox;', shape: 'vPaneBox = box;', own: `flat in vec4 vPaneBox; uniform vec4 uFog; ${LOOK_GLSL}`, surface: DIRTY, uniforms: { ...town.uniforms, uFog: fog },
   });
+  kit.put(all, glass, { parent: group, casts: false, seen: false, order: 3, still: { shuts: false }, name: 'pane' });
   yield;
 
   // ─── Rain on the glass ───
