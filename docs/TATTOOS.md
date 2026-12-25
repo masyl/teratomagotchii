@@ -42,7 +42,7 @@ Our own drawings, made in code, no brand and no known character. Bold dark outli
 
 - A tattoo is kept like his other parts: `{ id, kind: 'tattoo', design, at: [az, el], turn, size, wear }` on the globe of his body, so that every view can show the same ones. Missing and washed spots are a small mask of its own.
 - Each design is one vector drawing in code. The realistic version is made from it (film, print dots, foil, glitter, glow). The pixel version is drawn by hand on a small grid from the same motif, not scaled down.
-- Order: the 24 realistic designs on one sheet for the owner to see; the tattoo on the real skin; folder, water and peeling; then the pixel versions and the other views.
+- Order: the 24 realistic designs on one sheet for the owner to see; the tattoo on the real skin; folder, water and peeling; the pixel versions (part 7); then the other views.
 - Hands are not part of the realistic view yet: the pointer is the hand, and in the second step the sponge.
 
 ## 6. As built

@@ -13,7 +13,7 @@ import { drawHand, handAt, POSES } from '../src/views/top/hands.js';
 import { drawHim } from '../src/views/top/him.js';
 import { palettes } from '../src/views/top/palette.js';
 import { listOf, pagesOf, paintPanel } from '../src/views/top/panel.js';
-import { doing, elbowOf, handFor, restOf, targetsOf } from '../src/views/top/reach.js';
+import { doing, handFor, restOf, targetsOf } from '../src/views/top/reach.js';
 import { createScene, wallOf } from '../src/views/top/scene.js';
 import { createScreen } from '../src/views/top/screen.js';
 import { paintSheet, sheetOf } from '../src/views/top/sheet.js';
@@ -54,7 +54,7 @@ function still(name, size, { story = null, said = [], set = '', at = 'evening', 
   const other = side === 'left' ? 'right' : 'left';
   const busy = handFor(ctx, side, point, does, gesture);
   const idle = both ? handFor(ctx, other, point, does, gesture) : restOf(ctx, other, busy.at);
-  const hands = [[other, idle], [side, busy]].map(([each, hand]) => ({ side: each, at: hand.at, tool: hand.tool, pose: POSES[hand.pose], elbow: elbowOf(scene, each, hand.at) }));
+  const hands = [[other, idle], [side, busy]].map(([each, hand]) => ({ side: each, at: hand.at, tool: hand.tool, pose: POSES[hand.pose] }));
   const [cx, cy] = cameraAt(layout, point);
   // sheet: the day that the hand is on.
   const leaf = sheet && sheetOf(layout);
@@ -63,7 +63,6 @@ function still(name, size, { story = null, said = [], set = '', at = 'evening', 
     const [bx, by, bw, bh] = leaf.cells[month.cells.findIndex(({ id }) => id === sheet)];
     Object.assign(hands[1], { at: handAt(POSES.point, side, [cx + leaf.box[0] + bx + bw * 0.62, cy + leaf.box[1] + by + bh * 0.8], 'point'), pose: POSES.point, tool: null });
     Object.assign(hands[0], { at: handAt(POSES.grip, other, [cx + leaf.box[0] + leaf.box[2] * 0.16, cy + leaf.box[1] + leaf.box[3] - 5]), pose: POSES.grip });
-    for (const hand of hands) hand.elbow = elbowOf(scene, hand.side, hand.at);
     leaf.drawn = { picture: paintSheet(leaf, month, sheet), at: [cx + leaf.box[0], cy + leaf.box[1]], over: side };
   }
   const { screen: picture, light } = createScene().draw({ ctx, hands, does, him, beat, grid, sheet: leaf?.drawn ?? null });
@@ -104,6 +103,17 @@ for (const place of ['Bed', 'Window', 'Mirror', 'Floor']) {
 for (const [size, at] of [['', 'night'], ['', 'noon'], ['-390', 'night'], ['-844', 'dusk'], ['-half', 'evening']]) for (const place of ['Bed', 'Window', 'Mirror', 'Floor']) {
   still(`${place.toLowerCase()}-${at}`, size, { at, said: ['Toma takes Towel.', ['Toma takes Brush.', 'left'], `Toma goes to ${place}.`, `Toma puts Towel on ${place}.`, `Toma puts Brush on ${place}.`], aim: { on: { Bed: 'footboard', Window: 'handle', Mirror: 'glass-mirror', Floor: 'telly' }[place] } });
 }
+// Put to bed: the blanket carried to him, around him, an end drawn in by each hand, tucked in; over him when he is a ball.
+const COVERED = ['Toma goes to Bed.', 'Toma takes Blanket.', 'Toma puts Blanket on Gotchii.'];
+const HALF = [...COVERED, 'Toma tucks Blanket at Left.'];
+for (const size of ['', '-390', '-844']) {
+  still('tuck-1', size, { said: COVERED.slice(0, 2), aim: { on: 'Gotchii' } });
+  still('tuck-2', size, { said: COVERED, aim: { on: 'end-left' }, both: true, gesture: { kind: 'hem' } });
+  still('tuck-3', size, { said: HALF, aim: { on: 'end-right' } });
+  still('tuck-4', size, { said: [...HALF, 'Toma tucks Blanket at Right.'], at: 'night', aim: { on: 'Gotchii' } });
+}
+still('tuck-pull', '', { said: COVERED, aim: { on: 'end-right' }, gesture: { kind: 'tuck', end: 'Right', part: 0.8 } });
+still('tuck-ball', '', { said: ['Toma flips Gotchii.', ...COVERED], aim: { on: 'Blanket' } });
 still('mirror-tips', '', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [260, 70], him: {} });
 still('mirror-tips', '-390', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [66, 84], skin: 'ebony' });
 /** Everything there is of him, of the things and of the hands, on one sheet. */

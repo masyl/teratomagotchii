@@ -58,12 +58,26 @@ export function createSounds(page) {
     crank: () => { for (let i = 0; i < 8; i++) later(i * 62, CONTROLS.ratchet); later(520, CONTROLS['crank-end']); },
     bars: () => { synth.noise({ ms: 20, band: 1300, gain: 0.18 }); return run([[988, 34], [1319, 46]], { type: 'square', gain: 0.035 }); },
     grille: () => synth.noise({ ms: 90, band: 1900, gain: 0.16 }) + synth.tone({ freq: 460, ms: 26, type: 'triangle', gain: 0.1 }),
+    // The slider falls into its notch; the wheel clicks on its spring, and hisses past what lies between two stations.
+    place: () => { synth.noise({ ms: 70, band: 850, gain: 0.2 }); later(70, () => { synth.noise({ ms: 16, band: 1700, gain: 0.3 }); synth.tone({ freq: 330, slide: 247, ms: 60, type: 'triangle', gain: 0.13 }); }); },
+    radio: () => { synth.noise({ ms: 14, band: 2900, gain: 0.28 }); synth.tone({ freq: 1560, ms: 16, type: 'square', gain: 0.05 }); later(55, () => synth.tone({ freq: 392, slide: 294, ms: 80, type: 'triangle', gain: 0.1 })); },
+    tune: () => { synth.noise({ ms: 150, band: 3100, gain: 0.09 }); synth.tone({ freq: 1250, slide: 2300, ms: 90, type: 'sine', gain: 0.045 }); later(110, CONTROLS.ratchet); },
     pinhole: () => synth.tone({ freq: 2640, ms: 14, type: 'sine', gain: 0.09 }) + synth.noise({ ms: 10, band: 5200, gain: 0.12 }),
     jam: () => synth.noise({ ms: 46, band: 380, gain: 0.3 }) + synth.tone({ freq: 132, ms: 50, type: 'square', gain: 0.05 }),
   };
   /** Gotchii: a short chirp of noise, gliding or not, and what a deed does to him. */
   const chirp = (band, ms = 70, gain = 0.14) => synth.noise({ ms, band, gain });
   const squeak = (freq, slide, ms) => synth.tone({ freq, slide, ms, type: 'sawtooth', gain: 0.05 });
+  /** Two bars at a time of a small tune of our own, on the teeth of a comb: a bright tone with a fifth over it that dies away. */
+  const COMB = [[[784, 0], [659, 330], [523, 660], [587, 990], [659, 1320]], [[698, 0], [587, 330], [494, 660], [523, 990]], [[659, 0], [784, 330], [880, 660], [784, 990], [659, 1320]], [[587, 0], [494, 330], [440, 660], [523, 990]]];
+  let bar = 0;
+  const comb = (from = 0) => {
+    for (const [freq, at] of COMB[bar % COMB.length]) later(from + at, () => synth.tone({ freq, ms: 520, type: 'sine', gain: 0.09 }) + synth.tone({ freq: freq * 3, ms: 130, type: 'sine', gain: 0.02 }));
+    bar += 1;
+  };
+  const cloth = (at, band = 1500, ms = 200) => later(at, () => chirp(band, ms, 0.08));
+  const set = (at) => later(at, () => synth.noise({ ms: 40, band: 340, gain: 0.24 }) + synth.tone({ freq: 175, slide: 120, ms: 60, type: 'triangle', gain: 0.12 }));
+  const click = (at, freq) => later(at, () => snap(freq));
   const HIS = {
     Washing: () => [0, 160, 330, 520, 700].forEach((at, i) => later(at, () => chirp(i % 2 ? 900 : 1300, 90, 0.1))),
     Drying: () => [0, 180, 360, 540].forEach((at) => later(at, () => chirp(2600, 110, 0.06))),
@@ -75,6 +89,25 @@ export function createSounds(page) {
     Poking: () => later(230, () => squeak(900, 1500, 90)),
     Pressing: () => later(250, () => { squeak(700, 380, 420); later(480, () => squeak(500, 1300, 110)); }),
     'Turning In': () => [0, 260, 520].forEach((at, i) => later(at, () => squeak(300 + i * 160, 420 + i * 200, 200))),
+    'Giving A Candy': () => { later(180, () => synth.tone({ freq: 1870, ms: 60, type: 'sine', gain: 0.08 })); [650, 800, 950].forEach((at) => later(at, () => chirp(2300, 40, 0.18))); },
+    Taking: () => { cloth(170, 1100, 60); later(230, () => synth.tone({ freq: 330, slide: 440, ms: 70, type: 'triangle', gain: 0.07 })); },
+    'Putting Down': () => set(290),
+    // The bed: cloth that is spread, tucked and patted, a coo; what a spring, a switch and a comb of steel make.
+    Covering: () => { cloth(120, 1200, 260); cloth(380, 800, 240); later(620, () => squeak(420, 520, 160)); },
+    'Covering The Ball': () => { cloth(120, 1200, 260); cloth(380, 800, 240); },
+    'Tucking The Left End': () => { cloth(190, 1300, 230); set(500); },
+    'Tucking The Right End': () => { cloth(190, 1500, 230); set(500); },
+    'Laying The Bottle Beside Him': () => { later(280, () => synth.tone({ freq: 240, slide: 420, ms: 90, type: 'sine', gain: 0.12 })); later(390, () => synth.tone({ freq: 300, slide: 210, ms: 120, type: 'sine', gain: 0.1 })); },
+    'Sitting The Rabbit Beside Him': () => { cloth(290, 700, 120); later(430, () => squeak(1200, 900, 90)); },
+    'Putting Him On The Pillow': () => { later(80, () => squeak(520, 900, 240)); cloth(540, 500, 220); },
+    'Taking Him Off The Pillow': () => { later(80, () => squeak(520, 900, 240)); set(540); },
+    Winding: () => { for (let i = 0; i < 9; i++) later(230 + i * 62, CONTROLS.ratchet); comb(980); },
+    'Letting It Play': () => { click(330, 1500); comb(480); },
+    'Stopping The Tune': () => click(330, 1100),
+    'Lighting The Flashlight': () => click(270, 1700),
+    'Dousing The Flashlight': () => click(270, 1300),
+    'Putting The Nightlight On': () => click(330, 2000),
+    'Putting The Nightlight Out': () => click(330, 1500),
     'Turning Back': () => [0, 260, 520].forEach((at, i) => later(at, () => squeak(620 - i * 120, 760 - i * 120, 200))),
   };
 
@@ -109,9 +142,12 @@ export function createSounds(page) {
     control: (id) => void CONTROLS[id]?.(),
     /** Whatever still sounds is cut off, but for the click that did it. */
     silence: () => later(110, () => page.get('mute') && synth.close()),
-    deed(name, isRefused) {
-      if (isRefused) return;
-      HIS[name]?.();
+    /** isPlaying: the music box goes on, two bars for each deed. */
+    deed(name, isRefused, isPlaying = false) {
+      if (isRefused || !name) return;
+      const sound = HIS[name] ?? (name.startsWith('Putting Down') ? HIS['Putting Down'] : null);
+      sound?.();
+      if (isPlaying && !/^(Winding|Letting It Play)$/.test(name)) comb(700);
     },
     close() {
       clearTimeout(speaking);

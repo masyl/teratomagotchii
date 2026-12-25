@@ -1,6 +1,6 @@
 /**
  * The two resets of the player (ARCHITECTURE §4). Each part knows its own start; this says which parts
- * go together. The player's preferences (language, skin, density, vision, hands, forearms) are in neither.
+ * go together. The player's preferences (language, skin, density, vision, hands) are in neither.
  */
 export function createReset(game) {
   const ask = (what) => {

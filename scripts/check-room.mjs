@@ -292,7 +292,6 @@ for (const size of [[1280, 800], [390, 844]]) {
     for (const [name, { eye, at }] of Object.entries(PLACES)) {
       const seen = await g((game, { eye, at }) => {
         for (const side of ['left', 'right']) game.hands[side].rig.object.visible = false;
-        game.handLook.setForearms(false);
         game.camera.fov = 60;
         game.camera.updateProjectionMatrix();
         game.camera.position.fromArray(eye);
