@@ -50,20 +50,29 @@ function markers(kit) {
     const spun = kit.group(pen);
     spun.rotation.y = i * 2.1 + 0.7;
     const ink = new THREE.Color(colour);
-    kit.put(turned(barrel, { sides, parts: 2 }), kit.make('plastic', {
-      colour: '#d9d3c2', scale: 0.3, bump: 0.25, rough: [0.75, 0], age: [0, 0.05, 0.7, 0.35], own: 'uniform vec3 uInk;', uniforms: { uInk: { value: ink } },
+    // Pen, nib and cap in one: the cap is the end of the list, and is left out for the pen that is open.
+    const body = merge([[turned(barrel, { sides, parts: 2 }), {}], [turned([[0, -4.74], [0.10, -4.68, 0.06], [0.25, -4.4, 0.08], [0.26, -4.0]], { sides: 12, parts: 2 }), {}]]);
+    const open = body.index.count;
+    const shape = merge([[body, {}], [turned(cap, { sides, parts: 2 }), {}]]);
+    const capped = { value: 1 };
+    kit.put(shape, kit.make('plastic', {
+      colour: '#d9d3c2', scale: 0.3, bump: 0.25, rough: [0.75, 0], age: [0, 0.05, 0.7, 0.35], own: 'uniform vec3 uInk; uniform float uCapped;', uniforms: { uInk: { value: ink }, uCapped: capped },
       surface: `
         float y = at.local.y, turn_ = atan(at.local.x, at.local.z);
-        s.tint = mix(s.tint, uInk * 0.9, smoothstep(2.88, 2.92, y));
+        vec3 own_ = uInk * (s.tint / uColour);
+        s.tint = mix(s.tint, own_, smoothstep(2.88, 2.92, y));
         float stripe = smoothstep(1.02, 1.06, y) * smoothstep(1.5, 1.46, y), print = step(abs(turn_), 0.42) * step(-2.0, y) * step(y, 0.6) * step(0.35, fract(y * 1.7 + 0.3 * sin(y * 9.0))) * step(0.12, abs(turn_ + 0.1 * sin(y * 21.0)));
         float worn_ = smoothstep(0.42, 0.62, at.fine.r); s.tint = mix(s.tint, uInk, 0.95 * stripe * (1.0 - 0.6 * worn_)); s.tint = mix(s.tint, vec3(0.06), 0.8 * print * (1.0 - worn_));
-        // The ink got out where the nib goes in.
-        s.tint = mix(s.tint, uInk * 0.6, 0.8 * smoothstep(-3.05, -3.6, y + 0.4 * (at.fine.g - 0.5)));`,
+        if (uCapped > 0.5 && y < -2.49) {
+          float r_ = 0.5 + 0.5 * cos(turn_ * 14.0), g_ = smoothstep(-2.75, -2.95, y) * smoothstep(-4.1, -3.8, y);
+          s.tint = own_ * (1.0 - 0.4 * r_ * g_); tilt.x += 0.3 * g_ * sin(turn_ * 14.0);
+        } else {
+          // The ink got out where the nib goes in; the nib is felt.
+          float nib = smoothstep(-4.03, -4.07, y);
+          s.tint = mix(s.tint, uInk * 0.6, 0.8 * smoothstep(-3.05, -3.6, y + 0.4 * (at.fine.g - 0.5))); s.tint = mix(s.tint, uInk * (0.7 + 0.4 * at.fine.r), nib); s.rough = mix(s.rough, 0.95, nib);
+        }`,
     }), { parent: spun, name: `pen-${i}` });
-    const plastic = kit.make('newPlastic', { colour, scale: 0.3, bump: 0.25, rough: [0.75, 0], age: [0, 0.08, 0.4, 0], surface: 'float r_ = 0.5 + 0.5 * cos(atan(at.local.x, at.local.z) * 14.0); float g_ = smoothstep(-2.75, -2.95, at.local.y) * smoothstep(-4.1, -3.8, at.local.y); s.tint *= 1.0 - 0.4 * r_ * g_; tilt.x += 0.3 * g_ * sin(atan(at.local.x, at.local.z) * 14.0);' });
-    const lid = kit.put(turned(cap, { sides, parts: 2 }), plastic, { parent: spun, name: `cap-${i}` });
-    const nib = kit.put(turned([[0, -4.88], [0.10, -4.82, 0.06], [0.25, -4.45, 0.08], [0.26, -4.0]], { sides: 14, parts: 2 }), kit.make('cotton', { colour, scale: 0.25, soft: 0.1, fuzz: 0.1 }), { parent: spun, name: `nib-${i}` });
-    return { pen, lid, nib };
+    return { pen, shape, capped, open, all: shape.index.count };
   });
   // The band goes round twice, and crosses itself.
   const round = Array.from({ length: 48 }, (_, i) => {
@@ -74,10 +83,10 @@ function markers(kit) {
   kit.thing(definition('markers'), {
     object, show: ({ colour = 0 }) => {
       bundle.rotation.x = (-colour * Math.PI) / 2;
-      pens.forEach(({ pen, lid, nib }, i) => {
+      pens.forEach(({ pen, shape, capped, open, all }, i) => {
         pen.position.x = BACK - (i === colour ? OUT : 0);
-        lid.visible = i !== colour;
-        nib.visible = i === colour;
+        capped.value = i === colour ? 0 : 1;
+        shape.setDrawRange(0, i === colour ? open : all);
       });
     },
   });
@@ -94,7 +103,7 @@ function paper(kit) {
   free.dispose = () => map.dispose();
   object.add(free);
   const curl = (k, lift) => (u, v) => { const c = Math.max(0, (u + v) / 11 - 0.62), e = Math.max(0, (-u - v) / 11 - 0.80); return [u, 0.05 * k + lift * c * c * 3 + 0.5 * e * e + 0.02 * Math.sin(u * 0.7 + k) * Math.sin(v * 0.6), v]; };
-  const under = [[-0.20, 3.4, 0.05], [-0.13, -2.2, 0.1], [-0.05, 1.3, 0.16]].map(([y, turn, lift], i) => [sheet([w - 0.1, d - 0.1], [6, 6], 0.05, curl(0.2, lift * 3)), { at: [0.1 * i - 0.1, y, 0.06 * i], turn: [0, turn, 0] }]);
+  const under = [[-0.20, 3.4, 0.05], [-0.13, -2.2, 0.1], [-0.05, 1.3, 0.16]].map(([y, turn, lift], i) => [sheet([w - 0.1, d - 0.1], [5, 5], 0.05, curl(0.2, lift * 3)), { at: [0.1 * i - 0.1, y, 0.06 * i], turn: [0, turn, 0] }]);
   kit.put(merge(under), kit.make('paper', { colour: '#e2d9c2', through: 0, age: [0, 0.05, 0.35, 0.35] }), { parent: object, name: 'pad' });
   kit.put(sheet([w, d], [cuts(kit, 18), cuts(kit, 18)], 0.022, curl(1, 1.7)), kit.make('paper', {
     colour: '#ebe4d1', through: 0, age: [0, 0.03, 0.25, 0.2], uniforms: { uMarks: { value: map }, uInks: { value: INKS.map((c) => new THREE.Color(c)) } },
@@ -154,29 +163,47 @@ function controller(kit, id, { shell, dark, buttons, bitten }) {
   });
   const body = slab(line, profile, { parts: 2 }).rotateX(-Math.PI / 2);
   kit.put(body, skin, { parent: object, name: id });
-  const [grey, first, second] = [buttons[0], buttons[3], buttons[4]].map((colour) => kit.make('newPlastic', { colour, rough: [0.9, 0], age: [0, 0.15, 0.6, 0] }));
   const plain = [[0, -0.7], [0, 0.2, 0.12], [0.16, 0.24]];
   const cross = [[0.38, 0.38], [0.38, 1.15], [-0.38, 1.15], [-0.38, 0.38], [-1.15, 0.38], [-1.15, -0.38], [-0.38, -0.38], [-0.38, -1.15], [0.38, -1.15], [0.38, -0.38], [1.15, -0.38], [1.15, 0.38]];
   const caps = BUTTONS.map(({ at: [x, z], round }, i) => {
-    const one = kit.group(object, [x, 0.9, z]);
     const shape = round ? turned([[round, -0.7], [round, 0.22, 0.14], [round - 0.2, 0.30, 0.1], [0, 0.24]], { sides: cuts(kit, 24), parts: 2 })
       : i ? slab([[0.42, -0.24], [0.42, 0.24], [-0.42, 0.24], [-0.42, -0.24]], plain, { parts: 2 }).rotateX(-Math.PI / 2)
         : merge([[slab(cross, plain, { parts: 2 }).rotateX(-Math.PI / 2), {}], [turned([[0.30, 0.25], [0.24, 0.29], [0, 0.22]], { sides: 12, parts: 1 }), {}]]);
-    kit.put(shape, i < 3 ? grey : i === 3 ? first : second, { parent: one, name: `${id}-${i}` });
-    return one;
+    return [shape, { at: [x, 0.9, z] }];
   });
   // The dark field between them, a sleeve for the lead, and the lead: cut with scissors, or bitten through.
   const lead = bitten ? [[1.6, 0.1, -2.8], [1.6, 0.1, -3.5], [1.7, 0.02, -4.0]] : [[0, 0.1, -2.8], [0, 0.1, -3.5], [-0.05, 0.05, -4.0]];
   const [end, strands, random] = [lead.at(-1), [], chance(bitten ? 5 : 3)];
   for (let i = 0; i < 7; i++) { const a = i * 0.9, r = i ? 0.08 : 0; strands.push([pipe([[r * Math.cos(a), r * Math.sin(a), 0], [r * 1.5 * Math.cos(a), r * 1.5 * Math.sin(a), -0.2], [r * (2 + 2 * random()) * Math.cos(a), r * 2.6 * Math.sin(a), -0.3 - 0.25 * random()]], 0.022, { sides: 3, steps: 3 }), { at: end }]); }
-  kit.put(merge([
+  // Everything on the shell is one: a button that is pressed is a few points that go down.
+  const points_ = caps.map(([shape]) => shape.attributes.position.count);
+  const top = merge([
+    ...caps,
     [block([4.5, 0.14, 1.0], 0.06, { parts: 1 }), { at: [0, 0.91, -1.6] }],
     [turned([[0.42, 0], [0.42, 0.18], [0.34, 0.2], [0.34, 0.34], [0.4, 0.36], [0.4, 0.5], [0.3, 0.52], [0.3, 0.7], [0.2, 0.72]], { sides: 10, parts: 1 }), { at: [lead[0][0], 0.1, -2.9], turn: [-90, 0, 0] }],
     [pipe(lead, 0.17, { sides: 7, steps: 8 }), {}], ...strands,
-  ]), kit.make('newPlastic', { colour: dark, rough: [1, 0.12], age: [0, 0.3, 0.7, 0], surface: `float print = step(0.975, at.local.y) * step(abs(at.local.z + 1.6), 0.17) * step(abs(at.local.x), 1.5) * step(0.3, fract(at.local.x * 1.9 + 0.3)) * step(0.2, abs(fract(at.local.x * 3.8) - 0.5) + 0.3 * step(0.07, abs(at.local.z + 1.6))); s.tint = mix(s.tint, vec3(0.55, 0.52, 0.45), 0.6 * print);
+  ]);
+  kit.put(top, kit.make('newPlastic', { colour: dark, rough: [1, 0.12], age: [0, 0.3, 0.7, 0], uniforms: { uOnes: { value: [buttons[0], buttons[3], buttons[4]].map((c) => new THREE.Color(c)) } }, own: 'uniform vec3 uOnes[3];',
+    surface: `if (at.local.z > -1.05) { s.tint *= uOnes[at.local.x < 1.5 ? 0 : at.local.x < 3.15 ? 1 : 2] / uColour; s.rough = mix(s.rough, 0.42, 0.5); }
+    float print = step(0.975, at.local.y) * step(abs(at.local.z + 1.6), 0.17) * step(abs(at.local.x), 1.5) * step(0.3, fract(at.local.x * 1.9 + 0.3)) * step(0.2, abs(fract(at.local.x * 3.8) - 0.5) + 0.3 * step(0.07, abs(at.local.z + 1.6))); s.tint = mix(s.tint, vec3(0.55, 0.52, 0.45), 0.6 * print);
     // The lead's copper.
-    float copper = step(at.local.z, -4.01); s.tint = mix(s.tint, vec3(0.72, 0.32, 0.15), copper); s.metal = copper; s.rough = mix(s.rough, 0.35, copper);`, uniforms: {} }), { parent: object, name: `${id}-field` });
-  kit.thing(definition(id), { object, show: ({ down = [] }) => caps.forEach((one, i) => (one.position.y = 0.9 - (down[i] > 0 ? 0.24 : 0))) });
+    float copper = step(at.local.z, -4.01); s.tint = mix(s.tint, vec3(0.72, 0.32, 0.15), copper); s.metal = copper; s.rough = mix(s.rough, 0.35, copper);` }), { parent: object, name: `${id}-top` });
+  const { position } = top.attributes;
+  const low = points_.map(() => 0);
+  kit.thing(definition(id), {
+    object, show: ({ down = [] }) => {
+      let from = 0;
+      points_.forEach((many, i) => {
+        const now = down[i] > 0 ? 0.24 : 0;
+        if (now !== low[i]) {
+          for (let k = from; k < from + many; k++) position.setY(k, position.getY(k) + low[i] - now);
+          low[i] = now;
+          position.needsUpdate = true;
+        }
+        from += many;
+      });
+    },
+  });
 }
 
 /** A note that came under the door: half a page, folded once. It is there from when it comes until it is thrown away, so without a mark it is nowhere. */
@@ -198,7 +225,7 @@ function note(kit, n) {
       says = text;
       if (tile) kit.tiles.free(tile);
       tile = text ? `${id}: ${text}` : null;
-      const own = tile && kit.tiles.get(tile, written(text, [w, d], tile));
+      const own = tile && kit.tiles.get(tile, written(text, [w, d], tile, { flip: true }));
       [uTint.value, uForm.value, uTile.value] = own ? [own.tint, own.form, own.cm] : plain;
     },
   });

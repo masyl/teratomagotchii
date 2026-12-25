@@ -50,8 +50,8 @@ float legs(float x, float half_, float soft) {
   float a = uFeet.y * smoothstep(half_ + soft, half_ - soft, abs(x - uFeet.x)), b = uFeet.w * smoothstep(half_ + soft, half_ - soft, abs(x - uFeet.z));
   return 1.0 - (1.0 - a) * (1.0 - b);
 }
-/** What the gap gives the floor at q (the place's frame) beyond the base's: the strip of the lamp, less what legs keep off. */
-float gapOn(vec3 q) {
+/** The gap on the floor at q (the place's frame). x: the strip of the lamp, which the base lacks; y: how much of the base's soft light legs keep off. */
+vec2 gapOn(vec3 q) {
   float d = max(0.4, q.z + 46.0);
   float all = lat((7.0 - q.x) / d) - lat((-67.0 - q.x) / d);
   float D = d + 24.0, off = 0.0;
@@ -60,7 +60,7 @@ float gapOn(vec3 q) {
   float in_ = smoothstep(0.8, 0.0, abs(q.x + 30.0) - 36.6);
   float strip = 0.22 * smoothstep(8.5, 3.5, d) * in_ * (1.0 - 0.94 * legs(q.x, 5.0, 0.8 + 0.16 * d));
   float soft = 0.75 * (1.0 - d / sqrt(d * d + 41.0)) * all;
-  return strip - soft * min(0.96, 2.6 * off / max(all, 1e-3) + 0.75 * legs(q.x, 5.0, 1.0 + 0.14 * d) * smoothstep(40.0, 5.0, d));
+  return vec2(strip, soft * min(0.96, mix(2.6, 1.0, smoothstep(4.0, 24.0, d)) * off / max(all, 1e-3) + 0.75 * legs(q.x, 5.0, 1.0 + 0.14 * d) * smoothstep(40.0, 5.0, d)));
 }
 /** What a surface at q shows in the direction r of a bright piece: the gap, and the screen when it is on. blur: how much wider at 1 cm. */
 vec3 shines(vec3 q, vec3 r, float blur) {
@@ -85,7 +85,10 @@ vec3 shines(vec3 q, vec3 r, float blur) {
 /** After a surface is lit: the strip and the mirrored gap. `coat`: how much of a skin of varnish it has. */
 const LIT = (shine) => /* glsl */ `
   vec3 q_ = vPoint - uSeat;
-  light += s.tint * uHall * gapOn(q_) * max(0.0, flat_.y) * mix(0.6, 1.0, seen.x);
+  { vec2 gap_ = gapOn(q_) * max(0.0, flat_.y) * mix(0.6, 1.0, seen.x);
+    // Never more than most of what there is: how much of it came from the gap is only a guess here.
+    light -= min(s.tint * uHall / uDay * gap_.y, 0.72 * light);
+    light += s.tint * uHall * gap_.x; }
   { vec3 v = normalize(cameraPosition - vPoint); float nv = clamp(dot(s.n, v), 0.02, 1.0);
     light += 0.30 * (0.03 + 0.97 * pow(1.0 - nv, 5.0)) * ${shine} * shines(q_, reflect(-v, s.n), 0.16 + 1.1 * s.rough * s.rough); }
   light = max(light, vec3(0.0));`;

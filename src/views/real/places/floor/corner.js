@@ -28,13 +28,13 @@ export function* cushion(kit) {
     colour: '#466466', scale: 0.8, bump: 1.4, fuzz: 0.75, soft: 0.4, age: [0, 0.2, 0.35, 0.1],
     surface: `
       // Velveteen: dark straight on, light where it turns away; bald where he sits.
-      float r_ = length(at.local.xz), bald = smoothstep(4.0, 7.0, r_) * smoothstep(11.5, 8.0, r_) * smoothstep(0.35, 0.65, at.cloud.r + 0.3 * at.fine.g - 0.1) * step(2.3, at.local.y);
+      float r_ = length(at.local.xz), knob_ = step(r_, 1.24) * step(3.0, at.local.y); vec3 yellow = s.tint / uColour * vec3(0.47, 0.37, 0.14); float bald = smoothstep(4.0, 7.0, r_) * smoothstep(11.5, 8.0, r_) * smoothstep(0.35, 0.65, at.cloud.r + 0.3 * at.fine.g - 0.1) * step(2.3, at.local.y);
       s.tint *= mix(0.66, 1.12, bald); s.fuzz *= 1.0 - 0.7 * bald;
-      float brushed = smoothstep(0.25, 0.75, at.fine.r * 0.5 + at.cloud.b * 0.5); s.tint *= 0.88 + 0.22 * brushed;`,
+      float brushed = smoothstep(0.25, 0.75, at.fine.r * 0.5 + at.cloud.b * 0.5); s.tint *= 0.88 + 0.22 * brushed; s.tint = mix(s.tint, yellow, knob_);`,
   };
   const piping = pipe(Array.from({ length: 40 }, (_, i) => { const a = (i / 40) * Math.PI * 2, k = 14.15 * (1 + 0.018 * Math.sin(a * 3 + 1) + 0.012 * Math.sin(a * 7)); return [k * Math.sin(a), 2.4 + 0.12 * Math.sin(a * 5), k * Math.cos(a)]; }), 0.32, { sides: 6, steps: cuts(kit, 100), closed: true });
-  kit.put(merge([[shape, {}], [piping, {}]]), kit.make('cotton', teal), { parent: at, still: { shape: new THREE.CylinderGeometry(12, 13, 4.2, 10).translate(0, 2.1, 0), tint: [0.06, 0.15, 0.16] }, name: 'cushion' });
-  kit.put(turned([[0, 0.75], [0.7, 0.68, 0.3], [1.2, 0.3, 0.2], [1.1, 0], [0, 0]].reverse(), { sides: cuts(kit, 20), parts: 2 }), kit.make('cotton', { colour: '#b7a368', surface: 's.tint *= 1.0 - 0.4 * smoothstep(0.8, 1.2, length(at.local.xz));' }), { parent: at, at: [0, 2.8, 0], name: 'button' });
+  const button = turned([[0, 0.75], [0.7, 0.68, 0.3], [1.2, 0.3, 0.2], [1.1, 0], [0, 0]].reverse(), { sides: cuts(kit, 20), parts: 2 });
+  kit.put(merge([[shape, {}], [piping, {}], [button, { at: [0, 2.85, 0] }]]), kit.make('cotton', teal), { parent: at, still: { shape: new THREE.CylinderGeometry(12, 13, 4.2, 10).translate(0, 2.1, 0), tint: [0.06, 0.15, 0.16] }, name: 'cushion' });
   yield;
 }
 
@@ -91,21 +91,21 @@ export function* plate(kit) {
   }), { parent: at, at: [0, 4, 1.13], still: { shuts: false }, name: 'plate-window' });
   yield;
   // Rockers, a neon in each window over them: it burns while the light is off.
+  const burns = { value: new THREE.Vector2() };
+  kit.put(merge([-2.4, 2.4].map((px) => [block([0.9, 0.9, 0.3], 0.14, { parts: 2 }), { at: [px, -0.95, 1.24] }])), kit.make('newPlastic', { colour: '#8a4a2c', rough: [0.5, 0], scale: 0.3, bump: 0.05, own: 'uniform vec2 uBurns;', uniforms: { uBurns: burns }, surface: 's.glow = vec3(0.35, 0.085, 0.015) * (at.local.x < 0.0 ? uBurns.x : uBurns.y);' }), { parent: at, casts: false, name: 'neons' });
   const switches = [-2.4, 2.4].map((px, i) => {
     const rocker = kit.put(block([2.5, 4.3, 1.1], 0.22, { parts: 3 }), cream, { parent: at, at: [px, -4.2, 1.2], still: { shuts: false }, name: `rocker-${i}` });
-    const neon = kit.make('newPlastic', { colour: '#8a4a2c', rough: [0.5, 0], scale: 0.3, bump: 0.05, glow: [0, 0, 0] });
-    kit.put(block([0.9, 0.9, 0.3], 0.14, { parts: 2 }), neon, { parent: at, at: [px, -0.95, 1.24], casts: false, name: `neon-${i}` });
-    return { rocker, neon, key: ['bulb', 'lamp'][i], was: null };
+    return { rocker, key: ['bulb', 'lamp'][i], was: null };
   });
   yield;
   return (facts) => {
     const shown = Math.min(99, Math.max(0, facts.temperature));
     digits.value.set(Math.floor(shown / 10), shown % 10);
+    burns.value.set(facts.bulb ? 0 : 1, facts.lamp ? 0 : 1);
     for (const one of switches) {
       if (one.was === facts[one.key]) continue;
       one.was = facts[one.key];
       one.rocker.rotation.x = one.was ? -0.13 : 0.13;
-      one.neon.set({ glow: one.was ? [0, 0, 0] : [0.35, 0.085, 0.015] });
     }
   };
 }

@@ -80,7 +80,7 @@ function shape(c) {
 }
 
 /** The sheet with a text on it as a tile: a ball pen that skips. cm: of the sheet. */
-export function written(text, cm, name, { thin = 0.045, ink = 0x202c66, px = 1024, ...how } = {}) {
+export function written(text, cm, name, { thin = 0.045, ink = 0x202c66, px = 1024, flip = false, ...how } = {}) {
   const list = strokes(text, { top: cm[1] - 0.6, wide: cm[0] - 1, ...how });
   const many = Math.max(1, list.length);
   const numbers = (list.length ? list : [[-9, -9, -9, -9]]).map((s) => `vec4(${s.map((v) => v.toFixed(3)).join()})`).join();
@@ -89,6 +89,7 @@ export function written(text, cm, name, { thin = 0.045, ink = 0x202c66, px = 102
     glsl: /* glsl */ `
 const vec4 STROKES[${many}] = vec4[${many}](${numbers});
 void paint(vec2 p, inout Paint s) {
+  ${flip ? `p.y = ${cm[1].toFixed(2)} - p.y;` : ''}
   vec2 q = p / vec2(${cm.map((v) => v.toFixed(2)).join()});
   float fibre = rough(q * vec2(90.0, 60.0), ivec2(90, 60), 3, 3), slow = rough(q * vec2(4.0, 3.0), ivec2(4, 3), 4, 5);
   vec2 w = p + 0.035 * vec2(bumps(q * 16.0, ivec2(16), 7), bumps(q * 16.0, ivec2(16), 8));

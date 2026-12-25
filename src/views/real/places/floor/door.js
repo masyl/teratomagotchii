@@ -52,7 +52,7 @@ export function* door(kit) {
   yield;
   // The saw went askew: bare wood, its fibres torn, a bead of paint left over the edge.
   const raw = kit.make('wood', { colour: '#a57a50', coat: 0, scale: 0.5, rough: [1, 0.3], age: [0, 0.1, 0.7, 0] });
-  kit.put(block([W - 0.66, 0.5, 3.56], 0.05, { parts: 1 }), raw, { parent: at, at: [0, GAP - 0.02, 0.6], turn: [0, 0, 0.3], name: 'saw-cut' });
+  if (kit.level.dense > 0.5) kit.put(block([W - 0.66, 0.5, 3.56], 0.05, { parts: 1 }), raw, { parent: at, at: [0, GAP - 0.02, 0.6], turn: [0, 0, 0.3], name: 'saw-cut' });
   // Its frame: a lining and a moulding round it, in the dark paint of the skirting.
   const dark = kit.make('paint', { colour: '#4a3f58', edges: true, bump: 0.5, side: THREE.DoubleSide, age: [0.42, 0.45, 0.6, 0], under: '#7d6248', surface: 's.tint *= 1.0 - 0.3 * smoothstep(20.0, 2.0, at.local.y) * at.fine.b;' });
   const round = [[0, 0], [1.0, 0, 0.1], [1.45, 0.8, 0.3], [1.3, 1.5, 0.15], [1.62, 2.1, 0.3], [1.62, 3.5, 0.4], [1.15, 4.1, 0.25], [1.2, 5, 0.2], [0, 5]];

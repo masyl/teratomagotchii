@@ -47,7 +47,7 @@ try {
         meshes.push([mesh.name, Math.round(((mesh.geometry.index ?? mesh.geometry.attributes.position).count / 3) * (mesh.count ?? 1))]);
       });
       Object.assign(one, { draws, tiles: (world.bytes().tiles - was.tiles) / 1e6, solid: one.parts.triangles, triangles: world.triangles(), added: world.triangles() - was.triangles, error: world.renderer.getContext().getError() });
-      if (list) one.list = meshes.sort((a, b) => b[1] - a[1]).slice(0, 26).map((m) => m.join(' ')).join(', ');
+      if (list) one.list = meshes.sort((a, b) => b[1] - a[1]).slice(0, 80).map((m) => m.join(' ')).join(', ');
       if (size === 'light') {
         const see = () => {
           world.frame(0);
@@ -90,7 +90,7 @@ try {
         await world.settle();
         same(eye);
         one.off = Math.abs(apart(dark, see()));
-        // Somebody stands behind the door.
+        // Somebody stands behind the door: far off the rug gets a little less too, as two legs hide a quarter of the gap from it.
         world.set({ flags: { door: { feet: [-6, 7] } } });
         world.frame(1);
         same(eye);
@@ -126,7 +126,7 @@ try {
     assert(one.drawn < -1.5, `a drawing does not show: ${one.drawn}`);
     assert(one.telly[0] > 15 && one.telly[1] > 1.5, `the TV: its screen ${one.telly[0]}, the rug before it ${one.telly[1]}`);
     assert(one.off < 1, `the TV leaves light behind when it is off: ${one.off}`);
-    assert(one.legs[0] < -8 && one.legs[1] < 1.5, `legs behind the door: in the gap ${one.legs[0]}, elsewhere ${one.legs[1]}`);
+    assert(one.legs[0] < -8 && one.legs[1] < -one.legs[0] / 5, `legs behind the door: in the gap ${one.legs[0]}, elsewhere ${one.legs[1]}`);
     console.log(`  TV ${one.telly.map((v) => v.toFixed(1))}, legs ${one.legs.map((v) => v.toFixed(1))}, a drawing ${one.drawn.toFixed(1)}`);
   }
 } finally {
