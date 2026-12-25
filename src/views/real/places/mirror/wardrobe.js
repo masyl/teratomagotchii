@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FURNITURE, ROOM } from '../../../../room/plan.js';
-import { block, cut, flat, merge, pipe, turned } from '../../world/shapes.js';
+import { block, cut, merge, pipe, turned } from '../../world/shapes.js';
 import { chance } from '../../world/soft.js';
 import { fine } from './fine.js';
 import { VENEER } from './veneer.js';
@@ -16,7 +16,7 @@ const { x: [X0, X1], z: [Z0, Z1], top } = FURNITURE.wardrobe;
 function cover([w, h, d], seed, n) {
   const random = chance(seed);
   const [a1, a2, a3, a4] = [random() * 6.28, random() * 6.28, random() * 6.28, random() * 6.28];
-  const [around, down] = [n(72), n(40)];
+  const [around, down] = [n(60), n(34)];
   const [position, uv, index] = [[], [], []];
   const girth = 2 * (w + d);
   for (let j = 0; j <= down + 2; j++) {
@@ -57,8 +57,8 @@ function cover([w, h, d], seed, n) {
 
 /** A box of board with a lid that goes over it: [w, h, d], the lid's height. Its foot is at y = 0. */
 const boxed = ([w, h, d], lid) => ({
-  body: merge([[block([w, h, d], 0.12, { parts: 2, seams: [6, 3, 6] }), { at: [0, h / 2, 0] }]]),
-  lid: merge([[block([w + 0.5, lid, d + 0.5], 0.14, { parts: 2, seams: [6, 1, 6] }), { at: [0, h - lid / 2 + 0.25, 0] }]]),
+  body: merge([[block([w, h, d], 0.12, { parts: 2 }), { at: [0, h / 2, 0] }]]),
+  lid: merge([[block([w + 0.5, lid, d + 0.5], 0.14, { parts: 2 }), { at: [0, h - lid / 2 + 0.25, 0] }]]),
 });
 
 export function* wardrobe(kit, toPlace) {
@@ -75,9 +75,9 @@ export function* wardrobe(kit, toPlace) {
     [[2, h, d], [X0 + 1, y, z]], [[2, h, d], [X1 - 1, y, z]], [[2, h, d - 2], [x, y, z + 1]], [[w, 2, d], [x, top - 1, z]], [[w, 5, d - 1], [x, floorY + 2.5, z + 0.5]],
     [[w / 2 - 1, h - 9, 1.8], [x + w / 4, y + 1.5, Z0 - 0.9]],
   ];
-  put(merge(boxes.map(([size, at]) => [block(size, 0.28, { parts: 3 }), { at }])), veneer, { still: { shape: merge(boxes.map(([size, at]) => [new THREE.BoxGeometry(...size), { at }])) }, name: 'wardrobe' });
+  put(merge(boxes.map(([size, at]) => [block(size, 0.28, { parts: n(2) }), { at }])), veneer, { still: { shape: merge(boxes.map(([size, at]) => [new THREE.BoxGeometry(...size), { at }])) }, name: 'wardrobe' });
   // Its back is a thin board, paler, with the grain of cheap ply; a moulding on the leaf that is shut.
-  put(flat([w / 2, h - 7]).rotateY(Math.PI), kit.make('wood', { ...VENEER, colour: '#6a5140', edges: false, coat: 0, age: [0, 0.2, 0.7, 0], scale: 1.5 }), { at: [X0 + w / 4 + 1, y + 1, Z1 - 1], still: true });
+  put(block([w - 4, h - 7, 1], 0.1, { parts: 1 }), kit.make('wood', { ...VENEER, colour: '#6a5140', edges: false, coat: 0, age: [0, 0.2, 0.7, 0], scale: 1.5 }), { at: [x, y + 1, Z1 - 0.8], still: { shape: new THREE.BoxGeometry(w - 4, h - 7, 1) } });
   const [lw, lh, lx, ly] = [w / 2 - 12, h - 34, x + w / 4, floorY + h / 2 + 2];
   const moulding = [[lw, 0, lh / 2, 0], [lw, 0, -lh / 2, 0], [lh, lw / 2, 0, 90], [lh, -lw / 2, 0, 90]].map(([long, a, b, turn]) => [block([long + 1.4, 1.5, 0.9], 0.38, { parts: n(4) }), { at: [lx + a, ly + b, Z0 - 2], turn: [0, 0, turn] }]);
   put(merge(moulding), veneer, { name: 'moulding' });
@@ -108,7 +108,7 @@ export function* wardrobe(kit, toPlace) {
 
   // A board, and shut boxes on and under it.
   const shelf = -46;
-  put(block([w / 2 - 3, 1.6, d - 6], 0.25), veneer, { at: [X0 + w / 4 + 0.5, shelf, z + 1], still: true, name: 'shelf' });
+  put(block([w / 2 - 3, 1.6, d - 6], 0.25, { parts: n(2) }), veneer, { at: [X0 + w / 4 + 0.5, shelf, z + 1], still: true, name: 'shelf' });
   const card = (colour, more = {}) => kit.make('cardboard', { colour, edges: true, under: '#c9b490', age: [0.62, 0.35, 0.5, 0], rough: [0.8, 0], ...more });
   const boxAt = ([bw, bh, bd], lid, where, turn, colour, lidColour, more) => {
     const { body, lid: over } = boxed([bw, bh, bd], lid);
@@ -119,10 +119,10 @@ export function* wardrobe(kit, toPlace) {
   const label = 'vec2 l = vec2(-at.local.x, at.local.y); if (vNormal.z > 0.5) { float in_ = smoothstep(0.0, 0.03, min(3.0 - abs(l.x + 1.6), 1.0 - abs(l.y - 9.75))); float ln = step(0.6, fract((l.y - 8.9) * 1.6)) * step(0.3, at.fine.r + 0.2 * sin(l.x * 21.0)); s.tint = mix(s.tint, mix(vec3(0.62, 0.55, 0.40), vec3(0.16, 0.16, 0.20), 0.7 * ln) * (0.8 + 0.3 * at.cloud.g), in_); }';
   boxAt([15, 9.6, 24], 2.4, [X0 + 11, shelf + 0.8, z - 6], 7, '#8f4c3f', '#b98a5a', { surface: label });
   boxAt([15, 9, 22], 2, [X0 + 11.5, floorY + 5, z - 11], 4, '#a78358', '#8c6a44');
-  put(block([13, 11, 20], 0.15), card('#6b5f78'), { at: [X0 + 28.5, floorY + 10.6, z - 10], turn: [0, -3, 0] });
+  put(block([13, 11, 20], 0.15, { parts: n(2) }), card('#6b5f78'), { at: [X0 + 28.5, floorY + 10.6, z - 10], turn: [0, -3, 0] });
   // A tin with eight sides, for tea or buttons.
   const eight = (r) => new THREE.Shape(Array.from({ length: 8 }, (_, i) => new THREE.Vector2(r * Math.cos((i + 0.5) * 0.7854), r * Math.sin((i + 0.5) * 0.7854))));
-  const tin = kit.make('enamel', { colour: '#5f82a8', edges: false, rough: [1, 0.12], age: [0.3, 0.3, 0.7, 0], surface: 's.tint *= 0.85 + 0.25 * at.fine.g; float worn2 = smoothstep(0.80, 0.86, at.fine.r * 0.62 + at.cloud.b * 0.42); s.tint = mix(s.tint, vec3(0.20, 0.13, 0.09), worn2); s.rough = mix(s.rough, 0.7, worn2);' });
+  const tin = kit.make('enamel', { colour: '#5f82a8', edges: false, rough: [1, 0.12], age: [0.3, 0.3, 0.7, 0], surface: 'float z_ = at.local.z; float line_ = smoothstep(0.03, 0.0, abs(abs(z_ - 2.6) - 1.25) - 0.09) + smoothstep(0.03, 0.0, abs(z_ - 6.0) - 0.10); s.tint = mix(s.tint, hex(0xd9cfae), 0.85 * min(line_, 1.0)); s.tint *= 0.85 + 0.25 * at.fine.g; float worn2 = smoothstep(0.80, 0.86, at.fine.r * 0.62 + at.cloud.b * 0.42 + 0.16 * smoothstep(0.5, 0.0, min(z_, min(abs(z_ - 5.2), abs(z_ - 7.0))))); s.tint = mix(s.tint, vec3(0.20, 0.13, 0.09), worn2); s.rough = mix(s.rough, 0.7, worn2);' });
   put(merge([[cut(eight(5.6), 5.6, 0.12), {}], [cut(eight(5.85), 1.8, 0.16), { at: [0, 0, 5.2] }], [cut(eight(5.0), 0.2, 0.06), { at: [0, 0, 6.95] }]]), tin, { at: [X0 + 27, shelf + 0.8, z - 12], turn: [-90, 10, 0], name: 'tin' });
   yield;
 
@@ -130,7 +130,7 @@ export function* wardrobe(kit, toPlace) {
   const red = kit.make('newPlastic', { colour: '#c23f4a', through: 0.12, age: [0, 0.2, 0.4, 0.1] });
   const ring = (cx) => pipe(Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2; return [cx + 1.75 * Math.cos(a), 1.62 * Math.sin(a), 0]; }), 0.24, { sides: n(8), steps: n(32), closed: true, flat: 1.2 });
   const frame = [[ring(-2.1), {}], [ring(2.1), {}], [pipe([[-0.55, 0.45, 0], [0, 0.72, -0.05], [0.55, 0.45, 0]], 0.2, { sides: n(8), steps: 8 }), {}]];
-  for (const k of [-1, 1]) frame.push([block([0.5, 0.7, 0.8], 0.14), { at: [k * 4.0, 0.4, 0.3] }], [pipe([[k * 3.95, 0.4, 0.75], [k * 1.4, 0.35 - 0.06 * k, 0.95 + 0.1 * k], [-k * 1.6, 0.25, 1.05 + 0.1 * k], [-k * 3.1, -0.7, 1.05 + 0.1 * k]], 0.17, { sides: n(8), steps: n(16), flat: 1.6 }), {}]);
+  for (const k of [-1, 1]) frame.push([block([0.5, 0.7, 0.8], 0.14, { parts: n(2) }), { at: [k * 4.0, 0.4, 0.3] }], [pipe([[k * 3.95, 0.4, 0.75], [k * 1.4, 0.35 - 0.06 * k, 0.95 + 0.1 * k], [-k * 1.6, 0.25, 1.05 + 0.1 * k], [-k * 3.1, -0.7, 1.05 + 0.1 * k]], 0.17, { sides: n(8), steps: n(16), flat: 1.6 }), {}]);
   const toy = kit.group(one, [X0 + 9.4, shelf + 0.8 + 9.6 + 0.25 + 1.32, z - 13.5], 201);
   const lying = kit.group(toy);
   lying.rotation.x = Math.PI / 2 - 0.05;
@@ -138,6 +138,6 @@ export function* wardrobe(kit, toPlace) {
   const tint = kit.make('newPlastic', { colour: '#5a3a58', coat: 0.8, coatRough: 0.06, age: [0, 0.35, 0.5, 0] });
   kit.put(merge([-2.1, 2.1].map((cx) => [new THREE.SphereGeometry(4.6, 28, 8, 0, Math.PI * 2, 0, 0.38).rotateX(-Math.PI / 2).translate(cx, 0, 4.32), {}])), tint, { parent: lying, casts: false });
   // On top of it all.
-  put(block([44, 20, 34], 0.3), card('#a78358'), { at: [x - 8, top + 10, Z0 + 26], turn: [0, 6, 0], still: { shape: new THREE.BoxGeometry(44, 20, 34) } });
+  put(block([44, 20, 34], 0.3, { parts: n(2) }), card('#a78358'), { at: [x - 8, top + 10, Z0 + 26], turn: [0, 6, 0], still: { shape: new THREE.BoxGeometry(44, 20, 34) } });
   yield;
 }

@@ -36,10 +36,10 @@ export function* hat(kit, world, definition) {
     p.z = p.z * out + 0.35 * t * t;
     p.y -= (0.5 * t * t + 0.26 * Math.sin(p.x * 1.3 + 0.8) * t + 0.16 * Math.sin(a * 5 + 1.2) * t) * 0.9;
   };
-  const crown = turned([[r * 0.98, 0.9], [r * 1.16, h * 0.42, 0.7], [r * 1.12, h * 0.74, 1.0], [r * 0.72, h * 1.0, 1.0], [0.4, h * 1.1], [0.001, h * 1.1]], { sides: n(84), parts: n(10), bend: slouch });
+  const crown = turned([[r * 0.98, 0.9], [r * 1.16, h * 0.42, 0.7], [r * 1.12, h * 0.74, 1.0], [r * 0.72, h * 1.0, 1.0], [0.4, h * 1.1], [0.001, h * 1.1]], { sides: n(72), parts: n(8), bend: slouch });
   const patterned = { colour: WOOL, scale: 0.6, side: THREE.DoubleSide, own: 'uniform float uFrom, uHoled;', tint: [0.36, 0.07, 0.045] };
   const front = 'min(length((vec2(atan(at.local.x, at.local.z), at.local.y) - vec2(-0.42, 2.45)) / vec2(0.26, 0.62)), length((vec2(atan(at.local.x, at.local.z), at.local.y) - vec2(0.42, 2.45)) / vec2(0.26, 0.62)))';
-  coated(kit, crown, 'wool', { more: { ...patterned, uniforms: { uFrom: { value: 5 }, ...holes }, surface: PATTERN + cutOut(front) }, how: { per: 20 }, place: { parent: lies } });
+  coated(kit, crown, 'wool', { more: { ...patterned, uniforms: { uFrom: { value: 5 }, ...holes }, surface: PATTERN + cutOut(front) }, how: { per: 14 }, place: { parent: lies } });
   yield;
   const ribs = (n, deep) => (p, a, t) => {
     const k = 1 + (deep * Math.cos(a * n)) / r;
@@ -50,12 +50,12 @@ export function* hat(kit, world, definition) {
   const rib = 's.deep *= 0.6 + 0.4 * smoothstep(-0.9, 0.3, cos(at.cm.x * 1.0 * uRibs)); s.tint *= 0.78 + 0.22 * smoothstep(-1.0, 0.4, cos(at.cm.x * uRibs));';
   const cuffLine = [[r * 0.95, 0.4], [r * 0.98, 0.1, 0.1], [r * 1.12, 0.03, 0.3], [r * 1.27, 0.3, 0.35], [r * 1.32, 1.0, 0.4], [r * 1.24, 1.66, 0.3], [r * 1.08, 1.62, 0.2], [r * 1.04, 1.3]];
   const round = Math.round(2 * Math.PI * r * 1.33);
-  coated(kit, turned(cuffLine, { sides: 34 * 6, parts: n(3), bend: ribs(34, 0.075) }), 'wool', { more: { colour: CREAM, scale: 0.6, own: 'uniform float uRibs;', uniforms: { uRibs: { value: (34 * 2 * Math.PI) / round } }, surface: rib }, how: { per: 18 }, place: { parent: lies } });
-  const yarn = { colour: CREAM, fibre: [0.95, 0.034, 0.14, 0.55], tile: 'wool', edges: false };
+  coated(kit, turned(cuffLine, { sides: 34 * n(5), parts: n(3), bend: ribs(34, 0.075) }), 'wool', { more: { colour: CREAM, scale: 0.6, own: 'uniform float uRibs;', uniforms: { uRibs: { value: (34 * 2 * Math.PI) / round } }, surface: rib }, how: { per: 12 }, place: { parent: lies } });
+  const yarn = { colour: CREAM, fibre: [0.98, 0.021, 0.16, 0.6], tile: 'wool', edges: false };
   const tuft = (parent, at) => {
     const group = kit.group(parent, at);
     kit.put(new THREE.IcosahedronGeometry(0.72, 2), kit.make('wool', { colour: '#a8946c' }), { parent: group });
-    fibres(kit, new THREE.IcosahedronGeometry(0.62, 2), kit.make('wool', yarn), { per: 230, lean: 0.5, vary: 0.28, clump: 0.5, pieces: 2, parent: group });
+    fibres(kit, new THREE.IcosahedronGeometry(0.62, 2), kit.make('wool', yarn), { per: 420, lean: 0.55, vary: 0.24, clump: 0.6, pieces: 2, parent: group });
     return group;
   };
   tuft(lies, [falls + 0.35, h * 0.92, 0.55]);
@@ -75,8 +75,8 @@ export function* hat(kit, world, definition) {
   };
   const RIM = [[-1.5, 0.12], [0.8, 0.75], [-1, 1.05], [-5, 1.18], [-10, 1.1], [-12.5, 0.8], [-13, 0.4]];
   const TOPS = {
-    'gotchii.hat': { axis: direction(180, 74), edge: 53, top: [[46, 0.45], [42, 0.55], [38, 0.75], [34, 1.05], [30, 1.35], [25, 1.8], [20, 2.2], [15, 2.6], [10, 2.95], [6, 3.1], [3, 3.2], [0.1, 3.2]] },
-    'gotchii.eyes': { axis: direction(0, 76), edge: 63, top: [[56, 0.45], [52, 0.5], [48, 0.55], [44, 0.6], [40, 0.65], [36, 0.7], [32, 0.8], [28, 0.95], [24, 1.2], [20, 1.5], [15, 1.95], [10, 2.4], [6, 2.6], [3, 2.7], [0.1, 2.7]] },
+    'gotchii.hat': { axis: direction(180, 74), edge: 53, top: [[46, 0.75], [43, 1.15], [39, 1.6], [35, 2.0], [30, 2.4], [25, 2.75], [20, 3.05], [15, 3.25], [10, 3.4], [6, 3.5], [3, 3.5], [0.1, 3.5]] },
+    'gotchii.eyes': { axis: direction(0, 76), edge: 63, top: [[56, 0.55], [52, 0.75], [48, 0.85], [44, 0.95], [40, 1.05], [36, 1.15], [32, 1.35], [28, 1.6], [24, 1.9], [20, 2.2], [15, 2.6], [10, 2.85], [6, 2.95], [3, 3.0], [0.1, 3.0]] },
   };
   const eyesUnder = (dir) => EYES.reduce((out, { dir: eye, radius }) => Math.max(out, radius * 0.75 * bell(dir, eye, 0.045)), 0);
   function dress(slot, holed) {

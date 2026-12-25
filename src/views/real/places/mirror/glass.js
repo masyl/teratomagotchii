@@ -11,7 +11,7 @@ import { SEEN } from '../../world/shadows.js';
  */
 
 /** From the front of the glass to its silver, cm. */
-export const SILVER = 0.4;
+export const SILVER = 0.26;
 const [LOW, HIGH] = MIRROR.y;
 export const GLASS = { width: MIRROR.width, low: LOW, high: HIGH };
 /** The bank of src/room/glass.js: how thick; how far under the eye it is whole and where it ends, cm at the distance of who looks; how far behind the glass it begins and is whole. */
@@ -63,7 +63,8 @@ vec2 rim2 = rimOf(at.local.xy, uGlassSize); float rim = min(rim2.x, rim2.y);
 vec3 eyeWay = vec3(g, 0.0) - uViewer; vec2 through_ = eyeWay.xy / max(-eyeWay.z, 1.0) * ${SILVER.toFixed(2)};
 vec2 spot = g + through_;
 vec4 plain = mirrorAt(spot, 0.0);
-float behind = plain.a;
+// How far behind, a little spread: the picture of the distance has no soft edges of its own.
+float behind = mirrorAt(spot, 1.6).a;
 // Old glass swims a little: the further away a thing, the more.
 float far_ = behind / (behind + max(uViewer.z, 1.0));
 vec2 swim = (clouds(g, 47.0).rg - 0.5) * 0.9 + (clouds(g, 19.0).ba - 0.5) * 0.16;

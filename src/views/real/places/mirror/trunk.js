@@ -34,16 +34,17 @@ void paint(vec2 p, inout Paint s) {
   float rough_ = 0.46 + 0.16 * slow + 0.07 * brush, high = 0.004 * brush;
   // An older coat, cream, shows where the last one was rubbed thin; under that the canvas; at the very worst the glue.
   vec2 e2 = min(p, vec2(72.0, 48.0) - p); float e = min(e2.x, e2.y);
-  float rub = rough(q * vec2(7.0, 5.0), ivec2(7, 5), 6, 13) + 0.45 * rough(q * vec2(40.0, 27.0), ivec2(40, 27), 4, 15);
+  float grit = rough(q * vec2(150.0, 100.0), ivec2(150, 100), 3, 16);
+  float rub = rough(q * vec2(7.0, 5.0), ivec2(7, 5), 6, 13) + 0.45 * rough(q * vec2(40.0, 27.0), ivec2(40, 27), 4, 15) + 0.20 * grit;
   float gone = rub - 0.36 + 0.30 * smoothstep(5.0, 0.5, e) + 0.10 * smoothstep(12.0, 0.0, distance(p, vec2(41.0, 9.0)));
-  float old = 0.45 * smoothstep(-0.10, 0.06, gone) + 0.55 * smoothstep(0.03, 0.07, gone + 0.05 * brush), cloth = smoothstep(0.095, 0.15, gone + 0.05 * mid);
+  float old = 0.18 * smoothstep(-0.10, 0.06, gone) + 0.82 * smoothstep(0.02, 0.12, gone + 0.05 * brush), cloth = smoothstep(0.08, 0.20, gone + 0.08 * mid + 0.10 * grit);
   c = mix(c, hex(0xa9a37f) * (0.9 + 0.3 * mid), old * 0.85);
   c = mix(c, hex(0x8a7450) * (0.85 + 0.4 * mid), cloth);
   high += -0.008 * old - 0.010 * cloth; rough_ = mix(rough_, 0.85, cloth);
   // Dry paint cracks along the weave, in fields.
   vec2 bent = vec2(bumps(q * 30.0, ivec2(30), 17), bumps(q * 30.0, ivec2(30), 18)) * 0.9 + 0.35 * vec2(bumps(q * 110.0, ivec2(110), 27), bumps(q * 110.0, ivec2(110), 28));
   vec4 k = cells(q * vec2(60.0, 92.0) + bent, ivec2(60, 92), 19, 1.0);
-  float crack = 0.65 * smoothstep(0.05, 0.0, k.w) * smoothstep(0.05, 0.30, mid + 0.6 * rough(q * vec2(5.0, 4.0), ivec2(5, 4), 4, 21));
+  float crack = 0.30 * smoothstep(0.05, 0.0, k.w) * smoothstep(0.05, 0.30, mid + 0.6 * rough(q * vec2(5.0, 4.0), ivec2(5, 4), 4, 21));
   c *= 1.0 - 0.55 * crack * (1.0 - cloth); high -= 0.012 * crack;
   // What was dragged over it, and what stood on it wet.
   float drag = scratches(q * vec2(10.0, 7.0), ivec2(10, 7), 23, 0.75, 0.25, 1.3, 0.006), fine = scratches(q * vec2(44.0, 30.0), ivec2(44, 30), 25, 0.5, 0.0, 6.28, 0.014);
@@ -95,9 +96,10 @@ export function* trunk(kit, at) {
   });
   yield;
 
-  const wood = kit.make('wood', { ...VENEER, colour: '#94693f', under: '#c3a06c', scale: 0.8, coat: 0.3, coatRough: 0.4, age: [0.50, 0.35, 0.75, 0] });
-  const slats = SLATS.map((x) => [block([D - 3.4, 0.6, 5], 0.16, { parts: 3 }), { at: [x, -0.2, 0], turn: [0, 90, 0] }]);
-  for (const x of [-22, 22]) slats.push([block([19, 0.9, 5], 0.2, { parts: 2 }), { at: [x, -16, D / 2 - 0.45], turn: [0, 0, 90] }], [block([5, 0.9, 5], 0.2, { parts: 2 }), { at: [x, -3.2, D / 2 + 0.02], turn: [0, 0, 90] }]);
+  const wood = kit.make('wood', { ...VENEER, colour: '#7d5633', under: '#b08a58', scale: 0.8, coat: 0.22, coatRough: 0.42, age: [0.55, 0.35, 0.95, 0],
+    surface: VENEER.surface + 'float dent = smoothstep(0.35, 1.0, at.fine.r * 0.5 + at.cloud.b * 0.5); s.tint *= 1.08 - 0.42 * dent; float rubbed = smoothstep(0.55, 0.8, at.cloud.g) * at.fine.b; s.tint = mix(s.tint, s.tint * 1.5 + 0.02, 0.5 * rubbed); s.rough += 0.12 * dent;' });
+  const slats = SLATS.map((x) => [block([D - 3.4, 0.6, 5], 0.16, { parts: n(2) }), { at: [x, -0.2, 0], turn: [0, 90, 0] }]);
+  for (const x of SLATS) slats.push([block([18.6, 0.9, 5], 0.2, { parts: n(2) }), { at: [x, -16.1, D / 2 - 0.35], turn: [0, 0, 90] }], [block([5.7, 0.9, 5], 0.2, { parts: n(2) }), { at: [x, -3.0, D / 2 + 0.12], turn: [0, 0, 90] }]);
   put(merge(slats), wood, { name: 'slats' });
 
   // The border: fibre pressed round the edge of the lid and the body, dark where hands took it.
@@ -110,12 +112,12 @@ export function* trunk(kit, at) {
     ...[-1, 1].map((k) => [block([D - 3.6, h, 2], 0.32, { parts: n(3) }), { at: [k * (W / 2 - 1 + out), y, 0], turn: [0, 90, 0] }]),
   ];
   put(merge([...rim(-2.9, 6, 0), ...rim(-24.8, 2.4, 0), ...rim(-7.6, 1.6, -0.12)]), fibre, { name: 'border' });
-  put(block([W - 0.8, H - 6.4, D - 0.8], 0.4), canvas({ colour: '#5d6f68', tile: 'cotton', surface: 's.tint = uColour * (0.8 + 0.4 * at.cloud.r); float sc = smoothstep(0.62, 0.7, at.fine.r * 0.6 + at.cloud.b * 0.5); s.tint = mix(s.tint, vec3(0.24, 0.18, 0.10), sc * 0.7); tilt *= 0.4;' }), { at: [0, -6.4 - (H - 6.4) / 2, 0], name: 'body' });
+  put(block([W - 0.8, H - 6.4, D - 0.8], 0.4, { parts: n(2) }), canvas({ tile: TILE, colour: '#dfe6e2', shift: [0.9, -16.5], surface: threads }), { at: [0, -6.4 - (H - 6.4) / 2, 0], name: 'body' });
   yield;
 
   // Tacks, clenched by hand: none stands quite like the next, some have gone.
   const random = chance(41);
-  const tack = (r) => turned([[r, -0.03], [r * 0.94, r * 0.22, r * 0.2], [r * 0.6, r * 0.5, r * 0.3], [0.001, r * 0.62]], { sides: n(9), parts: 1 });
+  const tack = (r) => turned([[r, -0.03], [r * 0.94, r * 0.22, r * 0.2], [r * 0.6, r * 0.5, r * 0.3], [0.001, r * 0.62]], { sides: n(r > 0.3 ? 16 : 7), parts: r > 0.3 ? 2 : 1 });
   const tacks = [];
   const nail = (x, y, z, r = 0.21, turn = [0, 0, 0], miss = 0.05) => {
     if (random() < miss) return;
@@ -138,15 +140,20 @@ export function* trunk(kit, at) {
     add(cut(plate(4.6), 0.16, 0.06, { curve: n(7), parts: 1 }), lay.clone().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)).setPosition(0, 0.02, 0));
     add(cut(plate(4.6), 0.16, 0.06, { curve: n(7), parts: 1 }), lay.clone().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, -1)).setPosition(0, 0.1, 0.1));
     add(cut(plate(4.6), 0.16, 0.06, { curve: n(7), parts: 1 }), lay.clone().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)).setPosition(0.1, 0.1, 0));
-    add(new THREE.SphereGeometry(0.95, n(18), n(12)), lay.clone().setPosition(0.72, -0.66, 0.72));
+    add(new THREE.SphereGeometry(0.95, n(16), n(10)), lay.clone().setPosition(0.72, -0.66, 0.72));
     for (const [x, z] of [[1.0, 3.7], [3.7, 1.0], [1.7, 1.7]]) add(tack(0.26), lay.clone().setPosition(x, 0.18, z));
+  }
+  // Clamps over the ends of the slats, where they go round the edge.
+  for (const x of SLATS) for (const k of [-1, 1]) {
+    corners.push([block([5.5, 0.14, 2.9], 0.05, { parts: 1 }), { at: [x, 0.10, k * (D / 2 - 1.25)] }], [block([5.5, 2.6, 0.14], 0.05, { parts: 1 }), { at: [x, -1.15, k * (D / 2 + 0.54)] }], [block([5.5, 0.3, 0.6], 0.14, { parts: n(2) }), { at: [x, 0.02, k * (D / 2 + 0.31)] }]);
+    for (const a of [-1.7, 1.7]) corners.push([tack(0.24), { at: [x + a, 0.17, k * (D / 2 - 1.7)] }], [tack(0.24), { at: [x + a, -1.5, k * (D / 2 + 0.6)], turn: [k * 90, 0, 0] }]);
   }
   put(merge(corners), brass, { name: 'corners' });
 
   // The lock, a hasp over it, and a strap of leather at each end.
   const front = D / 2;
   const hasp = [
-    [block([7, 6, 0.3], 0.14), { at: [0, -9.6, front - 0.1] }], [block([3.2, 5.2, 0.35], 0.15), { at: [0, -5.6, front + 0.3] }], [pipe([[-1.6, -3.4, front + 0.2], [1.6, -3.4, front + 0.2]], 0.36, { sides: 14, steps: 2 }), {}],
+    [block([7, 6, 0.3], 0.14, { parts: n(2) }), { at: [0, -9.6, front - 0.1] }], [block([3.2, 5.2, 0.35], 0.15, { parts: n(2) }), { at: [0, -5.6, front + 0.3] }], [pipe([[-1.6, -3.4, front + 0.2], [1.6, -3.4, front + 0.2]], 0.36, { sides: 14, steps: 2 }), {}],
     [turned([[0.001, 0], [1.25, 0, 0.1], [1.15, 0.5, 0.2], [0, 0.62]], { sides: 36 }), { at: [0, -8.6, front + 0.05], turn: [90, 0, 0] }],
     ...[[-3, -7.2], [3, -7.2], [-3, -12], [3, -12]].map(([x, y]) => [tack(0.3), { at: [x, y, front + 0.05], turn: [90, 0, 0] }]),
   ];

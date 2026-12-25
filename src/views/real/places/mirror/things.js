@@ -23,40 +23,40 @@ function* camera(kit) {
   const [w, h, d] = [10, 7.8, 4.2];
   const put = (g, m, o = {}) => kit.put(g, m, { parent: one, ...o });
   const shell = kit.make('plastic', {
-    colour: '#e4d6b4', edges: true, under: '#f0e8d2', age: [0.16, 0.2, 0.6, 0.3], rough: [1, 0.06], coat: 0.25, coatRough: 0.3,
-    surface: `float y = at.local.y + 0.012 * (at.fine.r - 0.5); float s1_ = smoothstep(-0.50, -0.52, y), s2_ = smoothstep(-0.98, -1.00, y), s3_ = smoothstep(-1.46, -1.48, y);
+    colour: '#e4d6b4', scale: 0.42, edges: true, under: '#f0e8d2', age: [0.16, 0.2, 0.6, 0.3], rough: [1, 0.06], coat: 0.25, coatRough: 0.3,
+    surface: `s.tint = mix(s.tint, uColour * (0.9 + 0.14 * at.cloud.g), 0.75); float y = at.local.y + 0.012 * (at.fine.r - 0.5); float s1_ = smoothstep(-0.50, -0.52, y), s2_ = smoothstep(-0.98, -1.00, y), s3_ = smoothstep(-1.46, -1.48, y);
       vec3 paint_ = mix(mix(hex(0xd98a3c), hex(0xc2503f), s2_), hex(0x3f7f86), s3_); float rub = smoothstep(0.62, 0.72, at.fine.r * 0.65 + at.edge * 0.42);
-      s.tint = mix(s.tint, paint_ * (0.90 + 0.2 * at.cloud.r), s1_ * (1.0 - 0.8 * rub)); s.rough = mix(s.rough, 0.62, s3_); tilt *= mix(0.35, 1.9, s3_); s.coat *= 1.0 - 0.8 * s3_;
+      s.tint = mix(s.tint, paint_ * (0.90 + 0.2 * at.cloud.r), s1_ * (1.0 - 0.8 * rub)); s.rough = mix(s.rough, 0.62, s3_); tilt *= mix(0.22, 1.7, s3_); s.coat *= 1.0 - 0.8 * s3_;
       float seam = abs(at.local.z - 0.62); s.tint *= 1.0 - 0.75 * smoothstep(0.045, 0.02, seam); tilt += 0.3 * smoothstep(0.09, 0.03, seam) * sign(at.local.z - 0.62);`,
   });
   put(block([w, h, d], 0.62, { parts: n(6) }), shell, { name: 'shell' });
   yield;
-  const dark = kit.make('plastic', { colour: '#26242a', edges: true, under: '#5a585c', age: [0.3, 0.35, 0.4, 0], rough: [1, 0] });
+  const dark = kit.make('plastic', { colour: '#26242a', scale: 0.4, edges: true, under: '#5a585c', age: [0.3, 0.35, 0.4, 0], rough: [1, 0] });
   const round = { turn: [-90, 0, 0] };
   const front = -d / 2;
   const [seams] = [[]];
-  for (const [x, y] of [[-4.2, -3.2], [4.2, -3.2]]) seams.push([turned([[0.3, -0.05], [0.3, 0.05, 0.03], [0.24, 0.08], [0.001, 0.02]], { sides: 16, parts: 2 }), { at: [x, y, d / 2], turn: [90, 0, 0] }]);
+  for (const [x, y] of [[-4.2, -3.2], [4.2, -3.2]]) seams.push([turned([[0.3, -0.05], [0.3, 0.05, 0.03], [0.24, 0.08], [0.001, 0.02]], { sides: 16, parts: n(2) }), { at: [x, y, d / 2], turn: [90, 0, 0] }]);
   // The front: a barrel in steps with a ribbed ring, the windows.
   put(merge([
     [turned([[2.95, 0], [2.9, 0.35, 0.08], [2.72, 0.42, 0.06], [2.62, 0.75, 0.1], [2.15, 0.8, 0.06], [2.1, 1.25, 0.08], [1.85, 1.3, 0.05], [1.28, 0.95], [1.24, 0.9]], { sides: n(56), parts: 4 }), { at: [0, -0.5, front], ...round }],
-    [block([2.75, 1.85, 0.36], 0.14), { at: [-3.4, 2.5, front - 0.1] }],
-    [block([1.7, 1.45, 0.34], 0.14), { at: [3.4, 2.5, front - 0.08] }],
-    [block([7.5, 0.10, 1], 0.05), { at: [0, h / 2 + 0.015, 0.3] }],
+    [block([2.75, 1.85, 0.36], 0.14, { parts: n(2) }), { at: [-3.4, 2.5, front - 0.1] }],
+    [block([1.7, 1.45, 0.34], 0.14, { parts: n(2) }), { at: [3.4, 2.5, front - 0.08] }],
+    [block([7.5, 0.10, 1], 0.05, { parts: n(2) }), { at: [0, h / 2 + 0.015, 0.3] }],
     [block([1.95, 1.55, 0.62], 0.2, { parts: 4 }), { at: [3.4, 2.4, d / 2 + 0.2] }],
-    [block([1.3, 0.25, 0.3], 0.08), { at: [-3.2, 3.2, d / 2 + 0.02] }],
+    [block([1.3, 0.25, 0.3], 0.08, { parts: n(2) }), { at: [-3.2, 3.2, d / 2 + 0.02] }],
   ]), dark, { name: 'black' });
   const ribs = Array.from({ length: 60 * (kit.level.dense > 0.5) }, (_, i) => [block([0.10, 0.10, 0.42], 0.04, { parts: 1 }), { matrix: new THREE.Matrix4().makeRotationZ((i / 60) * Math.PI * 2).multiply(new THREE.Matrix4().makeTranslation(0, 2.68, 0)).setPosition(2.68 * -Math.sin((i / 60) * Math.PI * 2), 2.68 * Math.cos((i / 60) * Math.PI * 2) - 0.5, front - 0.58) }]);
   put(merge(ribs), dark, { casts: false, seen: false });
   put(turned([[0.001, 0.32], [0.5, 0.29], [0.95, 0.2], [1.24, 0.06]].reverse(), { sides: 40, parts: 1 }), kit.make('glaze', { colour: '#0b0d18', coat: 1, coatRough: 0.03, rough: [0.1, 0.02], shine: 0.06, age: [0, 0.1, 0.1, 0], surface: 's.tint += vec3(0.05, 0.02, 0.09) * smoothstep(1.2, 0.2, length(at.local.xz));' }), { at: [0, -0.5, front - 0.85], ...round, casts: false, name: 'lens' });
   // Glass over a mirror of tin, with ribs.
-  put(block([2.35, 1.45, 0.4], 0.1), kit.make('newPlastic', { colour: '#e9e6dc', coat: 1, coatRough: 0.05, age: [0, 0.2, 0.3, 0.1], surface: 'float r_ = sin(at.local.x * 21.0); tilt += vec2(0.55 * r_, 0.0); s.tint *= 0.75 + 0.25 * r_; s.metal = 0.35;' }), { at: [-3.4, 2.5, front - 0.18], casts: false });
-  put(merge([[block([1.2, 0.95, 0.1], 0.04), { at: [3.4, 2.5, front - 0.24] }], [block([1.0, 0.68, 0.1], 0.04), { at: [3.4, 2.4, d / 2 + 0.50] }]]), kit.make('glaze', { colour: '#1b2a36', coat: 1, coatRough: 0.03, rough: [0.1, 0.02] }), { casts: false });
+  put(block([2.35, 1.45, 0.4], 0.1, { parts: n(2) }), kit.make('newPlastic', { colour: '#e9e6dc', coat: 1, coatRough: 0.05, age: [0, 0.2, 0.3, 0.1], surface: 'float r_ = sin(at.local.x * 21.0); tilt += vec2(0.55 * r_, 0.0); s.tint *= 0.75 + 0.25 * r_; s.metal = 0.35;' }), { at: [-3.4, 2.5, front - 0.18], casts: false });
+  put(merge([[block([1.2, 0.95, 0.1], 0.04, { parts: n(2) }), { at: [3.4, 2.5, front - 0.24] }], [block([1.0, 0.68, 0.1], 0.04, { parts: n(2) }), { at: [3.4, 2.4, d / 2 + 0.50] }]]), kit.make('glaze', { colour: '#1b2a36', coat: 1, coatRough: 0.03, rough: [0.1, 0.02] }), { casts: false });
   yield;
   // Its back: the door of the film with grip lines, its hinge, screws, the star.
   put(merge([
-    [block([6.4, 3.4, 0.26], 0.11, { parts: 3 }), { at: [-0.6, -1.3, d / 2 + 0.04] }],
-    ...[-0.2, 0.05, 0.3].map((y) => [block([2.2, 0.12, 0.16], 0.05), { at: [-0.6, y - 0.25, d / 2 + 0.18] }]),
-  ]), kit.make('plastic', { colour: '#35707a', edges: true, under: '#7fa3a6', age: [0.3, 0.25, 0.55, 0], rough: [1, 0.05] }), { name: 'film-door' });
+    [block([6.4, 3.4, 0.26], 0.11, { parts: n(2) }), { at: [-0.6, -1.3, d / 2 + 0.04] }],
+    ...[-0.2, 0.05, 0.3].map((y) => [block([2.2, 0.12, 0.16], 0.05, { parts: n(2) }), { at: [-0.6, y - 0.25, d / 2 + 0.18] }]),
+  ]), kit.make('plastic', { colour: '#35707a', scale: 0.42, edges: true, under: '#7fa3a6', age: [0.3, 0.25, 0.55, 0], rough: [1, 0.05] }), { name: 'film-door' });
   put(merge([[pipe([[-3.6, 0.52, d / 2 + 0.1], [2.4, 0.52, d / 2 + 0.1]], 0.13, { sides: 12, steps: 2 }), {}], ...seams]), kit.make('steel', { age: [0, 0.2, 0.7, 0] }));
   put(printed(cut(new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 0.56 : 1.05, a = (i / 10) * Math.PI * 2; return new THREE.Vector2(r * Math.sin(a), r * Math.cos(a)); })), 0.02, 0.004, { parts: 1 }), 'star', 0.47), kit.make('paper', { ...PRINTED, colour: '#ffffff' }), { at: [-2.6, -1.6, d / 2 + 0.17], turn: [0, 0, 9], casts: false, name: 'star' });
   put(turned([[0.62, -0.1], [0.6, 0.12, 0.05], [0.52, 0.5, 0.12], [0.001, 0.44]], { sides: 32 }), kit.make('newPlastic', { colour: '#c8372f', age: [0, 0.2, 0.4, 0], surface: 's.tint *= 1.0 - 0.25 * smoothstep(0.5, 0.1, length(at.local.xz)) * at.fine.r;' }), { at: [4.35, h / 2, 0.2], name: 'button' });
@@ -84,7 +84,7 @@ function* comb(kit) {
       p.y *= 1 - 0.45 * t * t;
     }), { at: [x, 0, 0.42] }]);
   }
-  const pink = { colour: '#d8779a', through: 0.25, coat: 0.55, coatRough: 0.2, rough: [1, 0.05], age: [0, 0.25, 0.75, 0.12] };
+  const pink = { colour: '#d8779a', through: 0.25, coat: 0.55, coatRough: 0.2, rough: [1, 0.05], age: [0, 0.25, 0.75, 0.12], scale: 0.5, bump: 0.5 };
   const swirl = 's.tint *= mix(vec3(0.86, 0.72, 0.78), vec3(1.10, 1.12, 1.10), smoothstep(0.2, 0.8, clouds(at.local.xz * vec2(1.0, 2.2) + at.cloud.r * 3.0, 11.0).r)); float dirt = smoothstep(0.55, 0.1, abs(at.local.z + 0.62)) * step(at.local.x, 0.9); s.tint *= 1.0 - 0.35 * dirt * at.fine.r;';
   kit.put(merge([[cut(s, 0.56, 0.17, { parts: n(4), curve: n(10) }), { at: [0, 0.28, -0.72], turn: [90, 0, 0] }], ...teeth]), kit.make('plastic', { ...pink, surface: swirl }), { parent: one, at: [0, -0.1, 0], name: 'comb' });
   // Three of his hairs.
@@ -105,12 +105,12 @@ function* scissors(kit) {
     colour: '#c3c8cc', edges: true, under: '#e8e8e8', rough: [1, -0.04], age: [0.2, 0.12, 0.6, 0],
     surface: 'float g_ = sin(at.local.z * 95.0 + 5.0 * at.fine.r); s.tint *= 0.93 + 0.07 * g_; tilt.y += 0.05 * g_; float rust = smoothstep(0.74, 0.86, at.fine.g * 0.7 + at.cloud.b * 0.38); s.tint = mix(s.tint, vec3(0.20, 0.085, 0.035), rust); s.metal *= 1.0 - rust; s.rough = mix(s.rough, 0.9, rust);',
   });
-  const orange = kit.make('plastic', { colour: '#e08a34', edges: false, coat: 0.3, coatRough: 0.25, rough: [1, 0.02], age: [0, 0.2, 0.65, 0.08] });
+  const orange = kit.make('plastic', { colour: '#e08a34', scale: 0.4, bump: 0.6, edges: false, coat: 0.3, coatRough: 0.25, rough: [1, 0.02], age: [0, 0.2, 0.65, 0.08] });
   const halves = [1, -1].map((side) => {
     const half = kit.group(one);
     // The blade: a straight cutting edge, a back that comes down to the point; ground thin toward the edge.
     const s = new THREE.Shape().moveTo(-5.75, 0.0).bezierCurveTo(-5.2, 0.42, -4.2, 0.66, -2.8, 0.72).lineTo(-0.3, 0.68).bezierCurveTo(0.4, 0.62, 0.7, 0.35, 1.5, 0.02).lineTo(2.9, -0.35).lineTo(2.8, -0.92).lineTo(1.2, -0.62).bezierCurveTo(0.5, -0.5, 0.2, -0.24, -0.4, -0.12).lineTo(-5.6, -0.05).closePath();
-    const blade = cut(s, 0.17, 0.035, { parts: 2, curve: 16 });
+    const blade = cut(s, 0.17, 0.035, { parts: n(2), curve: 16 });
     kit.put(merge([[blade, { at: [0, side * 0.1 + 0.085, 0], turn: [90, 0, 0], size: [1, side, 1] }]]), steel, { parent: half, name: 'blade' });
     // One ring for a thumb, one for more fingers.
     const [long, wide] = side > 0 ? [1.38, 0.86] : [1.5, 0.88];

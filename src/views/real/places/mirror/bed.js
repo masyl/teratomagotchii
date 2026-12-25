@@ -37,7 +37,7 @@ export function* bed(kit, toPlace) {
     const r = u * 0.3 - v * 0.75 + 4 * Math.sin(u * 0.06 + 2);
     return 0.34 * Math.max(0, Math.sin(q * 0.31)) ** 3 + 0.26 * Math.max(0, Math.sin(r * 0.42 + 1.5 * Math.sin(q * 0.11))) ** 4 + 0.35 * Math.sin(u * 0.07 + 1) * Math.sin(v * 0.06);
   };
-  put(sheet([w + 24, deep], [n(76), n(80)], 0.4, (u, v) => {
+  put(sheet([w + 24, deep], [n(56), n(60)], 0.4, (u, v) => {
     const edge = Math.max(0, Math.abs(u) - (w / 2 - 6));
     const bend = Math.min(1.571, edge / 3.6);
     const down = Math.max(0, edge - 3.6 * 1.571);
@@ -48,14 +48,14 @@ export function* bed(kit, toPlace) {
   const slip = kit.make('cotton', { colour: '#d8d0da', fuzz: 0.3, soft: 0.35, age: [0, 0.05, 0.2, 0.12], surface: 's.tint *= 0.93 + 0.12 * at.cloud.r;' });
   const random = chance(3);
   const [pa, pb] = [random() * 6, random() * 6];
-  put(lump([54, 13, 34], 6.4, { cell: 1.05 / Math.max(0.5, n(4) / 4), move: (p) => {
+  put(lump([54, 13, 34], 6.4, { cell: 1.35 / Math.max(0.5, n(4) / 4), move: (p) => {
     const [u, v] = [p.x / 27, p.z / 17];
     const full = Math.max(0, 1 - Math.abs(u) ** 3.2) ** 0.55 * Math.max(0, 1 - Math.abs(v) ** 3.2) ** 0.55;
     const corner = Math.abs(u) ** 5 * Math.abs(v) ** 5;
-    p.y *= 0.10 + 0.92 * full;
+    p.y *= 0.14 + 0.88 * full;
     if (p.y > 0) p.y -= 2.6 * Math.exp(-(((p.x + 4) / 13) ** 2 + ((p.z + 1) / 9) ** 2)) * full;
     const pull = Math.max(Math.abs(u), Math.abs(v)) ** 4;
-    p.y += (0.42 * Math.sin(p.x * 0.75 + pa + 0.4 * p.z) + 0.30 * Math.sin(p.z * 1.1 + pb - 0.3 * p.x)) * pull * Math.sign(p.y) + 0.30 * Math.sin(p.x * 0.28 + p.z * 0.33 + pb) * full;
+    p.y += (0.42 * Math.sin(p.x * 0.75 + pa + 0.4 * p.z) + 0.30 * Math.sin(p.z * 1.1 + pb - 0.3 * p.x)) * pull * 0.8 + 0.30 * Math.sin(p.x * 0.28 + p.z * 0.33 + pb) * full;
     p.x *= 1 - 0.05 * (1 - v * v) + 0.03 * corner;
     p.z *= 1 - 0.07 * (1 - u * u) * 0.8;
   } }), slip, { at: [x - 2, top + 4.2, z1 - 25], turn: [-9, 3, 0], still: { shape: new THREE.BoxGeometry(50, 9, 30) }, name: 'pillow' });
@@ -71,7 +71,7 @@ export function* bed(kit, toPlace) {
       s.tint *= 1.0 - 0.5 * smoothstep(0.485, 0.5, m_);`,
   });
   const [long, hang, roll] = [126, 14, 2.6];
-  put(sheet([w + 2 * hang - 8, long], [n(64), n(84)], 1.0, (u, v) => {
+  put(sheet([w + 2 * hang - 8, long], [n(48), n(62)], 1.0, (u, v) => {
     const edge = Math.max(0, Math.abs(u) - (w / 2 - 3));
     const bend = Math.min(1.571, edge / 2.8);
     const wave = 0.8 * Math.sin(v * 0.13 + u * 0.05) + 0.6 * Math.sin(u * 0.21 - v * 0.04) + 0.5 * Math.sin(v * 0.31 + 2 * Math.sin(u * 0.07));

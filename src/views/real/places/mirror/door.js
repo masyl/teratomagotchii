@@ -136,7 +136,7 @@ export function printed(geometry, name, size = 1) {
 /** Prints on paper and vinyl: gold where the tile says so, white behind. */
 export const PRINTED = {
   tile: PRINTS, colour: '#ffffff', through: 0, shine: 0.045, tint: [0.45, 0.42, 0.36], age: [0, 0.1, 0.35, 0.12],
-  surface: 's.metal = at.form.a; if (vLocal.z < 0.0) { s.tint = vec3(0.50, 0.47, 0.41) * (0.85 + 0.2 * at.fine.r); s.metal = 0.0; s.rough = 0.7; tilt = vec2(0.0); }',
+  surface: 's.metal = at.form.a; if (vLocal.z < 0.0) { s.tint = vec3(0.62, 0.59, 0.53) * (0.85 + 0.2 * at.fine.r); s.metal = 0.0; s.rough = 0.7; tilt = vec2(0.0); }',
 };
 const rounded = ([w, h], r) => {
   const [a, b] = [w / 2, h / 2];
@@ -151,8 +151,8 @@ export function card(size, { bow = 0.12, lift = 0.25, corner = 1, cells = [6, 8]
 
 /** [what, x, y, size, tilt]: src/room/wardrobe.js STUCK; x, y from the middle of the glass at the height of the trunk's top; size: times the cm of its field. */
 const STUCK = [
-  ['house', -11.9, 33, 1, 5], ['xray', -12.5, 22.5, 0.9, -7], ['sea', 12.1, 38.5, 1, -5], ['turned', 12.5, 26.5, 0.97, 4],
-  ['star', -13.3, 13.8, 1, 12], ['heart', -9.4, 43.4, 1, -10], ['eye', 12.6, 15.6, 1, 8], ['tooth', 8.4, 47, 1, 9],
+  ['house', -11.9, 33, 1, 5], ['xray', -12.5, 22.5, 0.9, -7], ['sea', 11.8, 38.5, 1, -5], ['turned', 11.8, 26.5, 0.97, 4],
+  ['star', -13.3, 13.8, 1, 12], ['heart', -9.4, 43.4, 1, -10], ['eye', 12.3, 15.6, 1, 8], ['tooth', 8.4, 47, 1, 9],
   ['mushroom', -12.6, 5.4, 1, -8], ['stripe', 12.5, 7.2, 1, -6], ['turned', -7.7, 56, 1, 6], ['star', 1.8, 57, 1.25, -14],
   ['house', 10.3, 61, 1, -4], ['eye', -12.5, 68, 1.25, 6], ['heart', 5.3, 72, 1.12, 11], ['xray', -4.5, 74, 1, -3], ['tooth', 12.5, 80, 1.12, -8],
   ['mushroom', -9.8, 86, 1.28, 10], ['sea', 2.7, 90, 1.13, 4], ['stripe', -11.6, -8, 1.05, 9],
@@ -173,12 +173,12 @@ export function* door(kit, group) {
   const h = high - low;
   const bars = [];
   for (const k of [-1, 1]) {
-    bars.push([block([h + 2.4, 1.2, 2.0], 0.42, { parts: n(4) }), { at: [k * (width / 2 + 0.55), (low + high) / 2, back + 1.05], turn: [0, 0, 90] }], [block([h, 0.34, 0.5], 0.16, { parts: 3 }), { at: [k * (width / 2 - 0.12), (low + high) / 2, 0.16], turn: [0, 0, 90] }]);
+    bars.push([block([h + 2.4, 1.2, 2.0], 0.42, { parts: n(4) }), { at: [k * (width / 2 + 0.55), (low + high) / 2, back + 1.05], turn: [0, 0, 90] }], [block([h, 0.34, 0.5], 0.16, { parts: n(2) }), { at: [k * (width / 2 - 0.12), (low + high) / 2, 0.16], turn: [0, 0, 90] }]);
     const y = k < 0 ? low - 0.55 : high + 0.55;
     bars.push([block([width + 2.2, 1.2, 1.96], 0.42, { parts: n(4) }), { at: [0, y, back + 1.05] }]);
   }
   const random = chance(5);
-  for (const k of [-1, 1]) for (let y = -10; y < high; y += 26) bars.push([turned([[0.26, 0], [0.24, 0.06, 0.05], [0.001, 0.12]], { sides: 14, parts: 2 }), { at: [k * (width / 2 + 0.55), y + random(), 0.34], turn: [90, 0, 0] }]);
+  for (const k of [-1, 1]) for (let y = -10; y < high; y += 26) bars.push([turned([[0.26, 0], [0.24, 0.06, 0.05], [0.001, 0.12]], { sides: 14, parts: n(2) }), { at: [k * (width / 2 + 0.55), y + random(), 0.34], turn: [90, 0, 0] }]);
   put(merge(bars), brass, { name: 'frame' });
   const hinge = [];
   for (const y of [bottom + 14, 40, top - 14]) {
@@ -191,21 +191,21 @@ export function* door(kit, group) {
   // What is stuck on the glass, all in one, and the tape on some of it.
   const [things, tapes] = [[], []];
   STUCK.forEach(([what, x, y, size, tilt], i) => {
-    const place = { at: [x, y, 0.02 + (i % 3) * 0.05], turn: [0, 0, tilt] };
-    if (!PHOTOS.has(what)) return things.push([printed(cut(rounded(STICKERS[what].map((v) => v * size), 0.42), 0.035, 0.008, { parts: 1, curve: 5 }), what, size), place]);
-    things.push([printed(card(size, { bow: 0.10 + 0.16 * random(), lift: 0.2 + 0.5 * random(), corner: random() < 0.5 ? -1 : 1 }), what, size), place]);
+    const place = { at: [x, y, 0.02 + (i % 3) * 0.03], turn: [0, 0, tilt] };
+    if (!PHOTOS.has(what)) return things.push([printed(cut(rounded(STICKERS[what].map((v) => v * size), 0.42), 0.035, 0.008, { parts: 1, curve: n(5) }), what, size), place]);
+    things.push([printed(card(size, { cells: [n(6), n(7)], bow: 0.10 + 0.16 * random(), lift: 0.2 + 0.5 * random(), corner: random() < 0.5 ? -1 : 1 }), what, size), place]);
     const [w2, h2] = [3.72 * size, 4.34 * size];
     const spin = new THREE.Matrix4().makeRotationZ(THREE.MathUtils.degToRad(tilt)).setPosition(x, y, 0);
     for (const [u, v, turn] of what === 'turned' ? [[-w2 + 0.3, h2 - 0.2, 40], [w2 - 0.3, h2 - 0.2, -38]] : [[0.4 * (random() - 0.5), h2, 4 * (random() - 0.5)]]) {
       const c = new THREE.Vector3(u, v, 0).applyMatrix4(spin);
       const long = 3.2 + 1.2 * random();
       // It goes over the edge of the card and down on the glass.
-      tapes.push([sheet([long, 1.5], [n(10), n(8)], 0.008, (a, b) => {
+      tapes.push([sheet([long, 1.5], [n(8), n(8)], 0.008, (a, b) => {
         const t = THREE.MathUtils.degToRad(turn);
         const [px, py] = [u + a * Math.cos(t) + b * Math.sin(t), v + a * Math.sin(t) - b * Math.cos(t)];
         const on = Math.min(w2 - Math.abs(px), h2 - py);
         const up = THREE.MathUtils.smoothstep(on, -0.16, 0.05);
-        return [a, -b, 0.03 + (0.16 + (i % 3) * 0.05) * up + 0.012 * Math.sin(a * 5 + b * 3)];
+        return [a, -b, 0.03 + (0.16 + (i % 3) * 0.03) * up + 0.012 * Math.sin(a * 5 + b * 3)];
       }), { at: [c.x, c.y, 0], turn: [0, 0, tilt + turn] }]);
     }
   });
