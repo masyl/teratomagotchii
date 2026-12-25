@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The check of the turn inside out, behind the scenes
+
+- Nothing changes on the site with this release: with Gotchii in both hands, F, Space and the button turn him inside out and back, as they did.
+- The check of the controls looked at him in the instant of the key. Since what a hand does to him is a sentence of the game, he turns a frame later. The check now gives him that frame, and also asks whether the text says the same.
+
+Known rough edges: none known.
+
 ## 2026-12-24 · The check of the skin colours, behind the scenes
 
 - Nothing changes on the site with this release: the skin menu colours the hands and Gotchii as it did.
