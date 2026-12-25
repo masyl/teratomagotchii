@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Pick Gotchii up in every view
+
+- Gotchii can be picked up and put down from above (Menu), on the device (the wheel of a hand) and in words (Other things…), and all of them see it when the pixel 3D has him in the hands.
+- In the hand he stays there on the way to another place, and after a reload.
+
+Known rough edges: from above and on the device he is held up over his place and does not follow the hand; 3D realism still shows him sitting. The pixel 3D always takes him in both hands when the other one is free. Not tried on a real phone.
+
 ## 2026-12-25 · The razor and the creams are in the hand in every view
 
 - Take the razor, a cream or a water tattoo in the pixel 3D and open another view: it is in the hand there too, and can be put away from there. The words know them.

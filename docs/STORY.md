@@ -253,7 +253,7 @@ differs between the room in 3D and the views played as text (TOLD.md part 9):
   Brush on the Desk.`, `Toma dips the Sponge in the Basin.`, `Toma looks at the Brush.`, `Toma looks around.` A story meant for both listens to what comes with them in both: `Toma grabs the Brush.`,
   `Toma releases the Brush.`, `Brush lands.`, `Sponge is Wet.`, `Gotchii flips.`
 - `Fed lasts an Act.` says that `is Fed` is over, for anything, once the act has ended.
-- Only from the 3D: `Gotchii is Held`. `Gotchii goes Home` and `Toma looks Left` are
+- `Gotchii is Held` comes with `Toma holds Gotchii`. Only the 3D shows it: `Gotchii goes Home` and `Toma looks Left` are
   accepted everywhere, and carried out by the 3D.
 
 What the calendar on the wall says, wherever the world of the text is laid (`src/story/today.js`; the circled days are those

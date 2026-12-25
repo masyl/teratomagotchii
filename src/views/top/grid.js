@@ -192,7 +192,11 @@ function holds(state, form, spots, thing, spot) {
 }
 
 /** What lies at the place he is at, but for what is on the wall and what stands along it. */
-export const lying = (state) => thingsAt(state, state.here).filter((thing) => !WALL.includes(thing));
+export const lying = (state) => [
+  ...thingsAt(state, state.here).filter((thing) => !WALL.includes(thing)),
+  // In a hand he is held up over his place, and that stays his.
+  ...(Object.values(state.hands).includes('Gotchii') && !thingsAt(state, state.here).includes('Gotchii') ? ['Gotchii'] : []),
+];
 
 // ─── Where the game has them ───
 

@@ -185,11 +185,12 @@ export function createScene() {
       // ─── The outline where a slot or a use waits, then the hands, each over what it holds ───
       const drawOne = ({ side, at: back, pose, tool, lift = 0 }) => {
         const held = state.hands[side];
-        if (held && does?.side === side) {
+        if (held && held !== 'Gotchii' && does?.side === side) {
           const hint = hintOf(ctx, does, tool);
           if (hint) outline(s, pictureOf(hint.thing, { ...howOf(state, held), ...(hint.slot ? { slot: hint.slot, ...(hint.slot === 'gotchii.cover' ? wrapOf(state) : {}) } : { quarter: hint.quarter ?? 0, isHeld: Boolean(hint.isHeld), flip: Boolean(hint.isHeld) && isFlipped(held, side) }) }), ...hint.at);
         }
-        if (held && tool) {
+        if (held === 'Gotchii') facts.push(`${side === 'left' ? 'Left' : 'Right'} Hand holds Gotchii.`);
+        else if (held && tool) {
           shade(s, held, tool[0] + 4 + lift, tool[1] + 5 + lift);
           lay(s, pictureOf(held, { ...howOf(state, held, beat), isHeld: true, flip: isFlipped(held, side) }), ...tool);
           if (is(state, `${held} is On`)) facts.push(`${held} is On.`);

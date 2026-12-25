@@ -3485,6 +3485,26 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await visit('mode=right', '__game');
       assert.deepEqual(await p.game((game) => (game.time.advance(0.5), [game.objects.hairTools.current, game.link.state.hands.right])), [null, null]);
     });
+    await check(`153 Gotchii picked up in the room is held up from above, is put down there, and sits in the room again${tag}`, async () => {
+      await visit('mode=right&fresh=1', '__game');
+      const held = await p.game(async (game) => {
+        game.controls.entrust(game.interactables.get('gotchii'), 'right');
+        game.time.advance(0.5);
+        await game.store.save();
+        return [game.link.state.hands.right, game.link.state.facts.includes('Gotchii is Held.')];
+      });
+      assert.deepEqual(held, ['Gotchii', true]);
+      await visit('mode=right', '__game');
+      assert.deepEqual(await p.game((game) => (game.time.advance(0.5), [game.interactables.get('gotchii').heldBy.length > 0, game.link.state.hands.right])), [true, 'Gotchii'], 'after a reload');
+      await visit('view=top&fast=1&mode=right', '__ttg');
+      assert(await p.ttg((ttg) => ttg.link.state.hands.right === 'Gotchii' && Boolean(ttg.views[0].now().spots.Gotchii)));
+      await agrees(p, 'top');
+      await p.page.keyboard.press('KeyQ');
+      assert.equal(await p.ttg((ttg) => ttg.link.state.hands.right), null);
+      await p.ttg((ttg) => ttg.own.store.save());
+      await visit('mode=right', '__game');
+      assert.deepEqual(await p.game((game) => (game.time.advance(0.5), [game.interactables.get('gotchii').heldBy.length, game.link.state.facts.includes('Gotchii is Held.')])), [0, false]);
+    });
     await check(`146 shaved and styled in the room, his hair is so in 3D realism and after a reload${tag}`, async () => {
       await visit('mode=right&fresh=1', '__game');
       const patches = () => p.page.evaluate(() => (window.__ttg ?? window.__game).link.state.hair.patches.map(({ id, style, locks }) => [id, style, locks.filter(([, , long]) => long < 0.1).length]));

@@ -236,7 +236,8 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     if (laid && answer.ok) {
       const has = Object.values(play.hands());
       const down = Object.values(before.hands).filter((thing) => thing && !has.includes(thing));
-      if (down.length === 1) lies.set({ [down[0]]: laid }, engine.facts());
+      // (Where he sits is the picture's.)
+      if (down.length === 1 && down[0] !== 'Gotchii') lies.set({ [down[0]]: laid }, engine.facts());
     }
     laid = null;
     sayLies();

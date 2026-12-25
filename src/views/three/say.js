@@ -8,7 +8,7 @@
  * - What the packages do to his numbers that the text does not have (the comb, a marker, a lullaby): one sum, said as `Gotchii loses Tangle 0.03.`
  * - What a tool of the picture did to his hair, how it is now (`control('hair', …)`, src/game/hair.js): about once a second while it goes on. The same of the marker on
  *   him and of his warmth (`control('ink', …)`, `control('warmth', …)`, src/gotchii/kept.js).
- * - What is only so in the picture (who holds a candy or a note, that he himself is lifted): said when it is another than what was said before.
+ * - What is only so in the picture (who holds a candy or a note): said when it is another than what was said before.
  */
 import { is } from '../../game/read.js';
 import { parse, sentence } from '../../story/lang.js';
@@ -18,7 +18,7 @@ import { kitOf, TOOLS } from './kit.js';
 import { PROPS } from './props.js';
 
 /** The sentences of the last kind. */
-const OURS = new RegExp(`^(Toma holds (?!(${[...PROPS.map(nameOf), ...TOOLS].join('|')})\\.).+|Gotchii is Held)\\.$`);
+const OURS = new RegExp(`^(Toma holds (?!(${[...PROPS.map(nameOf), ...TOOLS, 'Gotchii'].join('|')})\\.).+)\\.$`);
 
 const TOUCHES = { poke: 'pokes', stroke: 'strokes', press: 'presses' };
 /** Something that goes on is said again after this long without it, s. */
@@ -95,7 +95,7 @@ export function createSay(game) {
   // ─── What happens ───
 
   /** What the text knows only by what is said here. */
-  const isOther = (id) => !PROPS.includes(id) && !kitOf(id) && nameOf(id) !== null;
+  const isOther = (id) => !PROPS.includes(id) && !kitOf(id) && id !== 'gotchii' && nameOf(id) !== null;
   const once = (text) => {
     if (!(now - seen.get(text) < REST)) happened.add(text);
     seen.set(text, now);
@@ -119,11 +119,6 @@ export function createSay(game) {
     const all = new Map();
     const put = (text, hand = null) => all.set(text, hand);
     const held = (name, { length, 0: side }) => put(`Toma holds ${name}.`, length === 1 ? side : null);
-    const him = game.interactables.get('gotchii')?.heldBy ?? [];
-    if (him.length) {
-      put('Gotchii is Held.');
-      held('Gotchii', him);
-    }
     for (const { id, heldBy } of objects.list ?? []) if (heldBy.length && isOther(id)) held(nameOf(id), heldBy);
     return all;
   }

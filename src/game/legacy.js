@@ -10,15 +10,13 @@ import { parse, thingId, verbId } from '../story/lang.js';
 
 /** The things that a hand takes in the text. */
 const TAKEN = ['Sponge', 'Towel', 'Brush', 'Spoon', 'Blanket', 'Bottle', 'Rabbit', 'Musicbox', 'Flashlight', 'Hat', 'Sock',
-  'Mister', 'Handfan', 'Magnifier', 'Globe', 'Comb', 'Scissors', 'Camera', 'Ball', 'Markers', 'Paper', 'Controller', 'Controller Two', 'Basin', 'Bowl', 'Jar', 'Pillow', 'Razor', 'Cream', 'Remover', 'Water Tattoo'];
+  'Mister', 'Handfan', 'Magnifier', 'Globe', 'Comb', 'Scissors', 'Camera', 'Ball', 'Markers', 'Paper', 'Controller', 'Controller Two', 'Basin', 'Bowl', 'Jar', 'Pillow', 'Razor', 'Cream', 'Remover', 'Water Tattoo', 'Gotchii'];
 
 export const LEGACY = [
   { pattern: 'Toma holds Something', except: TAKEN },
   { pattern: 'Toma grabs Something', except: TAKEN },
   { pattern: 'Toma releases Something', except: TAKEN },
   { pattern: 'Something lands', except: TAKEN },
-  // Lifted by the hands of the 3D (part 10.3).
-  { pattern: 'Gotchii is Held' },
   { pattern: 'Gotchii gains Something' },
   { pattern: 'Gotchii loses Something' },
   ...['pokes', 'strokes', 'presses'].map((verb) => ({ pattern: `Toma ${verb} Something`, except: ['Gotchii', 'Lamp', 'Radio', 'Nightstand Lamp', 'Television', 'Musicbox', 'Flashlight', 'Handfan', 'Camera'] })),

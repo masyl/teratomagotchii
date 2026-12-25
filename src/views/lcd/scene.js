@@ -65,6 +65,11 @@ export function drawScene({ state: now, target, beat = 0, scroll = 0, deed = nul
   for (const hand of ['left', 'right']) {
     const thing = state.hands[hand];
     if (!thing) continue;
+    // He is seen over his place, held up.
+    if (thing === 'Gotchii') {
+      p.part(`${hand === 'left' ? 'Left' : 'Right'} Hand holds Gotchii.`, () => drawHand(p, hx + (hand === 'left' ? -20 : 20), hy - 4, { left: hand === 'left', kind: 'open' }));
+      continue;
+    }
     const isMoving = deed?.hand === hand && moment.carry;
     const at = isMoving ? moment.carry.map(Math.round) : REST[hand];
     p.part(`${hand === 'left' ? 'Left' : 'Right'} Hand holds ${thing}.`, () => drawHeld(p, state, thing, ...at, beat, { left: hand === 'left' }));

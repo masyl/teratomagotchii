@@ -154,7 +154,7 @@ Bed World {
     Putting Him On The Pillow is an Action, has Text "Put Gotchii on the pillow", has Words "put, sit, lay",
         has Telling "You lift him onto the pillow. He sinks in and lets out a long breath.",
         has Refusal "The pillow has to lie there, flat, without him on it, and one of your hands has to be free."
-        when { Toma puts Gotchii on the Pillow. Gotchii is not on the Pillow. Pillow is not Standing. Toma does not hold the Pillow. Toma has Free Hands at least 1. }
+        when { Toma puts Gotchii on the Pillow. Gotchii is not Held. Gotchii is not on the Pillow. Pillow is not Standing. Toma does not hold the Pillow. Toma has Free Hands at least 1. }
         then { Gotchii is on the Pillow. }
     Taking Him Off The Pillow is an Action, has Text "Take Gotchii off the pillow", has Words "take … off the pillow, lift … off the pillow, take … off, lift … off, lift",
         has Telling "You lift him off the pillow, back into the hollow of the duvet.",
