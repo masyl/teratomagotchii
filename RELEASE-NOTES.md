@@ -8,6 +8,13 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - How he moves is saved with him under his name, and "Use it in the game" takes it along to both 3D views. The other three groups are only how you look at him in the editor.
 
 Known rough edges: hunger is seen in the editor by his colour, and not yet in 3D realism in the game. "Hairs" is the most he may have, the fine down on his skin among them: patches that need fewer get fewer. More triangles than about 30 000 take a second or more to come.
+## 2026-12-25 · The shared model: inside out too
+
+- With "Shared model" on in the menu "Rendering", Gotchii is smooth and soft inside out as well, and gives way under a finger there. Before, his inside was the old ball with its corners.
+- A shape made in the editor is seen so in the room in 3D, outside and inside.
+- The first picture with the shared model comes sooner than in the first release of it. With "As before" nothing changes.
+
+Known rough edges: his hair is still the old one. With the hair at its longest and the wind behind him, his larger eye can be all hidden. In the sock, shaken hard, his skin can show through for an instant.
 
 ## 2026-12-25 · The editor: use him in the game
 
