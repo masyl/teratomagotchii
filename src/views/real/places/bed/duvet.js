@@ -119,7 +119,7 @@ const PATCHES = /* glsl */ `
     vec3 felt = (star ? hex(0xbfa564) : hex(0xb58a94)) * (0.86 + 0.22 * at.cloud.g) * (0.92 + 0.12 * at.form.a);
     float is = smoothstep(max(px, 0.02), -max(px, 0.02), d);
     colour = mix(colour * (1.0 - 0.42 * smoothstep(0.35, 0.0, d)), felt, is);
-    if (px < 0.12) {
+    if (px < 0.12 && abs(d) < 0.9) {
       // Its edge is turned under and stands up.
       vec2 slope = vec2(starAt(p + vec2(0.04, 0.0), turn) - starAt(p - vec2(0.04, 0.0), turn), starAt(p + vec2(0.0, 0.04), turn) - starAt(p - vec2(0.0, 0.04), turn)) / 0.08;
       tilt += slope * (0.55 * exp(-pow((d + 0.02) / 0.09, 2.0)) - 0.30 * exp(-pow((d + 0.42) / 0.16, 2.0)));
@@ -129,6 +129,7 @@ const PATCHES = /* glsl */ `
     }
   }
   // The seam: two edges that go down into each other, pale on their crest where years of washing rubbed them.
+  if (e < 2.6) {
   float ditch = smoothstep(0.11, 0.015, e), crest = exp(-pow((e - 0.22) / 0.13, 2.0));
   colour *= 1.0 - 0.50 * smoothstep(0.13 + px, 0.0, e);
   colour = mix(colour, colour * 1.22 + 0.02, crest * (0.35 + 0.5 * at.fine.r));
@@ -141,7 +142,9 @@ const PATCHES = /* glsl */ `
   float bunch = exp(-pow((e - 0.62) / 0.55, 2.0));
   float w1 = run * 5.2 + 2.6 * sin(run * 0.83 + h.x * 9.0) + 0.9 * e, w2 = run * 8.7 + 2.0 * sin(run * 1.7 + h.y * 9.0);
   tilt -= along_ * bunch * (0.34 * cos(w1) * (0.5 + at.fine.g) + 0.18 * cos(w2));
-  s.deep *= (1.0 - 0.45 * ditch) * (1.0 - 0.22 * dip) * mix(1.0, fold_.b, 0.8);
+  s.deep *= (1.0 - 0.45 * ditch) * (1.0 - 0.22 * dip);
+  }
+  s.deep *= mix(1.0, fold_.b, 0.8);
   tilt += (fold_.rg * 2.0 - 1.0) * 0.62;
   colour *= 1.0 + 0.12 * (fold_.a - 0.25);
   // Tea, some winter; washed since.
