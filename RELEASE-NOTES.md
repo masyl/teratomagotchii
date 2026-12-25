@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · His hair from above
+
+- From above he has the hair that was done to him in the room in 3D: shaved it is a few dots, a patch that is gone is gone, cut hair is short, grown hair long; combed to both sides, in spikes or flat; and a small tuft where the hair cream made one. The mirror shows it from behind.
+
+Known rough edges: his three tufts stay where they always were in this view. A tuft on his chin or between his eyes is drawn under his face.
+
 ## 2026-12-25 · His hair in 3D realism is the one of the game
 
 - Shave him, cut him, make his hair grow, comb it or make him bald in the room in 3D, and he has it so in 3D realism: stubble where the razor was, bare skin in a bald spot, long hair that hangs, spikes that stand.
