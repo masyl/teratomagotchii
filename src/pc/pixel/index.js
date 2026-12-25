@@ -555,7 +555,16 @@ export class PcRenderer {
     primitive.base = first;
     primitive.count = Math.max(0, Math.min(total, drawRange.start + drawRange.count, group ? group.start + group.count : Infinity) - first);
     primitive.indexed = !!index;
-    device.draw(primitive, index ? this._indexOf(index) : null);
+    const indices = index ? this._indexOf(index) : null;
+    // A clear thing that is seen from both sides: what is behind first.
+    const twice = material.transparent && material.side === THREE.DoubleSide && material.forceSinglePass === false;
+    if (twice) {
+      device.setCullMode(CULLFACE_FRONT);
+      device.draw(primitive, indices, undefined, undefined, true, false); // the buffers stay for the second
+      device.setCullMode(CULLFACE_BACK);
+    }
+    device.draw(primitive, indices, undefined, undefined, !twice, true);
+    if (twice) device.setCullMode(CULLFACE_NONE);
     if (shader.failed) throw new Error(`pc: the shader "${shader.name}" does not compile`);
     this.info.render.calls++;
     this.info.render.triangles += primitive.count / 3;

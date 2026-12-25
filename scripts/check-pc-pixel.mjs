@@ -1,10 +1,11 @@
 #!/usr/bin/env bun
 /**
  * The pixel view drawn by PlayCanvas beside three.js (a trial, src/pc/pixel): the very same frame of the game, by both engines on one page.
- *   bun scripts/check-pc-pixel.mjs   → shots/pc-pixel-*.png: three.js, PlayCanvas, and where they differ
+ *   bun scripts/check-pc-pixel.mjs [--rest]   (--rest: only from the grid on) → shots/pc-pixel-*.png: three.js, PlayCanvas, and where they differ
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { launch } from './lib/harness.mjs';
+import { createCore } from '../src/game/core.js';
 import { serveTrial } from './lib/pcSite.mjs';
 
 const site = serveTrial();
@@ -91,6 +92,7 @@ try {
   };
   const g = (fn, arg) => h.game(fn, arg);
 
+  if (!process.argv.includes('--rest')) {
   // 1, 2, 4: the colours, our shaders, the light at night.
   for (const renderer of ['classic', 'stable']) {
     await g((game, renderer) => game.pipeline.setRenderer(renderer), renderer);
@@ -162,16 +164,64 @@ try {
       await compare(`${name}-${place}`, name === 'noon' && place !== 'window');
     }
   }
+  }
+
+  // What the places do not show by themselves: the grid of the table (clear, from both sides, and lines), the television on, tattoos, the flashlight in the
+  // hand, him covered, and the shadow of a free hand on the blanket (a camera without perspective, a picture of its own).
+  await open('');
+  await g((game) => (game.grid.set(true), game.time.advance(0.1)));
+  await compare('grid', true);
+  const core = createCore({ world: [], random: () => 0.4 });
+  const [design] = Object.keys(core.state().tattoos.have);
+  core.control('tattoos', { put: { design, at: [20, 10], turn: -30 } });
+  await g((game, on) => (game.grid.set(false), game.time.advance(0.1), window.plain = window.compare(true).sheet, game.gotchii.tattoo(on)), core.state().tattoos.on);
+  check(await g(() => window.compare(true).sheet !== window.plain), 'the tattoo is to be seen');
+  await compare('tattoo');
+  await g(async (game) => { await window.go('floor'); game.room.telly.set(true); game.time.advance(1.5); });
+  await moving('telly-on', 10, '');
+  await g(async (game) => {
+    await window.go('bed');
+    const tap = (id) => { game.debug.moveTo(id); game.time.advance(0.35); game.debug.click(id); game.time.advance(1.2); };
+    for (const light of game.room.lights.names) game.room.lights.set(light, false);
+    game.controls.setMode('both');
+    tap('blanket');
+    tap('gotchii');
+    game.controls.setMode('right');
+    tap('flashlight');
+    window.torch = game.interactables.get('flashlight');
+    document.querySelector('[data-ui="action"]').click();
+    game.debug.moveTo([18, 0, 14]);
+    game.time.advance(1);
+    game.controls.setMode('left');
+    game.debug.moveTo([2, 0, 15]);
+    game.time.advance(1);
+  });
+  console.log('     flashlight in', await g((game) => JSON.stringify([game.controls.holding('right')?.id, !!window.torch.beam?.(), game.interactables.get('blanket').slot, game.interactables.get('blanket').figures?.()?.id ?? game.interactables.get('blanket').figures?.()])));
+  await compare('flashlight', true);
+
   // On a phone.
   await h.page.setViewportSize({ width: 390, height: 844 });
   await open('');
   await compare('phone-desk', true);
+
+  // Alone, as it would be played: nothing of three.js's own drawing comes down, and by default nothing of PlayCanvas.
+  site.sent.length = 0;
+  await h.page.goto(`${site.url}?${QUERY.replace('both', 'pc')}`);
+  await h.ready();
+  const text = async (server, name) => (await fetch(server.url + name)).text();
+  const holds = async (server, sent, mark) => (await Promise.all(sent.filter((name) => name.endsWith('.js')).map(async (name) => (await text(server, name)).includes(mark) && name))).filter(Boolean);
+  const THREE_DRAWS = 'WEBGL_multisampled_render_to_texture';
+  const PC_DRAWS = 'WEBGL_provoking_vertex';
+  let loaded = [...new Set(site.sent)];
+  check(!(await holds(site, loaded, THREE_DRAWS)).length && (await holds(site, loaded, PC_DRAWS)).length === 1, `by PlayCanvas alone: ${loaded.length} files, three.js's renderer in none of them`);
 
   // three.js here has our light text in room/shade.js. Against the game as players have it: the same picture?
   const today = serveTrial({ today: true });
   try {
     const seen = [];
     for (const url of [today.url, today.url, site.url]) {
+      await h.page.goto(url);
+      await h.page.evaluate(() => localStorage.clear()); // what was set above
       await h.page.goto(`${url}?${QUERY.replace('engine=both&', '')}&clock=2026-12-31T12:20`);
       await h.ready();
       seen.push(await g(async (game) => {
@@ -187,6 +237,22 @@ try {
         return out;
       }));
     }
+    today.sent.length = 0;
+    await h.page.goto(`${today.url}?${QUERY.replace('engine=both&', '')}`);
+    await h.ready();
+    loaded = [...new Set(today.sent)];
+    check(!(await holds(today, loaded, PC_DRAWS)).length && (await holds(today, loaded, THREE_DRAWS)).length === 1, `the game as players have it: ${loaded.length} files, PlayCanvas in none of them`);
+    // The other view, whose files take the whole of three.js in the build of the trial.
+    const real = [];
+    for (const server of [today, site]) {
+      await h.page.setViewportSize({ width: 640, height: 480 });
+      await h.page.goto(`${server.url}?view=real&fresh=1&fast=1&paused=1&graphics=low&lang=en`);
+      await h.page.waitForFunction(() => window.__ttg?.views?.[0]?.picture?.level, null, { timeout: 90000 });
+      await h.page.evaluate(() => window.__ttg.views[0].settled?.());
+      real.push(await h.page.evaluate(() => JSON.stringify([window.__ttg.views[0].picture.level, window.__ttg.views[0].picture.place])));
+      await h.page.screenshot({ path: `shots/pc-pixel-real-${server === site ? 'trial' : 'today'}.png` });
+    }
+    check(real[0] === real[1], `the view real in the build of the trial: ${real[1]}`);
     const [a, again, b] = seen.map(String);
     check(a === b, `three.js with our light text and three.js as players have it: ${a === b ? 'the same picture in four places' : `${b}, not ${a}`} (two runs of today's are ${a === again ? '' : 'not '}the same)`);
   } finally {
