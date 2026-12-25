@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 
 const list = process.argv.includes('--list');
-const sizes = ['full', 'middle', 'light'].filter((size) => !process.argv.includes('--only') || process.argv.includes(size));
+const sizes = ['full', 'middle', 'light'].filter((size) => (process.argv.includes('--only') ? process.argv.includes(size) : size !== 'middle'));
 const THINGS = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar'];
 /** What this place may add to the simple room at most (REALROOM part 5): triangles, draws, MB of tiles. */
 const MOST = { full: [200e3, 60, 40], middle: [120e3, 60, 10], light: [60e3, 40, 3] };

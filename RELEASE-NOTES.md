@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: lighter still at Low
+
+- At Low his skin is made of a third fewer triangles. A phone or a tablet never gets more dots than it is likely to have room for; the Graphics screen says how many it really is.
+- Changes seen at once no longer fade in when nothing is to move.
+
+Known rough edges: a whole picture at Low still has four to five times the 50 000 triangles that it is to have; that comes with the three sets of models. Not tried on a real phone or tablet.
+
 ## 2026-12-24 · 3D realism: the Graphics screen
 
 - 3D realism has a button **Graphics** at the top right. Choose Low, Medium or High, or turn things up one by one: the resolution, model detail, textures, and switches for shadows, soft shadows, bounced light, reflections, glow, soft skin, hair and fibres, distance blur and smooth edges. You see it in the picture beside it, and it is kept.

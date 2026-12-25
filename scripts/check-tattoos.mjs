@@ -112,7 +112,7 @@ await check('every design as pixel art: a square of its own, a dark outline, few
 // ─── In the view ───
 const now = (h) => h.ttg((ttg) => ttg.views[0].folder);
 const ui = (h, name) => h.page.locator(`[data-ui="${name}"]`);
-const start = (options) => launch({ view: 'real', ...options, query: `fresh=1&fast=1&quality=light&light=lamp${options.query ?? ''}` });
+const start = (options) => launch({ view: 'real', ...options, query: `fresh=1&fast=1&light=lamp${options.query ?? ''}` });
 /** Another day, without a view that has a calendar. */
 /** How far the one is that is put on him; a hand, which is the mouse or a finger. */
 const laying = (h) => h.ttg((ttg) => ttg.views[0].laying);

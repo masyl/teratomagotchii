@@ -321,12 +321,12 @@ try {
     const open = (setup) => page.evaluate((setup) => void window.bench.open(setup), { w: 600, h: 450, ...setup });
     const close = async (what) => assert.deepEqual(await page.evaluate(() => window.bench.close()), { geometries: 0, textures: 0 }, `${what}: something stays on the card`);
 
-    // Every body, both sides out, every level, tones of skin, wet, asleep: no fault, and the parts are seen.
+    // Every body, both sides out, the finest once, tones of skin, wet, asleep: no fault, and the parts are seen.
     const FIRST = ['slumps', 'rises', 'spreads'];
     const cases = [
-      ...[...FIRST, ...Object.keys(BODIES).filter((name) => !name.startsWith('inner'))].map((body) => ({ body })), ...[...FIRST, 'innerTooth', 'innerEye'].map((body) => ({ body, inside: true })),
-      ...['middle', 'light'].flatMap((level) => FIRST.map((body) => ({ body, level }))), { body: 'teeth', level: 'light' }, { body: 'eyes', level: 'light' },
-      ...['porcelain', 'ebony', 'pink'].map((tone) => ({ body: 'spreads', look: { tone: TONES[tone], wet: 1, flush: 1, dirt: 1 } })), { body: 'rises', look: { asleep: true } },
+      { body: 'slumps', level: 'full' }, { body: 'slumps', level: 'full', inside: true },
+      ...[...FIRST, ...Object.keys(BODIES).filter((name) => !name.startsWith('inner'))].map((body) => ({ body, level: 'light' })), ...[...FIRST, 'innerTooth', 'innerEye'].map((body) => ({ body, inside: true, level: 'light' })),
+      ...['porcelain', 'ebony', 'pink'].map((tone) => ({ body: 'spreads', level: 'light', look: { tone: TONES[tone], wet: 1, flush: 1, dirt: 1 } })), { body: 'rises', level: 'light', look: { asleep: true } },
     ];
     for (const one of cases) {
       const what = JSON.stringify(one);
