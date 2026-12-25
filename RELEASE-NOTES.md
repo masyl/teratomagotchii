@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Only the hands
+
+- Toma's forearms are gone, in every view: his hands end in nothing at the wrist, as they did in the 3D with the forearms switched off.
+- The button for the forearms is gone from the bar and from the rendering menu, and key B does nothing in the 3D.
+- From above, a hand hides less of the table: it dissolves just behind the wrist, and its shadow too.
+- On the device's screen a hand no longer hangs on an arm from the top edge.
+
+Known rough edges: with "Texel shading" on, the last bit of the wrist has no dots between its light and dark tones. Looked at in pictures of a desktop Chrome, also at the size of a phone; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · From above, the sponge and the towel are back in their places
 
 - In the view from above on an upright screen, the jar of candies had no place of its own: it stood pressed against Gotchii and pushed the sponge and the towel down. Now it has one, between the basin and the bowl, and the sponge and the towel lie where they belong. On a wide screen the jar stands behind him, a little farther back.

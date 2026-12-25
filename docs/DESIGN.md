@@ -1529,3 +1529,15 @@ From the owner's plan for one game with several views side by side (part 51). Pr
 Repairs of the places in 3D realism after a hard look at them, one release each. Decisions taken (all provisional):
 
 1. **In the sun the picture is made for him**: his skin keeps its colour, and what lies in the shade gets darker for it.
+
+## 73. Only the hands, 2026-12-24
+
+The owner's words (22:15):
+
+> Let's do some clean up: Remove the toggle and code for the forearms. we will only keep the hands
+
+This replaces his toggle for the forearms (part 6, part 7.1) and the forearms in every later part, the view from above among them (part 52). Decisions taken (all provisional):
+
+1. **In the pixel 3D** the hands look as they did with the toggle off, for every player, also one who had never switched it. Key B does nothing there now.
+2. **From above** each hand ends just behind the wrist, in dots, and its shadow with it.
+3. **On the device's screen** the hand came down on an arm from the top edge. It is a hand alone now, its outline broken off at the wrist.

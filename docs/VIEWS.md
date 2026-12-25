@@ -404,7 +404,7 @@ In the 3D it is the ☰ at the end of the bar, on a phone at the end of its draw
 
 | Shared, in every view | The 3D's own |
 | --- | --- |
-| language (`L`), vision (`V`), views (`O`), volume and mute, "Start over", "Updating…" and the reload (`src/core/updater.js`, run by the host) | the hand modes and their lock, pixel density, forearms, skin, renderer, ambiences, effects, footsteps, the place button, the time selector, the looks, Reset › Gotchii, the debug panel and the story's test panel, the action button, Toma's window and the act (`window.js`, `act.js`, fed from the State) |
+| language (`L`), vision (`V`), views (`O`), volume and mute, "Start over", "Updating…" and the reload (`src/core/updater.js`, run by the host) | the hand modes and their lock, pixel density, skin, renderer, ambiences, effects, footsteps, the place button, the time selector, the looks, Reset › Gotchii, the debug panel and the story's test panel, the action button, Toma's window and the act (`window.js`, `act.js`, fed from the State) |
 
 The 3D's `lang` and `vision` buttons stay in its bar and call `page.set`. The game's language is one for all views: `page.set('lang')` makes the host call `control('lang')`.
 
@@ -497,7 +497,7 @@ view 3 has the calendar's page from H2 on (11.6), and the told view has it in wo
 ## 11. View 3: from above (`src/views/top/`)
 
 **Only his hands.** The game is first person: the player builds his own picture of Toma. No view, picture, text, icon, reflection, photo or sound says or shows
-what he looks like: no body, head, hair, face, clothes, build, shadow or silhouette. All that is ever seen are his two hands and forearms, in the skin of the
+what he looks like: no body, head, hair, face, clothes, build, shadow or silhouette. All that is ever seen are his two hands, to the wrist, in the skin of the
 player's setting. The owner's words are in [DESIGN.md](DESIGN.md), part 52. What is built of it, and where, is in part 16.
 
 ### 11.1 The picture
@@ -551,7 +551,7 @@ In the order of SCENES.md and `src/scene/defs/`. The wall strip shows only what 
 | Mirror | the lid of the trunk, with its straps and corners | the lower part of the mirror in the wardrobe's open door, with stickers and photos **of Gotchii** along its edges; the story's leaf on the door | nothing: the foot of the frame stands on it. The wardrobe's closed door left and right; no clothes are seen | H2 |
 | Floor | the rug, its fringe as the near edge | the bottom of the door with its gap of light, the story's leaf on the door | a floor cushion at the left, the small TV, off, at the right | H2 |
 
-- **The mirror** shows Gotchii, two thirds as high and the other way round (his back), what lies on the trunk and the tips of the hands when they come within 32 px of it: 20 px of a hand from its foremost pixel, never a forearm. The upper part of its
+- **The mirror** shows Gotchii, two thirds as high and the other way round (his back), what lies on the trunk and the tips of the hands when they come within 32 px of it: 20 px of a hand from its foremost pixel, never where it ends. The upper part of its
   glass is fogged from edge to edge: one level bank, whole over the upper 22 % of the strip, its lower edge a dither that ends at half its height. Never a shape in it, and nothing through it. The strip is 46 px high at least, less than he is even in it: his hair is lost in the fog.
   No other thing that shines (the TV, the panes at night, the glass of water) shows anything of who is before it.
 - **The poster, the photos, the notes, the calendar's picture** never show a person, nor a shape that can be taken for one.
@@ -628,8 +628,8 @@ Drawn by the view in its own pixels (`hands.js`), as one round shape in the four
 
 | | |
 | --- | --- |
-| Size | 40 px across the knuckles with the fingers apart, 66 from the wrist to the longest tip, the forearm 64 more. The left is the mirror image of the right. |
-| The forearm | comes from the near edge, its elbow outside the picture below, a third of the way out from the middle toward its side; solid for 30 px behind the wrist, then a dither that ends at 46, so that it hides nothing for long. A sleeve is never drawn. |
+| Size | 40 px across the knuckles with the fingers apart, 66 from the wrist to the longest tip. The left is the mirror image of the right. |
+| The wrist | the hand ends in nothing there: a dither along its own axis, from 5 px before the wrist to 13 behind it, its shadow with it. No arm and no sleeve is ever drawn. |
 | A pose | 11 numbers: where the hand points, spread and bend of four fingers, two for the thumb. One goes over into another in 0.12 s (`mixPose`). |
 | Moving | The hand follows the aim in 0.08 s, comes down on what it takes in 0.12 s and up in 0.12 s; its shadow falls away as it goes up. |
 | Resting | The hand that is not at work lies low over the near edge at its own side, its aim 26 px from the edge of the picture, and draws back when the other comes within 72 px. What it holds is seen before it. |
@@ -750,7 +750,7 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 | --- | --- |
 | The screen | 96 × 64 dots, one colour: dark dots on a grey-green ground. Every dot that is off still shows at 8 %, and a dot that goes off fades over 120 ms (not when `page.fast`). The first toys of the kind had about 32 × 16: this is twelve times the area. |
 | Icons | A row of eight fixed shapes over the dots and one under, lit or ghosted. Light, radio, turn: it is so. Feed, wash, dry, brush, talk: it can be done now. A bar under one: it is what Do does. Under the dots: the seven periods, a story, its act that can end, each hand full. |
-| On the dots | Gotchii, about 40 × 36, in two frames at 2 a second, with what the facts say of him (as in part 11), a mark for each of his four numbers; the line of the place he is at (a desk's edge, a bed's head, a window's cross); every thing of the place at its mark, and what is held in a hand that comes in from the top; an arrow at the one the dial is on, and its name under it, which scrolls when it is too long; a page of four bars for his numbers. |
+| On the dots | Gotchii, about 40 × 36, in two frames at 2 a second, with what the facts say of him (as in part 11), a mark for each of his four numbers; the line of the place he is at (a desk's edge, a bed's head, a window's cross); every thing of the place at its mark, and what is held in a hand, its fingers down, whose outline breaks off at the wrist; an arrow at the one the dial is on, and its name under it, which scrolls when it is too long; a page of four bars for his numbers. |
 | The shell | A squat slab of cream plastic with rounded corners, wider than high, a thermometer's cousin: two screws, a lanyard loop, a speaker grille, a strip of surgical tape with "TOMA" in pen. Drawn in CSS, with every control a real element. Under each its word, with the picture that the glass has for it (the grips have a hand in their rubber). Amber paint shows where a control has moved away from: it is so. Not an egg, not a key ring. |
 | What a control does | Its word is printed on the shell. Under the mouse, or when Tab is on it, a strip out of a label maker says under the device (without room there, on the lowest part of the glass) what it is, its key, and what it does now; not under a finger. |
 | Dialogue | **Outside the screen**: bubbles of real text that come out of the speaker grille and pile up beside the device, each with its sound. The lines Toma can say are bubbles that are buttons. The story and its beats are a note stuck beside the device, each beat a checkbox. The last turn stays whole, and four in all; none goes by a timer. What Do does now stands under them. What is said is `aria-live`. |

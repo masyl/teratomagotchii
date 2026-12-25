@@ -52,9 +52,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `skin.ebony` | Ebony | Ébène |
 | `skin.pink` | Pink | Rose |
 | `skin.custom` | Your own colour | Ta propre couleur |
-| `forearms.label` | Forearms | Avant-bras |
-| `forearms.on` | shown | visibles |
-| `forearms.off` | hidden | cachés |
 | `sound.label` | Sound | Son |
 | `sound.none` | none | aucun |
 | `sound.rain` | Rain | Pluie |

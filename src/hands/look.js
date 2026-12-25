@@ -1,18 +1,20 @@
 import * as THREE from 'three';
 import { displayColor, PALETTE } from '../palette.js';
-import { createForearm } from './forearm.js';
 import { HAND_LOOK_GLSL } from './handLook.glsl.js';
 import { createHandMaterial } from './handMaterial.js';
+import { clamp, lerp } from '../util/math.js';
+
+const _ray = new THREE.Vector3();
+const _from = new THREE.Vector3();
 
 /**
  * The look of Toma's hands (ARCHITECTURE §6.3): flat, in the player's skin colour, crisp pixels, a thin dark outline,
- * dithered tones, a slight tint from the scene's light, forearms that dissolve, or none: then the hands
- * themselves dissolve at the wrist.
+ * dithered tones, a slight tint from the scene's light, and a hand that dissolves at the wrist.
  */
 export function createHandLook(game) {
-  const { camera, settings, events } = game;
+  const { camera } = game;
 
-  // Shared by both hands and both forearms.
+  // Shared by both hands.
   const material = {
     uLight: { value: new THREE.Vector3(-0.4, 0.8, 0.45).normalize() },
     uAmbient: { value: 0.55 },
@@ -20,10 +22,8 @@ export function createHandLook(game) {
     uLampAt: { value: new THREE.Vector3(0, 100, 0) },
     uLampDown: { value: new THREE.Vector3(0, -1, 0) },
     uLampCone: { value: new THREE.Vector4(0, 1, 0, 25) },
-    uLift: { value: new THREE.Vector3(1.8, 0.6, 8) },
-    uEdgeFade: { value: new THREE.Vector2(0.01, 0.1) },
-    uNearFade: { value: new THREE.Vector2(4, 10) },
-    uWristFade: { value: new THREE.Vector3(-3, 3.5, 0) },
+    uLift: { value: new THREE.Vector2(1.8, 0.6) },
+    uWristFade: { value: new THREE.Vector2(-3, 3.5) },
   };
   const chunk = {
     glsl: HAND_LOOK_GLSL,
@@ -65,22 +65,9 @@ export function createHandLook(game) {
 
   // The live numbers: each entry reads and writes its uniform (colours as '#rrggbb').
   const params = {
-    /** Forearm, cm from the wrist: solid until fadeStart, gone at fadeEnd (sooner near the screen edge). */
-    fadeStart: 9,
-    fadeEnd: 28,
-    /** When the screen edge comes first: the part of the visible arm that stays solid. */
-    fadeShare: 0.5,
-    /** The arm is gone this far from the screen edge, in half screens. */
-    edgeInset: 0.03,
-    /** An arm is never shorter than this, cm: near the edge it leaves the screen while it dissolves. */
-    fadeLeast: 13,
-    /** Without forearms, a hand seen from its heel: gone this far under the wrist on the screen, over this length, cm. */
+    /** A hand seen from its heel: gone this far under the wrist on the screen, over this length, cm. */
     heelEnd: 1.5,
     frontLength: 4.5,
-    /** Whether the arms show; setForearms writes it. */
-    get forearms() {
-      return material.uWristFade.value.z === 0;
-    },
   };
   const number = (name, holder, key) =>
     Object.defineProperty(params, name, { enumerable: true, get: () => holder[key], set: (v) => void (holder[key] = v) });
@@ -109,45 +96,33 @@ export function createHandLook(game) {
   Object.defineProperty(params, 'room', { enumerable: true, get: () => room, set: (v) => ((room = v), dim()) }); // brightness out of the lamp's light
   number('lampStrength', material.uLampCone.value, 'z'); // 0..1
   number('wristLift', material.uLift.value, 'x'); // drawn nearer at the wrist, cm …
-  number('armLift', material.uLift.value, 'y'); // … more per cm toward the elbow …
-  number('liftMost', material.uLift.value, 'z'); // … up to this
-  number('edgeStart', material.uEdgeFade.value, 'x'); // half screens from the edge: 0 here …
-  number('edgeEnd', material.uEdgeFade.value, 'y'); // … solid here
-  number('nearStart', material.uNearFade.value, 'x'); // cm from the camera
-  number('nearEnd', material.uNearFade.value, 'y');
-  number('wristStart', material.uWristFade.value, 'x'); // without forearms, cm past the wrist: solid until here …
+  number('liftSlope', material.uLift.value, 'y'); // … and more per cm past it
+  number('wristStart', material.uWristFade.value, 'x'); // cm past the wrist: solid until here …
   number('wristEnd', material.uWristFade.value, 'y'); // … gone here
 
-  const showForearms = (on) => void (material.uWristFade.value.z = on ? 0 : 1);
-  showForearms(settings.get('forearms') !== false);
-
-  // A hand and its forearm share one depth bias, or a raised one would cut the wrist with a line.
-  const bias = { left: { value: 0 }, right: { value: 0 } };
   const makeFront = () => ({ uWrist: { value: new THREE.Vector3() }, uWristDown: { value: new THREE.Vector3(0, -1, 0) }, uWristFront: { value: new THREE.Vector3(0, 1, 0) } });
   const front = { left: makeFront(), right: makeFront() };
-  const ofSide = (side) => ({ ...material, ...front[side], uDepthBias: bias[side], uSide: { value: side === 'left' ? 1 : 2 } });
+  
 
   const look = {
     chunk,
     params,
-    get forearms() {
-      return params.forearms;
+    createMaterial: (side) => createHandMaterial({ ...material, ...front[side], uDepthBias: { value: 0 }, uSide: { value: side === 'left' ? 1 : 2 } }),
+    /**
+     * Every frame, all in the world: `wrist`, the way the hand points (`forward`, length 1) and the point it comes `from`. A heel turned to
+     * the eye hides what is past it: the more it is, the more the hand ends in a front across the screen, under the wrist.
+     */
+    fadeWrist(side, { wrist, forward, from }) {
+      const { uWrist, uWristDown, uWristFront } = front[side];
+      const ray = _ray.setFromMatrixPosition(camera.matrixWorld).sub(wrist).negate().normalize();
+      const facing = clamp(forward.dot(ray)); // 1: the hand points straight away from the eye
+      const t = clamp((facing - 0.1) / 0.5);
+      const weight = t * t * (3 - 2 * t);
+      const down = uWristDown.value.copy(forward).negate().addScaledVector(_from.subVectors(from, wrist).normalize(), 0.4 * facing);
+      down.addScaledVector(ray, -down.dot(ray)).normalize();
+      uWrist.value.copy(wrist);
+      uWristFront.value.set(lerp(params.wristEnd, params.heelEnd, weight), params.frontLength, weight);
     },
-    /** Forearms, or hands that dissolve at the wrist. Persists and emits 'forearms'. */
-    setForearms(on) {
-      if (!!on === params.forearms) return;
-      showForearms(on);
-      settings.set('forearms', params.forearms);
-      events.emit('forearms', { on: params.forearms });
-    },
-    createMaterial: (side) => createHandMaterial(ofSide(side)),
-    createForearm: (side) =>
-      createForearm(side, {
-        material: createHandMaterial(ofSide(side), { forearm: true }),
-        camera,
-        params,
-        front: front[side],
-      }),
     /**
      * Any of: `direction` world vector to the light, `tint` '#rrggbb', `ambient` 0..1, `room` the hands'
      * brightness in that light, 0..1, and `lamp`, any of { position, target, angle, penumbra, tint, strength }:
@@ -183,8 +158,7 @@ export function createHandLook(game) {
 
   // While a close-up is open the hands are in its light (ARCHITECTURE §10.2); what the room's becomes meanwhile is kept for later.
   const shine = look.setLight;
-  const { uWristFade, ...lit } = material;
-  const LIT = [...Object.values(lit), u.uHandTint, u.uHandLampTint];
+  const LIT = [...Object.values(material), u.uHandTint, u.uHandLampTint];
   let roomLight = null;
   const lightNow = () => ({ values: LIT.map(({ value }) => value.clone?.() ?? value), room });
   const putLight = ({ values, room: brightness }) => {

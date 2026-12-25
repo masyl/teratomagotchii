@@ -74,7 +74,7 @@ export class Hud {
     root.addEventListener('beforetoggle', (e) => compact.on && e.newState === 'open' && this.setShelf('tools'), true);
     root.addEventListener('toggle', (e) => e.newState === 'closed' && this.shelf && !this.menu && this.close(), true);
     compact.watch(() => this.close());
-    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'renderer', 'forearms', 'sound', 'radio', 'skin', 'clock']) game.events.on(name, () => this.refresh());
+    for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'renderer', 'sound', 'radio', 'skin', 'clock']) game.events.on(name, () => this.refresh());
     game.events.on('update', () => ((this.updating = true), this.refresh()));
     this.setDebug(game.settings.get('hud'));
   }
@@ -265,7 +265,7 @@ export class Hud {
     /** The row of a compact window (compact.css): what moves into it is there only then (twoHomes). */
     this.near = el('div.near', {}, el('div.aside'));
     this.far = el('div.far', {}, rest);
-    this.tools = el('div.tools', {}, el('div.group.time', {}, ...this._place(), this._time()), el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), hairMenu(this, icon), this._render(), this._resets(), game.page.menu()));
+    this.tools = el('div.tools', {}, el('div.group.time', {}, ...this._place(), this._time()), el('div.group', {}, vision, lang), el('div.group', {}, density, this._sound(), this._skin(), hairMenu(this, icon), this._render(), this._resets(), game.page.menu()));
     this._bind(() => compact.on && this.shelf !== 'tools', (shut) => (this.tools.hidden = shut));
     return el('div.bar', {}, el('div.hands', {}, modes, lock), this.near, this.far, this.tools);
   }
@@ -374,21 +374,6 @@ export class Hud {
     scenes.next(step);
   }
 
-  _forearms() {
-    const { handLook } = this.game;
-    const says = () => this._pair('forearms.label', this._t(handLook.forearms ? 'forearms.on' : 'forearms.off'));
-    return this._button(
-      'forearms',
-      { name: () => this._t('text.key', { label: says(), key: 'B' }), onClick: () => this._toggleForearms() },
-      ...this._eitherIcon(() => handLook.forearms, 'forearm', 'noForearm'),
-    );
-  }
-
-  _toggleForearms() {
-    const { handLook } = this.game;
-    handLook.setForearms(!handLook.forearms);
-  }
-
   _sound() {
     const { sound } = this.game;
     const effects = this._button('sound-effects', { text: () => this._t('sound.effects'), pressed: () => sound.effects, onClick: () => sound.setEffects(!sound.effects) });
@@ -465,7 +450,7 @@ export class Hud {
   }
 
   _render() {
-    const { pipeline, handLook } = this.game;
+    const { pipeline } = this.game;
     const { stable } = pipeline;
     const now = () => [this._t(`renderer.${pipeline.rendererId}`), this._t('unit.px', { n: pipeline.pixel.size })].join(', ');
     /** A switch that only the stable renderer has. */
@@ -484,7 +469,6 @@ export class Hud {
       el('div.choices', {}, ...this._renderers('render')),
       this._text('h2', () => this._t('pixel.label')),
       el('div.choices', {}, ...this._densities('render-density')),
-      this._button('render-forearms', { text: () => this._t('forearms.label'), pressed: () => handLook.forearms, onClick: () => this._toggleForearms() }),
       note,
       own('dither', () => stable.options.dither, (on) => stable.set('dither', on)),
       own('fine', () => stable.options.fine, (on) => stable.set('fine', on)),
@@ -728,7 +712,6 @@ export class Hud {
     if (e.code === 'KeyV') this.game.vision.cycle();
     else if (e.code === 'KeyL') this._nextLang();
     else if (e.code === 'KeyP') this.game.pipeline.cycleDensity();
-    else if (e.code === 'KeyB') this._toggleForearms();
     else if (e.code === 'KeyR') (this.menu === 'reset' ? this.close() : this.setMenu('reset'));
     else if (e.code === 'KeyG') this._nextPlace(e.shiftKey ? -1 : 1);
     else if (e.code === 'Escape') this.close();

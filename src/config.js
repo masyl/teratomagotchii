@@ -17,9 +17,9 @@ export const CONFIG = {
   outline: { color: '#fff0cf', strength: 0.5 },
   /** The start camera (the scene definition takes over on scene entry). */
   camera: { fov: 52, near: 1, far: 400, position: [0, 36, 44], target: [0, 0.6, -4] },
-  /** Right elbow in camera space (+X right, +Y up, −Z forward); x is mirrored for the left. */
-  elbow: [24, -32, -6],
   hand: {
+    /** Where the right hand comes from, below and beside the view, in camera space (+X right, +Y up, −Z forward); x is mirrored for the left. */
+    from: [24, -32, -6],
     /** Exponential approach of the hand to its aim, 1/s. */
     follow: 16,
     /** How far a hand hovers back along the pointer's ray, cm. */
