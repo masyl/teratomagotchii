@@ -430,7 +430,7 @@ The words they were built from (docs/SCENES.md, parts 4 and 5.1):
 
 Decisions taken (all provisional):
 
-1. **Two objects**: the player's, grey, and his, green, with bite marks and what is left of its cable.
+1. **Two objects**: the player's, terracotta with a petrol and a cream button, and his, olive with a pink and a pale blue one, with bite marks and what is left of its cable. Our own colours, and the console's too (petrol): they are to remind of no product that was sold.
 2. **Each takes both hands.** So his is put down in front of him first, then the player takes the other.
 3. **He has no hands**: a stub of him shoots out and hits the buttons, mostly left and right in turn. He looks at it, more or less.
 4. **He plays by himself**, in bouts, and more when the player plays too. It tires him; when he is worn out he leaves it.
@@ -1135,11 +1135,11 @@ Decisions taken for the game that runs in the terminal and in the page at once (
 
 Decisions taken for the device (all provisional):
 
-1. **It is a cream slab like a home medical device**, with a strip of surgical tape that says TOMA. On a phone it stands upright, the controls under the screen.
-2. **The screen has 96 × 64 dots**, and shows Gotchii, the things of the place and Toma's hands coming in from the top. Never Toma himself.
+1. **It is a cream slab like a home medical device**, with a strip of surgical tape that says TOMA. On a phone it stands upright, the controls under the screen; on a phone held sideways they are at both sides of it, under the thumbs.
+2. **The screen has 96 × 64 dots**, and shows Gotchii, the things of the place and Toma's hands as he sees them himself, up to the wrist, the fingers away from him. Never Toma himself.
 3. **Nothing is told on the screen** but the name of what the dial is on. What is said comes out of the speaker, one bubble after the other, each with its sound; the story is a note stuck beside the device.
 4. **Dial, then Do.** What is likeliest is ready at once; Select goes through the rest.
-5. **What stands on the shell is a short way**: everything can be done with the dial, Select and Do too. The slider of the places and the radio are moulded on it and still closed: they open in the next release.
+5. **What stands on the shell is a short way**: everything can be done with the dial, Select and Do too. A slider goes from place to place, a wheel with the stations printed on it is the radio.
 6. **Each control moves as such a part does**: grips of rubber that stay pressed in while the hand is full, a switch that slides, a lever, a crank with a ratchet, a button that stays down, a plate behind the holes of the speaker. Each has a word printed under it, a click and a key.
 7. **A control shows how things are and keeps nothing.** It moves by itself when a story moves what it stands for, and springs back when it may not go.
 8. **The crank is time**: once round is the next part of the day, or the end of the act. While a story holds the time it is folded in.
@@ -1380,6 +1380,7 @@ Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7:
 5. **He looks at the pointer now and then**, and mostly elsewhere: nothing says whether he notices.
 6. **He lies on the desk with more than half of his width**, as a soft toy that gives way, and goes round over it. His approved outline above that is as it was.
 7. **His hair is sparse**, turns out of a whorl and lets the skin show through; on fair skin it is a light brown. **The slit has round corners and a line that is not ruled.**
+8. **Upright keeps his lean and the mild hollow at his side**, since that is the shape the owner approved. A fresh pair of eyes would fill the hollow, for it can be read as a waist under a head: that would be a new shape and waits for his word.
 
 ## 61. The bar on a phone, and the tasks out of the way, 2026-12-24
 
@@ -1533,3 +1534,96 @@ Repairs of the places in 3D realism after a hard look at them, one release each.
 
 1. **In the sun the picture is made for him**: his skin keeps its colour, and what lies in the shade gets darker for it.
 2. **In the window at night the room is a soft glow** and nothing in it can be made out; of what stands on the sill nothing is in the glass, as he is not. The town outside stays what one looks at.
+3. **In the mirror he is seen in his own light**: the glass throws the lamps back on him, so his back has its colour, its hair and its dirt there.
+4. **One goes all the way round him, at every place**, at nearly the same distance. What stands between fades away, walls and the leaf of the mirror too; its shadow stays. The front view of a place is as it was built, with things before him.
+5. **A ladybird sleeps on the sill under the magnifying glass** (another where the glass lies on an upright screen): the glass shows what is too small to see, twice as large. In 3D realism only; it does nothing.
+
+## 73. The pixel tattoos, 2026-12-24
+
+The owner's words (the whole of it in part 64):
+
+> tatoos have a realist and 2d pixel version. start with the realist ones.
+
+Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md) part 7:
+
+1. **Each is drawn anew by hand on 16 × 16 pixels**, from the same joke; what does not fit is left out (the rocket stands upright, the snail's window has four panes).
+2. **They are seen on him in the pixel 3D**, where they were put on in 3D realism. They are put on in 3D realism alone.
+3. **They lie in his skin**, in its light and in Toma's eyes, but a third brighter than their inks, so that one knows them by lamplight.
+4. **With 24 on him the folder says so before one begins**, with a picture.
+
+## 74. 3D realism begins low, 2026-12-24
+
+The owner:
+
+> The 3D realism should start on lower graphics setting to load on phones and tablets.
+>
+> Add a Graphics screen for the resolution and toggles for various costly rendering techniques. The default setting should be a lower ppi. And include 3 level of details for the models/mesh
+
+> after adding the graphics settings, run the browser tests at lower graphic settings to keep the test/biild velocity
+
+> a low setting should be more like 50k
+
+(the last of the triangles of a whole picture: place, room, things and Gotchii together.)
+
+Decisions taken (all provisional):
+
+1. **Everybody begins at Low**, computers too: one spot to a CSS px, small textures, sharp-edged shadows, light that does not bounce, little hair.
+2. **It never goes above what was chosen**, only below when pictures are late, and back.
+3. **When something fails it tries once more simply, then the simple desk, then it says in words what went wrong**, short enough to be read out.
+4. **A start that did not come to its picture makes the next one the lowest of all**, and says so.
+5. **The Graphics screen** has a button of its own at the top right: Low, Medium, High, the resolution, model detail, textures, nine switches, "Adjust by itself", and "Back to Low". On a phone it covers the lower half, so that one sees on him what a switch does.
+
+## 75. Only the hands, 2026-12-24
+
+The owner's words (22:15):
+
+> Let's do some clean up: Remove the toggle and code for the forearms. we will only keep the hands
+
+This replaces his toggle for the forearms (part 6, part 7.1) and the forearms in every later part, the view from above among them (part 52). Decisions taken (all provisional):
+
+1. **In the pixel 3D** the hands look as they did with the toggle off, for every player, also one who had never switched it. Key B does nothing there now.
+2. **From above** each hand ends just behind the wrist, in dots, and its shadow with it.
+3. **On the device's screen** the hand came down on an arm from the top edge. It is a hand alone now, its outline broken off at the wrist.
+
+## 76. He is put to bed from above, 2026-12-24
+
+From the owner's words on the view from above (part 52). Provisional, until he says otherwise:
+
+1. **The blanket goes round his head and leaves his face free**, with an end hanging down on each side. One hand can do it, or both.
+2. **Each end is drawn in under his chin with one press on it.** When both are in, his lids come down to half.
+3. **Curled up inside out, he is covered whole**, and there is nothing to tuck in.
+4. **The blanket is green and white checks in this view too**, as the words say.
+5. **The bottle and the rabbit** are laid beside him with one press, and he is warm and pinker by the bottle.
+6. **One press on the pillow puts him on it**, one on its edge takes him off.
+7. **The music box has its crank**: a press winds it, stops the tune, lets it go on. It plays the same lullaby as in the room.
+8. **The flashlight shines ahead of the hand.** It never throws a shadow of anybody.
+
+## 77. Tattoos put on in the pixel 3D, 2026-12-24
+
+The owner's words are those of part 1 of [TATTOOS.md](TATTOOS.md): "You get random tatoos from a tatoo collection folder. multiple pages. you decide where to put them in close up mode."
+
+Decisions taken (all provisional), contract in TATTOOS.md part 8:
+
+1. **The folder is in the menu of his hair**, now "Hair and tattoos": where he is groomed, not one more button.
+2. **The paper lies on him before it is pressed on**, white with the picture faintly through it, and follows the hand.
+3. **A press lays it.** One can turn him and the paper until then.
+4. **The sponge that wets it is the one of the desk**, but wet without the basin, and at every place: he can be tattooed in bed too.
+5. **It is pulled off toward the hand**, from the far corner, so that the hand does not lie over what it uncovers.
+
+## 78. A candy, and the pictures from above gone over, 2026-12-24
+
+Decisions taken (all provisional):
+
+1. **The jar from above is glass and shows the candies that are left.** One press on it gives Gotchii one.
+2. **The hands are rounder**, with sinews, folds over the joints and a narrower wrist; nothing behind the wrist, as in part 75.
+3. **The trunk has two old labels on its lid**, a mountain and a boat. They tell nothing about Toma.
+
+## 79. Tattoos in the flat views, 2026-12-24
+
+The owner's words are those of part 1 of [TATTOOS.md](TATTOOS.md): "tatoos have a realist and 2d pixel version."
+
+Decisions taken (all provisional), contract in TATTOOS.md part 9:
+
+1. **The views from above, LCD and told show what he wears**; one puts tattoos on in the two 3D views.
+2. **They lie flat and whole on the small pictures**, wherever round him they are, as long as that is his front.
+3. **On the device each has a small drawing of its own**, nine dots wide: made smaller by a rule, none could be told from another.

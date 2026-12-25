@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { pass, picture } from './gpu.js';
-import { KEYS } from './light.glsl.js';
+import { KEYS, SIGHT_GLSL } from './light.glsl.js';
 
 /**
  * Shadows and hollows (docs/REALROOM.md part 4.4). Each key has two shadow maps: of the still room, made only when something in it was moved, and a small one of
@@ -21,7 +21,8 @@ const POINT = `out vec3 vPoint; void main() { mat4 at = modelMatrix;
   at = at * instanceMatrix;
 #endif
   vec4 p = at * vec4(position, 1.0); vPoint = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`;
-const LOOKS = 'in vec3 vPoint; out vec4 o; void main() { vec3 n = normalize(cross(dFdx(vPoint), dFdy(vPoint))); o = vec4(n * 0.5 + 0.5, 1.0); }';
+const LOOKS = `${SIGHT_GLSL}
+in vec3 vPoint; out vec4 o; void main() { if (isInTheWay(vPoint)) discard; vec3 n = normalize(cross(dFdx(vPoint), dFdy(vPoint))); o = vec4(n * 0.5 + 0.5, 1.0); }`;
 
 const VEIL = /* glsl */ `
 layout(location = 0) out vec4 oVeil;
@@ -36,7 +37,7 @@ uniform vec4 uKeyAt[${KEYS}]; uniform vec4 uKeyColour[${KEYS}];
 uniform vec3 uSunFrom, uSunHis; // where the sun's two maps are seen from
 uniform vec4 uSpan[${KEYS}];     // width of a still map at 1 cm (the sun: anywhere), of his map; the edge of a spot of each
 uniform float uHim; uniform vec4 uHisBall;
-uniform float uReach;
+uniform float uReach; uniform float uCoarse;
 vec3 pointAt(vec2 uv, float depth) { vec4 q = uBack * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0); return q.xyz / q.w; }
 
 float mapLight(highp sampler2DArray map, int k, mat4 view, vec3 p, vec3 n, bool sun, bool his, float turn, inout float wide) {
@@ -54,7 +55,7 @@ float mapLight(highp sampler2DArray map, int k, mat4 view, vec3 p, vec3 n, bool 
   if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return even ? 0.0 : 1.0;
   float span = (his ? uSpan[k].y : uSpan[k].x) * (even ? 1.0 : far);   // cm that the map is wide here
   float half_ = uKeyAt[k].w;
-  float slack = 0.05 + texel * (1.0 + 2.0 * (1.0 - slope));
+  float slack = 0.05 + uCoarse * far + texel * (1.0 + 2.0 * (1.0 - slope));
   // How far away is what stands in the light?
   float look = (sun ? half_ * 60.0 : half_ * 0.9) / span;
   float sum = 0.0, many = 0.0;
@@ -169,10 +170,12 @@ void main() {
   o = sum / all;
 }`;
 
-export function createShadows(gpu, { still = 2048, his = 1024, hollows = 2 } = {}) {
-  const { renderer } = gpu;
+/** shadows: false: every light goes through everything, but the sun still comes in by the window alone. */
+export function createShadows(gpu, { still: stillEdge = 2048, his: hisEdge = 1024, hollows = 2, shadows: isOn = true } = {}) {
+  const { renderer, floats } = gpu;
+  const [still, his] = isOn ? [stillEdge, hisEdge] : [4, 4];
   const array = (edge) => {
-    const target = new THREE.WebGLArrayRenderTarget(edge, edge, KEYS, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true });
+    const target = new THREE.WebGLArrayRenderTarget(edge, edge, KEYS, { type: floats ? THREE.FloatType : THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true });
     return target;
   };
   const [room, him] = [array(still), array(his)];
@@ -184,11 +187,13 @@ export function createShadows(gpu, { still = 2048, his = 1024, hollows = 2 } = {
     uLooks: { value: null }, uDepth: { value: null }, uBack: { value: new THREE.Matrix4() }, uView: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSize: { value: [1, 1] }, uPerCm: { value: 1 },
     uStill: { value: room.texture }, uHis: { value: him.texture }, uStillView: { value: views }, uHisView: { value: hisViews }, uSunFrom: { value: new THREE.Vector3() }, uSunHis: { value: new THREE.Vector3() }, uSpan: { value: Array.from({ length: KEYS }, () => new THREE.Vector4(1, 1, 1, 1)) },
     uHim: { value: 0 }, uHisBall: { value: new THREE.Vector4(0, 6, 0, 10) }, uReach: { value: 7 },
+    /** Of how far away something is, so much may be wrong with it: half floats have eleven digits of two. */
+    uCoarse: { value: floats ? 0 : 0.0012 },
   };
   const veil = pass(uniforms, VEIL, { defines: { HOLLOWS: hollows } });
   const calm = pass({ uVeil: { value: null }, uWide: { value: null }, uDepth: { value: null }, uClip: { value: null } }, CALM);
   const [round, even] = [new THREE.PerspectiveCamera(), new THREE.OrthographicCamera()];
-  const FAR = 1500;
+  const FAR = floats ? 1500 : 260;
   /** The camera that sees what key k lights. ball: [x, y, z, r], only that; else all the room in `box` (three.js Box3). */
   function eyeOf({ kind, at, axis, view: wide, window: opening, across, up }, box, ball) {
     const sun = kind === 4;
@@ -220,11 +225,11 @@ export function createShadows(gpu, { still = 2048, his = 1024, hollows = 2 } = {
     round.updateMatrixWorld();
     return { eye: round, from, span: 2 * Math.tan(THREE.MathUtils.degToRad(round.fov / 2)) };
   }
-  const white = new THREE.Color(1e6, 1e6, 1e6);
+  const white = new THREE.Color(1, 1, 1).multiplyScalar(floats ? 1e6 : 6e4);
   const see = (eye) => new THREE.Matrix4().multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
   const shadows = {
     uniforms, room, him,
-    bytes: (still * still + his * his) * KEYS * 4 + (still * still + his * his) * 4,
+    bytes: (still * still + his * his) * KEYS * (floats ? 4 : 2) + (still * still + his * his) * 4,
     /** The still room's shadow of key k. scene: with everything that is on the layer CASTS. */
     cast(k, key, scene, box) {
       const { eye, from, span } = eyeOf(key, box, null);
@@ -237,10 +242,11 @@ export function createShadows(gpu, { still = 2048, his = 1024, hollows = 2 } = {
       s.x = span;
       s.z = span / still;
       if (key.kind === 4) uniforms.uSunFrom.value.copy(from);
-      scene.overrideMaterial = distance;
       renderer.setRenderTarget(room, k);
       renderer.setClearColor(white, 1);
       renderer.clear(true, true, false);
+      if (!isOn) return;
+      scene.overrideMaterial = distance;
       renderer.render(scene, eye);
       scene.overrideMaterial = null;
     },
@@ -257,7 +263,11 @@ export function createShadows(gpu, { still = 2048, his = 1024, hollows = 2 } = {
       renderer.setRenderTarget(him, k);
       renderer.setClearColor(white, 1);
       renderer.clear(true, true, false);
-      draw(eye, from);
+      if (isOn) draw(eye, from);
+    },
+    /** For a view without a veil: what tells his materials where a spot of the picture is. */
+    from(eye) {
+      uniforms.uBack.value.copy(see(eye)).invert();
     },
     /** The veil for a view: { first, target, spare, depth } are pictures of the view (stage.js). */
     veil(eye, view) {

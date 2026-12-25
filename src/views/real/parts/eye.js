@@ -176,7 +176,7 @@ void main() {
     // How much of the iris one pixel sees: measured where nothing jumps.
     float grain = max(length(dFdx(vEye.xy)), length(dFdy(vEye.xy))) / IRIS_WIDE;
     // An iris that is not ready has no crisp threads yet.
-    float vague = grain + 0.028 * (1.0 - uGrown);
+    float vague = grain + 0.007 * (1.0 - uGrown);
     vec2 gx = vec2(vague / max(r, 0.15) / 6.28318, 0.0), gy = vec2(0.0, vague / (1.0 - hole));
     vec4 drawing = textureGrad(uIris, uv, gx, gy);
     float next = textureGrad(uIris, uv + vec2(0.0022, 0.0), gx, gy).r;
@@ -187,7 +187,7 @@ void main() {
     float gather = clamp(1.0 - 1.15 * dot(hit / IRIS_WIDE, fromLamp), 0.18, 2.3);
     vec2 slope = vec2((next - high) * 2.4, (nextUp - high) * 1.6);
     vec2 round_ = vec2(-sin(a), cos(a)) * slope.x + vec2(cos(a), sin(a)) * slope.y;
-    float relief = clamp(1.0 - dot(round_, fromLamp) * 2.2, 0.5, 1.5);
+    float relief = clamp(1.0 - dot(round_, fromLamp) * 3.4, 0.4, 1.7);
     vec3 thread = mix(${colour(iris[0])}, ${colour(iris[1])}, smoothstep(0.1, 0.85, high * mix(0.85, 1.0, uGrown)));
     thread = mix(thread, ${colour(iris[0])} * 0.6, min(drawing.g * 1.3, 0.75));
     thread = mix(thread, ${colour(iris[2])}, drawing.b * 0.5);
@@ -211,8 +211,8 @@ void main() {
     vec3 milk = ${colour('#bcc6ca')} * (lamp * (0.25 + 0.75 * falls) * reach * 0.7 + roomLight(plain) * room);
     deep = mix(deep, milk, fog * mix(0.5 * uCloud * uCloud, 0.78, openIt));
     // Its edge is no line: the white grows over it, unevenly, most from above and below.
-    float reachIn = 0.02 + 0.05 * abs(at.y) / max(sin(far), 0.1) + 0.05 * (1.0 - uGrown) * noise3(vec3(cos(turn) * 2.0, sin(turn) * 2.0, uSeed));
-    shows = 1.0 - smoothstep(CORNEA - reachIn - 0.05, CORNEA + 0.015, far);
+    float reachIn = 0.008 + 0.03 * abs(at.y) / max(sin(far), 0.1) + 0.03 * (1.0 - uGrown) * noise3(vec3(cos(turn) * 2.0, sin(turn) * 2.0, uSeed));
+    shows = 1.0 - smoothstep(CORNEA - reachIn - 0.022, CORNEA + 0.008 - 0.5 * reachIn, far);
   }
 
   // ─── The water on it ───
@@ -230,10 +230,11 @@ void main() {
   float selfShade = mix(0.25, 1.0, lampReaches(vPoint, plain));
   // The lamp in it has a hot middle and a glow round it: no flat disc.
   // It is small, as the bulge is a small ball: round the lamp everything is seen from farther off than it is.
-  // Not in large calm eyes: a wide lamp, as by day, would come twice, with a ring round it.
-  vec3 less = normalize(mix(seen, to + (seen - to) * 2.1, (1.0 - uCalm) * smoothstep(0.88, 0.97, dot(seen, to))));
+  // Not in large calm eyes, and not of a wide lamp, as by day: it would come twice, with a ring round it.
+  float narrow = 1.0 - smoothstep(0.18, 0.28, uLampWide / length(uLampAt - vPoint));
+  vec3 less = normalize(mix(seen, to + (seen - to) * 2.1, (1.0 - uCalm) * narrow * smoothstep(0.88, 0.97, dot(seen, to))));
   vec3 shine = k * (2.0 * roomShine(vPoint, less, rough) + 0.5 * roomShine(vPoint, less, rough + 0.07)) * hides * selfShade * mix(0.7, 1.0, clear);
-  shine *= 1.0 + 2.2 * pow(max(dot(less, to), 0.0), 220.0);
+  shine *= 1.0 + 2.2 * narrow * pow(max(dot(less, to), 0.0), 220.0);
   // The water stands up at the lids: a thin line of light, most on the lower one, broken here and there.
   float stands = exp(-pow((near - 0.012) / 0.011, 2.0)) * mix(0.35, 1.0, step(down, up)) * (0.35 + 0.65 * smoothstep(0.35, 0.65, noise3s(vEye * 6.0 + uSeed)));
   shine += stands * (0.10 * lamp * reach + 0.55 * roomLight(plain));
@@ -280,7 +281,7 @@ export function createEye(at, part, live, keep) {
 
   const ball = opening?.ball ?? part.size;
   const id = part.id;
-  const size = level.samples ? (level.scale >= 2 ? 2048 : 1024) : 512;
+  const size = level.eye ?? (level.samples ? (level.scale >= 2 ? 2048 : 1024) : 512);
   const picture = (canvas, round) => {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.NoColorSpace;

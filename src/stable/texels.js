@@ -191,7 +191,7 @@ export function createTexelMaterials(chunks, shared) {
     of(original, kind, mapScale = 1) {
       const material = original.clone();
       material.defines = { ...material.defines, [`TEXEL_${kind.toUpperCase()}`]: '' };
-      material.customProgramCacheKey = () => `stable-texel-${kind}`;
+      material.customProgramCacheKey = () => `stable-texel-${kind}${original.dress ? '-dressed' : ''}`;
       material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, chunks.scene.uniforms, shared, { uTexelMap: { value: mapScale } });
         shader.vertexShader = replacedLast(replaced(shader.vertexShader, 'void main() {', `${VERTEX_HEAD}\nvoid main() {`), VERTEX_END);
@@ -202,6 +202,7 @@ export function createTexelMaterials(chunks, shared) {
         f = replaced(f, '#include <lights_fragment_begin>', SHADED_LIGHTS.replaceAll('vViewPosition', 'texelView'));
         shader.fragmentShader = replacedLast(f, TONE);
         addShade(shader);
+        original.dress?.(shader); // what the game put into the shader besides (his tattoos)
       };
       made.push(material);
       return {

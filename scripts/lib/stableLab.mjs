@@ -275,10 +275,10 @@ export function installLab(game) {
       return out;
     },
     /** `roots(hand)`: what is seen; the hand moves by its aim, what it holds follows. */
-    hand(motion, { arm = false, held = false, steps = 96, side = 'right', track = false } = {}) {
+    hand(motion, { held = false, steps = 96, side = 'right', track = false } = {}) {
       const hand = game.hands[side];
       const it = held && game.interactables.get(hand.holding);
-      const back = lab.alone([hand.mirror, ...(arm ? [hand.forearm.object] : []), ...(it ? [it.object3D] : [])]);
+      const back = lab.alone([hand.mirror, ...(it ? [it.object3D] : [])]);
       const a0 = hand._aim.clone();
       const facing = hand._poser.pose.root;
       const move = lab.motions(a0, steps)[motion];
@@ -289,7 +289,7 @@ export function installLab(game) {
         hand.snap();
         if (it) game.controls.lateUpdate(0);
       };
-      const rigid = motion !== 'turning' && motion !== 'approach' && !arm;
+      const rigid = motion !== 'turning' && motion !== 'approach';
       const out = track ? lab.track(steps, put, [hand.mirror], { grid: side }) : lab.measure(steps, put, rigid ? () => game.debug.screenOf(hand.markerWorld('palm_center').toArray()) : null, () => game.debug.screenOf(hand.markerWorld('palm_center').toArray()));
       hand.setFacing(null);
       hand.aim(a0);

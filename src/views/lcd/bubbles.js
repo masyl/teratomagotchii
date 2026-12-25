@@ -21,7 +21,8 @@ export function bubblesOf(turn, page, over) {
       continue;
     }
     const kind = ['beat', 'resolved', 'ended'].includes(entry.kind) ? entry.kind : 'told';
-    const text = lines({ ...turn, telling: [entry] }, page);
+    // Of a place its description: what lies there, and what the hands hold, is on the dots.
+    const text = entry.kind === 'place' ? [entry.text].filter(Boolean) : lines({ ...turn, telling: [entry] }, page);
     if (kind === 'told' && bubbles.at(-1)?.kind === 'told') bubbles.at(-1).lines.push(...text);
     else bubbles.push({ kind, lines: text });
   }
@@ -59,6 +60,9 @@ export function createBubbles({ say, onLine }) {
     begin: () => void (turnNumber += 1),
     add({ kind, who, lines: said }) {
       const node = make('div', { class: `bubble ${kind}`, 'data-kind': kind, 'data-turn': turnNumber }, [...(who ? [make('b', { text: who })] : []), ...said.map((text) => make('p', { text }))]);
+      // The same refusal again is the same bubble, shaken again.
+      const last = log.lastElementChild;
+      if (kind === 'refused' && last?.dataset.kind === kind && last.textContent === node.textContent) last.remove();
       log.append(node);
       const old = [...log.children].slice(0, -KEPT).filter((each) => Number(each.dataset.turn) !== turnNumber);
       old.forEach((each) => each.remove());

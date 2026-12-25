@@ -1,6 +1,6 @@
 # Kids' tattoos
 
-Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. They age and crack, foil and glitter shine, two of them glow in the dark, and hair is in the way. Not built yet: the pixel versions, the other views.
+Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. They age and crack, foil and glitter shine, two of them glow in the dark, and hair is in the way. And the 24 as pixel art, seen on him in the pixel 3D (part 7), and put on him there out of the same folder with the same water and peeling (part 8). The views from above and LCD draw those on him (part 9). Not built yet: the view told.
 
 ## 1. The owner's words, 2026-12-24 (verbatim)
 
@@ -42,7 +42,7 @@ Our own drawings, made in code, no brand and no known character. Bold dark outli
 
 - A tattoo is kept like his other parts: `{ id, kind: 'tattoo', design, at: [az, el], turn, size, wear }` on the globe of his body, so that every view can show the same ones. Missing and washed spots are a small mask of its own.
 - Each design is one vector drawing in code. The realistic version is made from it (film, print dots, foil, glitter, glow). The pixel version is drawn by hand on a small grid from the same motif, not scaled down.
-- Order: the 24 realistic designs on one sheet for the owner to see; the tattoo on the real skin; folder, water and peeling; then the pixel versions and the other views.
+- Order: the 24 realistic designs on one sheet for the owner to see; the tattoo on the real skin; folder, water and peeling; the pixel versions (part 7); then the other views.
 - Hands are not part of the realistic view yet: the pointer is the hand, and in the second step the sponge.
 
 ## 6. As built
@@ -92,4 +92,53 @@ A pen draws from back to front on three plates, white, colour and line; a shape 
 - `sheet.js`: a maker as in BODY.md part 8 (last in `MAKERS`): the paper, which curls round a roll of 0.42 cm where it is peeled, and the sponge. `look.paper` and `look.sponge` say what there is; without them they cost nothing but their shaders.
 - `laying.js`: the steps, the pointer, the keys, the sounds (`src/views/shared/synth.js`). `hints.js`: the pictures and the look of the card.
 
+**With 24 on him** the folder says at once that there is no room, with a picture of the sponge, and none leaves its pocket (`tattoo=` in the address opens the folder then).
+
 **To look at them**: `bun scripts/tattoo-sheet.mjs` (all 24, 2400 px wide), `bun scripts/tattoo-sheet.mjs snail,bat 600` (these, large and as small as on him). **Check**: `bun scripts/check-tattoos.mjs`.
+
+## 7. The pixel versions, as built
+
+**Drawn by hand**, `src/tattoos/pixels.js`: `pixelsOf(design)` → 16 rows of 16 letters, `COLOURS` says which colour each is (his palette, the markers' inks and a few beside), `.` is clear. `DOES`: the letters that do something: foil, glitter, glow.
+
+**Why 16 × 16.** So many pixels of the game a tattoo of the usual size covers on his front, across (3 px a pixel):
+
+| | near him | ordinary view |
+| --- | --- | --- |
+| 1280 × 800 | 45 | 19 |
+| 390 × 844 | 30 | 10 |
+
+So a pixel of a tattoo is never smaller than one of the game but on a phone from afar. It is also 2.2 mm on him, as a cell of the marker is, and just one spot of `left`.
+
+**On him in the pixel 3D**, `src/gotchii/tattoos.js`: a part of the skin's own material (`material.dress`, which the texel materials of `src/stable` take along). Each vertex knows where it is on the ball at rest (`tatAt`); from there a pixel of the picture finds its place on each tattoo, as `wash()` of `src/game/tattoos.js` does. So they are squeezed, stretched, turned, lit and toned with the skin, in both renderers, in mirrors and on photos, and what lies on the skin lies on them: hair, water, creams, the marker (which is drawn in cells there, also where it covers a whole triangle). Shade, dirt and the light that goes through him make them darker or lighter as they do the skin.
+
+- `gotchii.tattoo(state.tattoos.on)`: at the start and at every turn (`src/views/three/desk.js`).
+- **Smaller than the game's pixels** (from 0.7 of a tattoo's pixel to one of the game on) a pixel is the mean of nine places, so that no line comes and goes while he moves; nearer it is one place, hard.
+- **What is gone**: a pixel stays while `left` of its spot, less with `wear`, is over a number of its own; so a spot that is half washed loses half of its pixels. `wear` lets the skin through too.
+- **On hair** 15 to 60 % of the pixels are missing, by how much of the skin there is hair now: shaved to stubble he takes more, bald all of it.
+- **Foil** goes through four colours in slanting stripes and **glitter** lights other pixels, by steps of 9° of the angle one sees them at; glitter also by itself, 1.6 times a second. **Glow** gives a little light always. All inks are 1.35 times as bright as in `COLOURS` (`GAIN`).
+
+**To look at them**: `bun scripts/tattoo-sheet.mjs pixel` → `shots/tattoos-24-pixel.png`, each beside its realistic one. **Check**: `bun scripts/check-tattoos.mjs --part game,3d`.
+
+## 8. Putting them on in the pixel 3D
+
+**The folder**, `src/views/three/tattoos/folder.js`: the same pages, words and rules as in part 6, in the HUD's look, its pictures the pixel ones at a whole number of px (9, 6 or 3; three, two or six pockets across, whichever are largest). It is a menu of the HUD (`hud.menu === 'tattoos'`), the last entry of the menu "Hair and tattoos" (`hair-tattoos`, `C` then `6`), which says how many are new. Its page is kept as the setting `folder`. In the address: `folder=1…4` opens it, `tattoo=<design>` takes one out of it at once.
+
+**The steps**, `src/views/three/tattoos/index.js` (`game.tattooing`): the paper, the sponge and the pulling fingers are things of the hand as the razor is (`src/objects/tattooTools.js`, made by `createHairTools`): from nowhere, not saved, never a deed of the text. The camera comes near with them (ARCHITECTURE §10.7). What water and pulling do is `src/tattoos/water.js`, shared with the view `real`: the same strokes leave the same `left`.
+
+- **lay**: over him the paper is part of his skin (`gotchii.paper(…)`: two more pictures over his tattoos, `src/tattoos/sheet.js`), so one sees it lie where it will be, bent as he is; beside him it hangs from Toma's fingers. It stands upright in the picture, and two buttons or `R` and `Shift+R` turn it by 15°. A press on him lays it (the game knows nothing of it before it is peeled), or `Enter`; `Esc` or ✕ puts it back into its pocket. He is turned as always in the near view.
+- **wet**: the game's own sponge, wet as it is needed at every place (the one of the desk is out of sight meanwhile), wets the paper with its end; it goes grey and the picture comes through. It wets no other tattoo and does not wash him. At 90 % the rest drinks it; from 35 % a button pulls it off early, and what is dry stays on the paper. `Backspace` or ‹ puts the paper somewhere else, `Enter` wets a third.
+- **peel**: the corner farthest from the hand curls up. One takes it, or the nearest other corner, and pulls across: the line where it holds follows at 0.62 of the way of the pointer, the part that is off (`createFlap`) hangs between that line and the fingers, and the tattoo shows where it was. Faster than 26 cm a second it tears. `Enter` peels a third.
+- **there**: the game has it (`control('tattoos', { put })`), the paper hangs from the fingers for a moment and is gone, the hands rest beside him until the pointer moves, and one takes another or is done.
+
+A card at the lower edge shows the step as a small moving picture (`hints.js`), with few words. Whoever takes something else, changes place or steps back has the paper back in its pocket.
+
+**Check**: `bun scripts/check-tattoos.mjs --part on`.
+
+## 9. In the other views
+
+They read `state.tattoos.on` and nothing else; a tattoo is put on in the two 3D views, and washed off in any. No fact and no line of a story depends on them.
+
+**From above and LCD** he is drawn from his front in few pixels. `src/tattoos/flat.js`: a tattoo lies there flat and whole at its place, not foreshortened, and turned by quarters, or nobody would know it again. One on his back is not seen.
+
+- **From above** (`src/views/top/tattoos.js`): he is 60 pixels wide, so each of the 16 × 16 pixels of `src/tattoos/pixels.js` is one of the screen, in the nearest of the sixteen colours (there is no green: what is green is blue-green). Hair, eyes and the blanket lie over it; what is washed off is dithered away. The mirror shows those on his back, two thirds as large.
+- **LCD** (`src/views/lcd/tattoos.js`): a stamp of 9 × 9 dots for each of the 24, drawn anew for so few, with one clear dot around it in his shade. It lies under his hair, eyes, mouth and dirt, so what the facts say of him can still be made out even with 24 on him. A dot goes when half of it is washed off. Inside out, none is seen.

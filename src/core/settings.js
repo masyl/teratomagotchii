@@ -2,7 +2,7 @@ import { CONFIG } from '../config.js';
 
 const STORAGE_KEY = 'ttg:settings';
 
-/** The settings that persist, with their defaults. */
+/** The settings that persist, with their defaults. What a browser has stored under another name is dropped. */
 const DEFAULTS = {
   lang: 'en',
   vision: 'toma',
@@ -17,8 +17,6 @@ const DEFAULTS = {
   texels: [],
   /** A preset id of core/skin.js, or '#rrggbb'. */
   skin: 'beige',
-  /** Whether the arms show; without them the hands dissolve at the wrist. */
-  forearms: true,
   /** Whether the daylight comes in at the window. */
   daylight: true,
   /** Whether the small TV by the rug is on (room/telly.js). */
@@ -42,17 +40,26 @@ const DEFAULTS = {
   mute: false,
   /** Whether the camera comes near Gotchii for close work (near/index.js). */
   near: true,
+  /** How loud the desk radio is set, 0..1: undefined until it is turned. */
+  radiovolume: undefined,
+  /** Three lights that were settings once: the game takes them over (host/index.js). */
+  lamp: undefined,
+  bulb: undefined,
+  nightstand: undefined,
+  /** The page at which the folder of tattoos opens, 1 … 4 (views/three/tattoos/). */
+  folder: 1,
 };
 
 function readStored() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {};
+    const all = Object.entries(JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {});
+    return Object.fromEntries(all.filter(([key]) => key in DEFAULTS));
   } catch {
     return {};
   }
 }
 
-/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, look, clock, spawn, stub, only, story, view, pane, link, fast, hair). */
+/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, look, clock, spawn, stub, only, story, view, pane, link, fast, hair, tattoo). */
 function readUrl(search) {
   const q = new URLSearchParams(search);
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -61,7 +68,7 @@ function readUrl(search) {
   for (const name of ['lang', 'vision', 'mode', 'renderer']) if (q.get(name)) out[name] = q.get(name);
   if (q.get('px')) out.density = Number(q.get('px')) - 1;
   if (q.get('skin')) out.skin = q.get('skin').replace(/^(?=[0-9a-f]{6}$)/i, '#');
-  for (const name of ['forearms', 'lamp', 'effects', 'footsteps', 'grid', 'dither', 'fine', 'bulb', 'daylight', 'telly', 'nightstand', 'near']) if (q.get(name)) out[name] = q.get(name) !== '0';
+  for (const name of ['lamp', 'effects', 'footsteps', 'grid', 'dither', 'fine', 'bulb', 'daylight', 'telly', 'nightstand', 'near']) if (q.get(name)) out[name] = q.get(name) !== '0';
   if (q.get('update')) out.autoUpdate = q.get('update') !== '0';
   if (q.has('sound')) out.sound = list('sound');
   if (q.has('texels')) out.texels = list('texels');
@@ -92,6 +99,9 @@ function readUrl(search) {
   if (q.get('mute')) out.mute = q.get('mute') !== '0';
   // Gotchii's hair at the start, over the saved one (gotchii/groom.js, `ask`).
   if (q.has('hair')) out.hair = list('hair');
+  // The folder of tattoos, open at this page, and the one that is taken out of it (views/three/tattoos/).
+  if (/^[1-4]$/.test(q.get('folder') ?? '')) out.folder = Number(q.get('folder'));
+  if (q.get('tattoo')) out.tattoo = q.get('tattoo');
   return out;
 }
 

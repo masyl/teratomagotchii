@@ -43,6 +43,27 @@ uniform vec3 uHimTone;
 uniform float uProbing;            // 1 while the cube is made: what shines by itself stays out of it
 `;
 
+/**
+ * What stands between the player's camera and him fades away, so that he is seen from every side (docs/REALROOM.md part 4.7). Only what lies in the way to him goes, never
+ * what he lies on; close to the lens everything does; and from behind a wall, or behind the back of the place, all of that side. For no other camera: `uSightHow` is 0 for them.
+ */
+export const SIGHT_GLSL = /* glsl */ `
+uniform vec4 uSight;               // where he is; w: how wide, cm
+uniform vec4 uSightRoom;           // least x and z, most x and z: once the camera is out there, all that is out there is gone
+uniform float uSightHow;           // 0: everything is there .. 1
+bool isInTheWay(vec3 p) {
+  if (uSightHow <= 0.0) return false;
+  vec3 d = p - cameraPosition, to = uSight.xyz - cameraPosition;
+  float far = length(d), t = dot(to, d) / far, whole = length(to);
+  vec3 q = d / far * t - to;
+  float gone = t > 0.0 ? 1.0 - smoothstep(1.05 * uSight.w, 1.45 * uSight.w, length(q)) : 0.0;
+  gone *= smoothstep(-0.1, 0.9, q.y + uSight.y) * (1.0 - smoothstep(t - uSight.w - 1.5, t - uSight.w, far));
+  gone = max(gone, (1.0 - smoothstep(0.18, 0.25, far / whole)) * smoothstep(0.2, 1.2, p.y));
+  vec2 out_ = max(smoothstep(vec2(0.0), vec2(12.0), uSightRoom.xy - cameraPosition.xz) * step(p.xz, uSightRoom.xy), smoothstep(vec2(0.0), vec2(12.0), cameraPosition.xz - uSightRoom.zw) * step(uSightRoom.zw, p.xz));
+  gone = uSightHow * max(gone, max(out_.x, out_.y));
+  return gone > 0.002 && gone >= 0.004 + 0.992 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+}`;
+
 export const LIGHT_READ = /* glsl */ `
 ${SHAPE_GLSL}
 /** What key k throws on a white surface at p that faces it, before any shadow. to: the way to it; wide: half its width over its distance. */
@@ -81,6 +102,10 @@ vec3 fromAir(Air a, vec3 n) { return vec3(fromAll(a.r, n), fromAll(a.g, n), from
 vec3 roomDiffuse(vec3 p, vec3 n) { return fromAir(airAt(p, n), n); }
 /** What is seen at p in the direction d, in a surface so rough. Never a person: the cube has the room alone. */
 vec3 roomMirror(vec3 p, vec3 d, float rough_) {
+#ifdef DULL
+  // Without the cube: how bright it is in that direction.
+  return fromAir(airAt(p, d), d);
+#else
   vec3 a = (uProbeTo - p) / d, b = (uProbeFrom - p) / d;
   vec3 t = max(a, b);
   vec3 far = p + d * max(0.0, min(t.x, min(t.y, t.z)));
@@ -91,6 +116,7 @@ vec3 roomMirror(vec3 p, vec3 d, float rough_) {
   }
   vec3 way = mix(far - uProbeAt, d, smoothstep(0.5, 1.0, rough_));
   return textureLod(uProbe, vec3(way.x, way.yz), 5.0 * sqrt(clamp(rough_, 0.0, 1.0)) * sqrt(clamp(rough_, 0.0, 1.0))).rgb;
+#endif
 }
 float farOf(float depth) { return 2.0 * uClip.x * uClip.y / (uClip.y + uClip.x - (depth * 2.0 - 1.0) * (uClip.y - uClip.x)); }
 /** How open a spot is and how much of the keys comes to it, from the half-size picture: of the four spots round this one those that are as far away as it is. */
@@ -119,7 +145,54 @@ vec4 veilOf(vec2 spot, float away) {
   }
   return all > 0.004 ? sum / all : best;
 }
+#ifndef STRAIGHT
 vec4 veil(float away) { return veilOf(gl_FragCoord.xy, away); }
+#endif
+`;
+
+/** What the maps of the shadows are read with, by whoever has no veil (`STRAIGHT`: materials.js, his.glsl.js). */
+export const MAP_UNIFORMS = /* glsl */ `
+uniform highp sampler2DArray uStill, uHis;
+uniform mat4 uStillView[${KEYS}]; uniform mat4 uHisView[${KEYS}];
+uniform vec4 uSpan[${KEYS}];
+uniform vec3 uSunFrom, uSunHis;
+uniform float uHim;
+`;
+/** The simple shadows: how much of key k comes to p, four spots of each map and no veil; n: the way out of the surface there. */
+export const STRAIGHT_GLSL = /* glsl */ `
+uniform float uCoarse;
+float openAt(highp sampler2DArray map, int k, vec2 uv, float far, float slack) {
+  vec2 size = vec2(textureSize(map, 0).xy), at = uv * size - 0.5;
+  ivec2 c = ivec2(floor(at)), most = ivec2(size) - 1;
+  vec2 f = at - vec2(c);
+  ivec2 a = clamp(c, ivec2(0), most), b = clamp(c + 1, ivec2(0), most);
+  vec4 d = vec4(texelFetch(map, ivec3(a, k), 0).r, texelFetch(map, ivec3(b.x, a.y, k), 0).r, texelFetch(map, ivec3(a.x, b.y, k), 0).r, texelFetch(map, ivec3(b, k), 0).r);
+  vec4 o = smoothstep(vec4(far - slack * 1.5), vec4(far - slack * 0.5), d);
+  return mix(mix(o.x, o.y, f.x), mix(o.z, o.w, f.x), f.y);
+}
+float keyOpen(int k, vec3 p, vec3 n) {
+  if (uKeyColour[k].w < 0.5) return 1.0;
+  bool sun = uKeyColour[k].w > 3.5;
+  vec3 to = sun ? uKeyAt[k].xyz : normalize(uKeyAt[k].xyz - p);
+  float slope = dot(n, to), far = sun ? dot(to, uSunFrom - p) : distance(uKeyAt[k].xyz, p), texel = uSpan[k].z * (sun ? 1.0 : far);
+  // What looks away: is there light on the other side of it?
+  p += slope < -0.05 ? to * 0.7 : n * (0.02 + texel * 1.2 * (1.0 - 0.7 * max(slope, 0.0)));
+  far = sun ? dot(to, uSunFrom - p) : distance(uKeyAt[k].xyz, p);
+  float slack = 0.05 + uCoarse * far + texel * (1.0 + 2.0 * (1.0 - max(slope, 0.0)));
+  vec4 q = uStillView[k] * vec4(p, 1.0);
+  vec2 uv = q.xy / q.w * 0.5 + 0.5;
+  bool isIn = q.w > 0.0 && all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)));
+  float in_ = isIn ? openAt(uStill, k, uv, far, slack) : sun ? 0.0 : 1.0;
+  if (uHim < 0.5 || in_ <= 0.0) return in_;
+  q = uHisView[k] * vec4(p, 1.0);
+  uv = q.xy / q.w * 0.5 + 0.5;
+  if (q.w <= 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return in_;
+  far = distance(sun ? uSunHis : uKeyAt[k].xyz, p);
+  // Five looks: the edge of his shadow is what one sees first.
+  float slack2 = 0.12 + uCoarse * far + uSpan[k].w * far * 2.0, reach = 0.45 / max(uSpan[k].y * far, 1e-3), his = openAt(uHis, k, uv, far, slack2);
+  for (int i = 0; i < 4; i++) his += openAt(uHis, k, uv + reach * (i < 2 ? vec2(float(i) * 2.0 - 1.0, 0.4) : vec2(-0.4, float(i) * 2.0 - 5.0)), far, slack2);
+  return in_ * his * 0.2;
+}
 `;
 
 /** What a surface sends to the eye. */

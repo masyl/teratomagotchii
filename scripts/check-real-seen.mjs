@@ -3,7 +3,10 @@
  * What once looked wrong at the realistic places (docs/REALROOM.md part 2.3), each with the one number that shows it, at the simplest level, one place and hour each:
  *   sun      on the rug and the desk in the morning sun he keeps the colour of skin: not burnt out, nowhere green or yellow
  *   pane     the window at night by the lamp: the room in the glass is one soft glow, no streaks, no rings
- *   bun scripts/check-real-seen.mjs [sun pane …]
+ *   glass    before the mirror he has the colour of skin in the glass too, not much darker than from the front
+ *   round    from every side, far and near, nothing stands before him
+ *   lens     the reading glass on the sill makes the ladybird under it larger than it is without it
+ *   bun scripts/check-real-seen.mjs [sun pane glass round lens …]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -46,6 +49,21 @@ const at = (id, state, run, more = null) => game.page.evaluate(async ([id, state
 }, [id, state, String(run), more]);
 
 const PARTS = {
+  async lens() {
+    const told = await at('window', { hour: 13 }, (world, { look }) => {
+      const red = () => {
+        const colour = look();
+        let n = 0;
+        for (let y = 277; y < 299; y++) for (let x = 122; x < 174; x++) { const [r, g] = colour((x + 0.5) / 640, (y + 0.5) / 400); n += r > g * 1.35 && r > 0.12; }
+        return n;
+      };
+      const through = red();
+      world.set({ marks: { magnifier: { away: true } } }, { fast: true });
+      return { through, bare: red() };
+    });
+    assert(told.through > 12 && told.through > 2.2 * Math.max(1, told.bare), `the reading glass does not magnify ${JSON.stringify(told)}`);
+    console.log(`ok   the ladybird under the reading glass: ${JSON.stringify(told)}`);
+  },
   async sun() {
     for (const id of ['floor', 'desk']) {
       const told = await at(id, { hour: 8.5 }, (world, { him }) => {
@@ -72,6 +90,47 @@ const PARTS = {
     });
     assert(told.rough < 0.032 && told.most < 0.45, `the pane is unruly ${JSON.stringify(told)}`);
     console.log(`ok   the room in the pane: ${JSON.stringify(told)}`);
+  },
+  async glass() {
+    for (const [hour, lit] of [[22.5, true], [8.5, false]]) {
+      const told = await at('mirror', { hour, lamp: lit, bulb: lit }, (world, { look, him }) => {
+        const colour = (look(), look()); // a small device draws the glass every other time
+        const mean = (all) => [0, 1, 2].map((c) => all.reduce((sum, one) => sum + one[c], 0) / all.length);
+        const glass = [];
+        for (let y = 0.41; y < 0.48; y += 0.01) for (let x = 0.465; x < 0.53; x += 0.006) glass.push(colour(x, y));
+        const [there, here] = [mean(glass), mean(him().map(({ c }) => c))];
+        return { there, here, warm: there[0] / there[2], bright: there[0] / here[0] };
+      });
+      assert(told.warm > 1.35 && told.bright > 0.65 && told.bright < 1.2, `he is grey in the glass at ${hour} ${JSON.stringify(told)}`);
+      console.log(`ok   he in the glass, ${hour} h: ${JSON.stringify(told)}`);
+    }
+  },
+  async round() {
+    for (const id of ['desk', 'bed', 'window', 'floor', 'mirror']) {
+      const told = await at(id, { hour: 13, lamp: true, bulb: true }, (world, { look, body }) => {
+        const out = {};
+        for (const away of [1, 0.5]) for (let turn = 0; turn < 360; turn += 45) {
+          Object.assign(world.camera, { turn, rise: 6, away });
+          const there = look();
+          for (const { object } of world.kinds) object.visible = false;
+          const gone = look();
+          for (const { object } of world.kinds) object.visible = true;
+          let [all, seen] = [0, 0];
+          for (let y = 0.02; y < 1; y += 0.02) for (let x = 0.01; x < 1; x += 0.0125) {
+            const { from, way } = world.aim(x, y);
+            if (!body.hit(from, way)) continue;
+            all += 1;
+            const [a, b] = [there(x, y), gone(x, y)];
+            if (a.some((v, c) => Math.abs(v - b[c]) > 0.008)) seen += 1;
+          }
+          out[`${turn}/${away}`] = [all, Math.round((100 * seen) / all)];
+        }
+        return out;
+      });
+      const worst = Object.entries(told).filter(([, [all, seen]]) => all < 60 || !(seen >= 80)); // what stands beside him, as near as he is, may cover an edge of him
+      console.log(`     ${id}: ${JSON.stringify(told)}`);
+      assert.deepEqual(worst.filter(([key]) => !key.startsWith('0/1')), [], `${id}: he is not to be seen from there`);
+    }
   },
 };
 try {

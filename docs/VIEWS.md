@@ -185,13 +185,13 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | `'open', 'visitor'` or a story text | lays a story over the world, in the place of the one there was; refused, that one stays. | the page menu, `story=` in the address, the terminal, the test panel |
 | `'close'` | takes the story away | the page menu, the test panel |
 | `'reset', 'scene'` | empties the Session, opens the act anew, the Clock to the device's time, or to the hour that the story itself says; the story stays, and Toma is back where it begins. Without a story he stays where he is | the page menu ("Start over") |
-| `'reset', 'room'` | as `'reset', 'scene'`, but Gotchii stays as he is: his five numbers, inside out, asleep | the 3D's Reset menu ("Scene") |
+| `'reset', 'room'` | as `'reset', 'scene'`, but Gotchii stays as he is (his five numbers, inside out, asleep), and so do the props and the jar that lie at another place than Toma and belong at another one: where they lie, wet, full, lit, wound. Under a story, which begins anew, only where they lie. What he holds goes home | the 3D's Reset menu ("Scene") |
 | `'reset', 'gotchii'` | as today: his five numbers at 0, right side out, awake | the 3D's Reset menu |
 | `'pulse', seconds` | lets time run (5.1), 0 too: then the clock alone comes up to the device's; refused while a story is loaded | the host of the core alone |
 | `'tell', text` | `engine.tell`: for an agent, the test panel and the checks. With no story loaded, plain facts are said as a rule says them and go to the Session | the door |
 | `'set', text` | plain facts are so, whatever story is loaded, and go to the Session: what is so without a deed of Toma's | the host (4.6), the 3D (the lamp of the ceiling, the time), the terminal's own game |
-| `'tattoos', 'seen'` | the folder of tattoos was looked at: nothing in it is new any more | the view `real` |
-| `'tattoos', { put: { design, at, turn, size, left } }` | one of the folder is on Gotchii now (TATTOOS.md part 6) | the view `real` |
+| `'tattoos', 'seen'` | the folder of tattoos was looked at: nothing in it is new any more | the view `real` and the 3D |
+| `'tattoos', { put: { design, at, turn, size, left } }` | one of the folder is on Gotchii now (TATTOOS.md part 6) | the view `real` and the 3D |
 | `'tattoos', { rubbed: [[az, el], …] }` | there on the globe of his body he is washed next: only there tattoos come off | the 3D |
 | `'back', 'act' \| 'line'` | `engine.rollback` | the test panel |
 
@@ -405,7 +405,7 @@ In the 3D it is the ☰ at the end of the bar, on a phone at the end of its draw
 
 | Shared, in every view | The 3D's own |
 | --- | --- |
-| language (`L`), vision (`V`), views (`O`), volume and mute, "Start over", "Updating…" and the reload (`src/core/updater.js`, run by the host) | the hand modes and their lock, pixel density, forearms, skin, renderer, ambiences, effects, footsteps, the place button, the time selector, the looks, Reset › Gotchii, the debug panel and the story's test panel, the action button, Toma's window and the act (`window.js`, `act.js`, fed from the State) |
+| language (`L`), vision (`V`), views (`O`), volume and mute, "Start over", "Updating…" and the reload (`src/core/updater.js`, run by the host) | the hand modes and their lock, pixel density, skin, renderer, ambiences, effects, footsteps, the place button, the time selector, the looks, Reset › Gotchii, the debug panel and the story's test panel, the action button, Toma's window and the act (`window.js`, `act.js`, fed from the State) |
 
 The 3D's `lang` and `vision` buttons stay in its bar and call `page.set`. The game's language is one for all views: `page.set('lang')` makes the host call `control('lang')`.
 
@@ -498,7 +498,7 @@ view 3 has the calendar's page from H2 on (11.6), and the told view has it in wo
 ## 11. View 3: from above (`src/views/top/`)
 
 **Only his hands.** The game is first person: the player builds his own picture of Toma. No view, picture, text, icon, reflection, photo or sound says or shows
-what he looks like: no body, head, hair, face, clothes, build, shadow or silhouette. All that is ever seen are his two hands and forearms, in the skin of the
+what he looks like: no body, head, hair, face, clothes, build, shadow or silhouette. All that is ever seen are his two hands, to the wrist, in the skin of the
 player's setting. The owner's words are in [DESIGN.md](DESIGN.md), part 52. What is built of it, and where, is in part 16.
 
 ### 11.1 The picture
@@ -552,7 +552,7 @@ In the order of SCENES.md and `src/scene/defs/`. The wall strip shows only what 
 | Mirror | the lid of the trunk, with its straps and corners | the lower part of the mirror in the wardrobe's open door, with stickers and photos **of Gotchii** along its edges; the story's leaf on the door | nothing: the foot of the frame stands on it. The wardrobe's closed door left and right; no clothes are seen | H2 |
 | Floor | the rug, its fringe as the near edge | the bottom of the door with its gap of light, the story's leaf on the door | a floor cushion at the left, the small TV, off, at the right | H2 |
 
-- **The mirror** shows Gotchii, two thirds as high and the other way round (his back), what lies on the trunk and the tips of the hands when they come within 32 px of it: 20 px of a hand from its foremost pixel, never a forearm. The upper part of its
+- **The mirror** shows Gotchii, two thirds as high and the other way round (his back), what lies on the trunk and the tips of the hands when they come within 32 px of it: 20 px of a hand from its foremost pixel, never where it ends. The upper part of its
   glass is fogged from edge to edge: one level bank, whole over the upper 22 % of the strip, its lower edge a dither that ends at half its height. Never a shape in it, and nothing through it. The strip is 46 px high at least, less than he is even in it: his hair is lost in the fog.
   No other thing that shines (the TV, the panes at night, the glass of water) shows anything of who is before it.
 - **The poster, the photos, the notes, the calendar's picture** never show a person, nor a shape that can be taken for one.
@@ -579,20 +579,20 @@ nearest({ grid, taken, footprint, aim, … }) → { c, r, x, z, w, d, quarter, t
 
 | Thing | Squares | In the hand it is held by | Slots it fits, first wins |
 | --- | --- | --- | --- |
-| Gotchii | 4 × 4 | stays in his place | is a host: `gotchii.top`, `gotchii.side`; H3 `gotchii.under` |
+| Gotchii | 4 × 4 | stays in his place | is a host: `gotchii.top`, `gotchii.side`; on the pillow he has its squares (`pillow.seat`) |
 | Basin | 5 × 5 | stays | is a host: `basin.water`, `basin.rim`, `basin.edge` |
 | Bowl | 4 × 4 | stays | is a host: `bowl.mush` |
-| Jar | 2 × 2 | stays | |
+| Jar | 2 × 2 | stays: a press takes a candy out of it, for him | |
 | Sponge | 3 × 2 | its near right corner | `basin.water`, `basin.rim` |
 | Towel | 3 × 3 | its near edge | `basin.edge`, `gotchii.top` |
 | Brush | 5 × 2 | the end of its handle | `gotchii.side`, beside him, turned a quarter |
 | Spoon | 5 × 2 | the end of its handle | `bowl.mush` |
-| Blanket | 3 × 2 | its near right corner | `gotchii.top` |
-| Pillow | 4 × 4 | its near edge, both hands drawn | `gotchii.side` (as a wall); Gotchii on it: `pillow.seat` |
-| Bottle | 3 × 2 | its neck | `gotchii.under`, `gotchii.side` |
-| Rabbit | 2 × 2 | round its middle | `gotchii.top`, `gotchii.side` |
-| Music box | 3 × 2 | its near right corner; the other hand winds | `pillow.under` |
-| Flashlight | 2 × 2 | round its body | `gotchii.side` |
+| Blanket | 3 × 2, folded | its near right corner | none of the view's own: round him it is where the game says it is (`Blanket is on Gotchii.`), in `gotchii.cover`, which is never kept in the record and closes `gotchii.top`. Its two ends are targets of their own until they are tucked in |
+| Pillow | 4 × 4 | stays: the text does not have it carried | none. A press on it puts him on it, `pillow.seat`, or takes him off: the game says which |
+| Bottle | 3 × 2 | its neck | none of the view's own: beside him (`gotchii.side`) while the game says `Bottle is at Gotchii.` |
+| Rabbit | 2 × 2 | round its middle | the same, `Rabbit is at Gotchii.`, sitting up |
+| Music box | 3 × 2 | its near corner, the crank toward the other hand, which winds | none; its crank is a target of its own |
+| Flashlight | 2 × 2 | round its body, the glass away from the hand | none |
 
 The footprints are the 3D's `footprint.half` in squares of 3.8 cm; `check-view-top` holds the table against `src/objects/defs.js` and `bed.js`, slots by name included, so the two cannot drift apart. A thing the table does not know is a parcel of 2 × 2.
 
@@ -601,7 +601,7 @@ Where things lie when nothing else is known, by their marks (column, row of the 
 | | wide, 24 × 9 | upright, 12 × 14 |
 | --- | --- | --- |
 | Desk | Gotchii 10,3 · Basin 2,0 · Bowl 18,0 · Sponge 2,6 · Towel 6,6 · Brush 17,7 · Spoon 17,5 · Jar 11,0 | Gotchii 4,5 · Basin 0,0 · Bowl 8,0 · Sponge 0,5 · Towel 0,8 · Brush 6,12 · Spoon 7,10 · Jar 5,0 |
-| Bed | Gotchii 10,3 · Pillow 16,0 · Rabbit 7,2 · Music box 2,3 · Flashlight 21,6 · Bottle 4,6 · Blanket 15,6 | Gotchii 4,5 · Pillow 0,0 · Rabbit 10,3 · Music box 8,0 · Flashlight 0,8 · Bottle 0,5 · Blanket 7,10 |
+| Bed | Gotchii 10,3 · Pillow 16,0 · Rabbit 7,2 · Music box 2,3 · Flashlight 21,6 · Bottle 4,6 · Blanket 16,6 | Gotchii 4,5 · Pillow 1,0 · Rabbit 10,3 · Music box 8,0 · Flashlight 0,8 · Bottle 0,5 · Blanket 7,10 |
 | Window, Mirror, Floor | Gotchii 10,3 | Gotchii 4,5 |
 | the spare marks, as aims, in all five | One 8,1 · Two 15,1 · Three 17,6 | One 6,2 · Two 10,7 · Three 3,12 |
 
@@ -629,8 +629,8 @@ Drawn by the view in its own pixels (`hands.js`), as one round shape in the four
 
 | | |
 | --- | --- |
-| Size | 40 px across the knuckles with the fingers apart, 66 from the wrist to the longest tip, the forearm 64 more. The left is the mirror image of the right. |
-| The forearm | comes from the near edge, its elbow outside the picture below, a third of the way out from the middle toward its side; solid for 30 px behind the wrist, then a dither that ends at 46, so that it hides nothing for long. A sleeve is never drawn. |
+| Size | 40 px across the knuckles with the fingers apart, 66 from the wrist to the longest tip. The left is the mirror image of the right. |
+| The wrist | the hand ends in nothing there: a dither along its own axis, from 5 px before the wrist to 13 behind it, its shadow with it. No arm and no sleeve is ever drawn. |
 | A pose | 11 numbers: where the hand points, spread and bend of four fingers, two for the thumb. One goes over into another in 0.12 s (`mixPose`). |
 | Moving | The hand follows the aim in 0.08 s, comes down on what it takes in 0.12 s and up in 0.12 s; its shadow falls away as it goes up. |
 | Resting | The hand that is not at work lies low over the near edge at its own side, its aim 26 px from the edge of the picture, and draws back when the other comes within 72 px. What it holds is seen before it. |
@@ -732,7 +732,7 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 | `light.js` | the rounds of light and the patch of sun of one place | built |
 | `panel.js` | words, lists, the buttons' pictures | built |
 | `sprites.js` | the small signs (`SIGNS`: a hand, a question, z, a drop, a bubble, a note, a mark) | built |
-| `solid.js`, `hands.js`, `him.js`, `things.js`, `wall.js`, `desk.js`, `bed.js` | the painter: shading, the hands, Gotchii, the things, what is on the walls, two scenes | built |
+| `solid.js`, `hands.js`, `him.js`, `things.js`, `wall.js`, `desk.js`, `bed.js`, `tattoos.js` | the painter: shading, the hands, Gotchii and his tattoos (TATTOOS.md part 9), the things, what is on the walls, two scenes | built |
 | `window.js`, `mirror.js`, `floor.js` | the other scenes: ground and wall; what the glass of the mirror shows now (`reflect`) | built |
 | `sheet.js` | the calendar in the hand: where each day is on this page, and the drawing of a month. Pure | built |
 | `grid.js` | the two forms, the table of 11.3, the marks → squares, the slots, the record `ttg:top` | built |
@@ -751,12 +751,13 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 | --- | --- |
 | The screen | 96 × 64 dots, one colour: dark dots on a grey-green ground. Every dot that is off still shows at 8 %, and a dot that goes off fades over 120 ms (not when `page.fast`). The first toys of the kind had about 32 × 16: this is twelve times the area. |
 | Icons | A row of eight fixed shapes over the dots and one under, lit or ghosted. Light, radio, turn: it is so. Feed, wash, dry, brush, talk: it can be done now. A bar under one: it is what Do does. Under the dots: the seven periods, a story, its act that can end, each hand full. |
-| On the dots | Gotchii, about 40 × 36, in two frames at 2 a second, with what the facts say of him (as in part 11), a mark for each of his four numbers; the line of the place he is at (a desk's edge, a bed's head, a window's cross); every thing of the place at its mark, and what is held in a hand that comes in from the top; an arrow at the one the dial is on, and its name under it, which scrolls when it is too long; a page of four bars for his numbers. |
+| On the dots | Gotchii, about 40 × 36, in two frames at 2 a second, with what the facts say of him (as in part 11), a mark for each of his four numbers; the line of the place he is at (a desk's edge, a bed's head, a window's cross); every thing of the place at its mark, and Toma's own hands as he sees them, the right one at the right: their fingers away from him who looks, never hanging in from the top like somebody else's; each is a hand alone whose outline breaks off at the wrist; what they hold stands out of the fist; the picture moves over to the next one when they go from place to place; an arrow at the one the dial is on, and its name under it, which scrolls when it is too long; a page of four bars for his numbers. |
 | The shell | A squat slab of cream plastic with rounded corners, wider than high, a thermometer's cousin: two screws, a lanyard loop, a speaker grille, a strip of surgical tape with "TOMA" in pen. Drawn in CSS, with every control a real element. Under each its word, with the picture that the glass has for it (the grips have a hand in their rubber). Amber paint shows where a control has moved away from: it is so. Not an egg, not a key ring. |
 | What a control does | Its word is printed on the shell. Under the mouse, or when Tab is on it, a strip out of a label maker says under the device (without room there, on the lowest part of the glass) what it is, its key, and what it does now; not under a finger. |
 | Dialogue | **Outside the screen**: bubbles of real text that come out of the speaker grille and pile up beside the device, each with its sound. The lines Toma can say are bubbles that are buttons. The story and its beats are a note stuck beside the device, each beat a checkbox. The last turn stays whole, and four in all; none goes by a timer. What Do does now stands under them. What is said is `aria-live`. |
 | Sounds (`synth.js`) | Toma: `speak()`, square, middle. The narrator and a telling: two soft triangle notes. A refusal: two low buzzes. A beat done: three notes up. Resolved: four. Each control: a click of its own. Gotchii: a short noise chirp. |
 | 390 × 844 | The device at the bottom, 3 px a dot (288 × 192), higher than wide (366 × 528): the controls do not fit beside the screen, so they stand over and under it. The bubbles in the 270 px over it; the note folded to its title and its boxes, a press opens it. |
+| 844 × 390 | The device at the left, 3 px a dot, the glass in its middle and the controls in a column at both sides of it, those used most under the right thumb; the bubbles at its right under the note, which is one line until it is pressed. Where the bars of a browser leave less height the dots get smaller, in whole dots of the screen. |
 | 1280 × 800 | The device left of the middle, 4 px a dot (384 × 256); the bubbles in a column at its right, the note at its left. |
 | Any other size | `fit.js`: the larger of the two shapes that leaves room for the bubbles beside or over it, a whole number of the screen's pixels to a dot. |
 
@@ -772,9 +773,9 @@ springs back, and the bubble says why. What slides or turns can be pushed by the
 | Back | right rubber button | closes what is open (a choice, the line of Talk, the bars); else puts down what was taken last | `Backspace` |
 | Left pad, right pad | two grips on the sides, one per hand | empty: `Toma takes <target>.` with that hand. Full: `Toma puts <it> on the <here>.`, and it stays pressed in as long as it holds. With the dial on Toma, or on what the other hand holds, the device says why nothing is taken | `A`, `D` |
 | Talk | a button beside the grille | goes through `state.lines`: the bubble of the one shown is lit; Do says it. The dial, Select and Back leave it. A small lamp beside its word: there is something to say | `T` |
-| Lamp | a slide switch on the top, `role="switch"` | `Toma pokes the Lamp.` when moved; the nightstand lamp when at the bed | `K` |
-| Radio | a thumbwheel with a click | click: `Toma pokes the Radio.`; turned: `Tuning` | `R`, `Shift+R` |
-| Place | a slider with five notches at the left, `role="slider"` | `Toma goes to the <Place>.`; refused, it springs back | `1` to `5` |
+| Lamp | a slide switch on the top, `role="switch"` | `Toma pokes the Lamp.` when moved; at the bed it is wired to the nightstand lamp, stands where that one is, and its word says so. The shape of a bulb on the glass is always the desk's lamp | `K` |
+| Radio | a drum in a slot, the stations printed around it, a bulb inside while it is on; `role="switch"` | pressed: `Toma pokes the Radio.`; one notch on, or the wheel of a mouse: `Toma tunes the Radio.`; back, or farther before it is let go: straight to that one, `Toma tunes the Radio "funk".` | `R`, `Shift+R` |
+| Place | a slider with five notches at the left, each with its picture, `role="slider"` | `Toma goes to the <Place>.`, by a press on a notch or by pushing the thumb there; meanwhile the dots have the name of the notch it is over. Refused, it springs back. The notch that a story asks for is lit | `1` to `5` |
 | Crank | a small folding crank, lower right; folded in while time stands still | one press, or once round by hand, is one whole turn (a ratchet: not back, and less than a round is none): `Toma waits.`, or in the epilogue `Toma ends the Act.` | `W` |
 | Latch | a lever on the back, seen at the upper edge, `role="switch"`: to the right while he is inside out | `Toma flips Gotchii.` | `F` |
 | Bars | a small square button | the page of his four numbers: while it is held (from 0.35 s on), or from one press to the next of anything, or to the next deed; it stays down as long | `B` |
@@ -810,7 +811,7 @@ with the reference. A view that cannot plan a sentence fails. All run with `fast
 | Check | What | Browser |
 | --- | --- | --- |
 | `check-core.mjs` | the core: `VISITOR` and `BEDTIME` by `do` in both languages, every choice of lines, save and load, time, hands, reports, the import graph | no |
-| `check-view-told.mjs`, `check-view-top.mjs`, `check-view-lcd.mjs` | `drive` of `VISITOR` (and `BEDTIME`: told now, top with H3, lcd with L3) at 1280 × 800 and, with fingers, at 390 × 844; `shown()`; unmount and mount; the page menu reachable; the strings' key sets | yes |
+| `check-view-told.mjs`, `check-view-top.mjs`, `check-view-lcd.mjs` | `drive` of `VISITOR` (and `BEDTIME`) at 1280 × 800 and, with fingers, at 390 × 844; `shown()`; unmount and mount; the page menu reachable; the strings' key sets | yes |
 | `check-view-3d.mjs` | the care of 5.3 with a real mouse at 1280 × 800 and a real finger at 390 × 844: his numbers in every frame, the sentences, the refusals in both languages, the sum, each deed by `plan()` with `agrees()` after it, a reload; `VISITOR`, `PLACES` and `BEDTIME` driven at both sizes (`bed` as its argument: the bed alone); a refused take, what another view takes and puts, both hands, a reload with the hand full | yes |
 | `check-views-save.mjs` | a part of `VISITOR` in each view that is built, in turn, the page loaded anew between them while a hand is full; as many rounds as views, so that each has each part: the facts hold across | yes |
 | `check-views-split.mjs` | `view=3d,told`; the page menu from the 3D's bar, and the keys given back to the hands; then every pair: driven through one, both `shown()` agree with the state after every step; those with the 3D also driven through it, at 1280 × 800; one story with its steps in the 3D and the told view in turn; upright, they are stacked | yes |
@@ -872,10 +873,10 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | `top` | T1 (done 2026-12-24) | the first view from above; H1 took its place | `src/views/top/**`, `scripts/check-view-top.mjs` | C1 | `check-view-top` |
 | | H1 (done 2026-12-24) | the desk as in part 11: both hands, the squares, the slots, the panel, the wall within reach (the calendar tells its date); `VISITOR` driven by mouse, keys and fingers. The four other places are there with their ground, their squares and Gotchii, and a plain wall, so that `PLACES` is driven too. The room to walk in is gone | the same; `src/core/squares.js`, `scripts/top-stills.mjs`, `scripts/lib/png.mjs`; and, its square rules alone: `src/world/placement.js` | T1, W1 | `check-view-top`, `check-views-split`, `check-views-save`, `check-core`; for the squares: `check-placement`, `check-slots`, `check-spare`, `check-reach`, `check-integration` |
 | | H2 (done 2026-12-24) | the bed, the window, the mirror and the rug drawn whole, their walls, what stands there; the cut; a story that asks; the calendar's page | `src/views/top/**`, `scripts/check-view-top.mjs`; and `scripts/check-calendar.mjs`, `scripts/top-stills.mjs` | H1 | `check-view-top`, `check-calendar` |
-| | H3 | the bed's things and their slots, tucking him in, `BEDTIME` driven; the phone gone through with fingers in both directions; a last pass over all pictures | the same | H2, W2 | `check-view-top` |
+| | H3 (done 2026-12-24) | the bed's things and their slots, tucking him in, `BEDTIME` driven; the phone gone through with fingers in both directions; a last pass over all pictures | the same | H2, W2 | `check-view-top` |
 | `lcd` | L1 | the screen, the three buttons, the dial, the bubbles and their sounds; `VISITOR` driven | `src/views/lcd/**`, `scripts/check-view-lcd.mjs` | C1 | `check-view-lcd` |
 | | L2 | the whole shell: pads, lamp, crank, latch, talk, bars, grille | the same | C1 | the same |
-| | L3 | the place slider, the radio wheel, the bed, `BEDTIME` driven | the same | W1, W2, W3 | the same |
+| | L3 (done 2026-12-24) | the place slider, the radio wheel, the bed, `BEDTIME` driven; the phone in both directions | the same | W1, W2, W3 | the same |
 | `live` | V1 | `tell.mjs --serve`, the remote link, the save in a file | `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `src/host/links/remote.js`, `.gitignore` (`.ttg/`), `scripts/check-views-live.mjs` | C1 | `check-views-live`, `check-story-told` |
 | `told` | V2 | the told view whole: beats, groups, a screen reader gone through | `src/views/told/**`, `scripts/check-view-told.mjs` | C1 | `check-view-told` |
 | `places` | W1 (done 2026-12-24) | `Going`, `Following`, `asked` answered by a sentence, the 3D's cut driven by the fact | `world/room.story`, `src/views/three/places.js`, `src/scene/index.js`, `src/objects/travel.js`, `scripts/check-places.mjs`, `check-scene.mjs`, `check-carry.mjs`; and, their lines about places alone: `src/story/index.js`, `window.js`, `src/gotchii/index.js` (the `scene` listener) | C2 | those, `check-core`, `check-view-3d` |
@@ -1050,10 +1051,43 @@ Decided:
 
 Left for H3: the bed's things in their slots; they have their pictures and squares, and their place in the hand.
 
+**H3, first part, 2026-12-24: he is put to bed.** `cover.js` (new) draws the blanket round him: over his crown and down his sides, the face free, each end loose or drawn in under the chin, or all of him under it when he is
+a ball. `BEDTIME` is driven to its end with the mouse and by keys alone at 1280 × 800, and with fingers at 390 × 844 and 844 × 390.
+
+Decided:
+
+- **The blanket on him is no slot that Toma chooses.** The game knows it and each end; the view reads it from there, so it is right whoever did it and gone when the game takes it off. 11.3 said `gotchii.top`, a slot of the view's own.
+- **One press for an end**, on the end itself, with whichever hand is free; or the action button, which offers the next end while a hand is on him or on an end. With both hands each takes the end on its own side.
+- **The blanket is teal and white checks**, as the text says it is green ones; it was red.
+- **On a phone on its side** a finger's plan does not put a hand on the words any more: they lie over the picture and swallowed the press.
+
+**H3, second part, 2026-12-24: what keeps him company.** The bottle and the rabbit go beside him, he goes on the pillow and off it, the music box is wound, stopped and let go on by its crank, the flashlight shines. Each with one
+press of a mouse, a finger or Enter where it lies, and nothing of it only in the menu. `src/objects/lullaby.js` (new, out of `musicbox.js`): the tune as notes, for the 3D and for this view.
+
+Decided:
+
+- **Where the game has a fact, the view has no slot of its own.** 11.3 named slots that the text does not know: under the blanket, under the pillow, on the crown (the rabbit), beside him (the pillow, the flashlight). They are not
+  built: they would be seen in this view alone, and from above most of them would be hidden. What the game says is beside him lies at the side that was nearer to the hand, a square farther while the blanket's ends hang there.
+- **On the pillow** he sits 14 px higher; the near edge of the pillow stays free, and a press on it takes him off. The hollow in the duvet stays.
+- **What is held works by the action button**: the flashlight's switch by the thumb, the crank by the other hand. A press on the bed puts it down, and `Q`.
+- **The flashlight throws a round of light** ahead of the hand, on the wall or the bed: what is there gets a tone lighter, also under a lamp. No shadow is thrown. In his eyes, he squints.
+- **The lullaby is the 3D's tune**, heard where the box is, while this pane is the one in use; slower for the last thing that Toma does before it is down.
+- **The target of a thing that is partly covered** is a part that is free.
+
+**H3, third part, 2026-12-24: the pictures gone over.** All five places side by side, at the three sizes; what looked weakest, and what was done:
+
+1. *The hands*: a flat blank between the knuckles and the wrist, marks like dirt on it, a wrist as wide as the hand. Now the back is round toward its edges, the sinews run from the knuckles, which stand out the more a finger is bent,
+   there is a fold over each middle joint, and the hand narrows to the wrist before it dissolves.
+2. *The jar* was a parcel. It is glass, with as many candies as the game says. A press on it gives him one (`treat`): the fingers take it round him on the hand's side and in from below to just under his mouth, never over his face, and go back the same way; he chews. Inside out he has no mouth, and it is said. With a thing in that hand the press puts it down there, as
+   anywhere; empty, the jar is looked at.
+3. *The lid of the trunk* was a dark plain. It has a sheen, a seam round each panel, scratches, and two labels of its travels: a mountain, a boat.
+
+The bed, the desk, the window and the rug stay as they were.
+
 ### lcd
 
 **L1, 2026-12-24: the screen, the three buttons, the dial, the bubbles.** `index.js` (mount, keys, `plan`, `shown`), `model.js` (what the dial is on and what can be done with it: pure), `fit.js` (where
-everything is on the two shapes, and how large: pure), `dots.js` and `font.js` (the painter and its capitals), `scene.js`, `gotchii.js`, `things.js` (what is drawn), `shell.js`, `icons.js`, `style.js`
+everything is on the two shapes, and how large: pure), `dots.js` and `font.js` (the painter and its capitals), `scene.js`, `gotchii.js`, `tattoos.js` (TATTOOS.md part 9), `things.js` (what is drawn), `shell.js`, `icons.js`, `style.js`
 (the plastic), `bubbles.js`, `sounds.js`, `strings.js`. `check-view-lcd.mjs` plays `VISITOR` with the keys at 1280 × 800 in English, with a finger at 390 × 844 in French, and beside the told view at both sizes.
 
 Decided:
@@ -1066,15 +1100,12 @@ Decided:
 - **A deed is shown in 0.45 to 1.5 s**, longer than the 0.4 s of part 11, and nobody waits for it: the next press ends it, and what was still to be said is laid out at once.
 - **The line of what Toma can say** can be pressed itself, by the mouse, a finger or Tab and Enter; Talk and Do are the device's own way.
 - **A refusal of another view** is not shown here.
-- **The drawings of the other places** (bed, window, mirror, floor) are there, and are only seen by the check until W1.
 - **A pane that does not have the keys** is planned with presses on its controls, not with keys.
 - **Whether the folded note is open** is not kept: it is where a paper lies, not a setting.
 
 **L2, 2026-12-24: the shell.** `controls.js` (the grips, the switch, the latch, Talk, the crank, the button of the bars, the grille: what a hand does to them, and where the facts put them), `controls-style.js`
 (how they look), `units.js` (the unit and the light that both sheets share), `bars.js` (the page of the four numbers), `gripOf`, `lampOf`, `latchOf`, `crankOf`, `nextLine` in `model.js` (what each asks for: pure).
 `check-view-lcd.mjs` goes through every control by its key, the mouse and a finger, pushes and turns those that move, and plays `VISITOR` once more with the shell's own controls.
-
-Moulded on the shell and still closed, for L3: the place slider and the radio, with the keys `1` to `5`, `R`, `Shift+R`; the switch is the desk lamp's everywhere, since the nightstand lamp is not in the text yet.
 
 Decided:
 
@@ -1086,6 +1117,35 @@ Decided:
 - **Muting cuts off** what still sounds. The click of the grille is heard while it is open.
 - **What moves by itself is heard**: the switch, the latch and the grips, whoever did it.
 - **The device is taller than in L1** (172 × 134 and 122 × 176 dots), for the words; on a phone the bubbles stand closer for it.
+
+**L3, last piece, 2026-12-24: the weakest of the look and the sounds, done over.** What was weakest, and what it is now:
+
+- the window, the mirror and the rug were a few lines each: they have the curtain and the geranium, the wardrobe and the stickers of the trunk, the door's panels, the cushion and the small TV; the desk has its grain and a cactus;
+- the lamp changed nothing but its rays: its light falls on the glass now, and without it the glass is darker;
+- whatever was told sounded alike: three soft notes made from the sentence, the same for the same one;
+- going, taking and putting down were silent: his steps, a rustle, a thump;
+- the same refusal piled up: it is one bubble, shaken again.
+
+**L3, third piece, 2026-12-24: a phone both ways.** `LAYOUTS.low` in `fit.js` is the device for a phone held sideways. The room for what is said shrinks on a phone upright with the bars of a browser (390 × 664), and what a phone keeps for its camera and its bar (`env(safe-area-inset-…)`) stays free. `check-view-lcd.mjs --part phones` measures every control at six sizes: at 844 × 390 none is under 38 px, at 390 × 844 none under 36, at 667 × 375 none under 32. The notches of the slider lie on one another and are lower (30, 29 and 25 px): a finger that is a little beside one still pushes the thumb. Everything on the shell is pressed, pushed and turned by fingers held both ways.
+
+**L3, second piece, 2026-12-24: his own hands, and the bed.** Until now the hands hung in from the top edge, as those of somebody who sits opposite: that was wrong for a game in the first person, and part 12 says so now. `hands.js` draws them (a fist, an open hand, one finger; the outline breaks off at the wrist), `spots.js` says where things are, `deeds.js` what each deed looks like, `things-bed.js` the things of the bed. `BEDTIME` is driven by the keys at 1280 × 800, by fingers at 390 × 844 and 844 × 390 (`--part bedtime`), and so is all of the bed that the story does not ask for.
+
+Decided:
+
+- **The blanket is part of his picture**: around him as a hood, each end across him once it is tucked in, all of it under his chin when both are.
+- **The things of the desk have moved inward**: the two lower corners are the hands'. What is carried to the desk stands on a small shelf at the wall, on the bed at its head.
+- **The music box plays two bars for each deed** while it goes, of the lullaby that it has in the 3D and from above (`src/objects/lullaby.js`).
+- **While he is moved to the pillow one hand is seen**, at his side.
+
+**L3, first piece, 2026-12-24: the slider of the places and the wheel of the radio.** Both in `controls.js`; `placeOf`, `radioOf`, `tuneOf`, `lampAt` in `model.js`. `check-view-lcd.mjs` is in parts now (`--part places,desk`; listed at its top), each with a browser of its own.
+
+Decided:
+
+- **A place told on the device** is told with its description alone: what lies there and what the hands hold is on the dots.
+- **The stations are printed as on a real radio** (JAZZ, ROCK, BOSSA, FUNK, LO-FI), the same in both languages; the strip and a screen reader have their names from the text.
+- **When a story asks for a place**, going there is the first deed with the dial on Toma.
+- **Nothing goes before the slider is let go**, and let go where it was it is no deed; a press on the notch where they are is refused in the game's words.
+
 ### live
 
 **V1, 2026-12-24: the terminal, live.** All of part 9, and `check-views-live.mjs`, which types in a real terminal (`Bun.spawn({ terminal })`), presses in the page, stops the terminal
@@ -1153,8 +1213,7 @@ Decided:
 Touched beside the files that part 14.3 gives it: `src/story/play.js`, `teller.js`, `src/game/core.js`, `legacy.js`, `read.js`, `src/host/index.js`, `src/main.js`, `src/core/settings.js` (a comment), `src/views/three/say.js`, `follow.js`, `index.js`;
 `src/views/shared/told.js`, `status.js`, `src/views/told/list.js` (`surfaceOf`); `src/views/top/index.js`; `scripts/lib/drive.mjs`, `playthrough.mjs` (`PLACES`), and the checks `core`, `store`, `story-told`, `view-told`, `view-top`, `integration`.
 
-The names of the actions are `Putting Down On The Bed` and so on: the view from above has a sound for each. For L3: the device knows `Putting Down` alone, and the slider of the places is still shut
-(the dial and Do go everywhere).
+The names of the actions are `Putting Down On The Bed` and so on: the view from above has a sound for each.
 ### walls
 
 **K1, 2026-12-24: the calendar.** `Calendar` is a thing of the shared world, at the Desk, on its mark `Desk Wall`; every view has it through the same facts. `world/walls.story` has its words, `src/story/today.js`
@@ -1220,7 +1279,7 @@ Decided:
 Files beside those of 14.3: `src/story/play.js`, `engine.js` (what all layers say is put together once, not at each question: the bed's text had made the tale a third slower), `teller.js` (a thing with "on" in its name can be typed), `world/index.js`, `src/host/index.js`, `page.js`, `src/core/settings.js`, `src/main.js`,
 `src/views/three/props.js`, `say.js`, `desk.js`, `follow.js`, `index.js`, `src/objects/index.js` (`lieAt` with a slot), `src/gotchii/careConfig.js`, `src/views/real/index.js` and `facts.js` (the lamp comes from the game), `scripts/lib/drive.mjs`, and the checks `core`, `story-told`, `view-told`, `view-3d`, `bed`, `nightlamp`, `integration`.
 
-For H3 and L3: the facts are above, `BEDTIME` is the list; the device plays it to its end already, by its general way, and draws the blanket once he is tucked in. From above the lamp answers and the blanket is taken and put down, but there is no way yet to put it on him: until H3 the story cannot be finished there.
+For H3 and L3: the facts are above, `BEDTIME` is the list; the device plays it to its end already, by its general way, and draws the blanket once he is tucked in. From above since H3, first part.
 
 **W2, second piece, 2026-12-24: what keeps him company.** Corrected in this document: beside him is `at Gotchii` and he is lifted off the pillow by `Toma lifts Gotchii.` (10.2 had no sentences for them); the lullaby lasts for 3 more *deeds* of Toma's, whichever they are, not 3 Actions of its own; the pillow takes no hand of the text, but he is put on it (part 6).
 
@@ -1238,7 +1297,7 @@ Decided:
 
 Files beside those of 14.3 and of the first piece: `src/story/engine.js` (`reading`: many questions at once read the World once), `src/story/teller.js` (a thing with "on" in its name inside a longer sentence; "beside", "against", "off"), `src/game/core.js` (Reset › Gotchii).
 
-For H3 and L3: the five things are taken and put down there by the general way, and the device lists their deeds. From above there is no way yet to put the bottle or the rabbit beside him, him on the pillow, nor for the crank or the switch.
+For H3 and L3: the five things are taken and put down there by the general way, and the device lists their deeds. From above since H3, second part.
 
 ### radio
 
@@ -1253,8 +1312,7 @@ A story that wants him tired at its next act says so there. Checked by `scripts/
 `Tuning` is one Action and one entry of `state.actions`, for every station: its rule makes `Radio has Station "next"`, and `play.js` puts in the place of "next" the one that follows, or the one that was asked for. A station that is none is refused, also in a story. It takes a
 free hand, as the switch does. `can(state, 'Toma tunes the Radio "funk".')` gives the entry back with that sentence.
 
-- *For L3 (the radio wheel).* `R` turns it on and off: `Toma pokes the Radio.` `Shift+R`, or one notch of the wheel: `Toma tunes the Radio.` The name on it: `state.texts` of the thing whose `Station` it is (`Jazz`, `Rock`, `Bossa`, `Funk`, `Lofi`). Until then `Tuning` is on the dial like
-  every deed on the radio. For a picture of its own: `Tuning` in `DEEDS` and `ICON`.
+- *On the device* (`lcd`) it is a wheel of its own, `R` and `Shift+R` (12).
 - *From above* (`top`) a press on the radio is its switch; the stations are in the list of what can be done.
 - *In the 3D* `src/views/three/radio.js`: the knob is a deed once it is let go or rests for a quarter of a second, with nothing for the stations that it went by; the menu is `control('set', …)`; a turn from elsewhere moves the needle, never while a hand is on the knob.
 - *The music* is heard in every view (the open question of 14.3): `src/host/radio.js` in the page that holds the game, one player for all its panes. It follows `Radio is On`, `Radio has Station` and the keys `volume`, `mute`, `radiovolume`, and stops while the
@@ -1267,7 +1325,7 @@ free hand, as the switch does. `can(state, 'Toma tunes the Radio "funk".')` give
 
 - *In the 3D* the candy at his mouth is that deed, offered as the spoon is (`offer`), and gone at once; the two reports `until: 'W3'` are out of `legacy.js`. New there: `Jar is on Something`, because the jar can be carried to another place. A spilt jar is nothing to the text: what lies about still counts.
 - *On the device* (`lcd`) the jar has a picture, behind the basin, with three rows, two, one or none; the deed is under the icon of the bowl.
-- *From above* (`top`) the jar has its place, between the basin and the bowl behind Gotchii, and is drawn as the parcel of an unknown thing. To do there, for the track `top`: its picture in `THINGS`, and `Giving A Candy` in the sounds and in what a press on the jar does.
+- *From above* (`top`) the jar has its place, between the basin and the bowl behind Gotchii, is drawn with the candies that are left, and a press on it gives him one (H3, third part).
 - Files beside those of 14.3: `src/views/three/desk.js`, `say.js`, `src/game/legacy.js`, `src/gotchii/index.js`, `careConfig.js`, `src/objects/index.js`, `src/stubs/gotchii.js`, `src/views/lcd/scene.js`, `things.js`, `model.js`, and the checks `core`, `gotchii`, `bed`, `time`, `integration`.
 
 ### mirror
@@ -1286,10 +1344,12 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 
 **B2b, 2026-12-24.** The picture of him, ten faults of it: BODY.md part 10. Nothing of the contract of the views changed.
 
+**B2c, 2026-12-24.** Ten more: BODY.md part 9 and 10. Nothing of the contract of the views changed.
+
 ### real-room
 
 **The room, 2026-12-24.** The view `real` gets the same five places as the 3D, made realistic: everything is in [REALROOM.md](REALROOM.md). What this document says of a view holds (7.1: it tells the shared game what is done and shows what it is told); one rule of the 3D and of the drawn views does not: `real` has no low resolution, no reduced palette and no outline. It reads the plan of the room, the definitions of places and things and the hours of the day from the 3D's own files and nothing else of it; `check-real-room.mjs` holds that. Nothing is registered or loaded yet.
 
 ### tattoos
 
-**The folder of water tattoos, 2026-12-24.** Everything is in [TATTOOS.md](TATTOOS.md). `state.tattoos` is the first thing of the State that is no fact of the text: it is random, and the playthroughs compare facts. The view `real` alone shows it, and those that are on him; washing him in any view takes them off.
+**The folder of water tattoos, 2026-12-24.** Everything is in [TATTOOS.md](TATTOOS.md). `state.tattoos` is the first thing of the State that is no fact of the text: it is random, and the playthroughs compare facts. The views `real` and `3d` show it and put them on him; the others show those that are on him (TATTOOS.md part 9); washing him in any view takes them off.

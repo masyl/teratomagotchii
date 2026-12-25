@@ -23,6 +23,10 @@ export const place = {
     spawns: { hat: [11.4, 0, 5.6], sock: [15.2, 0, -5.8], comb: [-13.3, 0, -7.7], scissors: [13.3, 0, -15.3], ...def.spawns },
     narrow: { ...def.narrow, spawns: { hat: [11.4, 0, 5.6], sock: [15.2, 0, -5.8], comb: [-13.3, 0, -11.5], scissors: [13.3, 0, -15.3], ...def.narrow.spawns } },
   },
+  /** What throws the light back on him from behind (part 4.6 of REALROOM.md): the glass, in the frame of the place, its middle at x = 0. */
+  silver: { z: Z - MIRROR.at[2], half: MIRROR.width / 2, from: MIRROR.y[0], to: MIRROR.y[1] },
+  /** z: from behind it the leaf with the glass, and all that stands beside it, is gone (part 4.7). */
+  back: Z - MIRROR.at[2] + 1.5,
   without: ['mirror', 'trunk', 'wardrobe', 'bed', 'nightstand'],
   *build(kit, world) {
     yield* trunk(kit, [-7, 0, -3.9]);

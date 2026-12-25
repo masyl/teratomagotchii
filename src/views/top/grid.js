@@ -27,7 +27,9 @@ const SIZES = {
 };
 const PARCEL = [2, 2];
 /** What stays where it stands, and what is on the wall or along it and takes no squares. */
-const STAYS = ['Gotchii', 'Basin', 'Bowl', 'Jar'];
+const STAYS = ['Gotchii', 'Basin', 'Bowl', 'Jar', 'Pillow'];
+/** What is laid beside him, and the game says so. */
+export const COMPANY = ['Bottle', 'Rabbit'];
 export const WALL = ['Lamp', 'Radio', 'Calendar', 'Bulb', 'Nightstand Lamp'];
 
 /** The name in the tables of a thing of the game: `Music Box` → `Musicbox`. */
@@ -36,17 +38,25 @@ export const kindOf = (thing) => kinds.get(thing.replaceAll(' ', '').toLowerCase
 export const squaresOf = (thing, quarter = 0) => (([w, d]) => (quarter % 2 ? [d, w] : [w, d]))(SIZES[kindOf(thing)] ?? PARCEL);
 const footprintOf = (thing) => ({ half: squaresOf(thing).map((n) => (n * SQUARE) / 2), round: ['Gotchii', 'Basin', 'Bowl'].includes(kindOf(thing)) });
 
+/** What is on Gotchii as the game has it, or null: the blanket. */
+export const covers = (state) => lying(state).find((thing) => is(state, `${thing} is on Gotchii`)) ?? null;
+const isCompany = (state, thing) => COMPANY.includes(kindOf(thing)) && is(state, `${thing} is at Gotchii`);
+
 /**
  * What can go into what, the first one wins. host: the thing that has the slot; at: the point of it that is aimed at, px from the upper left of the host's
- * squares; beside: it stands on squares of its own at the host's side; open(state): whether it takes anything now.
+ * squares; beside: it stands on squares of its own at the host's side; open(state): whether it takes anything now; isSaid: the game says that it is there.
  */
 export const SLOTS = {
   'basin.water': { host: 'Basin', at: [40, 28] },
   'basin.rim': { host: 'Basin', at: [66, 54] },
   'basin.edge': { host: 'Basin', at: [18, 56] },
   'bowl.mush': { host: 'Bowl', at: [32, 26] },
-  'gotchii.top': { host: 'Gotchii', at: [32, 6], open: (state) => !is(state, 'Gotchii is Inside Out') },
+  // What the game says is on him: no hand of this view chooses it as a place, and the record never has it.
+  'gotchii.cover': { host: 'Gotchii', at: [32, 24], isSaid: true },
+  'gotchii.top': { host: 'Gotchii', at: [32, 6], open: (state) => !is(state, 'Gotchii is Inside Out') && !covers(state) },
   'gotchii.side': { host: 'Gotchii', beside: true },
+  // He himself, on squares that are the pillow's.
+  'pillow.seat': { host: 'Pillow', isSaid: true },
 };
 export const FITS = {
   Sponge: ['basin.water', 'basin.rim'],
@@ -63,11 +73,11 @@ export const NEAR = 20;
 export const HOMES = {
   wide: {
     Desk: { Gotchii: [10, 3], Basin: [2, 0], Bowl: [18, 0], Sponge: [2, 6], Towel: [6, 6], Brush: [17, 7], Spoon: [17, 5], Jar: [11, 0] },
-    Bed: { Gotchii: [10, 3], Pillow: [16, 0], Rabbit: [7, 2], Musicbox: [2, 3], Flashlight: [21, 6], Bottle: [4, 6], Blanket: [15, 6] },
+    Bed: { Gotchii: [10, 3], Pillow: [16, 0], Rabbit: [7, 2], Musicbox: [2, 3], Flashlight: [21, 6], Bottle: [4, 6], Blanket: [16, 6] },
   },
   upright: {
     Desk: { Gotchii: [4, 5], Basin: [0, 0], Bowl: [8, 0], Sponge: [0, 5], Towel: [0, 8], Brush: [6, 12], Spoon: [7, 10], Jar: [5, 0] },
-    Bed: { Gotchii: [4, 5], Pillow: [0, 0], Rabbit: [10, 3], Musicbox: [8, 0], Flashlight: [0, 8], Bottle: [0, 5], Blanket: [7, 10] },
+    Bed: { Gotchii: [4, 5], Pillow: [1, 0], Rabbit: [10, 3], Musicbox: [8, 0], Flashlight: [0, 8], Bottle: [0, 5], Blanket: [7, 10] },
   },
 };
 const HIS = { wide: [10, 3], upright: [4, 5] };
@@ -89,15 +99,29 @@ const rect = (thing, { c, r, quarter }) => [c, r, ...squaresOf(thing, quarter)];
 export const squares = (form, spots, but = null) =>
   takenBy(gridOf(form), Object.entries(spots).flatMap(([thing, spot]) => (thing === but || spot.c === undefined ? [] : [[rect(thing, spot), thing]])));
 
-/** The two ways to lie beside him: [c, r, quarter] of the places next to his squares, the right one first. */
+/** The two ways to lie beside him: [c, r, quarter] of the places next to his squares, the right one first. One square away while the ends of a blanket hang there. */
 function besides(form, spots, thing) {
   const his = spots.Gotchii;
   if (!his) return [];
-  const [w, d] = squaresOf(thing, 1);
+  const [across, down] = squaresOf(thing);
+  const quarter = Number(across !== down);
+  const [w, d] = squaresOf(thing, quarter);
   const { rows } = gridOf(form);
-  const r = Math.max(0, Math.min(rows - d, his.r));
-  return [{ c: his.c + squaresOf('Gotchii')[0], r, quarter: 1 }, { c: his.c - w, r, quarter: 1 }];
+  // Its near edge where his is.
+  const r = Math.max(0, Math.min(rows - d, his.r + Math.max(0, squaresOf('Gotchii')[1] - d)));
+  const away = Number(Object.values(spots).some(({ slot }) => slot === 'gotchii.cover'));
+  return [{ c: his.c + squaresOf('Gotchii')[0] + away, r, quarter }, { c: his.c - w - away, r, quarter }];
 }
+/** The free side of him for what keeps him company, → a spot or null. x: the side that is nearer to it wins, px from where the squares begin. */
+export function sideOf(form, spots, thing, x = Infinity) {
+  const taken = squares(form, spots, thing);
+  const free = besides(form, spots, thing).filter((spot) => isFree(gridOf(form), taken, rect(thing, spot)));
+  const isLeft = spots.Gotchii && x < (spots.Gotchii.c + 2) * SQUARE;
+  const spot = free.find(({ c }) => c < spots.Gotchii.c === isLeft) ?? free[0];
+  return spot ? { ...spot, slot: 'gotchii.side' } : null;
+}
+/** Whether a point is beside him, where such a thing would lie. */
+export const isBeside = (form, spots, thing, [x, y]) => besides(form, spots, thing).some(({ c, r, quarter }) => (([w, d]) => x >= c * SQUARE && x < (c + w) * SQUARE && y >= spots.Gotchii.r * SQUARE && y < (r + d) * SQUARE)(squaresOf(thing, quarter)));
 
 /**
  * The slot that would take a thing that is aimed at a point (px from where the squares begin), → { slot, spot, at: its point } or null.
@@ -138,7 +162,7 @@ function holds(state, form, spots, thing, spot) {
     const { host, open, beside } = SLOTS[slot];
     if (!spots[host] || (open && !open(state))) return false;
     if (!beside) return !Object.values(spots).some((other) => other.slot === slot);
-    if (!besides(form, spots, thing).some(({ c, r }) => c === spot.c && r === spot.r) || spot.quarter !== 1) return false;
+    if (!besides(form, spots, thing).some(({ c, r, quarter }) => c === spot.c && r === spot.r && quarter === spot.quarter)) return false;
   }
   const { c, r, quarter } = spot;
   return [c, r, quarter].every(Number.isInteger) && [0, 1].includes(quarter) && isFree(gridOf(form), squares(form, spots), rect(thing, spot));
@@ -161,7 +185,15 @@ export function layOut(state, form, kept = {}) {
     const at = home && { c: home[0], r: home[1], quarter: 0 };
     spots[thing] = at && isFree(gridOf(form), squares(form, spots), rect(thing, at)) ? at : (freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: 0 });
   }
-  for (const thing of things.filter((one) => !isFixed(one))) if (holds(state, form, spots, thing, kept[thing])) spots[thing] = tidy(kept[thing]);
+  if (spots.Gotchii && spots.Pillow?.c !== undefined && is(state, 'Gotchii is on Pillow')) spots.Gotchii = { ...spots.Pillow, slot: 'pillow.seat' };
+  const cover = spots.Gotchii && covers(state);
+  if (cover) spots[cover] = { slot: 'gotchii.cover' };
+  // Beside him, at the side where it was; where both are taken, as near as there is room.
+  for (const thing of things.filter((one) => spots.Gotchii && isCompany(state, one))) {
+    const was = kept[thing]?.slot === 'gotchii.side' && kept[thing].c < spots.Gotchii.c ? -Infinity : Infinity;
+    spots[thing] = sideOf(form, spots, thing, was) ?? freeAt(form, spots, thing, [(spots.Gotchii.c + 2) * SQUARE, (spots.Gotchii.r + 3) * SQUARE]) ?? { band: 0 };
+  }
+  for (const thing of things.filter((one) => !isFixed(one) && !spots[one])) if (holds(state, form, spots, thing, kept[thing])) spots[thing] = tidy(kept[thing]);
   for (const thing of things) if (!spots[thing]) spots[thing] = freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: aimOf(state, form, thing)[0] };
   return spots;
 }
@@ -200,7 +232,7 @@ export function createSpots(storage) {
   return {
     of(state, form) {
       const spots = layOut(state, form, record[form][state.here]);
-      record[form][state.here] = Object.fromEntries(Object.entries(spots).filter(([thing, spot]) => !STAYS.includes(kindOf(thing)) && spot.band === undefined));
+      record[form][state.here] = Object.fromEntries(Object.entries(spots).filter(([thing, spot]) => !STAYS.includes(kindOf(thing)) && spot.band === undefined && !SLOTS[spot.slot]?.isSaid));
       write();
       return spots;
     },

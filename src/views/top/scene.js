@@ -1,18 +1,18 @@
 /**
  * A state, and where things and hands are, → one picture of the place in palette numbers, the light over it, and the facts that were laid down in it
- * (docs/VIEWS.md parts 11.2 and 11.7). Pure. Of Toma it draws his two hands with their forearms, and nothing else.
+ * (docs/VIEWS.md parts 11.2 and 11.7). Pure. Of Toma it draws his two hands, and nothing else.
  */
 import { dateOf, monthPage } from '../../core/month.js';
 import { bandOf, is, value } from '../../game/read.js';
 import { bedWall, drawBed } from './bed.js';
 import { deskWall, drawDesk, drawMat } from './desk.js';
 import { drawFloor, floorWall } from './floor.js';
-import { FITS, kindOf, SLOTS, SQUARE, squares, squaresOf } from './grid.js';
+import { covers, FITS, homeOf, kindOf, SLOTS, SQUARE, squares, squaresOf } from './grid.js';
 import { drawHand } from './hands.js';
 import { drawHim } from './him.js';
-import { lightOf, sunOn } from './light.js';
+import { lightOf, roundOf, roundOn, shineOn, sunOn } from './light.js';
 import { drawMirror, mirrorWall, reflect } from './mirror.js';
-import { cornerOf, hintOf } from './reach.js';
+import { cornerOf, hintOf, isFlipped } from './reach.js';
 import { createScreen, dithers } from './screen.js';
 import { SIGNS } from './sprites.js';
 import { lay, outline, pictureOf, shade } from './things.js';
@@ -48,10 +48,25 @@ export function himOf(state, less = {}) {
     insideOut: is(state, 'Gotchii is Inside Out'),
     asleep: is(state, 'Gotchii is Asleep'),
     bald: is(state, 'Gotchii is Bald'),
+    covered: Boolean(covers(state)),
     tucked: is(state, 'Gotchii is Tucked In'),
+    warm: is(state, 'Gotchii is Warm'),
+    tattoos: state.tattoos?.on,
   };
 }
-const howOf = (state, thing) => (thing === 'Sponge' ? { wet: is(state, 'Sponge is Wet') } : thing === 'Spoon' ? { full: is(state, 'Spoon is Loaded') } : thing === 'Flashlight' ? { lit: is(state, 'Flashlight is On') } : {});
+const howOf = (state, thing, beat = 0) => (thing === 'Jar' ? { candies: Math.max(0, Math.min(12, Math.round(value(state, 'Jar', 'Candies') ?? 0))) } : thing === 'Musicbox' ? { turn: is(state, 'Musicbox is On') ? ((beat % 4) + 4) % 4 : 0 } : ownOf(state, thing));
+const ownOf = (state, thing) => (thing === 'Sponge' ? { wet: is(state, 'Sponge is Wet') } : thing === 'Spoon' ? { full: is(state, 'Spoon is Loaded') } : thing === 'Flashlight' ? { lit: is(state, 'Flashlight is On') } : {});
+/** How the blanket is around him: which ends are in, or over all of him. */
+const wrapOf = (state) => ({ left: is(state, 'Left End is Tucked'), right: is(state, 'Right End is Tucked'), isBall: is(state, 'Gotchii is Inside Out') });
+
+/** The flashlight while it is on and to be seen: [[x, y] of its glass, the way it shines], or null. */
+function beamOf(ctx, hands) {
+  if (!is(ctx.state, 'Flashlight is On')) return null;
+  const spot = ctx.spots.Flashlight;
+  if (spot) return (([x, y]) => (spot.quarter % 2 ? [[x + 16, y + 32], [0, 1]] : [[x + 32, y + 16], [1, 0]]))(cornerOf(ctx, 'Flashlight'));
+  const hand = hands.find(({ side, tool }) => tool && ctx.state.hands[side] === 'Flashlight');
+  return hand ? [[hand.tool[0] + 16, hand.tool[1]], [0, -1]] : null;
+}
 
 export function createScene() {
   let ground = null;
@@ -62,7 +77,7 @@ export function createScene() {
 
   return {
     /**
-     * ctx: as in reach.js. hands: [{ side, at, pose: numbers, tool: [x, y] or null, lift, elbow }], the one that works last. does: what a press would do (reach.js),
+     * ctx: as in reach.js. hands: [{ side, at, pose: numbers, tool: [x, y] or null, lift }], the one that works last. does: what a press would do (reach.js),
      * for the outline. him: what drawHim takes beside the state: { look, squash, suds, …, less }. moved: { thing: [dx, dy] }: where a thing is still on its way.
      * drops: [{ kind, x, y }]: what flies about. beat: twice a second. grid: draws the squares. sheet: { picture, at: [x, y], over: the hand that points at it, or
      * null }: the calendar in the hand, over all but that one hand and always lit.
@@ -74,13 +89,15 @@ export function createScene() {
       const beats = beatsOf(state);
       const lit = { lamp: is(state, 'Lamp is On'), radio: is(state, 'Radio is On'), bulb: is(state, 'Bulb is On'), night: is(state, 'Nightstand Lamp is On') };
       const his = cornerOf(ctx, 'Gotchii') ?? [scene.x, scene.y];
-      const middle = [his[0] + 32, his[1] + 32];
+      const middle = [his[0] + 32, his[1] + 32].map((n, i) => Math.round(n + (moved.Gotchii?.[i] ?? 0)));
+      // The hollow in the duvet stays where it is, also while he is on the pillow or on his way there.
+      const nest = (([c, r]) => [scene.x + c * SQUARE + 32, scene.y + r * SQUARE + 32])(homeOf(scene.form, state.here, 'Gotchii'));
       const how = { ...lit, beat: lit.radio ? beat : 0, beats, isOver: state.act.phase === 'epilogue', period, month: null, isAway: Boolean(sheet) };
-      const key = JSON.stringify([state.here, scene, how, middle, state.time.date]);
+      const key = JSON.stringify([state.here, scene, how, nest, state.time.date]);
       if (key !== groundOf) {
         groundOf = key;
         ground = ground?.width === scene.width && ground.height === scene.height ? ground : createScreen(scene.width, scene.height);
-        placeOf(state.here).draw(ground, scene, { ...how, month: monthPage(dateOf(state.time.date)) }, middle);
+        placeOf(state.here).draw(ground, scene, { ...how, month: monthPage(dateOf(state.time.date)) }, nest);
       }
       const lightKey = JSON.stringify([state.here, scene, period, lit]);
       if (lightKey !== maskOf) {
@@ -90,6 +107,8 @@ export function createScene() {
       if (screen?.width !== scene.width || screen.height !== scene.height) screen = createScreen(scene.width, scene.height);
       const s = screen;
       s.copy(ground);
+      const beam = beamOf(ctx, hands);
+      if (beam) roundOn(s, scene, ...beam);
       facts.push(`Toma is at ${state.here}.`, `Act has Phase "${state.act.phase}".`);
       if (beats) facts.push(...state.act.beats.filter(({ done }) => done).map(({ name }) => `${name} is Done.`));
 
@@ -112,18 +131,24 @@ export function createScene() {
 
       // ─── What lies there: the shadows first, then from far to near, what is in a slot after its host ───
       const at = (thing) => (([x, y], [dx, dy]) => [Math.round(x + dx), Math.round(y + dy)])(cornerOf(ctx, thing), moved[thing] ?? [0, 0]);
-      const nearEdge = (thing) => cornerOf(ctx, thing)[1] + squaresOf(thing, spots[thing].quarter)[1] * SQUARE;
+      // Who sits on the pillow is nearer than it.
+      const nearEdge = (thing) => (spots[thing].slot === 'pillow.seat' ? cornerOf(ctx, 'Pillow')[1] + 1 : cornerOf(ctx, thing)[1]) + squaresOf(thing, spots[thing].quarter)[1] * SQUARE;
       const order = Object.keys(spots).filter((thing) => !spots[thing].slot || spots[thing].c !== undefined).sort((a, b) => nearEdge(a) - nearEdge(b));
       const guests = Object.keys(spots).filter((thing) => !order.includes(thing));
       const place = (thing) => {
         const [x, y] = at(thing);
         const { slot, c, quarter } = spots[thing];
         const pose = slot && c === undefined ? { slot } : { quarter };
-        lay(s, pictureOf(thing, { ...howOf(state, thing), ...pose, beat }), x, y);
+        lay(s, pictureOf(thing, { ...howOf(state, thing, beat), ...(slot === 'gotchii.cover' ? wrapOf(state) : {}), ...pose, beat }), x, y);
         if (isHere(thing)) facts.push(isHere(thing));
+        if (is(state, `${thing} is at Gotchii`)) facts.push(`${thing} is at Gotchii.`);
+        if (is(state, `${thing} is On`)) facts.push(`${thing} is On.`);
+        if (slot !== 'gotchii.cover') return;
+        const { left, right, isBall } = wrapOf(state);
+        facts.push(`${thing} is on Gotchii.`, ...(isBall ? [] : [left && 'Left End is Tucked.', right && 'Right End is Tucked.'].filter(Boolean)));
       };
       if (state.here === 'Mirror') reflect(s, scene, {
-        things: [...order, ...guests].filter((thing) => kindOf(thing) !== 'Gotchii').map((thing) => (([x, y]) => ({ picture: pictureOf(thing, { ...howOf(state, thing), quarter: spots[thing].quarter ?? 0, beat }), x, y, foot: spots[thing].c === undefined ? y : nearEdge(thing) }))(at(thing))),
+        things: [...order, ...guests].filter((thing) => kindOf(thing) !== 'Gotchii' && !SLOTS[spots[thing].slot]?.isSaid).map((thing) => (([x, y]) => ({ picture: pictureOf(thing, { ...howOf(state, thing), quarter: spots[thing].quarter ?? 0, beat }), x, y, foot: spots[thing].c === undefined ? y : nearEdge(thing) }))(at(thing))),
         gotchii: spots.Gotchii ? { at: middle, him: himOf(state, him.less), beat } : null,
         hands,
       });
@@ -131,41 +156,50 @@ export function createScene() {
       let drawnHim = null;
       for (const thing of order) {
         if (kindOf(thing) === 'Gotchii') {
-          const is_ = himOf(state, him.less);
+          const is_ = { ...himOf(state, him.less), dazzled: Boolean(beam) && (([bx, by, rx, ry]) => Math.hypot((bx - middle[0]) / rx, (by - middle[1]) / ry) < 1)(roundOf(...beam)) };
           drawnHim = drawHim(s, middle[0], middle[1], is_, { ...him, beat });
           if (is_.asleep) s.draw(SIGNS.z, middle[0] + 24 + (beat % 3) * 3, middle[1] - 30 - (beat % 3) * 6);
           facts.push(...NUMBERS.map((what) => `Gotchii has ${what} "${is_.bands[what]}".`));
           if (is_.insideOut) facts.push('Gotchii is Inside Out.');
           if (is_.tucked) facts.push('Gotchii is Tucked In.');
+          if (is_.warm) facts.push('Gotchii is Warm.');
+          if (spots[thing].slot === 'pillow.seat') facts.push('Gotchii is on Pillow.');
           if (isHere(thing)) facts.push(isHere(thing));
         } else place(thing);
         for (const guest of guests) if (SLOTS[spots[guest].slot].host === thing) place(guest);
       }
 
+      // The lullaby goes up from where the box is.
+      if (is(state, 'Musicbox is On')) {
+        const box = spots.Musicbox ? at('Musicbox') : hands.find(({ side, tool }) => tool && kindOf(state.hands[side] ?? '') === 'Musicbox')?.tool;
+        if (box) (note(box[0] + 4, box[1] - 4, beat), note(box[0] + 24, box[1] - 9, beat + 2));
+      }
+
       if (grid) drawGrid(s, ctx, does);
 
       // ─── The outline where a slot or a use waits, then the hands, each over what it holds ───
-      const drawOne = ({ side, at: back, pose, tool, lift = 0, elbow }) => {
+      const drawOne = ({ side, at: back, pose, tool, lift = 0 }) => {
         const held = state.hands[side];
         if (held && does?.side === side) {
           const hint = hintOf(ctx, does, tool);
-          if (hint) outline(s, pictureOf(hint.thing, { ...howOf(state, held), ...(hint.slot ? { slot: hint.slot } : { quarter: hint.quarter ?? 0, isHeld: Boolean(hint.isHeld), flip: Boolean(hint.isHeld) && side === 'left' }) }), ...hint.at);
+          if (hint) outline(s, pictureOf(hint.thing, { ...howOf(state, held), ...(hint.slot ? { slot: hint.slot, ...(hint.slot === 'gotchii.cover' ? wrapOf(state) : {}) } : { quarter: hint.quarter ?? 0, isHeld: Boolean(hint.isHeld), flip: Boolean(hint.isHeld) && isFlipped(held, side) }) }), ...hint.at);
         }
         if (held && tool) {
           shade(s, held, tool[0] + 4 + lift, tool[1] + 5 + lift);
-          lay(s, pictureOf(held, { ...howOf(state, held), isHeld: true, flip: side === 'left' }), ...tool);
+          lay(s, pictureOf(held, { ...howOf(state, held, beat), isHeld: true, flip: isFlipped(held, side) }), ...tool);
+          if (is(state, `${held} is On`)) facts.push(`${held} is On.`);
           facts.push(`${side === 'left' ? 'Left' : 'Right'} Hand holds ${held}.`);
         }
-        drawHand(s, side, back, pose, { elbow, ground: 4 + Math.round(lift) });
+        drawHand(s, side, back, pose, { ground: 4 + Math.round(lift) });
       };
       for (const hand of hands) if (hand.side !== sheet?.over) drawOne(hand);
       for (const { kind, x, y } of drops) if (SIGNS[kind]) s.draw(SIGNS[kind], Math.round(x), Math.round(y));
-      let light = mask;
+      let light = beam ? shineOn(mask, scene, ...beam) : mask;
       if (sheet) {
         const { picture, at: [x, y] } = sheet;
         for (let j = Math.max(0, y + 5); j < Math.min(scene.height, y + picture.height + 5); j++) for (let i = Math.max(0, x + 4); i < Math.min(scene.width, x + picture.width + 4); i++) if (dithers(i, j, 0.7)) s.put(i, j, 12);
         s.draw(picture, x, y);
-        light = Uint8Array.from(mask);
+        light = Uint8Array.from(light);
         for (let j = Math.max(0, y); j < Math.min(scene.height, y + picture.height); j++) light.fill(1, j * scene.width + Math.max(0, x), j * scene.width + Math.min(scene.width, x + picture.width));
         for (const hand of hands) if (hand.side === sheet.over) drawOne(hand);
       }

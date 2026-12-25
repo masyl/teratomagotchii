@@ -8,10 +8,11 @@ export const STYLE = `
 .real .picture[data-waits] { background: radial-gradient(ellipse at 42% 38%, #6a4a31 0, #432e20 38%, #21170f 78%, #17100b 100%); }
 .real .picture[data-waits] canvas { filter: brightness(0.5) saturate(0.8); }
 .real .picture[data-waits] ~ .words { text-shadow: 0 0 6px #000, 0 0 2px #000; }
-.real[data-fast] .picture canvas { animation: none; }
+.real[data-fast] .picture canvas { animation: none; transition: none; }
 @keyframes real-in { from { opacity: 0; } }
 .real .menu { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); opacity: 0.72; transition: opacity 0.2s; }
 .real .menu:hover, .real .menu:focus-within { opacity: 1; }
+.real .fine { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
 .real .low { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 7px; padding: 26px 12px max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
 .real .set { display: flex; gap: 10px; }
 .real .firsts { display: flex; }
@@ -28,6 +29,8 @@ export const STYLE = `
 .real .note { margin: 0; max-width: 46ch; text-align: center; font-size: 12px; color: var(--soft); opacity: 0.8; text-shadow: 0 0 5px #000, 0 0 2px #000; text-wrap: balance; }
 .real .words { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; font-size: 15px; pointer-events: none; }
 .real .words p { margin: 0; max-width: 40ch; }
+.real .words .why { font-size: 12px; opacity: 0.75; overflow-wrap: anywhere; pointer-events: auto; user-select: text; -webkit-user-select: text; }
+.real .words p:empty { display: none; }
 .real .words button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 19px; min-height: 40px; padding: 0 18px; cursor: pointer; pointer-events: auto; }
 .real [hidden] { display: none !important; }
 .real .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }

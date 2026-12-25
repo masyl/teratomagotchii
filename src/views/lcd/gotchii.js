@@ -3,6 +3,8 @@
  * say of him is drawn on him, a part for each of his four numbers in each of its three bands, so that a glance tells them (docs/VIEWS.md part 12).
  */
 
+import { drawTattoos } from './tattoos.js';
+
 /** His outline as half widths, from the top row down to the one he sits on: narrower over the eyes, heavy below, a little fuller on his right. */
 const PROFILE = [6, 9, 11, 13, 14, 15, 16, 16, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 20, 20, 20, 20, 19, 19, 18, 16];
 const TALL = PROFILE.length;
@@ -75,15 +77,17 @@ const RUMBLE = ['#..', '.#.', '..#', '..#', '.#.', '#..'];
 const GROWL = [['#..#', '.##.'], ['.##.', '#..#']];
 
 /**
- * p: the painter; x: his middle; y: the row he sits on. how: { hunger, dirt, tangle, fatigue: bands, isBall, isAsleep, isTucked, isBald, wet: 0..1 }.
+ * p: the painter; x: his middle; y: the row he sits on. how: { hunger, dirt, tangle, fatigue: bands, isBall, isAsleep, isTucked, isBald, wet: 0..1,
+ * isCovered: the blanket is on him, left, right: that end of it is tucked in, blanket: the name of the part that it is, tattoos: `state.tattoos.on` }.
  * pose: { eyes, mouth: one of the above, over what the facts give; squash: rows he is lower; stretch: rows he is taller; lean: dots to a side; heart: up to three }.
  */
-export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, lean = 0, hearts = 0, beat = 0, still = false } = {}) {
+export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, stretch = 0, lean = 0, hearts = 0, beat = 0, still = false } = {}) {
   const say = (what, band, fn) => p.part(`Gotchii has ${what} "${band}".`, fn);
+  if (how.isCovered) p.part(how.blanket, () => drawShawl(p, x, y, how.isBall ? BALL.length : TALL, squash));
   if (how.isBall) return drawBall(p, x, y, how, { squash, lean, beat, say });
 
   // He breathes: a row lower every second beat, and what he loses in height he gains in width.
-  const low = squash + (beat && !still ? 1 : 0);
+  const low = squash - stretch + (beat && !still ? 1 : 0);
   const tall = TALL - low;
   const wider = Math.round(low * 0.45);
   const rowOf = (cy) => PROFILE[Math.min(TALL - 1, Math.round((cy * (TALL - 1)) / (tall - 1)))] + wider;
@@ -107,6 +111,8 @@ export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, lean = 0, h
       if (isEdge || isShade) p.set(mid(cy) + cx, top + cy);
     }
   }
+
+  drawTattoos(p, how.tattoos, (u, v) => [mid(tall / 2) + u * 20, top + ((v + 1) / 2) * tall]);
 
   const face = top + 7 - Math.round(low * 0.35);
   const chin = face + 10 - Math.round(low * 0.25);
@@ -149,7 +155,8 @@ export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, lean = 0, h
   if (how.wet > 0) [[-19, 20], [17, 21], [-22, 7], [21, 5]].slice(0, how.wet > 0.3 ? 4 : 2).forEach(([dx, up], i) => p.rows(DROP, x + dx, y - up + ((beat + i) % 2) * 2, { halo: 1 }));
   for (let i = 0; i < hearts; i++) p.rows(HEART, x - 22 + i * 19, top - 6 + ((beat + i) % 2) * 2, { halo: 1 });
   if (how.isAsleep) p.rows(ZED, x + 20, top + 2 - beat, { halo: 1 });
-  if (how.isTucked) drawBlanket(p, x, y);
+  if (how.isCovered) p.part(how.blanket, () => drawEnds(p, x, y, how));
+  if (how.isTucked) p.part('Gotchii is Tucked In.', () => drawQuilt(p, x, y, -25, 25));
   return undefined;
 }
 
@@ -191,19 +198,36 @@ function drawBall(p, x, y, how, { squash, lean, beat, say }) {
     const count = { low: 1, middle: 2, high: 3 }[how.fatigue];
     for (let i = 0; i < count; i++) p.rows(ZED, x + 17 + i * 3, top - 1 - i * 6 + beat, { halo: 1 });
   });
-  if (how.isTucked) drawBlanket(p, x, y);
+  // Spread over all of him, it shows him as far as he is round.
+  if (how.isCovered) p.part(how.blanket, () => drawQuilt(p, x, y, -25, 25, 4));
 }
 
-/** A quilt up to his chin: its edge folded over in waves, patches below. */
-function drawBlanket(p, x, y) {
-  p.part('Gotchii is Tucked In.', () => {
-    for (let cx = -25; cx <= 25; cx++) {
-      const from = y - 8 + (Math.floor((cx + 26) / 4) % 2);
-      for (let cy = from - 1; cy <= y + 2; cy++) {
-        const row = cy - from;
-        const isStitch = row > 4 && ((cx + 26 + row) % 6 === 0 || (cx + 26 - row + 12) % 6 === 0);
-        p.set(x + cx, cy, row === 0 || row === 3 || cy >= y + 1 || (row > 0 && Math.abs(cx) >= 24) || isStitch ? 1 : 0);
-      }
+/** A dot of the blanket: checks, two threads each way. */
+const check = (cx, cy) => (((cx % 6) + 6) % 6 < 2) !== (((cy % 6) + 6) % 6 < 2);
+
+/** The blanket behind him, up over his head and down his back: it stands out around him, a dark edge and its checks. */
+function drawShawl(p, x, y, tall, squash) {
+  const top = y - tall - 3 + squash;
+  for (let cy = top; cy <= y + 1; cy++) {
+    const half = Math.round(26 * Math.min(1, Math.sqrt(1 - Math.max(0, 1 - (cy - top) / 18) ** 2) + 0.12));
+    const before = cy === top ? 0 : Math.round(26 * Math.min(1, Math.sqrt(1 - Math.max(0, 1 - (cy - 1 - top) / 18) ** 2) + 0.12));
+    for (let cx = -half; cx <= half; cx++) p.set(x + cx, cy, Math.abs(cx) >= Math.min(half - 1, before) || cy > y || check(cx, cy) ? 1 : 0);
+  }
+}
+/** Its two ends hang down beside him, or lie across him, tucked in under his chin. */
+function drawEnds(p, x, y, { left, right }) {
+  for (const [side, isTucked] of [[-1, left], [1, right]]) {
+    if (isTucked) drawQuilt(p, x, y, side < 0 ? -25 : 0, side < 0 ? 0 : 25);
+    else for (let cy = y - 16; cy <= y + 1; cy++) for (let far = 19; far <= 26; far++) p.set(x + side * far, cy, far === 19 || far >= 25 || cy > y || cy === y - 16 || check(far, cy) ? 1 : 0);
+  }
+}
+/** A quilt before him from one side to the other: its edge folded over in waves, checks below. low: so many rows of it. */
+function drawQuilt(p, x, y, from, to, low = 8) {
+  for (let cx = from; cx <= to; cx++) {
+    const top = y - low + (Math.floor((cx + 26) / 4) % 2);
+    for (let cy = top - 1; cy <= y + 2; cy++) {
+      const row = cy - top;
+      p.set(x + cx, cy, row === 0 || row === 3 || cy >= y + 1 || (row > 0 && (Math.abs(cx) >= 24 || ((cx === from || cx === to) && Math.abs(cx) < 2))) || (row > 3 && check(cx, cy)) ? 1 : 0);
     }
-  });
+  }
 }

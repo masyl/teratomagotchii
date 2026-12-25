@@ -70,7 +70,7 @@ try {
       const o = await h.game((game, id) => {
         const { lab } = window;
         const { pipeline, hands } = game;
-        const parts = Object.values(hands).flatMap((hand) => [hand.mirror, hand.forearm.object]);
+        const parts = Object.values(hands).map((hand) => hand.mirror);
         for (const part of parts) part.visible = false;
         const count = (renderer) => {
           lab.use(renderer);
@@ -305,7 +305,6 @@ try {
       if (motion === 'sideways' || motion === 'upward') check(s.mean < c.mean / 4 && s.still > 0.8, `hand ${motion}: at least four times stiller`);
     }
     for (const motion of ['sideways', 'approach', 'turning']) await both(`hand ${motion}, view held`, hand, { motion, options: { hold: true } });
-    await both('hand and forearm sideways', hand, { motion: 'sideways', arm: true });
     await h.game((game) => {
       game.debug.click('sponge');
       game.time.advance(1);
@@ -317,9 +316,9 @@ try {
       const { c, s } = await both(`hand with the sponge ${motion}`, hand, { motion, side, held: true });
       if (motion === 'sideways') check(s.mean < c.mean / 4, 'hand with the sponge: at least four times stiller');
     }
-    // As it is played: the pointer goes across the table in a second and the hand follows, sponge and arm with it.
-    for (const [name, arm, hold] of [['', false, false], [', with the forearm', true, false], [', view held', false, true]]) {
-      const { c, s } = await both(`carried by the pointer${name}`, (game, { id, arm, hold }) => {
+    // As it is played: the pointer goes across the table in a second and the hand follows, the sponge with it.
+    for (const [name, hold] of [['', false], [', view held', true]]) {
+      const { c, s } = await both(`carried by the pointer${name}`, (game, { id, hold }) => {
       window.lab.use(id, { hold });
       const hand = game.hands[game.hands.left.holding ? 'left' : 'right'];
       let back = () => {};
@@ -327,12 +326,12 @@ try {
         back(); // a step of the game shows again what it animates: hide the rest after each
         game.debug.pointer('move', 380 + i * 6, 430 - i * 0.8);
         game.time.advance(i ? 1 / 60 : 1);
-        back = window.lab.alone([hand.mirror, ...(arm ? [hand.forearm.object] : []), game.interactables.get('sponge').object3D]);
+        back = window.lab.alone([hand.mirror, game.interactables.get('sponge').object3D]);
       };
       const out = window.lab.measure(60, put, null, () => game.debug.screenOf(hand.markerWorld('palm_center').toArray()));
       back();
       return out;
-    }, { arm, hold });
+    }, { hold });
       check(s.mean < c.mean / 2, `carried by the pointer${name}: at least twice as still`);
     }
     const on = await h.game((game) => {

@@ -59,7 +59,7 @@ localised testing" is what slows the work down.
 ## Rules
 
 - The game is first person: no view, picture, text, icon, reflection, photo or sound ever shows or
-  tells what Toma looks like. Only his hands and forearms are seen (`docs/VIEWS.md` part 11).
+  tells what Toma looks like. Only his hands are seen, to the wrist (`docs/VIEWS.md` part 11).
 - Strings in English and French, identical key sets (`docs/STRINGS.md`).
 - Every release adds an entry at the top of `RELEASE-NOTES.md`.
 - All sound is synthesised in WebAudio, no audio files. One pixel size for everything.

@@ -11,7 +11,8 @@ import { HAIR } from './hairConfig.js';
 import { EYES, MOUTH, createFace } from './face.js';
 import { WIDTH } from './ink.js';
 import { createLedger } from './ledger.js';
-import { RADIUS, REST_HEIGHT, createShape, direction } from './shape.js';
+import { RADIUS, REST_HEIGHT, createShape, direction, makeAnchor } from './shape.js';
+import { dirOf, placeOf } from '../body/globe.js';
 import { skinTones } from './skinTones.js';
 
 /**
@@ -343,6 +344,20 @@ export function createGotchii(game) {
     },
     /** What the game says of him, and what a hand is in the middle of (ledger.js; src/views/three/desk.js). */
     show: ledger.show,
+    /** The water tattoos on him, `state.tattoos.on` (tattoos.js). */
+    tattoo: (on) => body.tattoos.set(on),
+    /** The paper of one that is being put on him, or null (tattoos.js). */
+    paper: (paper) => body.tattoos.lay(paper),
+    /** A point of the room → the place of the globe that it is over, [azimuth, elevation], degrees; and where his skin is there now. */
+    placeAt(point) {
+      const { x, y, z } = dirAt(point);
+      return placeOf([x, y, z]);
+    },
+    skinAt(place, target = new THREE.Vector3()) {
+      const { position } = shape.surface(makeAnchor(new THREE.Vector3(...dirOf(place))));
+      object.updateMatrixWorld();
+      return object.localToWorld(target.copy(position));
+    },
     ahead: ledger.ahead,
     /** So many seconds went by in the game, and he is so after them: it shows over as many here; short hair gets less of its tangle. */
     live: (seconds, facts) => ledger.live(seconds, facts, { slower: tangles() }),
@@ -849,6 +864,7 @@ export function createGotchii(game) {
       asleep: gotchii.asleep,
       heldBy: [...it.heldBy],
       position: object.position.toArray(),
+      tattoos: body.tattoos.count,
     }),
 
     update(dt) {
@@ -1187,7 +1203,7 @@ export function createGotchii(game) {
   function draw(dt) {
     const showSkin = !flipped || turning();
     const showLining = flipped || turning();
-    body.update({ care: now, wet: now.wet, grossness, heat: comfort.heat, sweat: comfort.sweat, time, showSkin, showLining });
+    body.update({ care: now, wet: now.wet, grossness, heat: comfort.heat, sweat: comfort.sweat, time, showSkin, showLining, object, camera: game.camera });
     hair.update({ tangle: now.tangle, wet: now.wet, sway, wind, time, covered: Math.max(comfort.top, dress.hat), veil: Math.max(comfort.veil, dress.sock), visible: showSkin });
     groom.draw(dt, showSkin && comfort.veil < 0.6 && dress.sock < 0.5);
     const chew = chewing > 0 ? 0.32 + 0.32 * Math.sin(time * 13) : 0;

@@ -59,6 +59,8 @@ export const TATTOOS = {
     'tattoos.do.more': 'One more tattoo',
     'tattoos.do.done': 'Done',
     'tattoos.inside': 'He is inside out now. A tattoo needs his skin.',
+    'tattoos.full': 'No room left on him! Wash some off first.',
+    'tattoos.covered': 'Something is over him. A tattoo needs his skin.',
   },
   fr: {
     'tattoos': 'Tatouages',
@@ -119,5 +121,7 @@ export const TATTOOS = {
     'tattoos.do.more': 'Encore un tatouage',
     'tattoos.do.done': 'Fini',
     'tattoos.inside': 'Il est à l’envers en ce moment. Un tatouage a besoin de sa peau.',
+    'tattoos.full': 'Il n’y a plus de place sur lui ! Il faut d’abord en laver quelques-uns.',
+    'tattoos.covered': 'Il est couvert. Un tatouage a besoin de sa peau.',
   },
 };

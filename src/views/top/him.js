@@ -1,6 +1,7 @@
 /** Gotchii from close by: 60 wide on his four squares, a lump of skin with a face, and on it what is so of him. No numbers: more or less of each. */
 import { dithers } from './screen.js';
 import { shadow, solid } from './solid.js';
+import { drawTattoos } from './tattoos.js';
 
 /** His body about its middle: half of it across and down, and where it is not round. */
 const [RX, RY] = [30, 25];
@@ -29,7 +30,7 @@ export function lock(screen, x, y, angle, long, wide, curl, [fill, light]) {
 }
 
 /** tangle: 0..1. The more of it, the wilder the locks and the more knots. */
-function hair(screen, x, y, tangle, beat) {
+function hair(screen, x, y, tangle, beat, share = 1) {
   const isKnotted = tangle >= 0.7;
   const isSmooth = tangle < 0.1;
   const knots = isSmooth ? 0 : tangle < 0.4 ? 1 : isKnotted ? 3 : 2;
@@ -41,7 +42,7 @@ function hair(screen, x, y, tangle, beat) {
       const wild = isSmooth ? 0 : (((i * 7 + n * 5) % 11) / 11 - 0.5) * (isKnotted ? 130 : 20 + tangle * 70);
       const sway = Math.sin(beat * 1.6 + n * 2 + i) * 2;
       const [rx, ry] = [x + at[0] + part * 12, y + at[1] + Math.abs(part) * 5];
-      lock(screen, rx, ry, way + part * wide + wild * 0.35 + sway, long * (isKnotted ? 0.8 : 1) - Math.abs(part) * 4, 2.5, wild + part * 30, i % 3 === 1 ? [2, 3] : [1, 2]);
+      lock(screen, rx, ry, way + part * wide + wild * 0.35 + sway, long * share * (isKnotted ? 0.8 : 1) - Math.abs(part) * 4 * share, 2.5, wild + part * 30, i % 3 === 1 ? [2, 3] : [1, 2]);
     }
     // Knots.
     for (let i = 0; i < knots; i++) {
@@ -85,33 +86,10 @@ function eye(screen, cx, cy, r, look, lid) {
   }
 }
 
-/** A blanket up to his chin, its hem folded over, spread out around him: it shows how round he is under it. */
-function blanket(screen, x, cy) {
-  const hem = (px) => cy + 15 + 4 * ((px - x) / 40) ** 2;
-  const wide = (py) => 34 + Math.min(10, (py - cy - 15) * 0.8);
-  const end = (px) => cy + 41 + Math.sin(px / 5.5) * 1.2 - 3 * Math.max(0, Math.abs(px - x) / 44 - 0.7) * 10;
-  const height = (px, py) => {
-    if (Math.abs(px - x) > wide(py) || py < hem(px) || py > end(px)) return null;
-    const [dx, dy] = [(px - x) / 31, (py - cy) / 30];
-    const over = Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy)) * 17;
-    // Away from him it lies in folds.
-    const fold = Math.sin(((px - x) * 0.9 + (px < x ? -1 : 1) * (py - cy) * 0.5) / 4.6) * 0.9;
-    return 3 + Math.max(over, fold + 1) + Math.min(0, end(px) - py - 2);
-  };
-  solid(screen, [x - 46, cy + 12, x + 46, cy + 44], height, { ramp: [4, 5, 5, 6], steps: [0.32, 0.62, 0.97] });
-  for (let px = x - 34; px <= x + 34; px++) {
-    const y = Math.round(hem(px));
-    screen.rect(px, y, 1, 1, 0);
-    screen.rect(px, y + 1, 1, 4, 7);
-    screen.put(px, y + 4, 6);
-    screen.put(px, y + 5, 4);
-  }
-  for (let py = Math.round(cy + 26); py < cy + 40; py += 6) for (let px = x - 40 + (py % 4) * 2; px < x + 40; px += 8) if (height(px, py) !== null && height(px + 2, py + 2) !== null) screen.rect(px, py, 2, 2, 6);
-}
-
 const AMOUNT = { low: 0.1, middle: 0.5, high: 0.85 };
 /**
- * him: { bands: { Hunger, Dirt, Tangle, Fatigue: 'low' | 'middle' | 'high' }, amounts: { Dirt, Tangle } 0..1, or as the bands say; wet, insideOut, asleep, tucked, bald };
+ * him: { bands: { Hunger, Dirt, Tangle, Fatigue: 'low' | 'middle' | 'high' }, amounts: { Dirt, Tangle } 0..1, or as the bands say; wet, insideOut, asleep, tucked, bald,
+ * warm: there is something hot against him; dazzled: a light is in his eyes; covered: something is on him, which is drawn over him (cover.js); tattoos: `state.tattoos.on` };
  * [x, y]: the middle of his squares; look: [x, y], -1..1, where he looks; squash: 0..1, how flat he is pressed; swell: 0..1, on his way inside out; suds: 0..1,
  * side: 'right' or 'left', where they are. → { box: [x, y, wide, high], face: the part of him that nothing should cover, null when he has none; mouth }
  */
@@ -158,12 +136,16 @@ export function drawHim(screen, x, y, him, { beat = 0, look = [0, 0], squash = 0
   // A few pores, a mole.
   for (const [dx, dy] of [[-24, 7], [-21, 5], [20, 9], [23, 7], [8, 17], [-4, 18]]) if (isOn(x + dx, cy + dy)) screen.put(x + dx, Math.round(cy + dy), 9);
   screen.rect(x + 18, Math.round(cy + 4), 2, 2, 8);
-  // His cheeks.
-  for (const side of [-19, 17]) for (let j = -3; j <= 3; j++) for (let i = -5; i <= 5; i++) if ((i / 5) ** 2 + (j / 3) ** 2 < 1 && dithers(x + side + i, Math.round(cy) + 6 + j, 0.5)) screen.put(x + side + i, Math.round(cy) + 6 + j, 6);
+  drawTattoos(screen, him.tattoos, [x, cy], [rx, ry], isOn);
+  // His cheeks, larger and pinker when he is warm.
+  const [across, down] = him.warm ? [7, 5] : [5, 3];
+  for (const side of [-19, 17]) for (let j = -down; j <= down; j++) for (let i = -across; i <= across; i++) if ((i / across) ** 2 + (j / down) ** 2 < 1 && dithers(x + side + i, Math.round(cy) + 6 + j, him.warm ? 0.75 : 0.5)) screen.put(x + side + i, Math.round(cy) + 6 + j, 6);
 
+  // Under the blanket his hair lies flat.
   if (him.bald) shine(screen, x, cy);
+  else if (him.covered) hair(screen, x, cy + 4, 0, beat, 0.55);
   else hair(screen, x, cy, tangle, beat);
-  const lid = isBlinking || him.asleep ? 1 : { low: 0, middle: 0.3, high: 0.52 }[Fatigue];
+  const lid = isBlinking || him.asleep ? 1 : Math.max(him.tucked ? 0.45 : 0, him.dazzled ? 0.6 : 0, { low: 0, middle: 0.3, high: 0.52 }[Fatigue]);
   eye(screen, x - 9.5, cy - 3, 8, look, lid);
   eye(screen, x + 10.5, cy - 2, 5.6, look, lid);
   if (Fatigue === 'high') for (const [ex, wide] of [[-15, 11], [7, 8]]) for (let i = 0; i < wide; i++) screen.put(x + ex + i, Math.round(cy + 7 - ((i / (wide - 1) - 0.5) * 2) ** 2 * 2), 8);
@@ -189,7 +171,6 @@ export function drawHim(screen, x, y, him, { beat = 0, look = [0, 0], squash = 0
     }
   }
   if (him.wet || suds) wetness(screen, x, cy, beat, suds, isOn, side === 'left' ? -1 : 1);
-  if (him.tucked) blanket(screen, x, cy);
   return { box, face: [x - 20, Math.round(cy - 13), 40, 30], mouth: [mx, my + 2] };
 }
 
@@ -215,8 +196,8 @@ function wetness(screen, x, cy, beat, suds, isOn, side) {
 }
 
 /**
- * He from behind and so much smaller, as a mirror behind him has it: [x, foot]: the middle of his lower edge. No face; his hair, his dirt, the blanket when he
- * is tucked in.
+ * He from behind and so much smaller, as a mirror behind him has it: [x, foot]: the middle of his lower edge. No face; his hair, his dirt, the blanket when it
+ * is around him.
  */
 export function drawHisBack(screen, x, foot, him, { scale = 2 / 3, beat = 0 } = {}) {
   const [rx, ry] = [RX * scale, RY * scale];
@@ -237,10 +218,14 @@ export function drawHisBack(screen, x, foot, him, { scale = 2 / 3, beat = 0 } = 
     for (let i = -16; i <= 16; i++) screen.put(Math.round(x + i), Math.round(cy + 3 + (1 - (i / 17) ** 2) * 4), 4);
     return;
   }
+  drawTattoos(screen, him.tattoos, [x, cy], [rx, ry], isOn, { scale, isBack: true });
   if (!him.bald) for (const { at, way, wide, many, long } of TUFTS) for (let k = 0; k < many; k += 1) {
     const part = many > 1 ? k / (many - 1) - 0.5 : 0;
     const wild = Tangle < 0.1 ? 0 : (((k * 7) % 11) / 11 - 0.5) * 80 * Tangle;
     lock(screen, x - (at[0] + part * 12) * scale, cy + (at[1] + Math.abs(part) * 5) * scale, -(way + part * wide) + wild * 0.4 + Math.sin(beat * 1.6 + k) * 2, long * scale - Math.abs(part) * 3, 1.7, -wild, k % 3 === 1 ? [2, 3] : [1, 2]);
   }
-  if (him.tucked) for (let py = Math.round(cy - 1); py <= foot; py++) for (let px = Math.floor(x - rx - 2); px <= x + rx + 2; px++) if (isOn(px, py) || (py > cy + 2 && isOn(px, py - 3))) screen.put(px, py, dithers(px, py, 0.4) ? 14 : 13);
+  if (him.covered) for (let py = Math.floor(cy - ry - 4); py <= foot; py++) for (let px = Math.floor(x - rx - 2); px <= x + rx + 2; px++) {
+    const d = Math.hypot((px + 0.5 - x) / (rx + 2), py < cy ? (py - cy) / (ry + 3) : 0);
+    if (d < 1) screen.put(px, py, d > 0.93 ? 0 : (px - Math.round(x) + 60) % 8 < 3 || (py + 60) % 8 < 3 ? 13 : 14);
+  }
 }

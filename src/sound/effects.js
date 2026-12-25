@@ -5,6 +5,7 @@ import { doorstepEffects } from './doorstep.js';
 import { tellyEffects } from './telly.js';
 import { dressingEffects } from './dressing.js';
 import { hairEffects } from './hair.js';
+import { tattooEffects } from './tattoos.js';
 import { toyEffects } from './toys.js';
 import { windowEffects } from './windowsill.js';
 
@@ -517,4 +518,7 @@ export const EFFECTS = {
 
   // --- The menu "Hair": the razor and the cream ---
   ...hairEffects({ ping, puff, strike, rustle, squeak, squish, WOOD }),
+
+  // --- The water tattoos ---
+  ...tattooEffects({ ping, puff, bubble }),
 };

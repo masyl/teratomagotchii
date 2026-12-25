@@ -13,6 +13,8 @@ const passed = (what, note) => console.log(`ok  ${what}${note ? `  ${JSON.string
 const install = (game, off) => {
   const { debug, time, interactables } = game;
   const V = game.camera.position.constructor;
+  // Only where things are is measured: no picture is drawn for the many thousand frames of it.
+  game.pipeline.render = () => {};
   if (off) for (const hand of Object.values(game.hands)) Object.assign(hand, { nudge() {}, tilt() {} });
   const it = (id) => interactables.get(id);
   const verts = (root, every) => {
@@ -37,10 +39,31 @@ const install = (game, off) => {
     });
     return out;
   };
+  /** Triangles → those over each square of the table, and the box around all of them; made once for a list. */
+  const SQUARE = 1.5;
+  const squareOf = (x, z) => Math.floor(x / SQUARE) * 4096 + Math.floor(z / SQUARE);
+  const sorted = new WeakMap();
+  const sort = (tris) => {
+    if (sorted.has(tris)) return sorted.get(tris);
+    const over = new Map();
+    const box = [1e9, -1e9, 1e9, -1e9, -1e9];
+    for (const tri of tris) {
+      const [x0, x1] = [Math.min(...tri.map(({ x }) => x)), Math.max(...tri.map(({ x }) => x))];
+      const [z0, z1] = [Math.min(...tri.map(({ z }) => z)), Math.max(...tri.map(({ z }) => z))];
+      [box[0], box[1], box[2], box[3], box[4]] = [Math.min(box[0], x0), Math.max(box[1], x1), Math.min(box[2], z0), Math.max(box[3], z1), Math.max(box[4], ...tri.map(({ y }) => y))];
+      for (let i = Math.floor((x0 - 1e-6) / SQUARE); i <= Math.floor((x1 + 1e-6) / SQUARE); i++) for (let j = Math.floor((z0 - 1e-6) / SQUARE); j <= Math.floor((z1 + 1e-6) / SQUARE); j++) {
+        const key = i * 4096 + j;
+        if (!over.has(key)) over.set(key, []);
+        over.get(key).push(tri);
+      }
+    }
+    sorted.set(tris, { over, box });
+    return sorted.get(tris);
+  };
   /** The highest point of `tris` over (x, z), or null. */
   const topAt = (tris, x, z) => {
     let top = null;
-    for (const [a, b, c] of tris) {
+    for (const [a, b, c] of sort(tris).over.get(squareOf(x, z)) ?? []) {
       const d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
       if (Math.abs(d) < 1e-9) continue;
       const u = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / d;
@@ -53,7 +76,7 @@ const install = (game, off) => {
   };
   /** How deep `points` are in `tris`: the shortest of the way up and the ways aside, cm. */
   const deep = (points, tris) => {
-    const box = tris.flat().reduce((b, { x, y, z }) => [Math.min(b[0], x), Math.max(b[1], x), Math.min(b[2], z), Math.max(b[3], z), Math.max(b[4], y)], [1e9, -1e9, 1e9, -1e9, -1e9]);
+    const { box } = sort(tris);
     let worst = 0;
     for (const { x, y, z } of points) {
       if (x < box[0] || x > box[1] || z < box[2] || z > box[3] || y > box[4]) continue;
@@ -100,19 +123,19 @@ const install = (game, off) => {
     wall(side, on, tip) {
       const { body, def: { opening } } = it(on);
       const outside = (p) => { const q = body.worldToLocal(p.clone()); return Math.hypot(q.x, q.z) > opening.radius; };
-      const points = [game.hands[side].rig.object, game.controls.holding(side).object3D].flatMap((o) => verts(o, 1)).filter((p) => p.distanceTo(tip) > 6 && outside(p));
+      const points = [game.hands[side].rig.mesh, game.controls.holding(side).object3D].flatMap((o) => verts(o, 1)).filter((p) => p.distanceTo(tip) > 6 && outside(p));
       return deep(points, faces(it(on).object3D));
     },
     /** How deep the right hand and what it holds are in the left one and what that holds, cm. */
     between() {
-      const of = (side) => [game.hands[side].rig.object, game.controls.holding(side)?.object3D].filter(Boolean);
+      const of = (side) => [game.hands[side].rig.mesh, game.controls.holding(side)?.object3D].filter(Boolean);
       return Math.max(...of('left').map((root) => { const f = faces(root); return Math.max(...of('right').map((o) => deep(verts(o, 9), f))); }));
     },
     /** How deep the hands `sides` and what they hold are in everything else, cm: { 'right/bowl': 2.1 }, over `slack`. */
     faults(sides, { slack, except = [] }) {
       const out = {};
       const held = new Set(sides.map((side) => game.controls.holding(side)).filter(Boolean));
-      const movers = sides.map((side) => [side, verts(game.hands[side].rig.object, 3)]);
+      const movers = sides.map((side) => [side, verts(game.hands[side].rig.mesh, 3)]);
       for (const thing of held) movers.push([thing.id, verts(thing.object3D, 1)]);
       for (const [name, points] of movers) {
         const low = Math.max(0, ...points.filter(({ x, z }) => Math.abs(x) < 37 && z > -23 && z < 17).map(({ y }) => -y));
