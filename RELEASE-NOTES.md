@@ -2,6 +2,9 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Gotchii's body: one way to make his triangles
+
+- Nothing looks another way. All pictures of the shared body now use the triangles that go along with him; the older way of sharing them out is gone from the code.
 ## 2026-12-25 · The text screen: a shorter list again
 
 - On the text screen, taking the basin, the bowl, the jar or the pillow and turning the thermostat are folded away under "Other things…", with the things to look at. With them the list had grown too long for a phone.

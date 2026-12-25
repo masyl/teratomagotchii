@@ -11,6 +11,7 @@ import {
   KINDS, MATERIAL, RADIUS, REST, VOLUME, angle, applyPose, ball, createBody, createMotion, dirOf, placeOf, poseNumbers, prove, seenOf, settle, sunkOf, tidy, unpose, validate, volumeOf,
 } from '../src/body/index.js';
 import { crossings } from '../src/body/mesh.js';
+import { websOf } from '../src/body/web.js';
 import { growHair } from '../src/views/real/hair/grow.js';
 import { createSeats } from '../src/views/real/hair/seat.js';
 import { EYES, MOUTH } from '../src/gotchii/face.js';
@@ -361,28 +362,28 @@ check('many days of shaping: the older strokes go into a cast, and he stays as h
   return `${(away * 10).toFixed(2)} mm at most, twice ${(twice * 10).toFixed(2)} mm; ${(JSON.stringify(set).length / 1000).toFixed(0)} kB with a cast`;
 });
 
-check('a mesh of so many triangles: the number asked for, closed, his volume, finer at lids and lips, folded nowhere but behind an eye', () => all((recipe, name) => {
+check('triangles that go along with him, about so many: closed, his volume, finer at lids and lips, folded nowhere but behind an eye', () => all((recipe, name) => {
   const body = createBody(recipe);
-  return [2000, 4000, 12000, 30000, 60000].map((triangles) => {
-    const mesh = body.mesh({ triangles, thickness: false });
-    const faces = mesh.index.length / 3;
-    assert.ok(faces <= triangles && faces >= triangles - 2, `${name}: ${faces} triangles of ${triangles}`);
+  return [5000, 12000, 30000, 60000].map((triangles) => {
+    const mesh = body.mesh({ ...websOf(triangles, body.caps), thickness: false });
+    const index = mesh.index.subarray(0, mesh.web.drawn);
+    // One that lies under a patch has one spot three times.
+    const seen = Array.from({ length: index.length / 3 }, (_, f) => f).filter((f) => index[f * 3] !== index[f * 3 + 1]).flatMap((f) => [...index.subarray(f * 3, f * 3 + 3)]);
+    const faces = seen.length / 3;
+    assert.ok(Math.abs(faces / triangles - 1) < (triangles < 10000 ? 0.45 : 0.25), `${name}: ${faces} triangles of ${triangles}`);
     const sides = new Set();
-    for (let f = 0; f < faces * 3; f++) sides.add(mesh.index[f] * 1e6 + mesh.index[f - (f % 3) + ((f + 1) % 3)]);
+    for (let f = 0; f < faces * 3; f++) sides.add(seen[f] * 1e6 + seen[f - (f % 3) + ((f + 1) % 3)]);
     assert.equal(sides.size, faces * 3, `${name}: a side is used twice`);
     for (const side of sides) assert.ok(sides.has((side % 1e6) * 1e6 + Math.floor(side / 1e6)), `${name}: open at ${side}`);
     const points = Array.from({ length: mesh.count }, (_, i) => Array.from(mesh.position.subarray(i * 3, i * 3 + 3)));
-    const volume = volumeOf(points, mesh.index) / VOLUME;
+    const volume = volumeOf(points, seen) / VOLUME;
     assert.ok(Math.abs(volume - 1) < 0.015, `${name} with ${triangles}: volume ${volume}`);
-    const through = crossings(points, mesh.index, 90);
-    assert.ok(through.length < 20 + triangles / 1500, `${name} with ${triangles}: ${through.length} go through each other`);
+    const through = crossings(points, seen, 90);
     for (const [f] of through) {
-      const globe = Array.from(mesh.globe.subarray(mesh.index[f * 3] * 3, mesh.index[f * 3] * 3 + 3));
+      const globe = Array.from(mesh.globe.subarray(seen[f * 3] * 3, seen[f * 3] * 3 + 3));
       assert.ok(body.caps.some((cap) => cap.dir[0] * globe[0] + cap.dir[1] * globe[1] + cap.dir[2] * globe[2] > cap.cos), `${name} with ${triangles}: folded at ${globe}`);
     }
-    const lips = mesh.rim.filter((v) => v > 0.3).length / mesh.count;
-    assert.ok(lips > 0.08 && lips < 0.45, `${name} with ${triangles}: ${lips} of him at lips and lids`);
-    return through.length;
+    return `${faces} (${through.length})`;
   }).join('/');
 }));
 

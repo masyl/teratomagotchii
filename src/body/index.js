@@ -2,7 +2,7 @@ import { RADIUS, VOLUME, along, ball, clamp, cross, dirOf, dot, frameAt, length,
 import { createFlesh, solve } from './flesh.js';
 import { createCaps, look, seat, throughCap } from './holes.js';
 import { createWeb, layWeb } from './web.js';
-import { createTree, crossings, measure, remeasure, volumeIn, volumeOf, weave, weaveFor } from './mesh.js';
+import { createTree, crossings, measure, remeasure, volumeIn, volumeOf, weave } from './mesh.js';
 import { KINDS, seenOf, sunkOf } from './parts.js';
 import { applyPose, poseFrame, unpose } from './pose.js';
 import { overlapping, validate } from './recipe.js';
@@ -382,20 +382,18 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     hit: (from, direction, numbers = null) => body.rays(from, direction, numbers)[0] ?? null,
     /**
      * The skin as triangles for a picture. edge: the longest side, cm; most: how many spots at most; thickness: false leaves that out (it is the slow part); lips: as in mesh.js.
-     * triangles: in the place of edge, most and lips, for a picture that can have only so many (from about 2 000): shared out over him, a little finer at lids and lips.
-     * rows, fine: in the place of all of these, the triangles that go along with him, whatever is changed (web.js).
+     * rows, fine: in the place of all of these, the triangles that go along with him, whatever is changed (web.js; websOf(): for about so many).
      * → { position, normal, globe (three to a spot), stretch (two: the most, the least), thickness, wall, rim (one), index, count }
      * globe: the spot's place on the ball: what sticks to the skin is found by it.
      */
-    mesh({ rows = 0, fine = 1, edge = 0.3, most = 200000, triangles = 0, thickness = true, lips = 1 } = {}) {
+    mesh({ rows = 0, fine = 1, edge = 0.3, most = 200000, thickness = true, lips = 1 } = {}) {
       if (rows) return webbed({ rows, fine, thickness });
-      return numbered(triangles ? weaveFor({ skin, caps, triangles }) : weave({ skin, caps, edge, most, lips }), thickness);
+      return numbered(weave({ skin, caps, edge, most, lips }), thickness);
     },
     /**
-     * The triangles of another of him, moved to where this one is: what `mesh()` gave, changed in place (docs/BODY.md part 3.7). Its thickness stays as it was. `spots`: false when its
-     * positions and all that `mesh()` tells of a spot are made already, as on the graphics card; then only his size is found.
+     * The triangles of another of him, moved to where this one is: what `mesh()` gave, changed in place (docs/BODY.md part 3.7). Its thickness stays as it was.
      */
-    fit(mesh, { spots = true } = {}) {
+    fit(mesh) {
       const { placed } = mesh.web ?? {};
       if (mesh.web) layWeb(mesh.web, caps);
       // Whether other spots are joined now.
@@ -403,48 +401,46 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
       const { globe, position, wall, rim, index } = mesh;
       /** The spots of the ball itself: they are always the same ones. */
       const plain = (mesh.web?.spots ?? 0) * 3;
-      if (spots) {
-        const [d, p] = [[0, 0, 0], [0, 0, 0]];
-        // While one stroke is changed again and again, what those before it do to the ball is the same: it is kept, where that many of them brought each spot that no hole touches.
-        const words = flesh.words;
-        const was = mesh.way;
-        let same = 0;
-        while (was && same < words.length && words[same] === was.words[same]) same++;
-        const isKept = same > 0 && was.upTo === same - 1;
-        const upTo = Math.max(0, same - 1);
-        const at = was?.at ?? new Float32Array(position.length);
-        mesh.way = { words, upTo, at };
-        if (!isKept) at.fill(0);
-        for (let i = 0; i < position.length; i += 3) {
-          d[0] = globe[i];
-          d[1] = globe[i + 1];
-          d[2] = globe[i + 2];
-          if (i < plain && !caps.some(({ dir, cos }) => d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2] > cos)) {
-            if (!at[i] && !at[i + 1] && !at[i + 2]) {
-              for (let a = 0; a < 3; a++) p[a] = d[a] * RADIUS;
-              flesh.move(p, 0, upTo);
-              at.set(p, i);
-            } else for (let a = 0; a < 3; a++) p[a] = at[i + a];
-            settleDown(flesh.move(p, upTo));
-            for (let a = 0; a < 3; a++) position[i + a] = p[a];
-            wall[i / 3] = lined(0);
-            rim[i / 3] = 0;
-            continue;
-          }
-          skin(d, p);
-          position[i] = p[0];
-          position[i + 1] = p[1];
-          position[i + 2] = p[2];
-          wall[i / 3] = lined(look.wall);
-          rim[i / 3] = look.rim;
+      const [d, p] = [[0, 0, 0], [0, 0, 0]];
+      // While one stroke is changed again and again, what those before it do to the ball is the same: it is kept, where that many of them brought each spot that no hole touches.
+      const words = flesh.words;
+      const was = mesh.way;
+      let same = 0;
+      while (was && same < words.length && words[same] === was.words[same]) same++;
+      const isKept = same > 0 && was.upTo === same - 1;
+      const upTo = Math.max(0, same - 1);
+      const at = was?.at ?? new Float32Array(position.length);
+      mesh.way = { words, upTo, at };
+      if (!isKept) at.fill(0);
+      for (let i = 0; i < position.length; i += 3) {
+        d[0] = globe[i];
+        d[1] = globe[i + 1];
+        d[2] = globe[i + 2];
+        if (i < plain && !caps.some(({ dir, cos }) => d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2] > cos)) {
+          if (!at[i] && !at[i + 1] && !at[i + 2]) {
+            for (let a = 0; a < 3; a++) p[a] = d[a] * RADIUS;
+            flesh.move(p, 0, upTo);
+            at.set(p, i);
+          } else for (let a = 0; a < 3; a++) p[a] = at[i + a];
+          settleDown(flesh.move(p, upTo));
+          for (let a = 0; a < 3; a++) position[i + a] = p[a];
+          wall[i / 3] = lined(0);
+          rim[i / 3] = 0;
+          continue;
         }
+        skin(d, p);
+        position[i] = p[0];
+        position[i + 1] = p[1];
+        position[i + 2] = p[2];
+        wall[i / 3] = lined(look.wall);
+        rim[i / 3] = look.rim;
       }
       // These triangles hold always the same share of what he holds: `full`.
       const k = Math.cbrt((mesh.full * VOLUME) / volumeIn(position, index));
       size *= k;
       for (let i = 0; i < position.length; i++) position[i] *= k;
       body.box = boxIn(position);
-      if (spots) remeasure(mesh);
+      remeasure(mesh);
       place();
       return mesh;
     },

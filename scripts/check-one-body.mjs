@@ -15,6 +15,7 @@ import { createSharedShape } from '../src/gotchii/shared/shape.js';
 import { createSharedSkin } from '../src/gotchii/shared/skin.js';
 import { createCarrier, createStrands } from '../src/gotchii/shared/strands.js';
 import { direction, makeAnchor, naturalRadius } from '../src/gotchii/shape.js';
+import { websOf } from '../src/body/web.js';
 import { launch } from './lib/harness.mjs';
 
 let count = 0;
@@ -47,7 +48,7 @@ const kinds = {
 
 await check('the pose of a whole mesh is that of one spot, and its normals are those of the posed skin', () => {
   const body = createBody(SHAPES.round);
-  const mesh = body.mesh({ triangles: 30000, thickness: false });
+  const mesh = body.mesh({ ...websOf(30000, body.caps), thickness: false });
   const spot = body.at([20, 30], 1e-6);
   const numbers = poseNumbers({ tall: 0.86, wide: 1.1, leanX: 0.15, leanZ: -0.1, dents: [{ at: spot.position, normal: spot.normal, deep: 1.3, wide: 2.8 }] }, body.box.most[1]);
   const [to, toNormals, into] = [new Float32Array(mesh.count * 3), new Float32Array(mesh.count * 3), new Float32Array(mesh.count)];
@@ -60,9 +61,10 @@ await check('the pose of a whole mesh is that of one spot, and its normals are t
   }
   assert.ok(far < 1e-3, `${far} cm`);
   const real = normalsOf(to, mesh.index);
-  let same = 0;
-  for (let i = 0; i < mesh.count; i++) same += real[i * 3] * toNormals[i * 3] + real[i * 3 + 1] * toNormals[i * 3 + 1] + real[i * 3 + 2] * toNormals[i * 3 + 2] > 0.97 ? 1 : 0;
-  assert.ok(same / mesh.count > 0.97, `${same / mesh.count} of the normals`);
+  let [same, seen] = [0, 0];
+  // (A spot under a patch is in no triangle, and has no normal.)
+  for (let i = 0; i < mesh.count; i++) if (normals[i * 3] || normals[i * 3 + 1] || normals[i * 3 + 2]) seen++, same += real[i * 3] * toNormals[i * 3] + real[i * 3 + 1] * toNormals[i * 3 + 1] + real[i * 3 + 2] * toNormals[i * 3 + 2] > 0.97 ? 1 : 0;
+  assert.ok(seen > 0.9 * mesh.count && same / seen > 0.97, `${same / seen} of the normals`);
   assert.ok(Math.max(...into) > 0.9);
 });
 
