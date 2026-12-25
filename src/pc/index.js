@@ -60,6 +60,8 @@ export class Renderer {
     this.outputColorSpace = LinearSRGBColorSpace;
     this.capabilities = { maxTextureSize: device.maxTextureSize };
     this.debug = { onShaderError: null };
+    /** (why): a shader that the card does not take. What wears it is not drawn. */
+    this.onBroken = null;
     this.info = { autoReset: true, memory: { geometries: 0, textures: 0 }, render: { frame: 0, calls: 0, triangles: 0, points: 0, lines: 0 }, programs: [], reset: () => Object.assign(this.info.render, { calls: 0, triangles: 0, points: 0, lines: 0 }) };
     const gl = device.gl;
     const { info } = this;
@@ -208,7 +210,10 @@ export class Renderer {
       if (shader.ready && program.inputs) return true;
       if (!shader.ready && !shader.impl.finalize(device, shader)) {
         shader.failed = true;
-        this_.debug.onShaderError?.(gl, shader.impl.glProgram, shader.impl.glVertexShader, shader.impl.glFragmentShader);
+        const { glProgram, glVertexShader, glFragmentShader } = shader.impl;
+        // Whoever takes another engine now has no use for the other ways out.
+        if (!this_.onBroken) this_.debug.onShaderError?.(gl, glProgram, glVertexShader, glFragmentShader);
+        this_.onBroken?.(`shader ${shader.name}: ${[gl.getShaderInfoLog(glVertexShader), gl.getShaderInfoLog(glFragmentShader), gl.getProgramInfoLog(glProgram)].map((one) => one?.trim()).find(Boolean) ?? 'not compiled'}`);
         return false;
       }
       const active = new Set(shader.attributes.values());

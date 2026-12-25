@@ -4,6 +4,7 @@
  */
 import { start } from '../../main.js';
 import { is, value, bandOf } from '../../game/read.js';
+import { onEngineTrouble } from '../../render/engine.js';
 import { nameOf } from './names.js';
 import { PROPS } from './props.js';
 import './menu.css';
@@ -143,7 +144,13 @@ export async function mount({ root, link, page, settings, ...own }) {
   const hud = document.createElement('div');
   hud.id = 'hud';
   root.append(canvas, hud);
-  const game = await start({ canvas, link, page, settings: { ...settings, set: (key, to) => (SHARED.includes(key) ? page : settings).set(key, to) }, ...own });
+  // Everything that is drawn here belongs to one engine: with another one the page begins anew.
+  let isLeft = false;
+  const offTrouble = onEngineTrouble(() => ((isLeft = true), page.shared.again()));
+  const game = await start({ canvas, link, page, settings: { ...settings, set: (key, to) => (SHARED.includes(key) ? page : settings).set(key, to) }, ...own }).catch((error) => {
+    if (isLeft) return new Promise(() => {});
+    throw error;
+  });
 
   const put = { lang: (to) => game.i18n.setLang(to), vision: (to) => game.vision.set(to), volume: (to) => game.sound.setVolume(to), radiovolume: (to) => game.sound.radio.setVolume(to), skin: (to) => game.skin.set(to) };
   const off = page.on(({ key, value: to }) => put[key]?.(to));
@@ -164,6 +171,7 @@ export async function mount({ root, link, page, settings, ...own }) {
     unmount() {
       game.time.pause();
       game.follow.off();
+      offTrouble();
       off();
       removeEventListener('keydown', onKey);
       // The engine is closed whole (ARCHITECTURE §5.1); the loop goes on and draws nothing.

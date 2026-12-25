@@ -10,6 +10,12 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - To begin with it: `condition=bad`, or `condition=hunger:lot,dirt:none`, in the address.
 
 Known rough edges: the told view and the device have words for three levels only, so small differences are seen in the room alone. Nobody has tried it on a real phone, nor with a screen reader.
+## 2026-12-25 · PlayCanvas gives way to three.js where it cannot draw
+
+- If you chose PlayCanvas and it cannot start, does not load, or the device refuses one of its shaders, three.js draws at once and a line says so. Your choice is kept; PlayCanvas is tried again when you choose it again, or in a new tab.
+- 3D realism, with either engine: when a phone takes the graphics card away while the page is in the background, the picture comes back as fine as it was. Before, it came back a step lower.
+
+Known rough edges: in the room in 3D the page loads once more when PlayCanvas fails, so what a hand holds is put down. The card was taken away by a test here, not by a real phone.
 
 ## 2026-12-25 · Each view played once
 
