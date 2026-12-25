@@ -466,7 +466,8 @@ only this pass draws it) and puts it there, as it will look. A hand has a target
 
 ### 5.1 Two engines (`src/render/engine.js`, `src/pc/`)
 
-Both 3D views, `3d` and `real`, are drawn by three.js or by PlayCanvas (2.25.0, pinned): the setting `engine`, `'three'` (default) or `'playcanvas'`, in the address `engine=`. No button has it. The picture is the
+Both 3D views, `3d` and `real`, are drawn by three.js or by PlayCanvas (2.25.0, pinned): the setting `engine`, `'three'` (default) or `'playcanvas'`, in the address `engine=`. The player
+chooses it for both together, in the menu "Rendering" of the room (`render-engine-<name>`) and in the Graphics screen of `real` (`graphics-engine-<name>`): `page.shared.draw(name)` keeps it and loads the whole page anew, without `engine=` in its address. The debug panel and the Graphics screen say which one draws, by `canvas.dataset.engine`. The picture is the
 same: pixel for pixel in the pixel 3D, to 1 of 255 in 3D realism. Only the chosen engine is loaded.
 
 - **The scenes are described once**, with three.js's data classes: vectors, geometries, groups, materials, lights, targets. `import … from 'three'` gives `src/render/three.js` (`vite.config.js`): those classes (`three-core`, three's

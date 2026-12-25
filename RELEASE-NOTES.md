@@ -11,6 +11,17 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: the told view and the device have words for three levels only, so small differences are seen in the room alone. Nobody has tried it on a real phone, nor with a screen reader.
 
+## 2026-12-25 · Each view played once
+
+- Nothing new to see. Told, the room in 3D, from above and the device were each played on the live site: two things used, to the bed and back, the beginning of "Make him presentable", a reload. Nothing was lost and nothing was in the way.
+
+Not verified: other browsers than Chrome, a real phone, and the sounds.
+## 2026-12-25 · Choose the engine: three.js or PlayCanvas
+
+- The room in 3D has the choice at the end of its menu **Rendering** (the checkered button), and 3D realism near the end of its **Graphics** screen. It is one choice for both views, it is kept, and the page loads again when you change it.
+- The debug panel (H) and the Graphics screen say which engine drew the picture. three.js is still what you get without choosing.
+
+Known rough edges: a pressed choice loads the page again, so what a hand holds is put down. Nobody has tried PlayCanvas on a real phone or tablet, or in Safari.
 ## 2026-12-24 · Time makes Gotchii no worse
 
 - Gotchii no longer gets hungry, dirty, tangled or tired because time goes by: not by the minute, not by the hour, not when an act ends, not while you are away. Only what happens to him does that: what a story says, or what is done to him.

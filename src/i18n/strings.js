@@ -346,6 +346,11 @@ export const STRINGS = {
     'condition.some': 'Some',
     'condition.lot': 'A lot',
     'condition.bald': 'He is bald: nothing left to tangle',
+    'engine.label': 'Engine',
+    'engine.three': 'three.js',
+    'engine.playcanvas': 'PlayCanvas',
+    'engine.what': 'What draws the picture, which looks the same with both. A change loads the page again.',
+    'engine.draws': 'Drawn by {name}',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -690,5 +695,10 @@ export const STRINGS = {
     'condition.some': 'Un peu',
     'condition.lot': 'Beaucoup',
     'condition.bald': 'Il est chauve\u00a0: plus rien à emmêler',
+    'engine.label': 'Moteur',
+    'engine.three': 'three.js',
+    'engine.playcanvas': 'PlayCanvas',
+    'engine.what': 'Ce qui dessine l’image, pareille avec les deux. En changer recharge la page.',
+    'engine.draws': 'Dessiné par {name}',
   },
 };

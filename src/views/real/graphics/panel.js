@@ -2,6 +2,7 @@
  * The Graphics screen of the view `real` (docs/BODY.md part 7.5): how fine the picture is, and what of it costs. Made like the menu "Other shapes" (../shapes.js), but it stands
  * aside, so that what is changed can be seen beside it.
  */
+import { ENGINE_NAMES } from '../../../render/engine.js';
 import { SHARED } from '../../shared/strings.js';
 import { STRINGS } from '../strings.js';
 import { PPI, PRESETS, SWITCHES, THREE_STEPS, nameOf } from './settings.js';
@@ -18,6 +19,7 @@ ${ME} header { position: sticky; top: 0; z-index: 1; display: flex; align-items:
 ${ME} h2, ${ME} h3 { font: inherit; margin: 0; }
 ${ME} h3 { display: flex; justify-content: space-between; gap: 10px; margin: 14px 0 6px; color: var(--soft); }
 ${ME} h3 span { color: var(--ink); }
+${ME} .row.two { grid-template-columns: 1fr 1fr; }
 ${ME} .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 ${ME} button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); min-height: 44px; padding: 6px 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 ${ME} header button { min-width: 44px; padding: 0; font-size: 16px; line-height: 1; }
@@ -33,6 +35,7 @@ ${ME} .switch:disabled { opacity: 0.45; cursor: default; }
 ${ME} p { margin: 12px 0; min-height: 1.4em; }
 ${ME} .why { color: var(--soft); font-size: 12px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 ${ME} .why:empty { display: none; }
+${ME} .what { margin: 6px 0 0; font-size: 12px; line-height: 1.3; color: var(--soft); }
 ${ME} [data-ui='graphics-low-again'] { width: 100%; }
 @media (max-width: 480px) { ${ME} { inset: auto 0 0; width: 100%; max-height: 47vh; max-height: 47dvh; padding-bottom: max(12px, env(safe-area-inset-bottom)); border-width: 2px 0 0; } }
 `;
@@ -46,7 +49,7 @@ function make(tag, { text, ...rest } = {}, children = []) {
 }
 
 /**
- * now(): { choice, adjusts, trouble, size: ppi → [w, h] of the picture, shown: { size, level } | null, drawn: pictures so far, isBusy }; choose(change of the choice), adjust(whether it may by itself).
+ * now(): { choice, adjusts, trouble, size: ppi → [w, h] of the picture, shown: { size, level, engine } | null, drawn: pictures so far, isBusy }; choose(change of the choice), adjust(whether it may by itself).
  * → { opener, list, draw(), close(), stop() }
  */
 export function createGraphics({ page, now, choose, adjust }) {
@@ -81,8 +84,12 @@ export function createGraphics({ page, now, choose, adjust }) {
   const self = lever('adjusts', () => adjust(!now().adjusts));
   const told = make('p', { 'data-ui': 'graphics-now' });
   const why = make('p', { class: 'why', 'data-ui': 'graphics-why' });
+  const engines = choices('engine.label', ENGINE_NAMES, 'graphics-engine', (name) => page.shared.draw(name));
+  engines.nodes[1].classList.add('two');
+  const what = make('p', { class: 'what' });
+  const drawer = make('p', { class: 'why', 'data-ui': 'graphics-drawer' });
   const low = button('graphics-low-again', () => choose(PRESETS.low));
-  list.append(make('header', {}, [title, done]), ...[presets, ppi, models, textures].flatMap(({ nodes }) => nodes), costs, ...levers.map(({ node }) => node), self.node, told, why, low);
+  list.append(make('header', {}, [title, done]), ...[presets, ppi, models, textures].flatMap(({ nodes }) => nodes), costs, ...levers.map(({ node }) => node), self.node, ...engines.nodes, what, told, drawer, why, low);
 
   let [before, since, rate, counting] = [0, 0, null, 0];
   function count() {
@@ -98,6 +105,7 @@ export function createGraphics({ page, now, choose, adjust }) {
     told.textContent = isBusy ? say('real.graphics.busy') : !shown ? '' : say(rate === null ? 'real.graphics.size' : 'real.graphics.now', { rate, w, h });
     // The view went lower than what was chosen: then it says to where.
     if (shown && !isBusy && shown.isLower) told.textContent += ` · ${say('real.graphics.lower')}`;
+    drawer.textContent = shown?.engine ? shared('engine.draws', { name: shown.engine }) : '';
     why.textContent = trouble ? say('real.graphics.trouble', { why: trouble }) : '';
   }
   list.addEventListener('beforetoggle', ({ newState }) => {
@@ -127,14 +135,16 @@ export function createGraphics({ page, now, choose, adjust }) {
       [ppi, choice.ppi, (one) => (one === 'screen' ? say('real.graphics.screen') : `${one.toLocaleString(document.documentElement.lang || undefined)}×`), `${px[0]} × ${px[1]}`],
       [models, choice.models, (one) => say(`real.graphics.${one}`), ''],
       [textures, choice.textures, (one) => say(`real.graphics.${one}`), ''],
+      [engines, page.get('engine'), (one) => shared(`engine.${one}`), ''],
     ]) {
-      part.head.replaceChildren(say(part.heading), part.told);
+      part.head.replaceChildren((part === engines ? shared : say)(part.heading), part.told);
       part.told.textContent = value;
       part.names.forEach((one, i) => {
         part.each[i].textContent = word(one);
         part.each[i].setAttribute('aria-pressed', one === chosen);
       });
     }
+    what.textContent = shared('engine.what');
     costs.textContent = say('real.graphics.costs');
     for (const { name: one, what, how, node } of levers) {
       what.textContent = say(`real.graphics.${one}`);
