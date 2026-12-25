@@ -581,6 +581,45 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 | --- | --- | --- |
 | `real.why` | What went wrong: {why} | Ce qui n’a pas marché : {why} |
 | `real.lowest` | The last start did not come to its picture, so it begins with the lowest graphics now. | La dernière fois, l’image n’est pas venue : on commence donc avec les graphismes les plus simples. |
+| `real.graphics` | Graphics | Graphismes |
+| `real.graphics.open` | Graphics. Now: {name} | Graphismes. Maintenant : {name} |
+| `real.graphics.all` | All at once | Tout à la fois |
+| `real.graphics.low` | Low | Basse |
+| `real.graphics.medium` | Medium | Moyenne |
+| `real.graphics.high` | High | Élevée |
+| `real.graphics.custom` | Custom | Personnalisée |
+| `real.graphics.lowest` | Lowest | La plus basse |
+| `real.graphics.ppi` | Resolution | Résolution |
+| `real.graphics.screen` | Screen | Écran |
+| `real.graphics.models` | Model detail | Détail des modèles |
+| `real.graphics.textures` | Textures | Textures |
+| `real.graphics.costs` | What costs most | Ce qui coûte le plus |
+| `real.graphics.shadows` | Shadows | Ombres |
+| `real.graphics.shadows.what` | Things and Gotchii throw them. | Celles des objets et de Gotchii. |
+| `real.graphics.soft` | Soft shadows | Ombres douces |
+| `real.graphics.soft.what` | Blurred edges, and darker corners. | Bords flous, coins plus sombres. |
+| `real.graphics.bounce` | Bounced light | Lumière renvoyée |
+| `real.graphics.bounce.what` | Light comes back off walls and things. It takes a moment. | Les murs et les objets renvoient la lumière. Ça prend un moment. |
+| `real.graphics.mirror` | Reflections | Reflets |
+| `real.graphics.mirror.what` | The room in glass and metal, a sharp mirror. | La pièce dans le verre et le métal, un miroir net. |
+| `real.graphics.glow` | Glow round lamps | Halo des lampes |
+| `real.graphics.glow.what` | What is very bright shines over its edge. | Ce qui est très clair déborde un peu. |
+| `real.graphics.flesh` | Soft skin | Peau douce |
+| `real.graphics.flesh.what` | Light goes a little way into his skin. | La lumière entre un peu dans sa peau. |
+| `real.graphics.hair` | Hair and fibres | Poils et fibres |
+| `real.graphics.hair.what` | All of his hair, and the nap of cloth. | Tous ses poils, et le duvet des tissus. |
+| `real.graphics.blur` | Distance blur | Flou au loin |
+| `real.graphics.blur.what` | What is far behind him is out of focus. | Ce qui est loin derrière lui est flou. |
+| `real.graphics.edges` | Smooth edges | Bords lisses |
+| `real.graphics.edges.what` | No little steps along the edges. | Pas de petites marches le long des bords. |
+| `real.graphics.adjusts` | Adjust by itself | Ajuster tout seul |
+| `real.graphics.adjusts.what` | Goes lower when it is too slow, and back. Never above your choice. | Baisse quand c’est trop lent, puis remonte. Jamais plus haut que ton choix. |
+| `real.graphics.now` | {rate} pictures a second · {w} × {h} | {rate} images par seconde · {w} × {h} |
+| `real.graphics.size` | {w} × {h} | {w} × {h} |
+| `real.graphics.busy` | One moment… | Un instant… |
+| `real.graphics.lower` | lower for now | plus bas pour le moment |
+| `real.graphics.trouble` | Last trouble: {why} | Dernier problème : {why} |
+| `real.graphics.again` | Back to Low | Revenir à Basse |
 | `real.shapes` | Other shapes | Autres formes |
 | `real.shapes.now` | Other shapes. Now: {name} | Autres formes. Maintenant : {name} |
 | `real.first` | His shape, in this view alone | Sa forme, dans cette vue seulement |

@@ -3896,6 +3896,11 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await visit('view=real&fast=1&lang=en', '__ttg');
       await there('window');
       assert.deepEqual(await p.page.evaluate(() => { const { level, size: [w, h] } = window.__ttg.views[0].picture; return [level, w <= innerWidth && w * h <= 1.3e6]; }), ['low', true]);
+      await p.page.locator('[data-ui="real-graphics-open"]').click();
+      await p.page.locator('[data-ui="graphics-ppi-0.75"]').click();
+      await p.page.waitForFunction(() => window.__ttg.views[0].picture?.size[0] === Math.round(innerWidth * 0.75));
+      await p.page.locator('[data-ui="graphics-low-again"]').click();
+      await p.page.locator('[data-ui="real-graphics-close"]').click();
       await visit('mode=right&lang=en', '__game');
       await p.game((game) => (game.time.advance(1), null));
       assert.deepEqual(await p.game((game) => [game.scenes.current.id, game.debug.errors]), ['window', []]);

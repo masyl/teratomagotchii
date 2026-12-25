@@ -70,7 +70,7 @@ export function specOf(choice, name = nameOf(choice)) {
     level: { ...body, scale: 8, hairs: hair ? Math.max(8000, body.hairs) : 2500, samples: edges ? 4 : 0, spread: flesh, shade: [512, 1024, 2048][t], taps: isSoft ? body.taps : 6, shadows, bake: size.bake, eye: size.eye, print: size.print, shrink: size.tiles, frame: body.frame },
     own: {
       ...ROOM[m], turns: 2, tiles: size.tiles, sharp: size.sharp, still: [1024, 1536, 2048][t], his: [512, 1024, 1024][t], hollows: isSoft ? 1 + Number(m > 0) : 0,
-      shadows, soft: isSoft, bounce, mirror, glare: glow, blur: blur ? 1 : 0, fibres: hair ? ROOM[m].dense : 0,
+      shadows, soft: isSoft, bounce, mirror, glare: glow, blur: blur ? 6 : 0, focus: 1.12, fibres: hair ? ROOM[m].dense : 0,
     },
     kept: Math.min(m, t),
   };

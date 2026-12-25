@@ -556,7 +556,7 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
       const spreads = level?.spread ? kinds.find((kind) => kind.spread)?.spread : null;
       finish.show({
         picture: target, depth: view.looks.depthTexture, clip: [camera.near, camera.far], exposure: eye.white.map((v) => v * eye.exposure), seed: Math.floor(seconds_ * 24) % 64,
-        focus: [camera.position.distanceTo(new THREE.Vector3(0, 4, 0)) * 1.5, own.blur * perCm * 0.004],
+        focus: [camera.position.distanceTo(new THREE.Vector3(0, 4, 0)) * (own.focus ?? 1.5), own.blur * perCm * 0.004],
         wide: spreads, perCm, box: spreads ? himBox() : null,
       });
     },

@@ -12,6 +12,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: from above, the bottle, the rabbit and the pillow cannot be given to him yet, nor can the music box be wound. That comes next. Checked in a desktop Chrome with simulated fingers, not on a real phone. Nobody has listened to the new sounds of the wool.
 
+## 2026-12-24 · 3D realism: the Graphics screen
+
+- 3D realism has a button **Graphics** at the top right. Choose Low, Medium or High, or turn things up one by one: the resolution, model detail, textures, and switches for shadows, soft shadows, bounced light, reflections, glow, soft skin, hair and fibres, distance blur and smooth edges. You see it in the picture beside it, and it is kept.
+- **Adjust by itself** makes the picture simpler when it is too slow, and never finer than you chose. "Back to Low" undoes everything.
+- At the bottom it says how many pictures a second you get, how large they are, and what went wrong last, if anything did.
+- Distance blur can be seen now: what stands behind him goes soft.
+
+Known rough edges: most changes take a second or two, bounced light a little longer; until then the old picture stays. Model detail changes less than it will: three real sets of models come next. Not tried on a real phone or tablet.
 ## 2026-12-24 · Only the hands
 
 - Toma's forearms are gone, in every view: his hands end in nothing at the wrist, as they did in the 3D with the forearms switched off.
