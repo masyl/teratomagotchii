@@ -104,6 +104,9 @@ Without an address, a story is begun from the page menu (key O; in the 3D also t
 `launch({ phone: true })` is a touch screen: no mouse and no hover. Fingers are sent with `Input.dispatchTouchEvent`, as `scripts/check-phone.mjs` does, which goes through the game at
 390x844 and 844x390 and tries the controls alone at six more sizes. **A new control, menu or panel joins its `buried` and `outside` by being in `#hud`**: a finger has to get at it, and all of it has to be on the screen.
 
+**The view `real` is opened at its lowest graphics** (`graphics=lowest`: half the spots, nothing costly) unless the query says how fine it is to be (`graphics=`, `quality=`, `ppi=`, `models=`, `textures=`, `on=`, `off=`).
+What a check asks of a finer level (its budget, one switch, the glass of the mirror) is asked there once, with one shape at one place; pictures and benches name their level. `launch({ asPlayer: true })` begins as for a player, for the checks of that beginning itself.
+
 A check that waits for silence starts with `footsteps=0`, or a walk may come into it.
 Each `launch` of the harness has its own empty browser storage, so a check inherits nothing from another run; a check that
 wants what was saved reloads its page. The device's clock in the page says 2026-12-23 22:30, local time, when the browser starts

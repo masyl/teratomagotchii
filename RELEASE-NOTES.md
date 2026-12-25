@@ -6,6 +6,34 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 - Nothing new to see. Things tried out on the desk are checked beside the things of the bed, no longer in their place; the calendar of a story that ends on the eve of a circled day goes by its own date; Gotchii is put on the pillow by the hands, as a player does it, before the ball is thrown at him; and what the hand held when the game was closed is looked for in the hand.
 
+## 2026-12-24 · The device: his tattoos
+
+- The little screen shows the water tattoos he wears on his front, each with a drawing of its own in nine by nine dots.
+- What is washed off goes there too, dot by dot.
+
+Known rough edges: where a tattoo lies under his mouth or an eye, only what sticks out is seen. Tattoos on his back are not shown. Tried in desktop Chrome, not on a real phone.
+
+## 2026-12-24 · From above: his tattoos
+
+- The view from above draws the water tattoos he wears: small, in that view's sixteen colours, where they are on him. The mirror there shows those on his back.
+- What is half washed off is half gone there too.
+
+Known rough edges: they are put on in 3D realism and in the pixel 3D only. There is no green among the sixteen colours; the dinosaur is blue. Tried in desktop Chrome, not on a real phone.
+
+## 2026-12-24 · From above, a candy, and better hands
+
+- The jar on the desk is a glass jar now, with the candies that are left in it. A press on it gives Gotchii one: the hand brings it to his mouth and he chews. Twelve in all; "start over" fills it.
+- Toma's hands are drawn anew in the view from above: rounder, with sinews, folds over the joints and a narrower wrist.
+- The lid of the trunk before the mirror is worn leather with seams, and has two old labels on it.
+
+Known rough edges: with something in the hand, a press on the jar puts that down beside it instead of giving a candy. The hand passes over a part of his hair on its way back. Nobody has listened to the new sound of the candy. Not tried on a real phone.
+
+## 2026-12-24 · 3D realism: lighter still at Low
+
+- At Low his skin is made of a third fewer triangles. A phone or a tablet never gets more dots than it is likely to have room for; the Graphics screen says how many it really is.
+- Changes seen at once no longer fade in when nothing is to move.
+
+Known rough edges: a whole picture at Low still has four to five times the 50 000 triangles that it is to have; that comes with the three sets of models. Not tried on a real phone or tablet.
 ## 2026-12-24 · Reset › Scene leaves the other places alone again
 
 - "Reset › Scene" puts back the things of the place you are at, and only those. For some hours it also sent home the sponge, the towel, the brush, the spoon and the things of the bed from wherever you had left them, dried a wet sponge, and put the candies back in the jar. Leave the sponge on the bed, go to the rug, reset: the sponge is still on the bed, and still wet.

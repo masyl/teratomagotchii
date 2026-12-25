@@ -114,6 +114,37 @@ export const THINGS = {
       }
     },
   },
+  Jar: {
+    squares: [2, 2],
+    // An open jar of glass; candies: 0..12, round and striped, in six colours.
+    draw(s, x, y, { candies = 12 } = {}) {
+      const [left, top, wide, high] = [x + 3, y - 9, 26, 39];
+      shadow(s, x + 20, y + 27, 16, 6);
+      const glass = slab(left, top + 3, wide, high - 3, { corner: 7, edge: 6, thick: 6 });
+      solid(s, [left, top, left + wide + 1, top + high + 1], glass, { ramp: [13, 14, 14, 15], steps: [0.3, 0.5, 0.9] });
+      s.rect(left + 3, top + high - 6, wide - 6, 2, 15);
+      const SWEETS = [[5, 7], [3, 7], [13, 15], [7, 5], [4, 6], [2, 3]];
+      for (let i = 0; i < candies; i++) {
+        const row = Math.floor(i / 3);
+        const [cx, cy] = [left + 6.5 + (i % 3) * 6.4 + (row % 2) * 0.8 - 0.4, top + high - 9 - row * 5.6 - (i % 3 === 1 ? 1 : 0)];
+        const [base, stripe] = SWEETS[(i * 5 + row) % 6];
+        s.disc(cx, cy, 4.1, 3.9, 0);
+        s.disc(cx, cy, 3.1, 2.9, base);
+        s.line(Math.round(cx - 2), Math.round(cy + 1), Math.round(cx + 1), Math.round(cy - 2), stripe);
+        s.put(Math.round(cx + 1), Math.round(cy + 1), stripe);
+      }
+      if (!candies) for (const [i, j] of [[7, 5], [10, 6], [12, 5], [15, 6], [18, 5], [11, 7]]) s.put(left + i, top + high - j - 3, 7);
+      // The light on the glass, over them; then its lip.
+      s.rect(left + 3, top + 10, 1, 19, 15);
+      s.rect(left + 4, top + 11, 1, 9, 7);
+      s.rect(left + wide - 4, top + 14, 1, 13, 14);
+      s.disc(left + wide / 2, top + 4, 12.5, 5, 0);
+      s.disc(left + wide / 2, top + 4, 11.5, 4, 15);
+      s.disc(left + wide / 2, top + 4.4, 9, 2.6, 0);
+      s.disc(left + wide / 2, top + 5, 8, 2, 13);
+      s.rect(left + 5, top + 1, 5, 1, 7);
+    },
+  },
   Towel: {
     squares: [3, 3],
     draw(s, x, y, { isHeld = false } = {}) {
@@ -388,7 +419,7 @@ const SLOTTED = {
 /** What lies under a thing on its squares: the middle, how far across and down. */
 const SHADES = {
   Sponge: [27, 26, 24, 8], Towel: [29, 38, 25, 11], Brush: [42, 24, 39, 7], Spoon: [38, 20, 36, 5], Blanket: [27, 27, 25, 8], Pillow: [36, 50, 33, 12], Bottle: [27, 25, 24, 7],
-  Rabbit: [18, 27, 16, 6], Musicbox: [25, 27, 24, 6], Flashlight: [18, 24, 16, 5], Basin: [45, 61, 39, 22], Bowl: [37, 48, 29, 16],
+  Rabbit: [18, 27, 16, 6], Musicbox: [25, 27, 24, 6], Flashlight: [18, 24, 16, 5], Jar: [20, 27, 16, 6], Basin: [45, 61, 39, 22], Bowl: [37, 48, 29, 16],
 };
 export function shade(s, thing, x, y, quarter = 0) {
   const [cx, cy, rx, ry] = SHADES[kindOf(thing)] ?? [18, 26, 16, 6];
@@ -402,7 +433,7 @@ const PAD = 26;
 const drawn = new Map();
 /**
  * The picture of a thing by itself, kept: { width, height, data, at: from the upper left of its squares (or its host's) to the upper left of the picture }.
- * how: { wet, full, lit, turn, left, right, isBall, beat, isHeld, quarter: 1 when it lies turned, slot, flip: as in the left hand }
+ * how: { wet, full, lit, turn, candies, left, right, isBall, beat, isHeld, quarter: 1 when it lies turned, slot, flip: as in the left hand }
  */
 export function pictureOf(thing, { quarter = 0, slot = null, flip = false, beat = 0, ...how } = {}) {
   const kind = kindOf(thing);

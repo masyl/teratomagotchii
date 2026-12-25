@@ -34,6 +34,8 @@ export function createSounds(page) {
   const ratchet = () => [0, 90, 180, 270, 420, 510, 600, 690].forEach((at) => later(at, () => noise({ ms: 22, gain: 0.12, band: 3200 })));
   const DEEDS = {
     Winding: ratchet,
+    // Fingers in the glass; then it cracks on his tooth.
+    'Giving A Candy': () => (tone({ freq: 2093, ms: 70, type: 'sine', gain: 0.07 }), later(90, () => tone({ freq: 2637, ms: 60, type: 'sine', gain: 0.05 })), [980, 1150, 1330].forEach((at) => later(at, () => noise({ ms: 30, gain: 0.13, band: 2400 })))),
     'Laying The Bottle Beside Him': () => (noise({ ms: 90, gain: 0.08, band: 300 }), [90, 190, 260].forEach((at, i) => later(at, () => tone({ freq: 190 + i * 45, slide: 130 + i * 30, ms: 80, type: 'sine', gain: 0.1 })))),
     'Sitting The Rabbit Beside Him': () => (noise({ ms: 90, gain: 0.07, band: 420 }), later(120, () => tone({ freq: 700, slide: 880, ms: 70, type: 'sine', gain: 0.06 }))),
     'Putting Him On The Pillow': () => (tone({ freq: 380, slide: 560, ms: 120, gain: 0.04 }), later(220, () => noise({ ms: 420, gain: 0.07, band: 360 }))),
