@@ -618,8 +618,8 @@ export async function mount({ root, link, page }) {
     if (isReading()) return { id: 'hang', text: say('do.hang'), short: say('do.hang.short'), run: () => hangSheet() };
     const held = heldBy(side);
     const target = isAiming ? does.target : null;
-    // The blanket: around him, then one end after the other.
-    if (does.kind === 'cover' && target && can(state, does.sentence)) return { id: 'cover', text: can(state, does.sentence).text, short: say('do.cover.short'), run: () => ask(does.sentence, does.side) };
+    // The blanket: around him, then one end after the other. The hat and the sock.
+    if (does.kind === 'cover' && target && can(state, does.sentence)) return { id: 'cover', text: can(state, does.sentence).text, short: say(does.slot === 'gotchii.cover' ? 'do.cover.short' : 'do.wear.short'), run: () => ask(does.sentence, does.side) };
     if (does.kind === 'give' && can(state, does.sentence)) return { id: 'give', text: can(state, does.sentence).text, short: say('do.give.short'), run: () => act(does) };
     // What a held thing does by itself: the flashlight's switch under the thumb, the music box's crank by the other hand.
     const works = held && { Flashlight: ['Toma pokes Flashlight.', side], Musicbox: [crankSays(state), other(side)] }[kindOf(held)];

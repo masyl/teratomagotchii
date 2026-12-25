@@ -46,6 +46,8 @@ export async function mount({ root, link, page, engine }) {
   const { all } = store;
   /** How he is looked at (stage.js). */
   let stage = stageFrom(all.stage, query);
+  /** What of it was changed here: only that is kept, and nothing that the address asked for. */
+  const touched = new Set();
   const { tones } = createSkin({ settings: { get: () => null, set() {} }, events: { emit() {} } });
   const lookOf = () => ({ tone: hungryTone(stage.tone ?? hexOf(page.get('skin')), stage.hunger), dirt: stage.dirt, wet: stage.wet, tangle: stage.tangle, tired: stage.tired, asleep: stage.asleep || stage.inside, wire: stage.wire });
 
@@ -90,13 +92,14 @@ export async function mount({ root, link, page, engine }) {
     const was = stage;
     stage = { ...stage, ...change };
     const isOther = (...keys) => keys.some((key) => was[key] !== stage[key]);
+    for (const key of Object.keys(stage)) if (isOther(key)) touched.add(key);
     if (isOther('light')) scene?.light(stage.light);
     if (isOther('ground')) scene?.ground(stage.ground);
     if (isOther('hunger', 'dirt', 'tangle', 'tired', 'wet', 'asleep', 'inside', 'tone', 'wire')) scene?.look(lookOf());
     if (isOther('inside')) showNow(recipe);
     // What has to be made anew waits until the slider is let go.
     if (!isDragged) {
-      if (!same(stage, all.stage)) store.keep({ stage });
+      store.keep({ stage: { ...all.stage, ...Object.fromEntries([...touched].map((key) => [key, stage[key]])) } });
       scene?.level(levelOf(stage));
       resize();
       time();

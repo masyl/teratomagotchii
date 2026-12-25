@@ -498,6 +498,7 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `do.look.short` | Look | Voir |
 | `do.flip.short` | Turn | Tourner |
 | `do.cover.short` | Cover | Couvrir |
+| `do.wear.short` | Put on | Mettre |
 | `do.tuck.short` | Tuck in | Border |
 | `do.give.short` | Give | Donner |
 | `do.wind.short` | Wind | Tourner |

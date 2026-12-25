@@ -286,6 +286,35 @@ try {
     assert.deepEqual((await radio())[0], { on: false, station: 'rock', dial: 0.3, volume: 0.4 });
     await g((game) => (game.sound.radio.setVolume(0.6), null));
   });
+  await check('a save from when only the room in 3D knew what he wore, his ink and his warmth: he has all of it, once, over two reloads', async () => {
+    const all = await g(async (game) => {
+      await game.store.save();
+      const wait = (r) => new Promise((yes, no) => ((r.onsuccess = () => yes(r.result)), (r.onerror = () => no(r.error))));
+      const db = await wait(indexedDB.open('ttg'));
+      const records = await wait(db.transaction('state').objectStore('state').getAll());
+      db.close();
+      return records;
+    });
+    const of = (id) => structuredClone(all.find(({ key }) => key === id));
+    const [game, gotchii, objects] = ['game', 'gotchii', 'objects'].map(of);
+    for (const part of ['ink', 'owns']) delete game.data[part];
+    const marks = [52529, 28280052329, 61048053229];
+    Object.assign(gotchii.data, { heat: 0.7, ink: marks });
+    objects.data.hat = { spot: [2, 3, 0], slot: 'gotchii.eyes', own: { holed: true }, carried: true };
+    objects.data.elsewhere = { ...objects.data.elsewhere, mirror: { ...objects.data.elsewhere?.mirror, sock: { spot: [16, 6, 0] } } };
+    await openOld({ settings: '{}', records: [...all.filter(({ key }) => !['game', 'gotchii', 'objects'].includes(key)), game, gotchii, objects] });
+    const seen = () => g((game) => ({ hat: game.objects.get('hat')?.slot, cut: game.objects.get('hat')?.cutOpen, blind: game.gotchii.blind, ink: game.gotchii.ink > 1, marks: game.link.state.ink, heat: game.gotchii.heat > 0.4, facts: ['Hat is on Gotchii.', 'Hat is Pulled Down.', 'Hat is Cut.', 'Sock is on Mirror.', 'Gotchii is Drawn On.'].filter((fact) => game.link.state.facts.includes(fact)).length, errors: game.debug.errors }));
+    const first = await seen();
+    assert.deepEqual(first, { hat: 'gotchii.eyes', cut: true, blind: false, ink: true, marks, heat: true, facts: 5, errors: [] });
+    await reload();
+    assert.deepEqual(await seen(), first);
+    await g((game) => (game.reset.gotchii(), null));
+    await g((game) => game.link.do('Toma takes Hat.').then(() => null));
+    await reload();
+    const last = await seen();
+    assert.deepEqual([last.hat, last.cut, last.ink, last.heat, last.errors], [null, true, false, false, []]);
+    await g((game) => (game.controls.drop('all'), game.reset.scene(), null));
+  });
   await check('a save from before with a story under way: the story is there and its act begins anew, at the time it stood still at', async () => {
     await openOld(before.story);
     const s = await found();

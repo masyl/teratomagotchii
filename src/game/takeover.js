@@ -1,0 +1,38 @@
+/**
+ * What the pixel 3D had to itself before the game had it (docs/VIEWS.md part 6.6): once, for a game that was saved without it, its own records are told to the game as
+ * plain facts. Each step is for one release; `OWNS` is how many of them a saved game has behind it. Pure.
+ */
+
+/** The names of the places by their ids in the 3D. */
+const PLACES = { desk: 'Desk', bed: 'Bed', window: 'Window', mirror: 'Mirror', floor: 'Floor' };
+
+/** Where the record `objects` has each thing: [{ id, name of the place, isCarried, slot, own }]. */
+function placed(objects) {
+  if (!objects) return [];
+  const { at = 'desk', elsewhere = {}, ...here } = objects;
+  return Object.entries({ ...elsewhere, [at]: here }).flatMap(([place, things]) => (PLACES[place] ? Object.entries(things ?? {}).filter(([, entry]) => entry && typeof entry === 'object').map(([id, entry]) => ({ id, place: PLACES[place], isCarried: entry.carried === true, slot: entry.slot ?? null, own: entry.own ?? {} })) : []));
+}
+/** One that lies where it does not belong, unless a hand has it. */
+const lies = ({ place, isCarried }, name, isHeld) => (isHeld(name) ? [] : isCarried ? [`${name} is on ${place}.`] : []);
+
+const STEPS = [
+  /** What he wears, and how warm he is. (The ink: ink.js.) */
+  ({ gotchii, objects }, isHeld) => {
+    const said = [];
+    const heat = gotchii?.heat;
+    if (typeof heat === 'number' && heat > 0 && heat <= 1) said.push(`Gotchii has Warmth ${Math.round(heat * 100) / 100}.`);
+    for (const thing of placed(objects)) {
+      const name = { hat: 'Hat', sock: 'Sock' }[thing.id];
+      if (!name) continue;
+      if (isHeld(name)) said.push(`${name} is not on Mirror.`);
+      else if (/^gotchii\.(hat|eyes|sock|bag)$/.test(thing.slot ?? '')) said.push(`${name} is on Gotchii.${thing.slot === 'gotchii.eyes' ? ' Hat is Pulled Down.' : ''}`);
+      else said.push(...lies(thing, name, isHeld));
+      if (thing.id === 'hat' && thing.own.holed) said.push('Hat is Cut.');
+    }
+    return said;
+  },
+];
+export const OWNS = STEPS.length;
+
+/** before: { gotchii, objects }, the records; owns: how many steps are done; isHeld(name): whether a hand has it, as the game says. → sentences */
+export const takenOver = (before, owns, isHeld) => (before ? STEPS.slice(owns).flatMap((step) => step(before, isHeld)) : []);

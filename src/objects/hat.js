@@ -141,12 +141,13 @@ function behave(game, it) {
   let holed = false;
   /** `cuttable`: the scissors have something to do on it; `cutOpen`: he looks out of it. */
   const be = (cut) => void Object.assign(it, { cuttable: !cut, cutOpen: (holed = cut) });
+  // (That it is cut the game says: src/views/three/bed.js.)
   return {
-    lay: (own) => be(!!own?.holed),
-    save: () => (holed ? { holed } : undefined),
+    prepare: () => be(holed),
     view: () => ({ holed }),
     thing: {
       fit: wear(game, it, () => it.body.userData.worn[it.slot]),
+      beCut: be,
       cut({ tip }) {
         be(true);
         for (let i = 0; i < 2; i++) game.objects.tufts.drop(tip, { size: 0.8, wool: true });

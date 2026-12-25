@@ -34,13 +34,13 @@ Bed World {
 
     Covering is an Action, has Text "Put the blanket around Gotchii", has Words "put, cover, wrap, lay",
         has Telling "You lay the blanket over his head and down his back. Only his face looks out.",
-        has Refusal "You need the blanket in your hand."
-        when { Toma puts the Blanket on Gotchii. Toma holds the Blanket. Gotchii is not Inside Out. }
+        has Refusal "You need the blanket in your hand, and nothing on him."
+        when { Toma puts the Blanket on Gotchii. Toma holds the Blanket. Gotchii is not Inside Out. Hat is not on Gotchii. Sock is not on Gotchii. }
         then { Toma does not hold the Blanket. Blanket is on Gotchii. Toma releases the Blanket. Blanket lands. }
     Covering The Ball is an Action, has Text "Put the blanket over Gotchii", has Words "put, cover, wrap, lay",
         has Telling "You spread the blanket over all of him. It goes up and down, slowly.",
-        has Refusal "You need the blanket in your hand."
-        when { Toma puts the Blanket on Gotchii. Toma holds the Blanket. Gotchii is Asleep. }
+        has Refusal "You need the blanket in your hand, and nothing on him."
+        when { Toma puts the Blanket on Gotchii. Toma holds the Blanket. Gotchii is Asleep. Hat is not on Gotchii. Sock is not on Gotchii. }
         then { Toma does not hold the Blanket. Blanket is on Gotchii. Toma releases the Blanket. Blanket lands. }
 
     // ─── Tucked in: an end at each side, by a free hand ───
@@ -235,10 +235,10 @@ Bed World In French {
     Seen Tucked In has Telling "Il est bordé jusqu'au menton, et cligne lentement des yeux."
     Covering has Text "Mettre la couverture autour de Gotchii", has Words "mettre, mets, poser, pose, couvrir, couvre, envelopper, enveloppe",
         has Telling "Tu poses la couverture sur sa tête et le long de son dos. Il n'y a que son visage qui dépasse.",
-        has Refusal "Il te faut la couverture en main."
+        has Refusal "Il te faut la couverture en main, et rien sur lui."
     Covering The Ball has Text "Mettre la couverture sur Gotchii", has Words "mettre, mets, poser, pose, couvrir, couvre, envelopper, enveloppe",
         has Telling "Tu étends la couverture sur lui tout entier. Elle monte et descend, lentement.",
-        has Refusal "Il te faut la couverture en main."
+        has Refusal "Il te faut la couverture en main, et rien sur lui."
     Tucked has Refusal "Ce bout-là est déjà bordé."
     Tucking The Left End has Text "Border le bout gauche de la couverture", has Words "border, borde, border à gauche, borde à gauche, border le bout gauche, borde le bout gauche, border la couverture à gauche, borde la couverture à gauche",
         has Telling "Tu ramènes le bout gauche devant lui et tu le glisses sous son menton.",
