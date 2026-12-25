@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Round looks at you in his room
+
+- In the room of 3D realism, where he stands when the view opens, the round Gotchii (key 4) looks up toward you, and each of his black pupils has a clear glint, as in the pixel room.
+
+Known rough edges: this glint is a little help from us, not a true reflection of a thing in the room. Not verified: a real phone, Safari, Firefox, tattoos on this shape, what a child thinks of him.
+
 ## 2026-12-24 · Round looks glad to see you
 
 - In 3D realism the round Gotchii (key 4) has the tousled hair of the pixel room: three tufts that stand off him, each its own way. Wet, they lie down.
