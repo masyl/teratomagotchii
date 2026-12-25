@@ -1095,6 +1095,14 @@ Decided:
 - **What moves by itself is heard**: the switch, the latch and the grips, whoever did it.
 - **The device is taller than in L1** (172 × 134 and 122 × 176 dots), for the words; on a phone the bubbles stand closer for it.
 
+**L3, last piece, 2026-12-24: the weakest of the look and the sounds, done over.** What was weakest, and what it is now:
+
+- the window, the mirror and the rug were a few lines each: they have the curtain and the geranium, the wardrobe and the stickers of the trunk, the door's panels, the cushion and the small TV; the desk has its grain and a cactus;
+- the lamp changed nothing but its rays: its light falls on the glass now, and without it the glass is darker;
+- whatever was told sounded alike: three soft notes made from the sentence, the same for the same one;
+- going, taking and putting down were silent: his steps, a rustle, a thump;
+- the same refusal piled up: it is one bubble, shaken again.
+
 **L3, third piece, 2026-12-24: a phone both ways.** `LAYOUTS.low` in `fit.js` is the device for a phone held sideways. The room for what is said shrinks on a phone upright with the bars of a browser (390 × 664), and what a phone keeps for its camera and its bar (`env(safe-area-inset-…)`) stays free. `check-view-lcd.mjs --part phones` measures every control at six sizes: at 844 × 390 none is under 38 px, at 390 × 844 none under 36, at 667 × 375 none under 32.
 
 **L3, second piece, 2026-12-24: his own hands, and the bed.** Until now the hands hung in from the top edge, as those of somebody who sits opposite: that was wrong for a game in the first person, and part 12 says so now. `hands.js` draws them (a fist, an open hand, one finger; the outline breaks off at the wrist), `spots.js` says where things are, `deeds.js` what each deed looks like, `things-bed.js` the things of the bed. `BEDTIME` is driven by the keys at 1280 × 800, by fingers at 390 × 844 and 844 × 390 (`--part bedtime`), and so is all of the bed that the story does not ask for.

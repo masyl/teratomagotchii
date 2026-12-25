@@ -827,6 +827,9 @@ for (const [size, phone] of !has('places') ? [] : [[[1280, 800], false], [[390, 
       await act(h, 'lcd', 'Toma goes to the Window.', { touch: phone });
       await go('lamp', 'KeyK');
       assert.match(await last(h).innerText(), /cannot get to the lamp/);
+      await go('lamp', 'KeyK');
+      assert.equal(await h.page.locator('.bubble.refused').count(), 1, 'the same refusal again is no second bubble');
+      assert.equal(await h.page.locator('.lcd-view[data-lit]').count(), lamp ? 1 : 0);
       assert.equal(await isOn(), lamp);
       await act(h, 'lcd', 'Toma goes to the Desk.', { touch: phone });
     });

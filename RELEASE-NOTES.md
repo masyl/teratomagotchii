@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The pocket device: more to see at each place, and more to hear
+
+- The window has its curtain and its geranium, the mirror its wardrobe and the stickers on the trunk, the rug its door, a cushion and the small TV. There is a cactus on the desk.
+- The light of the lamp falls on the small screen; with the lamp out it is darker.
+- What is told sounds a little different for each sentence. Going somewhere, taking a thing and putting it down can be heard.
+- When something cannot be done and you try again, the answer shakes instead of piling up.
+
+Known rough edges: nobody has heard the new sounds; they are only known to be asked for.
 ## 2026-12-24 · The pocket device: a phone held sideways
 
 - On a phone held sideways the device has a shape of its own: the screen in the middle, the buttons at both sides of it, under your thumbs. Before, it was so small that the buttons were hard to hit.
