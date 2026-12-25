@@ -472,6 +472,11 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
       const met = body.hit(from, way, numbers);
       return met && body.at(met.dir);
     },
+    /** The body that is shown, null before the first picture; and where a point of its shape at rest is in the picture now. */
+    get body() { return stage && body; },
+    see: (point) => stage.see(applyPose([...point], numbers)),
+    /** From the camera through a point of the picture → { from, way }. */
+    aim: (x, y) => stage.aim(x, y),
     press: (spot, deep) => motion.press({ at: spot.position, normal: spot.normal, deep }),
     move: (id, spot) => motion.move(id, { at: spot.position, normal: spot.normal }),
     release: (id) => motion.release(id),

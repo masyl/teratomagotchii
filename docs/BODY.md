@@ -315,7 +315,7 @@ Today inside out **is** sleep: `Falling Asleep` of `src/story/world/desk.story` 
 
 ## 7. The view `real`
 
-Id `real`, address `?view=real`. EN **3D realism**, FR **Réalisme 3D** (`view.real`). It shows him at his place in the room (REALROOM.md part 2.1), or alone on a simple desk, which is what 7.1 tells of. It plays nothing but going to another place: caring for him happens in the other views, and it says so under the picture.
+Id `real`, address `?view=real`. EN **3D realism**, FR **Réalisme 3D** (`view.real`). It shows him at his place in the room (REALROOM.md part 2.1), or alone on a simple desk, which is what 7.1 tells of. It plays nothing but going to another place and putting tattoos on him (TATTOOS.md part 6): caring for him happens in the other views, and it says so under the picture.
 
 ### 7.1 The stage and the camera
 
@@ -332,7 +332,7 @@ The simple desk: at a place without a scene, on a device for which the room is t
 
 ### 7.2 Which one he is
 
-`slumps`, unless another was chosen. Under the picture there is one button, "Other shapes", and behind it a menu (`shapes.js`) with a heading, a ✕ and a button for each version, `slumps` first, one always chosen; a choice closes it, as Esc and a press elsewhere do. The buttons wrap two to a row, in the order of `LISTED` (`index.js`): Slumped, Round, Upright, Spread out. The keys follow `FIRSTS`: 1 `slumps`, 2 `rises`, 3 `spreads`, 4 `round`. Beside "Other shapes" stands the button for the light (the room, lamp, daylight, from behind); under them, in the room, one for each place that is built; the thumb reaches them at 390 × 844. Until part 6 is built the choice changes this view alone. The view keeps its choices in a record of its own, `ttg:real` in `localStorage`: `{ shape, seen }` (`shape`: the version, `seen`: the light; a `first` or `light` found in it is not read). The address goes before it and is not kept: `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind`, `quality=full|middle|light`.
+`slumps`, unless another was chosen. Under the picture there is one button, "Other shapes", and behind it a menu (`shapes.js`) with a heading, a ✕ and a button for each version, `slumps` first, one always chosen; a choice closes it, as Esc and a press elsewhere do. The buttons wrap two to a row, in the order of `LISTED` (`index.js`): Slumped, Round, Upright, Spread out. The keys follow `FIRSTS`: 1 `slumps`, 2 `rises`, 3 `spreads`, 4 `round`. Beside "Other shapes" stand the button for the light (the room, lamp, daylight, from behind) and the one for the folder of tattoos (TATTOOS.md part 6); under them, in the room, one for each place that is built; the thumb reaches them at 390 × 844. Until part 6 is built the choice changes this view alone. The view keeps its choices in a record of its own, `ttg:real` in `localStorage`: `{ shape, seen, folder }` (`shape`: the version, `seen`: the light, `folder`: the page of the folder of tattoos where one left it; a `first` or `light` found in it is not read). The address goes before it and is not kept: `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind`, `quality=full|middle|light`.
 
 ### 7.3 The renderer: WebGL2, through three.js
 
@@ -438,6 +438,7 @@ look = {
 }
 ```
 
+`look` has `tattoos`, `paper` and `sponge` too: what is on him and what is being put on him (TATTOOS.md part 6).
 `look` can change at any time without a new `create`. Randomness starts from `body.recipe.seed` and the part's `id`, never from `Math.random`.
 
 ### 8.3 What `common.js` has for the shaders

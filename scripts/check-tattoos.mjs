@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * The water tattoos (docs/TATTOOS.md): which ones one has, in the game alone; their words; then the 24 drawings and the folder in the view `real`, with the mouse
- * and keys at 1280 × 800 and with a finger at 390 × 844.
+ * and keys at 1280 × 800 and with a finger at 390 × 844, and one put on him with each.
  */
 import assert from 'node:assert/strict';
 import { createCore } from '../src/game/core.js';
@@ -58,6 +58,25 @@ await check('saved with the game; a game from before has six; the next day bring
   for (const what of ['scene', 'room', 'gotchii']) core.control('reset', what);
   assert.deepEqual(copy(core.state().tattoos.have), saved.tattoos.have);
 });
+await check('put on him: out of the folder and in the save; soaked it only gets dull, and three or four washings take it off in flakes', () => {
+  const core = game();
+  const [id] = Object.keys(core.state().tattoos.have);
+  const put = (more) => core.control('tattoos', { put: { design: id, at: [20, 10], turn: -30, ...more } });
+  assert.deepEqual([put({ design: 'none' }).ok, put({ at: null }).ok, core.state().tattoos.on.length], [false, false, 0]);
+  assert(put().ok);
+  const { have, on } = core.state().tattoos;
+  assert.deepEqual([have[id], on.length, on[0].design, on[0].at, on[0].turn, on[0].wear], [undefined, 1, id, [20, 10], 330, 0]);
+  assert.equal(put().ok, false, 'it was the only one');
+  assert.deepEqual(game({ saved: copy(core.save()) }).state().tattoos.on, on);
+  core.control('set', 'Gotchii gains Wetness 0.4.');
+  assert(core.state().tattoos.on[0].wear > 0 && core.state().tattoos.on[0].left === on[0].left);
+  core.control('reset', 'gotchii');
+  for (const said of ['Toma takes Sponge.', 'Toma dips Sponge in Basin.', 'Toma washes Gotchii.']) assert(core.do(said).ok, said);
+  const [one] = core.state().tattoos.on;
+  assert(one && one.left !== on[0].left && !/f/.test(one.left));
+  for (let i = 0; i < 3; i++) core.do('Toma washes Gotchii.');
+  assert.deepEqual(core.state().tattoos.on, []);
+});
 await check('its words: a name for each in both languages, and none says what Toma looks like', () => {
   assert.deepEqual(Object.keys(TATTOOS.en), Object.keys(TATTOOS.fr));
   for (const lang of ['en', 'fr']) {
@@ -72,6 +91,43 @@ const now = (h) => h.ttg((ttg) => ttg.views[0].folder);
 const ui = (h, name) => h.page.locator(`[data-ui="${name}"]`);
 const start = (options) => launch({ view: 'real', ...options, query: `fresh=1&fast=1&quality=light&light=lamp${options.query ?? ''}` });
 /** Another day, without a view that has a calendar. */
+/** How far the one is that is put on him; a hand, which is the mouse or a finger. */
+const laying = (h) => h.ttg((ttg) => ttg.views[0].laying);
+const settled = (h) => h.ttg((ttg) => ttg.views[0].settled());
+async function handOf({ page }, isFinger) {
+  if (!isFinger) return { down: async (at) => (await page.mouse.move(...at), page.mouse.down()), move: (at) => page.mouse.move(...at), up: () => page.mouse.up() };
+  const touch = await page.context().newCDPSession(page);
+  const send = (type, at) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+  return { down: (at) => send('touchStart', at), move: (at) => send('touchMove', at), up: () => send('touchEnd') };
+}
+/** All the way with a hand, from the paper on him to the tattoo. [w, h]: of the window. */
+async function putOn(h, hand, [w, high], shots) {
+  assert.equal((await laying(h)).step, 'lay');
+  await settled(h);
+  await hand.down([w * 0.5, high * 0.42]);
+  await hand.move([w * 0.52, high * 0.45]);
+  await hand.up();
+  await settled(h);
+  const { step, corners } = await laying(h);
+  assert.equal(step, 'wet');
+  const [a, b, , d] = corners.map(([x, y]) => [x * w, y * high]);
+  const at = (u, v) => [0, 1].map((k) => a[k] + (b[k] - a[k]) * u + (d[k] - a[k]) * v);
+  await hand.down(at(0.15, 0.15));
+  for (const [u, v] of [[0.5, 0.15], [0.85, 0.15], [0.85, 0.5], [0.5, 0.5]]) await hand.move(at(u, v));
+  const { wet } = await laying(h);
+  assert(wet > 0.2 && wet < 0.9, `${wet} of it is wet`);
+  if (shots) await h.shot(shots[0]);
+  for (let i = 0; i < 3; i++) for (const [u, v] of [[0.15, 0.5], [0.15, 0.85], [0.5, 0.85], [0.85, 0.85], [0.5, 0.15]]) if ((await laying(h)).step === 'wet') await hand.move(at(u, v));
+  await hand.up();
+  assert.equal((await laying(h)).step, 'peel');
+  await hand.down(at(0.9, 0.9));
+  for (const k of [0.7, 0.5]) await hand.move(at(k, k));
+  await settled(h);
+  if (shots) await h.shot(shots[1]);
+  for (const k of [0.3, 0.05, -0.1]) await hand.move(at(k, k));
+  await hand.up();
+  await h.page.waitForFunction(() => window.__ttg.views[0].laying?.step === 'there', null, { timeout: 10000 });
+}
 const tomorrow = (h) => h.ttg((ttg) => ttg.link.control('set', 'Clock has Date "2026-12-24".').then(() => null));
 /** Nothing of the folder is off the window, and no name runs out of its pocket. */
 const fits = (h) => h.page.evaluate(() => {
@@ -173,6 +229,50 @@ const fits = (h) => h.page.evaluate(() => {
       await load('2');
       assert.equal((await now(h)).page, 2);
     });
+    await check('one is taken out of its pocket and put on him with the mouse: laid, rubbed wet, peeled; then it is in the game, and he looks another', async () => {
+      await page.waitForFunction(() => window.__ttg.views[0].picture, null, { timeout: 60000 });
+      await settled(h);
+      const have = await h.ttg((ttg) => ttg.link.state.tattoos.have);
+      const at = Object.values(PAGES).findIndex((ids) => ids.some((id) => have[id]));
+      const id = Object.values(PAGES)[at].find((one) => have[one]);
+      await ui(h, `folder-page-${at + 1}`).click();
+      await page.locator(`.pocket[data-design="${id}"]`).click();
+      assert.equal(await now(h), null, 'the folder is shut');
+      assert.equal((await laying(h)).design, id);
+      // The paper goes under the mouse, turns by its button, and stays where he is not.
+      await page.mouse.move(700, 380);
+      await settled(h);
+      const first = await laying(h);
+      await ui(h, 'laying-turn').click();
+      await settled(h);
+      assert.equal((((await laying(h)).turn - first.turn + 540) % 360) - 180, -15);
+      await putOn(h, await handOf(h), [1280, 800], ['tattoos-wet', 'tattoos-peel']);
+      const { on, have: left } = await h.ttg((ttg) => ttg.link.state.tattoos);
+      assert.deepEqual([on.length, on[0].design, left[id] ?? 0], [1, id, have[id] - 1]);
+      await ui(h, 'laying-done').click();
+      await settled(h);
+      assert.deepEqual([await laying(h), await h.ttg((ttg) => ttg.views[0].picture.away)], [null, 1]);
+      assert.equal(await page.evaluate(() => document.activeElement === document.body), true);
+      await h.shot('tattoos-on');
+    });
+    await check('with the keys alone, and Esc puts the paper back', async () => {
+      const id = await h.ttg((ttg) => Object.keys(ttg.link.state.tattoos.have)[0]);
+      const lay = async () => {
+        assert(await h.ttg((ttg, one) => ttg.views[0].lay(one), id));
+        await settled(h);
+      };
+      await lay();
+      await page.keyboard.press('Escape');
+      assert.deepEqual([await laying(h), await h.ttg((ttg) => ttg.link.state.tattoos.on.length)], [null, 1]);
+      await lay();
+      for (let i = 0; i < 12 && (await laying(h)).step !== 'there'; i++) {
+        await page.keyboard.press('Enter');
+        await settled(h);
+      }
+      assert.equal(await h.ttg((ttg) => ttg.link.state.tattoos.on.length), 2);
+      await page.keyboard.press('Enter');
+      assert.equal(await laying(h), null);
+    });
   } finally {
     await h.close();
   }
@@ -200,6 +300,21 @@ const fits = (h) => h.page.evaluate(() => {
       for (const x of [260, 200, 140]) await send('touchMove', x);
       await send('touchEnd');
       assert.equal((await now(h)).page, 2);
+    });
+    await check('a finger puts one on him: every step is on the window, its paper large enough', async () => {
+      await page.waitForFunction(() => window.__ttg.views[0].picture, null, { timeout: 60000 });
+      const have = await h.ttg((ttg) => ttg.link.state.tattoos.have);
+      const at = Object.values(PAGES).findIndex((ids) => ids.some((id) => have[id]));
+      await ui(h, `folder-page-${at + 1}`).tap();
+      await page.locator('.sheet[data-at="open"] .take').first().tap();
+      await settled(h);
+      const { corners } = await laying(h);
+      assert((corners[1][0] - corners[0][0]) * 390 > 110, JSON.stringify(corners));
+      const bar = await ui(h, 'laying-bar').boundingBox();
+      assert(bar.x >= 0 && bar.x + bar.width <= 390 && bar.y + bar.height <= 844, JSON.stringify(bar));
+      await h.shot('tattoos-lay-390x844');
+      await putOn(h, await handOf(h, true), [390, 844]);
+      assert.equal(await h.ttg((ttg) => ttg.link.state.tattoos.on.length), 1);
     });
   } finally {
     await h.close();

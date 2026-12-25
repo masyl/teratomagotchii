@@ -1430,10 +1430,13 @@ The owner's words:
 Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md):
 
 1. **24 designs of our own**, one hand and one set of inks for all, each with a joke; four pages of six: beasts, space, tough, odd and sweet. The skull and the dagger are cartoons, no blood.
-2. **The folder is the game's, not a view's.** Six different ones in a new game, a pack of three different ones for each day of the game that had none yet. Turning the calendar back and forth gives nothing twice; days that nobody played bring nothing afterwards.
+2. **The folder is the game's, not a view's.** Six different ones in a new game, a pack of three different ones for each day of the game that had none yet. Turning the calendar back and forth gives nothing twice, turning it on to a day that was not there yet does bring a pack; days that nobody played bring nothing afterwards.
 3. **Doubles are kept and counted.** What one does not have is a grey outline with its name.
 4. **Starting over leaves the folder as it is**: it is a collection. Only a new game has a new one.
 5. **The folder lies over the picture of 3D realism**, behind the button "Tattoos" (« Tatouages »). The other views do not show it yet.
+6. **On him with water, one thing at a time**: where it goes, rub it wet, pull the paper off. Each step has a moving picture, so that nobody has to read. The sponge is the pointer. Through the paper one sees the picture the right way round, as it will be on him.
+7. **The tattoo leaves its pocket when the paper is off.** Until then ✕ puts it back.
+8. **Washing takes it off in any view**, three or four times over him; water alone and the days only make it dull. Starting over leaves those on him where they are. At most 24 at once.
 
 ## 65. Turning Gotchii round, 2026-12-24
 

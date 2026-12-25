@@ -18,8 +18,8 @@ export default {
     ],
   },
   parts: [
-    { id: 'eye', kind: 'eye', at: [-21, 29], depth: 28.41, turn: 0, size: 2.05, grown: 1, open: 1, lid: 0.09, iris: 'black', cloud: 0, wide: 0.72, pupil: 0.8, curve: 0, aimX: 13, aimY: -14 },
-    { id: 'eye-small', kind: 'eye', at: [24, 33], depth: 19.4, turn: 0, size: 1.4, grown: 1, open: 0.92, lid: 0.08, iris: 'black', cloud: 0, wide: 0.72, pupil: 0.8, curve: -0.04, aimX: -14, aimY: -17 },
+    { id: 'eye', kind: 'eye', at: [-21, 29], depth: 28.41, turn: 0, size: 2.05, grown: 1, open: 1, lid: 0.09, iris: 'black', cloud: 0, wide: 0.72, pupil: 0.8, curve: 0, aimX: 13, aimY: -9 },
+    { id: 'eye-small', kind: 'eye', at: [24, 33], depth: 19.4, turn: 0, size: 1.4, grown: 1, open: 0.92, lid: 0.08, iris: 'black', cloud: 0, wide: 0.72, pupil: 0.8, curve: -0.04, aimX: -14, aimY: -12 },
     { id: 'mouth', kind: 'mouth', at: [4, 6], turn: 5, size: 1.2, open: 0.8, gape: 1.15, deep: 1.8, lip: 0.16, curve: 0.32, grown: 1, tooth: 0.41 },
     { id: 'hair-top', kind: 'hair', at: [-50, 67], size: 2.81, length: 2.6, thick: 1, comb: -120, grown: 1, dark: 1, stand: 1 },
     { id: 'hair-side', kind: 'hair', at: [84, 32], size: 2.2, length: 2.1, thick: 1, comb: -60, grown: 1, dark: 1, stand: 1 },
