@@ -21,6 +21,8 @@ Known rough edges: a part does not push others out of its way, it slides round t
 ## 2026-12-25 · The text screen: a shorter list again
 
 - On the text screen, taking the basin, the bowl, the jar or the pillow and turning the thermostat are folded away under "Other things…", with the things to look at. With them the list had grown too long for a phone.
+- A full desk of a large screen, opened again on a phone: when there is no room beside the pillow Gotchii stays on it, and no longer stands in the middle of the other things.
+- On the little device the small TV has its right edge straight again when it is on.
 
 ## 2026-12-25 · The thermostat, in every view
 

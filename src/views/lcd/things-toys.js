@@ -161,7 +161,7 @@ const FOGGED = Array.from({ length: 13 }, (_, y) => Array.from({ length: 21 }, (
 const IN_FOG = FOGGED.map((row, y) => (({ 2: '.....#...#....#......', 3: '......#..#...#.......', 4: '.....##########......', 5: '....#..........#.....', 6: '....#.###......#.....', 7: '....#.#.#..##..#.....', 8: '....#.###......#.....', 9: '.....#....##..#......', 10: '......########.......' })[y] ?? row));
 /** On, with the game that waits in it. */
 const TV_OFF = ['..#.....#...', '...#...#....', '....#.#.....', '############', '#oooooooooo#', '#o#######oo#', '#o#######o##', '#o#######oo#', '#o#######o##', '#o#######oo#', '#oooooooooo#', '############', '..##....##..'];
-const TV_ON = TV_OFF.map((row, y) => ({ 5: '#o#######oo#', 6: '#o#oooo#o##', 7: '#o#o##o#oo#', 8: '#o#oooo#o##' })[y] ?? row);
+const TV_ON = TV_OFF.map((row, y) => ({ 5: '#o#######oo#', 6: '#o#ooooo#o##', 7: '#o#o##oo#oo#', 8: '#o#ooooo#o##' })[y] ?? row);
 export const TOYS = {
   Pane: (state) => (is(state, 'Pane is Drawn On') ? IN_FOG : is(state, 'Pane is Fogged') ? FOGGED : GLINT),
   Television: (state) => (is(state, 'Television is On') ? TV_ON : TV_OFF),

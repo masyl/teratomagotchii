@@ -589,15 +589,15 @@ view 3 has the calendar's page from H2 on (11.6), and the told view has it in wo
 
 **What of this is state of the game, and becomes shared, in this order** (owner, 2026-12-25: DESIGN.md part 82), each a release of its own:
 
-1. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
-2. **Where a thing lies on the squares** (record `objects` of the 3D, `ttg:top` of view 3): one list in the core, thing → [column, row, turn] on the grid of docs/PLACEMENT.md. A view with another grid takes the nearest free squares itself, and only what a player puts down there changes the list. The slots go with it, as facts (`Sponge is in Basin`).
+1. **The razor, the creams and the tools of the tattoos** as things of the text, in a hand or put away, so that the reports of them can go.
+2. **Lifting Gotchii**: he is in a hand, as any thing. The last report but the moments.
 3. **The fort and the pillow on its edge**: `Pillow is Standing`; the fort follows from it and the blanket over him.
-4. **The razor, the creams and the tools of the tattoos** as things of the text, in a hand or put away, so that the reports of them can go.
-5. **Lifting Gotchii**: he is in a hand, as any thing. The last report but the moments.
+4. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
+5. **Where a thing lies on the squares** (record `objects` of the 3D, `ttg:top` of view 3): one list in the core, thing → [column, row, turn] on the grid of docs/PLACEMENT.md. A view with another grid takes the nearest free squares itself, and only what a player puts down there changes the list. The slots go with it, as facts (`Sponge is in Basin`).
 6. **The notes under the door**: which ones came, and which were read.
 7. **The daylight** let in or kept out: the setting `daylight`, which only the address has.
 
-Not state, and stays each view's own: the ball and the points on the small TV (a match is over in minutes and is not kept in the 3D either), shadow puppets, wind, drops, sound, the looks to the sides, the needle of the radio.
+Not taken as state so far, and stays each view's own: the ball and the points on the small TV (a match is over in minutes and is not kept in the 3D either; a view that lets him play needs them shared), shadow puppets, wind, drops, sound, the looks to the sides, the needle of the radio.
 
 ## 11. View 3: from above (`src/views/top/`)
 

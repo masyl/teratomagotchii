@@ -93,8 +93,9 @@ export function createBed(game) {
       show(it, [isOnIt]) {
         const his = him();
         if (!his || his.heldBy.length || isOnIt === (his.slot === 'pillow.seat')) return;
-        if (!isOnIt) his.stepOff();
-        else if (!it.heldBy.length && game.slots.open(his, 'pillow.seat')) his.onRelease({ spot: { slot: 'pillow.seat' } });
+        // No room beside it (a full desk on a smaller screen): he stays on it, and the game is told (`heed`).
+        if (!isOnIt) return void (game.placement.find(his, his.object3D.position) && his.stepOff());
+        if (!it.heldBy.length && game.slots.open(his, 'pillow.seat')) his.onRelease({ spot: { slot: 'pillow.seat' } });
       },
     },
     musicbox: {
