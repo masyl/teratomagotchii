@@ -4,7 +4,7 @@
  */
 export const LIGHTS = {
   lamp: {
-    uLampAt: [-20, 25, 8], uLampColour: [2.6, 2.12, 1.55], uLampWide: 5, uWindowTo: [0.82, 0.38, -0.42], uWindowColour: [0.085, 0.11, 0.155],
+    uLampAt: [-20, 25, 8], uLampColour: [2.6, 2.12, 1.55], uLampWide: 5, uWindowTo: [0.82, 0.38, -0.42], uWindowColour: [0.115, 0.14, 0.185],
     exposure: 0.8, wall: [[0.0075, 0.006, 0.006], [0.016, 0.0125, 0.011]], panes: 0.55,
   },
   day: {

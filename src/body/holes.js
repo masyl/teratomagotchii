@@ -40,7 +40,7 @@ export function seat({ dir, east, north, sunk, size }, flesh) {
 }
 
 /** The caps of a recipe's parts; `flesh`: createFlesh(). None for what lies too deep to touch the skin. */
-export function createCaps(parts, flesh, inside) {
+export function createCaps(parts, flesh, inside, calm = 0) {
   const caps = parts.flatMap((part) => {
     const kind = KINDS[part.kind];
     const dir = dirOf(part.at);
@@ -62,7 +62,7 @@ export function createCaps(parts, flesh, inside) {
       const before = dot(minus(at, behind), out);
       const from = (lateral) => (before * lateral) / (Math.sqrt(1 - lateral * lateral) + BEHIND);
       return [{
-        ...cap, type: 'lids', half: from(0.86) / wide, gape: (2 * from(0.8)) / high, curve: ((part.curve ?? 0) * wide) / high, lid, ball, middle, behind, out,
+        ...cap, type: 'lids', half: from(0.86) / wide, gape: (2 * from(0.8)) / high, curve: ((part.curve ?? 0) * wide) / high, lid, uneven: 1 - calm, ball, middle, behind, out,
         reach: ((part.size + lid) * WIDE) / clamp(Math.min(wide, high), 0.75, 1.35), lip: lid,
       }];
     }
@@ -180,7 +180,10 @@ export function throughCap(cap, dx, dy, dz, flesh, out) {
   }
 
   // The lids. The ball under them stays a ball however the flesh was drawn, so they are laid on it where he is now.
-  const { behind, middle, ball, lid } = cap;
+  const { behind, middle, ball } = cap;
+  // No ring: the lower lid is thinner than the upper one, both thin out toward the corners, and the two corners are unlike.
+  const thins = lerp(0.6, 0.92, 0.5 + 0.5 * s) * (1 - (c > 0 ? 0.42 : 0.2) * c ** 4);
+  const lid = cap.lid * lerp(1, thins, cap.uneven * k);
   const push = (away) => {
     lay(qx, qy, 0);
     const d = minus(out, behind);

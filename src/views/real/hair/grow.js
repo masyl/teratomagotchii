@@ -205,7 +205,7 @@ export function growHair({ body, nodes, most }) {
       }
       const wisp = list[(random() * list.length) | 0];
       const loose = odd < kind.loose;
-      const rough = coarse < 0.012;
+      const rough = coarse < 0.004;
       const wished = Math.min(lock.length * 1.14, lock.length * wisp.length * (0.55 + 0.5 * Math.sqrt(random())) * lerp(0.4, 1, smooth(clamp(full * 1.7))));
       const length = open(ground, lock.dry, x, y, wished) * lerp(0.8, 1, random());
       if (length < 0.15) continue;
@@ -214,8 +214,8 @@ export function growHair({ body, nodes, most }) {
       const off = [wisp.off[0] + tiny[0], wisp.off[1] + tiny[1]];
       lay(ground, {
         x, y, length, lock: lock.id, luck: random(), full, high: lock.lift + 0.1,
-        thick: (rough ? 0.0062 : lerp(0.0021, 0.0034, random()) * lerp(0.8, 1.05, grown) * lerp(0.75, 1, full)) * (share < 1 ? share ** -0.55 : 1),
-        dark: (rough ? 1 : clamp(0.42 + 0.3 * (random() - 0.5) + 0.1 * noise(x, y, 0.8))) + 1.8 * (part.dark ?? 0), give: 0.7 + 0.6 * random(), kind: rough ? KIND.coarse : KIND.fine,
+        thick: (rough ? 0.0046 : lerp(0.0021, 0.0034, random()) * lerp(0.8, 1.05, grown) * lerp(0.75, 1, full)) * (share < 1 ? share ** -0.55 : 1),
+        dark: (rough ? 0.8 : clamp(0.42 + 0.7 * (random() - 0.5) + 0.2 * noise(x, y, 0.8))) + 1.8 * (part.dark ?? 0), give: 0.7 + 0.6 * random(), kind: rough ? KIND.coarse : KIND.fine,
       }, [
         { lead: lock.dry, tight: loose ? 0.05 : wisp.tight, off, out: wisp.out + (loose ? 0.5 : kind.apart[1]) * (random() * 2 - 1), lift: lock.lift * (loose ? 1.6 : 0.55 + 0.7 * random()) + lock.rise * wisp.length, soon: 0.22 + 0.9 * stand, layer: wisp.layer, droop: 0.55 * (1 - stand), fly: (loose ? 0.45 * random() : 0) + 0.3 * lock.rise, wide: loose ? 0.045 : 0.013, waves },
         { lead: lock.mad, tight: 0.35 + 0.55 * wisp.tight, knot: lock.knotted ? lock.knot : 0, off, out: wisp.out * 2 + 0.55 * (random() * 2 - 1), lift: lock.lift * (1.1 + 1.3 * random()) + 0.8 * lock.rise * wisp.length, soon: 0.3 + 0.7 * stand, layer: wisp.layer * 2, droop: 0.35, fly: loose ? 0.8 * random() : 0.12 * random(), wide: 0.07 + 0.08 * random(), waves },
@@ -270,7 +270,7 @@ export function growHair({ body, nodes, most }) {
         // More of them to the outer side, and gaps.
         if (random() < (Math.abs(u - 0.38) < 0.06 ? 0.5 : 0.12)) continue;
         const a = (upper ? 1 : -1) * Math.acos(lerp(0.93, -0.93, u));
-        const t = 0.584 + 0.012 * random();
+        const t = 0.570 + 0.007 * random();
         const [x, y] = [cap.reach * t * Math.cos(a), cap.reach * t * Math.sin(a)];
         const root = body.at(unit(along(along(cap.dir, cap.east, x / RADIUS), cap.north, y / RADIUS)));
         const { out, up, across } = middle;

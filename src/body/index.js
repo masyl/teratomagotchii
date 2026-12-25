@@ -43,7 +43,7 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
   const wrong = validate(recipe);
   if (wrong.length) throw new Error(`Not a body: ${wrong.join('; ')}`);
   const flesh = createFlesh(recipe.flesh, inside ? INSIDE : 1);
-  const caps = createCaps(recipe.parts ?? [], flesh, inside);
+  const caps = createCaps(recipe.parts ?? [], flesh, inside, recipe.surface?.calm ?? 0);
 
   // ─── From the shape to where it lies ───
   const lie = (recipe.surface?.calm ?? 0) > 0.5 ? ROUNDER : LIE;
