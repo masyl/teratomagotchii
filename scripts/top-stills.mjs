@@ -5,6 +5,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CELLS, TRIANGLES, cellAt } from '../src/body/cells.js';
 import { createCore } from '../src/game/core.js';
 import { nameOf } from '../src/game/read.js';
 import { cameraAt, layoutOf, layOut } from '../src/views/top/grid.js';
@@ -31,12 +32,13 @@ const PAGES = { '': [1280, 800], '-390': [390, 844], '-844': [844, 390], '-pane'
 /**
  * One picture. said: what was done before it; set: facts; aim: { on: a thing or an id of the wall, by: [x, y] beside where it is } or [x, y] of the scene; gesture: as handFor takes it.
  */
-function still(name, size, { story = null, said = [], set = '', at = 'evening', aim, side = 'right', gesture = null, both = false, him = {}, told, list = null, skin = 'beige', vision = 'toma', grid = false, beat = 1, spots: kept = {}, lang = 'en', sheet = null }) {
+function still(name, size, { story = null, said = [], set = '', ink = null, at = 'evening', aim, side = 'right', gesture = null, both = false, him = {}, told, list = null, skin = 'beige', vision = 'toma', grid = false, beat = 1, spots: kept = {}, lang = 'en', sheet = null }) {
   if (!name.startsWith(only)) return;
   const hours = { dawn: 6, morning: 9, noon: 12, afternoon: 16, dusk: 18, evening: 20, night: 23 };
   const core = createCore({ world, stories, lang, today: new Date(2026, 11, 24, hours[at], 30) });
   if (story) core.control('open', story);
   if (set) core.control('set', set);
+  if (ink) core.control('ink', { marks: ink });
   for (const each of said) {
     const turn = core.do(...(Array.isArray(each) ? [each[0], { hand: each[1] }] : [each]));
     if (!turn.ok) throw new Error(`${name}: ${each}: ${turn.why}`);
@@ -153,3 +155,11 @@ function sheet() {
 }
 sheet();
 console.log(`written to ${out}`);
+// ─── The mirror: what he wears, and a wave and a ring around his eye drawn on him ───
+const DRAWN = Array.from({ length: TRIANGLES }, (_, t) => [t, Array.from({ length: CELLS }, (__, c) => cellAt(t, c)).reduce((bits, [az, el], c) => bits + (Math.abs(el + 28 - Math.sin(az / 9) * 6) < 1.6 || Math.abs(Math.hypot(az - 38, el - 2) - 11) < 1.5 ? 2 ** c : 0), 0)]).filter(([, bits]) => bits).map(([t, bits]) => bits * 1e6 + t * 100 + (t % 3) * 10 + 9);
+still('mirror-ink', '', { said: ['Toma goes to Mirror.'], ink: DRAWN, aim: [100, 100] });
+still('mirror', '', { said: ['Toma goes to Mirror.'], aim: { on: 'Hat' } });
+still('mirror-390', '-390', { said: ['Toma goes to Mirror.', 'Toma takes Hat.', 'Toma puts Hat on Gotchii.', 'Toma takes Sock.'], aim: { on: 'Gotchii' } });
+still('mirror-eyes', '', { said: ['Toma goes to Mirror.', 'Toma takes Hat.', 'Toma pulls Hat on Gotchii.'], set: 'Hat is Cut.', aim: [100, 100] });
+still('mirror-sock', '', { said: ['Toma goes to Mirror.', 'Toma takes Hat.', 'Toma puts Hat on Gotchii.', 'Toma takes Sock.', 'Toma puts Sock on Gotchii.'], aim: [100, 100] });
+still('mirror-bag', '', { said: ['Toma goes to Mirror.', 'Toma flips Gotchii.', 'Toma takes Sock.', 'Toma puts Sock on Gotchii.'], aim: [100, 100] });

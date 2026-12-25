@@ -8,7 +8,8 @@
  */
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { PARTS, WIDTH, createInk } from '../src/gotchii/ink.js';
+import { PARTS } from '../src/body/cells.js';
+import { WIDTH, createInk } from '../src/gotchii/ink.js';
 import { launch } from './lib/harness.mjs';
 
 const only = process.argv[2];
@@ -804,13 +805,8 @@ if (!only || only === 'turn') {
         game.debug.pointer('wheel', 0, 0, { deltaY: ((game.near.turned - degrees) * Math.PI) / 180 / 0.003 });
         game.time.advance(2);
       };
-      play.saved = async () => {
-        await game.store.save();
-        const db = await new Promise((done) => { const o = indexedDB.open('ttg'); o.onsuccess = () => done(o.result); });
-        const data = await new Promise((done) => { const o = db.transaction('state').objectStore('state').get('gotchii'); o.onsuccess = () => done(o.result.data); });
-        db.close();
-        return data;
-      };
+      /** The ink on him as the game has it, once it has been told. */
+      play.drawn = () => (window.__game.time.advance(1.1), window.__game.link.state.ink);
       /** The place on him of one of his patches, world. */
       play.patch = (az, el) => {
         const at = him.localToWorld(new V(Math.sin(az * 0.01745) * Math.cos(el * 0.01745), Math.sin(el * 0.01745), Math.cos(az * 0.01745) * Math.cos(el * 0.01745)).multiplyScalar(7));
@@ -846,7 +842,7 @@ if (!only || only === 'turn') {
           play.line([play.on(-3, 0, 6), play.on(3, 1.5, 6)], 0.9, () => under.push(play.under().toArray()));
           play.up();
           game.time.advance(0.3);
-          return { turned: game.near.turned, under, ink: (await play.saved()).ink };
+          return { turned: game.near.turned, under, ink: play.drawn() };
         }, degrees);
         assert(Math.abs(drawn.turned - degrees) < 8, `${drawn.turned}`);
         const off = drawn.ink.map((n) => Math.min(...drawn.under.map((at) => away(at, middleOf(n).toArray()))));
@@ -909,12 +905,12 @@ if (!only || only === 'turn') {
             play.to(it, 0.6);
             if (it === 'basin') (play.down(), game.time.advance(0.7), play.up(), game.time.advance(0.6));
           }
-          const out = { held: game.controls.holding('right')?.id, was: (await play.saved()).ink.length, turned: game.near.turned };
+          const out = { held: game.controls.holding('right')?.id, was: play.drawn().length, turned: game.near.turned };
           play.line([play.on(-1, 0, 6.5), play.on(1, 0, 6.5), play.on(-1, 0, 6.5), play.on(1, 0, 6.5)], 0.7);
           play.up();
           game.time.advance(0.3);
           out.front = play.local(new game.camera.position.constructor(...play.on(0, 0, 6.5))).toArray();
-          out.left = (await play.saved()).ink;
+          out.left = play.drawn();
           out.after = game.near.turned;
           return out;
         }, degrees);

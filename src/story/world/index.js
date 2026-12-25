@@ -5,4 +5,5 @@ export const WORLD = [
   'walls',
   'radio',
   'bed',
+  'mirror',
 ];

@@ -39,14 +39,6 @@ export function createDress(game) {
     get settles() {
       return Math.max(dress.dozing ? CARE.dress.doze.settles : 0, CARE.dress.hat.settles * dress.proud, slots.guest('gotchii.bag') ? CARE.dress.sock.settles : CARE.dress.sock.costume * dress.sock);
     },
-    /** Fatigue that goes by itself, per second. */
-    get rests() {
-      return dress.dozing ? CARE.dress.doze.rests : 0;
-    },
-    /** Multiplies how fast fatigue falls while he is inside-out. */
-    get rest() {
-      return slots.guest('gotchii.bag') ? CARE.dress.sock.rest : 1;
-    },
     /** `say(how)`: what he does at that moment. */
     update(dt, { soothe, say }) {
       const right = worn('hat');

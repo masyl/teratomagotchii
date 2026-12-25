@@ -88,11 +88,11 @@ export const CARE = {
    */
   dress: {
     hat: { settles: 0.35, taller: 0.045, soothes: { warmth: 1 / 60, mood: 1 / 90 } },
-    /** In the sock: calmer, warm (hooks); in it as in a sleeping bag he rests `rest` times faster. `outfit`: with the hat on right, his mood (a hook). */
-    sock: { settles: 0.75, costume: 0.2, rest: 1.5, soothes: { warmth: 1 / 60, mood: 1 / 120 } },
+    /** In the sock: calmer, warm (hooks); how he rests in it the text says (mirror.story). `outfit`: with the hat on right, his mood (a hook). */
+    sock: { settles: 0.75, costume: 0.2, soothes: { warmth: 1 / 60, mood: 1 / 120 } },
     outfit: 1 / 60,
     crouch: 0.06, freezes: 3.5,
-    doze: { settles: 0.8, rests: 1 / 120 },
+    doze: { settles: 0.8 },
   },
 
   /** What a care gesture does: the state it changes, or `said` when the text has it (src/story/world/desk.story), and how his body answers at that point. */

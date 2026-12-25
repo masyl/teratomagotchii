@@ -52,11 +52,11 @@ export function himOf(state, less = {}) {
     covered: Boolean(covers(state)),
     tucked: is(state, 'Gotchii is Tucked In'),
     warm: is(state, 'Gotchii is Warm'),
-    tattoos: state.tattoos?.on, hair: flatHair(state.hair),
+    tattoos: state.tattoos?.on, ink: state.ink, hair: flatHair(state.hair),
   };
 }
 const howOf = (state, thing, beat = 0) => (thing === 'Jar' ? { candies: Math.max(0, Math.min(12, Math.round(value(state, 'Jar', 'Candies') ?? 0))) } : thing === 'Musicbox' ? { turn: is(state, 'Musicbox is On') ? ((beat % 4) + 4) % 4 : 0 } : ownOf(state, thing));
-const ownOf = (state, thing) => (thing === 'Sponge' ? { wet: is(state, 'Sponge is Wet') } : thing === 'Spoon' ? { full: is(state, 'Spoon is Loaded') } : thing === 'Flashlight' ? { lit: is(state, 'Flashlight is On') } : {});
+const ownOf = (state, thing) => (thing === 'Sponge' ? { wet: is(state, 'Sponge is Wet') } : thing === 'Spoon' ? { full: is(state, 'Spoon is Loaded') } : thing === 'Flashlight' ? { lit: is(state, 'Flashlight is On') } : thing === 'Hat' ? { holed: is(state, 'Hat is Cut') } : {});
 /** How the blanket is around him: which ends are in, or over all of him. */
 const wrapOf = (state) => ({ left: is(state, 'Left End is Tucked'), right: is(state, 'Right End is Tucked'), isBall: is(state, 'Gotchii is Inside Out') });
 
@@ -135,7 +135,8 @@ export function createScene() {
       // Who sits on the pillow is nearer than it.
       const nearEdge = (thing) => (spots[thing].slot === 'pillow.seat' ? cornerOf(ctx, 'Pillow')[1] + 1 : cornerOf(ctx, thing)[1]) + squaresOf(thing, spots[thing].quarter)[1] * SQUARE;
       const order = Object.keys(spots).filter((thing) => !spots[thing].slot || spots[thing].c !== undefined).sort((a, b) => nearEdge(a) - nearEdge(b));
-      const guests = Object.keys(spots).filter((thing) => !order.includes(thing));
+      // The hat over the sock.
+      const guests = Object.keys(spots).filter((thing) => !order.includes(thing)).sort((a, b) => (kindOf(a) === 'Hat') - (kindOf(b) === 'Hat'));
       const place = (thing) => {
         const [x, y] = at(thing);
         const { slot, c, quarter } = spots[thing];
@@ -144,6 +145,7 @@ export function createScene() {
         if (isHere(thing)) facts.push(isHere(thing));
         if (is(state, `${thing} is at Gotchii`)) facts.push(`${thing} is at Gotchii.`);
         if (is(state, `${thing} is On`)) facts.push(`${thing} is On.`);
+        if (SLOTS[slot]?.isSaid && slot !== 'gotchii.cover' && slot !== 'pillow.seat') facts.push(`${thing} is on Gotchii.`, ...(slot === 'gotchii.eyes' ? ['Hat is Pulled Down.'] : []));
         if (slot !== 'gotchii.cover') return;
         const { left, right, isBall } = wrapOf(state);
         facts.push(`${thing} is on Gotchii.`, ...(isBall ? [] : [left && 'Left End is Tucked.', right && 'Right End is Tucked.'].filter(Boolean)));
