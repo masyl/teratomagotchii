@@ -22,7 +22,8 @@ export function createSkin(at) {
   const geometry = new THREE.BufferGeometry();
   for (const [key, size] of [['position', 3], ['normal', 3], ['globe', 3], ['stretch', 2], ['thickness', 1], ['wall', 1], ['rim', 1]]) geometry.setAttribute(key, new THREE.BufferAttribute(mesh[key], size));
   geometry.setIndex(new THREE.BufferAttribute(mesh.index, 1));
-  const bake = createBake({ geometry, body, size: level.bake ?? (level.edge <= 0.12 ? 2048 : level.edge <= 0.5 ? 1024 : 512) });
+  const wanted = { geometry, body, size: level.bake ?? (level.edge <= 0.12 ? 2048 : level.edge <= 0.5 ? 1024 : 512) };
+  const bake = at.seeds?.bake?.(wanted) ?? createBake(wanted);
 
   const calm = body.inside ? 0 : body.recipe.surface?.calm ?? 0;
   const ink = createInk({ body, level });

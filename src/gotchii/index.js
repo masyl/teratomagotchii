@@ -48,7 +48,7 @@ export function createGotchii(game) {
   const shape = model?.shape ?? createShape();
   const tones = skinTones(game.skin.shades);
   const hair = createHair(shape, tones);
-  const body = createBody(shape, { hair, eyes: model?.eyes ?? EYES, tones, own: model?.createSkin });
+  const body = createBody(shape, { hair, eyes: model?.eyes ?? EYES, tones, own: model?.createSkin, inside: model?.createLining });
   const face = model?.createFace(tones) ?? createFace(shape, tones);
   events.on('skin', ({ shades }) => {
     Object.assign(tones, skinTones(shades));
@@ -638,7 +638,7 @@ export function createGotchii(game) {
 
     contact(point, radius = 0) {
       dirAt(point);
-      const anchors = flipped ? body.anchors.lining : body.anchors.skin ?? [shape.surface(makeAnchor(dir))];
+      const anchors = (flipped ? body.anchors.lining : body.anchors.skin) ?? [shape.surface(makeAnchor(dir, flipped))];
       let nearest = anchors[0];
       let best = -1;
       for (const anchor of anchors) {
@@ -740,7 +740,7 @@ export function createGotchii(game) {
       comfort.setHeat(0);
       // In the middle of turning inside-out he cannot turn back: he is right side out at once.
       if (!gotchii.flip(false) && flipped) {
-        flipped = false;
+        flipped = shape.toLining = false;
         turnTime = -1;
         shape.turn = 0;
         events.emit('flip', { flipped });

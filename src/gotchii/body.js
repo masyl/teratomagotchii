@@ -142,13 +142,13 @@ function grimeField(dir) {
   return clamp(0.47 + n * 0.24 - dir.y * 0.16);
 }
 
-/** `tones`: skinTones(), live: `repaint()` after they change. `own`: another skin than the bag, from the light of the texture (shared/skin.js). */
-export function createBody(shape, { hair, eyes, tones, own = null }) {
+/** `tones`: skinTones(), live: `repaint()` after they change. `own`: another skin than the bag, from the light of the texture (shared/skin.js); `inside`: another lining, promised. */
+export function createBody(shape, { hair, eyes, tones, own = null, inside = null }) {
   const bag = own ? null : createBag({
     shape, lining: false,
     map: speckled(texel([1, 1, 1]), texel(SPECKLE.light), texel(SPECKLE.dark), 11, 16, 9),
   });
-  const lining = createBag({
+  let lining = createBag({
     shape, lining: true,
     map: speckled(PALETTE.lining, between(PALETTE.lining, '#ffffff', 0.12), between(PALETTE.lining, PALETTE.liningDark, 0.4), 5, 8, 5),
   });
@@ -162,6 +162,14 @@ export function createBody(shape, { hair, eyes, tones, own = null }) {
   const front = direction(0, 25);
   const group = new THREE.Group();
   group.add(skin.mesh, ...(inkCells ? [inkCells.mesh] : []), lining.mesh);
+
+  inside?.().then((better) => {
+    group.remove(lining.mesh);
+    better.mesh.visible = lining.mesh.visible;
+    lining = better;
+    group.add(lining.mesh);
+    painted = '';
+  }, (err) => console.error('[ttg] the inside of the shared model failed, it stays a ball:', err));
 
   // Pale heads on the bumps.
   const headMaterial = worldMaterial();
@@ -253,7 +261,8 @@ export function createBody(shape, { hair, eyes, tones, own = null }) {
     /** The light that goes through him (glow.js). */
     glow,
     repaint: () => void (painted = ''),
-    anchors: { skin: skin.anchors ?? null, lining: lining.anchors },
+    /** The spots of each side of him that is a bag; null: ask `shape.surface()`. */
+    anchors: { skin: skin.anchors ?? null, get lining() { return lining.anchors ?? null; } },
     /** The skin's plain colour now, for the lids. */
     skinTint,
     update({ care, wet, grossness, heat = 0, sweat = 0, time, showSkin, showLining, object, camera }) {
@@ -265,7 +274,7 @@ export function createBody(shape, { hair, eyes, tones, own = null }) {
       skin.mark?.(ink, corners);
       if (showSkin) skin.update(tones);
       inkCells?.update(showSkin);
-      if (showLining) lining.update();
+      if (showLining) lining.update(tones);
       const swell = clamp((grossness - BUMP_FROM) / (1 - BUMP_FROM));
       for (const { mesh, anchor } of heads) {
         shape.surface(anchor);

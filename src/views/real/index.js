@@ -27,6 +27,8 @@ const SEEN = ['room', ...Object.keys(LIGHTS)];
 /** The first is who he is when nothing was chosen; the keys 1, 2, 3, 4 have them in this order, and the menu (shapes.js) in its own. */
 const FIRSTS = ['slumps', 'rises', 'spreads', 'round'];
 const LISTED = ['slumps', 'round', 'rises', 'spreads'];
+/** The one of the game, when somebody made one. */
+const MINE = 'mine';
 const LEVELS = ['full', 'middle', 'light'];
 /** ms that a word about the picture stands there. */
 const SAID = 6000;
@@ -81,6 +83,12 @@ export async function mount({ root, link, page, engine }) {
   const pick = (name, list, other, as = name) => [query.get(name), own[as]].find((one) => list.includes(one)) ?? other;
   // `first` of the record is from when all three were there to be tried, and is no choice.
   let first = pick('first', FIRSTS, FIRSTS[0], 'shape');
+  /** He as the game has him (`state.body`): in the scene each is one more shape, by the name of its version. He is shown until another shape is chosen here, and again when he is another. */
+  const mineOf = (body) => body && `mine ${body.version} ${body.name ?? ''} ${JSON.stringify(body.recipe).length}`;
+  const isMine = () => Boolean(state.body) && !(own.not === mineOf(state.body));
+  let isFirst = FIRSTS.includes(query.get('first'));
+  const shownFirst = () => (isMine() && !isFirst ? MINE : first);
+  const sceneFirst = () => (shownFirst() === MINE ? [mineOf(state.body), state.body.recipe] : [first]);
   // `light` of the record is from before there was a room, and says nothing about it.
   let light = [query.get('light'), own.seen].find((one) => SEEN.includes(one)) ?? 'room';
   // The levels as the benches have them, by their names: for the checks. They are no choice of a player, and nothing of them is kept.
@@ -198,10 +206,10 @@ export async function mount({ root, link, page, engine }) {
     const side = rise > 65 ? 'above' : ['front', 'right', 'back', 'left'][((Math.round(turn / 90) % 4) + 4) % 4];
     const kinds = new Set(scene.parts().map(({ kind, open, tooth, surface }) => (kind === 'eye' && open > 0.8 ? 'round' : kind === 'eye' && !(open > 0) ? 'bulge' : tooth !== undefined ? 'smile' : surface && kind)));
     const parts = ['round', 'eye', 'bulge', 'smile', 'mouth', 'tooth', 'nail', 'bone', 'scar', 'hair'].filter((kind) => kinds.has(kind)).map((kind) => say(`real.part.${kind}`));
-    return say('real.name', { at, first: say(`real.name.${scene.now.first}`), light: inLight, side: say(`real.side.${side}`), parts: parts.join(', ') || say('real.part.none') });
+    return say('real.name', { at, first: say(`real.name.${scene.now.first.split(' ')[0]}`), light: inLight, side: say(`real.side.${side}`), parts: parts.join(', ') || say('real.part.none') });
   }
   function draw() {
-    shapes.draw(first);
+    shapes.draw(shownFirst(), state.body && (state.body.name ?? say('real.first.mine')));
     graphics.draw();
     folder.draw();
     laying.draw();
@@ -233,7 +241,7 @@ export async function mount({ root, link, page, engine }) {
     isTurned = false;
     status.draw(state);
     const now = scene?.now;
-    for (const [key, to] of Object.entries({ first: now?.first, light: now && light, place: now && (now.place ?? 'none'), level: now?.level, inside: now && String(now.inside) })) {
+    for (const [key, to] of Object.entries({ first: now?.first.split(' ')[0], light: now && light, place: now && (now.place ?? 'none'), level: now?.level, inside: now && String(now.inside) })) {
       if (to) picture.dataset[key] = to;
       else delete picture.dataset[key];
     }
@@ -280,7 +288,7 @@ export async function mount({ root, link, page, engine }) {
     const isAlone = page.shared.views.length < 2;
     const levels = levelsNow();
     scene = createScene({
-      box: picture, first, light: light === 'room' ? 'lamp' : light, place: placeShown(), facts: facts(), levels, isFixed: isFixed(), isOne: page.touch, fast: page.fast, vision: page.get('vision'), isUsed: () => page.audible, look: lookOf(), inside: lookOf().inside, hair: state.hair,
+      box: picture, first: sceneFirst()[0], recipe: sceneFirst()[1], light: light === 'room' ? 'lamp' : light, place: placeShown(), facts: facts(), levels, isFixed: isFixed(), isOne: page.touch, fast: page.fast, vision: page.get('vision'), isUsed: () => page.audible, look: lookOf(), inside: lookOf().inside, hair: state.hair,
       on: {
         first() {
           startNote.end();
@@ -367,10 +375,14 @@ export async function mount({ root, link, page, engine }) {
   };
   function choose(name) {
     shapes.close();
-    if (name === first) return;
-    first = name;
-    keep({ shape: first });
-    scene?.first(name);
+    if (name === shownFirst() || (name === MINE && !state.body)) return;
+    isFirst = false;
+    if (name === MINE) keep({ not: null });
+    else {
+      first = name;
+      keep({ shape: first, ...(state.body && { not: mineOf(state.body) }) });
+    }
+    scene?.first(...sceneFirst());
     draw();
   }
   function change() {
@@ -445,7 +457,12 @@ export async function mount({ root, link, page, engine }) {
   const offs = [
     paper(box, page),
     link.on((turn) => {
+      const was = mineOf(state.body);
       state = turn.state;
+      if (mineOf(state.body) !== was) {
+        isFirst = false;
+        scene?.first(...sceneFirst());
+      }
       scene?.place(placeShown());
       scene?.facts(facts());
       scene?.look(lookOf());

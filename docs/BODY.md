@@ -161,6 +161,7 @@ Eyes so large have little skin round them: where a cap is less than 1.6 times as
 ```js
 import { createBody } from 'src/body/index.js';
 const body = createBody(recipe, { inside: false, lying: true });   // about 50 ms; throws when the recipe is not valid
+// Beside it: `rough: { edge, lips }` measures him on one coarse mesh, `body.rough`; `measured: other.measured, web: a mesh of him` makes the same body in 1 ms (VIEWS.md part 16, editor).
 ```
 
 `inside`: he is inside out. `lying: false`: he is held, and has no flat underside.
@@ -310,11 +311,14 @@ Today inside out **is** sleep: `Falling Asleep` of `src/story/world/desk.story` 
 | `docs/VIEWS.md` 6.1, 13.3; `docs/STORY.md` part 5 | one row for both | two; `shown()` gains `Gotchii is Asleep.` |
 | Stories that turn him inside out to let him sleep (`example.story`) | `Gotchii is Inside Out.` is enough | their lines say which of the two they mean: the owner reads them first |
 
-## 6. The recipe in the shared game (not built yet)
+## 6. The recipe in the shared game
 
-- **Owner: the core** (`src/game/`), as `state.body = { recipe, version }`, saved with the game, `tidy()` and `settle()` first. A view never keeps a shape of its own. A save without one gets the chosen first day; before the choice is made in the game it is the setting `first`.
-- **It changes by a report**: `core.report({ body: recipe })` at the end of a stroke, as the 3D reports what a hand did (VIEWS.md 6.2). `prove()` first.
-- **Facts the text can tell**, made by a pure `factsOf(recipe)`: `Gotchii has Open Eyes 1.` `Gotchii has Mouth "slit".` (`none`, `slit`, `open`) `Gotchii has Build "slumped".` (`round`, `tall`, `flat`, `slumped`), and one sentence for each part that can be seen, from words for places: high, low, in front, behind, on his left, on his right, on top, underneath. *One eye sits high on his right.* **Never a coordinate, a depth or a percentage in a sentence**; what is hidden is told only when it is found.
+- **Owner: the core** (`src/game/body.js`), as `state.body = { recipe, name, version }`, saved with the game (`body: { now, former, version }`). `null` until somebody gave one: then each view has the shape of its own. A save without one is `null` too. `version` goes up with every change.
+- **It changes by one call**: `core.control('body', { recipe, name })`, `name` or null; `'back'` puts the one before in its place, three steps at the most and then `null`. The core looks at it with `validate()` and refuses what is no body. **Whoever calls proved it** (`prove()`, which takes seconds): the editor does it in its worker. No story and no Reset changes it.
+- **Who draws it**: 3D realism, at once, also while it is open (7.2); the pixel 3D with its setting `body` on `shared`, when its page is loaded (7.7). The others have their own drawing.
+- **His hair** (`state.hair`) on it (`onMine` in `src/views/real/hair/his.js`): his patches are where the recipe has them. A patch whose name is one of `SAME` (on his head, at his side, the odd one) is cut, combed and bald as that patch of the game is, its places carried over by its own middle and size. A patch with another name stays as it was made; one that was taken away is not there; a tuft that the hair cream made is where the game has it.
+- To come: `core.report({ body })` at the end of a stroke of shaping.
+- **Facts the text can tell** (not built yet), made by a pure `factsOf(recipe)`: `Gotchii has Open Eyes 1.` `Gotchii has Mouth "slit".` (`none`, `slit`, `open`) `Gotchii has Build "slumped".` (`round`, `tall`, `flat`, `slumped`), and one sentence for each part that can be seen, from words for places: high, low, in front, behind, on his left, on his right, on top, underneath. *One eye sits high on his right.* **Never a coordinate, a depth or a percentage in a sentence**; what is hidden is told only when it is found.
 - **The other views come from it**, each in a release of its own, with the shape the owner chose as the test: **3D**: there, behind a switch (7.7). **From above**: sprites drawn in code from `body.rays()` straight down at the size of its pixels, one per pose, kept until the recipe's `version` changes. **The device**: the outline of `body.mesh()` on 24 × 24 dots, and a sign for each open eye, mouth and patch at its place. **Told**: `factsOf`.
 
 ## 7. The view `real`
@@ -337,6 +341,8 @@ The simple desk: at a place without a scene, on a device for which the room is t
 ### 7.2 Which one he is
 
 `slumps`, unless another was chosen. Under the picture there is one button, "Other shapes", and behind it a menu (`shapes.js`) with a heading, a ✕ and a button for each version, `slumps` first, one always chosen; a choice closes it, as Esc and a press elsewhere do. The buttons wrap two to a row, in the order of `LISTED` (`index.js`): Slumped, Round, Upright, Spread out. The keys follow `FIRSTS`: 1 `slumps`, 2 `rises`, 3 `spreads`, 4 `round`. Beside "Other shapes" stand the button for the light (the room, lamp, daylight, from behind) and the one for the folder of tattoos (TATTOOS.md part 6); under them, in the room, one for each place that is built; the thumb reaches them at 390 × 844. Until part 6 is built the choice changes this view alone. The view keeps its choices in a record of its own, `ttg:real` in `localStorage`: `{ shape, seen, folder, graphics, start, trouble }` (`shape`: the version, `seen`: the light, `folder`: the page of the folder of tattoos where one left it, the others: part 7.5; a `first` or `light` found in it is not read). The address goes before it and is not kept: `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind`, `quality=full|middle|light`.
+
+With a body in the game (`state.body`) the menu has one more button before those, with its name ("Yours" without one), and he is that one until another shape is pressed; that is kept until the game has another body (`not` in `ttg:real`). `first` in the address goes before it.
 
 ### 7.3 The renderer: WebGL2, through three.js or PlayCanvas
 
@@ -400,13 +406,13 @@ glTF has [no extension](https://github.com/KhronosGroup/glTF/blob/main/extension
 
 The setting `body` (`own` or `shared`; `body=shared` in the address; menu "Rendering") says which Gotchii the view `3d` draws. `own` is the default until the owner has played the other one. With `shared`:
 
-- **The same body, any recipe**: `createModel({ triangles, of })` takes one; `round` is the one that ships. Nothing in the directory names a shape or a part by its id: eyes, lids, mouth, tongue, tooth, nails, bones and things come from `body.parts` and `body.caps`. His hair is still that of `src/gotchii/hair.js`, rooted on this skin.
-- **How many triangles** is a budget, not a property of the shape: `detail` = `low`, `medium` (default) or `high`, 4 000, 12 000 or 30 000 for the skin (`DETAILS` in `src/gotchii/model.js`). It is woven once, when the page loads, in a worker (`maker.js`); it does not change with the distance or the speed of the device. The menu counts what he is drawn with now (`gotchii.triangles`).
+- **The same body, any recipe**: `createModel({ triangles, of })` takes the one of the game (`state.body`, part 6), when the page is loaded; without one it is `round`. Nothing in the directory names a shape or a part by its id: eyes, lids, mouth, tongue, tooth, nails, bones and things come from `body.parts` and `body.caps`. His hair is still that of `src/gotchii/hair.js`, rooted on this skin.
+- **How many triangles** is a budget, not a property of the shape: `detail` = `low`, `medium` (default) or `high`, 4 000, 12 000 or 30 000 for the skin (`DETAILS` in `src/gotchii/model.js`). It is woven once, when the page loads, in a worker (`maker.js`), begun beside the code of the view (`begin` in `src/views/index.js`); it does not change with the distance or the speed of the device. The menu counts what he is drawn with now (`gotchii.triangles`).
 - **`shape.js` has the interface of `src/gotchii/shape.js`**, so the game does not know which it has. A direction is a place of the globe, a distance is counted from the skin there: hair, cloth, hands and tools go through `surface`, `relax`, `deform` and `meet` (a ray). The springs and dents are those of `createMotion()`; a jerk that the game gives is scaled so that it goes as far as before, only slower. `body.lifted(point)` is where the same flesh is when nothing is under him: held, he is round below.
 - **The pose is worked out in JS** (`poseAll`), so that the outline, the mirror, photos, both renderers and both engines all have it without a shader of their own: about 0.5 ms for 6 000 spots.
 - **`skin.js`**: the world's Lambert light with smooth normals. Colours are not in the triangles: they are in two small pictures round the globe, six sides of a die (32² pixels a side for the skin, 96² for the ink), read without blending. So a stain has the same crisp pixels at every `detail`. The ink keeps the cells and the save of `ink.js`: a drawing is the same with either body.
 - **The mouth** is the hole of the skin, woven at six steps from as the recipe has it to wide open (`make.js`). **An eye** is a ball in its socket, with a lid of its own that comes out from under the skin's.
-- **Inside out** he is still the plain ball with the pucker, and the turn goes through the two balls of `src/gotchii/shape.js`, from the shape he has.
+- **Inside out** he is the same recipe with `inside: true`, his mouth shut, and the knot of `PUCKER` in the middle of his folds: smooth, and as soft as outside. It is woven once the page has nothing else to do; until then his lining is the plain ball of `body.js`. The turn goes through the two balls of `src/gotchii/shape.js`, from the shape he has to the shape he gets.
 
 `bun scripts/check-one-body.mjs [--logic]`; `TTG_BODY=shared` before any check of the 3D runs it with this body.
 
@@ -520,8 +526,8 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 | **B2b** (done 2026-12-24) | `body` | ten faults that a fresh pair of eyes found in the picture: how he lies, the end of the light, flesh in the shade, hair, eye, lashes, nail and tooth, mouth, scar and veins, skin from close by | B2 |
 | **B2c** (done 2026-12-24) | `body` | ten more, found the same way: weight, the bulge, the edge of the light, lids, the window in the eye, wetness and mouth, the lining, nail and tooth, veins and threads, hair | B2b |
 | **B3** | `body` | what the owner says of the three as he sees them on the site; a real phone, Safari, Firefox; the budget close up | B2, his word |
-| **B4** | `body` | the recipe in the shared game, its facts and its save (part 6) | B3, his choice |
-| **B5** (first part done 2026-12-25) | `one-body` | the pixel 3D from the shared body, behind a switch (7.7); to come: his hair, the inside | |
+| **B4** (done 2026-12-25 but for the facts) | `editor` | the recipe in the shared game, its facts and its save (part 6) | B3, his choice |
+| **B5** (done 2026-12-25, but for his hair) | `one-body` | the pixel 3D from the shared body, behind a switch (7.7) | |
 | **B6**, **B7** | owners of those views | the view from above, the device from the recipe | B4 |
 | **S1** | `core` | sleep apart from inside out (5.4) | B4 |
 | **G1** … | later | shaping (5.1, 5.2), orifices by hand, parts that come and go (5.3), a flashlight through him, things put in and on him, pens, paint, clothes | S1, B5 |

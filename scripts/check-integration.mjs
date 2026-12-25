@@ -2704,7 +2704,7 @@ if (h) try {
     const seen = {};
     for (const lang of ['en', 'fr']) {
       seen[lang] = await g((game, lang) => (game.i18n.setLang(lang), play.fresh('both'), play.tap('basin'), null), lang).then(texts);
-      const raw = seen[lang].filter((text) => /^[a-z]+(\.[a-z0-9-]+)+$/i.test(text));
+      const raw = seen[lang].filter((text) => /^[a-z]+(\.[a-z0-9-]+)+$/i.test(text) && text !== 'three.js'); // three.js is a name
       assert.deepEqual(raw, []);
     }
     assert(seen.fr.some((text) => text.includes('bassine')) && seen.en.some((text) => text.includes('basin')));
@@ -4060,6 +4060,30 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
         assert.equal(await p.ttg((ttg) => ttg.link.state.tattoos.on.length), 1, id);
         await agrees(p, id);
       }
+    });
+    if (!narrow) await check('143 in the editor he changes under a slider, the game does not, and he is so after a reload', async () => {
+      await visit('view=editor&fast=1&graphics=lowest&first=slumps', '__ttg');
+      const settled = () => p.ttg((ttg) => ttg.views[0].settled());
+      const high = () => p.ttg((ttg) => ttg.views[0].scene.body.box.most[1]);
+      await settled();
+      const [before, state] = [await high(), await p.ttg((ttg) => JSON.stringify([...ttg.link.state.facts]))];
+      await p.page.locator('[data-ui="editor-row-flesh.taller"] input[type=range]').fill('0.4');
+      await settled();
+      const after = await high();
+      assert(after > before + 2, `${before} → ${after}`);
+      assert.equal(await p.ttg((ttg) => JSON.stringify([...ttg.link.state.facts])), state);
+      await visit('view=editor&fast=1&graphics=lowest', '__ttg');
+      await settled();
+      assert(Math.abs((await high()) - after) < 0.01);
+      await p.page.locator('[data-ui="editor-use"]').click();
+      await settled();
+      await p.ttg((ttg) => ttg.own.store.save().then(() => null));
+      await visit('view=real&fast=1&graphics=lowest', '__ttg');
+      await settled();
+      assert(Math.abs((await high()) - after) < 0.01, 'used in the game, he is so in 3D realism');
+      await p.ttg((ttg) => ttg.link.control('body', 'back').then(() => null));
+      await settled();
+      assert(Math.abs((await high()) - after) > 1);
     });
   } finally {
     await p.close();
