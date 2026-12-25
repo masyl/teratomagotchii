@@ -8,6 +8,7 @@ import { KEYS, LIGHT_READ, LIGHT_UNIFORMS } from './light.glsl.js';
 export const HIS_LIGHT_GLSL = /* glsl */ `
 ${LIGHT_UNIFORMS}
 uniform int uMain;
+uniform float uHisUnit; // so many times brighter than a lamp it is there: his shaders are given that much less, and what they answer is made that much more
 uniform highp sampler2DArray uStill, uHis;
 uniform mat4 uStillView[${KEYS}]; uniform mat4 uHisView[${KEYS}];
 uniform vec4 uSpan[${KEYS}];
@@ -22,7 +23,7 @@ vec3 hereAt() { vec4 q = uBack * vec4(vec3(gl_FragCoord.xy * uVeilSize.zw, gl_Fr
 float hereFar() { return farOf(gl_FragCoord.z); }
 bool isSun(int k) { return uKeyColour[k].w > 3.5; }
 vec3 lampFrom(vec3 p) { return isSun(uMain) ? uKeyAt[uMain].xyz : normalize(uKeyAt[uMain].xyz - p); }
-vec3 lampLight(vec3 p) { if (uKeyColour[uMain].w < 0.5) return vec3(0.0); vec3 to; float wide; return keyLight(uMain, p, to, wide); }
+vec3 lampLight(vec3 p) { if (uKeyColour[uMain].w < 0.5) return vec3(0.0); vec3 to; float wide; return keyLight(uMain, p, to, wide) / uHisUnit; }
 vec3 windowFrom() { return normalize(vec3(-1.0, 0.45, 0.1)); }
 float hisDepth(int k, vec3 p, vec2 off, out float far) {
   vec4 q = uHisView[k] * vec4(p, 1.0);
@@ -79,7 +80,7 @@ vec3 roomLight(vec3 n) {
     vec3 light = keyLight(k, p, to, wide);
     sum += light * max(0.0, dot(n, to)) * seen[k + 1];
   }
-  return sum;
+  return sum / uHisUnit;
 }
 vec3 roomShine(vec3 p, vec3 d, float rough_) {
   vec3 sum = roomMirror(p, d, rough_);
@@ -93,9 +94,16 @@ vec3 roomShine(vec3 p, vec3 d, float rough_) {
     float off = length(cross(d, to)) + step(dot(d, to), 0.0) * 4.0;
     sum += light * (isSun(k) ? seen[k + 1] : mix(1.0, seen[k + 1], 0.8)) * (1.0 - smoothstep(wide - soft, wide + soft, off)) / (wide * wide + soft * soft);
   }
-  return min(sum, vec3(60.0));
+  return min(sum, vec3(60.0)) / uHisUnit;
 }
 `;
+
+/**
+ * His shaders hold what they answer under 8 for the flesh and 30 for its shine: enough for a lamp, but the sun is ten times that, and what is cut off at one height in
+ * red, green and blue is no skin any more. So they work in a unit of their own, `uHisUnit` of the stage.
+ */
+export const inHisUnit = (fragment) => `${fragment.replace(/void main\(\s*\)/, 'void answers()')}
+void main() { answers(); oLight.rgb *= uHisUnit; oShine.rgb *= uHisUnit; }`;
 
 /**
  * The same for his hair, which is lit at its points and not at its pixels (`VERTEX_LIGHT` of ../hair/shaders.js): there is no veil to be asked, so what stands between

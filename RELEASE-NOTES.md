@@ -7,6 +7,21 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Wound in the 3D room and left at the bed, the music box no longer plays on for ever in the text: it goes down with what Toma does elsewhere, from where its spring was, and is silent when he comes back later.
 
 Tried at 1280x800 and at 390x844 with a simulated finger. Not heard.
+## 2026-12-24 · 3D realism: in the sun he keeps his colour
+
+- On the rug in the morning sun Gotchii was burnt out, almost white and yellow. Now one sees his skin there, its patches and its veins, as in the lamplight.
+- At the desk in the morning the sunny half of him is less glaring, and so is everything the sun lies on.
+
+Known rough edges: where the sun only grazes him, on the desk most of all, a red blotch goes over into the shade: that is his skin, which another repair is at. What lies in the shade beside the sun is a little darker than before. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+
+## 2026-12-24 · Tattoos: small repairs
+
+- After a press on one of the round buttons, Enter lays, wets and peels again, instead of pressing that button once more.
+- The button that takes the paper off early is no longer green: rubbing on is what makes a whole tattoo.
+- Foil no longer glimmers through the edge of a tattoo that lies on it.
+- How fast is too fast was tried in real time: a pull across the paper in a third of a second leaves it whole, in a fifth it tears a little, a flick of a tenth tears a lot.
+
+Known rough edges: with 24 tattoos on him the next one cannot be put on, and nothing says so yet. Not verified: a real finger, a real phone, Safari and Firefox.
 
 ## 2026-12-24 · The bed keeps him company, in text too
 

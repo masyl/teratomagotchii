@@ -78,7 +78,7 @@ A pen draws from back to front on three plates, white, colour and line; a shape 
 | Step | With a pointer | Keys |
 | --- | --- | --- |
 | `lay` | the camera comes so near that the paper fills a good third of the picture. The paper lies on him under the mouse or the finger, upright in the picture; letting go lays it. ‹ › go round him, the two arrows turn the paper by 15° | arrows, `+` `-`; `R`, `Shift+R`; Enter lays it |
-| `wet` | the sponge is the pointer: held and rubbed it makes the paper see-through; at nine tenths the rest drinks it. ↩ goes back to `lay`. From 35 % on, a green button takes the paper off already | Enter wets a third; Backspace goes back |
+| `wet` | the sponge is the pointer: held and rubbed it makes the paper see-through; at nine tenths the rest drinks it. ↩ goes back to `lay`. From 35 % on, a button takes the paper off already | Enter wets a third; Backspace goes back |
 | `peel` | any corner, pulled across; let go, it stays as far as it was peeled; off at 86 % of the way. Faster than 26 cm a second it tears | Enter peels a third |
 | `there` | it is in the game. One more, or done: the camera goes back | Enter: done |
 
