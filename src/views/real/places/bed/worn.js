@@ -4,6 +4,7 @@ import { clamp, lumps, mix, skin, smooth, steps, fineness } from './cloth.js';
 /** The blanket on him: over his head like a hood and down his back, open before his face; its ends drawn across him when he is tucked in (src/objects/tuck.js). It hangs on the shape he has. */
 const ANGLES = 48;
 const HEIGHTS = 26;
+const SPOTS = 24;
 /** How far it stands open before his face, to each side, degrees. */
 const OPEN = 58;
 /** So much of the way down is crown. */
@@ -28,8 +29,18 @@ function outline({ position, count }) {
     const line = wide.slice(j * ANGLES, (j + 1) * ANGLES);
     for (let a = 0; a < ANGLES; a++) wide[j * ANGLES + a] = Math.max(line[a], (line[(a + ANGLES - 1) % ANGLES] + 2 * line[a] + line[(a + 1) % ANGLES]) / 4);
   }
+  // How high he stands at a spot, seen from above, cm to a square: the crown lies on that, wherever his highest place is.
+  const tops = new Float32Array(SPOTS * SPOTS).fill(low);
+  const spot = (v) => clamp(v / 1.2 + SPOTS / 2, 0, SPOTS - 1.001);
+  for (let i = 0; i < count; i++) { const k = Math.round(spot(position[i * 3 + 2])) * SPOTS + Math.round(spot(position[i * 3])); tops[k] = Math.max(tops[k], position[i * 3 + 1]); }
+  const around = (list, pick) => list.map((_, k) => { const [z, x] = [Math.floor(k / SPOTS), k % SPOTS], near = []; for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) near.push(list[clamp(z + b, 0, SPOTS - 1) * SPOTS + clamp(x + c, 0, SPOTS - 1)]); return pick(near); });
+  const cap = around(around(tops, (near) => Math.max(...near)), (near) => near.reduce((sum, v) => sum + v, 0) / 9);
   return {
     high,
+    above(x, z) {
+      const [u, w] = [spot(x), spot(z)], [i, j] = [Math.floor(u), Math.floor(w)];
+      return mix(mix(cap[j * SPOTS + i], cap[j * SPOTS + i + 1], u - i), mix(cap[(j + 1) * SPOTS + i], cap[(j + 1) * SPOTS + i + 1], u - i), w - j);
+    },
     at(angle, y) {
       const a = ((angle / (2 * Math.PI) + 2) * ANGLES) % ANGLES, j = row(y);
       const [a0, j0] = [Math.floor(a), Math.min(HEIGHTS - 2, Math.floor(j))];
@@ -80,7 +91,8 @@ export function worn(kit, wool, parent) {
         const dome = high * (1 - CROWN ** 1.35), over = crown < 1 ? dome + (high - dome) * Math.cos((crown * Math.PI) / 2) ** 0.8 + 0.25 : y0 + 0.25 * smooth(0.4, 1, share);
         const y = Math.max(0.16 + 0.12 * (1 + fold) * out, over + 0.25 * lip * smooth(0.75, 1, y0 / high));
         const far = r + (1.5 + 0.5 * fold) * out;
-        return [Math.sin(a) * far, y, Math.cos(a) * far];
+        const lies = crown < 1 ? Math.max(y, him.above(Math.sin(a) * r, Math.cos(a) * r) + 0.25 - 0.8 * crown ** 6) : y;
+        return [Math.sin(a) * far, lies, Math.cos(a) * far];
       };
       // As it was woven: a square that was laid over him, so that its checks run on over the crown.
       const flat = (u, v) => { const [a, d] = [Math.PI + u * Math.PI, 1 + v * high * 1.9]; return [Math.sin(a) * d, Math.cos(a) * d + 3]; };
