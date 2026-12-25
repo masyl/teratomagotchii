@@ -9,6 +9,13 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The buttons are easier to read over a bright picture.
 
 Known rough edges: each change of place takes some five seconds. In daylight a hard white shine can lie on his head at the bed. The things on the bed lie where they lie at the start of the game, wherever the 3D has put them; the nightstand's lamp is as the 3D left it when this view opened. The weather is always fair. Not verified: a real phone, Safari and Firefox, slower computers.
+## 2026-12-24 · The check of the plant mister, behind the scenes
+
+- Nothing changes on the site with this release: hair that is damp from the plant mister comes undone half as fast again under the brush, dry or dripping hair does not, as before.
+- The check asked the brush for that number, but it is the game that has it since damp hair counts in every view. It now sprays him, brushes him with the pointer, and reads in the game how much came undone.
+
+Known rough edges: none known.
+
 ## 2026-12-24 · 3D realism: Gotchii on his real desk
 
 - In **3D realism** Gotchii now lies on the desk in the bedroom: worn wood, the lamp, the basin, the jar of candies, the towel, the bowl of mush, the calendar with today on it, all as real as he is.

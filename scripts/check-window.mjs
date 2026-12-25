@@ -58,6 +58,40 @@ function install() {
       }
       return objects.get('globe').snows();
     },
+    /** His number `what` as the game has it. */
+    fact: (what) => Number(game.link.state.facts.find((fact) => fact.startsWith(`Gotchii has ${what} `)).match(/[\d.]+(?=\.$)/)[0]),
+    /** His hair, all in knots, brushed until the rubbing is worth 0.5; `wet`: how wet he is, or as he is. → how wet the game has him, and how much came undone there */
+    async brushed(wet) {
+      const { CARE } = await import('/src/gotchii/careConfig.js');
+      // The game answers between two frames.
+      const frame = (s = 1 / 60) => (time.advance(s), new Promise((done) => setTimeout(done)));
+      controls.drop('all');
+      await frame(0.5);
+      sill.tap('brush');
+      await frame();
+      gotchii.setCare({ tangle: 0.9, ...(wet === undefined ? {} : { wet }) });
+      await frame();
+      const out = { eases: CARE.wet.eases, wet: sill.fact('Wetness'), rubbed: 0 };
+      const was = sill.fact('Tangle');
+      const off = game.events.on('care', ({ kind, amount }) => kind === 'brush' && (out.rubbed += amount));
+      const c = gotchii.center();
+      const { x, y } = debug.screenOf([c.x - 2.1, c.y + 6.4, c.z + 1.8]);
+      debug.pointer('move', x, y);
+      await frame(0.5);
+      debug.pointer('down', x, y);
+      const wide = innerWidth < 500 ? 11 : 18;
+      for (let i = 1; i < 400 && out.rubbed < 0.5; i++) {
+        debug.pointer('move', x + Math.sin((i / 60) * 14) * wide, y + Math.cos((i / 60) * 9) * 3);
+        await frame();
+      }
+      debug.pointer('up', x, y);
+      debug.moveTo([0, 0, 24]);
+      await frame(1);
+      await frame();
+      off();
+      out.fell = +(was - sill.fact('Tangle')).toFixed(3);
+      return out;
+    },
     inside() {
       gotchii.flip(true);
       time.advance(3);
@@ -171,19 +205,15 @@ async function suite(size) {
           return out;
         });
         await h.shot(`mister-him${suffix}`);
-        const combed = await g((game) => {
-          game.debug.pointer('up', ...Object.values(game.debug.screenOf('gotchii')));
-          game.controls.drop('all');
-          const by = (wet) => {
-            game.gotchii.setCare({ tangle: 0.9, wet });
-            return game.gotchii.applyCare({ kind: 'brush', amount: 0.1 });
-          };
-          return [by(0), by(0.3), by(0.9)].map((v) => +v.toFixed(3));
-        });
+        // What comes undone is the game's (`Brushed Damp`, §9.9): the brush under the pointer, for two deeds of rubbing each time.
+        await g((game) => (game.debug.pointer('up', ...Object.values(game.debug.screenOf('gotchii'))), game.time.advance(0.2), null));
+        const combed = { damp: await g(() => sill.brushed()), dry: await g(() => sill.brushed(0)), soaked: await g(() => sill.brushed(0.9)) };
         assert(s.one > 0.03 && s.one <= 0.12 && s.felt.includes('mist'), JSON.stringify(s));
         assert(s.kept > s.one * 2 && s.most <= 0.551 && s.most > 0.4 && s.dirt >= 0.5, JSON.stringify(s));
-        assert.deepEqual(combed, [0.1, 0.15, 0.1]);
-        return s;
+        const { from, to } = combed.damp.eases;
+        assert(combed.damp.wet > from && combed.damp.wet < to && combed.dry.wet === 0 && combed.soaked.wet > to, JSON.stringify(combed));
+        for (const [how, by] of [['damp', 0.75], ['dry', 0.5], ['soaked', 0.5]]) assert(Math.abs(combed[how].fell - by) < 0.011, `${how}: ${JSON.stringify(combed)}`);
+        return { ...s, combed };
       });
       await check('mister: it takes his heat, wets a sponge, and not him under a blanket', async () => {
         const s = await g((game) => {
