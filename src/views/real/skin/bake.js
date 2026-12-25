@@ -325,17 +325,17 @@ const SEEN = {
 /** The materials of the bakes before this one: renderer → Map(shader → material). */
 const last = new WeakMap();
 
-/** geometry: of the skin, with all its attributes. size: of one side of a cube, pixels. like: another bake, whose maps this one shows as they are; only what each spot sees round it is its own. → { relief, flesh, marks, sky, run(renderer), again(), isDone, dispose() }
+/** geometry: of the skin, with all its attributes. size: of one side of a cube, pixels. → { relief, flesh, marks, sky, run(renderer), again(), isDone, dispose() }
  * again(body): his flesh is another one, on the same spots: all of it is made once more, a few pieces at each `run(renderer, pieces)`, the maps where they are and `sky` in another
  * texture, when `isDone`. */
-export function createBake({ geometry, body, size, like = null }) {
+export function createBake({ geometry, body, size }) {
   const { seed } = body.recipe;
   let { surface = {} } = body.recipe;
   const cube = (n, more = {}) => new THREE.WebGLCubeRenderTarget(n, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, ...more });
   const inkedOf = () => (surface.marks ?? []).filter(({ line, left = 1 }) => line && left > 0);
-  const relief = like ? null : cube(size);
-  const flesh = like ? null : cube(size);
-  const marks = inkedOf().length && !like ? cube(Math.min(size, 1024)) : null;
+  const relief = cube(size);
+  const flesh = cube(size);
+  const marks = inkedOf().length ? cube(Math.min(size, 1024)) : null;
   for (const one of [relief, flesh, marks]) if (one) one.texture.anisotropy = 4;
   const count = geometry.attributes.position.count;
   const skies = [];
@@ -414,15 +414,15 @@ export function createBake({ geometry, body, size, like = null }) {
       return new THREE.Mesh(one, material(DRAWN, fragment, { uSeed: places.uSeed }, { transparent: true, blending: THREE.CustomBlending, ...more }));
     };
 
-    if (!like) {
-      const most = { blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
-      yield* around(flesh, new THREE.Mesh(geometry, material(OVER_GLOBE, FLESH, places)), lines(vessels(body), ({ red }, wide, { deep, much }) => [deep, red, much, 0], VESSEL, most));
-      if (isFlesh) return;
-      const height = keep(cube(size, { type: THREE.HalfFloatType, format: THREE.RedFormat, generateMipmaps: false, minFilter: THREE.LinearFilter }));
-      yield* around(height, new THREE.Mesh(geometry, material(OVER_GLOBE, HEIGHT, places)));
-      yield* around(relief, new THREE.Mesh(geometry, material(OVER_GLOBE, RELIEF, { uHeight: { value: height.texture }, uStep: { value: 2 / size } })));
-      if (marks) yield* around(marks, ...inkedOf().map((mark) => lines([{ points: penned(mark) }], () => [...new THREE.Color(mark.ink ?? '#000000').toArray(), mark.left ?? 1], PEN, { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
-    }
+    const most = { blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
+    yield* around(flesh, new THREE.Mesh(geometry, material(OVER_GLOBE, FLESH, places)), lines(vessels(body), ({ red }, wide, { deep, much }) => [deep, red, much, 0], VESSEL, most));
+    if (part === 'flesh') return;
+    const height = keep(cube(size, { type: THREE.HalfFloatType, format: THREE.RedFormat, generateMipmaps: false, minFilter: THREE.LinearFilter }));
+    yield* around(height, new THREE.Mesh(geometry, material(OVER_GLOBE, HEIGHT, places)));
+    yield* around(relief, new THREE.Mesh(geometry, material(OVER_GLOBE, RELIEF, { uHeight: { value: height.texture }, uStep: { value: 2 / size } })));
+    if (marks) yield* around(marks, ...inkedOf().map((mark) => lines([{ points: penned(mark) }], () => [...new THREE.Color(mark.ink ?? '#000000').toArray(), mark.left ?? 1], PEN, { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
+
+    if (part === 'maps') return;
 
     // From many sides, all round: which spots are seen from there.
     const nearest = keep(new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
@@ -471,7 +471,7 @@ export function createBake({ geometry, body, size, like = null }) {
   }
 
   /** What is still to be done, and whether anything ever was. */
-  let [task, begun, isWanted, isFlesh] = [null, false, true, false];
+  let [task, begun, isWanted, part] = [null, false, true, null];
   /** pieces: so many of them now; what is not done goes on with the next picture. */
   function run(renderer, pieces = Infinity) {
     if (!isWanted) return;
@@ -488,15 +488,16 @@ export function createBake({ geometry, body, size, like = null }) {
   }
 
   return {
-    relief: (like ?? { relief: relief.texture }).relief, flesh: (like ?? { flesh: flesh.texture }).flesh, marks: like ? like.marks : marks?.texture ?? null, run,
+    relief: relief.texture, flesh: flesh.texture, marks: marks?.texture ?? null, run,
     get sky() { return sky.texture; },
+    get isMaps() { return isWanted && part !== null; },
     get isDone() { return !isWanted; },
-    /** Without a body: what is being made is given up. only: 'flesh', what colours his skin and nothing else. */
+    /** Without a body: what is being made is given up. only: 'flesh', what colours his skin and nothing else; 'maps': without the sky. */
     again(to, only = null) {
       task?.return();
       task = null;
       isWanted = Boolean(to);
-      isFlesh = only === 'flesh';
+      part = only;
       if (to) ({ surface = {} } = (body = to).recipe);
     },
     dispose: () => [{ dispose: () => task?.return() }, relief, flesh, marks, ...skies, cloud].forEach((one) => one?.dispose()),

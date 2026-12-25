@@ -162,7 +162,7 @@ Eyes so large have little skin round them: where a cap is less than 1.6 times as
 ```js
 import { createBody } from 'src/body/index.js';
 const body = createBody(recipe, { inside: false, lying: true });   // about 50 ms; throws when the recipe is not valid
-// Beside it: `measured: other.measured, web: a mesh of him` makes the same body in 1 ms; `like: the body before` one whose recipe was changed, in 3 ms (3.7).
+// Beside it: `measured: other.measured` makes the same body in 1 ms; `like: the body before` one whose recipe was changed, in 3 ms (3.7).
 ```
 
 `inside`: he is inside out. `lying: false`: he is held, and has no flat underside.
@@ -199,12 +199,21 @@ A finger, a pen, a flashlight and a click all go through `hit()`; what they leav
 ### 3.3 Triangles
 
 ```js
-body.mesh({ edge = 0.3, most = 200000, thickness = true, bend = 0, lips = 1 })   // bend: cm; over 0 a side is cut only where the skin leaves it by more
+body.mesh({ rows: 36, fine: 2 })   // what 3D realism draws (webOf(level)): the triangles that go along with him, whatever is changed (web.js, 3.7)
 // → { position, normal, globe (3 each), stretch (2: the most, the least), thickness, wall, rim (1 each), index, count }
+body.mesh({ edge = 0.3, most = 200000, thickness = true, lips = 1 })   // or: sides of at most `edge` cm
 body.mesh({ triangles: 12000 })   // or: at most so many, from about 2 000; a lip, a lid or a collar gets sides about a quarter as long as the plain skin, whatever the recipe (weaveFor in mesh.js)
 ```
 
 Of any density; finer by itself at rims and lids. `globe` is the spot's `dir`: whatever sticks to the skin is found by it. The ball stays a ball: no seam, no hole, no edge.
+
+**The triangles of `web.js`** are the same for every shape: an even ball, `rows` triangles to an edge of its twenty sides, and for each cap a round patch of rings, close together where a lip or a lid turns, `fine` times as many. Where a cap is, there its patch is laid; the triangles of the ball under it are taken out, and the gap between the two is sewn. The numbers of the spots never change: `layWeb(web, caps)` puts the patches somewhere else and sews again (1 ms on Low). `mesh.web.drawn` numbers of `index` are triangles; one that is covered has the same spot three times. `websOf(triangles, caps)`: which `rows` and `fine` make about so many.
+
+| Level | rows / fine | Triangles | Off the true skin, 95 % of it (most) |
+| --- | --- | --- | --- |
+| Low | 14 / 1 | 7 000 | 0.21 mm (0.5; 0.6 deep in a hole) |
+| Medium | 36 / 2 | 37 000 | 0.04 mm (0.12; 0.16) |
+| High | 110 / 4 | 290 000 | 0.01 mm (0.05) |
 
 ### 3.4 The pose
 
@@ -220,7 +229,7 @@ Measured on the owner's Mac (Apple M5), one thread. `check-body.mjs` allows seve
 
 | What | Measured | Budget |
 | --- | --- | --- |
-| `createBody` | 50 ms | 100 ms |
+| `createBody`: he weighs himself on 7 000 triangles of `web.js` | 8 ms | 100 ms |
 | `at` | 5 µs | 20 µs |
 | `many`, 10 000 | 9 ms | 25 ms |
 | `hit` | 27 µs, posed 82 µs | 0.5 ms |
@@ -263,12 +272,14 @@ He is a formula over the globe, and his triangles are only where it is asked. So
 
 ```js
 const next = createBody(recipe, { inside, like: body })   // 3 ms: where he lies is worked out, his size and the triangles for rays are taken from the one before
-next.fit(mesh)                                            // the mesh of the one before, in place: positions, normals, stretch; his size, from what the triangles hold (`mesh.full`: their share of him)
+next.fit(mesh)                                            // the mesh of the one before, in place: the patches of his parts, positions, normals, stretch; his size, from what the triangles hold (`mesh.full`: their share of him)
 stage.follow(next, { hair }, isStill)                     // the picture, and the room of 3D realism (`house.follow`): false: it has to be `swap()`
 stage.rest({ thickness, contact, isHurried })             // he stays like that: what a worker found out comes in softly, in 0.35 s
 ```
 
-- **For** strokes, `sag`, how a part looks, scars, moles and mottling (`isStill`: only those, his skin is where it was). A hole, a lid or a collar that moves or gets another size has triangles of its own round it, and is made anew, as is hair that changes.
+- **For** everything but another number or kind of parts, his other side, and other triangles: those are made anew. `isStill`: his skin is where it was, and only how something on it looks is another.
+- **A hole, a lid or a collar** that moves, turns, opens or gets another size takes its patch along (3.3). A spot of the ball that comes out from under it has not been looked at yet: until he is let go it sees all of the sky (its `thickness` is under 0). `mesh.isRelaid` says that the triangles are sewn another way.
+- **Hair** goes along with its patch, a brow and lashes with their eye. What is changed about the hair itself, and what it now has to go round, grows beside the page.
 - **`follow.js`** asks each kind of part 8 for `follow({ body, mesh, … }, isStill)`. The skin sends its lists again. The hair keeps for each of its points the place on its sheet and the height over it, and is laid on the sheets of the new shape (`hair/seat.js`): the same hairs, and back on the first shape they are where they grew. Eyes, teeth, nails and what lies in a slit are few points and are made again, with their drawings kept and their life going on (`at.was`). The formula of the lids goes on with the same uniforms (`carryLiving`).
 - **What is known only of all of him** comes after he is let go: how thick he is behind each spot and what he keeps from the ground, from a worker; which spots see the sky, and the maps of his skin where it wrinkles, on the graphics card, three pieces with each picture.
 - **The same spots** as of a body made anew, within 0.01 mm at the four shapes (`check-body.mjs`).
@@ -427,7 +438,7 @@ glTF has [no extension](https://github.com/KhronosGroup/glTF/blob/main/extension
 
 The setting `body` (`own` or `shared`; `body=shared` in the address; menu "Rendering") says which Gotchii the view `3d` draws. `own` is the default until the owner has played the other one. With `shared`:
 
-- **The same body, any recipe**: `createModel({ triangles, of })` takes the one of the game (`state.body`, part 6), when the page is loaded; without one it is `round`. Nothing in the directory names a shape or a part by its id: eyes, lids, mouth, tongue, tooth, nails, bones and things come from `body.parts` and `body.caps`.
+- **The same body, any recipe**: `createModel({ triangles, of })` takes the one of the game (`state.body`, part 6), when the page is loaded; without one it is `round`. `first=slumps|rises|spreads|round` in the address goes before both, as in 3D realism, and changes nothing of the game. Nothing in the directory names a shape or a part by its id: eyes, lids, mouth, tongue, tooth, nails, bones and things come from `body.parts` and `body.caps`.
 - **How many triangles** is a budget, not a property of the shape: `detail` = `low`, `medium` (default) or `high`, 4 000, 12 000 or 30 000 for the skin (`DETAILS` in `src/gotchii/model.js`). It is woven once, when the page loads, in a worker (`maker.js`), begun beside the code of the view (`begin` in `src/views/index.js`); it does not change with the distance or the speed of the device. The menu counts what he is drawn with now (`gotchii.triangles`).
 - **`shape.js` has the interface of `src/gotchii/shape.js`**, so the game does not know which it has. A direction is a place of the globe, a distance is counted from the skin there: hair, cloth, hands and tools go through `surface`, `relax`, `deform` and `meet` (a ray). The springs and dents are those of `createMotion()`; a jerk that the game gives is scaled so that it goes as far as before, only slower. `body.lifted(point)` is where the same flesh is when nothing is under him: held, he is round below.
 - **His hair** (`strands.js`, `hair.js`) is that of 3D realism, far fewer and far thicker: patch, lock, strand; each strand combed, tangled, wet and in a style, over the same flesh, with the springs of `views/real/hair/sway.js`; off his eyes, over the larger one half way; long it falls, and lies on the table. Which locks there are, how long and how combed is `state.hair` through `patches.js` and `hairdo.js`, as with `own`: `createHair` of `src/gotchii/hair.js` has all that the tools work on, and only its drawing (`{ mesh, update }`) is another one. A strand depends on its own lock alone, so nothing else stirs when one is cut; what is another line than before goes over into it in 0.28 s. The hair is where the game has it, also on a recipe that has its patches elsewhere.

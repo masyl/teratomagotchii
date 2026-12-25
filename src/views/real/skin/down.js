@@ -131,6 +131,11 @@ export function createDown({ body, mesh, shared, level, count, own }) {
       const o = i * 3;
       const [a, b, c, u, v] = [on[o] * 3, on[o + 1] * 3, on[o + 2] * 3, inside[i * 2], inside[i * 2 + 1]];
       const t = 1 - u - v;
+      // None in a hole that came there.
+      if (wall[on[o]] >= 0.05 || rim[on[o]] >= 0.2) {
+        root[o + 1] = -99;
+        continue;
+      }
       let [n, w] = [0, 0];
       for (let k = 0; k < 3; k++) {
         root[o + k] = position[a + k] * t + position[b + k] * u + position[c + k] * v;
