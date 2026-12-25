@@ -72,6 +72,7 @@ One small JSON is the whole body. `src/body/recipe.js` has its limits (`LIMITS`)
   flesh: { sag, strokes: [ … ], cast: null | { nodes, half, data } },
   parts: [ … ],
   surface: { mottle, veins, moles: [ … ], marks: [ … ] },
+  feel: { soft, slow, wobble },      // optional, each 0.4 … 2.5: how he moves (3.6); 1, or left out: as everybody
 }
 ```
 
@@ -237,7 +238,10 @@ motion.shove([x, z]); motion.squeeze({ tall, wide }); motion.squeeze();   // two
 motion.asleep = true;
 motion.step(seconds);                        // → motion.pose, for poseNumbers()
 motion.settled
+motion.feel = { soft: 2 };                    // `feel` of a recipe: at any time, or createMotion(feel)
 ```
+
+`materialOf(feel)`: `soft` times how deep a finger goes and what stays of it; `slow` times every time in it; `wobble` times how far and how long he swings after. Both 3D views take it from the recipe.
 
 | Trait | Number | What one feels |
 | --- | --- | --- |

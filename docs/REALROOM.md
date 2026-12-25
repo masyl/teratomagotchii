@@ -94,6 +94,18 @@ await desk.load({ whole: false }); desk.enter();   // it is the one that is show
 | `controllers` | the shells have our own colours: terracotta, olive |
 | `lens` | the reading glass on the sill makes the ladybird under it more than twice as large as it is without it |
 
+### 2.4 The first visit
+
+A device that never saw the shaders has to make each of them, and most of that happens when something is drawn with one for the first time, one after the other whatever is asked side by side (0.1 to 0.2 s for a thing of the room, 1.8 s for his skin, on the owner's Mac). So the first picture has few of them (`world/first.js`):
+
+- **What things share comes first.** A material of `kit.make` without GLSL of its own is one shader for all of them: colour, edges, grain are uniforms. One that has GLSL of its own stands there in that shared one until its own is ready (`material.userData.first`), as a plain thing of its colour. What cannot be shown so is not seen until then (`first: null`): panes, water, fibres, what is blended, what has a `shape` of its own, and what is made with `unseen: true` because its tile is no colour (the mirror's glass).
+- **Every shader of the first picture is drawn once, alone**, the longest first, and awaited, so that no frame stands still for all of them; the bar under the words tells how far it is (`far`).
+- **The rest while one looks**: what is not there at all, then the things, then the walls; six are made ready at a time and one is drawn a frame. The mirrors look again when all have theirs.
+- **Where the shaders are known**, which the second to the fourth of them tell by their time, everything is there from the first picture on. So it is with `whole` and `fast=1`.
+- All tiles that the places share are painted by one shader with a switch (`tiles.js`). His light is looked up once a spot (`his.glsl.js` `lookRound`), and all his flesh is one shader with uniforms.
+- **On the owner's Mac**, 1024 × 768 at Low, every shader unknown: the desk after 7.2 to 7.8 s with 75 shaders (14.1 to 14.9 s with 124 when all were awaited); with known ones 1.4 to 1.5 s. PlayCanvas: 7.8 s with 73 (15.4 with 122). No phone or tablet was measured.
+- Check: `bun scripts/check-graphics.mjs --part first` (at most 85 shaders before the first picture).
+
 ## 3. A place
 
 ### 3.1 Files and owners
@@ -254,7 +266,7 @@ What the Graphics screen turns off (BODY.md 7.5) is left out where it is made, s
 
 - `surface`: GLSL inside `main` that changes `s` (`tint, rough, n, metal, shine, deep, coat, coatRough, fuzz, soft, through, glow`), `tilt` and `wet` from `at` (`p` world, `local`, `cm`, `edge`, `cloud`, `fine`, `form`); `own`: functions and uniforms before it, with `uniforms`; `point`: GLSL that moves `at` before the tile is read (the board under the reading glass); `shape` and `before` for the vertex. `NOISE_GLSL` is there: `rough`, `bumps`, `cells`, `scratches`, `rand`, `hex`.
 - **A tile of one's own**: `tile: { name, cm: [w, h], px: [w, h], glsl }` with `void paint(vec2 p, inout Paint s)`, p in cm; it must repeat. Its sizes are powers of 2 that fit the cm: 20 texels a cm for what is looked at closely.
-- Every other text of GLSL makes another shader to compile, 30 to 100 ms: prefer uniforms.
+- Every other text of GLSL makes another shader to compile, 0.1 s and more on a device that never saw it: prefer uniforms. Until it is ready the thing is shown plain (part 2.4); `unseen: true` when that would look wrong.
 
 ### 5.3 Soft, loose, woven, wet (`world/soft.js`)
 

@@ -87,7 +87,7 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
           if (isLit[0]) {
             const lit = material.fragmentShader.replace(LIGHT_GLSL, HIS_LIGHT_GLSL);
             // What only multiplies the light that is there has none of its own.
-            material.fragmentShader = material.blendDst === THREE.SrcColorFactor ? lit : inHisUnit(lit);
+            material.fragmentShader = inHisUnit(lit, material.blendDst !== THREE.SrcColorFactor);
           }
           if (isLit[1]) material.vertexShader = material.vertexShader.replace(VERTEX_LIGHT, HAIR_LIGHT_GLSL);
           Object.assign(material.uniforms, his);
@@ -161,6 +161,8 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
     renderer, gpu, shared, now, light, his, own, defines, shadows, tiles, small, probed, joined, finish, meter, people, shapes, shades, himself, isCast, give,
     /** The place that is shown, or that is at work with the light. */
     here: null,
+    /** This device did not know the shaders (first.js). */
+    isNew: false,
     get kinds() { return kinds; },
     get mesh() { return web; },
     get body() { return body; },

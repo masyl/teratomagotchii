@@ -45,9 +45,9 @@ export async function createPlaced({ house, place: id, level, him, facts }) {
     aim: (...at) => (aimed(), world.aim(...at)),
     see: (point) => (aimed(), world.see(point)),
     frame: (seconds, ahead = true) => (aimed(), world.frame(seconds, { ahead })),
-    /** whole: with all its light, for a still. */
-    async ready(whole) {
-      took = await world.load({ whole });
+    /** whole: with all its light, for a still. far(share): how far it is. */
+    async ready(whole, far) {
+      took = await world.load({ whole, far });
       const more = change(facts);
       if (more) world.set(more, { fast: true });
     },

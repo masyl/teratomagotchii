@@ -1453,8 +1453,10 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 | `fields.js` | **THE TABLE**, pure: the names, step and unit of each field in one line (`WORDS`), the ranges from `LIMITS` and `KINDS` themselves. A field that a kind gets in `more` (src/body/parts.js) has its row at once, under its own name until it has a line; `check-editor.mjs` asks for one. The plain sliders are strokes tagged `made: 'taller'`, … |
 | `edit.js` | what is done to a recipe: a new one each time, pure |
 | `index.js` | what he is now, undo and redo (100 steps, not kept over a reload), refusals, keys, the page |
-| `panel.js`, `style.js` | the groups that fold: who he is, flesh, parts, hair, skin |
-| `store.js` | `ttg:editor` in `localStorage`: `now`, `base` (what "Start over" gives back), `from`, `saved: [{ name, recipe }]`, `open` |
+| `panel.js`, `style.js` | the groups that fold: who he is, flesh, parts, hair, skin; condition, movement, light, detail |
+| `stage.js` | how he is looked at, `STAGE`: condition, light, ground, tone, how fine; pure. No part of the recipe, of undo or of the game |
+| `wire.js` | the sides of his triangles as lines |
+| `store.js` | `ttg:editor` in `localStorage`: `now`, `base` (what "Start over" gives back), `from`, `saved: [{ name, recipe }]`, `open`, `stage` |
 | `scene.js`, `keys.js` | the picture: the stage of the view `real` with another ground (`ground.js`) |
 | `weave.js`, `worker.js` | what takes long, in four workers: a coarse one, fine skin, hair, and whether he can be so |
 
@@ -1464,5 +1466,8 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 - **Use it in the game** proves him once more if he was not, and calls `control('body', …)`; with a name when he is as one of the saved ones is. "Put the former one back" is there while the game has one.
 - **Refused** is what `validate()` says at once; what only the shape can tell (`crossings` on the coarse mesh while the slider moves, `prove()` once it is let go) comes a moment later, and he goes back to the last that was good. Between two good values a slider may go over bad ones.
 - **Keys**: arrows, `+`, `-` and `0` as in `real`; `Ctrl`/`Cmd`+`Z` undoes, with `Shift` or by `Y` it does again. No control keeps the focus.
-- **The address**: `first=slumps|round|rises|spreads`, `light=lamp|day|behind`, and `graphics=`, `ppi=`, … as in `real`; without them the preset Low.
+- **Condition** is `look` of the makers as in `real` (`dirt`, `wet`, `tangle`, `tired`, `asleep`), and his other side for `inside`. `real` draws no hunger; here his skin goes sallow with it as in the pixel 3D. Tired shows in how he sags and how seldom he looks up.
+- **Movement** is `feel` of the recipe (BODY.md part 3.6): undone, saved under a name and used in the game with him. "Poke him" pokes him where the camera looks at him.
+- **Detail**: the choices of the Graphics screen (`graphics/settings.js`), over them the triangles of his skin (`mesh({ triangles })`) and `hairs` of the level: so many at most, his down among them. "ms a picture" is the page and the card together: seven pictures, each waited for, the middle one; taken when something changed while the group is open. A slider of these is taken up when it is let go.
+- **The address**: `first=slumps|round|rises|spreads`; of `stage.js` each by its name: `hunger=`, `dirt=`, `tangle=`, `tired=`, `wet=` 0 … 1, `asleep=1`, `inside=1`, `light=lamp|day|behind`, `ground=` and `tone=` rrggbb, `triangles=`, `hairs=`, `wire=1`; and `graphics=`, `ppi=`, … as in `real`. They go before what is kept; without either the preset Low.
 - `bun scripts/check-editor.mjs`; `--time` says how long it takes from a moved slider to the picture.

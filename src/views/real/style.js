@@ -31,6 +31,11 @@ export const STYLE = `
 .real .words p { margin: 0; max-width: 40ch; }
 .real .words .why { font-size: 12px; opacity: 0.75; overflow-wrap: anywhere; pointer-events: auto; user-select: text; -webkit-user-select: text; }
 .real .words p:empty { display: none; }
+.real .words .far { width: 168px; height: 5px; border-radius: 3px; overflow: hidden; background: rgb(255 236 214 / 0.16); }
+.real .words .far::before { content: ''; display: block; height: 100%; width: 100%; border-radius: 3px; background: linear-gradient(90deg, #c98a63 30%, #f3cda6 50%, #c98a63 70%) 0 0 / 200% 100%; transform-origin: left; transform: scaleX(calc(0.04 + 0.96 * var(--far, 0))); transition: transform 0.3s ease-out; animation: real-far 1.6s linear infinite; }
+@keyframes real-far { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.real .picture:not([data-waits]) ~ .words .far { display: none; }
+.real[data-fast] .words .far::before { animation: none; transition: none; }
 .real .words button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 19px; min-height: 40px; padding: 0 18px; cursor: pointer; pointer-events: auto; }
 .real [hidden] { display: none !important; }
 .real .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }

@@ -98,7 +98,7 @@ try {
         cost.empty = median(() => {});
         Object.assign(cost, world.costs(median));
       }
-      const out = { picture, wrong, error: gl.getError(), parts, loaded, cost, bytes: world.bytes(), triangles: world.triangles(), eye: { ...world.eye }, calls };
+      const out = { picture, wrong, error: gl.getError(), parts, loaded, cost, bytes: world.bytes(), triangles: world.triangles().all, eye: { ...world.eye }, calls };
       world.dispose();
       out.left = { ...world.renderer.info.memory };
       return out;
