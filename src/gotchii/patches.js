@@ -3,22 +3,19 @@ import { clamp, lerp } from '../util/math.js';
 import { mulberry32 } from '../util/rng.js';
 import { CARE } from './careConfig.js';
 import { EYES, MOUTH } from './face.js';
-import { HAIR } from './hairConfig.js';
+import { placeOfBorn } from '../game/hair.js';
+import { BORN as FIRST, HAIR } from './hairConfig.js';
 import { RADIUS, direction, makeAnchor, updateAnchor } from './shape.js';
 
 /**
  * The patches of Gotchii's hair (ARCHITECTURE §9.11, §9.12): where they are, which locks stand in them and how long each is. The first three he is born with; the
  * hair cream makes others, or makes one larger or thicker; the hair removal cream makes spots bald, where none has its root ever again. A patch is told as docs/BODY.md tells a part of the kind `hair` (`told()`).
- * hair.js draws them.
+ * hair.js draws them. They are the game's, `state.hair` (src/game/hair.js): from it they are taken (`load`), and what a tool did to them goes back to it (`list`; groom.js).
  */
 
 const DEG = Math.PI / 180;
 /** The three he is born with. Their locks are made by one row of random numbers, in this order: no number may be asked in between. */
-export const BLOTCHES = [
-  { dir: direction(-50, 67), angle: 23 * DEG, locks: 15, length: 2.6 },
-  { dir: direction(84, 32), angle: 18 * DEG, locks: 9, length: 2.1 },
-  { dir: direction(-54, -4), angle: 14 * DEG, locks: 6, length: 1.5 },
-];
+export const BLOTCHES = FIRST.map(({ at, angle, locks, length }) => ({ dir: direction(...at), angle: angle * DEG, locks, length }));
 const BORN = BLOTCHES.reduce((sum, { locks }) => sum + locks, 0);
 /** Locks that stick together when matted. */
 const CLUMP = 4;
@@ -184,6 +181,7 @@ export function createPatches() {
     }
     version++;
     look();
+    it.changed?.();
     return off;
   }
 
@@ -315,6 +313,7 @@ export function createPatches() {
     // (The one on the spot of the dab is the first.)
     if (made[0]) made[0].grows.t = 0;
     look();
+    it.changed?.();
     return what;
   }
 
@@ -351,8 +350,9 @@ export function createPatches() {
     get none() {
       return locks.every(({ gone }) => gone);
     },
-    /** Called with a patch that goes, before it does (hair.js). */
+    /** Called with a patch that goes, before it does (hair.js); and when a tool did something to it (groom.js). */
     dropped: null,
+    changed: null,
     /** The scissors close at `dir`: the locks there are shorter. → how much hair came off, 1: a whole patch of it */
     trim(dir, reach = CARE.scissors.reach) {
       const { leaves, least, strays } = CARE.scissors;
@@ -366,6 +366,7 @@ export function createPatches() {
         if (lock.long === least && was > least && !lock.strayed && rng() < strays.share) stray(lock);
       }
       look();
+      if (cut) it.changed?.();
       return cut;
     },
     /** The razor at `dir`: down to stubble, only there. → how much came off */
@@ -378,7 +379,7 @@ export function createPatches() {
         lock.long = stubble;
         lock.grows = null;
       }
-      if (cut) look();
+      if (cut) (look(), it.changed?.());
       return cut;
     },
     /** Whether there is anything left that can grow with a press. */
@@ -389,6 +390,7 @@ export function createPatches() {
     growAll() {
       const { step, longest, seconds, late } = HAIR.grow;
       for (const lock of locks) if (!lock.gone) lock.grows = { from: lock.long, to: Math.min(longest, goalOf(lock) + step), t: -rng() * late, seconds: lerp(...seconds, rng()) };
+      it.changed?.();
     },
     /** What is growing before one's eyes, `dt` s of it. */
     update(dt) {
@@ -407,10 +409,11 @@ export function createPatches() {
       }
       if (any) look();
     },
-    /** By itself, `dt` s: to the length it was born with, never past it. */
+    /** So many seconds of the game at once (the debug panel): to the length it was born with, never past it. */
     grow(dt) {
       for (const lock of locks) if (!lock.gone && !lock.grows && lock.long < 1) lock.long = Math.min(1, lock.long + dt / CARE.scissors.grows);
       look();
+      it.changed?.();
     },
     /** How long all of it is, 0..1 of what it was born with; and how long the longest is, more than 1 when it was grown. */
     get long() {
@@ -427,6 +430,7 @@ export function createPatches() {
     setAll(long, test = () => true) {
       for (const lock of locks) if (!lock.gone && test(lock)) Object.assign(lock, { long: clamp(long, HAIR.stubble, HAIR.grow.longest), grows: null });
       look();
+      it.changed?.();
     },
     /** Which patch the skin at `dir` belongs to, or −1. */
     at(dir) {
@@ -460,53 +464,62 @@ export function createPatches() {
       }
       version++;
       look();
+      it.changed?.();
     },
     get isWhole() {
       return locks.length === BORN && !bald.length && locks.every((lock) => lock.long === 1 && !lock.grows && !lock.strayed);
     },
-    /** Of the locks he was born with, what is not as at the start: [which, long (0: gone for good), x, y, z of where it is now]. */
-    save: () => locks.slice(0, BORN).flatMap((lock, i) => (goalOf(lock) !== 1 || lock.strayed ? [[i, +goalOf(lock).toFixed(3), ...(lock.strayed ? lock.dir.toArray().map((n) => +n.toFixed(3)) : [])]] : [])),
-    /** What the cream made: [{ is: which patch, at, size (degrees), length, thick, serial, locks: [[az, el, long, seed], …] }], or undefined. */
-    savePatches() {
-      const all = patches.flatMap((patch, index) => {
-        const mine = extras(index);
-        return mine.length ? [{ is: index, at: placeOf(patch.dir), size: +(patch.angle / DEG).toFixed(2), length: patch.length, thick: +patch.thick.toFixed(3), serial: patch.serial, locks: mine.map((lock) => [...placeOf(lock.dir), +goalOf(lock).toFixed(3), lock.seed]) }] : [];
-      });
-      return all.length ? all : undefined;
-    },
-    load(data, made, spots) {
+    /** As `state.hair` has them, without what the comb made of them: [{ id, at, size (cm), length, thick, locks: [[az, el, long, name], …] }]. A lock that he was born with is called b<n>, one of the cream by its number. */
+    list: () => patches.map((patch, index) => ({
+      id: patch.born ? `p${index}` : `c${patch.serial}`, at: placeOf(patch.dir), size: patch.angle * RADIUS, length: patch.length, thick: patch.thick,
+      locks: locks.flatMap((lock, i) => (lock.blotch !== index || lock.gone ? [] : [[...(lock.seed === null && !lock.strayed ? placeOfBorn(i) : placeOf(lock.dir)), goalOf(lock), lock.seed ?? `b${i}`]])),
+    })),
+    /** From `state.hair`. isSlow: what is longer than it was grows there before one's eyes. */
+    load({ patches: given, bald: spots }, { isSlow = false } = {}) {
+      const nameOf = (lock, i) => lock.seed ?? `b${i}`;
+      const before = new Map(isSlow ? locks.map((lock, i) => [nameOf(lock, i), lock.long]) : []);
       it.whole();
-      if (Array.isArray(data)) {
-        for (const [i, long, ...at] of data) {
-          if (!(i < BORN) || !locks[i] || !Number.isFinite(long)) continue;
-          locks[i].gone = long === 0;
-          locks[i].long = locks[i].gone ? 0 : clamp(long, HAIR.stubble, HAIR.grow.longest);
-          if (at.length === 3 && at.every(Number.isFinite)) {
-            plant(locks[i], v.fromArray(at).normalize());
-            locks[i].strayed = true;
-          }
-        }
-      }
-      for (const { is, at, size, length, thick, serial: own, locks: some } of Array.isArray(made) ? made : []) {
-        // (Which one it is: a born one, or the next of the others.)
-        if (![is, size, length, thick, own, ...(at ?? [NaN])].every(Number.isFinite) || !Array.isArray(some) || is > patches.length || is >= HAIR.patches) continue;
+      for (const lock of locks) Object.assign(lock, { gone: true, long: 0 });
+      for (const { id, at, size, length, thick, locks: some } of given) {
+        const index = id[0] === 'p' ? Number(id.slice(1)) : patches.length;
         const dir = direction(...at, new THREE.Vector3());
-        const angle = clamp(size, 4, HAIR.cream.widest) * DEG;
-        if (is === patches.length) {
-          patches.push({ dir: dir.clone(), angle, length: clamp(length, 0.5, 6), thick, serial: own, born: false, middle: makeAnchor(dir) });
+        const angle = size / RADIUS;
+        if (index === patches.length) {
+          const own = Number(id.slice(1));
+          patches.push({ dir: dir.clone(), angle, length, thick, serial: own, born: false, middle: makeAnchor(dir) });
           serial = Math.max(serial, own - 100);
-        } else place(patches[is], dir, angle);
-        patches[is].thick = clamp(thick);
-        for (const [az, el, long, seed] of some) {
-          if (![az, el, long, seed].every(Number.isFinite) || locks.length >= HAIR.locks) continue;
-          const lock = grown(is, direction(az, el, new THREE.Vector3()), seed);
-          lock.long = clamp(long, HAIR.stubble, HAIR.grow.longest);
-          locks.push(lock);
+        } else if (some.some(([, , , name]) => typeof name === 'number')) {
+          place(patches[index], dir, angle);
+          patches[index].thick = thick;
+        }
+        for (const [az, el, long, name] of some) {
+          let lock = null;
+          if (typeof name === 'string') {
+            const i = Number(name.slice(1));
+            lock = locks[i];
+            lock.gone = false;
+            const [a, e] = placeOfBorn(i);
+            if (a !== az || e !== el) {
+              plant(lock, direction(az, el, v));
+              lock.strayed = true;
+            }
+          } else {
+            if (locks.length >= HAIR.locks) continue;
+            lock = grown(index, direction(az, el, new THREE.Vector3()), name);
+            locks.push(lock);
+          }
+          lock.long = long;
         }
       }
-      for (const { at, size } of Array.isArray(spots) ? spots : []) if ([size, ...(at ?? [NaN])].every(Number.isFinite)) bald.push({ dir: direction(...at, new THREE.Vector3()), angle: clamp(size, 1, 180) * DEG });
-      // (Without the edge: what stood beside a spot when it was saved still does, rounded as it is.)
+      for (const { at, size } of spots) bald.push({ dir: direction(...at, new THREE.Vector3()), angle: size / RADIUS });
+      // (Without the edge: what stood beside a spot still does, rounded as it is.)
       if (bald.length) clearBald(0);
+      if (isSlow) locks.forEach((lock, i) => {
+        const was = before.get(nameOf(lock, i)) ?? 0;
+        if (lock.gone || lock.long - was < 0.002) return;
+        lock.grows = { from: was, to: lock.long, t: 0, seconds: was ? 0.4 : 0.9 };
+        lock.long = was;
+      });
       version++;
       look();
     },

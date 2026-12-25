@@ -93,7 +93,6 @@ export function createHair(shape, tones) {
     trim: patches.trim,
     grow: patches.grow,
     whole: patches.whole,
-    save: patches.save,
     get long() {
       return patches.long;
     },

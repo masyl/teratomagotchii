@@ -1344,7 +1344,7 @@ it goes along to another place with him, stays on him there, and is home again a
 - **`gotchii.trim`**: every lock within 15 degrees (7.5 from near, §10.7: one or two locks) gets 0.55 of its length, 0.1 at the shortest (`long` of each lock in hair.js, so a cut has a shape). Of what comes off, some falls on him (`applyCare` `cut`: dirt) and
   the tangle in it goes.
 - **It grows back** in 10 minutes (with `live` and `pass`). Of the locks cut to the skin a third comes up 5 to 20 degrees outside its patch, never toward his face, and stays there.
-  Saved with Gotchii (`locks`: only those that are shorter or have moved); Reset › Gotchii gives him all of it, where it was.
+  Saved with the game (`state.hair`, VIEWS.md part 6.4); Reset › Gotchii gives him all of it, where it was.
 - **Tufts** (`src/objects/tufts.js`, `game.objects.tufts`): each cut drops one on the table around him, 24 at most, on no square of the grid and in nobody's way.
   Wiped off (`act` `sweep`) by a bare hand pressed on the table (`controls.touching(side)`), or by the sponge, the towel or the brush carried over them (`controls.over(side)`). The hand
   fan aims at them and blows them along, over the edge too. Each place keeps its own (store `tufts`); Reset › Scene clears this one's.
@@ -1385,7 +1385,7 @@ gotchii.groom.ask(words)           // what `hair=` says, one after the other: `s
   the spot is bald in advance. A spot that others cover is dropped; at 160 the two nearest become one. A born lock that is off stays in the list as `gone`, one of the cream is taken out, and a patch of the cream without locks goes. With no hair at all his tangle is 0 and the 3D says `Gotchii is Bald.` to the game (say.js): the text tells his bare head, the views `top` and `lcd` draw it, and brushing him anywhere is the deed `Brushing Him Bald`, which a story takes for any other brushing. Only `own()` undoes it, and its entry in the menu says so.
 - **All three are things of a hand, not of a place** (`src/objects/hairTools.js`, `game.objects.hairTools`: `current`, `take(id)`, `putAway()`): no footprint, no slot, not in `objects.list`, nothing saved. They have `passing`: a press beside him does not lay them down, and a press on
   another thing takes that instead. The camera comes near with them (`closeWork`, §10.7); there `Escape` first steps back. They are gone (`act` `away`) with the action button, `Q`, `Escape`, their entry in the menu, whatever else is taken, a close-up, another place, or Reset › Scene.
-- **Saved** with Gotchii: `locks` (the born ones: also longer than 1), `patches` (what the cream made: the patch and each of its locks), `cream` and `remover` (dabs that have not sunk in: they have when the game is loaded) and `bald` (the spots). A `long` of 0 in `locks` is a born lock that is off for good.
+- **It is the game's**, `state.hair` (VIEWS.md part 6.4), and saved with it. What is done here shows at once; `gotchii.groom.owes()` gives how it is then, for `control('hair', …)`, about once a second (`src/views/three/say.js`), and `gotchii.groom.follow(state.hair)` shows what the game made of it, in whatever view that happened. `gotchii.groom.begin(state.hair, words)`: as the game is found; dabs that had not sunk in have then. The record `gotchii` has nothing of it.
 
 ## 10. Scenes (package `scene`: `src/scene/`)
 
@@ -2017,7 +2017,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
 | `src/objects/mirror.js`, `camera.js`, `photo.js`, `sheet.js`, `src/render/snapshot.js`, `scripts/check-camera.mjs` | objects2 | the instant camera and its photos (§9.8); `sheet.js`: a flat thing to draw on |
 | `src/objects/hat.js`, `sock.js`, `puppet.js`, `worn.js`, `comb.js`, `scissors.js`, `tufts.js`, `src/gotchii/dress.js`, `hairdo.js`, `src/sound/dressing.js`, `scripts/check-dress.mjs` | objects | what he wears and is groomed with, before the mirror (§9.11) |
-| `src/gotchii/patches.js`, `hairConfig.js`, `hairFall.js`, `groom.js`, `dabs.js`, `src/objects/razor.js`, `cream.js`, `remover.js`, `hairTools.js`, `src/ui/hairMenu.js`, `src/sound/hair.js`, `scripts/check-hair.mjs`, `scripts/lib/hairPin.mjs` | hairs | his patches of hair, and the menu "Hair" with its three tools (§9.12) |
+| `src/game/hair.js`, `src/gotchii/patches.js`, `hairConfig.js`, `hairFall.js`, `groom.js`, `dabs.js`, `src/objects/razor.js`, `cream.js`, `remover.js`, `hairTools.js`, `src/ui/hairMenu.js`, `src/sound/hair.js`, `scripts/check-hair.mjs`, `scripts/lib/hairPin.mjs` | hairs | his patches of hair, and the menu "Hair" with its three tools (§9.12) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |

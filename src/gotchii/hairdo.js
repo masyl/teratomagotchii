@@ -57,6 +57,7 @@ export function createHairdo(blotches) {
     /** The comb goes through: another style first gives way. */
     comb(dir, style, amount) {
       const it = states()[at(dir)];
+      hairdo.changed?.();
       if (it.style !== style) {
         it.set -= amount;
         if (it.set > 0) return;
@@ -67,6 +68,7 @@ export function createHairdo(blotches) {
     /** The brush, or water, or tangles: the style of one blotch goes, or of all of them. */
     loosen(amount, dir = null) {
       (dir ? [states()[at(dir)]] : states()).forEach((it) => {
+        if (it.style) hairdo.changed?.();
         it.set = Math.max(0, it.set - amount);
         if (!it.set) Object.assign(it, bare());
       });
@@ -77,7 +79,7 @@ export function createHairdo(blotches) {
       states().forEach((it, i) => {
         if (blotches[i].dir.y < 0.8) return;
         if (it.style && it.style !== 'flat') hairdo.comb(blotches[i].dir, 'flat', hat.rate * dt);
-        else if (it.set < hat.most) Object.assign(it, { style: 'flat', set: Math.min(hat.most, it.set + hat.rate * dt) });
+        else if (it.set < hat.most) (hairdo.changed?.(), Object.assign(it, { style: 'flat', set: Math.min(hat.most, it.set + hat.rate * dt) }));
       });
     },
     /** A combed patch as docs/BODY.md tells it: `comb`, the degrees from its own up, counterclockwise as one looks at him, with what it comes of; nothing for one that is not. */
@@ -93,15 +95,12 @@ export function createHairdo(blotches) {
     },
     /** Patch `i` is about to go (patches.js): so does its style. */
     drop: (i) => void states().splice(i, 1),
-    clear: () => states().forEach((it) => Object.assign(it, bare())),
-    save: () => (states().some(({ style }) => style) ? states().map(({ style, set }) => (style ? [style, +set.toFixed(3)] : 0)) : undefined),
-    load(data) {
-      hairdo.clear();
-      if (!Array.isArray(data)) return;
-      states().forEach((it, i) => {
-        const [style, set] = Array.isArray(data[i]) ? data[i] : [];
-        if (STYLES.includes(style) && Number.isFinite(set)) Object.assign(it, { style, set: clamp(set) });
-      });
+    clear: () => states().forEach((it) => (it.style && hairdo.changed?.(), Object.assign(it, bare()))),
+    /** Called when something was done to it (groom.js). */
+    changed: null,
+    /** From `state.hair`: [{ style, set }, …], for each patch that is here, whichever has none left out. */
+    load(list) {
+      states().forEach((it, i) => Object.assign(it, list[i]?.style ? { style: list[i].style, set: list[i].set } : bare()));
     },
 
     /** Moves the middle and the tip of a lock to where the style has them. `centre`: the middle of its blotch now, `reach`: its length. */

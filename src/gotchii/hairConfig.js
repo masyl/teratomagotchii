@@ -1,3 +1,10 @@
+/** The patches he is born with: where the middle of each is, how wide it is (its radius, degrees), its locks and how long they are, cm. */
+export const BORN = [
+  { at: [-50, 67], angle: 23, locks: 15, length: 2.6 },
+  { at: [84, 32], angle: 18, locks: 9, length: 2.1 },
+  { at: [-54, -4], angle: 14, locks: 6, length: 1.5 },
+];
+
 /**
  * The numbers of his hair beside those of the scissors and the comb (careConfig.js). ALL PROVISIONAL. A lock's `long` is 1 at the length it is born with.
  * No imports, so scripts can read it too.

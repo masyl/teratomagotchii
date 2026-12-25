@@ -3429,6 +3429,22 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       assert.deepEqual(await p.game((game) => [game.scenes.lampOn, Math.round(game.gotchii.care.hunger * 10)]), [true, 8]);
       await agrees(p, '3d');
     });
+    await check(`146 shaved and styled in the room, his hair is so in the game and after a reload${tag}`, async () => {
+      await visit('mode=right&fresh=1', '__game');
+      const patches = () => p.page.evaluate(() => (window.__ttg ?? window.__game).link.state.hair.patches.map(({ id, style, locks }) => [id, style, locks.filter(([, , long]) => long < 0.1).length]));
+      await p.game((game) => {
+        const at = (az, el) => { const [a, e] = [az, el].map((v) => (v * Math.PI) / 180); return game.gotchii.center().add({ x: Math.sin(a) * Math.cos(e) * 7, y: Math.sin(e) * 7, z: Math.cos(a) * Math.cos(e) * 7 }); };
+        for (const [az, el] of [[84, 32], [74, 40], [94, 24], [74, 24], [94, 40], [84, 46], [84, 18], [70, 32], [98, 32]]) (game.gotchii.groom.shave({ point: at(az, el), dt: 0.02, by: 'razor' }), game.time.advance(0.02));
+        for (let i = 0; i < 20; i++) game.gotchii.applyCare({ kind: 'comb', amount: 0.1, point: at(-50, 67), tool: 'comb', style: 'spike' });
+        game.time.advance(1.1);
+        return null;
+      });
+      const done = [['p0', 'spike', 0], ['p1', null, 9], ['p2', null, 0]];
+      assert.deepEqual(await patches(), done);
+      await visit('mode=right', '__game');
+      await p.game((game) => (game.time.advance(1.1), null));
+      assert.deepEqual([await patches(), await p.game((game) => [game.gotchii.hair[0].style, game.debug.errors])], [done, ['spike', []]]);
+    });
     await check(`116 the told view plays a story to its end, and the room is as it left it${tag}`, async () => {
       await visit('view=told&story=visitor&fast=1', '__ttg');
       const end = await drive(p, 'told', VISITOR, { touch: narrow });
