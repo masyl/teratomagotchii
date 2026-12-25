@@ -62,9 +62,9 @@ function openedWith() {
 
 /** What is seen of a deed, by the name of its action. */
 const MOVES = { Soaking: 'dip', Loading: 'dip', Washing: 'rub', Drying: 'rub', Brushing: 'rub', Feeding: 'feed', Stroking: 'stroke', Poking: 'poke', Pressing: 'press', 'Tucking The Left End': 'tuck', 'Tucking The Right End': 'tuck', 'Giving A Candy': 'treat', Winding: 'wind', 'Stopping The Tune': 'crank', 'Letting It Play': 'crank', 'Putting Him On The Pillow': 'carry', 'Taking Him Off The Pillow': 'carry',
-  Combing: 'rub', 'Drawing On Him': 'rub', 'Drawing On Paper': 'dip', Misting: 'use', Fanning: 'use', Studying: 'use', Trimming: 'use', 'Cutting The Hat': 'use', 'Rolling The Ball': 'use', 'Taking A Picture': 'use' };
+  Combing: 'rub', 'Drawing On Him': 'rub', 'Drawing On Paper': 'dip', Misting: 'use', Fanning: 'use', Studying: 'use', Trimming: 'use', 'Cutting The Hat': 'use', 'Rolling The Ball': 'use', 'Taking A Picture': 'use', Watering: 'use' };
 /** What a tool goes into, where that is not his mush. */
-const INTO = { Soaking: 'Basin', 'Drawing On Paper': 'Paper' };
+const INTO = { Watering: 'Geranium', Soaking: 'Basin', 'Drawing On Paper': 'Paper' };
 const clamp = (number, least, most) => Math.min(most, Math.max(least, number));
 const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -1364,7 +1364,7 @@ export async function mount({ root, link, page }) {
     if (gesture?.kind === 'press' && isMine) return;
     if (!isMine) {
       // Somebody else had it done: the hand goes there.
-      const thing = kind === 'dip' ? (INTO[turn.action] ?? 'Bowl') : 'Gotchii';
+      const thing = INTO[turn.action] || kind === 'dip' ? (INTO[turn.action] ?? 'Bowl') : 'Gotchii';
       const target = targets.find((one) => (['wind', 'crank'].includes(kind) ? one.id === 'crank' : one.thing === thing));
       if (target) {
         const hand = turn.hand ?? ['right', 'left'].find((one) => TOOLS[kindOf(state.hands[one] ?? '')]);

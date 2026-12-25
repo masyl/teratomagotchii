@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { damp } from '../util/math.js';
 import { BED_DEFS } from './bed.js';
-import { MOTION, OBJECT_DEFS } from './defs.js';
+import { MOTION, OBJECT_DEFS, holdBy } from './defs.js';
 import { createTufts } from './tufts.js';
 import { createHairTools } from './hairTools.js';
 import { TATTOO_TOOLS } from './tattooTools.js';
@@ -21,6 +21,9 @@ import { WINDOW_DEFS } from './window.js';
 const UP = new THREE.Vector3(0, 1, 0);
 /** The place where objects of places not built yet are tried (ARCHITECTURE §9.5). */
 const TRIED_AT = 'desk';
+
+/** What takes two hands, while the other one has something too: upright, by its side. half: half as wide as it is, cm. */
+const BY_ITS_SIDE = (half) => holdBy({ at: [3.4, 1.5, -half - 0.2], x: [0, 1, 0], up: [-1, 0, 0] });
 
 export function createObjects(game) {
   const { scenes, interactables, world, events, placement, slots } = game;
@@ -82,7 +85,7 @@ export function createObjects(game) {
         object3D.updateMatrixWorld(true);
         return object3D.localToWorld(target.fromArray(pick.at));
       },
-      grab: { forceMode: null, depthBias: 0, ...def.grab },
+      grab: { forceMode: null, depthBias: 0, ...def.grab, ...(def.grab.hands === 'two' && { pose: { one: 'grip', ...def.grab.pose }, hold: { one: BY_ITS_SIDE(def.footprint.half[0]), ...def.grab.hold } }) },
       /** The hands that hold it: none, also before it is in the room for the first time. */
       heldBy: [],
       /** In a hand it goes along to another place (§10); a piece of another thing does not. */

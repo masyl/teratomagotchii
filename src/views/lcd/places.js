@@ -2,8 +2,6 @@
 import { WIDE } from './dots.js';
 
 const FLOWER = ['.#.', '###', '.#.'];
-/** The geranium on the sill. */
-const GERANIUM = ['...##..##.', '..#oo##oo#', '..#oo##oo#', '...##..##.', '.##.#..#..', '#oo##.#.##', '.##.###oo#', '...##.###.', '.########.', '.#oooooo#.', '..#o##o#..', '..#o##o#..', '..######..'];
 /** The small TV beside the rug, and the cushion. */
 const TELLY = ['...#...#...', '....#.#....', '.#########.', '#ooooooooo#', '#oooooo#o##', '#oo##oooo##', '#oooooo##o#', '#o##ooooo##', '#o#######o#', '.#########.', '..##...##..'];
 const CUSHION = ['.###########.', '#ooooooooooo#', '#oo#oo#oo#oo#', '#ooooooooooo#', '.###########.', '#ooooooooooo#', '.###########.'];
@@ -44,7 +42,6 @@ const PLACES = {
     p.rows(['###', '#o#', '#o#', '#o#'], 73, 25);
     p.rows(['##', '##'], 21, 34);
     p.rows(['##', '##'], 69, 32);
-    p.rows(GERANIUM, 84, 31, { halo: 1 });
     // The curtain, drawn to the side.
     for (const x of [0, 3, 6, 9]) p.line(x, 1, x + (x > 4 ? -1 : 0), 38);
     p.line(0, 39, 9, 39);

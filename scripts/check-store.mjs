@@ -70,7 +70,7 @@ const start = await desk();
 try {
   await check('starting stores the game state only, no setting', async () => {
     await g((game) => game.store.save().then(() => null));
-    assert.deepEqual(Object.keys(await records()).sort(), ['game', 'gotchii', 'objects', 'pane', 'plant', 'tufts']);
+    assert.deepEqual(Object.keys(await records()).sort(), ['game', 'gotchii', 'objects', 'pane', 'tufts']);
     assert.equal(await g(() => localStorage.getItem('ttg:settings')), null);
   });
 
@@ -138,11 +138,9 @@ try {
     });
     assert.deepEqual(held.holding, { left: 'basin', right: 'basin' });
     await reload();
-    const s = await desk();
-    assert.deepEqual(await g((game) => [game.state().controls.holding, game.controls.forced]), [{ left: null, right: null }, null]);
-    assert(held.at[1] > 5 && Math.abs(s.things.basin.at[1] - 3.5) < 1e-6, JSON.stringify([held.at, s.things.basin.at]));
-    // On the free place nearest to the hands.
-    assert(Math.hypot(s.things.basin.at[0] - held.place.x, s.things.basin.at[2] - held.place.z) < 1e-3, JSON.stringify([held.at, s.things.basin.at]));
+    // As everything in a hand: it is there again, in both, off the table.
+    assert.deepEqual(await g((game) => game.state().controls.holding), { left: 'basin', right: 'basin' });
+    assert(held.at[1] > 5 && (await g((game) => (game.time.advance(1), game.objects.get('basin').object3D.position.y))) > 5, JSON.stringify(held.at));
 
     // Gotchii, turned inside-out in the hands, saved in the middle of the turn.
     await g((game) => {

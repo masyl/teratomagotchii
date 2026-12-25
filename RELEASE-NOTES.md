@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The geranium, in every view
+
+- The geranium on the windowsill is one plant in all the views now. Look at it: its leaves hang when it is thirsty, and it comes into flower after some days with water.
+- Water it in any view with the plant mister in the hand: a press on the plant from above, "Water the geranium with the mister" on the text screen and on the little device. In the pixel 3D one sprays it as before.
+- 3D realism shows how thirsty it is and how far it has grown.
+- The plant you have already goes on as it was.
+- In the pixel 3D, the basin, the pillow, the camera and the controllers are held upright, with both hands, when another view had them taken; with something in the other hand they are held by their side. (In the release before, the basin stood on its edge.)
+
+Known rough edges: from above it used to be in flower always; now it has to grow first. In 3D realism it cannot be watered by the hand yet. The new sound from above has not been heard by anybody.
 ## 2026-12-25 · The zoo: window, mirror, door
 
 - Three more stages, on a bare piece of the room each. At the window: fog the glass, draw in it, water the plant, and choose fair weather, rain or a storm under "Set up". At the mirror: a photo with the glass in it. On the rug at the door: the ball under the door and back, the small TV, and a game against him with the two controllers.

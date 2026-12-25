@@ -602,12 +602,14 @@ export class GrabSystem {
     this.tasks = this.tasks.filter((task) => task.it !== it && !task.sides.includes(side));
     const other = this.holds.of(side);
     if (other && other.it !== it) {
-      if (other.sides.length === 2 && other.it.grab.hands !== 'two') this.narrow(other, side === 'left' ? 'right' : 'left');
+      if (other.sides.length === 2) this.narrow(other, side === 'left' ? 'right' : 'left');
       else this.release(other, { force: true });
     }
     const hold = this.holds.all().find((each) => each.it === it);
     if (hold?.sides.length === 2) return this.narrow(hold, side);
     if (hold) this.holds.letGo(hold);
+    // What takes two hands has the other one too, while that one is free.
+    if (it.grab.hands === 'two' && !this.holds.of(side === 'left' ? 'right' : 'left')) return this.grab(it, ['left', 'right']);
     this.grab(it, [side]);
     // A hand that lies on the table comes up with it.
     if (!this.intents?.[side].active) {

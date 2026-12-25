@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isPlant, LIFE, lived, thirstOf } from '../game/plant.js';
 import { bar, group, leaf, place, prism } from '../scene/parts.js';
 import { clamp, damp, lerp } from '../util/math.js';
 import { worldMaterial } from '../util/pixelTexture.js';
@@ -8,8 +9,6 @@ import { worldMaterial } from '../util/pixelTexture.js';
  * spray of the plant mister waters it. With water it grows over the days of the game's clock; without, it hangs its leaves and waits.
  */
 
-/** Days from full of water to dry, and days with water from the first state to full size; under how much water it hangs; what one whole puff gives; the first state. */
-const LIFE = { lasts: 3, grows: 7, thirsty: 0.25, puff: 0.2, start: { water: 0.6, grown: 0 } };
 const DAY = 24 * 3600 * 1000;
 /** A change of the clock longer than this, days, is seen at once. */
 const JUMP = 0.01;
@@ -114,12 +113,12 @@ function build() {
 
 /** → { group, plant }: the model, and the fixture of the place `window`. */
 export function createPlant(game) {
-  const { events, store, clock } = game;
+  const { events, clock } = game;
   const { all, green, show } = build();
   let { water, grown } = LIFE.start;
   /** The clock's time up to which it has lived, ms; null: from the next time on. */
   let at = null;
-  const thirst = () => 1 - clamp(water / LIFE.thirsty);
+  const thirst = () => thirstOf(water);
   /** What is seen of it, which goes after what is so. */
   let hangs = thirst();
   let nod = 0;
@@ -136,9 +135,7 @@ export function createPlant(game) {
     const days = at === null ? 0 : Math.max(0, now - at) / DAY;
     at = now;
     if (!days) return;
-    const good = Math.min(days, water * LIFE.lasts);
-    grown = Math.min(1, grown + good / LIFE.grows);
-    water = Math.max(0, water - days / LIFE.lasts);
+    ({ water, grown } = lived({ water, grown }, days));
     if (days > JUMP) hangs = thirst();
     paint();
   }
@@ -210,20 +207,19 @@ export function createPlant(game) {
       green.rotation.z = 0;
       paint();
     },
+    /** How it is here, for the game, which has it (src/game/plant.js, src/views/three/tools.js), and as the game has it. far: seen at once, as after a jump of the clock. */
+    setting: () => ({ water, grown }),
+    set(to, isFar = false) {
+      if (!isPlant(to)) throw new Error('that is no plant');
+      const was = water;
+      ({ water, grown } = to);
+      at = clock.now().getTime();
+      if (isFar || water < was) hangs = thirst();
+      paint();
+    },
     /** For the checks. */
     state: () => ({ water, grown, hangs }),
   };
 
-  store.register('plant', {
-    version: 1,
-    save: () => ({ water: +water.toFixed(4), grown: +grown.toFixed(5), at }),
-    load(kept) {
-      const known = (value) => Number.isFinite(value) && value >= 0 && value <= 1;
-      if (!known(kept.water) || !known(kept.grown) || !(kept.at === null || Number.isFinite(kept.at))) throw new Error('that is no plant');
-      ({ water, grown, at } = kept);
-      hangs = thirst();
-      paint();
-    },
-  });
   return { group: all, plant };
 }
