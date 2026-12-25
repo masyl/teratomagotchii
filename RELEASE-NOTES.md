@@ -2,6 +2,11 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · A French word on a tattoo
+
+- In French the dinosaur has "un suçon", as one says in Quebec.
+- Nothing else changes for the player. Checked now: inside out no tattoo is seen from above or on the device, and starting over is not told as a washing.
+
 ## 2026-12-24 · Told: his tattoos
 
 - The told view says which water tattoos he wears, what is on each and roughly where, in English and French, and how much of it is left.

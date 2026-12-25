@@ -785,7 +785,7 @@ Told (`src/tattoos/told.js`): `WORDS` and, of each design, `PICTURES`, what is s
 | `PICTURES.snail` | a snail at home, the light on and the chimney smoking | un escargot chez lui, lumière allumée et cheminée qui fume |
 | `PICTURES.bat` | a bat, upside down, drinking cherry juice through a straw | une chauve-souris, la tête en bas, qui boit du jus de cerise à la paille |
 | `PICTURES.goldfish` | a goldfish in a bag that leaks, and he has noticed | un poisson rouge dans un sac qui fuit, et il s’en est aperçu |
-| `PICTURES.trex` | a dinosaur with a sticking plaster and a lollipop for being brave | un dinosaure avec un pansement et une sucette pour son courage |
+| `PICTURES.trex` | a dinosaur with a sticking plaster and a lollipop for being brave | un dinosaure avec un pansement et un suçon pour son courage |
 | `PICTURES.cat` | a cat with its back up, because of a duckling | un chat qui fait le gros dos à cause d’un caneton |
 | `PICTURES.beetle` | a beetle with a smile on its back | un scarabée avec un sourire sur le dos |
 | `PICTURES.planet` | a planet that keeps its ring up like a hoop | une planète qui fait tourner son anneau comme un cerceau |
