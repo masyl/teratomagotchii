@@ -4,12 +4,15 @@ import { parse, thingId, verbId } from '../../story/lang.js';
 
 const same = (a, b) => Boolean(a && b) && thingId(a) === thingId(b);
 
+/** What things are used from where they stand: carrying them off is rarer, and is folded away. */
+const VESSELS = ['Basin', 'Bowl', 'Jar', 'Pillow'];
+
 /**
  * state → { asked: what answers the story that wants him somewhere, end: the end of the act, groups: [{ id, hand?, thing?, entries, more? }] }, in this order:
  *   held-right, held-left   what each hand holds, and all that is done with it: putting it down comes last
  *   gotchii, here           him; then the things of the place, those of one thing side by side
  *   go, self                other places; what is about Toma alone
- *   look                    around, and at Gotchii; `more`: at every other thing, for a list of its own
+ *   look                    around, and at Gotchii; `more`: at every other thing, and what is rarer (taking a vessel, the thermostat), for a list of its own
  * An entry is one of `state.actions` with the `thing` it stands under, or null. Each sentence is there once: it is all that a view can ask for.
  */
 export function groupsOf(state) {
@@ -32,11 +35,13 @@ export function groupsOf(state) {
     // The world lets a hand take what the other one holds, and nothing comes of it.
     else if (verb === 'take' && handOf(thing)) continue;
     else if (handOf(thing)) put(`held-${handOf(thing)}`, action, thing);
+    else if (same(thing, 'Thermostat') || (verb === 'take' && VESSELS.some((one) => same(one, thing)))) put('more', action);
     else if (same(thing, 'Gotchii')) put('gotchii', action, thing);
     else if (thing && state.texts[thing]) put('here', action, thing);
     else put('self', action);
   }
 
+  const isLook = ({ sentence }) => /^Toma looks /.test(sentence);
   const isPut = ({ sentence }) => /^Toma puts /.test(sentence);
   const byThing = (entries) => [...new Set(entries.map(({ thing }) => thing))].flatMap((thing) => entries.filter((entry) => entry.thing === thing));
   const groups = [];
@@ -45,6 +50,6 @@ export function groupsOf(state) {
     groups.push({ id: `held-${hand}`, hand, thing: state.hands[hand], entries: [...entries.filter((entry) => !isPut(entry)), ...entries.filter(isPut)] });
   }
   groups.push({ id: 'gotchii', thing: 'Gotchii', entries: found.get('gotchii') }, { id: 'here', entries: byThing(found.get('here')) });
-  groups.push({ id: 'go', entries: found.get('go') }, { id: 'self', entries: found.get('self') }, { id: 'look', entries: found.get('look'), more: found.get('more') });
+  groups.push({ id: 'go', entries: found.get('go') }, { id: 'self', entries: found.get('self') }, { id: 'look', entries: found.get('look'), more: [...found.get('more').filter(isLook), ...found.get('more').filter((entry) => !isLook(entry))] });
   return { asked: found.get('asked'), end: found.get('end'), groups: groups.filter(({ entries, more }) => entries.length || more?.length) };
 }

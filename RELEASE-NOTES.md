@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The text screen: a shorter list again
+
+- On the text screen, taking the basin, the bowl, the jar or the pillow and turning the thermostat are folded away under "Other things…", with the things to look at. With them the list had grown too long for a phone.
+
 ## 2026-12-25 · The thermostat, in every view
 
 - The thermostat beside the door is one for all the views: "Turn the thermostat up" and "down" are in the list of things to do on the text screen, from above and on the little device, a degree at a time. In the pixel 3D its dial stands where it was left, and turning it there counts everywhere.
