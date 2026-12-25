@@ -33,7 +33,7 @@ const kept = (map, key, make) => {
   return one;
 };
 
-export function blendOf(m) {
+function blendOf(m) {
   const w = m.colorWrite;
   if (m.blending === NoBlending || (m.blending === NormalBlending && !m.transparent)) return kept(blends, `no ${w}`, () => new BlendState(false, 0, 1, 0, 0, 1, 0, w, w, w, w));
   if (m.blending === CustomBlending) {
@@ -44,12 +44,20 @@ export function blendOf(m) {
   const first = m.premultipliedAlpha ? BLENDMODE_ONE : BLENDMODE_SRC_ALPHA;
   if (m.blending === NormalBlending) return kept(blends, `normal ${first} ${w}`, () => new BlendState(true, 0, first, BLENDMODE_ONE_MINUS_SRC_ALPHA, 0, BLENDMODE_ONE, BLENDMODE_ONE_MINUS_SRC_ALPHA, w, w, w, w));
   if (m.blending === AdditiveBlending) return kept(blends, `adds ${first} ${w}`, () => new BlendState(true, 0, first, BLENDMODE_ONE, 0, BLENDMODE_ONE, BLENDMODE_ONE, w, w, w, w));
-  throw new Error(`the blending ${m.blending} is not known here`);
+  throw new Error(`PlayCanvas: the blending ${m.blending} is not known (src/pc/states.js)`);
 }
 
-export function depthOf(m) {
+function depthOf(m) {
   const func = m.depthTest ? DEPTHS[m.depthFunc] : FUNC_ALWAYS;
   const write = m.depthTest && m.depthWrite;
   const [slope, bias] = m.polygonOffset ? [m.polygonOffsetFactor, m.polygonOffsetUnits] : [0, 0];
   return kept(depths, `${func} ${write} ${slope} ${bias}`, () => Object.assign(new DepthState(func, write), { depthBias: bias, depthBiasSlope: slope }));
+}
+
+/** All that a material says about it. */
+const SAID = ['blending', 'transparent', 'premultipliedAlpha', 'colorWrite', 'blendSrc', 'blendDst', 'blendEquation', 'blendSrcAlpha', 'blendDstAlpha', 'blendEquationAlpha', 'depthTest', 'depthWrite', 'depthFunc', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits'];
+/** The two states of a material; `last`: the answer of the last time, for as long as it says the same. → { blend, depth, said } */
+export function statesOf(material, last) {
+  if (last && last.said.every((value, i) => value === material[SAID[i]])) return last;
+  return { said: SAID.map((name) => material[name]), blend: blendOf(material), depth: depthOf(material) };
 }

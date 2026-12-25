@@ -10,6 +10,7 @@ import { createUpdater, VERSION } from '../core/updater.js';
 import { createCore } from '../game/core.js';
 import { is, timeSaid } from '../game/read.js';
 import { stories, world } from '../game/texts.js';
+import { useEngine } from '../render/engine.js';
 import { stationAt, STATIONS } from '../sound/radio/stations.js';
 import { VIEWS, viewsOf } from '../views/index.js';
 import { paper } from '../views/shared/paper.js';
@@ -38,6 +39,7 @@ else openPage();
 /** Mounts one view; says so when it cannot be loaded. → the view, or null */
 async function mount(id, { link, page, ...own }) {
   try {
+    if (VIEWS[id].draws) useEngine(own.settings.get('engine')).catch(() => {}); // whoever waits for it says so
     const { mount: open } = await VIEWS[id].load();
     return await open({ root, link, page, ...(VIEWS[id].owns && own) });
   } catch (err) {

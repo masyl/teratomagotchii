@@ -1,25 +1,29 @@
 import {
-  BUFFER_DYNAMIC, BUFFER_STATIC, CLEARFLAG_COLOR, CLEARFLAG_DEPTH, CLEARFLAG_STENCIL, CULLFACE_BACK, CULLFACE_NONE, FRONTFACE_CCW, FRONTFACE_CW, INDEXFORMAT_UINT16, INDEXFORMAT_UINT32,
-  INDEXFORMAT_UINT8, IndexBuffer, PRIMITIVE_LINELOOP, PRIMITIVE_LINES, PRIMITIVE_LINESTRIP, PRIMITIVE_POINTS, PRIMITIVE_TRIANGLES, TYPE_FLOAT32, TYPE_INT16, TYPE_INT32, TYPE_INT8,
-  TYPE_UINT16, TYPE_UINT32, TYPE_UINT8, VertexBuffer, VertexFormat, WebglGraphicsDevice,
+  BUFFER_DYNAMIC, BUFFER_STATIC, CLEARFLAG_COLOR, CLEARFLAG_DEPTH, CLEARFLAG_STENCIL, CULLFACE_BACK, CULLFACE_FRONT, CULLFACE_NONE, FRONTFACE_CCW, FRONTFACE_CW, INDEXFORMAT_UINT16,
+  INDEXFORMAT_UINT32, INDEXFORMAT_UINT8, IndexBuffer, PRIMITIVE_LINELOOP, PRIMITIVE_LINES, PRIMITIVE_LINESTRIP, PRIMITIVE_POINTS, PRIMITIVE_TRIANGLES, TYPE_FLOAT32, TYPE_INT16,
+  TYPE_INT32, TYPE_INT8, TYPE_UINT16, TYPE_UINT32, TYPE_UINT8, VertexBuffer, VertexFormat, WebglGraphicsDevice,
 } from 'playcanvas';
 import { BackSide, Color, DoubleSide, Frustum, LinearSRGBColorSpace, Matrix4, StaticDrawUsage, Vector4, WebGLCoordinateSystem } from 'three-core';
-import { makeProgram, textOf } from './shaders.js';
-import { blendOf, depthOf } from './states.js';
+import { createLights, isOfLights } from './lights.js';
+import { Program, textOf } from './programs.js';
+import { statesOf } from './states.js';
 import { createTextures } from './textures.js';
+import { createWatch } from './watch.js';
 
 /**
- * PlayCanvas in the place of three's `WebGLRenderer`, for the view `real`: the same methods, as far as that view uses them, and the same picture. Everything
- * that goes to the card goes through PlayCanvas's device: its shaders, textures, targets, buffers and states. The room, him, the light and all shaders stay
- * as they are, written once.
+ * PlayCanvas in the place of three's `WebGLRenderer` (ARCHITECTURE §5.1): the same methods, as far as the two 3D views use them, and the same picture. Everything that goes to
+ * the card goes through PlayCanvas's device: its shaders, textures, targets, buffers and states. The scenes, their materials, lights and shaders stay as they are, written once.
  *
- * What it does not know, it says: a material of three's own, lights, skins, morphs, groups of materials, pictures in formats that the view has not.
+ * What it does not know, it says in the console, once, and goes on without; what cannot be drawn at all (a picture in an unknown format, one of three's materials that is not in
+ * lit.js) it throws.
  */
 
 const TYPES = new Map([[Int8Array, TYPE_INT8], [Uint8Array, TYPE_UINT8], [Uint8ClampedArray, TYPE_UINT8], [Int16Array, TYPE_INT16], [Uint16Array, TYPE_UINT16], [Int32Array, TYPE_INT32], [Uint32Array, TYPE_UINT32], [Float32Array, TYPE_FLOAT32]]);
 const INDEXES = new Map([[Uint8Array, INDEXFORMAT_UINT8], [Uint16Array, INDEXFORMAT_UINT16], [Uint32Array, INDEXFORMAT_UINT32]]);
 const OF_OBJECT = new Set(['modelMatrix', 'modelViewMatrix', 'normalMatrix']);
 const OF_CAMERA = new Set(['projectionMatrix', 'viewMatrix', 'cameraPosition', 'isOrthographic']);
+
+const NONE = { point: 0, spot: 0, dir: 0, hemi: 0, map: 0, key: '' };
 
 /** One number after the other from what three takes as a value: vectors, colours, matrices, lists of them. → is any of them new */
 function write(to, from, at = 0) {
@@ -44,24 +48,31 @@ function put(to, at, value) {
 }
 const sizeOf = (value) => (value.isColor || value.isVector3 ? 3 : value.isVector4 || value.isQuaternion ? 4 : value.isVector2 ? 2 : value.elements ? value.elements.length : typeof value[0] === 'number' ? value.length : value.length * sizeOf(value[0]));
 
-const byShader = (a, b) => a.group - b.group || a.order - b.order || a.material.id - b.material.id || a.many - b.many || a.z - b.z || a.object.id - b.object.id;
-const fromBehind = (a, b) => a.group - b.group || a.order - b.order || b.z - a.z || a.object.id - b.object.id;
+const byShader = (a, b) => a.rank - b.rank || a.order - b.order || a.material.id - b.material.id || a.many - b.many || a.z - b.z || a.object.id - b.object.id;
+const fromBehind = (a, b) => a.rank - b.rank || a.order - b.order || b.z - a.z || a.object.id - b.object.id;
 
-export class PlayCanvasRenderer {
-  constructor({ canvas = document.createElement('canvas'), alpha = false, antialias = false, powerPreference = 'default' } = {}) {
-    const device = (this.device = new WebglGraphicsDevice(canvas, { alpha, antialias, powerPreference, depth: true, stencil: false, xrCompatible: false }));
+export class Renderer {
+  constructor({ canvas = document.createElement('canvas'), alpha = false, antialias = false, depth = true, powerPreference = 'default' } = {}) {
+    const device = (this.device = new WebglGraphicsDevice(canvas, { alpha, antialias, powerPreference, depth, stencil: false, xrCompatible: false }));
     this.domElement = canvas;
     this.isPlayCanvas = true;
     this.autoClear = true;
     this.outputColorSpace = LinearSRGBColorSpace;
+    this.capabilities = { maxTextureSize: device.maxTextureSize };
     this.debug = { onShaderError: null };
     this.info = { autoReset: true, memory: { geometries: 0, textures: 0 }, render: { frame: 0, calls: 0, triangles: 0, points: 0, lines: 0 }, programs: [], reset: () => Object.assign(this.info.render, { calls: 0, triangles: 0, points: 0, lines: 0 }) };
     const gl = device.gl;
     const { info } = this;
-    const textures = createTextures(device, info);
+    const told = new Set();
+    function say(words) {
+      if (!told.has(words)) console.error(`PlayCanvas: ${words}`);
+      told.add(words);
+    }
+    const watch = createWatch();
+    const textures = createTextures(device, info, watch);
+    const lights = createLights(device, textures, say);
     const buffers = new WeakMap();
     const shapes = new WeakSet();
-    const manies = new WeakSet();
     /** By their whole text. */
     const programs = new Map();
     const materials = new WeakMap();
@@ -77,17 +88,23 @@ export class PlayCanvasRenderer {
     /** Where it draws now: three's target, its layer, its smaller copy, PlayCanvas's target. */
     const now = { target: null, layer: 0, mip: 0, it: null };
     const area = new Vector4(0, 0, size.w, size.h);
-    let drawn = null; // the material whose values the card has
-    let shown = null; // and its program
+    let shown = null; // what of `entryOf` the card has the values of
+    let litBy = null; // the list whose lights it has
     let isLost = false;
     let isGone = false;
-    canvas.addEventListener('webglcontextlost', () => (isLost = true));
+    const loss = gl.getExtension('WEBGL_lose_context'); // a lost card gives no more of them
+    const onLost = () => (isLost = true);
+    canvas.addEventListener('webglcontextlost', onLost);
+    /** The engine takes the flat values of a triangle from its first corner; our shaders mean the last one, as WebGL has it. */
+    const lastCorner = () => device.extProvokingVertex?.provokingVertexWEBGL(device.extProvokingVertex.LAST_VERTEX_CONVENTION_WEBGL);
     device.on('devicerestored', () => {
       isLost = false;
-      drawn = shown = null;
+      shown = litBy = null;
       device.updateBackbuffer();
+      lastCorner();
     });
     device.updateBackbuffer();
+    lastCorner();
 
     // ─── Shapes ───
 
@@ -98,19 +115,13 @@ export class PlayCanvasRenderer {
       one.index?.destroy();
       for (const it of one.places.values()) it.destroy();
     }
-    function forgetShape(event) {
-      const shape = event.target;
-      shape.removeEventListener('dispose', forgetShape);
+    function forgetShape(shape) {
       shapes.delete(shape);
       info.memory.geometries--;
       if (shape.index) forgetBuffer(shape.index);
       for (const attribute of Object.values(shape.attributes)) forgetBuffer(attribute);
     }
-    function forgetMany(event) {
-      event.target.removeEventListener('dispose', forgetMany);
-      manies.delete(event.target);
-      forgetBuffer(event.target.instanceMatrix);
-    }
+    const forgetMany = (object) => forgetBuffer(object.instanceMatrix);
     function recordOf(attribute) {
       let one = buffers.get(attribute);
       if (!one) buffers.set(attribute, (one = { version: attribute.version, index: null, places: new Map() }));
@@ -123,14 +134,14 @@ export class PlayCanvasRenderer {
     }
     function send(it, attribute) {
       const { array, updateRanges } = attribute;
-      if (it.storage.byteLength !== array.byteLength) throw new Error('a buffer keeps its size');
+      if (it.storage.byteLength !== array.byteLength) throw new Error('PlayCanvas: a buffer keeps its size');
       it.storage = array;
       const bytes = array.BYTES_PER_ELEMENT;
       if (!updateRanges.length) it.unlock();
       else for (const { start, count } of updateRanges) it.unlock(Math.floor((start * bytes) / 4) * 4, Math.ceil((count * bytes) / 4) * 4);
     }
     function vertices(attribute, place) {
-      if (attribute.isInterleavedBufferAttribute) throw new Error('interleaved attributes are not known here');
+      if (attribute.isInterleavedBufferAttribute) throw new Error('PlayCanvas: interleaved attributes are not known');
       const { places } = recordOf(attribute);
       let it = places.get(place);
       if (!it) {
@@ -155,9 +166,7 @@ export class PlayCanvasRenderer {
 
     // ─── Materials ───
 
-    function forgetMaterial(event) {
-      const material = event.target;
-      material.removeEventListener('dispose', forgetMaterial);
+    function forgetMaterial(material) {
       const one = materials.get(material);
       materials.delete(material);
       for (const program of one?.programs.values() ?? []) {
@@ -167,27 +176,30 @@ export class PlayCanvasRenderer {
         program.shader.destroy();
       }
     }
-    const linkOf = { get program() { return this.shader.impl?.glProgram; } };
-    function programOf(material, isMany) {
+    /** What a material is drawn with, for one of a shape or many, under so many lights (three's own ones: `count` of lights.js). → { program, uniforms } */
+    function entryOf(material, isMany, count) {
       let one = materials.get(material);
       if (!one) {
-        if (!material.isShaderMaterial) throw new Error(`${material.type}: only shaders of our own are known here`);
-        materials.set(material, (one = { version: -1, now: [null, null], programs: new Map(), state: {} }));
-        material.addEventListener('dispose', forgetMaterial);
+        materials.set(material, (one = { version: material.version, entries: new Map(), programs: new Map(), states: null }));
+        watch.on(material, forgetMaterial);
       }
-      if (one.version !== material.version) (one.version = material.version), (one.now = [null, null]);
-      const had = one.now[isMany ? 1 : 0];
+      if (one.version !== material.version) (one.version = material.version), one.entries.clear();
+      const isLit = Boolean(material.isMeshLambertMaterial);
+      const kind = isLit ? (isMany ? `many ${count.key}` : count.key) : isMany;
+      const had = one.entries.get(kind);
       if (had) return had;
-      const text = textOf(material, isMany);
+      const text = textOf(material, { isMany, count, renderer: this_, say });
       const key = `${text.vertex}\n§\n${text.fragment}`;
       let program = programs.get(key);
       if (!program) {
-        program = Object.assign(Object.create(linkOf, {}), makeProgram(device, text, material.name || 'real'), { key });
+        program = Object.assign(new Program(device, text, material.name || material.type, isLit), { key });
         programs.set(key, program);
         info.programs.push(program);
       }
       if (!one.programs.has(key)) one.programs.set(key, program), program.used++;
-      return (one.now[isMany ? 1 : 0] = program);
+      const entry = { program, uniforms: text.uniforms };
+      one.entries.set(kind, entry);
+      return entry;
     }
     /** Waits for a program, if nobody did, and reads what it asks for. → is it fit to draw */
     function ready(program) {
@@ -203,28 +215,32 @@ export class PlayCanvasRenderer {
       const input = (one, isSampler) => {
         const name = one.scopeId.name.replace(/\[0\]$/, '');
         const isList = name !== one.scopeId.name;
-        return { name, isList, scope: one.scopeId, isSampler, data: null, kind: isSampler ? { [gl.SAMPLER_CUBE]: 'cube', [gl.SAMPLER_3D]: 'deep', [gl.SAMPLER_2D_ARRAY]: 'many' }[kindOf(shader.impl.glProgram, one.scopeId.name)] ?? 'flat' : null };
+        const { type, size: count } = activeOf(shader.impl.glProgram, one.scopeId.name);
+        return { name, isList, scope: one.scopeId, isSampler, data: null, ...(isSampler ? { kind: { [gl.SAMPLER_CUBE]: 'cube', [gl.SAMPLER_3D]: 'deep', [gl.SAMPLER_2D_ARRAY]: 'many' }[type] ?? 'flat' } : { nothing: nothingOf(type, count) }) };
       };
       const all = [...shader.impl.uniforms.map((one) => input(one, false)), ...shader.impl.samplers.map((one) => input(one, true))];
       program.places = program.attributes.filter(([name]) => active.has(name) && name !== 'instanceMatrix');
       program.many = program.attributes.find(([name]) => active.has(name) && name === 'instanceMatrix')?.[1];
-      program.inputs = all.filter(({ name }) => !OF_OBJECT.has(name) && !OF_CAMERA.has(name));
+      program.inputs = all.filter(({ name }) => !OF_OBJECT.has(name) && !OF_CAMERA.has(name) && !(program.isLit && isOfLights(name)));
       program.camera = all.filter(({ name }) => OF_CAMERA.has(name));
       program.object = all.filter(({ name }) => OF_OBJECT.has(name));
       return true;
     }
-    const kinds = new WeakMap();
-    function kindOf(glProgram, name) {
-      let all = kinds.get(glProgram);
+    const actives = new WeakMap();
+    function activeOf(glProgram, name) {
+      let all = actives.get(glProgram);
       if (!all) {
-        kinds.set(glProgram, (all = new Map()));
+        actives.set(glProgram, (all = new Map()));
         for (let i = gl.getProgramParameter(glProgram, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) {
           const one = gl.getActiveUniform(glProgram, i);
-          all.set(one.name, one.type);
+          all.set(one.name, one);
         }
       }
       return all.get(name);
     }
+    /** What a uniform is that nobody gives a value: zero. PlayCanvas would leave there what another material gave by that name. */
+    const LONG = { [gl.FLOAT_VEC2]: 2, [gl.FLOAT_VEC3]: 3, [gl.FLOAT_VEC4]: 4, [gl.FLOAT_MAT3]: 9, [gl.FLOAT_MAT4]: 16, [gl.INT_VEC2]: 2, [gl.INT_VEC3]: 3, [gl.INT_VEC4]: 4 };
+    const nothingOf = (type, count) => (LONG[type] || count > 1 ? new Float32Array((LONG[type] ?? 1) * count) : 0);
     /** A value for the card: said only if it is another, or somebody else used the name since. */
     function give(input, value) {
       const { scope } = input;
@@ -256,14 +272,15 @@ export class PlayCanvasRenderer {
 
     // ─── Drawing ───
 
-    function collect(object, camera, group, list) {
+    function collect(object, camera, rank, list) {
       if (!object.visible) return;
       if (object.layers.test(camera.layers)) {
-        if (object.isGroup) group = object.renderOrder;
+        if (object.isGroup) rank = object.renderOrder;
+        else if (object.isLight) list.lights.push(object);
+        else if (object.isLOD) object.autoUpdate && object.update(camera);
         else if (object.isMesh || object.isLine || object.isPoints) {
           const { geometry, material } = object;
-          if (Array.isArray(material)) throw new Error('several materials on one shape are not known here');
-          if (material.visible && (!object.frustumCulled || object.intersectsFrustum(frustum))) {
+          if (!object.frustumCulled || object.intersectsFrustum(frustum)) {
             let ball = object.boundingSphere;
             if (ball === undefined) {
               if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
@@ -273,58 +290,65 @@ export class PlayCanvasRenderer {
               ball = object.boundingSphere;
             }
             spot.copy(ball.center).applyMatrix4(object.matrixWorld).applyMatrix4(eye);
-            const one = (list.pool[list.used++] ??= {});
-            one.object = object;
-            one.geometry = geometry;
-            one.material = material;
-            one.group = group;
-            one.order = object.renderOrder;
-            one.many = object.isInstancedMesh ? 1 : 0;
-            one.z = spot.z;
-            (material.transparent ? list.over : list.solid).push(one);
+            // A shape may wear another material on each of its parts.
+            if (Array.isArray(material)) for (const part of geometry.groups) add(list, object, material[part.materialIndex], part, rank);
+            else add(list, object, material, null, rank);
           }
-        } else if (object.isLight || object.isSprite || object.isLOD) throw new Error(`${object.type} is not known here`);
+        } else if (object.isSprite) say(`${object.type} is not known (src/pc/index.js)`);
       }
-      for (const child of object.children) collect(child, camera, group, list);
+      for (const child of object.children) collect(child, camera, rank, list);
     }
-    function drawOne({ object, geometry, material }, scene, camera) {
+    function add(list, object, material, part, rank) {
+      if (!material?.visible) return;
+      const one = (list.pool[list.used++] ??= {});
+      one.object = object;
+      one.geometry = object.geometry;
+      one.material = material;
+      one.part = part;
+      one.rank = rank;
+      one.order = object.renderOrder;
+      one.many = object.isInstancedMesh ? 1 : 0;
+      one.z = spot.z;
+      (material.transparent ? list.over : list.solid).push(one);
+    }
+    function drawOne({ object, geometry, material, part }, list, scene, camera) {
       if (scene.overrideMaterial && material.allowOverride) material = scene.overrideMaterial;
-      object.onBeforeRender(this_, scene, camera, geometry, material, null);
+      object.onBeforeRender(this_, scene, camera, geometry, material, part);
       object.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, object.matrixWorld);
       object.normalMatrix.getNormalMatrix(object.modelViewMatrix);
-      material.onBeforeRender(this_, scene, camera, geometry, object, null);
+      material.onBeforeRender(this_, scene, camera, geometry, object, part);
 
       const isMany = !!object.isInstancedMesh;
-      const program = programOf(material, isMany);
+      const entry = entryOf(material, isMany, list.count);
+      const { program } = entry;
       if (!ready(program)) return;
       device.setShader(program.shader);
-      if (drawn !== material || shown !== program || material.uniformsNeedUpdate) {
-        for (const input of program.inputs) {
-          const uniform = material.uniforms[input.name];
-          if (input.isSampler || (uniform && uniform.value !== null && uniform.value !== undefined)) give(input, uniform?.value);
-        }
+      if (program.isLit && litBy !== list) {
+        lights.give(list.lights, camera);
+        litBy = list;
+      }
+      if (shown !== entry || material.uniformsNeedUpdate) {
+        for (const input of program.inputs) give(input, entry.uniforms[input.name]?.value ?? input.nothing);
         for (const input of program.camera) give(input, input.name === 'projectionMatrix' ? camera.projectionMatrix : input.name === 'viewMatrix' ? camera.matrixWorldInverse : input.name === 'cameraPosition' ? spot.setFromMatrixPosition(camera.matrixWorld) && [spot.x, spot.y, spot.z] : !!camera.isOrthographicCamera);
         material.uniformsNeedUpdate = false;
-        drawn = material;
-        shown = program;
+        shown = entry;
       }
       for (const input of program.object) give(input, input.name === 'modelMatrix' ? object.matrixWorld : input.name === 'modelViewMatrix' ? object.modelViewMatrix : object.normalMatrix);
 
       const isOver = object.isMesh && object.matrixWorld.determinant() < 0;
-      device.setCullMode(material.side === DoubleSide ? CULLFACE_NONE : CULLFACE_BACK);
+      // A clear thing that is seen from both sides: what is behind first.
+      const isTwice = material.transparent && material.side === DoubleSide && !material.forceSinglePass;
+      device.setCullMode(isTwice ? CULLFACE_FRONT : material.side === DoubleSide ? CULLFACE_NONE : CULLFACE_BACK);
       device.setFrontFace((material.side === BackSide) !== isOver ? FRONTFACE_CW : FRONTFACE_CCW);
-      const { state } = materials.get(material);
-      if (state.blending !== material.blending || state.transparent !== material.transparent || state.depthTest !== material.depthTest || state.depthWrite !== material.depthWrite) {
-        const { blending, transparent, depthTest, depthWrite } = material;
-        Object.assign(state, { blending, transparent, depthTest, depthWrite, blend: blendOf(material), depth: depthOf(material) });
-      }
-      device.setBlendState(state.blend);
-      device.setDepthState(state.depth);
+      const one = materials.get(material);
+      one.states = statesOf(material, one.states);
+      device.setBlendState(one.states.blend);
+      device.setDepthState(one.states.depth);
       device.setAlphaToCoverage(material.alphaToCoverage);
 
       if (!shapes.has(geometry)) {
         shapes.add(geometry);
-        geometry.addEventListener('dispose', forgetShape);
+        watch.on(geometry, forgetShape);
         info.memory.geometries++;
       }
       for (const [name, place] of program.places) {
@@ -332,30 +356,43 @@ export class PlayCanvasRenderer {
         if (attribute) device.setVertexBuffer(vertices(attribute, place));
       }
       if (isMany) {
-        if (!manies.has(object)) manies.add(object), object.addEventListener('dispose', forgetMany);
+        watch.on(object, forgetMany);
         if (program.many !== undefined) device.setVertexBuffer(vertices(object.instanceMatrix, program.many));
       }
       const { index, drawRange, attributes: { position } } = geometry;
       const all = index ? index.count : (position?.count ?? Infinity);
-      const from = Math.max(0, drawRange.start);
-      const count = Math.min(all, drawRange.start + drawRange.count) - from;
+      const from = Math.max(0, drawRange.start, part?.start ?? 0);
+      const count = Math.min(all, drawRange.start + drawRange.count, part ? part.start + part.count : Infinity) - from;
       const times = isMany ? object.count : geometry.isInstancedBufferGeometry ? Math.min(geometry.instanceCount, geometry._maxInstanceCount ?? Infinity) : 0;
       if (count > 0 && count !== Infinity && !((isMany || geometry.isInstancedBufferGeometry) && !(times > 0))) {
         primitive.type = object.isMesh ? PRIMITIVE_TRIANGLES : object.isPoints ? PRIMITIVE_POINTS : object.isLineSegments ? PRIMITIVE_LINES : object.isLineLoop ? PRIMITIVE_LINELOOP : PRIMITIVE_LINESTRIP;
         primitive.base = from;
         primitive.count = count;
         primitive.indexed = !!index;
-        device.draw(primitive, index ? indices(index) : undefined, times || undefined); // 0 of them is not "one, not of many"
+        const buffer = index ? indices(index) : undefined;
+        if (isTwice) {
+          device.draw(primitive, buffer, times || undefined, undefined, true, false); // the buffers stay for the second
+          device.setCullMode(CULLFACE_BACK);
+          info.render.calls++;
+        }
+        device.draw(primitive, buffer, times || undefined, undefined, !isTwice, true); // 0 of them is not "one, not of many"
         info.render.calls++;
         if (object.isMesh) info.render.triangles += (count / 3) * (times || 1);
       } else device.clearVertexBuffer();
-      object.onAfterRender(this_, scene, camera, geometry, material, null);
+      object.onAfterRender(this_, scene, camera, geometry, material, part);
+    }
+
+    function clearWith({ r, g, b }, a, isColour = true, isDepth = true, isStencil = true) {
+      if (isLost) return;
+      const hasStencil = isStencil && !!now.it?.stencil;
+      device.clear({ color: [r * a, g * a, b * a, a], depth: 1, stencil: 0, flags: (isColour ? CLEARFLAG_COLOR : 0) | (isDepth ? CLEARFLAG_DEPTH : 0) | (hasStencil ? CLEARFLAG_STENCIL : 0) });
     }
 
     const this_ = Object.assign(this, {
       getContext: () => gl,
       setPixelRatio(value) { ratio = value; },
       setSize(w, h, isStyled = true) {
+        if (isGone) return;
         size.w = Math.floor(w * ratio);
         size.h = Math.floor(h * ratio);
         device.setResolution(size.w, size.h);
@@ -376,6 +413,7 @@ export class PlayCanvasRenderer {
       getRenderTarget: () => now.target,
       getActiveCubeFace: () => now.layer,
       getActiveMipmapLevel: () => now.mip,
+      initRenderTarget: (target) => void textures.target(target),
       getCurrentViewport: (to) => to.copy(area),
       getClearColor: (to) => to.copy(clearing.colour),
       getClearAlpha: () => clearing.alpha,
@@ -384,10 +422,7 @@ export class PlayCanvasRenderer {
         clearing.alpha = alpha_;
       },
       clear(isColour = true, isDepth = true, isStencil = true) {
-        if (isLost) return;
-        const { colour: { r, g, b }, alpha: a } = clearing;
-        const hasStencil = isStencil && !!now.it?.stencil;
-        device.clear({ color: [r * a, g * a, b * a, a], depth: 1, stencil: 0, flags: (isColour ? CLEARFLAG_COLOR : 0) | (isDepth ? CLEARFLAG_DEPTH : 0) | (hasStencil ? CLEARFLAG_STENCIL : 0) });
+        clearWith(clearing.colour, clearing.alpha, isColour, isDepth, isStencil);
       },
       render(scene, camera) {
         if (isLost) return;
@@ -397,32 +432,41 @@ export class PlayCanvasRenderer {
         eye.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
         frustum.setFromProjectionMatrix(eye, WebGLCoordinateSystem, camera.reversedDepth);
         // A picture inside a picture (glass, his skin) has a list of its own.
-        const list = (lists[deep] ??= { pool: [], used: 0, solid: [], over: [] });
-        list.used = list.solid.length = list.over.length = 0;
+        const list = (lists[deep] ??= { pool: [], used: 0, solid: [], over: [], lights: [], count: NONE });
+        list.used = list.solid.length = list.over.length = list.lights.length = 0;
         collect(scene, camera, 0, list);
         list.solid.sort(byShader);
         list.over.sort(fromBehind);
+        list.count = list.lights.length ? lights.count(list.lights) : NONE;
+        // All programs first: the driver makes them side by side, and only the first picture with one waits for it.
+        if (!scene.overrideMaterial) for (const { material, many } of [...list.solid, ...list.over]) entryOf(material, many === 1, list.count);
         info.render.frame++;
         if (info.autoReset) info.reset();
-        drawn = shown = null;
+        shown = litBy = null;
         deep++;
         bind();
-        if (this_.autoClear) this_.clear();
-        for (const one of list.solid) drawOne(one, scene, camera);
-        for (const one of list.over) drawOne(one, scene, camera);
+        if (scene.background?.isColor) clearWith(scene.background, 1);
+        else if (this_.autoClear) this_.clear();
+        if (scene.background && !scene.background.isColor) say('a picture as the background is not known (src/pc/index.js)');
+        if (scene.fog) say('fog is not known (src/pc/lit.js)');
+        for (const one of list.solid) drawOne(one, list, scene, camera);
+        for (const one of list.over) drawOne(one, list, scene, camera);
         device.unbindVertexArray();
         if (now.target && now.mip === 0) {
           textures.finish(now.target, now.it);
           bind();
         }
         deep--;
-        drawn = shown = null;
+        shown = litBy = null;
         if (scene.isScene) scene.onAfterRender(this_, scene, camera);
       },
-      async compileAsync(scene) {
+      async compileAsync(scene, camera, where = scene) {
         const all = new Set();
+        const seen = [];
+        where.traverseVisible((object) => object.isLight && object.layers.test(camera.layers) && seen.push(object));
+        const count = seen.length ? lights.count(seen) : NONE;
         scene.traverse((object) => {
-          for (const material of [object.material ?? []].flat()) all.add(programOf(material, !!object.isInstancedMesh));
+          for (const material of [object.material ?? []].flat()) all.add(entryOf(material, !!object.isInstancedMesh, count).program);
         });
         for (let waits = [...all]; waits.length && !isLost && !isGone; ) {
           waits = waits.filter((program) => programs.get(program.key) === program).filter(({ shader }) => !shader.failed && !shader.ready && !shader.impl.isLinked(device));
@@ -447,14 +491,18 @@ export class PlayCanvasRenderer {
         return to;
       },
       properties: { get: (material) => materials.get(material) ?? {} },
-      forceContextLoss: () => gl.getExtension('WEBGL_lose_context')?.loseContext(),
-      forceContextRestore: () => gl.getExtension('WEBGL_lose_context')?.restoreContext(),
+      forceContextLoss: () => loss?.loseContext(),
+      forceContextRestore: () => loss?.restoreContext(),
       dispose() {
         if (isGone) return;
-        isGone = true;
-        textures.dispose();
-        for (const program of programs.values()) program.shader.destroy();
+        isGone = isLost = true; // whoever draws once more draws nothing
+        canvas.removeEventListener('webglcontextlost', onLost);
+        watch.dispose();
+        // The device gives back only what is its own.
+        for (const it of [...device.targets, ...device.textures, ...device.buffers, ...device.shaders]) it.destroy();
         device.destroy();
+        programs.clear();
+        lists.length = info.programs.length = 0;
       },
     });
   }

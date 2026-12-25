@@ -1603,3 +1603,13 @@ Decisions taken (all provisional), contract in TATTOOS.md part 8:
 1. **The folder is in the menu of his hair**, now "Hair and tattoos": where he is groomed, not one more button.
 2. **The paper lies on him before it is pressed on**, white with the picture faintly through it, and follows the hand.
 3. **A press lays it.** One can turn him and the paper until then.
+
+## 78. PlayCanvas as a second engine, 2026-12-24
+
+The owner: "I'm surprised that you are still using three js. I had asked at the start of the project to use PlayCanvas, the engine used in the Infinite Side Quest game. Can you validate this decision for both 3D modes and then create this alternate renderer."
+
+Decisions taken (all provisional), contract in ARCHITECTURE §5.1:
+
+1. **PlayCanvas draws both 3D views** when the address says `engine=playcanvas`. three.js stays the default until it was tried on a real phone.
+2. **The rooms and things go on being described with three.js's data classes**, so everything is written once. PlayCanvas does all the drawing; its own lights and shadows are not used, because they cannot make this picture.
+3. **No button for it yet**: the picture is the same, so there is nothing to choose for a player.

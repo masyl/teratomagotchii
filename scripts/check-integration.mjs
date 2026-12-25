@@ -3476,6 +3476,22 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       }
       assert.deepEqual(Object.fromEntries(Object.entries(shown).filter(([, many]) => many)), counts);
     });
+    if (!narrow) await check('141 the engine is a setting: PlayCanvas draws the room, alone and in a pane beside the text, and the lamp goes out in it as it is told', async () => {
+      const drawnBy = () => p.page.evaluate(() => [window, ...window.frames].flatMap((one) => [...one.document.querySelectorAll('canvas[data-engine]')].map((canvas) => canvas.dataset.engine.split(' ')[0])).join());
+      await visit('mode=right&fresh=1&engine=playcanvas', '__game');
+      await p.game((game) => (game.settings.set('engine', 'playcanvas'), game.time.advance(0.5), null));
+      await visit('mode=right', '__game');
+      assert.equal(await drawnBy(), 'PlayCanvas');
+      assert.deepEqual(await p.game((game) => (game.time.advance(0.5), game.debug.errors)), []);
+      await visit('view=told,3d&fast=1&lamp=1', '__ttg');
+      assert.equal(await drawnBy(), 'PlayCanvas');
+      await p.ttg((ttg) => ttg.link.do('Toma pokes Lamp.').then(() => null));
+      const lamp = await p.page.evaluate(() => { const { __game: game } = window.frames[1]; game.time.advance(1); return [game.scenes.lampOn, game.debug.errors]; });
+      assert.deepEqual(lamp, [false, []]);
+      await p.page.evaluate(() => window.__ttg.own.settings.set('engine', 'three'));
+      await visit('mode=right&fresh=1', '__game');
+      assert.equal(await drawnBy(), 'three.js');
+    });
     if (!narrow) await check('139 a tattoo put on him in the view real is gone when he was washed in the text', async () => {
       await visit('view=real&fresh=1&fast=1&quality=light&light=lamp', '__ttg');
       await p.page.waitForFunction(() => window.__ttg.views[0].picture, null, { timeout: 60000 });

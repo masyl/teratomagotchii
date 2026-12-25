@@ -337,9 +337,9 @@ The simple desk: at a place without a scene, on a device for which the room is t
 
 `slumps`, unless another was chosen. Under the picture there is one button, "Other shapes", and behind it a menu (`shapes.js`) with a heading, a ✕ and a button for each version, `slumps` first, one always chosen; a choice closes it, as Esc and a press elsewhere do. The buttons wrap two to a row, in the order of `LISTED` (`index.js`): Slumped, Round, Upright, Spread out. The keys follow `FIRSTS`: 1 `slumps`, 2 `rises`, 3 `spreads`, 4 `round`. Beside "Other shapes" stand the button for the light (the room, lamp, daylight, from behind) and the one for the folder of tattoos (TATTOOS.md part 6); under them, in the room, one for each place that is built; the thumb reaches them at 390 × 844. Until part 6 is built the choice changes this view alone. The view keeps its choices in a record of its own, `ttg:real` in `localStorage`: `{ shape, seen, folder, graphics, start, trouble }` (`shape`: the version, `seen`: the light, `folder`: the page of the folder of tattoos where one left it, the others: part 7.5; a `first` or `light` found in it is not read). The address goes before it and is not kept: `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind`, `quality=full|middle|light`.
 
-### 7.3 The renderer: WebGL2, through three.js
+### 7.3 The renderer: WebGL2, through three.js or PlayCanvas
 
-`THREE.WebGLRenderer` with our own shaders (GLSL 3). Looked up on 2026-12-24:
+`THREE.WebGLRenderer` with our own shaders (GLSL 3); with the setting `engine`, PlayCanvas stands in its place and draws the same (ARCHITECTURE §5.1). Looked up on 2026-12-24:
 
 - [WebGPU](https://github.com/gpuweb/gpuweb/wiki/Implementation-Status) is in Chrome and Edge on Mac, Windows and most Android phones, in Safari 26, in Firefox on Windows and on Macs with Apple silicon. It is not in released Firefox on Linux and Android, nor on part of the Android phones and Linux machines. WebGL2 runs in all of them.
 - three's [WebGPURenderer](https://threejs.org/manual/#en/webgpurenderer) falls back to WebGL2, but takes no `ShaderMaterial`: everything would have to be written in its node language. The game's other 3D is `WebGLRenderer` and GLSL; one three.js, one language.

@@ -1,6 +1,19 @@
+/**
+ * What the game gets when it asks for `three` (vite.config.js): three.js's data classes (vectors, shapes, groups, materials, lights, targets), which draw nothing, and a
+ * `WebGLRenderer` that is the one of the engine in use (engine.js).
+ */
 import { CubeTexture, WebGLRenderTarget } from 'three-core';
+import { makeRenderer } from './engine.js';
 
-/** three keeps this one with its renderer. */
+export * from 'three-core';
+
+export class WebGLRenderer {
+  constructor(options) {
+    return makeRenderer(options);
+  }
+}
+
+/** three.js keeps this one with its renderer. */
 export class WebGLCubeRenderTarget extends WebGLRenderTarget {
   constructor(size = 1, options = {}) {
     super(size, size, options);

@@ -1,3 +1,2 @@
-import { WebGLRenderer } from 'three';
-
-export const createRenderer = (options) => new WebGLRenderer(options);
+/** The drawing half of three.js: only this file asks for it (engine.js). */
+export { WebGLRenderer as Renderer } from 'three-drawing';

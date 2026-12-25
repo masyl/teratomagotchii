@@ -24,11 +24,12 @@ const hasCopies = (texture) => texture.minFilter !== NearestFilter && texture.mi
 function formatOf(texture) {
   if (texture.isDepthTexture) return PIXELFORMAT_DEPTH;
   const format = FORMATS[texture.format]?.[texture.type === HalfFloatType ? 1 : texture.type === FloatType ? 2 : 0];
-  if (format === undefined) throw new Error(`a picture of the format ${texture.format} is not known here`);
+  if (format === undefined) throw new Error(`PlayCanvas: a picture of the format ${texture.format} is not known (src/pc/textures.js)`);
   return format === PIXELFORMAT_RGBA8 && texture.colorSpace === SRGBColorSpace ? PIXELFORMAT_SRGBA8 : format;
 }
 
-export function createTextures(device, info) {
+/** watch: hears when one is disposed of (watch.js). */
+export function createTextures(device, info, watch) {
   /** three's texture → { it: PlayCanvas's, version }. */
   const known = new WeakMap();
   const targets = new WeakMap();
@@ -45,9 +46,8 @@ export function createTextures(device, info) {
     minFilter: FILTERS[texture.minFilter], magFilter: FILTERS[texture.magFilter], anisotropy: texture.anisotropy,
     addressU: EDGES[texture.wrapS], addressV: EDGES[texture.wrapT], addressW: EDGES[texture.wrapR ?? texture.wrapT],
   });
-  function forget(event) {
-    const texture = event.target;
-    texture.removeEventListener('dispose', forget);
+  function forget(texture) {
+    watch.off(texture);
     const one = known.get(texture);
     if (!one) return;
     known.delete(texture);
@@ -56,11 +56,11 @@ export function createTextures(device, info) {
   }
   function make(texture, size, levels) {
     const it = new Texture(device, {
-      ...size, name: texture.name || 'real', format: formatOf(texture), mipmaps: hasCopies(texture), ...look(texture),
+      ...size, name: texture.name || 'picture', format: formatOf(texture), mipmaps: hasCopies(texture), ...look(texture),
       flipY: texture.flipY, premultiplyAlpha: texture.premultiplyAlpha, ...(levels && { levels }),
     });
     known.set(texture, { it, version: texture.version });
-    texture.addEventListener('dispose', forget);
+    watch.on(texture, forget);
     info.memory.textures++;
     return it;
   }
@@ -87,7 +87,7 @@ export function createTextures(device, info) {
     const content = contentOf(texture);
     if (!content) return one?.it ?? null;
     if (!one || one.it.width !== content.size.width || one.it.height !== content.size.height) {
-      if (one) forget({ target: texture });
+      if (one) forget(texture);
       return make(texture, content.size, content.levels);
     }
     Object.assign(one.it, look(texture));
@@ -97,16 +97,14 @@ export function createTextures(device, info) {
     return one.it;
   }
 
-  function forgetTarget(event) {
-    const target = event.target;
-    target.removeEventListener('dispose', forgetTarget);
+  function forgetTarget(target) {
     const one = targets.get(target);
     if (!one) return;
     targets.delete(target);
     for (const it of one.layers.values()) it.destroy();
     one.depth?.destroy();
-    for (const texture of target.textures) forget({ target: texture });
-    if (target.depthTexture) forget({ target: target.depthTexture });
+    for (const texture of target.textures) forget(texture);
+    if (target.depthTexture) forget(target.depthTexture);
   }
   /** PlayCanvas's target for one layer (or side) and one of the smaller copies of three's. */
   function target(target_, layer = 0, mip = 0) {
@@ -121,13 +119,13 @@ export function createTextures(device, info) {
       const own = !deep && target_.depthBuffer && (isMany || isCube) ? new Texture(device, { width, height, format: PIXELFORMAT_DEPTH, mipmaps: false, minFilter: FILTER_NEAREST, magFilter: FILTER_NEAREST }) : null;
       deep ??= own;
       targets.set(target_, (one = { colours, deep, depth: own, layers: new Map() }));
-      target_.addEventListener('dispose', forgetTarget);
+      watch.on(target_, forgetTarget);
     }
     const key = layer * 32 + mip;
     let it = one.layers.get(key);
     if (!it) {
       it = new RenderTarget({
-        name: 'real', colorBuffers: one.colours, layer, mipLevel: mip, samples: Math.max(1, target_.samples),
+        name: 'target', colorBuffers: one.colours, layer, mipLevel: mip, samples: Math.max(1, target_.samples),
         ...(one.deep && mip === 0 ? { depthBuffer: one.deep } : { depth: target_.depthBuffer && mip === 0 }),
       });
       one.layers.set(key, it);
@@ -140,9 +138,6 @@ export function createTextures(device, info) {
     finish(target_, it) {
       if (it.samples > 1) it.resolve(true, !!target_.depthTexture);
       for (const texture of target_.textures) if (texture.generateMipmaps && hasCopies(texture)) device.generateMipmaps(known.get(texture).it);
-    },
-    dispose() {
-      for (const one of Object.values(none)) one.destroy();
     },
   };
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LIGHTS } from '../render/lights.glsl.js';
 import { FURNITURE, MIRROR, ROOM } from './plan.js';
 
 /**
@@ -65,14 +66,14 @@ const SPOT = 'getSpotLightInfo( spotLight, geometryPosition, directLight );';
 const LIT = 'if ( directLight.visible && dot( directLight.direction, geometryNormal ) > 0.0 && directLight.color != vec3( 0.0 ) )';
 const marked = Object.values(STOPPED).map((decay) => `abs( pointLight.decay - ${decay.toFixed(3)} ) < 0.0002`).join(' || ');
 
-/** three's `lights_fragment_begin` with the furniture in it. The sun is the only spot light with a picture (daylight.js). */
+/** The lights with the furniture in them, for `#include <lights_fragment_begin>`. The sun is the only spot light with a picture (daylight.js). */
 export const SHADED_LIGHTS = [
   [POINT, `${LIT} if ( ${marked} ) directLight.color *= pastFurniture( geometryPosition, directLight.direction, length( pointLight.position - geometryPosition ) );`],
   [SPOT, `#if UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_MAPS\n${LIT} directLight.color *= pastFurniture( geometryPosition, directLight.direction, 1e4 );\n#endif`],
 ].reduce((glsl, [line, more]) => {
-  if (!glsl.includes(line)) throw new Error(`room: the lights of three.js have no "${line}"`);
+  if (!glsl.includes(line)) throw new Error(`room: the lights have no "${line}"`);
   return glsl.replace(line, `${line}\n${more}`);
-}, THREE.ShaderChunk.lights_fragment_begin);
+}, LIGHTS);
 
 /** For the shader of a material that is lit by the room: its uniforms, and what goes before its \`main\`. */
 export function addShade(shader) {

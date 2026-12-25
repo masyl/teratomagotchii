@@ -1,66 +1,10 @@
-/**
- * The light of the pixel picture in GLSL of our own, for both engines: a Lambert surface under point, spot and hemisphere lights (the
- * only ones the room has) and the directional light of a close-up; no shadow maps. The names and the `#include <…>` marks are
- * those that the patches of the game's materials lean on (stable/texels.js, room/glass.js, room/shade.js, objects/figures.js), so
- * each of them is written once and holds in three.js and here.
- */
+import { LIGHTS } from '../render/lights.glsl.js';
 
-/** What stands for three's `lights_fragment_begin`: `room/shade.js` puts the furniture between its lines. */
-export const LIGHTS = /* glsl */ `
-vec3 geometryPosition = - vViewPosition;
-vec3 geometryNormal = normal;
-vec3 geometryViewDir = normalize( vViewPosition );
-vec3 geometryClearcoatNormal = vec3( 0.0 );
-IncidentLight directLight;
-#if NUM_POINT_LIGHTS > 0
-PointLight pointLight;
-#pragma unroll_loop_start
-for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
-	pointLight = pointLights[ i ];
-	getPointLightInfo( pointLight, geometryPosition, directLight );
-	RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
-}
-#pragma unroll_loop_end
-#endif
-#if NUM_SPOT_LIGHTS > 0
-SpotLight spotLight;
-vec4 spotColor;
-vec3 spotLightCoord;
-#pragma unroll_loop_start
-for ( int i = 0; i < NUM_SPOT_LIGHTS; i ++ ) {
-	spotLight = spotLights[ i ];
-	getSpotLightInfo( spotLight, geometryPosition, directLight );
-	#if UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_MAPS
-	spotLightCoord = vSpotLightCoord[ i ].xyz / vSpotLightCoord[ i ].w;
-	spotColor = texture2D( spotLightMap[ i ], spotLightCoord.xy );
-	if ( all( lessThan( abs( spotLightCoord * 2. - 1. ), vec3( 1.0 ) ) ) ) directLight.color *= spotColor.rgb;
-	#endif
-	RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
-}
-#pragma unroll_loop_end
-#endif
-#if NUM_DIR_LIGHTS > 0
-DirectionalLight directionalLight;
-#pragma unroll_loop_start
-for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
-	directionalLight = directionalLights[ i ];
-	directLight.color = directionalLight.color;
-	directLight.direction = directionalLight.direction;
-	directLight.visible = true;
-	RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
-}
-#pragma unroll_loop_end
-#endif
-vec3 iblIrradiance = vec3( 0.0 );
-vec3 irradiance = ambientLightColor;
-#if NUM_HEMI_LIGHTS > 0
-#pragma unroll_loop_start
-for ( int i = 0; i < NUM_HEMI_LIGHTS; i ++ ) {
-	irradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );
-}
-#pragma unroll_loop_end
-#endif
-`;
+/**
+ * What three.js's own materials are in PlayCanvas, as GLSL of ours: a Lambert surface under point, spot, hemisphere and directional lights without shadow maps, and one
+ * that is not lit. The names and the `#include <…>` marks are those that the patches of the game's materials lean on (stable/texels.js, room/glass.js,
+ * room/shade.js, objects/figures.js, gotchii/tattoos.js), so each of them is written once and holds in both engines.
+ */
 
 const LIGHT_KINDS = /* glsl */ `
 #define RECIPROCAL_PI 0.3183098861837907
@@ -187,6 +131,9 @@ void main() {
 	${lit ? `vViewPosition = - mvPosition.xyz;
 	#ifndef FLAT_SHADED
 	vNormal = normalize( normalMatrix * normal );
+	#ifdef FLIP_SIDED
+	vNormal = - vNormal;
+	#endif
 	#endif
 	#if NUM_SPOT_LIGHT_MAPS > 0
 	#pragma unroll_loop_start

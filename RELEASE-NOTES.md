@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · PlayCanvas can draw both 3D views
+
+- Add `engine=playcanvas` to the address and PlayCanvas draws the pixel 3D and 3D realism in place of three.js. For example: https://teratomagotchii.helpinghands.dev/?view=3d&engine=playcanvas, and with `view=real` for 3D realism.
+- The picture is the same. In the pixel 3D not one pixel differs; in 3D realism a few pixels differ by a shade that nobody can see.
+- Without that word nothing changes: three.js draws, and nothing of PlayCanvas is loaded. The pixel 3D then loads about 4 KB more than before, 3D realism about 7 KB. With PlayCanvas they load 11 KB and 9 KB less than before.
+
+Known rough edges: there is no button for it. It is not faster, as far as this Mac can tell. Nobody has tried it on a real phone or tablet, or in Safari. Some of three.js is still loaded beside PlayCanvas: the part that describes shapes and materials, which draws nothing.
+
 ## 2026-12-24 · 3D realism: a second look at Gotchii
 
 - He sits with his weight: fuller at the bottom, and no foot sticks out under Upright any more. The sealed eye is a broad swell, without a dark ditch round it. The three shapes you approved are kept.

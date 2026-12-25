@@ -6,6 +6,7 @@ import { createSkin } from '../../core/skin.js';
 import { is, value } from '../../game/read.js';
 import { paper } from '../shared/paper.js';
 import { createStatus } from '../shared/status.js';
+import { engineReady } from '../../render/engine.js';
 import { litBy, PLACES, placeOf, roomOf, wayTo } from './facts.js';
 import { createFolder } from './folder.js';
 import { FOLDER_STYLE } from './folder-style.js';
@@ -161,7 +162,7 @@ export async function mount({ root, link, page }) {
 
   /** Begun before the game is there: this is most of what has to come over the wire. Not where it is of no use. */
   let code = null;
-  const fetched = () => (code ??= Promise.all([import('./scene.js'), import('./touch.js')]));
+  const fetched = () => (code ??= Promise.all([import('./scene.js'), import('./touch.js'), engineReady()]));
   let missing = whatIsMissing(quality !== null);
   if (!missing) fetched().catch(() => {}); // whoever waits for it says so
   await link.ready;
