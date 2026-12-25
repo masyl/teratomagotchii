@@ -8,7 +8,7 @@ import { launch } from './lib/harness.mjs';
 
 const game = await launch({ view: 'told', withEngine: true, size: [900, 600] });
 try {
-  const told = await game.page.evaluate(async () => {
+  const { sizes: told, low } = await game.page.evaluate(async () => {
     const { createWorld, placeOf } = await import('/src/views/real/world/index.js');
     const { LEVELS } = await import('/src/views/real/common.js');
     const { createBody } = await import('/src/body/index.js');
@@ -126,8 +126,29 @@ try {
       world.dispose();
       one.left = Object.values(live);
     }
-    return out;
+    // At Low the room is drawn once for the glass, without a veil: he is lit there as he is with one. How bright the top of his back is in it.
+    const [{ PRESETS, specOf }, { weave }, { MAKERS }, { webOf }] = await Promise.all(['graphics/settings.js', 'weave.js', 'him.js', 'common.js'].map((one) => import(`/src/views/real/${one}`)));
+    const { level, own } = specOf(PRESETS.low);
+    const [mesh, hair] = ['mesh', 'hair'].map((what) => weave({ what, recipe: FIRST.slumps, inside: false, web: webOf(level), nodes: level.segments + 1, hairs: level.hairs }));
+    const low = [];
+    for (const soft of [false, true]) {
+      const world = createWorld({
+        place: await placeOf('mirror'), level, own: { ...own, soft }, body: createBody(FIRST.slumps), mesh, seeds: { hair }, makers: MAKERS,
+        look: { tone: '#e2c4a0', dirt: 0, wet: 0, tangle: 0, tired: 0, flush: 0, gaze: [0, 0], asleep: false }, state: { hour: 22.5, lamp: true, bulb: true, nightstand: true },
+      });
+      world.size(W, H, 1);
+      await world.load({ whole: true });
+      for (let i = 0; i < 4; i++) world.frame(0);
+      paper.drawImage(world.renderer.domElement, 0, 0, W, H);
+      const { data } = paper.getImageData(Math.round(0.475 * W), Math.round(0.39 * H), Math.round(0.05 * W), Math.round(0.04 * H));
+      low.push(data.reduce((sum, v, i) => sum + (i % 4 < 3 ? v : 0), 0) / (data.length * 0.75));
+      world.dispose();
+      world.renderer.forceContextLoss();
+    }
+    return { sizes: out, low };
   });
+  console.log(`low: his back in the glass ${low.map((n) => n.toFixed(1)).join(', with soft shadows ')}`);
+  assert(Math.abs(low[0] / low[1] - 1) < 0.05, `low: he is not lit in the glass as he is with a veil (${low})`);
   Object.values(told).forEach((one, k) => {
     const size = Object.keys(told)[k];
     const f = (v) => v.toFixed(2);
