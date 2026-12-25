@@ -30,8 +30,6 @@ const DEFAULTS = {
   autoUpdate: true,
   /** Whether the placement grid shows (debug). */
   grid: false,
-  /** How warm the room is, °C (room/temperature.js). */
-  temperature: 20,
   /** The views that the page shows, by id (views/index.js). */
   views: ['3d'],
   /** Whether the page is silent. */
@@ -45,6 +43,8 @@ const DEFAULTS = {
   bulb: undefined,
   nightstand: undefined,
   telly: undefined,
+  /** And how warm the room is, °C. */
+  temperature: undefined,
   /** The page at which the folder of tattoos opens, 1 … 4 (views/three/tattoos/). */
   folder: 1,
   /** What draws the 3D views: 'three' (three.js) or 'playcanvas' (render/engine.js). */

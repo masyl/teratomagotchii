@@ -138,6 +138,27 @@ Room World {
     Storm Seen has Telling "Outside there is a storm."
         when { Toma looks at the Pane. Window has Weather "storm". }
 
+    // The thermostat, beside the door: whole degrees, 10 to 30. It is on no picture but the pixel 3D's, as the bulb is on few.
+    Thermostat has Degrees 20,
+        has Text "the thermostat",
+        has Words "heating, temperature, degrees",
+        has Description "A round dial beside the door, yellow from many fingers. The pipes knock when it is turned.",
+        has Refusal "It is screwed to the wall."
+    Turning It Warmer is an Action, has Text "Turn the thermostat up", has Words "turn up, turn … up, warmer, raise",
+        has Telling "A degree warmer. Somewhere a pipe knocks.",
+        has Refusal "It goes no higher than thirty."
+        when { Toma raises the Thermostat. Thermostat has Degrees less than 30. }
+        then { Thermostat has Degrees 1 more. }
+    Turning It Cooler is an Action, has Text "Turn the thermostat down", has Words "turn down, turn … down, cooler, lower",
+        has Telling "A degree cooler. The pipes go quiet.",
+        has Refusal "It goes no lower than ten."
+        when { Toma lowers the Thermostat. Thermostat has Degrees at least 11. }
+        then { Thermostat has Degrees 1 less. }
+    Warm In Here has Telling "It is very warm in here."
+        when { Toma looks around. Thermostat has Degrees at least 25. }
+    Cold In Here has Telling "It is cold in here."
+        when { Toma looks around. Thermostat has Degrees less than 16. }
+
     Bulb is Lit,
         has Text "the bulb",
         has Description "A bare bulb on a long cord, high over the desk. It is too far up to touch.",
@@ -249,6 +270,19 @@ Room World In French {
     Storm Heard has Telling "Un orage secoue la fenêtre. Quelque part derrière les toits, il tonne."
     Rain Seen has Telling "Il pleut."
     Storm Seen has Telling "Dehors, c'est l'orage."
+
+    Thermostat has Text "le thermostat",
+        has Words "chauffage, température, degrés",
+        has Description "Un cadran rond à côté de la porte, jauni par bien des doigts. Les tuyaux cognent quand on le tourne.",
+        has Refusal "Il est vissé au mur."
+    Turning It Warmer has Text "Monter le thermostat", has Words "monter, monte, plus chaud, chauffer, chauffe",
+        has Telling "Un degré de plus. Quelque part, un tuyau cogne.",
+        has Refusal "Il ne va pas plus haut que trente."
+    Turning It Cooler has Text "Baisser le thermostat", has Words "baisser, baisse, plus frais",
+        has Telling "Un degré de moins. Les tuyaux se taisent.",
+        has Refusal "Il ne va pas plus bas que dix."
+    Warm In Here has Telling "Il fait très chaud ici."
+    Cold In Here has Telling "Il fait froid ici."
 
     Bulb has Text "l'ampoule",
         has Description "Une ampoule nue au bout d'un long fil, haut au-dessus du bureau. Trop haut pour la toucher.",

@@ -5,6 +5,16 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 ## 2026-12-25 · Gotchii's body: one way to make his triangles
 
 - Nothing looks another way. All pictures of the shared body now use the triangles that go along with him; the older way of sharing them out is gone from the code.
+## 2026-12-25 · The text screen: a shorter list again
+
+- On the text screen, taking the basin, the bowl, the jar or the pillow and turning the thermostat are folded away under "Other things…", with the things to look at. With them the list had grown too long for a phone.
+
+## 2026-12-25 · The thermostat, in every view
+
+- The thermostat beside the door is one for all the views: "Turn the thermostat up" and "down" are in the list of things to do on the text screen, from above and on the little device, a degree at a time. In the pixel 3D its dial stands where it was left, and turning it there counts everywhere.
+- When it is very warm or cold in the room, the text says so when Toma looks around.
+
+Known rough edges: it is seen in the pixel 3D only, and it still does nothing to Gotchii.
 
 ## 2026-12-25 · Pixel 3D, shared model: another body is there at once
 

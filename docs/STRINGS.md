@@ -410,7 +410,7 @@ tells is in the story texts, English and French layers.
 | `go` | Go elsewhere | Aller ailleurs |
 | `self` | You | Toi |
 | `look` | Look | Regarder |
-| `more` | Look at a thing… | Regarder une chose… |
+| `more` | Other things… | Autres choses… |
 | `page.day` | {day}, circled: {word} | {day}, encerclé : {word} |
 | `page.circled` | Circled: {days} | Encerclés : {days} |
 | `now` | Now | En ce moment |

@@ -1094,6 +1094,20 @@ check('the weather: fair, until a view or a story says another one; told in both
   }
 });
 
+check('the thermostat: a degree at a time, between ten and thirty, kept, and back with the scene', () => {
+  for (const lang of ['en', 'fr']) {
+    const core = game({ lang });
+    const degrees = (one = core) => read.value(one.state(), 'Thermostat', 'Degrees');
+    assert.equal(degrees(), 20);
+    for (let i = 0; i < 12; i++) core.do('Toma raises the Thermostat.');
+    assert.deepEqual([degrees(), core.do('Toma raises the Thermostat.').ok, degrees(game({ lang, saved: asJson(core.save()) }))], [30, false, 30]);
+    for (let i = 0; i < 25; i++) core.do('Toma lowers the Thermostat.');
+    assert.equal(degrees(), 10);
+    core.control('reset', 'scene');
+    assert.equal(degrees(), 20);
+  }
+});
+
 check('the glass of the window: fogged and drawn on in words or by a view, it dries by the clock, is kept, and wiped with a reset', () => {
   const core = game();
   const go = (...said) => said.forEach((each) => assert(core.do(each).ok, each));

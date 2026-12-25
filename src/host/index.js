@@ -203,6 +203,8 @@ async function createGame(store, ids) {
     const isOn = settings.asked(name) ?? left[name];
     if (isOn !== undefined) said.push(`${thing} is ${isOn ? 'On' : 'Off'}.`);
   }
+  const celsius = Number(settings.asked('temperature') ?? (settings.get('fresh') ? NaN : settings.get('temperature')) ?? NaN);
+  if (Number.isFinite(celsius)) said.push(`Thermostat has Degrees ${Math.round(Math.min(30, Math.max(10, celsius)))}.`);
   const dial = settings.get('dial');
   const station = (Number.isFinite(dial) ? stationAt(dial) : settings.get('station')) ?? left.station ?? (Number.isFinite(knobs?.dial) ? stationAt(knobs.dial) : undefined);
   if (STATIONS.includes(station)) said.push(`Radio has Station "${station}".`);
@@ -216,7 +218,7 @@ async function createGame(store, ids) {
   if (said.length) core.control('set', said.join(' '));
   goTo(core, settings.get('scene') ?? left.place);
   // They are the game's now, not settings.
-  for (const name of ['lamp', 'bulb', 'nightstand', 'telly']) if (settings.asked(name) === undefined && settings.get(name) !== undefined) settings.set(name, undefined);
+  for (const name of ['lamp', 'bulb', 'nightstand', 'telly', 'temperature']) if (settings.asked(name) === undefined && settings.get(name) !== undefined) settings.set(name, undefined);
   const story = settings.get('story');
   if (story && !core.play.hasStory() && !core.control('open', story).ok) console.warn(`[ttg] story: no story "${story}"`);
   return { core, isNew: !found };

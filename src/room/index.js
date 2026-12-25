@@ -164,7 +164,7 @@ export function createRoom(game) {
     plan: { ...ROOM, furniture: FURNITURE, walls: WALLS },
     group: root,
     lights,
-    /** Whole °C, kept between `temperatureRange.min` and `.max`; persists; emits 'temperature' when it changes. */
+    /** Whole °C, kept between `temperatureRange.min` and `.max`; the game's, which follows a change made here; emits 'temperature' when it changes. */
     get temperature() {
       return temperature.get();
     },
