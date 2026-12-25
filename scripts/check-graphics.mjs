@@ -61,6 +61,16 @@ const isPicture = ({ mean, spread }, what) => assert(mean > 25 && mean < 200 && 
     isPicture(await looked(h), 'low');
     assert.equal((await kept(h)).start ?? null, null);
     console.log('ok   a desktop begins low, one spot to a CSS px');
+    // Every place at this level has shaders of its own.
+    for (const place of ['bed', 'window', 'floor', 'mirror']) {
+      await h.page.locator(`[data-ui="real-place-${place}"]`).click();
+      await h.page.waitForFunction((id) => window.__ttg.views[0].picture?.place === id, place, { timeout: 60000 });
+      await h.ttg((ttg) => ttg.views[0].settled());
+      assert.equal((await now(h)).level, 'low', place);
+      isPicture(await looked(h), place);
+    }
+    assert.equal((await kept(h)).trouble ?? null, null);
+    console.log('ok   and so is each of the other places');
   } finally { await h.close(); }
 }
 

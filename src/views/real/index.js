@@ -146,9 +146,11 @@ export async function mount({ root, link, page }) {
   // A press with a pointer leaves the keys where they were.
   box.addEventListener('mousedown', (event) => !event.target.closest('[data-ui="page-menu-list"]') && event.preventDefault());
 
-  /** Begun before the game is there: this is most of what has to come over the wire. */
-  const code = Promise.all([import('./scene.js'), import('./touch.js')]);
-  code.catch(() => {}); // whoever waits for it says so
+  /** Begun before the game is there: this is most of what has to come over the wire. Not where it is of no use. */
+  let code = null;
+  const fetched = () => (code ??= Promise.all([import('./scene.js'), import('./touch.js')]));
+  let missing = whatIsMissing(quality !== null);
+  if (!missing) fetched().catch(() => {}); // whoever waits for it says so
   await link.ready;
   let state = link.state;
   let scene = null;
@@ -235,12 +237,12 @@ export async function mount({ root, link, page }) {
   let off = [];
   async function start() {
     tell('real.wait');
-    const missing = whatIsMissing(quality !== null);
+    if (missing) missing = whatIsMissing(quality !== null);
     if (missing) {
       trouble = missing;
       return tell('real.none');
     }
-    const [{ createScene }, { createTouch }] = await code;
+    const [{ createScene }, { createTouch }] = await fetched();
     if (isGone) return undefined;
     // The start before this one did not even come up on the lowest level: he is on the simple desk now.
     isBare = startNote.before > 1;

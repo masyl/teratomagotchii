@@ -1523,3 +1523,24 @@ From the owner's plan for one game with several views side by side (part 51). Pr
 - Where no seconds go by, the lullaby lasts for three more things that Toma does, and each makes him a little less tired. In the 3D it plays for as long as its spring.
 - Taken along, he leaves all of it at the bed.
 - The pillow is not carried in text: it takes both hands.
+
+## 72. 3D realism begins low, 2026-12-24
+
+The owner:
+
+> The 3D realism should start on lower graphics setting to load on phones and tablets.
+>
+> Add a Graphics screen for the resolution and toggles for various costly rendering techniques. The default setting should be a lower ppi. And include 3 level of details for the models/mesh
+
+> after adding the graphics settings, run the browser tests at lower graphic settings to keep the test/biild velocity
+
+> a low setting should be more like 50k
+
+(the last of the triangles of a whole picture: place, room, things and Gotchii together.)
+
+Decisions taken (all provisional):
+
+1. **Everybody begins at Low**, computers too: one spot to a CSS px, small textures, sharp-edged shadows, light that does not bounce, little hair.
+2. **It never goes above what was chosen**, only below when pictures are late, and back.
+3. **When something fails it tries once more simply, then the simple desk, then it says in words what went wrong**, short enough to be read out.
+4. **A start that did not come to its picture makes the next one the lowest of all**, and says so.
