@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The pixel 3D closes what it opened
+
+- When the pixel 3D view is closed, its engine gives back all its memory on the graphics card, with three.js and with PlayCanvas. Nothing looks different.
+
 ## 2026-12-24 · 3D realism: daylight without shadows
 
 - With **Shadows** switched off, or at the lowest graphics of all, the bed and the rest of the room are no longer dark by day: the sun comes in by the window only, as it should. Without shadows the picture is a little faster now too.

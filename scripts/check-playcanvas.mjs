@@ -218,13 +218,14 @@ if (first) try {
     const left = await g((game) => {
       const { playcanvas } = window.__engines;
       const { device } = playcanvas;
-      playcanvas.dispose();
-      playcanvas.forceContextLoss();
+      const { render } = game.pipeline;
+      window.__engines.use('playcanvas');
+      window.__ttg.views[0].unmount();
       game.pipeline.resize();
-      game.pipeline.render(); // once more: nothing happens
+      render.call(game.pipeline); // once more: nothing happens
       return { textures: device.textures.size, targets: device.targets.size, buffers: device.buffers.size, shaders: device.shaders.length, bytes: device._vram.tex + device._vram.vb + device._vram.ib };
     });
-    check(Object.values(left).every((n) => n === 0), `closed, it leaves nothing: ${JSON.stringify(left)}`);
+    check(Object.values(left).every((n) => n === 0), `the view is closed, its engine leaves nothing: ${JSON.stringify(left)}`);
     if (isWhole) {
       await h.page.setViewportSize({ width: 390, height: 844 });
       await open();
