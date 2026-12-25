@@ -3468,6 +3468,22 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
         await p.shot(`views-place-${place.toLowerCase()}${narrow ? '-390x844' : ''}`);
       }
     });
+    if (!narrow) await check('a new day on the calendar of the text brings three tattoos, and they are in the folder of the view real', async () => {
+      await visit('view=told&fast=1', '__ttg');
+      const have = () => p.ttg((ttg) => ({ ...ttg.link.state.tattoos.have }));
+      const all = (counts) => Object.values(counts).reduce((sum, many) => sum + many, 0);
+      const before = all(await have());
+      await p.ttg((ttg) => ttg.link.do('Toma goes to the Desk.').then(() => ttg.link.do('Toma turns the Calendar "2027-02-02".')).then(() => null));
+      const counts = await have();
+      assert.equal(all(counts), before + 3);
+      await visit('view=real&fast=1&quality=light&light=lamp&folder=1', '__ttg');
+      const shown = {};
+      for (const key of ['1', '2', '3', '4']) {
+        await p.page.keyboard.press(key);
+        Object.assign(shown, await p.ttg((ttg) => ttg.views[0].folder.have));
+      }
+      assert.deepEqual(Object.fromEntries(Object.entries(shown).filter(([, many]) => many)), counts);
+    });
     await check(`118 "Let time pass" in the bar: the hour, the light at the window and Gotchii go on once, and the text shows the same${tag}`, async () => {
       await visit('mode=right&fresh=1&lang=en', '__game');
       const press = (name) => pressBar(p.page, name, (button) => (narrow ? button.tap() : button.click()));

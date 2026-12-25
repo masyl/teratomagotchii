@@ -1419,3 +1419,17 @@ Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7.2:
 1. **He opens as Slumped for everybody**, also where another was chosen while the three buttons were there to be tried. What is chosen from now on is kept.
 2. **The others are behind one button, "Other shapes" (« Autres formes »)**, and a choice closes the menu. The one like the pixel Gotchii is still to be made; it will be the fourth in that menu.
 3. **The keys 1, 2 and 3 go on working** without the menu.
+
+## 64. Water tattoos for kids, 2026-12-24
+
+The owner's words:
+
+> lets design a bunch of kids tattoos, the kind that you apply to the skin with water and peeling it out. You get random tatoos from a tatoo collection folder. multiple pages. you decide where to put them in close up mode. cleaning him removes the tatoo.  queue this for after the realist 3d. tatoos have a realist and 2d pixel version. start with the realist ones. a choice of 24 tatoos. multiple at once allowed.
+
+Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md):
+
+1. **24 designs of our own**, one hand and one set of inks for all, each with a joke; four pages of six: beasts, space, tough, odd and sweet. The skull and the dagger are cartoons, no blood.
+2. **The folder is the game's, not a view's.** Six different ones in a new game, a pack of three different ones for each day of the game that had none yet. Turning the calendar back and forth gives nothing twice; days that nobody played bring nothing afterwards.
+3. **Doubles are kept and counted.** What one does not have is a grey outline with its name.
+4. **Starting over leaves the folder as it is**: it is a collection. Only a new game has a new one.
+5. **The folder lies over the picture of 3D realism**, behind the button "Tattoos" (« Tatouages »). The other views do not show it yet.

@@ -611,3 +611,53 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 | `real.place.window` | Window | Fenêtre |
 | `real.place.floor` | Rug | Tapis |
 | `real.place.mirror` | Mirror | Miroir |
+
+## Water tattoos
+
+For every view: `src/tattoos/strings.js` (`TATTOOS`). `tattoos.<design>` is the name on the paper; the 24 designs are listed in `src/game/tattoos.js`.
+
+| Key | English | French |
+| --- | --- | --- |
+| `tattoos` | Tattoos | Tatouages |
+| `tattoos.new` | Tattoos: {count} new | Tatouages : {count} de plus |
+| `tattoos.folder` | The folder of water tattoos | L’album de tatouages à l’eau |
+| `tattoos.close` | Close the folder | Fermer l’album |
+| `tattoos.next` | Next page | Page suivante |
+| `tattoos.back` | Page before | Page précédente |
+| `tattoos.at` | Page {page} of 4: {name} | Page {page} de 4 : {name} |
+| `tattoos.count` | {have} of 24 | {have} sur 24 |
+| `tattoos.pack` | A new pack for today: {names} | Un nouveau paquet aujourd’hui : {names} |
+| `tattoos.pocket` | {name}: {count} | {name} : {count} |
+| `tattoos.pocket.none` | {name}: none yet | {name} : pas encore |
+| `tattoos.fresh` | new | nouveau |
+| `tattoos.foil` | foil | métallisé |
+| `tattoos.glitter` | glitter | à paillettes |
+| `tattoos.glow` | glows in the dark | brille dans le noir |
+| `tattoos.page.beasts` | Beasts | Bestioles |
+| `tattoos.page.space` | Space | Espace |
+| `tattoos.page.tough` | Tough | Durs à cuire |
+| `tattoos.page.sweet` | Odd and sweet | Drôles et doux |
+| `tattoos.snail` | Somebody’s Home | Il y a quelqu’un |
+| `tattoos.bat` | Cherry Bat | Chauve-cerise |
+| `tattoos.goldfish` | Small Leak | Petite fuite |
+| `tattoos.trex` | Brave Rex | Rex le brave |
+| `tattoos.cat` | It Was a Duckling | C’était un caneton |
+| `tattoos.beetle` | Smile on His Back | Sourire dans le dos |
+| `tattoos.planet` | Hoop Champion | Championne de cerceau |
+| `tattoos.rocket` | Captain Cluck | Capitaine Cocotte |
+| `tattoos.moon` | Do Not Wake | Ne pas réveiller |
+| `tattoos.comet` | Wheee | Youhou |
+| `tattoos.saucer` | Borrowed Cow | Vache empruntée |
+| `tattoos.robot` | Gardener 3000 | Jardinier 3000 |
+| `tattoos.anchor` | Just in Case | Au cas où |
+| `tattoos.heart` | Strong Heart | Cœur costaud |
+| `tattoos.skull` | All Dressed Up | Sur son trente-et-un |
+| `tattoos.die` | Lucky Campfire | Feu de camp chanceux |
+| `tattoos.lightning` | Plug Me In | Branchez-moi |
+| `tattoos.dagger` | Breakfast Is Mine | Mon déjeuner |
+| `tattoos.tooth` | The Tooth Fairy’s Tooth | La dent de la fée |
+| `tattoos.eyeball` | Just Looking | Juste un coup d’œil |
+| `tattoos.strawberry` | Too Cool for Jam | Trop cool pour la confiture |
+| `tattoos.mushroom` | Good Day, Sir | Bien le bonjour |
+| `tattoos.rainbow` | Rude Cloud | Nuage malpoli |
+| `tattoos.ghost` | Nice Socks | Belles chaussettes |
