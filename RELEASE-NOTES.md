@@ -2,12 +2,20 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Closer for close work, its checks repaired, behind the scenes
+
+- Nothing changes in the game. The release "Closer for close work" broke the checks that load the page twice (three of them: the views side by side, the places, the clock) and the one of the update notice; they run again.
+- New checks of the near view: on the pillow, the fog of the mirror from near, lines without gaps, drawings saved by an older version, and a cut instead of a movement for who asks their device for less motion.
+- The note of that release said that everything is finer from near. Only the markers and the scissors are; it is corrected below.
+
+Known: three checks fail for reasons older than the near view (one of the controls, the mister at the window, the skin menu at the desktop size), and one of the told story takes longer than the second it is given.
+
 ## 2026-12-24 · Closer for close work
 
 - Bring the brush, the comb, the scissors or a marker over Gotchii, and you come closer to him. He fills most of the picture, the rest of the room goes dark and cannot be touched, and the hand that does not work goes away.
 - It is still the room: he breathes, blinks and watches the tool. He only keeps a little calmer.
 - The picture never moves while you brush, cut or draw. The tip of the tool stays under the mouse; under a finger it is a little above it, so that you see what you do.
-- Everything is finer from there: a marker draws a line a third as wide as before, and the scissors take a lock or two instead of a whole patch.
+- A marker and the scissors are finer from there: a marker draws a line a third as wide as before, and the scissors take a lock or two instead of a whole patch.
 - The arrows at the sides (or ← and →) go around him, so you can cut and draw at his back too.
 - "Step back" (the × at the top right, or Esc) goes back to the room with the tool still in your hand, "Closer" goes in again. Putting the tool down, going to another place or opening a close-up goes back too.
 - It works at all five places, with either hand, by day and at night. At the mirror his reflection stays in the picture as long as you work low enough on him.

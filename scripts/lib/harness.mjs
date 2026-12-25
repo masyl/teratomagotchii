@@ -124,9 +124,12 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
     if (places) await page.route('**/src/scene/defs/index.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: `import { DEFS as all } from '/scripts/lib/places.js'; export const DEFS = all.filter(({ id }) => ${JSON.stringify(places === true ? null : places)}?.includes(id) ?? true);` }));
 
     const renderer = process.env.TTG_RENDERER;
-    if (renderer || (!near && !process.env.TTG_NEAR)) {
+    // Only what the dev server serves: a build has no such file, and a page that is listened in on hides some headers.
+    if (renderer || (server && !near && !process.env.TTG_NEAR)) {
       await page.route('**/src/core/settings.js*', async (route) => {
-        const response = await route.fetch();
+        // The whole file each time: to a second load the server would answer "not changed", with nothing in it.
+        const { 'if-none-match': _, ...headers } = await route.request().allHeaders();
+        const response = await route.fetch({ headers });
         const body = await response.text();
         const line = /renderer: ["']\w+["']/;
         if (!line.test(body)) throw new Error('TTG_RENDERER: core/settings.js has no default renderer');
