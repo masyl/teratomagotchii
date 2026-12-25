@@ -1432,3 +1432,6 @@ Decisions taken (all provisional), contract in [ARCHITECTURE.md](ARCHITECTURE.md
 2. **A loupe beside him brings the player near with empty hands**, to look at every side of him, poke and stroke him. A tool can come and go meanwhile.
 3. **Left is left**: the left arrow takes his face to the left of the picture. Before, it was the player who went round him to the left.
 4. **One press on his face brings it back.**
+5. **Dragging beside him turns him too**, and he swings on a little. On him everything stays as it was: a press pokes, strokes or works. The empty room around him did nothing before, so nothing is lost.
+6. **He stays as he was turned** while one goes on grooming, also from farther away. When the spoon comes, or he is taken up, he turns his face round himself.
+7. **From behind he makes a small sound now and then**, and tries to look round.

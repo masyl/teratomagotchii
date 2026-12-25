@@ -2,6 +2,18 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Turn him with a finger, and groom him from every side
+
+- Near Gotchii, put a finger or the mouse **beside** him and pull: he turns with it, and swings on a little when you let go. A press on him stops him. The mouse wheel turns him too.
+- He stays as you turned him: change the tool, comb, cut, step back, and he still shows you the same side. From farther away the small button with his face, under the loupe, turns him back.
+- When the spoon or a candy comes, he shuffles round by himself, because his mouth is in front. In two hands he looks at you, as always.
+- Seen from behind he makes a small sound now and then and tries to look round at you.
+- Brush, comb, scissors, markers, razor, creams, sponge and towel work on the very spot you point at, whatever side he shows. His edge can be reached now, where a press did nothing before.
+- When he is wet, drops run down his back too. He leans and his hair swings the right way when he is turned.
+- On a phone your hand is out of the picture while no finger is on the glass near him, so that you see all of him.
+
+Known rough edges: his back is plain skin with a few bumps; hair is there only if you grow or paint it on with the hair cream. Two fingers at once do not turn him. He faces you again after a reload and at another place. Nobody has heard the sounds. Not verified: a real phone, Safari and Firefox.
+
 ## 2026-12-24 · Turn him round
 
 - In the pixel 3D Gotchii can be turned round on his mat, as far as you like, both ways. Near him there are two round arrows: tap one and he turns a little, hold it and he goes on turning. The keys ← and → do the same.
