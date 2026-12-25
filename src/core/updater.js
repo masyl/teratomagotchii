@@ -63,7 +63,8 @@ function createRest({ rest }) {
       listen('keydown', ({ code }) => code !== 'CapsLock' && press(`key ${code}`));
       // On a Mac no other key is said to go up while Command is down.
       listen('keyup', ({ code = '' }) => (code.startsWith('Meta') ? liftKeys() : lift(`key ${code}`)));
-      listen('blur', liftKeys);
+      // (Not that of a button in it.)
+      listen('blur', ({ target }) => target === window && liftKeys());
     },
     /** Resolves once nothing was pressed for a while: what a stroke began has come to its end by then, and is saved. */
     async reached() {

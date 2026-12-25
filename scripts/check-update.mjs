@@ -3,6 +3,7 @@
  * Auto-update (ARCHITECTURE §4) on real builds, served as the live site serves them (lib/site.mjs):
  * a new release reloads an open game once, past every cache, and brings the player back to the same desk; a stroke is never
  * broken off by it; no answer, a broken one, the switch and a site that never gets there do nothing. Shots: shots/update-*.png.
+ *   --whole   with what is held in a pane, which takes ten seconds (the sweep after a release does it, ARCHITECTURE §2)
  */
 import assert from 'node:assert/strict';
 import { CONFIG } from '../src/config.js';
@@ -192,7 +193,31 @@ try {
     return { dirt, held: end.held };
   });
 
-  await check('a press or a key that is held in a pane is waited for too', async () => {
+  await check('the same while the game runs by itself: what the hand did shows after the reload', async () => {
+    // The harness's address has the clock stopped; a player's has not.
+    await h.page.goto(`${site.url}?mode=right`);
+    await ready();
+    await g((game) => game.gotchii.setCare({ dirt: 1, wet: 0 }));
+    const { x, y } = await g((game) => game.debug.screenOf('gotchii'));
+    if ((await g((game) => game.controls.state().holding.right)) !== 'sponge' || !(await g((game) => game.objects.get('sponge').flags.wet))) throw new Error('no wet sponge in the hand');
+    const next = site.release();
+    await h.page.mouse.move(x, y);
+    await h.page.mouse.down();
+    await g((game) => void game.updater.check());
+    let dirt = 1;
+    for (let i = 0; dirt > 0.6; i++) {
+      assert(i < 2000, `he does not get clean: ${dirt}`);
+      await h.page.mouse.move(x + Math.sin(i / 3) * 40, y);
+      dirt = await g((game) => game.gotchii.care.dirt);
+    }
+    await reloadAfter(() => h.page.mouse.up());
+    const after = await g((game) => [game.updater.version, game.gotchii.care.dirt]);
+    // A last bit of a wash, 15 % of one, is not counted (src/views/three/desk.js); he gets a little dirtier by himself.
+    assert(after[0] === next && after[1] < dirt + 0.05, JSON.stringify([dirt, after]));
+    return { dirt, after: after[1] };
+  });
+
+  if (process.argv.includes('--whole')) await check('a press or a key that is held in a pane is waited for too', async () => {
     await h.page.goto(`${site.url}?paused=1&view=told,top`);
     await h.ttg((ttg) => ttg.ready.then(() => null));
     const ask = () => h.ttg((ttg) => void ttg.own.updater.check());

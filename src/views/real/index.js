@@ -7,6 +7,8 @@ import { is, value } from '../../game/read.js';
 import { paper } from '../shared/paper.js';
 import { createStatus } from '../shared/status.js';
 import { litBy, PLACES, placeOf, roomOf, wayTo } from './facts.js';
+import { createFolder } from './folder.js';
+import { FOLDER_STYLE } from './folder-style.js';
 import { LIGHTS } from './lights.js';
 import { createShapes, SHAPES_STYLE } from './shapes.js';
 import { STRINGS } from './strings.js';
@@ -90,6 +92,17 @@ export async function mount({ root, link, page }) {
   const lamp = make('button', { type: 'button', 'data-ui': 'real-light' });
   const names = Object.keys(PLACES);
   const places = make('div', { class: 'firsts', role: 'group', 'data-ui': 'real-places' }, names.map((name) => make('button', { type: 'button', 'data-ui': `real-place-${PLACES[name]}` })));
+  const folder = createFolder({
+    page,
+    look: () => state.tattoos,
+    seen: () => link.control('tattoos', 'seen'),
+    turned: (number) => keep({ folder: number }),
+    /** Over all the rest, which is out of reach meanwhile. */
+    toggled(shown) {
+      if (shown) box.append(shown);
+      for (const node of box.children) if (node !== shown) node.inert = shown !== null;
+    },
+  });
   const note = make('p', { class: 'note', 'data-ui': 'real-note' });
   const text = make('p');
   const again = make('button', { type: 'button', 'data-ui': 'real-again', hidden: true });
@@ -99,9 +112,9 @@ export async function mount({ root, link, page }) {
   const status = createStatus(page);
   status.element.classList.add('unseen');
   const menu = page.menu();
-  const low = make('div', { class: 'low' }, [make('div', { class: 'set', 'data-ui': 'real-set' }, [shapes.opener, lamp]), make('div', { class: 'set' }, [places]), note, shapes.list]);
+  const low = make('div', { class: 'low' }, [make('div', { class: 'set', 'data-ui': 'real-set' }, [shapes.opener, lamp, folder.opener]), make('div', { class: 'set' }, [places]), note, shapes.list]);
   const box = make('main', { class: 'real', 'data-fast': page.fast }, [picture, words, make('div', { class: 'menu' }, [menu]), low, heard, status.element]);
-  root.append(make('style', { text: STYLE + SHAPES_STYLE }), box);
+  root.append(make('style', { text: STYLE + SHAPES_STYLE + FOLDER_STYLE }), box);
   // A press with a pointer leaves the keys where they were.
   box.addEventListener('mousedown', (event) => !event.target.closest('[data-ui="page-menu-list"]') && event.preventDefault());
 
@@ -136,6 +149,7 @@ export async function mount({ root, link, page }) {
   }
   function draw() {
     shapes.draw(first);
+    folder.draw();
     names.forEach((name, i) => {
       const button = places.children[i];
       button.textContent = say(`real.place.${PLACES[name]}`);
@@ -266,13 +280,18 @@ export async function mount({ root, link, page }) {
   again.addEventListener('click', begin);
 
   const HELD = { ArrowLeft: ['turn', -1], ArrowRight: ['turn', 1], ArrowUp: ['rise', 1], ArrowDown: ['rise', -1], Equal: ['near', -1], NumpadAdd: ['near', -1], Minus: ['near', 1], NumpadSubtract: ['near', 1] };
-  const PRESSED = { ...Object.fromEntries(FIRSTS.map((name, i) => [`Digit${i + 1}`, () => choose(name)])), Digit0: goBack, KeyK: change, KeyG: ({ shiftKey }) => goNext(shiftKey ? -1 : 1) };
+  const PRESSED = { ...Object.fromEntries(FIRSTS.map((name, i) => [`Digit${i + 1}`, () => choose(name)])), Digit0: goBack, KeyK: change, KeyT: () => folder.open(), KeyG: ({ shiftKey }) => goNext(shiftKey ? -1 : 1) };
   /** By what they write too: + and − lie elsewhere on other keyboards. */
   const keyOf = ({ key, code }) => ({ '+': 'Equal', '=': 'Equal', '-': 'Minus', 0: 'Digit0', ...Object.fromEntries(FIRSTS.map((_, i) => [i + 1, `Digit${i + 1}`])) })[key] ?? code;
   const lies = new Map();
   function onKeyDown(event) {
     if (event.defaultPrevented) return undefined;
-    if (page.key(event)) return event.preventDefault();
+    // The page's menu is under the folder.
+    if (!(folder.isOpen && event.code === 'KeyO') && page.key(event)) return event.preventDefault();
+    if (folder.isOpen) {
+      if (!event.ctrlKey && !event.metaKey && !event.altKey && folder.key(event)) event.preventDefault();
+      return undefined;
+    }
     if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input, select, textarea, [popover]:not([data-ui="real-shapes"])')) return undefined;
     const key = keyOf(event);
     if (HELD[key]) {
@@ -298,7 +317,7 @@ export async function mount({ root, link, page }) {
   }
   const letGo = () => [...lies.keys()].forEach((code) => onKeyUp({ code }));
   let isGone = false;
-  const watch = new ResizeObserver(resize);
+  const watch = new ResizeObserver(() => (resize(), folder.size()));
   watch.observe(picture);
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', onKeyUp);
@@ -316,14 +335,18 @@ export async function mount({ root, link, page }) {
       if (key === 'skin') scene?.look({ tone: hexOf(to) });
       if (key === 'vision') scene?.vision(to);
       if (key === 'lang') draw();
+      if (key === 'vision') folder.draw();
     }),
     () => ['keydown', 'keyup', 'blur'].forEach((type, i) => removeEventListener(type, [onKeyDown, onKeyUp, letGo][i])),
     () => watch.disconnect(),
     () => clearTimeout(saying),
     () => menu.remove(),
   ];
+  folder.page = own.folder;
   draw();
   begin();
+  const asksFolder = Number(query.get('folder'));
+  if (asksFolder >= 1 && asksFolder <= 4) folder.open(asksFolder);
 
   return {
     unmount() {
@@ -343,6 +366,10 @@ export async function mount({ root, link, page }) {
     /** For the checks: what the picture is now. */
     get picture() {
       return scene?.now ? { ...scene.now, light, ...scene.at, things: scene.things } : null;
+    },
+    /** For the checks: the page of the folder that is up, null when it is shut. */
+    get folder() {
+      return folder.now;
     },
     /** For the checks: where a part of him is in the picture, shares from its top left corner. */
     where: (id) => scene?.where(id) ?? null,
