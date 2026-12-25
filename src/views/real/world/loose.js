@@ -7,7 +7,7 @@
  */
 export const loose = { cm: 0 };
 
-/** At what distance from the camera the number of a level is meant, cm; what is further away may be off by more, by as much as it is further. */
+/** At what distance the number of a level is meant, cm: that of the camera from him. What is further away may be off by more, by as much as it is further. */
 const MEANT = 62;
 
 /** Runs a builder's steps, or one call, with `kit.loose` as the number; a builder that changes it (kit.off) keeps it until it changes it again. */

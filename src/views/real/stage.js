@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { REST, poseNumbers } from '../../body/index.js';
-import { POSE_GLSL, SHADE_FRAGMENT, createShared, setPose } from './common.js';
+import { POSE_GLSL, SHADE_FRAGMENT, createShared, setPose, webOf } from './common.js';
 import { createDesk } from './desk.js';
 import { LIGHTS } from './lights.js';
 import { watchShaders } from './world/gpu.js';

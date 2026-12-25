@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FURNITURE, ROOM } from '../../../../room/plan.js';
 import { block, cut, merge, pipe, sphere, turned } from '../../world/shapes.js';
+import { loose } from '../../world/loose.js';
 import { chance } from '../../world/soft.js';
 import { fine } from './fine.js';
 import { VENEER } from './veneer.js';
@@ -16,7 +17,7 @@ const { x: [X0, X1], z: [Z0, Z1], top } = FURNITURE.wardrobe;
 function cover([w, h, d], seed, n) {
   const random = chance(seed);
   const [a1, a2, a3, a4] = [random() * 6.28, random() * 6.28, random() * 6.28, random() * 6.28];
-  const [around, down] = [n(60), n(34)];
+  const [around, down] = [n(60), loose.cm > 0.04 ? 8 : n(34)];
   const [position, uv, index] = [[], [], []];
   const girth = 2 * (w + d);
   for (let j = 0; j <= down + 2; j++) {

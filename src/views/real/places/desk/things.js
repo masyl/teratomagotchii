@@ -134,7 +134,7 @@ export function* towel(kit) {
   const object = kit.group();
   const f = folds({ run: 7.7, layers: 4, gap: 0.86, sag: (u, z, k) => 0.10 * k * Math.sin(u * 0.55 + 1 + k) + 0.05 * Math.sin(z * 0.9 + k * 2) - 0.05 * k * smooth(3.4, 5.5, Math.abs(u)) + (k > 2.9 ? 0.5 * smooth(2.6, 5.2, u - z * 0.35) ** 2 : 0) });
   // No two layers end at one place.
-  const shape = sheet([10.7, f.long], [Math.round(22 * Math.max(0.5, dense)), Math.round(88 * Math.max(0.5, dense))], 0.52, (u, v) => {
+  const shape = sheet([10.7, f.long], [Math.round(22 * Math.max(0.4, dense)), Math.round(88 * Math.max(0.5, dense))], 0.52, (u, v) => {
     const p = f.at(u, v), k = f.layer(v);
     return [p[0] * (1 + 0.012 * Math.sin(k * 2.6)) + [0.1, -0.16, 0.2, -0.05][k] + 0.1 * Math.sin(p[2] * 0.8 + k), p[1], p[2] + [0, 0.12, -0.1, 0.1][k] + 0.12 * Math.sin(p[0] * 0.6 + k * 1.7)];
   });
@@ -227,7 +227,7 @@ export function* brush(kit) {
       const t = k / 8, a = a0 + t * turns * 6.28, r = r0 * (1 + 0.3 * Math.sin(t * 7 + i) + 0.12 * Math.sin(t * 17 + i * 3)) * (out ? 1 + 0.8 * t * t : 1);
       return [cx + 1.35 * r * Math.cos(a), up + 0.30 * Math.sin(t * 9 + i * 2) + 0.12 * Math.sin(t * 23 + i) + (out ? 0.8 * t - 1.6 * t ** 4 : 0), cz + 0.85 * r * Math.sin(a)];
     });
-    hairs.push([pipe(points, 0.0135, { sides: 3, steps: dense > 0.8 ? 30 : 20 })]);
+    hairs.push([pipe(points, 0.0135, { sides: 3, steps: dense > 0.8 ? 30 : dense > 0.5 ? 20 : 10 })]);
   }
   kit.put(merge(hairs), tone, { parent: object, name: 'his-hair' });
   kit.thing(define('brush'), { object });
@@ -344,7 +344,7 @@ export function* jar(kit) {
   for (let n = 0; n < 12; n++) {
     // `heap` of src/objects/jar.js: four to a layer, each turned against the one below.
     const layer = Math.floor(n / 4), angle = (n % 4) * (Math.PI / 2) + layer * (Math.PI / 4) + 0.3, out = 1.8 + 0.08 * ((n * 7) % 3);
-    const one = sphere(1.25, dense > 0.8 ? 26 : dense > 0.5 ? 18 : 13, dense > 0.8 ? 16 : dense > 0.5 ? 11 : 8);
+    const one = sphere(1.25, dense > 0.8 ? 26 : dense > 0.5 ? 18 : 10, dense > 0.8 ? 16 : dense > 0.5 ? 11 : 6);
     const { uv } = one.attributes;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.998 + n * 2 + 0.001, uv.getY(i));
     sweets.push([one, { at: [out * Math.cos(angle), 0.9 - H + 1.25 + layer * 1.95, out * Math.sin(angle)], size: [1, 0.96 + 0.03 * random(), 1.01], turn: [(0.6 + n * 1.7) * 57.3, n * 2.3 * 57.3, (0.4 + n * 0.9) * 57.3] }]);

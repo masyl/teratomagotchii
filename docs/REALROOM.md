@@ -137,6 +137,7 @@ export const place = {
 | `kit.thing(definition, { object, show(own, state) })` | a thing of the shared game. `definition`: **the 3D's own object** (`src/objects/`): id, `rest`, `footprint`, `grab`; there is no second table. `object`: a group whose origin is that of the 3D's thing: hands and marks count on it. `show` is called when its flags change |
 | `kit.every((seconds, world) => …)` | before every frame: the second hand of a clock, what glows by a lamp (`world.sources.now.lamp`: 0..1) |
 | `kit.level` | `own` of the choice (graphics/settings.js: `soft`, `bounce`, `mirror` … may be false there), or `WORLD_LEVELS[size]`; `dense` 1, 0.6, 0.3: how many fibres; use it for the turns of small shapes too |
+| `kit.off(point or box)` | what is built from here on is there: the further from him, the simpler (3.6). Whoever does not call it builds as for things beside him |
 | `kit.state` | the facts of part 2 as they are now |
 
 **`still` is what light bounces from.** Its `shape` is a box or two in the place of the real shape: the rays go through every triangle, and the whole room has 800. Give it to what is bigger than a hand and stays (a table, a trunk, a wall), never to things of `kit.thing`. `tint` is the colour in linear light; without it that of the material.
@@ -161,13 +162,22 @@ At `full`, 1280 × 800 at twice the density (2560 × 1600), of 16 ms:
 
 | A scene may add | full | middle | light |
 | --- | --- | --- | --- |
-| triangles in the picture | 200 000 | 120 000 | 60 000 |
+| triangles in the picture | 200 000 | 120 000 | 23 000 (3.6) |
 | draw calls | 60 | 60 | 40 |
 | tiles, MB | 40 | 10 | 3 |
 | `still` triangles | 300 | 300 | 300 |
 | load, s on the Mac | 1 | 0.6 | 0.4 |
 
-The bare room is 177 000 triangles, 215 MB of tiles and 3 to 6 MB of light at `full`; at `light` 166 000, 13 and 1. Fibres (part 5.3) are the dearest: they cover much and are drawn before anything hides them. Look first with `--time`; when another track uses the card, `--time --least`.
+The bare room is about 160 000 triangles, 215 MB of tiles and 3 to 6 MB of light at `full`; at `light` 5 000 to 8 000, 13 and 1. Fibres (part 5.3) are the dearest: they cover much and are drawn before anything hides them. Look first with `--time`; when another track uses the card, `--time --least`.
+
+### 3.6 How fine a shape is made
+
+The three steps of model detail are three ways of **building**: nothing finer is made and thrown away again. `loose` of a level (`world/loose.js`) says how far, in cm, a shape may be off its true line: 0 at High, where every shape is as fine as its builder asks; 0.014 at Medium; 0.07 at Low. The number is that of the kit whose builder runs its next step (`within`), so two places can be built in turns.
+
+- The shapes of `world/shapes.js` and `soft.js` count their own pieces from it: the turns of what is round, the points of a line, the threads of a sheet, the edges of a block (a small one is one flat piece with the light going round it, 44 triangles). What a builder asks for is the most it gets. A sharp corner that has lost its rounding stays sharp in the light. `sheet(…, { lies: true })`: nobody sees its other side, at Low it has none. `sphere`, `torus` and `capsule` are those of three.js with the same rule.
+- What is further away than he is may be off by as much more as it is further (`kit.off`), and the room by twice as much as the things. It is settled when a place is built: nothing changes while the camera turns.
+- He: `webOf(level)` of `common.js`. `edge` is the longest side of a triangle where he is flat, `bend` how far a side may be off his skin before it is cut (0: all as long as `edge`), `lips` how much coarser round holes. `cut`: the share of rows and columns that the shapes of his parts keep.
+- **At Low a place has at most 50 000 triangles, whole** (`MOST` in `world/weight.js`): the room, its things and he, with what stands behind the camera, in each of the five places and with every shape of him, inside out too. `world.triangles()` → `{ room, place, him, all }`; `check-graphics --part weight` holds it and names what is over, and by how much.
 
 ## 4. Light
 

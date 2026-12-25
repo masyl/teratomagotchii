@@ -140,7 +140,7 @@ export function* bin(kit, world, { print }) {
   const ball = (r, where, i) => {
     const seed = i * 7.3;
     const faces = Array.from({ length: 34 }, () => new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize().multiplyScalar(0.80 + 0.22 * random()));
-    const one = new THREE.IcosahedronGeometry(1, fine > 0.8 ? 4 : fine > 0.5 ? 3 : 2);
+    const one = new THREE.IcosahedronGeometry(1, fine > 0.8 ? 4 : fine > 0.5 ? 3 : 1);
     const { position, uv } = one.attributes;
     const p = new THREE.Vector3();
     for (let k = 0; k < position.count; k++) {

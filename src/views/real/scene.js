@@ -622,7 +622,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
         await new Promise(requestAnimationFrame);
       }
     },
-    /** How heavy it is: bytes on the card by what they are for, triangles of the place. */
+    /** How heavy it is: bytes on the card by what they are for, triangles of the room, the place and him. */
     get weight() { return { bytes: stage?.bytes?.() ?? null, triangles: stage?.triangles?.() ?? null }; },
     get isBusy() { return Boolean(making); },
     get drawn() { return drawn; },

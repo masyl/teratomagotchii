@@ -58,7 +58,7 @@ const [BODY, SIZES] = [[LEVELS.light, LEVELS.middle, LEVELS.full], [
   { tiles: 4, sharp: 2, bake: 512, eye: 512, print: 256 }, { tiles: 2, sharp: 4, bake: 1024, eye: 1024, print: 512 }, { tiles: 1, sharp: 8, bake: 2048, eye: 2048, print: 768 },
 ]];
 // dense: of fibres; loose: how far a shape may be off its true line, cm (world/loose.js).
-const ROOM = [{ loose: 0.055, dense: 0.3, room: 20, near: 5, rays: 32 }, { loose: 0.014, dense: 0.6, room: 16, near: 3.8, rays: 40 }, { loose: 0, dense: 1, room: 14, near: 3, rays: 48 }];
+const ROOM = [{ loose: 0.07, dense: 0.3, room: 20, near: 5, rays: 32 }, { loose: 0.014, dense: 0.6, room: 16, near: 3.8, rays: 40 }, { loose: 0, dense: 1, room: 14, near: 3, rays: 48 }];
 
 /**
  * A choice as the makers get it → { key, name, choice, level: as LEVELS of ../common.js has them, own: as WORLD_LEVELS of ../world/stage.js, kept: places that stay beside the one that is shown }.

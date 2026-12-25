@@ -3,6 +3,7 @@ import { ROOM } from '../../../room/plan.js';
 import { createHouse } from './house.js';
 import { createKit, clear } from './kit.js';
 import { once, within } from './loose.js';
+import { trianglesOf } from './weight.js';
 import { READ_METER, createMaterials } from './materials.js';
 import { createProbe } from './probe.js';
 import { createRoom } from './room.js';
@@ -20,11 +21,13 @@ import { createVolume } from './volume.js';
  * It knows no link and no game: `set(state)` gets plain values.
  */
 
+/** So much further than a thing of the place may a shape of the room be off its line: one looks at him, then at what lies before him, and at the room last. */
+const ROOM_SHARE = 2;
 /** What each level of ../common.js means for the room. loose: how far a shape may be off its true line, cm (loose.js). */
 export const WORLD_LEVELS = {
   full: { still: 2048, his: 1024, hollows: 2, tiles: 1, sharp: 8, room: 14, near: 3, rays: 48, turns: 2, glare: true, blur: 1, dense: 1 },
   middle: { still: 1536, his: 1024, hollows: 2, tiles: 2, sharp: 4, room: 16, near: 3.8, rays: 40, turns: 2, glare: true, blur: 0, dense: 0.6, loose: 0.014 },
-  light: { still: 1024, his: 512, hollows: 1, tiles: 4, sharp: 2, room: 20, near: 5, rays: 32, turns: 2, glare: true, blur: 0, dense: 0.3, loose: 0.055 },
+  light: { still: 1024, his: 512, hollows: 1, tiles: 4, sharp: 2, room: 20, near: 5, rays: 32, turns: 2, glare: true, blur: 0, dense: 0.3, loose: 0.07 },
 };
 
 /** The light for which a picture is exposed as it is: the desk under its lamp. */
@@ -106,8 +109,8 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
 
   const tiles = house.leaseFor(place.id);
   const materials = createMaterials(gpu, tiles, light, house.defines);
-  const eyeAt = new THREE.Vector3(...(place.camera ?? def.camera).position);
-  const roomKit = createKit({ root: roomRoot, materials, tiles, level: own, state: facts, eye: eyeAt.clone().applyMatrix4(toRoom) });
+  const eyeAt = new THREE.Vector3(...(place.camera ?? def.camera).target);
+  const roomKit = createKit({ root: roomRoot, materials, tiles, level: own, state: facts, eye: eyeAt.clone().applyMatrix4(toRoom), share: ROOM_SHARE });
   const kit = createKit({ root, materials, tiles, level: own, state: facts, eye: eyeAt });
   let tree = null;
 
@@ -574,13 +577,10 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
         wide: spreads, perCm, box: spreads ? himBox() : null,
       });
     },
-    /** How many triangles stand in the picture. */
+    /** How many triangles stand there: → { room, place, him, all }. */
     triangles() {
-      let n = 0;
-      root.traverse((one) => {
-        if (one.isMesh && one.visible) n += ((one.geometry.index ?? one.geometry.attributes.position).count / 3) * (one.count ?? 1);
-      });
-      return Math.round(n);
+      const [room, whole, him] = [roomRoot, root, people].map(trianglesOf);
+      return { room, place: whole - room, him, all: whole + him };
     },
     /** What each part of a frame costs, for the bench. median(run): ms. */
     costs(median) {

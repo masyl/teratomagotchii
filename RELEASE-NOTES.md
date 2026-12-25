@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · 3D realism: a seventh of the triangles at Low
+
+- Model detail in the Graphics screen is real for everything now: the room, all five places with their things, Gotchii's skin, eyes, teeth, nails and hair, in every shape of him.
+- At Low, with which everybody begins, a whole place has at most 50,000 triangles: the room, its things and Gotchii together, also what is behind you. It was about 360,000. Medium has about a third of High. High is as it was.
+- What is near him stays round; what is further away is made simpler. Nothing changes its shape while the camera turns.
+- Places are built sooner at Low, and take less memory.
+
+Known rough edges: from very near one sees corners on the plush rabbit and on the round box in the wardrobe at Low; choose Medium for smooth ones. His hair is thinner at Low. The first visit still waits long for the graphics card to get ready: that comes next. Tried on a Mac only, not on a phone or tablet.
+
 ## 2026-12-25 · PlayCanvas asks less of the device
 
 - If PlayCanvas draws, the page now asks the graphics card for less than three.js does: about a tenth less in the room in 3D, a quarter less in 3D realism (it was more than three.js before). What a phone would have to carry to its memory after each picture is dropped. The picture is the same.

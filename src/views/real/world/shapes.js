@@ -14,6 +14,8 @@ const finish = (geometry, edge) => {
 /** A block with round edges: `size` [w, h, d], `round` cm. `parts`: how many flat pieces each edge has at the most. Its uv run along the longest side of each face when `grain`. */
 export function block([w, h, d], round = 0.3, { parts: asked = 3, seams = [1, 1, 1] } = {}) {
   const parts = corners(asked, round);
+  if (loose.cm > 0.04) seams = [1, 1, 1];
+  if (parts === 1 && Math.max(...seams) === 1) return bevelled([w, h, d], Math.min(round, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3));
   // Too small to be seen round: a plain box, its faces a little apart in light.
   const r = parts ? Math.min(round, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3) : 0;
   const [points, normals, uvs, edges, index] = [[], [], [], [], []];
@@ -61,13 +63,54 @@ export function block([w, h, d], round = 0.3, { parts: asked = 3, seams = [1, 1,
   return finish(geometry, edges);
 }
 
+/** A block whose edges are one flat piece each: 44 triangles. The light goes round them all the same, as each corner has the normal of its face. */
+function bevelled(size, r) {
+  const half = size.map((v) => v / 2);
+  const [points, normals, uvs, edges, index] = [[], [], [], [], []];
+  /** The corner toward the signs `s`, as it is on the face `axis`. */
+  const spot = (axis, s, e) => {
+    const p = s.map((v, i) => v * (half[i] - (i === axis ? 0 : r)));
+    let [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
+    if (half[u] < half[v]) [u, v] = [v, u];
+    points.push(...p);
+    normals.push(...s.map((one, i) => (i === axis ? one : 0)));
+    uvs.push(p[u] + half[u], p[v] + half[v] + axis * 7.3 + s[axis] * 3.1);
+    edges.push(e);
+    return points.length / 3 - 1;
+  };
+  const three = (a, b, c) => {
+    const at = (i) => points.slice(i * 3, i * 3 + 3);
+    const [p, q, s] = [at(a), at(b), at(c)];
+    const [u, v] = [[0, 1, 2].map((i) => q[i] - p[i]), [0, 1, 2].map((i) => s[i] - p[i])];
+    const out = (u[1] * v[2] - u[2] * v[1]) * (p[0] + q[0] + s[0]) + (u[2] * v[0] - u[0] * v[2]) * (p[1] + q[1] + s[1]) + (u[0] * v[1] - u[1] * v[0]) * (p[2] + q[2] + s[2]);
+    index.push(...(out > 0 ? [a, b, c] : [a, c, b]));
+  };
+  const four = (a, b, c, d) => (three(a, b, c), three(b, d, c));
+  for (let a = 0; a < 3; a++) {
+    const [b, c] = [(a + 1) % 3, (a + 2) % 3];
+    const signs = (x, y, z) => { const s = [0, 0, 0]; s[a] = x; s[b] = y; s[c] = z; return s; };
+    for (const x of [-1, 1]) {
+      four(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([y, z]) => spot(a, signs(x, y, z), 0)));
+      // The edge between this face and the one along b.
+      for (const y of [-1, 1]) four(spot(a, signs(x, y, -1), 0.6), spot(b, signs(x, y, -1), 0.6), spot(a, signs(x, y, 1), 0.6), spot(b, signs(x, y, 1), 0.6));
+    }
+  }
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) three(...[0, 1, 2].map((axis) => spot(axis, [x, y, z], 0.6)));
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(index);
+  return finish(geometry, edges);
+}
+
 /** Round corners for a line of [r, y] points: [r, y, round]. → many points, with how much of an edge each is. */
 export function soften(line, asked = 6) {
   const out = [];
   line.forEach(([x, y, round = 0], i) => {
     const [a, b] = [line[i - 1], line[i + 1]];
     const parts = round && a && b ? corners(asked, round) : 0;
-    if (!parts) return void out.push([x, y, round ? 1 : 0]);
+    if (!parts) return void out.push([x, y, round && !loose.cm ? 1 : 0]);
     const [u, v] = [[a[0] - x, a[1] - y], [b[0] - x, b[1] - y]];
     const [lu, lv] = [Math.hypot(...u), Math.hypot(...v)];
     const k = Math.min(round, lu * 0.49, lv * 0.49);
@@ -88,7 +131,8 @@ const SHARP = 0.72;
 function lineOf(line, parts) {
   const all = soften(line, parts);
   if (!loose.cm) return { points: all, cuts: new Set() };
-  const kept = needed([all.map(([x, y]) => [x, y])], loose.cm * 0.7).map((i) => all[i]).filter(([x, y], i, list) => !i || Math.hypot(x - list[i - 1][0], y - list[i - 1][1]) > 1e-5);
+  // How much of an edge it is counts too: what wears off there must not run along the whole of it.
+  const kept = needed([all.map(([x, y, e]) => [x, y, e * loose.cm])], loose.cm * 0.7).map((i) => all[i]).filter(([x, y], i, list) => !i || Math.hypot(x - list[i - 1][0], y - list[i - 1][1]) > 1e-5);
   const [points, cuts] = [[], new Set()];
   kept.forEach((p, i) => {
     points.push(p);
@@ -193,9 +237,9 @@ export function cut(shape, thick, round = 0.05, { parts: asked = 2, curve = 24 }
 
 /**
  * A sheet of cloth or paper with a thickness: `size` [w, d] cm, `cells` [n, m]; `at(u, v)` → [x, y, z] of its middle, u and v in cm from its middle. Both sides and a
- * round hem are one skin. `puff(u, v)`: more thickness there, cm.
+ * round hem are one skin. `puff(u, v)`: more thickness there, cm. lies: on something, so that nobody sees its other side: on a phone it has none.
  */
-export function sheet([w, d], [n, m], thick, at, { puff = null, hem: asked = 3 } = {}) {
+export function sheet([w, d], [n, m], thick, at, { puff = null, hem: asked = 3, lies = false } = {}) {
   const hem = corners(asked, thick / 2) || 1;
   const [position, uv, index] = [[], [], []];
   const point = (u, v) => new THREE.Vector3(...at(u, v));
@@ -209,13 +253,18 @@ export function sheet([w, d], [n, m], thick, at, { puff = null, hem: asked = 3 }
   const ring = [];
   for (const u of across) ring.push([u, 1]);
   for (let i = 1; i < hem; i++) ring.push([w / 2, Math.cos((i / hem) * Math.PI)]);
-  for (const u of [...across].reverse()) ring.push([u, -1]);
-  for (let i = 1; i < hem; i++) ring.push([-w / 2, -Math.cos((i / hem) * Math.PI)]);
+  const open = lies && loose.cm > 0.04;
+  if (open) ring.push([w / 2, -1]), ring.unshift([-w / 2, -1]);
+  else {
+    for (const u of [...across].reverse()) ring.push([u, -1]);
+    for (let i = 1; i < hem; i++) ring.push([-w / 2, -Math.cos((i / hem) * Math.PI)]);
+  }
+  const round = open ? ring : [...ring, ring[0]];
   const rows = [];
   for (let i = 1; i <= hem; i++) rows.push([-d / 2, Math.sin(((i - 1) / hem) * Math.PI * 0.5)]);
   for (const v of along) rows.push([v, 1]);
   for (let i = hem - 1; i >= 0; i--) rows.push([d / 2, Math.sin((i / hem) * Math.PI * 0.5)]);
-  for (const [v, k] of rows) ring.concat([ring[0]]).forEach(([u, side], i) => {
+  for (const [v, k] of rows) round.forEach(([u, side], i) => {
     const p = point(u, v);
     const up = normal(u, v);
     const t = (thick / 2 + (puff ? puff(u, v) : 0)) * k * side;
@@ -225,7 +274,7 @@ export function sheet([w, d], [n, m], thick, at, { puff = null, hem: asked = 3 }
     position.push(p.x, p.y, p.z);
     uv.push(u + w / 2 + (side < 0 ? 0.37 : 0), v + d / 2);
   });
-  const wide = ring.length + 1;
+  const wide = round.length;
   for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < wide - 1; i++) {
     const o = j * wide + i;
     index.push(o, o + wide, o + 1, o + 1, o + wide, o + wide + 1);
@@ -334,12 +383,12 @@ export const sphere = (r, wide, high, ...part) => {
 export const torus = (r, thick, sides, long, ...part) => new THREE.TorusGeometry(r, thick, turns(sides, thick, 4), turns(long, r, 6), ...part);
 export const capsule = (r, long, caps, sides) => {
   const n = turns(sides, r, 6);
-  return new THREE.CapsuleGeometry(r, long, Math.min(caps, Math.max(2, Math.round((caps * n) / sides))), n);
+  return new THREE.CapsuleGeometry(r, long, loose.cm ? Math.min(caps, Math.max(2, Math.round(n / 4))) : caps, n);
 };
 
 /** A cushion, a sponge, a stone: a block cut finely enough to be carved. `round`: of its edges, cm; `cell`: how fine, cm; `move(p, n)`: as in `carve`. uv: cm of each side. */
 export function lump([w, h, d], round, { cell = 0.25, move = null } = {}) {
-  const wide = loose.cm ? Math.max(cell, Math.sqrt(8 * loose.cm * Math.min(round, 4))) : cell;
+  const wide = loose.cm ? Math.max(cell, 1.25 * Math.sqrt(8 * loose.cm * Math.min(round, 4))) : cell;
   const cells = [w, h, d].map((v) => Math.max(2, Math.round(v / wide)));
   const geometry = new THREE.BoxGeometry(w, h, d, ...cells);
   const { position, normal, uv } = geometry.attributes;

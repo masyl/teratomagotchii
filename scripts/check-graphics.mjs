@@ -2,13 +2,14 @@
 /**
  * How fine the picture of the view `real` is (docs/BODY.md part 7.5, src/views/real/graphics/): every device begins low, with a canvas no larger than it may be; what a
  * phone lacks is done without; what fails is tried more simply; a start that did not come to its picture makes the next one the lowest of all; and the Graphics screen.
- *   bun scripts/check-graphics.mjs           --part starts|tablet|fails|screen: one of them. --bench: what each switch costs, ms a picture at
+ *   bun scripts/check-graphics.mjs           --part weight|starts|tablet|fails|screen: one of them. --bench: what each switch costs, ms a picture at
  *   1280 × 800, and what the presets weigh. --shots: also the sheet of Low, Medium and High, with him, at the desk
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 import { LOWEST, PRESETS, SWITCHES, askedChoice, choiceFrom, nameOf, ratioOf, specOf, stepsFrom } from '../src/views/real/graphics/settings.js';
 import { STRINGS } from '../src/views/real/strings.js';
+import { MOST } from '../src/views/real/world/weight.js';
 
 const only = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1] : null;
 const ready = async (h) => {
@@ -59,14 +60,14 @@ if (process.argv.includes('--bench')) {
   const h = await launch({ view: 'told', withEngine: true, size: [1280, 800] });
   try {
     const told = await h.page.evaluate(async () => {
-      const [{ PRESETS, SWITCHES, specOf }, { createWorld, placeOf }, { createBody }, { FIRST }, { weave }, { createSkin }, { createParts }, { createHair }] = await Promise.all(['graphics/settings.js', 'world/index.js', '../../body/index.js', '../../body/first/index.js', 'weave.js', 'skin/index.js', 'parts/index.js', 'hair/index.js'].map((one) => import(new URL(one, `${location.origin}/src/views/real/`).pathname)));
+      const [{ PRESETS, SWITCHES, specOf }, { createWorld, placeOf }, { createBody }, { FIRST }, { weave }, { webOf }, { createSkin }, { createParts }, { createHair }] = await Promise.all(['graphics/settings.js', 'world/index.js', '../../body/index.js', '../../body/first/index.js', 'weave.js', 'common.js', 'skin/index.js', 'parts/index.js', 'hair/index.js'].map((one) => import(new URL(one, `${location.origin}/src/views/real/`).pathname)));
       const body = createBody(FIRST.slumps);
       const places = { desk: await placeOf('desk'), mirror: await placeOf('mirror') };
       const look = { tone: '#e2c4a0', dirt: 0.2, wet: 0, tangle: 0.2, tired: 0, flush: 0, gaze: [0, 0], asleep: false };
       const make = async (choice, scale = 1, place = places.desk) => {
         const { level, own } = specOf(choice);
-        const { edge, segments, hairs } = level;
-        const [mesh, hair] = ['mesh', 'hair'].map((what) => weave({ what, recipe: FIRST.slumps, inside: false, edge, nodes: segments + 1, hairs }));
+        const { segments, hairs } = level;
+        const [mesh, hair] = ['mesh', 'hair'].map((what) => weave({ what, recipe: FIRST.slumps, inside: false, web: webOf(level), nodes: segments + 1, hairs }));
         const from = performance.now();
         const world = createWorld({ place, level, own, body, mesh, seeds: { hair }, makers: [createSkin, createParts, createHair], look, state: { hour: 22.5, weather: 'fair', lamp: true, bulb: false, nightstand: false, radio: false, marks: {}, flags: {} } });
         world.size(1280, 800, scale);
@@ -130,6 +131,44 @@ if (process.argv.includes('--bench')) {
     for (const [name, one] of Object.entries(told.presets)) console.log(name, JSON.stringify(one));
   } finally { await h.close(); }
   process.exit(0);
+}
+// ─── How much stands in each place, with every shape of him ───
+if (!only || only === 'weight') {
+  const h = await launch({ view: 'told', withEngine: true, size: [640, 400] });
+  try {
+    const told = await h.page.evaluate(async () => {
+      const [{ PRESETS, specOf }, { createWorld, placeOf }, { createBody }, { SHAPES }, { weave }, { webOf }, { MAKERS }] = await Promise.all(['graphics/settings.js', 'world/index.js', '../../body/index.js', '../../body/first/index.js', 'weave.js', 'common.js', 'him.js'].map((one) => import(new URL(one, `${location.origin}/src/views/real/`).pathname)));
+      const { level, own } = specOf(PRESETS.low);
+      const look = { tone: '#e2c4a0', dirt: 0.2, wet: 0, tangle: 0.2, tired: 0, flush: 0, gaze: [0, 0], asleep: false };
+      const men = Object.entries(SHAPES).flatMap(([name, recipe]) => [false, true].map((inside) => {
+        const [mesh, hair] = ['mesh', 'hair'].map((what) => weave({ what, recipe, inside, web: webOf(level), nodes: level.segments + 1, hairs: level.hairs }));
+        return { name: inside ? `${name}, inside out` : name, body: createBody(recipe, { inside }), mesh, seeds: { hair } };
+      }));
+      const out = [];
+      for (const id of ['desk', 'bed', 'window', 'floor', 'mirror']) {
+        const world = createWorld({ place: await placeOf(id), level, own, body: men[0].body, mesh: men[0].mesh, seeds: men[0].seeds, makers: MAKERS, look, state: { hour: 22.5, weather: 'fair', lamp: true, bulb: false, nightstand: false, radio: false, marks: {}, flags: {} } });
+        world.size(640, 400, 1);
+        const took = await world.load({ whole: true });
+        const { info } = world.renderer;
+        info.autoReset = false;
+        for (let i = 0; i < 3; i++) info.reset(), world.frame(1 / 60, { labours: 0 });
+        const one = { id, draws: info.render.calls, drawn: info.render.triangles, programs: info.programs.length, ms: took.all, shapes: {} };
+        const { room, place } = world.triangles();
+        for (const { name, ...who } of men) {
+          world.house.wear(who.body, who.mesh, who.seeds);
+          one.shapes[name] = room + place + world.triangles().him;
+        }
+        out.push({ ...one, room, place });
+        world.dispose();
+        world.renderer.forceContextLoss();
+      }
+      return out;
+    });
+    const over = told.flatMap(({ id, shapes }) => Object.entries(shapes).filter(([, n]) => n > MOST).map(([name, n]) => `${id} with ${name}: ${n - MOST} too many`));
+    for (const { id, room, place, shapes, draws, programs } of told) console.log(`     ${id.padEnd(7)} room ${room}, things ${place}, whole ${Math.min(...Object.values(shapes))} to ${Math.max(...Object.values(shapes))} triangles, ${draws} draws, ${programs} programs`);
+    assert.deepEqual(over, []);
+    console.log(`ok   at Low every place with every shape of him has at most ${MOST} triangles`);
+  } finally { await h.close(); }
 }
 // ─── A desktop ───
 if (!only || only === 'starts') {

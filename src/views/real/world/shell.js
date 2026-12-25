@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DOOR, FURNITURE, ROOM, WALLS, WINDOW } from '../../../room/plan.js';
 import { SILL } from '../../../room/sillPlan.js';
+import { loose } from './loose.js';
 import { block, capsule, flat, merge, pipe, sheet, sphere, strip, turned } from './shapes.js';
 
 /**
@@ -172,8 +173,10 @@ function* radiator(kit) {
   const [low, high] = [floorY + 9, top - 2.5];
   const ribs = Math.round((z1 - z0) / 6.2);
   const deep = x1 - x0;
+  // On a phone: five bars, their ends hidden in the two that lie across.
+  const bar = (r, long, ...more) => (loose.cm > 0.04 ? new THREE.CylinderGeometry(r, r, long, 6, 1, true) : capsule(r, long, ...more));
   const rib = merge([
-    ...[-1, 0, 1].map((k) => [capsule(1.15, high - low, 6, 14), { at: [k * 2.9, (low + high) / 2, 0], size: [1, 1, 1.35] }]),
+    ...[-1, 0, 1].map((k) => [bar(1.15, high - low, 6, 14), { at: [k * 2.9, (low + high) / 2, 0], size: [1, 1, 1.35] }]),
     ...[low, high].map((h) => [capsule(1.9, deep - 4.4, 8, 14).rotateZ(Math.PI / 2), { at: [0, h, 0], size: [1, 1, 1.42] }]),
   ]);
   const many = new THREE.InstancedMesh(rib, paint, ribs);

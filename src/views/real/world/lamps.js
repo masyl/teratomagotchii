@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BULB, FURNITURE, LAMP, NIGHT_LAMP, ROOM } from '../../../room/plan.js';
+import { loose } from './loose.js';
 import { merge, pipe, sphere, torus, turned } from './shapes.js';
 
 /**
@@ -32,6 +33,11 @@ export function deskLamp(kit, sources) {
     const parts = [1, -1].map((s) => [pipe([u.clone().addScaledVector(across, s).toArray(), u.clone().lerp(v, 0.5).addScaledVector(across, s).toArray(), v.clone().addScaledVector(across, s).toArray()], 0.36, { sides: 16, steps: 2 })]);
     put(merge(parts), steel);
     if (!spring) return;
+    if (loose.cm > 0.04) {
+      // From afar its turns are one round bar.
+      put(pipe([0.1, 0.52].map((t) => u.clone().lerp(v, t).addScaledVector(side, 0.9).toArray()), 0.42, { sides: 6, steps: 1 }), steel);
+      return;
+    }
     const turns = [];
     const n = way.clone().normalize();
     const e = new THREE.Vector3().crossVectors(n, side).normalize();

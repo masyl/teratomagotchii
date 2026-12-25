@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LIGHT_GLSL, ORDER, OUT_GLSL, POSE_GLSL, definesFor } from '../common.js';
-import { hem, laidOn, sheet, trickle, waterMaterial } from './flesh.js';
+import { hem, laidOn, sheet, some, trickle, waterMaterial } from './flesh.js';
 import { NOISE_GLSL, colour } from './glsl.js';
 import { dice } from './life.js';
 import { createStain } from './stain.js';
