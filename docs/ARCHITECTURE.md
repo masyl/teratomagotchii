@@ -106,10 +106,10 @@ Without an address, a story is begun from the page menu (key O; in the 3D also t
 A check that waits for silence starts with `footsteps=0`, or a walk may come into it.
 Each `launch` of the harness has its own empty browser storage, so a check inherits nothing from another run; a check that
 wants what was saved reloads its page. The device's clock in the page says 2026-12-23 22:30, local time, when the browser starts
-(`deviceTime` of `launch` for another one): at night no daylight comes in, so a check reads the same light at any hour. `TTG_RENDERER=classic bun scripts/check-….mjs` runs a check with that renderer as the default (reloads included, dev server only).
+(`deviceTime` of `launch` for another one): at night no daylight comes in, so a check reads the same light at any hour. `TTG_RENDERER=classic bun scripts/check-….mjs` runs a check with that renderer as the default (reloads included, dev server only: a build is never listened in on, which would switch the browser's cache off).
 A check that reads the picture uses `game.debug.pixels()` or `colorAt()` (§13), not the canvas: in the stable renderer the canvas has one pixel per CSS px.
 Those that look into the classic passes themselves (`check-look`, `check-lamp`, `check-outline`) ask for `renderer=classic`. A check that needs a real build and its releases gives `launch` the `url` of
-`serveSite()` (`scripts/lib/site.mjs`), which serves one with the live site's cache headers and builds the next one with `release()`. `fresh=1` boots without loading the game state; it counts once: the parameter
+`serveSite()` (`scripts/lib/site.mjs`), which serves one with the live site's cache headers and builds the next one with `release()`; `isKept` has the browser and a cache on the way keep `version.json`, `asked` has the headers it was asked for with. `fresh=1` boots without loading the game state; it counts once: the parameter
 then leaves the address, what is played from there replaces the saved state, and the next reload finds it.
 
 ## 3. Conventions
@@ -274,13 +274,16 @@ the page menu in another view too. Each acts at once and saves.
 updater.version    // '<commit>-<time of the build>', a new one for every build; 'dev' on the dev server
 updater.on         // the `autoUpdate` setting; updater.set(on) stores it, and asks at once when it is switched on
 updater.check()    // ask now
+updater.watch(w)   // a window that is played in: the page itself, and each pane (src/host/index.js)
 ```
 
 - `vite.config.js` makes one version per build, puts it in the bundle (`__VERSION__`) and in `version.json` next to `index.html`.
 - The game asks for that file, past every cache, every 30 s (`CONFIG.update.every`) and when the tab shows again. Anything
   but a JSON `version` text (no network, a missing file, for which the site answers with `index.html`) means nothing is known, and nothing happens.
-- Another version than the one that runs: `update` is emitted, the HUD shows "Updating…" for `CONFIG.update.notice`,
-  `store.save()`, `location.reload()`. What is in the hand is then found on the table, as after any reload.
+- Another version than the one that runs: once the hand is at rest, `update` is emitted, the HUD shows "Updating…" for `CONFIG.update.notice`,
+  `store.save()`, `location.reload()`. What is in the hand is still in it then, as after any reload, but for the razor and the hair cream (§9.12), which are nowhere.
+- **A reload never breaks off a stroke.** The hand is at rest when no pointer and no key has been down in any watched window for `CONFIG.update.rest`
+  (what a stroke began is over by then, and in the game). A press under the notice is waited for in the same way, with the notice still there; there is no longest wait. A page out of sight is at rest.
 - A plain reload gets the new files: the site sends `index.html` with `Cache-Control: no-cache`, so the browser asks for
   it again, and it names assets whose names change with their content. `scripts/publish.sh` puts the assets in place first,
   then `index.html`, then `version.json`, and takes the old files away last.
@@ -1979,7 +1982,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-radio.mjs` | integration | the radio: the notes of each station, its sound measured offline, and the radio in the game (§10, §11) |
 | `scripts/check-footsteps.mjs` | sound | the footsteps: the numbers of many waits and walks, some walks measured offline, one live, the switch (§11) |
 | `scripts/check-store.mjs` | integration | the saved state across reloads, held things, broken records, no database (§4) |
-| `scripts/check-update.mjs` | integration | auto-update on real builds: a release, no answer, the switch, no reload loop (§4) |
+| `scripts/check-update.mjs` | integration | auto-update on real builds: a release, also behind caches that keep the old file, a stroke that is not broken off, a press in a pane, no answer, the switch, no reload loop (§4) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
 | `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844; last, a build that is replaced by the next one |
 | `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `repaint(texture, { seed, draw })` draws another picture over it; `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |

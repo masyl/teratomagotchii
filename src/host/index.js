@@ -289,6 +289,7 @@ async function openPane() {
   // It has the keys from the first press in it.
   addEventListener('pointerdown', () => above.select(pane), true);
   addEventListener('focus', () => above.select(pane));
+  above.own.updater.watch(window);
   addEventListener('keydown', nextPane(page), true);
   ttg.ready = mount(id, { link, page, ...above.own }).then((view) => void (view && (ttg.views = [view])));
 }
