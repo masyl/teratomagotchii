@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Turning him: the hand and the loupe out of the way
+
+- On a phone or a tablet the hand no longer hangs before him when the loupe is the first thing a finger presses.
+- The loupe, and the small button with his face under it, stand beside him at every place, never over him.
+
+Tried turned by 90, 180, 130 and to the other side: brush, comb, razor and towel. Not verified: a real phone or tablet.
+
 ## 2026-12-24 · Round looks glad to see you
 
 - In 3D realism the round Gotchii (key 4) has the tousled hair of the pixel room: three tufts that stand off him, each its own way. Wet, they lie down.
