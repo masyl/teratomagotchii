@@ -4075,6 +4075,15 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await visit('view=editor&fast=1&graphics=lowest', '__ttg');
       await settled();
       assert(Math.abs((await high()) - after) < 0.01);
+      await p.page.locator('[data-ui="editor-use"]').click();
+      await settled();
+      await p.ttg((ttg) => ttg.own.store.save().then(() => null));
+      await visit('view=real&fast=1&graphics=lowest', '__ttg');
+      await settled();
+      assert(Math.abs((await high()) - after) < 0.01, 'used in the game, he is so in 3D realism');
+      await p.ttg((ttg) => ttg.link.control('body', 'back').then(() => null));
+      await settled();
+      assert(Math.abs((await high()) - after) > 1);
     });
   } finally {
     await p.close();

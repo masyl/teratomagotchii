@@ -23,10 +23,11 @@ const written = (value, step) => String(Number(value.toFixed(step % 1 ? 2 : 0)))
 
 /**
  * now(): { recipe, base, from, saved: [{ name, recipe }], refused: { key, why } | null, held: the key of the row whose slider is held, turn: of the camera, canUndo, canRedo }.
+ * game: { use, back }: of the game; now() has { body: `state.body`, isUsed } too.
  * edit(change: recipe → recipe, { key: of the row, isDragged }); start(name, its recipe); names: { save, rename, remove }; undo, redo, reset; folded(keys that are open).
  * → { element, draw(), group(key, { build }) }
  */
-export function createPanel({ say, now, edit, start, names, undo, redo, reset, open, folded }) {
+export function createPanel({ say, now, edit, start, names, game, undo, redo, reset, open, folded }) {
   const button = (ui, text, press, more = {}) => make('button', { type: 'button', 'data-ui': ui, text, on: { click: press }, ...more });
   const chosen = { part: null, hair: null, stroke: null, mole: null };
   /** A name that is being given, or a deletion that is asked about: { what: 'rename' | 'delete', name }. */
@@ -142,9 +143,9 @@ export function createPanel({ say, now, edit, start, names, undo, redo, reset, o
   const heading = (key) => make('h3', { text: say(key) });
 
   const who = group('who', {
-    of: () => JSON.stringify([now().from, now().saved.map(({ name }) => name), asks, now().recipe.seed]),
+    of: () => JSON.stringify([now().isUsed, now().body?.version, now().body?.name, now().from, now().saved.map(({ name }) => name), asks, now().recipe.seed]),
     build() {
-      const { from, saved, recipe } = now();
+      const { from, saved, recipe, body, isUsed } = now();
       const field = make('input', { type: 'text', maxlength: LONGEST, placeholder: say('editor.name'), 'aria-label': say('editor.name'), 'data-ui': 'editor-name', on: { input: () => { typed = field.value; told(); } } });
       const save = button('editor-save', '', () => names.save(typed.trim()) && ((typed = ''), field.blur(), who.anew()));
       const told = () => {
@@ -174,6 +175,9 @@ export function createPanel({ say, now, edit, start, names, undo, redo, reset, o
         chips(STARTS.map((name) => button(`editor-start-${name}`, say(`editor.shape.${name}`), () => start(`first:${name}`, SHAPES[name]), { 'aria-pressed': String(from === `first:${name}`) }))),
         heading('editor.saved'), ...(saved.length ? saved.map(one) : [make('p', { class: 'note', text: say('editor.saved.none') })]),
         chips([field, save]),
+        heading('editor.game'),
+        make('p', { class: 'note', 'data-ui': 'editor-in-game', text: say(body ? 'editor.game.now' : 'editor.game.none', { name: body?.name ?? say('editor.game.unnamed') }) }),
+        chips([button('editor-use', say(isUsed ? 'editor.used' : 'editor.use'), game.use, { disabled: isUsed }), ...(body ? [button('editor-use-back', say('editor.use.back'), game.back)] : [])]),
         make('h3', {}, [`${say('editor.seed')} `, make('small', { text: `seed ${recipe.seed}` })]),
         chips([button('editor-seed', say('editor.seed.new'), () => edit((all) => ({ ...all, seed: Math.floor(Math.random() * 1e6) })))]),
       ];

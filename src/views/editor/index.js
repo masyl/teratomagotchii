@@ -1,6 +1,6 @@
 /**
  * The view `editor` (docs/VIEWS.md, editor): Gotchii alone on a plain ground, and a panel with everything that he is made of. What is changed is seen while it is changed.
- * Nothing done here touches the game. What is edited and what was saved under a name is kept in the browser (store.js).
+ * Nothing done here touches the game, but for the button that gives him to it. What is edited and what was saved under a name is kept in the browser (store.js).
  */
 import { SHAPES } from '../../body/first/index.js';
 import { tidy, validate } from '../../body/index.js';
@@ -166,6 +166,27 @@ export async function mount({ root, link, page, engine }) {
     },
   };
 
+  /** Whether the one that is seen is the one of the game. */
+  const isUsed = () => Boolean(link.state.body) && same(link.state.body.recipe, recipe);
+  const game = {
+    /** He is this one in the game from now on, in every view that can draw him (docs/BODY.md part 6). */
+    async use() {
+      await proving;
+      const its = recipe;
+      const wrong = same(its, proven) || !scene ? [] : await scene.prove(its);
+      if (isGone || recipe !== its) return;
+      const name = all.saved.find((one) => same(one.recipe, its))?.name ?? null;
+      if (!wrong.length) await link.control('body', { recipe: its, name });
+      sayFor(say(same(link.state.body?.recipe, its) ? 'editor.use.done' : 'editor.use.not'));
+      panel.draw();
+    },
+    async back() {
+      await link.control('body', 'back');
+      sayFor(say(link.state.body ? 'editor.use.back.done' : 'editor.use.back.none'));
+      panel.draw();
+    },
+  };
+
   // ─── The page ───
   const picture = make('div', { class: 'picture', 'data-ui': 'editor-picture', role: 'img' });
   const text = make('p');
@@ -173,11 +194,11 @@ export async function mount({ root, link, page, engine }) {
   const words = make('div', { class: 'words', role: 'status' }, [text, again]);
   const menu = page.menu();
   const panel = createPanel({
-    say, edit, start, names, undo, redo,
+    say, edit, start, names, game, undo, redo,
     reset: () => ((refused = null), settleOn(recipe, base)),
     open: all.open ?? OPEN,
     folded: (keys) => store.keep({ open: keys }),
-    now: () => ({ recipe: drag?.now ?? recipe, base, from, saved: all.saved, refused, note, held: drag?.key ?? null, turn: scene?.camera.goal.turn ?? 0, canUndo: past.length > 0, canRedo: future.length > 0, isChanged: !same(recipe, base), name: nameOf(from) }),
+    now: () => ({ body: link.state.body, isUsed: isUsed(), recipe: drag?.now ?? recipe, base, from, saved: all.saved, refused, note, held: drag?.key ?? null, turn: scene?.camera.goal.turn ?? 0, canUndo: past.length > 0, canRedo: future.length > 0, isChanged: !same(recipe, base), name: nameOf(from) }),
   });
   const box = make('main', { class: 'editor', 'data-fast': page.fast }, [picture, words, panel.element, make('div', { class: 'menu' }, [menu])]);
   root.append(make('style', { text: STYLE }), box);
@@ -288,6 +309,7 @@ export async function mount({ root, link, page, engine }) {
   addEventListener('blur', letGo);
   const offs = [
     paper(box, page),
+    link.on(() => panel.draw()),
     page.on(({ key, value }) => {
       if (key === 'skin') scene?.look({ tone: hexOf(value) });
       if (key === 'vision') scene?.vision(value);

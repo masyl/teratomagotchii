@@ -6,8 +6,8 @@ import { growHair } from '../real/hair/grow.js';
 
 /** What takes long about a body that is being changed (docs/VIEWS.md, editor): worker.js does it beside the page. Pure: no three.js. */
 
-/** The coarse one: about ten thousand triangles. */
-const ROUGH = { edge: 0.8, lips: 4 };
+/** The coarse one: seven to nine thousand triangles. */
+const ROUGH = { edge: 1.1, lips: 4 };
 /** Of its hairs: how many at the most, and how fine the sheets are that they are laid on, cm. */
 const FEW = { most: 700, step: 0.26 };
 

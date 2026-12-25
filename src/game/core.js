@@ -4,6 +4,7 @@
  */
 import { parse, sentence, thingId, verbId } from '../story/lang.js';
 import { createPlay } from '../story/play.js';
+import { createOwnBody } from './body.js';
 import { createHair } from './hair.js';
 import { legacyOf } from './legacy.js';
 import { createTattoos } from './tattoos.js';
@@ -67,7 +68,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
 
   if (saved === null) setTime(today);
   else if (saved?.format === FORMAT) {
-    const { tattoos: _, hair: __, ...played } = saved;
+    const { tattoos: _, hair: __, body: ___, ...played } = saved;
     engine.restore({ ...played, format: 1 });
     ahead = Number.isFinite(saved.ahead) ? saved.ahead : 0;
     if (!play.hasStory()) setTime(new Date(today.getTime() + ahead));
@@ -80,6 +81,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   const tattoos = createTattoos({ saved: saved?.tattoos, date: play.time().date, random });
   tattoos.day(play.time().date);
   const hair = createHair({ saved: saved?.hair, before });
+  const body = createOwnBody({ saved: saved?.body });
   /** What is plain to see of his hair is so for the text, whatever was forgotten, gone back to or said meanwhile → the rules that happened */
   function sayHair() {
     const facts = engine.facts();
@@ -109,6 +111,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       story: play.story(),
       tattoos: tattoos.look(),
       hair: hair.look(),
+      body: body.look(),
       act: play.act(),
       time: { ...play.time(), device: !play.hasStory() && ahead === 0 },
     });
@@ -273,6 +276,11 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       const why = hair.set(given);
       return why ? { ok: false, why } : { ok: true, happened: sayHair() };
     },
+    /** { recipe, name }: he is made by that one from now on, in every view that can draw it; 'back': by the one before (body.js). It is no part of a story, and nothing starts it over. */
+    body(given) {
+      const why = body.set(given);
+      return why ? { ok: false, why } : { ok: true };
+    },
     /** 'seen': the folder of tattoos was opened. { put: { design, at, turn, size, left } }: one of them is on Gotchii now. { rubbed: [[az, el], …] }: there he is washed next. It is no part of a story, and nothing starts it over. */
     tattoos(what) {
       if (what?.put) {
@@ -319,7 +327,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       // A rule that never happened and does not wait is what an unknown one is.
       const lean = (part) => part && { ...part, rules: part.rules.filter(({ count, was }) => count || was) };
       const { marks, ...rest } = lean(engine.save({ own: true }));
-      return { ...rest, format: FORMAT, marks: { act: lean(marks.act), lines: marks.lines.map(lean) }, ahead, tattoos: tattoos.save(), hair: hair.save() };
+      return { ...rest, format: FORMAT, marks: { act: lean(marks.act), lines: marks.lines.map(lean) }, ahead, tattoos: tattoos.save(), hair: hair.save(), body: body.save() };
     },
     play,
   };
