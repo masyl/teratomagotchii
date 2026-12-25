@@ -9,6 +9,17 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The shade under him and in his folds, and how light goes through him, come in softly a moment after the slider is let go.
 
 Known rough edges: a hole, a lid or a nail that is moved or gets another size, and the length or place of his hair, still show the coarse one first. With the models on High he follows slower, two or three pictures a second.
+## 2026-12-25 · From the museum to 3D realism
+
+- Whoever went from the museum to the view "3D realism" found him on a bare table in daylight. Now it opens in the room again, as it was left.
+
+Known rough edges: an address of the museum that was kept from the last hour with `light=` in it opens in daylight; the word is `lit=` now.
+
+## 2026-12-25 · Small repairs: the peel, the controllers
+
+- One hears the backing of a tattoo come off: it was some four times too quiet.
+- The two game controllers are a little lighter, so that they are seen on the rug at night. They keep their own colours.
+
 ## 2026-12-25 · Comb, scissors, markers, mister and fan do their work in every view
 
 - What the things at the window, on the trunk and on the rug do, they now do in every view. On the text screen: "Mist Gotchii", "Turn the hand fan on", "Fan Gotchii dry", "Comb Gotchii", "Cut Gotchii's hair shorter", "Cut two holes in the wool hat", "Draw on the paper", "Draw a star on Gotchii", "Shake the snow globe", "Roll the rubber ball to Gotchii". The little device has them in its lists.

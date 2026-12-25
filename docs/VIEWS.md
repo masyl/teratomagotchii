@@ -1507,6 +1507,6 @@ the drawing, the open marker sticks out. The device and the told view offer all 
 - **To look** (no hands): a drag on the table slides, on the thing in the middle turns it, a tap on another goes there; pinch or Nearer. **Take it** gives it to the hand, both hands for what needs two, and the hands work as in the room; the row can still be moved. **Put it back** puts everything in its place and as it was, and takes the hands off.
 - **Keys**: ← → one on; Page Up and Page Down the theme before and after; ↑ ↓ or `+` `-` nearer and farther; Shift with an arrow turns; Enter takes it and puts it back; Escape puts it back or upright.
 - **3D realism** (the button in the bar): 45 of the 99 have it. The others are named in their place on the table with "not in 3D realism yet", and so is a state it does not show. It is to look at: "Take it" is in the pixel 3D. A new thing of 3D realism gets a line in `real/place.js`. Its graphics are those of the view `real`.
-- **The address**: `item=` its id, `light=day|lamp|dark`, `state=` a state's id, `real=1` 3D realism. The first two follow what is looked at.
+- **The address**: `item=` its id, `lit=day|lamp|dark` (`light=` is of the view `real`), `state=` a state's id, `real=1` 3D realism. The first two follow what is looked at.
 - **In the menu** `aside` of the view (`src/views/index.js`) leaves out the stories and "Start over": they are about the saved game.
 - `bun scripts/check-museum.mjs`; `--time` says how long a picture takes. It fails with the name of an object that is defined and not shown.
