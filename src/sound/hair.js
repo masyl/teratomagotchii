@@ -1,6 +1,6 @@
 import { lerp } from '../util/math.js';
 
-/** The effects of the menu "Hair" (ARCHITECTURE §9.12): the razor, the tube of cream, and hair that comes. Made with the tools of effects.js, in the same format. */
+/** The effects of the menu "Hair" (ARCHITECTURE §9.12): the razor, the tubes of cream, and hair that comes or goes. Made with the tools of effects.js, in the same format. */
 export const hairEffects = ({ ping, puff, strike, rustle, squeak, squish, WOOD }) => ({
   // --- The razor: a small motor in a plastic case ---
   /** The switch, and the motor starts. */
@@ -69,7 +69,40 @@ export const hairEffects = ({ ping, puff, strike, rustle, squeak, squish, WOOD }
     },
   },
   'cream.away': { gain: 1.1, build: (v, t, { pitch }) => (strike(v, t, 700 * pitch, 0.4, WOOD), rustle(v, t + 0.03, 2, 0.08, 0.5, pitch)) },
+  // --- The other tube: lower and softer, so that it is heard which one it is ---
+  'remover.grab': {
+    gain: 1.1,
+    build(v, t, { pitch }) {
+      rustle(v, t, 2, 0.08, 0.5, pitch * 0.85);
+      ping(v, t + 0.08, 560 * pitch, 0.26, 0.04, { from: 1.4 });
+    },
+  },
+  /** A soft squeeze. */
+  'remover.squeeze': {
+    gain: 0.9,
+    build(v, t, { pitch }) {
+      squish(v, t, 0.6, pitch * 0.9);
+      puff(v, t + 0.04, 'pink', 0.8, 0.08, 0.16, { from: 380 * pitch, to: 900 * pitch, Q: 2.2 });
+      ping(v, t + 0.2, 220 * pitch, 0.22, 0.06, { from: 0.6 });
+    },
+  },
+  'remover.rub': {
+    gain: 1.2,
+    build(v, t, { strength, pitch }) {
+      puff(v, t, 'pink', lerp(0.7, 1.1, strength), 0.05, 0.12, { from: 520 * pitch, to: 980 * pitch, Q: 1.6 });
+      ping(v, t + v.random(0.02, 0.07), v.random(280, 460) * pitch, 0.1, 0.035, { from: 0.6 });
+    },
+  },
+  'remover.away': { gain: 1.1, build: (v, t, { pitch }) => (strike(v, t, 520 * pitch, 0.4, WOOD), rustle(v, t + 0.03, 2, 0.08, 0.5, pitch * 0.85)) },
   // --- What he says to it ---
+  /** Hair lets go and floats off: a light "fff". */
+  'gotchii.shed': {
+    gain: 1.1,
+    build(v, t, { pitch }) {
+      puff(v, t, 'white', 0.5, 0.06, 0.32, { from: 4600 * pitch, to: 2300 * pitch, Q: 0.7 });
+      puff(v, t + 0.1, 'pink', 0.45, 0.09, 0.3, { from: 1900 * pitch, to: 1100 * pitch, Q: 0.9 });
+    },
+  },
   /** Cold: a breath in through his tooth. */
   'gotchii.cold': {
     gain: 1,

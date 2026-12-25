@@ -13,6 +13,35 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - On a phone your hand is out of the picture while no finger is on the glass near him, so that you see all of him.
 
 Known rough edges: his back is plain skin with a few bumps; hair is there only if you grow or paint it on with the hair cream. Two fingers at once do not turn him. He faces you again after a reload and at another place. Nobody has heard the sounds. Not verified: a real phone, Safari and Firefox.
+## 2026-12-24 · Hair removal cream
+
+- A second tube in the menu **Hair**: the **hair removal cream**, blue where the hair cream is rose (key 4; his own hair back is now key 5). Press on Gotchii for a dab, rub it in or wait a few seconds: the hair on that spot falls off in tufts, and the skin is smooth.
+- **Nothing grows there again**: not by itself, not with Grow hair, not with the hair cream, which says why. It is remembered with the game. On bare skin it tickles him, and the spot stays smooth in advance.
+- Three to six dabs take off one of the three patches he is born with; about thirteen make him wholly bald. A Gotchii without a hair never has tangles.
+- The way back is **His own hair back**, or Reset › Gotchii.
+
+Known rough edges: the hair is gone in one moment and its tufts float down beside him. The other views (text, from above, the device, 3D realism) still draw or tell his usual hair. Nobody has heard the new sounds. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · Round, the Gotchii of the pixel room in 3D realism
+
+- "Other shapes" has a fourth one: **Round** (« Rond »), second after Slumped. He is the Gotchii of the pixel room, in real skin: the same round body, one big and one smaller wide-open eye, the small crooked mouth with its one tooth, the three tufts of dark hair.
+- He is healthy and friendly: no scar, no nail, no tooth out of place. He blinks softly with both eyes and looks at the pointer now and then.
+- The key 4 shows him, and once chosen he is there again at the next visit. Slumped is still the one who opens.
+
+Known rough edges: his hair lies flatter than the tousled tufts of the pixel room. His mouth is a little smaller than there. Not verified: a real phone, Safari, Firefox, a real screen reader, what a child thinks of him.
+## 2026-12-24 · Water tattoos: 24 designs and a folder to leaf through
+
+- In 3D realism there is a new button, **Tattoos**. It opens a ring binder with four pages of plastic pockets: beasts, space, tough, odd and sweet. There are 24 water tattoos, all drawn for this game: a snail with somebody at home, a rocket whose captain is a chicken, a cloud that puts out its tongue, a ghost in odd socks.
+- Six of them are yours when you first open it, by chance. The others are grey outlines. Every new day in the game brings a pack of three, doubles too, and the button says how many are new.
+- Turn the pages with the numbers at the side, the two arrows, the arrow keys, or by dragging the page. T opens and shuts the folder.
+- One is foil, one has glitter, and two are printed to glow in the dark.
+- The folder belongs to your game and is saved with it. Starting over leaves it as it is.
+
+Known rough edges: you cannot put them on Gotchii yet, that comes next; until then foil, glitter and glow are only printed, they do not shine. The folder is in 3D realism alone. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. It makes no sound.
+## 2026-12-24 · A new version waits for a held key too
+
+- A press on a button of the bar while you held a key could make the game think that you had let go of the key, and a new version did not wait for it. It does now.
+
+Known rough edges: after any reload his numbers are rounded to a hundredth, as before; what a hand did in its last moment and is less than that is gone. Tried in Chrome with a mouse, also with the clock running; not with a finger, nor in Safari or Firefox.
 
 ## 2026-12-24 · Turn him round
 

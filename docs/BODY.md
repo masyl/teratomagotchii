@@ -105,12 +105,12 @@ At 48 strokes `settle()` puts all but the newest 16 into the **cast**: a lattice
 
 | Kind | Size, cm | Depth, % | Of its own |
 | --- | --- | --- | --- |
-| `eye` | 0.3–1.9 | 0–100 | `open` 0–1, `lid` how thick, cm, `iris` brown grey green blue milk, `cloud` 0–1, `aimX`, `aimY` degrees that it looks aside and up |
-| `mouth`, `orifice` | 0.4–2.6, 0.12–1.6 | 0 | `open`, `gape` how high when open, `deep`, `lip` how thick, `curve` −0.8–0.8 |
+| `eye` | 0.3–2.1 | 0–100 | `open` 0–1, `lid` how thick, cm, `iris` brown grey green blue milk black, `cloud` 0–1, `aimX`, `aimY` degrees that it looks aside and up; if wanted `wide` 0.4–0.85, how far the clear front reaches from its axis, rad (without it 0.57), and `pupil` 0.2–0.9, its share of the iris in middling light (without it, by the light alone) |
+| `mouth`, `orifice` | 0.4–2.6, 0.12–1.6 | 0 | `open`, `gape` how high when open, `deep`, `lip` how thick, `curve` −0.8–0.8; a mouth, if wanted, `tooth` −0.8–0.8: where along its upper edge one blunt tooth hangs |
 | `tooth` | 0.12–1.1 | 0–100 | `shape` peg molar shard |
 | `bone` | 0.2–3 | 0–100 | `shape` knob splinter rib |
 | `nail` | 0.12–0.9 | 0–100 | `shape` flat curl |
-| `hair` | 0.3–5 | 0–100 | `length` cm, `thick` 0–1, `comb` degrees from the part's own up |
+| `hair` | 0.3–5 | 0–100 | `length` cm, `thick` 0–1, `comb` degrees from the part's own up; if wanted `dark` 0–1: how much darker than the skin makes them |
 | `scar` | 0.2–6 | 0 | `stitches`, `age` 0 fresh … 1 pale, `bend` |
 | `thing` | 0.1–2.2 | 0–100 | `what` button bead coin pea marble screw ear hat nose, `how` plugged swallowed |
 
@@ -132,7 +132,7 @@ An eye that is `half` and has `open: 0` is the sealed bulge: skin over a ball, w
 
 ### 2.4 Surface
 
-`mottle`, `veins` 0–1: how much of each. `moles`: `[az, el, radius cm]`, at most 60. `marks`: what was drawn or stuck on him, at most 200 with 4 000 points in all: `{ line: [[az, el], …], wide, ink: '#rrggbb', left }` or `{ what, at, size, turn, left }`; `left` 0–1 is what washing has not taken yet.
+`mottle`, `veins` 0–1: how much of each. `calm` 0–1 (0 when it is not there): how healthy he looks; at 1 no red edges on lids and white, no vessels, no sore spots, no single stray hairs, no threads of spit. `moles`: `[az, el, radius cm]`, at most 60. `marks`: what was drawn or stuck on him, at most 200 with 4 000 points in all: `{ line: [[az, el], …], wide, ink: '#rrggbb', left }` or `{ what, at, size, turn, left }`; `left` 0–1 is what washing has not taken yet.
 All of it is in places of the globe, so it stretches with the skin and goes into a hole with it.
 **Not in the recipe**: the skin colour (the player's setting `skin`), dirt, wetness, tangle, being flushed: these are facts of the game, and a view gets them as `look` (8.2).
 
@@ -147,6 +147,12 @@ All of it is in places of the globe, so it stretches with the skin and goes into
 | `spreads` | Spread out / Étalé | 17.9 × 9.4 × 16.1 | ran out like a bag put down; the bulge on top, the slit steep, the open eye at the side |
 
 The names are strings of the view: `real.first.<id>`. In each: one eye half open, the other sealed and of another colour, one tooth where it should not be, a second under the skin, a bit of nail, a healed scar, a bone deep inside, three uneven patches of hair.
+
+### 2.6 The round one
+
+`round` of `SHAPES` (the three of `FIRST`, and he): Round / Rond, 14.4 × 12.6 × 14.3 cm, the Gotchii of the pixel 3D in this body. His numbers are those of `src/gotchii/`: outline (`shape.js`), two eyes and the mouth (`face.js`), three patches of hair (`patches.js`). `src/body/` may not import them, so `check-body.mjs` compares: whoever changes the pixel one changes `round.js` too.
+Both eyes wide open, nearly all pupil, the small one drooping; an open mouth with a tongue and one blunt tooth; `calm: 1`. No scar, nail, bone, bulge or tooth elsewhere: a child plays with him. The mouth is 1.2 cm to each side (1.35 to 1.6 there), because it shares the skin between with the lids of the large eye.
+Eyes so large have little skin round them: where a cap is less than 1.6 times as wide as its lids (a hole: 1.4), `holes.js` lets the skin go from the edge straight out. Not solved: with `open` between 0.06 and 0.45 his lids cross themselves by up to six triangles; nothing sets that today. His blink is not `open`, nor the skin drawn over the ball as with the other three, which would drag half his face along: `parts/eye.js` slides two lids of their own out from under the edge (`hasOwnLids`: `calm` over 0.5 and `open` over 0.8), whoever lets the player close his eyes meets it.
 
 ## 3. The one function
 
@@ -318,7 +324,7 @@ The simple desk: at a place without a scene, on a device for which the room is t
 - **Three lights** (`lights.js`): `lamp`, warm, low on the left, so that it rakes over him (its shadows are soft); `day`, from the window; `behind`, a lamp behind him that shines through what is thin.
 - **Drag** turns him under the light: the camera goes round, all the way, and from 3° to 85° above the desk. It goes on turning a little when let go, and stops. **Wheel and pinch** come closer (`away` 1 … 0.12): closer than 0.5 the camera looks at the point under the pointer, and never stands in him. A double tap goes back.
 - **Touch**: a short tap pokes him (3.6); held still, it presses. That squeezes him in this view alone: the game is told nothing. By himself he breathes, blinks late, sags a little, and looks at the pointer now and then, never always (`idle.js`).
-- **Keys**: arrows turn, `+` and `-` come closer, `0` goes back, `1` `2` `3` choose the version, `K` the light, `G` and `Shift+G` the next place and the one before. `L`, `V` and `O` are the page's. No control keeps the focus.
+- **Keys**: arrows turn, `+` and `-` come closer, `0` goes back, `1` `2` `3` choose the version, `K` the light, `G` and `Shift+G` the next place and the one before, `T` the folder of tattoos (TATTOOS.md part 6). `L`, `V` and `O` are the page's. No control keeps the focus.
 - **From the shared game** he is dirty, wet, tangled, tired, asleep and inside out, as the other views have him, and has the skin of the settings. Turning him inside out is a deed of the game, so there is no control for it here.
 - **Sound**: none of its own. The desk radio plays on from the host, as in every view (VIEWS.md part 16).
 - **The way Toma sees** (`vision`): the mode `toma` is laid over the picture at two fifths, or skin would lose what this view is for; the other modes whole.
@@ -326,7 +332,7 @@ The simple desk: at a place without a scene, on a device for which the room is t
 
 ### 7.2 Which one he is
 
-`slumps`, unless another was chosen. Under the picture there is one button, "Other shapes", and behind it a menu (`shapes.js`) with a heading, a ✕ and a button for each version, `slumps` first, one always chosen; a choice closes it, as Esc and a press elsewhere do. The buttons wrap two to a row, so another name in `FIRSTS` (`index.js`) with its strings is all that one more takes; its key is its number. Beside "Other shapes" stands the button for the light (the room, lamp, daylight, from behind); under them, in the room, one for each place that is built; the thumb reaches them at 390 × 844. Until part 6 is built the choice changes this view alone. The view keeps its choices in a record of its own, `ttg:real` in `localStorage`: `{ shape, seen }` (`shape`: the version, `seen`: the light; a `first` or `light` found in it is not read). The address goes before it and is not kept: `first=slumps|rises|spreads`, `light=room|lamp|day|behind`, `quality=full|middle|light`.
+`slumps`, unless another was chosen. Under the picture there is one button, "Other shapes", and behind it a menu (`shapes.js`) with a heading, a ✕ and a button for each version, `slumps` first, one always chosen; a choice closes it, as Esc and a press elsewhere do. The buttons wrap two to a row, in the order of `LISTED` (`index.js`): Slumped, Round, Upright, Spread out. The keys follow `FIRSTS`: 1 `slumps`, 2 `rises`, 3 `spreads`, 4 `round`. Beside "Other shapes" stands the button for the light (the room, lamp, daylight, from behind); under them, in the room, one for each place that is built; the thumb reaches them at 390 × 844. Until part 6 is built the choice changes this view alone. The view keeps its choices in a record of its own, `ttg:real` in `localStorage`: `{ shape, seen }` (`shape`: the version, `seen`: the light; a `first` or `light` found in it is not read). The address goes before it and is not kept: `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind`, `quality=full|middle|light`.
 
 ### 7.3 The renderer: WebGL2, through three.js
 
@@ -477,7 +483,7 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 | `bun scripts/body-stills.mjs [names] [--closer] [--inside]` | plain clay from four sides, to be looked at: `shots/body-first.png` | no |
 | `bun scripts/real-bench.mjs` | 8.4 | yes |
 | `bun scripts/check-view-real.mjs` | the view with a real mouse, wheel, keys and fingers, at 1280 × 800 and 390 × 844: the three, the lights, turning, coming closer, a press that gives way and comes back, what is kept, both languages, the vision, the skins, the state of the game beside the told view, the card lost, no WebGL2; that no other view loads it. `--bench`: times between two pictures on this machine as it is | yes |
-| `bun scripts/real-stills.mjs [slumps rises spreads three] [--light …] [--skin …] [--do "…"] [--phone]` | the pictures to be looked at: `shots/real-<version>.png`, `-close`, `-390`, `real-three.png` | yes |
+| `bun scripts/real-stills.mjs [slumps rises spreads round three] [--light …] [--skin …] [--do "…"] [--phone]` | the pictures to be looked at: `shots/real-<version>.png`, `-close`, `-390`, `real-three.png` | yes |
 
 | Release | Track | What | Needs |
 | --- | --- | --- | --- |

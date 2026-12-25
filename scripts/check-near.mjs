@@ -832,7 +832,7 @@ if (!only || only === 'turn') {
     };
     const away = (a, b) => THREE.MathUtils.radToDeg(new THREE.Vector3(...a).angleTo(new THREE.Vector3(...b)));
     for (const degrees of [180, 130, -90]) {
-      await check(`turned by ${degrees}: a line, a snip, a dab and the sponge land right under the pointer`, async () => {
+      await check(`turned by ${degrees}: a line, a snip, a dab of each cream and the sponge land right under the pointer`, async () => {
         await anew();
         const drawn = await h.game(async (game, degrees) => {
           await play.go('floor');
@@ -867,10 +867,12 @@ if (!only || only === 'turn') {
         }, degrees);
         const snips = cut.cut.map((dir) => away(dir, cut.under));
         assert(cut.back === 0 && snips.length && Math.max(...snips) < 25, JSON.stringify(cut));
-        const dab = await h.game(async (game, degrees) => {
+        const dabs = [];
+        for (const id of ['cream', 'remover']) {
+          const dab = await h.game(async (game, [degrees, id]) => {
           play.up();
           game.controls.drop('all', { force: true });
-          game.objects.hairTools.take('cream');
+          game.objects.hairTools.take(id);
           play.in();
           play.turnTo(degrees);
           play.to(play.on(2.5, 0.5, 6), 0.8);
@@ -878,12 +880,14 @@ if (!only || only === 'turn') {
           play.down();
           game.time.advance(0.7);
           play.up();
-          const { cream } = game.gotchii.groom.save();
+          const lies = game.gotchii.groom.save()[id];
           game.objects.hairTools.putAway();
           game.gotchii.groom.own();
-          return { under, cream, turned: game.near.turned };
-        }, degrees);
-        assert(dab.cream?.length === 1 && away(dab.cream[0], dab.under) < 12, JSON.stringify(dab));
+          return { under, lies, turned: game.near.turned };
+        }, [degrees, id]);
+        assert(dab.lies?.length === 1 && away(dab.lies[0], dab.under) < 12, JSON.stringify(dab));
+          dabs.push(+away(dab.lies[0], dab.under).toFixed(1));
+        }
         const washed = await h.game(async (game, degrees) => {
           await play.go('desk');
           play.up();
@@ -917,7 +921,7 @@ if (!only || only === 'turn') {
         // What is left of each, in ninths: that behind him all of it.
         const left = washed.left.map((n, i) => [rest[i] > 100, n % 10]);
         assert(left.some(([behind]) => behind) && left.every(([behind, ninths]) => (behind ? ninths === 9 : ninths < 8)), JSON.stringify({ ...washed, rest }));
-        return { ink: +Math.max(...off).toFixed(1), snip: +Math.max(...snips).toFixed(0), dab: +away(dab.cream[0], dab.under).toFixed(1) };
+        return { ink: +Math.max(...off).toFixed(1), snip: +Math.max(...snips).toFixed(0), dabs };
       });
     }
     await check('his face is needed: he turns round by himself when the spoon comes, and is straight in two hands', async () => {

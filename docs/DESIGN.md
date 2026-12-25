@@ -1417,8 +1417,23 @@ A few minutes later, which goes before the first:
 Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7.2:
 
 1. **He opens as Slumped for everybody**, also where another was chosen while the three buttons were there to be tried. What is chosen from now on is kept.
-2. **The others are behind one button, "Other shapes" (« Autres formes »)**, and a choice closes the menu. The one like the pixel Gotchii is still to be made; it will be the fourth in that menu.
-3. **The keys 1, 2 and 3 go on working** without the menu.
+2. **The others are behind one button, "Other shapes" (« Autres formes »)**, and a choice closes the menu. The one like the pixel Gotchii is the second there, after Slumped.
+3. **The keys 1, 2 and 3 go on working** without the menu, and 4 is the round one.
+4. **"Round" (« Rond »)** is that one: the outline, eyes, mouth, tooth and hair of the pixel 3D, by its own numbers, in real skin and hair (BODY.md part 2.6). A child plays with him, so he is healthy: no scar, nail, bone or tooth out of place, clean eyes, no red edges.
+
+## 64. Water tattoos for kids, 2026-12-24
+
+The owner's words:
+
+> lets design a bunch of kids tattoos, the kind that you apply to the skin with water and peeling it out. You get random tatoos from a tatoo collection folder. multiple pages. you decide where to put them in close up mode. cleaning him removes the tatoo.  queue this for after the realist 3d. tatoos have a realist and 2d pixel version. start with the realist ones. a choice of 24 tatoos. multiple at once allowed.
+
+Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md):
+
+1. **24 designs of our own**, one hand and one set of inks for all, each with a joke; four pages of six: beasts, space, tough, odd and sweet. The skull and the dagger are cartoons, no blood.
+2. **The folder is the game's, not a view's.** Six different ones in a new game, a pack of three different ones for each day of the game that had none yet. Turning the calendar back and forth gives nothing twice; days that nobody played bring nothing afterwards.
+3. **Doubles are kept and counted.** What one does not have is a grey outline with its name.
+4. **Starting over leaves the folder as it is**: it is a collection. Only a new game has a new one.
+5. **The folder lies over the picture of 3D realism**, behind the button "Tattoos" (« Tatouages »). The other views do not show it yet.
 
 ## 65. Turning Gotchii round, 2026-12-24
 
@@ -1435,3 +1450,19 @@ Decisions taken (all provisional), contract in [ARCHITECTURE.md](ARCHITECTURE.md
 5. **Dragging beside him turns him too**, and he swings on a little. On him everything stays as it was: a press pokes, strokes or works. The empty room around him did nothing before, so nothing is lost.
 6. **He stays as he was turned** while one goes on grooming, also from farther away. When the spoon comes, or he is taken up, he turns his face round himself.
 7. **From behind he makes a small sound now and then**, and tries to look round.
+
+## 66. Hair removal cream, 2026-12-24
+
+The owner's words:
+
+> add another hair cream but for epilation, it removes hair from a spot and does not grow anymore.
+>
+> after that, ability to turn Gotchii on it axis to allow grooming and examination of 360 degree
+
+Decisions taken on the first sentence (all provisional), contract in [ARCHITECTURE.md](ARCHITECTURE.md) 9.12:
+
+1. **A second tube beside the first**, used in the same way, blue where the hair cream is rose. In the menu each has its colours before its name.
+2. **A dab makes a spot of 12 degrees bald**, as wide as the razor reaches: three to six dabs for each of the patches he is born with.
+3. **For good means against everything that grows**, the hair cream too, which says so in words. Only what the player asks for by name brings it back: "His own hair back" and Reset › Gotchii.
+4. **It is cold and it tickles; it never hurts.** Nothing of it makes him dirty but the tufts on the table, as all cut hair does.
+5. **On bare skin it works in advance.** Not on his eyes, not on his mouth.
