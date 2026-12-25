@@ -3530,7 +3530,8 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await visit('mode=right&fresh=1&fast=1', '__game');
       const on = () => p.game((game) => game.link.state.tattoos.on.map(({ at, left }) => ({ at, left })));
       await p.game((game) => Promise.all(Object.keys(game.link.state.tattoos.have).slice(0, 2).map((design, i) => game.link.control('tattoos', { put: { design, at: [i * 180, 10], turn: 0 } }))).then(() => null));
-      await p.game((game) => (play.tap('sponge'), play.tap('basin'), play.rub('gotchii', 3), game.say.flush(), null));
+      await p.game(install);
+      await p.game((game) => (play.fresh('right', { dirt: 0.9 }), play.tap('sponge'), play.tap('basin'), play.rub('gotchii', 3), game.say.flush(), null));
       const [front, back] = await on();
       assert(back && /^f+$/.test(back.left), JSON.stringify(back));
       assert(!front || !/^f+$/.test(front.left), 'nothing came off in front');
