@@ -3841,6 +3841,19 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await p.shot(`props-bed${narrow ? '-390x844' : ''}`);
       await p.game((game) => (game.link.control('reset', 'scene'), null));
     });
+    if (!narrow) await check('129 in 3D realism he is where the room has him, and a place chosen there is the place in the room', async () => {
+      const there = (id) => p.page.waitForFunction((want) => window.__ttg?.views[0]?.picture?.place === want, id, { timeout: 90000 });
+      await visit('mode=right&lang=en', '__game');
+      await actIn(p, '3d', 'Toma goes to the Bed.', { touch: narrow });
+      await visit('view=real&fast=1&quality=light&light=room&lang=en', '__ttg');
+      await there('bed');
+      await p.page.locator('[data-ui="real-place-window"]').click();
+      await there('window');
+      await visit('mode=right&lang=en', '__game');
+      await p.game((game) => (game.time.advance(1), null));
+      assert.deepEqual(await p.game((game) => [game.scenes.current.id, game.debug.errors]), ['window', []]);
+      await agrees(p, '3d');
+    });
   } finally {
     await p.close();
   }
