@@ -10,7 +10,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - It is the same game: washed, wet, tangled, tired or inside out in another view, he is so here, in the skin colour of your settings. Here you only look at him; he is cared for in the other views.
 - The picture is made simpler by itself where a device is slow. Without WebGL 2 it says so in words. The other views load nothing of it.
 
-Known rough edges: which of the three he is changes in this view alone, the other views keep their own Gotchii. From very close the picture gets a little softer to stay smooth. He takes some seconds to appear. The corner of the eye is a little rough from as close as one can get. Not verified: a real phone, Safari and Firefox, and slower computers. This view is silent.
+Known rough edges: which of the three he is changes in this view alone, the other views keep their own Gotchii. From very close the picture gets a little softer to stay smooth. He takes some seconds to appear. The corner of the eye is a little rough from as close as one can get. Not verified: a real phone, Safari and Firefox, and slower computers. He makes no sound here; the desk radio, when it is on, plays on as in the other views, and nobody has listened to it here.
 ## 2026-12-24 · Music in every view
 
 - Turn the desk radio on in the text, from above or on the device, and it plays: the same five stations as in the room, as loud as they are set there. Mute and volume are in the page's menu, as for everything else.

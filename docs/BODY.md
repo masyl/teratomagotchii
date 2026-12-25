@@ -320,6 +320,7 @@ Gotchii alone on the desk in a dark room. The desk is wood without an object, it
 - **Touch**: a short tap pokes him (3.6); held still, it presses. That squeezes him in this view alone: the game is told nothing. By himself he breathes, blinks late, sags a little, and looks at the pointer now and then, never always (`idle.js`).
 - **Keys**: arrows turn, `+` and `-` come closer, `0` goes back, `1` `2` `3` choose the version, `K` the light. `L`, `V` and `O` are the page's. No control keeps the focus.
 - **From the shared game** he is dirty, wet, tangled, tired, asleep and inside out, as the other views have him, and has the skin of the settings. Turning him inside out is a deed of the game, so there is no control for it here.
+- **Sound**: none of its own. The desk radio plays on from the host, as in every view (VIEWS.md part 16).
 - **The way Toma sees** (`vision`): the mode `toma` is laid over the picture at two fifths, or skin would lose what this view is for; the other modes whole.
 - **For a screen reader**: the canvas is an image whose name tells the version, the light, the side one looks at and what is seen from there ("Gotchii on the desk, slumped, in lamplight, seen from the left: a half-open eye, a tooth"), and it is said anew when turning stops.
 

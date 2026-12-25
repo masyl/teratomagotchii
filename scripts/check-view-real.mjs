@@ -312,6 +312,13 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
       assert.deepEqual([(await now(h)).first, (await now(h)).light, (await now(h)).level], ['rises', 'day', 'light']);
       assert.deepEqual(await kept(h), { first: 'spreads', light: 'lamp' });
     });
+    await check('the radio of the desk plays on here as in the other views, and he adds nothing to it', async () => {
+      assert.equal((await h.ttg((ttg) => ttg.radio.state())).isLoaded, false, 'off, so not loaded');
+      await h.ttg((ttg) => ttg.link.do('Toma pokes Radio.'));
+      await page.mouse.click(...middle);
+      await page.waitForFunction(() => window.__ttg.radio.state().peak > 0.002, null, { timeout: 30000 });
+      await h.ttg((ttg) => ttg.link.do('Toma pokes Radio.'));
+    });
     await check('when the card is lost it says so, and shows him again when asked', async () => {
       await page.evaluate(() => document.querySelector('[data-ui="real-picture"] canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
       await ui(h, 'real-again').waitFor({ state: 'visible' });
