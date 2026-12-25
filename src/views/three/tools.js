@@ -73,13 +73,14 @@ export function createTools(game) {
   });
 
   // A photo came out of the camera: from now on there is one more in the game. And one is gone for good, torn, or by a check.
+  // (The notes from under the door are made too: they are the 3D's own.)
   events.on('made', ({ id }) => {
-    if (!isReady || say.isQuiet) return;
+    if (!isReady || say.isQuiet || !TOOLS[id]) return;
     known.set(id, objects.get(id).setting());
     props.waitsFor(id, TOOLS[id].tell(known.get(id)));
   });
   events.on('unmade', ({ id }) => {
-    if (!isReady) return;
+    if (!isReady || !TOOLS[id]) return;
     props.gone(id);
     known.delete(id);
     if (!say.isQuiet && !props.isAsked(id)) link.control('photo', { name: PHOTO_NAMES[Number(id.slice(6)) - 1], isGone: true });

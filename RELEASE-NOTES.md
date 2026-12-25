@@ -7,6 +7,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The small TV by the rug is on or off in all the views together. Turn it on with a free hand: a press on it from above, "Turn the small TV on" on the text screen and on the little device, a touch in the pixel 3D as before.
 - From above its screen shows the game that waits in its console, and it gives a round of light in the evening. In 3D realism it is lit too.
 - If it was on, it still is.
+- Notes come under the door again in the pixel 3D: since the release of the camera and the photos the first one to come made an error instead.
 
 Known rough edges: the game against Gotchii is played in the pixel 3D only. Reset › Scene turns it off when you are by the rug, no longer from another place, as with the lamp on the nightstand.
 
