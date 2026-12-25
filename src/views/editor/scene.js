@@ -118,13 +118,22 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     const next = createBody(recipe, { inside, like: body, ...(isStill && { measured: shown.measured }) });
     if (!isStill && !fitsWeb(shown.mesh.web, next.caps)) return void ((want.isOther = true), begin());
     if (!isStill) next.fit(shown.mesh, cardOf());
-    stage.follow(next, { hair: shown.hair }, isStill);
+    // Nobody sees this picture: only where he is is known, for a hand on the other one.
+    if (isResting && isDragged) owed = { isStill: isStill && (owed?.isStill ?? true), isRelaid: Boolean(owed?.isRelaid || (!isStill && shown.mesh.isRelaid)) };
+    else catchUp(next, isStill);
     body = next;
     motion.feel = recipe.feel;
     shown = { ...shown, want, keys, measured: next.measured };
     if (!isDragged && shown.rested !== restOf(want)) rest(want);
-    comb(want);
+    if (!owed) comb(want);
     told(want);
+  }
+  /** What the picture has not followed yet, while it was not seen: { isStill, isRelaid }. */
+  let owed = null;
+  function catchUp(next, isStill) {
+    if (owed && !owed.isStill) shown.mesh.isRelaid = owed.isRelaid || (!isStill && shown.mesh.isRelaid);
+    stage.follow(next, { hair: shown.hair }, isStill && (owed?.isStill ?? true));
+    owed = null;
   }
   const restOf = ({ keys }) => keys.skin + keys.maps;
   let resting = null;
@@ -171,6 +180,7 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     if (isStale()) return;
     body = createBody(recipe, { inside, measured });
     motion.feel = recipe.feel;
+    owed = null;
     if (stage) stage.swap(body, mesh, { hair });
     else open(body, mesh, { hair });
     if (fast && look.asleep) lids();
@@ -256,17 +266,25 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     if (!stage || !isUsed()) return void (last = null);
     const seconds = Math.min(0.1, (time - (last ?? time - 16)) / 1000);
     last = time;
-    if (shown && wanted !== shown.want && canFollow(wanted)) follow(wanted);
+    scene.follow();
     draw(Math.max(1e-4, seconds));
   }
   frame = requestAnimationFrame(onFrame);
 
   const scene = {
+    /** He is what was asked for last, when that can be at once. */
+    follow() {
+      if (stage && shown && isUsed() && wanted !== shown.want && canFollow(wanted)) follow(wanted);
+    },
     camera, at,
     ...createGrip(() => stage && body && numbers && { body, numbers, inside: shown?.want.inside ?? false, size, aim: stage.aim, see: stage.see }),
     /** Whether his picture is drawn: else only the camera goes on, for the other one. */
     rest(is) {
       isResting = is;
+      if (!is && owed && stage && shown) {
+        catchUp(body, true);
+        comb(shown.want);
+      }
       isDirty = true;
     },
     /** isDragged: it goes on changing. */

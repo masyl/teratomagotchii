@@ -92,7 +92,7 @@ export function bodyWith(body, recipe) {
     return { depth: 0, turn: 0, grown: 1, ...part, dir: dirOf(part.at), sunk: 0, seen: body.inside ? 'deep' : 'on', position, out: normal, up: north, across: east, surface: position };
   });
   const all = [...body.parts.filter(({ kind, depth }) => kind !== 'hair' || depth !== 0), ...parts];
-  return { ...body, recipe, parts: all, part: (id) => all.find((part) => part.id === id) ?? null, get asked() { return body.asked; } };
+  return { ...body, recipe, parts: all, part: (id) => all.find((part) => part.id === id) ?? null, get asked() { return body.asked; }, get answers() { return body.answers; } };
 }
 
 /** Of the spots where nothing grows any more: whether that way is in one. */

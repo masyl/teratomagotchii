@@ -52,26 +52,34 @@ export function makeSkin({ recipe, triangles, inside = false }) {
   const list = () => new Float32Array(mesh.position.length);
   const made = { measured: body.measured, mesh, normal: list(), held: list(), heldNormal: list(), mouths: null };
   lie(made, body);
+  holdSkin(made, body);
   made.mouths = mouthsOf(made, body);
   return made;
 }
 
-/** The same skin for another shape with the same kinds of parts (`fitsWeb`), in place: `body` is that one. card: as body.fit() takes it. Its mouths are null: mouthsOf() makes them when one opens. */
+/** The same skin for another shape with the same kinds of parts (`fitsWeb`), in place: `body` is that one. card: as body.fit() takes it. Its mouths are null: mouthsOf() makes them when one opens; and `isHeld` is false: holdSkin(). */
 export function fitSkin(made, body, card = null) {
   body.fit(made.mesh, card);
   made.mouths = null;
+  made.isHeld = false;
   lie(made, body);
+}
+
+/** How his spots lie when nothing is under him, into `held` and `heldNormal`: after fitSkin() only when somebody picks him up. */
+export function holdSkin(made, body) {
+  const { mesh: { position, index }, held, heldNormal } = made;
+  for (let i = 0; i < position.length; i += 3) held.set(body.lifted([position[i], Math.max(position[i + 1], 0), position[i + 2]]), i);
+  normalsOf(held, index, heldNormal);
+  made.isHeld = true;
 }
 
 const spotIn = (globe) => (i, cap) => globe[i * 3] * cap.dir[0] + globe[i * 3 + 1] * cap.dir[1] + globe[i * 3 + 2] * cap.dir[2] > cap.cos;
 
 /** All that follows from where its spots are. */
 function lie(made, body) {
-  const { mesh, normal, held, heldNormal } = made;
+  const { mesh, normal } = made;
   const { position, globe, rim, index, count } = mesh;
   normalsOf(position, index, normal);
-  for (let i = 0; i < position.length; i += 3) held.set(body.lifted([position[i], Math.max(position[i + 1], 0), position[i + 2]]), i);
-  normalsOf(held, index, heldNormal);
   // Behind an eye two caps have each a rim of their own: the one of a lid is told from that of a lip by its sign.
   const at = spotIn(globe);
   for (const cap of body.caps) if (cap.type !== 'hole') for (let i = 0; i < count; i++) if (at(i, cap)) rim[i] *= -1;

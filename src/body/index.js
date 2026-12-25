@@ -359,6 +359,8 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
   const asked = new Map();
   /** What the one before was asked. (Not the one before itself: each would keep all those before it.) */
   const askedBefore = like?.asked ?? null;
+  /** With `measured` too he has the same skin as that one. */
+  const toldBefore = like && measured ? like.answers : null;
   const known = new Map();
   /** All that was asked of the one before, of this one, in the order in which the card takes it: first what is in the flesh, then what is in each cap. → { points, starts, order, names: [[key, from, count]] } */
   function questions() {
@@ -394,7 +396,7 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
       const to = (order[i] = next[group[i]]++);
       for (let a = 0; a < 3; a++) points[to * 3 + a] = own[i * 3 + a];
     }
-    return { points, starts, order, names };
+    return { points, starts, order, names, dirs: own };
   }
   /** The same by the graphics card (card.js) → whether it did. */
   function layOn(card, mesh) {
@@ -409,7 +411,7 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     for (const [key, make, from, count] of asks.names) {
       const list = new Float32Array(count * 3);
       for (let i = 0; i < count; i++) for (let a = 0; a < 3; a++) list[i * 3 + a] = told[asks.order[from + i] * 3 + a];
-      known.set(key, { make, list });
+      known.set(key, { make, list, dirs: asks.dirs.subarray(from * 3, (from + count) * 3) });
     }
     const { first } = mesh.web;
     const p = [0, 0, 0];
@@ -467,9 +469,15 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
      */
     told(key, make) {
       asked.set(key, make);
+      if (!known.has(key) && toldBefore?.has(key)) {
+        // Only how something on him looks is another: what is where it was needs no new answer.
+        const [was, dirs] = [toldBefore.get(key), make(body)];
+        if (dirs && dirs.length === was.dirs.length && dirs.every((v, i) => v === was.dirs[i])) known.set(key, { ...was, make });
+      }
       return known.get(key)?.list ?? null;
     },
     get asked() { return asked.size ? asked : askedBefore; },
+    get answers() { return known; },
     /** The `thickness` of a mesh, for one that was made without it or has moved. */
     thicken({ position, normal }) {
       return Float32Array.from({ length: position.length / 3 }, (_, i) => thicknessAt([position[i * 3], position[i * 3 + 1], position[i * 3 + 2]], [normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2]]));

@@ -7,7 +7,7 @@ import { worldMaterial } from '../../util/pixelTexture.js';
 import { createSway } from '../../views/real/hair/sway.js';
 import { HAIR } from '../hairConfig.js';
 import { REST_HEIGHT } from '../shape.js';
-import { createCarrier, createStrands } from './strands.js';
+import { createCarrier, createStrands, hold } from './strands.js';
 
 /**
  * Gotchii's hair in the pixel 3D from the shared body (docs/BODY.md part 7.7): the hair of 3D realism as few and thick strands, in the world's own light. Which locks there
@@ -88,6 +88,7 @@ export function createSharedHair(shape, body, { most, each, nodes }, { patches, 
   /** The bent lines of `one` as they are mixed now, up to `cut` of it, as nodes at rest. */
   function mixed(one, weights, cut, flat, target, o) {
     const { lines, was, t } = one;
+    if (shape.ground < 1) for (const line of Object.values(lines)) if (line.carriedTo) hold(line);
     for (let n = 0; n < nodes; n++) {
       const at = (n / (nodes - 1)) * (nodes - 1) * cut;
       const i = Math.min(nodes - 2, at | 0);
