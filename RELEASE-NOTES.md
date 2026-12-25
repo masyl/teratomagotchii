@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The shared model: a finger held still is a press
+
+- With "Shared model" on, a finger that is held still on Gotchii is felt as a press. Before, it sank so far into his soft skin that he took it for a stroke as well.
+
+Known rough edges: played with the mouse and with an emulated finger, not on a real phone.
+
 ## 2026-12-25 · The shared model: any shape is cared for, and what he wears fits
 
 - With "Shared model" on, a Gotchii of another shape than the round one can be fed, washed and brushed like the round one, all the way to his edge. Before, the spoon missed a mouth low on his side and was put down behind him, and the sponge jumped up when it slid off his widest part.
