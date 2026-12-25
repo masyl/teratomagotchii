@@ -220,8 +220,8 @@ void main() {
   vec3 shine = k * (1.7 * roomShine(vPoint, seen, rough) + 1.1 * roomShine(vPoint, seen, rough + 0.07)) * hides * selfShade * mix(0.7, 1.0, clear);
   shine *= 1.0 + 1.2 * pow(max(dot(seen, to), 0.0), 220.0);
 
-  // A clear, large glint: it makes a healthy eye look back.
-  shine += uCalm * clear * lamp * reach * hides * 0.35 * smoothstep(0.945, 0.965, dot(seen, to));
+  // A clear, large glint: it makes a healthy eye look back. A lamp that is wide makes one by itself.
+  shine += uCalm * clear * lamp * reach * hides * 0.35 * smoothstep(0.945, 0.965, dot(seen, to)) * (1.0 - smoothstep(0.2, 0.35, uLampWide / length(uLampAt - vPoint)));
 
   // No light of the skin spreads into it: that would lie like red milk over the iris.
   oLight = vec4(0.0);
