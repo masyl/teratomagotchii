@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { merge, pipe, sheet } from '../../world/shapes.js';
+import { merge, pipe, sheet, sphere } from '../../world/shapes.js';
 import { chance, fibres } from '../../world/soft.js';
 import { cuts } from './forms.js';
 import { FLOOR, onFloor } from './hall.js';
@@ -117,9 +117,9 @@ export function* rug(kit, hall) {
     const u = side * (LONG / 2);
     const from = new THREE.Vector3(u + side * 0.45, lies(u, v) - 0.02, v + 0.25 * (random() - 0.5));
     const aim = (random() - 0.5) * 1.1 + 0.25 * Math.sin(v * 0.6 + side);
-    if (!gone) knots.push([new THREE.SphereGeometry(0.17, 6, 3), { at: [from.x - side * 0.05, from.y - 0.02, from.z], size: [1.9, 0.75, 1.15], turn: [0, (-side * aim * 180) / Math.PI / 2, 0] }]);
+    if (!gone) knots.push([sphere(0.17, 6, 3), { at: [from.x - side * 0.05, from.y - 0.02, from.z], size: [1.9, 0.75, 1.15], turn: [0, (-side * aim * 180) / Math.PI / 2, 0] }]);
     const drop = Math.max(0, from.y - FLOOR - 0.06);
-    for (let i = 0; i < (gone ? 3 : dense > 0.5 ? 14 : 7); i++) {
+    for (let i = 0; i < (gone ? 3 : dense > 0.5 ? 14 : 5); i++) {
       const long = (gone ? 0.35 : 1) * (0.72 + 0.4 * random());
       const way = new THREE.Vector3(side, -drop / 3, aim + 0.28 * (random() - 0.5)).normalize();
       threads.push({ p: from.clone().add(new THREE.Vector3(side * 0.1, 0.10 * (random() - 0.4), 0.22 * (random() - 0.5))), n: way, skin: up, uv: [v * 3 + i, i], long });

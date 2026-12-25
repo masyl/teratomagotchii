@@ -3,7 +3,7 @@ import { REST, applyPose, createBody, createMotion } from '../../body/index.js';
 import { engineFailed, engineName, engineReady, onEngineTrouble } from '../../render/engine.js';
 import { VISION_MODES } from '../../vision/modes.js';
 import { createCamera } from './camera.js';
-import { LEVELS } from './common.js';
+import { LEVELS, webOf } from './common.js';
 import { MAKERS } from './him.js';
 import { bodyWith, withHair } from './hair/his.js';
 import { createIdle } from './idle.js';
@@ -154,13 +154,15 @@ export function createScene({ box, first, inside, hair = null, place, facts, lig
   }
   /** cut: what his hair is, as withHair() told it. */
   function partsOf(name, isInside, levelName, cut = '') {
-    const { edge, segments, hairs } = specs.get(levelName).level;
+    const { level } = specs.get(levelName);
+    const [web, { segments, hairs }] = [webOf(level), level];
     const recipe = cut ? withHair(SHAPES[name], wanted.hair).recipe : SHAPES[name];
-    const message = { recipe, inside: isInside, edge, nodes: segments + 1, hairs };
+    const message = { recipe, inside: isInside, web, nodes: segments + 1, hairs };
+    const about = `${name} ${isInside} ${Object.values(web)} ${segments} ${hairs}`;
     forget(cut);
     // The skin does not know of his hair.
     return {
-      woven: Promise.all([ask('mesh', `${name} ${isInside} ${edge} ${segments} ${hairs}`, { ...message, recipe: SHAPES[name] }), ask('hair', `${name} ${isInside} ${edge} ${segments} ${hairs} ${cut}`, message)]).then(([mesh, hair]) => ({ mesh, hair })),
+      woven: Promise.all([ask('mesh', about, { ...message, recipe: SHAPES[name] }), ask('hair', `${about} ${cut}`, message)]).then(([mesh, hair]) => ({ mesh, hair })),
       body: () => {
         const key = `${name} ${isInside} ${cut}`;
         if (!bodies.has(key)) {
@@ -646,7 +648,7 @@ export function createScene({ box, first, inside, hair = null, place, facts, lig
         await new Promise(requestAnimationFrame);
       }
     },
-    /** How heavy it is: bytes on the card by what they are for, triangles of the place. */
+    /** How heavy it is: bytes on the card by what they are for, triangles of the room, the place and him. */
     get weight() { return { bytes: stage?.bytes?.() ?? null, triangles: stage?.triangles?.() ?? null }; },
     get isBusy() { return Boolean(making); },
     get drawn() { return drawn; },

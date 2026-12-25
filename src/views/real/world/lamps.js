@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BULB, FURNITURE, LAMP, NIGHT_LAMP, ROOM } from '../../../room/plan.js';
-import { merge, pipe, turned } from './shapes.js';
+import { loose } from './loose.js';
+import { merge, pipe, sphere, torus, turned } from './shapes.js';
 
 /**
  * The three lamps of the room, where and as large as the 3D has them (src/room/). Their light is that of sources.js; what is here is what one sees. They let light through
@@ -32,6 +33,11 @@ export function deskLamp(kit, sources) {
     const parts = [1, -1].map((s) => [pipe([u.clone().addScaledVector(across, s).toArray(), u.clone().lerp(v, 0.5).addScaledVector(across, s).toArray(), v.clone().addScaledVector(across, s).toArray()], 0.36, { sides: 16, steps: 2 })]);
     put(merge(parts), steel);
     if (!spring) return;
+    if (loose.cm > 0.04) {
+      // From afar its turns are one round bar.
+      put(pipe([0.1, 0.52].map((t) => u.clone().lerp(v, t).addScaledVector(side, 0.9).toArray()), 0.42, { sides: 6, steps: 1 }), steel);
+      return;
+    }
     const turns = [];
     const n = way.clone().normalize();
     const e = new THREE.Vector3().crossVectors(n, side).normalize();
@@ -60,7 +66,7 @@ export function deskLamp(kit, sources) {
   const white = kit.make('glow', { colour: '#e8e2d6', rough: [0.55, 0], side: THREE.BackSide });
   put(turned([[5.7, 0.02], [5.45, 0.65, 0.2], [4.75, 2.9, 1.5], [2.9, 6.0, 1.6], [0, 6.4]], { sides: 64 }), white, { parent: shade, casts: false });
   const bulb = kit.make('glow', { colour: '#d8d2c8', rough: [0.72, 0] });
-  put(new THREE.SphereGeometry(1, 40, 28).scale(2.05, 2.25, 2.05).translate(0, 1.2, 0), bulb, { parent: shade, casts: false, seen: false });
+  put(sphere(1, 40, 28).scale(2.05, 2.25, 2.05).translate(0, 1.2, 0), bulb, { parent: shade, casts: false, seen: false });
   put(turned([[1.35, 3.0], [1.35, 6.2]], { sides: 24 }), black, { parent: shade, casts: false });
   put(turned([[0, 9.6], [0.55, 9.6, 0.1], [0.55, 10.4, 0.15], [0, 10.4]], { sides: 20 }), black, { parent: shade });
   kit.every(() => {
@@ -83,7 +89,7 @@ export function ceilingBulb(kit, sources) {
   put(pipe([[x, y + 6.6, z], [x + 0.35, y + 32, z + 0.2], [x - 0.2, y + 60, z], [x, top - 2.8, z]], 0.3, { sides: 8, steps: 24 }), bakelite, { casts: false });
   put(turned([[0, 2.6], [1.35, 2.6, 0.1], [1.42, 3.0, 0.15], [1.42, 5.2, 0.3], [0.8, 6.4, 0.5], [0, 6.8]], { sides: 32 }), bakelite, { at: [x, y, z] });
   const glow = kit.make('glow', { colour: '#8a8478', rough: [0.5, 0] });
-  put(new THREE.SphereGeometry(2.75, 40, 28), glow, { at: [x, y, z], casts: false });
+  put(sphere(2.75, 40, 28), glow, { at: [x, y, z], casts: false });
   put(turned([[2.62, -0.9], [2.0, 1.3, 0.8], [1.32, 2.7]], { sides: 32 }), glow, { at: [x, y, z], casts: false });
   kit.every(() => glow.uniforms.uGlow.value.set(120, 82, 46).multiplyScalar(sources.now.bulb));
   return { group: one, head: one };
@@ -103,9 +109,9 @@ export function nightLamp(kit, sources) {
     s.glow = uColour * uColour * vec3(9.0, 4.6, 2.4) * uOn * (0.55 + 0.6 * smoothstep(-7.0, 1.0, vLocal.y) * smoothstep(9.0, 2.0, vLocal.y)) * (0.8 + 0.3 * at.form.b) * (1.0 - 0.45 * seam);`, uniforms: { uOn: { value: 0 } } });
   put(turned([[8.4, -4.6], [4.6, 6.4]], { sides: 72 }), cloth, { at: [x, y, z] });
   const rim = kit.make('cotton', { colour: '#8c3f35', fuzz: 0.3 });
-  for (const [r, h] of [[8.45, -4.6], [4.65, 6.4]]) put(new THREE.TorusGeometry(r, 0.26, 10, 80).rotateX(Math.PI / 2), rim, { at: [x, y + h, z] });
+  for (const [r, h] of [[8.45, -4.6], [4.65, 6.4]]) put(torus(r, 0.26, 10, 80).rotateX(Math.PI / 2), rim, { at: [x, y + h, z] });
   const bulb = kit.make('glow', { colour: '#d8d2c8', rough: [0.7, 0] });
-  put(new THREE.SphereGeometry(2.4, 32, 20), bulb, { at: [x, y + 0.6, z], casts: false, seen: false });
+  put(sphere(2.4, 32, 20), bulb, { at: [x, y + 0.6, z], casts: false, seen: false });
   kit.every(() => {
     cloth.uniforms.uOn.value = sources.now.nightstand;
     bulb.uniforms.uGlow.value.set(60, 42, 24).multiplyScalar(sources.now.nightstand);

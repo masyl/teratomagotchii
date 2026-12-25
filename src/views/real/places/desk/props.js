@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FURNITURE } from '../../../../room/plan.js';
-import { ball, block, cut, lump, merge, pipe, sheet, turned } from '../../world/shapes.js';
+import { ball, block, cut, lump, merge, pipe, sheet, sphere, turned } from '../../world/shapes.js';
 import { chance, fibres, leaf } from '../../world/soft.js';
 import { FOAM } from './things.js';
 import { book } from './books.js';
@@ -130,7 +130,7 @@ export function* cactus(kit) {
       const a = (k / ribs) * Math.PI * 2 + 0.03 * random();
       const n = new THREE.Vector3(Math.sin(a) * no, nu, Math.cos(a) * no);
       const p = new THREE.Vector3(Math.sin(a) * r * 0.985, y + 0.1 * random(), Math.cos(a) * r * 0.985);
-      const many = Math.max(3, Math.round(9 * dense));
+      const many = dense > 0.5 ? Math.round(9 * dense) : 2;
       for (let i = 0; i < many; i++) {
         const way = n.clone().multiplyScalar(i ? 0.55 : 1.4).add(new THREE.Vector3(random() - 0.5, random() - 0.45, random() - 0.5).multiplyScalar(1.7)).normalize();
         spots.push({ p: p.clone().applyMatrix4(place), n: way.transformDirection(place), uv: [y, k], long: i ? 0.55 + 0.4 * random() : 1.25 });
@@ -176,7 +176,7 @@ export function* radio(kit, world, { print }) {
     s.tint = mix(s.tint, hex(0x2c2018), 0.85 * crack); s.deep *= 1.0 - 0.6 * crack;
     float hands = smoothstep(2.6, 0.4, length((at.local.xy - vec2(5.4, 1.6)) * vec2(0.8, 1.0)) + 1.4 * at.fine.g - 0.6);
     s.tint *= 1.0 - 0.30 * hands * vec3(0.7, 0.9, 1.2);` });
-  const box = lump([w, h, d], 0.9, { cell: fine > 0.8 ? 0.62 : 1.1 });
+  const box = lump([w, h, d], 0.9, { cell: fine > 0.8 ? 0.62 : fine > 0.5 ? 1.1 : 1.6 });
   kit.put(box.translate(0, y, 0), cream, { parent: at, name: 'case' });
   // A strip over the top to carry it by, its ends screwed down.
   kit.put(merge([[lump([14.6, 0.55, 3.2], 0.24, { cell: fine > 0.5 ? 0.45 : 0.8, move: (p) => (p.y += 0.62 * (1 - (p.x / 7.3) ** 8)) }), { at: [0, 10.35, -0.3] }]]), kit.make('plastic', { colour: '#8f774b', edges: true, under: '#c0a878', age: [0.6, 0.5, 0.7, 0.2] }), { parent: at, name: 'handle' });
@@ -214,7 +214,7 @@ export function* radio(kit, world, { print }) {
   kit.put(merge([[knob, { at: [5.5, 3.3, f + 0.24], turn: [90, 0, 0] }]]), kit.make('plastic', { colour: '#ded0ae', age: [0, 0.3, 0.95, 0.5] }), { parent: at, name: 'knob' });
   if (fine > 0.5) kit.put(block([0.1, 0.62, 0.05], 0.02, { parts: 1 }), dark, { parent: at, at: [5.2, 3.75, f + 1.53], turn: [0, 0, 32] });
   const lens = kit.make('newPlastic', { colour: '#8a2f22', rough: [0.5, 0], age: [0, 0.2, 0.2, 0] });
-  kit.put(new THREE.SphereGeometry(0.42, 20, 12, 0, 6.2832, 0, 1.5708).rotateX(Math.PI / 2).scale(1, 1, 0.55), lens, { parent: at, at: [2.3, 2.3, f + 0.24], name: 'light' });
+  kit.put(sphere(0.42, 20, 12, 0, 6.2832, 0, 1.5708).rotateX(Math.PI / 2).scale(1, 1, 0.55), lens, { parent: at, at: [2.3, 2.3, f + 0.24], name: 'light' });
   // Painted stripe of its time, nearly worn off.
   if (fine > 0.5) kit.put(flatBand(3.2, 0.42), kit.make('paint', { colour: '#a5483c', blended: true, last: 'float left_ = smoothstep(0.50, 0.60, at.fine.r * 0.7 + 0.5 * at.fine.b); cover = left_ * 0.9; light *= cover;' }), { parent: at, at: [-5.8, 1.42, f + 0.012], casts: false, seen: false, order: 1 });
   yield;

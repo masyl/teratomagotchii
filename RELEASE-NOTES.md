@@ -10,6 +10,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Everything one does with him works on both, and your game, his drawings and his tattoos are the same with either.
 
 Known rough edges: his hair is still the old one. Inside out he is still the old smooth ball, and the turn goes through it. His mouth opens less wide than before. Changing the model loads the page again. Nobody has tried it on a real phone.
+## 2026-12-25 · 3D realism: a seventh of the triangles at Low
+
+- Model detail in the Graphics screen is real for everything now: the room, all five places with their things, Gotchii's skin, eyes, teeth, nails and hair, in every shape of him.
+- At Low, with which everybody begins, a whole place has at most 50,000 triangles: the room, its things and Gotchii together, also what is behind you. It was about 360,000. Medium has about a third of High. High is as it was.
+- What is near him stays round; what is further away is made simpler. Nothing changes its shape while the camera turns.
+- On a Mac a place is made in 1.2 seconds at Low, 2.9 at Medium and 4.5 at High, once the graphics card knows it; it takes about 55, 243 and 459 MB there.
+
+Known rough edges: from very near one sees corners on the plush rabbit and on the round box in the wardrobe at Low; choose Medium for smooth ones. His hair is thinner at Low. The first visit still waits long for the graphics card to get ready: that comes next. Tried on a Mac only, not on a phone or tablet.
 
 ## 2026-12-25 · His hair, told
 

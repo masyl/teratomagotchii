@@ -150,7 +150,7 @@ export function pictureOf({ design, left }, size, hairy = null) {
 
 /** level: of common.js. → { uniforms, set(list), dispose() }; list: `state.tattoos.on`, or like it. */
 export function createInk({ body, level }) {
-  const size = level.print ?? (level.edge <= 0.12 ? 768 : level.edge <= 0.2 ? 512 : 384);
+  const size = level.print ?? (level.edge <= 0.12 ? 768 : level.edge <= 0.5 ? 512 : 384);
   const four = () => Array.from({ length: MOST }, () => new THREE.Vector4());
   const none = () => new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1);
   const uniforms = { uInks: { value: none() }, uInkMany: { value: 0 }, uInkAt: { value: four() }, uInkRight: { value: four() }, uInkUp: { value: four() } };

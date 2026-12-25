@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LIGHT_GLSL, ORDER, OUT_GLSL, POSE_GLSL, definesFor } from '../common.js';
-import { hem, laidOn, sheet, trickle, waterMaterial } from './flesh.js';
+import { hem, laidOn, sheet, some, trickle, waterMaterial } from './flesh.js';
 import { NOISE_GLSL, colour } from './glsl.js';
 import { dice } from './life.js';
 import { createStain } from './stain.js';
@@ -230,7 +230,7 @@ function nail(at, part, keep) {
   const middle = body.at(body.beside(part.id, 0, 0)).position;
   const [kx, ky] = [[0.3, 0], [0, 0.3]].map(([x, y]) => Math.hypot(...body.at(body.beside(part.id, x, y)).position.map((v, a) => v - middle[a])) / 0.3);
   const [wide, long] = [s * 0.74, s];
-  const [ROWS, HALF] = [44, 30];
+  const [ROWS, HALF] = [some(44).length, some(30).length];
   const thick = 0.012 + 0.012 * grown;
   const local = [];
   const lift = Math.max(0, -part.sunk) * 0.5;
@@ -259,7 +259,7 @@ function nail(at, part, keep) {
     local.push(u, v, top ? 1 : 0);
     return here.position.map((p, a) => p + here.normal[a] * h);
   };
-  const geometry = sheet(ROWS, HALF * 2, point, () => 1, { round: true });
+  const geometry = sheet(ROWS, HALF * 2, point, () => 1, { round: true, all: true });
   geometry.setAttribute('local', new THREE.Float32BufferAttribute(local, 3));
   // It throws no shadow of its own: so flat on him it would only throw it on itself, in steps. The stain has that shadow.
   keep.put(geometry, hard(at, part, keep, { uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 }, uFree: { value: curl ? 0.3 : 0.84 } }, `
