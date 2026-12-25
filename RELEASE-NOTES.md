@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · A tattoo laid on him is heard a little better
+
+- The sound of a water tattoo pressed onto Gotchii is half as loud again; now and then it was too faint to hear.
+
 ## 2026-12-25 · Sweep up the cut hair in every view
 
 - Hair that was cut in the pixel 3D lies around Gotchii from above too, and "Look around" says so. "Sweep the cut hair off the desk" (Menu from above, the list in words, Toma on the device) takes it away everywhere.
