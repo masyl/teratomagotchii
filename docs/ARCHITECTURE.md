@@ -1730,7 +1730,7 @@ A change persists and emits `sound`.
 
 **The radio** (`src/sound/radio/`). Whether it is on and at which station are the game's facts, `Radio is On` and `Radio has Station "jazz"` (`src/story/world/radio.story`), and `radio=`, `station=`, `dial=` are said to
 the game when it is made. `src/views/three/radio.js` stands between the two: the needle goes where the fact is, and the knob let go, or at rest for 0.25 s, is `Toma tunes the Radio "funk".`; the menu is no deed. How far the needle stands beside a
-station is only here, and a reload finds it on the station. The volume is a setting (`radiovolume`), shared by the views of a page.
+station is only here, and a reload finds it on the station. In a page whose view in use is another one than the 3D, `src/host/radio.js` plays the same radio (`radio/alone.js`: the engine and the radio, nothing else of the sound), loaded when it is first to be heard. The volume is a setting (`radiovolume`), shared by the views of a page.
 
 ```js
 sound.radio.stations       // ids along the dial, in order: 'jazz' (smooth jazz), 'rock', 'bossa' (bossa nova), 'funk', 'lofi' (lo-fi hip hop)
@@ -1961,7 +1961,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/room/temperature.js`, `src/closeups/onWall.js`, `wallPlate.js`, `defs/plate.js`, `src/ui/sides.js`, `scripts/check-plate.mjs` | closeups | the room's temperature (§10.1), the thermostat with the light switches and its close-up (§10.2), the buttons to look aside (§11) |
 | `src/near/**`, `scripts/check-near.mjs`, `scripts/near-pictures.mjs` | near | `createNear(game)` §10.7 (`index.js` when, the camera, the hand; `buttons.js`, `near.css` Step back and Closer). `near-pictures.mjs` takes pictures to look at |
 | `src/util/pixelFont.js` | closeups | `print(put, text, x, y, colour, scale)`, `textWidth(text, scale)`: capitals 5 texels high, with accents, for what is written on things |
-| `src/story/world/radio.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `stations.js`, `src/closeups/defs/radio.js`, `scripts/check-radio.mjs` | radio | the stations as text, the dial of the 3D (§11, VIEWS.md part 16) |
+| `src/story/world/radio.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `stations.js`, `alone.js`, `src/host/radio.js`, `src/closeups/defs/radio.js`, `scripts/check-radio.mjs`, `check-radio-heard.mjs` | radio | the stations as text, the dial of the 3D, the music in the other views (§11, VIEWS.md part 16) |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
 | `src/room/door.js`, `corner.js`, `telly.js`, `doorstep.js`, `src/objects/note.js`, `src/ui/words.js`, `src/sound/telly.js`, `src/sound/doorstep.js`, `src/scene/defs/floor.js`, `scripts/check-floor.mjs`, `scripts/check-telly.mjs`, `scripts/check-doorstep.mjs` | places | the rug by the door (§10.5): the door with its gap, the rug, the cushion, the small TV with its game and their sounds; the place |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |

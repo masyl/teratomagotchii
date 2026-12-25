@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Music in every view
+
+- Turn the desk radio on in the text, from above or on the device, and it plays: the same five stations as in the room, as loud as they are set there. Mute and volume are in the page's menu, as for everything else.
+- With several views side by side one radio plays at a time. Found on after a reload, it starts with the first key or press.
+- The music is only loaded once the radio is on, so these views stay as light as they were.
+
+Known rough edges: going from the room to another pane, or back, the station is the same but it is in another piece. Nobody has listened to it: the checks measure that sound comes out, how loud, and which station; whether it is pleasant beside the blips of the device is not known. Checked in a desktop Chrome only, not on a phone, nor in Safari, which is stricter about when a page may begin to sound.
+
 ## 2026-12-24 · The stations in every view
 
 - The radio can be tuned in every view: "Tune the radio" goes to the next of the five stations, and tells what comes out of the crackle. Look at the radio, and you are told what it plays.

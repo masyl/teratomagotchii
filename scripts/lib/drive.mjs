@@ -7,7 +7,7 @@ import { visible } from '../../src/game/read.js';
 import { reference } from './playthrough.mjs';
 
 /** The frame of a view: the page itself, or its pane. */
-async function frameOf({ page }, at) {
+export async function frameOf({ page }, at) {
   const count = await page.evaluate(() => window.__ttg.panes.length);
   if (!count) return page.mainFrame();
   return (await page.locator('.panes iframe').nth(at).elementHandle()).contentFrame();
