@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Told: his tattoos
+
+- The told view says which water tattoos he wears, what is on each and roughly where, in English and French, and how much of it is left.
+- When one is put on him it is told; when a washing takes the last of one off, it says goodbye to it by name.
+
+Known rough edges: above three they are only named, not described. Tattoos are still put on in the two 3D views only. The terminal does not tell them. Not tried with a real screen reader.
 ## 2026-12-24 · The pocket device: the same lullaby
 
 - The music box plays the lullaby on the device that it plays everywhere else, two bars for each thing you do. Before, it had a tune of its own there.
