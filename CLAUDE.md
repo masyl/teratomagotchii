@@ -46,6 +46,9 @@ localised testing" is what slows the work down.
   that cannot reach it (texts, docs, notes).
 - No fixed waits for real time in a check: `game.time.advance(s)` and `fast=1` do a minute in a second. What must be real time
   goes behind a switch that the sweep uses, as `check-time --whole`.
+- The view `real` is tried at its lowest graphics: `quality=light` in the address (the preset Low of the Graphics screen, once that is there), one
+  size, one place, density 1. A finer level only for what is about that level, once, and for the one picture that the owner is to see. The owner,
+  2026-12-24: "run the browser tests at lower graphic settings to keep the test/biild velocity".
 - Do not wait in a loop for a check in the background: go on with the next piece of work, you are told when it ends.
 - A new item adds one short end-to-end check to the part of the integration check it belongs to, not to every size and view.
 - Pictures: one sheet of the few that can show a fault, not each state at each size.
