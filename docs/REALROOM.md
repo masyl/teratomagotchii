@@ -208,7 +208,7 @@ A mirror behind him lights his back: `place.silver` ({ z, half, from, to }: the 
 What the Graphics screen turns off (BODY.md 7.5) is left out where it is made, so that it costs neither time nor memory:
 
 - **`soft` off** (`STRAIGHT` in the materials): no veil. A material asks the maps of its lights itself, one look for the still room and five for his shadow, and with `blur` off too the scene is drawn once instead of twice. Who needs the first drawing as a sign (`onBeforeRender` of the mirror's leaf) is called all the same. `uCoarse` widens the slack where the maps are half floats.
-- **`shadows` off**: maps of 4 spots, cleared to "far away" and not drawn.
+- **`shadows` off** (`OPEN`): maps of 4 spots, cleared to "far away" and not drawn; the sun is where the window lets it in, by the sun's matrix alone (`through` in `shadows.js`).
 - **`bounce` off**: no rays and nothing of triangles for them. `PLAIN` in `volume.js` fills the room's volume in one pass a lamp: a bright patch where it falls, the rest of its light evenly in the room; there is no near volume.
 - **`mirror` off** (`DULL`): no cube; what shines shows the light of the air there. The mirror at the wardrobe keeps a small dull picture, every fourth time.
 - **`glow`, `flesh`, `blur` off**: their pictures are not made.

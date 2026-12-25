@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: daylight without shadows
+
+- With **Shadows** switched off, or at the lowest graphics of all, the bed and the rest of the room are no longer dark by day: the sun comes in by the window only, as it should. Without shadows the picture is a little faster now too.
+
+Known rough edges: with shadows off the sun shines through him and the things on the window sill.
+
 ## 2026-12-24 · 3D realism: lighter still at Low
 
 - At Low his skin is made of a third fewer triangles. A phone or a tablet never gets more dots than it is likely to have room for; the Graphics screen says how many it really is.

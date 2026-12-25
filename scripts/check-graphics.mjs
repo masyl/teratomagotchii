@@ -61,57 +61,62 @@ if (process.argv.includes('--bench')) {
     const told = await h.page.evaluate(async () => {
       const [{ PRESETS, SWITCHES, specOf }, { createWorld, placeOf }, { createBody }, { FIRST }, { weave }, { createSkin }, { createParts }, { createHair }] = await Promise.all(['graphics/settings.js', 'world/index.js', '../../body/index.js', '../../body/first/index.js', 'weave.js', 'skin/index.js', 'parts/index.js', 'hair/index.js'].map((one) => import(new URL(one, `${location.origin}/src/views/real/`).pathname)));
       const body = createBody(FIRST.slumps);
-      const place = await placeOf('desk');
+      const places = { desk: await placeOf('desk'), mirror: await placeOf('mirror') };
       const look = { tone: '#e2c4a0', dirt: 0.2, wet: 0, tangle: 0.2, tired: 0, flush: 0, gaze: [0, 0], asleep: false };
-      const make = async (choice, scale = 1) => {
+      const make = async (choice, scale = 1, place = places.desk) => {
         const { level, own } = specOf(choice);
         const { edge, segments, hairs } = level;
         const [mesh, hair] = ['mesh', 'hair'].map((what) => weave({ what, recipe: FIRST.slumps, inside: false, edge, nodes: segments + 1, hairs }));
+        const from = performance.now();
         const world = createWorld({ place, level, own, body, mesh, seeds: { hair }, makers: [createSkin, createParts, createHair], look, state: { hour: 22.5, weather: 'fair', lamp: true, bulb: false, nightstand: false, radio: false, marks: {}, flags: {} } });
         world.size(1280, 800, scale);
         await world.load({ pause: () => new Promise((r) => setTimeout(r)), whole: true });
         await world.settle();
-        return { world, skin: mesh.indices ? mesh.indices.length / 3 : mesh.index?.length / 3 };
+        const by = world.bytes();
+        return { world, loaded: performance.now() - from, mb: Object.values(by).reduce((a, b) => a + b, 0) / 1e6, skin: mesh.indices ? mesh.indices.length / 3 : mesh.index?.length / 3 };
       };
       const pixel = new Uint8Array(4);
-      /** ms that the card itself was at work on a picture, by its own clock. */
-      const time = async ({ world }, i = 0) => {
+      /** ms of one of 24 pictures, one straight after the other, the card waited for at the end: with a pause between them it would clock itself down. */
+      const time = ({ world }) => {
         const { gl } = world.gpu;
-        const clock = gl.getExtension('EXT_disjoint_timer_query_webgl2');
         world.renderer.info.autoReset = false;
-        const query = gl.createQuery();
-        world.pose({ breath: (i % 10) / 10 });
-        world.renderer.info.reset();
-        gl.beginQuery(clock.TIME_ELAPSED_EXT, query);
-        world.frame(1 / 60, { labours: 0 });
-        gl.endQuery(clock.TIME_ELAPSED_EXT);
-        gl.flush();
-        while (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) await new Promise((r) => setTimeout(r));
-        const ms = gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6;
-        gl.deleteQuery(query);
-        return ms;
+        const from = performance.now();
+        for (let i = 0; i < 24; i++) {
+          world.pose({ breath: (i % 10) / 10 });
+          world.renderer.info.reset();
+          world.frame(1 / 60, { labours: 0 });
+        }
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        return (performance.now() - from) / 24;
       };
-      const least = async (it) => {
-        const list = [];
-        for (let i = 0; i < 60; i++) list.push(await time(it, i));
-        return list.sort((a, b) => a - b)[6];
-      };
+      const least = async (it) => Math.min(...Array.from({ length: 8 }, () => time(it)).slice(2));
       const end = ({ world }) => (world.dispose(), world.renderer.forceContextLoss());
       const out = {};
       // One graphics context at a time: two of them slow each other down. Three rounds, and the least of each: what else the card has to do only adds to it.
       for (const base of ['low', 'high']) {
         const kinds = { '': PRESETS[base], ...Object.fromEntries(SWITCHES.map((name) => [name, { ...PRESETS[base], [name]: !PRESETS[base][name] }])) };
         const found = {};
-        for (let round = 0; round < 3; round++) for (const [name, choice] of Object.entries(kinds)) {
-          const it = await make(choice);
-          (found[name] ??= []).push(await least(it));
+        const more = {};
+        const least_ = async (choice, place) => {
+          const it = await make(choice, 1, place);
+          const ms = await least(it);
           end(it);
+          return [ms, it.loaded, it.mb];
+        };
+        for (let round = 0; round < 4; round++) for (const [name, choice] of Object.entries(kinds).sort(() => (round % 2 ? -1 : 1))) {
+          const [ms, loaded, mb] = await least_(choice);
+          (found[name] ??= []).push(ms);
+          (more[name] ??= []).push([loaded, mb]);
         }
         const whole = Math.min(...found['']);
         for (const name of SWITCHES) {
           const other = Math.min(...found[name]);
-          (out[name] ??= []).push([PRESETS[base][name] ? whole - other : other - whole, whole, [...found[name]].sort((a, b) => a - b)[1] - other]);
+          (out[name] ??= []).push([PRESETS[base][name] ? whole - other : other - whole, whole, [...found[name]].sort((a, b) => a - b)[1] - other, ...[0, 1].map((i) => { const [a, b] = ['', name].map((one) => Math.min(...more[one].map((all_) => all_[i]))); return PRESETS[base][name] ? a - b : b - a; })]);
         }
+        // What the mirror costs is seen where it hangs.
+        const at = { true: [], false: [] };
+        for (let round = 0; round < 3; round++) for (const mirror of [true, false]) at[mirror].push((await least_({ ...PRESETS[base], mirror }, places.mirror))[0]);
+        (out['mirror, at the mirror'] ??= []).push([Math.min(...at.true) - Math.min(...at.false), Math.min(...at.true), 0, 0, 0]);
       }
       const presets = {};
       for (const [name, one] of Object.entries(PRESETS)) {
@@ -121,7 +126,7 @@ if (process.argv.includes('--bench')) {
       }
       return { out, presets };
     });
-    for (const [name, [low, high]] of Object.entries(told.out)) console.log(`${name.padEnd(8)} ${[['Low', low], ['High', high]].map(([where, [more, whole, apart]]) => `at ${where} ${more.toFixed(1)} ms (of ${whole.toFixed(1)}, ± ${apart.toFixed(1)})`).join(', ')}`);
+    for (const [name, [low, high]] of Object.entries(told.out)) console.log(`${name.padEnd(8)} ${[['Low', low], ['High', high]].map(([where, [more, whole, apart, loads, mb]]) => `at ${where} ${more.toFixed(1)} ms (of ${whole.toFixed(1)}, ± ${apart.toFixed(1)}), ${mb.toFixed(0)} MB, loads ${(loads / 1000).toFixed(1)} s longer`).join(', ')}`);
     for (const [name, one] of Object.entries(told.presets)) console.log(name, JSON.stringify(one));
   } finally { await h.close(); }
   process.exit(0);
@@ -146,6 +151,18 @@ if (!only || only === 'starts') {
     }
     assert.equal((await kept(h)).trouble ?? null, null);
     console.log('ok   and so is each of the other places');
+  } finally { await h.close(); }
+}
+
+if (!only || only === 'starts') {
+  // By day, without a shadow map to tell it, the sun comes in by the window alone, and the eye is right for him.
+  const h = await launch({ view: 'real', query: 'fresh=1&fast=1&scene=bed', size: [640, 400], deviceTime: '2026-12-23T11:00' });
+  try {
+    await ready(h);
+    assert.equal((await now(h)).level, 'lowest');
+    const { mean } = await looked(h);
+    assert(mean > 90, `the bed by day: ${mean.toFixed(0)}`);
+    console.log('ok   the lowest of all by day');
   } finally { await h.close(); }
 }
 
