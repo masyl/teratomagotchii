@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Turn him round
+
+- In the pixel 3D Gotchii can be turned round on his mat, as far as you like, both ways. Near him there are two round arrows: tap one and he turns a little, hold it and he goes on turning. The keys ← and → do the same.
+- You can go near him with empty hands: press the **loupe** beside him. Look at him from every side, poke him, stroke him. ✕ or Esc goes back.
+- When he is turned away, the small button with his face, **Face me**, turns him back to you.
+- The left arrow turns his face to the left. Before, with a tool in the hand, the key ← went round him the other way.
+
+Known rough edges: when you go back from near he turns his face to you again; dragging him round with a finger or the mouse comes next. His back was hardly ever seen, and may show faults. On a phone the loupe lies over a small part of what stands behind him. Not verified: a real phone, Safari and Firefox.
+
 ## 2026-12-24 · The check of the realistic places, behind the scenes
 
 - Nothing changes on the site with this release: a check now goes from the 3D room to 3D realism and back, and finds Gotchii at the same place in both.

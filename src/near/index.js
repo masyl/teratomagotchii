@@ -6,10 +6,11 @@ import { easing } from '../util/easing.js';
 import { damp, lerp } from '../util/math.js';
 import { facingToQuaternion, quaternionToFacing } from '../rig/skeleton.js';
 import { createNearButtons } from './buttons.js';
+import { createTurn } from './turn.js';
 
 /**
- * The near view (ARCHITECTURE §10.7): with a tool for close work in the hand (`def.closeWork`) the room's own camera comes closer to
- * Gotchii, and goes back. He stays where he is and everything on him goes on; the rest of the room is darker, and out of reach.
+ * The near view (ARCHITECTURE §10.7): with a tool for close work in the hand (`def.closeWork`), or to look at him with empty hands, the room's own
+ * camera comes closer to Gotchii, and goes back. He stays where he is and everything on him goes on; the rest of the room is darker, and out of reach.
  * This is the only place that moves the camera away from the view of the scene, and it does so once per frame, in update().
  */
 
@@ -29,17 +30,18 @@ const SHOWS = { wide: 17, high: 18.8 };
 const BELOW = { upright: 84, sideways: 14 };
 /** The middle of what is shown is this much over the middle of him, cm: his hair. */
 const OVER = 0.9;
+/** From the middle of him to where his sides end, hair and all, cm. */
+const WIDTH = 8.4;
 /** The eye leans to the side of the work, and goes up or down with it, degrees; how fast, 1/s. */
 const LEAN = { aside: 17, high: 47, level: 28, low: 15, rate: 5 };
 /** The work is at his side from `out` on until it is within `back`, at the top of him from … until …, low on him likewise, degrees. */
 const ZONES = { out: 34, back: 12, high: [50, 34], low: [-14, 2] };
 /** Where the hand comes from in the picture, degrees: 0 its own side, −90 below, + above. */
 const FROM = { best: -42, least: -132, most: 42 };
-/** One step around him, and how fast he comes round, 1/s. */
-const STEP = Math.PI / 4;
-const TURN_RATE = 9;
 /** The tip of the tool is this far above a finger on the glass, CSS px. */
 const ABOVE = 46;
+/** Turned this far, degrees, he has a button to face the player again. */
+const AWRY = 12;
 /** The idle hand waits here, in the frame of the camera (x for the right one), cm: under the picture. */
 const ASIDE = [34, -36, -24];
 
@@ -55,13 +57,13 @@ export function createNear(game) {
   let stale = false; // the camera is not where the scene has it, though the near view is over
   const lean = { az: 0, el: LEAN.level };
   const zone = { side: 0, up: 0 };
-  let steps = 0; // around him
-  let yaw = 0;
+  let looks = false; // it was opened to look at him: it stays without a tool
   let comes = FROM.best;
   let wideFov = 0;
   let worked = false;
   const at = new THREE.Vector3(); // where the work was last, world
   const middle = new THREE.Vector3();
+  const seen = { x: 0, y: 0, r: 0, low: 0 };
   const base = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: 0 };
   const own = new THREE.PerspectiveCamera();
   /** The camera of the frame before; fov 0: there is none, or it was a cut. */
@@ -71,7 +73,8 @@ export function createNear(game) {
   const [_ray, _ball] = [new THREE.Ray(), new THREE.Sphere()];
   const [_q, _r, _e] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Euler()];
   const [_n, _to, _x, _y, _z] = Array.from({ length: 5 }, () => new THREE.Vector3());
-  const buttons = createNearButtons(game, { back: () => near.stepBack(), closer: () => near.closer() });
+  const turn = createTurn(game);
+  const buttons = createNearButtons(game, { back: () => near.stepBack(), closer: () => near.closer(), look: () => near.look(), turn });
 
   const him = () => game.interactables.get('gotchii');
   /** The tool for close work in a hand that the player moves, or null; with something in the other hand too neither comes into contact (GrabSystem.decide). */
@@ -81,9 +84,11 @@ export function createNear(game) {
     const it = held.length === 1 && controls.sourceOf?.(side) === 'player' ? controls.holding(side) : null;
     return it?.def?.closeWork ? it : null;
   }
-  /** Whether he can be worked on here and now. */
+  /** Nothing in either hand. */
+  const bare = () => !controls.holding('left') && !controls.holding('right');
+  /** Whether he can be worked on here and now, or with empty hands looked at: in his sock too. */
   const possible = () => near.enabled && !game.closeups.current && scenes.looking === 'front' && scenes.heading === scenes.current.id
-    && !!him() && !him().heldBy.length && !gotchii.wrapped && !gotchii.flipped;
+    && !!him() && !him().heldBy.length && !(bare() ? gotchii.hidden : gotchii.wrapped) && !gotchii.flipped;
   const isHis = (it) => it === him() || !!it?.slot?.startsWith('gotchii.');
 
   /** Which side of him the work is on, with some play, so that the picture stays still while one goes on beside it. */
@@ -105,14 +110,14 @@ export function createNear(game) {
   function begin(point) {
     on = true;
     since = 0;
-    lookToward(point);
+    if (point) lookToward(point);
     if (!k) Object.assign(lean, { az: zone.side * LEAN.aside, el: level() });
     events.emit('near', { on });
   }
   function end() {
     if (!on) return;
-    on = false;
-    steps = 0;
+    on = looks = false;
+    turn.face();
     since = 0;
     events.emit('near', { on });
   }
@@ -124,10 +129,10 @@ export function createNear(game) {
   function leave() {
     end();
     stale ||= k > 0;
-    k = yaw = was.fov = 0;
+    k = was.fov = 0;
     zone.side = zone.up = 0;
     disarm();
-    gotchii.turnTo?.(0);
+    turn.reset();
     gotchii.hush?.(0);
     shade.dim(null);
   }
@@ -146,6 +151,8 @@ export function createNear(game) {
     own.translateY((top + free / 2 - h / 2) * cm + OVER);
     own.fov = 2 * radToDeg(Math.atan((h * cm) / 2 / AWAY));
     own.updateMatrixWorld();
+    // Where he is then in the picture, for the buttons beside him.
+    Object.assign(seen, { x: w / 2, y: top + free / 2 + OVER / cm, r: WIDTH / cm, low: h - below });
   }
 
   function show({ position, quaternion, fov }) {
@@ -200,9 +207,9 @@ export function createNear(game) {
     get wide() {
       return k || stale ? wideFov : null;
     },
-    /** How far he is turned round for the one who works on him, in steps of 45°. */
-    get steps() {
-      return steps;
+    /** How far he is turned round, degrees, −179 … 180: 0 his face to the player, + his face to the right. */
+    get turned() {
+      return turn.degrees;
     },
     /** Back to the view of the room, with the tool still in the hand. */
     stepBack() {
@@ -214,13 +221,22 @@ export function createNear(game) {
       armed = true;
       begin(him().pickCenter(_v));
     },
-    /** One step to his other side: + to the right. He is turned on his mat, so that no wall, mirror or lamp comes between. */
-    around(way) {
-      if (on) steps = (((steps + way + 11) % 8) + 8) % 8 - 3; // −3 … 4
+    /** To look at him from near with empty hands: it stays until Step back, whatever tool for close work comes and goes meanwhile. */
+    look() {
+      if (on || !bare() || !possible()) return;
+      looks = true;
+      zone.side = zone.up = 0;
+      begin();
     },
+    /** One step round: + his face to the right. He is turned on his mat, so that no wall, mirror or lamp comes between. */
+    around(way) {
+      if (on) turn.step(way);
+    },
+    /** His face to the player. */
+    face: () => turn.face(),
     /** So much higher than a finger the tool is, in the pointer's own measure (the picture is 2 high): the finger hides less than it shows. */
     get above() {
-      return on ? (2 * ABOVE) / pipeline.sizes.css[1] : 0;
+      return on && !bare() ? (2 * ABOVE) / pipeline.sizes.css[1] : 0;
     },
     /** For the hands: whether `it` can be pointed at, and where a pointer beside him is, at his distance. */
     reaches: (it) => !on || isHis(it),
@@ -265,7 +281,7 @@ export function createNear(game) {
     restOf: (side, target = new THREE.Vector3()) => camera.localToWorld(target.set(side === 'left' ? -ASIDE[0] : ASIDE[0], ASIDE[1], ASIDE[2])),
     /** Part of the resets. */
     reset: leave,
-    state: () => ({ on, amount: +near.amount.toFixed(3), enabled: near.enabled, armed, steps, lean: [Math.round(lean.az), Math.round(lean.el)] }),
+    state: () => ({ on, amount: +near.amount.toFixed(3), enabled: near.enabled, armed, looks, turned: turn.degrees, lean: [Math.round(lean.az), Math.round(lean.el)] }),
 
     update(dt) {
       const held = tool();
@@ -275,7 +291,7 @@ export function createNear(game) {
       const can = possible();
       off = can && !over ? off + dt : 0;
       if (!held || off > DWELL) armed = true;
-      if (on && (!held || !can)) end();
+      if (on && (!can || !(held || (looks && bare())))) end();
       else if (!on && held && can && armed && over && !pressed) {
         since += dt;
         if (since >= DWELL) begin(held.tipWorld(at));
@@ -290,21 +306,19 @@ export function createNear(game) {
         k = Math.min(1, Math.max(0, k + ((on ? 1 : -1) * dt) / (game.page.fast ? 1e-6 : SECONDS)));
         lean.az = damp(lean.az, zone.side * LEAN.aside, LEAN.rate, dt);
         lean.el = damp(lean.el, level(), LEAN.rate, dt);
-        // The short way round.
-        const goal = -steps * STEP;
-        const turn = Math.atan2(Math.sin(goal - yaw), Math.cos(goal - yaw));
-        yaw = Math.abs(turn) < 1e-3 ? goal : yaw + turn * (game.page.fast ? 1 : 1 - Math.exp(-TURN_RATE * dt));
-        gotchii.turnTo?.(yaw);
       }
-      buttons.show({ near: on, closer: !on && !!held && can });
+      turn.update(dt, pressed);
       gotchii.hush?.(near.amount);
+      const place = him()?.object3D.position;
+      if (place && (on || k || stale)) {
+        middle.copy(place);
+        pose();
+      }
+      buttons.show({ near: on, closer: !on && !!held && can, look: !on && !k && can && bare() && !controls.isBusy, turned: on && Math.abs(turn.degrees) > AWRY, at: place, him: seen });
       if (!k && !stale) return void (was.fov = 0);
       const e = near.amount;
       scenes.view(base);
       wideFov = base.fov;
-      const it = him();
-      if (it) middle.copy(it.object3D.position);
-      pose();
       if (e) {
         base.position.lerp(own.position, e);
         base.quaternion.slerp(own.quaternion, e);
@@ -315,7 +329,7 @@ export function createNear(game) {
       shade.dim(e ? { at: middle, eye: camera.position, amount: e } : null);
       if (on && held) {
         // He watches the tool, as far as he can see it.
-        _v.copy(at).sub(middle).applyAxisAngle(camera.up, -yaw);
+        _v.copy(at).sub(middle).applyAxisAngle(camera.up, -turn.yaw);
         if (_v.z > 0) gotchii.watch(at);
       }
     },
@@ -328,5 +342,16 @@ export function createNear(game) {
     if (e.code !== 'Escape' || !on || game.hud?.menu || game.hud?.shelf || e.target.closest?.('input, select, textarea')) return;
     near.stepBack();
   }, true);
+  // ← and → turn him while they are held.
+  let key = null;
+  addEventListener('keydown', (e) => {
+    const way = { ArrowLeft: -1, ArrowRight: 1 }[e.code];
+    if (!way || !on || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, select, textarea')) return;
+    key = e.code;
+    turn.press(way);
+  });
+  const letGo = () => ((key = null), turn.letGo());
+  addEventListener('keyup', (e) => e.code === key && letGo());
+  addEventListener('blur', letGo);
   return near;
 }

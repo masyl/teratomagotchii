@@ -3912,6 +3912,17 @@ for (const size of sizes('near', [[1280, 800], [390, 844]])) {
       await wait(1);
       assert.deepEqual([await view(), await p.game((game) => [game.near.on, game.state().controls.holding.right])], [wide, [false, 'brush']]);
       assert.equal(await p.page.locator('[data-ui="near-closer"]').textContent(), 'Plus près');
+      // With empty hands, by the loupe: an arrow turns him.
+      await p.game((game) => (game.controls.drop('all', { force: true }), game.time.advance(1.5), null));
+      const press = (name) => { const button = p.page.locator(`[data-ui="${name}"]`); return narrow ? button.tap() : button.click(); };
+      await press('near-look');
+      await wait(1);
+      await press('near-left');
+      await wait(1);
+      assert.deepEqual(await p.game((game) => [game.near.on, game.near.turned]), [true, -45]);
+      await press('near-close');
+      await wait(1);
+      assert.deepEqual(await view(), wide);
       await agrees(p, '3d');
       assert.deepEqual(await p.game((game) => game.debug.errors), []);
       return { tangle: [was, brushed].map((v) => +v.toFixed(2)) };

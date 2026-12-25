@@ -4,3 +4,31 @@
   margin: 12px 0 0 -12px;
   translate: -100% 0;
 }
+
+/* Beside him, or under him (buttons.js): its place is that of its middle. */
+#hud .near-beside {
+  position: absolute;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 3px 6px;
+  translate: -50% -50%;
+  white-space: nowrap;
+}
+#hud .near-turn {
+  width: 66px;
+  height: 66px;
+  touch-action: none; /* held, it goes on turning him */
+  background: var(--paper);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  #hud button.near-turn:hover:not(:disabled) {
+    background: #fff;
+  }
+}
+/* The drawer of the bar and the tasks lie over all of it. */
+@media (max-width: 720px), (max-height: 480px) {
+  #hud:has(.tools:not([hidden]), .story-act:not([hidden])) .near-beside {
+    display: none;
+  }
+}
