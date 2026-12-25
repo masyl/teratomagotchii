@@ -12,6 +12,7 @@ import { standAt } from '../real/camera.js';
 import { createOwnGame } from '../shared/ownGame.js';
 import { placeOfBorn } from '../../game/hair.js';
 import { createGrip } from './grip.js';
+import { cardOf } from '../../body/card.js';
 import { createAhead } from './ahead.js';
 import { hairOf } from './tufts.js';
 
@@ -144,7 +145,7 @@ export async function createPixels({ box, page, at, recipe, look, light, ground,
   function update(dt) {
     if (!game) return;
     // The game sees it in the picture after this: until then the card is at it.
-    if (ahead.step(performance.now(), changes) && wanted && !isResting) game.model.ask(wanted);
+    if (ahead.step(performance.now(), changes, cardOf()) && wanted && !isResting) game.model.ask(wanted);
     changes = false;
     become();
     place();

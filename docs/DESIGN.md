@@ -1781,6 +1781,8 @@ What follows (provisional), contract in BODY.md part 3.7:
 2. **In the game the same**: what will shape him by hand goes the same way.
 3. **What may come a moment later, softly**: how thick he is for light that goes through him, the shade under him and in his folds.
 4. **Hairs stay the same hairs**: they go along with the skin; only what is changed about the hair itself grows again.
+5. **At Medium and High he keeps up at 30 pictures a second or more**, in 3D realism and in the pixel 3D, and is never coarser while he is dragged. The graphics card works out his skin (BODY.md part 3.8).
+6. **One picture behind the hand, when pictures come late**: while a drag goes on and its pictures are more than 25 ms apart, the editor shows what was asked one picture ago, so that the card and the page work side by side. That made about 21 a second into 30 at High with both renderings. The first change, the last one, and all of it where it is quick enough, are in the next picture. To be changed if he would rather have it the other way round.
 
 ## 87. Hands on him in the editor, 2026-12-25
 
