@@ -23,8 +23,10 @@ const INSIDE = 0.55;
 /**
  * How he lies on a table. soft: how round the edge of his flat underside is, cm; slope: what is under it goes on down by so little; roll: his weight pushes him
  * out by so much of his width, most at the height `at`, over `over` cm up and down: the soft roll that he sits on.
+ * sinks: a filling runs down to where he undercuts, till he stands there as wide as he is over it (`share` of that way, up to the height `high`); where he is hollow
+ * over the table already it finds no room, so that no foot grows out under him. `up`: how far over the table it is felt, cm.
  */
-const LIE = { soft: 0.3, slope: 0.012, roll: 0.085, at: 1.2, over: 1.7 };
+const LIE = { soft: 0.42, slope: 0.012, roll: 0.05, at: 3, over: 2.6, sinks: { share: 0.9, high: 6.5, up: 1.8, most: 0.16 } };
 /** The healthy one (`calm`) stands rounder: his outline is that of the pixel 3D (docs/BODY.md part 2.6). */
 const ROUNDER = { soft: 0.75, slope: 0.05, roll: 0.05, at: 3, over: 2.6 };
 /** The meshes for what he measures himself with: his volume, and where a ray goes in. */
@@ -48,10 +50,19 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
   let [cx, cz, floor, size, drop] = [0, 0, 0, 1, 0];
   /** The height over the floor after he lay down on it, from the one before: always growing, so nothing goes through anything. */
   const down = (h) => lie.slope * h + (1 - lie.slope) * lie.soft * (h > 30 * lie.soft ? h / lie.soft : Math.log1p(Math.exp(h / lie.soft)));
-  const spread = (h) => 1 + lie.roll * Math.exp(-(((h - lie.at) / lie.over) ** 2));
+  /** How much there is to fill at his foot, all round him: as a sum of five waves over the way round. */
+  const fills = [0, 0, 0, 0, 0];
+  const spread = (h, x, z) => {
+    const k = 1 + lie.roll * Math.exp(-(((h - lie.at) / lie.over) ** 2));
+    if (!lie.sinks) return k;
+    const r = Math.hypot(x, z);
+    const [c, s] = r > 1e-9 ? [x / r, z / r] : [1, 0];
+    const room = fills[0] + fills[1] * c + fills[2] * s + fills[3] * (c * c - s * s) + fills[4] * 2 * c * s;
+    return k + room * Math.exp(-((Math.max(0, h - 0.3) / lie.sinks.up) ** 2));
+  };
   function settleDown(p) {
     const h = p[1] - floor;
-    const k = lying ? spread(h) * size : size;
+    const k = lying ? spread(h, p[0] - cx, p[2] - cz) * size : size;
     p[0] = (p[0] - cx) * k;
     p[2] = (p[2] - cz) * k;
     p[1] = ((lying ? down(h) : h) - drop) * size;
@@ -66,7 +77,7 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
       h -= clamp(step, -2, 2);
       if (Math.abs(step) < 1e-10) break;
     }
-    const k = lying ? spread(h) * size : size;
+    const k = lying ? spread(h, p[0], p[2]) * size : size;
     p[0] = p[0] / k + cx;
     p[2] = p[2] / k + cz;
     p[1] = h + floor;
@@ -113,6 +124,24 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
     const low = Math.min(...points.map((p) => p[1]));
     floor = lying ? low + (recipe.flesh?.sag ?? 0) : low;
     drop = lying ? down(low - floor) : 0;
+    if (lying && lie.sinks) {
+      const { share, high, most } = lie.sinks;
+      const AROUND = 32;
+      for (let i = 0; i < AROUND; i++) {
+        const [c, s] = [Math.cos((i / AROUND) * 2 * Math.PI), Math.sin((i / AROUND) * 2 * Math.PI)];
+        // As wide as he stands that way up to there, and at his foot.
+        let [wide, foot] = [0, 0];
+        for (const [x, y, z] of points) {
+          const h = y - floor;
+          if (h < 0 || h > high) continue;
+          const far = (x - cx) * c + (z - cz) * s;
+          wide = Math.max(wide, far);
+          foot = Math.max(foot, far - 4 * Math.max(0, h - 1));
+        }
+        const room = clamp((share * wide) / Math.max(foot, 1) - 1, 0, most);
+        [1, 2 * c, 2 * s, 2 * (c * c - s * s), 4 * c * s].forEach((wave, k) => { fills[k] += (room * wave) / AROUND; });
+      }
+    }
   }
   // What the holes and the lying down took or gave goes back into his size.
   for (let i = 0; i < 2; i++) {

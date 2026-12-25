@@ -18,6 +18,8 @@ const BEHIND = 0.85;
 /** How far out the skin rises to a lid, of the eye with its lid; and how softly. */
 const WIDE = 1.95;
 const SOFTLY = 0.8;
+/** A sealed one is pressed into him: it lies so much lower (of its size), and the skin goes over it much more broadly. */
+const PRESSED = { lower: 1.0, softly: 2.6 };
 
 const slitOf = (part) => ({ half: part.size, gape: part.gape, curve: part.curve ?? 0 });
 
@@ -187,8 +189,8 @@ export function throughCap(cap, dx, dy, dz, flesh, out) {
     const m = BEHIND * ball * dot(cap.out, d);
     /** From behind the eye along d to the ball of that size round its middle. */
     const upTo = (size) => m + Math.sqrt(m * m + size * size - (BEHIND * ball) ** 2);
-    const raised = over(far, upTo(ball + lid), SOFTLY * ball);
-    const plain = lerp(raised, far, ramp(0.6, 1, t));
+    const raised = over(far, upTo(ball + lid) - PRESSED.lower * ball * (1 - k), lerp(PRESSED.softly, SOFTLY, k) * ball);
+    const plain = lerp(raised, far, ramp(lerp(0.2, 0.6, k), 1, t));
     // With little skin round them they come down late, and never through the ball.
     const high_ = isTight ? Math.max(plain, over(far, upTo(ball + 0.6 * lid), 0.2 * ball) - 0.6 * lid * ramp(0.85, 1, t)) : plain;
     return { d, to: lerp(high_ - SEAM.deep * seam, upTo(ball), away) };
