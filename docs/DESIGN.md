@@ -181,8 +181,8 @@ Do this before your next build/release
    starting place. "Scene": every object back at its place, the sponge dry and the spoon empty, the lamp lit, the ambiences off, the sound effects and the footsteps on and the volume at its
    default. Each acts at once, without asking. The objects leave the hands with "Scene"; Gotchii stays where he is. The player's own choices
    (language, vision, hands, pixel size, skin, forearms) are never reset.
-4. **Auto-update.** An open game looks for a new version every 30 seconds and when its tab shows again. When there is one it saves,
-   shows "Updating…" for about a second and reloads, without asking, even while the player holds something (it is then on the table).
+4. **Auto-update.** An open game looks for a new version every 30 seconds and when its tab shows again. When there is one it waits until the hand is at rest,
+   shows "Updating…" for about a second, saves and reloads, without asking, also while the player holds something (it is still in the hand then).
    It can be switched off in the debug panel, which also shows the version; it is on by default and "Reset" does not change it.
 
 ## 10. The owner's sound requests, 2026-12-22 (verbatim, each line added when it is built)
@@ -1433,3 +1433,16 @@ Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md):
 3. **Doubles are kept and counted.** What one does not have is a grey outline with its name.
 4. **Starting over leaves the folder as it is**: it is a collection. Only a new game has a new one.
 5. **The folder lies over the picture of 3D realism**, behind the button "Tattoos" (« Tatouages »). The other views do not show it yet.
+
+## 65. Turning Gotchii round, 2026-12-24
+
+The owner's words:
+
+> after that, ability to turn Gotchii on it axis to allow grooming and examination of 360 degree
+
+Decisions taken (all provisional), contract in [ARCHITECTURE.md](ARCHITECTURE.md) part 10.7:
+
+1. **He is turned on his mat, any angle**, by two round arrows beside him: a tap is a step, holding goes on. The keys ← and → do the same.
+2. **A loupe beside him brings the player near with empty hands**, to look at every side of him, poke and stroke him. A tool can come and go meanwhile.
+3. **Left is left**: the left arrow takes his face to the left of the picture. Before, it was the player who went round him to the left.
+4. **One press on his face brings it back.**

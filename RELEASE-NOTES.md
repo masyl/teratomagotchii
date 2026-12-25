@@ -11,6 +11,27 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The folder belongs to your game and is saved with it. Starting over leaves it as it is.
 
 Known rough edges: you cannot put them on Gotchii yet, that comes next; until then foil, glitter and glow are only printed, they do not shine. The folder is in 3D realism alone. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. It makes no sound.
+## 2026-12-24 · A new version waits for a held key too
+
+- A press on a button of the bar while you held a key could make the game think that you had let go of the key, and a new version did not wait for it. It does now.
+
+Known rough edges: after any reload his numbers are rounded to a hundredth, as before; what a hand did in its last moment and is less than that is gone. Tried in Chrome with a mouse, also with the clock running; not with a finger, nor in Safari or Firefox.
+
+## 2026-12-24 · Turn him round
+
+- In the pixel 3D Gotchii can be turned round on his mat, as far as you like, both ways. Near him there are two round arrows: tap one and he turns a little, hold it and he goes on turning. The keys ← and → do the same.
+- You can go near him with empty hands: press the **loupe** beside him. Look at him from every side, poke him, stroke him. ✕ or Esc goes back.
+- When he is turned away, the small button with his face, **Face me**, turns him back to you.
+- The left arrow turns his face to the left. Before, with a tool in the hand, the key ← went round him the other way.
+
+Known rough edges: when you go back from near he turns his face to you again; dragging him round with a finger or the mouse comes next. His back was hardly ever seen, and may show faults. On a phone the loupe lies over a small part of what stands behind him. Not verified: a real phone, Safari and Firefox.
+## 2026-12-24 · A new version waits for your hand
+
+- When a new version comes while you wash, brush, draw, drag or hold a key, the game now waits until you let go and your hand has been still for a moment. Then it says "Updating…", saves, and comes back once, as you left it. Before, it could reload in the middle of a stroke.
+- If you begin another stroke while it says "Updating…", it waits for that one too.
+- Open games always did get the new versions. The check that said otherwise read it wrongly; it now proves it, also with a browser that keeps the old file.
+
+Known rough edges: this holds from the next release on; a game that is open now takes this one in the old way. The razor and the hair cream are not in your hand after the reload, take them again from the menu; what they did to his hair stays. Something looked at from close by is closed by the reload. Who never lets go stays on the old version. Not verified: a real phone, Safari and Firefox.
 
 ## 2026-12-24 · The check of the realistic places, behind the scenes
 

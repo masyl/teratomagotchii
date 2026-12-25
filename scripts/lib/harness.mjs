@@ -5,7 +5,7 @@
  * its browsers one after another, not side by side. ARCHITECTURE §2.
  *
  * TTG_RENDERER=classic (or stable) in the environment makes that the game's default renderer for the whole run, reloads included;
- * a renderer in the address still wins.
+ * a renderer in the address still wins. On the dev server only.
  *
  * The device's clock in the page starts at DEVICE_TIME, at every load: at night no daylight comes into the room (ARCHITECTURE §10.1), so
  * a check sees the same light at any hour of the day.
@@ -126,7 +126,7 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
 
     const renderer = process.env.TTG_RENDERER;
     // Only what the dev server serves: a build has no such file, and a page that is listened in on hides some headers.
-    if (renderer || (server && !near && !process.env.TTG_NEAR)) {
+    if (server && (renderer || (!near && !process.env.TTG_NEAR))) {
       await page.route('**/src/core/settings.js*', async (route) => {
         // Whole: a pane, or a reload, asks whether what the browser has is still good, and the answer to that has no text.
         const { 'if-none-match': known, ...headers } = route.request().headers();

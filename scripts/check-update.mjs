@@ -1,10 +1,12 @@
 #!/usr/bin/env bun
 /**
  * Auto-update (ARCHITECTURE §4) on real builds, served as the live site serves them (lib/site.mjs):
- * a new release reloads an open game once and brings the player back to the same desk; no answer, a
- * broken one, the switch and a site that never gets there do nothing. Shots: shots/update-*.png.
+ * a new release reloads an open game once, past every cache, and brings the player back to the same desk; a stroke is never
+ * broken off by it; no answer, a broken one, the switch and a site that never gets there do nothing. Shots: shots/update-*.png.
+ *   --whole   with what is held in a pane, which takes ten seconds (the sweep after a release does it, ARCHITECTURE §2)
  */
 import assert from 'node:assert/strict';
+import { CONFIG } from '../src/config.js';
 import { launch } from './lib/harness.mjs';
 import { serveSite } from './lib/site.mjs';
 
@@ -54,10 +56,30 @@ try {
     return site.version;
   });
 
+  // What came to the site, not what the browser says of it: that leaves headers out while a page is listened in on.
   await check('the file is asked for past every cache', async () => {
-    const asked = h.page.waitForRequest('**/version.json');
+    site.asked.length = 0;
     await g((game) => game.updater.check());
-    assert.equal((await (await asked).allHeaders())['cache-control'], 'no-cache');
+    assert.deepEqual(site.asked.map((headers) => headers['cache-control']), ['no-cache']);
+  });
+
+  await check('the browser and a cache on the way keep the old file: the open game finds the new one, and reloads once', async () => {
+    const old = await running();
+    site.isKept = true;
+    const kept = () => h.page.evaluate(async () => (await (await fetch('version.json')).json()).version);
+    const onTheWay = async () => (await (await fetch(`${site.url}version.json`)).json()).version;
+    // (The browser asks once whether the file it has from before is still good.)
+    await h.page.evaluate(() => fetch('version.json', { cache: 'reload' }).then((r) => r.text()));
+    const next = site.release();
+    assert.deepEqual([await kept(), await onTheWay()], [old, old], 'both have the old one still');
+    const count = loads;
+    await reloadAfter(() => g((game) => void game.updater.check()));
+    assert.equal(await running(), next);
+    assert.equal(await kept(), old, 'the browser still has the old one');
+    await stays('up to date, past the old file');
+    await stays('up to date, past the old file');
+    assert.equal(loads, count + 1);
+    site.isKept = false;
   });
 
   await check('no answer, or not a version, changes nothing', async () => {
@@ -109,6 +131,118 @@ try {
     await stays('up to date');
     await h.shot('update-after');
     assert.equal(loads, count + 1);
+  });
+
+  await check('a stroke is never broken off, nor one that begins under the notice: then one reload, and all of it is kept', async () => {
+    await h.page.goto(`${site.url}?paused=1&mode=right&fresh=1`);
+    await ready();
+    await g((game) => {
+      game.gotchii.setCare({ hunger: 0.4, dirt: 1, tangle: 0.2, fatigue: 0.2, wet: 0 });
+      for (const target of ['sponge', 'basin']) {
+        game.debug.moveTo(target);
+        game.time.advance(0.5);
+        game.debug.click(target);
+        game.time.advance(1);
+      }
+    });
+    const him = () => g((game) => ({ care: Object.values(game.gotchii.care).map((v) => +v.toFixed(3)), held: game.controls.state().holding, wet: game.objects.get('sponge').flags.wet, flipped: game.gotchii.flipped }));
+    const { x, y } = await g((game) => game.debug.screenOf('gotchii'));
+    /** Rubs him with the mouse, down already, for longer than a hand at rest and the notice take together. */
+    const rub = async () => {
+      const { rest, notice: shown } = await g((game) => game.config.update);
+      const until = performance.now() + rest + shown + 500;
+      for (let i = 0; performance.now() < until; i++) {
+        await h.page.mouse.move(x + Math.sin(i) * 40, y + Math.cos(i) * 12);
+        // Little of it in the game, so that he is not clean before the end.
+        if (i < 12) await g((game) => void game.time.advance(1 / 30));
+      }
+    };
+    /** Lifts the hand → how he is once what it did has come to its end. */
+    const lift = async () => {
+      await h.page.mouse.up();
+      await g((game) => void game.time.advance(1.5));
+      return him();
+    };
+    const start = await him();
+    assert(Object.values(start.held).includes('sponge') && start.wet, JSON.stringify(start));
+    const old = await running();
+    const count = loads;
+    await h.page.mouse.move(x, y);
+    await h.page.mouse.down();
+    const next = site.release();
+    await g((game) => void game.updater.check());
+    await rub();
+    assert.deepEqual([await notice().textContent(), loads, await running()], ['', count, old], 'the stroke goes on');
+    const first = await lift();
+    await h.page.waitForFunction(() => document.querySelector('[data-ui="updating"]').textContent);
+    await h.page.mouse.move(x, y);
+    await h.page.mouse.down();
+    await rub();
+    assert.deepEqual([loads, await running()], [count, old], 'the second stroke goes on under the notice');
+    let end;
+    await reloadAfter(async () => (end = await lift()));
+    const dirt = [start, first, end].map(({ care }) => care[1]);
+    assert(dirt[0] > dirt[1] && dirt[1] > dirt[2] && dirt[2] > 0, `each stroke washed him: ${dirt}`);
+    assert.equal(await running(), next);
+    const { care, ...rest } = await him();
+    // The game counts in hundredths: what of a stroke is less than one is nowhere yet.
+    assert(care.every((v, i) => Math.abs(v - end.care[i]) < 0.01), JSON.stringify([care, end.care]));
+    assert.deepEqual({ ...rest, care: end.care }, end);
+    await stays('up to date');
+    assert.equal(loads, count + 1);
+    return { dirt, held: end.held };
+  });
+
+  await check('the same while the game runs by itself: what the hand did shows after the reload', async () => {
+    // The harness's address has the clock stopped; a player's has not.
+    await h.page.goto(`${site.url}?mode=right`);
+    await ready();
+    await g((game) => game.gotchii.setCare({ dirt: 1, wet: 0 }));
+    const { x, y } = await g((game) => game.debug.screenOf('gotchii'));
+    if ((await g((game) => game.controls.state().holding.right)) !== 'sponge' || !(await g((game) => game.objects.get('sponge').flags.wet))) throw new Error('no wet sponge in the hand');
+    const next = site.release();
+    await h.page.mouse.move(x, y);
+    await h.page.mouse.down();
+    await g((game) => void game.updater.check());
+    let dirt = 1;
+    for (let i = 0; dirt > 0.6; i++) {
+      assert(i < 2000, `he does not get clean: ${dirt}`);
+      await h.page.mouse.move(x + Math.sin(i / 3) * 40, y);
+      dirt = await g((game) => game.gotchii.care.dirt);
+    }
+    await reloadAfter(() => h.page.mouse.up());
+    const after = await g((game) => [game.updater.version, game.gotchii.care.dirt]);
+    // A last bit of a wash, 15 % of one, is not counted (src/views/three/desk.js); he gets a little dirtier by himself.
+    assert(after[0] === next && after[1] < dirt + 0.05, JSON.stringify([dirt, after]));
+    return { dirt, after: after[1] };
+  });
+
+  if (process.argv.includes('--whole')) await check('a press or a key that is held in a pane is waited for too', async () => {
+    await h.page.goto(`${site.url}?paused=1&view=told,top`);
+    await h.ttg((ttg) => ttg.ready.then(() => null));
+    const ask = () => h.ttg((ttg) => void ttg.own.updater.check());
+    const holds = async (down, up) => {
+      await down();
+      const count = loads;
+      const next = site.release();
+      const asked = site.asked.length;
+      await ask();
+      // Longer than a hand at rest and the notice take together.
+      await h.page.evaluate(({ rest, notice }) => new Promise((done) => setTimeout(done, rest + notice + 500)), CONFIG.update);
+      assert.deepEqual([site.asked.length > asked, loads], [true, count]);
+      const loaded = h.page.waitForEvent('load', { timeout: 10000 });
+      await up();
+      await loaded;
+      await h.page.waitForFunction(() => window.__ttg?.ready);
+      await h.ttg((ttg) => ttg.ready.then(() => null));
+      assert.equal(await h.ttg((ttg) => ttg.own.updater.version), next);
+    };
+    await h.page.mouse.move(960, 400);
+    await holds(() => h.page.mouse.down(), () => h.page.mouse.up());
+    await h.page.frames()[2].evaluate(() => window.focus());
+    await holds(() => h.page.keyboard.down('Shift'), () => h.page.keyboard.up('Shift'));
+    await h.page.goto(`${site.url}?paused=1&mode=right&view=3d`);
+    await ready();
   });
 
   await check('it asks by itself: every 30 s, and when the tab shows again', async () => {
