@@ -1,6 +1,6 @@
 /**
  * A state, and where things and hands are, → one picture of the place in palette numbers, the light over it, and the facts that were laid down in it
- * (docs/VIEWS.md parts 11.2 and 11.7). Pure. Of Toma it draws his two hands with their forearms, and nothing else.
+ * (docs/VIEWS.md parts 11.2 and 11.7). Pure. Of Toma it draws his two hands, and nothing else.
  */
 import { dateOf, monthPage } from '../../core/month.js';
 import { bandOf, is, value } from '../../game/read.js';
@@ -65,7 +65,7 @@ export function createScene() {
 
   return {
     /**
-     * ctx: as in reach.js. hands: [{ side, at, pose: numbers, tool: [x, y] or null, lift, elbow }], the one that works last. does: what a press would do (reach.js),
+     * ctx: as in reach.js. hands: [{ side, at, pose: numbers, tool: [x, y] or null, lift }], the one that works last. does: what a press would do (reach.js),
      * for the outline. him: what drawHim takes beside the state: { look, squash, suds, …, less }. moved: { thing: [dx, dy] }: where a thing is still on its way.
      * drops: [{ kind, x, y }]: what flies about. beat: twice a second. grid: draws the squares. sheet: { picture, at: [x, y], over: the hand that points at it, or
      * null }: the calendar in the hand, over all but that one hand and always lit.
@@ -151,7 +151,7 @@ export function createScene() {
       if (grid) drawGrid(s, ctx, does);
 
       // ─── The outline where a slot or a use waits, then the hands, each over what it holds ───
-      const drawOne = ({ side, at: back, pose, tool, lift = 0, elbow }) => {
+      const drawOne = ({ side, at: back, pose, tool, lift = 0 }) => {
         const held = state.hands[side];
         if (held && does?.side === side) {
           const hint = hintOf(ctx, does, tool);
@@ -162,7 +162,7 @@ export function createScene() {
           lay(s, pictureOf(held, { ...howOf(state, held), isHeld: true, flip: side === 'left' }), ...tool);
           facts.push(`${side === 'left' ? 'Left' : 'Right'} Hand holds ${held}.`);
         }
-        drawHand(s, side, back, pose, { elbow, ground: 4 + Math.round(lift) });
+        drawHand(s, side, back, pose, { ground: 4 + Math.round(lift) });
       };
       for (const hand of hands) if (hand.side !== sheet?.over) drawOne(hand);
       for (const { kind, x, y } of drops) if (SIGNS[kind]) s.draw(SIGNS[kind], Math.round(x), Math.round(y));

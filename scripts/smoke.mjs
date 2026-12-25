@@ -31,7 +31,7 @@ while (argv.length) {
 
 /** In the page: a frame of every way to draw. → what is wrong, as texts. */
 const drawAll = (game) => {
-  const { pipeline, handLook, scenes } = game;
+  const { pipeline, scenes } = game;
   const { stable } = pipeline;
   const wrong = [];
   const kept = stable.settings();
@@ -61,10 +61,6 @@ const drawAll = (game) => {
     draw(`stable, ${name} ${!was}`, 'stable');
     stable.set(name, was);
   }
-  const { forearms } = handLook;
-  handLook.setForearms(!forearms);
-  both(`forearms ${!forearms}`);
-  handLook.setForearms(forearms);
   const { lampOn } = scenes;
   scenes.setLamp(!lampOn);
   both(`lamp ${!lampOn}`);

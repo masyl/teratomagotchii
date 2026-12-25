@@ -13,7 +13,7 @@ import { drawHand, handAt, POSES } from '../src/views/top/hands.js';
 import { drawHim } from '../src/views/top/him.js';
 import { palettes } from '../src/views/top/palette.js';
 import { listOf, pagesOf, paintPanel } from '../src/views/top/panel.js';
-import { doing, elbowOf, handFor, restOf, targetsOf } from '../src/views/top/reach.js';
+import { doing, handFor, restOf, targetsOf } from '../src/views/top/reach.js';
 import { createScene, wallOf } from '../src/views/top/scene.js';
 import { createScreen } from '../src/views/top/screen.js';
 import { paintSheet, sheetOf } from '../src/views/top/sheet.js';
@@ -54,7 +54,7 @@ function still(name, size, { story = null, said = [], set = '', at = 'evening', 
   const other = side === 'left' ? 'right' : 'left';
   const busy = handFor(ctx, side, point, does, gesture);
   const idle = both ? handFor(ctx, other, point, does, gesture) : restOf(ctx, other, busy.at);
-  const hands = [[other, idle], [side, busy]].map(([each, hand]) => ({ side: each, at: hand.at, tool: hand.tool, pose: POSES[hand.pose], elbow: elbowOf(scene, each, hand.at) }));
+  const hands = [[other, idle], [side, busy]].map(([each, hand]) => ({ side: each, at: hand.at, tool: hand.tool, pose: POSES[hand.pose] }));
   const [cx, cy] = cameraAt(layout, point);
   // sheet: the day that the hand is on.
   const leaf = sheet && sheetOf(layout);
@@ -63,7 +63,6 @@ function still(name, size, { story = null, said = [], set = '', at = 'evening', 
     const [bx, by, bw, bh] = leaf.cells[month.cells.findIndex(({ id }) => id === sheet)];
     Object.assign(hands[1], { at: handAt(POSES.point, side, [cx + leaf.box[0] + bx + bw * 0.62, cy + leaf.box[1] + by + bh * 0.8], 'point'), pose: POSES.point, tool: null });
     Object.assign(hands[0], { at: handAt(POSES.grip, other, [cx + leaf.box[0] + leaf.box[2] * 0.16, cy + leaf.box[1] + leaf.box[3] - 5]), pose: POSES.grip });
-    for (const hand of hands) hand.elbow = elbowOf(scene, hand.side, hand.at);
     leaf.drawn = { picture: paintSheet(leaf, month, sheet), at: [cx + leaf.box[0], cy + leaf.box[1]], over: side };
   }
   const { screen: picture, light } = createScene().draw({ ctx, hands, does, him, beat, grid, sheet: leaf?.drawn ?? null });

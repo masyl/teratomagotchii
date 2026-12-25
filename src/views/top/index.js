@@ -13,7 +13,7 @@ import { isDark } from './light.js';
 import { CLEAR, mixed, packed, palettes } from './palette.js';
 import { endOf, firstFor, lettersOf, listOf, pagesOf, paintPanel } from './panel.js';
 import { widthOf } from './font.js';
-import { cornerOf, doing, elbowOf, endsOf, handFor, nextTarget, other, pointOn, puttingDown, restOf, targetAt, targetsOf, TOOLS, workingHand } from './reach.js';
+import { cornerOf, doing, endsOf, handFor, nextTarget, other, pointOn, puttingDown, restOf, targetAt, targetsOf, TOOLS, workingHand } from './reach.js';
 import { createScene, wallOf } from './scene.js';
 import { createScreen } from './screen.js';
 import { dayAfter, monthAfter, monthsBetween, paintSheet, sheetOf } from './sheet.js';
@@ -1123,7 +1123,7 @@ export async function mount({ root, link, page }) {
     const drawnHands = order.map((hand) => {
       const { at, pose, tool, lift: up } = hands[hand];
       const by = shift(hand);
-      return { side: hand, at: [Math.round(at[0] + by), Math.round(at[1])], pose, tool: tool && [Math.round(tool[0] + by), Math.round(tool[1])], lift: up, elbow: elbowOf(layout.scene, hand, at) };
+      return { side: hand, at: [Math.round(at[0] + by), Math.round(at[1])], pose, tool: tool && [Math.round(tool[0] + by), Math.round(tool[1])], lift: up };
     });
     const his = cornerOf(ctx, 'Gotchii') ?? [0, 0];
     const busy = hands[side].at;

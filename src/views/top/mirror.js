@@ -142,9 +142,9 @@ export function reflect(s, frame, { things, gotchii, hands }) {
   } }));
   if (gotchii) all.push({ far: gotchii.at[1] + 24, draw: () => drawHisBack(glass, across(gotchii.at[0]), up(gotchii.at[1] + 24), gotchii.him, { scale: SMALL, beat: gotchii.beat }) });
   for (const { draw } of all.sort((a, b) => b.far - a.far)) draw();
-  for (const { side, at, pose, elbow } of hands) {
+  for (const { side, at, pose } of hands) {
     const hand = createScreen(frame.width, frame.height);
-    drawHand(hand, side, at, pose, { elbow });
+    drawHand(hand, side, at, pose);
     // Its foremost pixel, and what is close to that.
     const first = hand.data.findIndex((colour) => colour !== CLEAR);
     if (first < 0) continue;

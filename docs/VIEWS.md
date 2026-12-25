@@ -405,7 +405,7 @@ In the 3D it is the ☰ at the end of the bar, on a phone at the end of its draw
 
 | Shared, in every view | The 3D's own |
 | --- | --- |
-| language (`L`), vision (`V`), views (`O`), volume and mute, "Start over", "Updating…" and the reload (`src/core/updater.js`, run by the host) | the hand modes and their lock, pixel density, forearms, skin, renderer, ambiences, effects, footsteps, the place button, the time selector, the looks, Reset › Gotchii, the debug panel and the story's test panel, the action button, Toma's window and the act (`window.js`, `act.js`, fed from the State) |
+| language (`L`), vision (`V`), views (`O`), volume and mute, "Start over", "Updating…" and the reload (`src/core/updater.js`, run by the host) | the hand modes and their lock, pixel density, skin, renderer, ambiences, effects, footsteps, the place button, the time selector, the looks, Reset › Gotchii, the debug panel and the story's test panel, the action button, Toma's window and the act (`window.js`, `act.js`, fed from the State) |
 
 The 3D's `lang` and `vision` buttons stay in its bar and call `page.set`. The game's language is one for all views: `page.set('lang')` makes the host call `control('lang')`.
 
@@ -498,7 +498,7 @@ view 3 has the calendar's page from H2 on (11.6), and the told view has it in wo
 ## 11. View 3: from above (`src/views/top/`)
 
 **Only his hands.** The game is first person: the player builds his own picture of Toma. No view, picture, text, icon, reflection, photo or sound says or shows
-what he looks like: no body, head, hair, face, clothes, build, shadow or silhouette. All that is ever seen are his two hands and forearms, in the skin of the
+what he looks like: no body, head, hair, face, clothes, build, shadow or silhouette. All that is ever seen are his two hands, to the wrist, in the skin of the
 player's setting. The owner's words are in [DESIGN.md](DESIGN.md), part 52. What is built of it, and where, is in part 16.
 
 ### 11.1 The picture
@@ -552,7 +552,7 @@ In the order of SCENES.md and `src/scene/defs/`. The wall strip shows only what 
 | Mirror | the lid of the trunk, with its straps and corners | the lower part of the mirror in the wardrobe's open door, with stickers and photos **of Gotchii** along its edges; the story's leaf on the door | nothing: the foot of the frame stands on it. The wardrobe's closed door left and right; no clothes are seen | H2 |
 | Floor | the rug, its fringe as the near edge | the bottom of the door with its gap of light, the story's leaf on the door | a floor cushion at the left, the small TV, off, at the right | H2 |
 
-- **The mirror** shows Gotchii, two thirds as high and the other way round (his back), what lies on the trunk and the tips of the hands when they come within 32 px of it: 20 px of a hand from its foremost pixel, never a forearm. The upper part of its
+- **The mirror** shows Gotchii, two thirds as high and the other way round (his back), what lies on the trunk and the tips of the hands when they come within 32 px of it: 20 px of a hand from its foremost pixel, never where it ends. The upper part of its
   glass is fogged from edge to edge: one level bank, whole over the upper 22 % of the strip, its lower edge a dither that ends at half its height. Never a shape in it, and nothing through it. The strip is 46 px high at least, less than he is even in it: his hair is lost in the fog.
   No other thing that shines (the TV, the panes at night, the glass of water) shows anything of who is before it.
 - **The poster, the photos, the notes, the calendar's picture** never show a person, nor a shape that can be taken for one.
@@ -629,8 +629,8 @@ Drawn by the view in its own pixels (`hands.js`), as one round shape in the four
 
 | | |
 | --- | --- |
-| Size | 40 px across the knuckles with the fingers apart, 66 from the wrist to the longest tip, the forearm 64 more. The left is the mirror image of the right. |
-| The forearm | comes from the near edge, its elbow outside the picture below, a third of the way out from the middle toward its side; solid for 30 px behind the wrist, then a dither that ends at 46, so that it hides nothing for long. A sleeve is never drawn. |
+| Size | 40 px across the knuckles with the fingers apart, 66 from the wrist to the longest tip. The left is the mirror image of the right. |
+| The wrist | the hand ends in nothing there: a dither along its own axis, from 5 px before the wrist to 13 behind it, its shadow with it. No arm and no sleeve is ever drawn. |
 | A pose | 11 numbers: where the hand points, spread and bend of four fingers, two for the thumb. One goes over into another in 0.12 s (`mixPose`). |
 | Moving | The hand follows the aim in 0.08 s, comes down on what it takes in 0.12 s and up in 0.12 s; its shadow falls away as it goes up. |
 | Resting | The hand that is not at work lies low over the near edge at its own side, its aim 26 px from the edge of the picture, and draws back when the other comes within 72 px. What it holds is seen before it. |
@@ -751,7 +751,7 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 | --- | --- |
 | The screen | 96 × 64 dots, one colour: dark dots on a grey-green ground. Every dot that is off still shows at 8 %, and a dot that goes off fades over 120 ms (not when `page.fast`). The first toys of the kind had about 32 × 16: this is twelve times the area. |
 | Icons | A row of eight fixed shapes over the dots and one under, lit or ghosted. Light, radio, turn: it is so. Feed, wash, dry, brush, talk: it can be done now. A bar under one: it is what Do does. Under the dots: the seven periods, a story, its act that can end, each hand full. |
-| On the dots | Gotchii, about 40 × 36, in two frames at 2 a second, with what the facts say of him (as in part 11), a mark for each of his four numbers; the line of the place he is at (a desk's edge, a bed's head, a window's cross); every thing of the place at its mark, and what is held in a hand that comes in from the top; an arrow at the one the dial is on, and its name under it, which scrolls when it is too long; a page of four bars for his numbers. |
+| On the dots | Gotchii, about 40 × 36, in two frames at 2 a second, with what the facts say of him (as in part 11), a mark for each of his four numbers; the line of the place he is at (a desk's edge, a bed's head, a window's cross); every thing of the place at its mark, and what is held in a hand, its fingers down, whose outline breaks off at the wrist; the picture moves over to the next one when they go from place to place; an arrow at the one the dial is on, and its name under it, which scrolls when it is too long; a page of four bars for his numbers. |
 | The shell | A squat slab of cream plastic with rounded corners, wider than high, a thermometer's cousin: two screws, a lanyard loop, a speaker grille, a strip of surgical tape with "TOMA" in pen. Drawn in CSS, with every control a real element. Under each its word, with the picture that the glass has for it (the grips have a hand in their rubber). Amber paint shows where a control has moved away from: it is so. Not an egg, not a key ring. |
 | What a control does | Its word is printed on the shell. Under the mouse, or when Tab is on it, a strip out of a label maker says under the device (without room there, on the lowest part of the glass) what it is, its key, and what it does now; not under a finger. |
 | Dialogue | **Outside the screen**: bubbles of real text that come out of the speaker grille and pile up beside the device, each with its sound. The lines Toma can say are bubbles that are buttons. The story and its beats are a note stuck beside the device, each beat a checkbox. The last turn stays whole, and four in all; none goes by a timer. What Do does now stands under them. What is said is `aria-live`. |
@@ -772,9 +772,9 @@ springs back, and the bubble says why. What slides or turns can be pushed by the
 | Back | right rubber button | closes what is open (a choice, the line of Talk, the bars); else puts down what was taken last | `Backspace` |
 | Left pad, right pad | two grips on the sides, one per hand | empty: `Toma takes <target>.` with that hand. Full: `Toma puts <it> on the <here>.`, and it stays pressed in as long as it holds. With the dial on Toma, or on what the other hand holds, the device says why nothing is taken | `A`, `D` |
 | Talk | a button beside the grille | goes through `state.lines`: the bubble of the one shown is lit; Do says it. The dial, Select and Back leave it. A small lamp beside its word: there is something to say | `T` |
-| Lamp | a slide switch on the top, `role="switch"` | `Toma pokes the Lamp.` when moved; the nightstand lamp when at the bed | `K` |
-| Radio | a thumbwheel with a click | click: `Toma pokes the Radio.`; turned: `Tuning` | `R`, `Shift+R` |
-| Place | a slider with five notches at the left, `role="slider"` | `Toma goes to the <Place>.`; refused, it springs back | `1` to `5` |
+| Lamp | a slide switch on the top, `role="switch"` | `Toma pokes the Lamp.` when moved; at the bed it is wired to the nightstand lamp, stands where that one is, and its word says so. The shape of a bulb on the glass is always the desk's lamp | `K` |
+| Radio | a drum in a slot, the stations printed around it, a bulb inside while it is on; `role="switch"` | pressed: `Toma pokes the Radio.`; one notch on, or the wheel of a mouse: `Toma tunes the Radio.`; back, or farther before it is let go: straight to that one, `Toma tunes the Radio "funk".` | `R`, `Shift+R` |
+| Place | a slider with five notches at the left, each with its picture, `role="slider"` | `Toma goes to the <Place>.`, by a press on a notch or by pushing the thumb there; meanwhile the dots have the name of the notch it is over. Refused, it springs back. The notch that a story asks for is lit | `1` to `5` |
 | Crank | a small folding crank, lower right; folded in while time stands still | one press, or once round by hand, is one whole turn (a ratchet: not back, and less than a round is none): `Toma waits.`, or in the epilogue `Toma ends the Act.` | `W` |
 | Latch | a lever on the back, seen at the upper edge, `role="switch"`: to the right while he is inside out | `Toma flips Gotchii.` | `F` |
 | Bars | a small square button | the page of his four numbers: while it is held (from 0.35 s on), or from one press to the next of anything, or to the next deed; it stays down as long | `B` |
@@ -1076,15 +1076,12 @@ Decided:
 - **A deed is shown in 0.45 to 1.5 s**, longer than the 0.4 s of part 11, and nobody waits for it: the next press ends it, and what was still to be said is laid out at once.
 - **The line of what Toma can say** can be pressed itself, by the mouse, a finger or Tab and Enter; Talk and Do are the device's own way.
 - **A refusal of another view** is not shown here.
-- **The drawings of the other places** (bed, window, mirror, floor) are there, and are only seen by the check until W1.
 - **A pane that does not have the keys** is planned with presses on its controls, not with keys.
 - **Whether the folded note is open** is not kept: it is where a paper lies, not a setting.
 
 **L2, 2026-12-24: the shell.** `controls.js` (the grips, the switch, the latch, Talk, the crank, the button of the bars, the grille: what a hand does to them, and where the facts put them), `controls-style.js`
 (how they look), `units.js` (the unit and the light that both sheets share), `bars.js` (the page of the four numbers), `gripOf`, `lampOf`, `latchOf`, `crankOf`, `nextLine` in `model.js` (what each asks for: pure).
 `check-view-lcd.mjs` goes through every control by its key, the mouse and a finger, pushes and turns those that move, and plays `VISITOR` once more with the shell's own controls.
-
-Moulded on the shell and still closed, for L3: the place slider and the radio, with the keys `1` to `5`, `R`, `Shift+R`; the switch is the desk lamp's everywhere, since the nightstand lamp is not in the text yet.
 
 Decided:
 
@@ -1096,6 +1093,16 @@ Decided:
 - **Muting cuts off** what still sounds. The click of the grille is heard while it is open.
 - **What moves by itself is heard**: the switch, the latch and the grips, whoever did it.
 - **The device is taller than in L1** (172 × 134 and 122 × 176 dots), for the words; on a phone the bubbles stand closer for it.
+
+**L3, first piece, 2026-12-24: the slider of the places and the wheel of the radio.** Both in `controls.js`; `placeOf`, `radioOf`, `tuneOf`, `lampAt` in `model.js`. `check-view-lcd.mjs` is in parts now (`--part places,desk`; listed at its top), each with a browser of its own.
+
+Decided:
+
+- **A place told on the device** is told with its description alone: what lies there and what the hands hold is on the dots.
+- **The stations are printed as on a real radio** (JAZZ, ROCK, BOSSA, FUNK, LO-FI), the same in both languages; the strip and a screen reader have their names from the text.
+- **When a story asks for a place**, going there is the first deed with the dial on Toma.
+- **Nothing goes before the slider is let go**, and let go where it was it is no deed; a press on the notch where they are is refused in the game's words.
+
 ### live
 
 **V1, 2026-12-24: the terminal, live.** All of part 9, and `check-views-live.mjs`, which types in a real terminal (`Bun.spawn({ terminal })`), presses in the page, stops the terminal
@@ -1163,8 +1170,7 @@ Decided:
 Touched beside the files that part 14.3 gives it: `src/story/play.js`, `teller.js`, `src/game/core.js`, `legacy.js`, `read.js`, `src/host/index.js`, `src/main.js`, `src/core/settings.js` (a comment), `src/views/three/say.js`, `follow.js`, `index.js`;
 `src/views/shared/told.js`, `status.js`, `src/views/told/list.js` (`surfaceOf`); `src/views/top/index.js`; `scripts/lib/drive.mjs`, `playthrough.mjs` (`PLACES`), and the checks `core`, `store`, `story-told`, `view-told`, `view-top`, `integration`.
 
-The names of the actions are `Putting Down On The Bed` and so on: the view from above has a sound for each. For L3: the device knows `Putting Down` alone, and the slider of the places is still shut
-(the dial and Do go everywhere).
+The names of the actions are `Putting Down On The Bed` and so on: the view from above has a sound for each.
 ### walls
 
 **K1, 2026-12-24: the calendar.** `Calendar` is a thing of the shared world, at the Desk, on its mark `Desk Wall`; every view has it through the same facts. `world/walls.story` has its words, `src/story/today.js`
@@ -1263,8 +1269,7 @@ A story that wants him tired at its next act says so there. Checked by `scripts/
 `Tuning` is one Action and one entry of `state.actions`, for every station: its rule makes `Radio has Station "next"`, and `play.js` puts in the place of "next" the one that follows, or the one that was asked for. A station that is none is refused, also in a story. It takes a
 free hand, as the switch does. `can(state, 'Toma tunes the Radio "funk".')` gives the entry back with that sentence.
 
-- *For L3 (the radio wheel).* `R` turns it on and off: `Toma pokes the Radio.` `Shift+R`, or one notch of the wheel: `Toma tunes the Radio.` The name on it: `state.texts` of the thing whose `Station` it is (`Jazz`, `Rock`, `Bossa`, `Funk`, `Lofi`). Until then `Tuning` is on the dial like
-  every deed on the radio. For a picture of its own: `Tuning` in `DEEDS` and `ICON`.
+- *On the device* (`lcd`) it is a wheel of its own, `R` and `Shift+R` (12).
 - *From above* (`top`) a press on the radio is its switch; the stations are in the list of what can be done.
 - *In the 3D* `src/views/three/radio.js`: the knob is a deed once it is let go or rests for a quarter of a second, with nothing for the stations that it went by; the menu is `control('set', …)`; a turn from elsewhere moves the needle, never while a hand is on the knob.
 - *The music* is heard in every view (the open question of 14.3): `src/host/radio.js` in the page that holds the game, one player for all its panes. It follows `Radio is On`, `Radio has Station` and the keys `volume`, `mute`, `radiovolume`, and stops while the
@@ -1302,4 +1307,4 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 
 ### tattoos
 
-**The folder of water tattoos, 2026-12-24.** Everything is in [TATTOOS.md](TATTOOS.md). `state.tattoos` is the first thing of the State that is no fact of the text: it is random, and the playthroughs compare facts. The view `real` alone shows it, and those that are on him; washing him in any view takes them off.
+**The folder of water tattoos, 2026-12-24.** Everything is in [TATTOOS.md](TATTOOS.md). `state.tattoos` is the first thing of the State that is no fact of the text: it is random, and the playthroughs compare facts. The view `real` alone shows it; those that are on him one sees there and in the 3D; washing him in any view takes them off.

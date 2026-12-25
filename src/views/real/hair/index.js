@@ -133,7 +133,7 @@ export function createHair(at) {
       own.uEveryShade.value = every;
       own.uTexel.value = pixel;
     } else own.uPixel.value = pixel;
-    if (used === strands.material) {
+    if (used === strands.material && !camera.userData.aside) {
       close = pixel * Math.max(1, camera.position.length() - 7) < NEAR;
       if (last.distanceTo(camera.position) > 0.8) sort(last.copy(camera.position));
       const now = Math.atan2(camera.position.x, camera.position.z);

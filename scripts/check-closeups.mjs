@@ -314,8 +314,8 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.deepEqual(await g((game) => game.debug.errors), []);
     });
 
-    await check(say('with every texel group on, without forearms, in French and in every pixel size: it opens and closes without an error'), async () => {
-      await g((game) => { game.pipeline.stable.setTexels(true); game.handLook.setForearms(false); game.i18n.setLang('fr'); game.time.advance(0.2); });
+    await check(say('with every texel group on, in French and in every pixel size: it opens and closes without an error'), async () => {
+      await g((game) => { game.pipeline.stable.setTexels(true); game.i18n.setLang('fr'); game.time.advance(0.2); });
       for (const step of [0, 1, 4]) {
         await g((game, step) => { game.pipeline.setDensity(step); game.closeups.open('radio'); game.time.advance(0.5); game.debug.moveTo(game.closeups.at('power')); game.time.advance(0.4); }, step);
         assert.equal(await ui('closeup-says').textContent(), 'Éteinte');
@@ -324,7 +324,7 @@ for (const size of [[1280, 800], [390, 844]]) {
         await g((game) => { game.closeups.close(); game.time.advance(0.5); });
       }
       assert.deepEqual(await g((game) => [game.debug.errors, game.pipeline.rendererId, game.closeups.current]), [[], 'stable', null]);
-      await g((game) => { game.pipeline.stable.setTexels(false); game.handLook.setForearms(true); game.i18n.setLang('en'); game.pipeline.setDensity(1); game.time.advance(0.2); });
+      await g((game) => { game.pipeline.stable.setTexels(false); game.i18n.setLang('en'); game.pipeline.setDensity(1); game.time.advance(0.2); });
     });
 
     await check(say('a tool in one hand and a touch with the other; a window, a skin and a reset of Gotchii that change meanwhile'), async () => {

@@ -1,7 +1,10 @@
 /** What the dial and the buttons stand for in a state: pure, the same for a press, for what is shown and for a plan. */
-import { actionsOn, can, plain, thingsAt } from '../../game/read.js';
+import { actionsOn, can, is, plain, thingsAt, value } from '../../game/read.js';
+import { STATIONS } from '../../sound/radio/stations.js';
 
 export const TOMA = 'Toma';
+/** The notches of the slider, from the top down: the keys 1 to 5. */
+export const PLACES = ['Desk', 'Bed', 'Window', 'Mirror', 'Floor'];
 
 /** What the dial goes through: Toma, Gotchii, then what is at the place and in the hands, by name: a thing that is taken keeps its turn. */
 export function targetsOf(state) {
@@ -15,7 +18,7 @@ const verbOf = (sentence) => /^Toma (\w+)/.exec(sentence)?.[1] ?? '';
 const RANK = { looks: 90, puts: 70, gives: 75, flips: 60, waits: 30, takes: 20, strokes: 25, dips: 15, ends: 1, stays: 2, goes: 35, turns: 95 };
 /** The world lets him take what he holds already, which does nothing: the very last. */
 const isHeld = (state, { name, object }) => name === 'Taking' && Object.values(state.hands).includes(object);
-const rankOf = (state, action) => (action.name === 'Looking Around' ? 5 : isHeld(state, action) ? 99 : (RANK[verbOf(action.sentence)] ?? (action.with ? 10 : 40)));
+const rankOf = (state, action) => (state.asked && action.name === `Going To The ${state.asked}` ? 3 : action.name === 'Looking Around' ? 5 : isHeld(state, action) ? 99 : (RANK[verbOf(action.sentence)] ?? (action.with ? 10 : 40)));
 const ranked = (state, actions) => actions.map((action, i) => ({ action, i })).sort((a, b) => rankOf(state, a.action) - rankOf(state, b.action) || a.i - b.i).map(({ action }) => action);
 
 /** What Select goes through on a target. On Toma: whatever belongs to nothing that the dial can be on, so that all of it can be reached. */
@@ -55,7 +58,16 @@ export function gripOf(state, hand, target) {
   return { sentence: can(state, said)?.sentence ?? said, hand };
 }
 const asked = (state, said) => ({ sentence: can(state, said)?.sentence ?? said });
-export const lampOf = (state) => asked(state, 'Toma pokes the Lamp.');
+/** The lamp that the switch is wired to: the one within reach of the bed, else that of the desk. */
+export const lampAt = (state) => (state.here === 'Bed' ? 'Nightstand Lamp' : 'Lamp');
+export const isLampOn = (state) => is(state, `${lampAt(state)} is On`);
+export const lampOf = (state) => asked(state, `Toma pokes the ${lampAt(state)}.`);
+export const placeOf = (state, place) => asked(state, `Toma goes to the ${place}.`);
+export const radioOf = (state) => asked(state, 'Toma pokes the Radio.');
+export const stationOf = (state) => value(state, 'Radio', 'Station') ?? STATIONS[0];
+/** So many stations on, or back: one on is the next, whichever that is; farther, straight to that one. */
+export const stationFrom = (state, steps) => STATIONS[(((STATIONS.indexOf(stationOf(state)) + steps) % STATIONS.length) + STATIONS.length) % STATIONS.length];
+export const tuneOf = (state, steps = 1) => asked(state, steps === 1 ? 'Toma tunes the Radio.' : `Toma tunes the Radio "${stationFrom(state, steps)}".`);
 export const latchOf = (state) => asked(state, 'Toma flips Gotchii.');
 /** A turn of the crank: the act that can end does, else time goes by. */
 export const crankOf = (state) => asked(state, can(state, 'Toma ends the Act.') ? 'Toma ends the Act.' : 'Toma waits.');
@@ -70,7 +82,8 @@ export function turns(from, to, count) {
 
 /**
  * The presses that make the device say a sentence from where it stands (docs/VIEWS.md part 13.2), the fewest: names of what is pressed, `next`, `previous`, `look`,
- * `select`, `do`, `back`, `talk`, `left`, `right` (the grips), `lamp`, `latch`, `crank`; null when it has no way.
+ * `select`, `do`, `back`, `talk`, `left`, `right` (the grips), `lamp`, `latch`, `crank`, `radio`, `place <Place>` (the slider there), `tune <n>` (the wheel of the
+ * radio so many notches on, or back); null when it has no way.
  * ui: { target, chosen, line, page, held }: what Select chose, the line that Talk shows, the page over the picture, what was taken, the last one last.
  */
 export function planOf(state, ui, sentence) {
@@ -88,9 +101,14 @@ export function planOf(state, ui, sentence) {
   };
   const last = ui.held.at(-1);
   if (last && plain(putDown(state, last)) === plain(wanted) && !isOpen(ui)) return ['back'];
-  const own = { lamp: lampOf(state), latch: latchOf(state), crank: crankOf(state), left: state.hands.left ? gripOf(state, 'left') : {}, right: state.hands.right ? gripOf(state, 'right') : {} };
+  const own = { lamp: lampOf(state), latch: latchOf(state), crank: crankOf(state), radio: radioOf(state), 'tune 1': tuneOf(state), left: state.hands.left ? gripOf(state, 'left') : {}, right: state.hands.right ? gripOf(state, 'right') : {} };
   const control = Object.keys(own).find((name) => own[name].sentence === wanted);
   if (control) return [control];
+  const place = PLACES.find((one) => placeOf(state, one).sentence === wanted);
+  if (place) return [`place ${place}`];
+  // Straight to a station by its name: the wheel goes there in one turn.
+  const station = [1, 2, -2, -1, STATIONS.length].find((steps) => plain(`Toma tunes the Radio "${stationFrom(state, steps)}".`) === plain(wanted));
+  if (station !== undefined) return [`tune ${station}`];
   const looked = targets.find((target) => plain(lookAt(target)) === plain(wanted));
   if (looked) return [...to(looked), 'look'];
   const ways = targets.flatMap((target) => {
@@ -110,5 +128,5 @@ export function planOf(state, ui, sentence) {
 }
 
 /** The icon of the row over the dots that a deed belongs to, or null. */
-const ICON = { Feeding: 'feed', 'Giving A Candy': 'feed', Loading: 'feed', Washing: 'wash', Soaking: 'wash', Drying: 'dry', Brushing: 'brush', 'Turning In': 'turn', 'Turning Back': 'turn', 'Putting The Lamp Out': 'light', 'Putting The Lamp On': 'light', 'Turning The Radio Off': 'radio', 'Turning The Radio On': 'radio' };
+const ICON = { Feeding: 'feed', 'Giving A Candy': 'feed', Loading: 'feed', Washing: 'wash', Soaking: 'wash', Drying: 'dry', Brushing: 'brush', 'Turning In': 'turn', 'Turning Back': 'turn', 'Putting The Lamp Out': 'light', 'Putting The Lamp On': 'light', 'Turning The Radio Off': 'radio', 'Turning The Radio On': 'radio', Tuning: 'radio', 'Putting The Nightlight Out': 'light', 'Putting The Nightlight On': 'light' };
 export const iconOf = (deed) => ICON[deed?.name] ?? null;
