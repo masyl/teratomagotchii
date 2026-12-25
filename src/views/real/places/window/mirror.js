@@ -14,10 +14,12 @@ export const GLASS_Z = -17.5;
 const EYE = [0, 29, 2 * GLASS_Z - 47];
 const PART = [-66, 2, 92, 66];
 const NEAR = GLASS_Z - EYE[2];
+/** What in it is so bright, 1 being white to the eye, is held back by half, and what is brighter by more. */
+const MUCH = 3;
 const SIZE = { 1: [1200, 860], 2: [800, 574], 4: [480, 344] };
 
 export const MIRROR_GLSL = /* glsl */ `
-uniform sampler2D uRoomSeen; uniform vec4 uHere; // where the place's middle is; w: whether there is a picture
+uniform sampler2D uRoomSeen; uniform vec4 uHere; // where the place's middle is; w: 0 when there is no picture, else the light in it that is much for the eye
 /** From p on the glass in the direction d into the room, world space. */
 vec3 roomSeen(vec3 p, vec3 d, float dull) {
   vec3 q = p + uHere.xyz, eye = vec3(${EYE.map((v) => v.toFixed(1)).join()});
@@ -32,7 +34,7 @@ vec3 roomSeen(vec3 p, vec3 d, float dull) {
   return textureLod(uRoomSeen, clamp(uv, 0.0, 1.0), dull).rgb * smoothstep(-0.02, 0.04, min(e.x, e.y));
 }`;
 
-/** hidden: () → what must not be in it (the sashes stand in the glass itself). → { uniforms } */
+/** hidden: () → what must not be in it. → { uniforms } */
 export function createMirror(kit, world, hidden) {
   const { gpu, scene, root, roomRoot, shadows, light, sources, stale, work } = world;
   const { renderer } = gpu;
@@ -100,7 +102,7 @@ export function createMirror(kit, world, hidden) {
     if (stale.sum || stale.still.size) old = true;
     // By day the pane shows the town and no more.
     const dark = sources.sky.day < 0.45;
-    uniforms.uHere.value.set(-root.position.x, -root.position.y, -root.position.z, dark ? 1 : 0);
+    uniforms.uHere.value.set(-root.position.x, -root.position.y, -root.position.z, dark ? MUCH / world.eye.exposure : 0);
     if (!dark || !old || stale.sum || stale.probe || !sources.settled || work.some(({ name }) => name === 'mirror' || name === 'probe')) return;
     old = false;
     work.unshift({ name: 'mirror', steps: look() });

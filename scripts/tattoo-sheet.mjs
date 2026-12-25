@@ -3,6 +3,7 @@
  * The water tattoos as pictures, to be looked at:
  *   bun scripts/tattoo-sheet.mjs                 all 24, four pages of six with their names, 2400 px wide → shots/tattoos-24.png
  *   bun scripts/tattoo-sheet.mjs snail,bat 600   these alone, that many px each, and small beside it (as on him) → shots/tattoos-look.png
+ *   bun scripts/tattoo-sheet.mjs pixel           all 24 as pixel art, each beside its realistic one → shots/tattoos-24-pixel.png
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { launch } from './lib/harness.mjs';
@@ -70,6 +71,38 @@ async function whole() {
   });
   return base64(sheet);
 }
+/** In the page: all 24 as the pixel game has them, large, and beside each its realistic one. */
+async function pixel() {
+  const { tattoo, SHINES } = await import('/src/tattoos/index.js');
+  const { COLOURS, FOIL, GRID, pixelsOf } = await import('/src/tattoos/pixels.js');
+  const { TATTOOS } = await import('/src/tattoos/strings.js');
+  const { DESIGNS } = await import('/src/game/tattoos.js');
+  const [across, cell, tall, edge, dot] = [4, 580, 420, 30, 20];
+  const sheet = new OffscreenCanvas(across * cell + 2 * edge, (DESIGNS.length / across) * tall + 2 * edge);
+  const g = sheet.getContext('2d');
+  g.fillStyle = '#24465c';
+  g.fillRect(0, 0, sheet.width, sheet.height);
+  g.textAlign = 'center';
+  DESIGNS.forEach((id, i) => {
+    const [x, y] = [edge + (i % across) * cell, edge + Math.floor(i / across) * tall];
+    g.fillStyle = '#d9a088';
+    g.fillRect(x + 6, y + 6, cell - 12, tall - 12);
+    const paint = (left, top, size) => pixelsOf(id).forEach((row, v) => [...row].forEach((letter, u) => {
+      if (letter === '.') return;
+      g.fillStyle = letter === 'F' ? FOIL[((u + v) >> 1) % FOIL.length] : COLOURS[letter];
+      g.fillRect(left + u * size, top + v * size, size, size);
+    }));
+    paint(x + 20, y + 20, dot);
+    g.drawImage(tattoo(id, 400).print, x + 356, y + 40, 200, 200);
+    paint(x + 440, y + 262, 3);
+    g.fillStyle = '#2b2533';
+    g.font = "800 26px ui-rounded, 'SF Pro Rounded', system-ui, sans-serif";
+    g.fillText(TATTOOS.en[`tattoos.${id}`], x + cell / 2, y + 372);
+    g.font = "600 19px ui-rounded, 'SF Pro Rounded', system-ui, sans-serif";
+    g.fillText([TATTOOS.fr[`tattoos.${id}`], SHINES[id] && TATTOOS.en[`tattoos.${SHINES[id]}`]].filter(Boolean).join('  ·  '), x + cell / 2, y + 398);
+  });
+  return base64(sheet);
+}
 const inPage = async (sheet) => {
   const bytes = new Uint8Array(await (await sheet.convertToBlob()).arrayBuffer());
   let text = '';
@@ -79,8 +112,8 @@ const inPage = async (sheet) => {
 
 const h = await launch({ view: 'told' });
 try {
-  const data = await h.page.evaluate(`((base64) => (${asked ? closely : whole})(${JSON.stringify({ ids: asked?.split(','), size: Number(size) })}))(${inPage})`);
-  const file = `shots/${asked ? 'tattoos-look' : 'tattoos-24'}.png`;
+  const data = await h.page.evaluate(`((base64) => (${asked === 'pixel' ? pixel : asked ? closely : whole})(${JSON.stringify({ ids: asked?.split(','), size: Number(size) })}))(${inPage})`);
+  const file = `shots/${asked === 'pixel' ? 'tattoos-24-pixel' : asked ? 'tattoos-look' : 'tattoos-24'}.png`;
   writeFileSync(file, Buffer.from(data, 'base64'));
   console.log(file);
 } finally {

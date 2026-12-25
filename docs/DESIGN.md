@@ -1529,3 +1529,38 @@ From the owner's plan for one game with several views side by side (part 51). Pr
 Repairs of the places in 3D realism after a hard look at them, one release each. Decisions taken (all provisional):
 
 1. **In the sun the picture is made for him**: his skin keeps its colour, and what lies in the shade gets darker for it.
+2. **In the window at night the room is a soft glow** and nothing in it can be made out; of what stands on the sill nothing is in the glass, as he is not. The town outside stays what one looks at.
+
+## 73. The pixel tattoos, 2026-12-24
+
+The owner's words (the whole of it in part 64):
+
+> tatoos have a realist and 2d pixel version. start with the realist ones.
+
+Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md) part 7:
+
+1. **Each is drawn anew by hand on 16 × 16 pixels**, from the same joke; what does not fit is left out (the rocket stands upright, the snail's window has four panes).
+2. **They are seen on him in the pixel 3D**, where they were put on in 3D realism. They are put on in 3D realism alone.
+3. **They are not brighter than he is**: they lie in his skin, in its light and in Toma's eyes.
+4. **With 24 on him the folder says so before one begins**, with a picture.
+
+## 74. 3D realism begins low, 2026-12-24
+
+The owner:
+
+> The 3D realism should start on lower graphics setting to load on phones and tablets.
+>
+> Add a Graphics screen for the resolution and toggles for various costly rendering techniques. The default setting should be a lower ppi. And include 3 level of details for the models/mesh
+
+> after adding the graphics settings, run the browser tests at lower graphic settings to keep the test/biild velocity
+
+> a low setting should be more like 50k
+
+(the last of the triangles of a whole picture: place, room, things and Gotchii together.)
+
+Decisions taken (all provisional):
+
+1. **Everybody begins at Low**, computers too: one spot to a CSS px, small textures, sharp-edged shadows, light that does not bounce, little hair.
+2. **It never goes above what was chosen**, only below when pictures are late, and back.
+3. **When something fails it tries once more simply, then the simple desk, then it says in words what went wrong**, short enough to be read out.
+4. **A start that did not come to its picture makes the next one the lowest of all**, and says so.

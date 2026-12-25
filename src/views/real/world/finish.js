@@ -65,9 +65,9 @@ export function createFinish(gpu) {
       }
       o = vec4(c / 12.0, 1.0);
     }`, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, transparent: true });
-  const show = pass({ uLight: { value: null }, uShine: { value: null }, uGlare: { value: null }, uBlur: { value: null }, uDepth: { value: null }, uClip: { value: [1, 600] }, uExposure: { value: [1, 1, 1] }, uFocus: { value: [50, 0] }, uSeed: { value: 0 }, uSees: { value: new THREE.Matrix3() }, uVivid: { value: 1 } }, `
+  const show = pass({ uLight: { value: null }, uShine: { value: null }, uGlare: { value: null }, uBlur: { value: null }, uDepth: { value: null }, uClip: { value: [1, 600] }, uExposure: { value: [1, 1, 1] }, uFocus: { value: [50, 0] }, uGlares: { value: 1 }, uSeed: { value: 0 }, uSees: { value: new THREE.Matrix3() }, uVivid: { value: 1 } }, `
     uniform sampler2D uLight, uShine, uGlare, uBlur; uniform highp sampler2D uDepth;
-    uniform vec2 uClip, uFocus; uniform vec3 uExposure; uniform float uSeed, uVivid; uniform mat3 uSees; out vec4 oColour;
+    uniform vec2 uClip, uFocus; uniform vec3 uExposure; uniform float uSeed, uVivid, uGlares; uniform mat3 uSees; out vec4 oColour;
     ${CURVE_GLSL}
     float farOf(float d) { return 2.0 * uClip.x * uClip.y / (uClip.y + uClip.x - (d * 2.0 - 1.0) * (uClip.y - uClip.x)); }
     void main() {
@@ -89,8 +89,7 @@ export function createFinish(gpu) {
           c = mix(c, sum / all, smoothstep(0.35, 2.0, soft));
         }
       }
-      vec3 glare = texture(uGlare, vUv).rgb;
-      c = mix(c, glare / 3.6, 0.055);
+      if (uGlares > 0.5) c = mix(c, texture(uGlare, vUv).rgb / 3.6, 0.055);
       vec2 q = vUv * 2.0 - 1.0;
       c *= 1.0 - 0.16 * dot(q, q) * 0.5;
       c = curve(c);
@@ -101,6 +100,7 @@ export function createFinish(gpu) {
     }`);
   let glare = [];
   let across = [];
+  let shines = true;
   const free = () => {
     for (const one of [...glare, ...across]) one.dispose();
     glare = [];
@@ -112,9 +112,11 @@ export function createFinish(gpu) {
       show.uniforms.uSees.value.set(...matrix.flat());
       show.uniforms.uVivid.value = saturation;
     },
-    size(w, h, spreads) {
+    /** glare: the glow round what shines; blur: the first of its pictures is needed for what is out of focus too. */
+    size(w, h, spreads, { glare: isOn = true, blur = true } = {}) {
       free();
-      for (let i = 1; i < 7 && Math.min(w, h) >> i > 8; i++) glare.push(picture(w >> i, h >> i));
+      shines = isOn;
+      for (let i = 1; i < (isOn ? 7 : blur ? 2 : 1) && Math.min(w, h) >> i > 8; i++) glare.push(picture(w >> i, h >> i));
       if (spreads) across = [picture(w, h), picture(w, h)];
     },
     /** picture: two outputs; depth: of the view, half its size; wide: cm of the spread, or null; box: the part of the picture that he is in [x, y, w, h]. */
@@ -141,7 +143,7 @@ export function createFinish(gpu) {
       small.uniforms.uLight.value = light;
       small.uniforms.uShine.value = from.textures[1];
       small.uniforms.uExposure.value = exposure;
-      gpu.draw(small, glare[0]);
+      if (glare.length) gpu.draw(small, glare[0]);
       for (let i = 1; i < glare.length; i++) {
         down.uniforms.uFrom.value = glare[i - 1].texture;
         gpu.draw(down, glare[i]);
@@ -154,8 +156,9 @@ export function createFinish(gpu) {
       const u = show.uniforms;
       u.uLight.value = light;
       u.uShine.value = from.textures[1];
-      u.uGlare.value = glare[1].texture;
-      u.uBlur.value = glare[0].texture;
+      u.uGlares.value = shines && glare.length > 1 ? 1 : 0;
+      u.uGlare.value = glare[1]?.texture ?? null;
+      u.uBlur.value = glare[0]?.texture ?? null;
       u.uDepth.value = depth;
       u.uClip.value = clip;
       u.uExposure.value = exposure;

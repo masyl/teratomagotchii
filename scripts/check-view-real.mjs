@@ -515,8 +515,8 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
   const { page } = h;
   try {
     await ready(h);
-    await check('on a phone: the light level, every control in reach and apart, one finger turns, two come closer, two taps go back', async () => {
-      assert.equal((await now(h)).level, 'light');
+    await check('on a phone: the lowest preset, every control in reach and apart, one finger turns, two come closer, two taps go back', async () => {
+      assert.equal((await now(h)).level, 'low');
       const boxes = [];
       for (const name of ['real-shapes-open', 'real-light', 'page-menu-open']) {
         const box = await ui(h, name).boundingBox();

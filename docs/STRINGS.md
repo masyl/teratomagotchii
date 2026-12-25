@@ -578,6 +578,8 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 
 | Key | English | Français |
 | --- | --- | --- |
+| `real.why` | What went wrong: {why} | Ce qui n’a pas marché : {why} |
+| `real.lowest` | The last start did not come to its picture, so it begins with the lowest graphics now. | La dernière fois, l’image n’est pas venue : on commence donc avec les graphismes les plus simples. |
 | `real.shapes` | Other shapes | Autres formes |
 | `real.shapes.now` | Other shapes. Now: {name} | Autres formes. Maintenant : {name} |
 | `real.first` | His shape, in this view alone | Sa forme, dans cette vue seulement |
@@ -669,6 +671,7 @@ For every view: `src/tattoos/strings.js` (`TATTOOS`). `tattoos.<design>` is the 
 | `tattoos.do.more` | One more tattoo | Encore un tatouage |
 | `tattoos.do.done` | Done | Fini |
 | `tattoos.inside` | He is inside out now. A tattoo needs his skin. | Il est à l’envers en ce moment. Un tatouage a besoin de sa peau. |
+| `tattoos.full` | No room left on him! Wash some off first. | Il n’y a plus de place sur lui ! Il faut d’abord en laver quelques-uns. |
 | `tattoos.fresh` | new | nouveau |
 | `tattoos.foil` | foil | métallisé |
 | `tattoos.glitter` | glitter | à paillettes |
