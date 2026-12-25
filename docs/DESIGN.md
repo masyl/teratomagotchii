@@ -1776,3 +1776,12 @@ What follows (provisional), contract in BODY.md part 3.7:
 2. **In the game the same**: what will shape him by hand goes the same way.
 3. **What may come a moment later, softly**: how thick he is for light that goes through him, the shade under him and in his folds.
 4. **Hairs stay the same hairs**: they go along with the skin; only what is changed about the hair itself grows again.
+
+## 87. Hands on him in the editor, 2026-12-25
+
+Of part 84: "Sliders and direct handles", and "one can click a part to select it, drag it, turn it". Decisions taken (all provisional), contract in VIEWS.md part 16 (editor):
+
+1. **A click chooses, a drag moves.** With a mouse one drag does both; a finger takes only the part that is chosen already, so that one can go round him from wherever one begins.
+2. **The part stays under the hand**, on his skin; beside him it goes along his edge. Another part in its way is not pushed: it slides round that.
+3. **The ring round a part turns it**; Delete takes it away, Alt with a drag leaves a copy behind. On a phone both are buttons of the panel.
+4. **Whatever a hand does is one step back**, and the panel shows it while it is done. What is chosen in the panel is marked on him, and he turns until it is seen.

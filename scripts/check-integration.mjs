@@ -4071,6 +4071,16 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await settled();
       const after = await high();
       assert(after > before + 2, `${before} → ${after}`);
+      // And under a hand: his eye goes over his skin.
+      const eye = () => p.ttg((ttg) => ({ at: ttg.views[0].scene.where('eye'), of: ttg.views[0].now.recipe.parts.find(({ id }) => id === 'eye').at }));
+      const [was, picture] = [await eye(), await p.page.locator('[data-ui="editor-picture"]').boundingBox()];
+      const [x, y] = [picture.x + was.at[0] * picture.width, picture.y + was.at[1] * picture.height];
+      await p.page.mouse.move(x, y);
+      await p.page.mouse.down();
+      await p.page.mouse.move(x - 20, y - 20, { steps: 3 });
+      await p.page.mouse.up();
+      await settled();
+      assert((await eye()).of[1] > was.of[1] + 1, 'it goes with the hand');
       assert.equal(await p.ttg((ttg) => JSON.stringify([...ttg.link.state.facts])), state);
       await visit('view=editor&fast=1&graphics=lowest', '__ttg');
       await settled();

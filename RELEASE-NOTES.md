@@ -5,6 +5,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 ## 2026-12-25 · The text: "go to the window" goes there again
 
 - Typing "go to the window" (or "va à la fenêtre") asked whether the window or its glass was meant, since the glass became a thing of its own. It goes to the window again; the glass is "the window glass", "the pane" or "la vitre".
+## 2026-12-25 · Editor: take his parts in your hand
+
+- In the editor you can take hold of him: point at an eye, a tooth, his mouth or a tuft of hair and its name is there; click to choose it, drag it over his skin, and turn it by the ring round it. The panel opens at its settings and goes along.
+- Delete takes the chosen part away, and Alt with a drag leaves a copy behind. One "Undo" takes back one drag.
+- What you choose in the panel is marked on him, and he turns until you see it.
+- On a phone: tap a part, then drag it.
+
+Known rough edges: a part does not push others out of its way, it slides round them. Over the top of his head a part turns round quickly. Moles cannot be taken yet. Not tried on a real phone.
 
 ## 2026-12-25 · Pixel 3D: another body with "Texel shading"
 
