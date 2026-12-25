@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · 3D realism: nothing loaded in vain
+
+- On a device that cannot draw 3D realism, the drawing engine is no longer loaded for nothing. The checks of 3D realism run again since there are two engines.
+
 ## 2026-12-25 · Gotchii's condition, in the menus
 
 - You choose how Gotchii is: "Well cared for", "A little neglected", "Neglected" or "In a sorry state", all of him at once. Below that hunger, dirt, tangles and fatigue one by one: none, some or a lot.

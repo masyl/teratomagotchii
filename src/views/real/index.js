@@ -74,7 +74,7 @@ function whatIsMissing(isAsked) {
   return good ? null : 'no half-float pictures';
 }
 
-export async function mount({ root, link, page }) {
+export async function mount({ root, link, page, engine }) {
   const say = page.t(STRINGS);
   const query = asked();
   const own = { ...kept() };
@@ -109,8 +109,10 @@ export async function mount({ root, link, page }) {
     choice = LOWEST;
     keep({ graphics: choice });
   }
+  let missing = whatIsMissing(quality !== null);
+  if (!missing) engine();
   /** It did not come at the lowest either: with the other engine it may (ARCHITECTURE §5.1). */
-  const isOther = startNote.before > 1 && engineName() !== DEFAULT_ENGINE;
+  const isOther = !missing && startNote.before > 1 && engineName() !== DEFAULT_ENGINE;
   if (isOther) engineFailed('the page ended before the picture was there');
   const picture = make('div', { class: 'picture', 'data-ui': 'real-picture', role: 'img' });
   const shapes = createShapes({ page, names: LISTED, choose });
@@ -166,7 +168,6 @@ export async function mount({ root, link, page }) {
   /** Begun before the game is there: this is most of what has to come over the wire. Not where it is of no use. */
   let code = null;
   const fetched = () => (code ??= Promise.all([import('./scene.js'), import('./touch.js'), engineReady()]));
-  let missing = whatIsMissing(quality !== null);
   if (!missing) fetched().catch(() => {}); // whoever waits for it says so
   await link.ready;
   let state = link.state;
@@ -258,7 +259,10 @@ export async function mount({ root, link, page }) {
   let isTold = false;
   async function start() {
     tell('real.wait');
-    if (missing) missing = whatIsMissing(quality !== null);
+    if (missing) {
+      missing = whatIsMissing(quality !== null);
+      if (!missing) engine();
+    }
     if (missing) {
       trouble = missing;
       return tell('real.none');

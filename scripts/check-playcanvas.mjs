@@ -444,7 +444,7 @@ if (parts.includes('sturdy')) {
 if (parts.includes('files')) {
   // The build, as a player loads it: one engine or the other, never both.
   const site = serveSite();
-  const DRAWS = { three: 'WEBGL_multisampled_render_to_texture', playcanvas: 'PlayCanvas ' };
+  const DRAWS = { three: 'WEBGL_multisampled_render_to_texture', playcanvas: 'PlayCanvas: a buffer keeps its size' };
   const h = await launch({ url: site.url, view: 'told', query: 'fresh=1&lang=en', size: [640, 400] });
   try {
     let asked = new Map();

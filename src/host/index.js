@@ -42,14 +42,16 @@ else openPage();
 /** Mounts one view; says so when it cannot be loaded. → the view, or null */
 async function mount(id, { link, page, ...own }) {
   try {
-    if (VIEWS[id].draws) {
-      useEngine(own.settings.get('engine')).catch(() => {}); // whoever waits for it says so
+    const { draws } = VIEWS[id];
+    const engine = () => useEngine(own.settings.get('engine')).catch(() => {}); // whoever waits for it says so
+    if (draws) {
+      if (draws !== 'asks') engine();
       const fell = () => page.get('engine') !== DEFAULT_ENGINE && showNotice(page, 'engine.fell', FELL);
       onEngineTrouble(fell);
       if (engineTrouble()) fell();
     }
     const { mount: open } = await VIEWS[id].load();
-    return await open({ root, link, page, ...(VIEWS[id].owns && own) });
+    return await open({ root, link, page, ...(VIEWS[id].owns && own), ...(draws === 'asks' && { engine }) });
   } catch (err) {
     console.error(`[ttg] view ${id} failed`, err);
     tell(page, 'host.noView');
